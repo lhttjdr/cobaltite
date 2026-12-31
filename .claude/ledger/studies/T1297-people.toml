@@ -1,0 +1,143 @@
+# Draft of tools/pm/people.toml: the members. NOT confirmed by the user yet (shown to him 2027-01-01 04:10).
+# A user is made only here or on the page 成员, by the human or the PM, with a reason; the server never makes one by itself.
+# id is given once and never again; a member who leaves gets active = false and is not removed.
+[[person]]
+id = "shen-yan"
+name = "沈砚"
+role = "pm"
+[[person]]
+id = "ji-gang"
+name = "纪纲"
+role = "wbs-planner"
+[[person]]
+id = "gao-yuan"
+name = "高远"
+role = "process-coach"
+[[person]]
+id = "song-yuan"
+name = "宋远"
+role = "task-investigator"
+[[person]]
+id = "tian-ye"
+name = "田野"
+role = "manual-researcher"
+[[person]]
+id = "cheng-shi"
+name = "程实"
+role = "feasibility-checker"
+[[person]]
+id = "liang-si"
+name = "梁思"
+role = "internal-designer"
+[[person]]
+id = "wen-ru"
+name = "温如"
+role = "internal-designer"
+[[person]]
+id = "zhang-heng"
+name = "章衡"
+role = "internal-designer"
+[[person]]
+id = "yan-ming"
+name = "严明"
+role = "design-reviewer"
+[[person]]
+id = "shi-lei"
+name = "石磊"
+role = "design-reviewer"
+[[person]]
+id = "qin-yue"
+name = "秦岳"
+role = "design-reviewer"
+[[person]]
+id = "lin-zhou"
+name = "林舟"
+role = "runtime-engineer"
+[[person]]
+id = "zhou-mu"
+name = "周牧"
+role = "runtime-engineer"
+[[person]]
+id = "chen-li"
+name = "陈砺"
+role = "runtime-engineer"
+[[person]]
+id = "xu-chuan"
+name = "许川"
+role = "runtime-engineer"
+[[person]]
+id = "gu-heng"
+name = "顾恒"
+role = "runtime-engineer"
+[[person]]
+id = "han-song"
+name = "韩松"
+role = "runtime-engineer"
+[[person]]
+id = "ye-qing"
+name = "叶青"
+role = "java-engineer"
+[[person]]
+id = "su-cheng"
+name = "苏澄"
+role = "java-engineer"
+[[person]]
+id = "fang-xu"
+name = "方序"
+role = "grammar-engineer"
+[[person]]
+id = "jiang-yue"
+name = "江越"
+role = "grammar-engineer"
+[[person]]
+id = "luo-ying"
+name = "罗映"
+role = "procobol-engineer"
+[[person]]
+id = "lu-ming"
+name = "陆鸣"
+role = "helper"
+[[person]]
+id = "jiang-yan"
+name = "姜岩"
+role = "helper"
+[[person]]
+id = "tong-hua"
+name = "童画"
+role = "helper"
+[[person]]
+id = "bai-hua"
+name = "白桦"
+role = "rules-reviewer"
+[[person]]
+id = "ding-ning"
+name = "丁宁"
+role = "rules-reviewer"
+[[person]]
+id = "meng-zhen"
+name = "孟真"
+role = "rules-reviewer"
+[[person]]
+id = "lu-jing"
+name = "卢静"
+role = "test-reviewer"
+[[person]]
+id = "he-zhi"
+name = "贺知"
+role = "test-reviewer"
+[[person]]
+id = "tang-he"
+name = "唐合"
+role = "integration-designer"
+[[person]]
+id = "cui-wen"
+name = "崔稳"
+role = "merge-tester"
+[[person]]
+id = "yuan-man"
+name = "袁满"
+role = "merge-tester"
+[[person]]
+id = "wen-qing"
+name = "文清"
+role = "docs-writer"

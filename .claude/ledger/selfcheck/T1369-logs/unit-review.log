@@ -10,3 +10,221 @@ pool-run: waiting, place 4: 1 machine full, 2 machines held for b308, 1 machine 
 pool-run: waiting, place 4: 1 machine full, 2 machines held for b308, 1 machine held for b309, 3 machines under a full test; before it: b309des2, b309des, t1390-feas
 pool-run: waiting, place 4: 1 machine full, 2 machines held for b308, 1 machine held for b309, 2 machines under a full test; before it: b309des2, b309des, t1390-feas
 pool-run: waiting, place 2: 1 machine full, 2 machines held for b308, 1 machine held for b309, 2 machines under a full test; before it: t1390-feas
+pool-run: took i-07a12d8d94e43545a: emptiest of 1: load 72 of 96, 4 runs
+pool-run: t1369 starts from the build of none
+57e68d966 The guide names INTO and FROM for a level 66 of several items or of a group
+##cases
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling unicode-ident v1.0.27
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling simdutf8 v0.1.5
+   Compiling multiversion_no_op v1.0.0
+   Compiling core_detect v1.0.0
+   Compiling serde v1.0.230
+   Compiling autocfg v1.5.1
+   Compiling equivalent v1.0.3
+   Compiling libc v0.2.191
+   Compiling hashbrown v0.17.2
+   Compiling winnow v1.0.5
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling iana-time-zone v0.1.65
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling regex-syntax v0.8.12
+   Compiling log v0.4.35
+   Compiling libm v0.2.16
+   Compiling zmij v1.0.23
+   Compiling version_check v0.9.5
+   Compiling serde_json v1.0.157
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling signal-hook v0.3.18
+   Compiling tinyvec v1.13.3
+   Compiling thiserror v2.0.21
+   Compiling itoa v1.0.19
+   Compiling rustix v1.1.6
+   Compiling pxfm v0.1.30
+   Compiling smallvec v1.16.6
+   Compiling lock_api v0.4.14
+   Compiling convert_case v0.10.0
+   Compiling generic-array v0.14.7
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling crc32fast v1.5.6
+   Compiling indexmap v2.14.2
+   Compiling simd-adler32 v0.3.10
+   Compiling utf8parse v0.2.2
+   Compiling adler2 v2.0.1
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling num-traits v0.2.19
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling cpufeatures v0.2.17
+   Compiling colorchoice v1.0.6
+   Compiling anstyle v1.0.15
+   Compiling anstyle-query v1.1.6
+   Compiling unicode-normalization v0.1.26
+   Compiling same-file v1.0.6
+   Compiling document-features v0.2.12
+   Compiling anstyle-parse v1.0.1
+   Compiling aho-corasick v1.1.5
+   Compiling bstr v1.14.0
+   Compiling miniz_oxide v0.9.1
+   Compiling anstream v1.0.1
+   Compiling flate2 v1.1.11
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling regex-automata v0.4.19
+   Compiling num-bigint v0.4.8
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling encoding_rs v0.8.44
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling signal-hook-registry v1.4.9
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling parking_lot v0.12.5
+   Compiling derive_more-impl v2.1.1
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobs v0.3.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 18.79s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+    Finished `test` profile [optimized] target(s) in 0.12s
+
+running 2 tests
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling regex v1.13.2
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 4.32s
+test level_66_cases ... ok
+test chain_values_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 22.17s
+
+##ways
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 6.29s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+
+running 35 tests
+
+thread 'results::a_program_varies_only_by_hand' (839092) panicked at apps/cobaltite-cli/tests/three_ways/results.rs:33:35:
+apps/cobaltite-cli/tests/three_ways/results.tsv: 01 varies, and the line has to say why
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test differences_need_a_line ... ok
+test results::what_is_gone_is_told_by_test ... ok
+test results_of_run ... ok
+test results::changed_results_are_told ... ok
+test folders_of_ended_runs_are_removed ... ok
+test results::a_program_varies_only_by_hand ... ok
+test results::a_program_which_does_not_run_any_more_is_told ... ok
+test results::a_slow_machine_is_no_change ... ok
+test selection::a_name_without_a_program_is_an_error ... ok
+test selection::names_of_a_selection ... ok
+test selection::what_a_case_tells_is_no_finding ... ok
+test the_program_which_nobody_calls_starts ... ok
+test three_ways_worker ... ignored, a process of three_ways
+test ways::tests::a_panic_is_always_a_difference ... ok
+test ways::tests::a_refused_source_is_split ... ok
+test ways::tests::a_result_is_that_of_two_runs ... ok
+test programs_are_found_in_the_text_of_tests ... ok
+test ways::tests::a_result_has_all_that_is_seen ... ok
+test ways::tests::a_way_which_shows_nothing_before_its_error_is_silent ... ok
+test ways::tests::the_real_commands_decide ... ok
+test ways::tests::what_does_not_end_or_is_not_the_same_twice_is_a_difference ... ok
+test a_worker_has_one_processor ... ok
+test ways::tests::each_end_with_1_of_a_command_is_told ... ok
+test ways::tests::no_process_stays_behind ... ok
+    Finished `dev` profile [optimized] target(s) in 0.26s
+test differences_of_the_probe_have_whole_names ... ok
+test a_turn_asks_for_the_new_place_hrlhlhdpf60ru032_hrlhlhpdfa02_hrlhlhpdfc03 ... ok
+test selection::programs_of_the_case_tables ... ok
+test marks_change_nothing ... ok
+test long_lines_of_programs_are_parted_hrlhlhintr01u008 ... ok
+test no_other_program_of_the_tests_has_text_before_it ... ok
+test a_class_which_cannot_start_is_not_yet ... ok
+ids of the graphs of 1226 programs
+test ids_of_the_graphs_of_the_case_tables ... ok
+coverage of Java: 322 of 922 programs; told 0: 330, told 1: 2007; not known:
+  106 An exception left their paragraph.
+  21 No line of Java tells whether control came to the start of these sections and paragraphs.
+  91 No line of Java tells whether these edges were taken.
+  75 Their class is not in <classes>, or they have no Java code.
+  442 They have no Java code.
+not compared:
+  107 EXEC SQL, CICS or DL/I, which needs a description of the input
+  7 a dialect without rules
+  281 a program which Java does not take
+  2 a program which does not do the same twice, or not the same in Java
+  84 a program which run does not take
+  2 a program which run refuses before it starts
+  17 a program whose run and Java end with different messages
+  100 a version whose storage rules are not known
+test coverage_of_java_is_that_of_run ... ok
+test ids_of_coverage_are_those_of_the_graph has been running for over 60 seconds
+test three_ways has been running for over 60 seconds
+ids of coverage: 2174 statements of 328 programs, of 628; with EXEC, WHENEVER, INVOKE, declaratives: [28, 0, 7, 3]
+test ids_of_coverage_are_those_of_the_graph ... ok

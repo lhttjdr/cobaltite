@@ -221,3 +221,9 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 ### User, 2027-01-01 04:03: file names must open
 
 - "task的详细，comment等等提到的文件，竟然不是连接？无法打开？" Every file, commit, issue, task, delivery and case row named in a text is a link; files open in a viewer with line numbers, commits with their diff. Server: /api/resolve, /api/file, /api/commit (author of 7a); screens: agent of t1297-ui. Before 1g-1 and before the switch.
+
+### User, 2027-01-01 04:09: users are never made by the system
+
+- "问题就在这里，目前，user是自动创建的吧", then "可以，把名单列出来我看看，按这个改吧". A user is a lasting member with a name, a role and a record; made, changed and retired only by the human or the PM (tools/pm/people.toml and the page 成员), with a reason in the history. The dispatch takes a free member of the role, otherwise it waits (`nobody_free`) or the PM adds one. A run of a program is an attendance of that member, shown only in the history. No limit of the number.
+- Names are short names ("林舟 · 运行时工程师"), not 甲乙丙; draft of the list: studies/T1297-people.toml, shown to the user, **not confirmed yet**.
+- @ of a member, of a role (the PM gives it to a free one), of 项目经理, of the user (首页, 等您处理).
