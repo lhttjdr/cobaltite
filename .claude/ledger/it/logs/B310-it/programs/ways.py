@@ -89,7 +89,7 @@ def way(c, w):
     elif w == 'J':
         cmd = [BIN, 'java', '--classes', *o, '-o', 'j', *s]; code, out, err = sh(cmd, d, env)
         if code == 0:
-            first = re.search(r'program-id\.\s*"?([\w-]+)', (c['files'][s[0]].decode('latin1') if isinstance(c['files'][s[0]], bytes) else c['files'][s[0]]), re.I).group(1)
+            first = re.search(r'program-id\.\s*"?([\w-]+)"?(?![\w"-]|\s+is\s+prototype)', (c['files'][s[0]].decode('latin1') if isinstance(c['files'][s[0]], bytes) else c['files'][s[0]]), re.I).group(1)
             cls = [os.path.basename(f)[:-6] for f in glob.glob(d + '/j/*.class')]
             main = next((k for k in cls if k.lower() == first.replace('-', '_').lower() or k.lower() == first.replace('-', '').lower()), first)
             if inp: env['COBALTITE_INPUT'] = 'in.toml'
@@ -209,7 +209,7 @@ def one(c):
             if w == 'F' and out: why.append(out[:1500])
             lines = [l for l in err.replace('[compile] ', '').replace('[java] ', '').split('\n') if l.strip()]
             wanted = [x['err']] if isinstance(x['err'], str) else list(x['err'])
-            if w not in 'rcJB': wanted = ['1 files, 1 changed, 0 not formatted'] if w == 'F' else wanted if x.get('old_base') else []  # these tell on the standard output
+            if w not in 'rcJB': wanted = ['1 files, 1 changed, 0 not formatted'] if w == 'F' else wanted if x.get('old_base') else x.get('warns', [])  # these tell on the standard output
             if w in 'rcJ' and x['code'] != 1:
                 want = [ASSUMED + c['assumed']] if c['assumed'] else []; got = [l for l in lines if l.startswith(ASSUMED)]
                 if got != want: why.append(f'assumed rules {got}, expected {want}')

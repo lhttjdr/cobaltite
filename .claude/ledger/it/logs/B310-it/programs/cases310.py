@@ -4,16 +4,16 @@ from cases309 import *  # noqa
 from cases309 import P, F, MF, IBM, GC, MU, MW, UX, WX, PN, BO, KEEPS, S431, TWOS, PROTO, LONG, CHJ, told, graph, line, swapped, INC
 books = lambda *b, **k: dict(told(), books=[list(x) for x in b], **k)
 # ---- 438 T1135 x T1309: MOVE of a pointer to ADDRESS OF a record of LINKAGE, in Java too; the next CALL starts without the address, or keeps it with STICKY-LINKAGE
-def c438(h=''): return F(P('M', '01 X PIC X(4) VALUE "ABCD".\n01 PX USAGE POINTER.\n01 K PIC 9 VALUE 1.\n', '    MOVE ADDRESS OF X TO PX\n    CALL "S" USING PX K\n    MOVE 2 TO K\n    CALL "S" USING PX K\n    GOBACK.\n') + P('S', '', '    IF K = 1 MOVE PP TO ADDRESS OF L END-IF\n    DISPLAY L\n    GOBACK.\n', head=h, link='01 PP USAGE POINTER.\n01 K PIC 9.\n01 L PIC X(4).\n', using=' USING PP K'))
+def c438(h=''): return F(h + P('M', '01 X PIC X(4) VALUE "ABCD".\n01 PX USAGE POINTER.\n01 K PIC 9 VALUE 1.\n', '    MOVE ADDRESS OF X TO PX\n    CALL "S" USING PX K\n    MOVE 2 TO K\n    CALL "S" USING PX K\n    GOBACK.\n') + P('S', '', '    IF K = 1 MOVE PP TO ADDRESS OF L END-IF\n    DISPLAY L\n    GOBACK.\n', link='01 PP USAGE POINTER.\n01 K PIC 9.\n01 L PIC X(4).\n', using=' USING PP K'))
 case('438', c438(), exp=stop('L is used, but it has no address', out='ABCD\n'), assumed=BO + ', ' + PN, ways='rcJ')
 case('438-sticky', c438('$SET STICKY-LINKAGE"2"\n'), exp=ok('ABCD\nABCD\n'), assumed=BO + ', ' + PN, ways='rcJ')
 # ---- 440 T1265 x T1135: the program which is found by its file, beside a copy of it, has a record of LINKAGE which gets an address: Java refused it
 R440 = F(P('RATES', '01 W PIC X(4) VALUE "new ".\n', '    SET ADDRESS OF L TO ADDRESS OF W\n    DISPLAY L "rates"\n    GOBACK.\n', link='01 L PIC X(4).\n'))
 S440 = {'START.cbl': F(P('START-RATES', '', '    CALL "RATES"\n    CANCEL "RATES"\n    CALL "RATES"\n    STOP RUN.\n')), 'RATES-OLD.cbl': F(P('RATES', '', '    DISPLAY "old rates"\n    GOBACK.\n')), 'RATES.cbl': R440}
-case('440', S440, exp=ok('new rates\nnew rates\n'), assumed=BO + ', ' + PN, ways='rcJ')
+case('440', S440, exp=ok('new rates\nnew rates\n'), assumed=PN, ways='rcJ')
 # ---- 442 T1385 x T1135: PERFORM VARYING ... AFTER whose FROM and BY have items at an address; the numbers of the guide
 S442 = F(P('M', '01 X PIC X(2) VALUE "11".\n', '    CALL "S" USING X\n    GOBACK.\n') + P('S', '01 I PIC 9.\n01 J PIC 9.\n01 K PIC 9.\n01 W PIC X(2) VALUE "11".\n', '    SET ADDRESS OF L TO ADDRESS OF W\n    PERFORM SHOW-IT VARYING I FROM LM + 1 BY LO + 1 UNTIL I > 4\n        AFTER J FROM LM + LO BY LO + 1 UNTIL J > 3\n        AFTER K FROM J + 1 BY LO + 2 UNTIL K > 6\n    GOBACK.\nSHOW-IT.\n    DISPLAY I J K.\n', link='01 LX PIC X(2).\n01 L.\n   05 LM PIC 9.\n   05 LO PIC 9.\n', using=' USING LX'))
-for o, n in ((MF, 'MF'), (IBM, 'IBM')): case('442-' + n, S442, o, exp=ok('223\n226\n423\n426\n'), assumed=BO + ', ' + PN if n == 'MF' else '', ways='rcJ')
+for o, n in ((MF, 'MF'), (IBM, 'IBM')): case('442-' + n, S442, o, exp=ok('223\n226\n423\n426\n'), assumed=PN if n == 'MF' else '', notes='I+ J+ K+', ways='rcJ')
 # ---- 444 T1265 x CHAIN (306): CHAIN takes the program whose file has the name
 S444 = {'START.cbl': F(P('START-RATES', '', '    CHAIN "RATES".\n')), 'RATES-OLD.cbl': S440['RATES-OLD.cbl'], 'RATES.cbl': F(P('RATES', '', '    DISPLAY "rates"\n    GOBACK.\n'))}
 case('444', S444, exp=ok('rates\n'), J=CHJ, assumed=PN, ways='rcJ')
@@ -23,12 +23,12 @@ for o, n, t in ((MF, 'MF', 'duty\ntax\n'), (IBM, 'IBM', 'duty\ntax\n'), (GC, 'GC
 # ==== not certain ====
 # ---- 446 T1279 x T1150: a name in other letters is not found on UNIX: a run-time error, 255; with the rules of Windows it is found
 S446 = F(P('M', '', '    CALL "SUB"\n    STOP RUN.\n') + KEEPS)
-case('446-unix', S446, MU, needs='T1279', files=UX, exp=stop('there is no program "SUB"'), ways='rcJ')
-case('446-windows', S446, MW, needs='T1279', files=WX, exp=ok('sub 1\n'), ways='rcJ')
+case('446-unix', S446, MU, needs='T1279', files=UX, exp=stop('there is no program "SUB"'), notes='SUB? C+', ways='rcJ')
+case('446-windows', S446, MW, needs='T1279', files=WX, exp=ok('sub 1\n'), notes='C+', ways='rcJ')
 # ---- 447 T1279 x T1331: the platform of the rules gives the branch and the number of the exit status: 255 and 32
 S447 = F(P('M', '', '>>IF __unix DEFINED\n    DISPLAY "unix"\n>>ELSE\n    DISPLAY "windows"\n>>END-IF\n    CALL "NOSUCH"\n    STOP RUN.\n'))
-case('447-unix', S447, MU, needs='T1279 T1331', files=UX, exp=stop('there is no program "NOSUCH"', out='unix\n'), ways='rcJ')
-case('447-windows', S447, MW, needs='T1279 T1331', files=WX, exp=stop('there is no program "NOSUCH"', out='windows\n'), ways='rcJ')
+case('447-unix', S447, MU, needs='T1279 T1331', files=UX, exp=stop('there is no program "NOSUCH"', out='unix\n'), notes='NOSUCH?', ways='rcJ')
+case('447-windows', S447, MW, needs='T1279 T1331', files=WX, exp=stop('there is no program "NOSUCH"', out='windows\n'), notes='NOSUCH?', ways='rcJ')
 # ---- 449 T1306 x T1316: the graph has an edge for each statement which copies the member in, with its form and line
 B449 = [('COPY', line(S431, 'COPY TWOS'), 'TWOS.cpy'), ('INCLUDE', line(S431, 'INCLUDE TWOS'), 'TWOS.cpy'), ('INCLUDE', line(S431, 'INCLUDE TWOS', 2), 'TWOS.cpy')]
 case('449', S431, MF + ' --preprocess', needs='T1306', files={'TWOS.cpy': TWOS}, after={'../TWOS.cpy': F('    MOVE A TO N.')}, ways='GI', I=dict(told('SAME AS WHOLE'), calls=[]), G=books(*B449))
@@ -36,7 +36,7 @@ case('449', S431, MF + ' --preprocess', needs='T1306', files={'TWOS.cpy': TWOS},
 S450 = F(P('M', '>>IF __unix DEFINED\n    COPY BOOKU.\n>>ELSE\n    EXEC SQL INCLUDE BOOKW END-EXEC.\n>>END-IF\n', '    DISPLAY N\n    GOBACK.\n'))
 F450 = {'BOOKU.cpy': F('01 N PIC X(4) VALUE "unix".'), 'BOOKW.cpy': F('01 N PIC X(4) VALUE "wind".')}
 BU, BW = ('COPY', line(S450, 'COPY BOOKU'), 'BOOKU.cpy'), ('INCLUDE', line(S450, 'INCLUDE BOOKW'), 'BOOKW.cpy')
-case('450-none', S450, MF + ' --preprocess', needs='T1306 T1331', files=F450, ways='G', G=books(BU, BW))
+case('450-none', S450, MF + ' --preprocess', needs='T1306 T1331', files=F450, ways='G', G=books(BU, BW, warns=['>>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles']))  # units.md: the refusal as a warning
 case('450-unix', S450, MU + ' --preprocess', needs='T1306 T1331', files={**F450, **UX}, ways='rG', exp=ok('unix\n'), G=books(BU))
 # ---- 451 T1306 x T1178: a book with a mistake in its entry is a book of the program all the same
 S451 = F(P('M', '01 N\n    COPY PART.\n', '    GOBACK.\n'))

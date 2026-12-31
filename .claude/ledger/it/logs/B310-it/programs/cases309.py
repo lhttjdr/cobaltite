@@ -193,8 +193,8 @@ case('416-define', S416, MF + ' --define __unix', needs='T1331', exp=ok('unix\n'
 case('416-windows', S416, MW, needs='T1331', files=WX, exp=bad(['not understood: "wind"', 'the length of N is not known', 'N, as it does not have storage']), k=dict(told('problem: not understood: "wind"'), code=1), ways='rcJk')
 case('416-none', S416, needs='T1331', exp=bad(NOPL), k=told(['uncertain: ', NOPL.replace('not supported: ', ''), 'the branch for Windows was not checked'], no='problem: '), ways='rcJk')
 # ---- 417 T1331 x T1150: one platform for both: the branch of UNIX, and the names as they are written there
-case('417', F(P('M', '', '>>IF __unix DEFINED\n    CALL "sub"\n    CALL "SUB" ON EXCEPTION DISPLAY "none" END-CALL\n>>ELSE\n    CALL "SUB"\n>>END-IF\n    STOP RUN.\n') + KEEPS), MU, needs='T1150 T1331', files=UX, exp=ok('sub 1\nnone\n'), ways='rcJ')
-case('417-windows', F(P('M', '', '>>IF __unix DEFINED\n    CALL "sub"\n>>ELSE\n    CALL "sub"\n    CALL "SUB" ON EXCEPTION DISPLAY "none" END-CALL\n>>END-IF\n    STOP RUN.\n') + KEEPS), MW, needs='T1150 T1331', files=WX, exp=ok('sub 1\nsub 2\n'), ways='rcJ')
+case('417', F(P('M', '', '>>IF __unix DEFINED\n    CALL "sub"\n    CALL "SUB" ON EXCEPTION DISPLAY "none" END-CALL\n>>ELSE\n    CALL "SUB"\n>>END-IF\n    STOP RUN.\n') + KEEPS), MU, needs='T1150 T1331', files=UX, exp=ok('sub 1\nnone\n'), notes='SUB? C+', ways='rcJ')
+case('417-windows', F(P('M', '', '>>IF __unix DEFINED\n    CALL "sub"\n>>ELSE\n    CALL "sub"\n    CALL "SUB" ON EXCEPTION DISPLAY "none" END-CALL\n>>END-IF\n    STOP RUN.\n') + KEEPS), MW, needs='T1150 T1331', files=WX, exp=ok('sub 1\nsub 2\n'), notes='SUB! C+', ways='rcJ')
 # ---- 418 T1228, the guide: AFTERWD of IBM and NOVAR of Micro Focus, and what they show with the remedy
 if 'T1228' in HAS:
     AW, NV = guide('other-results.md', 'PROGRAM-ID. AFTERWD.'), guide('other-results.md', 'program-id. NOVAR.')
@@ -228,7 +228,7 @@ if 'T1369' in HAS:
 # ---- 424 T1369: move.md: a level 66 of several items is a group; GnuCOBOL takes it as alphanumeric
     L66 = guide('move.md', '66 a renames b thru c.')
     for o, n in ((MF, 'MF'), (IBM, 'IBM'), ('--dialect ISO:1985', 'ISO')): case('424-' + n, L66, o, fmt='FREE', needs='T1369', exp=ok('[123  ]\n[00123]\n'), ways='rcJ')
-    case('424-GC', L66, GC, fmt='FREE', needs='T1369', exp=ok('[00123]\n[00123]\n'), ways='rcJB')
+    case('424-GC', L66, GC, fmt='FREE', needs='T1369', exp=ok('[00123]\n[00123]\n'), notes='N- N-', ways='rcJB')
 # ---- 425 T1369 x T1150: CHAIN finds the program by the letters which are written, on UNIX
 case('425', F(P('M', '01 A PIC X(3) VALUE "abc".\n', '    CHAIN "next-one" USING A.\n') + P('next-one', '', '    DISPLAY "[" P "]"\n    GOBACK.\n', link='01 P PIC X(5).\n', using=' USING P')), MU, needs='T1150 T1369', files=UX, exp=ok('[abc  ]\n'), J=CHJ, ways='rcJ')
 
