@@ -200,6 +200,8 @@ A role is a set of permissions, in `tools/pm/roles.toml`. The server checks each
 | Return a passed earlier step (4.2) | yes | no | no | from the own later step | from the own later step | no | no |
 | Log, result, time, links | yes | yes | yes | own | own | own | own retrospective |
 | Comment, finding | yes | yes | yes | yes | yes | yes | comment |
+| Ask a question (4.6) | – | yes | to `pm` or the user | to `pm` or the user | to `pm` or the user | to `pm` or the user | to `pm` or the user |
+| Pass a question on to the user, answer one to `pm`, withdraw one | withdraw | yes | no | no | no | no | no |
 | Upload a file; withdraw the own one (4.9) | yes | yes, also for others | yes | own | own | own | own retrospective |
 | Edit a comment | own | own | own | own | own | own | own |
 | Write a proposal; say whether it helped | no | no | no | no | no | no | yes |
@@ -280,7 +282,7 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 | `proposal` | id, sprint, seen, cause, change, figure, value_before, wanted, check_in (sprint), state (open, taken, refused, checked), decided_by, reason, carried_out_by, value_after, helped | Of the coach (4.6) |
 | `mark` | number, item or finding, C, M, R, G, U, ground, user, at (empty if imported) | For the points; one row for each item or finding |
 | `finding` | id, class, place, what, page, wrong_result, from_task, for_coach, found_by, met, decision, why_wait, task, state | From `found.md` |
-| `question` | id, item, **for (`user`, `pm`, a role)**, kind (question, approval), text, options, recommendation, asked_by, answer, answered_by, told_by, at, answered | What waits for a decision. With slice 2a |
+| `question` | id, item, **for (`user`, `pm`, a role)**, kind (question, approval), state (asked, open, answered, withdrawn), text, options, recommendation, asked_by, answer, answered_by, told_by, at, answered | What waits for a decision. With slice 2a |
 | `number_range` | area, from, to, task, note | From `row-ids.md`; two ranges of one area cannot overlap |
 | `test_run` | number, request, kind (run, seed, delivery), task or delivery, step, user, worktree, commit, uncommitted, command, wish, machine, given_by (service, script), reason, asked, began, ended, exit_code, others | Each test request, from `POST /api/tests` and the report files (6.3). The table comes with slice 1f and takes the files kept since slice 1 |
 | `problem` | number, kind, machine or request, owner, from, to, text, action, taken_by, taken_at | 6.3. An action names it |
@@ -348,11 +350,13 @@ A task that is **paused** is `blocked` with the item it waits for (`pm state T11
 | `--for` | Means | Shown |
 | --- | --- | --- |
 | `T####`, `B###` | It waits for that item; kept as a dependency, as with `--until`, which stays another word for it | 等 T0941 |
-| `Q####` | It waits for an answer of the user. "The user" alone is refused: ask first (`pm ask`), so that it stands before him | 等您：Q0031 |
+| `Q####` | It waits for an answer of the user. "The user" alone is refused, with the command which asks (4.3) | 等您：Q0031 |
 | `pm`, or a user of the team | A decision or an answer of that one | 等 PM |
 | `"<words>"` | Something outside: a right, a machine, a vendor | 等 S3 的写权限 |
 
-Without both `pm state … blocked` and `pm block` are refused (`reason_missing`, `wait_missing`), and the task stays as it was. An old task which was blocked in the files without them comes in as it is: the board says "原因未记录", and `BLOCKED` in `pm wake` asks for it.
+Without both `pm state … blocked` and `pm block` are refused (`reason_missing`, `wait_missing`), and the task stays as it was.
+
+**What was blocked before slice 2a**: when the table `wait` is made it is filled from the history. The reason is that of the last block (`blocked_because` of an imported task, the reason of the change of one blocked here), the item is that of `--until`, from its dependency. Only what is really missing is "未记录": often "for whom" alone, sometimes the reason too. `BLOCKED` in `pm wake` asks for the missing part; nothing is refused for it.
 
 A template with `finish = "direct"` has no `merge-queue`: the PM sets `done` when all steps have passed.
 
@@ -407,8 +411,8 @@ Each refusal has a code, a message which says what to do, and a test. Codes are 
 | `user_retired` | A retired user is assigned, or one with an assignment is retired | `java-c is retired.` / `java-c has T1207.3: withdraw it first.` |
 | `bad_transition` | The state cannot follow | `T1213 is blocked: from there only doing, todo or dropped.` |
 | `reason_missing` | Blocked, dropped, returned, reopened or skipped without a reason | `Say why: --why "…".` |
-| `wait_missing` | A task or step is blocked without saying for whom or what it waits (4.1) | `Say what it waits for: --for T0941, Q0031, pm or "<words>".` |
-| `summary_missing` | A hand-over, a verdict or a new page without 要点, with more than 3 lines, or without a Chinese character (4.10) | `Add --summary "<1 to 3 lines in Chinese: what is there now, what follows>".` |
+| `wait_missing` | A task or step is blocked without saying for whom or what it waits (4.1) | `Say what it waits for: --for T0941, Q0031, pm or "<words>".` For `--for user`: `Ask first: pm ask --for user "<question in Chinese>" --recommend "<…>", then block with --for and the number it gives.` |
+| `summary_missing` | A hand-over, a verdict or a new page without 要点, with more than 3 lines, or without a Chinese character (4.10) | `Add --summary "<1 to 3 lines in Chinese, about 120 characters each: what is there now, what follows>".` |
 | `depends_open` | Dispatch of an author while a `finish` dependency is open. A reviewer may always be dispatched | `T1213 waits for T1196 (doing, 75 %).` |
 | `depends_circle` | A dependency or a parent closes a circle | `T0007 -> T0008 -> T0007 is a circle.` |
 | `claim_overlap` | Dispatch of an author to a step in `change_files` of the template, while a task in work claims the same path. A study or a design is never refused for it | `crates/cobaltite-java/** is claimed by T1207 (java-a). Wait for it, or exempt it: pm waive T1213 claim_overlap --why "…".` |
@@ -513,9 +517,9 @@ A delivery is one joining of what is through, one full test and one push. It nev
 | `refused` | With the reason. The user sees it and can decide otherwise |
 | `checked` | In the sprint named, the server puts the new value beside the old one; the coach says whether it helped. One that was taken and is due is listed until then |
 
-**Questions to the user** (slice 2a). Whatever needs him is a question with `for = user`: an answer, or an approval such as an entry in the settings. `pm ask --for user "…" --options … --recommend …`, in Chinese. The first screen has its list "等您处理" from these and from nowhere else, so nothing has to be put there by hand. Three things see to it that none is missed:
+**Questions to the user** (slice 2a). Every user of the team may ask, `pm ask --for pm "…"` or `--for user "…"`. Whatever needs the user is a question with `for = user`: an answer, or an approval such as an entry in the settings. The text is Chinese, with `--options` and `--recommend`. **One which an agent asks goes to the PM first**: it is `asked` and stands in `pm wake` as `NEEDS`. The PM passes it on (`pm ask --pass Q0031`, with better words if needed), answers it from what is decided already, or withdraws it with a reason. Passed on, or asked by the PM, it is `open`. The first screen has its list "等您处理" from the open ones and from nowhere else, so nothing has to be put there by hand. Three things see to it that none is missed:
 
-- a task or step which waits for the user can be blocked only with the number of the question (4.1);
+- a task or step which waits for the user can be blocked only with the number of the question (4.1); one which is only `asked` will do;
 - a report whose `Needs` is not "none" stands in `pm wake` as `NEEDS` until the PM has made a question of it (`pm ask --from D0412`) or says that it needs none, with a reason;
 - an open one stays in the list until he has answered or the PM enters his answer with `--told`; withdrawn by the PM, it is shown to him once.
 
@@ -683,7 +687,7 @@ Today 1,251 `.log` files of the ledger are in git, below `selfcheck/T####-logs/`
 
 ### 4.10 要点: the summary in Chinese
 
-Reports, studies and docs are written in English, and the user reads Chinese. So each has a summary by **its author**, 1 to 3 lines of at most 120 characters: what is there now, what it means, what follows. It stands first wherever the text is shown; the text is one click below. **Nothing is translated by a machine**: what has no summary says "没有要点".
+Reports, studies and docs are written in English, and the user reads Chinese. So each has a summary by **its author**, 1 to 3 lines of about 120 characters (a longer line is taken as it is and never cut): what is there now, what it means, what follows. It stands first wherever the text is shown; the text is one click below. **Nothing is translated by a machine**: what has no summary says "没有要点".
 
 | Text | Its summary | Asked for by |
 | --- | --- | --- |
@@ -695,6 +699,10 @@ Reports, studies and docs are written in English, and the user reads Chinese. So
 - When the text of a page changes and the summary does not, the page says of which version it is ("要点写于 v3"), and so does the answer to `pm page put`.
 - The comment of a report begins with it. It is the word of an agent like the report itself.
 - Hand-overs before slice 2a and imported ones have none and are not asked for it.
+- A missing summary is named together with everything else that a hand-over lacks, also with `--try`, so nobody is refused twice.
+- A verdict of the user on the screen needs none. With `submit --for` the PM writes it.
+- It is exported in `pm/<id>.json` (11.7) with the hand-over, the review or the page.
+- The texts of agents and skills name `--summary`, `--for` and `pm ask` in the same delivery as slice 2a.
 
 ## 5. Templates
 
@@ -849,7 +857,7 @@ The service records, computes and warns. It starts no agent, moves no task and s
 | `LOST` | An agent ended before its hand-over, or was never started: `pm resume` |
 | `STALE` | A step is `doing`, for 120 minutes its user showed no activity, and no test run of its task waits or runs |
 | `DEAD-RUN` | An agent waits for a test run which was killed, for example by a restart of the session: its last report file has no end, the process is gone, and the agent did nothing for 10 minutes after it asked. While such a run lives, its agent is not `STALE` |
-| `RESUME` | What a paused task waited for is over; with how it ended, since a delivery that was given up is no push |
+| `RESUME` | What a paused or blocked task or step waited for is over, also a question which was answered, with the answer; with how it ended, since a delivery that was given up is no push |
 | `RED` | A task was taken out of a delivery and not joined again since |
 | `REPORT` | The report of an ended sprint, which is the PM's own work |
 | `PAUSED` | A task which waits on purpose, or for its dependencies and parts, with the reason. Stands last |
@@ -863,7 +871,7 @@ The service records, computes and warns. It starts no agent, moves no task and s
 | `GOAL`, `RETRO`, `PROPOSAL` | The running sprint has no goal; the retrospective of the last one is missing; no proposal is taken up, or one is due for its check |
 | `MACHINE`, `COST` | The warnings of 6.3 and 6.4 |
 | `NO-REPORT`, `UNPLACED`, `FILES` | An agent is finished for 10 minutes and no report of it came; reports which belong to no run or cannot be read; the files reach 80 % of their limit (4.9) |
-| `NEEDS` | A report needs something, and no question was made of it (4.6) |
+| `NEEDS` | An agent asked something, `pm` or the user, and the PM has not answered or passed it on; a report needs something, and no question was made of it (4.6) |
 | `ANSWER`, `MENTION` | The user answered a question; a comment names the PM, or an agent that has not read it |
 | `TAKEOVER` | Another session took the place of the PM in the last 24 hours, at work or quiet (2.4) |
 | `SWITCH`, `FOREIGN`, `BACKUP`, `COPY` | A switch was killed on its way (11.8); an exported file was changed by hand (11.5, 11.7); a backup failed; the last copy to the other place failed, or none arrived yet since. These are about the service itself and stand above all others |
@@ -1348,7 +1356,7 @@ $ pm tests
 
 | For | Command |
 | --- | --- |
-| Every specialist; the token knows user, task and step | `brief`, `start`, `log <text>`, `block <reason> --for <whom or what>`, `submit <what> --summary "<要点>" [--commit … --confirm … --try]`, `stop` |
+| Every specialist; the token knows user, task and step | `brief`, `start`, `log <text>`, `block <reason> --for <whom or what>`, `submit <what> --summary "<要点>" [--commit … --confirm … --try]`, `stop`, `ask --for pm/user "<question>"` |
 | | `result - [--version n or --append] [--section <name>]`, `stands -`, `comment [<id>] "<text with @names>"`, `comment --edit <number>`, `read`, `finding …`, `link <file or commit>`, `file add <path>… [--at <id>] [--kind …]`, `file withdraw <D####>` |
 | Reviewer | `pass <what was read>`, `return <points> [--fault <step>]` |
 | Reading | `show <id>`, `list [filters]`, `tree [id]`, `find <words>`, `history <id or user>`, `comments <id>`, `files <id>`, `file get <D####> [--to <path>]`, `team`, `tests`, `machines`, `cost [--by task,delivery,sprint,day]`, `load` |
@@ -1359,7 +1367,7 @@ $ pm tests
 | PM: delivery | `delivery open/add/remove/push/give-up/show` |
 | Coach | `propose`, `proposal check <id> --helped yes/no`; PM: `proposal take/refuse <id>` |
 | Dispatcher and PM: machines (slice 1f) | `machine watch`, `machine problems`, `machine take <number>`, `machine hold/free/drain/undrain/tidy`, `machine propose up`; each with `--problem <number>` or `--why` |
-| PM: other records | `range take/free/list`, `ask`, `answer --told`, `price`, `file move <D####> <id>` |
+| PM: other records | `range take/free/list`, `ask --pass <Q####>`, `ask --withdraw`, `answer`, `answer --told`, `price`, `file move <D####> <id>` |
 | PM: first command of a session | `hello pm [--take-over]` |
 | Operation | `template load`. Those which work on the database while no server does are commands of `pm-server`: `mirror`, `figures`, `export --to`, `backup`, `restore --from`; `switch-table --to`, `switch --from`, `switch-back` |
 
@@ -1425,7 +1433,7 @@ Purpose: where each task stands. "Sprints" first, the running one open; "Backlog
 ```
 
 - **The columns are the steps**: 待办, one for each step, 受阻, 等推送, 完成. A task in work stands in the column of its first step which is not passed, also while that step waits for its review or was returned; the card says which. The state of the task (4.1) is not changed by this: the columns between 待办 and 受阻 are all `doing`.
-- The step of a template says in which column it stands (`column = "code"`). The columns are those of `software`; `tool` has the same, a template with other steps, such as `docs`, names the nearest one, and the card shows the real name of the step.
+- The step of a template says in which column it stands (`column = "code"`). **A version of a template without this field**, which every task begun before slice 2a has, takes the column by the name of the step: 调查, 设计, 实装, 测试; any other step stands in 实装. The columns are those of `software`; `tool` has the same, a template with other steps, such as `docs`, names the nearest one, and the card shows the real name of the step.
 - **受阻** shows the reason and for whom or what it waits, and since when (4.1).
 - **A step without a holder is told**: "⚠ 无人" with the time since the step before was passed or its user left; a review without a reviewer "⚠ 无审查员". The same mark stands on the page of the task, in the backlog and as a figure in the head, and each is a line in `pm wake` (`NOBODY`, `REVIEW`). While the files rule nobody is recorded (11.4): then it says "未记录".
 - The delivery is a mark on the card.
@@ -1911,10 +1919,10 @@ All run on the development machine. The slice in which each begins is behind it.
 | Delivery | A task taken out, a push, giving up; a push after 09:00 of a task chosen the day before; a change of a task after the integration test | 1b |
 | Comments | Written and read on each kind of item, with user, run and time; many at once | 1b |
 | Mentions | A mention of a working, an ended, a free and an unknown user, of the PM, the human and a task: who sees it, until when. Edited: earlier text in the history, unread again. The words "the user says" in a comment of an agent give no `USER` line and no permission | 2a |
-| Blocked | Without a reason, without `--for`, with "user" instead of a question, with an unknown item: refused, state unchanged; each kind of `--for` as it is shown; an imported one without: "原因未记录" and `BLOCKED` | 2a |
-| 要点 | `submit`, `pass`, `return` without, with 4 lines, with English only: refused; of a report after each of the three, after `block`, and of an old one ("没有要点"); a page changed after its summary | 2a, 7c |
-| Columns | A task in each state of each step, for each template; a step in work whose user was retired: "无人" on card, page and in `pm wake`; in mirror mode "未记录" | 2a |
-| Questions to the user | Asked, answered on the screen, by `--told`, withdrawn; a report which needs something: `NEEDS` until a question or a reason; the list has all with `for = user` and no other | 2a |
+| Blocked | Without a reason, without `--for`, with "user" instead of a question, with an unknown item: refused, state unchanged; each kind of `--for` as it is shown; from before: an imported one with a reason, one with `--until`, one with a reason only (who is "未记录"), one with nothing; **what the refusal for "user" says is done word for word with the token of a specialist, and then the block goes** | 2a |
+| 要点 | `submit`, `pass`, `return` without, with 4 lines, with English only: refused, together with a missing log in one answer; a line of 200 characters whole; there and back through the export; of a report after each of the three, after `block`, and of an old one ("没有要点"); a page changed after its summary | 2a, 7c |
+| Columns | A task in each state of each step, for each template; a task with a version of its template without `column`; a step in work whose user was retired: "无人" on card, page and in `pm wake`; in mirror mode "未记录" | 2a |
+| Questions to the user | Asked by a specialist: `NEEDS`, not yet in the list; passed on, answered by the PM instead; `RESUME` after the answer. Asked by the PM, answered on the screen, by `--told`, withdrawn; a report which needs something: `NEEDS` until a question or a reason; the list has all that are open with `for = user` and no other | 2a |
 | Agent ended | Transcripts and `meta.json` files made for each line of the table in 2.3 | 1b |
 | Concurrency | 20 clients with random requests for a minute: no lost append, no number twice, no rule broken in the end state | 1b |
 | Names | The 22nd, 23rd, 26th and 27th user of a role | 1b |
@@ -2184,7 +2192,7 @@ The head of all screens gets 首页, 知识 and the search, which opens with `/`
  [全部]                       最近改动的页面   K0042 决定：测试机上限 · 您    K0040 研究：LOCK MODE · 调查员甲
 ```
 
-- **等您处理** is the list of open questions with `for = user` (4.6), the oldest first, those on which a task waits before the others. Answers and mentions for him stand below, apart: nothing depends on them.
+- **等您处理** is the list of questions with `for = user` which are `open` (4.6), the oldest first, those on which a task waits before the others. Answers and mentions for him stand below, apart: nothing depends on them.
 - **The sprint shown is the one which runs**, by its date and not as "today": between midnight and 09:00 that is the one of the day before. Below it stands **the plan of the next one**: its goal, or that none is written yet, and how many tasks are chosen. When none runs, the result of the last one stands in its place. When the server changes over at 09:00 the screen follows.
 - Each report shows its 要点 (4.10) first.
 
