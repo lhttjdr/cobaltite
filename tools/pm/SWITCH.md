@@ -1,83 +1,140 @@
 # The evening of the switch
 
-From the files of the ledger to the PM service (DESIGN.md, 11.5 to 11.8). **Only after the user has said yes.** All commands run in the main checkout, `~/Workspaces/koopa-rs`, by the PM. The service is away for about 15 seconds; no agent has to stop.
+From the files of the ledger to the PM service (DESIGN.md, 11.5 to 11.8). **Only after the user has said yes.** The PM gives all commands, in the main checkout, `~/Workspaces/koopa-rs`. The service is away for about 15 seconds; no agent has to stop.
 
-## Before, in this order
+Each block can be given in a new shell. When a command does not show what stands under **Shows**, do what stands under **Else**, and go on only after it.
 
-1. A 推送 is just done: as long as an issue is joined and not pushed, the service writes the files and does not commit them.
-2. `tools/pm`, with `people.toml`, is merged into `main`. Then the programs, from there: `tools/pm/install.sh`. It takes a minute, keeps the old ones when the new ones do not answer, and voids tokens the first time. After it: `tools/pm/pm hello pm`.
-3. The files and the service say the same. Settle in the files what this names, above all an issue which waits for the merge while one of its reviews is open: after the switch that review can be passed only on the board.
+## 1. Before
 
-   ```
-   curl -s 127.0.0.1:8766/api/backlog | python3 -c 'import json,sys
-   for n in json.load(sys.stdin)["head"]["notices"]:
-       if n["code"] in ("file_ahead","file_behind","no_task_begun"): print(n["item"], n["text"])'
-   python3 tools/pm/compare.py --live
-   ```
+**1.1 A 推送 is just done.** As long as an issue is joined and not pushed, the service writes the files and does not commit them.
 
-   The last line of `~/.cobaltite/pm/compare.tsv` has 0 in its second column, or the PM knows the cause of each. `pm-server switch` does not look at it.
-4. The table, from a copy, so that the service goes on:
+**1.2 The programs.** `tools/pm`, with `people.toml`, is merged into `main`.
 
-   ```
-   mkdir -m 700 /tmp/switch && cp "$(ls -t ~/.cobaltite/pm/backup/*.db | head -1)" /tmp/switch/pm.db
-   ~/.cobaltite/pm/bin/pm-server switch-table --db /tmp/switch/pm.db --to /tmp/switch/table.tsv
-   ```
+```
+tools/pm/install.sh
+tools/pm/pm hello pm
+```
 
-## The table
+- **Shows**: `pm-server answers, and pm-pool-report was started again after it`; then the token of the PM.
+- **Else**: it says why, and the version of before runs on. Its last words: `journalctl --user -u pm-server -n 50`. No switch on this evening.
+
+**1.3 The files and the service say the same.**
+
+```
+curl -s 127.0.0.1:8766/api/backlog | python3 -c 'import json,sys
+for n in json.load(sys.stdin)["head"]["notices"]:
+    if n["code"] in ("file_ahead","file_behind","no_task_begun"): print(n["item"], n["text"])'
+python3 tools/pm/compare.py --live; tail -1 ~/.cobaltite/pm/compare.tsv
+```
+
+- **Shows**: no notice; and a line of the last minute with 0 in its second column.
+- **Else**: settle each notice in the file of the issue, above all one which waits for the merge while a review is open: after the switch its agent cannot pass that review. Of a difference the PM knows the cause, or there is no switch.
+
+**1.4 The table**, from a copy, so that the service goes on:
+
+```
+rm -rf /tmp/switch && mkdir -m 700 /tmp/switch &&
+  cp "$(ls -t ~/.cobaltite/pm/backup/*.db | head -1)" /tmp/switch/pm.db &&
+  ~/.cobaltite/pm/bin/pm-server switch-table --db /tmp/switch/pm.db --to /tmp/switch/table.tsv
+```
+
+- **Shows**: `/tmp/switch/table.tsv: fill the column user …`
+- **Else**: no backup is there: `ls ~/.cobaltite/pm/backup`; one is made each hour in which something was changed.
+
+## 2. The table
 
 | `state` | What the PM fills in |
 | --- | --- |
 | `over` | Nothing: the past |
-| `todo`, `doing`, `returned`, `review` | `user`: the member who goes on where an agent is at work now; else `nobody`, and a dispatch follows. One task for each member, and only a role which the type names. The last column is what a dispatch would refuse |
-| `through` | `commit`: by which the issue was joined, in the branch of the newest open delivery. Empty: not joined yet, or its review is still open |
+| `todo`, `doing`, `returned`, `review` | The member who goes on, where an agent is at work now; else `nobody`, and a dispatch follows. One task for each member, and only a role which the type names. The last column is what a dispatch would refuse |
+| `through` | `commit`: by which the issue was joined, in the branch of the newest open delivery. Empty: not joined yet, or a review is still open |
 
-The commits of all branches which are joined as they are; the others are named, and looked up by hand:
+The commits of all branches which are joined as they are. `N` is the branch which has all joined issues:
 
 ```
-T=/tmp/switch/table.tsv N=batch310     # the branch which has all joined issues
+T=/tmp/switch/table.tsv; N=batch310
 for i in $(awk -F'\t' '$5=="through"{print $1}' $T); do
   b=$(sed -n 's/^branch: *//p' .claude/ledger/tasks/$i-*.md)
   c=$(git rev-parse -q --verify "${b:-none}^{commit}") && git merge-base --is-ancestor $c $N &&
     sed -i "s/^$i\t\t\t\tthrough\t\t/&${c:0:12}/" $T || echo "$i: by hand"
 done
+awk -F'\t' '$5!="over" && $5!="through" && $6=="" {print "who goes on? " $1, $2, $3}' $T
 ```
 
-## The moment
+- **Shows**: only the issues to be looked up by hand, and who is still missing.
+- **By hand**: `git log --oneline $N --grep T1144 | grep -i join` names the commit of the join. It goes into the column `commit`; when there is none, the issue is not joined, and the column stays empty.
+
+## 3. The moment
 
 ```
+T=/tmp/switch/table.tsv; N=batch310
 systemctl --user stop pm-server
-~/.cobaltite/pm/bin/pm-server switch --from /tmp/switch/table.tsv --next $N | tee /tmp/switch/tokens
+~/.cobaltite/pm/bin/pm-server switch --from $T --next $N > /tmp/switch/tokens; tail -3 /tmp/switch/tokens
 ```
 
-- **It refuses, and nothing is changed**: it names every line which does not fit. An agent went on meanwhile: `switch-table --to …` again (without `--db`, the server is stopped), put the names in, once more. It takes too long: `systemctl --user start pm-server`, and another evening.
-- **It says "the service rules the ledger now"**:
+- **Shows**: `the service rules the ledger now …`, and a line for each member who goes on.
+- **Else** nothing was changed, and it names every line which does not fit. **The server is started again first**: `systemctl --user start pm-server`. Then mend the table and do this block once more:
+
+| It says | Do |
+| --- | --- |
+| `the table has no such line`, `is not so any more` | An agent went on meanwhile: 1.4 again, and the names and commits of before into the new table |
+| `who goes on?` | A member, or `nobody` |
+| `is not through: … is in review` | Take the commit out of that line |
+| `is not in next` | The commit is not in `$N`: look it up again |
+| `The files of the ledger still change` | Somebody writes: wait, then once more |
+
+**The server with its files**, only after the switch was done:
 
 ```
 u=~/.config/systemd/user/pm-server.service
-sed -i 's|^ExecStart=.*/pm-server$|& --write-ledger yes|' $u && grep -- --write-ledger $u
-systemctl --user daemon-reload && systemctl --user start pm-server
-tools/pm/pm wake
+sed -i 's|^ExecStart=[^ ]*/pm-server|& --write-ledger yes|' $u &&
+  grep -E '^ExecStart=.* --write-ledger yes( |$)' $u &&
+  systemctl --user daemon-reload && systemctl --user start pm-server && sleep 3 && tools/pm/pm wake | head -5
 ```
 
-## After it
+- **Shows**: the line `ExecStart=…` with the option, once; then `wake` without a line `SWITCH` or `FOREIGN`.
+- **Else**: `SWITCH … writes none of its files`: the option is missing; put it into the line `ExecStart=` by hand, then the last line of this block. The server does not start: `journalctl --user -u pm-server -n 50`, and section 5.
 
-1. Each running agent gets its line of `/tmp/switch/tokens`: `tools/pm/pm -t <token> brief`. Then `rm -r /tmp/switch`: the tokens stand in it.
-2. Merge the texts for the time after it: `git merge t1297-texts`.
-3. `git diff --stat .claude/ledger/tasks`: only issues of the table differ, in `updated`, the order of `depends`, and `progress` where the tasks say something else.
-4. The board of 8765, `gate.py list`, `json`, `check`, `push`, `wake.py`, `progress.py` go on, on the export. `gate.py submit`, `pass`, `return`, `new-task.py`, `review.py` and `batches.py` refuse and name `pm`.
-5. A new version is put in place by `install.sh` as before; it keeps `--write-ledger yes`.
-
-## The way back
-
-It keeps everything done meanwhile: the files have it, and `pm/` what they have no place for. About 15 seconds.
+## 4. After it
 
 ```
+systemctl --user disable --now pm-compare.timer 2>/dev/null
+git merge --no-ff -m "Skills, agents and README for the PM service" t1297-texts
+git diff --stat .claude/ledger/tasks | tail -1
+```
+
+- **Shows**: a merge without a conflict; and only issues of the table with a difference, in `updated`, the order of `depends`, and `progress`.
+- **Else**: a conflict: `git merge --abort`, and mend the branch; the service does not wait for it. Another issue differs: look at it with `git diff`, before anything is committed.
+
+1. Each running agent gets its line of `/tmp/switch/tokens`, as `tools/pm/pm -t <token> brief`. Then `rm -r /tmp/switch`: the tokens stand in it.
+2. The board of 8765, `gate.py list`, `json`, `check`, `push`, `wake.py`, `progress.py` go on, on the export. `gate.py submit`, `pass`, `return`, `new-task.py`, `review.py` and `batches.py` refuse and name `pm`.
+3. A new version is put in place by `install.sh` as before; it keeps `--write-ledger yes`.
+
+## 5. The way back
+
+It keeps everything that was done meanwhile: the files have it, and `pm/` what they have no place for. About 15 seconds.
+
+```
+u=~/.config/systemd/user/pm-server.service
 systemctl --user stop pm-server
-~/.cobaltite/pm/bin/pm-server switch-back
-sed -i 's| --write-ledger yes||' ~/.config/systemd/user/pm-server.service
-systemctl --user daemon-reload && systemctl --user start pm-server
+~/.cobaltite/pm/bin/pm-server switch-back &&
+  sed -i '/^ExecStart=/s| --write-ledger yes||' $u && ! grep -E '^ExecStart=.* --write-ledger' $u &&
+  systemctl --user daemon-reload && systemctl --user start pm-server && echo "the files rule"
 ```
 
-- The switch was killed on its way (`SWITCH` in `pm wake`, scripts refuse): the same commands open the files again.
-- A file changed by hand stops it, with its name: take the change over or throw it away first.
-- At the next switch a member who still has a task from the last one gets `nobody` in the table, and goes on with its old token.
+- **Shows**: `the files rule again …`, or after a killed switch `a switch had been stopped on its way …`; at the end `the files rule`.
+- **Else** the service still rules, and needs its option: **start it as it is**, `systemctl --user start pm-server`. It names the files which somebody changed by hand: take each change over with `pm`, or throw it away (`git diff <file>`), wait a minute until the file is written, then this block once more.
+
+Then what goes with the service, when the texts of section 4 were merged:
+
+```
+m=$(git log -1 --format=%h --merges --grep "Skills, agents and README for the PM service")
+git revert -m 1 --no-edit $m
+git add .claude/ledger/pm .claude/ledger/tasks .claude/ledger/*.tsv && git commit -m "Ledger: back from the PM service"
+```
+
+- **Shows**: the texts as they were, in a commit; and a commit with the files as the service left them.
+- **Else**: a conflict in the revert: `git revert --abort`, and bring back the skills one by one with `git checkout $m^1 -- .claude/skills .claude/agents .claude/ledger/README.md`.
+
+1. **Each running agent is told**: write into the files again, with `gate.py`, as its text said before; its token is of no use any more. What it handed over with `pm` stands in the files.
+2. For the next switch the texts are merged by taking the revert back, `git revert <commit of the revert>`: a second merge of the same branch brings nothing. A member who still has a task from the last switch gets `nobody` in the table, and goes on with its old token.

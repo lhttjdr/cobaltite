@@ -21,16 +21,21 @@ pub use snapshot::{MARK, Snapshot};
 
 use crate::rows::Tx;
 use crate::{Result, bad};
-use pm_api::{Code, Refusal, Request};
+use pm_api::{Code, Mode, Refusal, Request};
 use serde_json::json;
 
 /// Do the files rule?
 pub(crate) fn mirrors(tx: &Tx<'_>) -> Result<bool> {
+    is_mode(tx, Mode::Mirror)
+}
+
+/// Is this the mode which was set last?
+pub(crate) fn is_mode(tx: &Tx<'_>, mode: Mode) -> Result<bool> {
     let row = tx.query(
         "SELECT text FROM setting WHERE name = 'mode' ORDER BY version DESC LIMIT 1",
         &[],
     )?;
-    Ok(row.first().is_some_and(|r| r["text"] == json!("mirror")))
+    Ok(row.first().is_some_and(|r| r["text"] == json!(mode.name())))
 }
 
 /// In mirror mode only what belongs to the service is changed by requests: the team, settings, goals and results.

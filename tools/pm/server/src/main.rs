@@ -202,6 +202,9 @@ async fn run() -> Result<()> {
     if !away.is_empty() {
         service.copies_go_away();
     }
+    if writes {
+        service.writes_the_ledger();
+    }
     let looking = service.clone();
     std::thread::spawn(move || {
         let say = |what: &str, done: pm_core::Result<()>| {
