@@ -744,8 +744,16 @@ impl<'a> Translator<'a> {
             }
         };
         let parameter = |(n, &(_, changes)): (usize, &(bool, bool))| {
-            let item = parameter_of(p, self.ir, n).expect("was found for the header");
-            described(item, n, changes, self.sets_parameter_first(n))
+            match parameter_of(p, self.ir, n) {
+                Some(item) => described(item, n, changes, self.sets_parameter_first(n)),
+                // An item in a record has no storage as a parameter: a statement which uses it is refused by the IR, so it is one which
+                // the program does not use, as in the interpreter (CALLS-1906).
+                None => {
+                    let item = crate::sharing::item_of_no_record(p, self.ir, n).expect("the IR found it in the LINKAGE SECTION");
+                    let size = size_of(&p.items[item]);
+                    Parameter { item, name: None, is_area: false, is_shared: false, size, is_unbounded: false, changes: false, is_set_first: false }
+                }
+            }
         };
         let n = self.ir.parameters.len();
         let is_set_first = self.ir.returning_storage.is_some() && self.sets_parameter_first(n);

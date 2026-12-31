@@ -24182,3 +24182,73 @@ end program S.
 a
 --- told
 not yet: MOVE of a value to P, which has 2 digit positions: the last digit would be cut or rounded, and no page tells which
+=== calls-1907-mf USING R in the header, R in a record of the LINKAGE SECTION, which the program does not use (Java as run), in a separate program
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(3) VALUE 1.
+01 B PIC 9(3) VALUE 1.
+PROCEDURE DIVISION.
+CALL "S" USING A.
+DISPLAY A B.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 Z PIC 9(3).
+01 G.
+05 R PIC 9(3).
+PROCEDURE DIVISION USING R.
+CONTINUE.
+GOBACK.
+END PROGRAM S.
+--- out
+001001
+=== calls-1907-ibm USING R in the header, R in a record of the LINKAGE SECTION, which the program does not use (Java as run), in a separate program
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(3) VALUE 1.
+01 B PIC 9(3) VALUE 1.
+PROCEDURE DIVISION.
+CALL "S" USING A B.
+DISPLAY A B.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 Z PIC 9(3).
+01 G.
+05 F PIC X.
+05 R.
+10 R1 PIC 9(2).
+10 R2 PIC X.
+PROCEDURE DIVISION USING R Z.
+ADD 4 TO Z.
+GOBACK.
+END PROGRAM S.
+--- out
+001005
+=== calls-1907-started USING R in the header, R in a record of the LINKAGE SECTION, which the program does not use (Java as run), in the program which is started
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 Z PIC 9(3).
+01 G.
+05 R PIC 9(3).
+PROCEDURE DIVISION USING R.
+DISPLAY 'END'.
+GOBACK.
+END PROGRAM S.
+--- out
+END
