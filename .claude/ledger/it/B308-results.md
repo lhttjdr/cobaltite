@@ -50,6 +50,17 @@ Debug tests in all: 7003 in the full test and these 978 = **7981 passed**, 0 fai
 
 `b308-between.log`; the 0 to 0 are those six and no others.
 
+## On 9ccbcf715c, after the two commits for the speed
+
+| Part | Result | Log |
+| --- | --- | --- |
+| `three_ways` whole, `COBALTITE_GOLDEN=full`, alone on its machine | 35 passed, 0 failed; 62,581 programs, each of the 2,646 differences has its line; `results_of_run`: 59,659 programs, 0 changed | `b308-final-ways-a.log` |
+| `two_runs`, `two_runs_sequences`, `compile`, tables, crates native and llvm, interp, Java | **1 red:** `file_cases::rows_of_checks_have_their_programs`. T1396 marked CHK-169 `java read` and `ok`; Java stops there with other words, which is `wrong` in the program and `yes`, `defect` in the table (as CHK-076). Not corrected yet; the program itself is right in `file_cases`. All else green | `b308-final-suites-a.log` |
+| NIST compiled, full | IBM 392, GC 403, ISO 1985 403: as 307 | `b308-final-nist-a.log` |
+| `precheck.sh --no-tests --batch main` | ok, six steps | `b308-final-nist-a.log` |
+
+`three_ways/results.tsv` does not have the three programs of CHK-169 to 171 yet: no fault for precheck.
+
 ## Time (T1125), 307 against 308
 
 **One row is at the bound of 5 % and in the clean measurement over it: compiled programs where bytes are not known, +5.8 %.** Main before the delivery (526ab1dd0a) against 9ccbcf715c, i-0f5d20661764f06d5 (c6i.8xlarge). Medians of 9 rounds, CPU seconds of the process:
@@ -88,6 +99,6 @@ Join faults, each in a commit of its own or in the merge: a new value `Mapping::
 
 ## Not run
 
-- `three_ways` as a whole after 5fd30de2cf: only the two programs of its lines and those of the changed results.
+- Golden, NIST in Java, Oracle, MQ and ODBC after 6433c349e0: the two commits for the speed change `run` and compiled programs.
 - `two_runs` alone on a machine.
 - Windows: after the push, on GitHub. T0702 was never tried there. Precheck names `three_ways.rs:829`, which searches for `\n` in a file of the repository: a checkout with CR LF can fail there.

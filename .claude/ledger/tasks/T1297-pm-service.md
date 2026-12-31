@@ -237,3 +237,7 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - "问题就在这里，目前，user是自动创建的吧", then "可以，把名单列出来我看看，按这个改吧". A user is a lasting member with a name, a role and a record; made, changed and retired only by the human or the PM (tools/pm/people.toml and the page 成员), with a reason in the history. The dispatch takes a free member of the role, otherwise it waits (`nobody_free`) or the PM adds one. A run of a program is an attendance of that member, shown only in the history. No limit of the number.
 - Names are short names ("林舟 · 运行时工程师"), not 甲乙丙; draft of the list: studies/T1297-people.toml, confirmed by the user at 04:10 ("名单可以").
 - @ of a member, of a role (the PM gives it to a free one), of 项目经理, of the user (首页, 等您处理).
+
+### User, 2027-01-01 04:38: views for the PM
+
+- "燃尽图不见了？有其它PM用的视图，也该加上": burn chart, added and done, cumulative flow, returns, aging, estimates, load and bottleneck, critical path and WBS, under 报表 (author of pool, cost and time).
