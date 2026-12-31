@@ -1,0 +1,57 @@
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 9.74s
+  Executable tests/graph_cases.rs (/home/ubuntu/t/release/build/cobaltite-cli/39eed10cfb2e8516/out/graph_cases-39eed10cfb2e8516)
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.17s
+     Running tests/graph_cases.rs (/home/ubuntu/t/release/build/cobaltite-cli/39eed10cfb2e8516/out/graph_cases-39eed10cfb2e8516)
+
+running 1 test
+1 counts, 300 items: 1.38 s without ODOSLIDE, 1.66 s with it: 1.20
+3 counts, 300 items: 1.33 s without ODOSLIDE, 2.21 s with it: 1.67
+1 counts, 300 items GLOBAL: 1.36 s without ODOSLIDE, 1.88 s with it: 1.38
+test cost_of_items_which_a_count_moves has been running for over 60 seconds
+3 counts, 300 items GLOBAL: 1.34 s without ODOSLIDE, 3.64 s with it: 2.71
+1 counts, 3000 items: 4.23 s without ODOSLIDE, 4.92 s with it: 1.16
+3 counts, 3000 items: 4.30 s without ODOSLIDE, 3.87 s with it: 0.90
+1 counts, 3000 items GLOBAL: 2.75 s without ODOSLIDE, 3.28 s with it: 1.19
+
+thread 'cost_of_items_which_a_count_moves' (1532924) panicked at apps/cobaltite-cli/tests/graph_cases.rs:2037:5:
+1 counts, 300 items: 1.38 s, 1.66 s
+3 counts, 300 items: 1.33 s, 2.21 s
+1 counts, 300 items GLOBAL: 1.36 s, 1.88 s
+3 counts, 300 items GLOBAL: 1.34 s, 3.64 s
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test cost_of_items_which_a_count_moves ... FAILED
+
+failures:
+
+failures:
+    cost_of_items_which_a_count_moves
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 61 filtered out; finished in 208.47s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+Command exited with non-zero status 101
+	Command being timed: "cargo test --locked --release -p cobaltite-cli --test graph_cases -- --ignored --nocapture cost_of_items_which_a_count_moves"
+	User time (seconds): 189.18
+	System time (seconds): 36.16
+	Percent of CPU this job got: 103%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:38.72
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 431888
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 80
+	Minor (reclaiming a frame) page faults: 11841473
+	Voluntary context switches: 3132
+	Involuntary context switches: 2234
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 1569728
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 101
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

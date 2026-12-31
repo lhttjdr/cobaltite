@@ -5396,3 +5396,159 @@ cursor 2,6
 cursor 2,3
 |
 |05
+## w01a
+--- 0
+cursor 1,1
+|_____
+|_____
+--- 1
+cursor 1,3
+|ab___
+|_____
+--- 2 bell 1
+cursor 1,4
+|abZ__
+|_____
+--- 3
+cursor 1,4
+|abZ__
+|_____
+---
+>[abZ  ][     ]
+## w01b
+--- 0
+cursor 1,1
+|_____
+|_____
+--- 1
+cursor 1,3
+|ab___
+|_____
+--- 2 bell 1
+cursor 1,4
+|abZ__
+|_____
+--- 3
+cursor 1,4
+|abZ__
+|_____
+---
+>[abZ  ][     ]
+## w01c
+--- 0
+cursor 1,1
+|_____
+|_____
+--- 1
+cursor 2,3
+|ab___
+|cd___
+--- 2 bell 1
+cursor 2,4
+|ab___
+|cdZ__
+--- 3
+cursor 2,4
+|ab___
+|cdZ__
+---
+>[ab   ][cdZ  ]
+## w01d
+--- 0
+cursor 1,1
+|_____
+|_____
+--- 1
+cursor 2,3
+|ab___
+|cd___
+--- 2 bell 1
+cursor 2,4
+|ab___
+|cdZ__
+--- 3
+cursor 2,4
+|ab___
+|cdZ__
+---
+>[ab   ][cdZ  ]
+## w01e
+--- 0
+cursor 1,1
+|_____
+|_____
+--- 1
+cursor 1,1
+|abc__
+|_____
+--- 2 bell 1
+cursor 1,2
+|Zbc__
+|_____
+--- 3
+cursor 1,2
+|Zbc__
+|_____
+---
+>[Zbc  ][     ]
+## w01f
+--- 0
+cursor 1,1
+|_____
+|_____
+--- 1
+cursor 1,1
+|abc__
+|_____
+--- 2
+cursor 1,2
+|Zabc_
+|_____
+--- 3
+cursor 1,2
+|Zabc_
+|_____
+---
+>[Zabc ][     ]
+## w02a
+--- 0
+cursor 1,1
+--- 1
+cursor 1,3
+|ab
+--- 2 bell 1
+cursor 1,4
+|abZ
+--- 3
+cursor 1,6
+|abZ
+---
+>[abZ  ]
+## w02b
+--- 0
+cursor 1,1
+--- 1
+cursor 1,3
+|ab
+--- 2 bell 1
+cursor 1,4
+|abZ
+--- 3
+cursor 1,6
+|abZ
+---
+>[abZ  ]
+## w02c
+--- 0
+cursor 1,1
+--- 1
+cursor 1,3
+|ab
+--- 2 bell 1
+cursor 1,4
+|abZ
+--- 3
+cursor 1,6
+|abZ
+---
+>[abZ  ]

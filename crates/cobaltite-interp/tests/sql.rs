@@ -208,3 +208,41 @@ fn xml_parse_and_sort_after_sqlerrd5_not_known_8_3_3_4_usq076() {
     let source = connected(environment, "", sort).replacen("WORKING-STORAGE SECTION.", "FILE SECTION.\nSD W.\n01 WR PIC X.\nWORKING-STORAGE SECTION.", 1);
     assert_eq!(after_connect("other-files = 'environment'", &source, false), ("B\na\nEND\n".to_string(), Ok(0)));
 }
+
+/// [MF] What the SQL of a program uses of the rules which are only assumed, though no item of it is COMP-5 or a pointer: the letters of the name
+/// which WHENEVER ... DO CALL calls (HRCDRHCDIR1R), and the order of the machine in the length field of EXEC SQL VAR (GUID-5EBBE48C), in a
+/// descriptor of ANSI dynamic SQL, in the SQL TYPE items of OpenESQL with a length, and in the SQLCA of GEN-SQLCA (GUID-F3AFCCF2).
+#[test]
+fn unsettled_parts_of_the_run_rules_in_sql_guid_5ebbe48c_guid_f3afccf2() {
+    const ORDER: &str = "run.byte-order";
+    const NAMES: &str = "run.program-names";
+    let used = |is_oracle: bool, data: &str, procedure: &str| -> Result<Vec<&str>, Vec<String>> {
+        let (line, data) = if data.starts_with('$') { data.split_once('\n').unwrap() } else { ("", data) };
+        let source = format!("{line}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n    STOP RUN.\n");
+        let lower = || lowered_with(&source, is_oracle.then(|| OracleOptions { dynamic_ansi: procedure.contains("DESCRIPTOR"), ..Default::default() }));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let programs = if is_oracle { lower() } else { open_esql(lower) };
+        MICRO_FOCUS.with(|m| m.set(false));
+        programs.map(|p| p[0].unsettled.iter().copied().collect())
+    };
+    let code = SQLCA.replace("COMP-5", "COMP");
+    let mut wrong = Vec::new();
+    let delete = "EXEC SQL DELETE FROM T END-EXEC.";
+    for (is_oracle, data, procedure, expected) in [
+        (true, code.clone(), delete.to_string(), &[][..]),
+        (true, code.clone(), format!("EXEC SQL WHENEVER SQLERROR DO CALL \"SHOW\" END-EXEC. {delete}"), &[NAMES]),
+        (true, format!("{code} 01 V PIC X(22). EXEC SQL VAR V IS VARCHAR(20) END-EXEC."), delete.into(), &[ORDER]),
+        (true, format!("{code} 01 V PIC X(22). EXEC SQL VAR V IS STRING(22) END-EXEC."), delete.into(), &[]),
+        (true, code.clone(), "EXEC SQL ALLOCATE DESCRIPTOR 'D' END-EXEC.".into(), &[ORDER]),
+        (false, OPEN_ESQL_SQLCA.replace("COMP-5", "COMP"), delete.into(), &[]),
+        (false, format!("{} 01 V SQL TYPE IS CHAR-VARYING(20).", OPEN_ESQL_SQLCA.replace("COMP-5", "COMP")), "EXEC SQL DELETE FROM T WHERE A = :V END-EXEC.".into(), &[ORDER]),
+        (false, format!("{} 01 V SQL TYPE IS DATE.", OPEN_ESQL_SQLCA.replace("COMP-5", "COMP")), "EXEC SQL DELETE FROM T WHERE A = :V END-EXEC.".into(), &[]),
+        (false, "$SET SQL(GEN-SQLCA)\n01 N PIC X.".into(), delete.into(), &[ORDER]),
+    ] {
+        let found = used(is_oracle, &data, &procedure);
+        if found.as_deref() != Ok(expected) {
+            wrong.push(format!("{data} {procedure}: {found:?}, not {expected:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

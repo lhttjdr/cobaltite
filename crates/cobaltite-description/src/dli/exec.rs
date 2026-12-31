@@ -27,7 +27,7 @@ use crate::executing::Problem;
 use crate::{fits as fits_words, words, Description};
 use store::{satisfies, Cursor, Level, Position, Search, Tree};
 
-pub use call::{is_dli_call, Calls};
+pub use call::{asks_itself, is_dli_call, is_executed, Calls, Given};
 pub use command::Commands;
 pub use store::Status;
 
@@ -90,6 +90,11 @@ pub trait Executes {
         let _ = (a, r);
         Ok(())
     }
+    /// The bytes of an argument of a CALL which it uses, those at `range` of the item `name`: the only way in which a CALL reads
+    /// them. They have to be known and not undefined (design/dli.md, "The accessor").
+    fn argument_bytes(&self, range: Range<usize>, name: &str) -> Done<Vec<u8>>;
+    /// Those up to the first which is not known or undefined, to look at the start of a name.
+    fn known_argument_bytes(&self, range: Range<usize>) -> Vec<u8>;
     fn out(&mut self) -> &mut dyn Write;
     fn time_now(&self) -> Done<Now>;
     /// How much of the description was used, if there is one.
@@ -466,6 +471,16 @@ impl Session {
         Ok(BLANK)
     }
 
+    /// Whether GU, or GN if `is_next`, of the I/O PCB has a segment of a message to give. Else it ends with a status.
+    fn has_text(&self, is_next: bool) -> bool {
+        let Some(messages) = &self.ims().messages else { return false };
+        match self.message {
+            Some((m, segment)) if is_next => messages[m].segments.get(segment).is_some(),
+            None if is_next => false,
+            _ => messages.get(self.next_message).is_some(),
+        }
+    }
+
     /// The types of the segments which the last Get Hold retrieved.
     fn held(&self, p: usize) -> Vec<usize> {
         let db = self.database(p).0;
@@ -686,24 +701,23 @@ impl<E: Executes + ?Sized> Units for E {}
 
 /// The PCBs and the messages.
 trait Pcbs: Executes {
-    fn mask(&mut self, p: usize) -> &mut [u8] {
-        let s = &self.dli().pcbs[p];
-        let r = s.start..s.start + s.size;
-        self.bytes_mut(r)
+    /// The part of a mask which DL/I writes: only that becomes known, so never more than is written.
+    fn field(&mut self, p: usize, part: Range<usize>) -> &mut [u8] {
+        let start = self.dli().pcbs[p].start;
+        self.bytes_mut(start + part.start..start + part.end)
     }
 
     fn set_status(&mut self, p: usize, status: Status) {
-        self.mask(p)[10..12].copy_from_slice(&status);
+        self.field(p, 10..12).copy_from_slice(&status);
     }
 
     /// Sets what a DB PCB tells of the position.
     fn set_feedback(&mut self, p: usize) {
         let (level, name, key) = self.dli().feedback(p);
-        let mask = self.mask(p);
-        mask[8..10].copy_from_slice(format!("{level:02}").as_bytes());
-        put_text(&mut mask[20..28], &name);
-        mask[28..32].copy_from_slice(&(key.len() as u32).to_be_bytes());
-        mask[36..36 + key.len()].copy_from_slice(&key);
+        self.field(p, 8..10).copy_from_slice(format!("{level:02}").as_bytes());
+        put_text(self.field(p, 20..28), &name);
+        self.field(p, 28..32).copy_from_slice(&(key.len() as u32).to_be_bytes());
+        self.field(p, 36..36 + key.len()).copy_from_slice(&key);
     }
 
     /// The words for a status in the description: the function, the PCB, and the segments.
@@ -753,19 +767,18 @@ trait Pcbs: Executes {
             counts.messages += 1;
         }
         let day = day_of_year(now.year, now.month, now.day);
-        let mask = self.mask(p);
-        put_text(&mut mask[0..8], &message.terminal);
+        put_text(self.field(p, 0..8), &message.terminal);
         let century = if now.year >= 2000 { 1 } else { 0 };
-        mask[12..16].copy_from_slice(&packed(&format!("{century}{:02}{day:03}", now.year % 100)));
-        mask[16..20].copy_from_slice(&packed(&format!("{:02}{:02}{:02}{}", now.hour, now.minute, now.second, now.hundredths / 10)));
-        mask[20..24].copy_from_slice(&(m as u32 + 1).to_be_bytes());
-        put_text(&mut mask[24..32], message.module.as_deref().unwrap_or_default());
-        put_text(&mut mask[32..40], message.user.as_deref().unwrap_or_default());
-        put_text(&mut mask[40..48], message.group.as_deref().unwrap_or_default());
-        mask[48..52].copy_from_slice(&packed(&format!("{:04}{day:03}", now.year)));
+        self.field(p, 12..16).copy_from_slice(&packed(&format!("{century}{:02}{day:03}", now.year % 100)));
+        self.field(p, 16..20).copy_from_slice(&packed(&format!("{:02}{:02}{:02}{}", now.hour, now.minute, now.second, now.hundredths / 10)));
+        self.field(p, 20..24).copy_from_slice(&(m as u32 + 1).to_be_bytes());
+        put_text(self.field(p, 24..32), message.module.as_deref().unwrap_or_default());
+        put_text(self.field(p, 32..40), message.user.as_deref().unwrap_or_default());
+        put_text(self.field(p, 40..48), message.group.as_deref().unwrap_or_default());
+        self.field(p, 48..52).copy_from_slice(&packed(&format!("{:04}{day:03}", now.year)));
         let time = format!("{:02}{:02}{:02}{:02}0000", now.hour, now.minute, now.second, now.hundredths);
         let time: Vec<u8> = time.as_bytes().chunks(2).map(|c| ((c[0] - b'0') << 4) | (c[1] - b'0')).collect();
-        mask[52..58].copy_from_slice(&time);
+        self.field(p, 52..58).copy_from_slice(&time);
         Ok(Ok(framed(&message.segments[0])))
     }
 
@@ -817,7 +830,7 @@ trait Pcbs: Executes {
         match self.dli().ims().pcbs[p].kind {
             PcbKind::Alternate { modifiable: true, .. } => {
                 let name = name_text(destination);
-                put_text(&mut self.mask(p)[..8], &name);
+                put_text(self.field(p, 0..8), &name);
                 self.dli_mut().pcbs[p].destination = Some(name);
                 BLANK
             }

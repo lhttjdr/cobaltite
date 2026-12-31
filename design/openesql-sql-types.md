@@ -16,7 +16,7 @@ The data types `SQL [TYPE] [IS]` of OpenESQL for text, dates and times: which it
 | `crates/cobaltite-runtime/src/sql.rs`: `SqlForm`, `SqlFormKind` | How a host variable is sent and received, if not as its picture says | run, compiled |
 | `crates/cobaltite-description/src/sql/records.rs` | A record as text, and a text as a record | run, compiled |
 | `crates/cobaltite-description/src/sql.rs`: `host_value`, `datetime_text`, `set_record` | Sending and receiving | run, compiled |
-| `crates/cobaltite-description/src/sql/to_odbc.rs`: `param`, `receiving_of` | The same with a driver | run, compiled |
+| `crates/cobaltite-description/src/sql/to_odbc.rs`: `param`, `receiving_of` | The same with a driver | run |
 | `crates/cobaltite-java/src/CobolSql.java` | A second implementation, for the answers of a description | Java |
 | `crates/cobaltite-cobol/src/copybooks.rs`: `named` | The SQLCA of a built-in folder in either case | all |
 

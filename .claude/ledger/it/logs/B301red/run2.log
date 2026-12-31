@@ -1,0 +1,77 @@
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.64s
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 1 test
+test a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02 ... FAILED
+
+failures:
+
+---- a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02 stdout ----
+
+thread 'a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02' (2019244) panicked at apps/cobaltite-cli/tests/source_cases.rs:549:17:
+assertion `left == right` failed: sql check: {"command":"check","diagnostics":[{"id":"check.preprocessing.problem","kind":"preprocessing","position":{"copy":[],"file":"a.cbl"},"severity":"warning","text":"COPY TAB. in line 9 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false"}],"exit":0,"files":["a.cbl"],"summary":{"errors":0,"infos":0,"warnings":1},"version":1}
+
+  left: [(None, None)]
+ right: [(Some(9), Some(14))]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.33s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test source_cases`
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+
+running 1 test
+test a_project_which_does_not_read_its_parts ... FAILED
+
+failures:
+
+---- a_project_which_does_not_read_its_parts stdout ----
+
+thread 'a_project_which_does_not_read_its_parts' (2019612) panicked at apps/cobaltite-cli/tests/source_units.rs:1723:13:
+sql lint: Done { status: Some(1), out: "src/TOTAL.cbl:7:1: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]\n", err: "src/TOTAL.cbl: preprocessing: COPY TAB. in line 8 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false\n" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_project_which_does_not_read_its_parts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.14s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+TRIAL
+1
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.11s
+  Executable tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+
+running 1 test
+test a_project_which_does_not_read_its_parts ... FAILED
+
+failures:
+
+---- a_project_which_does_not_read_its_parts stdout ----
+
+thread 'a_project_which_does_not_read_its_parts' (2021444) panicked at apps/cobaltite-cli/tests/source_units.rs:1735:9:
+sql: {"command":"check","diagnostics":[{"id":"check.syntax.error","kind":"syntax","position":{"column":8,"copy":[],"end_column":12,"end_line":1,"file":"src/TAB.cpy","line":1},"severity":"error","text":"Incomplete parse. Last successful match: switchStatus < specialNameStatement < copybookHoldingData < copybook. The text which could not be parsed starts at 1:14."},{"id":"check.syntax.unparsable","kind":"syntax","position":{"copy":[],"file":"src/TAB.cpy"},"refused_by":["run","compile","java"],"severity":"error","text":"Could not parse src/TAB.cpy"},{"id":"check.preprocessing.problem","kind":"preprocessing","position":{"copy":[],"file":"src/TOTAL.cbl"},"severity":"warning","text":"COPY TAB. in line 8 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false"},{"id":"check.syntax.error","kind":"syntax","position":{"column":14,"copy":[],"end_column":14,"end_line":1,"file":"src/TAB.cpy","line":1},"severity":"error","text":"Incomplete parse. Last successful match: copybook > copybookHoldingData > specialNameStatement > switchStatus."},{"id":"run.program.not-executable","kind":"not-executable","position":{"column":1,"copy":[],"file":"src/TOTAL.cbl","line":8},"refused_by":["run","compile"],"severity":"error","text":"something is missing here: COPY TAB. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)"}],"exit":1,"files":["src/TAB.cpy","src/TOTAL.cbl"],"for":{"compile":{"complete":false,"refused":2,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":false,"refused":2,"withheld":0}},"summary":{"errors":4,"infos":0,"warnings":1},"version":1}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_project_which_does_not_read_its_parts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.27s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+pool-run: sccache: Compile requests 2 Cache hits 0 Cache misses 0 Non-cacheable calls 2 

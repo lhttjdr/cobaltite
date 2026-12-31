@@ -1,0 +1,8 @@
+local-run: all places are taken; waiting
+    Checking cobaltite-ir v0.1.0 (/home/demo/Workspaces/koopa-rs-t1226-justified/crates/cobaltite-ir)
+    Checking cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t1226-justified/crates/cobaltite-interp)
+    Checking cobaltite-llvm v0.1.0 (/home/demo/Workspaces/koopa-rs-t1226-justified/crates/cobaltite-llvm)
+    Checking cobaltite-java v0.1.0 (/home/demo/Workspaces/koopa-rs-t1226-justified/crates/cobaltite-java)
+    Checking cobaltite-cli v0.1.0 (/home/demo/Workspaces/koopa-rs-t1226-justified/apps/cobaltite-cli)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 50.88s
+exit 0

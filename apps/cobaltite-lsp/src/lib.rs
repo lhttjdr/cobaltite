@@ -395,10 +395,11 @@ impl Server {
         let uri = at.text_document.uri;
         let Some(a) = self.analysis(&uri)? else { return Ok(Some(Value::Null)) };
         let mut found = a.definitions(&uri, at.position);
-        if let (true, Some(name)) = (found.is_empty(), a.called_at(at.position)) {
-            let name = name.to_string();
-            found = a.programs(&uri, &name, false);
-            if found.is_empty() {
+        if let (true, Some((name, around))) = (found.is_empty(), a.called_at(at.position)) {
+            found = a.programs(&uri, name, around);
+            // A contained program is in this file only.
+            if found.is_empty() && around.is_none() {
+                let name = name.to_string();
                 found = self.programs(&uri, &name)?;
                 let root = self.documents.get(&uri).and_then(|d| d.root.clone());
                 if found.is_empty() && self.projects.is_reading(&root) {
@@ -421,7 +422,7 @@ impl Server {
         for (file, on_disk) in self.projects.programs(&root, name) {
             let open = self.documents.iter().find(|(_, d)| d.file == file && d.root == root);
             match open.and_then(|(uri, d)| Some((uri, d.analysis.as_ref()?))) {
-                Some((uri, a)) => out.extend(a.programs(uri, name, true)),
+                Some((uri, a)) => out.extend(a.programs(uri, name, None)),
                 None => out.extend(on_disk),
             }
         }

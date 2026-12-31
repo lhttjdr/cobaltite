@@ -5,6 +5,7 @@
 use std::cell::Cell;
 
 use cobaltite_ir::{Expression, Given, NumberCall, NumberFunction, Operator, Place, Precision};
+use cobaltite_rules::SignOfZero;
 use cobaltite_runtime::{Decimal, Floating, Number, Repr, MAX_DIGITS};
 
 use crate::areas::assigned;
@@ -165,6 +166,12 @@ impl Num {
     pub fn within(mut self, whole: u128) -> Num {
         self.whole = self.whole.min(whole);
         self
+    }
+
+    /// Whether its digits without the point are always below `least` * 10 ^ `places`.
+    pub fn is_below(&self, least: u128, places: i32) -> bool {
+        let unit = power(places.unsigned_abs());
+        if places < 0 { self.max.saturating_mul(unit) < least } else { self.max < least.saturating_mul(unit) }
     }
 
     /// The largest value, with at least this scale.
@@ -548,14 +555,21 @@ impl Translator<'_> {
         }
     }
 
-    /// [MF] Whether what is moved or computed keeps the sign of a negative number there, also if it is cut to zero
-    /// (HRLHLHDPF60RS005): in an item which `find_signed_zeros` found, or an edited one which shows signs.
+    /// Whether what is moved or computed keeps the sign of a negative number there, also if it is cut to zero ([MF] HRLHLHDPF60RS005;
+    /// [HI] 3021-3-602-50, p. 837): in an item which `find_signed_zeros` found, or [MF] an edited one which shows signs. For Hitachi
+    /// zero is "positive or zero" in that.
     pub(crate) fn keeps_sign(&self, to: &Place) -> bool {
-        self.ir.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus
+        self.ir.rules.sign_of_zero != SignOfZero::Dropped
             && match number_of(to) {
                 Some(n) => n.has_sign_of_zero() && self.is_filled(to),
-                None => to.kind.numeric_editing().is_some_and(|e| e.has_sign()),
+                None => self.ir.rules.sign_of_zero == SignOfZero::Kept && to.kind.zero_sign() == cobaltite_runtime::ZeroSign::Shown,
             }
+    }
+
+    /// [HI] What a target of an arithmetic statement gets, `code`, where whether zero has a minus sign is asked (`Store::asks_sign_of_zero`,
+    /// the point URR071; `statements::check_sign_of_zero` of cobaltite-runtime).
+    pub(crate) fn with_sign_asked(&self, code: String, to: &Place, asks: bool) -> String {
+        if asks && self.keeps_sign(to) { format!("Cobol.signOfZero({code}, {})", self.decided_point("URR071")) } else { code }
     }
 
     /// [MF] Whether an item can have zero with the sign of a negative number.
@@ -1197,6 +1211,7 @@ impl Translator<'_> {
 
     /// `to = value`, or a shorter way to write that.
     pub fn assignment(&mut self, to: &Place, e: &Expression, rounded: bool) -> Result<String> {
+        let asks = std::mem::take(&mut self.asks_sign_of_zero);
         if has_hexadecimal_floats(&self.ir.rules) && (e.is_float() || to.is_float()) {
             return self.store_hexadecimal(e, to);
         }
@@ -1243,6 +1258,7 @@ impl Translator<'_> {
         let value = self.added_with_p(value, to)?;
         let whole = value.code.clone();
         let code = self.stored(value, to, rounded)?;
+        let code = self.with_sign_asked(code, to, asks);
         let is_field = !to.item.is_some_and(|i| self.is_accessor(i));
         if let Some((sign, left, right)) = sum.filter(|_| is_field && kind != Type::Big && code == whole) {
             if matches!(&**left, Expression::Item(p) if p.part.is_none() && self.path(p)? == target) {

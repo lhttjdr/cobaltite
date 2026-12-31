@@ -47,7 +47,7 @@
 
 | 代码 | 名称 | 默认 | 来源 | 内容 | 依据 |
 |---|---|---|---|---|---|
-| `FLW001` | `lint.flow.never-executed` | warning | check | 没有路径能到达的段落、节或语句（只有 `EXIT` 的段落除外） | `check` 的控制流分析 |
+| `FLW001` | `lint.flow.never-executed` | warning | check | 没有路径能到达的段落、节或语句（只含 `EXIT`、`CONTINUE`、`GO TO`、`NEXT SENTENCE`、`GOBACK`、`STOP RUN`，或不带 `RESP` 和 `NOHANDLE` 的 `EXEC CICS` `RETURN`、`XCTL`、`ABEND` 的除外：它们常常只是形式上写在那里） | `check` 的控制流分析 |
 | `DAT001` | `lint.data.never-used` | warning | check | 赋给数据项后从未使用的值。Micro Focus：如果某个程序可能从它得到的数据项[到达旁边的这一项](unused-values.md#提示中的附加说明传给程序的存储)，后面会加上 `, unless it is reached through A, which T gets`；`DAT002` 和 `DAT003` 也是如此 | `check` 的数据流 |
 | `DAT002` | `lint.data.used-before-set` | warning | check | 在任何语句赋值之前使用、且没有 `VALUE` 的数据项。同一条 CALL 在多个位置传递该项、且被调用程序给其中任何一个赋值时不报告：不考察被调用程序内的先后顺序。程序头中没有 `RETURNING` 的程序，要到结束时才给 `RETURNING` 之后的项赋值，所以不算（`CALL 'SUB' USING A RETURNING A`）。在 `XML PARSE` 的处理过程中，一个事件留下的值对下一个事件有效：其中的 `DISPLAY A. MOVE 1 TO A.` 不报告（Enterprise COBOL 6.4 Language Reference SC27-8713-03，第 491、493 页） | `check` 的数据流 |
 | `DAT003` | `lint.data.never-set` | warning | check | 被使用但从未被赋值的数据项 | `check` 的数据流 |
@@ -55,7 +55,7 @@
 | `DAT005` | `lint.data.never-equal` | warning | check | 与数据项永远不可能相等的字面量做相等比较 | `check` |
 | `DAT006` | `lint.data.truncated` | warning | check | 值在去处丢失符号、小数、高位数字或字符 | `check` |
 | `DAT007` | `lint.data.not-a-number` | warning | check | 给数值项的值不是数字 | `check` |
-| `DAT008` | `lint.data.subscripts` | warning | check | 表中数据项的下标少于所需，有的编译器当作第一个元素 | `check` |
+| `DAT008` | `lint.data.subscripts` | warning | check | 表中数据项的下标少于所需，有的编译器当作第一个元素。指全部元素的地方不报：`LENGTH OF`、`SEARCH`、JSON 和 XML 的 `NAME`、`TYPE`、`SUPPRESS`、`CONVERTING` 短语，以及 RM/COBOL 的 `COUNT OF` | `check` |
 | `DAT009` | `lint.data.undefined-after-constant` | warning | check | 常量条件之后未定义的名字，cobc 对此只给警告 | `check` |
 | `CAL001` | `lint.call.unknown-program` | info | check | 所调用的程序不全已知的 `CALL` | `check` |
 | `CAL002` | `lint.call.arguments` | warning | check | 就已知的部分看，可能与被调程序参数不符的实参。带 `EXEC CICS` 而没有 `USING` 的程序不报告：CICS 的翻译程序会给它加上参数 `DFHEIBLK` 和 `DFHCOMMAREA`，源程序中看不到，所以传给它的实参按既被读取又被写入处理 | `check` |
@@ -204,7 +204,7 @@ lint = { rules = { FLW003 = "off" } }
   - 2 设置或命令行有误；
   - 3 文件无法读取。
 
-  严重度为 info 的结果不影响退出码，`check` 不能确定的内容（例如源程序中没有程序）也不影响。
+  严重度为 info 的结果不影响退出码，`check` 不能确定的内容（例如源程序中没有程序）也不影响，[无法单独读取的 copybook](source-units.md#a-copybook-which-is-a-part-of-an-entry) 也不影响。
 
 ## 实现位置
 
@@ -229,6 +229,139 @@ lint = { rules = { FLW003 = "off" } }
 - **文档，同一次提交：** 在 `docs/using/lint.md`、`docs/zh/using/lint.md`、`docs/ja/using/lint.md` 的[规则](#规则)表中加一行：`| `CODE` | `name` | 默认 | 来源 | 内容 | 依据 |`。`the_docs_have_the_rules` 比对名称、默认值和来源与 `RULES`；`every_remark_has_a_rule` 和 `codes_and_sources` 检查名称和代码的格式与唯一性。在[设置](#设置)中提到选项。
 - **测试：** `crates/cobaltite-lint/tests/<组>.rs`，用 `mod common; use common::*;`（`lint`、`lint_with`、`lint_options`、`lint_in` 返回行号、名称和严重度）。测试要找到的、不应找到的，以及注释关闭规则；测试注释中写出依据。CLI 的端到端测试（`--project`、`--rule`、`--json`）放在新文件 `apps/cobaltite-cli/tests/lint_<组>.rs`：`--json` 的结果 `id` 是规则代码，`kind` 为 `"lint"`，位置与 `check --json` 相同。
 - **提交前：** 先合 `main`，少量多次；`cargo check --tests` 无警告；跑 `cobaltite-lint` 和 `cobaltite-cli` 的测试；报告 sha。
+
+## 带所属组的名称，以及用作函数的节
+
+**`FILE STATUS` 数据项用 `::` 书写时（如 `G::ST`），`FIL001` 同样能找到它，所以把它当作 error 的 `lint` 可能因这样的程序而失败。** 涉及 Micro Focus 9.0 及以后的级别。例子 `SHOW.cbl`：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN "show.dat" FILE STATUS IS G::ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(10).
+WORKING-STORAGE SECTION.
+01 G.
+    05 ST PIC XX.
+PROCEDURE DIVISION.
+    OPEN OUTPUT F
+    MOVE "A" TO R
+    STOP RUN.
+```
+
+```
+cobaltite lint --dialect MF --format free --rule FIL001=error SHOW.cbl
+```
+
+```
+SHOW.cbl:15:5: error: OPEN of file F has no test of FILE STATUS ST which control reaches after it [FIL001]
+```
+
+在 `OPEN` 之后检查状态，或用 `--rule FIL001=off` 关闭该规则：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN "show.dat" FILE STATUS IS G::ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(10).
+WORKING-STORAGE SECTION.
+01 G.
+    05 ST PIC XX.
+PROCEDURE DIVISION.
+    OPEN OUTPUT F
+    IF ST NOT = "00" DISPLAY "no file" END-IF
+    MOVE "A" TO R
+    STOP RUN.
+```
+
+其他情况：
+
+| 程序 | Cobaltite 的处理 |
+| --- | --- |
+| `DEPENDING ON N OF G` 或 `G::N`，N 在 G 中位于表之前 | 没有消息；使用 `ODOSLIDE` 时也能运行 |
+| 未指定平台的 `MOVE RETURN-CODE TO N OF G` | 运行；只有接收方本身是组时才拒绝 |
+| 用户函数中的 `SET G::C TO TRUE` | 运行 |
+| `cobaltite analyze` 中的同类名称 | 语句读取的是 N，不是 G；`SEARCH G::T` 使用 T 的索引 |
+| 没有路径能到达的 `STOP "WAIT FOR TAPE"` | 报 `FLW001`：它显示文字后继续执行 |
+| `DECLARE D AS BINARY-LONG = PLUS(3)`，PLUS 是节 | PLUS 算作会执行：不报 `FLW001`，其中的语句会得到其他 remark，如 `DAT003` |
+
+## 数据项中的程序名
+
+`CALL PGM` 调用名称在数据项中的程序。`check`、`lint`、图和索引取 `VALUE` 子句和 `MOVE` 语句给它的名称，不论这些语句在何处。对数据项一部分的 `MOVE`，如 `MOVE "B" TO PGM (4:1)`，改变名称中的这些字节。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PGM PIC X(8) VALUE "SUBA".
+01 OTHER PIC X(8) VALUE "SUBA".
+01 A PIC X(2) VALUE "ab".
+PROCEDURE DIVISION.
+    MOVE "B" TO PGM (4:1).
+    CALL PGM USING A.
+    MOVE "X" TO OTHER (1:1).
+    MOVE "SUBB" TO OTHER (1:4).
+    CALL OTHER USING A.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBA.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(2).
+PROCEDURE DIVISION USING L.
+    DISPLAY "SUBA " L.
+    GOBACK.
+END PROGRAM SUBA.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBB.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(2).
+PROCEDURE DIVISION USING L.
+    DISPLAY "SUBB " L.
+    GOBACK.
+END PROGRAM SUBB.
+```
+
+`PGM` 有 `VALUE`，各部分在同一位置：它可以是 SUBA 和 SUBB，`CALL` 的参数与两者比较。`OTHER` 得到两个相互重叠的部分，最后有哪些字节取决于语句的顺序，所以它的名称不能全部知道。`check` 说明这一点，不做比较：
+
+```text
+SHOW.cbl:13:10: remark: the programs which OTHER names are not all known: OTHER is given values in parts; it can name SUBA [CAL001]
+```
+
+| 数据项得到 | `check` 和 `lint` 的报告 |
+|---|---|
+| 同一位置的部分，并且有 `VALUE` | 没有；参数不适合其中一个程序时为 `CAL002`：请改正参数。`MOVE SPACE TO PGM (4:1)` 得到名称 SUB |
+| 两个位置的部分、一个部分加一个整体 `MOVE`，或集团中两个都会改变的数据项构成的前缀和后缀 | `CAL001`。图中该语句没有 `CALLS` |
+| 用变量表示的部分，`PGM (N:1)` | `CAL001` |
+
+与旧版本的 Cobaltite 相比的变化，适用于所有方言：
+
+| 源程序中有 | 以前的结果 | 现在的结果 | 应做的事 |
+|---|---|---|---|
+| 对同一位置的部分的 `MOVE`，如 `MOVE "B" TO PGM (4:1)` | 参数与程序 B 比较，`check` 可能因此以状态 1 结束 | 与 SUBA 和 SUBB 比较 | 无需处理，或改正 SUBB 的参数 |
+| `MOVE SPACE TO PGM (4:1)` | 没有提示 | 与 SUB 比较，`check` 可能以状态 1 结束 | 改正参数 |
+| 前缀和后缀都会改变（`VALUE SPACES` 时也是），或两个位置的部分 | 参数与所有能拼出的名称比较 | `CAL001`，不做比较；图中没有 `CALLS` | 要进行比较，请把整个名称给数据项 |
+| 重定义带 `VALUE` 的数据项 | 不知道那个名称 | 它是名称之一 | 无需处理，或改正参数 |
+
+每种情况下运行结果都相同。要让程序可以知道，请把整个名称给数据项：
+
+```cobol
+    MOVE "SUBB" TO OTHER.
+```
 
 ## 在 MF、Pro*COBOL 和 CICS 代码上的验证
 

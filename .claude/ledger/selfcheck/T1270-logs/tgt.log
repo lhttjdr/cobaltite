@@ -1,0 +1,140 @@
+pic 9(4) comp-5                              default WRONG  '65535\n' 0 | '00001\n' 0
+pic 9(4) comp-5                              mf      WRONG  '65535\n' 0 | '00001\n' 0
+pic 9(4) comp-5                              ibm     WRONG  '65535\n' 0 | '00001\n' 0
+binary-char unsigned                         default WRONG  '255\n' 0 | '001\n' 0
+binary-char unsigned                         mf      WRONG  '255\n' 0 | '001\n' 0
+binary-char unsigned                         ibm     WRONG  '255\n' 0 | '001\n' 0
+binary-short unsigned                        default WRONG  '65535\n' 0 | '00001\n' 0
+binary-short unsigned                        mf      WRONG  '65535\n' 0 | '00001\n' 0
+binary-short unsigned                        ibm     WRONG  '65535\n' 0 | '00001\n' 0
+binary-long unsigned                         default WRONG  '4294967295\n' 0 | '0000000001\n' 0
+binary-long unsigned                         mf      WRONG  '4294967295\n' 0 | '0000000001\n' 0
+binary-long unsigned                         ibm     WRONG  '4294967295\n' 0 | '0000000001\n' 0
+binary-double unsigned                       default WRONG  '18446744073709551615\n' 0 | '00000000000000000001\n' 0
+binary-double unsigned                       mf      WRONG  '18446744073709551615\n' 0 | '00000000000000000001\n' 0
+binary-double unsigned                       ibm     WRONG  '18446744073709551615\n' 0 | '00000000000000000001\n' 0
+unsigned-int                                 default WRONG  '4294967295\n' 0 | '0000000001\n' 0
+unsigned-int                                 mf      WRONG  '4294967295\n' 0 | '0000000001\n' 0
+unsigned-int                                 ibm     WRONG  '4294967295\n' 0 | '0000000001\n' 0
+unsigned-short                               default WRONG  '65535\n' 0 | '00001\n' 0
+unsigned-short                               mf      WRONG  '65535\n' 0 | '00001\n' 0
+unsigned-short                               ibm     WRONG  '65535\n' 0 | '00001\n' 0
+pic 9(4) comp-n                              default refuse '5535\n' 0 | REF 5:1: not supported: N has USAGE COMP-N
+pic 9(4) comp-n                              mf      refuse '5535\n' 0 | REF 5:1: not supported: N has USAGE COMP-N
+pic 9(4) comp-n                              ibm     refuse '65535\n' 0 | REF 5:1: not supported: N has USAGE COMP-N
+pic 9(4) comp                                default ok     '0001\n' 0 
+pic 9(4) comp                                mf      WRONG  '5535\n' 0 | '0001\n' 0
+pic 9(4) comp                                ibm     WRONG  '65535\n' 0 | '00001\n' 0
+pic 9(9) comp                                default ok     '000000001\n' 0 
+pic 9(9) comp                                mf      WRONG  '294967295\n' 0 | '000000001\n' 0
+pic 9(9) comp                                ibm     WRONG  '4294967295\n' 0 | '0000000001\n' 0
+pic 9(18) comp                               default ok     '000000000000000001\n' 0 
+pic 9(18) comp                               mf      WRONG  '446744073709551615\n' 0 | '000000000000000001\n' 0
+pic 9(18) comp                               ibm     WRONG  '18446744073709551615\n' 0 | '00000000000000000001\n' 0
+pic 9(4)pp comp-5                            default ok     '00000\n' 0 
+pic 9(4)pp comp-5                            mf      ok     '00000\n' 0 
+pic 9(4)pp comp-5                            ibm     ok     '00000\n' 0 
+pic 9(4)v9 comp-5                            default ok     '0000000010\n' 0 
+pic 9(4)v9 comp-5                            mf      ok     '00000010\n' 0 
+pic 9(4)v9 comp-5                            ibm     ok     '0000000010\n' 0 
+pic 9(4) comp-5 sync                         default WRONG  '65535\n' 0 | '00001\n' 0
+pic 9(4) comp-5 sync                         mf      WRONG  '65535\n' 0 | '00001\n' 0
+pic 9(4) comp-5 sync                         ibm     WRONG  '65535\n' 0 | '00001\n' 0
+pic vp9 comp-5                               default ok     '100\n' 0 
+pic vp9 comp-5                               mf      ok     '100\n' 0 
+pic vp9 comp-5                               ibm     ok     '100\n' 0 
+pic 9(4) comp-6                              default ok     '0001\n' 0 
+pic 9(4) comp-6                              mf      ok     '0001\n' 0 
+pic 9(4) comp-6                              ibm     ok     '0001\n' 0 
+table                                        default WRONG  '65535\n' 0 | '00001\n' 0
+table                                        mf      WRONG  '65535\n' 0 | '00001\n' 0
+table                                        ibm     WRONG  '65535\n' 0 | '00001\n' 0
+odd offset                                   default WRONG  '65535\n' 0 | '00001\n' 0
+odd offset                                   mf      WRONG  '65535\n' 0 | '00001\n' 0
+odd offset                                   ibm     WRONG  '65535\n' 0 | '00001\n' 0
+odd offset 9(9)                              default WRONG  '4294967295\n' 0 | '0000000001\n' 0
+odd offset 9(9)                              mf      WRONG  '4294967295\n' 0 | '0000000001\n' 0
+odd offset 9(9)                              ibm     WRONG  '4294967295\n' 0 | '0000000001\n' 0
+odd offset 9(18)                             default WRONG  '18446744073709551615\n' 0 | '00000000000000000001\n' 0
+odd offset 9(18)                             mf      WRONG  '18446744073709551615\n' 0 | '00000000000000000001\n' 0
+odd offset 9(18)                             ibm     WRONG  '18446744073709551615\n' 0 | '00000000000000000001\n' 0
+external                                     default WRONG  '65535\n' 0 | '00001\n' 0
+external                                     mf      WRONG  '65535\n' 0 | '00001\n' 0
+external                                     ibm     WRONG  '65535\n' 0 | '00001\n' 0
+66                                           default WRONG  '12592\n' 0 | '00001\n' 0
+66                                           mf      WRONG  '12592\n' 0 | '00001\n' 0
+66                                           ibm     WRONG  '12592\n' 0 | '00001\n' 0
+linkage                                      default WRONG  '65535\n' 0 | '00001\n' 0
+linkage                                      mf      WRONG  '65535\n' 0 | '00001\n' 0
+linkage                                      ibm     WRONG  '65535\n' 0 | '00001\n' 0
+varying below                                default WRONG  '00002\n00001\n00000\n65535\n' 0 | '00002\n00001\n00000\n00001\n' 0
+varying below                                mf      WRONG  '00002\n00001\n00000\n65535\n' 0 | '00002\n00001\n00000\n00001\n' 0
+varying below                                ibm     WRONG  '00002\n00001\n00000\n65535\n' 0 | '00002\n00001\n00000\n00001\n' 0
+varying by item                              default WRONG  '00001\n00000\n65535\n' 0 | '00001\n00000\n00001\n' 0
+varying by item                              mf      WRONG  '00001\n00000\n65535\n' 0 | '00001\n00000\n00001\n' 0
+varying by item                              ibm     WRONG  '00001\n00000\n65535\n' 0 | '00001\n00000\n00001\n' 0
+add 0                                        default ok     '00000\n' 0 
+add 0                                        mf      ok     '00000\n' 0 
+add 0                                        ibm     ok     '00000\n' 0 
+mixed targets                                default WRONG  '655350001\n' 0 | '000010001\n' 0
+mixed targets                                mf      WRONG  '655350001\n' 0 | '000010001\n' 0
+mixed targets                                ibm     WRONG  '655350001\n' 0 | '000010001\n' 0
+mixed rounded                                default WRONG  '0000165535\n' 0 | '0000100001\n' 0
+mixed rounded                                mf      WRONG  '0000165535\n' 0 | '0000100001\n' 0
+mixed rounded                                ibm     WRONG  '0000165535\n' 0 | '0000100001\n' 0
+not size error                               default WRONG  'ok\n65535\n' 0 | 'ok\n00001\n' 0
+not size error                               mf      WRONG  'ok\n65535\n' 0 | 'ok\n00001\n' 0
+not size error                               ibm     WRONG  'ok\n65535\n' 0 | 'ok\n00001\n' 0
+string pointer                               default WRONG  'y\n5535\n' 0 | '0001\n' 0
+string pointer                               mf      WRONG  'y\n5535\n' 0 | '0001\n' 0
+string pointer                               ibm     WRONG  'y\n5535\n' 0 | '0001\n' 0
+self                                         default ok     '00002\n' 0 
+self                                         mf      ok     '00002\n' 0 
+self                                         ibm     ok     '00002\n' 0 
+add self                                     default c-ref  REF | '14464\n' 0
+add self                                     mf      ok     '14464\n' 0 
+add self                                     ibm     ok     '14464\n' 0 
+over 9(4)                                    default ok     '09998\n29996\n' 0 
+over 9(4)                                    mf      ok     '09998\n29996\n' 0 
+over 9(4)                                    ibm     ok     '09998\n29996\n' 0 
+subtract giving 2                            default ok     '0000300003\n' 0 
+subtract giving 2                            mf      ok     '0000300003\n' 0 
+subtract giving 2                            ibm     ok     '0000300003\n' 0 
+compute two                                  default ok     '0000300003\n' 0 
+compute two                                  mf      ok     '0000300003\n' 0 
+compute two                                  ibm     c-ref  REF | '0000300003\n' 0
+add corr two                                 default WRONG  '00006 65532\n' 0 | '00006 00004\n' 0
+add corr two                                 mf      WRONG  '00006 65532\n' 0 | '00006 00004\n' 0
+add corr two                                 ibm     WRONG  '00006 65532\n' 0 | '00006 00004\n' 0
+subtract corr se                             default ok     '00004\n' 0 
+subtract corr se                             mf      ok     '00004\n' 0 
+subtract corr se                             ibm     ok     '00004\n' 0 
+flag -fno-binary-truncate 9(4) comp-5 ('65535\n', '')
+flag -fno-binary-truncate 9(4) comp ('5535\n', '')
+flag -debug 9(4) comp-5 ('65535\n', '')
+flag -debug 9(4) comp ('0001\n', '')
+flag -O2 9(4) comp-5 ('65535\n', '')
+flag -O2 9(4) comp ('0001\n', '')
+flag -fno-fast-math 9(4) comp-5 REF /home/demo/.local/share/mise/installs/nix-gnucobol/latest/bin/cobc: unrecognized
+flag -fno-fast-math 9(4) comp REF /home/demo/.local/share/mise/installs/nix-gnucobol/latest/bin/cobc: unrecognized
+flag -farithmetic-osvs 9(4) comp-5 ('65535\n', '')
+flag -farithmetic-osvs 9(4) comp ('0001\n', '')
+flag -ec=all 9(4) comp-5 REF /home/demo/.local/share/mise/installs/nix-gnucobol/latest/bin/cobc: unrecognized
+flag -ec=all 9(4) comp REF /home/demo/.local/share/mise/installs/nix-gnucobol/latest/bin/cobc: unrecognized
+flag -fec=size 9(4) comp-5 ('65535\n', '')
+flag -fec=size 9(4) comp ('0001\n', '')
+std acu 65535
+
+std rm 65535
+
+std mvs 65535
+
+std bs2000 65535
+
+std cobol2014 REF z.cbl:5: error: syntax error, unexpected Identifier
+    3 | data division.
+    4
+std realia 65535
+
+std gcos 0001
+

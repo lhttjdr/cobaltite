@@ -467,6 +467,40 @@ fn returning_of_a_call_uca040_hrlhlhpdf804_p201() {
     assert!(messages.contains("not supported: INTS after RETURNING of CALL \"MQCONN\", a routine of the run-time system") && messages.contains("(UCA040 unspecified.calls."), "{messages}");
 }
 
+/// [IBM] MQ answers a CALL whose argument is a part of a record which READ gave shorter: how much of the rest it uses is not known here, so the
+/// CALL ends the run where that is undefined (Language Reference of Enterprise COBOL 6.4, pp. 320, 429). With the rest filled, as
+/// docs/using/other-results.md has it, the CALL is made (MQCONN, IBM MQ 9.4 q101760_).
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+#[ignore = "needs an IBM MQ queue manager: set COBALTITE_MQ, see tools/mq-test.sh"]
+fn rest_of_a_shorter_record_p320_q101760_() {
+    let (server, name, lib) = queue_manager();
+    let p = Place::new("shorter");
+    p.write("in.toml", &format!("other-files = 'environment'\n{MQ}"));
+    let program = |fill: &str| {
+        fixed(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'f.out' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F RECORD VARYING FROM 48 TO 60.\n01 R.\n    05 R1 PIC X(48).\n    05 R2 PIC X(12).\n01 QM PIC X(48).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 H PIC S9(9) BINARY.\n\
+             01 CC PIC S9(9) BINARY.\n01 RC PIC S9(9) BINARY.\nPROCEDURE DIVISION.\n    OPEN OUTPUT F\n    MOVE '{name}' TO QM WRITE QM CLOSE F\n    OPEN INPUT F READ F\n    {fill}\n\
+             \x20   CALL 'MQCONN' USING QM H CC RC\n    IF CC = 0 DISPLAY 'CONNECTED' END-IF\n    CALL 'MQDISC' USING H CC RC\n    GOBACK.\n"
+        ))
+    };
+    let env = qm_env(&server, &lib);
+    for (fill, expected) in [("CONTINUE", ""), ("MOVE SPACES TO R2", "CONNECTED\n")] {
+        p.write("t.cbl", &program(fill));
+        let mut all = vec![p.command(&["run", "--dialect", "IBM", "--input", "in.toml", "t.cbl"]).envs(env.iter().copied()).output().unwrap()];
+        if let Ok(options) = native::options() {
+            let made = p.command(&["compile", "--dialect", "IBM"]).args(options).args(["t.cbl", "-o", "h"]).output().unwrap();
+            assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+            all.push(Command::new(p.0.join("h")).env("COBALTITE_INPUT", p.0.join("in.toml")).current_dir(&p.0).stdin(Stdio::null()).envs(env.iter().copied()).output().unwrap());
+        }
+        for (code, out, messages) in all.into_iter().map(shown) {
+            assert_eq!((code == 0, out.as_str()), (!expected.is_empty(), expected), "{messages}");
+            assert!(code == 0 || messages.contains("what is after QM in its record can be used by \"MQCONN\", which is no program of the run"), "{messages}");
+        }
+    }
+}
+
 /// Hconn is PIC S9(9) BINARY in the COBOL invocation of MQCONN (IBM MQ 9.4 q101760_): the MQI
 /// writes the 4 bytes of an MQLONG there. An item of another usage is refused before the call is
 /// made.

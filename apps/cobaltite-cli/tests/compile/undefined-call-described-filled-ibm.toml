@@ -1,0 +1,6 @@
+format = 1
+other-files = 'environment'
+
+[[calls]]
+program = 'SUB'
+return-code = 0

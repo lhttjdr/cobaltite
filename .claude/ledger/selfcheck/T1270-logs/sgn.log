@@ -1,0 +1,66 @@
+s9(18) comp-5 subtract D from N              default WRONG  '           294967301\n' 0 | '         -3999999995\n' 0
+s9(18) comp-5 subtract D from N              ibm     WRONG  '           294967301\n' 0 | '         -3999999995\n' 0
+s9(18) comp-5 add D to N                     default WRONG  '          -294967291\n' 0 | '          4000000005\n' 0
+s9(18) comp-5 add D to N                     ibm     WRONG  '          -294967291\n' 0 | '          4000000005\n' 0
+s9(18) comp-5 subtract 7 from N              default ok     '                  -2\n' 0 
+s9(18) comp-5 subtract 7 from N              ibm     ok     '                  -2\n' 0 
+s9(9) comp-5 subtract D from N               default ok     '           294967301\n' 0 
+s9(9) comp-5 subtract D from N               ibm     ok     '           294967301\n' 0 
+s9(9) comp-5 add D to N                      default ok     '          -294967291\n' 0 
+s9(9) comp-5 add D to N                      ibm     ok     '          -294967291\n' 0 
+s9(9) comp-5 subtract 7 from N               default ok     '                  -2\n' 0 
+s9(9) comp-5 subtract 7 from N               ibm     ok     '                  -2\n' 0 
+s9(4) comp-5 subtract D from N               default ok     '              -10235\n' 0 
+s9(4) comp-5 subtract D from N               ibm     ok     '              -10235\n' 0 
+s9(4) comp-5 add D to N                      default ok     '               10245\n' 0 
+s9(4) comp-5 add D to N                      ibm     ok     '               10245\n' 0 
+s9(4) comp-5 subtract 7 from N               default ok     '                  -2\n' 0 
+s9(4) comp-5 subtract 7 from N               ibm     ok     '                  -2\n' 0 
+s9(18) comp subtract D from N                default ok     '         -3999999995\n' 0 
+s9(18) comp subtract D from N                ibm     WRONG  '           294967301\n' 0 | '         -3999999995\n' 0
+s9(18) comp add D to N                       default ok     '          4000000005\n' 0 
+s9(18) comp add D to N                       ibm     WRONG  '          -294967291\n' 0 | '          4000000005\n' 0
+s9(18) comp subtract 7 from N                default ok     '                  -2\n' 0 
+s9(18) comp subtract 7 from N                ibm     ok     '                  -2\n' 0 
+9(18) comp subtract D from N                 default ok     '          3999999995\n' 0 
+9(18) comp subtract D from N                 ibm     WRONG  '           294967301\n' 0 | '          3999999995\n' 0
+9(18) comp add D to N                        default ok     '          4000000005\n' 0 
+9(18) comp add D to N                        ibm     WRONG  ' 8446744073414584325\n' 0 | '          4000000005\n' 0
+9(18) comp subtract 7 from N                 default ok     '                   2\n' 0 
+9(18) comp subtract 7 from N                 ibm     WRONG  ' 8446744073709551614\n' 0 | '                   2\n' 0
+9(9) comp-3 subtract D from N                default WRONG  '           294967301\n' 0 | '           999999995\n' 0
+9(9) comp-3 subtract D from N                ibm     WRONG  '           294967301\n' 0 | '           999999995\n' 0
+9(9) comp-3 add D to N                       default WRONG  '           294967291\n' 0 | '                   5\n' 0
+9(9) comp-3 add D to N                       ibm     WRONG  '           294967291\n' 0 | '                   5\n' 0
+9(9) comp-3 subtract 7 from N                default ok     '                   2\n' 0 
+9(9) comp-3 subtract 7 from N                ibm     ok     '                   2\n' 0 
+9(12) subtract D from N                      default WRONG  '           294967301\n' 0 | '          3999999995\n' 0
+9(12) subtract D from N                      ibm     WRONG  '           294967301\n' 0 | '          3999999995\n' 0
+9(12) add D to N                             default WRONG  '           294967291\n' 0 | '          4000000005\n' 0
+9(12) add D to N                             ibm     WRONG  '           294967291\n' 0 | '          4000000005\n' 0
+9(12) subtract 7 from N                      default ok     '                   2\n' 0 
+9(12) subtract 7 from N                      ibm     ok     '                   2\n' 0 
+9(9) subtract D from N                       default WRONG  '           294967301\n' 0 | '           999999995\n' 0
+9(9) subtract D from N                       ibm     WRONG  '           294967301\n' 0 | '           999999995\n' 0
+9(9) add D to N                              default WRONG  '           294967291\n' 0 | '                   5\n' 0
+9(9) add D to N                              ibm     WRONG  '           294967291\n' 0 | '                   5\n' 0
+9(9) subtract 7 from N                       default ok     '                   2\n' 0 
+9(9) subtract 7 from N                       ibm     ok     '                   2\n' 0 
+s9(18) comp-3 subtract D from N              default WRONG  '           294967301\n' 0 | '         -3999999995\n' 0
+s9(18) comp-3 subtract D from N              ibm     WRONG  '           294967301\n' 0 | '         -3999999995\n' 0
+s9(18) comp-3 add D to N                     default ok     '          4000000005\n' 0 
+s9(18) comp-3 add D to N                     ibm     ok     '          4000000005\n' 0 
+s9(18) comp-3 subtract 7 from N              default ok     '                  -2\n' 0 
+s9(18) comp-3 subtract 7 from N              ibm     ok     '                  -2\n' 0 
+binary-double subtract D from N              default WRONG  '           294967301\n' 0 | '         -3999999995\n' 0
+binary-double subtract D from N              ibm     WRONG  '           294967301\n' 0 | '         -3999999995\n' 0
+binary-double add D to N                     default WRONG  '          -294967291\n' 0 | '          4000000005\n' 0
+binary-double add D to N                     ibm     WRONG  '          -294967291\n' 0 | '          4000000005\n' 0
+binary-double subtract 7 from N              default ok     '                  -2\n' 0 
+binary-double subtract 7 from N              ibm     ok     '                  -2\n' 0 
+index subtract D from N                      default ok     '+294967301\n' 0 
+index subtract D from N                      ibm     ok     '+294967301\n' 0 
+index add D to N                             default ok     '-294967291\n' 0 
+index add D to N                             ibm     ok     '-294967291\n' 0 
+index subtract 7 from N                      default ok     '-000000002\n' 0 
+index subtract 7 from N                      ibm     ok     '-000000002\n' 0 

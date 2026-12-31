@@ -19,3 +19,14 @@ Found in the review of the design, could have been named before:
 P12 One run, indexed, IBM and ISO:1985: F INPUT, G OUTPUT, F is read and G written (INOUT.cbl in ~/.cobaltite/scratch-moved/T0702/rev/t): today all records are there afterwards. What does a shared store make of it?
 P13 Two SELECTs with the same ALTERNATE RECORD KEYs in another order (ORD.cbl, there): the same file attributes, 00 today, never 39.
 P14 INPUT beside a writer on Windows: `run_lock::take` waits its 20 tries itself for a lock with others; how long is a loop around it?
+
+Found in the review of the code, could have been named before:
+
+P15 A called program of MF whose version does not look at its run unit (COBOL 3.2, Object COBOL 4.1, level 10 and older) beside a file of a GC, IBM or ISO:1985 caller: UFI024 stops run and compiled now, 00 before. Row at the default and at unguaranteed, guide and Affected.
+P16 F INPUT, then an OPEN of G which fails (OUTPUT of a file 444: 37; IBM other keys: 39) after `strengthen`: the run keeps the lock alone though it only reads; another run's INPUT gets 61, 93 or the message.
+P17 The guide tells who is kept out by a run which has only INPUT left after the CLOSE of its writer (FBR-159), and SORT of IBM with a USE procedure.
+
+Found in review 2 of the code:
+
+P18 One run has the file by two hard links (F INPUT by one, G I-O by the other) while another run reads it by the first name: G is kept out; no change of either run is undone (relative: the store has no stamp).
+P19 A lock which was lost while it was changed (Windows, Java) is not had again beside a store which was read under it.

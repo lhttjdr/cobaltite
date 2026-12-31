@@ -1,0 +1,15 @@
+## round 3: CX, CXZ (EXEC CICS RECEIVE), MF, run and compiled
+# CX
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+K 2 L +0004 +0010 +0010
+IN
+K 2 L +0004 +0010 +0010
+# CXZ
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+CXZ.cbl:16:12: a subscript of TN is 0, and has to be from 1 to 3
+cics.toml: not used: the input in line 3
+IN
+CXZ.cbl:16:12: a subscript of TN is 0, and has to be from 1 to 3
+/home/demo/.cobaltite/scratch-moved/T1125-review/cics.toml: not used: the input in line 3

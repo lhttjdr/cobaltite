@@ -1,0 +1,39 @@
+CALLS-1740a gc ibm compiled (255, '   1792abcdefgh\n  64511abcdefgh\n', '')
+CALLS-1740b ibm gc compiled (255, '   1792\x00\x00cdefgh\n  -1025ÿÿcdefgh\n', '')
+CALLS-1740c iso:1985 ibm compiled (255, '   1792abcdefgh\n  64511abcdefgh\n', '')
+CALLS-1740d ibm iso:1985 compiled (255, '   1792\x00\x00cdefgh\n  -1025ÿÿcdefgh\n', '')
+CALLS-1741a ibm gc compiled (17, '  30481\x01\x00cdefgh\n', '')
+CALLS-1741b ibm iso:1985 compiled (17, '  30481\x01\x00cdefgh\n', '')
+CALLS-1741c ibm mf compiled yes
+CALLS-1742a gc ibm compiled yes
+CALLS-1742b ibm gc compiled yes
+CALLS-1743c ibm rm compiled yes
+CALLS-1746a mf gc compiled yes
+CALLS-1746b mf ibm compiled yes
+CALLS-1745d iso:1985 mf compiled yes
+CALLS-1746c mf iso:1985 compiled yes
+CALLS-1746d mf rm compiled yes
+CALLS-1750a gc ibm compiled (0, '   1792abcdefgh\n', '')
+CALLS-1751a gc ibm compiled (0, '   1792abcdefgh\n', '')
+CALLS-1750b ibm gc compiled (0, '   1792\x00\x00cdefgh\n', '')
+CALLS-1751b ibm gc compiled (0, '   1792\x00\x00cdefgh\n', '')
+CALLS-1752a gc mf compiled yes
+CALLS-1752b ibm mf compiled yes
+CALLS-1752c gc mf compiled ('refused', '', 'sub/B.cbl:8:1: ENTRY with RETURNING, which only format 2 of call prototypes has (HRLHLHPDF902)')
+CALLS-1753a gc mf compiled (0, 'in A\n      0abcdefgh\n', '')
+CALLS-1754b gc ibm compiled (0, 'in A\n      0abcdefgh\n', '')
+CALLS-1749c gc mf compiled (0, 'in A\n      0abcdefgh\n', '')
+CALLS-1754d gc ibm compiled (0, 'in A\n      0abcdefgh\n', '')
+CALLS-1756e gc mf compiled yes
+CALLS-1755n1 gc mf compiled yes
+CALLS-1755n2 gc ibm compiled yes
+CALLS-1755n3 gc mf compiled yes
+CALLS-1755n4 iso:1985 mf compiled yes
+CALLS-1755n5 gc ibm compiled yes
+CALLS-1753f iso:1985 mf compiled (0, '      0abcdefgh\n', '')
+CALLS-1756r1 gc ibm compiled yes
+CALLS-1756r2 gc mf compiled (0, '   1792\n', '')
+CALLS-1756r3 gc ibm compiled yes
+CALLS-1756r4 gc ibm compiled yes
+CALLS-1756r5 gc mf compiled yes
+CALLS-1756r6 gc ibm compiled yes

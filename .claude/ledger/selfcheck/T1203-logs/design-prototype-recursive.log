@@ -1,0 +1,75 @@
+## proto-using MF
+   check 0 
+   lint 0 17:1: info: CALL is not ended by END-CALL [SCP001]
+   run 0 042
+   java 0 
+## proto-ret MF
+   check 0 
+   lint 0 17:1: info: CALL is not ended by END-CALL [SCP001]
+   run 1 23:20: a program in another one cannot have RETURNING / 24:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+   java 1 23:20: a program in another one cannot have RETURNING / 24:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+## proto-ret-1024 MF
+   check 0 
+   lint 0 18:1: info: CALL is not ended by END-CALL [SCP001]
+   run 0 042
+   java 1 9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M) / 19:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+## proto-ret-differs-1024 MF
+   check 1 18:10: the CALL of S does not fit its call prototype: the item of RETURNING A is not described as R after RETURNING of its prototype (HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a literal which does not fit the call prototype of that name: another call convention, BY REFERENCE for BY VALUE, too few or too many arguments, another description, RETURNING on one side only, or no ca
+   lint 1 18:10: problem: the CALL of S does not fit its call prototype: the item of RETURNING A is not described as R after RETURNING of its prototype (HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a literal which does not fit the call prototype of that name: another call convention, BY REFERENCE for BY VALUE, too few or too many arguments, another description, RETURNING on one side only,
+   run 1 18:10: the CALL of S does not fit its call prototype: the item of RETURNING A is not described as R after RETURNING of its prototype (HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a literal which does not fit the call prototype of that name: another call convention, BY REFERENCE for BY VALUE, too few or too many arguments, another description, RETURNING on one side only, or no ca
+   java 1 18:10: the CALL of S does not fit its call prototype: the item of RETURNING A is not described as R after RETURNING of its prototype (HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a literal which does not fit the call prototype of that name: another call convention, BY REFERENCE for BY VALUE, too few or too many arguments, another description, RETURNING on one side only, or no ca
+## proto-ret-differs-sep MF
+   check 1 17:10: the CALL of S does not fit its call prototype: the item of RETURNING A is not described as R after RETURNING of its prototype (HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a literal which does not fit the call prototype of that name: another call convention, BY REFERENCE for BY VALUE, too few or too many arguments, another description, RETURNING on one side only, or no ca
+   lint 1 17:10: problem: the CALL of S does not fit its call prototype: the item of RETURNING A is not described as R after RETURNING of its prototype (HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a literal which does not fit the call prototype of that name: another call convention, BY REFERENCE for BY VALUE, too few or too many arguments, another description, RETURNING on one side only,
+   run 1 17:10: the CALL of S does not fit its call prototype: the item of RETURNING A is not described as R after RETURNING of its prototype (HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a literal which does not fit the call prototype of that name: another call convention, BY REFERENCE for BY VALUE, too few or too many arguments, another description, RETURNING on one side only, or no ca
+   java 1 17:10: the CALL of S does not fit its call prototype: the item of RETURNING A is not described as R after RETURNING of its prototype (HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a literal which does not fit the call prototype of that name: another call convention, BY REFERENCE for BY VALUE, too few or too many arguments, another description, RETURNING on one side only, or no ca
+## chain-own MF
+   check 0 
+   run 1 16:1: not supported: PROCEDURE DIVISION CHAINING R. / 17:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+## undef MF
+   check 1 14:26: problem: R is not defined
+   run 1 14:26: R is not defined
+## chain-own IBM
+   check 0 
+   run 1 16:1: not supported: PROCEDURE DIVISION CHAINING R. / 17:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+## undef IBM
+   check 1 14:26: problem: R is not defined
+   run 1 14:26: R is not defined
+## chain-own GC
+   check 0 
+   run 1 16:1: not supported: PROCEDURE DIVISION CHAINING R. / 17:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+## undef GC
+   check 1 14:26: problem: R is not defined
+   run 1 14:26: R is not defined
+## chain-own RM
+   check 0 
+   run 1 10:1: it is not known how RM executes this: there is no rule for run.program-names (URR042 unspecified.run.program-names-rm, unknown: whether the case of the letters counts when CALL and CANCEL match the name of a program, for RM/COBOL (run.program-names) is not settled by the manuals (searched: RM-run.toml, program-names: UG p. 240 says CALL matches the name, LRM p. 21 gives a program-name which is a word in upper c
+## undef RM
+   check 1 14:26: problem: R is not defined
+   run 1 10:1: it is not known how RM executes this: there is no rule for run.program-names (URR042 unspecified.run.program-names-rm, unknown: whether the case of the letters counts when CALL and CANCEL match the name of a program, for RM/COBOL (run.program-names) is not settled by the manuals (searched: RM-run.toml, program-names: UG p. 240 says CALL matches the name, LRM p. 21 gives a program-name which is a word in upper c
+## chain-own ISO:1985
+   check 0 
+   run 1 16:1: not supported: PROCEDURE DIVISION CHAINING R. / 17:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+## undef ISO:1985
+   check 1 14:26: problem: R is not defined
+   run 1 14:26: R is not defined
+## rec-noret-WORKING-STORAGE MF
+   check 0 7:26: remark: A is used, but never given a value [DAT003]
+   lint 1 7:26: warning: A is used, but never given a value [DAT003] / 7:1: info: CALL is not ended by END-CALL [SCP001] / 16:24: info: ADD is not ended by END-ADD [SCP001] / 16:35: info: CALL is not ended by END-CALL [SCP001] / 12:4: info: data item Q is never referenced [DAT010] / 12:19: info: data item V is never referenced [DAT010] / 14:19: info: data item R is never referenced [DAT010]
+   run 1 9:1: not supported: S is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again
+   java 1 9:1: not supported: S is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again
+## rec-ret-WORKING-STORAGE MF
+   check 0 
+   lint 0 8:1: info: CALL is not ended by END-CALL [SCP001] / 17:36: info: ADD is not ended by END-ADD [SCP001] / 17:47: info: CALL is not ended by END-CALL [SCP001] / 13:4: info: data item Q is never referenced [DAT010] / 13:19: info: data item V is never referenced [DAT010]
+   run 1 10:1: not supported: S is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again
+   java 1 10:1: not supported: S is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again
+## rec-noret-LOCAL-STORAGE MF
+   check 0 7:26: remark: A is used, but never given a value [DAT003]
+   lint 1 7:26: warning: A is used, but never given a value [DAT003] / 7:1: info: CALL is not ended by END-CALL [SCP001] / 16:24: info: ADD is not ended by END-ADD [SCP001] / 16:35: info: CALL is not ended by END-CALL [SCP001] / 12:4: info: data item Q is never referenced [DAT010] / 12:19: info: data item V is never referenced [DAT010] / 14:19: info: data item R is never referenced [DAT010]
+   run 0      008
+   java 0 
+## rec-ret-LOCAL-STORAGE MF
+   check 0 
+   lint 0 8:1: info: CALL is not ended by END-CALL [SCP001] / 17:36: info: ADD is not ended by END-ADD [SCP001] / 17:47: info: CALL is not ended by END-CALL [SCP001] / 13:4: info: data item Q is never referenced [DAT010] / 13:19: info: data item V is never referenced [DAT010]
+   run 0 00001008
+   java 1 2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M) / 9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)

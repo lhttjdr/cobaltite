@@ -1,0 +1,228 @@
+pool-run: took i-07b1f5893076ae67f (2 other runs there)
+=== extra cli ===
+pool-run: 1 build(s) running (t1268-places ); waiting
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 8.23s
+  Executable tests/evaluate_when.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8081ed332a86185e/out/evaluate_when-8081ed332a86185e)
+  Executable tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
+  Executable tests/gui_texts.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4e230f39349183b2/out/gui_texts-4e230f39349183b2)
+  Executable tests/guide_program_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/46857bc1e308721c/out/guide_program_names-46857bc1e308721c)
+  Executable tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a53790b0fec65053/out/program_address-a53790b0fec65053)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/evaluate_when.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8081ed332a86185e/out/evaluate_when-8081ed332a86185e)
+
+running 14 tests
+test selection::selection_of_cases ... ok
+test the_messages_of_the_guide ... ok
+test the_table_has_the_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.16s
+test the_variable_of_a_loop_is_a_field_where_a_look_reads_it_hrlhlhpdfa02_hrlhlhexam04 ... ok
+test initialize_of_nchar_items_finds_its_subscript_once_hrlhlhedbc0w_hrlhlhedbc0y ... ok
+test rm_cobol_finds_the_sender_once ... ok
+test check_tells_what_is_refused_before_the_run_hrlhlhdpfa02_hrlhlhdpf60ru031 ... ok
+test no_hidden_item_is_told_hrlhlhdpfa02 ... ok
+test check_and_the_graph_of_initialize_hrlhlhpdf90b ... ok
+test a_move_which_stops_at_every_level_hrlhlhpdfa02 ... ok
+test cases_in_every_way has been running for over 60 seconds
+test initialize_in_the_guide_hrlhlhpdf90b has been running for over 60 seconds
+test the_debugging_section_gets_what_initialize_has_set_hrlhlhdebu0a has been running for over 60 seconds
+test the_guide has been running for over 60 seconds
+test the_guide ... ok
+test the_debugging_section_gets_what_initialize_has_set_hrlhlhdebu0a ... ok
+test initialize_in_the_guide_hrlhlhpdf90b ... ok
+test cases_in_every_way ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 93.41s
+
+
+running 109 tests
+test arcadedb_applies_an_upper_layer ... ignored, needs ArcadeDB: set COBALTITE_ARCADEDB and COBALTITE_ARCADEDB_IMPORT, see tools/arcadedb-test.sh
+test arcadedb_imports_the_base ... ignored, needs ArcadeDB: set COBALTITE_ARCADEDB and COBALTITE_ARCADEDB_IMPORT, see tools/arcadedb-test.sh
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
+test cics ... ok
+test call_of_an_entry_of_two_programs_is_ambiguous ... ok
+test at_in_a_name_is_escaped ... ok
+test calls ... ok
+test comments_in_commands_of_cics ... ok
+test a_column_named_interval ... ok
+test contained_programs_of_two_dialects_hrlhlhclanu008 ... ok
+test constants_in_condition_names_are_as_literals_hrlhlhclanu014f005 ... ok
+test apply_sql_only_on_request ... ok
+test columns_beside_table_hints ... ok
+test columns_of_merge ... ok
+test control ... ok
+test calls_of_a_program_behind_text_hrlhlhpdf101 ... ok
+test columns_of_names_with_white_space ... ok
+test columns_of_multitable_insert ... ok
+test data ... ok
+test copybooks_and_routines ... ok
+test definitions_of_a_global_item_in_two_programs ... ok
+test columns_by_the_name_of_the_table_of_update_and_delete ... ok
+test control_level ... ok
+test coverage_ids_with_a_repeated_name_in_one_file ... ok
+test embedded ... ok
+test describe_cursor_in_check_lint_and_graph_elf1742952514882 ... ok
+test definitions_ids_with_any_jobs_and_after_an_edit ... ok
+test duplicate_program_ids_get_the_unit ... ok
+test coverage_ids_of_a_duplicate_id ... ok
+test definitions_sets ... ok
+test group_parameter_of_unknown_size_is_g_question_mark ... ok
+test files ... ok
+test copybook_problems_are_told_with_their_code_place_and_message_hrlhlhcomp02_hrcdrhcdir27_hhbuchcomp0d ... ok
+test columns_of_names_with_a_schema ... ok
+test incremental_changed_copybook ... ok
+test incremental_changed_option ... ok
+test ids_of_passes_are_unique_hrlhlhdpf602 ... ok
+test incremental_added_program_beside_copybook ... ok
+test incremental_changed_source ... ok
+test columns_by_the_name_of_the_table_of_insert ... ok
+test drill_names_from_the_cache ... ok
+test columns_of_update_with_other_tables ... ok
+test incremental_accept_from_the_screen_hrlhlhpdf801 ... ok
+test incremental_duplicate_program_id_added_and_removed ... ok
+test incremental_folders_of_copydir_nge1742953117033 ... ok
+test incremental_letters_of_a_program_hrcdrhcdir1r ... ok
+test files_named_by_file_id_hrlhlhpdf40s ... ok
+test incremental_invoke_as_server_express_2_0_opfwin_18_2_2 ... ok
+test columns_of_queries_as_sources ... ok
+test incremental_removed_program_which_got_an_item ... ok
+test contained_program_in_an_upper_layer_hrlhlhclanu008 ... ok
+test incremental_part_which_leaves_an_item_hrlhlhexam04 ... ok
+test incremental_removed_file ... ok
+test json_after_a_variable_table_c5huvfm3_redtprn24lllig ... ok
+test incremental_whole_callers ... ok
+test incremental_second_program_in_other_letters_hrcdrhcdir1r ... ok
+test incremental_letters_of_external_records_and_a_report_in_a_copybook_hrlhlhclanu005_hrlhlhrwri10 ... ok
+test literal_dynamic_sql ... ok
+test initialize_has_no_write_of_a_constant_hrlhlhpdf90b ... ok
+test layout_of_dialect_rm_sjz1742952238557 ... ok
+test manifest ... ok
+test jobs_same_output ... ok
+test incremental_secure_in_a_copybook_hrlhlhpdf50q_hrlhlhpdf801 ... ok
+test missing_program_beside_a_prototype_hrlhlhpdf601 ... ok
+test mq_object_descriptor_fields_p64_q098100_q098105 ... ok
+test item_after_returning_hrlhlhdpf602_hhmxchmixl19 ... ok
+test layout ... ok
+test mq_object_descriptor_fields_q098105_q101790_q101730 ... ok
+test mq_calls_q023750_q101740_q101870 ... ok
+test incremental_parts_in_a_folder_of_copybooks_hrlhlhcomp02 ... ok
+test occurs_unbounded_has_no_greatest_length_hrlhlhpdf40f ... ok
+test mq_option_structures_q096320_q096430_q097210_q100270_q094690 ... ok
+test old_base_format_is_refused ... ok
+test incremental_table_in_a_copybook_of_a_block_hrlhlhcomp02 ... ok
+test incremental_unknown_parameter ... ok
+test passwords_of_connect_are_not_in_the_graph_bcj1764777205979 ... ok
+test incremental_other_reasons_to_leave_an_item_hrclrhcall53_hrclrhcall1b_hrlhlhdpf602 ... ok
+test passwords_of_nested_connects_are_not_in_the_graph_bcj1764777205979 ... ok
+test passwords_of_statements_of_oracle_are_not_in_the_graph ... ok
+test missing_program_with_the_name_of_another_one_hrlhlhpdfx02 ... ok
+test mq_pointer_fields_as_byte_strings_q094690 ... ok
+test passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph ... FAILED
+test overloads_by_group_size_follow_their_order_where_the_storage_rules_are_not_known_hrlhlhpdf40q ... ok
+test mq_fields_without_the_size_of_a_pointer_q098100_q096320 ... ok
+test refused_options_are_on_the_programs_hrcdrhcdir35 ... ok
+test program_drill_ids_are_those_of_the_full_graph ... ok
+test prepare_without_quotes_and_grant_on_directory_e_55 ... ok
+test preprocessing_problem_without_a_place_has_the_file_only_hrcdrhcdir93 ... ok
+test routine_of_dli_beside_a_program_in_other_letters_hrcdrhcdir1r ... ok
+test program_drill_of_a_duplicate_id ... ok
+test stats_prints_graph_size ... ok
+test passes_of_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804 ... ok
+test refused_directive_that_stops_a_copy_is_told_10_2_2_1_2 ... ok
+test sql ... ok
+test structure ... ok
+test statement_text_as_written ... ok
+test program_drill ... ok
+test value_types_have_their_names_guid_c5989aba ... ok
+test parameters_of_open_esql_with_and_without_parentheses_dbesql ... ok
+test storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q ... ok
+test units_plain_and_gzip_graph ... ok
+test two_code_characters_have_bytes_hrlhlhdbcs0zu902 ... ok
+test summary_level ... ok
+test incremental_sources_with_a_warning_hrlhlhpdf101_guid_0499c071 ... ok
+test a_parameter_which_is_no_item_of_the_program_called ... ok
+test reaches_through_definitions_equal_format_11 ... ok
+test control_level_is_full_without_reaches ... ok
+test names_which_are_no_columns ... ok
+test files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d ... ok
+test tables_and_columns_left_out ... ok
+
+failures:
+
+---- passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph stdout ----
+
+thread 'passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph' (520448) panicked at apps/cobaltite-cli/tests/graph.rs:601:9:
+EXEC SQL INSERT INTO T VALUES (ENCRYPTBYPASSPHRASE('***', :NAME, 1, 'A')) END-EXEC: [("statement:P//#1", "EXEC SQL CREATE LOGIN L WITH PASSWORD = '***' END-EXEC", None), ("statement:P//#10", "EXEC SQL CREATE MASTER KEY ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#100", "EXEC SQL CALL SYSPROC.DSNLEUSR('***', '***', '***', '***', '***', :NAME) END-EXEC", None), ("statement:P//#101", "EXEC SQL EXECUTE IMMEDIATE 'SET ENCRYPTION PASSWORD = ''***''' END-EXEC", None), ("statement:P//#102", "EXEC SQL SET ENCRYPTION PASSWORD = :Q END-EXEC", None), ("statement:P//#103", "EXEC SQL SET ENCRYPTION PASSWORD :Q WITH HINT :NAME END-EXEC", None), ("statement:P//#104", "EXEC SQL INSERT INTO T VALUES (ENCRYPT(:NAME, :Q)) END-EXEC", None), ("statement:P//#105", "EXEC SQL SELECT DECRYPT_CHAR(A, :Q) INTO :NAME FROM T END-EXEC", None), ("statement:P//#106", "EXEC SQL CALL SYSPROC.ADMIN_JOB_SUBMIT(:NAME, :Q, ***) END-EXEC", None), ("statement:P//#107", "EXEC SQL EXEC sp_setapprole :NAME, :Q END-EXEC", None), ("statement:P//#108", "EXEC SQL EXEC sp_setapprole @rolename = :NAME, @password = :Q END-EXEC", None), ("statement:P//#109", "STOP RUN", None), ("statement:P//#11", "EXEC SQL ALTER MASTER KEY REGENERATE WITH ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#12", "EXEC SQL ALTER MASTER KEY DROP ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#13", "EXEC SQL OPEN MASTER KEY DECRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#14", "EXEC SQL BACKUP MASTER KEY TO FILE = 'F' ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#15", "EXEC SQL RESTORE MASTER KEY FROM FILE = 'F' DECRYPTION BY PASSWORD = '***' ENCRYPTION BY PASSWORD = '***' FORCE END-EXEC", None), ("statement:P//#16", "EXEC SQL BACKUP SERVICE MASTER KEY TO FILE = 'F' ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#17", "EXEC SQL RESTORE SERVICE MASTER KEY FROM FILE = 'F' DECRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#18", "EXEC SQL ALTER SERVICE MASTER KEY WITH OLD_ACCOUNT = 'A', OLD_PASSWORD = '***' END-EXEC", None), ("statement:P//#19", "EXEC SQL ALTER SERVICE MASTER KEY WITH NEW_ACCOUNT = 'A', NEW_PASSWORD = '***' END-EXEC", None), ("statement:P//#2", "EXEC SQL CREATE LOGIN L WITH PASSWORD = N'***' MUST_CHANGE, CHECK_EXPIRATION = ON END-EXEC", None), ("statement:P//#20", "EXEC SQL CREATE CERTIFICATE C ENCRYPTION BY PASSWORD = '***' WITH SUBJECT = 'S' END-EXEC", None), ("statement:P//#21", "EXEC SQL CREATE CERTIFICATE C FROM FILE = 'F' WITH PRIVATE KEY (FILE = 'K', DECRYPTION BY PASSWORD = '***', ENCRYPTION BY PASSWORD = '***') END-EXEC", None), ("statement:P//#22", "EXEC SQL ALTER CERTIFICATE C WITH PRIVATE KEY (DECRYPTION BY PASSWORD = '***', ENCRYPTION BY PASSWORD = '***') END-EXEC", None), ("statement:P//#23", "EXEC SQL BACKUP CERTIFICATE C TO FILE = 'F' WITH PRIVATE KEY (FILE = 'K', ENCRYPTION BY PASSWORD = '***', DECRYPTION BY PASSWORD = '***') END-EXEC", None), ("statement:P//#24", "EXEC SQL CREATE ASYMMETRIC KEY K WITH ALGORITHM = RSA_2048 ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#25", "EXEC SQL ALTER ASYMMETRIC KEY K WITH PRIVATE KEY (ENCRYPTION BY PASSWORD = '***', DECRYPTION BY PASSWORD = '***') END-EXEC", None), ("statement:P//#26", "EXEC SQL CREATE SYMMETRIC KEY K WITH ALGORITHM = AES_256, KEY_SOURCE = '***', IDENTITY_VALUE = '***' ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#27", "EXEC SQL ALTER SYMMETRIC KEY K ADD ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#28", "EXEC SQL OPEN SYMMETRIC KEY K DECRYPTION BY CERTIFICATE C WITH PASSWORD = '***' END-EXEC", None), ("statement:P//#29", "EXEC SQL OPEN SYMMETRIC KEY K DECRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#3", "EXEC SQL CREATE LOGIN [D\\L] WITH PASSWORD='***', DEFAULT_DATABASE = [M] END-EXEC", None), ("statement:P//#30", "EXEC SQL BACKUP SYMMETRIC KEY K TO FILE = 'F' ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#31", "EXEC SQL RESTORE SYMMETRIC KEY K FROM FILE = 'F' DECRYPTION BY PASSWORD = '***' ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#32", "EXEC SQL ADD SIGNATURE TO P BY CERTIFICATE C WITH PASSWORD = '***' END-EXEC", None), ("statement:P//#33", "EXEC SQL ADD SIGNATURE TO P BY ASYMMETRIC KEY K WITH PASSWORD = '***' END-EXEC", None), ("statement:P//#34", "EXEC SQL CREATE CREDENTIAL C WITH IDENTITY = 'U', SECRET = '***' END-EXEC", None), ("statement:P//#35", "EXEC SQL ALTER CREDENTIAL C WITH IDENTITY = 'U', SECRET = '***' END-EXEC", None), ("statement:P//#36", "EXEC SQL CREATE DATABASE SCOPED CREDENTIAL C WITH IDENTITY = 'U', SECRET = '***' END-EXEC", None), ("statement:P//#37", "EXEC SQL ALTER DATABASE SCOPED CREDENTIAL C WITH IDENTITY = 'U', SECRET = '***' END-EXEC", None), ("statement:P//#38", "EXEC SQL COPY INTO T FROM 'F' WITH (CREDENTIAL = (IDENTITY = 'U', SECRET = '***'), FIELDTERMINATOR = ',') END-EXEC", None), ("statement:P//#39", "EXEC SQL RESTORE DATABASE D FROM DISK = 'F' WITH PASSWORD = '***', MEDIAPASSWORD = '***', RECOVERY END-EXEC", None), ("statement:P//#4", "EXEC SQL ALTER LOGIN L WITH PASSWORD = '***' OLD_PASSWORD = '***' END-EXEC", None), ("statement:P//#40", "EXEC SQL RESTORE LABELONLY FROM DISK = 'F' WITH MEDIAPASSWORD = '***' END-EXEC", None), ("statement:P//#41", "EXEC SQL SELECT PWDENCRYPT('***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#42", "EXEC SQL SELECT A INTO :NAME FROM T WHERE PWDCOMPARE('***', B) = 1 END-EXEC", None), ("statement:P//#43", "EXEC SQL INSERT INTO T VALUES (ENCRYPTBYPASSPHRASE('***', :NAME, 1, '***')) END-EXEC", None), ("statement:P//#44", "EXEC SQL SELECT DECRYPTBYPASSPHRASE('***', A, 1, '***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#45", "EXEC SQL SELECT CERTPRIVATEKEY(1, '***', '***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#46", "EXEC SQL SELECT DECRYPTBYASYMKEY(1, A, N'***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#47", "EXEC SQL SELECT DECRYPTBYCERT(CERT_ID('***'), A, N'***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#48", "EXEC SQL SELECT DECRYPTBYKEYAUTOASYMKEY(1, N'***', A) INTO :NAME FROM T END-EXEC", None), ("statement:P//#49", "EXEC SQL SELECT DECRYPTBYKEYAUTOCERT(CERT_ID('***'), N'***', A) INTO :NAME FROM T END-EXEC", None), ("statement:P//#5", "EXEC SQL ALTER LOGIN L WITH PASSWORD = '***' UNLOCK, NAME = L2 END-EXEC", None), ("statement:P//#50", "EXEC SQL SELECT SIGNBYASYMKEY(1, A, N'***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#51", "EXEC SQL SELECT SIGNBYCERT(CERT_ID('***'), A, '***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#52", "EXEC SQL SELECT A INTO :NAME FROM OPENROWSET('***', '***'; '***'; '***', D.S.T) END-EXEC", None), ("statement:P//#53", "EXEC SQL SELECT A INTO :NAME FROM OPENROWSET('***', '***', '***') END-EXEC", None), ("statement:P//#54", "EXEC SQL SELECT A INTO :NAME FROM OPENDATASOURCE('***', '***').D.S.T END-EXEC", None), ("statement:P//#55", "EXEC SQL EXEC sp_addlogin '***', '***', '***' END-EXEC", None), ("statement:P//#56", "EXEC SQL EXECUTE sp_addlogin @loginame = '***', @passwd = N'***', @defdb = '***' END-EXEC", None), ("statement:P//#57", "EXEC SQL EXEC sp_addlogin ***, *** END-EXEC", None), ("statement:P//#58", "EXEC SQL EXEC sp_password '***', '***', '***' END-EXEC", None), ("statement:P//#59", "EXEC SQL EXEC master..sp_password @old = NULL, @new = '***' END-EXEC", None), ("statement:P//#6", "EXEC SQL CREATE USER U WITH PASSWORD = '***', DEFAULT_SCHEMA = S END-EXEC", None), ("statement:P//#60", "EXEC SQL EXEC sp_addapprole '***', '***' END-EXEC", None), ("statement:P//#61", "EXEC SQL EXEC sys.sp_setapprole '***', '***', '***' END-EXEC", None), ("statement:P//#62", "EXEC SQL EXEC [sys].[sp_setapprole] @rolename = '***', @password = '***' END-EXEC", None), ("statement:P//#63", "EXEC SQL EXEC sp_approlepassword '***', '***' END-EXEC", None), ("statement:P//#64", "EXEC SQL EXEC @R = sp_approlepassword @rolename = '***', @newpwd = '***' END-EXEC", None), ("statement:P//#65", "EXEC SQL EXEC sp_addlinkedsrvlogin '***', '***', NULL, '***', '***' END-EXEC", None), ("statement:P//#66", "EXEC SQL EXEC sp_addlinkedsrvlogin @rmtsrvname = '***', @useself = '***', @rmtuser = '***', @rmtpassword = '***' END-EXEC", None), ("statement:P//#67", "EXEC SQL EXEC sp_addlinkedserver @server = '***', @provstr = '***' END-EXEC", None), ("statement:P//#68", "EXEC SQL EXEC sp_addlinkedserver '***', '', '***', NULL, NULL, '***' END-EXEC", None), ("statement:P//#69", "EXEC SQL EXEC sp_control_dbmasterkey_password @db_name = '***', @password = '***', @action = '***' END-EXEC", None), ("statement:P//#7", "EXEC SQL ALTER USER U WITH PASSWORD = '***' OLD_PASSWORD = '***' END-EXEC", None), ("statement:P//#70", "EXEC SQL EXEC sp_changedistributor_password '***' END-EXEC", None), ("statement:P//#71", "EXEC SQL EXEC sp_change_users_login '***', '***', NULL, '***' END-EXEC", None), ("statement:P//#72", "EXEC SQL EXEC sysmail_add_account_sp @account_name = '***', @username = '***', @password = '***' END-EXEC", None), ("statement:P//#73", "EXEC SQL CALL sp_addlogin('***', '***') END-EXEC", None), ("statement:P//#74", "EXEC SQL EXEC ('CREATE LOGIN L WITH PASSWORD = ''***''') END-EXEC", None), ("statement:P//#75", "EXEC SQL EXEC sp_executesql N'ALTER LOGIN L WITH PASSWORD = N''***'' OLD_PASSWORD = ''***''' END-EXEC", None), ("statement:P//#76", "EXEC SQL EXECUTE IMMEDIATE 'CREATE LOGIN L WITH PASSWORD = ''***'', CHECK_POLICY = OFF' END-EXEC", None), ("statement:P//#77", "EXEC SQL EXECUTE IMMEDIATE 'EXEC (''CREATE LOGIN L WITH PASSWORD = ''''***'''''')' END-EXEC", None), ("statement:P//#78", "EXEC SQL PREPARE S1 FROM 'EXEC sp_setapprole ''***'', ''***''' END-EXEC", None), ("statement:P//#79", "EXEC SQL SET ENCRYPTION PASSWORD = '***' END-EXEC", None), ("statement:P//#8", "EXEC SQL CREATE APPLICATION ROLE R WITH PASSWORD = '***', DEFAULT_SCHEMA = S END-EXEC", None), ("statement:P//#80", "EXEC SQL SET ENCRYPTION PASSWORD '***' WITH HINT 'H' END-EXEC", None), ("statement:P//#81", "EXEC SQL SET ENCRYPTION PASSWORD = '***' WITH HINT = 'H' END-EXEC", None), ("statement:P//#82", "EXEC SQL INSERT INTO T VALUES (ENCRYPT(:NAME, '***', '***')) END-EXEC", None), ("statement:P//#83", "EXEC SQL UPDATE T SET A = ENCRYPT_TDES(:NAME, '***') END-EXEC", None), ("statement:P//#84", "EXEC SQL SELECT DECRYPT_CHAR(A, '***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#85", "EXEC SQL SELECT DECRYPT_BIN(A, '***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#86", "EXEC SQL SELECT DECRYPT_BIT(A, '***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#87", "EXEC SQL SELECT DECRYPT_DB(A, '***', 1208) INTO :NAME FROM T END-EXEC", None), ("statement:P//#88", "EXEC SQL CREATE USER MAPPING FOR U SERVER S OPTIONS (REMOTE_AUTHID 'R', REMOTE_PASSWORD '***') END-EXEC", None), ("statement:P//#89", "EXEC SQL ALTER USER MAPPING FOR U SERVER S OPTIONS (SET REMOTE_PASSWORD '***') END-EXEC", None), ("statement:P//#9", "EXEC SQL ALTER APPLICATION ROLE R WITH NAME = R2, PASSWORD = '***' END-EXEC", None), ("statement:P//#90", "EXEC SQL CREATE SERVER S TYPE DB2/ZOS VERSION 11 WRAPPER DRDA AUTHORIZATION \"A\" PASSWORD \"***\" OPTIONS (DBNAME 'D') END-EXEC", None), ("statement:P//#91", "EXEC SQL CREATE SERVER S TYPE DB2/ZOS VERSION 11 WRAPPER DRDA AUTHORIZATION A PASSWORD *** END-EXEC", None), ("statement:P//#92", "EXEC SQL CREATE SERVER S WRAPPER OLEDB OPTIONS (CONNECTSTRING '***') END-EXEC", None), ("statement:P//#93", "EXEC SQL CREATE FUNCTION F () RETURNS TABLE (A INTEGER) LANGUAGE OLEDB EXTERNAL NAME '***' END-EXEC", None), ("statement:P//#94", "EXEC SQL CREATE EXTERNAL TABLE T (A INT) USING (DATAOBJECT '***' SWIFT('***', '***', '***', '***')) END-EXEC", None), ("statement:P//#95", "EXEC SQL CREATE EXTERNAL TABLE T (A INT) USING (DATAOBJECT '***' S3('***', '***', '***', '***')) END-EXEC", None), ("statement:P//#96", "EXEC SQL CREATE EXTERNAL TABLE T (A INT) USING (DATAOBJECT '***' AZURE('***', '***', '***', '***')) END-EXEC", None), ("statement:P//#97", "EXEC SQL SELECT SOAPHTTPNV('***', '***', '***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#98", "EXEC SQL CALL SYSPROC.ADMIN_JOB_SUBMIT('***', '***', :NAME) END-EXEC", None), ("statement:P//#99", "EXEC SQL CALL SYSPROC.ADMIN_TASK_ADD('***', '***', NULL) END-EXEC", None)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph
+
+test result: FAILED. 106 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 19.56s
+
+
+running 4 tests
+test a_copybook_which_cannot_be_read_alone ... ok
+test an_information_is_no_problem_in_the_overview ... ok
+test remarks_with_what_is_not_known ... ok
+test units_which_do_nothing ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 10 tests
+error: test failed, to rerun pass `-p cobaltite-cli --test graph`
+     Running tests/gui_texts.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4e230f39349183b2/out/gui_texts-4e230f39349183b2)
+     Running tests/guide_program_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/46857bc1e308721c/out/guide_program_names-46857bc1e308721c)
+test address_of_program_hrlhlhclanu045f012 ... ok
+test a_rule_file_without_the_rule_hrlhlhpdfx02 ... ok
+test arguments_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test graph_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805 ... ok
+test names_after_as_hrlhlhpdfx02 ... ok
+test a_contained_program_which_calls_its_own_name_hrlhlhclanu008 ... ok
+test a_routine_of_the_run_time_system_hrlhlhpdfc03 ... ok
+test as_with_the_name_of_another_program_hrlhlhpdfx02_hrlhlhclanu008 ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
+
+     Running tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a53790b0fec65053/out/program_address-a53790b0fec65053)
+
+running 26 tests
+test each_test_case_tells_its_own_guid_e6b7ebe0 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.32s
+test a_name_which_never_gets_a_value_hrlhlhclanu045f012 ... ok
+test a_level_of_the_source_chooses_words_alone_hrcdrhcdir4e ... ok
+test conditions_are_looked_at_before_the_run_hrlhlhpdf60e ... ok
+test a_condition_is_only_asked_where_it_is_reached_hrlhlhpdf60e ... ok
+test strict_at_level_11_lrclan ... ok
+test routines_in_check_and_lint ... ok
+test a_routine_in_the_documents ... ok
+test the_id_is_one ... ok
+test the_graph_follows_no_pointer_hrlhlhpdf40q ... ok
+test warnings_of_the_run_in_the_document_hrlhlhclanu045f012 ... ok
+test the_call_of_dl_i_by_its_name_sc18_9698_01 ... ok
+test evaluate_in_ibm_and_gnucobol ... ok
+test entry_with_a_name_in_ibm_and_gnucobol ... ok
+test an_answer_of_the_description_lib_051 ... ok
+test an_answer_for_a_routine_of_sqllib ... ok
+test a_routine_which_the_description_answers_lib_051 ... ok
+test a_routine_for_unit_tests_by_its_name_guid_e42a30e9 ... ok
+test a_routine_is_executed_for_a_call_of_its_name_pcbl0124 ... ok
+test a_pointer_in_a_program_with_the_same_name_in_ibm_and_gnucobol ... ok
+test the_call_of_sqllib_by_its_name ... ok
+test addresses_of_what_is_hardly_a_program_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf101 ... ok
+test a_routine_in_ibm_and_gnucobol ... ok
+test evaluate_and_initialize_at_level_11_and_12_lrclan ... ok
+test items_whose_names_begin_with_program_hrlhlhclanu005 ... ok
+test warnings_in_each_way_hrlhlhclanu045f012 has been running for over 60 seconds
+test warnings_in_each_way_hrlhlhclanu045f012 ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 62.90s
+
+error: 1 target failed:
+    `-p cobaltite-cli --test graph`
+extra rc=101

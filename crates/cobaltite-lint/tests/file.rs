@@ -61,6 +61,11 @@ fn status_unchecked() {
     let count = |source: &str| lint(source).into_iter().filter(|f| f.1 == STATUS_UNCHECKED).count();
     assert_eq!(count(&format!("{qualified}    OPEN INPUT F.\n    STOP RUN.\n")), 1);
     assert_eq!(count(&format!("{qualified}    OPEN INPUT F.\n    IF WS-FS NOT = '00' DISPLAY 'E' END-IF.\n    STOP RUN.\n")), 0);
+    // FML-129: the group of a `::` comes first, and a test of another item of it is none of the status.
+    let colons = qualified.replace("WS-FS OF WS-GROUP.", "WS-GROUP::WS-FS.").replace("    05 WS-FS PIC X(2).", "    05 WS-FS PIC X(2).\n    05 WS-K PIC 9.");
+    for (tests, found) in [("WS-FS NOT = '00'", 0), ("WS-K = 1", 1)] {
+        assert_eq!(count(&format!("{colons}    OPEN INPUT F.\n    IF {tests} DISPLAY 'E' END-IF.\n    STOP RUN.\n")), found, "{tests}");
+    }
     // A file without FILE STATUS is not reported.
     assert_eq!(ours("    OPEN INPUT G.\n    CLOSE G.\n    STOP RUN.\n"), []);
     // A comment turns it off, and the rule can be off.

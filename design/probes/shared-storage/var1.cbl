@@ -1,0 +1,25 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. VAR1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 9(4) VALUE 0.
+       PROCEDURE DIVISION.
+           CALL "VAS" USING I I
+           GOBACK.
+       END PROGRAM VAR1.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. VAS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(4) VALUE 0.
+       LINKAGE SECTION.
+       01 K PIC 9(4).
+       01 M PIC 9(4).
+       PROCEDURE DIVISION USING K M.
+           PERFORM VARYING K FROM 1 BY 1 UNTIL K > 9
+              ADD 1 TO N
+              ADD 2 TO M
+           END-PERFORM
+           DISPLAY N " " K
+           GOBACK.
+       END PROGRAM VAS.

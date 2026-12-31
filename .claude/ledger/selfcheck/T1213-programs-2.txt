@@ -1,0 +1,130 @@
+Programs of the rows added after the code (G1 to G4). DBL-044, 045, 054, 062 have the new text of W4, DBL-058 "the source which copies this file".
+
+=== DBL-048 MF, IBM, ISO 1985, RM: REPLACE makes the clause, and the only debugging line is behind the last statement of a program without END PROGRAM
+--- dialects MF IBM ISO:1985 RM
+--- options --preprocess
+expected: refused before the run: not supported: the debugging line in line 8 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program; check and lint: the debugging line in line 8 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program
+       REPLACE ==XM== BY ==WITH DEBUGGING MODE==.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC XM.
+       PROCEDURE DIVISION.
+           DISPLAY "M".
+      D    DISPLAY "D".
+
+=== DBL-049 MF: the same in a contained program, and neither program has END PROGRAM
+--- dialects MF
+--- options --preprocess
+expected: refused before the run: not supported: the debugging line in line 12 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program; check and lint: the debugging line in line 12 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program
+       REPLACE ==XM== BY ==WITH DEBUGGING MODE==.
+       PROGRAM-ID. M.
+       PROCEDURE DIVISION.
+           CALL "I"
+           STOP RUN.
+       PROGRAM-ID. I.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC XM.
+       PROCEDURE DIVISION.
+           DISPLAY "I".
+      D    DISPLAY "D".
+
+=== DBL-091 MF, IBM, GC, ISO 1985, RM: the clause can be in a copybook which was not read, and the only debugging line is behind the last statement, without END PROGRAM
+--- dialects MF IBM GC ISO:1985 RM
+--- options --preprocess
+expected: refused before the run: something is missing here: COPY CLA.; check and lint: the debugging lines from line 7 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       COPY CLA.
+       PROCEDURE DIVISION.
+           DISPLAY "M".
+      D    DISPLAY "D".
+
+=== DBL-092 MF, IBM, GC, ISO 1985, RM: no clause, and a debugging line behind the last statement, without END PROGRAM
+--- dialects MF IBM GC ISO:1985 RM
+expected: status 0, shown: M; check and lint: nothing of "debugging"; statements of the graph in lines 3
+       PROGRAM-ID. M.
+       PROCEDURE DIVISION.
+           DISPLAY "M".
+      D    DISPLAY "D".
+
+=== DBL-093 MF, IBM, ISO 1985: REPLACE makes the clause, and the only debugging line is between END PROGRAM and the next PROGRAM-ID
+--- dialects MF IBM ISO:1985
+--- options --preprocess
+expected: status 0, shown: M; check and lint: nothing of "debugging"; statements of the graph in lines 7, 8, 13
+       REPLACE ==XM== BY ==WITH DEBUGGING MODE==.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC XM.
+       PROCEDURE DIVISION.
+           DISPLAY "M".
+           STOP RUN.
+       END PROGRAM M.
+      D    DISPLAY "D".
+       PROGRAM-ID. S.
+       PROCEDURE DIVISION.
+           GOBACK.
+       END PROGRAM S.
+
+=== DBL-094 MF, IBM, ISO 1985: a program with the clause which ends by its name, and behind it one out of which REPLACE takes the clause: the message names both causes
+--- dialects MF IBM ISO:1985
+--- options --preprocess
+expected: refused before the run: not supported: the debugging line in line 15 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one; check and lint: the debugging line in line 15 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+           CALL "S"
+           STOP RUN.
+       END PROGRAM M.
+       REPLACE ==WITH DEBUGGING MODE== BY == ==.
+       PROGRAM-ID. S.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "DS".
+           DISPLAY "S".
+       END PROGRAM S.
+
+=== DBL-095 MF: the clause in one method, and debugging lines in it and in another one: text in the first, a comment in the second, and nothing is told
+--- dialects MF
+expected: status 0, shown: 2; check and lint: nothing of "debugging"; statements of the graph in lines 12, 13, 18, 24, 25
+       CLASS-ID. K INHERITS FROM BASE.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           K IS CLASS "k"
+           BASE IS CLASS "base".
+       OBJECT.
+       METHOD-ID. "say".
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D1"
+           EXIT METHOD.
+       END METHOD "say".
+       METHOD-ID. "say2".
+       PROCEDURE DIVISION.
+      D    DISPLAY "D2"
+           EXIT METHOD.
+       END METHOD "say2".
+       END OBJECT.
+       END CLASS K.
+       PROGRAM-ID. S.
+       PROCEDURE DIVISION.
+           DISPLAY "2"
+           GOBACK.
+       END PROGRAM S.
+
+=== DBL-096 HITACHI: check of a copybook alone with a debugging line
+--- dialects HITACHI
+expected: nothing is executed; check and lint: the debugging lines from line 3 on are read as comments: Hitachi takes them for program text by the option -DebugLine
+--- file ALONE.cpy
+       01 REC.
+           05 A PIC X.
+      D    05 B PIC X.

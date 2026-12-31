@@ -1,0 +1,42 @@
+## btext oracle:11.2 MF run 0 [   AB] +000000000 +0002
+## bempty oracle:11.2 MF run 0 [     ] +000000000 +0000
+## bnull oracle:11.2 MF run 0 [     ] +000000000 +0005
+## bstay oracle:11.2 MF run 0 [ZZZZZ] +000000000 +0005
+## berr oracle:11.2 MF run 0 [ZZZZZ] -000000001 +0005
+## ctext oracle:11.2 MF run 0 [   AB] +000000000 +0002
+## cempty oracle:11.2 MF run 0 [     ] +000000000 +0000
+## cnull oracle:11.2 MF run 0 [     ] +000000000 +0005
+## cstay oracle:11.2 MF run 0 [ZZZZZ] +000000000 +0005
+## cerr oracle:11.2 MF run 0 [ZZZZZ] -000000001 +0005
+## cnolen oracle:11.2 MF run 3 cnolen.cbl:10:12: the length of A-SQL is not from 0 to 5 / cnolen.toml: not used: the answer in line 2
+## bnolen oracle:11.2 MF run 3 bnolen.cbl:10:12: the length of A-SQL is not from 0 to 5 / bnolen.toml: not used: the answer in line 2
+## btext oracle:11.2 IBM run 0 [   AB] 000000000 0002
+## bempty oracle:11.2 IBM run 0 [     ] 000000000 0000
+## bnull oracle:11.2 IBM run 0 [     ] 000000000 0005
+## bstay oracle:11.2 IBM run 0 [ZZZZZ] 000000000 0005
+## berr oracle:11.2 IBM run 0 [ZZZZZ] 00000000J 0005
+## ctext oracle:11.2 IBM run 0 [   AB] 000000000 0002
+## cempty oracle:11.2 IBM run 0 [     ] 000000000 0000
+## cnull oracle:11.2 IBM run 0 [     ] 000000000 0005
+## cstay oracle:11.2 IBM run 0 [ZZZZZ] 000000000 0005
+## cerr oracle:11.2 IBM run 0 [ZZZZZ] 00000000J 0005
+## cnolen oracle:11.2 IBM run 3 cnolen.cbl:10:12: not supported: the block or CALL gave :A-SQL, whose length field was 0 before it, a value of 2 bytes: "For output variables, set the length field to the maximum length allowed by the string field" (Pro*COBOL Programmer's Guide 19c, 6.1.2 GUID-9F511045, 6.4.3 GUID-823348E3; 10.2, 
+## bnolen oracle:11.2 IBM run 3 bnolen.cbl:10:12: not supported: the block or CALL gave :A-SQL, whose length field was 0 before it, a value of 2 bytes: "For output variables, set the length field to the maximum length allowed by the string field" (Pro*COBOL Programmer's Guide 19c, 6.1.2 GUID-9F511045, 6.4.3 GUID-823348E3; 10.2, 
+## btext oracle:11.2 GC run 0 [   AB] +000000000 +0002
+## bempty oracle:11.2 GC run 0 [     ] +000000000 +0000
+## bnull oracle:11.2 GC run 0 [     ] +000000000 +0005
+## bstay oracle:11.2 GC run 0 [ZZZZZ] +000000000 +0005
+## berr oracle:11.2 GC run 0 [ZZZZZ] -000000001 +0005
+## ctext oracle:11.2 GC run 0 [   AB] +000000000 +0002
+## cempty oracle:11.2 GC run 0 [     ] +000000000 +0000
+## cnull oracle:11.2 GC run 0 [     ] +000000000 +0005
+## cstay oracle:11.2 GC run 0 [ZZZZZ] +000000000 +0005
+## cerr oracle:11.2 GC run 0 [ZZZZZ] -000000001 +0005
+## cnolen oracle:11.2 GC run 3 cnolen.cbl:10:12: not supported: the block or CALL gave :A-SQL, whose length field was 0 before it, a value of 2 bytes: "For output variables, set the length field to the maximum length allowed by the string field" (Pro*COBOL Programmer's Guide 19c, 6.1.2 GUID-9F511045, 6.4.3 GUID-823348E3; 10.2, 6
+## bnolen oracle:11.2 GC run 3 bnolen.cbl:10:12: not supported: the block or CALL gave :A-SQL, whose length field was 0 before it, a value of 2 bytes: "For output variables, set the length field to the maximum length allowed by the string field" (Pro*COBOL Programmer's Guide 19c, 6.1.2 GUID-9F511045, 6.4.3 GUID-823348E3; 10.2, 6
+## ownold oracle:11.2 MF run 0 +000000000
+## ownnew oracle:11.2 MF run 3 ownnew.cbl:13:12: the description of the input has no answer with :A-SQL = AB    for CALL PR(:A-SQL:A-IND) / ownnew.toml: not used: the answer in line 2
+## ownkeep oracle:11.2 MF run 0 +000000000
+## sent oracle:11.2 MF run 0 [   AB] +000000000
+## sentf oracle:11.2 MF run 0 [ABCDE] +000000000
+## sents oracle:11.2 MF run 0 [     ] +000000000

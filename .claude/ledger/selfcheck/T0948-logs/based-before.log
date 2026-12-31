@@ -1,0 +1,29 @@
+## BAS IBM
+== run
+BAS.fre:20:21: there is no ADDRESS OF R, as it is in the FILE SECTION
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T0948/r2/BAS.fre:20:21: there is no ADDRESS OF R, as it is in the FILE SECTION
+-- java refuses, status 1
+## BAS MF
+== run
+BAS.fre:21:1: not supported: READ with F and B, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a s
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T0948/r2/BAS.fre:21:1: note: B has room for 4 of 10 characters
+abcd
+-- status 0
+## BA2 IBM
+== run
+BA2.fre:20:21: there is no ADDRESS OF R, as it is in the FILE SECTION
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T0948/r2/BA2.fre:20:21: there is no ADDRESS OF R, as it is in the FILE SECTION
+-- java refuses, status 1
+## BA2 MF
+== run
+BA2.fre:21:1: not supported: READ with B and B, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a s
+-- status 3
+== java
+BA2.fre:21:1: not supported: READ with B and B, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a s
+-- status 3

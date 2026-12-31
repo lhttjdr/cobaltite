@@ -106,7 +106,7 @@ impl Analysed {
     /// By its own settings of the project, as `run` reads it: its dialect, rules and encoding.
     /// With `has_suite` its first program is a test suite. `is_later`: another source comes before it.
     pub fn new(s: crate::run::Source, file: &Path, has_suite: bool, is_later: bool) -> Analysed {
-        let options = cobaltite_semantics::Options { rules: s.rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), source_bytes: s.source_bytes.clone(), encoding: Some(s.encoding.clone()), ..Default::default() };
+        let options = cobaltite_semantics::Options { rules: s.rules.clone(), hirdb: s.hirdb, db2: s.db2, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), source_bytes: s.source_bytes.clone(), encoding: Some(s.encoding.clone()), byte_order_mark: None, initialized: false, transactions: std::sync::Arc::default() };
         let model = crate::run::model_of(&s.tree, options, is_later);
         let noticed = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n).collect();
         let lowered = cobaltite_java::lowered(&model, s.utf8, Some(&encoding_of(&s)), Some(&file.display().to_string()), has_suite);
@@ -145,7 +145,12 @@ pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std:
         noticed.push(a.noticed);
         lowered.push(a.lowered);
     }
-    let (missing, not_given) = missing(&lowered);
+    let (missing, not_given, of_routines) = missing(&lowered);
+    // As `compile` tells it when it compiles; `test` has told it before.
+    let assumed = match sink {
+        Sink::Text if !unit_test => crate::run::assumed(models.iter(), lowered.iter().flat_map(|f| f.as_deref().unwrap_or_default())),
+        _ => None,
+    };
     // All together, as they can call each other.
     let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();
     let options = cobaltite_java::Options { utf8, switches: o.switches.clone().unwrap_or_default(), unit_test, is_part: !starts, files: names.clone(), encodings };
@@ -167,6 +172,11 @@ pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std:
         let line = format!("{file}:{}:{}: warning: {text}", position.line, position.column);
         sink.warning(&line, "uncertain", cobaltite_semantics::ids::RUN_NOT_GIVEN, text, |paths| crate::json::ir_position(paths, &files[*k], position));
     }
+    for (k, position, text) in &of_routines {
+        let file = position.file.as_deref().map_or_else(|| names[*k].clone(), from_here);
+        let line = format!("{file}:{}:{}: warning: {text}", position.line, position.column);
+        sink.warning(&line, "not-executable", cobaltite_semantics::ids::RUN_ROUTINE_ADDRESS, text, |paths| crate::json::ir_position(paths, &files[*k], position));
+    }
     if made.is_ok() {
         reported.iter().zip(files).for_each(|(errors, file)| crate::run::tell_reported(errors.iter(), file, sink));
         models.iter().zip(files).for_each(|(model, file)| crate::run::warn_as_check(model, file, sink));
@@ -186,6 +196,9 @@ pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std:
             return Err((ExitCode::from(1), refused));
         }
     };
+    if let Some(text) = &assumed {
+        crate::run::tell_assumed(text, sink);
+    }
     if let Sink::Text = sink {
         classes.iter().flat_map(|c| &c.notes).for_each(|n| eprintln!("{}", told(n, "note: ")));
     }
@@ -196,8 +209,8 @@ pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std:
 type Warned = Vec<(usize, cobaltite_ir::Position, String)>;
 
 /// The CALLs, SET ... TO ENTRY and ADDRESS OF PROGRAM of routines of the library which Cobaltite does not have, and [MF] the ADDRESS OF PROGRAM
-/// which are NULL, as no such program was given, in the programs of each file. Not those of a program or an entry point in another file.
-fn missing(files: &[cobaltite_java::Lowering]) -> (Warned, Warned) {
+/// which are NULL, as no such program was given, and the SET ... TO ENTRY of a routine of the run-time system, in the programs of each file. Not those of a program or an entry point in another file.
+fn missing(files: &[cobaltite_java::Lowering]) -> (Warned, Warned, Warned) {
     let all: Vec<&[cobaltite_ir::Program]> = files.iter().map(|f| f.as_deref().unwrap_or_default()).collect();
     let file_of = |program: usize| {
         let ends = all.iter().scan(0, |end, f| {
@@ -208,7 +221,8 @@ fn missing(files: &[cobaltite_java::Lowering]) -> (Warned, Warned) {
     };
     let of_files = |found: Warned| found.into_iter().map(|(program, position, text)| (file_of(program), position, text)).collect();
     let is_routine = |_: &cobaltite_ir::Program, name: &str| cobaltite_interp::description::services::no_address(name).is_some();
-    (of_files(cobaltite_ir::programs::missing_routines(&all, &|_, _| false)), of_files(cobaltite_ir::programs::missing_programs(&all, &is_routine)))
+    let of_routines = cobaltite_ir::programs::addresses_of_routines(&all, &|_, _| false, &cobaltite_interp::description::services::warned_of_entry);
+    (of_files(cobaltite_ir::programs::missing_routines(&all, &|_, _| false)), of_files(cobaltite_ir::programs::missing_programs(&all, &is_routine)), of_files(of_routines))
 }
 
 /// A point no manual settles which the policy accepted, as `run` warns of it.

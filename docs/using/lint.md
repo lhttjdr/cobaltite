@@ -61,7 +61,7 @@ These exist; they get codes and settings. `check` prints each remark with its co
 
 | Code | Name | Default | Source | What | Basis |
 |---|---|---|---|---|---|
-| `FLW001` | `lint.flow.never-executed` | warning | check | A paragraph, section or statement which no path reaches (paragraphs which only `EXIT` are left out) | flow analysis of `check` |
+| `FLW001` | `lint.flow.never-executed` | warning | check | A paragraph, section or statement which no path reaches (not one with nothing but `EXIT`, `CONTINUE`, `GO TO`, `NEXT SENTENCE`, `GOBACK`, `STOP RUN`, or `EXEC CICS` `RETURN`, `XCTL` or `ABEND` without `RESP` and `NOHANDLE`: these are often there for the form) | flow analysis of `check` |
 | `DAT001` | `lint.data.never-used` | warning | check | A value given to an item and never used after. Micro Focus: with `, unless it is reached through A, which T gets` behind it if a program can reach the item [beside an item which it gets](unused-values.md#words-in-a-remark-storage-which-is-passed-to-a-program); so for `DAT002` and `DAT003` | data flow of `check` |
 | `DAT002` | `lint.data.used-before-set` | warning | check | An item used before any statement gives it a value, and without `VALUE`. Not told if one CALL passes the item at several places and the program gives any of them a value: the order in the program is not looked at. The value that a program without `RETURNING` in its header gives the item after `RETURNING` comes when the program is done, so it does not count (`CALL 'SUB' USING A RETURNING A`). In a procedure of `XML PARSE`, a value which one event leaves counts for the next one: `DISPLAY A. MOVE 1 TO A.` there is not reported (Enterprise COBOL 6.4 Language Reference SC27-8713-03, pp. 491, 493) | data flow of `check` |
 | `DAT003` | `lint.data.never-set` | warning | check | An item used, which nothing gives a value | data flow of `check` |
@@ -69,7 +69,7 @@ These exist; they get codes and settings. `check` prints each remark with its co
 | `DAT005` | `lint.data.never-equal` | warning | check | A comparison for equality with a literal which the item can never hold | `check` |
 | `DAT006` | `lint.data.truncated` | warning | check | A value which loses its sign, decimals, leading digits or characters where it goes | `check` |
 | `DAT007` | `lint.data.not-a-number` | warning | check | A value which is not a number, for a numeric item | `check` |
-| `DAT008` | `lint.data.subscripts` | warning | check | An item of a table with fewer subscripts than it needs, which some compilers take as the first occurrence | `check` |
+| `DAT008` | `lint.data.subscripts` | warning | check | An item of a table with fewer subscripts than it needs, which some compilers take as the first occurrence. Not where all occurrences are meant, as in `LENGTH OF`, `SEARCH`, the phrases `NAME`, `TYPE`, `SUPPRESS` and `CONVERTING` of JSON and XML, and `COUNT OF` of RM/COBOL | `check` |
 | `DAT009` | `lint.data.undefined-after-constant` | warning | check | A name which is not defined, after a condition on constants, which cobc only warns about | `check` |
 | `CAL001` | `lint.call.unknown-program` | info | check | A `CALL` whose programs are not all known | `check` |
 | `CAL002` | `lint.call.arguments` | warning | check | Arguments which may not fit the parameters of the program called, as far as is known. Not for a program with `EXEC CICS` and no `USING`: the translator of CICS gives it the parameters `DFHEIBLK` and `DFHCOMMAREA`, which its source does not show, so its arguments count as read and written | `check` |
@@ -250,7 +250,7 @@ The text after the comment marker:
   - 2 the settings or the command line are wrong;
   - 3 a file could not be read.
 
-  A finding of severity info does not change it, nor does what `check` is not certain of, such as a source without a program.
+  A finding of severity info does not change it, nor does what `check` is not certain of, such as a source without a program, nor a copybook which [cannot be read alone](source-units.md#a-copybook-which-is-a-part-of-an-entry).
 
 ## Where it is
 
@@ -302,6 +302,139 @@ What to write, in the same change:
   `--json` a finding has the code of the rule as `id`, `kind` `"lint"`, and a position as `check --json` gives it.
 - **Before committing:** merge `main` first, small batches often; `cargo check --tests` has no warnings;
   run the tests of `cobaltite-lint` and `cobaltite-cli`; report the sha.
+
+## Findings on names with their groups, and on sections used as functions
+
+**`FIL001` finds the `FILE STATUS` item also where it is named by `::`, as `G::ST`, so a `lint` which reports it as an error can fail for such a program.** This concerns Micro Focus from level 9.0 on. Example, `SHOW.cbl`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN "show.dat" FILE STATUS IS G::ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(10).
+WORKING-STORAGE SECTION.
+01 G.
+    05 ST PIC XX.
+PROCEDURE DIVISION.
+    OPEN OUTPUT F
+    MOVE "A" TO R
+    STOP RUN.
+```
+
+```
+cobaltite lint --dialect MF --format free --rule FIL001=error SHOW.cbl
+```
+
+```
+SHOW.cbl:15:5: error: OPEN of file F has no test of FILE STATUS ST which control reaches after it [FIL001]
+```
+
+Test the status after the `OPEN`, or turn the rule off with `--rule FIL001=off`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN "show.dat" FILE STATUS IS G::ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(10).
+WORKING-STORAGE SECTION.
+01 G.
+    05 ST PIC XX.
+PROCEDURE DIVISION.
+    OPEN OUTPUT F
+    IF ST NOT = "00" DISPLAY "no file" END-IF
+    MOVE "A" TO R
+    STOP RUN.
+```
+
+Other points:
+
+| Program | What Cobaltite does |
+| --- | --- |
+| `DEPENDING ON N OF G` or `G::N`, N before its table in G | no message; it runs with `ODOSLIDE` too |
+| `MOVE RETURN-CODE TO N OF G` without a platform | runs; only a group itself is refused as the receiver |
+| `SET G::C TO TRUE` in a user function | runs |
+| the same names in `cobaltite analyze` | the statement reads N, and not G; `SEARCH G::T` uses the index of T |
+| `STOP "WAIT FOR TAPE"` which no path reaches | `FLW001`: it shows the text and goes on |
+| `DECLARE D AS BINARY-LONG = PLUS(3)`, with a section PLUS | PLUS counts as executed: no `FLW001` for it, and its statements get the other remarks, such as `DAT003` |
+
+## Names of programs in items
+
+`CALL PGM` calls the program whose name is in the item. `check`, `lint`, the graph and the index take the names which the `VALUE` clauses and the `MOVE` statements give it, wherever these stand. A `MOVE` to a part of the item, `MOVE "B" TO PGM (4:1)`, changes these bytes of the name.
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PGM PIC X(8) VALUE "SUBA".
+01 OTHER PIC X(8) VALUE "SUBA".
+01 A PIC X(2) VALUE "ab".
+PROCEDURE DIVISION.
+    MOVE "B" TO PGM (4:1).
+    CALL PGM USING A.
+    MOVE "X" TO OTHER (1:1).
+    MOVE "SUBB" TO OTHER (1:4).
+    CALL OTHER USING A.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBA.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(2).
+PROCEDURE DIVISION USING L.
+    DISPLAY "SUBA " L.
+    GOBACK.
+END PROGRAM SUBA.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBB.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(2).
+PROCEDURE DIVISION USING L.
+    DISPLAY "SUBB " L.
+    GOBACK.
+END PROGRAM SUBB.
+```
+
+`PGM` has a `VALUE` and parts of one place: it can name SUBA and SUBB, and the arguments of its `CALL` are compared with both. `OTHER` gets two parts that overlap, and which bytes remain depends on the order of the statements, so its names are not all known. `check` tells that and compares nothing:
+
+```text
+SHOW.cbl:13:10: remark: the programs which OTHER names are not all known: OTHER is given values in parts; it can name SUBA [CAL001]
+```
+
+| The item gets | What `check` and `lint` tell |
+|---|---|
+| parts of one place, and has a `VALUE` | nothing, or `CAL002` if the arguments do not fit one of the programs: correct the arguments. `MOVE SPACE TO PGM (4:1)` gives the name SUB |
+| parts of two places, a whole `MOVE` beside a part, or a prefix and a suffix in two items of a group which both change | `CAL001`. The graph has no `CALLS` for this statement |
+| a part with a variable, `PGM (N:1)` | `CAL001` |
+
+What changes for you against an older version of Cobaltite, in every dialect:
+
+| Your source has | Earlier result | Result | What to do |
+|---|---|---|---|
+| a `MOVE` to a part of one place, as `MOVE "B" TO PGM (4:1)` | the arguments were compared with a program B, which can have ended `check` with status 1 | they are compared with SUBA and SUBB | nothing, or correct the arguments of SUBB |
+| `MOVE SPACE TO PGM (4:1)` | nothing was told | they are compared with SUB, which can end `check` with status 1 | correct the arguments |
+| a prefix and a suffix which both change, also with `VALUE SPACES`, or parts of two places | the arguments were compared with every name which can be put together | `CAL001`, and nothing is compared; the graph has no `CALLS` there | to have them compared, give the item the whole name |
+| an item which redefines one with a `VALUE` | that name was not known | it is one of the names | nothing, or correct the arguments |
+
+The run is the same in each case. To have the programs known, give the item the whole name:
+
+```cobol
+    MOVE "SUBB" TO OTHER.
+```
 
 ## Validation on MF, Pro*COBOL and CICS code
 

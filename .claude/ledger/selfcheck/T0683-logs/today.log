@@ -1,0 +1,1136 @@
+# T0683 design slice A: what today's binary does (debug binary of 2026-12-30 12:41)
+# All commands from /tmp/t0683/probes (the programs are in the design row situations).
+
+## MLF-120: COPY before program, --preprocess with copybook found (copybook found in -I empty (comment only))
+--- run --dialect MF --preprocess -I empty mymain_withid_end.cbl
+$ cobaltite run --dialect MF --preprocess -I empty mymain_withid_end.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+HI
+exit: 0
+--- run --dialect MF --preprocess -I empty mymain_end.cbl
+$ cobaltite run --dialect MF --preprocess -I empty mymain_end.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+HI
+exit: 0
+--- run --dialect MF --preprocess -I empty mymain_noid.cbl
+$ cobaltite run --dialect MF --preprocess -I empty mymain_noid.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+HI
+exit: 0
+--- check --dialect MF --preprocess -I empty mymain_noid.cbl
+$ cobaltite check --dialect MF --preprocess -I empty mymain_noid.cbl
+
+exit: 0
+--- lint --dialect MF --preprocess -I empty mymain_end.cbl
+$ cobaltite lint --dialect MF --preprocess -I empty mymain_end.cbl
+
+exit: 0
+
+## MLF-121: MYMAIN shape (COPY then PROGRAM-ID, no IDENTIFICATION DIVISION), COPY not read
+--- check --dialect MF mymain_noid.cbl
+$ cobaltite check --dialect MF mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/mymain_noid.cbl:2:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- lint --dialect MF mymain_noid.cbl
+$ cobaltite lint --dialect MF mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/mymain_noid.cbl:2:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF --json mymain_noid.cbl
+$ cobaltite check --dialect MF --json mymain_noid.cbl
+{"command":"check","diagnostics":[{"id":"check.preprocessing.problem","kind":"preprocessing","position":{"copy":[],"file":"mymain_noid.cbl"},"severity":"warning","text":"COPY \"cblproto.cpy\". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false"},{"id":"check.syntax.skipped","kind":"problem","position":{"column":8,"copy":[],"end_column":17,"end_line":2,"file":"mymain_noid.cbl","line":2},"severity":"error","text":"PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it"}],"exit":1,"files":["mymain_noid.cbl"],"summary":{"errors":1,"infos":0,"warnings":1},"version":1}
+exit: 1
+--- run --dialect MF mymain_noid.cbl
+$ cobaltite run --dialect MF mymain_noid.cbl
+mymain_noid.cbl:2:8: not understood: PROGRAM-ID. MYMAIN
+mymain_noid.cbl:1:8: something is missing here: COPY "cblproto.cpy". (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+mymain_noid.cbl:2:8: something is missing here: PROGRAM-ID
+mymain_noid.cbl:2:20: something is missing here: MYMAIN
+mymain_noid.cbl:2:8: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- run --dialect MF --preprocess mymain_noid.cbl
+$ cobaltite run --dialect MF --preprocess mymain_noid.cbl
+mymain_noid.cbl: preprocessing: Missing copybook "cblproto.cpy"
+mymain_noid.cbl:2:8: not understood: PROGRAM-ID. MYMAIN
+mymain_noid.cbl:1:8: something is missing here: COPY "cblproto.cpy". (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+mymain_noid.cbl:2:8: something is missing here: PROGRAM-ID
+mymain_noid.cbl:2:20: something is missing here: MYMAIN
+mymain_noid.cbl:2:8: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF --preprocess mymain_noid.cbl
+$ cobaltite check --dialect MF --preprocess mymain_noid.cbl
+mymain_noid.cbl: preprocessing: Missing copybook "cblproto.cpy"
+/tmp/t0683/probes/mymain_noid.cbl:2:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- lint --dialect MF --preprocess mymain_end.cbl
+$ cobaltite lint --dialect MF --preprocess mymain_end.cbl
+mymain_end.cbl: preprocessing: Missing copybook "cblproto.cpy"
+/tmp/t0683/probes/mymain_end.cbl:2:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF mymain_end.cbl
+$ cobaltite check --dialect MF mymain_end.cbl
+mymain_end.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/mymain_end.cbl:2:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF --json --for run mymain_noid.cbl
+$ cobaltite check --dialect MF --json --for run mymain_noid.cbl
+{"command":"check","diagnostics":[{"id":"check.preprocessing.problem","kind":"preprocessing","position":{"copy":[],"file":"mymain_noid.cbl"},"severity":"warning","text":"COPY \"cblproto.cpy\". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false"},{"id":"check.syntax.skipped","kind":"problem","position":{"column":8,"copy":[],"end_column":17,"end_line":2,"file":"mymain_noid.cbl","line":2},"refused_by":["run"],"severity":"error","text":"PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it"}],"exit":1,"files":["mymain_noid.cbl"],"for":{"run":{"complete":false,"refused":1,"withheld":4}},"summary":{"errors":1,"infos":0,"warnings":1},"version":1}
+exit: 1
+--- check --dialect MF --free-format free.cbl
+$ cobaltite check --dialect MF --free-format free.cbl
+free.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/free.cbl:2:1: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF two.cbl
+$ cobaltite check --dialect MF two.cbl
+two.cbl: preprocessing: COPY A. in line 1 and 1 more statement of COPY, REPLACE or EXEC SQL INCLUDE were not read, so what they bring in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/two.cbl:3:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF directive.cbl
+$ cobaltite check --dialect MF directive.cbl
+directive.cbl: preprocessing: COPY A. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/directive.cbl:3:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF comment.cbl
+$ cobaltite check --dialect MF comment.cbl
+comment.cbl: preprocessing: COPY A. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/comment.cbl:3:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- format --dialect MF --check mymain_noid.cbl
+$ cobaltite format --dialect MF --check mymain_noid.cbl
+mymain_noid.cbl: not formatted, as the parser did not understand the text at 2:8 "PROGRAM-ID. MYMAIN"
+1 files, 0 would be changed, 1 not formatted
+exit: 1
+### the same in a project with expand = false
+$ cobaltite check --project . mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/proj_noexpand/mymain_noid.cbl:2:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+$ cobaltite run --project . mymain_noid.cbl
+mymain_noid.cbl:2:8: not understood: PROGRAM-ID. MYMAIN
+mymain_noid.cbl:1:8: something is missing here: COPY "cblproto.cpy". (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+mymain_noid.cbl:2:8: something is missing here: PROGRAM-ID
+mymain_noid.cbl:2:20: something is missing here: MYMAIN
+mymain_noid.cbl:2:8: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+
+## MLF-121 name in project export: today P (file stem), with the copybook expanded MYMAIN
+$ cobaltite export --project . -o out   (p.cbl is mymain_noid.cbl, cblproto.cpy not in folders)
+copybook,library,file,programs,copied in,line
+cblproto.cpy,,p.cbl,P,p.cbl,1
+$ cobaltite export --project . -o out2   (copybooks paths ../empty, cblproto.cpy found)
+copybook,path,file,programs,copied in,line
+cblproto.cpy,/tmp/t0683/empty/cblproto.cpy,p.cbl,MYMAIN,p.cbl,1
+
+## MLF-122: COPY before IDENTIFICATION DIVISION (with ID division), COPY not read
+--- check --dialect MF mymain_withid.cbl
+$ cobaltite check --dialect MF mymain_withid.cbl
+mymain_withid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- lint --dialect MF mymain_withid.cbl
+$ cobaltite lint --dialect MF mymain_withid.cbl
+mymain_withid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/mymain_withid.cbl:1:8: warning: program MYMAIN_WITHID has no END PROGRAM [SCP002]
+/tmp/t0683/probes/mymain_withid.cbl:2:8: warning: program MYMAIN has no END PROGRAM [SCP002]
+exit: 1
+--- lint --dialect MF mymain_withid_end.cbl
+$ cobaltite lint --dialect MF mymain_withid_end.cbl
+mymain_withid_end.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/mymain_withid_end.cbl:1:8: warning: program MYMAIN_WITHID_END has no END PROGRAM [SCP002]
+exit: 1
+--- run --dialect MF mymain_withid.cbl
+$ cobaltite run --dialect MF mymain_withid.cbl
+mymain_withid.cbl:1:8: something is missing here: COPY "cblproto.cpy". (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+exit: 1
+--- run --dialect MF --preprocess mymain_withid.cbl
+$ cobaltite run --dialect MF --preprocess mymain_withid.cbl
+mymain_withid.cbl: preprocessing: Missing copybook "cblproto.cpy"
+mymain_withid.cbl:1:8: something is missing here: COPY "cblproto.cpy". (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+exit: 1
+
+## MLF-122: COPY before ENVIRONMENT DIVISION, no PROGRAM-ID, COPY not read
+--- check --dialect MF copyenv.cbl
+$ cobaltite check --dialect MF copyenv.cbl
+copyenv.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/copyenv.cbl:2:8: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+exit: 0
+--- lint --dialect MF copyenv.cbl
+$ cobaltite lint --dialect MF copyenv.cbl
+copyenv.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/copyenv.cbl:2:8: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+/tmp/t0683/probes/copyenv.cbl:5:11: info: data item A is never referenced [DAT010]
+/tmp/t0683/probes/copyenv.cbl:1:8: warning: program COPYENV has no END PROGRAM [SCP002]
+exit: 1
+--- run --dialect MF copyenv.cbl
+$ cobaltite run --dialect MF copyenv.cbl
+copyenv.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+copyenv.cbl:2:8: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+exit: 1
+
+## MLF-123 controls (unchanged by the slice)
+### COPY before DATA DIVISION, no PROGRAM-ID
+--- check --dialect MF copydata.cbl
+$ cobaltite check --dialect MF copydata.cbl
+copydata.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF copydata.cbl
+$ cobaltite run --dialect MF copydata.cbl
+copydata.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+exit: 1
+### COPY before SPECIAL-NAMES, no PROGRAM-ID
+--- check --dialect MF copyspec.cbl
+$ cobaltite check --dialect MF copyspec.cbl
+copyspec.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF copyspec.cbl
+$ cobaltite run --dialect MF copyspec.cbl
+copyspec.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+exit: 1
+### COPY then ENVIRONMENT DIVISION then PROGRAM-ID
+--- check --dialect MF copyenvpid.cbl
+$ cobaltite check --dialect MF copyenvpid.cbl
+copyenvpid.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/copyenvpid.cbl:2:8: problem: the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
+exit: 1
+--- run --dialect MF copyenvpid.cbl
+$ cobaltite run --dialect MF copyenvpid.cbl
+copyenvpid.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+copyenvpid.cbl:2:8: the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
+exit: 1
+### COPY before a call prototype
+--- check --dialect MF proto.cbl
+$ cobaltite check --dialect MF proto.cbl
+proto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/proto.cbl:2:8: problem: PROGRAM-ID. P IS EXTERNAL. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- run --dialect MF proto.cbl
+$ cobaltite run --dialect MF proto.cbl
+proto.cbl:2:8: not understood: PROGRAM-ID. P IS EXTERNAL
+proto.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+proto.cbl:2:8: something is missing here: PROGRAM-ID
+proto.cbl:2:20: something is missing here: P
+proto.cbl:2:22: something is missing here: IS
+proto.cbl:2:25: something is missing here: EXTERNAL
+proto.cbl:2:8: PROGRAM-ID. P IS EXTERNAL. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+### REPLACE before PROGRAM-ID
+--- check --dialect MF replace_noid.cbl
+$ cobaltite check --dialect MF replace_noid.cbl
+replace_noid.cbl: preprocessing: REPLACE ==A== BY ==B==. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- lint --dialect MF replace_noid.cbl
+$ cobaltite lint --dialect MF replace_noid.cbl
+replace_noid.cbl: preprocessing: REPLACE ==A== BY ==B==. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/replace_noid.cbl:1:8: warning: program REPLACE_NOID has no END PROGRAM [SCP002]
+exit: 1
+--- run --dialect MF replace_noid.cbl
+$ cobaltite run --dialect MF replace_noid.cbl
+replace_noid.cbl:1:8: something is missing here: REPLACE ==A== BY ==B==. (it was not done: that needs --preprocess, or a project without expand = false)
+exit: 1
+### no COPY: PROGRAM-ID at the start without IDENTIFICATION DIVISION
+--- check --dialect MF noid.cbl
+$ cobaltite check --dialect MF noid.cbl
+
+exit: 0
+--- run --dialect MF noid.cbl
+$ cobaltite run --dialect MF noid.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+HI
+exit: 0
+--- format --dialect MF --check noid.cbl
+$ cobaltite format --dialect MF --check noid.cbl
+1 files, 0 would be changed, 0 not formatted
+exit: 0
+### other dialects on the MYMAIN shape
+--- check --dialect GC mymain_noid.cbl
+$ cobaltite check --dialect GC mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/mymain_noid.cbl:2:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect IBM mymain_noid.cbl
+$ cobaltite check --dialect IBM mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/mymain_noid.cbl:2:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect GC --rules MF mymain_noid.cbl
+$ cobaltite check --dialect GC --rules MF mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/mymain_noid.cbl:2:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+### COPY inside the program, --preprocess with empty copybook
+--- check --dialect MF --preprocess -I empty inside.cbl
+$ cobaltite check --dialect MF --preprocess -I empty inside.cbl
+inside.cbl: preprocessing: Missing copybook MISSING
+exit: 0
+--- run --dialect MF --preprocess -I empty inside.cbl
+$ cobaltite run --dialect MF --preprocess -I empty inside.cbl
+inside.cbl: preprocessing: Missing copybook MISSING
+inside.cbl:6:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+exit: 1
+### reviewer probes and nested programs (today, no --grammars)
+--- check --dialect MF /tmp/t0683-review/bare_copy.cbl
+$ cobaltite check --dialect MF /tmp/t0683-review/bare_copy.cbl
+/tmp/t0683-review/bare_copy.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF /tmp/t0683-review/bare_copy.cbl
+$ cobaltite run --dialect MF /tmp/t0683-review/bare_copy.cbl
+/tmp/t0683-review/bare_copy.cbl:1:8: not supported: a program of sentences alone, without the header of its Procedure Division (HRLHLHPDF601)
+exit: 1
+--- check --dialect MF /tmp/t0683-review/envpid_nocopy.cbl
+$ cobaltite check --dialect MF /tmp/t0683-review/envpid_nocopy.cbl
+/tmp/t0683-review/envpid_nocopy.cbl:1:8: problem: the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
+exit: 1
+--- run --dialect MF /tmp/t0683-review/envpid_nocopy.cbl
+$ cobaltite run --dialect MF /tmp/t0683-review/envpid_nocopy.cbl
+/tmp/t0683-review/envpid_nocopy.cbl:1:8: the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
+exit: 1
+--- check --dialect MF /tmp/t0683-review/p_only.cbl
+$ cobaltite check --dialect MF /tmp/t0683-review/p_only.cbl
+/tmp/t0683-review/p_only.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683-review/p_only.cbl:2:8: problem: PROGRAM-ID. P IS EXTERNAL. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- run --dialect MF /tmp/t0683-review/p_only.cbl
+$ cobaltite run --dialect MF /tmp/t0683-review/p_only.cbl
+/tmp/t0683-review/p_only.cbl:2:8: not understood: PROGRAM-ID. P IS EXTERNAL
+/tmp/t0683-review/p_only.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+/tmp/t0683-review/p_only.cbl:2:8: something is missing here: PROGRAM-ID
+/tmp/t0683-review/p_only.cbl:2:20: something is missing here: P
+/tmp/t0683-review/p_only.cbl:2:22: something is missing here: IS
+/tmp/t0683-review/p_only.cbl:2:25: something is missing here: EXTERNAL
+/tmp/t0683-review/p_only.cbl:2:8: PROGRAM-ID. P IS EXTERNAL. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF /tmp/t0683-review/progt.cbl
+$ cobaltite check --dialect MF /tmp/t0683-review/progt.cbl
+/tmp/t0683-review/progt.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683-review/progt.cbl:2:8: problem: PROGRAM-ID. P IS PROTOTYPE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- run --dialect MF /tmp/t0683-review/progt.cbl
+$ cobaltite run --dialect MF /tmp/t0683-review/progt.cbl
+/tmp/t0683-review/progt.cbl:2:8: not understood: PROGRAM-ID. P IS PROTOTYPE
+/tmp/t0683-review/progt.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+/tmp/t0683-review/progt.cbl:2:8: something is missing here: PROGRAM-ID
+/tmp/t0683-review/progt.cbl:2:20: something is missing here: P
+/tmp/t0683-review/progt.cbl:2:22: something is missing here: IS
+/tmp/t0683-review/progt.cbl:2:25: something is missing here: PROTOTYPE
+/tmp/t0683-review/progt.cbl:2:8: PROGRAM-ID. P IS PROTOTYPE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF copyidproto.cbl
+$ cobaltite check --dialect MF copyidproto.cbl
+copyidproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF copyidproto.cbl
+$ cobaltite run --dialect MF copyidproto.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+M
+exit: 0
+--- parse --dialect MF copyidproto.cbl
+$ cobaltite parse --dialect MF copyidproto.cbl
+copyidproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <copybook>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <copyStatement>
+      <t><![CDATA[COPY]]></t>
+      <t><![CDATA[ ]]></t>
+      <textName>
+        <cobolWord>
+          <t><![CDATA[MISSING]]></t>
+        </cobolWord>
+      </textName>
+      <t><![CDATA[.]]></t>
+    </copyStatement>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <callPrototypeDefinition>
+        <identificationDivision>
+          <header>
+            <t><![CDATA[IDENTIFICATION]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <callPrototypeIdParagraph>
+            <t><![CDATA[PROGRAM-ID]]></t>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[ ]]></t>
+            <programName>
+              <alphanumeric>
+                <alphanumericConstant>
+                  <cobolWord>
+                    <t><![CDATA[P]]></t>
+                  </cobolWord>
+                </alphanumericConstant>
+              </alphanumeric>
+            </programName>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[IS]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[EXTERNAL]]></t>
+            <t><![CDATA[.]]></t>
+          </callPrototypeIdParagraph>
+        </identificationDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <dataDivision>
+          <header>
+            <t><![CDATA[DATA]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <linkageSection>
+            <header>
+              <t><![CDATA[LINKAGE]]></t>
+              <t><![CDATA[ ]]></t>
+              <t><![CDATA[SECTION]]></t>
+              <t><![CDATA[.]]></t>
+            </header>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[      ]]></t>
+            <t><![CDATA[ ]]></t>
+            <recordDescriptionEntry>
+              <dataDescriptionEntry>
+                <levelNumber>
+                  <t><![CDATA[01]]></t>
+                </levelNumber>
+                <t><![CDATA[ ]]></t>
+                <entryName>
+                  <dataName>
+                    <cobolWord>
+                      <t><![CDATA[A]]></t>
+                    </cobolWord>
+                  </dataName>
+                </entryName>
+                <t><![CDATA[ ]]></t>
+                <pictureClause>
+                  <t><![CDATA[PIC]]></t>
+                  <t><![CDATA[ ]]></t>
+                  <pictureString>
+                    <t><![CDATA[X]]></t>
+                  </pictureString>
+                </pictureClause>
+                <unknown />
+                <t><![CDATA[.]]></t>
+              </dataDescriptionEntry>
+            </recordDescriptionEntry>
+          </linkageSection>
+        </dataDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <procedureDivision>
+          <header>
+            <t><![CDATA[PROCEDURE]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[ ]]></t>
+            <using>
+              <t><![CDATA[USING]]></t>
+              <t><![CDATA[ ]]></t>
+              <byReference>
+                <arg>
+                  <value>
+                    <dataName>
+                      <cobolWord>
+                        <t><![CDATA[A]]></t>
+                      </cobolWord>
+                    </dataName>
+                  </value>
+                </arg>
+              </byReference>
+            </using>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <t><![CDATA[    ]]></t>
+          <sentence>
+            <statement>
+              <gobackStatement>
+                <t><![CDATA[GOBACK]]></t>
+              </gobackStatement>
+            </statement>
+            <t><![CDATA[.]]></t>
+          </sentence>
+        </procedureDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[END]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[PROGRAM]]></t>
+        <t><![CDATA[ ]]></t>
+        <programName>
+          <alphanumeric>
+            <alphanumericConstant>
+              <cobolWord>
+                <t><![CDATA[P]]></t>
+              </cobolWord>
+            </alphanumericConstant>
+          </alphanumeric>
+        </programName>
+        <t><![CDATA[.]]></t>
+      </callPrototypeDefinition>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <programDefinition>
+        <identificationDivision>
+          <programIdParagraph>
+            <t><![CDATA[PROGRAM-ID]]></t>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[ ]]></t>
+            <programName>
+              <alphanumeric>
+                <alphanumericConstant>
+                  <cobolWord>
+                    <t><![CDATA[MAIN]]></t>
+                  </cobolWord>
+                </alphanumericConstant>
+              </alphanumeric>
+            </programName>
+            <t><![CDATA[.]]></t>
+          </programIdParagraph>
+        </identificationDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <procedureDivision>
+          <header>
+            <t><![CDATA[PROCEDURE]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <t><![CDATA[    ]]></t>
+          <sentence>
+            <statement>
+              <displayStatement>
+                <t><![CDATA[DISPLAY]]></t>
+                <t><![CDATA[ ]]></t>
+                <literal>
+                  <literalValue>
+                    <alphanumericLiteral>
+                      <t><![CDATA["M"]]></t>
+                    </alphanumericLiteral>
+                  </literalValue>
+                </literal>
+              </displayStatement>
+            </statement>
+            <t><![CDATA[.]]></t>
+          </sentence>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <t><![CDATA[    ]]></t>
+          <sentence>
+            <statement>
+              <gobackStatement>
+                <t><![CDATA[GOBACK]]></t>
+              </gobackStatement>
+            </statement>
+            <t><![CDATA[.]]></t>
+          </sentence>
+        </procedureDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[END]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[PROGRAM]]></t>
+        <t><![CDATA[ ]]></t>
+        <programName>
+          <alphanumeric>
+            <alphanumericConstant>
+              <cobolWord>
+                <t><![CDATA[MAIN]]></t>
+              </cobolWord>
+            </alphanumericConstant>
+          </alphanumeric>
+        </programName>
+        <t><![CDATA[.]]></t>
+      </programDefinition>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+  </copybook>
+</koopa>
+exit: 0
+--- parse --dialect MF copyidprogt.cbl
+$ cobaltite parse --dialect MF copyidprogt.cbl
+copyidprogt.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <copybook>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <copyStatement>
+      <t><![CDATA[COPY]]></t>
+      <t><![CDATA[ ]]></t>
+      <textName>
+        <cobolWord>
+          <t><![CDATA[MISSING]]></t>
+        </cobolWord>
+      </textName>
+      <t><![CDATA[.]]></t>
+    </copyStatement>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <programPrototype>
+        <identificationDivision>
+          <header>
+            <t><![CDATA[IDENTIFICATION]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <programPrototypeIdParagraph>
+            <t><![CDATA[PROGRAM-ID]]></t>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[ ]]></t>
+            <name>
+              <cobolWord>
+                <t><![CDATA[P]]></t>
+              </cobolWord>
+            </name>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[IS]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[PROTOTYPE]]></t>
+            <t><![CDATA[.]]></t>
+          </programPrototypeIdParagraph>
+        </identificationDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <dataDivision>
+          <header>
+            <t><![CDATA[DATA]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <linkageSection>
+            <header>
+              <t><![CDATA[LINKAGE]]></t>
+              <t><![CDATA[ ]]></t>
+              <t><![CDATA[SECTION]]></t>
+              <t><![CDATA[.]]></t>
+            </header>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[      ]]></t>
+            <t><![CDATA[ ]]></t>
+            <recordDescriptionEntry>
+              <dataDescriptionEntry>
+                <levelNumber>
+                  <t><![CDATA[01]]></t>
+                </levelNumber>
+                <t><![CDATA[ ]]></t>
+                <entryName>
+                  <dataName>
+                    <cobolWord>
+                      <t><![CDATA[A]]></t>
+                    </cobolWord>
+                  </dataName>
+                </entryName>
+                <t><![CDATA[ ]]></t>
+                <pictureClause>
+                  <t><![CDATA[PIC]]></t>
+                  <t><![CDATA[ ]]></t>
+                  <pictureString>
+                    <t><![CDATA[X]]></t>
+                  </pictureString>
+                </pictureClause>
+                <unknown />
+                <t><![CDATA[.]]></t>
+              </dataDescriptionEntry>
+            </recordDescriptionEntry>
+          </linkageSection>
+        </dataDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <procedureDivision>
+          <header>
+            <t><![CDATA[PROCEDURE]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[ ]]></t>
+            <using>
+              <t><![CDATA[USING]]></t>
+              <t><![CDATA[ ]]></t>
+              <byReference>
+                <arg>
+                  <value>
+                    <dataName>
+                      <cobolWord>
+                        <t><![CDATA[A]]></t>
+                      </cobolWord>
+                    </dataName>
+                  </value>
+                </arg>
+              </byReference>
+            </using>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <t><![CDATA[    ]]></t>
+          <sentence>
+            <statement>
+              <gobackStatement>
+                <t><![CDATA[GOBACK]]></t>
+              </gobackStatement>
+            </statement>
+            <t><![CDATA[.]]></t>
+          </sentence>
+        </procedureDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[END]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[PROGRAM]]></t>
+        <t><![CDATA[ ]]></t>
+        <name>
+          <cobolWord>
+            <t><![CDATA[P]]></t>
+          </cobolWord>
+        </name>
+        <t><![CDATA[.]]></t>
+      </programPrototype>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <programDefinition>
+        <identificationDivision>
+          <programIdParagraph>
+            <t><![CDATA[PROGRAM-ID]]></t>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[ ]]></t>
+            <programName>
+              <alphanumeric>
+                <alphanumericConstant>
+                  <cobolWord>
+                    <t><![CDATA[MAIN]]></t>
+                  </cobolWord>
+                </alphanumericConstant>
+              </alphanumeric>
+            </programName>
+            <t><![CDATA[.]]></t>
+          </programIdParagraph>
+        </identificationDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <procedureDivision>
+          <header>
+            <t><![CDATA[PROCEDURE]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <t><![CDATA[    ]]></t>
+          <sentence>
+            <statement>
+              <displayStatement>
+                <t><![CDATA[DISPLAY]]></t>
+                <t><![CDATA[ ]]></t>
+                <literal>
+                  <literalValue>
+                    <alphanumericLiteral>
+                      <t><![CDATA["M"]]></t>
+                    </alphanumericLiteral>
+                  </literalValue>
+                </literal>
+              </displayStatement>
+            </statement>
+            <t><![CDATA[.]]></t>
+          </sentence>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <t><![CDATA[    ]]></t>
+          <sentence>
+            <statement>
+              <gobackStatement>
+                <t><![CDATA[GOBACK]]></t>
+              </gobackStatement>
+            </statement>
+            <t><![CDATA[.]]></t>
+          </sentence>
+        </procedureDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[END]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[PROGRAM]]></t>
+        <t><![CDATA[ ]]></t>
+        <programName>
+          <alphanumeric>
+            <alphanumericConstant>
+              <cobolWord>
+                <t><![CDATA[MAIN]]></t>
+              </cobolWord>
+            </alphanumericConstant>
+          </alphanumeric>
+        </programName>
+        <t><![CDATA[.]]></t>
+      </programDefinition>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+  </copybook>
+</koopa>
+exit: 0
+--- check --dialect MF copyidproto.cbl
+$ cobaltite check --dialect MF copyidproto.cbl
+copyidproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- lint --dialect MF copyidproto.cbl
+$ cobaltite lint --dialect MF copyidproto.cbl
+copyidproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF copyidproto.cbl
+$ cobaltite run --dialect MF copyidproto.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+M
+exit: 0
+--- check --dialect MF copyidprogt.cbl
+$ cobaltite check --dialect MF copyidprogt.cbl
+copyidprogt.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF copyidprogt.cbl
+$ cobaltite run --dialect MF copyidprogt.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+M
+exit: 0
+--- run --dialect MF p_id_only.cbl
+$ cobaltite run --dialect MF p_id_only.cbl
+p_id_only.cbl:0:0: there is no program, only prototypes, which are never executed (HRLHLHPDF601)
+exit: 1
+--- parse --dialect MF funcproto.cbl
+$ cobaltite parse --dialect MF funcproto.cbl
+funcproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <compilationGroup>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <programDefinition>
+        <environmentDivision>
+          <ioSection>
+            <fileControlParagraph>
+              <fileControlEntry>
+                <copyStatement>
+                  <t><![CDATA[COPY]]></t>
+                  <t><![CDATA[ ]]></t>
+                  <textName>
+                    <cobolWord>
+                      <t><![CDATA[MISSING]]></t>
+                    </cobolWord>
+                  </textName>
+                  <t><![CDATA[.]]></t>
+                </copyStatement>
+              </fileControlEntry>
+            </fileControlParagraph>
+          </ioSection>
+        </environmentDivision>
+      </programDefinition>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <functionPrototype>
+        <identificationDivision>
+          <header>
+            <t><![CDATA[IDENTIFICATION]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <functionPrototypeIdParagraph>
+            <t><![CDATA[FUNCTION-ID]]></t>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[ ]]></t>
+            <name>
+              <cobolWord>
+                <t><![CDATA[F]]></t>
+                <t><![CDATA[1]]></t>
+              </cobolWord>
+            </name>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[IS]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[PROTOTYPE]]></t>
+            <functionEntryClauses />
+            <t><![CDATA[.]]></t>
+          </functionPrototypeIdParagraph>
+        </identificationDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[END]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[FUNCTION]]></t>
+        <t><![CDATA[ ]]></t>
+        <name>
+          <cobolWord>
+            <t><![CDATA[F]]></t>
+            <t><![CDATA[1]]></t>
+          </cobolWord>
+        </name>
+        <t><![CDATA[.]]></t>
+      </functionPrototype>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+  </compilationGroup>
+</koopa>
+exit: 0
+--- check --dialect MF funcproto.cbl
+$ cobaltite check --dialect MF funcproto.cbl
+funcproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/funcproto.cbl:3:8: uncertain: not supported yet: the function F1 is a prototype; define the function in front of the program
+exit: 0
+--- lint --dialect MF funcproto.cbl
+$ cobaltite lint --dialect MF funcproto.cbl
+funcproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/funcproto.cbl:3:8: uncertain: not supported yet: the function F1 is a prototype; define the function in front of the program
+/tmp/t0683/probes/funcproto.cbl:1:8: warning: program FUNCPROTO has no END PROGRAM [SCP002]
+exit: 1
+--- run --dialect MF funcproto.cbl
+$ cobaltite run --dialect MF funcproto.cbl
+funcproto.cbl:3:8: not supported yet: the function F1 is a prototype; define the function in front of the program
+exit: 1
+--- parse --dialect MF funcproto_noid.cbl
+$ cobaltite parse --dialect MF funcproto_noid.cbl
+funcproto_noid.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <compilationGroup>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <programDefinition>
+        <environmentDivision>
+          <ioSection>
+            <fileControlParagraph>
+              <fileControlEntry>
+                <copyStatement>
+                  <t><![CDATA[COPY]]></t>
+                  <t><![CDATA[ ]]></t>
+                  <textName>
+                    <cobolWord>
+                      <t><![CDATA[MISSING]]></t>
+                    </cobolWord>
+                  </textName>
+                  <t><![CDATA[.]]></t>
+                </copyStatement>
+              </fileControlEntry>
+            </fileControlParagraph>
+          </ioSection>
+        </environmentDivision>
+      </programDefinition>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <functionPrototype>
+        <identificationDivision>
+          <functionPrototypeIdParagraph>
+            <t><![CDATA[FUNCTION-ID]]></t>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[ ]]></t>
+            <name>
+              <cobolWord>
+                <t><![CDATA[F]]></t>
+                <t><![CDATA[1]]></t>
+              </cobolWord>
+            </name>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[IS]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[PROTOTYPE]]></t>
+            <functionEntryClauses />
+            <t><![CDATA[.]]></t>
+          </functionPrototypeIdParagraph>
+        </identificationDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[END]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[FUNCTION]]></t>
+        <t><![CDATA[ ]]></t>
+        <name>
+          <cobolWord>
+            <t><![CDATA[F]]></t>
+            <t><![CDATA[1]]></t>
+          </cobolWord>
+        </name>
+        <t><![CDATA[.]]></t>
+      </functionPrototype>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+  </compilationGroup>
+</koopa>
+exit: 0
+--- check --dialect MF funcproto_noid.cbl
+$ cobaltite check --dialect MF funcproto_noid.cbl
+funcproto_noid.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/funcproto_noid.cbl:2:8: uncertain: not supported yet: the function F1 is a prototype; define the function in front of the program
+exit: 0
+--- lint --dialect MF funcproto_noid.cbl
+$ cobaltite lint --dialect MF funcproto_noid.cbl
+funcproto_noid.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/funcproto_noid.cbl:2:8: uncertain: not supported yet: the function F1 is a prototype; define the function in front of the program
+/tmp/t0683/probes/funcproto_noid.cbl:1:8: warning: program FUNCPROTO_NOID has no END PROGRAM [SCP002]
+exit: 1
+--- run --dialect MF funcproto_noid.cbl
+$ cobaltite run --dialect MF funcproto_noid.cbl
+funcproto_noid.cbl:2:8: not supported yet: the function F1 is a prototype; define the function in front of the program
+exit: 1
+--- check --dialect MF id_nopid_copy.cbl
+$ cobaltite check --dialect MF id_nopid_copy.cbl
+id_nopid_copy.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/id_nopid_copy.cbl:2:8: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+exit: 0
+--- lint --dialect MF id_nopid_copy.cbl
+$ cobaltite lint --dialect MF id_nopid_copy.cbl
+id_nopid_copy.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/id_nopid_copy.cbl:2:8: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+/tmp/t0683/probes/id_nopid_copy.cbl:5:11: info: data item A is never referenced [DAT010]
+/tmp/t0683/probes/id_nopid_copy.cbl:1:8: warning: program ID_NOPID_COPY has no END PROGRAM [SCP002]
+/tmp/t0683/probes/id_nopid_copy.cbl:2:8: warning: program  has no END PROGRAM [SCP002]
+exit: 1
+--- run --dialect MF id_nopid_copy.cbl
+$ cobaltite run --dialect MF id_nopid_copy.cbl
+id_nopid_copy.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+id_nopid_copy.cbl:2:8: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+exit: 1
+--- check --dialect GC --rules MF mymain_noid.cbl
+$ cobaltite check --dialect GC --rules MF mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/mymain_noid.cbl:2:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF /tmp/t0683-review/copyclass.cbl
+$ cobaltite check --dialect MF /tmp/t0683-review/copyclass.cbl
+/tmp/t0683-review/copyclass.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- lint --dialect MF /tmp/t0683-review/copyclass.cbl
+$ cobaltite lint --dialect MF /tmp/t0683-review/copyclass.cbl
+/tmp/t0683-review/copyclass.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683-review/copyclass.cbl:1:8: warning: program COPYCLASS has no END PROGRAM [SCP002]
+exit: 1
+--- run --dialect MF /tmp/t0683-review/copyclass.cbl
+$ cobaltite run --dialect MF /tmp/t0683-review/copyclass.cbl
+/tmp/t0683-review/copyclass.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+/tmp/t0683-review/copyclass.cbl:3:18: FOO is not a class in the CLASS-CONTROL paragraph
+exit: 1
+--- lint --dialect MF noid.cbl
+$ cobaltite lint --dialect MF noid.cbl
+
+exit: 0
+--- check --dialect MF nested_copy.cbl
+$ cobaltite check --dialect MF nested_copy.cbl
+nested_copy.cbl: preprocessing: COPY MISSING in line 5 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF nested_copy.cbl
+$ cobaltite run --dialect MF nested_copy.cbl
+nested_copy.cbl:5:12: something is missing here: COPY MISSING (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+exit: 1
+--- check --dialect MF nested_nocopy.cbl
+$ cobaltite check --dialect MF nested_nocopy.cbl
+/tmp/t0683/probes/nested_nocopy.cbl:6:8: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+exit: 0
+--- run --dialect MF nested_nocopy.cbl
+$ cobaltite run --dialect MF nested_nocopy.cbl
+nested_nocopy.cbl:6:8: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+exit: 1
+--- check --dialect MF nested_main_copy.cbl
+$ cobaltite check --dialect MF nested_main_copy.cbl
+nested_main_copy.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/nested_main_copy.cbl:2:8: problem: PROGRAM-ID. MAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+/tmp/t0683/probes/nested_main_copy.cbl:6:8: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+exit: 1
+--- run --dialect MF nested_main_copy.cbl
+$ cobaltite run --dialect MF nested_main_copy.cbl
+nested_main_copy.cbl:2:8: not understood: PROGRAM-ID. MAIN
+nested_main_copy.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+nested_main_copy.cbl:2:8: something is missing here: PROGRAM-ID
+nested_main_copy.cbl:2:20: something is missing here: MAIN
+nested_main_copy.cbl:2:8: PROGRAM-ID. MAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+nested_main_copy.cbl:6:8: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+exit: 1

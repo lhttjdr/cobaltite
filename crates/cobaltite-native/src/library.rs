@@ -95,8 +95,9 @@ pub unsafe extern "C" fn cbl_library_is(ctx: &mut Ctx, caller: u32, call: u32, n
 
 /// Whether a CALL in program `caller` of the name in an item, or of a literal which is given as one, is one of a routine which is
 /// executed, as `calls_routine` of the interpreter: no program and no entry point has the name, and it is a routine of the library
-/// which no answer of `[[calls]]` is before, of the unit tests, or of SQLLIB if the program is one of Pro*COBOL (`is_oracle`). Such
-/// a routine asks itself for the bytes which it reads. What is wrong with the name is told where the CALL looks for it.
+/// which no answer of `[[calls]]` is before, of the unit tests, of SQLLIB if the program is one of Pro*COBOL (`is_oracle`), or one
+/// of DL/I where it is executed (design/dli.md, "Which call it holds for"). Such a routine asks itself for the bytes which it reads.
+/// What is wrong with the name is told where the CALL looks for it.
 ///
 /// # Safety
 ///
@@ -110,7 +111,7 @@ pub unsafe extern "C" fn cbl_calls_routine(ctx: &mut Ctx, caller: u32, name: *co
     let Some(name) = ctx.name_if_read(bytes(name, len), from.library) else { return false };
     let is_routine = match executed(from.library, &name) {
         Some(_) => !ctx.is_described(caller, &name),
-        None => answered(&name).is_some() && (cobaltite_runtime::unit_test::routine(&name).is_some() || is_oracle),
+        None => answered(&name).is_some() && (cobaltite_runtime::unit_test::routine(&name).is_some() || is_oracle) || ctx.asks_for_dli(&name),
     };
     // The CALL settles the reading of a name without quotation marks, or ends the run, before anything asks for its arguments.
     let wanted = cobaltite_runtime::letters::Wanted { name: &name, in_capitals: None, by: cobaltite_runtime::programs::By::Call, is_dynamic };
@@ -145,6 +146,9 @@ pub unsafe extern "C" fn cbl_library_call(
     let name = crate::programs::name_in(ctx, name, len);
     let program = &ctx.meta.programs[caller as usize];
     let e = executed(program.library, &name).expect("cbl_library_is came before");
+    if is_code && e.sets_return_code {
+        ctx.has_given_code[caller as usize] = true;
+    }
     let arguments = std::slice::from_raw_parts(arguments, count as usize);
     if e.does.is_memory() {
         let item = (!status.is_null() && !is_code).then(|| status as usize..status as usize + status_len as usize);

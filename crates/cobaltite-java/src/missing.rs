@@ -21,12 +21,12 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
 use cobaltite_runtime::Kind;
-use cobaltite_ir::{Address, Area, Condition, End, Expression, Operand, Operation, Operator, Place};
+use cobaltite_ir::{Address, Area, Condition, End, Expression, Given, Operand, Operation, Operator, Place, TextCall, TextFunction};
 
 use crate::calls::World;
 use crate::encoded::quoted_text;
 use crate::held::Looks;
-use crate::looks::{Check, First};
+use crate::looks::{can_be_nowhere, Check, First};
 use crate::nest::Program;
 use crate::syntax::{all_named, position, Result};
 use crate::{key, Translator};
@@ -255,6 +255,12 @@ pub(crate) fn is_copy_for_call(o: &Operation) -> bool {
     matches!(o, Operation::Move { to, .. } | Operation::Point { to, .. } if to.iter().all(|t| t.item.is_none()))
 }
 
+/// Whether a function gives characters whatever those of its arguments are, so that only finding these can end the run.
+fn takes_any_characters(f: &TextCall) -> bool {
+    let is_listed = matches!(f.function, TextFunction::Trim { .. } | TextFunction::UpperCase | TextFunction::LowerCase | TextFunction::Reverse);
+    is_listed && f.numbers.is_empty() && f.part.is_none()
+}
+
 impl<'a> Translator<'a> {
     /// What of these is looked at before the statement: not the CALL of a routine by a literal, nor the copies made for it, as
     /// [`Translator::looks_of_routine`] asks at the CALL, in the order of the interpreter. For [`Translator::given_before`],
@@ -317,6 +323,25 @@ impl Translator<'_> {
         let mut places = Vec::new();
         crate::data::operand(o, &mut places);
         self.areas_which_can_miss(&places)
+    }
+
+    /// Whether finding a place can end the run: there need not be such a place, or it needs a parameter which can be missing. STRING and
+    /// UNSTRING ask for such a one only when they come to it (design/string-subscripts.md, "An operand which is not there").
+    pub(crate) fn place_can_fail(&self, p: &Place) -> bool {
+        can_be_nowhere(p) || !self.areas_in_place(p).is_empty()
+    }
+
+    /// The same for an operand. A function can end the run by the value of an argument too, as CHAR of 0. The characters of a number which
+    /// are no digits do not: these statements take them as they are.
+    pub(crate) fn can_fail(&self, o: &Operand) -> bool {
+        match o {
+            Operand::Item(p) => self.place_can_fail(p),
+            Operand::Function(f) => !takes_any_characters(f) || f.arguments.iter().any(|a| match a {
+                Given::One(o) => self.can_fail(o),
+                Given::Every(_) => true,
+            }),
+            Operand::Text(_) | Operand::National(_) | Operand::Number(..) | Operand::Figurative(_) => false,
+        }
     }
 
     /// The condition which is true if all of these areas have bytes.

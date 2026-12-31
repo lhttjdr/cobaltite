@@ -19,7 +19,7 @@ Run, compiled programs and Java get the source from the same parser, so they ref
 
 ## Steps
 
-1. The columns of the characters of a line are those of their places (`with_columns`): a tab goes to its stop, every 8 columns ([evidence](../docs/evidence/sql.md#procobol-tab-in-sql-text)), a character the bytes of the encoding. MF pads its tabs with spaces before, and GC where USQ052 is accepted (`Dialect::characters_with`); the other dialects keep them.
+1. The columns of the characters of a line are those of their places (`with_columns`): a tab goes to its stop, every 8 columns ([evidence](../docs/evidence/sql.md#procobol-tab-in-sql-text)), a character the bytes of the encoding. MF and GC pad their tabs with spaces before (`Dialect::characters`); the other dialects keep them.
 2. The indicator and the program text are taken by these columns, and the words `EXEC SQL` to `END-EXEC` in it tell whether the line is of a block.
 3. A line which ends with `EXEC` waits, with the comment lines behind it. Where the next word starts a block, what the check tells only of a line of a block is told of them too; with another word, such as `CICS`, nothing.
 4. IRECLEN counts the bytes of the record, where a tab is one, and not the columns.

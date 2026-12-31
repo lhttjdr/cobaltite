@@ -30,7 +30,7 @@ Run, compiled programs and Java have no part in it: these columns are `n/a`, and
 
 1. Decode; refuse an encoding which would not give the same bytes back.
 2. Parse; refuse text which is not understood.
-3. Lay out, break lines past the margin, move EXEC blocks as a whole.
+3. Lay out, break lines past the margin, move EXEC blocks as a whole. A block with a tab which the reader made spaces of, behind the first text of a line, is not moved, and its lines are written with their tabs (`lines_with_tabs`): USQ052 is still asked, and the tab keeps its stop.
 4. Parse the result and compare; refuse when something differs.
 5. Encode, compare the bytes of the literals, write.
 
@@ -50,6 +50,10 @@ Nothing is written when a step refuses.
 - `FLW004` leaves out a paragraph which falls into the next one only where one PERFORM executes both, by `THRU` or as paragraphs of the section it names: that is what the PERFORM asks for, and `PERFORM X THRU X-EXIT` would be reported each time.
 - Only spaces and tabs are layout: a double-byte space or a form feed stays wherever it is, also at the end of a comment or of a line of EXEC.
 - The rules read words by `text_of`, which leaves out comments and the sequence and identification areas, never from all tokens of a node.
+- **What a name stands for is asked of the name itself, never of the first reference in the operand**: the groups of `N OF G` and `G::N` have references of their own, which come before it. `own_name` (`syntax.rs` of cobaltite-semantics) gives the name, for `DEPENDING ON`, the receiver of `RETURN-CODE`, `SEARCH`, `SET` in a user function and `FILE STATUS`.
+- **A section used as a function is in the flow as a PERFORM** of the statement which uses it (`registers::call_functions`), before `FLW001` is told; check, lint, `flow` and the graph have the same flow.
+- `FLW001` leaves out paragraphs and statements which only end or leave something (`flow::only_ends`): they are often there for the form.
+- `DAT008` leaves out the places where a table, or an item of one, is meant in all its occurrences (`is_whole_table` of `types.rs`): in phrases of JSON and XML only an item of the group, and an indicator with the tables of the indicated item (`is_of_all_occurrences`), as others need their subscripts.
 - A condition-name of `SQLCODE`, `SQLSTATE` or a FILE STATUS item is a test of it.
 - `POP HANDLE` is not reported by `CIC002` and `CIC004`: it has INVREQ only without a `PUSH HANDLE` before it.
 - `FIL001` and `SQL005` take a MOVE of the status, `SQLCODE` or `SQLSTATE` to an item which some condition of the program tests as a test: common error paragraphs get it so. They can miss a copy which is tested for another statement only.
@@ -70,6 +74,7 @@ Nothing is written when a step refuses.
 
 ## 7. Known limits
 
-- The rows `defect` are findings of `check` (`FLW001`, `DAT008`) which are not right yet.
+- A section used as a function in FROM, BY or UNTIL of a PERFORM is in the flow right behind the start of the statement, whatever phrase has it: before each round, but `WITH TEST AFTER` in line only once, before the first one; and the item of VARYING gets its FROM after it. The page evaluates each phrase at its own time (HRLHLHPDFB01). `run` refuses such programs, so only check, lint, `flow` and the graph have this order.
+- `check`, `lint` and `analyze` read debugging lines as comments, also `WITH DEBUGGING MODE`, where `run` takes them as text (OLC-082).
 - The translator of CICS gives a program without `USING` exactly two parameters, but they are taken as not known. So `CAL002` does not report a `CALL` of it with more than two arguments, nor one with arguments of another size.
 - Level numbers below 01 are not indented by their depth: all begin at the same column.

@@ -84,7 +84,8 @@ fn programs_and_groups_named_as_classes_of_java() {
 #[test]
 fn the_guide_on_names_of_classes() {
     let page = include_str!("../../../docs/using/other-results.md").replace('\r', "");
-    let blocks: Vec<&str> = page.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1).collect();
+    let section = page.split("## Names of classes of Java").nth(1).expect("the section of the guide").split("\n## ").next().unwrap();
+    let blocks: Vec<&str> = section.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1).collect();
     let [.., program, commands, shows] = &blocks[..] else { panic!("{blocks:?}") };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("java-names-guide-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);

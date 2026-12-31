@@ -15,7 +15,7 @@ use super::Gen;
 pub(super) const DECLARATIONS: &str = "\
 declare void @cbl_dli(ptr, i32, ptr, ptr)
 declare zeroext i1 @cbl_is_dli(ptr, ptr, i64)
-declare void @cbl_dli_call(ptr, ptr, i64, ptr, ptr, i64, i32)
+declare void @cbl_dli_call(ptr, ptr, i64, ptr, ptr, ptr, i64, i32)
 ";
 
 /// The places which the function of a command finds.
@@ -133,24 +133,29 @@ impl Gen<'_> {
         self.start(&yes);
         self.returning_from(name, length, returning);
         self.eib_outside(false, name, length, false, arguments);
-        // A count of the rest can come first, as a binary fullword.
-        let (number, rest) = match arguments.split_first() {
-            Some((first, rest)) if matches!(&*first.place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked | Repr::Decimal)) => {
-                (self.evaluate(&Expression::Item(first.place.clone())), rest)
-            }
-            _ => (u32::MAX.to_string(), arguments),
+        // A count of the rest can come first, as a binary fullword: only its item, which the runtime reads.
+        let kind = match arguments.first() {
+            Some(first) if matches!(&*first.place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked | Repr::Decimal)) => self.t.kind(&first.place.kind),
+            _ => u32::MAX,
         };
-        let count = rest.len();
-        let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
-        for (i, a) in rest.iter().enumerate() {
-            let (ptr, len) = self.argument_range(a);
-            let (ps, ls) = (self.value(), self.value());
-            self.line(format!("{ps} = getelementptr [{} x ptr], ptr {ptrs}, i64 0, i64 {i}", count.max(1)));
-            self.line(format!("store ptr {ptr}, ptr {ps}"));
-            self.line(format!("{ls} = getelementptr [{} x i64], ptr {lens}, i64 0, i64 {i}", count.max(1)));
-            self.line(format!("store i64 {len}, ptr {ls}"));
+        let count = arguments.len();
+        let n = count.max(1);
+        let (ptrs, lens, names) = (self.alloca(&format!("[{n} x ptr]")), self.alloca(&format!("[{n} x i64]")), self.alloca(&format!("[{n} x i32]")));
+        for (i, a) in arguments.iter().enumerate() {
+            let (ptr, len) = if i == 0 && kind != u32::MAX {
+                let item = self.place(&a.place);
+                (item.ptr, item.len)
+            } else {
+                self.argument_range(a)
+            };
+            let text = self.text(&a.place.name).to_string();
+            for (array, ty, value) in [(&ptrs, "ptr", &ptr), (&lens, "i64", &len), (&names, "i32", &text)] {
+                let at = self.value();
+                self.line(format!("{at} = getelementptr [{n} x {ty}], ptr {array}, i64 0, i64 {i}"));
+                self.line(format!("store {ty} {value}, ptr {at}"));
+            }
         }
-        self.line(format!("call void @cbl_dli_call(ptr %ctx, ptr {name}, i64 {length}, ptr {ptrs}, ptr {lens}, i64 {count}, i32 {number})"));
+        self.line(format!("call void @cbl_dli_call(ptr %ctx, ptr {name}, i64 {length}, ptr {ptrs}, ptr {lens}, ptr {names}, i64 {count}, i32 {})", kind as i32));
         let then = self.to(then);
         self.line(format!("br label %{then}"));
         self.start(&no);

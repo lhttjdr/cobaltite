@@ -1,0 +1,48 @@
+pool-run: another run of t1223-files is under way; waiting
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0bdd70cc7698a390e (4 other runs there)
+== call_cases file_name_cases
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 38.38s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.14s
+test file_name_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 18.24s
+
+rc=0
+== file_names
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.62s
+  Executable tests/file_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b8b3bf1f8843485e/out/file_names-b8b3bf1f8843485e)
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/file_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b8b3bf1f8843485e/out/file_names-b8b3bf1f8843485e)
+
+running 13 tests
+test cics_names_no_file_prcall ... ok
+test whenever_do_call_of_a_file_prcall ... ok
+    Finished `dev` profile [optimized] target(s) in 0.21s
+test check_before_the_run_prcall ... ok
+test each_link_level_has_its_own_name_prcall ... ok
+test files_of_two_dialects_prcall ... ok
+test a_program_from_a_copybook_prcall ... ok
+test a_call_of_the_mqi_is_no_file_prcall ... ok
+test executable_file_named_by_a_directive_hrcdrhcdir3r ... ok
+test check_lint_and_graph_know_the_file_prcall ... ok
+test a_description_of_the_input_and_a_file_prcall ... ok
+test conventions_and_kept_links_of_a_program_called_by_its_file_hrcdrhcdir6s ... ok
+test windows_and_two_files_in_other_letters_prcall ... ok
+test windows_and_the_letters_of_a_file_kb_4108 ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.79s
+
+rc=0
+pool-run: sccache: Compile requests 5 Cache hits 0 Cache misses 2 Non-cacheable calls 3 

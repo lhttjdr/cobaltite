@@ -1,0 +1,16 @@
+selfvia IBM run: :38:12: L goes up to byte 5, but the program was called with something| check: 
+selfvia GC run: :38:12: L goes up to byte 5, but the program was called with something| check: 
+grpitem IBM run: :30:12: L goes up to byte 5, but the program was called with something| check: 
+grpitem GC run: :30:12: L goes up to byte 5, but the program was called with something| check: 
+grplit IBM run: :29:12: L goes up to byte 5, but the program was called with something| check: :11:25: problem: SUBB uses 5 bytes of L, but A has only 2 bytes|
+grplit GC run: :29:12: L goes up to byte 5, but the program was called with something| check: :11:25: problem: SUBB uses 5 bytes of L, but A has only 2 bytes|
+grpone IBM run: :30:12: L goes up to byte 5, but the program was called with something| check: 
+grpone GC run: :30:12: L goes up to byte 5, but the program was called with something| check: 
+rot IBM run: :29:12: L goes up to byte 5, but the program was called with something| check: 
+rot GC run: :29:12: L goes up to byte 5, but the program was called with something| check: 
+twice IBM run: :11:12: there is no program "SUBSUBA"| check: 
+twice GC run: :11:12: there is no program "SUBSUBA"| check: 
+before IBM run: SUBA ab| check: 
+before GC run: SUBA ab| check: 
+branch IBM run: SUBA ab| check: 
+branch GC run: SUBA ab| check: 

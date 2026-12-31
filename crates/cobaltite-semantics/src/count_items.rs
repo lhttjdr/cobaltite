@@ -10,6 +10,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 
+use crate::syntax::own_name;
 use crate::{ids, Certainty, Definition, ItemId, Model, Outcome, Program, ProgramId, Target};
 
 const PAGE: &str = "HRLHLHPDF40F";
@@ -49,9 +50,10 @@ fn problem(model: &Model, id: ProgramId, table: ItemId) -> Option<(Rc<Tree>, Str
 
 /// What the name in `on` stands for.
 fn resolved(p: &Program, on: &Rc<Tree>) -> Option<Target> {
-    let is_within = |node: &Rc<Tree>| std::iter::successors(Some(node.clone()), |n| n.parent()).any(|n| Rc::ptr_eq(&n, on));
-    p.references.iter().filter(|r| is_within(&r.node)).find_map(|r| match &r.outcome {
-        Outcome::Resolved(target) => Some(*target),
+    // The groups which qualify it have references of their own.
+    let name = own_name(on)?;
+    p.references.iter().find(|r| Rc::ptr_eq(&r.node, &name)).and_then(|r| match r.outcome {
+        Outcome::Resolved(target) => Some(target),
         _ => None,
     })
 }

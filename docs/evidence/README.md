@@ -34,6 +34,43 @@ Searched once more (2026-12-18):
 
 - The earlier editions of 拡張仕様編 here (3020-3-D45-Q0, for 01-02 to 03-05, and 3021-3-605-40 and -50) and 使用の手引 3021-3-602-30, all their text: no other name (`NCHARPOS` in 25.5.5 is a data item).
 
+<a id="hitachi-data-in-files"></a>
+
+## Hitachi COBOL2002: signed numbers, DISPLAY and variable records
+
+The byte of a negative number is settled, the output of `DISPLAY` is not, and the record of a variable sequential file is settled except for the points listed.
+
+Negative USAGE DISPLAY without SEPARATE: the zone of the digit with the sign is 7, so -0 to -9 are X'70' to X'79' (`p` to `y`); positive numbers have zone 3. No page of a COBOL2002 manual says it; two other manuals of Hitachi do, for data of COBOL:
+
+- ソートマージ 3020-3-N73-B0, 3.2 (page 101, NTSO0086): 外部10進数, sign in the last byte, and 左符号付き外部10進数, sign in the first: "符号は，0x3（正）または0x7（負）のどちらかの数値を指定します". Table 14-5 (14.1.1 (31), NTSO0442) lists p (0x70) to y (0x79) under `ASCII-1`, the default. 3.1 (page 94, NTSO0085): the files are those "COBOL85またはCOBOL2002で作成した". `ASCII-2` (`}`, `J` to `R`) and `EBCDIK` have to be asked for.
+- Cosminexus V9 サービスプラットフォーム 開発ガイド 基本開発編, 4.4.1 (EY430072): "文字コードがJIS8の場合，正符号は0x3，負符号は0x7で表します", with the example 0x31323374 = -1234. 4.5.2, table 4-7 (EY430082) gives this type to the 外部10進形式 of COBOL85.
+- 使用の手引 手引編 3021-3-602-50, table 36-4 (page 994): +123 is 313233, which agrees; it has no negative example.
+- Hint only, no manual: the open tool lets2009/coboloupe, made for files of COBOL2002, reads zones 3 and 7 and writes 0x70 for a negative digit.
+
+Variable sequential file ("COBOL2002 が独自に定める形式"):
+
+- 使用の手引 手引編 3021-3-602-50, 8.4.6 (page 204), on output for XMAP3, which has neither: "ファイルの先頭のヘッダレコード（128 バイト）と各レコード先頭のレコード長領域（4 バイト）が付加されません". So other variable files have a header record of 128 bytes and 4 bytes with the length before each record. The same words are in 3021-3-600-50 and 4010-1J-800.
+- ソートマージ 3020-3-N73-B0, 5.5.4 (page 182, NTSO0133): "各レコードの先頭にレコード長を2進数で格納したレコードヘッダを持ちます", in the byte order of the platform: little-endian on Linux and Windows, big-endian on AIX and HP-UX (5.5.5, NTSO0134). 5.8.14 (page 267, NTSO0171): "レコードの前の4バイト領域(RDW)"; minimum and maximum record length do not count it.
+- 使用の手引 手引編, `-BigEndian` (page 825): variable files of another byte order are excluded.
+- 操作ガイド 3021-3-601, 17.3.4 (OPR20418, OPR20543): the file holds its organization, COBOL system name, version, date and time of creation, greatest and least record length. The example, a variable relative file with 0 as its greatest slot, has 128 bytes. ソートマージ 3.3.3 (NTSO0090): a variable file without records is not empty.
+- Not told: the places of these values within the 128 bytes; whether the number in the 4 bytes counts the 4 bytes; whether records are padded.
+- Hint only: a question of 2002 (okwave.jp/qa/q235972.html, UNIX, vendor not named) shows a variable file which begins with `COBOL85020315020304`, a name with what looks like date and time.
+
+`DISPLAY` of a signed USAGE DISPLAY, COMP or COMP-3 item: no result. The rule is in 10.8.12 of the 標準仕様編, which is not to be had ([above](#hitachi-functions)). What touches it:
+
+- 拡張仕様編 3021-3-605-60: COMP-X (page 541) and addresses (15.4.1 (3), page 313) are converted to external decimal with LEADING SEPARATE; floating-point has its own form (page 117). Of the other numbers nothing is said, also not in 21.9.7 (page 407).
+- 使用の手引 手引編, 32.5.14 (6), `-MinusZero`: a negative zero can give another result "DISPLAY文で表示したり", so the sign is visible in some form; the form is not shown.
+- Page 674 there prints "B = +200000000000000" for an item without a sign, and 操作ガイド, `-DigitsTrunc` (OPR20090), gives "+23" and "+123" as results for COMP; neither shows the statement that printed it.
+
+Searched on 2026-12-30:
+
+- By words in the whole text: 拡張仕様編 3021-3-605-60, 使用の手引 手引編 3021-3-602-50, ソートマージ 3020-3-N73-B0 (NTSO0001 to NTSO0640, 574 pages) and 操作ガイド 3021-3-601-60 (OPR20001 to OPR20640, 606 pages), with their examples; single pages of ソートマージ 3020-3-N73-70, Cosminexus連携機能ガイド 3020-3-D90-M0, HiRDB コマンドリファレンス, PRINT DATA EXCHANGE 3020-3-P02-O0 (its variable format is that of print data) and 付録B.1 of 3020-3-D45-Q0 (VOS3 COBOL85 against COBOL2002: only national items).
+- Earlier, by words: 3021-3-600-50, 4010-1J-800, 4010-1J-802, 4010-1J-805, messages 3021-3-609-A0; Yahoo! JAPAN and Bing.
+- Of Hitachi's site: the FAQ on migration, the PDF on Shift_JIS for Linux and the PDF for new employees; no output of a signed number.
+- COBOLコンソーシアム, "COBOLの10進数データについて" and "誤りがあるプログラムの動作": not about Hitachi.
+- WebSearch in Japanese, English and Chinese: external decimal with zone 7, HiRDB `pdload`, SORT EE, variable records and their header, converters (HULFT, DataSpider, Waha, F*TRAN, JP1), `DISPLAY` with output, differences between Fujitsu and Hitachi, VOS3 COBOL85 language manuals, samples of HiRDB and the Java call guide. GitHub: "COBOL2002" and "日立 COBOL".
+- Not asked: Google and the other engines with a browser, which was not available.
+
 <a id="hitachi-opentp1"></a>
 
 ## Hitachi: the CALL interface of OpenTP1
@@ -2789,3 +2826,42 @@ Where does the text go, if the header `ENVIRONMENT DIVISION` is left out? Behind
 - HRLHLHPDF201 (2.1): "the Environment Division header is optional only if it is the first division in the program", which it is not behind PROGRAM-ID.
 - The examples of the vendor leave it out there, in 57 places which a script found: `SPECIAL-NAMES` directly behind PROGRAM-ID in 49 (`abk1742952287635`, `omh1742952288002` and `qxb1742952242451` of Enterprise Developer 12.0), `CLASS-CONTROL` in 4 (`opexcl` of Server Express 2.0, `dijadt`, `dijafc` and `opmfdi` of Server Express 4.0 SP2), `REPOSITORY` in 3 (`opinte`, `opmeth` there), `INPUT-OUTPUT SECTION` in one of the community pages.
 - So the remedies of the messages leave it out as the text has it, and add no header.
+
+<a id="tabs-in-a-source"></a>
+
+## A tab in a source: which dialects make spaces of it
+
+- **Spaces up to the next stop.**
+  - ACUCOBOL-GT 8.1.3 Reference Manual, 2.2.1 and 2.2.2 (pp. 2-10, 2-11): "Tab characters are converted into spaces such that the "tab stops" are eight characters apart", for the ANSI and the terminal format.
+  - RM/COBOL User's Guide 12, Source Files (p. 150; the same sentence in 7.5, 8.0, 9 and 12.20): "Embedded tab characters are expanded to one or more spaces, according to the default tab column position, which is every fourth column, starting with column 8 and ending with column 72, or according to the value of the TAB-STOPS keyword".
+  - Hitachi COBOL2002 使用の手引 手引編 3021-3-602-50, 32.2.2 (p. 741; -30 and -40 alike): a tab is taken as spaces up to the next tab position; CBLTAB (p. 863) sets it, 1 to 72, 8 without it.
+  - Micro Focus: SOURCETABSTOP (HRCDRHCDIRCE). GnuCOBOL: cobc 3.2, measured (`apps/cobaltite-cli/tests/gc_tabs.rs`).
+- **The tab as a value.** NetCOBOL J2UL-2305-03Z0, A.2.58 TAB (p. 583): TAB(8) or TAB(4) tells the columns, "a tab as a value is the tab value itself".
+- **Nothing found**, by the words tab, tabs, tab character, tab stop, horizontal tab and タブ:
+  - IBM: Language Reference 6.4 and 6.5 and Programming Guide 6.5 of Enterprise COBOL (only the code of the character in tables), COBOL for Linux on x86 1.2, COBOL/400 V3R0M5, ILE COBOL 6.1, 7.3 and 7.5.
+  - The standards: X3.23-1985 (FIPS 21-2), X3.23a-1989, X3.23b-1993, the drafts of 2001, 2009 and 2010 and the samples of 2014 and 2023.
+  - HPE COBOL for TNS/E and TNS/X.
+
+## Hitachi: the sign of a result cut to zero
+
+The section on `-MinusZero` of COBOL2002 使用の手引 手引編 (3021-3-602-50, pp. 837 and 838) gives -0 for `COMPUTE A = B - 0.1` with B = 0 and adds that the result is not always -0 (演算結果が必ず-0になるとは限りません). No page tells on what that depends, so it is the point `URR071`.
+
+- **The same example and note** in four other editions: 3021-3-602-20, 3021-3-600-40, 3021-3-601-50 and 3020-3-D61-40. COBOL85 has the option as `-Dz` (3021-3-600-30).
+- **Certain in these pages:** a `MOVE` keeps the sign (example 2); with `-MinusZero` each result is +0; as a number -0 is 0, and only the bytes and `DISPLAY` show it.
+- **Searched without a result:** the whole text of 3021-3-602-50, 3021-3-605-60 and 3020-3-D45-Q0 for 負の符号を持つゼロ, ゼロの符号 and -0; the pages on the differences from VOS3 COBOL85 (3021-3-605-40, 3020-3-D45-Q0).
+- **On the web**, in Japanese, English and Chinese (負のゼロ, マイナスゼロ, `-MinusZero`, `-Dz`, COMPUTE; Qiita, teratail, OKWAVE, 知恵袋, Hatena, Zenn, GitHub): only the manuals of Hitachi, and results about other compilers. comp.lang.cobol to 2013 has nothing on it.
+
+## IBM: SORT and MERGE of a file whose records are shorter than the one record of the SD
+
+Question: what do the bytes hold behind a shorter record of `USING` which `SORT` or `MERGE` releases to an `SD` with records of one length, and what `RETURN` then gives.
+
+Result: no page of Enterprise COBOL tells it. The standard which it supports does: the record "is space filled on the right ... when that record is released". One other compiler of IBM has the same. No page contradicts.
+
+- X3.23-1985: XI-17, `SORT`, general rule 1; XI-20, rule 13 (`GIVING`); `MERGE`, general rule 2 and rule 12.
+- Micro Focus, the same sentences: HRLHLHPDFC04, HRLHLHPDFA01 (ED 2.1 en).
+- ILE COBOL for IBM i, Programmer's Guide 7.5 and the page "Sorting variable length records" of IBM i 7.6: "Sort records will be padded with blanks when: The minimum record length of the input file record is less than the minimum record length of the sort file record".
+- Enterprise COBOL 6.5 Language Reference: pp. 411 and 466, the input records "must not be greater than the largest record"; p. 444, undefined contents beyond the current record, of an `SD` with several record descriptions; p. 805, ISO 1989:1985.
+- Read without a result, for the words pad, fill, shorter, fewer and blank near `SORT`, `MERGE` and `RELEASE`: Enterprise COBOL 6.5 Language Reference, Programming, Migration and Customization Guide; 4.2 Language Reference and Programming Guide; COBOL for OS/390 & VM 2.2 Language Reference and Programming Guide; COBOL for VSE/ESA 1.1, OS/VS COBOL 2.4, DOS Full ANS COBOL; COBOL for Linux 1.2 Language Reference and Programming Guide.
+- On the web, read without a result: `SORT` of Enterprise COBOL 6.3, `SORT` and `MERGE` of COBOL for AIX 5.1, the pages on sorting of COBOL for Linux 1.1 and 1.2 and of Enterprise COBOL 6.3 and 6.4 (ibm.com/docs, English, Japanese and Chinese).
+- Searched in English, Japanese and Chinese: Yahoo! JAPAN answered; Google, Bing and DuckDuckGo gave no list of results. Two pages of ibmmainframes.com (about52711, about38465) did not open.
+- Examples: none shows a short record in a sort file of one length.

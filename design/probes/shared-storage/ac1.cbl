@@ -1,0 +1,14 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ACC1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TAB.
+          05 TE PIC X(4) OCCURS 3 VALUE "....".
+          05 BEH PIC X(4) VALUE "beh.".
+       01 I PIC 9 VALUE 2.
+       01 NM PIC X(20) VALUE "NO_SUCH_VARIABLE".
+       PROCEDURE DIVISION.
+           ACCEPT TE(2) FROM ENVIRONMENT NM
+              ON EXCEPTION DISPLAY "[" TE(1) "]"
+           END-ACCEPT
+           GOBACK.

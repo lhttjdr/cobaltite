@@ -1,11 +1,17 @@
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. AR.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "e.dat" FILE STATUS S.
        DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 R PIC X(5).
        WORKING-STORAGE SECTION.
-       01 A PIC 9(5)V99 VALUE 2. 01 B PIC 9(5) VALUE 3.
-       01 R PIC 9(9)V99.
+       01 S PIC XX.
        PROCEDURE DIVISION.
-       MAIN-P.
-           COMPUTE R = (A + B - 1) * 2.5. DISPLAY R.
-           ADD A B GIVING R. MULTIPLY 3 BY R. DISPLAY R.
-           STOP RUN.
+           OPEN INPUT F. READ F. READ F. READ F.
+           DISPLAY S.
+           DISPLAY "<" R ">".
+           CLOSE F. STOP RUN.

@@ -21,9 +21,9 @@ Cases: [cases/mf-mainframe-dialects.tsv](cases/mf-mainframe-dialects.tsv). For u
 
 - `Settings::indd`, `outdd`: the directive as it was given, `None` with `NOINDD` and `NOOUTDD`. `StatementFile` reads its parts.
 - `Settings::links_untold`: `STICKY-LINKAGE` came without a value. Any form with a value, or `NO`, ends it.
-- `Settings::display_sign_separate`: `DISPSIGN"SEP"`. It is kept without a mainframe dialect too, and counts when one comes later.
+- `Settings::display_sign`: the value of `DISPSIGN`, `Compat` at the start, `Sep` or `Rocket`. It is kept without a mainframe dialect too, and counts when one comes later.
 - `Settings::preserve_case_given`: whether the program or the user gave `PRESERVECASE` or its `NO`. If not, the dialect decides.
-- The rule `run.display-numbers`: `micro-focus`, `micro-focus-compat` or `micro-focus-sep`. Each part which shows numbers reads this rule, not the dialect.
+- The rule `run.display-numbers`: `micro-focus`, `micro-focus-compat` or `micro-focus-sep`, and two more before `DISPSIGN` came ([mf-display-numbers.md](mf-display-numbers.md)). Each part which shows numbers reads this rule, not the dialect.
 
 ## Steps
 
@@ -34,7 +34,8 @@ Cases: [cases/mf-mainframe-dialects.tsv](cases/mf-mainframe-dialects.tsv). For u
 ## Decisions
 
 - `ACCEPT` reads the file of `INDD`: [mf-indd.md](mf-indd.md). `DISPLAY` writes that of `OUTDD`: [mf-outdd.md](mf-outdd.md). Its records of `R` are refused at the statement and not at the directive: a program which only uses `UPON CONSOLE` has no need of them (HRCDRHCDIR4Z).
-- `DISPSIGN` counts only with a dialect of the IBM mainframe and is `"COMPAT"` by default (GUID-D16C5A95). It came with 4.0 (Cumulative Changes from Server Express to Visual COBOL 12.0, p. 63). Before that the sign is separate, as without a dialect (HRLHLHPDF80D).
+- `DISPSIGN` counts only with a dialect of the IBM mainframe and is `"COMPAT"` by default (GUID-D16C5A95). It came with 4.0 (Cumulative Changes from Server Express to Visual COBOL 12.0, p. 63). At 3.0 an included sign of `USAGE DISPLAY` is shown as it is stored (release notes of 3.0, 2879364), before that as a separate one (HRLHLHPDF80D): [mf-display-numbers.md](mf-display-numbers.md).
+- `"ROCKET"` came with 11.0 and gives `micro-focus`, the sign by the data definition: [mf-display-numbers.md](mf-display-numbers.md).
 - `"COMPAT"` is the option `DISPSIGN(COMPAT)` of IBM, so it shares the way of showing stored signs of the IBM dialects.
 - `PRESERVECASE` is the default with `ENTCOBOL` up to 2.3, whatever comes first, as its page tells of a default (HRCDRHCDIRC9).
 - Levels 11 to 15 are refused by name: some of their directives are in no list which is carried out, and a list of a later product would be a guess.
@@ -57,4 +58,4 @@ Cases: [cases/mf-mainframe-dialects.tsv](cases/mf-mainframe-dialects.tsv). For u
 ## Known limits
 
 - `OSVS`, `DOSVS`, `VSC21`, `VSC22` and `MVS`: not yet, as other directives of their lists are not supported.
-- Java: not yet with `CHARSET"EBCDIC"`, `MAPNAME`, `NOTRUNC`, `SIGN"EBCDIC"` and the arithmetic of 31 digits, so no signed number is shown unless its sign is separate.
+- Java: not yet with `CHARSET"EBCDIC"`, `MAPNAME`, `NOTRUNC`, `SIGN"EBCDIC"` and the arithmetic of 31 digits. With the directives which take these back a number with a sign is shown before 4.0, except `COMP-3` (`UDT078`); from 4.0 on if the sign is separate, and from 11.0 on also with `DISPSIGN"ROCKET"`.

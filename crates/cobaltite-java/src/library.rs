@@ -240,7 +240,6 @@ impl<'a> Translator<'a> {
         let whats: &[(&str, &str)] = if e.does.is_byte_stream() {
             &[
                 ("UCA051", byte_files::OVER_THE_END),
-                ("UCA052", byte_files::SIZE_ONLY),
                 ("UCA053", byte_files::FAILED),
                 ("UCA054", byte_files::GAP),
                 ("UCA055", "@what@"),

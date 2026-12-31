@@ -83,11 +83,14 @@ Cobaltite prints the text of base.cbl of 1996 (`crates/cobaltite-runtime/src/obj
 
 **Did not answer**: Google Groups (captcha after these queries), web.archive.org (429), community.rocketsoftware.com and coderanch.com (403), community.opentext.com (bot check), amc.rocketsoftware.co.jp (certificate not verified; not switched off), epq.com.co (none), microfocus.com for books other than REUZE 6.0d (404). Each was left there.
 
-**To read later**
+**Read later (T1222, 2026-12-30)**, RC on community.rocketsoftware.com by number:
 
-- https://community.rocketsoftware.com/rocket-net-express-server-express-30/exception-65538-not-trapped-by-the-class-javaexceptionmanager-21709 (section 0, UOO006, UOO130)
-- …/call-com-object-from-cobol-14313 and …/calling-java-from-oo-cobol-java-constructor-throwing-an-exception-12638 (section 0)
-- …/method-to-determine-if-an-object-reference-is-set-to-an-object-8466 (UOO060); rocket-visual-cobol-28/baffling-error-22793 (UOO060)
+- **Section 0, two more printed texts of the system exception handler:** 14313 (2021-07-02, tagged Net Express, version not told; statements shown): `Exception 65540 not trapped by the class oleexceptionmanage` / `Description: "OLE Name not found"` / `(80020006): Unknown name.` / `Hit T to terminate program. Hit any other key to continue.` 21709 (KB 5008, Net Express Application Server; no program): `Exception 65538 not trapped by the class javaexceptionmanager.` / `Description: "Java runtime exception"` / `Unable to load class: …`. Four sources now agree against the text of 1996 which we print; both are Windows again.
+- UOO006: `javaexceptionmanager` again. UOO130: nothing on `errorMessage`; the descriptions of 65538 and 65540 are above.
+- 12638 (KB 14174): a program without its output. 8466 (KB 5411) and 14313: a method whose name begins with Get is taken for a property unless `olesup "setDispatchType"` comes first. 22793 (2018-02-22, Visual COBOL): INVOKE on an object already finalized: `error code: 240 … Object reference not valid`; UOO060 stays open (it is no NilObject).
+
+**To read later** (other sites)
+
 - https://community.opentext.com/communityteam/archives/archive-amc/cobol/netexservex/w/tips/22366/demo---exception-handling-in-an-ole-environment (section 0); …/tips/28932/does-cobol-support-dynamic-arrays (UOO036)
 - https://community.microfocus.com/cobol/netexservex/w/tips/32225/how-can-you-tell-what-class-a-object-reference-variable-is (UOO131)
 

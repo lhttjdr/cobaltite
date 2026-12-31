@@ -39,6 +39,37 @@ pub fn addresses_of(size: usize) -> u64 {
     }
 }
 
+/// A binary item of 2, 4 or 8 bytes of a record of which a program takes an address, for the warning where an SQLDA describes
+/// an item of the other order of bytes (design/openesql-sqlda.md, "The items at an address").
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct RecordNumber {
+    pub name: String,
+    /// USAGE as the program writes it: COMP, BINARY, COMP-5 and so on.
+    pub usage: String,
+    /// From the start of the record, of the first occurrence.
+    pub offset: usize,
+    pub size: usize,
+    /// The first byte is the lowest one.
+    pub is_little: bool,
+    /// Of each OCCURS around it, the outermost first: the bytes from one occurrence to the next, and how many there are.
+    pub occurs: Vec<(usize, u64)>,
+}
+
+impl RecordNumber {
+    /// Whether one of its occurrences begins `distance` bytes after the start of the record.
+    fn is_at(&self, distance: u64) -> bool {
+        let Some(mut rest) = distance.checked_sub(self.offset as u64) else { return false };
+        for &(stride, count) in &self.occurs {
+            let n = rest.checked_div(stride as u64).unwrap_or(0).min(count.saturating_sub(1));
+            rest -= n * stride as u64;
+        }
+        rest == 0
+    }
+}
+
+/// Which list of items it is: of which program, and which of its lists.
+type ListOf = (usize, usize);
+
 /// Who gave storage, which tells what can give it back.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Origin {
@@ -97,11 +128,14 @@ pub struct Addresses<P> {
     pub free: BTreeMap<usize, Vec<usize>>,
     pub programs: BTreeMap<u64, P>,
     held: RefCell<Held>,
+    /// The binary items of the records of which programs took an address, by the address where each record starts. They go with
+    /// the storage.
+    numbers: BTreeMap<u64, Vec<(ListOf, Vec<RecordNumber>)>>,
 }
 
 impl<P> Default for Addresses<P> {
     fn default() -> Addresses<P> {
-        Addresses { next: FIRST, limit: FIRST_HELD, beyond: 0, gone: VecDeque::new(), given: BTreeMap::new(), pieces: BTreeMap::new(), blocks: BTreeMap::new(), allocated: 0, free: BTreeMap::new(), programs: BTreeMap::new(), held: RefCell::default() }
+        Addresses { next: FIRST, limit: FIRST_HELD, beyond: 0, gone: VecDeque::new(), given: BTreeMap::new(), pieces: BTreeMap::new(), blocks: BTreeMap::new(), allocated: 0, free: BTreeMap::new(), programs: BTreeMap::new(), held: RefCell::default(), numbers: BTreeMap::new() }
     }
 }
 
@@ -227,6 +261,31 @@ impl<P: PartialEq> Addresses<P> {
         }
     }
 
+    /// A program took an address in the record which starts at the address `record`: its binary items are kept, once for each
+    /// list. A record without storage has none.
+    pub fn note_numbers(&mut self, record: u64, of: ListOf, numbers: &[RecordNumber]) {
+        if self.piece_with(record).is_none() {
+            return;
+        }
+        let all = self.numbers.entry(record).or_default();
+        if !all.iter().any(|(list, _)| *list == of) {
+            all.push((of, numbers.to_vec()));
+        }
+    }
+
+    /// The binary items of `size` bytes which begin at an address, of all records which were noted in its storage.
+    pub fn numbers_at(&self, address: u64, size: usize) -> Vec<RecordNumber> {
+        let Some(first) = self.piece_with(address) else { return Vec::new() };
+        let lists = self.numbers.range(first..=address).flat_map(|(record, lists)| lists.iter().map(move |(_, all)| (address - record, all)));
+        lists.flat_map(|(distance, all)| all.iter().filter(move |n| n.size == size && n.is_at(distance))).cloned().collect()
+    }
+
+    /// Where the piece of storage begins which has this address.
+    fn piece_with(&self, address: u64) -> Option<u64> {
+        let (&first, piece) = self.pieces.range(..=address).next_back()?;
+        (address - first < piece.len() as u64).then_some(first)
+    }
+
     /// The storage there is gone, or is to be used for something else: its addresses are not
     /// good any more.
     pub fn forget(&mut self, gone: &Range<usize>) {
@@ -235,6 +294,8 @@ impl<P: PartialEq> Addresses<P> {
             if let Some(address) = self.given.remove(&start) {
                 if let Some(piece) = self.pieces.remove(&address) {
                     self.is_gone(address, piece.len());
+                    let last = address + piece.len() as u64;
+                    self.numbers.retain(|at, _| !(address..=last).contains(at));
                 }
             }
         }
@@ -370,7 +431,8 @@ pub enum Callable {
     /// [MF] An entry point of an ENTRY statement: of which program, and which of its entry points.
     Entry(usize, usize),
     /// [MF] The error procedure of the COBOL system, which the address is of where the entry point was not available at the
-    /// SET, or there was no program of the name (HRLHLHPDFC03): why a CALL ends the run.
+    /// SET, or there was no program of the name (HRLHLHPDFC03), or it is that of a routine of the run-time system, which no pointer can
+    /// call: why a CALL ends the run.
     Unavailable(String),
 }
 
@@ -398,15 +460,16 @@ pub fn missing(program: &str) -> String {
 /// SET … TO ENTRY of the program `name`: what it has the address of, or `None` for NULL.
 /// `found` is the program which the name stands for, if there is one, with whether it is in
 /// another one; `is_described`: whether the description of the input tells of a program by that
-/// name; `point`: [MF] the entry point which has the name, by [`entry_point`], if no program has it.
-pub fn entry(name: &str, found: Option<(usize, bool)>, point: Option<Callable>, is_described: bool, pointers: cobaltite_rules::Pointers) -> Result<Option<Callable>, String> {
+/// name; `point`: [MF] the entry point which has the name, by [`entry_point`], if no program has it; `routine`: [MF] what a CALL says if the
+/// name is that of a routine of the run-time system, by `no_call` of `cobaltite_description::services`.
+pub fn entry(name: &str, found: Option<(usize, bool)>, point: Option<Callable>, is_described: bool, routine: Option<String>, pointers: cobaltite_rules::Pointers) -> Result<Option<Callable>, String> {
     match found {
         Some((_, true)) => Err(format!("not supported: the address of {name}, which is in another program")),
         Some((id, false)) => Ok(Some(Callable::Program(id))),
         None if point.is_some() => Ok(point),
         None if is_described => Ok(Some(Callable::Described(name.to_string()))),
         None if pointers == cobaltite_rules::Pointers::GnuCobol => Ok(None),
-        None if pointers == cobaltite_rules::Pointers::MicroFocus => Ok(Some(Callable::Unavailable(missing(name)))),
+        None if pointers == cobaltite_rules::Pointers::MicroFocus => Ok(Some(Callable::Unavailable(routine.unwrap_or_else(|| missing(name))))),
         None => Err(format!("there is no program {name:?}")),
     }
 }
@@ -629,6 +692,37 @@ mod tests {
         assert_eq!(allocate(&mut all, 3 * size, size), None);
         all.freed(given[0]).unwrap();
         assert!(allocate(&mut all, 0, MAX_ALLOCATED - 2 * size).is_some());
+    }
+
+    fn number(name: &str, offset: usize, size: usize, occurs: &[(usize, u64)]) -> RecordNumber {
+        RecordNumber { name: name.into(), usage: "COMP".into(), offset, size, is_little: false, occurs: occurs.to_vec() }
+    }
+
+    /// OSD-011, OSD-030, OSD-031: the items at an address, in tables too, of each list once, until their storage is gone.
+    #[test]
+    fn numbers_of_records() {
+        let mut all: Addresses<usize> = Addresses::default();
+        let list = [number("A", 0, 4, &[]), number("B", 4, 2, &[(20, 3), (6, 2)]), number("C", 6, 4, &[(20, 3), (6, 2)])];
+        let names = |all: &Addresses<usize>, at: u64, size: usize| all.numbers_at(at, size).into_iter().map(|n| n.name).collect::<Vec<_>>();
+        let record = all.give(100..164);
+        for _ in 0..2 {
+            all.note_numbers(record, (0, 0), &list);
+        }
+        assert_eq!(names(&all, record, 4), ["A"]);
+        // The first occurrence, the second of the inner table, and the last one of all; not the third of the inner one.
+        for (distance, is_there) in [(4, true), (10, true), (4 + 40 + 6, true), (16, false), (64 - 2, false), (5, false)] {
+            assert_eq!(names(&all, record + distance, 2) == ["B"], is_there, "{distance}");
+        }
+        assert_eq!(names(&all, record + 4, 4), [""; 0]);
+        // A record which begins within the storage, as a parameter does, and a list of another program.
+        all.note_numbers(record + 4, (1, 0), &[number("L", 0, 2, &[])]);
+        assert_eq!(names(&all, record + 4, 2), ["B", "L"]);
+        // No storage there.
+        all.note_numbers(5, (1, 0), &list);
+        assert_eq!(names(&all, 5, 4), [""; 0]);
+        all.forget(&(100..164));
+        let again = all.give(100..164);
+        assert_eq!((names(&all, record, 4), names(&all, again, 4)), (vec![], vec![]));
     }
 
     /// Storage which is held is found by its number until it is gone, and takes no address from the pointers.

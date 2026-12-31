@@ -155,7 +155,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - `NOALTER`（HRCDRHCDIR16）：拒绝 `ALTER`，因为页面只说程序中没有它。
   - `NOBWZSTAR`（1L）：图像中有 `*` 时，`BLANK WHEN ZERO` 是错误 `check.data.bwz-star`，报在该子句上，数据部的每个节都一样，什么都不执行（Server Express 1.0 至 2.2 SP1 的 cyadir 说 "rejected"；Enterprise Developer 2.1 至 11.0 的 HRCDRHCDIR1L 说"使用できない"）。`BWZSTAR` 下，该项为零时显示为空白。级别 12 起默认是 `BWZSTAR`（Server Express 4.0 至 5.1 的 rhcdir1l、HRCDRHCDIR1L），级别 11 及以前默认是 `NOBWZSTAR`（cyadir）。Object COBOL 4.1 及更早的版本中 `BWZSTAR` 需要 `EARLY-RELEASE`，所以在那里被拒绝。
   - `NOIOCONV`（3U）：`READ INTO` 和 `WRITE FROM` 按组项传送。该页没有提到 `RETURN INTO`，它仍按 `MOVE` 的规则传送。
-  - 不论哪种形式，如果 `FD` 或 `SD` 有 `RECORD VARYING`，`READ INTO` 和 `RETURN INTO` 都按组项传送（HRLHLHPDFB04；`READ` 依据 X3.23-1985 VII-45）。行顺序文件除外，该子句对它不起作用（HRLHLHPDF40I）。
+  - 不论哪种形式，如果 `FD` 或 `SD` 有 `RECORD VARYING`，`READ INTO` 和 `RETURN INTO` 都按组项传送（HRLHLHPDFB04；`READ` 依据 X3.23-1985 VII-45）。行顺序文件除外，该子句对它不起作用（HRLHLHPDF40I）。没有该子句且只有一个记录描述时，`INTO` 就是对记录的 `MOVE`，带 `HOSTFD` 时也一样：见[指南](../../using/read-into.md)。
   - `NOQUAL` 和 `NOQUALPROC`（5B、5C）：拒绝限定名或限定的过程名，因为页面只说源程序中没有它们。
   - `NOTERMPAGE`（6Y）：报表的最后一页不填充（见下文 TERMPAGE）。
   - `NOREWRITE-LS`（5Q）：拒绝对行顺序文件的 `OPEN I-O`。只能从源程序外给出，因为页面不允许它出现在 `$SET` 中。
@@ -201,6 +201,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - `LITVAL-SIZE"1"` 到 `"4"`（HRCDRHCDIR47）：不带 `SIZE` 的 `BY VALUE` 数字字面量以该字节数传递。地址为 8 字节时拒绝，因为此时字面量填满 8 字节的系统区（HRLHLHPDF804），两个页面都没有说哪个优先。
   - 级别 12 及以下的 `ANALYZE`、`EANIM`、`EDITOR`、`GANIM`、`LOGICOPT`、`RNIM`、`STRUCT` 和 `XNIM`（Object COBOL 4.1 的 cyadir）：与 `COBOLDIR` 一样从命令行和指令文件接受，因为它们用于工具，条目只禁止 `$SET`。`CICS-CPY`、`CICSOPT` 和 `CICSOPTIMIZE` 仍然拒绝，因为它们改变 CICS 的 BLL 单元的处理方式。
 - 拒绝，理由更窄：
+  - 当 `COMP` 不是二进制时，`COMP (n)` 或 `COMPUTATIONAL (n)`：与 `COMP"DISPLAY"`、`COMP"PACKED"`、`COMP"UNPACKED"` 或 `MS` 一起使用时，在运行前以 COBCH1804（afs1742953264826，“A non-BINARY usage should not have a length specifier”）拒绝；`COMP"BINARY"` 或设定它的方言（`DIALECT"MF"`、`DIALECT"ACU"`）允许它。这些指令不改变 `BINARY (n)` 和 `COMP-4 (n)`。
   - `CURRENCY-SIGN`（HRCDRHCDIR2B）为 `PICTURE` 符号时，页面不允许：数字，大小写的 `A B C D E G L N P R S V X Z`，以及 `+ - , . * / ; ( ) " =`，依据 `CURRENCY SIGN` 子句的规则（Visual COBOL 11.0 的 UzGKIpm87v9hkZzljl_NVA；某些方言在那里允许的 `C`、`L` 和 `R` 也拒绝）。不是符号的小写字母（`"97"` 到 `"122"`）也拒绝，因为同一页面有一种方言“不允许小写字母”，并把小写符号当作大写。128 及以上的代码拒绝，因为不知道 ANSI 代码页；`"92"`，即反斜杠（Shift-JIS 的日元符号），接受。
   - 没有 `CURRENCY-SIGN` 时，图像的货币符号只有 `$`，即 HRCDRHCDIR2B（Enterprise Developer 2.3）的默认值 `CURRENCY-SIGN"36"`；`\` 和 `¥` 此时使图像出错。有 `CURRENCY-SIGN"92"` 时只有 `\`；在 Shift_JIS 源程序中它就是显示为日元符号的字节 X'5C'，编辑时放入的也是这个字节。
   - COBOL 代码第一行之后的 `DBCHECK` 和 `NODBCHECK`（HRCDRHCDIR2H，“Initial”）。

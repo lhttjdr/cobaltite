@@ -1,0 +1,28 @@
+pool-run: another run of t0702-locks is under way; waiting
+pool-run: took i-028999688ff54d86c (4 other runs there)
+test dialects::a_file_which_is_left_open_sc23_6855_02 has been running for over 60 seconds
+test dialects::a_file_which_may_only_be_read has been running for over 60 seconds
+test dialects::a_folder_in_which_no_lock_can_be_made has been running for over 60 seconds
+test dialects::a_killed_run_keeps_nobody_out has been running for over 60 seconds
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 has been running for over 60 seconds
+test dialects::a_reader_which_writes_too_beside_another_reader_sc23_6855_02 has been running for over 60 seconds
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 has been running for over 60 seconds
+test dialects::an_external_file_sc23_6855_02 has been running for over 60 seconds
+test dialects::modes_of_two_runs_sc23_6855_02 has been running for over 60 seconds
+test dialects::other_names_of_the_file has been running for over 60 seconds
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 has been running for over 60 seconds
+test dialects::sort_with_a_file_of_another_run has been running for over 60 seconds
+test dialects::the_lock_goes_with_the_last_file_of_the_run has been running for over 60 seconds
+test dialects::the_program_of_the_guide_for_a_file_of_another_run has been running for over 60 seconds
+test dialects::two_files_of_one_run_relative_ix_33 has been running for over 60 seconds
+test dialects::updates_of_two_runs_sc23_6855_02 has been running for over 60 seconds
+test dialects::without_a_status_and_with_a_use_procedure has been running for over 60 seconds
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 109 filtered out; finished in 84.58s
+test the_guide_on_numbers_hrlhlhpdfa02 has been running for over 60 seconds
+test the_guide_on_other_results has been running for over 60 seconds
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 117.12s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.84s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.01s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.00s
+pool-run: sccache: Compile requests 27 Cache hits 0 Cache misses 21 Non-cacheable calls 6 
+exit 0

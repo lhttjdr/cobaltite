@@ -1,0 +1,29 @@
+format = 1
+
+[[sql]]
+statement = "CALL P(:N:IA, :N:IB INOUT)"
+sqlcode = 0
+sets = { N = 5 }
+
+[[sql]]
+statement = "CALL P(:G, :N:IA, :N:IB INOUT)"
+sqlcode = 0
+sets = { N = 6 }
+
+[[sql]]
+statement = "CALL :NM (:G, :N:IA)"
+with = { N = 6, "G.GA" = 1, "G.GB" = 2 }
+rows = [[8]]
+
+[[sql]]
+statement = "CLOSE C1"
+sqlcode = 0
+
+[[sql]]
+statement = "INSERT INTO T VALUES (:QTY-ONE:IND-ONE)"
+with = { QTY-ONE = 22 }
+sqlcode = 7
+
+[[sql]]
+statement = "SELECT K INTO :QTY-ONE:IND-ONE FROM T"
+rows = [[33]]

@@ -1,0 +1,132 @@
+diff -ru a/crates/cobaltite-interp/src/files.rs b/crates/cobaltite-interp/src/files.rs
+--- a/crates/cobaltite-interp/src/files.rs	2026-12-30 17:20:25.642811881 +0900
++++ b/crates/cobaltite-interp/src/files.rs	2026-12-30 17:20:25.642919627 +0900
+@@ -704,8 +704,8 @@
+         let programs = self.programs;
+         let program = &programs[self.current.program];
+         // [MF] Then a page tells what is written (HRLHLHPDFC0E), and UFI052 is not asked.
+-        let whole = advance.is_none() && self.home(id).connection.writes_area_alone();
+-        let plain = if whole { externals::PlainWrite::Written } else { externals::plain_write(program, &program.files[id]) };
++        let whole = (advance.is_none() || (std::env::var("MUT").as_deref() == Ok("12"))) && self.home(id).connection.writes_area_alone();
++        let plain = if whole && !(std::env::var("MUT").as_deref() == Ok("10")) { externals::PlainWrite::Written } else { externals::plain_write(program, &program.files[id]) };
+         match self.check_print(id, "writing without ADVANCING to", plain == externals::PlainWrite::Written) {
+             Err(Problem::Text(text)) if plain == externals::PlainWrite::Point => {
+                 let decided = cobaltite_rules::unspecified::registry().decide(externals::PLAIN_WRITE, &program.unspecified).noted();
+@@ -718,7 +718,7 @@
+         let file = &self.programs[self.current.program].files[id];
+         // NOADV of IBM: that byte is for the printer.
+         let has_control_byte = file.has_control_byte && file.organization == Organization::Print;
+-        let bytes = self.record_bytes(id, record, false, whole)?;
++        let bytes = self.record_bytes(id, record, false, whole && !(std::env::var("MUT").as_deref() == Ok("11")))?;
+         let (area, number) = self.keyed_operands(id, bytes.is_some())?;
+         self.pass_displayed(id)?;
+         self.refuse_state(id, "WRITE", bytes.as_deref())?;
+diff -ru a/crates/cobaltite-ir/src/externals.rs b/crates/cobaltite-ir/src/externals.rs
+--- a/crates/cobaltite-ir/src/externals.rs	2026-12-30 17:20:25.630941995 +0900
++++ b/crates/cobaltite-ir/src/externals.rs	2026-12-30 17:20:25.631017357 +0900
+@@ -96,7 +96,7 @@
+ /// if each of the programs which have the file describes it with fixed format without doubt.
+ pub fn agreed<'a>(programs: impl IntoIterator<Item = &'a Program>, program: &Program, file: &File) -> PlainRecord {
+     let mut same = programs.into_iter().flat_map(|p| &p.files).filter(|f| is_same_file(program, file, f));
+-    if file.plain_write == PlainRecord::WholeArea && same.any(|f| f.plain_write != PlainRecord::WholeArea) {
++    if !(std::env::var("MUT").as_deref() == Ok("6")) && file.plain_write == PlainRecord::WholeArea && same.any(|f| f.plain_write != PlainRecord::WholeArea) {
+         return PlainRecord::NextLine;
+     }
+     file.plain_write
+diff -ru a/crates/cobaltite-ir/src/files.rs b/crates/cobaltite-ir/src/files.rs
+--- a/crates/cobaltite-ir/src/files.rs	2026-12-30 17:20:25.627298791 +0900
++++ b/crates/cobaltite-ir/src/files.rs	2026-12-30 17:20:25.630533383 +0900
+@@ -975,9 +975,9 @@
+         if !self.rules.lines_of_micro_focus {
+             return PlainRecord::Alone;
+         }
+-        let is_record_sequential = organization == Organization::Fixed && !is_keyed;
+-        let is_fixed = self.rules.record_lengths == RecordLengths::Fixed && (says_fixed || !records.iter().any(|&r| self.has_variable_table(r)));
+-        if is_record_sequential && is_fixed && !self.is_ebcdic() { PlainRecord::WholeArea } else { PlainRecord::NextLine }
++        let is_record_sequential = (organization == Organization::Fixed || (std::env::var("MUT").as_deref() == Ok("1"))) && !is_keyed;
++        let is_fixed = (self.rules.record_lengths == RecordLengths::Fixed || (std::env::var("MUT").as_deref() == Ok("2"))) && ((std::env::var("MUT").as_deref() == Ok("3")) || says_fixed && !(std::env::var("MUT").as_deref() == Ok("4")) || !records.iter().any(|&r| self.has_variable_table(r)));
++        if is_record_sequential && is_fixed && ((std::env::var("MUT").as_deref() == Ok("5")) || !self.is_ebcdic()) { PlainRecord::WholeArea } else { PlainRecord::NextLine }
+     }
+ 
+     /// Whether the item has OCCURS DEPENDING ON, or one below it.
+diff -ru a/crates/cobaltite-java/src/CobolFile.java b/crates/cobaltite-java/src/CobolFile.java
+--- a/crates/cobaltite-java/src/CobolFile.java	2026-12-30 17:20:25.664621617 +0900
++++ b/crates/cobaltite-java/src/CobolFile.java	2026-12-30 17:20:25.665307372 +0900
+@@ -6931,7 +6931,7 @@
+      * EXTERNAL file with ADVANCING, or null.
+      */
+     void writeWhole(String whole, String own, String[] point) {
+-        if (output != null && isOnDisk) {
++        if (output != null && isOnDisk && !"10".equals(System.getenv("MUT"))) {
+             write(whole, bytes -> output.write(bytes));
+             return;
+         }
+@@ -6963,8 +6963,8 @@
+      * is behind such a name, and by no name LPT1 or LPT2, the printers which are files on UNIX (15.2.3 of prdevc, Server Express 4.0 SP2).
+      */
+     private boolean isOnDisk(Path path) {
+-        return Files.isRegularFile(path) && !path.toAbsolutePath().normalize().startsWith("/dev") && !isPrinterOnUnix(Cobol.trimmedEnd(assigned))
+-                && !isPrinterOnUnix(path.getFileName().toString());
++        return Files.isRegularFile(path) && ("9".equals(System.getenv("MUT")) || !path.toAbsolutePath().normalize().startsWith("/dev")) && ("7".equals(System.getenv("MUT")) || !isPrinterOnUnix(Cobol.trimmedEnd(assigned)))
++                && ("8".equals(System.getenv("MUT")) || !isPrinterOnUnix(path.getFileName().toString()));
+     }
+ 
+     private static boolean isPrinterOnUnix(String name) {
+diff -ru a/crates/cobaltite-java/src/files.rs b/crates/cobaltite-java/src/files.rs
+--- a/crates/cobaltite-java/src/files.rs	2026-12-30 17:20:25.650948456 +0900
++++ b/crates/cobaltite-java/src/files.rs	2026-12-30 17:20:25.651072713 +0900
+@@ -663,7 +663,7 @@
+                     let (plain, of_plain) = if file.organization == Organization::Print { (l, g) } else { (ir, file) };
+                     let is_global = world.all.iter().flat_map(|(_, l)| &l.files).any(|f| f.outer.is_some() && f.name.eq_ignore_ascii_case(&file.name));
+                     match plain_write_decided(plain, of_plain) {
+-                        _ if is_alone => (!only_writes(plain, of_plain, is_global)).then_some(WITH_ADVANCING),
++                        _ if is_alone => (!(std::env::var("MUT").as_deref() == Ok("13")) && !only_writes(plain, of_plain, is_global)).then_some(WITH_ADVANCING),
+                         Some(Decision::Accept { .. }) if only_writes(plain, of_plain, is_global) => None,
+                         Some(Decision::Refuse(r)) => {
+                             refused = Some(r);
+@@ -1281,7 +1281,7 @@
+             // rest of the area behind it (`connection::record_bytes`).
+             let is_printed = description.organization == Organization::Print || matches!(printed, Some(Elsewhere::WholeArea));
+             let is_alone = matches!(o, Operation::Write { advance: None, .. }) && is_printed && self.plain_record(file) == PlainRecord::WholeArea;
+-            let has_rest = record.size < description.record.size || record.cut.is_some();
++            let has_rest = !(std::env::var("MUT").as_deref() == Ok("14")) && record.size < description.record.size || !(std::env::var("MUT").as_deref() == Ok("15")) && record.cut.is_some();
+             let whole = if is_alone && has_rest { self.area_text(file)?.full + ", " } else { String::new() };
+             if let Some(Elsewhere::NextLine(text)) = &printed {
+                 self.method.line(format!("Cobol.noted({});", crate::encoded::quoted_text(text)));
+diff -ru a/crates/cobaltite-native/src/lib.rs b/crates/cobaltite-native/src/lib.rs
+--- a/crates/cobaltite-native/src/lib.rs	2026-12-30 17:20:25.650403658 +0900
++++ b/crates/cobaltite-native/src/lib.rs	2026-12-30 17:20:25.650584024 +0900
+@@ -2381,7 +2381,7 @@
+         },
+     };
+     // [MF] Then a page tells what is written (HRLHLHPDFC0E), and UFI052 is not asked.
+-    let plain = if advance.is_none() && ctx.files[file as usize].writes_area_alone() { PLAIN_WRITTEN } else { plain };
++    let plain = if !(std::env::var("MUT").as_deref() == Ok("10")) && advance.is_none() && ctx.files[file as usize].writes_area_alone() { PLAIN_WRITTEN } else { plain };
+     // For IBM the first byte could then be one which tells how to advance.
+     let refused = match plain {
+         PLAIN_POINT if ctx.meta.files[file as usize].shape.organization == Organization::Print => {
+@@ -2404,8 +2404,8 @@
+     let (ctx, areas) = (&mut *ctx, &*areas);
+     let (advance, next) = (ctx.advance.take(), ctx.page.take());
+     let page = ctx.meta.files[file as usize].has_linage.then_some(next);
+-    let whole = advance.is_none() && ctx.files[file as usize].writes_area_alone();
+-    let bytes = ctx.record_bytes(file, areas, from, length, false, whole);
++    let whole = (advance.is_none() || (std::env::var("MUT").as_deref() == Ok("12"))) && ctx.files[file as usize].writes_area_alone();
++    let bytes = ctx.record_bytes(file, areas, from, length, false, whole && !(std::env::var("MUT").as_deref() == Ok("11")));
+     let (area, number) = ctx.keyed_operands(file, areas, bytes.is_some());
+     let has_control_byte = ctx.meta.files[file as usize].has_control_byte;
+     ctx.pass_displayed(file);
+diff -ru a/crates/cobaltite-runtime/src/files.rs b/crates/cobaltite-runtime/src/files.rs
+--- a/crates/cobaltite-runtime/src/files.rs	2026-12-30 17:20:25.641535162 +0900
++++ b/crates/cobaltite-runtime/src/files.rs	2026-12-30 17:20:25.642088271 +0900
+@@ -695,8 +695,8 @@
+             Handle::File(file) | Handle::Whole { file, .. } => file.metadata().is_ok_and(|m| m.is_file()),
+             Handle::Shared { .. } | Handle::Device { .. } | Handle::Process(_) => false,
+         };
+-        let is_printer = is_printer_on_unix(assigned) || path.file_name().is_some_and(|n| is_printer_on_unix(n.as_encoded_bytes()));
+-        *area_alone = is_whole && is_regular && !is_printer && !is_below_dev(path);
++        let is_printer = is_printer_on_unix(assigned) && !(std::env::var("MUT").as_deref() == Ok("7")) || !(std::env::var("MUT").as_deref() == Ok("8")) && path.file_name().is_some_and(|n| is_printer_on_unix(n.as_encoded_bytes()));
++        *area_alone = is_whole && is_regular && !is_printer && ((std::env::var("MUT").as_deref() == Ok("9")) || !is_below_dev(path));
+     }
+ 
+     /// [MF] Whether a WRITE without ADVANCING writes the whole record area and nothing else now: [`PlainRecord::WholeArea`], and a file on disk is

@@ -13,10 +13,11 @@ use crate::{Error, Position};
 pub(crate) type Result<T> = std::result::Result<T, Error>;
 
 pub(crate) fn position(node: &Tree) -> Position {
-    match node.start_position() {
-        None => Position::default(),
-        Some(p) => Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None },
-    }
+    node.start_position().map_or_else(Position::default, |p| position_of(&p))
+}
+
+fn position_of(p: &cobaltite_core::data::Position) -> Position {
+    Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None }
 }
 
 /// Where a node is in the source, with the COPY statements which brought it in.
@@ -96,9 +97,15 @@ pub fn copies(root: &Rc<Tree>) -> Copies {
 /// `text`, which has the text of `node` in it, with `***` for the passwords of the statements of EXEC SQL: of the one which the
 /// node is in, or of each which is in the node ([`cobaltite_rules::password`]). To be asked for before the text is cut.
 fn without_passwords(node: &Tree, text: String) -> String {
-    fn collect(node: &Tree, out: &mut Vec<String>) {
+    /// The text of a statement, and what is shown of it.
+    fn whole(statement: &Tree) -> (String, String) {
+        let own = text_of(statement);
+        let shown = cobaltite_rules::password::in_statement(&own).into_owned();
+        (own, shown)
+    }
+    fn collect(node: &Tree, out: &mut Vec<(String, String)>) {
         if node.is_node_named("execSQLStatement") {
-            out.push(text_of(node));
+            out.push(whole(node));
         } else {
             node.children().iter().for_each(|c| collect(c, out));
         }
@@ -106,18 +113,22 @@ fn without_passwords(node: &Tree, text: String) -> String {
     let mut all = Vec::new();
     match node.ancestor("execSQLStatement") {
         Some(around) => {
-            all.push(text_of(&around));
-            // Only a part of the statement is in the message.
-            all.push(text_of(node));
+            all.push(whole(&around));
+            // Only a part of the statement is in the message: a node, or a literal of it.
+            all.push((text_of(node), cobaltite_semantics::without_passwords(&around, &node.tokens_after_preprocessing())));
+            let own = &all[0].0;
+            let quoted = |p: std::ops::Range<usize>| {
+                let quote = own[..p.start].chars().next_back().filter(|c| matches!(c, '\'' | '"') && own[p.end..].starts_with(*c))?;
+                Some((format!("{quote}{}{quote}", &own[p]), format!("{quote}***{quote}")))
+            };
+            let literals: Vec<(String, String)> = cobaltite_rules::password::places(own).into_iter().filter_map(quoted).collect();
+            all.extend(literals);
         }
         None => collect(node, &mut all),
     }
     // The longest first, so that one which begins as another does is not taken for it.
-    all.sort_by_key(|own| std::cmp::Reverse(own.len()));
-    all.iter().filter(|own| !own.is_empty()).fold(text, |text, own| match cobaltite_rules::password::in_statement(own) {
-        std::borrow::Cow::Owned(shown) => text.replace(own.as_str(), &shown),
-        std::borrow::Cow::Borrowed(_) => text,
-    })
+    all.sort_by_key(|(own, _)| std::cmp::Reverse(own.len()));
+    all.iter().filter(|(own, shown)| own != shown).fold(text, |text, (own, shown)| text.replace(own.as_str(), shown))
 }
 
 /// The error `text` at a node, without the passwords of EXEC SQL ([`without_passwords`]).
@@ -137,34 +148,36 @@ pub(crate) fn refused_point(decision: cobaltite_rules::unspecified::Decision, pl
 
 /// For what we know, but cannot do yet. A COPY or REPLACE which was left in the text is no such thing: [`missing`].
 pub(crate) fn unsupported<T>(node: &Tree) -> Result<T> {
-    let text = if is_left(node) {
-        missing(node)
+    if is_left(node) {
+        Err(missing(node))
     } else if let Some(left) = node.children().iter().find(|c| node.is_node_named("compilerStatement") && is_left(c)) {
-        missing(left)
+        Err(missing(left))
     } else {
-        format!("not supported: {}", shortened(node))
-    };
-    error(node, text)
+        error(node, format!("not supported: {}", shortened(node)))
+    }
 }
 
 /// What is told of a place where something is missing in the program ([`cobaltite_semantics::Program::gaps`]), and how
-/// to get it there (design/copy-replace.md, "A COPY or REPLACE left in the text").
-pub(crate) fn missing(node: &Tree) -> String {
+/// to get it there (design/copy-replace.md, "A COPY or REPLACE left in the text"). For a COPY in a block of EXEC the place is that of
+/// the COPY, not of the block.
+pub(crate) fn missing(node: &Tree) -> Error {
     let is_include = || node.is_node_named("execSQLStatement") && upper(node).split_whitespace().nth(2) == Some("INCLUDE");
+    let in_block = cobaltite_core::trees::copy_left_in_block(node).filter(|_| is_left(node) && !node.is_node_named("copyStatement"));
     let how = if node.is_node_named("replaceStatement") {
         "it was not done: that needs --preprocess, or a project without expand = false"
     } else if is_left(node) || is_include() {
         "its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; \
          where they are read, another message tells why this one was not taken"
     } else {
-        return format!("something is missing here: {}", text_of(node));
+        return Error { position: position(node), text: format!("something is missing here: {}", text_of(node)) };
     };
-    format!("something is missing here: {} ({how})", shortened(node))
+    let (what, position) = in_block.map_or_else(|| (shortened(node), position(node)), |(copy, start)| (without_passwords(node, copy), position_of(&start)));
+    Error { position, text: format!("something is missing here: {what} ({how})") }
 }
 
 /// An error for each place of a program where something is missing.
 pub(crate) fn errors_of_gaps(p: &cobaltite_semantics::Program) -> Vec<Error> {
-    p.gaps.iter().map(|g| Error { position: position(g), text: missing(g) }).collect()
+    p.gaps.iter().map(|g| missing(g)).collect()
 }
 
 /// A tree which the grammar does not give, which the code has a case for only because the island parser might make an odd

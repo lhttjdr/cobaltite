@@ -388,6 +388,8 @@ pub struct OutlineItem {
 pub enum Severity {
     Error,
     Warning,
+    /// No fault: a copybook which cannot be read alone.
+    Info,
 }
 
 /// An error or warning (Java `Messages`).
@@ -469,6 +471,10 @@ pub struct ParseResult {
     /// False if the input could not be read, or was not accepted by the
     /// parser (Java `ParseResults.isValidInput`).
     pub valid_input: bool,
+    /// Not valid, but a copybook which cannot be read alone, as it is a part of an entry or a statement: no fault. Its
+    /// message has [`Severity::Info`].
+    #[serde(default)]
+    pub is_only_part: bool,
     /// Tokens, sorted by `start`, non-overlapping.
     pub tokens: Vec<TokenInfo>,
     /// The text of copybooks which took the place of COPY and EXEC SQL
@@ -477,10 +483,24 @@ pub struct ParseResult {
     pub expansions: Vec<Expansion>,
     pub tree: Option<TreeNode>,
     pub outline: Vec<OutlineItem>,
-    /// Errors first, then warnings.
+    /// Errors first, then warnings, then what is only information.
     pub messages: Vec<Message>,
     pub metrics: Metrics,
     pub elapsed_ms: u64,
+}
+
+impl ParseResult {
+    /// The status of its row in the overview, with the numbers of errors and warnings.
+    pub fn status(&self) -> (FileStatus, usize, usize) {
+        let count = |severity| self.messages.iter().filter(|m| m.severity == severity).count();
+        let (errors, warnings) = (count(Severity::Error), count(Severity::Warning));
+        let status = match (errors > 0 || !(self.valid_input || self.is_only_part), warnings > 0) {
+            (true, _) => FileStatus::Error,
+            (false, true) => FileStatus::Warning,
+            (false, false) => FileStatus::Ok,
+        };
+        (status, errors, warnings)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -833,10 +853,22 @@ pub struct ProjectFile {
 pub struct ProgramEntry {
     /// Upper case.
     pub name: String,
-    /// It is contained in another program, so other files cannot call it.
+    /// It is contained in another program, or an ENTRY of such a one, so other files cannot call it.
     #[serde(default)]
     pub is_nested: bool,
+    /// The names of the programs around it, the outermost first, upper case; empty for a separate program. Those of an ENTRY are
+    /// those around its program.
+    #[serde(default)]
+    pub around: Vec<String>,
     pub place: Place,
+}
+
+/// A name of a CALL which goes to a program that is contained in another one, in the file of the CALL.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContainedEntry {
+    pub name: String,
+    /// [`ProgramEntry::around`] of that program.
+    pub around: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -851,9 +883,23 @@ pub struct CallEntry {
     /// The program the statement is in, upper case.
     #[serde(default)]
     pub caller: String,
+    /// [`ProgramEntry::around`] of the program the statement is in.
+    #[serde(default)]
+    pub caller_around: Vec<String>,
+    /// Those of `programs` which go to a contained program. Another one goes to a separate program or to none, also where a
+    /// contained program has its name: the statement does not reach that one.
+    #[serde(default)]
+    pub contained: Vec<ContainedEntry>,
     /// Why the programs are not known, if they are not.
     #[serde(default)]
     pub unknown: Option<String>,
+}
+
+impl CallEntry {
+    /// The programs around the one which a name of the call goes to, if that is a contained program.
+    pub fn around(&self, name: &str) -> Option<&[String]> {
+        self.contained.iter().find(|c| c.name == name).map(|c| c.around.as_slice())
+    }
 }
 
 /// A COPY or EXEC SQL INCLUDE statement.
@@ -1015,5 +1061,19 @@ impl std::error::Error for ApiError {}
 impl From<std::io::Error> for ApiError {
     fn from(e: std::io::Error) -> Self {
         ApiError::new(e.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// IDX-029: an entry without the fields of contained programs reads as one which has none.
+    #[test]
+    fn index_entries_without_the_programs_around() {
+        let program: ProgramEntry = serde_json::from_str(r#"{"name":"INNER","is_nested":true,"place":{}}"#).unwrap();
+        assert_eq!(program, ProgramEntry { name: "INNER".into(), is_nested: true, around: Vec::new(), place: Place::default() });
+        let call: CallEntry = serde_json::from_str(r#"{"programs":["INNER"],"text":"'INNER'","place":{},"caller":"OUTER","unknown":null}"#).unwrap();
+        assert!(call.contained.is_empty() && call.caller_around.is_empty() && call.around("INNER").is_none(), "{call:?}");
     }
 }

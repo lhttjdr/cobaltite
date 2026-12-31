@@ -119,7 +119,7 @@ export interface OutlineItem {
   children: OutlineItem[];
 }
 
-export type Severity = "error" | "warning";
+export type Severity = "error" | "warning" | "info";
 
 export interface Message {
   severity: Severity;
@@ -166,6 +166,8 @@ export interface ParseResult {
   /** Ascending: the number of columns before each stop. */
   tab_stops: number[];
   valid_input: boolean;
+  /** Not valid, but a copybook which cannot be read alone: no fault. */
+  is_only_part: boolean;
   tokens: TokenInfo[];
   expansions: Expansion[];
   tree: TreeNode | null;
@@ -381,6 +383,8 @@ export interface ProgramEntry {
   name: string;
   /** It is contained in another program, so other files cannot call it. */
   is_nested: boolean;
+  /** The programs around it, the outermost first. */
+  around: string[];
   place: Place;
 }
 
@@ -389,6 +393,8 @@ export interface CallEntry {
   programs: string[];
   text: string;
   place: Place;
+  /** Those of `programs` which go to a contained program, in the file of the call, with the programs around it. */
+  contained: { name: string; around: string[] }[];
 }
 
 export interface CopyEntry {

@@ -2,7 +2,7 @@
 
 English · [简体中文](../../zh/ai/graph-export/units.md) · [日本語](../../ja/ai/graph-export/units.md)
 
-Part of [Graph export: control flow and data flow as JSON lines (format 25)](README.md). Related: [all docs](../../README.md)
+Part of [Graph export: control flow and data flow as JSON lines (format 28)](README.md). Related: [all docs](../../README.md)
 
 ## Units, keys and the manifest
 
@@ -84,7 +84,7 @@ no other unit's links change.
 
 ```json
 {
-  "format": 25,
+  "format": 28,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -133,6 +133,7 @@ write a new base layer with `analyze -o`.
 - a source without a program, text before a program which does nothing, and a unit which is not executed: `{"severity", "kind": "problem" or "uncertain", "id", "text", "position"}` with the IDs `check.program.*` ([sources which execute nothing](../../using/source-units.md)). The graph has all units as they are. Where a unit is told of, `position` has its end too. For a project without any source `analyze` only warns on standard error;
 - `position` is `{"file", "line", "column", "copy"}`, the file relative to the project. For a message of the parser about a word it has `end_line` and `end_column` too, and `copy` lists the COPY statements which the word came through, the outermost first; for the others `copy` is empty, as in check, as the place is in the file read, copybook or not. `line` and `column` are left out where only the file is known, as for a problem of directives from outside the source (`check --json` gives no line for preprocessing problems).
 - A source which could not be parsed has "could not be parsed" in `errors` and the error of the parser with its place in `warnings`; its unit is [incomplete](#incomplete-units).
+- A copybook which is a unit, as a source in a folder of `cobcpy`, and cannot be read alone has no error, but is [incomplete](#incomplete-units): `warnings` has one entry with the severity `info` and the ID `check.syntax.copybook-part` ([a copybook which is a part of an entry](../../using/source-units.md#a-copybook-which-is-a-part-of-an-entry)), which is not on standard error. A copybook without a program which can be read has no `check.program.none`.
 - Bytes which are no character are in `bad_bytes`, not here. Options which are refused and other findings about the program, such as a name which is not defined, are not here either: see `check`.
 - A file refused for its line endings has none: its unit has the refusal in `errors` and no programs ([input.md](../../using/input/README.md#line-endings)).
 - A unit whose key and `read.variables` have no `PREPROCESSING-PROBLEMS` is reused from a base as it is, also where it has a problem: its manifest entry keeps the warnings it had. Write a new base layer with `analyze -o` to have the preprocessing warnings of every unit.
@@ -149,7 +150,7 @@ The base folder:
 
 ### Incomplete units
 
-**A unit with `"incomplete": true` does not have all programs of its file: its source could not be parsed to its end or was refused, as `errors` says.** The entry of a complete unit has no `incomplete`.
+**A unit with `"incomplete": true` does not have all programs of its file: its source could not be parsed to its end or was refused, as `errors` says, or it is a copybook which cannot be read alone, as `warnings` says.** The entry of a complete unit has no `incomplete`.
 
 - The unit has the programs before the place of the error, which `warnings` gives. The programs after it are missing. A refused source has none.
 - `cut` of the unit lists the programs which the error cut, `["program:B"]`, and each has `cut: true` in the graph: what it has after the place of the error is missing, its statements, calls and data. It is the last program read, with the last one in it, as far as their END PROGRAM was not read; without END PROGRAM it cannot be told whether the program was whole, so it is listed too. Do not conclude from a cut program that something is not used or not called.

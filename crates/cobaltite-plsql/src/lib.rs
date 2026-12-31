@@ -32,7 +32,7 @@ pub mod zones;
 pub use convert::{measured_taken, Basis, SessionFormats};
 pub use charset::{DatabaseCharset, Encode};
 pub use number::Number;
-pub use run::{clock_columns, create, database_error, drop_object, is_alter_session, only_the_database_has, run, run_block, BlockBind, CALL_NOT_FOUND, Options, OUT_CHAR, Session, TableKind, UNDEFINED_INTO, USERENV, USING_IN_OUT, UsingInOut};
+pub use run::{clock_columns, create, database_error, drop_object, is_alter_session, only_the_database_has, parameters_read, run, run_block, BlockBind, CALL_NOT_FOUND, Options, OUT_CHAR, Session, TableKind, UNDEFINED_INTO, USERENV, USING_IN_OUT, UsingInOut};
 // Shared with the grammars and the database, which do not depend on the interpreter.
 pub use cobaltite_plsql_base::{reserved, Answered, Bind, BindKind, Failed, LobType, Zoned};
 

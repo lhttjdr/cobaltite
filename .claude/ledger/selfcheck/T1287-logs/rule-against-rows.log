@@ -1,0 +1,381 @@
+Model of design/shared-storage.md section 8 (INSPECT TALLYING, MF/IBM) against rows SHS-015..170.
+Rule: pairs = (item x every counter) + (every pattern and BEFORE/AFTER text of every phrase x every counter)
+      + IBM only (item x BEFORE/AFTER text); two counters never; first equal pair kept (Tally only); Allows::Nothing; excepts=false.
+
+[SHS-015] in1.cbl
+  MF: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-016] ins3.cbl
+  MF: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-079] ga1.cbl
+  MF: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='44' err=''
+    today URR061=unguaranteed: exit=0 out='44' err=''
+  IBM: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='44' err=''
+    today URR061=unguaranteed: exit=0 out='44' err=''
+
+[SHS-088-in1] in1.cbl
+  MF: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-088-ins3] ins3.cbl
+  MF: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-088-in4] in4.cbl
+  MF: model pairs=[('CC', 'CC')] (raw count 1) sharing=[('CC', 'CC')] -> default stop CC CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('CC', 'CC')] (raw count 1) sharing=[('CC', 'CC')] -> default stop CC CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-089] in5.cbl
+  MF: model pairs=[('CC', 'CC')] (raw count 1) sharing=[('CC', 'CC')] -> default stop CC CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('CC', 'CC')] (raw count 1) sharing=[('CC', 'CC')] -> default stop CC CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-151] twice.cbl
+  MF: model pairs=[('PP', 'CC')] (raw count 2) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/twice.cbl:10:12: not supported: INSPECT with PP and CC, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)'
+    today URR061=unguaranteed: exit=0 out='00' err='warning: URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it: in-order is used, which no manual guarantees (the statement does its steps in the order in which the manual tells them, each with what is in the storage then; a MOVE takes the sender once, before the first item, and only with BYTE-MODE-MOVE of Micro Focus and for IBM do characters go one by one to an item which starts within them) (reached 1 times)'
+  IBM: model pairs=[('PP', 'CC')] (raw count 2) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/twice.cbl:10:12: not supported: INSPECT with PP and CC, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)'
+    today URR061=unguaranteed: exit=0 out='00' err='warning: URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it: in-order is used, which no manual guarantees (the statement does its steps in the order in which the manual tells them, each with what is in the storage then; a MOVE takes the sender once, before the first item, and only with BYTE-MODE-MOVE of Micro Focus and for IBM do characters go one by one to an item which starts within them) (reached 1 times)'
+
+[SHS-152] counters.cbl
+  MF: model pairs=[] (raw count 0) sharing=[] -> default runs
+    today default: exit=0 out='66' err=''
+    today URR061=unguaranteed: exit=0 out='66' err=''
+  IBM: model pairs=[] (raw count 0) sharing=[] -> default runs
+    today default: exit=0 out='66' err=''
+    today URR061=unguaranteed: exit=0 out='66' err=''
+
+[SHS-153] sympat.cbl
+  MF: model pairs=[('PP', 'DD')] (raw count 1) sharing=[('PP', 'DD')] -> default stop PP DD
+    today default: exit=0 out='01' err=''
+    today URR061=unguaranteed: exit=0 out='01' err=''
+  IBM: model pairs=[('PP', 'DD')] (raw count 1) sharing=[('PP', 'DD')] -> default stop PP DD
+    today default: exit=0 out='01' err=''
+    today URR061=unguaranteed: exit=0 out='01' err=''
+
+[SHS-154] symreg2.cbl
+  MF: model pairs=[('PP', 'DD')] (raw count 1) sharing=[('PP', 'DD')] -> default stop PP DD
+    today default: exit=0 out='41' err=''
+    today URR061=unguaranteed: exit=0 out='41' err=''
+  IBM: model pairs=[('PP', 'DD')] (raw count 1) sharing=[('PP', 'DD')] -> default stop PP DD
+    today default: exit=0 out='41' err=''
+    today URR061=unguaranteed: exit=0 out='41' err=''
+
+[SHS-155] after.cbl
+  MF: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-156] item2.cbl
+  MF: model pairs=[('SS', 'DD')] (raw count 1) sharing=[('SS', 'DD')] -> default stop SS DD
+    today default: exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/item2.cbl:9:12: not supported: INSPECT with SS and DD, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)'
+    today URR061=unguaranteed: exit=0 out='42' err='warning: URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it: in-order is used, which no manual guarantees (the statement does its steps in the order in which the manual tells them, each with what is in the storage then; a MOVE takes the sender once, before the first item, and only with BYTE-MODE-MOVE of Micro Focus and for IBM do characters go one by one to an item which starts within them) (reached 1 times)'
+  IBM: model pairs=[('SS', 'DD')] (raw count 1) sharing=[('SS', 'DD')] -> default stop SS DD
+    today default: exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/item2.cbl:9:12: not supported: INSPECT with SS and DD, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)'
+    today URR061=unguaranteed: exit=0 out='42' err='warning: URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it: in-order is used, which no manual guarantees (the statement does its steps in the order in which the manual tells them, each with what is in the storage then; a MOVE takes the sender once, before the first item, and only with BYTE-MODE-MOVE of Micro Focus and for IBM do characters go one by one to an item which starts within them) (reached 1 times)'
+
+[SHS-157] in4.cbl
+  MF: model pairs=[('CC', 'CC')] (raw count 1) sharing=[('CC', 'CC')] -> default stop CC CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('CC', 'CC')] (raw count 1) sharing=[('CC', 'CC')] -> default stop CC CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-158] refmod.cbl
+  MF: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-159] subpat.cbl
+  MF: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-160] in1d.cbl
+  MF: model pairs=[] (raw count 0) sharing=[] -> default runs
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[] (raw count 0) sharing=[] -> default runs
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-161] order.cbl
+  MF: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='6010' err=''
+    today URR061=unguaranteed: exit=0 out='6010' err=''
+  IBM: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='6010' err=''
+    today URR061=unguaranteed: exit=0 out='6010' err=''
+
+[SHS-162] ibm-before.cbl
+  MF: model pairs=[] (raw count 0) sharing=[] -> default runs
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'SS')] (raw count 1) sharing=[('PP', 'SS')] -> default stop PP SS
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-163] ibm-same.cbl
+  MF: model pairs=[] (raw count 0) sharing=[] -> default runs
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('SS', 'SS')] (raw count 1) sharing=[('SS', 'SS')] -> default stop SS SS
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-165] subcounter.cbl
+  MF: model pairs=[('P', 'C')] (raw count 1) sharing=[('P', 'C')] -> default stop P C
+    today default: exit=0 out='040' err=''
+    today URR061=unguaranteed: exit=0 out='040' err=''
+  IBM: model pairs=[('P', 'C')] (raw count 1) sharing=[('P', 'C')] -> default stop P C
+    today default: exit=0 out='040' err=''
+    today URR061=unguaranteed: exit=0 out='040' err=''
+
+[SHS-166] refreg.cbl
+  MF: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='44' err=''
+    today URR061=unguaranteed: exit=0 out='44' err=''
+  IBM: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='44' err=''
+    today URR061=unguaranteed: exit=0 out='44' err=''
+
+[SHS-167] both.cbl
+  MF: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'CC')] (raw count 1) sharing=[('PP', 'CC')] -> default stop PP CC
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-168] multi.cbl
+  MF: model pairs=[('QQ', 'DD')] (raw count 1) sharing=[('QQ', 'DD')] -> default stop QQ DD
+    today default: exit=0 out='01' err=''
+    today URR061=unguaranteed: exit=0 out='01' err=''
+  IBM: model pairs=[('QQ', 'DD'), ('PP', 'SS')] (raw count 2) sharing=[('QQ', 'DD'), ('PP', 'SS')] -> default stop QQ DD
+    today default: exit=0 out='01' err=''
+    today URR061=unguaranteed: exit=0 out='01' err=''
+
+[SHS-169] pattern-item.cbl
+  MF: model pairs=[] (raw count 0) sharing=[] -> default runs
+    today default: exit=0 out='1' err=''
+    today URR061=unguaranteed: exit=0 out='1' err=''
+  IBM: model pairs=[] (raw count 0) sharing=[] -> default runs
+    today default: exit=0 out='1' err=''
+    today URR061=unguaranteed: exit=0 out='1' err=''
+
+[SHS-170] func-item.cbl
+  MF: model pairs=[] (raw count 0) sharing=[] -> default runs
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[] (raw count 0) sharing=[] -> default runs
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+Other probes today (MF / IBM):
+  MF ibm-conv.cbl: exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv.cbl:8:12: not supported: INSPECT with PP and SS, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)'
+  IBM ibm-conv.cbl: exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv.cbl:8:12: not supported: INSPECT with PP and SS, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)'
+  MF ibm-conv6.cbl: exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv6.cbl:8:12: not supported: INSPECT with PP and SS, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)'
+  IBM ibm-conv6.cbl: exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv6.cbl:8:12: not supported: INSPECT with PP and SS, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)'
+  MF same-item.cbl: exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/same-item.cbl:7:12: not supported: INSPECT with CC and CC, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)'
+  IBM same-item.cbl: exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/same-item.cbl:7:12: not supported: INSPECT with CC and CC, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)'
+  MF ibm-before.cbl: exit=0 out='40' err=''
+  IBM ibm-before.cbl: exit=0 out='40' err=''
+  MF ibm-same.cbl: exit=0 out='40' err=''
+  IBM ibm-same.cbl: exit=0 out='40' err=''
+  MF subcounter.cbl: exit=0 out='040' err=''
+  IBM subcounter.cbl: exit=0 out='040' err=''
+  MF refreg.cbl: exit=0 out='44' err=''
+  IBM refreg.cbl: exit=0 out='44' err=''
+  MF both.cbl: exit=0 out='40' err=''
+  IBM both.cbl: exit=0 out='40' err=''
+  MF multi.cbl: exit=0 out='01' err=''
+  IBM multi.cbl: exit=0 out='01' err=''
+  MF pattern-item.cbl: exit=0 out='1' err=''
+  IBM pattern-item.cbl: exit=0 out='1' err=''
+  MF func-item.cbl: exit=0 out='40' err=''
+  IBM func-item.cbl: exit=0 out='40' err=''
+  MF in1d.cbl: exit=0 out='40' err=''
+  IBM in1d.cbl: exit=0 out='40' err=''
+  MF counters.cbl: exit=0 out='66' err=''
+  IBM counters.cbl: exit=0 out='66' err=''
+
+Other dialects today:
+  GC in1.cbl: exit=0 out='40' err=''
+  GC ins3.cbl: exit=1 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ins3.cbl:10:12: not supported: INSPECT TALLYING with PP in a phrase after one whose counter changes it, as GnuCOBOL does one phrase after the other'
+  RM ins3.cbl: exit=0 out='40' err=''
+  ISO:1985 in1.cbl: exit=0 out='40' err=''
+
+Guide example (docs/using/overlapping-operands.md after slice 2a):
+  MF guide-example.cbl default: exit=0 out='40' err=''
+  MF guide-example.cbl URR061=unguaranteed: exit=0 out='40' err=''
+  MF guide-remedy.cbl: exit=0 out='42' err=''
+  IBM guide-example.cbl default: exit=0 out='40' err=''
+  IBM guide-example.cbl URR061=unguaranteed: exit=0 out='40' err=''
+  IBM guide-remedy.cbl: exit=0 out='42' err=''
+
+Model summary: SHS-166 refreg pairs PP-CC, SHS-167 both pairs PP-CC (BEFORE QQ distinct, AFTER PP overlaps), SHS-168 multi pairs QQ-DD then PP-SS for IBM (QQ-DD for MF), SHS-162/163 IBM PP-SS/SS-SS and MF none, SHS-170 function item no pair; SHS-151 raw pair count 2 but deduplicated 1.
+
+=== Today on main 3355bb4ed (binary 12-30 12:41): check, IR, and other dialects ===
+--- check MF in1.cbl
+--- check IBM in1.cbl
+--- check MF ins3.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ins3.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM ins3.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ins3.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF ga1.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ga1.cbl:13:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM ga1.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ga1.cbl:13:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF in4.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/in4.cbl:9:12: uncertain: INSPECT with CC and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM in4.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/in4.cbl:9:12: uncertain: INSPECT with CC and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF in5.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/in5.cbl:9:12: uncertain: INSPECT with CC and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM in5.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/in5.cbl:9:12: uncertain: INSPECT with CC and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF twice.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/twice.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM twice.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/twice.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF counters.cbl
+--- check IBM counters.cbl
+--- check MF sympat.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/sympat.cbl:10:12: uncertain: INSPECT with PP and DD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM sympat.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/sympat.cbl:10:12: uncertain: INSPECT with PP and DD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF symreg2.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/symreg2.cbl:10:12: uncertain: INSPECT with PP and DD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM symreg2.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/symreg2.cbl:10:12: uncertain: INSPECT with PP and DD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF after.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/after.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM after.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/after.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF item2.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/item2.cbl:9:12: uncertain: INSPECT with SS and DD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM item2.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/item2.cbl:9:12: uncertain: INSPECT with SS and DD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF refmod.cbl
+--- check IBM refmod.cbl
+--- check MF subpat.cbl
+--- check IBM subpat.cbl
+--- check MF in1d.cbl
+--- check IBM in1d.cbl
+--- check MF order.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/order.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM order.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/order.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF ibm-before.cbl
+--- check IBM ibm-before.cbl
+--- check MF ibm-same.cbl
+--- check IBM ibm-same.cbl
+--- check MF ibm-conv.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv.cbl:8:12: uncertain: INSPECT with PP and SS, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM ibm-conv.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv.cbl:8:12: uncertain: INSPECT with PP and SS, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF ibm-conv6.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv6.cbl:8:12: uncertain: INSPECT with PP and SS, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM ibm-conv6.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv6.cbl:8:12: uncertain: INSPECT with PP and SS, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF same-item.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/same-item.cbl:7:12: uncertain: INSPECT with CC and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM same-item.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/same-item.cbl:7:12: uncertain: INSPECT with CC and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF subcounter.cbl
+--- check IBM subcounter.cbl
+--- check MF refreg.cbl
+--- check IBM refreg.cbl
+--- check MF both.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/both.cbl:11:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM both.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/both.cbl:11:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF multi.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/multi.cbl:11:12: uncertain: INSPECT with QQ and DD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM multi.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/multi.cbl:11:12: uncertain: INSPECT with QQ and DD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF pattern-item.cbl
+--- check IBM pattern-item.cbl
+--- check MF func-item.cbl
+--- check IBM func-item.cbl
+--- IR MF order.cbl
+    a subscript#16+8 = CC#12+1
+    inspect SS@4+8 count all "1" in CC#12+1 count all PP@12+1 in DD-TABLE(a subscript#16+8)#13+1
+    display CC#12+1, DD-TABLE(1)#13+1, DD-TABLE(2)#13+1, DD-TABLE(3)#13+1
+    leave
+1:
+    leave
+2:
+    go to 1
+--- IR IBM order.cbl
+    a subscript#14+8 = CC#10+1
+    inspect SS@2+8 count all "1" in CC#10+1 count all PP@10+1 in DD-TABLE(a subscript#14+8)#11+1
+    display CC#10+1, DD-TABLE(1)#11+1, DD-TABLE(2)#11+1, DD-TABLE(3)#11+1
+    leave
+1:
+    leave
+2:
+    go to 1
+--- IR MF in1.cbl
+PROGRAM INS(SS, CC, DD, PP)  (4 bytes of data)
+0:
+    check that INSPECT has no shared storage in SS@p0:0+8 and CC#p1:0+1, SS@p0:0+8 and DD#p2:0+1, PP@p3:0+1 and DD#p2:0+1
+--- run GC in1.cbl
+40
+--- run GC ins3.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ins3.cbl:10:12: not supported: INSPECT TALLYING with PP in a phrase after one whose counter changes it, as GnuCOBOL does one phrase after the other
+--- run RM ins3.cbl
+What the program does may depend on rules which are only assumed: run.byte-order
+40
+--- run ISO in1.cbl
+40
+--- IBM exact sentence checked in Enterprise COBOL 6.4 LR PDF p.387 and 6.5 LR PDF p.394: "If identifier-4, identifier-6, or identifier-7 occupies the same storage area as identifier-1, the result of the execution of this statement is undefined, even if they are defined by the same data description entry."
+--- message of a pair of the same item CC and CC today (same-item.cbl):
+not supported: INSPECT with CC and CC, which share storage
+--- message of IBM pair PP/SS today in CONVERTING (ibm-conv.cbl):
+not supported: INSPECT with PP and SS, which share storage
+--- full warning line for twice.cbl at URR061=unguaranteed (MF and IBM):
+warning: URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it: in-order is used, which no manual guarantees (the statement does its steps in the order in which the manual tells them, each with what is in the storage then; a MOVE takes the sender once, before the first item, and only with BYTE-MODE-MOVE of Micro Focus and for IBM do characters go one by one to an item which starts within them) (reached 1 times)
+warning: URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it: in-order is used, which no manual guarantees (the statement does its steps in the order in which the manual tells them, each with what is in the storage then; a MOVE takes the sender once, before the first item, and only with BYTE-MODE-MOVE of Micro Focus and for IBM do characters go one by one to an item which starts within them) (reached 1 times)
+--- parse of reference-modified counter refcounter (scratch) fails:
+/tmp/claude-1000/s/880630107846/scratchpad/T1287/refcounter.cbl: error: 10:40: Incomplete parse. Last successful match: pointerAtStart < qualifiedByColons < tallyingFor < tallyingPhrase < inspectStatement < statement < sentence < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 10:44.
+Could not parse /tmp/claude-1000/s/880630107846/scratchpad/T1287/refcounter.cbl

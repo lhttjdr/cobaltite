@@ -1,0 +1,21 @@
+== SET SIZE OF L TO 3
+   check 5:1: uncertain: the length of L is not known: it has DYNAMIC LENGTH, so its length varies at run time
+  UNK data:P/L ['layout']
+7 MOVE USES write=L |  | 
+8 SET USES write=L |  | 
+9 DISPLAY USES read=L | L<8 | 
+10 STOP USES  |  | 
+== SET LENGTH OF L TO 3
+   check 5:1: uncertain: the length of L is not known: it has DYNAMIC LENGTH, so its length varies at run time
+  UNK data:P/L ['layout']
+7 MOVE USES write=L |  | 
+8 SET USES read=L | L<7 | 
+9 DISPLAY USES read=L | L<7 | 
+10 STOP USES  |  | 
+== SET SIZE OF L UP BY 3
+   check 5:1: uncertain: the length of L is not known: it has DYNAMIC LENGTH, so its length varies at run time
+  UNK data:P/L ['layout']
+7 MOVE USES write=L |  | 
+8 SET USES update=L | L<7 | 
+9 DISPLAY USES read=L | L<8 | 
+10 STOP USES  |  | 

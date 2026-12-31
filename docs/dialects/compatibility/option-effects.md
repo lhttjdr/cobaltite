@@ -319,7 +319,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     quotient with `-std=default`, `ibm`, `mf` and `cobol85` (-7 / 2 into `PIC 9` gives `R` -1), as before; for IBM
     its manual says "identifier-3, the quotient" (DIVIDE, page 338 of the Language Reference of Enterprise COBOL 6.4),
     which gives the place of the last digit: 534 with `Q PIC 9(3)PP`. Whether a sign or first digits which `Q` has not
-    count is open there; they do, as HRCDRHCDIR96 tells of the IBM compilers. With `P` and `ROUNDED`, or a numeric-edited
+    count is open there; they do, as HRCDRHCDIR96 tells of the IBM compilers: -7 / 2 into `PIC 9(3)` gives 3 and the remainder -1. With `P` and `ROUNDED`, or a numeric-edited
     `Q`, the quotient is in an intermediate field whose places the page does not tell: refused before the run (`UAR026`),
     and at `unguaranteed` 534 with a warning.
 - `SYNCHRONIZED` of Micro Focus is documentary only with `NOIBMCOMP`, the default: "When NOIBMCOMP is specified,
@@ -634,8 +634,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
       qualified data-name of `ASSIGN` (p. 80) and `STOP RUN` with an integer of `USAGE DISPLAY` (p. 424) are also done for
       RM/COBOL itself (`--dialect RM`), without the warnings.
     - Each of these is a rule, which a rule file can set: `names.assign-devices`, `names.implicit-items`,
-      `names.keys-qualified-by-file`, `storage.empty-groups` and `types.stop-run-number`. `DIALECT"RM"` sets the first
-      four and `DIALECT"ACU"` the third; another `DIALECT` after it sets them back.
+      `names.keys-qualified-by-file`, `storage.empty-groups`, `storage.binary.group-bytes` and `types.stop-run-number`.
+      `DIALECT"RM"` sets the first five and `DIALECT"ACU"` the third; another `DIALECT` after it sets them back.
       Tests: `what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634` and `micro_focus_dialect_rm_by_version`
       (options.rs), both of cobaltite-rules.
     - An item without a clause of its own in a group with `USAGE INDEX`, `POINTER` or `COMP-1` (two bytes with
@@ -659,6 +659,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     not run, the tests take this storage from a rule file, which a test compares with what the list sets.
     - Binary items take 2 bytes for 1 to 4 digits, 4 for 5 to 9, 8 for 10 to 18 and 16 for 19 to 30 (Language Reference
       12, p. 143). `BINARY (n)` keeps its n bytes, 1 to 16, which `IBMCOMP` by itself raises (sjz1742952238557).
+    - The n of a group is for the items in it without a `USAGE` clause (HRLHLHDRMF01U909), also with `IBMCOMP` behind the
+      dialect, and not for each binary item, as without the dialect (HRLHLHPDF40Q). Test
+      `dialect_rm_and_the_number_of_a_group_hrlhlhdrmf01u909`.
     - An item of any usage with `SYNCHRONIZED` begins on an even byte. One of an odd length has a FILLER byte after it, or
       before it with `RIGHT`; `INDEX` is so without the clause (sjz1742952238557; pp. 139-140, 145). A redefinition of
       an item with `RIGHT` begins at that byte (p. 139); Java refuses such a redefinition.
@@ -1310,15 +1313,17 @@ programs which follow. After `ASSIGN"EXTERNAL"` such a name is not made an item 
 | --- | --- |
 | `"COMPAT"`, the default | The sign as on the mainframe, as `DISPSIGN(COMPAT)` of IBM: in the last digit, -12 in `PIC S9(3)` as `01K`. `cobaltite java` refuses it, as it translates neither `CHARSET"EBCDIC"` nor `SIGN"EBCDIC"`; a `SEPARATE` sign is shown. |
 | `"SEP"` | The sign in front: `-012`, `+012`. `cobaltite java` refuses a number with a sign. |
+| `"ROCKET"`, from 11.0 on (gwe1742953112886) | The sign by the data definition, as without such a dialect: `012-`, and `-012` with `SIGN LEADING`, `COMP-3` and binary items. |
 
 - `COMP` has one digit more than its picture, as these dialects set `NOTRUNC`.
 - Refused at every level of the policy: `"COMPAT"` of a signed number with `SIGN"ASCII"` (`UDI076`), whose byte is not the letter of the mainframe, also of `COMP`, `COMP-3` and `COMP-5`, which are converted to `USAGE DISPLAY` first (HRLHLHPDF80D), but not of a separate sign; `"SEP"` of `SIGN TRAILING SEPARATE` (`UDI077`), as the page has the sign always in front and the Cumulative Changes (p. 28) have it where the data definition has it.
-- Before 4.0 and without such a dialect the sign is separate (HRLHLHPDF80D).
-- `DISPSIGN` with any other value is refused.
+- Before 3.0 and without such a dialect the sign is separate (HRLHLHPDF80D). At 3.0 such a dialect has an included sign of `USAGE DISPLAY` as it is stored (release notes of Visual COBOL 3.0, 2879364), and a separate one for binary items.
+- `COMP-3` with a sign, with such a dialect before 4.0, or with `VSC2`, `OSVS`, `DOSVS`, `COBOL370`, `ENTCOBOL`, `MVS` or `OS390` and no `DIALECT`: refused before the run ([`UDT078`](../../unspecified-behaviour.md#registered-points)), as KB 2315 of the vendor has no sign there, and the book a separate one. [What to do](../../using/numbers.md#comp-3-with-directives-of-the-mainframe).
+- `DISPSIGN` with any other value is refused, and `"ROCKET"` before 11.0.
 
 At levels 11 to 15 all dialects of the mainframe are refused, as only the lists of 2.1 and later are carried out.
 
-Tests: `mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc`, `display_with_outdd_hrcdrhcdir4z`, `accept_with_indd_hrcdrhcdir3o`, `sticky_linkage_without_a_value_hrcdrhcdir6s`, `signs_with_dispsign_guid_d16c5a95` and `dispsign_of_ascii_and_trailing_signs_guid_d16c5a95` in `micro_focus_dialects.rs` of cobaltite-interp, `mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95` in cobaltite-java, and the compiled programs `entcobol-mf` and `entcobol-sep-mf` with `mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s` in `compile.rs`.
+Tests: `mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc`, `display_with_outdd_hrcdrhcdir4z`, `accept_with_indd_hrcdrhcdir3o`, `sticky_linkage_without_a_value_hrcdrhcdir6s`, `signs_with_dispsign_guid_d16c5a95` and `dispsign_of_ascii_and_trailing_signs_guid_d16c5a95` in `micro_focus_dialects.rs` of cobaltite-interp, `mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95` in cobaltite-java, and the compiled programs `entcobol-mf` and `entcobol-sep-mf` with `mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s` in `compile.rs`; the programs `mdn-040` to `mdn-069` of `directive_cases.txt`.
 
 ## ACCEPT from the file of INDD
 

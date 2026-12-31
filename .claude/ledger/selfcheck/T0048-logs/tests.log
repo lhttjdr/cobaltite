@@ -1,0 +1,27 @@
+commit 45dfbcc38 RETURNING of a group with OCCURS DEPENDING ON defines the bytes which it has, not its maximum length (IBM, compiled); what Java does with a longer parameter
+on the commit, from the pool (selfcheck/T0048-logs/precheck.log and the run of 45dfbcc38 noted here):
+programs undefined-call-* of tests/compile (102 of 687 cases, COBALTITE_CASES) and arithmetic_cases the_guide_on:
+test compiled_programs_do_what_run_does ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 12.58s
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 ... ok
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
+test the_guide_on_other_results ... ok
+test the_guide_on_numbers_hrlhlhpdfa02 ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 127.90s
+
+three_ways with COBALTITE_THREE_WAYS=undefined-call- (86 of 50822 programs, 59 in Java, 38 differ as the lists tell):
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 26.43s
+
+IBM MQ against a real queue manager (COBALTITE_MQ_LICENSE=accept bash tools/mq-test.sh -- rest_of_a_shorter_record returning_of_a_call):
+test rest_of_a_shorter_record_p320_q101760_ ... ok
+test returning_of_a_call_uca040_hrlhlhpdf804_p201 ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 2.55s
+
+precheck of 45dfbcc38 against 75ca2e8de: ok (440 s)
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test arithmetic_cases --test compile --test mq_mode --test three_ways: 124 passed, 0 failed, 1 ignored (4 binaries)
+  cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)

@@ -1347,7 +1347,7 @@ final class CobolDescription {
     /** `is_string` */
     static boolean isString(int kind) {
         int k = kind & ~1;
-        return k == 448 || k == 452 || k == 456 || k == 464 || k == 468 || k == 472;
+        return k == 448 || k == 452 || k == 454 || k == 456 || k == 464 || k == 468 || k == 472;
     }
 
     /** `cell_of`: `{ null = true }`, `true`, `false` or a value; null if it is none. */

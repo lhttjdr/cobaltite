@@ -1,0 +1,13 @@
+--- 1 counts, 300 fields, own
+without: 1.28 s, Maximum resident set size (kbytes): 385608, graph 3.0 MB, REACHES 0
+with: 7.33 s, Maximum resident set size (kbytes): 1198716, graph 362.2 MB, REACHES 4450
+--- 1 counts, 3000 fields, own
+without: 2.56 s, Maximum resident set size (kbytes): 385460, graph 4.4 MB, REACHES 0
+with: 8.71 s, Maximum resident set size (kbytes): 1249788, graph 365.9 MB, REACHES 4450
+--- 3 counts, 300 fields, own
+without: 1.29 s, Maximum resident set size (kbytes): 385916, graph 3.0 MB, REACHES 0
+with: 7.42 s, Maximum resident set size (kbytes): 1210744, graph 365.7 MB, REACHES 10150
+--- 1 counts, 300 fields,  GLOBAL
+without: 1.32 s, Maximum resident set size (kbytes): 385344, graph 3.0 MB, REACHES 0
+with: 6.89 s, Maximum resident set size (kbytes): 1247212, graph 374.8 MB, REACHES 4500
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

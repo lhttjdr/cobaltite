@@ -94,7 +94,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
   - 对字母数字数据项中名字的 `CALL` 会询问运行时（`cbl_find_program`），运行时在元数据中有各程序的名字、每个程序的外层程序以及 `COMMON`，代码在各程序上做 switch，转到对找到的程序的调用。
   - 实参是一个指针数组和一个长度数组：程序从那里可以使用多少字节。
   - 实参是否与形参相符（`BY VALUE` 与否），以及 `BY VALUE` 副本的字节是否要按相反顺序排列（`cbl_reverse`），在编译时用解释器的函数（`cobaltite_ir::passed`）确定；`RETURNING` 是否与程序相符（`cobaltite_ir::check_returning`）也是如此；不相符时，代码以解释器的消息结束运行。
-  - 有 `RETURNING` 时，程序返回的内容像 `MOVE` 那样传送到其数据项（对 Micro Focus 则不传送，因为两者是同一存储）；否则被调用程序的 RETURN-CODE 成为调用方的 RETURN-CODE。
+  - 有 `RETURNING` 时，程序返回的内容像 `MOVE` 那样传送到其数据项（对 Micro Focus 则不传送，因为两者是同一存储）；否则被调用程序的 RETURN-CODE 成为调用方的 RETURN-CODE：传送其字节；两者描述不同时（`cobaltite_ir::is_same_number`），例如两种方言，则像 `MOVE` 那样传送。
   - 程序是否已返回、是否被调用过、是否要重新开始，都保存在运行时中：
     - `cbl_calls` 会结束运行，如果一个 IBM 程序既在 `NODYNAM` 下以字面量调用、又被动态调用；`cbl_called_again` 在处理完参数之后结束运行，如果一个程序在返回前再次被调用而它不是 `RECURSIVE`，与解释器相同；
     - `cbl_enter` 告知程序是否要重新开始（因为它是 `INITIAL`、在 `INITIAL` 程序中，或已被取消），此时代码把其数据复制为初始状态，并撤销 `ALTER` 所做的改动。
@@ -159,7 +159,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 - **EXEC DLI。** 运行时用解释器也使用的 `cobaltite_description::dli::exec`，通过其 `Executes` trait 执行命令（`cbl_dli`）。命令是 `cobaltite_runtime::dli::Command`，其位置像 `EXEC CICS` 的那样，由代码中的函数 `@dli<n>` 找到。
   - PCB 的掩码是运行时的存储：批处理程序按 PSB 中的顺序把它们作为参数得到。
   - 运行正常结束时（`cbl_stop`），程序所做的被提交，消息被发出；CICS 的同步点也会提交或回滚，`EXEC DLI TERM` 也是如此。
-  - `CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'` 是对不存在程序的调用：在 `cbl_described` 之前，代码像解释器那样询问 `cbl_is_dli` 它是否是 DL/I 的调用，如果是，`cbl_dli_call` 带着其所有实参的位置执行它，如果第一个实参是二进制数，还带上位于最前的计数。
+  - `CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'` 是对不存在程序的调用：在 `cbl_described` 之前，代码像解释器那样询问 `cbl_is_dli` 它是否是 DL/I 的调用，如果是，`cbl_dli_call` 带着其所有实参的位置和名字执行它。如果第一个实参是二进制数，它就是其余实参的计数。调用自己检查它用到的字节，与运行时库的例程相同。
 - **屏幕。** 屏幕上的 `DISPLAY` 和 `ACCEPT`、`SCREEN SECTION` 以及 Micro Focus 的 `CALL X"AF"` 由运行时（`cbl_screen`）用解释器也使用的 `cobaltite_description::screens`，通过其 `Executes` trait 执行，Micro Focus 的规则和 GnuCOBOL 的规则都是如此。
   - 语句是 `cobaltite_runtime::screen::program`，与解释器中的相同，带有位置的编号，这些位置像 `EXEC CICS` 的那样由代码中的函数 `@scr<n>` 找到。
   - 屏幕被使用期间，用于控制台的 `DISPLAY`、`ACCEPT` 和带字面量的 `STOP` 转到屏幕上，与解释器相同，因此 `cbl_display_end` 和 `cbl_pause` 接受程序。
@@ -239,7 +239,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_open`、`cbl_page`、`cbl_open_page`、`cbl_close` | 打开和关闭文件。文件有 LINAGE 子句时 `cbl_open` 返回 true，此时程序求出其值并交给 `cbl_page`，然后由 `cbl_open_page` 结束 `OPEN`。 |
 | `cbl_read`、`cbl_write_begin`、`cbl_write`、`cbl_rewrite`、`cbl_delete`、`cbl_start_key`、`cbl_unnamed_key`、`cbl_unlock` | 顺序文件、行顺序文件、相对文件和索引文件上的记录语句。对带 `NOKEYCHECK` 的文件，不带 `KEY` 的 `READ` 或 `START` 之前调用 `cbl_unnamed_key`。`cbl_write_begin` 接受换行（advancing），有 LINAGE 时其后跟 `cbl_page`，因为解释器在记录之前求出它们。 |
 | `cbl_sort_begin`、`cbl_sort_using`、`cbl_sort_records`、`cbl_sort_giving`、`cbl_sort_end`、`cbl_release`、`cbl_return_record`、`cbl_stop_sort`、`cbl_sort_table` | `SORT` 和 `MERGE`，使用解释器也使用的 `cobaltite_runtime::sorting`。键在元数据中；SORT-RETURN 作为数据项给出，程序没有它时为空指针。如果程序在 SORT-RETURN 中放了 16，`cbl_stop_sort` 给出 `SORT` 之后的块，并离开为它执行的内容。 |
-| `cbl_some_undefined`、`cbl_used`、`cbl_defines`、`cbl_writing`、`cbl_read_marks`、`cbl_read_refused`、`cbl_carry_take`、`cbl_carry_put` | `READ` 留下的未定义字节，按 `cobaltite_ir::undefined` 的规则，仅用于带有可能产生这种字节的文件的程序：在不跟踪的语句处遗忘它们、检查被使用的位置（只在存在未定义字节时才查找这些位置）、`INITIALIZE`、随后的 `WRITE` 或 `REWRITE` 的记录，`READ` 之后的标记（外层程序的 `GLOBAL` 文件或 `EXTERNAL` 文件读到较短记录时则结束运行，因为它们不被跟踪），以及字符的 `MOVE` 从发送项带到每个接收项的标记。在不说明改变了什么的语句处，只遗忘程序自身存储中的标记（对其中每一处调用 `cbl_defines`），在 `CALL`、`INVOKE` 或 `EXEC CICS LINK` 处只遗忘其 `BY REFERENCE` 参数（`LINK` 的 `COMMAREA`）和 `RETURNING` 数据项的标记；在其他 `EXEC CICS` 命令和 `EXEC DLI` 处先检查数据项中的名称和数值；它们和 `EXEC SQL` 都不预先遗忘标记，运行时在 CICS、DL/I 和 SQL 放入字节之处清除这些字节的标记，并在它们从存储取出字节之处恰好检查取出的字节。向存储中放入内容的函数自己清除那里的标记。 |
+| `cbl_some_undefined`、`cbl_used`、`cbl_used_behind`、`cbl_answered`、`cbl_used_by_answer`、`cbl_defines`、`cbl_writing`、`cbl_read_marks`、`cbl_read_refused`、`cbl_carry_take`、`cbl_carry_put` | `READ` 留下的未定义字节，按 `cobaltite_ir::undefined` 的规则，仅用于带有可能产生这种字节的文件的程序：在不跟踪的语句处遗忘它们、检查被使用的位置（只在存在未定义字节时才查找这些位置）、`INITIALIZE`、随后的 `WRITE` 或 `REWRITE` 的记录，`READ` 之后的标记（外层程序的 `GLOBAL` 文件或 `EXTERNAL` 文件读到较短记录时则结束运行，因为它们不被跟踪），以及字符的 `MOVE` 从发送项带到每个接收项的标记。在不说明改变了什么的语句处，只遗忘程序自身存储中的标记（对其中每一处调用 `cbl_defines`），在 `CALL`、`INVOKE` 或 `EXEC CICS LINK` 处只遗忘其 `BY REFERENCE` 参数（`LINK` 的 `COMMAREA`）的标记，`RETURNING` 数据项的标记则在它得到值之处遗忘；参数所在记录中参数之后的内容，在知道调用什么之后才检查：对形式参数更长的程序用 `cbl_used_behind`，对 `[[calls]]` 和 MQ 则检查到记录末尾（`cbl_used_by_answer`）；DL/I 自己要求它用到的字节有值（`cbl_dli_call`）；在其他 `EXEC CICS` 命令和 `EXEC DLI` 处先检查数据项中的名称和数值；它们和 `EXEC SQL` 都不预先遗忘标记，运行时在 CICS、DL/I 和 SQL 放入字节之处清除这些字节的标记，并在它们从存储取出字节之处恰好检查取出的字节。向存储中放入内容的函数自己清除那里的标记。 |
 | `cbl_declared`、`cbl_perform_declarative`、`cbl_performing` | 说明性过程：上一条语句要求哪一个，以及对它的 `PERFORM`，即返回到失败语句之后的语句。`cbl_performing` 查看所有尚未返回的调用。 |
 | `cbl_declaring`、`cbl_frame_enter`、`cbl_frame_leave`、`cbl_frame` | 由拥有说明性过程的程序中所包含的程序执行的说明性过程：为此对那个程序的函数的调用，以及那个程序被调用时的参数。 |
 | `cbl_performs`、`cbl_performs_end`、`cbl_perform`、`cbl_return` | 程序一次调用的 `PERFORM` 栈，运行时知道它属于哪个程序。在调用所针对的说明性过程结束时，`cbl_return` 给出 `DECLARED`。 |
@@ -264,7 +264,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_cics`、`cbl_cics_called` | `EXEC CICS`：元数据中的第 `n` 条命令，带有找出其位置的函数（`cobaltite_native::cics::CicsLocate`）以及该函数从调用中得到的内容；它给出程序是继续（`GOES_ON`）、离开（`LEAVES`），还是调用 `LINK` 启动的程序（`CALLS` 减去该程序的编号，见 `cobaltite_native::cics::CALLS`）。以及对用于 CICS 的程序的 `CALL`：它使用 EIB 的哪些部分必须已知，源程序中的第一个程序首先得到 EIB 和 DFHCOMMAREA。 |
 | `cbl_cics_linked`、`cbl_cics_main`、`cbl_cics_arguments`、`cbl_unwinding`、`cbl_alters`、`cbl_stop_task` | 链接级别和任务，见上文：在某个级别的程序返回之后，在 `LINK` 处和 `main` 中，下一个任务在那里开始；以什么调用那个程序；程序在调用之后是否离开，或转到其 `HANDLE ABEND` 标号；`ALTER` 改变的 `GO TO` 转到哪里；在这个任务之后还有任务时的 `STOP RUN`。 |
 | `cbl_dli` | `EXEC DLI`：元数据中的第 `n` 条命令，带有找出其位置的函数，与 `cbl_cics` 相同；程序在它之后继续，或者运行以其状态给出的异常终止结束。 |
-| `cbl_is_dli`、`cbl_dli_call` | 对不存在程序的 `CALL`：它是否是 DL/I 的 `CALL 'CBLTDLI'` 或 `CALL 'AIBTDLI'`，以及该调用，带有其实参的指针和长度，如果第一个实参是二进制数，还带有计数的句柄，否则为 `u32::MAX`。 |
+| `cbl_is_dli`、`cbl_dli_call` | 对不存在程序的 `CALL`：它是否是 DL/I 的 `CALL 'CBLTDLI'` 或 `CALL 'AIBTDLI'`，以及该调用，带有其实参的指针、长度和名字，如果第一个实参是二进制数，即计数，还带有它的类型，否则为 `u32::MAX`。 |
 | `cbl_memories`、`cbl_parameters`、`cbl_parameter_addresses`、`cbl_parameter_lengths` | 各程序和 EXTERNAL 记录的存储在哪里，以及按描述，第一个程序被调用时的参数。 |
 
 文件语句接受 `Areas`，这是一个结构，包含文件所需的程序存储：

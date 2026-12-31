@@ -753,15 +753,25 @@ fn project_of_a_file() {
 
 #[test]
 fn programs_which_are_called() {
-    use cobaltite_api::{BatchRow, CallEntry, FileIndex, FileStatus, Metrics, Place, ProgramEntry};
+    use cobaltite_api::{BatchRow, CallEntry, ContainedEntry, FileIndex, FileStatus, Metrics, Place, ProgramEntry};
     let names = ["MAIN.cbl", "a/ONE.cbl", "a/TWO.cbl", "b/TWO.cbl", "b/OTHER.cbl"];
     let files: Vec<(&str, &[u8])> = names.iter().map(|n| (*n, FREE)).collect();
     let f = Folder::new("called", &files);
     let mut w = Workspace::open(&f.0).unwrap();
     let path = |name: &str| f.0.join(name).to_string_lossy().into_owned();
     let mut add = |file: &str, programs: &[(&str, bool)], calls: &[&[&str]]| {
-        let entry = |(name, is_nested): &(&str, bool)| ProgramEntry { name: name.to_string(), is_nested: *is_nested, place: Place::default() };
-        let call = |c: &&[&str]| CallEntry { programs: c.iter().map(|n| n.to_string()).collect(), text: String::new(), place: Place::default(), caller: String::new(), unknown: None };
+        let entry = |(name, is_nested): &(&str, bool)| ProgramEntry { name: name.to_string(), is_nested: *is_nested, around: Vec::new(), place: Place::default() };
+        // The calls of a file go to its own contained programs.
+        let contained = |name: &&str| programs.contains(&(*name, true)).then(|| ContainedEntry { name: name.to_string(), around: vec![programs[0].0.to_string()] });
+        let call = |c: &&[&str]| CallEntry {
+            programs: c.iter().map(|n| n.to_string()).collect(),
+            text: String::new(),
+            place: Place::default(),
+            caller: String::new(),
+            caller_around: Vec::new(),
+            contained: c.iter().filter_map(contained).collect(),
+            unknown: None,
+        };
         let row = BatchRow {
             file: path(file),
             name: file.into(),
@@ -802,6 +812,11 @@ fn programs_which_are_called() {
     assert_eq!(w.called_from(&path("MAIN.cbl"), &also), [path("b/TWO.cbl"), path("a/ONE.cbl")]);
     let unknown = w.unknown_calls(&[path("MAIN.cbl"), path("a/ONE.cbl")]);
     assert_eq!(unknown.iter().map(|(f, _)| f.as_str()).collect::<Vec<_>>(), [path("MAIN.cbl")]);
+    // IDX-025: ONE calls INNER as well. The one contained in MAIN, a file already taken, is not that program.
+    let mut one = w.index().find(|e| e.row.file == path("a/ONE.cbl")).unwrap().clone();
+    one.calls[0].programs = vec!["INNER".to_string()];
+    w.add(one);
+    assert_eq!(w.called_from(&path("MAIN.cbl"), &[]), [path("a/ONE.cbl"), path("b/OTHER.cbl"), path("b/TWO.cbl")]);
 }
 
 /// The extensions of copybooks are set or not: only a list which is set is that of `-ext` of

@@ -438,8 +438,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// `locator_of_session` for the host variables which a statement reads. `text`: that of dynamic SQL, whose host variables after
     /// RETURNING ... INTO it sets. `rows`: how many elements of tables FOR takes. A block of PL/SQL and CALL may set each of theirs, so they are not looked at.
     pub(super) fn locators_of_session(&self, s: &Sql<M::Place>, text: Option<&str>, rows: Option<u64>) -> Done<()> {
-        let sets = |t: &str| super::is_plsql_block(t) || words(t).first().is_some_and(|w| w == "CALL");
-        if sets(&s.text) || text.is_some_and(sets) || matches!(s.action, SqlAction::Call) {
+        if super::gives_back(&s.text) || text.is_some_and(super::gives_back) || matches!(s.action, SqlAction::Call) {
             return Ok(());
         }
         let read = match text {

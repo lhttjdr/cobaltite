@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 54;
+pub const VERSION: u32 = 55;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -182,6 +182,9 @@ pub struct ProgramMeta {
     /// `cobaltite_ir::Program::records`: each is a piece of storage of its own for pointers.
     pub size: u64,
     pub records: Vec<(u64, u64)>,
+    /// The binary items of the records of which it takes an address, as `cobaltite_ir::Program::numbers_of_records`.
+    #[serde(default)]
+    pub numbers_of_records: Vec<Vec<cobaltite_runtime::pointer::RecordNumber>>,
     /// Its EXTERNAL records: which of all it is, its name, its size and what it has at first.
     pub externals: Vec<(u32, String, u64, ExternalStart)>,
     /// Its EXTERNAL files, in the order of its files: which of [`Meta::external_files`], and

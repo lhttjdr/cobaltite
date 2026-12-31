@@ -105,6 +105,8 @@ pub struct Ctx {
     fault: Option<Fault>,
     /// The statement computes something, and faults are not the end yet.
     in_arithmetic: bool,
+    /// A pair of operands is asked about (`cbl_ask`): one which is not there is a fault too, and not the end.
+    asks: bool,
     is_checked: bool,
     zero_power: bool,
     outcome: Outcome,
@@ -159,6 +161,9 @@ pub struct Ctx {
     /// For each program, of each call which came before the program came back: the storage of
     /// what each call has of its own, which the first call has in the program's memory.
     activations: Vec<Vec<Box<[u8]>>>,
+    /// [MF] For each function of the user, whether a CALL of its activation gave its RETURN-CODE a code, as `Frame::has_given_code` of the
+    /// interpreter: it has one activation at a time.
+    has_given_code: Vec<bool>,
     renew: Vec<bool>,
     ways: Vec<cobaltite_runtime::programs::Ways>,
     /// [MF] The reading of names without quotation marks which a CALL has settled for the run, as the interpreter has it.
@@ -253,9 +258,10 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     cobaltite_runtime::set_zoned_moves(meta.programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     // [GC] What `.` and `,` are in characters which are moved to a number.
     cobaltite_runtime::set_commas(meta.programs.iter().map(|p| p.comma_is_point).collect());
+    cobaltite_runtime::set_signs_of_zero(meta.programs.iter().map(|p| p.rules.sign_of_zero).collect());
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016), as `cobaltite run` decides it.
     cobaltite_runtime::set_unspecified(meta.programs.iter().map(|p| p.unspecified.clone()).collect());
-    // [MF] The sign of a number which is cut to zero, and the digits of characters.
+    // [MF] The digits of characters.
     cobaltite_runtime::set_micro_focus_numbers(meta.programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
     // A packed item with an unused half byte which is not zero.
     cobaltite_runtime::set_unused_half(meta.programs.first().map_or(cobaltite_runtime::UnusedHalf::NotTold, |p| p.unused_half));
@@ -313,6 +319,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         nums: Vec::new(),
         fault: None,
         in_arithmetic: false,
+        asks: false,
         is_checked: false,
         zero_power: false,
         outcome: Outcome::Succeeded,
@@ -344,6 +351,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         callers: Vec::new(),
         called: vec![false; count],
         activations: (0..count).map(|_| Vec::new()).collect(),
+        has_given_code: vec![false; count],
         renew: vec![false; count],
         ways: vec![Default::default(); count],
         letters: None,
@@ -553,6 +561,14 @@ impl Ctx {
         0
     }
 
+    /// A place cannot be found: the end, or nothing to ask about a pair.
+    fn not_there(&mut self, text: &str) {
+        if !self.asks {
+            self.fail(text);
+        }
+        self.fault.get_or_insert(Fault::NotNumeric);
+    }
+
     fn skips(&self) -> bool {
         self.fault.is_some()
     }
@@ -721,10 +737,14 @@ pub unsafe extern "C" fn cbl_n_item(ctx: *mut Ctx, ty: u32, kind: u32, ptr: *con
         return 0;
     }
     let bytes = bytes(ptr, len);
-    let not_a_number = |ctx: &mut Ctx| -> ! { cbl_not_a_number(ctx, ptr, len, name) };
+    let not_a_number = |ctx: &mut Ctx| {
+        let text = statements::not_a_number(ctx.text(name), bytes);
+        ctx.not_there(&text);
+        0
+    };
     match ctx.kind(kind).clone() {
         Kind::Floating(f) => {
-            let Ok(number) = f.get(bytes) else { not_a_number(ctx) };
+            let Ok(number) = f.get(bytes) else { return not_a_number(ctx) };
             with_numbers!(ty, N => match N::of_exact(number) {
                 Some(n) => ctx.keep(n.kept()),
                 None => ctx.arithmetic_fault(Fault::TooLarge),
@@ -733,9 +753,12 @@ pub unsafe extern "C" fn cbl_n_item(ctx: *mut Ctx, ty: u32, kind: u32, ptr: *con
         Kind::Number(n) => {
             let d = match n.get(bytes) {
                 Ok(d) => d,
-                Err(Fault::NotNumeric) => not_a_number(ctx),
+                Err(Fault::NotNumeric) => return not_a_number(ctx),
                 // Such as UDI016 of COMP"UNPACKED": what the fault itself says, as `cobaltite run`.
-                Err(fault) => ctx.fault(fault),
+                Err(fault) => {
+                    ctx.not_there(&fault.to_string());
+                    return 0;
+                }
             };
             with_numbers!(ty, N => { let n: N = d.into(); ctx.keep(n.kept()) })
         }
@@ -814,7 +837,10 @@ pub unsafe extern "C" fn cbl_n_decimal(ctx: *mut Ctx, a: u32) -> u32 {
     }
     match decimal_of(ctx.num(a)) {
         Some(d) => ctx.keep(Num::Decimal(d)),
-        None => ctx.fail(TOO_MANY_DIGITS),
+        None => {
+            ctx.not_there(TOO_MANY_DIGITS);
+            0
+        }
     }
 }
 
@@ -847,6 +873,26 @@ pub unsafe extern "C" fn cbl_arithmetic(ctx: *mut Ctx, checked: bool) {
     ctx.is_checked = checked;
     ctx.in_arithmetic = true;
     ctx.fault = None;
+}
+
+/// The places of a pair of operands are looked for, until `cbl_asked`. No fault of the statement is pending then, which this would forget: a
+/// pair is asked before the statement computes, and one which is asked at the turn of a receiver behind `cbl_computed`, which took the fault.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_ask(ctx: *mut Ctx) {
+    let ctx = &mut *ctx;
+    ctx.asks = true;
+    ctx.in_arithmetic = true;
+    ctx.fault = None;
+}
+
+/// They were looked for. Gives whether each of them is there.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_asked(ctx: *mut Ctx) -> bool {
+    let ctx = &mut *ctx;
+    ctx.asks = false;
+    ctx.in_arithmetic = false;
+    ctx.zero_power = false;
+    ctx.fault.take().is_none()
 }
 
 /// It is computed. Gives 1 if there is a value, or 0 after a size error.
@@ -1027,7 +1073,10 @@ pub unsafe extern "C" fn cbl_occurrence(ctx: *mut Ctx, h: u32, max: u64, name: u
     }
     match statements::occurrence(integer(ctx, h), max, ctx.text(name)) {
         Ok(n) => n as u64,
-        Err(text) => ctx.fail(&text),
+        Err(text) => {
+            ctx.not_there(&text);
+            0
+        }
     }
 }
 
@@ -1053,7 +1102,10 @@ pub unsafe extern "C" fn cbl_occurrence_or_outside(ctx: *mut Ctx, h: u32, max: u
         Some(n) if n < 1 || n > max as i128 => note_outside(n, max, &mut *noted),
         n => match statements::occurrence(n, max, ctx.text(name)) {
             Ok(n) => n as i64,
-            Err(text) => ctx.fail(&text),
+            Err(text) => {
+                ctx.not_there(&text);
+                0
+            }
         },
     }
 }
@@ -1075,10 +1127,13 @@ fn note_outside(n: i128, max: u64, noted: &mut [i64; 2]) -> i64 {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_reached(ctx: *mut Ctx, at: i64, size: u64, from: u64, to: u64, reach: u32, name: u32, noted: *const [i64; 2]) {
     let ctx = &mut *ctx;
+    if ctx.asks && ctx.skips() {
+        return;
+    }
     let [n, max] = *noted;
     let within = statements::Within { from: from as usize, to: to as usize, reach: statements::Reach::of_code(reach) };
     if let Err(text) = statements::reached(at as i128, size as usize, within, n as i128, max as u64, ctx.text(name)) {
-        ctx.fail(&text);
+        ctx.not_there(&text);
     }
 }
 
@@ -1092,7 +1147,10 @@ pub unsafe extern "C" fn cbl_occurrences(ctx: *mut Ctx, h: u32, least: u64, max:
     }
     match statements::occurrences(integer(ctx, h), least, max, is_point, ctx.text(name)) {
         Ok(n) => n as u64,
-        Err(text) => ctx.fail(&text),
+        Err(text) => {
+            ctx.not_there(&text);
+            0
+        }
     }
 }
 
@@ -1120,7 +1178,10 @@ pub unsafe extern "C" fn cbl_part(ctx: *mut Ctx, from: u32, length: u32, size: u
             *start = range.start as u64;
             range.len() as u64
         }
-        Err(text) => ctx.fail(&text),
+        Err(text) => {
+            ctx.not_there(&text);
+            0
+        }
     }
 }
 

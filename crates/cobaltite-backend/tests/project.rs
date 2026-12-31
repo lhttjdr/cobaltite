@@ -652,6 +652,33 @@ fn names_of_programs_in_items() {
     assert_eq!(w.unknown_calls(&[main]).iter().map(|(_, c)| c.place.line).collect::<Vec<_>>(), [Some(11)]);
 }
 
+/// IDX-025 and 026 (HRLHLHCLANU008, HRLHLHPDF804): the files which the desktop application runs with a program. MAIN gets the file of the separate
+/// INNER although OUTER, which is taken too, contains one; for OUTER alone, which calls its own, that file is not taken.
+#[test]
+fn files_with_a_separate_program_beside_a_contained_one_hrlhlhclanu008() {
+    let program = |name: &str, calls: &str, inside: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nPROCEDURE DIVISION.\n{calls}    GOBACK.\n{inside}END PROGRAM {name}.\n");
+    let main = program("MAIN", "    CALL 'OUTER'.\n    CALL 'INNER'.\n", "");
+    let outer = program("OUTER", "    CALL 'INNER'.\n", &program("INNER", "", ""));
+    let inner = program("INNER", "", "");
+    let config = "[source]\nformat = \"free\"\ndialect = \"mf\"\n";
+    let f = Folder::new("beside", &[("cobaltite.toml", config.as_bytes()), ("MAIN.cbl", main.as_bytes()), ("OUTER.cbl", outer.as_bytes()), ("SEPARATE.cbl", inner.as_bytes())]);
+    let b = CobaltiteBackend::new();
+    let mut w = Workspace::open(&f.0).unwrap();
+    let programs = w.programs();
+    index(&b, &mut w, &programs);
+    let around: Vec<_> = entry(&w, "OUTER.cbl").programs.iter().map(|p| (p.name.as_str(), p.around.join("/"))).collect();
+    assert_eq!(around, [("OUTER", String::new()), ("INNER", "OUTER".to_string())]);
+    assert_eq!(w.called_from(&f.path("MAIN.cbl"), &[]), [f.path("OUTER.cbl"), f.path("SEPARATE.cbl")]);
+    assert_eq!(w.called_from(&f.path("OUTER.cbl"), &[]), Vec::<String>::new());
+    // IDX-050: the same where OUTER has the name by an ENTRY in its INNER.
+    f.write("MAIN.cbl", program("MAIN", "    CALL 'OUTER'.\n    CALL 'E1'.\n", "").as_bytes());
+    f.write("OUTER.cbl", program("OUTER", "    CALL 'E1'.\n", &program("INNER", "    GOBACK.\n    ENTRY 'E1'.\n", "")).as_bytes());
+    f.write("SEPARATE.cbl", program("E1", "", "").as_bytes());
+    index(&b, &mut w, &programs);
+    assert_eq!(w.called_from(&f.path("MAIN.cbl"), &[]), [f.path("OUTER.cbl"), f.path("SEPARATE.cbl")]);
+    assert_eq!(w.called_from(&f.path("OUTER.cbl"), &[]), Vec::<String>::new());
+}
+
 /// What was seen when a program was executed is in its flow of data.
 #[test]
 fn executed_sql() {

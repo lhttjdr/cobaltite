@@ -1,0 +1,6 @@
+format = 1
+other-sql = { sqlcode = 0 }
+
+[database]
+kind = "oracle:23"
+plsql = "interpreter"

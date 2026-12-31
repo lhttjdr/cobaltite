@@ -1,0 +1,547 @@
+DIFF cdl-001 
+   got   
+   err  m.cbl:5:1: not supported: EIBRSRCE has 8 bytes, but the text for it has 12 in the encoding in which the source is read
+DIFF cdl-002 
+   got   
+   err  m.cbl:5:31: not supported: EIBRSRCE has 8 bytes, but the text for it has 16 in the encoding in which the source is read
+ok   cdl-003
+DIFF cdl-004 
+   got   
+   err  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+m.cbl:5:38: not supported: EIBRSRCE has 8 bytes, but the text for it has 11 in the encoding in which t
+DIFF cdl-005 
+   got  EXEC CICS START TRANSID('ABCD') QUEUE('QQ') FROM('X    ')
+          0[QQ      ] 
+   err  
+ok   cdl-006
+ok   cdl-007
+DIFF cdl-010 
+   got  C20000000000 
+   err  
+DIFF cdl-011 
+   got  000000080000
+        0000003B0000
+        0000003C0000
+        0000003D0000
+        000000030000
+        000000020000
+        000000320000
+        000000330000
+        000000390000
+        0000003E0000
+        000000610000
+        000000630000 
+   err  
+DIFF cdl-012 
+   got  000000070000
+        0000000A0000
+        000000090000 
+   err  
+DIFF cdl-013 
+   got  000000420000
+        000000410000
+        000000400000
+        000000310000
+        000000390000 
+   err  
+ok   cdl-014
+ok   cdl-014-receive
+ok   cdl-015
+ok   cdl-016
+DIFF cdl-018 
+   got  0000003A0000 
+   err  
+ok   cdl-019
+DIFF cdl-100 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        READNEXT  0   0 B1ccc B1
+        READNEXT  0   0 C1eee C1
+        READNEXT 20  90
+        READNEXT 20  90
+        READNEXT 20  90 
+   err  
+ok   cdl-101
+DIFF cdl-102 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        RESETBR   0   0
+        READNEXT  0   0 B1ccc B1
+        READNEXT  0   0 C1eee C1 
+   err  
+DIFF cdl-103-set 
+   got  STARTBR   0   0
+        A1aaa A1
+        B1ccc B1
+        C1eee C1 
+   err  
+DIFF cdl-103-sysid 
+   got  A1rem A1
+        B1rem B1
+        B1rem BZ 
+   err  
+ok   cdl-104
+ok   cdl-105
+ok   cdl-106-full
+ok   cdl-106-generic
+DIFF cdl-107 
+   got   
+   err  m.cbl:7:1: AK is used, but READ left it undefined, as the record of F1 was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+DIFF cdl-110 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        READNEXT  0   0 A2bbb A2
+        READNEXT  0   0 B1ccc B1
+        READNEXT  0   0 C1eee C1 
+   err  
+ok   cdl-110-one
+DIFF cdl-111 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        READNEXT  0   0 B1ccc B1 
+   err  
+DIFF cdl-112-shorter 
+   got  STARTBR   0   0
+        READNEXT  0   0 AB1cc AB1 
+   err  m.cbl:17:33: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K3) KEYLENGTH(N) RESP(R) RESP2(R2)
+DIFF cdl-112-longer 
+   got  STARTBR   0   0
+        READNEXT  0   0 AA1aa AA1 
+   err  m.cbl:17:33: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K3) KEYLENGTH(N) RESP(R) RESP2(R2)
+DIFF cdl-113 
+   got  STARTBR   0   0
+        READNEXT  0   0 AA1aa AA1 
+   err  m.cbl:19:33: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K3) KEYLENGTH(N) RESP(R) RESP2(R2)
+DIFF cdl-114 
+   got  STARTBR   0   0 
+   err  m.cbl:17:33: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(N) RESP(R) RESP2(R2)
+DIFF cdl-115 
+   got  STARTBR   0   0
+        READNEXT  0   0 B1ccc B1
+        READNEXT  0   0 B2ddd B2 
+   err  m.cbl:17:33: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(N) RESP(R) RESP2(R2)
+DIFF cdl-115-zero 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        READNEXT  0   0 A2bbb A2
+        READNEXT  0   0 B1ccc B1
+        READNEXT  0   0 B2ddd B2 
+   err  
+ok   cdl-116
+DIFF cdl-117 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        READNEXT 20  90 
+   err  
+DIFF cdl-117-first 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1 
+   err  
+DIFF cdl-118 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        READNEXT  0   0 A2bbb A2
+        READNEXT  0   0 C1eee C1
+        READNEXT 20  90 
+   err  
+DIFF cdl-119 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1 
+   err  m.cbl:17:33: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(N) RESP(R) RESP2(R2)
+DIFF cdl-119-same 
+   got  STARTBR   0   0 
+   err  m.cbl:17:33: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(N) RESP(R) RESP2(R2)
+DIFF cdl-120 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1 
+   err  m.cbl:17:33: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(N) RESP(R) RESP2(R2)
+DIFF cdl-121-startbr 
+   got  STARTBR   0   0 
+   err  
+DIFF cdl-121-resetbr 
+   got  STARTBR   0   0
+        RESETBR   0   0 
+   err  
+DIFF cdl-121-readnext 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1 
+   err  m.cbl:17:33: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(N) RESP(R) RESP2(R2)
+DIFF cdl-122 
+   got  STARTBR   0   0
+        READPREV 16  24
+        READPREV 16  24
+        READPREV 16  24 
+   err  m.cbl:19:33: not supported: KEYLENGTH which changes in a browse: READPREV FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(N) RESP(R) RESP2(R2)
+ok   cdl-123
+DIFF cdl-124 
+   got  READPREV 16  34
+        READNEXT 16  34
+        STARTBR   0   0
+        READPREV 16  34
+        READNEXT 16  34
+        EXEC CICS SYNCPOINT
+        READPREV 16  34
+        READNEXT 16  34 
+   err  
+ok   cdl-125
+DIFF cdl-130-rba 
+   got  STARTBR   0   0
+        READNEXT  0   0 BBBBB   5
+        STARTBR  16  33
+        READNEXT 13  80 
+   err  
+DIFF cdl-130-xrba 
+   got  STARTBR   0   0
+        READNEXT  0   0 BBBBB   5
+        STARTBR  16  33
+        READNEXT 13  80 
+   err  
+ok   cdl-131-rba
+ok   cdl-131-xrba
+ok   cdl-132-rba
+ok   cdl-132-xrba
+DIFF cdl-133-rba 
+   got  STARTBR  13  80 
+   err  
+DIFF cdl-133-xrba 
+   got  STARTBR  13  80 
+   err  
+DIFF cdl-134-rba 
+   got  STARTBR   0   0
+        READNEXT  0   0 AAAAA   0
+        RESETBR   0   0 
+   err  
+DIFF cdl-134-xrba 
+   got  STARTBR   0   0
+        READNEXT  0   0 AAAAA   0
+        RESETBR   0   0 
+   err  
+DIFF cdl-135-rba 
+   got  STARTBR   0   0
+        READNEXT  0   0 AAAAA   0
+        READNEXT  0   0 BBBBB   5
+        STARTBR  16  33
+        READNEXT  0   0 CCCCC  10
+        READNEXT  0   0 AAAAA   0
+        ENDBR     0   0
+        STARTBR   0   0
+        READNEXT  0   0 CCCCC  10 
+   err  
+DIFF cdl-135-xrba 
+   got  STARTBR   0   0
+        READNEXT  0   0 AAAAA   0
+        READNEXT  0   0 BBBBB   5
+        STARTBR  16  33
+        READNEXT  0   0 CCCCC  10
+        READNEXT  0   0 AAAAA   0
+        ENDBR     0   0
+        STARTBR   0   0
+        READNEXT  0   0 CCCCC  10 
+   err  
+DIFF cdl-136-rba 
+   got  STARTBR   0   0
+        STARTBR  16  33
+        READNEXT  0   0 AAAAA   0
+        READNEXT  0   0 BBBBB   5
+        STARTBR  16  33
+        RESETBR   0   0 
+   err  
+DIFF cdl-136-xrba 
+   got  STARTBR   0   0
+        STARTBR  16  33
+        READNEXT  0   0 AAAAA   0
+        READNEXT  0   0 BBBBB   5
+        STARTBR  16  33
+        RESETBR   0   0 
+   err  
+ok   cdl-137
+DIFF cdl-138 
+   got  READ      0   0 55555   3
+        READ      0   0 55555   3
+        READ     13  80 
+   err  
+ok   cdl-139
+ok   cdl-139-key
+DIFF cdl-140-key 
+   got  STARTBR   0   0
+        READNEXT 20  90 
+   err  
+DIFF cdl-140-rrn 
+   got  STARTBR   0   0
+        READNEXT 20  90 
+   err  
+DIFF cdl-140-rba 
+   got  STARTBR   0   0
+        READNEXT 20  90 
+   err  
+DIFF cdl-140-xrba 
+   got  STARTBR   0   0
+        READNEXT 20  90 
+   err  
+ok   cdl-141-key
+ok   cdl-141-rba
+ok   cdl-141-xrba
+DIFF cdl-142-key 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        RESETBR   0   0
+        READNEXT 20  90 
+   err  
+DIFF cdl-142-rba 
+   got  STARTBR   0   0
+        READNEXT  0   0 AAAAA   0
+        RESETBR   0   0
+        READNEXT 20  90 
+   err  
+DIFF cdl-142-xrba 
+   got  STARTBR   0   0
+        READNEXT  0   0 AAAAA   0
+        RESETBR   0   0
+        READNEXT 20  90 
+   err  
+ok   cdl-143
+ok   cdl-144
+DIFF cdl-145 
+   got  STARTBR   0   0
+        READNEXT 20  90
+        ENDBR     0   0
+        STARTBR   0   0
+        READPREV 20  90
+        ENDBR     0   0
+        STARTBR  13  80 
+   err  
+ok   cdl-146
+DIFF cdl-147 
+   got  ENDFILE 
+   err  
+ok   cdl-148
+ok   cdl-148-equal
+ok   cdl-149
+DIFF cdl-150-ibm 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        READNEXT  0   0 B1ccc B1
+        READNEXT  0   0 C1eee C1
+        READNEXT 20  90
+        READNEXT 20  90
+        READNEXT 20  90 
+   err  
+DIFF cdl-150-mf 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        READNEXT  0   0 B1ccc B1
+        READNEXT  0   0 C1eee C1
+        READNEXT 20  90
+        READNEXT 20  90
+        READNEXT 20  90 
+   err  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+DIFF cdl-150-gc 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        READNEXT  0   0 B1ccc B1
+        READNEXT  0   0 C1eee C1
+        READNEXT 20  90
+        READNEXT 20  90
+        READNEXT 20  90 
+   err  
+cdl-150-iso JAVA The storage rules of ISO standard COBOL 2023 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM)
+DIFF cdl-150-iso 
+   got   
+   err  The storage rules of ISO standard COBOL 2023 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM).
+DIFF cdl-150-rm 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        READNEXT  0   0 B1ccc B1
+        READNEXT  0   0 C1eee C1
+        READNEXT 20  90
+        READNEXT 20  90
+        READNEXT 20  90 
+   err  What the program does may depend on rules which are only assumed: run.byte-order
+ok   cdl-152
+ok   cdl-153
+ok   cdl-154
+ok   cdl-155
+ok   cdl-156-rba
+ok   cdl-156-xrba
+DIFF cdl-158-readnext 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        READNEXT 13  80
+        READNEXT 13  80 
+   err  
+DIFF cdl-158-readprev 
+   got  STARTBR   0   0
+        READNEXT  0   0 B1ccc B1
+        READPREV 13  80
+        READPREV 13  80 
+   err  
+DIFF cdl-158-resetbr 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        RESETBR  13  80
+        READNEXT 13  80 
+   err  
+DIFF cdl-159-readnext 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        READNEXT 13  80
+        READNEXT  0   0 A2bbb A2 
+   err  
+DIFF cdl-159-readprev 
+   got  STARTBR   0   0
+        READNEXT  0   0 B1ccc B1
+        READPREV 13  80
+        READNEXT  0   0 B2ddd B2 
+   err  
+DIFF cdl-159-resetbr 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        RESETBR  13  80
+        READNEXT  0   0 A2bbb A2 
+   err  
+DIFF cdl-159-back 
+   got  STARTBR   0   0
+        READPREV  0   0 C1eee C1
+        READPREV 13  80
+        READPREV  0   0 B2ddd B2 
+   err  
+ok   cdl-160
+ok   cdl-160-readprev
+ok   cdl-161
+ok   cdl-161-readprev
+DIFF cdl-162 
+   got  STARTBR   0   0
+        READNEXT 20  90
+        READPREV  0   0 C1eee C1 
+   err  
+DIFF cdl-163 
+   got  STARTBR   0   0
+        READNEXT  0   0 AA1aa AA1 
+   err  m.cbl:17:33: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K3) KEYLENGTH(N) RESP(R) RESP2(R2)
+DIFF cdl-164 
+   got  STARTBR   0   0
+        READNEXT  0   0 AA1aa AA1 
+   err  m.cbl:17:33: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K3) KEYLENGTH(N) RESP(R) RESP2(R2)
+DIFF cdl-165 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        READNEXT 13  80 
+   err  m.cbl:17:33: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(N) RESP(R) RESP2(R2)
+DIFF cdl-165-other 
+   got  STARTBR   0   0
+        READNEXT  0   0 AA1aa AA1
+        READNEXT 13  80 
+   err  m.cbl:17:33: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K3) KEYLENGTH(N) RESP(R) RESP2(R2)
+ok   cdl-166
+DIFF cdl-167-equal 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        RESETBR  13  80
+        READNEXT  0   0 B1ccc B1 
+   err  
+DIFF cdl-167-generic 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        RESETBR  13  80
+        READPREV  0   0 B1ccc B1 
+   err  
+DIFF cdl-168-rba 
+   got  READ     13  80
+        READ     13  80
+        READ     13  80
+        READ     13  80 
+   err  
+DIFF cdl-168-xrba 
+   got  READ     13  80
+        READ     13  80
+        READ     13  80
+        READ     13  80 
+   err  
+DIFF cdl-168-rba-zero 
+   got  READ     13  80
+        READ     13  80 
+   err  
+DIFF cdl-168-xrba-zero 
+   got  READ     13  80
+        READ     13  80 
+   err  
+DIFF cdl-168-abend 
+   got   
+   err  m.cbl:5:16: the task ends with the abend AEIM: NOTFND after READ FILE('F') INTO(REC) RIDFLD(NUM) RBA
+DIFF cdl-169-rba 
+   got   
+   err  m.cbl:16:27: not supported: GTEQ of READ with RBA, which the API reference has for key-sequenced files: READ FILE('F') INTO(REC) RIDFLD(NUM) RBA GTEQ RESP(R) RESP2(R2)
+DIFF cdl-169-xrba 
+   got   
+   err  m.cbl:16:27: not supported: GTEQ of READ with XRBA, which the API reference has for key-sequenced files: READ FILE('F') INTO(REC) RIDFLD(XN) XRBA GTEQ RESP(R) RESP2(R2)
+DIFF cdl-171-rba 
+   got  STARTBR   0   0
+        READNEXT  0   0 AAAAA   0
+        READNEXT  0   0 BBBBB   5
+        READNEXT  0   0 CCCCC  10
+        ENDBR     0   0
+        STARTBR   0   0
+        READNEXT  0   0 BBBBB   5
+        READPREV 13  80
+        READNEXT  0   0 BBBBB   5
+        ENDBR     0   0
+        STARTBR   0   0
+        READNEXT  0   0 BBBBB   5 
+   err  
+DIFF cdl-171-xrba 
+   got  STARTBR   0   0
+        READNEXT  0   0 AAAAA   0
+        READNEXT  0   0 BBBBB   5
+        READNEXT  0   0 CCCCC  10
+        ENDBR     0   0
+        STARTBR   0   0
+        READNEXT  0   0 BBBBB   5
+        READPREV 13  80
+        READNEXT  0   0 BBBBB   5
+        ENDBR     0   0
+        STARTBR   0   0
+        READNEXT  0   0 BBBBB   5 
+   err  
+DIFF cdl-172-readnext 
+   got  STARTBR   0   0
+        READNEXT  0   0 AAAAA   0
+        RESETBR   0   0
+        READNEXT  0   0 BBBBB   5 
+   err  
+DIFF cdl-172-resetbr 
+   got  STARTBR   0   0
+        READNEXT  0   0 AAAAA   0
+        RESETBR   0   0
+        RESETBR   0   0 
+   err  
+DIFF cdl-172-endbr 
+   got  STARTBR   0   0
+        READNEXT  0   0 AAAAA   0
+        RESETBR   0   0
+        ENDBR     0   0 
+   err  
+DIFF cdl-172-startbr 
+   got  STARTBR   0   0
+        READNEXT  0   0 AAAAA   0
+        RESETBR   0   0
+        STARTBR  16  33 
+   err  
+DIFF cdl-173 
+   got  READ     13  80 
+   err  
+DIFF cdl-173-forced 
+   got  READ     21 110 
+   err  
+DIFF cdl-174-rba 
+   got  STARTBR  13  80
+        READ     13  80
+        STARTBR   0   0
+        READNEXT 20  90 
+   err  
+DIFF cdl-174-xrba 
+   got  STARTBR  13  80
+        READ     13  80
+        STARTBR   0   0
+        READNEXT 20  90 
+   err  
+44 89

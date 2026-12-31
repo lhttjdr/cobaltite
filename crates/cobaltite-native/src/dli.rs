@@ -6,7 +6,7 @@
 use std::io::Write;
 use std::ops::Range;
 
-use cobaltite_description::dli::exec::{self, Commands, Counts, Executes, Session, Units};
+use cobaltite_description::dli::exec::{self, Commands, Counts, Executes, Given, Session, Units};
 use cobaltite_description::executing::Problem;
 use cobaltite_runtime::dli::Command;
 use cobaltite_runtime::functions::Now;
@@ -63,6 +63,11 @@ impl Ctx {
             return Err(format!("{} has {} BY VALUE, but IMS passes a PCB", program.name, program.parameters[i]));
         }
         Ok(self.masks[..count].iter().map(|m| (m.as_ptr() as *mut u8, m.len() as u64)).collect())
+    }
+
+    /// Whether a CALL of this name, which no program has, is one of DL/I which asks itself for the bytes which it uses.
+    pub(crate) fn asks_for_dli(&self, name: &str) -> bool {
+        self.described.as_ref().is_some_and(|d| exec::asks_itself(name, &d.description, &self.dli))
     }
 
     /// Where the masks of the PCBs are, which have addresses.
@@ -171,6 +176,17 @@ impl Executes for DliRun<'_> {
         ctx.undefined.check_read(r.start as *const u8, r.len(), name, &ctx.meta.programs[meta.program as usize].unspecified).map_err(Problem::Text)
     }
 
+    fn argument_bytes(&self, range: Range<usize>, name: &str) -> Result<Vec<u8>, Problem> {
+        let ctx = self.ctx();
+        // SAFETY: a part of what the program gave, or of a mask. The marks are kept by address, so this serves both.
+        unsafe { ctx.undefined.argument_bytes(range.start as *const u8, range.len(), name, ctx.policy()) }.map_err(Problem::Text)
+    }
+
+    fn known_argument_bytes(&self, range: Range<usize>) -> Vec<u8> {
+        // SAFETY: as `argument_bytes`.
+        unsafe { self.ctx().undefined.known_argument_bytes(range.start as *const u8, range.len()) }
+    }
+
     fn bytes_mut(&mut self, r: Range<usize>) -> &mut [u8] {
         // What DL/I puts there is not undefined any more, and only that (`undefined::end_forgotten`).
         self.ctx_mut().undefined.defines(r.start as *const u8, r.len() as u64);
@@ -226,25 +242,27 @@ pub unsafe extern "C" fn cbl_dli(ctx: *mut Ctx, index: u32, locate: CicsLocate, 
 #[no_mangle]
 pub unsafe extern "C" fn cbl_is_dli(ctx: *mut Ctx, name: *const u8, len: u64) -> bool {
     let name = crate::programs::name_in(&mut *ctx, name, len);
-    exec::is_dli_call(&name).is_some()
-        && (*ctx).described.as_ref().is_some_and(|d| d.description.ims.is_some() && !d.description.calls.iter().any(|c| c.program.eq_ignore_ascii_case(&name)))
+    (*ctx).described.as_ref().is_some_and(|d| exec::is_executed(&name, &d.description))
 }
 
 /// CALL 'CBLTDLI' or 'AIBTDLI', after [`cbl_is_dli`]: where its arguments are, up to the end of
-/// their records, `count` of them. If the first argument is a binary number, it is not among
-/// them: `number` is the handle of its value, which is the count of the rest; else it is
-/// `u32::MAX`. The program goes on after it, or the run ends.
+/// their records, and the texts of their names, `count` of each. If the first one is a binary
+/// number, it is the count of the rest: `kind` is its kind, and its length that of the item; else
+/// `kind` is `u32::MAX`. The program goes on after it, or the run ends.
 ///
 /// # Safety
 ///
-/// `ptrs` and `lens` have `count` places each, as the program gives them.
+/// `ptrs`, `lens` and `names` have `count` places each, as the program gives them.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_dli_call(ctx: *mut Ctx, name: *const u8, len: u64, ptrs: *const *mut u8, lens: *const u64, count: u64, number: u32) {
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn cbl_dli_call(ctx: *mut Ctx, name: *const u8, len: u64, ptrs: *const *mut u8, lens: *const u64, names: *const u32, count: u64, kind: u32) {
     let name = crate::programs::name_in(&mut *ctx, name, len);
-    let arguments: Vec<Range<usize>> = (0..count as usize).map(|i| *ptrs.add(i) as usize..*ptrs.add(i) as usize + *lens.add(i) as usize).collect();
-    let given = (number != u32::MAX).then(|| (*ctx).decimal(number).to_integer());
+    let given = |i: usize| Given { range: *ptrs.add(i) as usize..*ptrs.add(i) as usize + *lens.add(i) as usize, name: (*ctx).text(*names.add(i)).to_string() };
+    let mut arguments: Vec<Given> = (0..count as usize).map(given).collect();
+    let kind = (kind != u32::MAX).then(|| (*ctx).kind(kind).clone());
+    let count = kind.as_ref().map(|k| (arguments.remove(0), k));
     let mut run = DliRun { ctx, command: None };
-    if let Err(p) = exec::Calls::call_dli(&mut run, &name, given, &arguments) {
+    if let Err(p) = exec::Calls::call_dli(&mut run, &name, count, &arguments) {
         (*ctx).fail(&text_of_problem(p));
     }
 }

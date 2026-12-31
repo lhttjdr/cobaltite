@@ -1,0 +1,44 @@
+9(2) comp default  100 0000000099 1 
+9(2) comp acu  100c1end of program, please press a key to exit 
+9(2) comp rm  100 0000000099 1 
+9(2) comp mf  100 00000099 255 
+9(2) comp ibm  100 0000000099 65535 
+9(2) comp mvs  100 0000000099 65535 
+9(2) comp bs2000  100 0000000099 1 
+9(2) comp realia  100c65535end of program, please press a key to exit 
+9(2) comp cobol2002  100 000099 1 
+9(2) comp cobol2014  100 000099 1 
+9(2) comp cobol85  100 000099 1 
+9(4) comp default  10000 0000009999 1 
+9(4) comp acu  10000^O'1end of program, please press a key to exit 
+9(4) comp rm  10000 0000009999 1 
+9(4) comp mf  10000 00009999 65535 
+9(4) comp ibm  10000 0000009999 65535 
+9(4) comp mvs  10000 0000009999 65535 
+9(4) comp bs2000  10000 0000009999 1 
+9(4) comp realia  10000^O'65535end of program, please press a key to exit 
+9(4) comp cobol2002  10000 009999 1 
+9(4) comp cobol2014  10000 009999 1 
+9(4) comp cobol85  10000 009999 1 
+9(4) binary default  10000 0000009999 1 
+9(4) binary acu  10000^O'1end of program, please press a key to exit 
+9(4) binary rm  10000 0000009999 1 
+9(4) binary mf  10000 00009999 65535 
+9(4) binary ibm  10000 0000009999 65535 
+9(4) binary mvs  10000 0000009999 65535 
+9(4) binary bs2000  10000 0000009999 1 
+9(4) binary realia  10000^O'65535end of program, please press a key to exit 
+9(4) binary cobol2002  10000 009999 1 
+9(4) binary cobol2014  10000 009999 1 
+9(4) binary cobol85  10000 009999 1 
+9(4) comp-5 default  4466 0000070001 65535 
+9(4) comp-5 acu  4466q^Q^A 65535end of program, please press a key to exit 
+9(4) comp-5 rm  4466 0000070001 65535 
+9(4) comp-5 mf  4466 00070001 65535 
+9(4) comp-5 ibm  4466 0000070001 65535 
+9(4) comp-5 mvs  4466 0000070001 65535 
+9(4) comp-5 bs2000  4466 0000070001 65535 
+9(4) comp-5 realia  4466q^Q^A 65535end of program, please press a key to exit 
+9(4) comp-5 cobol2002 REF     6 > 01 K pic 9(6) comp-5 value 0.     7 | 01 E pic -(9)9.     8 | procedure division. 
+9(4) comp-5 cobol2014 REF     6 > 01 K pic 9(6) comp-5 value 0.     7 | 01 E pic -(9)9.     8 | procedure division. 
+9(4) comp-5 cobol85 REF     6 > 01 K pic 9(6) comp-5 value 0.     7 | 01 E pic -(9)9.     8 | procedure division. 

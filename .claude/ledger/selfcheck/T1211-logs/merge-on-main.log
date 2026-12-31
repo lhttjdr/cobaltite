@@ -1,0 +1,14 @@
+== java.json
+paragraph:CC//MAIN 1
+paragraph:CC//ONE 1
+paragraph:CC//NEVER-ENDS 0
+== run.json
+paragraph:CC//MAIN 1
+paragraph:CC//ONE 0
+paragraph:CC//TWO 1
+paragraph:CC//NEVER-ENDS 0
+paragraph:CC//ENDS 1
+== m.json
+paragraph:CC//MAIN 2
+paragraph:CC//ONE 1
+paragraph:CC//NEVER-ENDS 1

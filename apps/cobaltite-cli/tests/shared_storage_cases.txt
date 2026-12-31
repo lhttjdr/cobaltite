@@ -1,0 +1,6002 @@
+=== shs-058-mf STRING does not come to an item without an address (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    set pt to address of own
+    set address of l to null
+    string a l delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-058-ibm STRING does not come to an item without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    set pt to address of own
+    set address of l to null
+    string a l delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-058-reached-mf STRING does not come to an item without an address: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    set pt to address of own
+    set address of l to null
+    string b l delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+L is used, but it has no address
+=== shs-058-reached-ibm STRING does not come to an item without an address: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    set pt to address of own
+    set address of l to null
+    string b l delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+L is used, but it has no address
+=== shs-059-mf the same, OWN was passed to a CALL (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    call "SUBX" using own
+    set address of l to null
+    string a l delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+identification division.
+program-id. SUBX.
+data division.
+linkage section.
+01 q pic x(4).
+procedure division using q.
+    move "zzzz" to q
+    goback.
+end program SUBX.
+--- out
+OVER
+[ABCD]
+=== shs-059-ibm the same, OWN was passed to a CALL (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    call "SUBX" using own
+    set address of l to null
+    string a l delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+identification division.
+program-id. SUBX.
+data division.
+linkage section.
+01 q pic x(4).
+procedure division using q.
+    move "zzzz" to q
+    goback.
+end program SUBX.
+--- out
+OVER
+[ABCD]
+=== shs-059-reached-mf the same, OWN was passed to a CALL: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    call "SUBX" using own
+    set address of l to null
+    string b l delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+identification division.
+program-id. SUBX.
+data division.
+linkage section.
+01 q pic x(4).
+procedure division using q.
+    move "zzzz" to q
+    goback.
+end program SUBX.
+--- out
+--- told
+L is used, but it has no address
+=== shs-059-reached-ibm the same, OWN was passed to a CALL: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    call "SUBX" using own
+    set address of l to null
+    string b l delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+identification division.
+program-id. SUBX.
+data division.
+linkage section.
+01 q pic x(4).
+procedure division using q.
+    move "zzzz" to q
+    goback.
+end program SUBX.
+--- out
+--- told
+L is used, but it has no address
+=== shs-060-mf UNSTRING with one piece does not come to an item without an address (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    set pt to address of own
+    set address of l to null
+    unstring own delimited by "," into a l
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+[    ]
+=== shs-060-ibm UNSTRING with one piece does not come to an item without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    set pt to address of own
+    set address of l to null
+    unstring own delimited by "," into a l
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+[    ]
+=== shs-060-reached-mf UNSTRING with one piece does not come to an item without an address: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    set pt to address of own
+    set address of l to null
+    move "x,y" to own
+    unstring own delimited by "," into a l
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+L is used, but it has no address
+=== shs-060-reached-ibm UNSTRING with one piece does not come to an item without an address: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    set pt to address of own
+    set address of l to null
+    move "x,y" to own
+    unstring own delimited by "," into a l
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+L is used, but it has no address
+=== shs-061-mf COMPUTE after a division by zero does not come to an item without an address (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled stops java yes
+--- not yet (compiled) M is used, but it has no address
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 z pic 9 value 0.
+01 pt usage pointer.
+linkage section.
+01 m pic 9(4).
+procedure division.
+    set pt to address of own
+    set address of m to null
+    compute own = 1 / z + m
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+SIZE
+[0007]
+=== shs-061-ibm COMPUTE after a division by zero does not come to an item without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled stops java yes
+--- not yet (compiled) M is used, but it has no address
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 z pic 9 value 0.
+01 pt usage pointer.
+linkage section.
+01 m pic 9(4).
+procedure division.
+    set pt to address of own
+    set address of m to null
+    compute own = 1 / z + m
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+SIZE
+[0007]
+=== shs-061-reached-mf COMPUTE after a division by zero does not come to an item without an address: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 z pic 9 value 0.
+01 pt usage pointer.
+linkage section.
+01 m pic 9(4).
+procedure division.
+    set pt to address of own
+    set address of m to null
+    move 1 to z
+    compute own = 1 / z + m
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+M is used, but it has no address
+=== shs-061-reached-ibm COMPUTE after a division by zero does not come to an item without an address: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 z pic 9 value 0.
+01 pt usage pointer.
+linkage section.
+01 m pic 9(4).
+procedure division.
+    set pt to address of own
+    set address of m to null
+    move 1 to z
+    compute own = 1 / z + m
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+M is used, but it has no address
+=== shs-061-divide-mf DIVIDE by zero does not come to the REMAINDER (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 z pic 9 value 0.
+01 pt usage pointer.
+linkage section.
+01 m pic 9(4).
+procedure division.
+    set pt to address of own
+    set address of m to null
+    divide own by z giving z remainder m
+      on size error display "SIZE" end-divide
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+SIZE
+[0007]
+=== shs-061-divide-ibm DIVIDE by zero does not come to the REMAINDER (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 z pic 9 value 0.
+01 pt usage pointer.
+linkage section.
+01 m pic 9(4).
+procedure division.
+    set pt to address of own
+    set address of m to null
+    divide own by z giving z remainder m
+      on size error display "SIZE" end-divide
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+SIZE
+[0007]
+=== shs-061-divide-reached-mf DIVIDE by zero does not come to the REMAINDER: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 z pic 9 value 0.
+01 pt usage pointer.
+linkage section.
+01 m pic 9(4).
+procedure division.
+    set pt to address of own
+    set address of m to null
+    move 7 to z
+    divide own by z giving z remainder m
+      on size error display "SIZE" end-divide
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+M is used, but it has no address
+=== shs-061-divide-reached-ibm DIVIDE by zero does not come to the REMAINDER: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 z pic 9 value 0.
+01 pt usage pointer.
+linkage section.
+01 m pic 9(4).
+procedure division.
+    set pt to address of own
+    set address of m to null
+    move 7 to z
+    divide own by z giving z remainder m
+      on size error display "SIZE" end-divide
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+M is used, but it has no address
+=== shs-062-mf two items which are there share storage, though control does not come to one (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 own pic x(4) value spaces.
+01 or2 redefines own pic x(4).
+procedure division.
+    string a or2 delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-062-ibm two items which are there share storage, though control does not come to one (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 own pic x(4) value spaces.
+01 or2 redefines own pic x(4).
+procedure division.
+    string a or2 delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-063-mf UNSTRING into two items, the second one has the storage of the sender (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 own pic x(4) value spaces.
+01 or2 redefines own pic x(4).
+procedure division.
+    move "ab" to own
+    unstring own delimited by "," into a or2
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+[ab  ]
+=== shs-063-ibm UNSTRING into two items, the second one has the storage of the sender (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 own pic x(4) value spaces.
+01 or2 redefines own pic x(4).
+procedure division.
+    move "ab" to own
+    unstring own delimited by "," into a or2
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+[ab  ]
+=== shs-064-mf READ INTO at the end does not come to an item without an address (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f1 assign to "f1".
+data division.
+file section.
+fd f1.
+01 r1 pic x(8).
+working-storage section.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    open output f1
+    call "RDG" using r1
+    close f1
+    open input f1
+    set address of l to null
+    read f1 into l at end display "END" end-read
+    close f1
+    goback.
+end program M.
+identification division.
+program-id. RDG.
+data division.
+linkage section.
+01 q pic x(8).
+procedure division using q.
+    move "z" to q(1:1)
+    goback.
+end program RDG.
+--- out
+END
+=== shs-064-ibm READ INTO at the end does not come to an item without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f1 assign to "f1".
+data division.
+file section.
+fd f1.
+01 r1 pic x(8).
+working-storage section.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    open output f1
+    call "RDG" using r1
+    close f1
+    open input f1
+    set address of l to null
+    read f1 into l at end display "END" end-read
+    close f1
+    goback.
+end program M.
+identification division.
+program-id. RDG.
+data division.
+linkage section.
+01 q pic x(8).
+procedure division using q.
+    move "z" to q(1:1)
+    goback.
+end program RDG.
+--- out
+END
+=== shs-065-mf STRING does not come to an item whose subscript is out of range (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 9 value 0.
+01 n pic 9 value 1.
+procedure division.
+    string a te(k) delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-065-ibm STRING does not come to an item whose subscript is out of range (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 9 value 0.
+01 n pic 9 value 1.
+procedure division.
+    string a te(k) delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-065-reached-mf STRING does not come to an item whose subscript is out of range: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 9 value 0.
+01 n pic 9 value 1.
+procedure division.
+    string b te(k) delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+a subscript of TE is 0, and has to be from 1 to 4
+=== shs-065-reached-ibm STRING does not come to an item whose subscript is out of range: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 9 value 0.
+01 n pic 9 value 1.
+procedure division.
+    string b te(k) delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+a subscript of TE is 0, and has to be from 1 to 4
+=== shs-112-mf the same with a part which is out of range (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 9 value 0.
+01 n pic 9 value 1.
+procedure division.
+    string a t(k + 6:n) delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-112-ibm the same with a part which is out of range (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 9 value 0.
+01 n pic 9 value 1.
+procedure division.
+    string a t(k + 6:n) delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-112-reached-mf the same with a part which is out of range: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 9 value 0.
+01 n pic 9 value 1.
+procedure division.
+    string b t(k + 6:n) delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+T(6:1)
+=== shs-112-reached-ibm the same with a part which is out of range: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 9 value 0.
+01 n pic 9 value 1.
+procedure division.
+    string b t(k + 6:n) delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+T(6:1)
+=== shs-092-mf a sender with a subscript 0, after a division by zero, OWN was passed to a CALL (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    call "SUBY" using own
+    compute i own = 1 / z + le(i)
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+identification division.
+program-id. SUBY.
+data division.
+linkage section.
+01 q pic 9(4).
+procedure division using q.
+    move 7 to q
+    goback.
+end program SUBY.
+--- out
+SIZE
+[0007]
+=== shs-092-ibm a sender with a subscript 0, after a division by zero, OWN was passed to a CALL (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    call "SUBY" using own
+    compute i own = 1 / z + le(i)
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+identification division.
+program-id. SUBY.
+data division.
+linkage section.
+01 q pic 9(4).
+procedure division using q.
+    move 7 to q
+    goback.
+end program SUBY.
+--- out
+SIZE
+[0007]
+=== shs-092-reached-mf a sender with a subscript 0, after a division by zero, OWN was passed to a CALL: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    call "SUBY" using own
+    move 1 to z
+    compute i own = 1 / z + le(i)
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+identification division.
+program-id. SUBY.
+data division.
+linkage section.
+01 q pic 9(4).
+procedure division using q.
+    move 7 to q
+    goback.
+end program SUBY.
+--- out
+--- told
+a subscript of LE is 0, and has to be from 1 to 3
+=== shs-092-reached-ibm a sender with a subscript 0, after a division by zero, OWN was passed to a CALL: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    call "SUBY" using own
+    move 1 to z
+    compute i own = 1 / z + le(i)
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+identification division.
+program-id. SUBY.
+data division.
+linkage section.
+01 q pic 9(4).
+procedure division using q.
+    move 7 to q
+    goback.
+end program SUBY.
+--- out
+--- told
+a subscript of LE is 0, and has to be from 1 to 3
+=== shs-093-mf the same, the address of OWN is taken (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    set pt to address of own
+    compute i own = 1 / z + le(i)
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+SIZE
+[0007]
+=== shs-093-ibm the same, the address of OWN is taken (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    set pt to address of own
+    compute i own = 1 / z + le(i)
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+SIZE
+[0007]
+=== shs-093-reached-mf the same, the address of OWN is taken: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    set pt to address of own
+    move 1 to z
+    compute i own = 1 / z + le(i)
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+a subscript of LE is 0, and has to be from 1 to 3
+=== shs-093-reached-ibm the same, the address of OWN is taken: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    set pt to address of own
+    move 1 to z
+    compute i own = 1 / z + le(i)
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+a subscript of LE is 0, and has to be from 1 to 3
+=== shs-123-mf a sender which is not there, and a receiver which an earlier one numbers (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 k pic 9 value 0.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    compute i te(i) = 1 / z + le(k)
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+SIZE
+[0007]
+=== shs-123-ibm a sender which is not there, and a receiver which an earlier one numbers (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 k pic 9 value 0.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    compute i te(i) = 1 / z + le(k)
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+SIZE
+[0007]
+=== shs-123-reached-mf a sender which is not there, and a receiver which an earlier one numbers: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 k pic 9 value 0.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    move 1 to z
+    compute i te(i) = 1 / z + le(k)
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+a subscript of LE is 0, and has to be from 1 to 3
+=== shs-123-reached-ibm a sender which is not there, and a receiver which an earlier one numbers: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 k pic 9 value 0.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    move 1 to z
+    compute i te(i) = 1 / z + le(k)
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+a subscript of LE is 0, and has to be from 1 to 3
+=== shs-113-mf a parameter which the program was called without (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL of S with 1 of the 2 items which it uses
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(4) value spaces.
+01 w pic x(4) value "wxyz".
+procedure division.
+    call "S" using v
+    display "[" v "]"
+    goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+linkage section.
+01 p pic x(4).
+01 q pic x(4).
+procedure division using p q.
+    string a q delimited by size into p
+      on overflow display "OVER"
+    end-string
+    goback.
+end program S.
+--- out
+OVER
+[ABCD]
+=== shs-113-ibm a parameter which the program was called without (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: CALL of S with 1 of the 2 items which it uses
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(4) value spaces.
+01 w pic x(4) value "wxyz".
+procedure division.
+    call "S" using v
+    display "[" v "]"
+    goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+linkage section.
+01 p pic x(4).
+01 q pic x(4).
+procedure division using p q.
+    string a q delimited by size into p
+      on overflow display "OVER"
+    end-string
+    goback.
+end program S.
+--- out
+OVER
+[ABCD]
+=== shs-113-reached-mf a parameter which the program was called without: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: CALL of S with 1 of the 2 items which it uses
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(4) value spaces.
+01 w pic x(4) value "wxyz".
+procedure division.
+    call "S" using v
+    display "[" v "]"
+    goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+linkage section.
+01 p pic x(4).
+01 q pic x(4).
+procedure division using p q.
+    string b q delimited by size into p
+      on overflow display "OVER"
+    end-string
+    goback.
+end program S.
+--- out
+--- told
+Q is used, but the program was called without it
+=== shs-113-reached-ibm a parameter which the program was called without: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status stops dialect IBM compiled yes java no
+--- not yet not supported in Java: CALL of S with 1 of the 2 items which it uses
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(4) value spaces.
+01 w pic x(4) value "wxyz".
+procedure division.
+    call "S" using v
+    display "[" v "]"
+    goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+linkage section.
+01 p pic x(4).
+01 q pic x(4).
+procedure division using p q.
+    string b q delimited by size into p
+      on overflow display "OVER"
+    end-string
+    goback.
+end program S.
+--- out
+--- told
+Q is used, but the program was called without it
+=== shs-114-mf a parameter which is longer than its argument (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with W, which is shorter than Q
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(4) value spaces.
+01 w pic x(4) value "wxyz".
+procedure division.
+    call "S" using v w
+    display "[" v "]"
+    goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+linkage section.
+01 p pic x(4).
+01 q pic x(8).
+procedure division using p q.
+    string a q delimited by size into p
+      on overflow display "OVER"
+    end-string
+    goback.
+end program S.
+--- out
+OVER
+[ABCD]
+=== shs-114-ibm a parameter which is longer than its argument (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: CALL with W, which is shorter than Q
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(4) value spaces.
+01 w pic x(4) value "wxyz".
+procedure division.
+    call "S" using v w
+    display "[" v "]"
+    goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+linkage section.
+01 p pic x(4).
+01 q pic x(8).
+procedure division using p q.
+    string a q delimited by size into p
+      on overflow display "OVER"
+    end-string
+    goback.
+end program S.
+--- out
+OVER
+[ABCD]
+=== shs-114-reached-mf a parameter which is longer than its argument: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with W, which is shorter than Q
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(4) value spaces.
+01 w pic x(4) value "wxyz".
+procedure division.
+    call "S" using v w
+    display "[" v "]"
+    goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+linkage section.
+01 p pic x(4).
+01 q pic x(8).
+procedure division using p q.
+    string b q delimited by size into p
+      on overflow display "OVER"
+    end-string
+    goback.
+end program S.
+--- out
+--- told
+Q goes up to byte 8, but the program was called with something of 4 bytes
+=== shs-114-reached-ibm a parameter which is longer than its argument: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status stops dialect IBM compiled yes java no
+--- not yet not supported in Java: CALL with W, which is shorter than Q
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(4) value spaces.
+01 w pic x(4) value "wxyz".
+procedure division.
+    call "S" using v w
+    display "[" v "]"
+    goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+linkage section.
+01 p pic x(4).
+01 q pic x(8).
+procedure division using p q.
+    string b q delimited by size into p
+      on overflow display "OVER"
+    end-string
+    goback.
+end program S.
+--- out
+--- told
+Q goes up to byte 8, but the program was called with something of 4 bytes
+=== shs-115-mf a group whose OCCURS DEPENDING ON has a number out of range (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(4) value spaces.
+01 w pic x(4) value "wxyz".
+procedure division.
+    call "S" using v w
+    display "[" v "]"
+    goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 n pic 9 value 9.
+linkage section.
+01 p pic x(4).
+01 q.
+  05 e pic x occurs 1 to 4 depending on n.
+procedure division using p q.
+    string a q delimited by size into p
+      on overflow display "OVER"
+    end-string
+    goback.
+end program S.
+--- out
+OVER
+[ABCD]
+=== shs-115-ibm a group whose OCCURS DEPENDING ON has a number out of range (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(4) value spaces.
+01 w pic x(4) value "wxyz".
+procedure division.
+    call "S" using v w
+    display "[" v "]"
+    goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 n pic 9 value 9.
+linkage section.
+01 p pic x(4).
+01 q.
+  05 e pic x occurs 1 to 4 depending on n.
+procedure division using p q.
+    string a q delimited by size into p
+      on overflow display "OVER"
+    end-string
+    goback.
+end program S.
+--- out
+OVER
+[ABCD]
+=== shs-115-reached-mf a group whose OCCURS DEPENDING ON has a number out of range: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(4) value spaces.
+01 w pic x(4) value "wxyz".
+procedure division.
+    call "S" using v w
+    display "[" v "]"
+    goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 n pic 9 value 9.
+linkage section.
+01 p pic x(4).
+01 q.
+  05 e pic x occurs 1 to 4 depending on n.
+procedure division using p q.
+    string b q delimited by size into p
+      on overflow display "OVER"
+    end-string
+    goback.
+end program S.
+--- out
+--- told
+the number of occurrences in Q is 9
+=== shs-115-reached-ibm a group whose OCCURS DEPENDING ON has a number out of range: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(4) value spaces.
+01 w pic x(4) value "wxyz".
+procedure division.
+    call "S" using v w
+    display "[" v "]"
+    goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 n pic 9 value 9.
+linkage section.
+01 p pic x(4).
+01 q.
+  05 e pic x occurs 1 to 4 depending on n.
+procedure division using p q.
+    string b q delimited by size into p
+      on overflow display "OVER"
+    end-string
+    goback.
+end program S.
+--- out
+--- told
+the number of occurrences in Q is 9
+=== shs-116-mf STRING reads the subscripts of its senders before it begins: one in an item which has no address is used (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: CALL of S with 2 of the 3 items which it uses
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(4) value spaces.
+01 w pic x(4) value "wxyz".
+procedure division.
+    call "S" using v w
+    goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+linkage section.
+01 p pic x(4).
+01 q.
+  05 e pic x occurs 4.
+01 k pic 9.
+procedure division using p q k.
+    string a e(k) delimited by size into p
+      on overflow display "OVER"
+    end-string
+    goback.
+end program S.
+--- out
+--- told
+K is used, but the program was called without it
+=== shs-116-ibm STRING reads the subscripts of its senders before it begins: one in an item which has no address is used (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status stops dialect IBM compiled yes java no
+--- not yet not supported in Java: CALL of S with 2 of the 3 items which it uses
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(4) value spaces.
+01 w pic x(4) value "wxyz".
+procedure division.
+    call "S" using v w
+    goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+linkage section.
+01 p pic x(4).
+01 q.
+  05 e pic x occurs 4.
+01 k pic 9.
+procedure division using p q k.
+    string a e(k) delimited by size into p
+      on overflow display "OVER"
+    end-string
+    goback.
+end program S.
+--- out
+--- told
+K is used, but the program was called without it
+=== shs-120-mf an item at an address which has fewer bytes than it (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+01 w pic x(4) value "wxyz".
+linkage section.
+01 l pic x(99).
+procedure division.
+    set pt to address of own
+    set address of l to address of w
+    string a l delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-120-ibm an item at an address which has fewer bytes than it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+01 w pic x(4) value "wxyz".
+linkage section.
+01 l pic x(99).
+procedure division.
+    set pt to address of own
+    set address of l to address of w
+    string a l delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-120-reached-mf an item at an address which has fewer bytes than it: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+01 w pic x(4) value "wxyz".
+linkage section.
+01 l pic x(99).
+procedure division.
+    set pt to address of own
+    set address of l to address of w
+    string b l delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+up to byte 99
+=== shs-120-reached-ibm an item at an address which has fewer bytes than it: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+01 w pic x(4) value "wxyz".
+linkage section.
+01 l pic x(99).
+procedure division.
+    set pt to address of own
+    set address of l to address of w
+    string b l delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+up to byte 99
+=== shs-121-mf NOBOUND: a subscript which leads out of the record (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+$set nobound
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 99 value 0.
+01 n pic 9 value 1.
+procedure division.
+    move 99 to k
+    string a te(k) delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-121-reached-mf the same: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+$set nobound
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 99 value 0.
+01 n pic 9 value 1.
+procedure division.
+    move 99 to k
+    string b te(k) delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+--- told
+a subscript of TE is 9
+=== shs-122-mf asked before the STRING whether the item has an address (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    set pt to address of own
+    set address of l to null
+    if address of l not = null
+      string a l delimited by size into own
+        on overflow display "OVER"
+      end-string
+      display "[" own "]"
+    else
+      string a delimited by size into own
+        on overflow display "OVER"
+      end-string
+      display "[" own "]"
+    end-if
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-122-ibm asked before the STRING whether the item has an address (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 pt usage pointer.
+linkage section.
+01 l pic x(8).
+procedure division.
+    set pt to address of own
+    set address of l to null
+    if address of l not = null
+      string a l delimited by size into own
+        on overflow display "OVER"
+      end-string
+      display "[" own "]"
+    else
+      string a delimited by size into own
+        on overflow display "OVER"
+      end-string
+      display "[" own "]"
+    end-if
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-122-subscript-mf asked before the STRING whether the subscript is in range (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 9 value 0.
+01 n pic 9 value 1.
+procedure division.
+    if k > 0
+      string a te(k) delimited by size into own
+        on overflow display "OVER"
+      end-string
+      display "[" own "]"
+    else
+      string a delimited by size into own
+        on overflow display "OVER"
+      end-string
+      display "[" own "]"
+    end-if
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-122-subscript-ibm asked before the STRING whether the subscript is in range (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 9 value 0.
+01 n pic 9 value 1.
+procedure division.
+    if k > 0
+      string a te(k) delimited by size into own
+        on overflow display "OVER"
+      end-string
+      display "[" own "]"
+    else
+      string a delimited by size into own
+        on overflow display "OVER"
+      end-string
+      display "[" own "]"
+    end-if
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-117-mf ADD: a receiver which an earlier one puts out of range is told by the ADD (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 2.
+01 t redefines own.
+  05 te pic 9 occurs 4.
+01 i pic 9 value 1.
+procedure division.
+    add own 5 to i te(i)
+    display "[" i "]"
+    goback.
+end program M.
+--- out
+--- told
+a subscript of TE is 8, and has to be from 1 to 4
+=== shs-117-ibm ADD: a receiver which an earlier one puts out of range is told by the ADD (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 2.
+01 t redefines own.
+  05 te pic 9 occurs 4.
+01 i pic 9 value 1.
+procedure division.
+    add own 5 to i te(i)
+    display "[" i "]"
+    goback.
+end program M.
+--- out
+--- told
+a subscript of TE is 8, and has to be from 1 to 4
+=== shs-118-mf MOVE of a part of a table to itself: the operands which are always used tell their place (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 9 value 0.
+01 n pic 9 value 1.
+procedure division.
+    move own to te(k)
+    display own
+    goback.
+end program M.
+--- out
+--- told
+a subscript of TE is 0, and has to be from 1 to 4
+=== shs-118-ibm MOVE of a part of a table to itself: the operands which are always used tell their place (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 9 value 0.
+01 n pic 9 value 1.
+procedure division.
+    move own to te(k)
+    display own
+    goback.
+end program M.
+--- out
+--- told
+a subscript of TE is 0, and has to be from 1 to 4
+=== shs-119-mf an operand whose subscript has a number of other storage which is no number (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 9 value 0.
+01 n pic 9 value 1.
+01 xk pic x value "?".
+01 kk redefines xk pic 9.
+procedure division.
+    string a te(kk) delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-119-ibm an operand whose subscript has a number of other storage which is no number (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "ABCDEFGH".
+01 b pic x value "A".
+01 own pic x(4) value spaces.
+01 t redefines own.
+  05 te pic x occurs 4.
+01 k pic 9 value 0.
+01 n pic 9 value 1.
+01 xk pic x value "?".
+01 kk redefines xk pic 9.
+procedure division.
+    string a te(kk) delimited by size into own
+      on overflow display "OVER"
+    end-string
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+OVER
+[ABCD]
+=== shs-124-mf the variable of a loop is a subscript of an operand (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying i from 1 by 1 until i > 3
+      compute a(i) = x(10) + i
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0203040001
+=== shs-124-ibm the variable of a loop is a subscript of an operand (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying i from 1 by 1 until i > 3
+      compute a(i) = x(10) + i
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0203040001
+=== shs-124-index-mf the same with an index-name (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying ix from 1 by 1 until ix > 3
+      add x(10) to a(ix)
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0101010001
+=== shs-124-index-ibm the same with an index-name (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying ix from 1 by 1 until ix > 3
+      add x(10) to a(ix)
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0101010001
+=== shs-124-after-mf the same with AFTER, in both operands (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying i from 1 by 1 until i > 2 after j from 9 by 1 until j > 10
+      add x(j) to a(i)
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0101000001
+=== shs-124-after-ibm the same with AFTER, in both operands (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying i from 1 by 1 until i > 2 after j from 9 by 1 until j > 10
+      add x(j) to a(i)
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0101000001
+=== shs-124-late-mf the same, and a receiver which an earlier one numbers (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying i from 1 by 1 until i > 2
+      compute n a(n) = x(i + 8) + 1
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0102000001
+=== shs-124-late-ibm the same, and a receiver which an earlier one numbers (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying i from 1 by 1 until i > 2
+      compute n a(n) = x(i + 8) + 1
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0102000001
+=== shs-125-mf two items with a common byte in a record without an address (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled stops java yes
+--- not yet (compiled) L is used, but it has no address
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic 9 value 0.
+01 w pic 9(4) value 7.
+linkage section.
+01 l.
+  05 l1 pic 9(4).
+  05 l2 redefines l1 pic 9(4).
+procedure division.
+    set address of l to null
+    compute l1 = 1 / z + l2
+      on size error display "SIZE" end-compute
+    goback.
+end program M.
+--- out
+SIZE
+=== shs-125-ibm two items with a common byte in a record without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled stops java yes
+--- not yet (compiled) L is used, but it has no address
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic 9 value 0.
+01 w pic 9(4) value 7.
+linkage section.
+01 l.
+  05 l1 pic 9(4).
+  05 l2 redefines l1 pic 9(4).
+procedure division.
+    set address of l to null
+    compute l1 = 1 / z + l2
+      on size error display "SIZE" end-compute
+    goback.
+end program M.
+--- out
+SIZE
+=== shs-125-reached-mf two items with a common byte in a record without an address: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic 9 value 0.
+01 w pic 9(4) value 7.
+linkage section.
+01 l.
+  05 l1 pic 9(4).
+  05 l2 redefines l1 pic 9(4).
+procedure division.
+    set address of l to null
+    move 1 to z
+    compute l1 = 1 / z + l2
+      on size error display "SIZE" end-compute
+    goback.
+end program M.
+--- out
+--- told
+L is used, but it has no address
+=== shs-125-reached-ibm two items with a common byte in a record without an address: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic 9 value 0.
+01 w pic 9(4) value 7.
+linkage section.
+01 l.
+  05 l1 pic 9(4).
+  05 l2 redefines l1 pic 9(4).
+procedure division.
+    set address of l to null
+    move 1 to z
+    compute l1 = 1 / z + l2
+      on size error display "SIZE" end-compute
+    goback.
+end program M.
+--- out
+--- told
+L is used, but it has no address
+=== shs-126-mf the same record with an address (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic 9 value 0.
+01 w pic 9(4) value 7.
+linkage section.
+01 l.
+  05 l1 pic 9(4).
+  05 l2 redefines l1 pic 9(4).
+procedure division.
+    set address of l to address of w
+    compute l1 = 1 / z + l2
+      on size error display "SIZE" end-compute
+    display w
+    goback.
+end program M.
+--- out
+SIZE
+0007
+=== shs-126-ibm the same record with an address (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic 9 value 0.
+01 w pic 9(4) value 7.
+linkage section.
+01 l.
+  05 l1 pic 9(4).
+  05 l2 redefines l1 pic 9(4).
+procedure division.
+    set address of l to address of w
+    compute l1 = 1 / z + l2
+      on size error display "SIZE" end-compute
+    display w
+    goback.
+end program M.
+--- out
+SIZE
+0007
+=== shs-127-mf a function in a subscript fails, and control does not come to it (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled stops java yes
+--- not yet (compiled) is not a valid argument of the function
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 k pic s9 value -1.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    set pt to address of own
+    compute own = 1 / z + le(function factorial(k))
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+SIZE
+[0007]
+=== shs-127-ibm a function in a subscript fails, and control does not come to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled stops java yes
+--- not yet (compiled) is not a valid argument of the function
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 k pic s9 value -1.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    set pt to address of own
+    compute own = 1 / z + le(function factorial(k))
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+SIZE
+[0007]
+=== shs-001-mf a recursive program moves between its own item and the parameter which it gave itself (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8) VALUE "--------".
+PROCEDURE DIVISION.
+    CALL "REC2" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. REC2 RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LO PIC X.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO D
+    IF D = 1
+       CALL "REC2" USING W
+       DISPLAY "[" W "]"
+    ELSE
+       MOVE P(3:6) TO W(1:6)
+    END-IF
+    GOBACK.
+END PROGRAM REC2.
+--- out
+[CDEFGHGH]
+=== shs-002-ibm the same (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8) VALUE "--------".
+PROCEDURE DIVISION.
+    CALL "REC2" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. REC2 RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LO PIC X.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO D
+    IF D = 1
+       CALL "REC2" USING W
+       DISPLAY "[" W "]"
+    ELSE
+       MOVE P(3:6) TO W(1:6)
+    END-IF
+    GOBACK.
+END PROGRAM REC2.
+--- out
+[CDEFGHGH]
+=== shs-002-right-ibm the same, to the right (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8) VALUE "--------".
+PROCEDURE DIVISION.
+    CALL "REC2" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. REC2 RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LO PIC X.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO D
+    IF D = 1
+       CALL "REC2" USING W
+       DISPLAY "[" W "]"
+    ELSE
+       MOVE P(1:6) TO W(3:6)
+    END-IF
+    GOBACK.
+END PROGRAM REC2.
+--- out
+[ABABABAB]
+=== shs-003-ibm an item at the address which a program got as a parameter and gave back, to the right (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 PT USAGE POINTER.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+    CALL "GIVE" USING W PT
+    SET ADDRESS OF L TO PT
+    MOVE L(1:6) TO W(3:6)
+    DISPLAY "[" W "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GIVE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(8).
+01 PT USAGE POINTER.
+PROCEDURE DIVISION USING P PT.
+    SET PT TO ADDRESS OF P
+    GOBACK.
+END PROGRAM GIVE.
+--- out
+[ABABABAB]
+=== shs-004-mf the same, to the left (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 PT USAGE POINTER.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+    CALL "GIVE" USING W PT
+    SET ADDRESS OF L TO PT
+    MOVE L(3:6) TO W(1:6)
+    DISPLAY "[" W "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GIVE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(8).
+01 PT USAGE POINTER.
+PROCEDURE DIVISION USING P PT.
+    SET PT TO ADDRESS OF P
+    GOBACK.
+END PROGRAM GIVE.
+--- out
+[CDEFGHGH]
+=== shs-004-ibm the same, to the left (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 PT USAGE POINTER.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+    CALL "GIVE" USING W PT
+    SET ADDRESS OF L TO PT
+    MOVE L(3:6) TO W(1:6)
+    DISPLAY "[" W "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GIVE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(8).
+01 PT USAGE POINTER.
+PROCEDURE DIVISION USING P PT.
+    SET PT TO ADDRESS OF P
+    GOBACK.
+END PROGRAM GIVE.
+--- out
+[CDEFGHGH]
+=== shs-005-mf the same with STRING (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 PT USAGE POINTER.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+    CALL "GIVE" USING W PT
+    SET ADDRESS OF L TO PT
+    STRING L(3:2) L(1:2) DELIMITED BY SIZE INTO W
+    DISPLAY "[" W "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GIVE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(8).
+01 PT USAGE POINTER.
+PROCEDURE DIVISION USING P PT.
+    SET PT TO ADDRESS OF P
+    GOBACK.
+END PROGRAM GIVE.
+--- out
+[CDCDEFGH]
+=== shs-005-ibm the same with STRING (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 PT USAGE POINTER.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+    CALL "GIVE" USING W PT
+    SET ADDRESS OF L TO PT
+    STRING L(3:2) L(1:2) DELIMITED BY SIZE INTO W
+    DISPLAY "[" W "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GIVE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(8).
+01 PT USAGE POINTER.
+PROCEDURE DIVISION USING P PT.
+    SET PT TO ADDRESS OF P
+    GOBACK.
+END PROGRAM GIVE.
+--- out
+[CDCDEFGH]
+=== shs-006-gc the program of SHS-004 for GnuCOBOL (measured with cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 PT USAGE POINTER.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+    CALL "GIVE" USING W PT
+    SET ADDRESS OF L TO PT
+    MOVE L(3:6) TO W(1:6)
+    DISPLAY "[" W "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GIVE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(8).
+01 PT USAGE POINTER.
+PROCEDURE DIVISION USING P PT.
+    SET PT TO ADDRESS OF P
+    GOBACK.
+END PROGRAM GIVE.
+--- out
+[CDEFGHGH]
+=== shs-007-mf an item of LOCAL-STORAGE is another one in each call (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8) VALUE "--------".
+PROCEDURE DIVISION.
+    CALL "LSR" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. LSR RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 DEP PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LO PIC X(8) VALUE "ABCDEFGH".
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO DEP
+    IF DEP = 1
+       CALL "LSR" USING LO
+       DISPLAY "[" LO "]"
+    ELSE
+       MOVE P(3:6) TO LO(1:6)
+       DISPLAY "(" LO ")"
+    END-IF
+    GOBACK.
+END PROGRAM LSR.
+--- out
+(CDEFGHGH)
+[ABCDEFGH]
+=== shs-007-ibm an item of LOCAL-STORAGE is another one in each call (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8) VALUE "--------".
+PROCEDURE DIVISION.
+    CALL "LSR" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. LSR RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 DEP PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LO PIC X(8) VALUE "ABCDEFGH".
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO DEP
+    IF DEP = 1
+       CALL "LSR" USING LO
+       DISPLAY "[" LO "]"
+    ELSE
+       MOVE P(3:6) TO LO(1:6)
+       DISPLAY "(" LO ")"
+    END-IF
+    GOBACK.
+END PROGRAM LSR.
+--- out
+(CDEFGHGH)
+[ABCDEFGH]
+=== shs-008-mf a program gives its own item away, and its parameters are other items (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 V PIC X(8) VALUE "12345678".
+PROCEDURE DIVISION.
+    CALL "ORS" USING V W
+    DISPLAY "[" V "][" W "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ORS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 OWN PIC X(8) VALUE "abcdefgh".
+LINKAGE SECTION.
+01 P PIC X(8).
+01 Q PIC X(8).
+PROCEDURE DIVISION USING P Q.
+    CALL "ORT" USING OWN
+    MOVE P(3:6) TO OWN(1:6)
+    MOVE OWN(3:6) TO Q(1:6)
+    GOBACK.
+END PROGRAM ORS.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ORT.
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC X(8).
+PROCEDURE DIVISION USING R.
+    MOVE "z" TO R(1:1)
+    GOBACK.
+END PROGRAM ORT.
+--- out
+[12345678][5678ghGH]
+=== shs-008-ibm a program gives its own item away, and its parameters are other items (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 V PIC X(8) VALUE "12345678".
+PROCEDURE DIVISION.
+    CALL "ORS" USING V W
+    DISPLAY "[" V "][" W "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ORS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 OWN PIC X(8) VALUE "abcdefgh".
+LINKAGE SECTION.
+01 P PIC X(8).
+01 Q PIC X(8).
+PROCEDURE DIVISION USING P Q.
+    CALL "ORT" USING OWN
+    MOVE P(3:6) TO OWN(1:6)
+    MOVE OWN(3:6) TO Q(1:6)
+    GOBACK.
+END PROGRAM ORS.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ORT.
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC X(8).
+PROCEDURE DIVISION USING R.
+    MOVE "z" TO R(1:1)
+    GOBACK.
+END PROGRAM ORT.
+--- out
+[12345678][5678ghGH]
+=== shs-009-mf the parameter is a copy (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8) VALUE "--------".
+PROCEDURE DIVISION.
+    CALL "CON2" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. CON2 RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LO PIC X.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO D
+    IF D = 1
+       CALL "CON2" USING BY CONTENT W
+       DISPLAY "[" W "]"
+    ELSE
+       MOVE P(3:6) TO W(1:6)
+    END-IF
+    GOBACK.
+END PROGRAM CON2.
+--- out
+[CDEFGHGH]
+=== shs-009-ibm the parameter is a copy (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8) VALUE "--------".
+PROCEDURE DIVISION.
+    CALL "CON2" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. CON2 RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LO PIC X.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO D
+    IF D = 1
+       CALL "CON2" USING BY CONTENT W
+       DISPLAY "[" W "]"
+    ELSE
+       MOVE P(3:6) TO W(1:6)
+    END-IF
+    GOBACK.
+END PROGRAM CON2.
+--- out
+[CDEFGHGH]
+=== shs-010-ibm the GLOBAL item of its container is the parameter too (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) GLOBAL VALUE "ABCDEFGH".
+PROCEDURE DIVISION.
+    CALL "INN" USING G
+    DISPLAY "[" G "]"
+    GOBACK.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INN.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    MOVE P(1:6) TO G(3:6)
+    GOBACK.
+END PROGRAM INN.
+END PROGRAM M.
+--- out
+[ABABABAB]
+=== shs-013-glo-mf the GLOBAL item of its container is the parameter too, behind the sender (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) GLOBAL VALUE "ABCDEFGH".
+PROCEDURE DIVISION.
+    CALL "INN" USING G
+    DISPLAY "[" G "]"
+    GOBACK.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INN.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    MOVE P(1:6) TO G(3:6)
+    GOBACK.
+END PROGRAM INN.
+END PROGRAM M.
+--- out
+--- told
+BYTE-MODE-MOVE
+=== shs-011-ibm an EXTERNAL item is the parameter too (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) EXTERNAL.
+PROCEDURE DIVISION.
+    MOVE "ABCDEFGH" TO G
+    CALL "EXTS" USING G
+    DISPLAY "[" G "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. EXTS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) EXTERNAL.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    MOVE P(1:6) TO G(3:6)
+    GOBACK.
+END PROGRAM EXTS.
+--- out
+[ABABABAB]
+=== shs-013-ext-mf an EXTERNAL item is the parameter too, behind the sender (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) EXTERNAL.
+PROCEDURE DIVISION.
+    MOVE "ABCDEFGH" TO G
+    CALL "EXTS" USING G
+    DISPLAY "[" G "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. EXTS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) EXTERNAL.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    MOVE P(1:6) TO G(3:6)
+    GOBACK.
+END PROGRAM EXTS.
+--- out
+--- told
+BYTE-MODE-MOVE
+=== shs-012-ibm two records at one address, without and with a common byte (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+LINKAGE SECTION.
+01 L PIC X(8).
+01 M PIC X(8).
+PROCEDURE DIVISION.
+    SET ADDRESS OF L TO ADDRESS OF W
+    SET ADDRESS OF M TO ADDRESS OF W
+    MOVE L(1:2) TO M(3:2)
+    DISPLAY "[" W "]"
+    MOVE L(1:6) TO M(3:6)
+    DISPLAY "[" W "]"
+    GOBACK.
+--- out
+[ABABEFGH]
+--- told
+URR061
+=== shs-013-adr-mf the same, behind the sender (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+LINKAGE SECTION.
+01 L PIC X(8).
+01 M PIC X(8).
+PROCEDURE DIVISION.
+    SET ADDRESS OF L TO ADDRESS OF W
+    SET ADDRESS OF M TO ADDRESS OF W
+    MOVE L(1:2) TO M(3:2)
+    DISPLAY "[" W "]"
+    MOVE L(1:6) TO M(3:6)
+    DISPLAY "[" W "]"
+    GOBACK.
+--- out
+[ABABEFGH]
+--- told
+BYTE-MODE-MOVE
+=== shs-020-mf PERFORM VARYING whose two items are one by the CALL (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9(4) VALUE 0.
+PROCEDURE DIVISION.
+    CALL "VAS" USING I I
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. VAS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(4) VALUE 0.
+LINKAGE SECTION.
+01 K PIC 9(4).
+01 M PIC 9(4).
+PROCEDURE DIVISION USING K M.
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 9
+       ADD 1 TO N
+       ADD 2 TO M
+    END-PERFORM
+    DISPLAY N " " K
+    GOBACK.
+END PROGRAM VAS.
+--- out
+0003 0010
+=== shs-066-mf a parameter BY REFERENCE of a section, and the item which it gets (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 TD PIC X(8) TYPEDEF.
+01 V PIC X(8) VALUE "ABCDEFGH".
+PROCEDURE DIVISION.
+M1 SECTION.
+    PERFORM S1(REFERENCE V)
+    DISPLAY "[" V "]"
+    STOP RUN.
+S1 SECTION (REFERENCE H AS TD).
+    MOVE H(3:6) TO V(1:6).
+END PROGRAM M.
+--- out
+[CDEFGHGH]
+=== shs-068-mf an item given to a method which calls the program again with it (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8) VALUE "--------".
+PROCEDURE DIVISION.
+    CALL "INV" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INV RECURSIVE.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Holder IS CLASS "holder".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 O OBJECT REFERENCE.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 U PIC X(8) VALUE "12345678".
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 N PIC 9.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO D
+    IF D = 1
+       INVOKE Holder "new" RETURNING O
+       INVOKE O "again" USING W
+       DISPLAY "[" W "]"
+    ELSE
+       MOVE P(3:6) TO W(1:6)
+    END-IF
+    GOBACK.
+END PROGRAM INV.
+CLASS-ID. Holder INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Holder IS CLASS "holder"
+    Base IS CLASS "base".
+OBJECT.
+OBJECT-STORAGE SECTION.
+01 OD PIC X(8) VALUE "ABCDEFGH".
+METHOD-ID. "again".
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION USING L.
+    CALL "INV" USING L
+    EXIT METHOD.
+END METHOD "again".
+METHOD-ID. "own".
+PROCEDURE DIVISION.
+    INVOKE SELF "take" USING OD
+    DISPLAY "[" OD "]"
+    EXIT METHOD.
+END METHOD "own".
+METHOD-ID. "take".
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION USING L.
+    MOVE L(3:6) TO OD(1:6)
+    EXIT METHOD.
+END METHOD "take".
+END OBJECT.
+END CLASS Holder.
+--- out
+[CDEFGHGH]
+=== shs-068-other-mf the same with another item (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8) VALUE "--------".
+PROCEDURE DIVISION.
+    CALL "IVN" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IVN RECURSIVE.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Holder IS CLASS "holder".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 O OBJECT REFERENCE.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 U PIC X(8) VALUE "12345678".
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 N PIC 9.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO D
+    IF D = 1
+       INVOKE Holder "new" RETURNING O
+       INVOKE O "again" USING U
+       DISPLAY "[" W "]"
+    ELSE
+       MOVE P(3:6) TO W(1:6)
+    END-IF
+    GOBACK.
+END PROGRAM IVN.
+CLASS-ID. Holder INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Holder IS CLASS "holder"
+    Base IS CLASS "base".
+OBJECT.
+OBJECT-STORAGE SECTION.
+01 OD PIC X(8) VALUE "ABCDEFGH".
+METHOD-ID. "again".
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION USING L.
+    CALL "IVN" USING L
+    EXIT METHOD.
+END METHOD "again".
+METHOD-ID. "own".
+PROCEDURE DIVISION.
+    INVOKE SELF "take" USING OD
+    DISPLAY "[" OD "]"
+    EXIT METHOD.
+END METHOD "own".
+METHOD-ID. "take".
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION USING L.
+    MOVE L(3:6) TO OD(1:6)
+    EXIT METHOD.
+END METHOD "take".
+END OBJECT.
+END CLASS Holder.
+--- out
+[345678GH]
+=== shs-068-object-mf an item of an object given to a method of the object (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8) VALUE "--------".
+PROCEDURE DIVISION.
+    CALL "IVO" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IVO RECURSIVE.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Holder IS CLASS "holder".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 O OBJECT REFERENCE.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 U PIC X(8) VALUE "12345678".
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 N PIC 9.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO D
+    IF D = 1
+       INVOKE Holder "new" RETURNING O
+       INVOKE O "own"
+       DISPLAY "[" W "]"
+    ELSE
+       MOVE P(3:6) TO W(1:6)
+    END-IF
+    GOBACK.
+END PROGRAM IVO.
+CLASS-ID. Holder INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Holder IS CLASS "holder"
+    Base IS CLASS "base".
+OBJECT.
+OBJECT-STORAGE SECTION.
+01 OD PIC X(8) VALUE "ABCDEFGH".
+METHOD-ID. "again".
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION USING L.
+    CALL "IVO" USING L
+    EXIT METHOD.
+END METHOD "again".
+METHOD-ID. "own".
+PROCEDURE DIVISION.
+    INVOKE SELF "take" USING OD
+    DISPLAY "[" OD "]"
+    EXIT METHOD.
+END METHOD "own".
+METHOD-ID. "take".
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION USING L.
+    MOVE L(3:6) TO OD(1:6)
+    EXIT METHOD.
+END METHOD "take".
+END OBJECT.
+END CLASS Holder.
+--- out
+[CDEFGHGH]
+[ABCDEFGH]
+=== shs-070-mf an own item given to a routine of the library, and a parameter which is another item (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(8) value "ABCDEFGH".
+01 v pic x(8) value "12345678".
+01 n pic 9(8) comp-5 value 8.
+procedure division.
+    call "S" using v
+    goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 own pic x(8) value "abcdefgh".
+linkage section.
+01 p pic x(8).
+procedure division using p.
+    call "CBL_TOUPPER" using own by value 8
+    move p(3:6) to own(1:6)
+    display "[" own "]"
+    goback.
+end program S.
+--- out
+[345678GH]
+=== shs-091-mf numbers: MOVE between the item and the parameter (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC 9(4) VALUE 1.
+PROCEDURE DIVISION.
+    CALL "ARR" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ARR RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC 9(4) VALUE 5.
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LO PIC X.
+LINKAGE SECTION.
+01 P PIC 9(4).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO D
+    IF D = 1
+       CALL "ARR" USING W
+       DISPLAY "[" W "]"
+    ELSE
+       ADD 1 TO P
+       MOVE P TO W
+       ADD P TO W
+    END-IF
+    GOBACK.
+END PROGRAM ARR.
+--- out
+[0012]
+=== shs-091-ibm numbers: MOVE between the item and the parameter (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC 9(4) VALUE 1.
+PROCEDURE DIVISION.
+    CALL "ARR" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ARR RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC 9(4) VALUE 5.
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LO PIC X.
+LINKAGE SECTION.
+01 P PIC 9(4).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO D
+    IF D = 1
+       CALL "ARR" USING W
+       DISPLAY "[" W "]"
+    ELSE
+       ADD 1 TO P
+       MOVE P TO W
+       ADD P TO W
+    END-IF
+    GOBACK.
+END PROGRAM ARR.
+--- out
+[0012]
+=== shs-100-mf INITIALIZE REPLACING BY the parameter (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8).
+PROCEDURE DIVISION.
+    CALL "R" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R IS RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+01 W PIC X(8) VALUE "abcdefgh".
+LOCAL-STORAGE SECTION.
+01 LX PIC X.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO N
+    IF N = 1 CALL "R" USING W ELSE
+    INITIALIZE W REPLACING ALPHANUMERIC DATA BY P DISPLAY "no"
+    END-IF
+    GOBACK.
+END PROGRAM R.
+--- out
+no
+=== shs-100-ibm INITIALIZE REPLACING BY the parameter (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8).
+PROCEDURE DIVISION.
+    CALL "R" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R IS RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+01 W PIC X(8) VALUE "abcdefgh".
+LOCAL-STORAGE SECTION.
+01 LX PIC X.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO N
+    IF N = 1 CALL "R" USING W ELSE
+    INITIALIZE W REPLACING ALPHANUMERIC DATA BY P DISPLAY "no"
+    END-IF
+    GOBACK.
+END PROGRAM R.
+--- out
+no
+=== shs-101-mf MOVE to several items, the storage of the parameter among them (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(8) value "--------".
+procedure division.
+    call "R" using z
+    goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 d pic 9 value 0.
+01 w pic x(8) value "ABCDEFGH".
+01 u pic x(8) value "12345678".
+01 v pic x(8) value "xxxxxxxx".
+local-storage section.
+01 lo pic x.
+linkage section.
+01 p pic x(8).
+procedure division using p.
+    add 1 to d
+    if d = 1 call "R" using w
+      display "[" w "][" v "]"
+    else move p(3:6) to v(1:6) w(1:6)
+    end-if
+    goback.
+end program R.
+--- out
+[CDEFGHGH][CDEFGHxx]
+=== shs-101-ibm MOVE to several items, the storage of the parameter among them (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(8) value "--------".
+procedure division.
+    call "R" using z
+    goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 d pic 9 value 0.
+01 w pic x(8) value "ABCDEFGH".
+01 u pic x(8) value "12345678".
+01 v pic x(8) value "xxxxxxxx".
+local-storage section.
+01 lo pic x.
+linkage section.
+01 p pic x(8).
+procedure division using p.
+    add 1 to d
+    if d = 1 call "R" using w
+      display "[" w "][" v "]"
+    else move p(3:6) to v(1:6) w(1:6)
+    end-if
+    goback.
+end program R.
+--- out
+[CDEFGHGH][CDEFGHxx]
+=== shs-101-other-mf the same where the parameter is another item (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(8) value "--------".
+procedure division.
+    call "R" using z
+    goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 d pic 9 value 0.
+01 w pic x(8) value "ABCDEFGH".
+01 u pic x(8) value "12345678".
+01 v pic x(8) value "xxxxxxxx".
+local-storage section.
+01 lo pic x.
+linkage section.
+01 p pic x(8).
+procedure division using p.
+    add 1 to d
+    if d = 1 call "R" using u
+      display "[" w "][" v "]"
+    else move p(3:6) to v(1:6) w(1:6)
+    end-if
+    goback.
+end program R.
+--- out
+[345678GH][345678xx]
+=== shs-101-other-ibm the same where the parameter is another item (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(8) value "--------".
+procedure division.
+    call "R" using z
+    goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 d pic 9 value 0.
+01 w pic x(8) value "ABCDEFGH".
+01 u pic x(8) value "12345678".
+01 v pic x(8) value "xxxxxxxx".
+local-storage section.
+01 lo pic x.
+linkage section.
+01 p pic x(8).
+procedure division using p.
+    add 1 to d
+    if d = 1 call "R" using u
+      display "[" w "][" v "]"
+    else move p(3:6) to v(1:6) w(1:6)
+    end-if
+    goback.
+end program R.
+--- out
+[345678GH][345678xx]
+=== shs-103-packed-mf COMP-3 (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC S9(5) COMP-3.
+PROCEDURE DIVISION.
+    CALL "R" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R IS RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+01 W PIC S9(5) COMP-3 VALUE 12.
+LOCAL-STORAGE SECTION.
+01 LX PIC X.
+LINKAGE SECTION.
+01 P PIC S9(5) COMP-3.
+PROCEDURE DIVISION USING P.
+    ADD 1 TO N
+    IF N = 1 CALL "R" USING W ELSE
+    MOVE P TO W DISPLAY "no"
+    END-IF
+    GOBACK.
+END PROGRAM R.
+--- out
+no
+=== shs-103-packed-ibm COMP-3 (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC S9(5) COMP-3.
+PROCEDURE DIVISION.
+    CALL "R" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R IS RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+01 W PIC S9(5) COMP-3 VALUE 12.
+LOCAL-STORAGE SECTION.
+01 LX PIC X.
+LINKAGE SECTION.
+01 P PIC S9(5) COMP-3.
+PROCEDURE DIVISION USING P.
+    ADD 1 TO N
+    IF N = 1 CALL "R" USING W ELSE
+    MOVE P TO W DISPLAY "no"
+    END-IF
+    GOBACK.
+END PROGRAM R.
+--- out
+no
+=== shs-103-added-mf a zoned item which is added to (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    CALL "R" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R IS RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+01 W PIC 9(4) VALUE 12.
+LOCAL-STORAGE SECTION.
+01 LX PIC X.
+LINKAGE SECTION.
+01 P PIC 9(4).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO N
+    IF N = 1 CALL "R" USING W ELSE
+    ADD 1 TO W DISPLAY W
+    END-IF
+    GOBACK.
+END PROGRAM R.
+--- out
+0013
+=== shs-103-added-ibm a zoned item which is added to (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    CALL "R" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R IS RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+01 W PIC 9(4) VALUE 12.
+LOCAL-STORAGE SECTION.
+01 LX PIC X.
+LINKAGE SECTION.
+01 P PIC 9(4).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO N
+    IF N = 1 CALL "R" USING W ELSE
+    ADD 1 TO W DISPLAY W
+    END-IF
+    GOBACK.
+END PROGRAM R.
+--- out
+0013
+=== shs-103-group-mf the first item of a group with a number (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z. 05 Z1 PIC X(4). 05 Z2 PIC 9(4) COMP.
+PROCEDURE DIVISION.
+    CALL "R" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R IS RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+01 W. 05 W1 PIC X(4) VALUE "abcd". 05 W2 PIC 9(4) COMP VALUE 7.
+LOCAL-STORAGE SECTION.
+01 LX PIC X.
+LINKAGE SECTION.
+01 P. 05 P1 PIC X(4). 05 P2 PIC 9(4) COMP.
+PROCEDURE DIVISION USING P.
+    ADD 1 TO N
+    IF N = 1 CALL "R" USING W ELSE
+    MOVE P1 TO W1 DISPLAY "no"
+    END-IF
+    GOBACK.
+END PROGRAM R.
+--- out
+no
+=== shs-103-group-ibm the same: both start at one byte (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z. 05 Z1 PIC X(4). 05 Z2 PIC 9(4) COMP.
+PROCEDURE DIVISION.
+    CALL "R" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R IS RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+01 W. 05 W1 PIC X(4) VALUE "abcd". 05 W2 PIC 9(4) COMP VALUE 7.
+LOCAL-STORAGE SECTION.
+01 LX PIC X.
+LINKAGE SECTION.
+01 P. 05 P1 PIC X(4). 05 P2 PIC 9(4) COMP.
+PROCEDURE DIVISION USING P.
+    ADD 1 TO N
+    IF N = 1 CALL "R" USING W ELSE
+    MOVE P1 TO W1 DISPLAY "no"
+    END-IF
+    GOBACK.
+END PROGRAM R.
+--- out
+no
+=== shs-103-table-mf an occurrence of a table, another one and the same one (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(4).
+PROCEDURE DIVISION.
+    CALL "R" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R IS RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+01 T. 05 W PIC X(4) OCCURS 3 VALUE "abcd".
+LOCAL-STORAGE SECTION.
+01 LX PIC X.
+LINKAGE SECTION.
+01 P PIC X(4).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO N
+    IF N = 1 CALL "R" USING W(2) ELSE
+    MOVE P TO W(1) DISPLAY W(1) MOVE P TO W(2) DISPLAY "no"
+    END-IF
+    GOBACK.
+END PROGRAM R.
+--- out
+abcd
+--- told
+URR061
+=== shs-103-table-ibm the same: both start at one byte (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(4).
+PROCEDURE DIVISION.
+    CALL "R" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R IS RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+01 T. 05 W PIC X(4) OCCURS 3 VALUE "abcd".
+LOCAL-STORAGE SECTION.
+01 LX PIC X.
+LINKAGE SECTION.
+01 P PIC X(4).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO N
+    IF N = 1 CALL "R" USING W(2) ELSE
+    MOVE P TO W(1) DISPLAY W(1) MOVE P TO W(2) DISPLAY "no"
+    END-IF
+    GOBACK.
+END PROGRAM R.
+--- out
+abcd
+no
+=== shs-104-mf the item is given to a CALL which is not reached (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8).
+PROCEDURE DIVISION.
+    CALL "R" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R IS RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+01 W PIC X(8) VALUE "abcdefgh".
+01 V PIC X(8) VALUE "12345678".
+LOCAL-STORAGE SECTION.
+01 LX PIC X.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO N
+    IF N = 1 CALL "R" USING V ELSE
+    MOVE P(3:6) TO W(1:6) DISPLAY W 
+    IF N = 9 CALL "X" USING W END-IF
+    END-IF
+    GOBACK.
+END PROGRAM R.
+--- out
+345678gh
+=== shs-104-ibm the item is given to a CALL which is not reached (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8).
+PROCEDURE DIVISION.
+    CALL "R" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R IS RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+01 W PIC X(8) VALUE "abcdefgh".
+01 V PIC X(8) VALUE "12345678".
+LOCAL-STORAGE SECTION.
+01 LX PIC X.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO N
+    IF N = 1 CALL "R" USING V ELSE
+    MOVE P(3:6) TO W(1:6) DISPLAY W 
+    IF N = 9 CALL "X" USING W END-IF
+    END-IF
+    GOBACK.
+END PROGRAM R.
+--- out
+345678gh
+=== shs-104-section-mf a section gets another item than the one which it uses (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 TD PIC X(8) TYPEDEF.
+01 V PIC X(8) VALUE "ABCDEFGH".
+01 U PIC X(8) VALUE "12345678".
+PROCEDURE DIVISION.
+M1 SECTION.
+    PERFORM S1(REFERENCE U)
+    DISPLAY "[" V "]"
+    STOP RUN.
+S1 SECTION (REFERENCE H AS TD).
+    MOVE H(3:6) TO V(1:6).
+END PROGRAM M.
+--- out
+[345678GH]
+=== shs-105-mf a list, whose pointer was given to a program (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N1. 05 V1 PIC 9 VALUE 1. 05 Q1 USAGE POINTER.
+01 N2. 05 V2 PIC 9 VALUE 2. 05 Q2 USAGE POINTER.
+01 N3. 05 V3 PIC 9 VALUE 3. 05 Q3 USAGE POINTER.
+01 P USAGE POINTER.
+01 H USAGE POINTER.
+LINKAGE SECTION.
+01 NODE. 05 V PIC 9. 05 NEXT-P USAGE POINTER.
+PROCEDURE DIVISION.
+    CALL "SLX" USING P
+    SET Q3 TO NULL
+    SET P TO ADDRESS OF N3
+    SET ADDRESS OF NODE TO ADDRESS OF N2
+    SET NEXT-P OF NODE TO P
+    SET P TO ADDRESS OF N2
+    SET ADDRESS OF NODE TO ADDRESS OF N1
+    SET NEXT-P OF NODE TO P
+    SET P TO ADDRESS OF N1
+    PERFORM UNTIL P = NULL
+       SET ADDRESS OF NODE TO P
+       DISPLAY V
+       SET P TO NEXT-P OF NODE
+    END-PERFORM
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SLX.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PX USAGE POINTER.
+PROCEDURE DIVISION USING PX.
+    GOBACK.
+END PROGRAM SLX.
+--- out
+1
+2
+3
+=== shs-105-ibm a list, whose pointer was given to a program (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N1. 05 V1 PIC 9 VALUE 1. 05 Q1 USAGE POINTER.
+01 N2. 05 V2 PIC 9 VALUE 2. 05 Q2 USAGE POINTER.
+01 N3. 05 V3 PIC 9 VALUE 3. 05 Q3 USAGE POINTER.
+01 P USAGE POINTER.
+01 H USAGE POINTER.
+LINKAGE SECTION.
+01 NODE. 05 V PIC 9. 05 NEXT-P USAGE POINTER.
+PROCEDURE DIVISION.
+    CALL "SLX" USING P
+    SET Q3 TO NULL
+    SET P TO ADDRESS OF N3
+    SET ADDRESS OF NODE TO ADDRESS OF N2
+    SET NEXT-P OF NODE TO P
+    SET P TO ADDRESS OF N2
+    SET ADDRESS OF NODE TO ADDRESS OF N1
+    SET NEXT-P OF NODE TO P
+    SET P TO ADDRESS OF N1
+    PERFORM UNTIL P = NULL
+       SET ADDRESS OF NODE TO P
+       DISPLAY V
+       SET P TO NEXT-P OF NODE
+    END-PERFORM
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SLX.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PX USAGE POINTER.
+PROCEDURE DIVISION USING PX.
+    GOBACK.
+END PROGRAM SLX.
+--- out
+1
+2
+3
+=== shs-106-mf the parameter of a section, by two sections (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 TD PIC X(8) TYPEDEF.
+01 V PIC X(8) VALUE "ABCDEFGH".
+01 V2 REDEFINES V PIC X(8).
+PROCEDURE DIVISION.
+M1 SECTION.
+    PERFORM S1(REFERENCE V)
+    DISPLAY "[" V "]"
+    STOP RUN.
+S1 SECTION (REFERENCE H AS TD).
+    PERFORM S2(REFERENCE H).
+S2 SECTION (REFERENCE G AS TD).
+    MOVE G(3:6) TO V(1:6).
+--- out
+[CDEFGHGH]
+=== shs-107-mf the parameter of a section, by two sections and a redefinition (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 TD PIC X(8) TYPEDEF.
+01 V PIC X(8) VALUE "ABCDEFGH".
+01 V2 REDEFINES V PIC X(8).
+PROCEDURE DIVISION.
+M1 SECTION.
+    PERFORM S1(REFERENCE V)
+    DISPLAY "[" V "]"
+    STOP RUN.
+S1 SECTION (REFERENCE H AS TD).
+    PERFORM S2(REFERENCE H).
+S2 SECTION (REFERENCE G AS TD).
+    MOVE G(3:6) TO V2(1:6).
+--- out
+[CDEFGHGH]
+=== shs-109-mf the parameter of a section, by the parameters of a CALL (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+PROCEDURE DIVISION.
+    CALL "R" USING W W
+    DISPLAY "[" W "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 TD PIC X(8) TYPEDEF.
+LINKAGE SECTION.
+01 P PIC X(8).
+01 Q PIC X(8).
+PROCEDURE DIVISION USING P Q.
+M1 SECTION.
+    PERFORM S1(REFERENCE P)
+    GOBACK.
+S1 SECTION (REFERENCE H AS TD).
+    MOVE H(3:6) TO Q(1:6).
+END PROGRAM R.
+--- out
+[CDEFGHGH]
+=== shs-110-mf the parameter of a section, by a pointer (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 TD PIC X(8) TYPEDEF.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 PT USAGE POINTER.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+M1 SECTION.
+    SET PT TO ADDRESS OF W
+    SET ADDRESS OF L TO PT
+    PERFORM S1(REFERENCE L)
+    DISPLAY "[" W "]"
+    GOBACK.
+S1 SECTION (REFERENCE H AS TD).
+    MOVE H(3:6) TO W(1:6).
+END PROGRAM M.
+--- out
+[CDEFGHGH]
+=== shs-111-mf the parameter of a section, by a pointer which another program set (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 TD PIC X(8) TYPEDEF.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 PT USAGE POINTER.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+M1 SECTION.
+    CALL "GIVES" USING W PT
+    SET ADDRESS OF L TO PT
+    PERFORM S1(REFERENCE L)
+    DISPLAY "[" W "]"
+    GOBACK.
+S1 SECTION (REFERENCE H AS TD).
+    MOVE H(3:6) TO W(1:6).
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GIVES.
+DATA DIVISION.
+LINKAGE SECTION.
+01 X PIC X(8).
+01 T USAGE POINTER.
+PROCEDURE DIVISION USING X T.
+    SET T TO ADDRESS OF X
+    GOBACK.
+END PROGRAM GIVES.
+--- out
+[CDEFGHGH]
+=== shs-108-mf the parameter of a section, without a common byte (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 TD PIC X(8) TYPEDEF.
+01 V PIC X(8) VALUE "ABCDEFGH".
+PROCEDURE DIVISION.
+M1 SECTION.
+    PERFORM S1(REFERENCE V)
+    DISPLAY "[" V "]"
+    STOP RUN.
+S1 SECTION (REFERENCE H AS TD).
+    MOVE H(1:2) TO V(5:2).
+--- out
+[ABCDABGH]
+=== shs-086-mf the point accepted: a warning, and the steps in order (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8) VALUE "--------".
+PROCEDURE DIVISION.
+    CALL "REC2" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. REC2 RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LO PIC X.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO D
+    IF D = 1
+       CALL "REC2" USING W
+       DISPLAY "[" W "]"
+    ELSE
+       MOVE P(3:6) TO W(1:6)
+    END-IF
+    GOBACK.
+END PROGRAM REC2.
+--- out
+[CDEFGHGH]
+--- told
+URR061
+=== shs-086-ibm the point accepted: a warning, and the steps in order (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8) VALUE "--------".
+PROCEDURE DIVISION.
+    CALL "REC2" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. REC2 RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LO PIC X.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO D
+    IF D = 1
+       CALL "REC2" USING W
+       DISPLAY "[" W "]"
+    ELSE
+       MOVE P(3:6) TO W(1:6)
+    END-IF
+    GOBACK.
+END PROGRAM REC2.
+--- out
+[CDEFGHGH]
+--- told
+URR061
+=== shs-086-address-mf the point accepted: a warning, and the steps in order (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 PT USAGE POINTER.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+    CALL "GIVE" USING W PT
+    SET ADDRESS OF L TO PT
+    MOVE L(3:6) TO W(1:6)
+    DISPLAY "[" W "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GIVE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(8).
+01 PT USAGE POINTER.
+PROCEDURE DIVISION USING P PT.
+    SET PT TO ADDRESS OF P
+    GOBACK.
+END PROGRAM GIVE.
+--- out
+[CDEFGHGH]
+--- told
+URR061
+=== shs-086-address-ibm the point accepted: a warning, and the steps in order (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 PT USAGE POINTER.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+    CALL "GIVE" USING W PT
+    SET ADDRESS OF L TO PT
+    MOVE L(3:6) TO W(1:6)
+    DISPLAY "[" W "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GIVE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(8).
+01 PT USAGE POINTER.
+PROCEDURE DIVISION USING P PT.
+    SET PT TO ADDRESS OF P
+    GOBACK.
+END PROGRAM GIVE.
+--- out
+[CDEFGHGH]
+--- told
+URR061
+=== shs-086-string-mf the point accepted: a warning, and the steps in order (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 PT USAGE POINTER.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+    CALL "GIVE" USING W PT
+    SET ADDRESS OF L TO PT
+    STRING L(3:2) L(1:2) DELIMITED BY SIZE INTO W
+    DISPLAY "[" W "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GIVE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(8).
+01 PT USAGE POINTER.
+PROCEDURE DIVISION USING P PT.
+    SET PT TO ADDRESS OF P
+    GOBACK.
+END PROGRAM GIVE.
+--- out
+[CDCDEFGH]
+--- told
+URR061
+=== shs-086-string-ibm the point accepted: a warning, and the steps in order (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 PT USAGE POINTER.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+    CALL "GIVE" USING W PT
+    SET ADDRESS OF L TO PT
+    STRING L(3:2) L(1:2) DELIMITED BY SIZE INTO W
+    DISPLAY "[" W "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GIVE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(8).
+01 PT USAGE POINTER.
+PROCEDURE DIVISION USING P PT.
+    SET PT TO ADDRESS OF P
+    GOBACK.
+END PROGRAM GIVE.
+--- out
+[CDCDEFGH]
+--- told
+URR061
+=== shs-086-section-mf the point accepted: a warning, and the steps in order (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 TD PIC X(8) TYPEDEF.
+01 V PIC X(8) VALUE "ABCDEFGH".
+PROCEDURE DIVISION.
+M1 SECTION.
+    PERFORM S1(REFERENCE V)
+    DISPLAY "[" V "]"
+    STOP RUN.
+S1 SECTION (REFERENCE H AS TD).
+    MOVE H(3:6) TO V(1:6).
+END PROGRAM M.
+--- out
+[CDEFGHGH]
+--- told
+URR061
+=== shs-087-ibm the same to the right (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8) VALUE "--------".
+PROCEDURE DIVISION.
+    CALL "REC2" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. REC2 RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LO PIC X.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO D
+    IF D = 1
+       CALL "REC2" USING W
+       DISPLAY "[" W "]"
+    ELSE
+       MOVE P(1:6) TO W(3:6)
+    END-IF
+    GOBACK.
+END PROGRAM REC2.
+--- out
+[ABABABAB]
+--- told
+URR061
+=== shs-087-address-ibm the same to the right (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 PT USAGE POINTER.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+    CALL "GIVE" USING W PT
+    SET ADDRESS OF L TO PT
+    MOVE L(1:6) TO W(3:6)
+    DISPLAY "[" W "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GIVE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(8).
+01 PT USAGE POINTER.
+PROCEDURE DIVISION USING P PT.
+    SET PT TO ADDRESS OF P
+    GOBACK.
+END PROGRAM GIVE.
+--- out
+[ABABABAB]
+--- told
+URR061
+=== shs-128-mf the item is given under the name which redefines it (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(8) value "--------".
+procedure division.
+    call "R" using z
+    goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 d pic 9 value 0.
+01 w pic x(8) value "ABCDEFGH".
+01 w2 redefines w pic x(8).
+local-storage section.
+01 lo pic x.
+linkage section.
+01 p pic x(8).
+procedure division using p.
+    add 1 to d
+    if d = 1 call "R" using w2
+      display "[" w "]"
+    else move p(3:6) to w(1:6)
+    end-if
+    goback.
+end program R.
+--- out
+[CDEFGHGH]
+=== shs-128-ibm the item is given under the name which redefines it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(8) value "--------".
+procedure division.
+    call "R" using z
+    goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 d pic 9 value 0.
+01 w pic x(8) value "ABCDEFGH".
+01 w2 redefines w pic x(8).
+local-storage section.
+01 lo pic x.
+linkage section.
+01 p pic x(8).
+procedure division using p.
+    add 1 to d
+    if d = 1 call "R" using w2
+      display "[" w "]"
+    else move p(3:6) to w(1:6)
+    end-if
+    goback.
+end program R.
+--- out
+[CDEFGHGH]
+=== shs-129-mf a longer record of a file is given, and the bytes behind the first one are shared (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(8) value "--------".
+procedure division.
+    call "R" using z
+    goback.
+end program M.
+identification division.
+program-id. R recursive.
+environment division.
+input-output section.
+file-control.
+    select f1 assign to "f1".
+data division.
+file section.
+fd f1.
+01 r1 pic x(4).
+01 r2 pic x(8).
+working-storage section.
+01 d pic 9 value 0.
+local-storage section.
+01 lo pic x.
+linkage section.
+01 p pic x(8).
+procedure division using p.
+    add 1 to d
+    if d = 1 move "ABCDEFGH" to r2 call "R" using r2
+      display "[" r2 "]"
+    else move p(6:3) to r2(5:3)
+    end-if
+    goback.
+end program R.
+--- out
+[ABCDFGHH]
+=== shs-129-ibm a longer record of a file is given, and the bytes behind the first one are shared (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(8) value "--------".
+procedure division.
+    call "R" using z
+    goback.
+end program M.
+identification division.
+program-id. R recursive.
+environment division.
+input-output section.
+file-control.
+    select f1 assign to "f1".
+data division.
+file section.
+fd f1.
+01 r1 pic x(4).
+01 r2 pic x(8).
+working-storage section.
+01 d pic 9 value 0.
+local-storage section.
+01 lo pic x.
+linkage section.
+01 p pic x(8).
+procedure division using p.
+    add 1 to d
+    if d = 1 move "ABCDEFGH" to r2 call "R" using r2
+      display "[" r2 "]"
+    else move p(6:3) to r2(5:3)
+    end-if
+    goback.
+end program R.
+--- out
+[ABCDFGHH]
+=== shs-130-mf two occurrences given to a section, of which the second one is shared (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 TD PIC X(4) TYPEDEF.
+01 V. 05 VE TD OCCURS 2.
+PROCEDURE DIVISION.
+M1 SECTION.
+    MOVE "ABCDEFGH" TO V
+    PERFORM S1(REFERENCE VE(1))
+    DISPLAY V
+    PERFORM S1(REFERENCE VE(2))
+    DISPLAY "[" V "]"
+    STOP RUN.
+S1 SECTION (REFERENCE H AS TD).
+    MOVE H(2:3) TO VE(2)(1:3).
+--- out
+ABCDBCDH
+--- told
+URR061
+=== shs-020-gc the same in GnuCOBOL (measured with cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9(4) VALUE 0.
+PROCEDURE DIVISION.
+    CALL "VAS" USING I I
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. VAS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(4) VALUE 0.
+LINKAGE SECTION.
+01 K PIC 9(4).
+01 M PIC 9(4).
+PROCEDURE DIVISION USING K M.
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 9
+       ADD 1 TO N
+       ADD 2 TO M
+    END-PERFORM
+    DISPLAY N " " K
+    GOBACK.
+END PROGRAM VAS.
+--- out
+0003 0010
+=== shs-101-behind-mf the same, and one item starts behind the parameter (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(8) value "--------".
+procedure division.
+    call "R" using z
+    goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 d pic 9 value 0.
+01 w pic x(8) value "ABCDEFGH".
+01 v pic x(8) value "xxxxxxxx".
+local-storage section.
+01 lo pic x.
+linkage section.
+01 p pic x(8).
+procedure division using p.
+    add 1 to d
+    if d = 1 call "R" using w
+    else move p(1:6) to v(1:6) w(3:6)
+    end-if
+    goback.
+end program R.
+--- out
+--- told
+BYTE-MODE-MOVE
+=== shs-105-kept-mf the same list, whose pointer nothing takes (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N1. 05 V1 PIC 9 VALUE 1. 05 Q1 USAGE POINTER.
+01 N2. 05 V2 PIC 9 VALUE 2. 05 Q2 USAGE POINTER.
+01 N3. 05 V3 PIC 9 VALUE 3. 05 Q3 USAGE POINTER.
+01 P USAGE POINTER.
+01 H USAGE POINTER.
+LINKAGE SECTION.
+01 NODE. 05 V PIC 9. 05 NEXT-P USAGE POINTER.
+PROCEDURE DIVISION.
+    SET Q3 TO NULL
+    SET P TO ADDRESS OF N3
+    SET ADDRESS OF NODE TO ADDRESS OF N2
+    SET NEXT-P OF NODE TO P
+    SET P TO ADDRESS OF N2
+    SET ADDRESS OF NODE TO ADDRESS OF N1
+    SET NEXT-P OF NODE TO P
+    SET P TO ADDRESS OF N1
+    PERFORM UNTIL P = NULL
+       SET ADDRESS OF NODE TO P
+       DISPLAY V
+       SET P TO NEXT-P OF NODE
+    END-PERFORM
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SLX.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PX USAGE POINTER.
+PROCEDURE DIVISION USING PX.
+    GOBACK.
+END PROGRAM SLX.
+--- out
+1
+2
+3
+=== shs-105-kept-ibm the same list, whose pointer nothing takes (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N1. 05 V1 PIC 9 VALUE 1. 05 Q1 USAGE POINTER.
+01 N2. 05 V2 PIC 9 VALUE 2. 05 Q2 USAGE POINTER.
+01 N3. 05 V3 PIC 9 VALUE 3. 05 Q3 USAGE POINTER.
+01 P USAGE POINTER.
+01 H USAGE POINTER.
+LINKAGE SECTION.
+01 NODE. 05 V PIC 9. 05 NEXT-P USAGE POINTER.
+PROCEDURE DIVISION.
+    SET Q3 TO NULL
+    SET P TO ADDRESS OF N3
+    SET ADDRESS OF NODE TO ADDRESS OF N2
+    SET NEXT-P OF NODE TO P
+    SET P TO ADDRESS OF N2
+    SET ADDRESS OF NODE TO ADDRESS OF N1
+    SET NEXT-P OF NODE TO P
+    SET P TO ADDRESS OF N1
+    PERFORM UNTIL P = NULL
+       SET ADDRESS OF NODE TO P
+       DISPLAY V
+       SET P TO NEXT-P OF NODE
+    END-PERFORM
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SLX.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PX USAGE POINTER.
+PROCEDURE DIVISION USING PX.
+    GOBACK.
+END PROGRAM SLX.
+--- out
+1
+2
+3
+=== shs-069-mf a function of the user which calls the program again (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported yet: the user function F in Java
+IDENTIFICATION DIVISION.
+FUNCTION-ID. F.
+DATA DIVISION.
+LINKAGE SECTION.
+01 FP PIC X(8).
+01 FR PIC X.
+PROCEDURE DIVISION USING FP RETURNING FR.
+    CALL "AGAIN" USING FP
+    MOVE "Y" TO FR
+    GOBACK.
+END FUNCTION F.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8).
+PROCEDURE DIVISION.
+    CALL "AGAIN" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. AGAIN RECURSIVE.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY. FUNCTION F.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 R PIC X.
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LO PIC X.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO D
+    IF D = 1
+       MOVE FUNCTION F(W) TO R
+       DISPLAY W
+    ELSE
+       MOVE P(3:6) TO W(1:6)
+    END-IF
+    GOBACK.
+END PROGRAM AGAIN.
+--- out
+--- told
+URR061
+=== shs-134-mf after CANCEL and another CALL the item is given anew (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(8) value "first".
+procedure division.
+    call "R" using z
+    cancel "R"
+    move "second" to z
+    call "R" using z
+    goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 d pic 9 value 0.
+01 w pic x(8) value "ABCDEFGH".
+01 u pic x(8) value "12345678".
+local-storage section.
+01 lo pic x.
+linkage section.
+01 p pic x(8).
+procedure division using p.
+    add 1 to d
+    if d = 1
+      if p = "first" call "R" using u display w else call "R" using w end-if
+    else move p(3:6) to w(1:6)
+    end-if
+    goback.
+end program R.
+--- out
+345678GH
+--- told
+URR061
+=== shs-135-mf the item comes back as a parameter of ENTRY (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java no unspecified URR061
+--- not yet not supported in Java yet: ENTRY RE with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(8) value "--------".
+procedure division.
+    call "R" using z
+    goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 d pic 9 value 0.
+01 w pic x(8) value "ABCDEFGH".
+local-storage section.
+01 lo pic x.
+linkage section.
+01 p pic x(8).
+01 q pic x(8).
+procedure division using p.
+    add 1 to d
+    call "RE" using w
+    display w
+    goback.
+    entry "RE" using q
+    move q(3:6) to w(1:6)
+    goback.
+end program R.
+--- out
+CDEFGHGH
+=== shs-138-mf CASE, "AGAIN" and "again" are given: "AGAIN" gives its own KEPT to CALL "AGAIN" (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHDPF60RU031 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+$SET CASE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 FIRST-ONE PIC X(8) VALUE SPACES.
+PROCEDURE DIVISION.
+    CALL "AGAIN" USING FIRST-ONE
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "AGAIN" RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 TURN PIC 9 VALUE 0.
+01 KEPT PIC X(8) VALUE "ABCDEFGH".
+LOCAL-STORAGE SECTION.
+01 X PIC X.
+LINKAGE SECTION.
+01 GIVEN PIC X(8).
+PROCEDURE DIVISION USING GIVEN.
+    ADD 1 TO TURN
+    IF TURN = 1
+        CALL "AGAIN" USING KEPT
+        DISPLAY KEPT
+    ELSE
+        MOVE GIVEN(3:6) TO KEPT(1:6)
+        DISPLAY KEPT
+    END-IF
+    GOBACK.
+END PROGRAM "AGAIN".
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "again".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 KEPT PIC X(8) VALUE "12345678".
+LINKAGE SECTION.
+01 GIVEN PIC X(8).
+PROCEDURE DIVISION USING GIVEN.
+    MOVE GIVEN(3:6) TO KEPT(1:6)
+    DISPLAY KEPT
+    GOBACK.
+END PROGRAM "again".
+--- out
+CDEFGHGH
+CDEFGHGH
+=== shs-139-mf the same with CALL "again" (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHDPF60RU031 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+$SET CASE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 FIRST-ONE PIC X(8) VALUE SPACES.
+PROCEDURE DIVISION.
+    CALL "AGAIN" USING FIRST-ONE
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "AGAIN" RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 TURN PIC 9 VALUE 0.
+01 KEPT PIC X(8) VALUE "ABCDEFGH".
+LOCAL-STORAGE SECTION.
+01 X PIC X.
+LINKAGE SECTION.
+01 GIVEN PIC X(8).
+PROCEDURE DIVISION USING GIVEN.
+    ADD 1 TO TURN
+    IF TURN = 1
+        CALL "again" USING KEPT
+        DISPLAY KEPT
+    ELSE
+        MOVE GIVEN(3:6) TO KEPT(1:6)
+        DISPLAY KEPT
+    END-IF
+    GOBACK.
+END PROGRAM "AGAIN".
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "again".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 KEPT PIC X(8) VALUE "12345678".
+LINKAGE SECTION.
+01 GIVEN PIC X(8).
+PROCEDURE DIVISION USING GIVEN.
+    MOVE GIVEN(3:6) TO KEPT(1:6)
+    DISPLAY KEPT
+    GOBACK.
+END PROGRAM "again".
+--- out
+CDEFGH78
+ABCDEFGH
+=== shs-137-external-ibm COMPUTE of a COMP-5 parameter from itself and an EXTERNAL item (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: compute tv rounded = (sv + tv) / 7 on size error
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp-5.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+01 sv pic 9(9) comp external.
+linkage section.
+01 tv pic 9(4) comp-5.
+procedure division using tv.
+    move 6 to tv
+    move 700 to sv
+    compute tv rounded = (sv + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0101
+=== shs-137-local-ibm COMPUTE of a packed parameter from itself and an item of LOCAL-STORAGE (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp-3.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+local-storage section.
+01 sv pic 9(9) comp.
+linkage section.
+01 tv pic 9(4) comp-3.
+procedure division using tv.
+    move 6 to tv
+    move 700 to sv
+    compute tv rounded = (sv + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0101
+=== shs-137-group-ibm COMPUTE of a COMP-2 parameter from itself and an element of a group (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw comp-2.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+01 sg.
+   05 sv pic 9(4) comp-5 occurs 3.
+linkage section.
+01 tv comp-2.
+procedure division using tv.
+    move 6 to tv
+    move 708 to sv(i + 1)
+    compute tv rounded = (sv(i + 1) + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0102
+=== shs-137-binary-ibm COMPUTE of a COMP parameter from itself and an item (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+01 sv pic 9(4) comp.
+linkage section.
+01 tv pic 9(4) comp.
+procedure division using tv.
+    move 6 to tv
+    move 700 to sv
+    compute tv rounded = (sv + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0101
+=== shs-137-external-mf COMPUTE of a COMP-5 parameter from itself and an EXTERNAL item (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp-5.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+01 sv pic 9(9) comp external.
+linkage section.
+01 tv pic 9(4) comp-5.
+procedure division using tv.
+    move 6 to tv
+    move 700 to sv
+    compute tv rounded = (sv + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0101
+=== shs-137-local-mf COMPUTE of a packed parameter from itself and an item of LOCAL-STORAGE (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp-3.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+local-storage section.
+01 sv pic 9(9) comp.
+linkage section.
+01 tv pic 9(4) comp-3.
+procedure division using tv.
+    move 6 to tv
+    move 700 to sv
+    compute tv rounded = (sv + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0101
+=== shs-137-group-mf COMPUTE of a COMP parameter from itself and an element of a group (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+01 sg.
+   05 sv pic 9(4) comp-5 occurs 3.
+linkage section.
+01 tv pic 9(4) comp.
+procedure division using tv.
+    move 6 to tv
+    move 708 to sv(i + 1)
+    compute tv rounded = (sv(i + 1) + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0102
+=== shs-137-binary-mf COMPUTE of a COMP parameter from itself and an item (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+01 sv pic 9(4) comp.
+linkage section.
+01 tv pic 9(4) comp.
+procedure division using tv.
+    move 6 to tv
+    move 700 to sv
+    compute tv rounded = (sv + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0101
+=== shs-137-plain-ibm the same without ROUNDED and SIZE ERROR (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp-5.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+01 sv pic 9(9) comp external.
+linkage section.
+01 tv pic 9(4) comp-5.
+procedure division using tv.
+    move 6 to tv
+    move 700 to sv
+    compute tv = (sv + tv) / 7
+    goback.
+end program R.
+--- out
+0100
+=== shs-140-mf AGAIN gives its own KEPT to itself by RETURNING (HRLHLHDPF602 (VC 11.0 ja); HRLHLHDPF60RU031 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(4) VALUE SPACES.
+PROCEDURE DIVISION.
+    CALL "AGAIN" RETURNING W
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. AGAIN RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 TURN PIC 9 VALUE 0.
+01 KEPT PIC X(4) VALUE "ABCD".
+LOCAL-STORAGE SECTION.
+01 X PIC X.
+LINKAGE SECTION.
+01 R PIC X(4).
+PROCEDURE DIVISION RETURNING R.
+    ADD 1 TO TURN
+    IF TURN = 1
+        CALL "AGAIN" RETURNING KEPT
+        DISPLAY KEPT
+        MOVE "done" TO R
+    ELSE
+        MOVE R(2:3) TO KEPT(1:3)
+        DISPLAY KEPT
+    END-IF
+    GOBACK.
+END PROGRAM AGAIN.
+--- out
+BCDD
+BCDD
+=== shs-141-mf a group whose REDEFINES nobody names keeps the characters of its VALUE (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcd'. 05 a pic s9(4). 05 r redefines a pic x(4).
+01 t pic x(8).
+procedure division.
+move g to t display t
+if g = 'abcd' display 'eq' else display 'ne' end-if
+string g delimited by size into t display t
+goback.
+--- out
+abcd    
+eq
+abcd    
+=== shs-141-ibm a group whose REDEFINES nobody names keeps the characters of its VALUE (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcd'. 05 a pic s9(4). 05 r redefines a pic x(4).
+01 t pic x(8).
+procedure division.
+move g to t display t
+if g = 'abcd' display 'eq' else display 'ne' end-if
+string g delimited by size into t display t
+goback.
+--- out
+abcd    
+eq
+abcd    
+=== shs-141-gc a group whose REDEFINES nobody names keeps the characters of its VALUE (cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcd'. 05 a pic s9(4). 05 r redefines a pic x(4).
+01 t pic x(8).
+procedure division.
+move g to t display t
+if g = 'abcd' display 'eq' else display 'ne' end-if
+string g delimited by size into t display t
+goback.
+--- out
+abcd    
+eq
+abcd    
+=== shs-142-mf the same, given to a program by reference and by content (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcd'. 05 a pic s9(4). 05 r redefines a pic x(4).
+procedure division.
+call 'S' using g
+call 'S' using by content g
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 p pic x(4).
+procedure division using p.
+display p
+goback.
+end program S.
+--- out
+abcd
+abcd
+=== shs-142-ibm the same, given to a program by reference and by content (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcd'. 05 a pic s9(4). 05 r redefines a pic x(4).
+procedure division.
+call 'S' using g
+call 'S' using by content g
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 p pic x(4).
+procedure division using p.
+display p
+goback.
+end program S.
+--- out
+abcd
+abcd
+=== shs-142-gc the same, given to a program by reference and by content (cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcd'. 05 a pic s9(4). 05 r redefines a pic x(4).
+procedure division.
+call 'S' using g
+call 'S' using by content g
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 p pic x(4).
+procedure division using p.
+display p
+goback.
+end program S.
+--- out
+abcd
+abcd
+=== shs-143-mf the same with other contents and usages (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1 value '12.4'. 05 a1 pic 9(4). 05 r1 redefines a1 pic x(4).
+01 g2 value '000p'. 05 a2 pic s9(4). 05 r2 redefines a2 pic x(4).
+01 g3 value 'abcd'. 05 a3 pic s9(4) comp. 05 r3 redefines a3 pic x(2). 05 z3 pic x(2).
+01 g4 value 'abcd'. 05 a4 pic s9(7) comp-3. 05 r4 redefines a4 pic x(4).
+01 t pic x(4).
+procedure division.
+move g1 to t display t move g2 to t display t move g3 to t display t move g4 to t display t
+goback.
+--- out
+12.4
+000p
+abcd
+abcd
+=== shs-143-ibm the same with other contents and usages (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1 value '12.4'. 05 a1 pic 9(4). 05 r1 redefines a1 pic x(4).
+01 g2 value '000p'. 05 a2 pic s9(4). 05 r2 redefines a2 pic x(4).
+01 g3 value 'abcd'. 05 a3 pic s9(4) comp. 05 r3 redefines a3 pic x(2). 05 z3 pic x(2).
+01 g4 value 'abcd'. 05 a4 pic s9(7) comp-3. 05 r4 redefines a4 pic x(4).
+01 t pic x(4).
+procedure division.
+move g1 to t display t move g2 to t display t move g3 to t display t move g4 to t display t
+goback.
+--- out
+12.4
+000p
+abcd
+abcd
+=== shs-143-gc the same with other contents and usages (cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1 value '12.4'. 05 a1 pic 9(4). 05 r1 redefines a1 pic x(4).
+01 g2 value '000p'. 05 a2 pic s9(4). 05 r2 redefines a2 pic x(4).
+01 g3 value 'abcd'. 05 a3 pic s9(4) comp. 05 r3 redefines a3 pic x(2). 05 z3 pic x(2).
+01 g4 value 'abcd'. 05 a4 pic s9(7) comp-3. 05 r4 redefines a4 pic x(4).
+01 t pic x(4).
+procedure division.
+move g1 to t display t move g2 to t display t move g3 to t display t move g4 to t display t
+goback.
+--- out
+12.4
+000p
+abcd
+abcd
+=== shs-143n-mf no VALUE at all (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1. 05 a1 pic 9(4). 05 r1 redefines a1 pic x(4).
+01 g3. 05 a3 pic s9(7) comp-3. 05 r3 redefines a3 pic x(4).
+01 t pic x(4).
+procedure division.
+move g1 to t if t = spaces display 'spaces' end-if if t = low-values display 'zeros' end-if
+move g3 to t if t = spaces display 'spaces' end-if if t = low-values display 'zeros' end-if
+goback.
+--- out
+spaces
+spaces
+=== shs-143n-ibm no VALUE at all (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1. 05 a1 pic 9(4). 05 r1 redefines a1 pic x(4).
+01 g3. 05 a3 pic s9(7) comp-3. 05 r3 redefines a3 pic x(4).
+01 t pic x(4).
+procedure division.
+move g1 to t if t = spaces display 'spaces' end-if if t = low-values display 'zeros' end-if
+move g3 to t if t = spaces display 'spaces' end-if if t = low-values display 'zeros' end-if
+goback.
+--- out
+zeros
+zeros
+=== shs-144-mf the same in a table, an inner group, with three descriptions, and with a group as redefinition (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1 value 'abcdefgh'. 03 k occurs 2. 05 a1 pic 9(4). 05 r1 redefines a1 pic x(4).
+01 g2 value 'abcdef'. 03 h. 05 a2 pic 9(4). 05 r2 redefines a2 pic x(4). 03 z pic x(2).
+01 g3 value 'abcd'. 05 a3 pic 9(4). 05 r3 redefines a3 pic x(4). 05 q3 redefines a3 pic 9(2)v99.
+01 g4 value 'abcd'. 05 a4 pic 9(4). 05 r4 redefines a4. 07 r41 pic 9(2). 07 r42 pic 9(2).
+01 g5 value 'abcd'. 05 a5 pic 9(2) occurs 2. 05 r5 redefines a5 pic x(4).
+01 t pic x(8).
+procedure division.
+move g1 to t display t move g2 to t display t move g3 to t display t move g4 to t display t move g5 to t display t
+goback.
+--- out
+abcdefgh
+abcdef  
+abcd    
+abcd    
+abcd    
+=== shs-144-ibm the same in a table, an inner group, with three descriptions, and with a group as redefinition (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1 value 'abcdefgh'. 03 k occurs 2. 05 a1 pic 9(4). 05 r1 redefines a1 pic x(4).
+01 g2 value 'abcdef'. 03 h. 05 a2 pic 9(4). 05 r2 redefines a2 pic x(4). 03 z pic x(2).
+01 g3 value 'abcd'. 05 a3 pic 9(4). 05 r3 redefines a3 pic x(4). 05 q3 redefines a3 pic 9(2)v99.
+01 g4 value 'abcd'. 05 a4 pic 9(4). 05 r4 redefines a4. 07 r41 pic 9(2). 07 r42 pic 9(2).
+01 g5 value 'abcd'. 05 a5 pic 9(2) occurs 2. 05 r5 redefines a5 pic x(4).
+01 t pic x(8).
+procedure division.
+move g1 to t display t move g2 to t display t move g3 to t display t move g4 to t display t move g5 to t display t
+goback.
+--- out
+abcdefgh
+abcdef  
+abcd    
+abcd    
+abcd    
+=== shs-144-gc the same in a table, an inner group, with three descriptions, and with a group as redefinition (cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1 value 'abcdefgh'. 03 k occurs 2. 05 a1 pic 9(4). 05 r1 redefines a1 pic x(4).
+01 g2 value 'abcdef'. 03 h. 05 a2 pic 9(4). 05 r2 redefines a2 pic x(4). 03 z pic x(2).
+01 g3 value 'abcd'. 05 a3 pic 9(4). 05 r3 redefines a3 pic x(4). 05 q3 redefines a3 pic 9(2)v99.
+01 g4 value 'abcd'. 05 a4 pic 9(4). 05 r4 redefines a4. 07 r41 pic 9(2). 07 r42 pic 9(2).
+01 g5 value 'abcd'. 05 a5 pic 9(2) occurs 2. 05 r5 redefines a5 pic x(4).
+01 t pic x(8).
+procedure division.
+move g1 to t display t move g2 to t display t move g3 to t display t move g4 to t display t move g5 to t display t
+goback.
+--- out
+abcdefgh
+abcdef  
+abcd    
+abcd    
+abcd    
+=== shs-145-mf the first description has characters, or the number is one: no difference (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1 value 'abcd'. 05 a1 pic x(4). 05 r1 redefines a1 pic 9(4).
+01 g2 value 'abcd'. 05 a2. 07 a21 pic 9(2). 07 a22 pic 9(2). 05 r2 redefines a2 pic 9(4).
+01 g3 value '0012'. 05 a3 pic s9(4). 05 r3 redefines a3 pic x(4).
+01 g4 value 'abcd'. 05 a4 pic 9(4). 05 r4 redefines a4 pic x(4).
+01 t pic x(4).
+procedure division.
+move g1 to t display t move g2 to t display t move g3 to t display t move g4 to t display t
+if t = 'zz' display a4 end-if
+goback.
+--- out
+abcd
+abcd
+0012
+abcd
+=== shs-145-ibm the first description has characters, or the number is one: no difference (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1 value 'abcd'. 05 a1 pic x(4). 05 r1 redefines a1 pic 9(4).
+01 g2 value 'abcd'. 05 a2. 07 a21 pic 9(2). 07 a22 pic 9(2). 05 r2 redefines a2 pic 9(4).
+01 g3 value '0012'. 05 a3 pic s9(4). 05 r3 redefines a3 pic x(4).
+01 g4 value 'abcd'. 05 a4 pic 9(4). 05 r4 redefines a4 pic x(4).
+01 t pic x(4).
+procedure division.
+move g1 to t display t move g2 to t display t move g3 to t display t move g4 to t display t
+if t = 'zz' display a4 end-if
+goback.
+--- out
+abcd
+abcd
+0012
+abcd
+=== shs-145-gc the first description has characters, or the number is one: no difference (cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1 value 'abcd'. 05 a1 pic x(4). 05 r1 redefines a1 pic 9(4).
+01 g2 value 'abcd'. 05 a2. 07 a21 pic 9(2). 07 a22 pic 9(2). 05 r2 redefines a2 pic 9(4).
+01 g3 value '0012'. 05 a3 pic s9(4). 05 r3 redefines a3 pic x(4).
+01 g4 value 'abcd'. 05 a4 pic 9(4). 05 r4 redefines a4 pic x(4).
+01 t pic x(4).
+procedure division.
+move g1 to t display t move g2 to t display t move g3 to t display t move g4 to t display t
+if t = 'zz' display a4 end-if
+goback.
+--- out
+abcd
+abcd
+0012
+abcd
+=== shs-146a-mf a redefinition longer than the first description, which alone is named (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-146a-ibm a redefinition longer than the first description, which alone is named (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-146b-mf a redefinition longer than the first description, which alone is named (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(9) comp. 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-146b-ibm a redefinition longer than the first description, which alone is named (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(9) comp. 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-146c-mf a redefinition longer than the first description, which alone is named (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(7) comp-3. 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-146c-ibm a redefinition longer than the first description, which alone is named (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(7) comp-3. 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-146d-mf the same, both are named, the first one has characters (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic x(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t move a to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+abcd        
+=== shs-146d-ibm the same, both are named, the first one has characters (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic x(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t move a to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+abcd        
+=== shs-146e-mf the same, the redefinition is a number, the first one a group (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value '123456zz'. 05 a. 10 a1 pic x(2). 10 a2 pic x(2). 05 r redefines a pic 9(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t display r
+goback.
+--- out
+123456zz    
+123456
+=== shs-146e-ibm the same, the redefinition is a number, the first one a group (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value '123456zz'. 05 a. 10 a1 pic x(2). 10 a2 pic x(2). 05 r redefines a pic 9(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t display r
+goback.
+--- out
+123456zz    
+123456
+=== shs-146f-mf the same in a table (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzzghijklyy'. 03 o occurs 2. 05 a pic 9(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(16).
+procedure division.
+move g to t display t move r(2) to t display t
+goback.
+--- out
+abcdefzzghijklyy
+ghijkl          
+=== shs-146f-ibm the same in a table (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzzghijklyy'. 03 o occurs 2. 05 a pic 9(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(16).
+procedure division.
+move g to t display t move r(2) to t display t
+goback.
+--- out
+abcdefzzghijklyy
+ghijkl          
+=== shs-147a-mf three descriptions, the last one is the longest (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefghzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(8). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move q to t display t
+goback.
+--- out
+abcdefghzz  
+abcdefgh    
+=== shs-147a-ibm three descriptions, the last one is the longest (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefghzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(8). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move q to t display t
+goback.
+--- out
+abcdefghzz  
+abcdefgh    
+=== shs-147b-mf three descriptions, the last one is the longest (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefghzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(8). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move r to t display t move q to t display t
+goback.
+--- out
+abcdefghzz  
+abcdef      
+abcdefgh    
+=== shs-147b-ibm three descriptions, the last one is the longest (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefghzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(8). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move r to t display t move q to t display t
+goback.
+--- out
+abcdefghzz  
+abcdef      
+abcdefgh    
+=== shs-147c-mf three descriptions, the last one is the longest (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefghzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(8). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move q to t display t if t = 'q' display a end-if
+goback.
+--- out
+abcdefghzz  
+abcdefgh    
+=== shs-147c-ibm three descriptions, the last one is the longest (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefghzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(8). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move q to t display t if t = 'q' display a end-if
+goback.
+--- out
+abcdefghzz  
+abcdefgh    
+=== shs-147d-mf three descriptions, the longest one is not named (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(4). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-147d-ibm three descriptions, the longest one is not named (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(4). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-148-mf the VALUE is that of the first description (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g. 05 a pic x(4) value 'abcd'. 05 r redefines a pic x(6). 05 z pic x(2) value 'zz'.
+01 t pic x(12).
+procedure division.
+move g to t display t if r = 'abcd' display 'spaces' else display 'zeros' end-if move a to t display t
+goback.
+--- out
+abcd  zz    
+spaces
+abcd        
+=== shs-148-ibm the VALUE is that of the first description (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g. 05 a pic x(4) value 'abcd'. 05 r redefines a pic x(6). 05 z pic x(2) value 'zz'.
+01 t pic x(12).
+procedure division.
+move g to t display t if r = 'abcd' display 'spaces' else display 'zeros' end-if move a to t display t
+goback.
+--- out
+abcd  zz    
+zeros
+abcd        
+=== shs-149a-mf neither is named, or the first one alone, which Java refuses (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: G is used as a whole, and a part of it only by the item which REDEFINES it, or not at all
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+goback.
+--- out
+abcdefzz    
+=== shs-149a-ibm neither is named, or the first one alone, which Java refuses (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: G is used as a whole, and a part of it only by the item which REDEFINES it, or not at all
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+goback.
+--- out
+abcdefzz    
+=== shs-149b-mf neither is named, or the first one alone, which Java refuses (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: G is used as a whole, and a part of it only by the item which REDEFINES it, or not at all
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic x(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move a to t display t
+goback.
+--- out
+abcdefzz    
+abcd        
+=== shs-149b-ibm neither is named, or the first one alone, which Java refuses (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: G is used as a whole, and a part of it only by the item which REDEFINES it, or not at all
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic x(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move a to t display t
+goback.
+--- out
+abcdefzz    
+abcd        
+=== shs-150-mf level 01, without REDEFINES longer in the storage of a VALUE (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF run wrong compiled wrong java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+01 t pic x(12).
+procedure division.
+if r = 'abcd' display 'spaces' else display 'zeros' end-if move a to t display t
+goback.
+--- out
+spaces
+abcd        
+=== shs-150-ibm level 01, without REDEFINES longer in the storage of a VALUE (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+01 t pic x(12).
+procedure division.
+if r = 'abcd' display 'spaces' else display 'zeros' end-if move a to t display t
+goback.
+--- out
+zeros
+abcd        
+=== shs-150-gc level 01, without REDEFINES longer in the storage of a VALUE (cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+01 t pic x(12).
+procedure division.
+if r = 'abcd' display 'spaces' else display 'zeros' end-if move a to t display t
+goback.
+--- out
+zeros
+abcd        

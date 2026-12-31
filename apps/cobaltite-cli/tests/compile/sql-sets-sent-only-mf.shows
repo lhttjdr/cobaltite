@@ -1,0 +1,3 @@
+BEFORE
+not supported: an answer which sets N, as no parameter of the call gives a value back: CALL P(:N:IA, :N:IB IN)
+!AFTER

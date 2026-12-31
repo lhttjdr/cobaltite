@@ -86,7 +86,7 @@ Oracle 客户端可能需要的 ORACLE_HOME，也会使其中 `pcbcfg.cfg` 的�
   - `CONTEXT USE` 的每个运行时上下文都有自己的游标（12-6、12-7），因此也有自己的当前行，游标同名时也一样（`PST327` 到 `PST329`）。**受影响的程序：** 以前的版本中，`CURRENT OF` 取的是任一上下文最后一次 `FETCH` 得到的行，可能修改了那一行。程序不需要改动；请检查这类程序修改过的数据。
   - 对多表游标（连接、表的列表、`UNION`）使用 `CURRENT OF` 是不允许的，用应答时和用数据库时都一样：“You cannot use the CURRENT OF clause with a cursor declared with a join”（5-12）。测试：apps/cobaltite-cli/tests/oracle-refused。
 - `SELECT ... INTO` 比它能接收的多取一行：没有行为"未找到"，两行为 `-2112` 和 `21000`（表 8-4 的 SQL-02112），`SELECT_ERROR=NO` 时取第一行。
-- PL/SQL 块（`EXECUTE BEGIN ... END; END-EXEC`）和 `CALL` 交回它们赋给宿主变量的值；块中一个宿主变量无论出现在哪里都是同一个绑定变量。`CALL` 就是 SQL 的 CALL，原样交给数据库（G E-9），所以不存在的名字得到 ORA-06576；带 `INTO` 时，函数返回的值像查询的一行那样放进它的宿主变量，NULL 也一样（6-16）。
+- PL/SQL 块（`EXECUTE BEGIN ... END; END-EXEC`）和 `CALL` 交回它们赋给宿主变量的值；块中一个宿主变量无论出现在哪里都是同一个绑定变量。`CALL` 就是 SQL 的 CALL，原样交给数据库（G E-9），所以不存在的名字得到 ORA-06576；带 `INTO` 时，函数返回的值像查询的一行那样放进它的宿主变量，NULL 也一样（6-16）。动态 SQL 中的 `CALL` 也这样做：[预编译的 CALL](#procobol-prepared-call)。
 - `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束事务和连接。`COMMIT COMMENT 'text'`（也可以带 `RELEASE`）、`ROLLBACK TO SAVEPOINT`，以及结束一个存疑分布式事务、不影响当前事务的 `COMMIT` 和 `ROLLBACK FORCE`（G E-11、E-56），原样交给数据库。SQL Language Reference 23（COMMIT 的 FORCE Clause）有 `FORCE 'text', integer`，但 Oracle Database Free 23 对它给出 ORA-00922。方法 1 到 3 的动态 SQL 也执行；数据库在 [`PREPARE`](#prepare) 时解析文本。
 
 - `FETCH` 到 `EXEC SQL VAR` 的宿主变量：得到的值与回答时一样，经过外部数据类型（G 4-34 到 4-38）。游标查询中的宿主变量也是如此。
@@ -236,6 +236,7 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 - 已打开游标的语句被重新 `PREPARE` 之后，对该游标的 `FETCH` 和 `WHERE CURRENT OF` 会被拒绝，直到有一次 `OPEN` 成功：程序必须重新打开游标（C-6）。用相同的文本 `PREPARE` 也一样。
 - `OPEN` 出错之后游标就是未打开的，即使它以前是打开的：`FETCH` 和 `CLOSE` 属于 `USQ077`，`CURRENT OF` 得到 SQL-02118（5-12）。
 - 在 Java 中，`PREPARE` 使用包 DBMS_SQL 和 DBMS_UTILITY，因为 JDBC 不能只做解析。连接的用户不能调用它们时，拒绝执行。
+- 带描述符的 `CALL`，以及 Java 中每个参数带有值的 `CALL`，也通过 DBMS_SQL 询问数据库：[预编译的 CALL](#procobol-prepared-call)。
 
 **受影响的程序。** 早期版本的 `PREPARE` 只保存文本并返回 0。示例是 `apps/cobaltite-cli/tests/oracle-statements/` 中的程序，它们显示新的结果。
 
@@ -321,6 +322,79 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 - 数据定义语句在 `PREPARE` 时已经执行，之后的第一个 `OPEN` 不再做任何事；第二个与第二个 `EXECUTE` 一样被拒绝。
 - 对这样的游标执行 `FETCH` 会被拒绝，因为没有任何一页说明结果。
 - 使用描述文件的回答时，取该语句的回答（带 `row-count`），而不是带 `rows` 的回答。
+
+<a id="procobol-prepared-call"></a>
+
+### 预编译的 CALL
+
+`PREPARE` 或 `EXECUTE IMMEDIATE` 文本中的 `CALL` 就是 `EXEC SQL` 的 `CALL`（Pro\*COBOL Programmer's Guide 10.2，6-16）。例程赋给 OUT 或 IN OUT 参数的值，以及带 `INTO` 的函数值，都放进 `USING` 的宿主变量（9-22）。对它的游标执行 `OPEN` 也一样（11-22）。
+
+```cobol
+01 RATE-NO PIC S9(4) COMP VALUE 7.
+01 RATE PIC S9(3)V99 COMP-3 VALUE 0.
+01 RATE-I PIC S9(4) COMP.
+01 SHOWN PIC Z9.99.
+01 STMT PIC X(40).
+PROCEDURE DIVISION.
+    MOVE "CALL SET_RATE(:NO, :NEW)" TO STMT.
+    EXEC SQL PREPARE S1 FROM :STMT END-EXEC.
+    EXEC SQL EXECUTE S1 USING :RATE-NO, :RATE:RATE-I END-EXEC.
+    IF SQLCODE = 0 AND RATE-I = 0
+        MOVE RATE TO SHOWN
+        DISPLAY SHOWN.
+    STOP RUN.
+```
+
+- 使用数据库时，如果 `SET_RATE` 把第二个参数设为 1.08，程序显示 ` 1.08`。
+- 使用 `plsql = "interpreter"` 时，过程是程序自己创建的那个。
+- 使用描述中的回答时，`sets` 写出返回的值，名字用宿主变量名或占位符名：
+
+```toml
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "CALL SET_RATE(:NO, :NEW)"
+sqlcode = 0
+sets = { RATE = 1.08 }
+```
+
+被拒绝的情况，以及应改成的写法：
+
+| 情况 | 消息 | 写法 |
+| --- | --- | --- |
+| 使用数据库或解释器，`USING` 中有宿主表 | `and blocks of PL/SQL; for a CALL write the block BEGIN ...; END; in its place` | `BEGIN P(:A); END;` |
+| 使用数据库或解释器，带描述符或 SQLDA，且参数是 OUT 或 IN OUT，或使用数据库时数据库没有告知；在 `CALL` 执行之前拒绝 | `a CALL with a descriptor or an SQLDA which gives the place-holder :A a value, or may give it one: name the host variables in USING` | `USING :V:I` |
+| 使用数据库时，`CALL` 的文本含有只属于 SQL 的函数（如 `DECODE`），使用描述符，所有参数都是 IN 时也一样；在 `CALL` 执行之前拒绝 | `a CALL with a descriptor or an SQLDA whose text has a function which only SQL has, as DECODE, so that the database does not tell its parameters: write the function in PL/SQL, as CASE for DECODE, and name the host variables in USING` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` 和 `USING :V:I` |
+| 使用数据库时，同上，`USING` 中有 NULL 文本或短的 `VARRAW`，静态或预编译；在 `CALL` 执行之前拒绝 | `whether the CALL only reads a host variable, which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` |
+| 使用回答：`USING` 中有宿主变量、描述符或 SQLDA，而只有 `other-sql`；所有参数都是 IN 时也一样 | `the description of the input has no answer for` | 加上如上的回答；使用描述符或 SQLDA 时不写 `sets` |
+| Java，使用数据库：PICX=CHARF 的 `PIC X` 用于 OUT 或 IN OUT 参数；静态 CALL 也一样 | `for which the JDBC driver has no CHAR bind of a size in bytes; write the block BEGIN ...; END; in its place` | `BEGIN P(:A); END;` |
+| Java，使用数据库：参数带有值，而数据库没有告知参数的方向；静态 CALL 也一样 | `which the database does not tell, as where the user may not call DBMS_SQL: write the block BEGIN ...; END; in its place` | 同上 |
+| Java，使用数据库：这种 `CALL` 的参数带有值；静态 CALL 也一样 | `which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` |
+| Java，使用数据库：这种 `CALL` 的参数使用 PICX=CHARF 的 `PIC X`；静态 CALL 也一样 | `write the function in PL/SQL, as CASE for DECODE, and write the block BEGIN ...; END; in its place` | `EXECUTE BEGIN P(CASE WHEN 1 = 1 THEN 2 END, :A); END; END-EXEC.` |
+| 询问时数据库不能编译这个 `CALL`，执行时却成功 | `as the database compiled it when it ran, but not when it was asked` | 同上；使用描述符时写 `USING :V:I` |
+
+- 询问数据库时使用 `DBMS_SQL.PARSE`，它只编译 `CALL` 而不执行：在带描述符的 `CALL` 之前询问，Java 则在每个参数带有值的 `CALL` 之前询问。用户不能调用 DBMS_SQL 时，得到上面的拒绝。
+- 使用数据库时，文本含有只属于 SQL 的函数（如 `DECODE`、`DUMP` 或 `VSIZE`）的 `CALL` 不是 PL/SQL 块：询问得到 PLS-00204，不能告知任何参数；解析 `CALL` 本身也不能告知。因此在必须知道参数的地方，在 `CALL` 执行之前拒绝：使用描述符、Java 中参数带有值或使用 PICX=CHARF 的 `PIC X`，以及 `USING` 中有 NULL 文本或短的 `VARRAW`。把这些函数写成 PL/SQL，`DECODE` 写成 `CASE`；这样询问就能编译，`CALL` 也能执行。使用 `plsql = "interpreter"` 时，这样的 `CALL` 会运行并给出 ORA-06550 PLS-00204（SQLCODE -6550）：PLS-00204 的询问只属于数据库。
+- 使用回答、`USING` 中有宿主表而只有 `other-sql` 时，表保持原样，SQLCODE 是 `other-sql` 的值。
+
+结果会改变的程序：
+
+| 程序 | 旧结果 | 新结果 | 怎么做 |
+| --- | --- | --- | --- |
+| 使用数据库时，执行预编译的 `CALL`，过程给出值 | 数据项保持原值，SQLCODE 0 | 数据项得到该值；NULL 而没有指示变量时 SQLCODE 为 -1405 | 可能为 NULL 时加上指示变量 |
+| 同上，或 `EXECUTE IMMEDIATE 'CALL ...'`，使用 `plsql = "interpreter"` 而没有 `connect` | 由回答或 `other-sql` 代替 | 过程真正执行，错误也会出现；程序没有创建的过程是 -6576 | 在程序中创建过程，或用 `plsql = "mock"` 使用回答 |
+| 执行预编译的 `CALL`，`USING` 中有宿主变量（不是宿主表）、描述符或 SQLDA，而只有 `other-sql` | `other-sql` 的 SQLCODE | 运行停止：没有回答 | 加上回答：宿主变量用 `sets`，描述符或 SQLDA 不写 `sets` |
+| 执行预编译的 `CALL`，它给 VARYING 或 `VAR ... IS VARCHAR` 的字符数多于长度字段原来的值 | 值丢失 | 运行停止，`USQ096` | 在此之前把声明长度 `MOVE` 到长度字段 |
+| 预编译 `CALL` 的两个 OUT 参数用同一个数据项，而得到不同的值 | 值丢失 | 运行停止，`USQ125` | 每个参数使用自己的数据项 |
+| 使用数据库或解释器，用描述符或 SQLDA 通过 `EXECUTE` 或 `OPEN` 执行预编译的 `CALL`，过程给出值 | 什么也没有返回 | 在 `CALL` 之前停止 | 在 `USING` 中写出宿主变量 |
+| 用宿主表执行预编译的 `CALL`，由没有 `connect` 的解释器执行 | 过程没有执行 | 停止 | `BEGIN P(:A); END;` |
+| 使用数据库时，执行文本含有只属于 SQL 的函数（如 `DECODE`）的 `CALL`：使用描述符（所有参数都是 IN 时也一样），或 Java 中参数带有值或使用 PICX=CHARF 的 `PIC X` | 可以运行 | 在 `CALL` 之前停止 | 把这些函数写成 PL/SQL，`DECODE` 写成 `CASE`，并在 `USING` 中写出宿主变量；Java 中写 `CASE`，使用 PICX=CHARF 的 `PIC X` 时改写为块 |
+| 使用数据库时，把 NULL 文本或短的 `VARRAW` 传给文本含有只属于 SQL 的函数（如 `DECODE`）的 `CALL` 的参数 | 可以运行；NULL 文本得到空格，静态 `CALL` 中短的 `VARRAW` 以 `USQ078` 停止 | 在 `CALL` 之前停止 | 把这些函数写成 PL/SQL，`DECODE` 写成 `CASE` |
+| 翻译成 Java，并给 `CALL` 的 IN 参数传值，或 OUT 参数把 NULL 交给已有值的数据项；静态 CALL 也一样 | `CALL` 执行之后停止 | 继续运行 | 重新翻译 |
+| 翻译成 Java，`CALL` 的 OUT 参数的数据项中有值，而用户不能调用 DBMS_SQL | 可以运行 | 在 `CALL` 之前停止 | `BEGIN P(:A); END;`，或授予用户该权限 |
+| 由这样的用户用描述符执行预编译的 `CALL` | 可以运行，返回的值丢失 | 在 `CALL` 之前停止，所有参数都是 IN 时也一样 | 在 `USING` 中写出宿主变量，或授予该权限 |
+
+测试：`the_guide_of_a_prepared_call`、`a_prepared_call_with_answers_6_16_9_22`、`a_prepared_call_by_the_interpreter_6_16_9_22`、`a_prepared_call_with_the_database_6_16_9_22`、`parameters_of_a_call_which_the_database_does_not_tell_9_23`。
 
 ### 使用数据库的测试
 

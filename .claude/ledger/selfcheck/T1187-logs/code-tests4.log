@@ -1,0 +1,26 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0e0a139cdb83655ae (2 other runs there)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 21.70s
+  Executable tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
+
+running 4 tests
+test missing_header_cics_without_commarea_and_call_look_alikes_rif_101_102 ... ok
+test entry_giving_alone_in_rm_rif_103_108 ... ok
+test rules_standing_in_rif_104_105_106_107 ... ok
+test rules_standing_iso_and_rm_gc_iso1985_rif_079_to_095_086_088_089_090 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 129 filtered out; finished in 29.55s
+
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5407821a317b87f6/out/flow_trace-5407821a317b87f6)
+
+running 1 test
+test the_graph_has_what_the_runs_show ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 47 filtered out; finished in 21.30s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

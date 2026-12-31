@@ -189,8 +189,12 @@ pub fn check_main_program(program: &Program, given: usize) -> std::result::Resul
 /// For Micro Focus the RETURN-CODE of a program which calls one without RETURNING gets what that
 /// one leaves in the system area. If the two have RETURN-CODE of other sizes (RTNCODE-SIZE), some
 /// of its bytes are undefined, or lost, by the size of each and the system (HRCDRHCDIR5S).
+/// A program of another dialect has no system area, so the CALL is refused with the words of [`check_returning`].
 pub fn check_return_codes(caller: &Program, called: &Program, returning: Option<&Returning>) -> std::result::Result<(), String> {
     let gets_area = caller.rules.by_value == ByValue::SystemArea && returning.is_none() && called.returning.is_none();
+    if gets_area && called.rules.by_value != ByValue::SystemArea {
+        system_area(called)?;
+    }
     let (size, other) = (caller.return_code.size, called.return_code.size);
     // "S9(18) COMP" of the program which is called for one of 4 bytes: its low bytes come back (HRCDRHCDIR5S).
     let gets_low_bytes = caller.system_area == Some(8) && size == 4 && other == 8;
@@ -199,6 +203,27 @@ pub fn check_return_codes(caller: &Program, called: &Program, returning: Option<
         return Err(format!("not supported: {} calls {}, whose RETURN-CODE has {other} bytes and its own {size}, {why}", caller.name, called.name));
     }
     Ok(())
+}
+
+/// Whether two places have numbers of one description, byte order and size included, so that the bytes of one are the number in the other.
+/// RETURN-CODE is `S9(4) BINARY` for IBM (Enterprise COBOL 6.4 Language Reference, p. 24) and `S9(9) COMP-5` for GnuCOBOL: between two
+/// which are not alike the number goes by a MOVE.
+pub fn is_same_number(from: &Place, to: &Place) -> bool {
+    from.size == to.size && from.kind == to.kind
+}
+
+/// Why RETURN-CODE of `caller`, which called `called` without RETURNING, cannot get the item of RETURNING in the header of `called`: it has
+/// another size. `None` if it has the same one, or if there is no such item. `given`: the bytes which it has now, as OCCURS DEPENDING ON can
+/// make it shorter than its description.
+pub fn refused_returning_item(caller: &Program, called: &Program, given: usize) -> Option<String> {
+    let (item, size) = (called.returning.as_ref()?, caller.return_code.size);
+    (given != size).then(|| {
+        format!(
+            "not supported: {} has RETURNING in its header, and is called without it: {1} has {given} bytes, and RETURN-CODE has {size}. Give the CALL \
+             the phrase RETURNING, with a numeric item described as {1}, or with PIC 9 of its length where {1} has digits as characters",
+            called.name, item.name
+        )
+    })
 }
 
 /// Whether it is the special register RETURN-CODE. In the system area of Micro Focus it is COMP-5 (HRLHLHPDF907), whatever
@@ -653,6 +678,7 @@ impl Lowerer<'_> {
 
     /// The name of a program to call.
     pub fn name_of_program(&self, node: &Rc<Tree>) -> Result<Operand> {
+        self.uses_unsettled("run.program-names");
         // [MF] A DBCS literal is a name of its characters (HRLHLHDBCS12, HRLHLHDBCS13).
         let name = self.name_with_dbcs(node, || {
             if matches!(node.name(), Some("alphanumericLiteral" | "alphanumeric")) { self.literal(node) } else { self.operand(node) }
@@ -1121,7 +1147,8 @@ impl Lowerer<'_> {
     /// `size` is that of SIZE, which only follows something BY VALUE.
     pub(crate) fn argument(&mut self, a: &Rc<Tree>, by: By, size: Option<usize>, s: &Tree) -> Result<Argument> {
         if a.has_child("omitted") {
-            self.needs("run.by-value", a)?;
+            // BY REFERENCE it is a null address, which has no bytes of its own.
+            if by == By::Value { self.needs("run.by-value", a)? } else { self.has_rule("run.by-value", a)? }
             if by == By::Value && self.rules.by_value == ByValue::SystemArea {
                 // "If BY REFERENCE does not immediately precede OMITTED, subsequent parameters are passed by the convention
                 // previously in force and the omitted parameter is treated as if the program had specified BY VALUE 0"
@@ -1273,7 +1300,8 @@ impl Lowerer<'_> {
             }
             Operand::Text(t) | Operand::National(t) => (t.len(), Operand::Text(t)),
             Operand::Number(n, digits) if is_length || self.rules.passes_integers() => {
-                self.needs("run.by-value", node)?;
+                // Only the integers of GnuCOBOL are in the order of the machine: the others have the highest byte first (`number_to_pass`).
+                if self.rules.passes_integers() { self.needs("run.by-value", node)? } else { self.has_rule("run.by-value", node)? }
                 let place = self.number_to_pass(n, digits, (is_length, false), None, node, s)?;
                 return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false, below_01: false });
             }
@@ -1350,6 +1378,8 @@ impl Lowerer<'_> {
 
     /// A pointer, ADDRESS OF or NULL.
     fn passed_pointer(&mut self, node: &Rc<Tree>, at: Address, by_reference: bool, s: &Tree) -> Result<Argument> {
+        // The program gets the bytes of the address, also of the special register, which is no item of this program.
+        self.uses_unsettled("run.byte-order");
         let below_01 = matches!(&at, Address::In(p) if p.item.is_some_and(|i| self.owner(p).program.items[i].parent.is_some()));
         let place = match (&at, by_reference) {
             (Address::In(p), true) => p.clone(),

@@ -509,3 +509,127 @@ fn external_floating_point_pictures() {
     }
     assert_eq!(found_with(data, "DISPLAY F1.", Options::of(Dialect::GnuCobol)), Vec::<String>::new());
 }
+
+/// FML-053, 126, 127: a name after NAME, TYPE and SUPPRESS of JSON and XML is of all occurrences: it "cannot be reference modified or
+/// subscripted" (Enterprise COBOL 6.4 Language Reference SC27-8713-03, pp. 376, 377, 388, 389, 484, 485). So are the items of
+/// CONVERTING, INDICATING and IGNORING: those of INDICATING have "the same dimension" (p. 387). The items which the statement
+/// itself reads and writes need their subscripts, and so do items of another group and an indicator in other tables: `run` refuses them.
+#[test]
+fn names_of_json_and_xml_without_subscripts() {
+    let data = "01 J PIC X(99).\n01 I PIC 9.\n01 G.\n 02 T OCCURS 2.\n  03 A PIC X.\n   88 A1 VALUE 'a' FALSE 'b'.\n   88 A2 VALUE 'c'.\n  03 B PIC X.\n 02 C PIC X.\n 02 S OCCURS 3.\n  03 D PIC X.\n\
+                01 V.\n 02 VT OCCURS 2.\n  03 K PIC X.\n   88 K1 VALUE 'k'.\n 02 VS OCCURS 1.\n  03 K0 PIC X.";
+    for dialect in [Dialect::Ibm, Dialect::MicroFocus] {
+        let of = |statement: &str| found_with(data, statement, Options::of(dialect));
+        for statement in [
+            "JSON GENERATE J FROM G NAME OF T IS 'tt' A OF T IS 'aa'.",
+            "JSON GENERATE J FROM G SUPPRESS A T WHEN SPACE.",
+            "JSON GENERATE J FROM G CONVERTING A TO JSON BOOLEAN USING 'a'.",
+            "JSON GENERATE J FROM G INDICATING B IS JSON NULL USING 'a' IN A.",
+            "JSON PARSE J INTO G NAME OF T IS 'tt'.",
+            "JSON PARSE J INTO G NAME OF G IS OMITTED A IS 'aa' SUPPRESS B T.",
+            "JSON PARSE J INTO G CONVERTING A FROM JSON BOOLEAN USING 'a' AND 'b'.",
+            "JSON PARSE J INTO G IGNORING JSON NULL FOR B.",
+            // The condition-names are of A, and the indicator has as many tables with as many occurrences.
+            "JSON GENERATE J FROM G CONVERTING A TO JSON BOOLEAN USING A1.",
+            "JSON GENERATE J FROM G INDICATING B IS JSON NULL USING A1.",
+            "JSON PARSE J INTO G CONVERTING A FROM JSON BOOLEAN USING A1 AND A2.",
+            "JSON PARSE J INTO G INDICATING B IS JSON NULL USING 'Y' AND 'N' IN K.",
+            "JSON PARSE J INTO G INDICATING B IS JSON NULL USING 'Y' AND 'N' IN D.",
+            "XML GENERATE J FROM G NAME OF T IS 'tt' TYPE OF A IS ATTRIBUTE SUPPRESS B WHEN SPACE.",
+        ] {
+            assert!(!of(statement).iter().any(|t| t.contains("subscript")), "{dialect:?} {statement}: {:?}", of(statement));
+        }
+        for (statement, name) in [("JSON GENERATE J FROM T.", "T"), ("JSON GENERATE A FROM G.", "A"), ("JSON PARSE A INTO G.", "A"), ("JSON PARSE J INTO T SUPPRESS A.", "T"), ("XML GENERATE J FROM T.", "T"),
+            ("JSON PARSE J INTO G INDICATING C IS JSON NULL USING 'Y' AND 'N' IN K.", "K"),
+            ("JSON PARSE J INTO G INDICATING D IS JSON NULL USING 'Y' AND 'N' IN K.", "K"),
+            ("JSON PARSE J INTO G INDICATING B IS JSON NULL USING 'Y' AND 'N' IN K0.", "K0"),
+            ("JSON PARSE J INTO G INDICATING C IS JSON NULL USING K1.", "K1"),
+            ("JSON GENERATE J FROM G INDICATING B IS JSON NULL USING 'a' IN K.", "K"),
+            ("JSON GENERATE J FROM G CONVERTING A TO JSON NULL USING K.", "K"),
+            ("JSON GENERATE J FROM G CONVERTING A TO JSON BOOLEAN USING K1.", "K1"),
+            ("JSON GENERATE J FROM G CONVERTING K TO JSON BOOLEAN USING 'a'.", "K"),
+            ("JSON GENERATE J FROM G NAME OF K IS 'kk'.", "K"),
+            ("JSON GENERATE J FROM G SUPPRESS K.", "K"),
+            ("JSON PARSE J INTO G SUPPRESS K.", "K"),
+            ("JSON PARSE J INTO G IGNORING JSON NULL FOR K.", "K"),
+            ("XML GENERATE J FROM G TYPE OF K IS ELEMENT.", "K"),
+        ] {
+            assert!(of(statement).contains(&format!("~{name} needs 1 subscript, but has none")), "{dialect:?} {statement}: {:?}", of(statement));
+        }
+    }
+}
+
+/// FML-054, 128: COUNT, COUNT-MAX and COUNT-MIN are of a table, whose "subscripting is prohibited in this context" (RM/COBOL Language
+/// Reference Manual, second edition, pp. 14, 516), also of a table in a table. HIGHEST-VALUE and the others are of an item.
+#[test]
+fn counts_of_a_table_in_rm_pp_14_516() {
+    let data = "01 N PIC 9(4).\n01 G.\n 02 T OCCURS 2.\n  03 I PIC 9 OCCURS 3.";
+    let of = |statement: &str| found_with(data, statement, Options::of(Dialect::Rm));
+    for register in ["COUNT", "COUNT-MAX", "COUNT-MIN"] {
+        for name in ["OF T", "IN T", "OF T OF G", "OF I", "OF I IN T"] {
+            assert_eq!(of(&format!("MOVE {register} {name} TO N.")), [""; 0], "{register} {name}");
+        }
+    }
+    assert_eq!(of("MOVE HIGHEST-VALUE OF I TO N."), ["~I needs 2 subscripts, but has none"]);
+    assert_eq!(of("MOVE I TO N."), ["~I needs 2 subscripts, but has none"]);
+}
+
+/// INTO of READ and RETURN is a MOVE of the record, if the file has one description of it (Enterprise COBOL 6.5 Language Reference, pp. 417, 418,
+/// 438 and 444; HRLHLHPDFB02 and HRLHLHPDFA02, rules 3a to 3c; X3.23-1985 VI-104 and VII-45): what cannot be moved is told as of MOVE. Not where it
+/// is a move of groups, by RECORD VARYING (HRLHLHPDFB04) or NOIOCONV (HRCDRHCDIR3U), nor for GnuCOBOL, which moves characters.
+#[test]
+fn into_as_move() {
+    let with = |select: &str, clauses: &str, records: &str, to: &str, options: Options| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'f'{select}.\n\
+             SELECT S ASSIGN TO 's'.\nDATA DIVISION.\nFILE SECTION.\nFD F{clauses}.\n{records}\nSD S.\n01 SR PIC A(4).\nWORKING-STORAGE SECTION.\n01 T {to}.\n\
+             PROCEDURE DIVISION.\nP1.\nOPEN INPUT F. READ F INTO T. CLOSE F.\nSORT S ON ASCENDING KEY SR USING F OUTPUT PROCEDURE P2. STOP RUN.\n\
+             P2.\nRETURN S INTO T AT END CONTINUE.\n"
+        );
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let results = parser.parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let m = analyze(&results.tree.unwrap(), options);
+        let issues = m.programs[0].issues.iter().filter(|i| i.text.contains(" INTO moves "));
+        issues.map(|i| format!("{}{}", if i.certainty == Certainty::Sure { "" } else { "~" }, i.text)).collect::<Vec<_>>()
+    };
+    let (ibm, mf, iso) = (|| Options::of(Dialect::Ibm), || Options::of(Dialect::MicroFocus), || Options::of(Dialect::Iso1985));
+    let x = "a record with PICTURE X is moved as an integer";
+    let group = "a record which is a group is moved as its characters";
+    let read = |what: &str, to: &str, remedy: &str| format!("R is {what}, so it cannot be moved to T, which is {to}: READ INTO moves the record as MOVE does; {remedy}");
+    let returned = format!("SR is alphabetic, so it cannot be moved to T, which is numeric: RETURN INTO moves the record as MOVE does; {x}");
+    for options in [ibm, mf] {
+        assert_eq!(with("", "", "01 R PIC A(4).", "PIC 9(4)", options()), [read("alphabetic", "numeric", x), returned.clone()]);
+        assert_eq!(with("", "", "01 R PIC 9(4).", "PIC A(4)", options()), [read("numeric", "alphabetic", group)]);
+        assert_eq!(with("", "", "01 R PIC XBXX.", "PIC ZZ9.9", options())[0], read("alphanumeric-edited", "numeric-edited", x));
+        // Characters, a group, several descriptions, and RECORD VARYING: nothing. RECORD CONTAINS is not VARYING.
+        for (clauses, records) in [("", "01 R PIC X(4)."), ("", "01 R.\n 05 RA PIC A(4)."), ("", "01 R PIC A(4).\n01 R2 PIC A(4)."), (" RECORD VARYING FROM 1 TO 4", "01 R PIC A(4).")] {
+            assert_eq!(with("", clauses, records, "PIC 9(4)", options()), [returned.clone()], "{clauses} {records}");
+        }
+        assert_eq!(with("", " RECORD CONTAINS 4 CHARACTERS", "01 R PIC A(4).", "PIC 9(4)", options()).len(), 2);
+    }
+    // Decimals and floating point into characters: the table of Micro Focus leaves them to the lowering.
+    assert_eq!(with("", "", "01 R PIC 9(3)V9.", "PIC X(4)", ibm()), [read("a number with decimals", "alphanumeric", group)]);
+    assert_eq!(with("", "", "01 R COMP-1.", "PIC X(4)", ibm()), [read("floating point", "alphanumeric", group)]);
+    // Lines: the RECORD clause does not count for Micro Focus (HRLHLHPDF40I).
+    let lines = " ORGANIZATION LINE SEQUENTIAL";
+    assert_eq!(with(lines, " RECORD VARYING FROM 1 TO 4", "01 R PIC A(4).", "PIC 9(4)", mf()), [read("alphabetic", "numeric", x), returned.clone()]);
+    assert_eq!(with(lines, " RECORD VARYING FROM 1 TO 4", "01 R PIC A(4).", "PIC 9(4)", ibm()), [returned.clone()]);
+    // NOIOCONV is for READ, not for RETURN.
+    let directives = std::sync::Arc::new(Directives { outside: vec!["NOIOCONV".into()], ..Default::default() });
+    let no_conversion = Options { directives, ..mf() };
+    assert_eq!(with("", "", "01 R PIC A(4).", "PIC 9(4)", no_conversion), [returned.clone()]);
+    // The table of ISO:1985 is only assumed. GnuCOBOL moves characters.
+    assert!(with("", "", "01 R PIC A(4).", "PIC 9(4)", iso()).iter().all(|t| t.starts_with('~')));
+    assert_eq!(with("", "", "01 R PIC A(4).", "PIC 9(4)", Options::of(Dialect::GnuCobol)), [""; 0]);
+    // Their manuals were not read for INTO: nothing is told, though MOVE is a problem there.
+    for dialect in [Dialect::Rm, Dialect::Fujitsu, Dialect::Hitachi] {
+        assert_eq!(with("", "", "01 R PIC A(4).", "PIC 9(4)", Options::of(dialect)), [""; 0]);
+        assert_eq!(found_with(ITEMS, "MOVE A TO N.", Options::of(dialect)), ["A is alphabetic, so it cannot be moved to N, which is numeric"]);
+    }
+    // A numeric-edited record, and an index data item, which no MOVE has (HRLHLHPDFA02; p. 417).
+    for options in [ibm, mf] {
+        assert_eq!(with("", "", "01 R PIC ZZ9.", "PIC A(4)", options()), [read("numeric-edited", "alphabetic", group)]);
+        assert_eq!(with("", "", "01 R INDEX.", "PIC X(4)", options()).len(), 1);
+    }
+}

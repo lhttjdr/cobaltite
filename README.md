@@ -360,7 +360,7 @@ file with what is different, and pass it with `--rules <file>` or name it in
 `cobaltite.toml`. The command `probe` writes programs which find out the rules of
 your compiler, and makes such a file from what they display. The command `rules` lists
 the rules of a dialect, and whether each was measured with a compiler, is from its
-manual, is only assumed, or is left open by the standard; `rules --why <key>` tells where one is
+manual or from the standard it names, is only assumed, or is left open by the standard; `rules --why <key>` tells where one is
 from. See [docs/using/rule-files.md](docs/using/rule-files.md) for a file of your own, and
 [docs/execution/semantic-rules.md](docs/execution/semantic-rules.md) for the rules.
 

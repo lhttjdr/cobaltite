@@ -83,6 +83,7 @@ pub fn add(o: &Options, shared: &Shared, files: &[PathBuf], found: &mut Vec<Valu
             told.warn(found, shared_names(all, sink()));
             told.warn(found, open_letters(all, sink()));
             told.warn(found, not_given(all, sink()));
+            told.warn(found, addresses_of_routines(all, sink()));
         }
         for &command in &lowering {
             match (command, &lowered) {
@@ -371,6 +372,16 @@ fn not_given(all: &Lowered, mut sink: Sink) -> Sink {
         let file = all.file(program);
         let line = format!("{}: {text}", all.file_of(&position, &file));
         sink.warning(&line, "uncertain", ids::RUN_NOT_GIVEN, &text, |p| json::ir_position(p, Path::new(&file), &position));
+    }
+    sink
+}
+
+/// [MF] SET ... TO ENTRY with the literal of a routine of the run-time system: a CALL of the pointer ends the run (HRLHLHPDFC03).
+fn addresses_of_routines(all: &Lowered, mut sink: Sink) -> Sink {
+    for (program, position, text) in crate::run::addresses_of_routines(all, &|_, _| false) {
+        let file = all.file(program);
+        let line = format!("{}: {text}", all.file_of(&position, &file));
+        sink.warning(&line, "not-executable", ids::RUN_ROUTINE_ADDRESS, &text, |p| json::ir_position(p, Path::new(&file), &position));
     }
     sink
 }

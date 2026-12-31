@@ -88,9 +88,9 @@ sets = '''DEFAULTBYTE"0" ACCEPTREFRESH'''
 
 # --- The dialects, by the last book ---
 
-# The rules which only a dialect sets, without it: what rules/common.toml has.
+# The rules which only a dialect sets, without it: what rules/common.toml has, and rules/MF.toml for the bytes of a group.
 [without-dialect]
-rules = { "names.assign-devices" = "none", "names.implicit-items" = "none", "names.keys-qualified-by-file" = false, "storage.empty-groups" = "error" }
+rules = { "names.assign-devices" = "none", "names.implicit-items" = "none", "names.keys-qualified-by-file" = false, "storage.empty-groups" = "error", "storage.binary.group-bytes" = "binary-items" }
 
 [dialect.ANS85]
 page = "HRCDRHCDIRB0"
@@ -380,12 +380,13 @@ sets = '''AREACHECK NOCOBOLDIR COMS85 COPYLBR NODATE DBCS"2" DEFAULTBYTE"0" FLAG
 #     behavior" (sjz1742952238557);
 #   - SYNCHRONIZED "follows ... RM/COBOL specifications" (the same page): even bytes (Language Reference 12, pp. 139-140).
 # Its `rules`: the device types, the data-names which the compiler assumes, and the group without subordinate items
-# (sjz1742952238557; GUID-DE0AF376), and key names which the file qualifies (rdi1742952335634, sxw1742952255288).
+# (sjz1742952238557; GUID-DE0AF376), key names which the file qualifies (rdi1742952335634, sxw1742952255288), and the number
+# of bytes of a group, which is for the items in it without a USAGE clause alone (HRLHLHDRMF01U909).
 # What else the dialect changes (sjz1742952238557) is not all done, so cobaltite-ir refuses to run a program with it
 # (`Settings::why_not_run`); its settings are for what reads the program.
 [dialect.RM]
 page = "GUID-FFB75D4D"
-rules = { "names.assign-devices" = "rm-and-printers", "names.implicit-items" = "assumed-with-message", "names.keys-qualified-by-file" = true, "storage.empty-groups" = "zero-length" }
+rules = { "names.assign-devices" = "rm-and-printers", "names.implicit-items" = "assumed-with-message", "names.keys-qualified-by-file" = true, "storage.empty-groups" = "zero-length", "storage.binary.group-bytes" = "items-without-usage" }
 sets = '''ALIGN"4 FIXED" ASSIGNPRINTER"" COMP"UNPACKED" COMP1"BINARY" COMP2"DECIMAL" COMP5"1" COMP6"3" COPYSEARCH"RM"
         COPYEXT",cbl,CBL" DEFAULTCALLS"1024" DISPLAY"CRT" NOFASTINIT FILETYPE"21" FILESHARE IBMCOMP IDXFORMAT"21" NOOLDINDEX
         NOOPTIONALFILE PARAMCOUNTCHECK PERFORMTYPE"RM" RECMODE"RMCOBOL" RETRYLOCK RM"ANSI" SEQUENTIAL"RECORD" SIGN"TRAILING"

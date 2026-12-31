@@ -68,11 +68,12 @@
 |---|---|---|---|
 | `syntax` | `error` | ファイルを解析できなかったとき | 構文解析器のエラーと "Could not parse FILE" |
 | `syntax` | `warning` | いいえ | 構文解析器の警告 |
+| `syntax` | `info` | いいえ | 記述項や文の一部だけなので、単独で読めない copybook（[source-units.md](source-units.md#a-copybook-which-is-a-part-of-an-entry)）。`--json` だけ。エラーの代わりに診断が一つある |
 | `dialect` | `error` | はい | `--strict` が見つけ、check が問題として数えるもの |
 | `preprocessing` | `warning` | いいえ | 前処理の問題。copybook が見つからないなど。`--preprocess` がないときは、読まなかった文があるファイルごとに 1 件（[コピーブック](copybooks.md#処理されなかった-copy-はプログラムを止める)） |
 | `problem` | `error` | はい | 確かな問題 |
 | `not-executable` | `error` | はい | 実行、コンパイル、変換ができないもの。`run` が示し、`check` も `--for` があれば示す |
-| `not-executable` | `warning` | いいえ | そこに来たときにだけ実行を終わらせるもの。`--for run` または `compile` を付けた `check` が示す（`run.program.shared-name`、`run.program.letters`） |
+| `not-executable` | `warning` | いいえ | そこに来たときにだけ実行を終わらせるもの。`--for run` または `compile` を付けた `check` が示す（`run.program.shared-name`、`run.program.letters`、`run.program.routine-address`）。最後のものは `run` と `test` も示す |
 | `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題、または別の意図かもしれないもの：ソースにプログラムがない、またはプログラムが何もしない |
 | `remark` | `info` | いいえ | 注記 |
 | `lint` | ルールの重大度 | `error` と `warning` がはい | linter のルールの結果（`lint --json`、[lint.md](lint.md) を参照） |
@@ -101,6 +102,7 @@
 | `check.syntax.error` | 構文解析器のエラー |
 | `check.syntax.warning` | 構文解析器の警告 |
 | `check.syntax.unparsable` | ファイルを解析できない |
+| `check.syntax.copybook-part` | 単独で読めない copybook：記述項や文の一部であるか、誤りがある |
 | `check.syntax.skipped` | 文法が知らず、読み飛ばす句 |
 | `check.preprocessing.problem` | 前処理の問題。copybook が見つからない、`COPY`、`REPLACE`、`EXEC SQL INCLUDE` 文を読んでいないなど |
 | `check.encoding.bytes` | ソース、copybook またはメンバーの中で、その符号化の文字でないバイト |
@@ -145,6 +147,8 @@
 | `check.data.redefines` | 同じレベルの前の項目でないもの、または後ろに別の記憶域があるものの REDEFINES |
 | `check.data.level-78` | 記述項より前で使われるレベル 78、または後で記述される項目や完結していない項目を測るレベル 78 |
 | `check.data.constant-item` | CONSTANT を持てない項目の CONSTANT、または変更されうる CONSTANT の項目 |
+| `check.data.value-place` | 別の項目を再定義する項目、その中の項目、VALUE のある集団項目の中の項目、または EXTERNAL のレコードの中の項目の VALUE |
+| `check.data.external-place` | Working-Storage Section のレベル 01 でない項目、名前のない項目、REDEFINES か THREAD-LOCAL のある項目の EXTERNAL |
 | `check.data.renames-record` | レコード全体の RENAMES |
 | `check.data.renames` | そのレコードにないものの RENAMES |
 | `check.data.varying` | 英数字でない PICTURE の Pro*COBOL の VARYING |
@@ -232,8 +236,10 @@
 | `run.program.inherited-data` | 継承できないクラスのデータ |
 | `run.rules.assumed` | プログラムの動作が依存する、仮定にすぎない規則 |
 | `run.call.library-routine` | Cobaltite にないコンパイラのライブラリのルーチンへの `CALL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`（[ライブラリのルーチン](library-routines.md)） |
-| `run.program.not-given` | 渡されていないプログラムの `ADDRESS OF PROGRAM`。値は `NULL` になる（[program-names.md](program-names.md#address-of-program)）。`run`、`test`、`compile`、`java`、`check --for` が示す |
+| `run.program.not-given` | 渡されていないプログラムの `ADDRESS OF PROGRAM`。値は `NULL` になる（[program-names.md](program-names.md#address-of-program)）。`run`、`test` と、`--for run` または `compile` を付けた `check` が示す。`compile` と `java` は同じ文を示す |
+| `run.program.routine-address` | `MQCONN` のような実行時システムのルーチンの `SET ... TO ENTRY`。ポインターでは呼び出せないので、このアドレスの `CALL` は実行を終わらせる（[program-names.md](program-names.md#set-to-entry-of-a-routine)）。`run`、`test` と、`--for run` または `compile` を付けた `check` が示す。`compile` と `java` は同じ文を示す |
 | `run.input.unused` | 入力の記述にあって、プログラムが使わなかったもの |
+| `run.sql.sqlda-order` | OpenESQL か Db2 の SQLDA が指す項目または標識変数で、SQLTYPE が別の `USAGE` のものなので、バイトを逆の順に扱うもの（[openesql.md](input/openesql.md#sqlda-order-of-bytes)）。`run` と `test` が示す |
 | `run.sql.not-done` | SQL 文が結果のほかに求め、行わなかったもの。トレースなど |
 
 ## マニュアルが定めていない動作
@@ -247,7 +253,7 @@
 
 - `name`：点の名前、`unspecified.<area>.<name>`。
 - `class`：`undefined`、`unspecified`、`unknown` のいずれか。
-- `level`：方針が求めたレベル：`refuse`、`measured`、`unguaranteed`。`measured` や `unguaranteed` でもそのレベルの値がなくて拒否された点は、そのレベルを持ち、重大度は `error` です。
+- `level`：その点に効くレベル：`refuse`、`measured`、`unguaranteed`。方針のレベルで、方針に何もなければその点自身の既定です。たとえば `USC053` では `unguaranteed` です。`measured` や `unguaranteed` でもそのレベルの値がなくて拒否された点は、そのレベルを持ち、重大度は `error` です。
 - `source`：測定値の測定元 `{"name", "version"}`、たとえば `{"name": "ibm-mq", "version": "9.4"}`。それ以外は `null`。
 - `position`：点を判定した位置。ソースの読み込みや IR への変換のときに受け入れた点はファイルだけで、行はありません。
 
@@ -362,7 +368,7 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 | コード | `check` |
 |---|---|
 | 0 | 数えるものがない：確かな問題がなく、すべてのファイルを解析できた |
-| 1 | 確かな問題、`dialect` の診断、解析できないファイル、または `--for` があるときは拒否がある |
+| 1 | 確かな問題、`dialect` の診断、解析できないファイル（[単独で読めない copybook](source-units.md#a-copybook-which-is-a-part-of-an-entry) を除く）、または `--for` があるときは拒否がある |
 | 2 | コマンド行か記述が誤っている。何も検査せず、文書はない |
 | 3 | ファイルを読めない、または出力を書けない。文書はない |
 
@@ -450,7 +456,7 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 - `codes`：SQLCODE と SQLSTATE の組ごとの文の数。SQLCODE、次に SQLSTATE の順です。
   - 入力の記述もデータベースも SQLSTATE を返さなかったときは `sqlstate` が `null` です。
   - 結果を得られなかった文は両方 `null` です。入力の記述に必要なものがなかったか、文のテキストが一部しか分からなかった場合です。このとき実行は `error` で終わり、`failure` が理由を示します。
-- `last_error`：SQLCODE が 0 未満で終わった最後の文。なければ `null`。その中のパスワードは `***` です：`CONNECT` のものと、Oracle の文のもの（[パスワード](input/sql.md#oracle-の文の中のパスワード)）。
+- `last_error`：SQLCODE が 0 未満で終わった最後の文。なければ `null`。その中のパスワードは `***` です：`CONNECT` のものと、Oracle、SQL Server、Db2 の文のもの（[パスワード](input/sql.md#文の中のパスワード)）。
   - `message`：SQLERRMC。返されなかったときは `null`。
   - `statement`：プログラム中の文のテキスト。上のパスワードだけは除きます。
   - `position`：文の位置。実行時エラーと同じで、`copy` が付きます。

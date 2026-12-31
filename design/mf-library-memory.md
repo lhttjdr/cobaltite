@@ -61,9 +61,10 @@ A block has an **origin** (`ALLOCATE`, GETMAIN, these routines) and an **owner**
 | --- | --- | --- |
 | Bytes `from`, `count` of argument `which` | `Caller::read(which, from, count)` in `crates/cobaltite-runtime/src/byte_files.rs`; the closure `read` of `library::execute` has the same form | `Arguments.read(which, from, count)` in `CobolLibrary.java`, over `area`, these bytes of the argument: `Cobol.unknownWhy(area)`, which ends the run with `Cobol.unknownText(name, why)`; then `Cobol.used(area, name)`; then `area.text()`. The same three steps as `m.bytes` of `CobolSql` |
 | A text up to its end | `Caller::read_text(which, from, most, end)` | `Arguments.text(which, from, most, end)`: looks for the end in `rawText()`, up to the first byte which is not known or undefined, and gives what it found through `read` |
+| `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` ([dli.md](dli.md#the-accessor)) | the same accessor, through `Executes::argument_bytes` of `crates/cobaltite-description/src/dli/exec.rs` | not yet: Java refuses these CALLs |
 | The routines of Pro*COBOL and of the unit tests | the same accessor, over the places of their arguments (`call_oracle`, `call_unit_test`; `cbl_oracle_call`, `cbl_unit_fail`, `cbl_unit_fail_z`) | `m.bytes` of `CobolSql`, which checks already; `CobolUnit` gets the area and the name of the item in place of its text (`crates/cobaltite-java/src/unit.rs`) |
 
-- **What it refuses:** unknown bytes (`UCA072` and the others of `Unknown`) and undefined ones (`Marks`, as `UCA052`), with the reason of the first such byte.
+- **What it refuses:** unknown bytes (`UCA072` and the others of `Unknown`) and undefined ones (`Marks`, as `UCA059`), with the reason of the first such byte.
 - **A text up to its end** is looked at from the left, byte by byte in what is known. If the end is there, what follows is not looked at. If a byte which is not known comes first, it is refused. The byte of the end is given too, as split and locate need it. `end` is one of:
   - a name: a space outside quotation marks, or `x"00"` anywhere, as `name_of` has it. The byte behind a closing quotation mark is needed, as a second one would go on;
   - `x"00"` alone: split and locate with the flag for it, `MFU_ASSERT_FAIL_Z`;
@@ -75,7 +76,7 @@ A block has an **origin** (`ALLOCATE`, GETMAIN, these routines) and an **owner**
 - **The order of every routine** is [below](#the-order-before-a-routine). In Rust the changes come back as a list (`Done`, `Changed`); Java puts them itself, after its last read.
 - **`Changed` has a start**, so that split and join write only the fields of "On Exit" and the others stay as they are, also not known.
 - **The check of whole arguments before the CALL** (`check_known` in the `call` of the interpreter, `check_known_given` of compiled programs, `check_given` of Java, and `call_uses` for undefined bytes) leaves out the arguments BY REFERENCE and BY CONTENT of the routines which have the accessor. Subscripts and `OCCURS DEPENDING ON` of the arguments are checked as for every CALL.
-- **It is left out only where such a routine is executed**, and not where a program of the user, an entry point or an answer of `[[calls]]` has the name.
+- **It is left out only where such a routine is executed**, and not where a program of the user, an entry point or an answer of `[[calls]]` has the name. For DL/I the description has to have `ims`, and the program is not one for CICS ([dli.md](dli.md#which-call-it-holds-for)).
 
 | Way | CALL by a literal | CALL by a name in an item |
 | --- | --- | --- |
@@ -323,7 +324,7 @@ CANCEL, for each program which it ends, contained ones first: the blocks which i
 - In Java the name of the routine has to be a literal, as for the other routines.
 - Java: not yet with `CHARSET"EBCDIC"`, as [Java has no EBCDIC data](mf-mainframe-dialects.md): such a program is refused before the run, also where it only calls these routines (MLM-081).
 - In Java, with `ADDRESS OF` a record as mem-pointer, `UCA073` is decided at the CALL.
-- The routines of IBM MQ, DL/I and OpenTP1 do not have the accessor yet: their arguments have to be known whole, also a buffer of which `MQPUT` puts only the first BufferLength bytes, and one which `MQGET` fills. An answer of `[[calls]]` gets its arguments whole too.
+- The routines of IBM MQ and OpenTP1 do not have the accessor yet: their arguments have to be known whole, also a buffer of which `MQPUT` puts only the first BufferLength bytes, and one which `MQGET` fills. An answer of `[[calls]]` gets its arguments whole too.
 - An argument BY CONTENT or BY VALUE with undefined bytes has to be defined whole, also where the routine reads only its start (MLM-147).
 - A whole parameter which was not given, as an argument BY CONTENT or BY VALUE: run makes no copy and the routine gets an empty one, without a word, while Java ends the run at step 1. Which programs this makes wrong is not settled here.
 - With an undefined byte in a copy, a subscript or a number and another fault of steps 1 to 4 in one CALL, Java can name the undefined byte where run names the other fault, as `undefined_before` stands ahead of step 1. The run ends in both.

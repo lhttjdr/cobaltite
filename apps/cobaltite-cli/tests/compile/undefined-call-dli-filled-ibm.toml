@@ -1,0 +1,14 @@
+format = 1
+other-files = 'environment'
+
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "SHOP"
+database = "SHOPDB"
+procopt = "AP"
+[[ims.databases]]
+name = "SHOPDB"
+organization = "HIDAM"
+segments = [{ name = "CUST", length = 3, key = { name = "CUSTNO", start = 1, length = 3 } }]
+records = [["CUST", "K01"]]

@@ -7,7 +7,7 @@
 //! sharing the storage, they do share it: see `sharing.rs`. No program can be
 //! called again before it came back.
 
-use cobaltite_description::services::no_address;
+use cobaltite_description::services::{no_address, no_call};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
@@ -1793,8 +1793,8 @@ impl<'a> Translator<'a> {
                 }
                 match gnucobol {
                     true => self.method.line(format!("{address} = 0L;")),
-                    false if is_micro_focus => self.method.line(format!("{address} = Cobol.Addresses.ofMissing({called});")),
-                    false => self.method.line(format!("throw new IllegalStateException(\"there is no program \" + {called});")),
+                    false if is_micro_focus => self.method.line(format!("{address} = CobolLibrary.addressOfEntry({called});")),
+                    false => self.method.line(format!("throw new IllegalStateException(\"there is no program \" + Cobol.debug({called}));")),
                 }
                 self.method.close("");
                 self.method.switches -= 1;
@@ -1926,7 +1926,10 @@ impl<'a> Translator<'a> {
             Finding::Nothing => match self.lacks_routine(shown, "SET ... TO ENTRY") {
                 Some(text) => ends(self, &text),
                 None if self.ir.rules.has_gnucobol_pointers() => Ok("0L".into()),
-                None if self.ir.rules.pointers == cobaltite_rules::Pointers::MicroFocus => Ok(format!("Cobol.Addresses.ofMissing({})", crate::encoded::quoted_text(shown))),
+                None if self.ir.rules.pointers == cobaltite_rules::Pointers::MicroFocus => Ok(match no_call(shown) {
+                    Some(why) => format!("Cobol.Addresses.ofRoutine({})", crate::encoded::quoted_text(&why)),
+                    None => format!("Cobol.Addresses.ofMissing({})", crate::encoded::quoted_text(shown)),
+                }),
                 None => self.no(format!("the address of {shown}, which is not among the given programs")),
             },
         }
@@ -2184,6 +2187,10 @@ impl<'a> Translator<'a> {
                 false => self.method.line(code + ";"),
             }
         }
+        // [MF] After the arguments, as in the interpreter (`place_returning`), for a method too.
+        if let Some(a) = self.returned_at.clone() {
+            self.check_returned_is_there(&a)?;
+        }
         self.keeps_given = false;
         for code in later.into_iter().chain(returned) {
             self.method.line(code + ";");
@@ -2411,9 +2418,18 @@ impl<'a> Translator<'a> {
         }
         if self.world.uses_return_code && to.ir.own_return_code && call.returning.is_none() && !gives {
             self.uses_return_code = true;
-            // The low 4 bytes of one of 8 (HRCDRHCDIR5S).
-            let cut = if self.ir.return_code.size < to.ir.return_code.size { "(int) " } else { "" };
-            self.method.line(format!("returnCode = {cut}{};", return_code_in_area(to.ir, &format!("{object}.returnCode"))));
+            let (from, own) = (&to.ir.return_code, self.ir.return_code.clone());
+            let code = return_code_in_area(to.ir, &format!("{object}.returnCode"));
+            if self.ir.rules.by_value != ByValue::SystemArea && !cobaltite_ir::is_same_number(from, &own) {
+                // Of another dialect, by a MOVE: S9(4) of IBM keeps four digits (Enterprise COBOL 6.4 Language Reference, p. 24).
+                let (java, max) = if from.size == 8 { (Type::Long, i64::MAX as u128 + 1) } else { (Type::Int, i32::MAX as u128 + 1) };
+                let value = self.stored_any(Num::new(code, PRIMARY, java, max, 0, true), &own, false)?;
+                self.method.line(format!("returnCode = {value};"));
+            } else {
+                // The low 4 bytes of one of 8 (HRCDRHCDIR5S).
+                let cut = if own.size < from.size { "(int) " } else { "" };
+                self.method.line(format!("returnCode = {cut}{code};"));
+            }
             if to.ir.follows_statuses && self.ir.follows_statuses {
                 self.method.line(format!("Cobol.passes({object}.{0}, {0});", crate::library::CODE_MARKS));
             }

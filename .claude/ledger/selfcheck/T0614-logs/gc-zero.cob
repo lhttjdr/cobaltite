@@ -1,0 +1,20 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. Z.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 B PIC S9(5) VALUE -10000.
+       01 P PIC S9(5) COMP-3 VALUE -10000.
+       01 Z PIC S9 VALUE 0.
+       01 G. 
+         05 A PIC S9(4).
+       01 H. 
+         05 C PIC S9(3) COMP-3.
+       01 HX REDEFINES H PIC X(2).
+       PROCEDURE DIVISION.
+           MOVE P TO A. DISPLAY 'MOVE COMP-3 ' G.
+           MOVE B TO A. DISPLAY 'MOVE ZONED ' G.
+           MOVE B TO C. IF HX = X'000D' DISPLAY 'PACKED -0' ELSE
+             DISPLAY 'PACKED +0' END-IF
+           COMPUTE A = B. DISPLAY 'COMPUTE ' G.
+           COMPUTE A = Z - 0.1. DISPLAY 'COMPUTE CUT ' G.
+           STOP RUN.

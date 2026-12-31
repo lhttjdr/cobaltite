@@ -1,0 +1,1164 @@
+r-text oracle:11.2 MF check -> 0 
+r-text oracle:11.2 MF run -> 0 [   AB] +000000000
+r-text oracle:11.2 MF java -> 0 
+r-text oracle:11.2 IBM check -> 0 
+r-text oracle:11.2 IBM run -> 0 [   AB] 000000000
+r-text oracle:11.2 IBM java -> 0 
+r-text oracle:11.2 GC check -> 0 
+r-text oracle:11.2 GC run -> 0 [   AB] +000000000
+r-text oracle:11.2 GC java -> 0 
+r-full oracle:11.2 MF check -> 0 
+r-full oracle:11.2 MF run -> 0 [ABCDE] +000000000
+r-full oracle:11.2 MF java -> 0 
+r-full oracle:11.2 IBM check -> 0 
+r-full oracle:11.2 IBM run -> 0 [ABCDE] 000000000
+r-full oracle:11.2 IBM java -> 0 
+r-full oracle:11.2 GC check -> 0 
+r-full oracle:11.2 GC run -> 0 [ABCDE] +000000000
+r-full oracle:11.2 GC java -> 0 
+r-empty oracle:11.2 MF check -> 0 
+r-empty oracle:11.2 MF run -> 0 [     ] +000000000
+r-empty oracle:11.2 MF java -> 0 
+r-empty oracle:11.2 IBM check -> 0 
+r-empty oracle:11.2 IBM run -> 0 [     ] 000000000
+r-empty oracle:11.2 IBM java -> 0 
+r-empty oracle:11.2 GC check -> 0 
+r-empty oracle:11.2 GC run -> 0 [     ] +000000000
+r-empty oracle:11.2 GC java -> 0 
+r-null oracle:11.2 MF check -> 0 
+r-null oracle:11.2 MF run -> 0 [     ] +000000000
+r-null oracle:11.2 MF java -> 0 
+r-null oracle:11.2 IBM check -> 0 
+r-null oracle:11.2 IBM run -> 0 [     ] 000000000
+r-null oracle:11.2 IBM java -> 0 
+r-null oracle:11.2 GC check -> 0 
+r-null oracle:11.2 GC run -> 0 [     ] +000000000
+r-null oracle:11.2 GC java -> 0 
+r-norow oracle:11.2 MF check -> 0 
+r-norow oracle:11.2 MF run -> 0 [ZZZZZ] +000001403
+r-norow oracle:11.2 MF java -> 0 
+r-norow oracle:11.2 IBM check -> 0 
+r-norow oracle:11.2 IBM run -> 0 [ZZZZZ] 000001403
+r-norow oracle:11.2 IBM java -> 0 
+r-norow oracle:11.2 GC check -> 0 
+r-norow oracle:11.2 GC run -> 0 [ZZZZZ] +000001403
+r-norow oracle:11.2 GC java -> 0 
+r-loop oracle:11.2 MF check -> 0 
+r-loop oracle:11.2 MF run -> 0 [   AB] +000000000 / [     ] +000000000 / [    C] +000000000
+r-loop oracle:11.2 MF java -> 0 
+r-loop oracle:11.2 IBM check -> 0 
+r-loop oracle:11.2 IBM run -> 0 [   AB] 000000000 / [     ] 000000000 / [    C] 000000000
+r-loop oracle:11.2 IBM java -> 0 
+r-loop oracle:11.2 GC check -> 0 
+r-loop oracle:11.2 GC run -> 0 [   AB] +000000000 / [     ] +000000000 / [    C] +000000000
+r-loop oracle:11.2 GC java -> 0 
+r-table oracle:11.2 MF check -> 0 
+r-table oracle:11.2 MF run -> 0 [   AB][     ][ZZZZZ]+000001403
+r-table oracle:11.2 MF java -> 0 r-table.cbl:16:20: note: I can lose the first digits of a large number here
+r-table oracle:11.2 IBM check -> 0 
+r-table oracle:11.2 IBM run -> 0 [   AB][     ][ZZZZZ]000001403
+r-table oracle:11.2 IBM java -> 0 r-table.cbl:16:20: note: I can lose the first digits of a large number here
+r-table oracle:11.2 GC check -> 0 
+r-table oracle:11.2 GC run -> 0 [   AB][     ][ZZZZZ]+000001403
+r-table oracle:11.2 GC java -> 0 r-table.cbl:16:20: note: I can lose the first digits of a large number here
+r-group oracle:11.2 MF check -> 0 
+r-group oracle:11.2 MF run -> 0 [007][   AB] +000000000
+r-group oracle:11.2 MF java -> 0 
+r-group oracle:11.2 IBM check -> 0 
+r-group oracle:11.2 IBM run -> 0 [007][   AB] 000000000
+r-group oracle:11.2 IBM java -> 0 
+r-group oracle:11.2 GC check -> 0 
+r-group oracle:11.2 GC run -> 0 [007][   AB] +000000000
+r-group oracle:11.2 GC java -> 0 
+s-text oracle:11.2 MF check -> 0 
+s-text oracle:11.2 MF run -> 0 [   AB] +000000000
+s-text oracle:11.2 MF java -> 0 
+s-text oracle:11.2 IBM check -> 0 
+s-text oracle:11.2 IBM run -> 0 [   AB] 000000000
+s-text oracle:11.2 IBM java -> 0 
+s-text oracle:11.2 GC check -> 0 
+s-text oracle:11.2 GC run -> 0 [   AB] +000000000
+s-text oracle:11.2 GC java -> 0 
+s-full oracle:11.2 MF check -> 0 
+s-full oracle:11.2 MF run -> 0 [ABCDE] +000000000
+s-full oracle:11.2 MF java -> 0 
+s-full oracle:11.2 IBM check -> 0 
+s-full oracle:11.2 IBM run -> 0 [ABCDE] 000000000
+s-full oracle:11.2 IBM java -> 0 
+s-full oracle:11.2 GC check -> 0 
+s-full oracle:11.2 GC run -> 0 [ABCDE] +000000000
+s-full oracle:11.2 GC java -> 0 
+s-empty oracle:11.2 MF check -> 0 
+s-empty oracle:11.2 MF run -> 0 [     ] +000000000
+s-empty oracle:11.2 MF java -> 0 
+s-empty oracle:11.2 IBM check -> 0 
+s-empty oracle:11.2 IBM run -> 0 [     ] 000000000
+s-empty oracle:11.2 IBM java -> 0 
+s-empty oracle:11.2 GC check -> 0 
+s-empty oracle:11.2 GC run -> 0 [     ] +000000000
+s-empty oracle:11.2 GC java -> 0 
+s-null oracle:11.2 MF check -> 0 
+s-null oracle:11.2 MF run -> 0 [   AB] +000000000
+s-null oracle:11.2 MF java -> 0 
+s-null oracle:11.2 IBM check -> 0 
+s-null oracle:11.2 IBM run -> 0 [   AB] 000000000
+s-null oracle:11.2 IBM java -> 0 
+s-null oracle:11.2 GC check -> 0 
+s-null oracle:11.2 GC run -> 0 [   AB] +000000000
+s-null oracle:11.2 GC java -> 0 
+s-where oracle:11.2 MF check -> 0 
+s-where oracle:11.2 MF run -> 0 [   AB] X
+s-where oracle:11.2 MF java -> 0 
+s-where oracle:11.2 IBM check -> 0 
+s-where oracle:11.2 IBM run -> 0 [   AB] X
+s-where oracle:11.2 IBM java -> 0 
+s-where oracle:11.2 GC check -> 0 
+s-where oracle:11.2 GC run -> 0 [   AB] X
+s-where oracle:11.2 GC java -> 0 
+s-in oracle:11.2 MF check -> 0 
+s-in oracle:11.2 MF run -> 0 [   AB] X
+s-in oracle:11.2 MF java -> 0 
+s-in oracle:11.2 IBM check -> 0 
+s-in oracle:11.2 IBM run -> 0 [   AB] X
+s-in oracle:11.2 IBM java -> 0 
+s-in oracle:11.2 GC check -> 0 
+s-in oracle:11.2 GC run -> 0 [   AB] X
+s-in oracle:11.2 GC java -> 0 
+s-table oracle:11.2 MF check -> 0 
+s-table oracle:11.2 MF run -> 0 [   AB][    C]+000000000
+s-table oracle:11.2 MF java -> 0 s-table.cbl:13:20: note: I can lose the first digits of a large number here
+s-table oracle:11.2 IBM check -> 0 
+s-table oracle:11.2 IBM run -> 0 [   AB][    C]000000000
+s-table oracle:11.2 IBM java -> 0 s-table.cbl:13:20: note: I can lose the first digits of a large number here
+s-table oracle:11.2 GC check -> 0 
+s-table oracle:11.2 GC run -> 0 [   AB][    C]+000000000
+s-table oracle:11.2 GC java -> 0 s-table.cbl:13:20: note: I can lose the first digits of a large number here
+s-group oracle:11.2 MF check -> 0 
+s-group oracle:11.2 MF run -> 0 [007][   AB]+000000000
+s-group oracle:11.2 MF java -> 0 
+s-group oracle:11.2 IBM check -> 0 
+s-group oracle:11.2 IBM run -> 0 [007][   AB]000000000
+s-group oracle:11.2 IBM java -> 0 
+s-group oracle:11.2 GC check -> 0 
+s-group oracle:11.2 GC run -> 0 [007][   AB]+000000000
+s-group oracle:11.2 GC java -> 0 
+s-prepare oracle:11.2 MF check -> 0 
+s-prepare oracle:11.2 MF run -> 0 +000000000
+s-prepare oracle:11.2 MF java -> 0 
+s-prepare oracle:11.2 IBM check -> 0 
+s-prepare oracle:11.2 IBM run -> 0 000000000
+s-prepare oracle:11.2 IBM java -> 0 
+s-prepare oracle:11.2 GC check -> 0 
+s-prepare oracle:11.2 GC run -> 0 +000000000
+s-prepare oracle:11.2 GC java -> 0 
+s-using oracle:11.2 MF check -> 0 
+s-using oracle:11.2 MF run -> 0 +000000000
+s-using oracle:11.2 MF java -> 0 
+s-using oracle:11.2 IBM check -> 0 
+s-using oracle:11.2 IBM run -> 0 000000000
+s-using oracle:11.2 IBM java -> 0 
+s-using oracle:11.2 GC check -> 0 
+s-using oracle:11.2 GC run -> 0 +000000000
+s-using oracle:11.2 GC java -> 0 
+neg oracle:11.2 MF check -> 0 
+neg oracle:11.2 MF run -> 3 neg.cbl:12:12: the description of the input has no answer with :A-SQL =    AB for INSERT INTO EMP VALUES (:A-SQL:A-IND) / neg.toml: not used: the answer in line 2
+neg oracle:11.2 MF java -> 0 
+neg oracle:11.2 IBM check -> 0 
+neg oracle:11.2 IBM run -> 3 neg.cbl:12:12: the description of the input has no answer with :A-SQL =    AB for INSERT INTO EMP VALUES (:A-SQL:A-IND) / neg.toml: not used: the answer in line 2
+neg oracle:11.2 IBM java -> 0 
+neg oracle:11.2 GC check -> 0 
+neg oracle:11.2 GC run -> 3 neg.cbl:12:12: the description of the input has no answer with :A-SQL =    AB for INSERT INTO EMP VALUES (:A-SQL:A-IND) / neg.toml: not used: the answer in line 2
+neg oracle:11.2 GC java -> 0 
+r-text oracle:8.0.5 MF check -> 0 
+r-text oracle:8.0.5 MF run -> 0 [   AB] +000000000
+r-text oracle:8.1.5 MF check -> 0 
+r-text oracle:8.1.5 MF run -> 0 [   AB] +000000000
+r-text oracle:8.1.6 MF check -> 0 
+r-text oracle:8.1.6 MF run -> 0 [   AB] +000000000
+r-text oracle:8.1.7 MF check -> 0 
+r-text oracle:8.1.7 MF run -> 0 [   AB] +000000000
+r-text oracle:9.0 MF check -> 0 
+r-text oracle:9.0 MF run -> 0 [   AB] +000000000
+r-text oracle:9.2 MF check -> 0 
+r-text oracle:9.2 MF run -> 0 [   AB] +000000000
+r-text oracle:10.1 MF check -> 0 
+r-text oracle:10.1 MF run -> 0 [   AB] +000000000
+r-text oracle:10.2 MF check -> 0 
+r-text oracle:10.2 MF run -> 0 [   AB] +000000000
+r-text oracle:11.1 MF check -> 0 
+r-text oracle:11.1 MF run -> 0 [   AB] +000000000
+r-text oracle:12.1 MF check -> 0 
+r-text oracle:12.1 MF run -> 0 [   AB] +000000000
+r-text oracle MF check -> 0 
+r-text oracle MF run -> 0 [   AB] +000000000
+r-null oracle:8.0.5 MF check -> 0 
+r-null oracle:8.0.5 MF run -> 0 [     ] +000000000
+r-null oracle:8.1.5 MF check -> 0 
+r-null oracle:8.1.5 MF run -> 0 [     ] +000000000
+r-null oracle:8.1.6 MF check -> 0 
+r-null oracle:8.1.6 MF run -> 0 [     ] +000000000
+r-null oracle:8.1.7 MF check -> 0 
+r-null oracle:8.1.7 MF run -> 0 [     ] +000000000
+r-null oracle:9.0 MF check -> 0 
+r-null oracle:9.0 MF run -> 0 [     ] +000000000
+r-null oracle:9.2 MF check -> 0 
+r-null oracle:9.2 MF run -> 0 [     ] +000000000
+r-null oracle:10.1 MF check -> 0 
+r-null oracle:10.1 MF run -> 0 [     ] +000000000
+r-null oracle:10.2 MF check -> 0 
+r-null oracle:10.2 MF run -> 0 [     ] +000000000
+r-null oracle:11.1 MF check -> 0 
+r-null oracle:11.1 MF run -> 0 [     ] +000000000
+r-null oracle:12.1 MF check -> 0 
+r-null oracle:12.1 MF run -> 0 [     ] +000000000
+r-null oracle MF check -> 0 
+r-null oracle MF run -> 0 [     ] +000000000
+r-norow oracle:8.0.5 MF check -> 0 
+r-norow oracle:8.0.5 MF run -> 0 [ZZZZZ] +000001403
+r-norow oracle:8.1.5 MF check -> 0 
+r-norow oracle:8.1.5 MF run -> 0 [ZZZZZ] +000001403
+r-norow oracle:8.1.6 MF check -> 0 
+r-norow oracle:8.1.6 MF run -> 0 [ZZZZZ] +000001403
+r-norow oracle:8.1.7 MF check -> 0 
+r-norow oracle:8.1.7 MF run -> 0 [ZZZZZ] +000001403
+r-norow oracle:9.0 MF check -> 0 
+r-norow oracle:9.0 MF run -> 0 [ZZZZZ] +000001403
+r-norow oracle:9.2 MF check -> 0 
+r-norow oracle:9.2 MF run -> 0 [ZZZZZ] +000001403
+r-norow oracle:10.1 MF check -> 0 
+r-norow oracle:10.1 MF run -> 0 [ZZZZZ] +000001403
+r-norow oracle:10.2 MF check -> 0 
+r-norow oracle:10.2 MF run -> 0 [ZZZZZ] +000001403
+r-norow oracle:11.1 MF check -> 0 
+r-norow oracle:11.1 MF run -> 0 [ZZZZZ] +000001403
+r-norow oracle:12.1 MF check -> 0 
+r-norow oracle:12.1 MF run -> 0 [ZZZZZ] +000001403
+r-norow oracle MF check -> 0 
+r-norow oracle MF run -> 0 [ZZZZZ] +000001403
+s-text oracle:8.0.5 MF check -> 0 
+s-text oracle:8.0.5 MF run -> 0 [   AB] +000000000
+s-text oracle:8.1.5 MF check -> 0 
+s-text oracle:8.1.5 MF run -> 0 [   AB] +000000000
+s-text oracle:8.1.6 MF check -> 0 
+s-text oracle:8.1.6 MF run -> 0 [   AB] +000000000
+s-text oracle:8.1.7 MF check -> 0 
+s-text oracle:8.1.7 MF run -> 0 [   AB] +000000000
+s-text oracle:9.0 MF check -> 0 
+s-text oracle:9.0 MF run -> 0 [   AB] +000000000
+s-text oracle:9.2 MF check -> 0 
+s-text oracle:9.2 MF run -> 0 [   AB] +000000000
+s-text oracle:10.1 MF check -> 0 
+s-text oracle:10.1 MF run -> 0 [   AB] +000000000
+s-text oracle:10.2 MF check -> 0 
+s-text oracle:10.2 MF run -> 0 [   AB] +000000000
+s-text oracle:11.1 MF check -> 0 
+s-text oracle:11.1 MF run -> 0 [   AB] +000000000
+s-text oracle:12.1 MF check -> 0 
+s-text oracle:12.1 MF run -> 0 [   AB] +000000000
+s-text oracle MF check -> 0 
+s-text oracle MF run -> 0 [   AB] +000000000
+s-group oracle:8.0.5 MF check -> 0 
+s-group oracle:8.0.5 MF run -> 0 [007][   AB]+000000000
+s-group oracle:8.1.5 MF check -> 0 
+s-group oracle:8.1.5 MF run -> 0 [007][   AB]+000000000
+s-group oracle:8.1.6 MF check -> 0 
+s-group oracle:8.1.6 MF run -> 0 [007][   AB]+000000000
+s-group oracle:8.1.7 MF check -> 0 
+s-group oracle:8.1.7 MF run -> 0 [007][   AB]+000000000
+s-group oracle:9.0 MF check -> 0 
+s-group oracle:9.0 MF run -> 0 [007][   AB]+000000000
+s-group oracle:9.2 MF check -> 0 
+s-group oracle:9.2 MF run -> 0 [007][   AB]+000000000
+s-group oracle:10.1 MF check -> 0 
+s-group oracle:10.1 MF run -> 0 [007][   AB]+000000000
+s-group oracle:10.2 MF check -> 0 
+s-group oracle:10.2 MF run -> 0 [007][   AB]+000000000
+s-group oracle:11.1 MF check -> 0 
+s-group oracle:11.1 MF run -> 0 [007][   AB]+000000000
+s-group oracle:12.1 MF check -> 0 
+s-group oracle:12.1 MF run -> 0 [007][   AB]+000000000
+s-group oracle MF check -> 0 
+s-group oracle MF run -> 0 [007][   AB]+000000000
+t-into oracle:11.2 MF check -> 0 
+t-into oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-into oracle:11.2 MF java -> 0 
+t-into oracle:11.2 IBM check -> 0 
+t-into oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-into oracle:11.2 IBM java -> 0 
+t-into oracle:11.2 GC check -> 0 
+t-into oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-into oracle:11.2 GC java -> 0 
+t-just oracle:11.2 MF check -> 0 
+t-just oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-just oracle:11.2 MF java -> 0 
+t-just oracle:11.2 IBM check -> 0 
+t-just oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-just oracle:11.2 IBM java -> 0 
+t-just oracle:11.2 GC check -> 0 
+t-just oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-just oracle:11.2 GC java -> 0 
+t-values oracle:11.2 MF check -> 0 
+t-values oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-values oracle:11.2 MF java -> 0 
+t-values oracle:11.2 IBM check -> 0 
+t-values oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-values oracle:11.2 IBM java -> 0 
+t-values oracle:11.2 GC check -> 0 
+t-values oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-values oracle:11.2 GC java -> 0 
+t-where oracle:11.2 MF check -> 0 
+t-where oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-where oracle:11.2 MF java -> 0 
+t-where oracle:11.2 IBM check -> 0 
+t-where oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-where oracle:11.2 IBM java -> 0 
+t-where oracle:11.2 GC check -> 0 
+t-where oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-where oracle:11.2 GC java -> 0 
+t-using oracle:11.2 MF check -> 0 
+t-using oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-using oracle:11.2 MF java -> 0 
+t-using oracle:11.2 IBM check -> 0 
+t-using oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-using oracle:11.2 IBM java -> 0 
+t-using oracle:11.2 GC check -> 0 
+t-using oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-using oracle:11.2 GC java -> 0 
+t-prepare oracle:11.2 MF check -> 0 
+t-prepare oracle:11.2 MF run -> 0 [DELETE FROM EMP     ] +000000000
+t-prepare oracle:11.2 MF java -> 0 
+t-prepare oracle:11.2 IBM check -> 0 
+t-prepare oracle:11.2 IBM run -> 0 [DELETE FROM EMP     ] 000000000
+t-prepare oracle:11.2 IBM java -> 0 
+t-prepare oracle:11.2 GC check -> 0 
+t-prepare oracle:11.2 GC run -> 0 [DELETE FROM EMP     ] +000000000
+t-prepare oracle:11.2 GC java -> 0 
+t-connect oracle:11.2 MF check -> 0 
+t-connect oracle:11.2 MF run -> 0 [SCOTT/TIGER] +000000000
+t-connect oracle:11.2 MF java -> 0 
+t-connect oracle:11.2 IBM check -> 0 
+t-connect oracle:11.2 IBM run -> 0 [SCOTT/TIGER] 000000000
+t-connect oracle:11.2 IBM java -> 0 
+t-connect oracle:11.2 GC check -> 0 
+t-connect oracle:11.2 GC run -> 0 [SCOTT/TIGER] +000000000
+t-connect oracle:11.2 GC java -> 0 
+t-call oracle:11.2 MF check -> 0 
+t-call oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-call oracle:11.2 MF java -> 0 
+t-call oracle:11.2 IBM check -> 0 
+t-call oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-call oracle:11.2 IBM java -> 0 
+t-call oracle:11.2 GC check -> 0 
+t-call oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-call oracle:11.2 GC java -> 0 
+t-table oracle:11.2 MF check -> 0 
+t-table oracle:11.2 MF run -> 0 [AB   ][C    ]+000000000
+t-table oracle:11.2 MF java -> 0 
+t-table oracle:11.2 IBM check -> 0 
+t-table oracle:11.2 IBM run -> 0 [AB   ][C    ]000000000
+t-table oracle:11.2 IBM java -> 0 
+t-table oracle:11.2 GC check -> 0 
+t-table oracle:11.2 GC run -> 0 [AB   ][C    ]+000000000
+t-table oracle:11.2 GC java -> 0 
+t-group oracle:11.2 MF check -> 0 
+t-group oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-group oracle:11.2 MF java -> 0 
+t-group oracle:11.2 IBM check -> 0 
+t-group oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-group oracle:11.2 IBM java -> 0 
+t-group oracle:11.2 GC check -> 0 
+t-group oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-group oracle:11.2 GC java -> 0 
+t-g-values oracle:11.2 MF check -> 0 
+t-g-values oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-g-values oracle:11.2 MF java -> 0 
+t-g-values oracle:11.2 IBM check -> 0 
+t-g-values oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-g-values oracle:11.2 IBM java -> 0 
+t-g-values oracle:11.2 GC check -> 0 
+t-g-values oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-g-values oracle:11.2 GC java -> 0 
+t-g-item oracle:11.2 MF check -> 0 
+t-g-item oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-g-item oracle:11.2 MF java -> 0 
+t-g-item oracle:11.2 IBM check -> 0 
+t-g-item oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-g-item oracle:11.2 IBM java -> 0 
+t-g-item oracle:11.2 GC check -> 0 
+t-g-item oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-g-item oracle:11.2 GC java -> 0 
+t-beside oracle:11.2 MF check -> 0 
+t-beside oracle:11.2 MF run -> 0 007
+t-beside oracle:11.2 MF java -> 0 
+t-beside oracle:11.2 IBM check -> 0 
+t-beside oracle:11.2 IBM run -> 0 007
+t-beside oracle:11.2 IBM java -> 0 
+t-beside oracle:11.2 GC check -> 0 
+t-beside oracle:11.2 GC run -> 0 007
+t-beside oracle:11.2 GC java -> 0 
+t-redefines oracle:11.2 MF check -> 0 
+t-redefines oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-redefines oracle:11.2 MF java -> 0 
+t-redefines oracle:11.2 IBM check -> 0 
+t-redefines oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-redefines oracle:11.2 IBM java -> 0 
+t-redefines oracle:11.2 GC check -> 0 
+t-redefines oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-redefines oracle:11.2 GC java -> 0 
+t-var oracle:11.2 MF check -> 0 
+t-var oracle:11.2 MF run -> 0 [AB   ]
+t-var oracle:11.2 MF java -> 0 
+t-var oracle:11.2 IBM check -> 0 
+t-var oracle:11.2 IBM run -> 0 [AB   ]
+t-var oracle:11.2 IBM java -> 0 
+t-var oracle:11.2 GC check -> 0 
+t-var oracle:11.2 GC run -> 0 [AB   ]
+t-var oracle:11.2 GC java -> 0 
+t-var-used oracle:11.2 MF check -> 0 
+t-var-used oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-var-used oracle:11.2 MF java -> 0 
+t-var-used oracle:11.2 IBM check -> 0 
+t-var-used oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-var-used oracle:11.2 IBM java -> 0 
+t-var-used oracle:11.2 GC check -> 0 
+t-var-used oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-var-used oracle:11.2 GC java -> 0 
+t-unused oracle:11.2 MF check -> 0 
+t-unused oracle:11.2 MF run -> 0 [AB   ]
+t-unused oracle:11.2 MF java -> 0 
+t-unused oracle:11.2 IBM check -> 0 
+t-unused oracle:11.2 IBM run -> 0 [AB   ]
+t-unused oracle:11.2 IBM java -> 0 
+t-unused oracle:11.2 GC check -> 0 
+t-unused oracle:11.2 GC run -> 0 [AB   ]
+t-unused oracle:11.2 GC java -> 0 
+t-renames oracle:11.2 MF check -> 0 
+t-renames oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-renames oracle:11.2 MF java -> 1 t-renames.cbl:10:12: not supported in Java: CALL with A
+t-renames oracle:11.2 IBM check -> 0 
+t-renames oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-renames oracle:11.2 IBM java -> 1 t-renames.cbl:10:12: not supported in Java: CALL with A
+t-renames oracle:11.2 GC check -> 0 
+t-renames oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-renames oracle:11.2 GC java -> 1 t-renames.cbl:10:12: not supported in Java: CALL with A
+t-type oracle:11.2 MF check -> 0 
+t-type oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-type oracle:11.2 MF java -> 0 
+t-type oracle:11.2 IBM check -> 0 
+t-type oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-type oracle:11.2 IBM java -> 0 
+t-type oracle:11.2 GC check -> 0 
+t-type oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-type oracle:11.2 GC java -> 0 
+t-copy oracle:11.2 MF check -> 0 /home/demo/.cobaltite/scratch-moved/T1190/fix/t-copy.cbl:8:46: uncertain: not supported: the host variable A, declared in a copybook of COPY (/home/demo/.cobaltite/scratch-moved/T1190/fix/TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command 
+t-copy oracle:11.2 MF run -> 1 t-copy.cbl:8:46: not supported: the host variable A, declared in a copybook of COPY (/home/demo/.cobaltite/scratch-moved/T1190/fix/TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Progra
+t-copy oracle:11.2 MF java -> 1 t-copy.cbl:8:46: not supported: the host variable A, declared in a copybook of COPY (/home/demo/.cobaltite/scratch-moved/T1190/fix/TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Progra
+t-copy oracle:11.2 IBM check -> 0 /home/demo/.cobaltite/scratch-moved/T1190/fix/t-copy.cbl:8:46: uncertain: not supported: the host variable A, declared in a copybook of COPY (/home/demo/.cobaltite/scratch-moved/T1190/fix/TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command 
+t-copy oracle:11.2 IBM run -> 1 t-copy.cbl:8:46: not supported: the host variable A, declared in a copybook of COPY (/home/demo/.cobaltite/scratch-moved/T1190/fix/TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Progra
+t-copy oracle:11.2 IBM java -> 1 t-copy.cbl:8:46: not supported: the host variable A, declared in a copybook of COPY (/home/demo/.cobaltite/scratch-moved/T1190/fix/TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Progra
+t-copy oracle:11.2 GC check -> 0 /home/demo/.cobaltite/scratch-moved/T1190/fix/t-copy.cbl:8:46: uncertain: not supported: the host variable A, declared in a copybook of COPY (/home/demo/.cobaltite/scratch-moved/T1190/fix/TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command 
+t-copy oracle:11.2 GC run -> 1 t-copy.cbl:8:46: not supported: the host variable A, declared in a copybook of COPY (/home/demo/.cobaltite/scratch-moved/T1190/fix/TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Progra
+t-copy oracle:11.2 GC java -> 1 t-copy.cbl:8:46: not supported: the host variable A, declared in a copybook of COPY (/home/demo/.cobaltite/scratch-moved/T1190/fix/TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Progra
+t-replace oracle:11.2 MF check -> 0 
+t-replace oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-replace oracle:11.2 MF java -> 0 
+t-replace oracle:11.2 IBM check -> 0 
+t-replace oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-replace oracle:11.2 IBM java -> 0 
+t-replace oracle:11.2 GC check -> 0 
+t-replace oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-replace oracle:11.2 GC java -> 0 
+t-dead oracle:11.2 MF check -> 0 
+t-dead oracle:11.2 MF run -> 0 X / t-dead.toml: not used: the answer in line 2
+t-dead oracle:11.2 MF java -> 0 
+t-dead oracle:11.2 IBM check -> 0 
+t-dead oracle:11.2 IBM run -> 0 X / t-dead.toml: not used: the answer in line 2
+t-dead oracle:11.2 IBM java -> 0 
+t-dead oracle:11.2 GC check -> 0 
+t-dead oracle:11.2 GC run -> 0 X / t-dead.toml: not used: the answer in line 2
+t-dead oracle:11.2 GC java -> 0 
+t-global oracle:11.2 MF check -> 0 
+t-global oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-global oracle:11.2 MF java -> 0 
+t-global oracle:11.2 IBM check -> 0 
+t-global oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-global oracle:11.2 IBM java -> 0 
+t-global oracle:11.2 GC check -> 0 
+t-global oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-global oracle:11.2 GC java -> 0 
+t-into oracle:1.8 MF check -> 0 
+t-into oracle:1.8 MF run -> 0 [AB   ] +000000000
+t-into oracle:8.0.5 MF check -> 0 
+t-into oracle:8.0.5 MF run -> 0 [AB   ] +000000000
+t-into oracle:8.1.5 MF check -> 0 
+t-into oracle:8.1.5 MF run -> 0 [AB   ] +000000000
+t-into oracle:8.1.6 MF check -> 0 
+t-into oracle:8.1.6 MF run -> 0 [AB   ] +000000000
+t-into oracle:8.1.7 MF check -> 0 
+t-into oracle:8.1.7 MF run -> 0 [AB   ] +000000000
+t-into oracle:9.0 MF check -> 0 
+t-into oracle:9.0 MF run -> 0 [AB   ] +000000000
+t-into oracle:9.2 MF check -> 0 
+t-into oracle:9.2 MF run -> 0 [AB   ] +000000000
+t-into oracle:10.1 MF check -> 0 
+t-into oracle:10.1 MF run -> 0 [AB   ] +000000000
+t-into oracle:10.2 MF check -> 0 
+t-into oracle:10.2 MF run -> 0 [AB   ] +000000000
+t-into oracle:11.1 MF check -> 0 
+t-into oracle:11.1 MF run -> 0 [AB   ] +000000000
+t-into oracle:12.1 MF check -> 0 
+t-into oracle:12.1 MF run -> 0 [AB   ] +000000000
+t-into oracle MF check -> 0 
+t-into oracle MF run -> 0 [AB   ] +000000000
+t-values oracle:1.8 MF check -> 0 
+t-values oracle:1.8 MF run -> 0 [AB   ] +000000000
+t-values oracle:8.0.5 MF check -> 0 
+t-values oracle:8.0.5 MF run -> 0 [AB   ] +000000000
+t-values oracle:8.1.5 MF check -> 0 
+t-values oracle:8.1.5 MF run -> 0 [AB   ] +000000000
+t-values oracle:8.1.6 MF check -> 0 
+t-values oracle:8.1.6 MF run -> 0 [AB   ] +000000000
+t-values oracle:8.1.7 MF check -> 0 
+t-values oracle:8.1.7 MF run -> 0 [AB   ] +000000000
+t-values oracle:9.0 MF check -> 0 
+t-values oracle:9.0 MF run -> 0 [AB   ] +000000000
+t-values oracle:9.2 MF check -> 0 
+t-values oracle:9.2 MF run -> 0 [AB   ] +000000000
+t-values oracle:10.1 MF check -> 0 
+t-values oracle:10.1 MF run -> 0 [AB   ] +000000000
+t-values oracle:10.2 MF check -> 0 
+t-values oracle:10.2 MF run -> 0 [AB   ] +000000000
+t-values oracle:11.1 MF check -> 0 
+t-values oracle:11.1 MF run -> 0 [AB   ] +000000000
+t-values oracle:12.1 MF check -> 0 
+t-values oracle:12.1 MF run -> 0 [AB   ] +000000000
+t-values oracle MF check -> 0 
+t-values oracle MF run -> 0 [AB   ] +000000000
+t-group oracle:1.8 MF check -> 0 
+t-group oracle:1.8 MF run -> 0 [AB   ] +000000000
+t-group oracle:8.0.5 MF check -> 0 
+t-group oracle:8.0.5 MF run -> 0 [AB   ] +000000000
+t-group oracle:8.1.5 MF check -> 0 
+t-group oracle:8.1.5 MF run -> 0 [AB   ] +000000000
+t-group oracle:8.1.6 MF check -> 0 
+t-group oracle:8.1.6 MF run -> 0 [AB   ] +000000000
+t-group oracle:8.1.7 MF check -> 0 
+t-group oracle:8.1.7 MF run -> 0 [AB   ] +000000000
+t-group oracle:9.0 MF check -> 0 
+t-group oracle:9.0 MF run -> 0 [AB   ] +000000000
+t-group oracle:9.2 MF check -> 0 
+t-group oracle:9.2 MF run -> 0 [AB   ] +000000000
+t-group oracle:10.1 MF check -> 0 
+t-group oracle:10.1 MF run -> 0 [AB   ] +000000000
+t-group oracle:10.2 MF check -> 0 
+t-group oracle:10.2 MF run -> 0 [AB   ] +000000000
+t-group oracle:11.1 MF check -> 0 
+t-group oracle:11.1 MF run -> 0 [AB   ] +000000000
+t-group oracle:12.1 MF check -> 0 
+t-group oracle:12.1 MF run -> 0 [AB   ] +000000000
+t-group oracle MF check -> 0 
+t-group oracle MF run -> 0 [AB   ] +000000000
+t-varying oracle:11.2 MF check -> 0 
+t-varying oracle:11.2 MF run -> 0 [AB   ]+0002
+t-varying oracle:11.2 MF java -> 0 
+t-varying oracle:11.2 IBM check -> 0 
+t-varying oracle:11.2 IBM run -> 0 [AB   ]0002
+t-varying oracle:11.2 IBM java -> 0 
+t-varying oracle:11.2 GC check -> 0 
+t-varying oracle:11.2 GC run -> 0 [AB   ]+0002
+t-varying oracle:11.2 GC java -> 0 
+t-words oracle:11.2 MF check -> 0 
+t-words oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-words oracle:11.2 MF java -> 0 
+t-words oracle:11.2 IBM check -> 0 
+t-words oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-words oracle:11.2 IBM java -> 0 
+t-words oracle:11.2 GC check -> 0 
+t-words oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-words oracle:11.2 GC java -> 0 
+t-block oracle:11.2 MF check -> 0 
+t-block oracle:11.2 MF run -> 0 [AB   ] +000000000
+t-block oracle:11.2 MF java -> 0 
+t-block oracle:11.2 IBM check -> 0 
+t-block oracle:11.2 IBM run -> 0 [AB   ] 000000000
+t-block oracle:11.2 IBM java -> 0 
+t-block oracle:11.2 GC check -> 0 
+t-block oracle:11.2 GC run -> 0 [AB   ] +000000000
+t-block oracle:11.2 GC java -> 0 
+t-v49 oracle:11.2+V MF check -> 0 
+t-v49 oracle:11.2+V MF run -> 0 [AB   ]+0002
+t-v49 oracle:11.2+V MF java -> 0 
+t-v49 oracle:11.2+V IBM check -> 0 
+t-v49 oracle:11.2+V IBM run -> 0 [AB   ]0002
+t-v49 oracle:11.2+V IBM java -> 0 
+t-v49 oracle:11.2+V GC check -> 0 
+t-v49 oracle:11.2+V GC run -> 0 [AB   ]+0002
+t-v49 oracle:11.2+V GC java -> 0 
+t-v49j oracle:11.2+V MF check -> 0 
+t-v49j oracle:11.2+V MF run -> 1 t-v49j.cbl:10:40: not supported: A
+t-v49j oracle:11.2+V MF java -> 1 t-v49j.cbl:10:40: not supported: A
+t-v49j oracle:11.2+V IBM check -> 0 
+t-v49j oracle:11.2+V IBM run -> 1 t-v49j.cbl:10:40: not supported: A
+t-v49j oracle:11.2+V IBM java -> 1 t-v49j.cbl:10:40: not supported: A
+t-v49j oracle:11.2+V GC check -> 0 
+t-v49j oracle:11.2+V GC run -> 1 t-v49j.cbl:10:40: not supported: A
+t-v49j oracle:11.2+V GC java -> 1 t-v49j.cbl:10:40: not supported: A
+j/r-text-oracle:11.2-MF java-run [   AB] +000000000/
+j/r-text-oracle:11.2-IBM java-run [   AB] 000000000/
+j/r-text-oracle:11.2-GC java-run [   AB] +000000000/
+j/r-full-oracle:11.2-MF java-run [ABCDE] +000000000/
+j/r-full-oracle:11.2-IBM java-run [ABCDE] 000000000/
+j/r-full-oracle:11.2-GC java-run [ABCDE] +000000000/
+j/r-empty-oracle:11.2-MF java-run [     ] +000000000/
+j/r-empty-oracle:11.2-IBM java-run [     ] 000000000/
+j/r-empty-oracle:11.2-GC java-run [     ] +000000000/
+j/r-null-oracle:11.2-MF java-run [     ] +000000000/
+j/r-null-oracle:11.2-IBM java-run [     ] 000000000/
+j/r-null-oracle:11.2-GC java-run [     ] +000000000/
+j/r-norow-oracle:11.2-MF java-run [ZZZZZ] +000001403/
+j/r-norow-oracle:11.2-IBM java-run [ZZZZZ] 000001403/
+j/r-norow-oracle:11.2-GC java-run [ZZZZZ] +000001403/
+j/r-loop-oracle:11.2-MF java-run [   AB] +000000000/[     ] +000000000/[    C] +000000000/
+j/r-loop-oracle:11.2-IBM java-run [   AB] 000000000/[     ] 000000000/[    C] 000000000/
+j/r-loop-oracle:11.2-GC java-run [   AB] +000000000/[     ] +000000000/[    C] +000000000/
+j/r-table-oracle:11.2-MF java-run [   AB][     ][ZZZZZ]+000001403/
+j/r-table-oracle:11.2-IBM java-run [   AB][     ][ZZZZZ]000001403/
+j/r-table-oracle:11.2-GC java-run [   AB][     ][ZZZZZ]+000001403/
+j/r-group-oracle:11.2-MF java-run [007][   AB] +000000000/
+j/r-group-oracle:11.2-IBM java-run [007][   AB] 000000000/
+j/r-group-oracle:11.2-GC java-run [007][   AB] +000000000/
+j/s-text-oracle:11.2-MF java-run [   AB] +000000000/
+j/s-text-oracle:11.2-IBM java-run [   AB] 000000000/
+j/s-text-oracle:11.2-GC java-run [   AB] +000000000/
+j/s-full-oracle:11.2-MF java-run [ABCDE] +000000000/
+j/s-full-oracle:11.2-IBM java-run [ABCDE] 000000000/
+j/s-full-oracle:11.2-GC java-run [ABCDE] +000000000/
+j/s-empty-oracle:11.2-MF java-run [     ] +000000000/
+j/s-empty-oracle:11.2-IBM java-run [     ] 000000000/
+j/s-empty-oracle:11.2-GC java-run [     ] +000000000/
+j/s-null-oracle:11.2-MF java-run [   AB] +000000000/
+j/s-null-oracle:11.2-IBM java-run [   AB] 000000000/
+j/s-null-oracle:11.2-GC java-run [   AB] +000000000/
+j/s-where-oracle:11.2-MF java-run [   AB] X/
+j/s-where-oracle:11.2-IBM java-run [   AB] X/
+j/s-where-oracle:11.2-GC java-run [   AB] X/
+j/s-in-oracle:11.2-MF java-run [   AB] X/
+j/s-in-oracle:11.2-IBM java-run [   AB] X/
+j/s-in-oracle:11.2-GC java-run [   AB] X/
+j/s-table-oracle:11.2-MF java-run [   AB][    C]+000000000/
+j/s-table-oracle:11.2-IBM java-run [   AB][    C]000000000/
+j/s-table-oracle:11.2-GC java-run [   AB][    C]+000000000/
+j/s-group-oracle:11.2-MF java-run [007][   AB]+000000000/
+j/s-group-oracle:11.2-IBM java-run [007][   AB]000000000/
+j/s-group-oracle:11.2-GC java-run [007][   AB]+000000000/
+j/s-prepare-oracle:11.2-MF java-run +000000000/
+j/s-prepare-oracle:11.2-IBM java-run 000000000/
+j/s-prepare-oracle:11.2-GC java-run +000000000/
+j/s-using-oracle:11.2-MF java-run +000000000/
+j/s-using-oracle:11.2-IBM java-run 000000000/
+j/s-using-oracle:11.2-GC java-run +000000000/
+j/t-into-oracle:11.2-MF java-run [AB   ] +000000000/
+j/t-into-oracle:11.2-IBM java-run [AB   ] 000000000/
+j/t-into-oracle:11.2-GC java-run [AB   ] +000000000/
+j/t-values-oracle:11.2-MF java-run [AB   ] +000000000/
+j/t-values-oracle:11.2-IBM java-run [AB   ] 000000000/
+j/t-values-oracle:11.2-GC java-run [AB   ] +000000000/
+j/t-varying-oracle:11.2-MF java-run [AB   ]+0002/
+j/t-varying-oracle:11.2-IBM java-run [AB   ]0002/
+j/t-varying-oracle:11.2-GC java-run [AB   ]+0002/
+j/t-group-oracle:11.2-MF java-run [AB   ] +000000000/
+j/t-group-oracle:11.2-IBM java-run [AB   ] 000000000/
+j/t-group-oracle:11.2-GC java-run [AB   ] +000000000/
+q-old-null oracle:11.2 MF check -> 0 
+q-old-null oracle:11.2 MF run -> 0 [ZZZZZ] +000000000 -0001
+q-old-null oracle:11.2 IBM check -> 0 
+q-old-null oracle:11.2 IBM run -> 0 [ZZZZZ] 000000000 000J
+q-old-null oracle:11.2 GC check -> 0 
+q-old-null oracle:11.2 GC run -> 0 [ZZZZZ] +000000000 -0001
+q-new-null oracle:11.2 MF check -> 0 
+q-new-null oracle:11.2 MF run -> 0 [     ] +000000000 -0001
+q-new-null oracle:11.2 IBM check -> 0 
+q-new-null oracle:11.2 IBM run -> 0 [     ] 000000000 000J
+q-new-null oracle:11.2 GC check -> 0 
+q-new-null oracle:11.2 GC run -> 0 [     ] +000000000 -0001
+q-old-noind oracle:11.2 MF check -> 0 
+q-old-noind oracle:11.2 MF run -> 0 [ZZZZZ] -000001405
+q-old-noind oracle:11.2 IBM check -> 0 
+q-old-noind oracle:11.2 IBM run -> 0 [ZZZZZ] 00000140N
+q-old-noind oracle:11.2 GC check -> 0 
+q-old-noind oracle:11.2 GC run -> 0 [ZZZZZ] -000001405
+q-new-noind oracle:11.2 MF check -> 0 
+q-new-noind oracle:11.2 MF run -> 0 [ZZZZZ] -000001405
+q-new-noind oracle:11.2 IBM check -> 0 
+q-new-noind oracle:11.2 IBM run -> 0 [ZZZZZ] 00000140N
+q-new-noind oracle:11.2 GC check -> 0 
+q-new-noind oracle:11.2 GC run -> 0 [ZZZZZ] -000001405
+q-new-noind-text oracle:11.2 MF check -> 0 
+q-new-noind-text oracle:11.2 MF run -> 0 [   AB] +000000000
+q-new-noind-text oracle:11.2 IBM check -> 0 
+q-new-noind-text oracle:11.2 IBM run -> 0 [   AB] 000000000
+q-new-noind-text oracle:11.2 GC check -> 0 
+q-new-noind-text oracle:11.2 GC run -> 0 [   AB] +000000000
+q-new-noind-norow oracle:11.2 MF check -> 0 
+q-new-noind-norow oracle:11.2 MF run -> 0 [ZZZZZ] +000001403
+q-new-noind-norow oracle:11.2 IBM check -> 0 
+q-new-noind-norow oracle:11.2 IBM run -> 0 [ZZZZZ] 000001403
+q-new-noind-norow oracle:11.2 GC check -> 0 
+q-new-noind-norow oracle:11.2 GC run -> 0 [ZZZZZ] +000001403
+q-b-read-null-old oracle:11.2 MF check -> 0 
+q-b-read-null-old oracle:11.2 MF run -> 0 [ZZZZZ] +000000000 -0001
+q-b-read-null-old oracle:11.2 IBM check -> 0 
+q-b-read-null-old oracle:11.2 IBM run -> 0 [ZZZZZ] 000000000 000J
+q-b-read-null-old oracle:11.2 GC check -> 0 
+q-b-read-null-old oracle:11.2 GC run -> 0 [ZZZZZ] +000000000 -0001
+q-b-read-null-new oracle:11.2 MF check -> 0 
+q-b-read-null-new oracle:11.2 MF run -> 0 [ZZZZZ] +000000000 -0001
+q-b-read-null-new oracle:11.2 IBM check -> 0 
+q-b-read-null-new oracle:11.2 IBM run -> 0 [ZZZZZ] 000000000 000J
+q-b-read-null-new oracle:11.2 GC check -> 0 
+q-b-read-null-new oracle:11.2 GC run -> 0 [ZZZZZ] +000000000 -0001
+q-b-read-text oracle:11.2 MF check -> 0 
+q-b-read-text oracle:11.2 MF run -> 0 [   AB] +000000000
+q-b-read-text oracle:11.2 IBM check -> 0 
+q-b-read-text oracle:11.2 IBM run -> 0 [   AB] 000000000
+q-b-read-text oracle:11.2 GC check -> 0 
+q-b-read-text oracle:11.2 GC run -> 0 [   AB] +000000000
+q-b-fill-null-text oracle:11.2 MF check -> 0 
+q-b-fill-null-text oracle:11.2 MF run -> 0 [   AB] +000000000 +0000
+q-b-fill-null-text oracle:11.2 IBM check -> 0 
+q-b-fill-null-text oracle:11.2 IBM run -> 0 [   AB] 000000000 0000
+q-b-fill-null-text oracle:11.2 GC check -> 0 
+q-b-fill-null-text oracle:11.2 GC run -> 0 [   AB] +000000000 +0000
+q-b-fill-null-null oracle:11.2 MF check -> 0 
+q-b-fill-null-null oracle:11.2 MF run -> 0 [     ] +000000000 -0001
+q-b-fill-null-null oracle:11.2 IBM check -> 0 
+q-b-fill-null-null oracle:11.2 IBM run -> 0 [     ] 000000000 000J
+q-b-fill-null-null oracle:11.2 GC check -> 0 
+q-b-fill-null-null oracle:11.2 GC run -> 0 [     ] +000000000 -0001
+q-b-fill-null-stay oracle:11.2 MF check -> 0 
+q-b-fill-null-stay oracle:11.2 MF run -> 0 [     ] +000000000 -0001
+q-b-fill-null-stay oracle:11.2 IBM check -> 0 
+q-b-fill-null-stay oracle:11.2 IBM run -> 0 [     ] 000000000 000J
+q-b-fill-null-stay oracle:11.2 GC check -> 0 
+q-b-fill-null-stay oracle:11.2 GC run -> 0 [     ] +000000000 -0001
+q-b-fill-text-text oracle:11.2 MF check -> 0 
+q-b-fill-text-text oracle:11.2 MF run -> 0 [   AB] +000000000 +0000
+q-b-fill-text-text oracle:11.2 IBM check -> 0 
+q-b-fill-text-text oracle:11.2 IBM run -> 0 [   AB] 000000000 0000
+q-b-fill-text-text oracle:11.2 GC check -> 0 
+q-b-fill-text-text oracle:11.2 GC run -> 0 [   AB] +000000000 +0000
+q-b-fill-text-null oracle:11.2 MF check -> 0 
+q-b-fill-text-null oracle:11.2 MF run -> 0 [     ] +000000000 -0001
+q-b-fill-text-null oracle:11.2 IBM check -> 0 
+q-b-fill-text-null oracle:11.2 IBM run -> 0 [     ] 000000000 000J
+q-b-fill-text-null oracle:11.2 GC check -> 0 
+q-b-fill-text-null oracle:11.2 GC run -> 0 [     ] +000000000 -0001
+q-b-fill-text-stay oracle:11.2 MF check -> 0 
+q-b-fill-text-stay oracle:11.2 MF run -> 0 [ZZZZZ] +000000000 +0000
+q-b-fill-text-stay oracle:11.2 IBM check -> 0 
+q-b-fill-text-stay oracle:11.2 IBM run -> 0 [ZZZZZ] 000000000 0000
+q-b-fill-text-stay oracle:11.2 GC check -> 0 
+q-b-fill-text-stay oracle:11.2 GC run -> 0 [ZZZZZ] +000000000 +0000
+q-b-fill-error oracle:11.2 MF check -> 0 
+q-b-fill-error oracle:11.2 MF run -> 0 [ZZZZZ] -000000001 +0000
+q-b-fill-error oracle:11.2 IBM check -> 0 
+q-b-fill-error oracle:11.2 IBM run -> 0 [ZZZZZ] 00000000J 0000
+q-b-fill-error oracle:11.2 GC check -> 0 
+q-b-fill-error oracle:11.2 GC run -> 0 [ZZZZZ] -000000001 +0000
+q-b-old-null-null oracle:11.2 MF check -> 0 
+q-b-old-null-null oracle:11.2 MF run -> 0 [ZZZZZ] +000000000 -0001
+q-b-old-null-null oracle:11.2 IBM check -> 0 
+q-b-old-null-null oracle:11.2 IBM run -> 0 [ZZZZZ] 000000000 000J
+q-b-old-null-null oracle:11.2 GC check -> 0 
+q-b-old-null-null oracle:11.2 GC run -> 0 [ZZZZZ] +000000000 -0001
+q-b-old-null-stay oracle:11.2 MF check -> 0 
+q-b-old-null-stay oracle:11.2 MF run -> 0 [ZZZZZ] +000000000 -0001
+q-b-old-null-stay oracle:11.2 IBM check -> 0 
+q-b-old-null-stay oracle:11.2 IBM run -> 0 [ZZZZZ] 000000000 000J
+q-b-old-null-stay oracle:11.2 GC check -> 0 
+q-b-old-null-stay oracle:11.2 GC run -> 0 [ZZZZZ] +000000000 -0001
+q-b-noind-text oracle:11.2 MF check -> 0 
+q-b-noind-text oracle:11.2 MF run -> 0 [   AB] +000000000
+q-b-noind-text oracle:11.2 IBM check -> 0 
+q-b-noind-text oracle:11.2 IBM run -> 0 [   AB] 000000000
+q-b-noind-text oracle:11.2 GC check -> 0 
+q-b-noind-text oracle:11.2 GC run -> 0 [   AB] +000000000
+q-b-noind-full oracle:11.2 MF check -> 0 
+q-b-noind-full oracle:11.2 MF run -> 0 [ABCDE] +000000000
+q-b-noind-full oracle:11.2 IBM check -> 0 
+q-b-noind-full oracle:11.2 IBM run -> 0 [ABCDE] 000000000
+q-b-noind-full oracle:11.2 GC check -> 0 
+q-b-noind-full oracle:11.2 GC run -> 0 [ABCDE] +000000000
+q-b-noind-empty oracle:11.2 MF check -> 0 
+q-b-noind-empty oracle:11.2 MF run -> 0 [     ] +000000000
+q-b-noind-empty oracle:11.2 IBM check -> 0 
+q-b-noind-empty oracle:11.2 IBM run -> 0 [     ] 000000000
+q-b-noind-empty oracle:11.2 GC check -> 0 
+q-b-noind-empty oracle:11.2 GC run -> 0 [     ] +000000000
+q-b-noind-stay oracle:11.2 MF check -> 0 
+q-b-noind-stay oracle:11.2 MF run -> 0 [ZZZZZ] +000000000
+q-b-noind-stay oracle:11.2 IBM check -> 0 
+q-b-noind-stay oracle:11.2 IBM run -> 0 [ZZZZZ] 000000000
+q-b-noind-stay oracle:11.2 GC check -> 0 
+q-b-noind-stay oracle:11.2 GC run -> 0 [ZZZZZ] +000000000
+q-b-noind-null oracle:11.2 MF check -> 0 
+q-b-noind-null oracle:11.2 MF run -> 0 [ZZZZZ] -000001405
+q-b-noind-null oracle:11.2 IBM check -> 0 
+q-b-noind-null oracle:11.2 IBM run -> 0 [ZZZZZ] 00000140N
+q-b-noind-null oracle:11.2 GC check -> 0 
+q-b-noind-null oracle:11.2 GC run -> 0 [ZZZZZ] -000001405
+q-c-read-null-old oracle:11.2 MF check -> 0 
+q-c-read-null-old oracle:11.2 MF run -> 0 [ZZZZZ] +000000000 -0001
+q-c-read-null-old oracle:11.2 IBM check -> 0 
+q-c-read-null-old oracle:11.2 IBM run -> 0 [ZZZZZ] 000000000 000J
+q-c-read-null-old oracle:11.2 GC check -> 0 
+q-c-read-null-old oracle:11.2 GC run -> 0 [ZZZZZ] +000000000 -0001
+q-c-read-null-new oracle:11.2 MF check -> 0 
+q-c-read-null-new oracle:11.2 MF run -> 0 [ZZZZZ] +000000000 -0001
+q-c-read-null-new oracle:11.2 IBM check -> 0 
+q-c-read-null-new oracle:11.2 IBM run -> 0 [ZZZZZ] 000000000 000J
+q-c-read-null-new oracle:11.2 GC check -> 0 
+q-c-read-null-new oracle:11.2 GC run -> 0 [ZZZZZ] +000000000 -0001
+q-c-read-text oracle:11.2 MF check -> 0 
+q-c-read-text oracle:11.2 MF run -> 0 [   AB] +000000000
+q-c-read-text oracle:11.2 IBM check -> 0 
+q-c-read-text oracle:11.2 IBM run -> 0 [   AB] 000000000
+q-c-read-text oracle:11.2 GC check -> 0 
+q-c-read-text oracle:11.2 GC run -> 0 [   AB] +000000000
+q-c-fill-null-text oracle:11.2 MF check -> 0 
+q-c-fill-null-text oracle:11.2 MF run -> 0 [   AB] +000000000 +0000
+q-c-fill-null-text oracle:11.2 IBM check -> 0 
+q-c-fill-null-text oracle:11.2 IBM run -> 0 [   AB] 000000000 0000
+q-c-fill-null-text oracle:11.2 GC check -> 0 
+q-c-fill-null-text oracle:11.2 GC run -> 0 [   AB] +000000000 +0000
+q-c-fill-null-null oracle:11.2 MF check -> 0 
+q-c-fill-null-null oracle:11.2 MF run -> 0 [     ] +000000000 -0001
+q-c-fill-null-null oracle:11.2 IBM check -> 0 
+q-c-fill-null-null oracle:11.2 IBM run -> 0 [     ] 000000000 000J
+q-c-fill-null-null oracle:11.2 GC check -> 0 
+q-c-fill-null-null oracle:11.2 GC run -> 0 [     ] +000000000 -0001
+q-c-fill-null-stay oracle:11.2 MF check -> 0 
+q-c-fill-null-stay oracle:11.2 MF run -> 0 [     ] +000000000 -0001
+q-c-fill-null-stay oracle:11.2 IBM check -> 0 
+q-c-fill-null-stay oracle:11.2 IBM run -> 0 [     ] 000000000 000J
+q-c-fill-null-stay oracle:11.2 GC check -> 0 
+q-c-fill-null-stay oracle:11.2 GC run -> 0 [     ] +000000000 -0001
+q-c-fill-text-text oracle:11.2 MF check -> 0 
+q-c-fill-text-text oracle:11.2 MF run -> 0 [   AB] +000000000 +0000
+q-c-fill-text-text oracle:11.2 IBM check -> 0 
+q-c-fill-text-text oracle:11.2 IBM run -> 0 [   AB] 000000000 0000
+q-c-fill-text-text oracle:11.2 GC check -> 0 
+q-c-fill-text-text oracle:11.2 GC run -> 0 [   AB] +000000000 +0000
+q-c-fill-text-null oracle:11.2 MF check -> 0 
+q-c-fill-text-null oracle:11.2 MF run -> 0 [     ] +000000000 -0001
+q-c-fill-text-null oracle:11.2 IBM check -> 0 
+q-c-fill-text-null oracle:11.2 IBM run -> 0 [     ] 000000000 000J
+q-c-fill-text-null oracle:11.2 GC check -> 0 
+q-c-fill-text-null oracle:11.2 GC run -> 0 [     ] +000000000 -0001
+q-c-fill-text-stay oracle:11.2 MF check -> 0 
+q-c-fill-text-stay oracle:11.2 MF run -> 0 [ZZZZZ] +000000000 +0000
+q-c-fill-text-stay oracle:11.2 IBM check -> 0 
+q-c-fill-text-stay oracle:11.2 IBM run -> 0 [ZZZZZ] 000000000 0000
+q-c-fill-text-stay oracle:11.2 GC check -> 0 
+q-c-fill-text-stay oracle:11.2 GC run -> 0 [ZZZZZ] +000000000 +0000
+q-c-fill-error oracle:11.2 MF check -> 0 
+q-c-fill-error oracle:11.2 MF run -> 0 [ZZZZZ] -000000001 +0000
+q-c-fill-error oracle:11.2 IBM check -> 0 
+q-c-fill-error oracle:11.2 IBM run -> 0 [ZZZZZ] 00000000J 0000
+q-c-fill-error oracle:11.2 GC check -> 0 
+q-c-fill-error oracle:11.2 GC run -> 0 [ZZZZZ] -000000001 +0000
+q-c-old-null-null oracle:11.2 MF check -> 0 
+q-c-old-null-null oracle:11.2 MF run -> 0 [ZZZZZ] +000000000 -0001
+q-c-old-null-null oracle:11.2 IBM check -> 0 
+q-c-old-null-null oracle:11.2 IBM run -> 0 [ZZZZZ] 000000000 000J
+q-c-old-null-null oracle:11.2 GC check -> 0 
+q-c-old-null-null oracle:11.2 GC run -> 0 [ZZZZZ] +000000000 -0001
+q-c-old-null-stay oracle:11.2 MF check -> 0 
+q-c-old-null-stay oracle:11.2 MF run -> 0 [ZZZZZ] +000000000 -0001
+q-c-old-null-stay oracle:11.2 IBM check -> 0 
+q-c-old-null-stay oracle:11.2 IBM run -> 0 [ZZZZZ] 000000000 000J
+q-c-old-null-stay oracle:11.2 GC check -> 0 
+q-c-old-null-stay oracle:11.2 GC run -> 0 [ZZZZZ] +000000000 -0001
+q-c-noind-text oracle:11.2 MF check -> 0 
+q-c-noind-text oracle:11.2 MF run -> 0 [   AB] +000000000
+q-c-noind-text oracle:11.2 IBM check -> 0 
+q-c-noind-text oracle:11.2 IBM run -> 0 [   AB] 000000000
+q-c-noind-text oracle:11.2 GC check -> 0 
+q-c-noind-text oracle:11.2 GC run -> 0 [   AB] +000000000
+q-c-noind-full oracle:11.2 MF check -> 0 
+q-c-noind-full oracle:11.2 MF run -> 0 [ABCDE] +000000000
+q-c-noind-full oracle:11.2 IBM check -> 0 
+q-c-noind-full oracle:11.2 IBM run -> 0 [ABCDE] 000000000
+q-c-noind-full oracle:11.2 GC check -> 0 
+q-c-noind-full oracle:11.2 GC run -> 0 [ABCDE] +000000000
+q-c-noind-empty oracle:11.2 MF check -> 0 
+q-c-noind-empty oracle:11.2 MF run -> 0 [     ] +000000000
+q-c-noind-empty oracle:11.2 IBM check -> 0 
+q-c-noind-empty oracle:11.2 IBM run -> 0 [     ] 000000000
+q-c-noind-empty oracle:11.2 GC check -> 0 
+q-c-noind-empty oracle:11.2 GC run -> 0 [     ] +000000000
+q-c-noind-stay oracle:11.2 MF check -> 0 
+q-c-noind-stay oracle:11.2 MF run -> 0 [ZZZZZ] +000000000
+q-c-noind-stay oracle:11.2 IBM check -> 0 
+q-c-noind-stay oracle:11.2 IBM run -> 0 [ZZZZZ] 000000000
+q-c-noind-stay oracle:11.2 GC check -> 0 
+q-c-noind-stay oracle:11.2 GC run -> 0 [ZZZZZ] +000000000
+q-c-noind-null oracle:11.2 MF check -> 0 
+q-c-noind-null oracle:11.2 MF run -> 0 [ZZZZZ] -000001405
+q-c-noind-null oracle:11.2 IBM check -> 0 
+q-c-noind-null oracle:11.2 IBM run -> 0 [ZZZZZ] 00000140N
+q-c-noind-null oracle:11.2 GC check -> 0 
+q-c-noind-null oracle:11.2 GC run -> 0 [ZZZZZ] -000001405
+q-cursor oracle:11.2 MF check -> 0 
+q-cursor oracle:11.2 MF run -> 0 X+000000000
+q-cursor oracle:11.2 IBM check -> 0 
+q-cursor oracle:11.2 IBM run -> 0 X000000000
+q-cursor oracle:11.2 GC check -> 0 
+q-cursor oracle:11.2 GC run -> 0 X+000000000
+q-connect oracle:11.2 MF check -> 0 
+q-connect oracle:11.2 MF run -> 0 [SCOTT/TIGER ]+000000000
+q-connect oracle:11.2 IBM check -> 0 
+q-connect oracle:11.2 IBM run -> 0 [SCOTT/TIGER ]000000000
+q-connect oracle:11.2 GC check -> 0 
+q-connect oracle:11.2 GC run -> 0 [SCOTT/TIGER ]+000000000
+q-group-old oracle:11.2 MF check -> 0 
+q-group-old oracle:11.2 MF run -> 0 [OLD][AB   ]+000000000
+q-group-old oracle:11.2 IBM check -> 0 
+q-group-old oracle:11.2 IBM run -> 0 [OLD][AB   ]000000000
+q-group-old oracle:11.2 GC check -> 0 
+q-group-old oracle:11.2 GC run -> 0 [OLD][AB   ]+000000000
+q-group-new oracle:11.2 MF check -> 0 
+q-group-new oracle:11.2 MF run -> 0 [OLD][   AB]+000000000
+q-group-new oracle:11.2 IBM check -> 0 
+q-group-new oracle:11.2 IBM run -> 0 [OLD][   AB]000000000
+q-group-new oracle:11.2 GC check -> 0 
+q-group-new oracle:11.2 GC run -> 0 [OLD][   AB]+000000000
+q-fetch-table oracle:11.2 MF check -> 0 
+q-fetch-table oracle:11.2 MF run -> 0 [   AB][    C]+000000000 / [   DE][    C]+000001403
+q-fetch-table oracle:11.2 IBM check -> 0 
+q-fetch-table oracle:11.2 IBM run -> 0 [   AB][    C]000000000 / [   DE][    C]000001403
+q-fetch-table oracle:11.2 GC check -> 0 
+q-fetch-table oracle:11.2 GC run -> 0 [   AB][    C]+000000000 / [   DE][    C]+000001403
+q-keep-null oracle:11.2 MF check -> 0 
+q-keep-null oracle:11.2 MF run -> 0 [ZZZZZ] +000000000 -0001
+q-keep-null oracle:11.2 IBM check -> 0 
+q-keep-null oracle:11.2 IBM run -> 0 [ZZZZZ] 000000000 000J
+q-keep-null oracle:11.2 GC check -> 0 
+q-keep-null oracle:11.2 GC run -> 0 [ZZZZZ] +000000000 -0001
+q-keep-text oracle:11.2 MF check -> 0 
+q-keep-text oracle:11.2 MF run -> 0 [   AB] +000000000 +0000
+q-keep-text oracle:11.2 IBM check -> 0 
+q-keep-text oracle:11.2 IBM run -> 0 [   AB] 000000000 0000
+q-keep-text oracle:11.2 GC check -> 0 
+q-keep-text oracle:11.2 GC run -> 0 [   AB] +000000000 +0000
+q-keep-empty oracle:11.2 MF check -> 0 
+q-keep-empty oracle:11.2 MF run -> 0 [     ] +000000000 +0000
+q-keep-empty oracle:11.2 IBM check -> 0 
+q-keep-empty oracle:11.2 IBM run -> 0 [     ] 000000000 0000
+q-keep-empty oracle:11.2 GC check -> 0 
+q-keep-empty oracle:11.2 GC run -> 0 [     ] +000000000 +0000
+q-keep-null oracle:11.2 MF java -> 0 
+q-keep-text oracle:11.2 MF java -> 0 
+q-keep-empty oracle:11.2 MF java -> 0 
+q-old-null oracle:11.2 MF java -> 0 
+q-new-null oracle:11.2 MF java -> 0 
+q-old-noind oracle:11.2 MF java -> 0 
+q-new-noind oracle:11.2 MF java -> 0 
+q-new-noind-text oracle:11.2 MF java -> 0 
+q-new-noind-norow oracle:11.2 MF java -> 0 
+q-b-read-null-old oracle:11.2 MF java -> 0 
+q-b-read-null-new oracle:11.2 MF java -> 0 
+q-b-read-text oracle:11.2 MF java -> 0 
+q-b-fill-null-text oracle:11.2 MF java -> 0 
+q-b-fill-null-null oracle:11.2 MF java -> 0 
+q-b-fill-null-stay oracle:11.2 MF java -> 0 
+q-b-fill-text-text oracle:11.2 MF java -> 0 
+q-b-fill-text-null oracle:11.2 MF java -> 0 
+q-b-fill-text-stay oracle:11.2 MF java -> 0 
+q-b-fill-error oracle:11.2 MF java -> 0 
+q-b-old-null-null oracle:11.2 MF java -> 0 
+q-b-old-null-stay oracle:11.2 MF java -> 0 
+q-b-noind-text oracle:11.2 MF java -> 0 
+q-b-noind-full oracle:11.2 MF java -> 0 
+q-b-noind-empty oracle:11.2 MF java -> 0 
+q-b-noind-stay oracle:11.2 MF java -> 0 
+q-b-noind-null oracle:11.2 MF java -> 0 
+q-c-read-null-old oracle:11.2 MF java -> 0 
+q-c-read-null-new oracle:11.2 MF java -> 0 
+q-c-read-text oracle:11.2 MF java -> 0 
+q-c-fill-null-text oracle:11.2 MF java -> 0 
+q-c-fill-null-null oracle:11.2 MF java -> 0 
+q-c-fill-null-stay oracle:11.2 MF java -> 0 
+q-c-fill-text-text oracle:11.2 MF java -> 0 
+q-c-fill-text-null oracle:11.2 MF java -> 0 
+q-c-fill-text-stay oracle:11.2 MF java -> 0 
+q-c-fill-error oracle:11.2 MF java -> 0 
+q-c-old-null-null oracle:11.2 MF java -> 0 
+q-c-old-null-stay oracle:11.2 MF java -> 0 
+q-c-noind-text oracle:11.2 MF java -> 0 
+q-c-noind-full oracle:11.2 MF java -> 0 
+q-c-noind-empty oracle:11.2 MF java -> 0 
+q-c-noind-stay oracle:11.2 MF java -> 0 
+q-c-noind-null oracle:11.2 MF java -> 0 
+q-cursor oracle:11.2 MF java -> 0 
+q-connect oracle:11.2 MF java -> 0 
+q-group-old oracle:11.2 MF java -> 0 
+q-group-new oracle:11.2 MF java -> 0 
+q-fetch-table oracle:11.2 MF java -> 0 q-fetch-table.cbl:21:16: note: GOT can lose the first digits of a large number here / q-fetch-table.cbl:24:24: note: I can lose the first digits of a large number here
+j/q-keep-null-oracle:11.2-MF java-run [ZZZZZ] +000000000 -0001/
+j/q-keep-text-oracle:11.2-MF java-run [   AB] +000000000 +0000/
+j/q-keep-empty-oracle:11.2-MF java-run [     ] +000000000 +0000/
+j/q-old-null-oracle:11.2-MF java-run [ZZZZZ] +000000000 -0001/
+j/q-new-null-oracle:11.2-MF java-run [     ] +000000000 -0001/
+j/q-old-noind-oracle:11.2-MF java-run [ZZZZZ] -000001405/
+j/q-new-noind-oracle:11.2-MF java-run [ZZZZZ] -000001405/
+j/q-new-noind-text-oracle:11.2-MF java-run [   AB] +000000000/
+j/q-new-noind-norow-oracle:11.2-MF java-run [ZZZZZ] +000001403/
+j/q-b-read-null-old-oracle:11.2-MF java-run [ZZZZZ] +000000000 -0001/
+j/q-b-read-null-new-oracle:11.2-MF java-run [ZZZZZ] +000000000 -0001/
+j/q-b-read-text-oracle:11.2-MF java-run [   AB] +000000000/
+j/q-b-fill-null-text-oracle:11.2-MF java-run [   AB] +000000000 +0000/
+j/q-b-fill-null-null-oracle:11.2-MF java-run [     ] +000000000 -0001/
+j/q-b-fill-null-stay-oracle:11.2-MF java-run [     ] +000000000 -0001/
+j/q-b-fill-text-text-oracle:11.2-MF java-run [   AB] +000000000 +0000/
+j/q-b-fill-text-null-oracle:11.2-MF java-run [     ] +000000000 -0001/
+j/q-b-fill-text-stay-oracle:11.2-MF java-run [ZZZZZ] +000000000 +0000/
+j/q-b-fill-error-oracle:11.2-MF java-run [ZZZZZ] -000000001 +0000/
+j/q-b-old-null-null-oracle:11.2-MF java-run [ZZZZZ] +000000000 -0001/
+j/q-b-old-null-stay-oracle:11.2-MF java-run [ZZZZZ] +000000000 -0001/
+j/q-b-noind-text-oracle:11.2-MF java-run [   AB] +000000000/
+j/q-b-noind-full-oracle:11.2-MF java-run [ABCDE] +000000000/
+j/q-b-noind-empty-oracle:11.2-MF java-run [     ] +000000000/
+j/q-b-noind-stay-oracle:11.2-MF java-run [ZZZZZ] +000000000/
+j/q-b-noind-null-oracle:11.2-MF java-run [ZZZZZ] -000001405/
+j/q-c-read-null-old-oracle:11.2-MF java-run [ZZZZZ] +000000000 -0001/
+j/q-c-read-null-new-oracle:11.2-MF java-run [ZZZZZ] +000000000 -0001/
+j/q-c-read-text-oracle:11.2-MF java-run [   AB] +000000000/
+j/q-c-fill-null-text-oracle:11.2-MF java-run [   AB] +000000000 +0000/
+j/q-c-fill-null-null-oracle:11.2-MF java-run [     ] +000000000 -0001/
+j/q-c-fill-null-stay-oracle:11.2-MF java-run [     ] +000000000 -0001/
+j/q-c-fill-text-text-oracle:11.2-MF java-run [   AB] +000000000 +0000/
+j/q-c-fill-text-null-oracle:11.2-MF java-run [     ] +000000000 -0001/
+j/q-c-fill-text-stay-oracle:11.2-MF java-run [ZZZZZ] +000000000 +0000/
+j/q-c-fill-error-oracle:11.2-MF java-run [ZZZZZ] -000000001 +0000/
+j/q-c-old-null-null-oracle:11.2-MF java-run [ZZZZZ] +000000000 -0001/
+j/q-c-old-null-stay-oracle:11.2-MF java-run [ZZZZZ] +000000000 -0001/
+j/q-c-noind-text-oracle:11.2-MF java-run [   AB] +000000000/
+l-var-group oracle:11.2 MF check -> 0 
+l-var-group oracle:11.2 MF run -> 0 [ABCDEFGH]+000000000
+l-var-group oracle:11.2 IBM check -> 0 
+l-var-group oracle:11.2 IBM run -> 0 [ABCDEFGH]000000000
+l-var-where oracle:11.2 MF check -> 0 
+l-var-where oracle:11.2 MF run -> 0 +000000000
+l-var-where oracle:11.2 IBM check -> 0 
+l-var-where oracle:11.2 IBM run -> 0 000000000
+l-arraylen oracle:11.2 MF check -> 0 
+l-arraylen oracle:11.2 MF run -> 0 X
+l-arraylen oracle:11.2 IBM check -> 0 
+l-arraylen oracle:11.2 IBM run -> 0 X
+l-type-group oracle:11.2 MF check -> 0 
+l-type-group oracle:11.2 MF run -> 0 [ABCDEFGH]+000000000
+l-type-group oracle:11.2 IBM check -> 0 
+l-type-group oracle:11.2 IBM run -> 0 [ABCDEFGH]000000000
+l-same-as oracle:11.2 MF check -> 0 
+l-same-as oracle:11.2 MF run -> 0 [ABCDEFGH]+000000000
+l-same-as oracle:11.2 IBM check -> 0 
+l-same-as oracle:11.2 IBM run -> 0 [ABCDEFGH]000000000
+l-type-item oracle:11.2 MF check -> 0 
+l-type-item oracle:11.2 MF run -> 0 [ABCDEFGH]+000000000
+l-type-item oracle:11.2 IBM check -> 0 
+l-type-item oracle:11.2 IBM run -> 0 [ABCDEFGH]000000000
+l-v49-no-option oracle:11.2 MF check -> 0 
+l-v49-no-option oracle:11.2 MF run -> 0 [AB   ]+0002
+l-v49-no-option oracle:11.2 IBM check -> 0 
+l-v49-no-option oracle:11.2 IBM run -> 0 [AB   ]0002
+l-var-contained oracle:11.2 MF check -> 0 
+l-var-contained oracle:11.2 MF run -> 0 [ABCDEFGH]
+l-var-contained oracle:11.2 IBM check -> 0 
+l-var-contained oracle:11.2 IBM run -> 0 [ABCDEFGH]
+l-cursor oracle:11.2 MF check -> 0 
+l-cursor oracle:11.2 MF run -> 0 X+000000000
+l-cursor oracle:11.2 IBM check -> 0 
+l-cursor oracle:11.2 IBM run -> 0 X000000000
+k-var-inner oracle:11.2 MF check -> 0 
+k-var-inner oracle:11.2 MF run -> 0 [007AB   ]+000000000
+k-var-inner oracle:11.2 IBM check -> 0 
+k-var-inner oracle:11.2 IBM run -> 0 [007AB   ]000000000
+k-var-inner oracle:11.2 GC check -> 0 
+k-var-inner oracle:11.2 GC run -> 0 [007AB   ]+000000000
+k-convbuf oracle:11.2 MF check -> 0 
+k-convbuf oracle:11.2 MF run -> 0 [007AB   ]+000000000
+k-convbuf oracle:11.2 IBM check -> 0 
+k-convbuf oracle:11.2 IBM run -> 0 [007AB   ]000000000
+k-convbuf oracle:11.2 GC check -> 0 
+k-convbuf oracle:11.2 GC run -> 0 [007AB   ]+000000000
+k-convbuf-alone oracle:11.2 MF check -> 0 
+k-convbuf-alone oracle:11.2 MF run -> 0 X
+k-convbuf-alone oracle:11.2 IBM check -> 0 
+k-convbuf-alone oracle:11.2 IBM run -> 0 X
+k-convbuf-alone oracle:11.2 GC check -> 0 
+k-convbuf-alone oracle:11.2 GC run -> 0 X
+k-var-convbuf oracle:11.2 MF check -> 0 
+k-var-convbuf oracle:11.2 MF run -> 0 [ABCDEFGH]+000000000
+k-var-convbuf oracle:11.2 IBM check -> 0 
+k-var-convbuf oracle:11.2 IBM run -> 0 [ABCDEFGH]000000000
+k-var-convbuf oracle:11.2 GC check -> 0 
+k-var-convbuf oracle:11.2 GC run -> 0 [ABCDEFGH]+000000000
+k-v49-text-length oracle:11.2 MF check -> 0 
+k-v49-text-length oracle:11.2 MF run -> 0 [007AB   ]
+k-v49-text-length oracle:11.2 IBM check -> 0 
+k-v49-text-length oracle:11.2 IBM run -> 0 [007AB   ]
+k-v49-text-length oracle:11.2 GC check -> 0 
+k-v49-text-length oracle:11.2 GC run -> 0 [007AB   ]
+k-v49-text-length oracle:11.2+V MF check -> 0 
+k-v49-text-length oracle:11.2+V MF run -> 1 k-v49-text-length.cbl:10:43: not supported: A
+k-v49-text-length oracle:11.2+V IBM check -> 0 
+k-v49-text-length oracle:11.2+V IBM run -> 1 k-v49-text-length.cbl:10:43: not supported: A
+k-v49-text-length oracle:11.2+V GC check -> 0 
+k-v49-text-length oracle:11.2+V GC run -> 1 k-v49-text-length.cbl:10:43: not supported: A
+k-ansi-allocate oracle:11.2+A MF check -> 0 
+k-ansi-allocate oracle:11.2+A MF run -> 0 +000000001+000000000
+k-ansi-allocate oracle:11.2+A IBM check -> 0 
+k-ansi-allocate oracle:11.2+A IBM run -> 0 000000001000000000
+k-ansi-allocate oracle:11.2+A GC check -> 0 
+k-ansi-allocate oracle:11.2+A GC run -> 0 +000000001+000000000
+k-var-inner oracle:11.2 MF java -> 0 
+k-convbuf oracle:11.2 MF java -> 0 
+k-convbuf-alone oracle:11.2 MF java -> 0 
+k-var-convbuf oracle:11.2 MF java -> 0 
+k-v49-text-length oracle:11.2 MF java -> 0 
+k-ansi-using oracle:11.2+A MF check -> 0 
+k-ansi-using oracle:11.2+A MF run -> 0 +000000000
+k-ansi-using oracle:11.2+A IBM check -> 0 
+k-ansi-using oracle:11.2+A IBM run -> 0 000000000
+k-ansi-using oracle:11.2+A GC check -> 0 
+k-ansi-using oracle:11.2+A GC run -> 0 +000000000
+k-ansi-describe oracle:11.2+A MF check -> 0 
+k-ansi-describe oracle:11.2+A MF run -> 0 +000000000
+k-ansi-describe oracle:11.2+A IBM check -> 0 
+k-ansi-describe oracle:11.2+A IBM run -> 0 000000000
+k-ansi-describe oracle:11.2+A GC check -> 0 
+k-ansi-describe oracle:11.2+A GC run -> 0 +000000000
+k-ansi-using oracle:11.2+A MF java -> 0 
+k-ansi-describe oracle:11.2+A MF java -> 0 
+k-sqlda oracle:11.2 MF check -> 0 
+k-sqlda oracle:11.2 MF run -> 0 +000000000
+k-sqlda oracle:11.2 IBM check -> 0 
+k-sqlda oracle:11.2 IBM run -> 0 000000000
+k-sqlda oracle:11.2 GC check -> 0 
+k-sqlda oracle:11.2 GC run -> 0 +000000000
+k-sqlda-colon oracle:11.2 MF check -> 0 
+k-sqlda-colon oracle:11.2 MF run -> 0 +000000000
+k-sqlda-colon oracle:11.2 IBM check -> 0 
+k-sqlda-colon oracle:11.2 IBM run -> 0 000000000
+k-sqlda-colon oracle:11.2 GC check -> 0 
+k-sqlda-colon oracle:11.2 GC run -> 0 +000000000
+k-sqlda-using oracle:11.2 MF check -> 0 
+k-sqlda-using oracle:11.2 MF run -> 0 +000000000
+k-sqlda-using oracle:11.2 IBM check -> 0 
+k-sqlda-using oracle:11.2 IBM run -> 0 000000000
+k-sqlda-using oracle:11.2 GC check -> 0 
+k-sqlda-using oracle:11.2 GC run -> 0 +000000000
+k-sqlda oracle:11.2 MF java -> 0 
+k-sqlda-colon oracle:11.2 MF java -> 0 
+k-sqlda-using oracle:11.2 MF java -> 0 

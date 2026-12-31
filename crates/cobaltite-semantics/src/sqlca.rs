@@ -182,11 +182,12 @@ fn bytes_seen(p: &Program, item: ItemId, is_condition: bool, r: &Reference) -> O
     let part = inside_parentheses(r).filter(|_| !is_in_table).and_then(|t| match (p.items[item].occurs.is_some(), t.split_once(':')) {
         (true, None) => {
             let n = t.parse::<u64>().ok()?.checked_sub(1)?;
-            Some((l.offset + n * l.size, l.offset + (n + 1) * l.size))
+            let from = n.checked_mul(l.size)?.checked_add(l.offset)?;
+            Some((from, from.checked_add(l.size)?))
         }
         (false, Some((from, length))) if !is_condition => {
-            let from = l.offset + from.parse::<u64>().ok()?.checked_sub(1)?;
-            Some((from, from + length.parse::<u64>().ok()?))
+            let from = from.parse::<u64>().ok()?.checked_sub(1)?.checked_add(l.offset)?;
+            Some((from, from.checked_add(length.parse::<u64>().ok()?)?))
         }
         _ => None,
     });

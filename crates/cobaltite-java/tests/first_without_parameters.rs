@@ -155,11 +155,11 @@ fn string_gets_to_a_parameter_only_without_an_overflow_hrlhlhpdf620s001() {
                 ("STRING 'abcdef' E(Q) DELIMITED BY SIZE INTO A", "", Well),
                 ("STRING 'a' Q DELIMITED BY SIZE INTO T", "", Without("T")),
             ]),
-            // Whether two parameters share storage is asked before anything else, for the item before the target.
+            // The target is found before the items. Whether the two share storage is not asked, as neither is there.
             _ => statements.extend([
                 ("STRING 'abcdef' FUNCTION UPPER-CASE(T) DELIMITED BY SIZE INTO A", "", Without("T")),
                 ("STRING 'abcdef' E(Q) DELIMITED BY SIZE INTO A", "", Without("Q")),
-                ("STRING 'a' Q DELIMITED BY SIZE INTO T", "", Without("Q")),
+                ("STRING 'a' Q DELIMITED BY SIZE INTO T", "", Without("T")),
             ]),
         }
         statements_run("first-string", dialect, &statements);

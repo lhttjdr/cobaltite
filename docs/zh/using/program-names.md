@@ -4,7 +4,7 @@
 
 相关：[CALL 因原型被拒绝时](calls.md) · [自己的规则文件](rule-files.md) · [规则](../execution/semantic-rules.md) · [文档目录](../README.md#文档目录)
 
-**只有下列源程序受影响：`PROGRAM-ID` 中有 `AS`；嵌套程序调用自己的名字；对不存在的程序执行 `SET … TO ENTRY`；在 Java 中，对尚未返回的程序执行 `CANCEL`，由 `entryCallback` 调用 `INITIAL` 程序，或有两个同名的程序；对 Micro Focus，使用指令 `CASE` 或 `FOLD-CALL-NAME"LOWER"`。** 较早的 Cobaltite 忽略 `AS`。`AS` 的其他影响，例如指令 `MAPNAME` 会改变的名字，见 [AS 后带有名称的程序](calls.md#a-program-with-a-name-after-as)。
+**只有下列源程序受影响：`PROGRAM-ID` 中有 `AS`；嵌套程序调用自己的名字；对不存在的程序或运行时系统的例程（例如 `MQCONN`）执行 `SET … TO ENTRY`；在 Java 中，对尚未返回的程序执行 `CANCEL`，由 `entryCallback` 调用 `INITIAL` 程序，或有两个同名的程序；对 Micro Focus，使用指令 `CASE` 或 `FOLD-CALL-NAME"LOWER"`。** 较早的 Cobaltite 忽略 `AS`。`AS` 的其他影响，例如指令 `MAPNAME` 会改变的名字，见 [AS 后带有名称的程序](calls.md#a-program-with-a-name-after-as)。
 
 | 源程序中有 | 方言 | 原来的结果 | 现在的结果 | 办法 |
 | --- | --- | --- | --- | --- |
@@ -16,6 +16,7 @@
 | 两个同名的程序，或两个同名的 `ENTRY` | 全部，在 Java 中 | 翻译被拒绝 | 与 `cobaltite run` 一样，只在使用该名字的语句处停止运行 | [更改其中一个名字](#without-as) |
 | 嵌套程序调用自己的名字 | 全部 | 见[该节](#a-contained-program-which-calls-its-own-name) | | |
 | 对不存在的程序执行 `SET … TO ENTRY` | Micro Focus | 运行在 `SET` 处停止 | 继续运行，到 `CALL` 该地址时停止 | [补上该程序](#set-to-entry-of-a-missing-program) |
+| 对运行时系统的例程（例如 `MQCONN`）执行 `SET … TO ENTRY`，并 `CALL` 该指针 | Micro Focus | `CALL` 使运行停止，消息是 `there was no program "MQCONN"` | 运行前给出警告；`CALL` 使运行停止，并说明是哪个例程 | [改用什么写法](#set-to-entry-of-a-routine) |
 | 对尚未返回的程序执行 `CANCEL` | 全部，在 Java 中 | `CANCEL` 不起作用 | 与 `cobaltite run` 一样，运行在该处停止：`MAIN is cancelled before it came back`。对 IBM 来说，没有被动态 `CALL` 过的程序（例如主程序）保持不变 | 去掉该 `CANCEL` |
 | `entryCallback` 调用的 `INITIAL` 程序 | Micro Focus，在 Java 中 | 每次调用都保留上一次调用的值 | 与 `cobaltite run` 一样，每次调用都从初始值开始（HRLHLHPDFX02） | 无需修改。要保留这些值，请去掉 `INITIAL` |
 | 有 `CASE`，`PROGRAM-ID. sub.` 不带引号，并且有带 `ON EXCEPTION` 的 `CALL "sub"` 或 `CALL "SUB"`，或者对它的 `CANCEL`、`SET … TO ENTRY` | Micro Focus | 名字按原样使用 | 在该语句处拒绝，编号 `UCA082`；如果之前有不带 `ON EXCEPTION` 的 `CALL` 找到过这类程序，则不拒绝 | [给程序名加引号](#small-letters-with-case) |
@@ -29,6 +30,11 @@
 | 有 `CASE`，调用原型是 `"f"`，而语句是 `CALL "F"` | Micro Focus | 原型有效 | 原型无效 | 使用相同的大小写 |
 | 不同文件分别使用 `CASE` 和 `NOCASE`，并且 `CALL` 一个 `ENTRY` | Micro Focus | 按 `ENTRY` 所在文件的规则查找 | 按 `CALL` 所在文件的规则查找 | 两个文件使用相同的指令 |
 | 不使用 `CASE` 的 `FOLD-CALL-NAME"LOWER"`，并且 `SET … TO ENTRY` 的名字中有大写字母 | Micro Focus | 找到该程序 | 在该语句处拒绝，编号 `UCA082`：该指令不影响这个名字（HRCDRHCDIR3F） | 名字写成小写 |
+| 有 `CASE`，`PROGRAM-ID. "sub".` 带引号，而语句是 `CALL "SUB"` | Micro Focus，`check` 和 `lint` | 参数与 `sub` 的参数比较，命令可能因此失败 | 不对参数作任何提示，因为运行时不会调用任何程序 | [无需处理](#arguments-with-case) |
+| 有 `CASE`，两个程序的名字只差大小写：`"sub"` 和 `"SUB"` | Micro Focus，`check` 和 `lint` | 不对参数作任何提示 | 与运行时调用的程序的参数比较，可能报错 | [改正参数](#arguments-with-case) |
+| 有 `CASE`，`CALL` 的数据项中的名字与程序的大小写不同 | Micro Focus，`check`、`lint` 和图 | 比较参数，命令可能因此失败 | 不作任何提示，图中为 `not-found` | [无需处理](#arguments-with-case) |
+| 有 `CASE`，一个数据项有 `"sub"` 和 `"SUB"`；或者重定义其值的表中有小写的名字 | `check`、`lint` 和图；表的情况适用于所有方言 | 不对参数作任何提示 | 与每个程序的参数比较，可能报错 | [改正参数](#arguments-with-case)。GnuCOBOL 中表里的名字与 `PROGRAM-ID` 大小写不同时无需处理：运行时不会调用任何程序，而 `check` 还不知道这一点 |
+| 有 `CASE`，而 `CALL` 的名字与程序或 `ENTRY` 的大小写不同 | Micro Focus，`analyze` 的图 | 有指向它的 `CALLS` 边；同时有 `"sub"` 和 `"SUB"` 时指向两者，标为 `ambiguous` | 只有指向运行时所调用程序的边；没有这样的程序时为 `not-found` | [重新建立图的索引](#arguments-with-case) |
 | `CASE` 与 `FOLD-CALL-NAME` 同时使用 | Micro Focus | 以 `UDI005` 拒绝 | 按指令转换名字的大小写（HRCDRHCDIR3F） | 无需修改 |
 | 规则文件既没有 `extends`，也没有 `finding-programs` | 全部 | 程序会执行 | 带有嵌套程序的源程序被拒绝 | [补上这条规则](#a-rule-file-without-the-rule) |
 
@@ -207,6 +213,59 @@ P is called, but there was no program "NOPE" when SET gave it the address (HRLHL
 
 - **办法：** 把具有该名字的程序也交给命令，或改正名字。
 
+<a id="set-to-entry-of-a-routine"></a>
+## 对运行时系统的例程执行 SET TO ENTRY
+
+**在 Micro Focus 中，指针不能调用运行时系统的例程**，例如 `MQCONN`、`CBLTDLI`、`SQLADR`、`CBLDCRPC` 或 `MFU_ASSERT_FAIL`。`SET` 得到一个不是 `NULL` 的地址，其后的语句会执行。`CALL` 该指针时运行停止，带 `ON EXCEPTION` 时也一样。`ROUTINE.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P PROCEDURE-POINTER.
+       01 LEN PIC S9(9) COMP VALUE 1794.
+       01 PRE PIC S9(9) COMP VALUE 0.
+       01 SCA PIC S9(9) COMP VALUE 0.
+       PROCEDURE DIVISION.
+           SET P TO ENTRY "SQLPRC"
+           DISPLAY "address set"
+           CALL P USING LEN PRE SCA
+           DISPLAY PRE
+           STOP RUN.
+       END PROGRAM MAIN.
+```
+
+```sh
+cobaltite run --dialect MF --sql oracle ROUTINE.cbl
+```
+
+```
+address set
+P is called, but it has the address that SET ... TO ENTRY gave for "SQLPRC", a routine of the run-time system, which no pointer can call in Cobaltite
+```
+
+名字是文字时，`run`、`test`、`compile`、`java` 以及带 `--for run` 或 `compile` 的 `check --json` 在第一条语句之前给出警告。使用 `--json` 时，ID 是 `run.program.routine-address`。名字在数据项中时，只有 `CALL` 会说明。
+
+```
+warning: SET ... TO ENTRY "SQLPRC", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+```
+
+- **办法：** 在 `CALL` 中写名字，这里是 `CALL "SQLPRC" USING LEN PRE SCA`，它显示 `+000000007`。这种 `CALL` 需要什么、在哪里可以运行，见下表。
+- 或者把具有该名字的程序也交给命令：指针会得到它的地址。
+- 或者，对 `run` 和编译后的程序，在输入描述中用 [`[[calls]]`](input/README.md#调用) 回答该名字；`MFU…` 例程不行。在 Pro\*COBOL 程序中，这样会执行 SQLLIB 例程本身，不使用该回答。`compile` 不知道该描述，因此仍会警告。
+- 只设置或比较该指针的程序会运行到结束。
+
+| 例程 | 用名字 `CALL` 时需要什么 | `run` | 编译后 | Java |
+| --- | --- | --- | --- | --- |
+| `SQLADR`、`SQLPRC` 等 SQLLIB 例程 | Pro\*COBOL 程序：`--sql oracle` | 是 | 是 | 是 |
+| `CBLTDLI`、`AIBTDLI` | 输入描述中的 [`ims`](input/README.md#ims) | 是 | 是 | 否 |
+| `MQCONN` 等 MQI 调用 | 输入描述中的 [`[mq]`](../execution/communication.md#ibm-mq-the-mode-ibm-mq)，以及队列管理器 | 是 | 是 | 否 |
+| `CBLDCRPC` 等 OpenTP1 例程 | 输入描述中的 [`[opentp1]`](input/README.md#opentp1) | 是 | 否 | 否 |
+| `MFU_ASSERT_FAIL` 等单元测试例程 | [`cobaltite test`](../execution/mfunit.md) 的测试用例 | `test` | `test --compiled` | `test --java` |
+
+有些例程用名字 `CALL` 时也会被拒绝，例如 `MQSUB`、`CBLDCADT` 和 `MFU_GET_FILE`。对它们只有其他办法有效。
+
 <a id="address-of-program"></a>
 ## ADDRESS OF PROGRAM
 
@@ -246,7 +305,7 @@ warning: ADDRESS OF PROGRAM N: no separate program "RATE" was given, so its valu
 - **能找到的程序：** 只有不包含在其他程序中的程序。内含程序或 `ENTRY` 的名字得到 `NULL`；`SET … TO ENTRY` 可以找到 `ENTRY`。
 - **对该程序执行 `CANCEL` 之后**，对指针的 `CALL` 会停止运行（HRLHLHPDF804）。请重新设置指针。
 - **名字的大小写**与 `SET … TO ENTRY` 相同：使用 `CASE` 时见[小写字母](#small-letters-with-case)；使用 `FOLD-CALL-NAME"LOWER"` 时，名字写成小写。
-- **例程：** 库例程或运行时系统的例程（例如 `MQCONN`）会使运行在该处停止：Cobaltite 只在用名字 `CALL` 时执行它。
+- **例程：** 库例程或运行时系统的例程（例如 `MQCONN`）会使运行在该处停止：在 Cobaltite 中，指针不能调用它。
 - **尚不支持，在运行之前拒绝：** 作为 `CALL` 或 `INVOKE` 的实参、在 `GIVING` 之后、在 `EVALUATE P WHEN` 中、使用程序原型，以及使用国家文字或国家数据项（例如带 `NSYMBOL"NATIONAL"` 的 `N"S"`）。在 Java 中还包括条件里名字在数据项中的情况；请先用 `SET` 把地址放进指针。
 
 <a id="small-letters-with-case"></a>
@@ -286,6 +345,59 @@ CALL of sub, which finds the program sub only if its name is sub and not SUB: wi
 - 不带 `ON EXCEPTION` 的 `CALL` 如果找到程序就会运行：假如程序是另一个名字，运行本来就会在那里结束。之后的语句都采用同一个名字，因此大小写不同的 `CALL` 找不到程序。
 - `cobaltite check --json --for run,compile` 会在运行之前指出这些语句，ID 为 `run.program.letters`。
 - 要接受按原样书写的名字，把 `UCA082` 设为 `unguaranteed`。转换为 Java 时会拒绝这个级别。
+
+<a id="arguments-with-case"></a>
+### check、lint 和图中的参数
+
+**`check` 和 `lint` 按名字的大小写，把 `CALL` 的参数与运行时调用的程序比较。** `LETTERS.cbl` 运行时显示 `none`，所以不对 `A` 作任何提示：
+
+```cobol
+      $SET CASE
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(2) VALUE "ab".
+       PROCEDURE DIVISION.
+           CALL "SUB" USING A ON EXCEPTION DISPLAY "none" END-CALL
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. "sub".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(5).
+       PROCEDURE DIVISION USING L.
+           DISPLAY L
+           GOBACK.
+       END PROGRAM "sub".
+```
+
+```sh
+cobaltite check --dialect MF LETTERS.cbl
+```
+
+改成 `CALL "sub"` 后会调用该程序，命令失败并显示：
+
+```
+SUB uses 5 bytes of L, but A has only 2 bytes
+```
+
+- 有 `"sub"` 和 `"SUB"` 两个程序时，以大小写与 `CALL` 相同的那个为准。
+- 不带引号的程序 `PROGRAM-ID. sub.` 对 `CALL "sub"` 和 `CALL "SUB"` 都算数。把 `UCA082` 设为 `unguaranteed` 时，它的名字是 `sub`：带 `ON EXCEPTION` 的 `CALL "SUB"` 找不到程序，与运行时相同。
+- 在 Micro Focus 的文件与其他方言的文件之间，每个名字按自己文件的规则：使用 `CASE` 时，`CALL "sub"` 找不到 IBM 文件中的 `PROGRAM-ID. SUB.`。
+- 程序优先于另一个程序中同名的 `ENTRY`，与运行时相同，`NOCASE` 时也是如此：现在参数会与该程序比较，以前不作任何提示。
+- `cobaltite analyze` 的图按同样的规则连接：`LETTERS.cbl` 没有 `CALLS` 边，它的 `CALL` 的 `unknown` 含有 `not-found`，缺少的程序是 `missing:SUB`。改成 `CALL "sub"` 后，边指向 `program:SUB`：id 都用大写。源程序无需修改；用旧的图建立的索引需要重新建立；旧的基础层会被拒绝，请用 `analyze -o` 重新写。
+- 尚未支持：GnuCOBOL 的文件之间，以及使用 `PGMNAME(LONGMIXED)` 的 IBM 文件之间，名字的大小写。`check`、`lint` 和图在那里接受任何大小写的程序，因此可能提示实际上没有程序接收的参数。
+- 数据项中的名字也按大小写判断，不论它来自 `VALUE`、`MOVE`、常量还是表。在 `LETTERS.cbl` 中加上 `01 PGM PIC X(8).` 后，这些语句给出同样的消息，而 `MOVE "SUB"` 时没有：
+
+```cobol
+           MOVE "sub" TO PGM
+           CALL PGM USING A ON EXCEPTION DISPLAY "none" END-CALL
+```
+
+- 得到 `"sub"` 和 `"SUB"` 的数据项指两个程序，参数与每一个比较。`CAL001` 按原来的大小写写出名字：`it can name sub`。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 规则文件中没有这条规则

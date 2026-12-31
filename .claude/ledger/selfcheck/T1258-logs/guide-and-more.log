@@ -1,0 +1,19 @@
+# programs of docs/using/other-results.md: run, then Java, both of the binary of main
+== h1 --dialect MF
+file list.dat:  S E C R E T 1 2 A A  A A 
+file list.dat:  S E C R E T 1 2 A A  A A 
+== h1 --dialect IBM
+file list.dat:  S E C R E T 1 2 A A  A A 
+file list.dat:  S E C R E T 1 2 A A  A A 
+== h1 --dialect ISO:1985
+file list.dat:  S E C R E T 1 2 A A  A A 
+file list.dat:  S E C R E T 1 2 A A  A A 
+== h1x --dialect MF
+file list.dat:  S E C R E T 1 2 A A C R E T 1 2 A A C R E T 1 2
+file list.dat:  S E C R E T 1 2 A A  A A 
+== gl --format FREE --dialect MF
+file f.dat:  A A A A x x x x B B B B B B x x C C B B B B x x
+file f.dat:  A A A A x x x x B B B B B B x x C C 
+== al --format FREE --dialect MF
+file a.txt:  A A x x x x x x A A x x x x x x
+file a.txt:  A A A A 

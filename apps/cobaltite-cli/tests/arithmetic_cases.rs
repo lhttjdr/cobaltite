@@ -551,7 +551,8 @@ const GUIDE: [&str; 3] = [
     include_str!("../../../docs/ja/using/numbers.md"),
 ];
 
-/// The examples of the user guide on numbers which stop a program (docs/using/numbers.md, the same in the three languages): the
+/// The examples of the user guide on numbers which stop a program (docs/using/numbers.md, the same in the three languages; its section on
+/// DISPLAY: display_numbers.rs): the
 /// program stops with its message in run, compiled and Java, for each kind of item named there (HRLHLHPDFA02, HRLHLHPDF60C,
 /// HRLHLHCLANU940); a DISPLAY item keeps all digits; UAR013=unguaranteed takes the last, as an option and in cobaltite.toml.
 #[test]
@@ -560,7 +561,7 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
         GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [program, message, remedy, command, settings, index, index_message, set, literal, warning, signed, signed_message, all, all_message, edited, condition, signs, no_sign, unsigned, digits, half, half_message, whole_number, half_of_gc, compared, with_p, blank, blank_message, blank_remedy] = &english[..] else { panic!("{english:?}") };
+    let [program, message, remedy, command, settings, index, index_message, set, literal, warning, signed, signed_message, all, all_message, edited, condition, signs, no_sign, unsigned, digits, half, half_message, whole_number, half_of_gc, compared, with_p, blank, blank_message, blank_remedy, corresponding, corresponding_shown, corresponding_stops, ..] = &english[..] else { panic!("{english:?}") };
     let message = message.trim();
 
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-numbers-{}", std::process::id()));
@@ -630,6 +631,23 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
         every(&kind(&not_affected), None, is_java).iter().for_each(|o| shows(o, "E\n65536"));
     }
     every(&changed(remedy, "MOVE CODE-D TO CODE-X", "IF CODE-D = \"65535\" MOVE \"SAME\" TO CODE-X END-IF"), None, true).iter().for_each(|o| shows(o, "SAME"));
+
+    // CORRESPONDING with BINARY-LONG (HRLHLHPDF60U), and with another name as before.
+    let corresponding = changed(corresponding, "PROGRAM-ID. TOTALS.", "PROGRAM-ID. M.");
+    every(&corresponding, None, true).iter().for_each(|o| shows(o, corresponding_shown.trim_end()));
+    let renamed = corresponding.replacen("05 AMOUNT BINARY-LONG", "05 AMOUNT-1 BINARY-LONG", 1);
+    every(&renamed, None, true).iter().for_each(|o| shows(o, "0005 0006"));
+    // A sum which does not fit, and the two ways out.
+    let small = corresponding.replace("AMOUNT BINARY-LONG VALUE 1.", "AMOUNT BINARY-CHAR VALUE 100.").replace("AMOUNT BINARY-LONG VALUE 5.", "AMOUNT BINARY-CHAR VALUE 100.");
+    for o in every(&small, None, true) {
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(corresponding_stops.trim()), "{}", shown(&o));
+    }
+    let handled = changed(&small, "TO ALL-OF-THEM\n", "TO ALL-OF-THEM\n               ON SIZE ERROR DISPLAY \"SIZE\" END-ADD\n");
+    // Java does not translate ON SIZE ERROR of a binary item (NUM-727): run and compiled programs run it.
+    every(&handled, None, false).iter().for_each(|o| shows(o, "SIZE\n0100 0006"));
+    let java = in_java("MF", &folders[2], &work, &runtimes, None);
+    assert!(!java.is_translated && String::from_utf8_lossy(&java.output.stderr).contains("not supported in Java: ADD CORRESPONDING NEW-ONES TO ALL-OF-THEM ON SIZE ERROR"), "java: {}", shown(&java.output));
+    every(&small.replace("BINARY-CHAR", "BINARY-SHORT"), None, true).iter().for_each(|o| shows(o, "0200 0006"));
 
     // MOVE with an index: refused before the run, by each of the three; SET takes it, also back from an item with USAGE INDEX.
     let index_message = index_message.trim();
@@ -988,7 +1006,7 @@ fn the_guide_on_overlapping_operands_hrlhlhdpf60ru031() {
         PAGES.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [program, message, remedy, command, settings, same_start, told, by_itself] = &english[..] else { panic!("{english:?}") };
+    let [program, message, remedy, command, settings, same_start, told, by_itself, not_there, comes_back, its_message, copied_first] = &english[..] else { panic!("{english:?}") };
 
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-overlapping-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
@@ -1031,6 +1049,20 @@ fn the_guide_on_overlapping_operands_hrlhlhdpf60ru031() {
         let all = String::from_utf8_lossy(&o.stdout) + String::from_utf8_lossy(&o.stderr);
         assert!(all.contains(told.trim()) == is_told, "{}", shown(&o));
     }
+
+    // The REMAINDER has no address, and the statement does not come to it; with a divisor it does.
+    let parts = not_there.replace("PROGRAM-ID. PARTS.", "PROGRAM-ID. M.");
+    every(&parts, None).iter().for_each(|o| shows(o, "NO PIECES\n0007"));
+    for o in every(&parts.replace("PIECES PIC 9 VALUE 0", "PIECES PIC 9 VALUE 2"), None) {
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains("is used, but it has no address"), "{}", shown(&o));
+    }
+
+    // The own item of a program, which it gets back as its parameter.
+    for o in every(&comes_back.replace("START-IT", "M"), None) {
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(!o.status.success() && o.stdout.is_empty() && errors.contains(its_message.trim()) && errors.contains("URR061"), "{}", shown(&o));
+    }
+    every(&copied_first.replace("START-IT", "M"), None).iter().for_each(|o| shows(o, "CDEFGHGH"));
 
     // The commands and the settings as they are in the guide.
     fs::write(work.join("NAMES.cbl"), program).unwrap();
@@ -1131,6 +1163,79 @@ fn the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The program PASSPART of docs/using/other-results.md: with `run` and compiled a CALL passes a part of a shorter record to a parameter of its
+/// length, the item of RETURNING of a program which is not there stays undefined, and a longer parameter stops the run (Enterprise COBOL 6.4
+/// Language Reference, pp. 320, 323). The remedies of the page help, and Java does what the page tells of it.
+#[test]
+fn the_guide_on_a_call_with_a_part_of_a_shorter_record() {
+    let pages = [
+        include_str!("../../../docs/using/other-results.md"),
+        include_str!("../../../docs/zh/using/other-results.md"),
+        include_str!("../../../docs/ja/using/other-results.md"),
+    ]
+    .map(|p| p.replace('\r', ""));
+    let blocks: Vec<&str> = pages[0].split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1).collect();
+    let at = blocks.iter().position(|b| b.contains("PROGRAM-ID. PASSPART.")).unwrap();
+    let [source, shows, told] = blocks[at..at + 3] else { unreachable!() };
+    let java_stops = "F is used, but READ left it undefined";
+    let java_refuses = "CALL with K, which is shorter than B";
+    let java_cannot = "cannot be called here";
+    for (page, texts) in pages.iter().zip([(); 3].map(|()| [source, shows, told, "`ALL ABC   |`", "`MOVE SPACES TO N`", "`which is no program of the run`", java_stops, java_refuses, java_cannot])) {
+        texts.iter().for_each(|t| assert!(page.contains(t), "{t}"));
+    }
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-call-{}", std::process::id()));
+    let runtimes = Runtimes::default();
+    let source: String = source.lines().map(|l| format!("{}\n", l.trim_start())).collect::<String>().replace("PASSPART.", "M.");
+    let last = "CALL 'SHOWALL' USING K\n";
+    let phrase = "ON EXCEPTION DISPLAY 'NOT THERE'\n";
+    let with = |from: &str, to: &str| {
+        assert_eq!(source.matches(from).count(), 1, "{from}");
+        source.replace(from, to)
+    };
+    let used = "N is used, but READ left it undefined";
+    let all = [
+        (source.clone(), shows.to_string(), Some(told.trim())),
+        (with(last, &format!("MOVE SPACES TO N\n{last}")), format!("{shows}ALL ABC   |\n"), None),
+        (with(phrase, &format!("{phrase}DISPLAY N\n")), shows.to_string(), Some(used)),
+        (with(phrase, &format!("{phrase}MOVE SPACES TO N\nDISPLAY N '|'\n")), format!("{shows}   |\nALL ABC   |\n"), None),
+    ];
+    let folders = WAYS.map(|w| work.join("ways").join(w));
+    folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+    for (text, expected, stops) in all {
+        fs::write(work.join("ways/m.cbl"), &text).unwrap();
+        let mut outputs = vec![cobaltite("run", "IBM", &folders[0], None).output().unwrap()];
+        if let Ok(options) = native::options() {
+            let made = cobaltite("compile", "IBM", &folders[1], None).args(options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            outputs.push(Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap());
+        }
+        for o in outputs {
+            let is_told = stops.is_none_or(|t| String::from_utf8_lossy(&o.stderr).contains(t));
+            assert!(o.status.success() == stops.is_none() && String::from_utf8_lossy(&o.stdout) == expected && is_told, "{text}\n{}", shown(&o));
+        }
+    }
+    // Java: the longer parameter, the CALL with a part of the record, and the item of RETURNING.
+    let without = with(last, "");
+    // The rest filled after the READ, as the page has it; and the longer parameter: not used, and by a name in an item.
+    let filled = |text: &str| text.replace("READ F\n", "READ F\nMOVE SPACES TO N\n");
+    let unused = with("DISPLAY 'ALL ' B '|'\n", "DISPLAY 'ALL'\n");
+    let by_item = with(last, "MOVE 'SHOWALL' TO S\nCALL S USING K\n").replace("01 L PIC 9.\n", "01 L PIC 9.\n01 S PIC X(8).\n");
+    let same = with("01 B PIC X(6).\n", "01 B PIC X(3).\n");
+    let returning = with(&format!("{phrase}END-CALL\n{last}"), &format!("{phrase}DISPLAY 'SHOWN' N\nEND-CALL\n")).replace("CALL 'SHOWKEY' USING K\n", "");
+    for (text, is_translated, expected, told) in [(source.clone(), false, "", java_refuses), (without.clone(), true, "", java_stops), (returning, true, "NOT THERE\nSHOWN", ""),
+        (filled(&without), true, "KEY ABC\nNOT THERE\n", ""), (unused.clone(), true, "", java_stops), (filled(&unused), true, "KEY ABC\nNOT THERE\nALL\n", ""),
+        (filled(&by_item), true, "KEY ABC\nNOT THERE\n", java_cannot), (filled(&same), true, "KEY ABC\nNOT THERE\nALL ABC|\n", "")] {
+        fs::write(work.join("ways/m.cbl"), &text).unwrap();
+        let _ = fs::remove_dir_all(&folders[2]);
+        fs::create_dir_all(&folders[2]).unwrap();
+        let done = in_java("IBM", &folders[2], &work, &runtimes, None);
+        let out = String::from_utf8_lossy(&done.output.stdout).to_string();
+        assert!(done.is_translated == is_translated && out.starts_with(expected) && (!out.is_empty() || expected.is_empty()), "{text}\n{}", shown(&done.output));
+        assert!(done.output.status.success() == told.is_empty() && String::from_utf8_lossy(&done.output.stderr).contains(told), "{text}\n{}", shown(&done.output));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// The programs of docs/using/other-results.md, the same in the three languages, show in each way what the page has (the last one: `java_names.rs`): an intermediate
 /// result with more than 30 digits (Enterprise COBOL 6.5 Programming Guide, pp. 837-840), a record which is too short for a file
 /// which is not open (cobc 3.2), and what Java had otherwise (HRLHLHPDF80D, GUID-FC6FFD2F, Language Reference of 6.4, pp. 75, 338, 429).
@@ -1144,7 +1249,7 @@ fn the_guide_on_other_results() {
     let [english, chinese, japanese] = pages.map(|p| p.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [digits, products, warning, short, statuses, long, long_statuses, setting, set, wide, positions, hundreds, rest, first, one, slack, free, letters, kept, area, part, stop, behind, suppressed, used, comma, parts, ..] = &english[..] else {
+    let [digits, products, warning, quotient, too_large, tiny, remainder, short, statuses, long, long_statuses, _, _, _, _, setting, set, wide, positions, hundreds, rest, _, _, _, _, _, _, first, one, slack, free, letters, kept, area, part, stop, behind, suppressed, used, _, _, _, comma, parts, ..] = &english[..] else {
         panic!("{english:?}")
     };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-results-{}", std::process::id()));
@@ -1152,8 +1257,10 @@ fn the_guide_on_other_results() {
     // The dialect, the program and what it shows; the last text is in its messages once, and only REST and SHORTREC stop.
     let at = english.iter().position(|b| b.contains("PROGRAM-ID. CLEARS.")).unwrap();
     let (clears, cleared) = (&english[at], &english[at + 1]);
-    let all: [(&str, &str, &str, &str, Option<&str>); 22] = [
+    let all: [(&str, &str, &str, &str, Option<&str>); 24] = [
         ("IBM", "RATE", digits, products, Some(warning)),
+        ("IBM", "QUOT", quotient, too_large, Some(warning)),
+        ("IBM", "TINY", tiny, remainder, Some(warning)),
         ("GC", "TOOSHORT", short, statuses, None),
         ("GC", "SETTING", setting, set, None),
         ("MF", "SETTING", setting, set, None),

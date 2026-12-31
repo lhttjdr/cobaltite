@@ -1,0 +1,645 @@
+Rows RIF-079 to 098, 066, 067: older = the executable of main, run 2026-12-30; now = a model of the rule of design/returning-item-flow.md in Python, not the product code, which has not run. 'read' of GOBACK and EXIT PROGRAM stands for the read and the REACHES of the MOVE.
+Not in the model: RIF-082 to 085, 096, 097 (older tried: older-trials.log, F to N); RIF-085 is not tried. lint was not run.
+Hitachi refuses the literal of RIF-080 as an argument in check, which has nothing to do with the rule.
+
+RIF-079 mf       CALL USING A RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 mf       CALL USING A | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 mf       CALL RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 mf       CALL - | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-080 mf       CALL USING "x" | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-081 mf       CALL USING A RETURNING R | 'USING P\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-081 mf       CALL USING A RETURNING R | 'USING\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-079 rm       CALL USING A RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 rm       CALL USING A | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 rm       CALL RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 rm       CALL - | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-080 rm       CALL USING "x" | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-081 rm       CALL USING A RETURNING R | 'USING P\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-081 rm       CALL USING A RETURNING R | 'USING\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-079 ibm      CALL USING A RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 ibm      CALL USING A | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 ibm      CALL RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 ibm      CALL - | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-080 ibm      CALL USING "x" | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-081 ibm      CALL USING A RETURNING R | 'USING P\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-081 ibm      CALL USING A RETURNING R | 'USING\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-079 fujitsu  CALL USING A RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 fujitsu  CALL USING A | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 fujitsu  CALL RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 fujitsu  CALL - | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-080 fujitsu  CALL USING "x" | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-081 fujitsu  CALL USING A RETURNING R | 'USING P\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-081 fujitsu  CALL USING A RETURNING R | 'USING\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-079 hitachi  CALL USING A RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 hitachi  CALL USING A | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 hitachi  CALL RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 hitachi  CALL - | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-080 hitachi  CALL USING "x" | 'COPY NOPE'
+      older no PASSES; check "x" cannot be an argument of CALL, as COBOL2002 takes no constant BY REFERENCE (COBOL2002 言語 拡張仕様編 25.4.5, syntax rule 1) (status 1)
+      now   no PASSES; check silent
+RIF-081 hitachi  CALL USING A RETURNING R | 'USING P\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-081 hitachi  CALL USING A RETURNING R | 'USING\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-079 ILE      CALL USING A RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 ILE      CALL USING A | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 ILE      CALL RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 ILE      CALL - | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-080 ILE      CALL USING "x" | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-081 ILE      CALL USING A RETURNING R | 'USING P\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-081 ILE      CALL USING A RETURNING R | 'USING\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-079 gc       CALL USING A RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 gc       CALL USING A | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 gc       CALL RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 gc       CALL - | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-080 gc       CALL USING "x" | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-081 gc       CALL USING A RETURNING R | 'USING P\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-081 gc       CALL USING A RETURNING R | 'USING\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-079 ACU      CALL USING A RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 ACU      CALL USING A | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 ACU      CALL RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 ACU      CALL - | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-080 ACU      CALL USING "x" | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-081 ACU      CALL USING A RETURNING R | 'USING P\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-081 ACU      CALL USING A RETURNING R | 'USING\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-079 TANDEM   CALL USING A RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 TANDEM   CALL USING A | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 TANDEM   CALL RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 TANDEM   CALL - | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-080 TANDEM   CALL USING "x" | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-081 TANDEM   CALL USING A RETURNING R | 'USING P\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-081 TANDEM   CALL USING A RETURNING R | 'USING\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-079 ISO:1985 CALL USING A RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 ISO:1985 CALL USING A | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 ISO:1985 CALL RETURNING R | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-080 ISO:1985 CALL - | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-080 ISO:1985 CALL USING "x" | 'COPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-081 ISO:1985 CALL USING A RETURNING R | 'USING P\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+RIF-081 ISO:1985 CALL USING A RETURNING R | 'USING\nCOPY NOPE'
+      older no PASSES; check silent
+      now   no PASSES parameter; check silent
+
+RIF-088 mf       |                    | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-087 mf       | RETURNING Q        | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 mf       | USING P RETURNING Q| GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 mf       | GIVING Q           | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 mf       | USING P GIVING Q   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 mf       | GIVING Q USING P   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-098 mf       |
+COPY NOPE          | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-088 rm       |                    | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-086 rm       | RETURNING Q        | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-086 rm       | USING P RETURNING Q| GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-086 rm       | GIVING Q           | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-086 rm       | USING P GIVING Q   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-086 rm       | GIVING Q USING P   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-098 rm       |
+COPY NOPE          | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-088 ibm      |                    | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-087 ibm      | RETURNING Q        | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 ibm      | USING P RETURNING Q| GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 ibm      | GIVING Q           | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['-', '-']
+RIF-087 ibm      | USING P GIVING Q   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 ibm      | GIVING Q USING P   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-098 ibm      |
+COPY NOPE          | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-088 fujitsu  |                    | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-087 fujitsu  | RETURNING Q        | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 fujitsu  | USING P RETURNING Q| GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 fujitsu  | GIVING Q           | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['-', '-']
+RIF-087 fujitsu  | USING P GIVING Q   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 fujitsu  | GIVING Q USING P   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-098 fujitsu  |
+COPY NOPE          | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-088 hitachi  |                    | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-087 hitachi  | RETURNING Q        | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 hitachi  | USING P RETURNING Q| GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 hitachi  | GIVING Q           | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['-', '-']
+RIF-087 hitachi  | USING P GIVING Q   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 hitachi  | GIVING Q USING P   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-098 hitachi  |
+COPY NOPE          | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-088 ILE      |                    | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-087 ILE      | RETURNING Q        | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 ILE      | USING P RETURNING Q| GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 ILE      | GIVING Q           | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 ILE      | USING P GIVING Q   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-087 ILE      | GIVING Q USING P   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', '-', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['-', '-']   (same)
+RIF-098 ILE      |
+COPY NOPE          | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-088 gc       |                    | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-089 gc       | RETURNING Q        | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-089 gc       | USING P RETURNING Q| GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-089 gc       | GIVING Q           | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-089 gc       | USING P GIVING Q   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-089 gc       | GIVING Q USING P   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-098 gc       |
+COPY NOPE          | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-088 ACU      |                    | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-089 ACU      | RETURNING Q        | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-089 ACU      | USING P RETURNING Q| GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-089 ACU      | GIVING Q           | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-089 ACU      | USING P GIVING Q   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-089 ACU      | GIVING Q USING P   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-098 ACU      |
+COPY NOPE          | GOBACK, EXIT PROGRAM, STOP RUN: older ['read', 'read', 'read'] now ['read', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-088 TANDEM   |                    | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', 'read', 'read'] now ['-', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-089 TANDEM   | RETURNING Q        | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-089 TANDEM   | USING P RETURNING Q| GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-089 TANDEM   | GIVING Q           | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-089 TANDEM   | USING P GIVING Q   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-089 TANDEM   | GIVING Q USING P   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-098 TANDEM   |
+COPY NOPE          | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', 'read', 'read'] now ['-', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-088 ISO:1985 |                    | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', 'read', 'read'] now ['-', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-089 ISO:1985 | RETURNING Q        | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-089 ISO:1985 | USING P RETURNING Q| GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-089 ISO:1985 | GIVING Q           | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', 'read', 'read'] now ['-', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+RIF-089 ISO:1985 | USING P GIVING Q   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-089 ISO:1985 | GIVING Q USING P   | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', '-', 'read'] now ['-', 'read', 'read']; hands_on (GOBACK, falls off): older ['-', '-'] now ['hands', 'hands']
+RIF-098 ISO:1985 |
+COPY NOPE          | GOBACK, EXIT PROGRAM, STOP RUN: older ['-', 'read', 'read'] now ['-', 'read', 'read']; hands_on (GOBACK, falls off): older ['hands', 'hands'] now ['hands', 'hands']   (same)
+
+RIF-092 mf       |'RETURNING Q' | older edge, now edge   (same)
+RIF-092 mf       |'GIVING Q'    | older edge, now edge   (same)
+RIF-092 mf       |'USING P'     | older edge, now edge   (same)
+RIF-092 mf       |''            | older next-call, now next-call   (same)
+RIF-092 mf       |'COPY NOPE'   | older edge, now edge   (same)
+RIF-092 rm       |'RETURNING Q' | older next-call, now edge
+RIF-092 rm       |'GIVING Q'    | older edge, now edge   (same)
+RIF-092 rm       |'USING P'     | older edge, now edge   (same)
+RIF-092 rm       |''            | older next-call, now next-call   (same)
+RIF-092 rm       |'COPY NOPE'   | older edge, now edge   (same)
+RIF-092 ibm      |'RETURNING Q' | older next-call, now edge
+RIF-092 ibm      |'GIVING Q'    | older edge, now edge   (same)
+RIF-092 ibm      |'USING P'     | older edge, now edge   (same)
+RIF-092 ibm      |''            | older next-call, now next-call   (same)
+RIF-092 ibm      |'COPY NOPE'   | older edge, now edge   (same)
+RIF-092 fujitsu  |'RETURNING Q' | older next-call, now edge
+RIF-092 fujitsu  |'GIVING Q'    | older edge, now edge   (same)
+RIF-092 fujitsu  |'USING P'     | older edge, now edge   (same)
+RIF-092 fujitsu  |''            | older next-call, now next-call   (same)
+RIF-092 fujitsu  |'COPY NOPE'   | older edge, now edge   (same)
+RIF-092 hitachi  |'RETURNING Q' | older next-call, now edge
+RIF-092 hitachi  |'GIVING Q'    | older edge, now edge   (same)
+RIF-092 hitachi  |'USING P'     | older edge, now edge   (same)
+RIF-092 hitachi  |''            | older next-call, now next-call   (same)
+RIF-092 hitachi  |'COPY NOPE'   | older edge, now edge   (same)
+RIF-092 ILE      |'RETURNING Q' | older edge, now edge   (same)
+RIF-092 ILE      |'GIVING Q'    | older edge, now edge   (same)
+RIF-092 ILE      |'USING P'     | older edge, now edge   (same)
+RIF-092 ILE      |''            | older next-call, now next-call   (same)
+RIF-092 ILE      |'COPY NOPE'   | older edge, now edge   (same)
+RIF-092 gc       |'RETURNING Q' | older next-call, now edge
+RIF-092 gc       |'GIVING Q'    | older edge, now edge   (same)
+RIF-092 gc       |'USING P'     | older edge, now edge   (same)
+RIF-092 gc       |''            | older next-call, now next-call   (same)
+RIF-092 gc       |'COPY NOPE'   | older edge, now edge   (same)
+RIF-092 ACU      |'RETURNING Q' | older edge, now edge   (same)
+RIF-092 ACU      |'GIVING Q'    | older edge, now edge   (same)
+RIF-092 ACU      |'USING P'     | older edge, now edge   (same)
+RIF-092 ACU      |''            | older next-call, now next-call   (same)
+RIF-092 ACU      |'COPY NOPE'   | older edge, now edge   (same)
+RIF-092 TANDEM   |'RETURNING Q' | older edge, now edge   (same)
+RIF-092 TANDEM   |'GIVING Q'    | older edge, now edge   (same)
+RIF-092 TANDEM   |'USING P'     | older edge, now edge   (same)
+RIF-092 TANDEM   |''            | older next-call, now next-call   (same)
+RIF-092 TANDEM   |'COPY NOPE'   | older edge, now edge   (same)
+RIF-092 ISO:1985 |'RETURNING Q' | older next-call, now edge
+RIF-092 ISO:1985 |'GIVING Q'    | older edge, now edge   (same)
+RIF-092 ISO:1985 |'USING P'     | older edge, now edge   (same)
+RIF-092 ISO:1985 |''            | older next-call, now next-call   (same)
+RIF-092 ISO:1985 |'COPY NOPE'   | older edge, now edge   (same)
+RIF-091 ILE      CALL RETURNING R | 'RETURNING Q'
+      older ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check silent
+      now   ['SUB/Q>W/R 0 back']; check silent
+RIF-091 ILE      CALL GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check silent
+      now   ['SUB/Q>W/R 0 back']; check silent
+RIF-091 ILE      CALL USING A RETURNING R | 'USING P RETURNING Q'
+      older ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']; check silent
+      now   ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1']; check silent
+RIF-091 ILE      CALL USING A GIVING R | 'USING P GIVING Q'
+      older ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']; check silent
+      now   ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1']; check silent
+RIF-091 ACU      CALL RETURNING R | 'RETURNING Q'
+      older ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check silent
+      now   no PASSES parameter; check silent
+RIF-091 ACU      CALL GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check silent
+      now   no PASSES parameter; check silent
+RIF-091 ACU      CALL USING A RETURNING R | 'USING P RETURNING Q'
+      older ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']; check silent
+      now   ['SUB/P>W/A 1 back', 'W/A>SUB/P 1'] parameter; check silent
+RIF-091 ACU      CALL USING A GIVING R | 'USING P GIVING Q'
+      older ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']; check silent
+      now   ['SUB/P>W/A 1 back', 'W/A>SUB/P 1'] parameter; check silent
+RIF-091 TANDEM   CALL RETURNING R | 'RETURNING Q'
+      older ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check silent
+      now   no PASSES parameter; check silent
+RIF-091 TANDEM   CALL GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check silent
+      now   no PASSES parameter; check silent
+RIF-091 TANDEM   CALL USING A RETURNING R | 'USING P RETURNING Q'
+      older ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']; check silent
+      now   ['SUB/P>W/A 1 back', 'W/A>SUB/P 1'] parameter; check silent
+RIF-091 TANDEM   CALL USING A GIVING R | 'USING P GIVING Q'
+      older ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']; check silent
+      now   ['SUB/P>W/A 1 back', 'W/A>SUB/P 1'] parameter; check silent
+RIF-093 mf       CALL GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check silent
+      now   ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check silent   (same)
+RIF-094 mf       CALL - | 'GIVING Q'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-066 mf       CALL USING A | 'GIVING Q'
+      older no PASSES; check CAL002
+      now   no PASSES; check CAL002   (same)
+RIF-067 mf       CALL USING A GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check CAL002
+      now   ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check CAL002   (same)
+RIF-095 mf       CALL USING A RETURNING R | 'USING P RETURNING WS'
+      older ['SUB/P>W/A 1 back', 'W/A>SUB/P 1']; check silent
+      now   ['SUB/P>W/A 1 back', 'W/A>SUB/P 1'] parameter; check silent
+RIF-093 rm       CALL GIVING R | 'GIVING Q'
+      older no PASSES; check SUB uses its parameter Q, which is not given (status 1)
+      now   ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check silent
+RIF-094 rm       CALL - | 'GIVING Q'
+      older no PASSES; check SUB uses its parameter Q, which is not given (status 1)
+      now   no PASSES; check silent
+RIF-066 rm       CALL USING A | 'GIVING Q'
+      older ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']; check SUB uses 4 bytes of Q, but A has only 1 byte (status 1)
+      now   no PASSES; check CAL002
+RIF-067 rm       CALL USING A GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']; check SUB uses 4 bytes of Q, but A has only 1 byte (status 1)
+      now   ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check CAL002
+RIF-095 rm       CALL USING A RETURNING R | 'USING P RETURNING WS'
+      older ['SUB/P>W/A 1 back', 'W/A>SUB/P 1']; check silent
+      now   ['SUB/P>W/A 1 back', 'W/A>SUB/P 1'] parameter; check silent
+RIF-093 ibm      CALL GIVING R | 'GIVING Q'
+      older no PASSES; check SUB uses its parameter Q, which is not given (status 1)
+      now   ['SUB/Q>W/R 0 back']; check silent
+RIF-094 ibm      CALL - | 'GIVING Q'
+      older no PASSES; check SUB uses its parameter Q, which is not given (status 1)
+      now   no PASSES; check silent
+RIF-066 ibm      CALL USING A | 'GIVING Q'
+      older ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']; check SUB uses 4 bytes of Q, but A has only 1 byte (status 1)
+      now   no PASSES; check CAL002
+RIF-067 ibm      CALL USING A GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']; check SUB uses 4 bytes of Q, but A has only 1 byte (status 1)
+      now   ['SUB/Q>W/R 0 back']; check CAL002
+RIF-095 ibm      CALL USING A RETURNING R | 'USING P RETURNING WS'
+      older ['SUB/P>W/A 1 back', 'W/A>SUB/P 1']; check silent
+      now   ['SUB/P>W/A 1 back', 'W/A>SUB/P 1'] parameter; check silent
+RIF-093 fujitsu  CALL GIVING R | 'GIVING Q'
+      older no PASSES; check SUB uses its parameter Q, which is not given (status 1)
+      now   ['SUB/Q>W/R 0 back']; check silent
+RIF-094 fujitsu  CALL - | 'GIVING Q'
+      older no PASSES; check SUB uses its parameter Q, which is not given (status 1)
+      now   no PASSES; check silent
+RIF-066 fujitsu  CALL USING A | 'GIVING Q'
+      older ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']; check SUB uses 4 bytes of Q, but A has only 1 byte (status 1)
+      now   no PASSES; check CAL002
+RIF-067 fujitsu  CALL USING A GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']; check SUB uses 4 bytes of Q, but A has only 1 byte (status 1)
+      now   ['SUB/Q>W/R 0 back']; check CAL002
+RIF-095 fujitsu  CALL USING A RETURNING R | 'USING P RETURNING WS'
+      older ['SUB/P>W/A 1 back', 'W/A>SUB/P 1']; check silent
+      now   ['SUB/P>W/A 1 back', 'W/A>SUB/P 1'] parameter; check silent
+RIF-093 hitachi  CALL GIVING R | 'GIVING Q'
+      older no PASSES; check SUB uses its parameter Q, which is not given (status 1)
+      now   ['SUB/Q>W/R 0 back']; check silent
+RIF-094 hitachi  CALL - | 'GIVING Q'
+      older no PASSES; check SUB uses its parameter Q, which is not given (status 1)
+      now   no PASSES; check silent
+RIF-066 hitachi  CALL USING A | 'GIVING Q'
+      older ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']; check SUB uses 4 bytes of Q, but A has only 1 byte (status 1)
+      now   no PASSES; check CAL002
+RIF-067 hitachi  CALL USING A GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']; check SUB uses 4 bytes of Q, but A has only 1 byte (status 1)
+      now   ['SUB/Q>W/R 0 back']; check CAL002
+RIF-095 hitachi  CALL USING A RETURNING R | 'USING P RETURNING WS'
+      older ['SUB/P>W/A 1 back', 'W/A>SUB/P 1']; check silent
+      now   ['SUB/P>W/A 1 back', 'W/A>SUB/P 1'] parameter; check silent
+RIF-093 ILE      CALL GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check silent
+      now   ['SUB/Q>W/R 0 back']; check silent
+RIF-094 ILE      CALL - | 'GIVING Q'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-066 ILE      CALL USING A | 'GIVING Q'
+      older no PASSES; check CAL002
+      now   no PASSES; check CAL002   (same)
+RIF-067 ILE      CALL USING A GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check CAL002
+      now   ['SUB/Q>W/R 0 back']; check CAL002
+RIF-095 ILE      CALL USING A RETURNING R | 'USING P RETURNING WS'
+      older ['SUB/P>W/A 1 back', 'W/A>SUB/P 1']; check silent
+      now   ['SUB/P>W/A 1 back', 'W/A>SUB/P 1'] parameter; check silent
+RIF-093 gc       CALL GIVING R | 'GIVING Q'
+      older no PASSES; check SUB uses its parameter Q, which is not given (status 1)
+      now   no PASSES parameter; check silent
+RIF-094 gc       CALL - | 'GIVING Q'
+      older no PASSES; check SUB uses its parameter Q, which is not given (status 1)
+      now   no PASSES; check silent
+RIF-066 gc       CALL USING A | 'GIVING Q'
+      older ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']; check SUB uses 4 bytes of Q, but A has only 1 byte (status 1)
+      now   no PASSES; check CAL002
+RIF-067 gc       CALL USING A GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']; check SUB uses 4 bytes of Q, but A has only 1 byte (status 1)
+      now   no PASSES parameter; check CAL002
+RIF-095 gc       CALL USING A RETURNING R | 'USING P RETURNING WS'
+      older ['SUB/P>W/A 1 back', 'W/A>SUB/P 1']; check silent
+      now   ['SUB/P>W/A 1 back', 'W/A>SUB/P 1'] parameter; check silent
+RIF-093 ACU      CALL GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check silent
+      now   no PASSES parameter; check silent
+RIF-094 ACU      CALL - | 'GIVING Q'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-066 ACU      CALL USING A | 'GIVING Q'
+      older no PASSES; check CAL002
+      now   no PASSES; check CAL002   (same)
+RIF-067 ACU      CALL USING A GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check CAL002
+      now   no PASSES parameter; check CAL002
+RIF-095 ACU      CALL USING A RETURNING R | 'USING P RETURNING WS'
+      older ['SUB/P>W/A 1 back', 'W/A>SUB/P 1']; check silent
+      now   ['SUB/P>W/A 1 back', 'W/A>SUB/P 1'] parameter; check silent
+RIF-093 TANDEM   CALL GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check silent
+      now   no PASSES parameter; check silent
+RIF-094 TANDEM   CALL - | 'GIVING Q'
+      older no PASSES; check silent
+      now   no PASSES; check silent   (same)
+RIF-066 TANDEM   CALL USING A | 'GIVING Q'
+      older no PASSES; check CAL002
+      now   no PASSES; check CAL002   (same)
+RIF-067 TANDEM   CALL USING A GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']; check CAL002
+      now   no PASSES parameter; check CAL002
+RIF-095 TANDEM   CALL USING A RETURNING R | 'USING P RETURNING WS'
+      older ['SUB/P>W/A 1 back', 'W/A>SUB/P 1']; check silent
+      now   ['SUB/P>W/A 1 back', 'W/A>SUB/P 1'] parameter; check silent
+RIF-093 ISO:1985 CALL GIVING R | 'GIVING Q'
+      older no PASSES; check SUB uses its parameter Q, which is not given (status 1)
+      now   no PASSES parameter; check silent
+RIF-094 ISO:1985 CALL - | 'GIVING Q'
+      older no PASSES; check SUB uses its parameter Q, which is not given (status 1)
+      now   no PASSES; check silent
+RIF-066 ISO:1985 CALL USING A | 'GIVING Q'
+      older ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']; check SUB uses 4 bytes of Q, but A has only 1 byte (status 1)
+      now   no PASSES; check CAL002
+RIF-067 ISO:1985 CALL USING A GIVING R | 'GIVING Q'
+      older ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']; check SUB uses 4 bytes of Q, but A has only 1 byte (status 1)
+      now   no PASSES parameter; check CAL002
+RIF-095 ISO:1985 CALL USING A RETURNING R | 'USING P RETURNING WS'
+      older ['SUB/P>W/A 1 back', 'W/A>SUB/P 1']; check silent
+      now   ['SUB/P>W/A 1 back', 'W/A>SUB/P 1'] parameter; check silent
+
+== model.py
+"""Older (the executable of main, run now) beside the rule of design/returning-item-flow.md (a model in Python, not the product code), for the rows RIF-079 to 097."""
+from t import *
+import sys
+W={'mf':'storage','rm':'argument','ibm':'back','fujitsu':'back','hitachi':'back','ILE':'back','gc':'unknown','ACU':'unknown','TANDEM':'unknown','ISO:1985':'unknown'}
+ALL=list(W)
+def phr(s):
+    w=s.split(); u=g=None; miss='COPY' in w
+    for i,x in enumerate(w):
+        if x=='USING' and i+1<len(w) and w[i+1]!='COPY': u=w[i+1]
+        if x in('GIVING','RETURNING'): g=w[i+1]
+    return u,g,miss
+def rule(d,call,head,ws=False):
+    (a,r,_),(p,q,miss)=phr(call),phr(head); P=[];told=False;ck='silent'
+    if a and a.startswith('"'): lit=True;a=None
+    else: lit=False
+    if miss: return [], bool(a or r), 'silent'
+    if r:
+        w=W[d]
+        if ws: told=True
+        elif w in('storage','argument'):
+            if q: P+=['SUB/Q>W/R 0 back','W/R>SUB/Q 0']
+        elif w=='back' and q: P+=['SUB/Q>W/R 0 back']
+        else: told=True
+    if a and p: P+=['SUB/P>W/A 1 back','W/A>SUB/P 1']
+    if a and not p: ck='CAL002'
+    return sorted(P),told,ck
+def older(o):
+    c=o.get('check',(0,[])); t=[x for x in c[1] if 'Missing copybook' not in x]
+    ck='silent' if not t else ('CAL002' if 'CAL002' in t[0] else re.sub(r'^.*problem: ','',t[0]))+(f' (status {c[0]})' if c[0] else '')
+    return sorted(set(o.get('passes',[]))),any('parameter' in u for u in o.get('unknown',[])),ck
+def line(row,d,c,h,st='MOVE "q" TO Q.\nGOBACK.',ws=False):
+    a,b=older(two(d,c,h,st)),rule(d,c,h,ws); f=lambda x:f"{x[0] or 'no PASSES'}{' parameter' if x[1] else ''}; check {x[2]}"
+    print(f"{row} {d:8} CALL {c or '-'} | {h.strip()!r}\n      older {f(a)}\n      now   {f(b)}{'   (same)' if a==b else ''}",flush=True)
+def ends(row,d,h):
+    o1=[];n1=[]
+    for e in ('GOBACK.','EXIT PROGRAM.','STOP RUN.'):
+        o=case(d,[prog('SUB',h,'MOVE 3 TO RETURN-CODE.\n'+e)],check=False)
+        rd=any('#2 read' in x for x in o.get('rc',[])); re_=any('#2' in x for x in o.get('reach',[]))
+        nw=e=='STOP RUN.' or not(phr(h)[1] and W[d] in('storage','back'))
+        if d in('TANDEM','ISO:1985') and e=='GOBACK.': nw=False       # neither has GOBACK
+        o1.append('read' if rd and re_ else '-' if not rd and not re_ else '?'); n1.append('read' if nw else '-')
+    ho=[];hn=[]
+    for e in ('GOBACK.','CONTINUE.'):
+        o=case(d,[prog('SUB',h,'CALL "OTHER".\n'+e),'IDENTIFICATION DIVISION.\nPROGRAM-ID. OTHER.\nPROCEDURE DIVISION.\nMOVE 3 TO RETURN-CODE.\nGOBACK.\n'],check=False)
+        ho.append('hands' if any('SUB' in x for x in o.get('props',[])) else '-'); hn.append('hands' if not(phr(h)[1] and W[d] in('storage','back')) else '-')
+    print(f"{row} {d:8} |{h:20}| GOBACK, EXIT PROGRAM, STOP RUN: older {o1} now {n1}; hands_on (GOBACK, falls off): older {ho} now {hn}{'   (same)' if (o1,ho)==(n1,hn) else ''}",flush=True)
+def again(row,d,h):
+    o=case(d,[prog('SUB',h,'DISPLAY K.\nMOVE "k" TO K.\nGOBACK.')],check=False)
+    a='next-call' if any('next-call' in u for u in o.get('unknown',[])) else 'edge' if any('#1' in x for x in o.get('reach',[])) else '?'
+    b='next-call' if not any(phr(h)) else 'edge'
+    print(f"{row} {d:8} |{h.strip()!r:14}| older {a}, now {b}{'   (same)' if a==b else ''}",flush=True)
+if __name__=='__main__':
+    k=sys.argv[1]
+    if k=='1':
+        for d in ALL:
+            line('RIF-079',d,'USING A RETURNING R','\nCOPY NOPE'); line('RIF-080',d,'USING A','\nCOPY NOPE'); line('RIF-080',d,'RETURNING R','\nCOPY NOPE'); line('RIF-080',d,'','\nCOPY NOPE'); line('RIF-080',d,'USING "x"','\nCOPY NOPE')
+            line('RIF-081',d,'USING A RETURNING R',' USING P\nCOPY NOPE'); line('RIF-081',d,'USING A RETURNING R',' USING\nCOPY NOPE')
+    if k=='2':
+        for d in (sys.argv[2:] or ALL):
+            for h in ('',' RETURNING Q',' USING P RETURNING Q',' GIVING Q',' USING P GIVING Q',' GIVING Q USING P','\nCOPY NOPE'):
+                row='RIF-088' if h=='' else 'RIF-098' if 'COPY' in h else 'RIF-086' if d=='rm' else 'RIF-089' if W[d]=='unknown' else 'RIF-087'
+                ends(row,d,h)
+    if k=='3':
+        for d in ALL:
+            for h in (' RETURNING Q',' GIVING Q',' USING P','','\nCOPY NOPE'): again('RIF-092',d,h)
+        for d in ('ILE','ACU','TANDEM'):
+            for c,h in (('RETURNING R',' RETURNING Q'),('GIVING R',' GIVING Q'),('USING A RETURNING R',' USING P RETURNING Q'),('USING A GIVING R',' USING P GIVING Q')): line('RIF-091',d,c,h)
+        for d in ALL:
+            line('RIF-093',d,'GIVING R',' GIVING Q'); line('RIF-094',d,'',' GIVING Q'); line('RIF-066',d,'USING A',' GIVING Q'); line('RIF-067',d,'USING A GIVING R',' GIVING Q')
+            line('RIF-095',d,'USING A RETURNING R',' USING P RETURNING WS','MOVE "q" TO WS.\nGOBACK.',ws=True)
+== t.py
+"""What the executable of main ("older") tells of a CALL and a program: PASSES, unknown, RETURN-CODE, check. Used by the trials of T1187."""
+import os,subprocess,json,shutil,gzip,re
+C='/home/demo/Workspaces/koopa-rs/target/debug/cobaltite'
+def cfg(d):
+    if d in ('ILE','ACU','TANDEM'): return f'dialect="mf"\nrules=["MF"]\nsyntax="{d}"\n'
+    if d.startswith('ISO'): return f'dialect="{d}"\n'
+    return f'dialect="{d}"\n'
+def prog(name,header,st,extra=''):
+    return f'IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE "r".\n01 A PIC X VALUE "a".\n01 WS PIC X(4).\n01 K PIC X.\nLINKAGE SECTION.\n01 P PIC X.\n01 Q PIC X(4).\nPROCEDURE DIVISION{header}.\n{st}\n'
+def case(d,srcs,check=True):
+    r='p'; shutil.rmtree(r,ignore_errors=True); os.makedirs(r+'/src')
+    open(r+'/cobaltite.toml','w').write('[project]\nname="p"\nsources=["src"]\n[source]\nformat="free"\n'+cfg(d))
+    fs=[]
+    for i,s in enumerate(srcs): open(f'{r}/src/s{i}.cbl','w').write(s); fs.append(f'src/s{i}.cbl')
+    o={}
+    if check:
+        x=subprocess.run([C,'check','--project','.']+fs,cwd=r,capture_output=True,text=True)
+        o['check']=(x.returncode,[re.sub(r'^.*?/?src/','',l)[:170] for l in (x.stdout+x.stderr).split('\n') if l.strip() and 'only assumed' not in l])
+    x=subprocess.run([C,'analyze','--project','.','-o','out'],cwd=r,capture_output=True,text=True)
+    if x.returncode: o['analyze']=(x.stdout+x.stderr)[:300]; 
+    short=lambda i:re.sub(r'^\w+:','',i)
+    o.update(passes=[],unknown=[],rc=[],reach=[],props=[])
+    L=[]
+    if os.path.exists(r+'/out/graph.ndjson.gz'): L=[json.loads(l) for l in gzip.open(r+'/out/graph.ndjson.gz','rt')]
+    for f in ('links.jsonl','shared.jsonl'):
+        if os.path.exists(r+'/out/'+f): L+= [json.loads(l) for l in open(r+'/out/'+f) if l.strip()]
+    seen=set()
+    for v in L:
+        k=json.dumps(v,sort_keys=True)
+        if k in seen: continue
+        seen.add(k); p=v.get('properties',{})
+        if v.get('label')=='PASSES': o['passes'].append(f"{short(v['start']['id'])}>{short(v['end']['id'])} {p.get('order')}{' back' if p.get('back') else ''}")
+        if v['type']=='node' and p.get('unknown'): o['unknown'].append(f"{short(v['id'])} {p['unknown']}")
+        if v['type']=='node' and p.get('hands_on_return_code'): o['props'].append(short(v['id'])+' hands_on')
+        if v.get('label')=='USES' and 'RETURN-CODE' in v['end']['id']: o['rc'].append(f"{short(v['start']['id'])} {p.get('access')}")
+        if v.get('label')=='REACHES': o['reach'].append(f"{short(v['start']['id'])}>{short(v['end']['id'])}")
+    return {k:v for k,v in o.items() if v}
+def two(d,ph,h,st='MOVE "q" TO Q.\nGOBACK.',check=True):
+    return case(d,[prog('W','',f'CALL "SUB" {ph}.\nDISPLAY R.\nSTOP RUN.'),prog('SUB',h,st)],check)
+def show(t,o): print('==',t); [print('  ',k,v) for k,v in o.items()]

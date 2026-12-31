@@ -502,8 +502,9 @@ impl Gen<'_> {
     /// [`integer`], as `cobaltite_runtime::Number::put` does it: with `rounded`, and with
     /// `checked` for a statement which has ON SIZE ERROR.
     fn store_integer(&mut self, v: &str, b: Bounds, to: &Place, n: &Number, from: i32, rounded: bool, checked: Option<&Checked>) {
-        // [MF] The sign stays where the digits which are left are zero (HRLHLHDPF60RS005), so it is that of the whole value.
-        let keeps_sign = self.rules().surroundings == cobaltite_rules::Surroundings::MicroFocus && n.signed && !is_binary(n);
+        // The sign stays where the digits which are left are zero ([MF] HRLHLHDPF60RS005; [HI] 3021-3-602-50, p. 837), so it is that
+        // of the whole value.
+        let keeps_sign = self.rules().sign_of_zero != cobaltite_rules::SignOfZero::Dropped && n.signed && !is_binary(n);
         let sign_of = keeps_sign.then(|| v.to_string());
         let sign_of = sign_of.as_deref();
         // The digits of the item: more after the point, or fewer, which are cut off or rounded.
@@ -724,7 +725,8 @@ impl Gen<'_> {
     /// Not where a size error without ON SIZE ERROR can leave a target undefined (`unchecked`): the runtime ends the
     /// program then, as the interpreter does.
     pub(super) fn inline_compute(&mut self, value: &Expression, stores: &[Store], checked: bool, continues: bool, unchecked: Unchecked) -> bool {
-        if !self.may_inline() {
+        // Nor where the runtime asks for the sign of a zero ([`Store::asks_sign_of_zero`]).
+        if !self.may_inline() || stores.iter().any(|s| s.asks_sign_of_zero) {
             return false;
         }
         let numbers = arithmetic::computed_with(self.rules(), value, stores);

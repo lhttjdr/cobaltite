@@ -1,0 +1,16 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. tra1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SS PIC X(4) VALUE "3221".
+       01 SR REDEFINES SS.
+          05 C1 PIC 9.
+          05 FILLER PIC X(2).
+          05 C4 PIC 9.
+       01 DD PIC 9 VALUE 0.
+       01 EE PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           INSPECT SS TALLYING C4 FOR ALL "1"
+              DD FOR TRAILING "2"
+           DISPLAY SS DD EE
+           GOBACK.

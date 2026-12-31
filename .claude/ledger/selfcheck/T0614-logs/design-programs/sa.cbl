@@ -1,0 +1,20 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "x.dat" FILE STATUS S.
+           SELECT G ASSIGN TO "y.dat" FILE STATUS S.
+           I-O-CONTROL. SAME RECORD AREA FOR F G.
+       DATA DIVISION.
+       FILE SECTION.
+        FD F.
+        01 R PIC X(5).
+        FD G.
+        01 R2 PIC X(5).
+       WORKING-STORAGE SECTION.
+        01 S PIC XX.
+       PROCEDURE DIVISION.
+       M.
+           OPEN OUTPUT F. DISPLAY S. CLOSE F.
+           STOP RUN.

@@ -1,8 +1,8 @@
-# CONSTANT、REDEFINES、レベル 78 が拒否されるとき
+# CONSTANT、REDEFINES、VALUE、EXTERNAL、レベル 78 が拒否されるとき
 
 この文書は英語版 [`docs/using/data-descriptions.md`](../../using/data-descriptions.md) の翻訳です。正式なのは英語版です。
 
-Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、またはレベル 78 の定数のために拒否され、古い版の Cobaltite では動いたとき、何を直し、何を設定するか。
+Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL`、またはレベル 78 の定数のために拒否され、古い版の Cobaltite では動いたとき、何を直し、何を設定するか。
 
 関連：[規則とそのページ](../dialects/compatibility/README.md#micro-focus-の-perform略記した条件set-to-true) · [どのマニュアルでも決まらない点](../unspecified-behaviour.md#登録済みの点) · [数が 2 つある VALUE](value.md) · [文書の目次](../README.md#文書の目次)
 
@@ -20,6 +20,10 @@ Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、またはレベル 
 | レベル 01 以外、ほかの節、`VALUE` なし、または `COMP-1`、`COMP-2`、`PIC 1`、ポインタ、`REDEFINES`、`EXTERNAL-FORM`、指標名、`THREAD-LOCAL`、表の中の表と一緒の `CONSTANT` | この語がない項目と同じ | `K cannot have CONSTANT, as it has no VALUE`、またはほかの理由 | メッセージのとおり。多くは `CONSTANT` を取るか `VALUE` を書く |
 | `CONSTANT` の項目の `REDEFINES` | 定数の上に置かれた | `B cannot redefine K, which is described with CONSTANT` | 2 つの句の一方を取る。語 `CONSTANT` を取るか、`REDEFINES` を取って定数をもう一方の項目に転記する |
 | `REDEFINES` とその対象の間に別の項目がある | 対象の上に置かれた | `C cannot redefine A, as B, which is between the two, has storage of its own` | [対象のすぐ後ろに置く](#別の項目の後ろにある-redefines) |
+| `REDEFINES` の項目、またはその中の項目の `VALUE`。条件名（レベル 88）の `VALUE` は除く | 再定義される項目の初期値を上書きした。`LINKAGE SECTION` では、その項目の `INITIALIZE … TO VALUE` だけがそれを使った | `C cannot have VALUE, as B, which it is in, redefines A` | [メッセージのとおり](#再定義の中の-value)。`MOVE` を使うか、同じバイトの項目に `VALUE` を書く |
+| 集団項目の `VALUE` と、その中の項目の `VALUE`。条件名（レベル 88）の `VALUE` は除く | 記憶域は集団項目の値を持ち、その上に項目の値が入った | `A cannot have VALUE, as G, which it is in, has one` | [どちらか一方を残す](#集団項目とその中の項目の-value) |
+| `EXTERNAL` のレコードの中、または `EXTERNAL` のファイルのレコードの中の `VALUE`。条件名（レベル 88）の `VALUE` は除く | 項目はこの値を持たず、空白で始まった。`INITIALIZE … TO VALUE` だけがそれを使った | `A cannot have VALUE, as E, which it is in, is EXTERNAL` | [`MOVE` で値を入れる](#external-のレコードの中の-value) |
+| レベル 77 かレベル 01 より下、`LINKAGE SECTION`、ファイルのレコード、名前のない項目の `EXTERNAL`、または `REDEFINES` や `THREAD-LOCAL` と一緒の `EXTERNAL` | レベル 01 より下、`LINKAGE SECTION`、`REDEFINES` と一緒のときは無視され、ほかのプログラムから項目が見えなかった。レベル 77 と、`THREAD-LOCAL` と一緒のときは働いた。そのほかは `EXTERNAL here` で拒否された | `E cannot be EXTERNAL, as it is of level 77 and not 01`、またはほかの理由 | [レベル 01 で記述する](#レベル-01-より下の-external)、またはメッセージのとおり |
 | `78 L VALUE LENGTH OF G` で、集団項目 `G` の後ろにまだ項目がない | 集団項目全体の長さ。定数より後ろの項目も含む | `L has LENGTH OF G, a group which is not complete there` | [レベル 78 を次の項目の後ろに置く](#集団項目の長さ) |
 | 後で記述する項目の `LENGTH OF`、`SIZE OF`、`START OF` | その項目の値 | `L has LENGTH OF G, which is described only after it` | レベル 78 をその項目の後ろに置く |
 | 記述より前でのレベル 78 の使用。`VALUE`、条件名、ファイル記述、`SELECT`、画面、別のレベル 78 で | その値 | `K is used before it has been described` | 記述項を前に置くか、値を書く。ファイル記述なら、`FILE SECTION` の前の `WORKING-STORAGE SECTION` に置ける。`ENVIRONMENT DIVISION` には値しか書けない |
@@ -114,3 +118,91 @@ rules = { UDT074 = "unguaranteed" }
 メッセージは `AMOUNT-N cannot redefine AMOUNT, as COUNTER, which is between the two, has storage of its own (HRLHLHPDF40K): put AMOUNT-N right behind AMOUNT` です。
 
 - `AMOUNT-N` の行を `AMOUNT` の行のすぐ後ろに置きます。プログラムは 0042 を表示します。
+
+## 再定義の中の VALUE
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. VALUE1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ORDER-DATE PIC X(8).
+       01 ORDER-PARTS REDEFINES ORDER-DATE.
+           05 ORDER-YEAR PIC 9(4) VALUE 2026.
+           05 ORDER-MONTH PIC 99 VALUE 12.
+           05 ORDER-DAY PIC 99 VALUE 31.
+       PROCEDURE DIVISION.
+           DISPLAY ORDER-DATE
+           STOP RUN.
+```
+
+メッセージは `ORDER-YEAR cannot have VALUE, as ORDER-PARTS, which it is in, redefines ORDER-DATE (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement, such as MOVE` です。ほかの 2 つの項目にも同じ形のメッセージが出ます。
+
+- 3 つの `VALUE` 句を取り、プログラムの初めに `MOVE 2026 TO ORDER-YEAR` などを書きます。プログラムは 20261231 を表示します。
+- 何度も呼ばれるプログラムでは、`VALUE` は一度だけ働きました。`MOVE` も一度だけにします。`01 STARTED PIC X VALUE "N".` を記述し、`IF STARTED = "N"` の中に入れて、その後に `MOVE "Y" TO STARTED` と書きます。
+- この例のようにすべての項目が符号のない `DISPLAY` なら、再定義される項目に `VALUE` を 1 つ書いても同じです。3 つの句を取り、`01 ORDER-DATE PIC X(8) VALUE "20261231".` と書きます。プログラムは 20261231 を表示します。
+- 両方の値が同じなら、再定義の `VALUE` を取ります。結果は変わりません。
+- 再定義される項目にすでに別の `VALUE` があるとき、古い版は再定義の値で始まりました。前の値で始まるはずのプログラムなら、再定義の `VALUE` を取ります。そうでなければ、その値を `MOVE` で入れます。
+- `PIC X(4)` を再定義する `PIC 9(8) COMP` のように項目の種類が違うときは、`VALUE` をもう一方の項目に移さないでください。別のバイトになります。ポインタには `SET … TO NULL` と書きます。
+- `VALUE` を取ると、その項目の `INITIALIZE … ALL TO VALUE` は項目を変えなくなります。そこには `MOVE` を書きます。
+
+## 集団項目とその中の項目の VALUE
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. VALUE2.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TOTALS VALUE SPACES.
+           05 TITLE-LINE PIC X(5).
+           05 AMOUNT PIC 9(3) VALUE ZERO.
+       PROCEDURE DIVISION.
+           DISPLAY TOTALS
+           STOP RUN.
+```
+
+メッセージは `AMOUNT cannot have VALUE, as TOTALS, which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of TOTALS and give the other items in TOTALS a VALUE of their own` です。
+
+- 古い版の結果を保つには、集団項目の `VALUE` を取り、各項目に値を書きます：`05 TITLE-LINE PIC X(5) VALUE SPACES.` プログラムは空白 5 つと 000 を表示します。集団項目の中のすべての項目を確認してください。`VALUE` のない項目は、集団項目のバイトを持っていました。
+- 集団項目の値が正しいときは、項目の `VALUE` を取ります。
+
+## EXTERNAL のレコードの中の VALUE
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. VALUE3.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 COUNTERS EXTERNAL.
+           05 RUN-NO PIC 9(4) VALUE 1.
+       PROCEDURE DIVISION.
+           DISPLAY RUN-NO
+           STOP RUN.
+```
+
+メッセージは `RUN-NO cannot have VALUE, as COUNTERS, which it is in, is EXTERNAL (HRLHLHPDF409): leave VALUE out, and give the value with a statement, such as MOVE` です。
+
+- `VALUE` を取り、最初に動くプログラムの初めに `MOVE 1 TO RUN-NO` と書きます。プログラムは 0001 を表示します。古い版は空白 4 つを表示しました。
+- `INITIALIZE COUNTERS ALL TO VALUE` は、項目に `VALUE` の値を入れていました。`VALUE` を取ると項目を変えなくなるので、そこには `MOVE 1 TO RUN-NO` と書きます。
+- このレコードを持つほかのプログラムには書かないでください。項目が元の値に戻ってしまいます。
+
+## レベル 01 より下の EXTERNAL
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EXTERN1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHARED-ITEMS.
+           05 STATE-CODE EXTERNAL PIC X(4).
+       PROCEDURE DIVISION.
+           MOVE "OPEN" TO STATE-CODE
+           DISPLAY STATE-CODE
+           STOP RUN.
+```
+
+メッセージは `STATE-CODE cannot be EXTERNAL, as it is of level 05 and not 01 (HRLHLHPDF402): describe it at level 01, or leave EXTERNAL out` です。
+
+- ほかのプログラムからも項目が見える必要があるなら、集団項目の外に `01 STATE-CODE EXTERNAL PIC X(4).` と記述します。すると集団項目の一部ではなくなります。古い版ではプログラムごとに別の項目だったので、プログラムどうしの値が初めて互いに見えるようになります。
+- 古い版で正しく動いていたなら、自分だけの項目で動いていたということです。`EXTERNAL` を取ります。
+- レベル 77 の項目はレベル 01 にします。同じ項目のままです。

@@ -1,0 +1,15 @@
+pool-run: took i-0b8cc9d134862b408 (2 other runs there)
+pool-run: t0504 starts from the build of none
+commit   ok        1 s
+text     ok        1 s
+check    ok       81 s
+clippy   ok       51 s
+rules    ok       27 s
+tests    ok      112 s
+
+precheck of bf1b4321a against b5076ef98: ok (273 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-java --test micro_focus: 166 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 1065 Cache hits 520 Cache misses 1 Non-cacheable calls 529 
+exit=0

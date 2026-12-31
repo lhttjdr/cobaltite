@@ -34,9 +34,32 @@ merges; in Java, JaCoCo counts, and `cobaltite coverage jacoco` maps its report 
 A statement with such phrases counts its branches only if it has one of them: a `READ` without `AT END`
 and `NOT AT END` has no branch.
 
+`SEARCH` and `SEARCH ALL` count no branches and no conditions: the statements of `AT END` and `WHEN` tell where control went. A
+program with `SEARCH ALL` runs with `--coverage` as without it, also a compiled one. Here the `DISPLAY` of `WHEN` has a count of 1, that of `AT END` 0:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. cities.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CITIES VALUE "LISBON MADRID ROME   ".
+   02 CITY PIC X(7) OCCURS 3 ASCENDING KEY IS CITY INDEXED BY I.
+PROCEDURE DIVISION.
+    SEARCH ALL CITY
+        AT END DISPLAY "not found"
+        WHEN CITY(I) = "MADRID" DISPLAY "found"
+    END-SEARCH
+    STOP RUN.
+```
+
+```console
+$ cobaltite run --free-format --coverage cities.cbl
+found
+```
+
 Tests: `branches_and_statements` and `branches_of_files` in crates/cobaltite-interp/tests/coverage.rs, a
 program for each kind of branch with the counts it must give; `counts_of_runs_are_added` in
-apps/cobaltite-cli/tests/coverage.rs, for the file.
+apps/cobaltite-cli/tests/coverage.rs, for the file; `search_all_is_counted` and `the_example_of_search_all_runs` there, for `SEARCH`.
 
 ## Conditions (C2) and MC/DC
 
@@ -195,8 +218,9 @@ and "Positions"):
 - `procedures`: `id` (`section:SHOP/MAIN`, `paragraph:SHOP/MAIN/FIRST-PARA`, `paragraph:SHOP//PARA` in no
   section), `position` and `count`;
 - `statements`: `id` (`statement:SHOP/MAIN/FIRST-PARA#1`, `statement:SHOP//#1` before the first
-  paragraph, from 1 in each paragraph, nested statements in
-  the order of the text), `kind`, `position` and `count`;
+  paragraph, `statement:SHOP/MAIN/#1` in a section before its first paragraph, from 1 in each paragraph, nested statements in
+  the order of the text), `kind`, `position` and `count`. The id is that of the same statement in the graph, so the two can be joined by it;
+  a statement of a copybook which a program copies several times is there once, with the id of the first copy and the counts of all;
 - `branches`: `statement`, `case`, `position` and `count`;
 - `decisions`: `statement`, `position`, `conditions` (each with `position`, `within`, `true`, `false`,
   `not_evaluated` and `mcdc`) and `vectors` (`values` as `TF-`, `outcome` and `count`), added up vector by
@@ -207,6 +231,22 @@ column from 1, and `copy` the `COPY` statements which brought the text in, the o
 statement of a copybook has the copybook as its file.
 
 The counts of a run are added to those of the same program in the file: the same id, file and hash. A
-program whose source changed has another hash, and is kept beside the old one. A file does not tell the format of
-its ids: counts of an older version with other ids ([methods](../ai/graph-export/README.md#names-of-programs), format
-19) stay beside the new ones, so start a new file.
+program whose source changed has another hash, and is kept beside the old one. Each count is added to that of the same id and place, also
+where one of the files lacks some, as one of `coverage jacoco` does.
+
+A file does not tell the format of its ids: counts of an older version with other ids stay beside the new ones, so start a new
+file. Other ids have:
+
+- methods ([names of programs](../ai/graph-export/README.md#names-of-programs), format 19);
+- the statements in and after a `SEARCH` with `AT END`: `WHEN` had the numbers before `AT END`;
+- the statements in and after a statement which has both a phrase and its `NOT` phrase, where they are written in this order:
+  - `CALL` and `INVOKE`: `ON EXCEPTION` before `NOT ON EXCEPTION`;
+  - every other statement: the `NOT` phrase first, as `NOT AT END` before `AT END` in `READ`, or `NOT ON OVERFLOW` before `ON OVERFLOW` in `STRING`;
+- the statements of a declarative section before its first paragraph: `USE` is now the first;
+- the statements of a section before its first paragraph: `statement:SHOP/MAIN#1` without the `/` before `#`;
+- the statements of a paragraph after the second copy of one copybook in it.
+
+The ids of the graph are the same in both versions.
+
+Tests: `ids_are_those_of_the_graph` and `counts_are_added_by_their_statements` in apps/cobaltite-cli/tests/coverage.rs, and
+`ids_of_coverage_are_those_of_the_graph` in apps/cobaltite-cli/tests/three_ways.rs, with the programs of all tests.

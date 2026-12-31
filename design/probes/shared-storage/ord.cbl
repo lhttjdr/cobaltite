@@ -1,0 +1,34 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORD.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC X(8) VALUE "ABCDEFGH".
+       01 V PIC X(8) VALUE "12345678".
+       PROCEDURE DIVISION.
+           CALL "ORS" USING V W
+           DISPLAY "[" V "][" W "]"
+           GOBACK.
+       END PROGRAM ORD.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 OWN PIC X(8) VALUE "abcdefgh".
+       LINKAGE SECTION.
+       01 P PIC X(8).
+       01 Q PIC X(8).
+       PROCEDURE DIVISION USING P Q.
+           CALL "ORT" USING OWN
+           MOVE P(3:6) TO OWN(1:6)
+           MOVE OWN(3:6) TO Q(1:6)
+           GOBACK.
+       END PROGRAM ORS.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORT.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 R PIC X(8).
+       PROCEDURE DIVISION USING R.
+           MOVE "z" TO R(1:1)
+           GOBACK.
+       END PROGRAM ORT.

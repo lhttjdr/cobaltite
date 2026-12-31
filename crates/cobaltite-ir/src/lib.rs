@@ -44,6 +44,7 @@ pub mod held;
 mod initialize;
 pub mod library;
 mod length;
+pub(crate) mod looked_at;
 mod lower;
 mod markup;
 mod national;
@@ -56,6 +57,7 @@ mod outside;
 mod pointers;
 pub use pointers::pointer_size;
 mod prototypes;
+mod reach;
 mod registers;
 mod reports;
 mod rules;
@@ -89,17 +91,17 @@ pub const RETURN_CODE_NUMBER: &str = "(number for RETURN-CODE)";
 /// [MF] How the text of an [`Operation::Fail`] begins which ends a run where a number beyond 4 bytes goes to a RETURN-CODE whose size is
 /// not told (HRCDRHCDIR5S).
 pub const RETURN_CODE_BEYOND: &str = "not supported: a RETURN-CODE which does not fit in 4 bytes";
-pub use calls::{beyond_system_area, check_main_program, check_parameter_count, check_return_codes, check_returning, end_of_returned, given_size, holds_returning_subscripts, is_little, is_of_type, is_integer_given, is_register_code, misplaced, not_of_size, not_of_type, omitted_value, passed, refused_given, refused_return_code, returned_size, returns_bytes, system_area, with_giving, Passed};
+pub use calls::{beyond_system_area, check_main_program, check_parameter_count, check_return_codes, check_returning, end_of_returned, given_size, holds_returning_subscripts, is_little, is_of_type, is_integer_given, is_register_code, is_same_number, misplaced, not_of_size, not_of_type, omitted_value, passed, refused_given, refused_return_code, refused_returning_item, returned_size, returns_bytes, system_area, with_giving, Passed};
 pub use taking::{taken, Ask, EntryParameter, Taken, Takes};
 pub use syntax::{copies, end_of_statements, source_place, Copies};
 pub use data::Datum;
-pub use lower::{join, lower, lower_debugging, lower_suite, Options};
+pub use lower::{binary_repr, join, lower, lower_debugging, lower_suite, Options};
 pub use cobaltite_runtime::letters::InCapitals;
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm, XmlItems};
 pub use objects::{check_classes, class_initialization, ClassFaults, Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
 pub use outside::Outside;
-pub use pointers::{Address, Based};
+pub use pointers::{Address, Based, RecordNumbers};
 pub use rules::{file_rules, handled_files, HandledFile, shape, style, DivisionByZero, FirstValue, IntoWithVarying, MissingForUpdate, Precision, RestOfArea, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
 pub use statements::{is_not_all_digits, not_all_digits};
@@ -222,6 +224,9 @@ pub struct Program {
     pub unit: Unit,
     /// The names of what it is called with.
     pub parameters: Vec<String>,
+    /// For each of these, how many bytes it describes at most, with all records which redefine it and all occurrences of its tables. `None`:
+    /// there is no most, as with OCCURS UNBOUNDED. See [`undefined::reach_behind`].
+    pub parameter_sizes: Vec<Option<usize>>,
     /// For each name after USING of the header, which can be there twice: its parameter.
     pub takes: Takes,
     /// [MF] The parameters which only ENTRY statements name (HRLHLHPDF902). The first has the number after that of
@@ -278,6 +283,9 @@ pub struct Program {
     /// It has a SET DESCRIPTOR with REF, which keeps the address of a host variable for the statements after it, also
     /// those of other programs (Pro*COBOL Programmer's Guide 10.2, 10-6).
     pub holds_host_variables: bool,
+    /// The binary items of each storage of which the program takes an address, and of each of [`Program::based`], if it describes an SQLDA and its rules are
+    /// little-endian: where an SQLDA then has the other order of bytes, the run tells the item (design/openesql-sqlda.md).
+    pub numbers_of_records: Vec<RecordNumbers>,
     /// DECIMAL-POINT IS COMMA: DISPLAY shows numbers with a comma for the point.
     pub comma_is_point: bool,
     /// What becomes of the half byte which no digit of a packed item uses, where it is not zero. That of the first program counts for
@@ -425,6 +433,9 @@ pub struct Program {
     /// The records of its own storage which other programs use too: GLOBAL ones, and EXTERNAL ones
     /// if they are there. A MOVE does not carry marks into them, see [`undefined::carries`].
     pub global_storage: Vec<Range<usize>>,
+    /// [IBM, MF] The records of its own storage which a statement gives away, so that a parameter or an item at an address can be one of them:
+    /// for [`shared::keep_possible`] alone.
+    pub given_storage: Vec<Range<usize>>,
     /// Whether a statement of it takes or sets the address of a LINKAGE item, see
     /// [`undefined::refused_calls`].
     pub addresses_linkage: bool,
@@ -446,6 +457,9 @@ pub struct Program {
     pub as_first: AsFirst,
     /// It gives a COMP-1 or COMP-2 item a number as MOVE does, so it depends on the rule `run.moved-floats`.
     pub moves_floats: bool,
+    /// The run-time rules which it uses in a part that no page settles: `run.program-names`, `run.byte-order`, `run.display-comp-5` and
+    /// `run.display-numbers`. If such a rule is only assumed, that is told of the program; see `Lowerer::uses_unsettled`.
+    pub unsettled: std::collections::BTreeSet<&'static str>,
     /// [MF] It is the test suite which `cobaltite test` runs: the test runner calls it and its entry points, so it starts no run, and
     /// what it gives back is for the runner, which gets it as the RETURN-CODE of a program whose CALL has no GIVING (HRLHLHPDF804,
     /// GUID-338FFB06).
@@ -582,8 +596,9 @@ pub struct File {
     pub smallest: usize,
     /// Gets the length of a record, and gives it.
     pub length: Option<Place>,
-    /// Gets the length of a record which was read, for INTO. Only if the rest of
-    /// the area is not cleared or undefined, see [`Rules::rest_of_area`].
+    /// Gets the length of a record which was read, for INTO. Only where the rest of the area is kept or
+    /// undefined, see [`Rules::rest_of_area`], or where it is cleared and INTO is a group move by RECORD VARYING,
+    /// which sends no more than was read; not for the files of SORT.
     pub length_read: Option<Place>,
     /// [MF] RDW (HRCDRHCDIR95): the first two of the four bytes before the record area, which get the length of a record which
     /// was read and four more, for a sequential file with records of varying length.
@@ -920,6 +935,16 @@ pub struct Store {
     pub rounded: bool,
     /// If not simply the value: has [`Expression::Value`] in it.
     pub with: Option<Expression>,
+    /// [HI] It is a target of an arithmetic statement, and the program looks at its bytes, so that whether zero has a minus sign is
+    /// asked when it is stored (URR071): see [`looked_at`].
+    pub asks_sign_of_zero: bool,
+}
+
+impl Store {
+    /// The bits for this target, from those `of` the statement.
+    pub fn unchecked(&self, of: Unchecked) -> Unchecked {
+        if self.asks_sign_of_zero { Unchecked::new(of.bits() | Unchecked::SIGN_OF_ZERO) } else { of }
+    }
 }
 
 pub use cobaltite_runtime::connection::Closing;
@@ -1579,6 +1604,10 @@ pub struct Statement {
     /// The section or paragraph which it is in, an index into [`Program::procedures`], or `None`
     /// before the first of them.
     pub procedure: Option<usize>,
+    /// Which one it is there, from 1 in the order of the text, as in its id in the graph
+    /// ([`cobaltite_semantics::Flow::statements_in_text`]); the lowering can come to them in another order.
+    /// Only with [`Options::coverage`](crate::Options::coverage).
+    pub number: Option<usize>,
 }
 
 /// Coverage: a place in a program which is counted each time control gets there.

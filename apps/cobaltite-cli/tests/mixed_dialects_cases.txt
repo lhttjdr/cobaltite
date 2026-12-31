@@ -1,0 +1,1609 @@
+=== calls-1740-a GC calls IBM: RETURN-CODE of 7 and of -5, and the storage in front of it (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 251 windows -5 dialect GC called IBM compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+ call 'B2'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+end program B.
+cbl dynam
+identification division.
+program-id. B2.
+procedure division.
+move -5 to return-code
+goback.
+end program B2.
+--- out
+      7abcdefgh
+     -5abcdefgh
+=== calls-1740-b IBM calls GC: RETURN-CODE of 7 and of -5, and the storage in front of it (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 251 windows -5 dialect IBM called GC compiled yes java yes
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+ call 'B2'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+end program B.
+identification division.
+program-id. B2.
+procedure division.
+move -5 to return-code
+goback.
+end program B2.
+--- out
+      7abcdefgh
+     -5abcdefgh
+=== calls-1740-c ISO:1985 calls IBM: RETURN-CODE of 7 and of -5, and the storage in front of it (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 251 windows -5 dialect ISO:1985 called IBM compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+ call 'B2'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+end program B.
+cbl dynam
+identification division.
+program-id. B2.
+procedure division.
+move -5 to return-code
+goback.
+end program B2.
+--- out
+      7abcdefgh
+     -5abcdefgh
+=== calls-1740-d IBM calls ISO:1985: RETURN-CODE of 7 and of -5, and the storage in front of it (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 251 windows -5 dialect IBM called ISO:1985 compiled yes java yes
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+ call 'B2'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+end program B.
+identification division.
+program-id. B2.
+procedure division.
+move -5 to return-code
+goback.
+end program B2.
+--- out
+      7abcdefgh
+     -5abcdefgh
+=== calls-1741-a IBM calls GC: 70007, of which S9(4) keeps four digits (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 7 dialect IBM called GC compiled yes java yes
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 70007 to return-code
+goback.
+--- out
+      7abcdefgh
+=== calls-1741-b IBM calls ISO:1985: 70007, of which S9(4) keeps four digits (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 7 dialect IBM called ISO:1985 compiled yes java yes
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 70007 to return-code
+goback.
+--- out
+      7abcdefgh
+=== calls-1741-c IBM calls MF: 70007, of which S9(4) keeps four digits (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 7 dialect IBM called MF compiled yes java yes
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 70007 to return-code
+goback.
+--- out
+      7abcdefgh
+=== calls-1741-d IBM calls GC: -70005, of which S9(4) keeps four digits (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 251 windows -5 dialect IBM called GC compiled yes java yes
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move -70005 to return-code
+goback.
+--- out
+     -5abcdefgh
+=== calls-1742-a GC calls IBM: no program names RETURN-CODE (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 0 dialect GC called IBM compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A' call 'B' call 'B' display after-it
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+procedure division.
+display 'in B'
+goback.
+--- out
+in A
+in B
+in B
+efgh
+=== calls-1742-b IBM calls GC: no program names RETURN-CODE (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 0 dialect IBM called GC compiled yes java yes
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A' call 'B' call 'B' display after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+display 'in B'
+goback.
+--- out
+in A
+in B
+in B
+efgh
+=== calls-1742-c ISO:1985 calls IBM: no program names RETURN-CODE (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 0 dialect ISO:1985 called IBM compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A' call 'B' call 'B' display after-it
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+procedure division.
+display 'in B'
+goback.
+--- out
+in A
+in B
+in B
+efgh
+=== calls-1742-d IBM calls ISO:1985: no program names RETURN-CODE (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 0 dialect IBM called ISO:1985 compiled yes java yes
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A' call 'B' call 'B' display after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+display 'in B'
+goback.
+--- out
+in A
+in B
+in B
+efgh
+=== calls-1743-a GC calls RM: RETURN-CODE of RM/COBOL is S9(4) BINARY too (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 7 dialect GC called RM compiled yes java no
+--- not yet signs in digits other than those of SIGN"ASCII"
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+      7abcdefgh
+=== calls-1743-b ISO:1985 calls RM: RETURN-CODE of RM/COBOL is S9(4) BINARY too (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 7 dialect ISO:1985 called RM compiled yes java no
+--- not yet signs in digits other than those of SIGN"ASCII"
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+      7abcdefgh
+=== calls-1743-c IBM calls RM: RETURN-CODE of RM/COBOL is S9(4) BINARY too (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 7 dialect IBM called RM compiled yes java no
+--- not yet signs in digits other than those of SIGN"ASCII"
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+      7abcdefgh
+=== calls-1744-a GC calls IBM, which calls GC; before it ON EXCEPTION (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 13 dialect GC called IBM compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'NOSUCH' on exception display 'none' end-call
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+procedure division.
+move 3 to return-code
+call 'C'
+if return-code = 12 display 'B 12' end-if
+add 1 to return-code
+goback.
+*>file C.cbl
+identification division.
+program-id. C.
+procedure division.
+move 12 to return-code
+goback.
+--- out
+none
+B 12
+     13abcdefgh
+=== calls-1744-b IBM calls GC, which calls IBM; before it ON EXCEPTION (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 13 dialect IBM called GC compiled yes java yes
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'NOSUCH' on exception display 'none' end-call
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 3 to return-code
+call 'C'
+if return-code = 12 display 'B 12' end-if
+add 1 to return-code
+goback.
+*>file C.cbl
+cbl dynam
+identification division.
+program-id. C.
+procedure division.
+move 12 to return-code
+goback.
+--- out
+none
+B 12
+     13abcdefgh
+=== calls-1745-a GC calls ISO:1985: 70007 between descriptions of one size (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 119 windows 70007 dialect GC called ISO:1985 compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 70007 to return-code
+goback.
+--- out
+  70007abcdefgh
+=== calls-1745-b ISO:1985 calls GC: 70007 between descriptions of one size (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 119 windows 70007 dialect ISO:1985 called GC compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 70007 to return-code
+goback.
+--- out
+  70007abcdefgh
+=== calls-1745-c GC calls MF: 70007 between descriptions of one size (HRLHLHPDF804)
+--- status 119 windows 70007 dialect GC called MF compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 70007 to return-code
+goback.
+--- out
+  70007abcdefgh
+=== calls-1745-d ISO:1985 calls MF: 70007 between descriptions of one size (HRLHLHPDF804)
+--- status 119 windows 70007 dialect ISO:1985 called MF compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 70007 to return-code
+goback.
+--- out
+  70007abcdefgh
+=== calls-1746-a MF calls GC, which has no system area (HRLHLHPDF804)
+--- status stops dialect MF called GC compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A'
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+in A
+--- told
+the size of the system area of B is not known, as that of addresses is not
+=== calls-1746-b MF calls IBM, which has no system area (HRLHLHPDF804)
+--- status stops dialect MF called IBM compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A'
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+in A
+--- told
+the size of the system area of B is not known, as that of addresses is not
+=== calls-1746-c MF calls ISO:1985, which has no system area (HRLHLHPDF804)
+--- status stops dialect MF called ISO:1985 compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A'
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+in A
+--- told
+the size of the system area of B is not known
+=== calls-1746-d MF calls RM, which has no system area (HRLHLHPDF804)
+--- status stops dialect MF called RM compiled yes java no
+--- not yet signs in digits other than those of SIGN"ASCII"
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A'
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+in A
+--- told
+the size of the system area of B is not known
+=== calls-1747-a IBM calls GC, and both have a relative and an indexed file open (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 0 dialect IBM called GC compiled yes java yes
+cbl dynam
+identification division.
+program-id. A.
+environment division.
+input-output section.
+file-control.
+select r assign to 'r.dat' organization relative access dynamic relative key k file status s.
+select i assign to 'i.dat' organization indexed access dynamic record key ik file status s.
+data division.
+file section.
+fd r record contains 4 characters.
+01 rr pic x(4).
+fd i record contains 4 characters.
+01 ir. 05 ik pic x(2). 05 iv pic x(2).
+working-storage section.
+01 k pic 9(4) value 1. 01 s pic xx.
+procedure division.
+open output r i
+move 'rrrr' to rr write rr invalid key display 'ik' end-write
+move 'k1ii' to ir write ir invalid key display 'ik' end-write
+close r i
+open input r display s open input i display s
+call 'B'
+read r invalid key display 'ik' end-read display 'A ' rr s
+move 'k1' to ik read i invalid key display 'ik' end-read display 'A ' ir s
+close r i
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+environment division.
+input-output section.
+file-control.
+select r assign to 'r.dat' organization relative access dynamic relative key k file status s.
+select i assign to 'i.dat' organization indexed access dynamic record key ik file status s.
+data division.
+file section.
+fd r record contains 4 characters.
+01 rr pic x(4).
+fd i record contains 4 characters.
+01 ir. 05 ik pic x(2). 05 iv pic x(2).
+working-storage section.
+01 k pic 9(4) value 1. 01 s pic xx.
+procedure division.
+open input r display s open input i display s
+read r invalid key display 'ik' end-read display 'B ' rr s
+move 'k1' to ik read i invalid key display 'ik' end-read display 'B ' ir s
+close r i
+goback.
+--- out
+00
+00
+00
+00
+B rrrr00
+B k1ii00
+A rrrr00
+A k1ii00
+=== calls-1747-b GC calls IBM, and both have a relative and an indexed file open (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 0 dialect GC called IBM compiled yes java yes
+identification division.
+program-id. A.
+environment division.
+input-output section.
+file-control.
+select r assign to 'r.dat' organization relative access dynamic relative key k file status s.
+select i assign to 'i.dat' organization indexed access dynamic record key ik file status s.
+data division.
+file section.
+fd r record contains 4 characters.
+01 rr pic x(4).
+fd i record contains 4 characters.
+01 ir. 05 ik pic x(2). 05 iv pic x(2).
+working-storage section.
+01 k pic 9(4) value 1. 01 s pic xx.
+procedure division.
+open output r i
+move 'rrrr' to rr write rr invalid key display 'ik' end-write
+move 'k1ii' to ir write ir invalid key display 'ik' end-write
+close r i
+open input r display s open input i display s
+call 'B'
+read r invalid key display 'ik' end-read display 'A ' rr s
+move 'k1' to ik read i invalid key display 'ik' end-read display 'A ' ir s
+close r i
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+environment division.
+input-output section.
+file-control.
+select r assign to 'r.dat' organization relative access dynamic relative key k file status s.
+select i assign to 'i.dat' organization indexed access dynamic record key ik file status s.
+data division.
+file section.
+fd r record contains 4 characters.
+01 rr pic x(4).
+fd i record contains 4 characters.
+01 ir. 05 ik pic x(2). 05 iv pic x(2).
+working-storage section.
+01 k pic 9(4) value 1. 01 s pic xx.
+procedure division.
+open input r display s open input i display s
+read r invalid key display 'ik' end-read display 'B ' rr s
+move 'k1' to ik read i invalid key display 'ik' end-read display 'B ' ir s
+close r i
+goback.
+--- out
+00
+00
+00
+00
+B rrrr00
+B k1ii00
+A rrrr00
+A k1ii00
+=== calls-1748 GC calls GC with the other byte order (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 7 dialect GC called GC rules big.toml compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+*>file big.toml
+format = 1
+name = "big"
+extends = ["GC"]
+[run]
+byte-order = "big-endian"
+--- out
+      7abcdefgh
+=== calls-1749-c GC calls MF without RETURNING, which its header has with 2 bytes (HRLHLHPDF804)
+--- status stops dialect GC called MF compiled wrong java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A'
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(4) comp.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+in A
+--- told
+B has RETURNING in its header, and is called without it: R has 2 bytes, and RETURN-CODE has 4. Give the CALL the phrase RETURNING, with a numeric item described as R, or with PIC 9 of its length where R has digits as characters
+=== calls-1749-iso ISO:1985 calls MF without RETURNING, which its header has with 2 bytes (HRLHLHPDF804)
+--- status stops dialect ISO:1985 called MF compiled wrong java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A'
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(4) comp.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+in A
+--- told
+B has RETURNING in its header, and is called without it: R has 2 bytes, and RETURN-CODE has 4. Give the CALL the phrase RETURNING, with a numeric item described as R, or with PIC 9 of its length where R has digits as characters
+=== calls-1749-item the same by a name in an item (HRLHLHPDF804)
+--- status stops dialect GC called MF compiled wrong java stops
+--- not yet (java) B cannot be called here
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 nm pic x(8) value 'B'.
+01 v pic -(6)9.
+procedure division.
+display 'in A'
+call nm
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(4) comp.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+in A
+--- told
+B has RETURNING in its header, and is called without it: R has 2 bytes, and RETURN-CODE has 4. Give the CALL the phrase RETURNING, with a numeric item described as R, or with PIC 9 of its length where R has digits as characters
+=== calls-1749-pointer the same by a pointer (HRLHLHPDF804)
+--- status stops dialect GC called MF compiled wrong java stops
+--- not yet (java) PP cannot be called here
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 pp usage procedure-pointer.
+01 v pic -(6)9.
+procedure division.
+display 'in A'
+set pp to entry 'B'
+call pp
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(4) comp.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+in A
+--- told
+B has RETURNING in its header, and is called without it: R has 2 bytes, and RETURN-CODE has 4. Give the CALL the phrase RETURNING, with a numeric item described as R, or with PIC 9 of its length where R has digits as characters
+=== calls-1749-odo-ibm GC calls IBM without RETURNING, which its header has with OCCURS DEPENDING ON: 2 bytes now, 4 at most (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status stops dialect GC called IBM compiled wrong java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+procedure division.
+display 'in A'
+call 'B'
+display 'back'
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r.
+  05 n pic 9.
+  05 t pic x occurs 1 to 3 depending on n.
+procedure division returning r.
+move 1 to n
+goback.
+--- out
+in A
+--- told
+B has RETURNING in its header, and is called without it: R has 2 bytes, and RETURN-CODE has 4.
+=== calls-1749-odo-mf GC calls MF without RETURNING, which its header has with OCCURS DEPENDING ON: 2 bytes now, 4 at most (HRLHLHPDF804)
+--- status stops dialect GC called MF compiled wrong java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+procedure division.
+display 'in A'
+call 'B'
+display 'back'
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r.
+  05 n pic 9.
+  05 t pic x occurs 1 to 3 depending on n.
+procedure division returning r.
+move 1 to n
+goback.
+--- out
+in A
+--- told
+B has RETURNING in its header, and is called without it: R has 2 bytes, and RETURN-CODE has 4.
+=== calls-1750-a GC calls IBM by a name in an item (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 7 dialect GC called IBM compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 nm pic x(8) value 'B'. 01 pp usage procedure-pointer. 01 v pic -(6)9.
+procedure division.
+call nm move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+      7abcdefgh
+=== calls-1750-b IBM calls GC by a name in an item (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 7 dialect IBM called GC compiled yes java yes
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 nm pic x(8) value 'B'. 01 pp usage procedure-pointer. 01 v pic -(6)9.
+procedure division.
+call nm move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+      7abcdefgh
+=== calls-1751-a GC calls IBM by a pointer (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 7 dialect GC called IBM compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 nm pic x(8) value 'B'. 01 pp usage procedure-pointer. 01 v pic -(6)9.
+procedure division.
+set pp to entry 'B' call pp move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+      7abcdefgh
+=== calls-1751-b IBM calls GC by a pointer (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 7 dialect IBM called GC compiled yes java yes
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 nm pic x(8) value 'B'. 01 pp usage procedure-pointer. 01 v pic -(6)9.
+procedure division.
+set pp to entry 'B' call pp move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+      7abcdefgh
+=== calls-1752-a GC calls MF by an ENTRY (HRLHLHPDF804)
+--- status 7 dialect GC called MF compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 nm pic x(8) value 'B'. 01 pp usage procedure-pointer. 01 v pic -(6)9.
+procedure division.
+call 'B' call 'BE' move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(9) comp-5.
+procedure division.
+move 1 to return-code goback.
+entry 'BE'. move 7 to return-code goback.
+--- out
+      7abcdefgh
+=== calls-1752-b IBM calls MF by an ENTRY (HRLHLHPDF804)
+--- status 7 dialect IBM called MF compiled yes java yes
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 nm pic x(8) value 'B'. 01 pp usage procedure-pointer. 01 v pic -(6)9.
+procedure division.
+call 'B' call 'BE' move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(9) comp-5.
+procedure division.
+move 1 to return-code goback.
+entry 'BE'. move 7 to return-code goback.
+--- out
+      7abcdefgh
+=== calls-1753-a GC calls MF without RETURNING, which its header has with 4 bytes (HRLHLHPDF804)
+--- status 7 dialect GC called MF compiled wrong java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A'
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(9) comp-5.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+in A
+      7abcdefgh
+=== calls-1753-f ISO:1985 calls MF without RETURNING, which its header has with 4 bytes (HRLHLHPDF804)
+--- status 7 dialect ISO:1985 called MF compiled wrong java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(9) comp-5.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+      7abcdefgh
+=== calls-1755-1 GC calls MF without RETURNING, which its header has, and nobody looks at RETURN-CODE (HRLHLHPDF804)
+--- status 0 dialect GC called MF compiled yes java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B' display 'back' move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(9) comp-5.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+back
+=== calls-1755-2 GC calls IBM without RETURNING, which its header has, and nobody looks at RETURN-CODE (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 0 dialect GC called IBM compiled yes java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B' display 'back' move 0 to return-code
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic x(4).
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+back
+=== calls-1755-3 GC calls MF without RETURNING, which its header has, and nobody looks at RETURN-CODE (HRLHLHPDF804)
+--- status 0 dialect GC called MF run wrong compiled yes java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B' display 'back' move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(4) comp.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+back
+=== calls-1755-4 ISO:1985 calls MF without RETURNING, which its header has, and nobody looks at RETURN-CODE (HRLHLHPDF804)
+--- status 0 dialect ISO:1985 called MF compiled yes java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B' display 'back' move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(9) comp-5.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+back
+=== calls-1755-5 GC calls IBM without RETURNING, which its header has, and nobody looks at RETURN-CODE (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 0 dialect GC called IBM run wrong compiled yes java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B' display 'back' move 0 to return-code
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic x(2).
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+back
+=== calls-1755-odo-ibm GC calls IBM without RETURNING, which its header has with OCCURS DEPENDING ON: 4 bytes now, 8 at most (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 0 dialect GC called IBM compiled yes java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+procedure division.
+display 'in A'
+call 'B'
+display 'back'
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r.
+  05 n pic 9.
+  05 t pic x occurs 1 to 7 depending on n.
+procedure division returning r.
+move 3 to n
+move 'abc' to r(2:3)
+goback.
+--- out
+in A
+back
+=== calls-1755-odo-mf GC calls MF without RETURNING, which its header has with OCCURS DEPENDING ON: 4 bytes now, 8 at most (HRLHLHPDF804)
+--- status 0 dialect GC called MF compiled yes java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+procedure division.
+display 'in A'
+call 'B'
+display 'back'
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r.
+  05 n pic 9.
+  05 t pic x occurs 1 to 7 depending on n.
+procedure division returning r.
+move 3 to n
+move 'abc' to r(2:3)
+goback.
+--- out
+in A
+back
+=== calls-1756-1 GC calls MF with RETURNING and a number, as the message of CALLS-1749 tells (HRLHLHPDF804)
+--- status 0 dialect GC called MF compiled yes java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 x pic s9(9) comp-5. 01 v pic -(6)9.
+procedure division.
+call 'B' returning x display x
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(9) comp-5.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
++0000000007
+=== calls-1756-2 GC calls IBM with RETURNING and a number, as the message of CALLS-1749 tells (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 0 dialect GC called IBM compiled yes java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 x pic s9(9) comp-5. 01 v pic -(6)9.
+procedure division.
+call 'B' returning x move x to v display v
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(9) comp-5.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+      7
+=== calls-1756-3 GC calls IBM with RETURNING and a number, as the message of CALLS-1749 tells (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 0 dialect GC called IBM compiled yes java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 x pic 9(4). 01 v pic -(6)9.
+procedure division.
+call 'B' returning x move x to v display v
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic x(4).
+procedure division returning r.
+move '0042' to r
+goback.
+--- out
+     42
+=== calls-1756-4 GC calls IBM with RETURNING and a number, as the message of CALLS-1749 tells (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 0 dialect GC called IBM compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 x pic s9(4) comp. 01 v pic -(6)9.
+procedure division.
+call 'B' returning x move x to v display v
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(4) comp.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+      7
+=== calls-1756-5 GC calls MF with RETURNING and a number, as the message of CALLS-1749 tells (HRLHLHPDF804)
+--- status 0 dialect GC called MF compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 x pic s9(4) comp. 01 v pic -(6)9.
+procedure division.
+call 'B' returning x move x to v display v
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(4) comp.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+      7
+=== calls-1756-6 GC calls IBM with RETURNING and a number, as the message of CALLS-1749 tells (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 0 dialect GC called IBM compiled yes java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 x pic 9(2). 01 v pic -(6)9.
+procedure division.
+call 'B' returning x move x to v display v
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic x(2).
+procedure division returning r.
+move '0042' to r
+goback.
+--- out
+      0
+=== calls-1766-gc GC calls MF, which gives 7 with GOBACK GIVING (HRLHLHPDF804)
+--- status 0 dialect GC called MF compiled yes java wrong
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+goback giving 7.
+--- out
+      7
+=== calls-1766-ibm IBM calls MF, which gives 7 with GOBACK GIVING (HRLHLHPDF804)
+--- status 0 dialect IBM called MF compiled yes java wrong
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+goback giving 7.
+--- out
+      7
+=== calls-1766-exit GC calls MF, which gives 7 with EXIT PROGRAM GIVING (HRLHLHPDF804)
+--- status 0 dialect GC called MF compiled yes java wrong
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+exit program giving 7.
+--- out
+      7
+=== calls-1766-ret GC calls MF with RETURNING an item, which gives 7 with GOBACK GIVING (HRLHLHPDF804)
+--- status 0 dialect GC called MF compiled yes java wrong
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+01 v pic -(6)9.
+procedure division.
+call 'B' returning x
+move x to v display v
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+goback giving 7.
+--- out
+      7
+=== calls-1766-ret-iso ISO:1985 calls MF with RETURNING an item, which gives 7 with GOBACK GIVING (HRLHLHPDF804)
+--- status 0 dialect ISO:1985 called MF compiled yes java wrong
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+01 v pic -(6)9.
+procedure division.
+call 'B' returning x
+move x to v display v
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+goback giving 7.
+--- out
+      7
+=== calls-1766-rem-gc GC calls MF, which gives 7 with MOVE 7 TO RETURN-CODE and GOBACK, the remedy (Enterprise COBOL 6.4 Language Reference, p. 24; HRLHLHPDF804)
+--- status 0 dialect GC called MF compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+      7
+=== calls-1766-rem-ibm IBM calls MF, which gives 7 with MOVE 7 TO RETURN-CODE and GOBACK, the remedy (Enterprise COBOL 6.4 Language Reference, p. 24; HRLHLHPDF804)
+--- status 0 dialect IBM called MF compiled yes java yes
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+      7
+=== calls-1766-iso ISO:1985 calls MF, which gives 7 with GOBACK GIVING (HRLHLHPDF804)
+--- status 0 dialect ISO:1985 called MF compiled yes java wrong
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+goback giving 7.
+--- out
+      7

@@ -1,0 +1,30 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LIM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 OWN PIC 9(4) VALUE 7.
+       01 I PIC 9 VALUE 0.
+       01 Z PIC 9 VALUE 0.
+       01 T.
+          05 TE PIC 9(4) OCCURS 3 VALUE 1.
+       01 PT USAGE POINTER.
+       LINKAGE SECTION.
+       01 LT.
+          05 LE PIC 9(4) OCCURS 3.
+       PROCEDURE DIVISION.
+           SET ADDRESS OF LT TO ADDRESS OF T
+           CALL "SUBY" USING OWN
+           COMPUTE I OWN = 1 / Z + LE(I)
+             ON SIZE ERROR DISPLAY "SIZE" END-COMPUTE
+           DISPLAY "[" OWN "]"
+           GOBACK.
+       END PROGRAM LIM.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SUBY.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 Q PIC 9(4).
+       PROCEDURE DIVISION USING Q.
+           MOVE 7 TO Q
+           GOBACK.
+       END PROGRAM SUBY.

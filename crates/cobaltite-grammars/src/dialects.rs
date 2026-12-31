@@ -94,6 +94,8 @@ pub struct Dialect {
     /// Whether the precompiler is OpenESQL (`--sql openesql`), whose keywords strict mode reports as
     /// names in SQL; see [`crate::open_esql`] and [`Dialect::with_open_esql`].
     pub open_esql: bool,
+    /// Whether the precompiler is that of Db2 (`--sql db2`), which allows no COPY statement in a block; see [`Dialect::with_db2`].
+    pub db2: bool,
     /// Where it runs, which some defaults of Micro Focus depend on (`platform` of the rules); `None` if it is not
     /// known. See [`Dialect::with_rules`].
     pub platform: Option<Platform>,
@@ -696,7 +698,7 @@ impl WordDirectives {
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true, cr_ends_lines: false, basis_levels: BasisLevels::REFUSE, condition_levels: [cobaltite_rules::unspecified::Level::Refuse; CONDITION_POINTS.len()] }
+    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, db2: false, platform: None, layout_checks: true, cr_ends_lines: false, basis_levels: BasisLevels::REFUSE, condition_levels: [cobaltite_rules::unspecified::Level::Refuse; CONDITION_POINTS.len()] }
 }
 
 /// A dialect whose versions are in its file of releases (`cobaltite_rules::releases`).
@@ -1067,10 +1069,14 @@ impl Dialect {
     /// What some characters of a source are, before its directives: for Micro Focus NULL-ESCAPE, the default
     /// (GUID-4B78F3D5), EOF-1A on Windows and NOEOF-1A on UNIX, the defaults (GUID-F58A04C3), not known
     /// if the platform is not, and SOURCETABSTOP"8", the default of the command line (HRCDRHCDIRCE), as
-    /// the directives from outside the source change them. Other dialects read the characters as they are.
+    /// the directives from outside the source change them. GnuCOBOL pads each tab with spaces to the next stop, in literals too
+    /// (cobc 3.2, measured: `VALUE "A<tab>B"`, a continued literal, copybooks, REPLACE and `cobc -E` of EXEC SQL). Other dialects
+    /// read the characters as they are.
     pub fn characters(&self) -> Characters {
-        if self.name != "MF" {
-            return Characters::default();
+        match self.name {
+            "MF" => {}
+            "GC" => return Characters { tabs: Tabs::PaddedAsTheProject, ..Characters::default() },
+            _ => return Characters::default(),
         }
         let ends_at_1a = self.platform.map(|p| p == Platform::Windows);
         let product = self.version.and_then(cobaltite_rules::micro_focus_level);
@@ -1081,18 +1087,6 @@ impl Dialect {
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c, self.version)))
     }
 
-    /// The same in a source with this tab length and these tab stops of the project. In a source of Pro*COBOL whose tabs in
-    /// literals of EXEC SQL are accepted as the compiler reads them (USQ052 at `unguaranteed`), GnuCOBOL pads each tab with
-    /// spaces to the next stop, in literals too (cobc 3.2, measured with `VALUE "A<tab>B"` and `cobc -E` of EXEC SQL).
-    pub fn characters_with(&self, tab_length: i32, tab_stops: &cobaltite_cobol::util::TabStops) -> Characters {
-        let first = self.characters();
-        let accepted = self.pro_cobol.is_some() && self.pro_cobol_options.input.tabs == cobaltite_rules::unspecified::Level::Unguaranteed;
-        match usize::try_from(tab_length) {
-            Ok(n) if n > 0 && self.name == "GC" && accepted && tab_stops.undefined() => Characters { tabs: Tabs::Stops(n), ..first },
-            _ => first,
-        }
-    }
-
     /// The columns from one tab stop to the next where the dialect, and not the tab length of the
     /// project, tells them, with words which say so: for Micro Focus those of SOURCETABSTOP from outside
     /// the source, "8" without it, and 1 with NO-SOURCETABSTOP, where a tab is one column (HRCDRHCDIRCE).
@@ -1101,7 +1095,7 @@ impl Dialect {
         match self.characters().tabs {
             Tabs::Stops(n) => Some((u32::try_from(n).unwrap_or(u32::MAX), format!("every {n} columns"))),
             Tabs::OneColumn => Some((1, "none, with NO-SOURCETABSTOP".to_string())),
-            Tabs::AsTheProject => None,
+            Tabs::AsTheProject | Tabs::PaddedAsTheProject => None,
         }
     }
 
@@ -1516,6 +1510,11 @@ impl Dialect {
     /// With OpenESQL as the precompiler, or not, as `--sql openesql` gives it.
     pub fn with_open_esql(self, open_esql: bool) -> Dialect {
         Dialect { open_esql, ..self }
+    }
+
+    /// With Db2 as the precompiler, or not, as `--sql db2` gives it.
+    pub fn with_db2(self, db2: bool) -> Dialect {
+        Dialect { db2, ..self }
     }
 
     /// Without the checks of the layout of the source which strict mode makes besides those of syntax: for
@@ -4453,6 +4452,35 @@ pub(crate) fn renamed_mark(mark: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// RIF-055: what comes back after RETURNING is decided for each dialect and each of its versions
+    /// (design/returning-item-flow.md, "PASSES by dialect"): a new one has to be put here and into `ResultOfCall::of`.
+    #[test]
+    fn result_of_call_of_each_dialect() {
+        use cobaltite_rules::ResultOfCall::{self, *};
+        for d in DIALECTS.iter() {
+            let expected = match d.name {
+                "MF" => Storage,
+                "RM" => Argument,
+                "IBM" | "ILE" | "FUJITSU" | "HITACHI" | "ISO" => Back,
+                "GC" | "ACU" | "TANDEM" => Unknown,
+                name => panic!("{name}: not decided"),
+            };
+            assert_eq!(ResultOfCall::of(d.name), Some(expected), "{}", d.name);
+            for version in d.versions {
+                let name = format!("{}:{version}", d.name);
+                let expected = if name == "ISO:1985" { Unknown } else { expected };
+                assert_eq!(ResultOfCall::of(&name), Some(expected), "{name}");
+            }
+        }
+        assert_eq!(ResultOfCall::of("NEW"), None);
+        // By the dialect of the source: that which the rules stand in for, else that by which it is read, else that of the rules.
+        let rules = |syntax: &str, read_as: Option<&str>, stands_in_for: Option<&str>| {
+            let own = |s: &str| s.to_string();
+            cobaltite_rules::Rules { syntax: Some(own(syntax)), read_as: read_as.map(own), stands_in_for: stands_in_for.map(own), ..Default::default() }.result_of_call()
+        };
+        assert_eq!([rules("MF", None, None), rules("MF", Some("ILE"), None), rules("MF", Some("ILE"), Some("ACU")), rules("ISO:1985", None, None)], [Storage, Back, Unknown, Unknown]);
+    }
 
     /// The names of 11.0 ("What was new in 11.0", page 28 of the Cumulative Changes of 12.0) do
     /// what the old names do.

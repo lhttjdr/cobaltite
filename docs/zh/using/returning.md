@@ -136,3 +136,55 @@
 | 以前，编译后的程序 | `+738263040` |
 
 **办法：** 不需要修改，除非某个程序或脚本针对错误的数值做了处理：去掉那部分处理。
+
+<a id="the-item-has-no-address-in-java"></a>
+## Java 中数据项没有地址
+
+**翻译后的程序现在在 `CALL` 或 `INVOKE` 处结束，被调用的程序或方法不再先运行，与 `run` 和编译后的程序相同。** 被调用的程序的头部有 `RETURNING` 时，头部的数据项就是 `CALL` 的数据项的存储区（HRLHLHDPF602），所以这个存储区必须先存在。
+
+- 受影响：Micro Focus，Java，`RETURNING` 或 `GIVING` 之后是 `LINKAGE SECTION` 的数据项，而它的记录没有地址，或者存储区已被释放，或者存储区短于该数据项。
+- 以前正常结束的程序也可能受影响：被调用的程序从不使用头部 `RETURNING` 之后的数据项，或者以 `STOP RUN` 结束。现在它以这条消息结束。
+- 不受影响：没有这个程序时的 `ON EXCEPTION` 和 `ON OVERFLOW`；头部没有 `RETURNING` 的被调用程序，它的值在返回之后才存入；其他方言。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC 9(3) VALUE 0.
+       LINKAGE SECTION.
+       01 L PIC 9(3).
+       PROCEDURE DIVISION.
+           SET ADDRESS OF L TO NULL.
+           CALL "NEXTNO" RETURNING L.
+           DISPLAY L.
+           STOP RUN.
+       END PROGRAM MAIN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NEXTNO.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "number.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 F-REC PIC 9(3).
+       LINKAGE SECTION.
+       01 N PIC 9(3).
+       PROCEDURE DIVISION RETURNING N.
+           OPEN OUTPUT F.
+           MOVE 7 TO F-REC.
+           WRITE F-REC.
+           CLOSE F.
+           MOVE 7 TO N.
+           GOBACK.
+       END PROGRAM NEXTNO.
+```
+
+| 结果 | 显示 |
+| --- | --- |
+| 现在 | `L is used, but it has no address`；不写 `number.dat` |
+| 以前，Java | `a record is used, but it has no address`；在此之前已写出 `number.dat` |
+
+**办法：** 在 `CALL` 之前给记录一个存储区：写 `SET ADDRESS OF L TO ADDRESS OF W`，不写 `TO NULL`。这时例子显示 `007`。然后重新翻译。

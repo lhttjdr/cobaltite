@@ -1,0 +1,78 @@
+MF gl check status 101 
+MF gl run status 101 
+MF first check status 101 
+MF first run status 101 
+MF rmg2 check status 101 
+MF rmg2 run status 101 
+IBM gl check status 101 
+IBM gl run status 101 
+IBM first check status 101 
+IBM first run status 101 
+IBM rmg2 check status 101 
+IBM rmg2 run status 101 
+GC gl check status 101 
+GC gl run status 101 
+GC first check status 101 
+GC first run status 101 
+GC rmg2 check status 101 
+GC rmg2 run status 101 
+RM gl check status 101 
+RM gl run status 101 
+RM first check status 101 
+RM first run status 101 
+RM rmg2 check status 101 
+RM rmg2 run status 101 
+ACU gl check status 101 
+ACU gl run status 2 The storage rules of ACUCOBOL-GT are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64
+ACU first check status 101 
+ACU first run status 2 The storage rules of ACUCOBOL-GT are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64
+ACU rmg2 check status 101 
+ACU rmg2 run status 2 The storage rules of ACUCOBOL-GT are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64
+FUJITSU:13 gl check status 101 
+FUJITSU:13 gl run status 2 The storage rules of Fujitsu NetCOBOL 13 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, F
+FUJITSU:13 first check status 101 
+FUJITSU:13 first run status 2 The storage rules of Fujitsu NetCOBOL 13 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, F
+FUJITSU:13 rmg2 check status 101 
+FUJITSU:13 rmg2 run status 2 The storage rules of Fujitsu NetCOBOL 13 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, F
+FUJITSU:10.2 gl check status 101 
+FUJITSU:10.2 gl run status 101 
+FUJITSU:10.2 first check status 101 
+FUJITSU:10.2 first run status 101 
+FUJITSU:10.2 rmg2 check status 101 
+FUJITSU:10.2 rmg2 run status 101 
+HITACHI gl check status 101 
+HITACHI gl run status 101 
+HITACHI first check status 101 
+HITACHI first run status 101 
+HITACHI rmg2 check status 101 
+HITACHI rmg2 run status 101 
+TANDEM gl check status 101 
+TANDEM gl run status 2 The storage rules of HP NonStop COBOL are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+TANDEM first check status 101 
+TANDEM first run status 2 The storage rules of HP NonStop COBOL are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+TANDEM rmg2 check status 101 
+TANDEM rmg2 run status 2 The storage rules of HP NonStop COBOL are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+ISO:1985 gl check status 101 
+ISO:1985 gl run status 101 
+ISO:1985 first check status 101 
+ISO:1985 first run status 101 
+ISO:1985 rmg2 check status 101 
+ISO:1985 rmg2 run status 101 
+ISO:2002 gl check status 101 
+ISO:2002 gl run status 2 The storage rules of ISO standard COBOL 2002 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITS
+ISO:2002 first check status 101 
+ISO:2002 first run status 2 The storage rules of ISO standard COBOL 2002 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITS
+ISO:2002 rmg2 check status 101 
+ISO:2002 rmg2 run status 2 The storage rules of ISO standard COBOL 2002 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITS
+ISO:2023 gl check status 101 
+ISO:2023 gl run status 2 The storage rules of ISO standard COBOL 2023 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITS
+ISO:2023 first check status 101 
+ISO:2023 first run status 2 The storage rules of ISO standard COBOL 2023 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITS
+ISO:2023 rmg2 check status 101 
+ISO:2023 rmg2 run status 2 The storage rules of ISO standard COBOL 2023 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITS
+ILE gl check status 101 
+ILE gl run status 2 The storage rules of IBM ILE COBOL are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU
+ILE first check status 101 
+ILE first run status 2 The storage rules of IBM ILE COBOL are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU
+ILE rmg2 check status 101 
+ILE rmg2 run status 2 The storage rules of IBM ILE COBOL are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU

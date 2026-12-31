@@ -1,7 +1,7 @@
 //! [MF] Storage which a program gives away, so that what gets it can reach the items beside the one which is named
 //! (design/mf-linkage-parts.md, "Check, lint and graph"). Which of them it reaches is not followed.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
@@ -151,13 +151,183 @@ pub fn is_kept<P>(call: &Call<P>) -> bool {
 /// For each program: what it gives away, in the order of its text, and whether something in it can leave an item of LINKAGE: a part, or
 /// a method, as it is not looked up which one an INVOKE gets. What its CALLs do is only known with the other sources.
 pub(crate) fn find(model: &Model) -> Vec<(Vec<Given>, bool)> {
+    collect(model, &Program::gives_storage_around_items)
+}
+
+/// [IBM, MF] For each program, the storage of its own which a statement of the model gives away, by the first item there ([`first_there`]):
+/// what gets it can call this program with it, or keep its address, so that a parameter or an item at an address can be that storage. A
+/// routine of the library counts as any program, as one of another source can have its name (design/shared-storage.md, "Given away").
+pub fn reachable(model: &Model) -> Vec<BTreeSet<ItemId>> {
+    let mut out = vec![BTreeSet::new(); model.programs.len()];
+    for (gives, _) in collect(model, &|p| p.settings.overlapping_operands().is_some()) {
+        for g in gives {
+            let p = &model.programs[g.owner];
+            out[g.owner].insert(first_there(p, p.record_of(g.item)));
+        }
+    }
+    for p in model.programs.iter().filter(|p| p.settings.overlapping_operands().is_some()) {
+        for (program, item) in of_do_call(p) {
+            let owner = &model.programs[program];
+            out[program].insert(first_there(owner, owner.record_of(item)));
+        }
+    }
+    out
+}
+
+/// Pro*COBOL: the items which WHENEVER ... DO CALL passes. The precompiler writes a CALL for it, which passes its parameters BY REFERENCE
+/// (Programmer's Guide 10.2, 8-13). It is the one CALL of COBOL in a statement of another language, which [`walk`] passes by.
+fn of_do_call(p: &Program) -> impl Iterator<Item = (ProgramId, ItemId)> + '_ {
+    p.references.iter().filter_map(|r| match r.outcome {
+        Outcome::Resolved(Target { program, definition: Definition::Item(item) }) if r.node.ancestor("doCall").is_some() => Some((program, item)),
+        _ => None,
+    })
+}
+
+/// [MF] One storage, by the program which has it and its first item: a record with all which redefine it, and all records of a file.
+pub type Storage = (ProgramId, ItemId);
+
+/// The storage which an item is in.
+pub fn storage_of(model: &Model, program: ProgramId, item: ItemId) -> Storage {
+    let p = &model.programs[program];
+    (program, first_there(p, p.record_of(item)))
+}
+
+/// [MF] What the outermost unit around a unit, or one contained in that, gives away: a program which was called with it, or got its address,
+/// can change it later (design/mf-user-functions.md, "What a function which can call reaches").
+#[derive(Clone, Debug, Default)]
+pub struct Kept {
+    pub storages: HashSet<Storage>,
+    /// The names of its registers, as RETURN-CODE, which are given away ([`others_given`]).
+    pub registers: HashSet<String>,
+    /// The indexes of tables, in [`Program::indexes`] of their program.
+    pub indexes: HashSet<(ProgramId, usize)>,
+}
+
+/// The outermost unit around `id`, and all units contained in that: a GLOBAL item is one storage for them.
+pub fn family(model: &Model, id: ProgramId) -> Vec<ProgramId> {
+    let outermost = |id: ProgramId| std::iter::successors(Some(id), |&i| model.programs[i].parent).last();
+    let own = outermost(id);
+    (0..model.programs.len()).filter(|&i| outermost(i) == own).collect()
+}
+
+/// See [`Kept`].
+pub fn kept_in_family(model: &Model, id: ProgramId) -> Kept {
+    let mut out = Kept::default();
+    for unit in family(model, id) {
+        let p = &model.programs[unit];
+        let items = p.gives_away.iter().filter(|g| is_kept_from(model, unit, g)).map(|g| (g.owner, g.item));
+        out.storages.extend(items.chain(of_do_call(p)).map(|(program, item)| storage_of(model, program, item)));
+        others_given(model, unit, &mut out);
+    }
+    out
+}
+
+/// What a unit gives away that has storage and is no item, so that [`Program::gives_away`] does not have it. These are all kinds of names whose
+/// place in the lowering has no item:
+/// - an index of a table, by its number;
+/// - what has no entry in the source, by its name: the special registers (RETURN-CODE, SORT-RETURN, TALLY, those of JSON, XML and debugging, LIN and
+///   COL), the counters of LINAGE and of reports, SUM counters, and the fields of the EIB, the DIB and the SQLCA.
+///
+/// A file, a condition-name, a constant, a procedure and a mnemonic-name have no storage of their own to give.
+///
+/// The ways are those of an item, each once: an argument BY REFERENCE of CALL and DO CALL, the COMMAREA of LINK and XCTL, what is after RETURNING or
+/// GIVING of a CALL, an argument of PERFORM of a section, of INVOKE and of a method, and ADDRESS OF. A function of the user takes none of them.
+fn others_given(model: &Model, unit: ProgramId, out: &mut Kept) {
+    let p = &model.programs[unit];
+    let targets = resolved(p);
+    let of_sections = crate::registers::by_reference(p, &crate::registers::parameterized(p, unit));
+    let is_argument = |name: &Rc<Tree>| {
+        let mut arguments = p.calls.iter().filter(|c| !c.is_transaction).flat_map(|c| c.arguments.iter().flatten().enumerate().map(move |(a, argument)| (c, a, argument)));
+        arguments.any(|(call, a, argument)| {
+            let stays = kept(call).is_some_and(|k| k.contains(&a)) && !call.to.iter().any(|name| is_in_source(model, name));
+            argument.passing == Passing::Reference && !argument.is_omitted && !stays && crate::user_functions::is_below(name, &argument.place) && is_the_item(name, &argument.place)
+        })
+    };
+    let is_given = |name: &Rc<Tree>| {
+        let is_operand = |of: &Rc<Tree>| is_the_item(name, of);
+        let invoked = || {
+            let statement = name.ancestor("invokeStatement")?;
+            let operand = std::iter::successors(Some(name.clone()), |n| n.parent()).find(|n| n.parent().is_some_and(|up| Rc::ptr_eq(&up, &statement)))?;
+            let phrase = invoke_phrase(&statement, &operand);
+            Some(is_operand(&statement) && matches!(phrase, Some("USING" | "REFERENCE" | "RETURNING" | "GIVING")))
+        };
+        let address = ["addressOf", "dataAddressIdentifier"].iter().find_map(|n| name.ancestor(n));
+        match () {
+            _ if name.ancestor("doCall").is_some() => true,
+            _ if address.is_some() => address.is_some_and(|a| !gets_address(&a) && !is_compared(&a)),
+            _ if name.ancestor("sectionArgument").is_some_and(|a| of_sections.contains_key(&Rc::as_ptr(&a)) && is_operand(&a)) => true,
+            _ if name.ancestor("managedArguments").is_some_and(|a| is_operand(&a)) => true,
+            _ if name.ancestor("giving").is_some_and(|g| is_operand(&g) && g.parent().is_some_and(|up| up.is_node_named("callStatement"))) => true,
+            _ => is_argument(name) || invoked() == Some(true),
+        }
+    };
+    let mut names = Vec::new();
+    names_in(&p.node, &mut names);
+    for name in names.iter().filter(|n| is_given(n)) {
+        match targets.get(&Rc::as_ptr(name)) {
+            Some(Target { definition: Definition::Item(_), .. }) => {}
+            Some(&Target { program, definition: Definition::Index(i) }) => {
+                out.indexes.insert((program, i));
+            }
+            // A name without storage is never asked for.
+            _ => {
+                out.registers.insert(register_name(name));
+            }
+        }
+    }
+}
+
+/// The names of data in the statements of a unit, and those which have nodes of their own: the counters, and what a command of CICS names.
+fn names_in(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+    for c in node.children().iter().filter(|c| c.is_node() && !is_unit(c)) {
+        match c.name().unwrap_or_default() {
+            "dataName" | "cobolWord" | "qualifiedLinageCounter" | "qualifiedReportCounter" | "bareHostParameterName" => out.push(c.clone()),
+            "dataDivision" | "environmentDivision" => {}
+            _ => names_in(c, out),
+        }
+    }
+}
+
+/// `LINAGE-COUNTER` of `LINAGE-COUNTER OF F`.
+fn register_name(name: &Rc<Tree>) -> String {
+    text_of(name).split_whitespace().next().unwrap_or_default().to_uppercase()
+}
+
+/// [MF] Whether a function of the user gives the storage of its parameter `parameter` to a program or takes its address.
+pub fn passes_on(model: &Model, function: ProgramId, parameter: ItemId) -> bool {
+    let of_parameter = storage_of(model, function, parameter);
+    model.programs[function].gives_away.iter().any(|g| storage_of(model, g.owner, g.item) == of_parameter && is_kept_from(model, function, g))
+}
+
+/// Whether what gets the storage which the program `unit` gives away can keep its address: a routine of the library which stays in it cannot, and
+/// a function of the user only by passing its parameter on. A function stands in front of the units which refer to it, so this ends.
+fn is_kept_from(model: &Model, unit: ProgramId, g: &Given) -> bool {
+    if g.kept_by.as_ref().is_some_and(|name| !is_in_source(model, name)) {
+        return false;
+    }
+    if !matches!(g.to, Receiver::Function(_)) {
+        return true;
+    }
+    let holds = |argument: &&crate::user_functions::Argument| crate::user_functions::is_below(&g.place, &argument.node);
+    let found = model.programs[unit].activations.iter().find_map(|a| a.arguments.iter().find(holds).map(|argument| (a.function, argument)));
+    // One which is not known is refused elsewhere.
+    found.is_none_or(|(function, argument)| argument.way == crate::user_functions::Way::Reference && (function >= unit || passes_on(model, function, argument.parameter)))
+}
+
+/// Whether a program or an entry point of the source has the name, so that a CALL does not go to the routine of the library.
+fn is_in_source(model: &Model, name: &str) -> bool {
+    model.programs.iter().any(|p| p.name.eq_ignore_ascii_case(name) || p.entries.iter().any(|e| e.name.eq_ignore_ascii_case(name)))
+}
+
+/// What the programs give away for which `is_asked` holds, as [`find`] has it.
+fn collect(model: &Model, is_asked: &dyn Fn(&Program) -> bool) -> Vec<(Vec<Given>, bool)> {
     let mut out: Vec<(Vec<Given>, bool)> = model.programs.iter().map(|_| (Vec::new(), false)).collect();
-    if !model.programs.iter().any(Program::gives_storage_around_items) {
+    if !model.programs.iter().any(is_asked) {
         return out;
     }
     let mut methods: Vec<Vec<(ProgramId, ItemId, Rc<Tree>)>> = vec![Vec::new(); model.programs.len()];
     for (owner, p) in model.programs.iter().enumerate() {
-        for u in p.uses.iter().filter(|u| model.programs[u.program].gives_storage_around_items()) {
+        for u in p.uses.iter().filter(|u| is_asked(&model.programs[u.program])) {
             if p.items[u.item].section == Section::Linkage && !out[u.program].1 {
                 out[u.program].1 = model.programs[u.program].goes_beyond_linkage(p, u);
             }
@@ -168,7 +338,7 @@ pub(crate) fn find(model: &Model) -> Vec<(Vec<Given>, bool)> {
     }
     for (id, of_uses) in methods.into_iter().enumerate() {
         let p = &model.programs[id];
-        if !p.gives_storage_around_items() {
+        if !is_asked(p) {
             continue;
         }
         let targets = resolved(p);

@@ -111,7 +111,11 @@ fn matches_the_java_batch_results() {
         assert_eq!(r.valid_input, valid, "{name}: {:?}", r.messages);
         assert_eq!(r.metrics.tokens, tokens, "{name}: tokens");
         assert!((r.metrics.coverage - coverage).abs() < 0.01, "{name}: coverage {}", r.metrics.coverage);
-        assert_eq!(r.messages.iter().filter(|m| m.severity == Severity::Error).count(), errors, "{name}");
+        // K3SML.CPY is the number `8` alone and K1P01.CPY the name `RCD-1`, for the program which copies them (HRLHLHCOMP02): what Java
+        // counts as an error is information.
+        let of = |severity| r.messages.iter().filter(|m| m.severity == severity).count();
+        let is_part = matches!(name, "K3SML.CPY" | "K1P01.CPY");
+        assert_eq!((of(Severity::Error), of(Severity::Info), r.is_only_part), if is_part { (0, errors, true) } else { (errors, 0, false) }, "{name}");
         assert_eq!(r.tree.is_some(), valid, "{name}");
         check_consistency(&r);
         b.release(r.parse_id);
@@ -442,6 +446,7 @@ fn batch_parsing_with_custom_columns() {
         std::fs::copy(cobol85(name), dir.join(name)).unwrap();
     }
     std::fs::write(dir.join("notes.txt"), "not COBOL").unwrap();
+    std::fs::write(dir.join("BAD.CBL"), "       IDENTIFICATION DIVISION.\n       PROGRAM-ID BAD\n       XYZ.\n").unwrap();
     let settings = ParserSettings {
         custom_columns: vec![
             CustomColumn { title: "Program".into(), xpath: "//programName".into() },
@@ -458,12 +463,15 @@ fn batch_parsing_with_custom_columns() {
         )
         .unwrap();
     // The warning is that the COPY of SM401M is not done without preprocessing.
-    assert_eq!((summary.total, summary.ok, summary.warnings, summary.errors), (3, 1, 1, 1));
+    assert_eq!((summary.total, summary.ok, summary.warnings, summary.errors), (4, 2, 1, 1));
     let sm = rows.iter().find(|r| r.name == "SM401M.CBL").unwrap();
     assert_eq!(sm.custom, vec![Some("SM401M".to_string()), Some("3".to_string())]);
     assert_eq!(sm.metrics.tokens, 66);
-    let bad = rows.iter().find(|r| r.name == "K3SML.CPY").unwrap();
+    let bad = rows.iter().find(|r| r.name == "BAD.CBL").unwrap();
     assert_eq!((bad.status, bad.errors), (FileStatus::Error, 1));
+    // The number `8` alone, a part of a statement of the program which copies it (HRLHLHCOMP02).
+    let part = rows.iter().find(|r| r.name == "K3SML.CPY").unwrap();
+    assert_eq!((part.status, part.errors, part.warnings, part.messages[0].severity), (FileStatus::Ok, 0, 0, Severity::Info));
     // Batch parses are not kept.
     assert_eq!(b.retained_count(), 0);
 
@@ -487,6 +495,12 @@ fn unreadable_files_are_errors() {
     assert!(!b.info().mock);
 }
 
+/// The copybooks of the suite which cannot be read alone: clauses, an entry without its beginning or end, an IF without its statements, a word or a
+/// literal; KP004 has a sentence which is no COBOL and which REPLACING of its program replaces.
+const PARTS: [&str; 13] = [
+    "K101A.CPY", "K1FDA.CPY", "K1P01.CPY", "K1PRC.CPY", "K1W01.CPY", "K1W02.CPY", "K1W03.CPY", "K3SML.CPY", "K5SDA.CPY", "K5SDB.CPY", "KP004.CPY", "KP009.CPY", "KP010.CPY",
+];
+
 /// The files of the COBOL 85 test suite against the expected results: all with
 /// `COBALTITE_GOLDEN=full`, and otherwise some, as debug builds are slow.
 #[test]
@@ -497,8 +511,14 @@ fn whole_cobol85_suite() {
     // own); the failures are taken in the order of the names, as before.
     let failures: Vec<String> = parallel::each(&cases, CobaltiteBackend::new, |b, (name, (valid, tokens, coverage, errors))| {
         let r = parse(b, &cobol85(name), &ParserSettings::default());
-        let got_errors = r.messages.iter().filter(|m| m.severity == Severity::Error).count();
+        // What Java counts as an error in a copybook which cannot be read alone is information (STR-271, HRLHLHCOMP02).
+        let of = |severity| r.messages.iter().filter(|m| m.severity == severity).count();
+        let is_part = PARTS.contains(&name.as_str());
+        let got_errors = of(if is_part { Severity::Info } else { Severity::Error });
         let mut failures = Vec::new();
+        if r.is_only_part != is_part || is_part && of(Severity::Error) != 0 {
+            failures.push(format!("{name}: only a part {}, errors {}", r.is_only_part, of(Severity::Error)));
+        }
         if r.valid_input != *valid
             || r.metrics.tokens != *tokens
             || (r.metrics.coverage - *coverage).abs() > 0.01
@@ -802,6 +822,28 @@ fn versions_of_pro_cobol() {
     assert!(old.iter().any(|w| w.starts_with("Pro*COBOL 8.0.5 does not have the LOB statements, which came with 8.1.5")), "{old:?}");
     assert_eq!(warnings(SqlPrecompiler::Oracle, ""), Vec::<String>::new());
     assert_eq!(warnings(SqlPrecompiler::None, ""), ["SQL-BLOB: a pseudotype of Pro*COBOL, only with its precompiler (--sql oracle)."]);
+}
+
+/// GnuCOBOL has spaces up to the next stop for a tab, in a literal too (cobc 3.2, measured), by the tab length of the settings, or by their
+/// tab stops. IBM keeps it, and NetCOBOL, where "a tab as a value is the tab value itself" (J2UL-2305-03Z0, p. 583). The places are those of
+/// the file. Row SRL-020 of `design/cases/source-characters.tsv`. SRL-023, a defect not corrected yet: Hitachi has spaces up to the next stop
+/// of 8 columns (3021-3-602-50, pp. 741 and 863).
+#[test]
+fn tabs_in_literals_of_gnucobol() {
+    let b = CobaltiteBackend::new();
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY \"A\tB\" C.\n    STOP RUN.\n";
+    let cases: [(Dialect, u32, &[u32], &str); 7] =
+        [(Dialect::Gc, 8, &[], "\"A  B\""), (Dialect::Gc, 4, &[], "\"A  B\""), (Dialect::Gc, 1, &[], "\"A B\""), (Dialect::Gc, 8, &[20], "\"A      B\""), (Dialect::Ibm, 8, &[], "\"A\tB\""), (Dialect::Fujitsu, 8, &[], "\"A\tB\""), (Dialect::Hitachi, 8, &[], "\"A\tB\"")];
+    for (dialect, tab_length, tab_stops, literal) in cases {
+        let settings = ParserSettings { format: SourceFormat::Free, dialect, tab_length, tab_stops: tab_stops.to_vec(), ..Default::default() };
+        let r = b.parse_text("p.cbl", text.to_string(), &settings).unwrap();
+        assert!(r.valid_input, "{:?}", r.messages);
+        let mut nodes = Vec::new();
+        walk(r.tree.as_ref().unwrap(), &mut nodes);
+        let place = |name: &str| nodes.iter().find(|n| n.token.is_some() && n.name == name).map(|n| (n.start.unwrap(), n.end.unwrap()));
+        let at = text.find('"').unwrap();
+        assert_eq!((place(literal), place("C")), (Some((at, at + 5)), Some((at + 6, at + 7))), "{dialect:?} {tab_length} {tab_stops:?}");
+    }
 }
 
 /// The tab length and tab stops of the settings with the dialect of Micro Focus, which has none of its own:
@@ -1157,4 +1199,27 @@ fn a_comma_ends_a_picture_hrlhlhclanu904() {
             assert_eq!(pictures, expected, "{dialect:?} {file}");
         }
     }
+}
+
+/// STR-270, 272, 273 (HRLHLHCOMP02): what the desktop application gets of a copybook which cannot be read alone, with copybooks read and
+/// without: information, and no error in the status of the file. A source and a copybook with a source unit have the error.
+#[test]
+fn a_copybook_which_is_a_part_is_no_error_hrlhlhcomp02() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-part-{}", std::process::id()));
+    std::fs::create_dir_all(folder.join("copy")).unwrap();
+    std::fs::create_dir_all(folder.join("src")).unwrap();
+    let part = "PIC X(20).\n";
+    for (file, text, is_part) in [("src/N.cpy", part, true), ("copy/N.cbl", part, true), ("src/N.cbl", part, false), ("src/W.cpy", "PROGRAM-ID. W.\n)( IS NOT COBOL.\n", false)] {
+        let path = folder.join(file);
+        std::fs::write(&path, text).unwrap();
+        for preprocessing in [true, false] {
+            let settings = ParserSettings { format: SourceFormat::Free, dialect: Dialect::Mf, preprocessing, copybook_paths: vec![folder.join("copy").to_string_lossy().into_owned()], ..Default::default() };
+            let r = parse(&CobaltiteBackend::new(), &path.to_string_lossy(), &settings);
+            let [one] = &r.messages[..] else { panic!("{file} {preprocessing}: {:?}", r.messages) };
+            let (severity, status) = if is_part { (Severity::Info, (FileStatus::Ok, 0, 0)) } else { (Severity::Error, (FileStatus::Error, 1, 0)) };
+            assert_eq!((one.severity, r.valid_input, r.is_only_part, r.status()), (severity, false, is_part, status), "{file} {preprocessing}: {one:?}");
+            assert!(one.text.starts_with(if is_part { "this copybook cannot be read alone: " } else { "Incomplete parse." }), "{}", one.text);
+        }
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
 }

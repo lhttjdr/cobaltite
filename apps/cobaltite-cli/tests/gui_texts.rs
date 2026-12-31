@@ -7,13 +7,18 @@ use std::process::{Command, Stdio};
 
 /// What the window shows for each of `messages`, or `None` without the packages of the application.
 fn shown(language: &str, messages: &[&str]) -> Option<Vec<String>> {
+    said(&["scripts/texts.mjs", language], &messages.join("\n"))
+}
+
+/// The lines which a script of the application gives for `input`.
+fn said(script: &[&str], input: &str) -> Option<Vec<String>> {
     let gui = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cobaltite-gui");
     if !gui.join("node_modules/esbuild").is_dir() {
         eprintln!("Skipped: apps/cobaltite-gui has no node_modules (npm ci).");
         return None;
     }
-    let mut node = Command::new("node").arg("scripts/texts.mjs").arg(language).current_dir(&gui).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().expect("node");
-    node.stdin.take().unwrap().write_all(messages.join("\n").as_bytes()).unwrap();
+    let mut node = Command::new("node").args(script).current_dir(&gui).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().expect("node");
+    node.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
     let out = node.wait_with_output().unwrap();
     assert!(out.status.success());
     Some(String::from_utf8(out.stdout).unwrap().lines().map(str::to_string).collect())
@@ -55,6 +60,75 @@ fn remarks_with_what_is_not_known() {
         let Some(shown) = shown(language, &messages) else { return };
         assert_eq!(shown, texts);
     }
+}
+
+/// STR-270 (HRLHLHCOMP02): what is told of a copybook which cannot be read alone, with the message of the parser in it.
+#[test]
+fn a_copybook_which_cannot_be_read_alone() {
+    let text = cobaltite_semantics::source_units::copybook_part("Incomplete parse. Last successful match: copybook.");
+    for (language, words) in [("zh", ["这个 copybook 无法单独读取", "解析在此处中断。"]), ("ja", ["この copybook は単独では読めません", "解析がここで止まりました。"])] {
+        let Some(shown) = shown(language, &[&text]) else { return };
+        assert!(shown.len() == 1 && words.iter().all(|w| shown[0].contains(w)), "{language}: {shown:?}");
+    }
+}
+
+/// STR-272 (HRLHLHCOMP02): in the overview and the tree of the application such a copybook has no problem, and its details have the
+/// information; a warning and an error count.
+#[test]
+fn an_information_is_no_problem_in_the_overview() {
+    let of = |severities: &[&str]| {
+        let messages: Vec<_> = severities.iter().map(|s| serde_json::json!({ "severity": s, "text": "x" })).collect();
+        serde_json::json!({ "row": { "messages": messages }, "names": [], "between": [] }).to_string()
+    };
+    for (severities, counted) in [(&["info"][..], "0 1"), (&["error", "warning", "info"], "2 3")] {
+        let Some(counts) = said(&["scripts/problems.mjs"], &of(severities)) else { return };
+        assert_eq!(counts, [counted], "{severities:?}");
+    }
+}
+
+/// IDX-028, 049 and 050 (HRLHLHCLANU008, HRLHLHPDF804): where the window goes to from a CALL, and by which calls a program is called: OUTER its own INNER, MAIN the
+/// separate one, or none.
+#[test]
+fn definitions_and_callers_of_contained_programs() {
+    let program = |name: &str, statement: &str, inside: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nPROCEDURE DIVISION.\n{statement}\nGOBACK.\n{inside}END PROGRAM {name}.\n");
+    let root = std::env::temp_dir().join(format!("cobaltite-gui-programs-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    let write = |name: &str, text: &str| std::fs::write(root.join(name), text).unwrap();
+    write("cobaltite.toml", "[source]\nformat = \"free\"\ndialect = \"mf\"\n");
+    write("MAIN.cbl", &program("MAIN", "CALL 'INNER'.", ""));
+    write("OUTER.cbl", &program("OUTER", "CALL 'INNER'.\nCALL 'E1'.", &program("INNER", "GOBACK.\nENTRY 'E1'.", "")));
+    let lines = || {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["find", "unresolved", "--project"]).arg(&root).output().unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let kept: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join(".cobaltite/index.json")).unwrap()).unwrap();
+        let files: std::collections::BTreeMap<_, _> = kept["files"].as_object().unwrap().iter().collect();
+        let entries: Vec<_> = files.values().map(|f| f["entry"].clone()).collect();
+        said(&["scripts/programs.mjs"], &serde_json::Value::from(entries).to_string())
+    };
+    let without = lines();
+    write("SEPARATE.cbl", &program("INNER", "CONTINUE.", ""));
+    let with = lines();
+    write("MAIN.cbl", &program("MAIN", "CALL 'E1'.", ""));
+    write("SEPARATE.cbl", &program("E1", "CONTINUE.", ""));
+    let with_e1 = lines();
+    std::fs::remove_dir_all(&root).unwrap();
+    let (Some(without), Some(with), Some(with_e1)) = (without, with, with_e1) else { return };
+    assert_eq!(with_e1[0], "MAIN.cbl:4 -> E1 SEPARATE.cbl:2");
+    assert_eq!(with_e1[2], "OUTER.cbl:5 -> OUTER/E1 OUTER.cbl:11");
+    assert_eq!(with_e1.last().unwrap(), "E1 SEPARATE.cbl:2 <- MAIN.cbl:4");
+    assert_eq!(without, ["MAIN.cbl:4 -> ", "OUTER.cbl:4 -> OUTER/INNER OUTER.cbl:8", "OUTER.cbl:5 -> OUTER/E1 OUTER.cbl:11", "MAIN MAIN.cbl:2 <- ", "OUTER OUTER.cbl:2 <- ", "OUTER/INNER OUTER.cbl:8 <- OUTER.cbl:4", "OUTER/E1 OUTER.cbl:11 <- OUTER.cbl:5"]);
+    let expected = [
+        "MAIN.cbl:4 -> INNER SEPARATE.cbl:2",
+        "OUTER.cbl:4 -> OUTER/INNER OUTER.cbl:8",
+        "OUTER.cbl:5 -> OUTER/E1 OUTER.cbl:11",
+        "MAIN MAIN.cbl:2 <- ",
+        "OUTER OUTER.cbl:2 <- ",
+        "OUTER/INNER OUTER.cbl:8 <- OUTER.cbl:4",
+        "OUTER/E1 OUTER.cbl:11 <- OUTER.cbl:5",
+        "INNER SEPARATE.cbl:2 <- MAIN.cbl:4",
+    ];
+    assert_eq!(with, expected);
 }
 
 /// What is told of source units which do nothing (HRLHLHPDF101), with the words of crates/cobaltite-semantics/src/source_units.rs.

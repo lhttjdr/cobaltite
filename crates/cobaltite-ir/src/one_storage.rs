@@ -8,7 +8,7 @@
 //! [MF] With STICKY-LINKAGE an item which is not after USING keeps its link (HRCDRHCDIR6S), which the parameter with its storage
 //! does not: the point as well, but where a statement gives the item an address and only one of the two is used.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics as sem;
@@ -70,11 +70,14 @@ pub(crate) struct Addresses {
     used: HashSet<(ProgramId, ItemId)>,
     /// Those of them which are used otherwise than by a statement which sets their address.
     used_but_set: HashSet<(ProgramId, ItemId)>,
+    /// For each program, the storage which a statement gives to another program, a method or a section, by its first item
+    /// (`cobaltite_semantics::given::reachable`).
+    pub given_away: Vec<BTreeSet<ItemId>>,
 }
 
 impl Addresses {
     pub(crate) fn of(model: &sem::Model) -> Addresses {
-        let mut out = Addresses::default();
+        let mut out = Addresses { given_away: sem::given::reachable(model), ..Addresses::default() };
         // For each name with uses: whether each is of the length alone, and whether EXEC CICS gives an address.
         let mut uses: HashMap<*const Tree, (bool, bool)> = HashMap::new();
         for u in model.programs.iter().flat_map(|p| &p.uses) {

@@ -51,7 +51,45 @@ public class ParseDescription {
 }
 "#;
 
-/// The classes of the runtime of Java, with [`MAIN`], compiled once.
+/// Writes what `CobolSql.withoutPassword` shows of each text of a file, and `CobolSql.withoutPasswords` of the values of host variables, one
+/// after another with U+0000 between them.
+const HIDE: &str = r#"
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.List;
+
+public class HidePasswords {
+    public static void main(String[] args) throws Exception {
+        PrintStream out = new PrintStream(System.out, false, "UTF-8");
+        double all = 0;
+        double before = 0;
+        int count = 0;
+        for (String text : new String(Files.readAllBytes(Paths.get(args[0])), StandardCharsets.UTF_8).split("\\x00", -1)) {
+            out.print(CobolSql.withoutPassword(text));
+            out.print('\0');
+            List<CobolDescription.Pair<String, String>> values = List.of(new CobolDescription.Pair<>(":Q", "p"), new CobolDescription.Pair<>(":NAME", args.length > 1 ? text : "UID=U;PWD=p"));
+            for (String executed : new String[] {null, text}) {
+                for (CobolDescription.Pair<String, String> v : CobolSql.withoutPasswords(executed == null ? text : "EXECUTE S1 USING :Q", executed, values)) {
+                    out.print(v.second + "|");
+                }
+            }
+            out.print('\0');
+            // Each kind comes twice, the second time four times as long, which takes about four times the time of the processor.
+            double seconds = java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime() / 1e9 - all;
+            all += seconds;
+            if (args.length > 1 && count++ % 2 == 1 && seconds > 4 && seconds > 10 * before) {
+                throw new IllegalStateException(before + " s, and " + seconds + " s for four times the length: " + text.substring(0, Math.min(60, text.length())));
+            }
+            before = seconds;
+        }
+        out.flush();
+    }
+}
+"#;
+
+/// The classes of the runtime of Java, with [`MAIN`] and [`HIDE`], compiled once.
 fn classes() -> &'static Path {
     static FOLDER: OnceLock<PathBuf> = OnceLock::new();
     FOLDER.get_or_init(|| {
@@ -67,6 +105,7 @@ fn classes() -> &'static Path {
             ("HexFloat", cobaltite_java::FLOATS),
             ("Functions", cobaltite_java::FUNCTIONS),
             ("ParseDescription", MAIN),
+            ("HidePasswords", HIDE),
         ] {
             files.push(format!("{name}.java"));
             std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
@@ -321,6 +360,17 @@ fn java_refuses_mq_q101640_() {
     );
 }
 
+/// DL/I: `[ims]`, which the interpreter and compiled programs take (IMS 13 Application Programming APIs, SC19-3647-01, p. 12; design/dli.md,
+/// "Purpose and limits"), is refused by Java before the program starts: also one which could be translated, as its CALL has the name in
+/// an item, or a program of the source has the name CBLTDLI (DLI-099, DLI-101).
+#[test]
+fn java_refuses_ims() {
+    let ims = "[ims]\n[[ims.pcbs]]\ntype = \"io\"\n";
+    assert!(ours(ims).starts_with("OK"), "{}", ours(ims));
+    let java = theirs(ims);
+    assert!(java.starts_with("ERR ") && java.contains("ims is not taken by a program translated to Java, which takes only what EXEC SQL needs of a description of the input"), "{java}");
+}
+
 /// Hitachi OpenTP1: `[opentp1]`, which the interpreter takes (input/README.md, "OpenTP1";
 /// OpenTP1 V7 3000-3-D55-A0 PCBL0114, the services; PCBL0030 and PCBL0129, service programs and their
 /// requests; PCBL0168, the services of XATMI), is refused by Java as not there yet, before the program starts.
@@ -346,5 +396,77 @@ fn java_refuses_openesql_through_odbc_bcj1764777205979() {
         assert!(ours(&text).starts_with("OK"), "{kind}: {}", ours(&text));
         let java = theirs(&text);
         assert!(java.starts_with("ERR ") && java.contains(&format!("the kind of database {kind}, OpenESQL through ODBC, is not in Java yet")), "{kind}: {java}");
+    }
+}
+
+/// The list of the statements of SQL Server and Db2 with a password is the same in Java as in cobaltite-core.
+#[test]
+fn the_rows_with_passwords_are_those_of_rust() {
+    let java = cobaltite_java::SQL;
+    let start = java.find("static final String ROWS = \"\"\"\n").expect("the rows") + "static final String ROWS = \"\"\"\n".len();
+    let of_java: Vec<&str> = java[start..start + java[start..].find("\"\"\"").unwrap()].lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    let ours: Vec<&str> = cobaltite_rules::password::ROWS.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
+    assert_eq!(of_java, ours);
+}
+
+include!("../../cobaltite-core/tests/data/combinations.rs");
+
+/// Java hides the same as Rust in each form with a password (CONNECT, and the statements of Oracle, SQL Server and Db2), whole and cut at
+/// each place, at each place of a text and in each notation, behind everything, and in the texts which show what is no password and what is joined.
+#[test]
+fn passwords_are_hidden_as_in_rust() {
+    let mut texts: Vec<String> = Vec::new();
+    for file in [
+        include_str!("../../cobaltite-core/tests/data/connect-passwords.txt"),
+        include_str!("../../cobaltite-core/tests/data/statement-passwords.txt"),
+        include_str!("../../cobaltite-core/tests/data/sqlserver-db2-passwords.txt"),
+        include_str!("../../cobaltite-core/tests/data/sqlserver-db2-texts.txt"),
+    ] {
+        for line in file.lines().filter(|l| !l.starts_with('#')) {
+            let text = line.split('\t').next().unwrap_or_default().replace("\\n", "\n").replace("\\uFFFC", "\u{FFFC}");
+            texts.extend(text.char_indices().map(|(end, _)| text[..end].to_string()));
+            texts.push(format!("EXEC SQL {text} END-EXEC"));
+            texts.push(text.replace(' ', "\n /* PASSWORD = 1 */ "));
+            texts.push(text.to_lowercase());
+            texts.push(text);
+        }
+    }
+    texts.extend(combinations(include_str!("../../cobaltite-core/tests/data/statement-passwords.txt"), true).into_iter().map(|(_, t)| t));
+    texts.extend(combinations(include_str!("../../cobaltite-core/tests/data/sqlserver-db2-passwords.txt"), false).into_iter().map(|(_, t)| t));
+    texts.extend(behind_everything());
+    assert!(texts.len() > 40000, "{}", texts.len());
+    same_as_in_rust("passwords", &texts, false);
+}
+
+/// 1 MB of each part over and over is read in Java in one pass too, as a statement and as a value, with the result of Rust.
+#[test]
+fn long_texts_are_hidden_as_in_rust() {
+    let texts: Vec<String> = long_texts(1 << 18).into_iter().zip(long_texts(1 << 20)).flat_map(|((_, short), (_, long))| [short, long]).collect();
+    same_as_in_rust("long-passwords", &texts, true);
+}
+
+/// Compares what both show of `texts`, and of the values of host variables, one of which is the text itself with `as_value`.
+fn same_as_in_rust(name: &str, texts: &[String], as_value: bool) {
+    let file = classes().join(format!("{name}.txt"));
+    std::fs::write(&file, texts.join("\0")).unwrap();
+    let mut java = Command::new("java");
+    java.args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes()).arg("HidePasswords").arg(&file);
+    let run = java.args(as_value.then_some("value")).output().expect("java");
+    assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
+    let shown = String::from_utf8(run.stdout).unwrap();
+    let shown: Vec<&str> = shown.split('\0').collect();
+    assert_eq!(shown.len(), 2 * texts.len() + 1);
+    for (text, java) in texts.iter().zip(shown.chunks(2)) {
+        let start: String = text.chars().take(300).collect();
+        assert!(cobaltite_rules::password::in_statement(text) == java[0], "{start}\n{:.300}", java[0]);
+        let mut values = String::new();
+        for executed in [None, Some(text.as_str())] {
+            let given = vec![(":Q".to_string(), Some("p".to_string())), (":NAME".to_string(), Some(if as_value { text.clone() } else { "UID=U;PWD=p".into() }))];
+            let statement = if executed.is_none() { text } else { "EXECUTE S1 USING :Q" };
+            for (_, v) in cobaltite_rules::password::in_values(statement, executed, given) {
+                values += &(v.unwrap() + "|");
+            }
+        }
+        assert!(values == java[1], "{start}\n{values:.300}\n{:.300}", java[1]);
     }
 }

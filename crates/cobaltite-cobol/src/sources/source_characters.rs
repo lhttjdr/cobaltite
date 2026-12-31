@@ -64,6 +64,10 @@ pub enum Tabs {
     /// As the tab length and tab stops of the project tell.
     #[default]
     AsTheProject,
+    /// The same, and padded with spaces to that stop, in literals too, before anything else of the line is read: GnuCOBOL
+    /// (cobc 3.2, measured; `--tab-length` is its `-ftab-width`). The stops are those of
+    /// [`SourceCharacters::with_stops_of_project`], and their columns bytes of the source, as cobc counts them.
+    PaddedAsTheProject,
     /// SOURCETABSTOP"n": padded with spaces to the next stop, every n columns from the first. The columns
     /// are bytes of the source ([`crate::util::byte_encoding`]), as Micro Focus, whose directive this is,
     /// counts them (HRCDRHCDIRCH, HRLHLHINTR01U999): a character of two bytes before a tab takes two.
@@ -73,10 +77,10 @@ pub enum Tabs {
 }
 
 impl Tabs {
-    /// What [`tokens::with_tab_stops`] takes, unless the project tells.
+    /// What [`tokens::with_tab_stops`] takes, unless the stops are those of the project.
     fn every(self) -> Option<Option<usize>> {
         match self {
-            Tabs::AsTheProject => None,
+            Tabs::AsTheProject | Tabs::PaddedAsTheProject => None,
             Tabs::Stops(n) => Some(Some(n)),
             Tabs::OneColumn => Some(None),
         }
@@ -100,13 +104,20 @@ pub struct SourceCharacters {
     /// ([`crate::util::byte_encoding_of`]): a copybook may have one of its own.
     source_encoding: Option<String>,
     last_file: crate::util::LastFile,
+    /// The tab length and tab stops of the project, for [`Tabs::PaddedAsTheProject`].
+    stops_of_project: (i32, crate::util::TabStops),
 }
 
 impl SourceCharacters {
     pub fn new(source: Box<dyn Source>, characters: Rc<Cell<Characters>>) -> SourceCharacters {
         let encoding: Option<Rc<str>> = crate::util::byte_encoding().map(Rc::from);
         let in_utf8 = cobaltite_core::util::is_utf8(encoding.as_deref());
-        SourceCharacters { source, unseen: Unseen::default(), characters, ended: None, ends_line: false, problems: Vec::new(), source_encoding: encoding.as_deref().map(str::to_string), encoding, in_utf8, last_file: Default::default() }
+        SourceCharacters { source, unseen: Unseen::default(), characters, ended: None, ends_line: false, problems: Vec::new(), source_encoding: encoding.as_deref().map(str::to_string), encoding, in_utf8, last_file: Default::default(), stops_of_project: (1, crate::util::TabStops::new()) }
+    }
+
+    /// With the tab length and the tab stops of the project.
+    pub fn with_stops_of_project(self, tab_length: i32, tab_stops: crate::util::TabStops) -> SourceCharacters {
+        SourceCharacters { stops_of_project: (tab_length, tab_stops), ..self }
     }
 
     /// What cannot be read as it is not known what Micro Focus does: a NUL character which is not before a
@@ -164,11 +175,15 @@ impl SourceCharacters {
                 true => (self.encoding.clone(), self.in_utf8),
                 false => (own.as_deref().map(Rc::from), cobaltite_core::util::is_utf8(own.as_deref())),
             };
+            let (tab_length, tab_stops) = &self.stops_of_project;
+            let columns_of = |c| crate::util::source_columns(c, encoding.as_deref()) as usize;
             let tabs = |t: TokenRef| {
                 let t = if characters.splits_spaces() && !in_utf8 && t.text().contains('\u{3000}') { tokens::with_single_byte_spaces(&t) } else { t };
                 match characters.tabs.every() {
-                    Some(every) if t.text().contains('\t') => {
-                        tokens::with_tab_stops(&t, every, |c| crate::util::source_columns(c, encoding.as_deref()) as usize)
+                    Some(every) if t.text().contains('\t') => tokens::with_tab_stops(&t, every, columns_of),
+                    None if characters.tabs == Tabs::PaddedAsTheProject && t.text().contains('\t') => {
+                        let spaces = |column: usize| crate::util::column_after(column as i32 - 1, '\t', *tab_length, tab_stops, None) as usize + 1 - column;
+                        tokens::with_padded_tabs(&t, Some(spaces), columns_of)
                     }
                     _ => t,
                 }

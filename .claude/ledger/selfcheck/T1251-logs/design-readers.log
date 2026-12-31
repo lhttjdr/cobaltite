@@ -1,0 +1,162 @@
+=== grep readers: variable_contents / Mapping / name mapping
+crates/cobaltite-ir/src/files.rs:6:use cobaltite_rules::{FirstValue, RecordHeader, RecordLengths, VariableContents};
+crates/cobaltite-ir/src/files.rs:749:        let mapping = match self.rules.variable_contents {
+crates/cobaltite-ir/src/files.rs:750:            VariableContents::Path => Mapping::ByName,
+crates/cobaltite-ir/src/files.rs:752:            VariableContents::Allocation => Mapping::Allocated(match () {
+crates/cobaltite-ir/src/files.rs:757:            VariableContents::MicroFocus => self.mapping_of_micro_focus(assigned_externally, matches!(assigned, Operand::Item(_))),
+crates/cobaltite-ir/src/files.rs:773:        Mapping::MicroFocus { external, windows, item, version, subpaths: self.program.settings.mf_dialect == "ACU" }
+crates/cobaltite-ir/src/files.rs:1122:        self.rules.variable_contents == VariableContents::MicroFocus && matches!(version, V::Cobol32 | V::Level10 | V::ObjectCobol)
+crates/cobaltite-ir/src/files.rs:1141:            .filter(|_| self.rules.variable_contents == VariableContents::MicroFocus && to_items && matches!(name.name(), Some("name" | "dataName")));
+crates/cobaltite-ir/src/files.rs:1165:                None if self.rules.variable_contents == VariableContents::MicroFocus && !self.program.assigns_own_name(clause, name) => {
+crates/cobaltite-java/src/files.rs:84:        if !matches!(file.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
+crates/cobaltite-java/src/files.rs:284:        let on_unix = matches!(file.mapping, Mapping::MicroFocus { windows: Some(false), version, .. } if !matches!(version, V::ObjectCobol | V::Older));
+crates/cobaltite-java/src/files.rs:343:        is_text && file.keyed.is_none() && matches!(file.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. })
+crates/cobaltite-java/src/files.rs:365:        if matches!(file.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
+crates/cobaltite-java/src/files.rs:471:            if let cobaltite_runtime::files::Mapping::MicroFocus { version: version @ (V::Cobol32 | V::Level10), .. } = file.mapping {
+crates/cobaltite-java/src/files.rs:567:                Mapping::Allocated(Allocated::Qsam) => ".allocatedAs(CobolFile.Allocated.QSAM)".to_string(),
+crates/cobaltite-java/src/files.rs:568:                Mapping::Allocated(Allocated::LineSequential) => ".allocatedAs(CobolFile.Allocated.LINE_SEQUENTIAL)".to_string(),
+crates/cobaltite-java/src/files.rs:569:                Mapping::Allocated(Allocated::Vsam) => ".allocatedAs(CobolFile.Allocated.VSAM)".to_string(),
+crates/cobaltite-java/src/files.rs:570:                Mapping::ByName => String::new(),
+crates/cobaltite-java/src/files.rs:571:                Mapping::MicroFocus { external, windows, item, version, subpaths } => {
+crates/cobaltite-java/src/files.rs:608:                Mapping::MicroFocus { version, .. } => {
+crates/cobaltite-runtime/src/files.rs:2565:        let qsam = Mapping::Allocated(Allocated::Qsam);
+crates/cobaltite-runtime/src/files.rs:2568:        assert_eq!(assigned_path("B", Mapping::ByName, values), Ok("PATH(/b)".into()));
+crates/cobaltite-runtime/src/files.rs:2593:        let unix = Mapping::MicroFocus { external: false, windows: Some(false), item: false, version: MappingVersion::EveryElement, subpaths: false };
+crates/cobaltite-runtime/src/files.rs:2612:        assert_eq!(on("H", Mapping::MicroFocus { external: true, windows: Some(false), item: false, version: MappingVersion::EveryElement, subpaths: false }), Ok("bare".into()));
+crates/cobaltite-runtime/src/files.rs:2614:        let windows = Mapping::MicroFocus { external: false, windows: Some(true), item: false, version: MappingVersion::EveryElement, subpaths: false };
+crates/cobaltite-runtime/src/files.rs:2618:        let unknown = Mapping::MicroFocus { external: false, windows: None, item: false, version: MappingVersion::EveryElement, subpaths: false };
+crates/cobaltite-runtime/src/files.rs:2631:        let on_platform = |windows| Mapping::MicroFocus { external: false, windows, item: false, version: MappingVersion::EveryElement, subpaths: false };
+crates/cobaltite-runtime/src/files.rs:2646:        let item = |windows| Mapping::MicroFocus { external: false, windows, item: true, version: MappingVersion::EveryElement, subpaths: false };
+crates/cobaltite-runtime/src/files.rs:2812:        let mapping = Mapping::MicroFocus { external: true, windows: Some(false), item: false, version: MappingVersion::EveryElement, subpaths: false };
+crates/cobaltite-runtime/src/files.rs:2848:        let by_name = Mapping::MicroFocus { external: false, windows: Some(false), item: true, version: MappingVersion::EveryElement, subpaths: false };
+crates/cobaltite-runtime/src/files.rs:2876:        let mapping = Mapping::MicroFocus { external: true, windows: Some(false), item: false, version: MappingVersion::EveryElement, subpaths: false };
+crates/cobaltite-runtime/src/files.rs:2880:        let by_name = Mapping::MicroFocus { external: false, windows: Some(false), item: true, version: MappingVersion::EveryElement, subpaths: false };
+crates/cobaltite-runtime/src/files.rs:3070:            let mapping = Mapping::MicroFocus { external, windows: Some(false), item: false, version, subpaths: false };
+crates/cobaltite-runtime/src/files.rs:3138:            let mapping = Mapping::MicroFocus { external: false, windows, item: false, version: V::Cobol32, subpaths: false };
+crates/cobaltite-runtime/src/files.rs:3841:        Mapping::MicroFocus { external, windows, item, version, subpaths } => {
+crates/cobaltite-runtime/src/files.rs:3844:        Mapping::ByName => None,
+crates/cobaltite-runtime/src/files.rs:3845:        Mapping::Allocated(kind) => Some(kind),
+crates/cobaltite-semantics/src/assigned.rs:8:use cobaltite_rules::{AssignDevices, VariableContents};
+crates/cobaltite-semantics/src/assigned.rs:242:        self.settings.rules.run.variable_contents == Some(VariableContents::MicroFocus)
+=== grep without_name / NO_NAME / not_known
+crates/cobaltite-runtime/src/sql.rs:101:    pub bytes_not_known: Option<String>,
+crates/cobaltite-runtime/src/sql.rs:1080:            bytes_not_known: self.bytes_not_known.clone(),
+crates/cobaltite-interp/src/sql.rs:115:    fn not_known(&mut self, p: &Place, why: &str) -> Result<(), Wrong> {
+crates/cobaltite-interp/src/sql.rs:121:    fn not_known_part(&mut self, p: &Place, offset: usize, length: usize, why: &str) -> Result<(), Wrong> {
+crates/cobaltite-interp/src/sql.rs:127:    fn follows_not_known(&self) -> bool {
+crates/cobaltite-native/src/sql.rs:190:    fn follows_not_known(&self) -> bool {
+crates/cobaltite-native/src/sql.rs:191:        self.meta.follows_not_known
+crates/cobaltite-native/src/sql.rs:194:    fn mark_not_known(&mut self, p: &Spot, why: &str) -> Result<(), Wrong> {
+crates/cobaltite-native/src/sql.rs:197:        unsafe { (*self.ctx).undefined.not_known(ptr as usize..ptr as usize + size, why) };
+crates/cobaltite-native/src/sql.rs:201:    fn mark_not_known_part(&mut self, p: &Spot, offset: usize, length: usize, why: &str) -> Result<(), Wrong> {
+crates/cobaltite-native/src/sql.rs:205:        unsafe { (*self.ctx).undefined.not_known(start..start + length.min(size - offset.min(size)), why) };
+crates/cobaltite-native/src/sql.rs:209:    fn not_known(&mut self, p: &Spot, why: &str) -> Result<(), Wrong> {
+crates/cobaltite-native/src/sql.rs:215:    fn not_known_part(&mut self, p: &Spot, _offset: usize, _length: usize, why: &str) -> Result<(), Wrong> {
+crates/cobaltite-native/src/sql.rs:216:        self.not_known(p, why)
+crates/cobaltite-java/src/calls.rs:2134:                    let taken = if p.is_area { self.take_not_known(from)? } else { None };
+crates/cobaltite-runtime/src/memory.rs:75:pub fn not_known(e: &Executed, is_pointer: bool, follows: bool, policy: &Policy) -> Result<Option<String>, String> {
+crates/cobaltite-runtime/src/byte_files.rs:34:pub(crate) const NO_NAME: u16 = nine(104);
+crates/cobaltite-runtime/src/byte_files.rs:313:            return Ok(self.failed(NO_NAME));
+crates/cobaltite-java/src/lib.rs:919:    not_known: Option<String>,
+crates/cobaltite-java/src/lib.rs:1051:            not_known: None,
+crates/cobaltite-runtime/src/connection.rs:694:            return Ok(files::without_name(&files::FileRules::default()));
+crates/cobaltite-runtime/src/connection.rs:1000:    if let Some(case) = files::not_known(status) {
+crates/cobaltite-runtime/src/files.rs:227:const NO_NAME: Status = *b"!N";
+crates/cobaltite-runtime/src/files.rs:230:pub fn without_name(rules: &FileRules) -> Status {
+crates/cobaltite-runtime/src/files.rs:231:    if rules.has_gnucobol_statuses { *b"31" } else { NO_NAME }
+crates/cobaltite-runtime/src/files.rs:236:pub fn not_known(status: Status) -> Option<&'static str> {
+crates/cobaltite-runtime/src/files.rs:246:        NO_NAME => Some("as its name is only spaces, and it is not known what the compiler does then"),
+crates/cobaltite-runtime/src/files.rs:255:pub fn not_known_text(what: &str, name: &str, why: &str) -> String {
+crates/cobaltite-runtime/src/files.rs:1200:            return without_name(&self.rules);
+crates/cobaltite-runtime/src/files.rs:1415:                    Ok(Some(Err(not_known))) => not_known,
+crates/cobaltite-runtime/src/files.rs:1976:        if let Err(not_known) = done {
+crates/cobaltite-runtime/src/files.rs:1977:            return Ok(Some(Err(not_known)));
+crates/cobaltite-runtime/src/files.rs:2308:        let why = not_known(NO_PLATFORM).unwrap();
+crates/cobaltite-runtime/src/files.rs:2382:            assert!(not_known(LONGER_LINE).is_some());
+crates/cobaltite-runtime/src/files.rs:3897:    // Without a name nothing is mapped, and COBDATA has nothing to put after its locations: OPEN tells it, see [`without_name`].
+crates/cobaltite-interp/src/files.rs:325:            return Err(Problem::Text(files::not_known_text("unlocking", name, files::UNLOCK_NOT_OPEN)));
+crates/cobaltite-interp/src/files.rs:338:        let done = done.map_err(|case| Problem::Text(files::not_known_text(what, &file.name, case)))?;
+crates/cobaltite-interp/src/library.rs:193:            let follows = *self.follows_not_known.get_or_init(|| unknown::can_arise(self.programs));
+crates/cobaltite-interp/src/library.rs:196:                    if let Some(why) = memory::not_known(e, false, follows, &policy).map_err(Problem::Text)? {
+crates/cobaltite-interp/src/library.rs:207:                    if let Some(why) = memory::not_known(e, true, follows, &policy).map_err(Problem::Text)? {
+=== grep negates_relations / unsettled_not
+crates/cobaltite-description/src/cics/exec/commands.rs:83:        None => unsettled(decide("UCI010"), format!("not supported: {condition} after {text}, as it is not known what CICS does")),
+crates/cobaltite-description/src/cics/bms.rs:189:                return unsettled(format!("the escape sequence X'{}' is in column 72", hex(&l[range.clone()])));
+crates/cobaltite-description/src/cics/bms.rs:192:                return unsettled(format!("the character X'{}' is in columns 71 and 72", hex(&l[range.clone()])));
+crates/cobaltite-description/src/cics/bms.rs:197:                return unsettled(format!("columns 1 to 71 end after the escape sequence X'{}', not after ESC ( B", hex(escape)));
+crates/cobaltite-description/src/cics/exec/eib.rs:114:        return unsettled(decide("UCI020"), format!("not supported: {name} uses {field}, which is not known in a task which START started"));
+crates/cobaltite-description/src/cics/exec/eib.rs:123:        _ => return unsettled(decide("UCI021"), format!("not supported: {field}, as it is not known what it has here")),
+crates/cobaltite-description/src/cics/exec/documents.rs:153:                    return unsettled(decide("UCI013"), format!("not supported: SYMBOL('{name}') which has no value, as the API reference does not say what then: {}", c.text));
+crates/cobaltite-description/src/cics/exec/documents.rs:164:                    return unsettled(decide("UCI014"), format!("not supported: BOOKMARK('TOP'), the bookmark which CICS has, as the API reference does not say what then: {}", c.text));
+crates/cobaltite-description/src/cics/exec/documents.rs:177:                    unsettled(decide("UCI015"), format!("not supported: inserting the bookmark {m} which the document has already, as the API reference does not say what then: {}", c.text))
+crates/cobaltite-description/src/cics/exec/documents.rs:205:            return unsettled(decide("UCI016"), format!("not supported: an overlay of bookmarks, as the API reference does not say whether they go too: {}", c.text));
+crates/cobaltite-description/src/cics/exec/documents.rs:237:                    return unsettled(decide("UCI017"), format!(
+crates/cobaltite-description/src/cics/exec/documents.rs:325:                    return unsettled(decide("UCI018"), format!("not supported: a symbol list with {:?}, which has no equals sign, as the pages do not say what then: {}", String::from_utf8_lossy(definition), c.text));
+crates/cobaltite-description/src/cics/exec/documents.rs:329:                    return unsettled(decide("UCI019"), format!(
+crates/cobaltite-description/src/cics/exec/tasks.rs:224:            return unsettled(decide("UCI035"), format!("not supported: {} in a task which START started with a channel, as the API reference does not say what it gets", c.text));
+crates/cobaltite-description/src/cics/exec/tasks.rs:237:            return unsettled(decide("UCI036"), format!("not supported: {} in a task which START started with a channel, as the API reference does not say what STARTCODE has then", c.text));
+crates/cobaltite-description/src/dli/exec/command.rs:252:                return unsettled(decide("UDL004"), format!("not supported: EXEC DLI {} with KEYS of {has} bytes for {name}, whose concatenated key has {needed}, as no manual tells what it does then", c.command.name()));
+crates/cobaltite-description/src/sql/interpreted.rs:1774:        self.sessions.entry(self.connection.clone()).or_default().unsettled(text);
+crates/cobaltite-description/src/cics/exec/channels.rs:323:                .or_else(|(decision, why)| unsettled(decision, format!("not supported: {verb} which converts from CCSID {from} to {to}, as {why}: {}", c.text)));
+crates/cobaltite-description/src/cics/exec/channels.rs:352:                (true, true) => return unsettled(decide("UCI005"), format!("not supported: {}, without a channel, as the API reference does not say whether that is INVREQ 1 or 2", c.text)),
+crates/cobaltite-description/src/cics/exec/channels.rs:409:            return unsettled(decide("UCI006"), format!("not supported: {}, as the API reference does not say what CONVERTST(NOCONVERT) does with a CCSID to convert into", c.text));
+crates/cobaltite-description/src/cics/exec/channels.rs:427:                unsettled(decide("UCI007"), format!("not supported: {}, as the API reference does not say which condition comes first, this or {condition} 3", c.text))
+crates/cobaltite-description/src/cics/exec/channels.rs:460:            return unsettled(decide("UCI009"), format!("not supported: {}, as the API reference does not say whether LENGERR is raised when BYTEOFFSET leaves more than there is room for", c.text));
+crates/cobaltite-description/src/cics/exec/spool.rs:74:            return unsettled(decide("UCI022"), format!("not supported: CLASS('{class}'), as the API reference does not say which classes are valid: {}", c.text));
+crates/cobaltite-description/src/cics/exec/spool.rs:81:            return unsettled(decide("UCI023"), format!(
+crates/cobaltite-ir/src/calls.rs:656:        self.uses_unsettled("run.program-names");
+crates/cobaltite-ir/src/calls.rs:1357:        self.uses_unsettled("run.byte-order");
+crates/cobaltite-ir/src/lower.rs:921:        l.uses_unsettled("run.program-names");
+crates/cobaltite-ir/src/lower.rs:1358:            "run.program-names" => self.uses_unsettled("run.program-names"),
+crates/cobaltite-ir/src/lower.rs:1364:            "run.by-value" | "run.objects" | "run.byte-order" => self.uses_unsettled("run.byte-order"),
+crates/cobaltite-ir/src/lower.rs:1380:    pub(crate) fn uses_unsettled(&self, rule: &'static str) {
+=== grep SignInFront / Style::
+crates/cobaltite-runtime/src/statements.rs:440:    if style == Style::Readable && matches!(kind, Kind::Number(_)) && comma_is_point {
+crates/cobaltite-runtime/src/statements.rs:755:        Shown::Readable => Style::Readable,
+crates/cobaltite-runtime/src/statements.rs:763:        Shown::SignInFront => Style::SignInFront,
+crates/cobaltite-java/src/texts.rs:1123:            Style::SignInFront if n.signed => Some("sign-in-front"),
+crates/cobaltite-java/src/texts.rs:1211:            Operand::Item(p) if self.ir.comma_is_point && style(&self.ir.rules) == Style::Readable && (number_of(p).is_some_and(|n| n.scale != 0) || self.with_decimals(p).is_some()) => {
+crates/cobaltite-java/src/texts.rs:1215:                Some(n) if is_scaled(&n) && style(&self.ir.rules) == Style::Readable => self.shown_scaled(&n, p),
+crates/cobaltite-java/src/texts.rs:1221:                    if style(&self.ir.rules) != Style::Readable {
+crates/cobaltite-java/src/texts.rs:1226:                Some(n) if style(&self.ir.rules) != Style::Readable && (n.signed || n.scale != 0 || (style(&self.ir.rules) == Style::DigitsAndSign || style(&self.ir.rules).follows_micro_focus())) => {
+crates/cobaltite-runtime/src/moves.rs:739:    SignInFront,
+crates/cobaltite-runtime/src/moves.rs:790:    if style == Style::Readable || matches!(n.repr, Repr::Integer { .. }) && !style.follows_micro_focus() {
+crates/cobaltite-runtime/src/moves.rs:844:        Repr::Zoned(SignPlace::Last) if !matches!(style, Style::SignInFront | Style::MicroFocusSep) => digits.push(sign),
+crates/cobaltite-runtime/src/moves.rs:868:    let short = if style == Style::Readable { 9 } else { 10 };
+crates/cobaltite-runtime/src/moves.rs:876:    if style == Style::Readable && scale > 0 {
+crates/cobaltite-runtime/src/moves.rs:880:        true if style == Style::Readable || is_binary => text.insert(0, b'-'),
+crates/cobaltite-runtime/src/moves.rs:1027:        let sep = |repr, signed, bytes: &[u8]| show(SignInFront, repr, signed, bytes);
+=== grep for_programs / whole refusal
+crates/cobaltite-ir/src/lower.rs:396:        match rules.for_programs() {
+crates/cobaltite-ir/src/lower.rs:409:                Err(whole(&format!("it is not known how {} executes programs: {what}{why}", rules.name)))
+crates/cobaltite-ir/src/lower.rs:1355:    /// one of the rules which [`cobaltite_rules::Run::for_programs`] can leave open.
+crates/cobaltite-rules/src/run.rs:888:/// scope of the dialect ([`crate::Rules::scope`]), the key, and the code. [`Run::for_programs`] asks
+crates/cobaltite-rules/src/run.rs:1017:    pub fn for_programs(&self, scope: Option<&str>, policy: &Policy) -> Result<Decided, Vec<&'static str>> {
+crates/cobaltite-rules/src/run.rs:1083:    /// [`Run::for_programs`] with the scope of these rules and the policy they carry.
+crates/cobaltite-rules/src/run.rs:1084:    pub fn for_programs(&self) -> Result<Decided, Vec<&'static str>> {
+crates/cobaltite-rules/src/run.rs:1085:        self.run.or(&self.without_words()).for_programs(self.scope(), &self.unspecified)
+=== grep first_value_untold / not_a_number
+crates/cobaltite-native/src/screens.rs:224:                Err(Fault::NotNumeric) => return Err(Problem::Text(statements::not_a_number(self.item(from).name, &moved))),
+crates/cobaltite-native/src/unit.rs:69:                    let text = statements::not_a_number("RETURN-CODE", bytes);
+crates/cobaltite-native/src/lib.rs:658:                let text = statements::not_a_number("RETURN-CODE", bytes);
+crates/cobaltite-native/src/lib.rs:740:    let not_a_number = |ctx: &mut Ctx| {
+crates/cobaltite-native/src/lib.rs:741:        let text = statements::not_a_number(ctx.text(name), bytes);
+crates/cobaltite-native/src/lib.rs:747:            let Ok(number) = f.get(bytes) else { return not_a_number(ctx) };
+crates/cobaltite-native/src/lib.rs:756:                Err(Fault::NotNumeric) => return not_a_number(ctx),
+crates/cobaltite-native/src/lib.rs:772:pub unsafe extern "C" fn cbl_not_a_number(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32) -> ! {
+crates/cobaltite-native/src/lib.rs:774:    let text = statements::not_a_number(ctx.text(name), bytes(ptr, len));
+crates/cobaltite-native/src/lib.rs:864:    let Ok(number) = f.get(bytes) else { return Err(statements::not_a_number(name, bytes)) };
+crates/cobaltite-native/src/lib.rs:1266:        Err(Fault::NotNumeric) if matches!(a, Source::Item(Kind::Number(_), _)) => cbl_not_a_number(ctx, ap, al, name),
+crates/cobaltite-native/src/lib.rs:1267:        Err(Fault::NotNumeric) if matches!(b, Source::Item(Kind::Number(_), _)) => cbl_not_a_number(ctx, bp, bl, name),
+crates/cobaltite-native/src/lib.rs:1351:        Fault::NotNumeric if is_number(half.subject) => cbl_not_a_number(ctx, a.0, a.1, name),
+crates/cobaltite-native/src/lib.rs:1352:        Fault::NotNumeric if is_number(half.bound) => cbl_not_a_number(ctx, b.0, b.1, name),
+crates/cobaltite-native/src/lib.rs:1555:            let text = statements::not_a_number(ctx.text(name), &ctx.moved);
+crates/cobaltite-native/src/lib.rs:1573:            let text = statements::not_a_number(ctx.text(name), bytes);
+crates/cobaltite-runtime/src/statements.rs:13:pub fn not_a_number(name: &str, bytes: &[u8]) -> String {
+crates/cobaltite-runtime/src/statements.rs:19:/// Why the number in an item is not read: [`not_a_number`] for bytes which are none, and what the fault itself says for
+crates/cobaltite-runtime/src/statements.rs:23:        Fault::NotNumeric => not_a_number(name, bytes),
+crates/cobaltite-interp/src/lib.rs:2814:            Kind::Number(n) => n.get(bytes).map_err(|f| if f == Fault::NotNumeric { not_a_number(&place.name, bytes) } else { Problem::Fault(f) }),
+crates/cobaltite-interp/src/lib.rs:2840:                    let number = f.get(bytes).map_err(|_| not_a_number(&p.name, bytes))?;
+crates/cobaltite-interp/src/lib.rs:3068:        Operand::Item(p) if fault == Fault::NotNumeric => not_a_number(&p.name, bytes),
+crates/cobaltite-interp/src/lib.rs:3073:fn not_a_number(name: &str, bytes: &[u8]) -> Problem {
+crates/cobaltite-interp/src/lib.rs:3074:    Problem::Text(statements::not_a_number(name, bytes))

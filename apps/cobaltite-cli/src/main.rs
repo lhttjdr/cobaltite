@@ -193,7 +193,9 @@ Commands:
   find copies <copybook>           INSERT and so on, where a copybook is
   find copybooks <program>         copied, the copybooks of a program, or the
   find unresolved                  calls whose programs are not all known, in
-                                   the project of --project.
+                                   the project of --project. OUTER/INNER is
+                                   the program INNER in OUTER: all programs
+                                   around it are named.
   analyze -o <folder>              Write the graph of the programs of the
                                    project of --project (or of the current
                                    folder), control flow and data flow, as JSON
@@ -961,7 +963,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     // The version of --dialect, as MF:LEVEL-12, counts for the options in the source and the functions, and first of all for the words,
     // which can differ by release.
     o.rules = o.rules.with_syntax(&own_release.unwrap_or_else(|| o.syntax.full_name()));
-    o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(pro_cobol)?.with_open_esql(o.sql == Some(Precompiler::OpenEsql));
+    o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(pro_cobol)?.with_open_esql(o.sql == Some(Precompiler::OpenEsql)).with_db2(o.sql == Some(Precompiler::Db2));
     if o.syntax.name == "MF" && o.project.is_none() {
         let current = std::env::current_dir().map_err(|e| e.to_string())?;
         let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
@@ -1095,7 +1097,7 @@ fn micro_focus_tabs_problem(syntax: Dialect, tab_length: Option<i32>, tab_stops:
     let (every, stops) = match syntax.characters().tabs {
         cobaltite_cobol::sources::Tabs::Stops(n) => (i32::try_from(n).unwrap_or(i32::MAX), format!("every {n} columns")),
         cobaltite_cobol::sources::Tabs::OneColumn => (1, "none, with NO-SOURCETABSTOP".to_string()),
-        cobaltite_cobol::sources::Tabs::AsTheProject => return None,
+        cobaltite_cobol::sources::Tabs::AsTheProject | cobaltite_cobol::sources::Tabs::PaddedAsTheProject => return None,
     };
     let given = match (tab_length.filter(|n| *n != every), tab_stops) {
         (None, false) => return None,
@@ -1809,7 +1811,7 @@ fn semantic_on_threads(o: &Options, shared: &reading::Shared, config: &ParserCon
 /// the `number` of the file.
 fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading, file: &Path, show: Show, classes: &mut with_data::Classes, number: usize) -> Semantic {
     let mut found = Semantic::default();
-    let read = match reading.read(o, file) {
+    let mut read = match reading.read(o, file) {
         Ok(r) => r,
         Err(reading::Failed(e, code)) => {
             found.errors = format!("{e}\n");
@@ -1851,6 +1853,10 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             false => endings_text.push_str(&format!("{}: warning: {}\n", place(&w.position), w.text)),
         }
     }
+    // A copybook which cannot be read alone is no fault (HRLHLHCOMP02), so the one error, that of the parser, is information. With
+    // --for the files are the sources of the commands, which refuse it.
+    let is_part = read.results.is_only_part && read.is_copybook && matches!(show, Show::Problems | Show::Lint) && o.asked.is_empty();
+    let part = if is_part { std::mem::take(&mut read.results.errors) } else { Vec::new() };
     let results = &read.results;
     // What --strict finds, which check and lint count as problems.
     let strict = match &results.tree {
@@ -1877,6 +1883,15 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
     };
     let tree = match &results.tree {
         Some(t) if results.valid => t,
+        _ if is_part => {
+            // The text output tells what is to be corrected.
+            for m in part.iter().filter(|_| o.json) {
+                let at = m.token.as_ref().map_or_else(|| paths.file(file), |t| paths.token(file, t));
+                found.diagnostics.push(json::diagnostic("info", "syntax", ids::SYNTAX_COPYBOOK_PART, &cobaltite_semantics::source_units::copybook_part(&m.full_text()), at));
+            }
+            tell_noticed(&mut found);
+            return found;
+        }
         _ => {
             if o.json {
                 found.diagnostics.push(json::diagnostic("error", "syntax", ids::SYNTAX_UNPARSABLE, &format!("Could not parse {}", file.display()), paths.file(file)));
@@ -2004,7 +2019,8 @@ fn cmd_format(o: &Options) -> ExitCode {
         case: o.case,
         width: o.width,
     };
-    let (mut refused, mut changed) = (0, 0);
+    // `parts`: copybooks which cannot be read alone, which is no fault.
+    let (mut refused, mut parts, mut changed) = (0, 0, 0);
     for file in &files {
         let bytes = match std::fs::read(file) {
             Ok(b) => b,
@@ -2013,6 +2029,7 @@ fn cmd_format(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
+        let is_copybook;
         let formatted = match (&mut project, &parser) {
             (Some((project, session)), _) => {
                 let full = run::full_name(file);
@@ -2022,10 +2039,11 @@ fn cmd_format(o: &Options) -> ExitCode {
                 settings.unspecified_command = o.unspecified_arguments.clone();
                 reading::tell_encoding(project, Path::new(&*full));
                 reading::tell_settings(&settings);
+                is_copybook = cobaltite_backend::session::is_copybook_of(Path::new(&*full), &settings);
                 match session.formatting(&full, &settings) {
                     Ok(f) => {
                         let encoding = Some(f.encoding.as_str()).filter(|e| !e.trim().is_empty());
-                        cobaltite_cli::format::format_bytes_with(&f.parser, Some(file), &bytes, encoding, f.cuts_ctrl_z, &style)
+                        cobaltite_cli::format::format_bytes_told(&f.parser, Some(file), &bytes, encoding, f.cuts_ctrl_z, &style)
                     }
                     Err(e) => {
                         eprintln!("{}: {}", file.display(), e.message);
@@ -2033,11 +2051,19 @@ fn cmd_format(o: &Options) -> ExitCode {
                     }
                 }
             }
-            (None, Some(parser)) => cobaltite_cli::format::format_bytes_with(parser, Some(file), &bytes, encoding.as_deref(), !o.syntax.keeps_ctrl_z(), &style),
+            (None, Some(parser)) => {
+                is_copybook = reading::is_copybook(o, file);
+                cobaltite_cli::format::format_bytes_told(parser, Some(file), &bytes, encoding.as_deref(), !o.syntax.keeps_ctrl_z(), &style)
+            }
             (None, None) => unreachable!("a parser or a project"),
         };
-        let out = match formatted {
-            Ok(out) => out,
+        let (out, told) = match formatted {
+            Ok(formatted) => formatted,
+            Err(cobaltite_cli::format::Refusal::OnlyPart(why)) if is_copybook => {
+                eprintln!("{}: not formatted, as {}", file.display(), cobaltite_semantics::source_units::copybook_part(&why));
+                parts += 1;
+                continue;
+            }
             Err(why) => {
                 eprintln!("{}: {}", file.display(), why);
                 refused += 1;
@@ -2048,6 +2074,9 @@ fn cmd_format(o: &Options) -> ExitCode {
             continue;
         }
         changed += 1;
+        if let Some(told) = told {
+            eprintln!("{}: {told}", file.display());
+        }
         if o.check {
             println!("{}", file.display());
         } else if let Err(e) = targets::write(file, &out) {
@@ -2056,7 +2085,7 @@ fn cmd_format(o: &Options) -> ExitCode {
         }
     }
     let verb = if o.check { "would be changed" } else { "changed" };
-    eprintln!("{} files, {} {}, {} not formatted", files.len(), changed, verb, refused);
+    eprintln!("{} files, {} {}, {} not formatted", files.len(), changed, verb, refused + parts);
     if refused > 0 || (o.check && changed > 0) { ExitCode::from(1) } else { ExitCode::SUCCESS }
 }
 
@@ -2072,10 +2101,10 @@ fn cmd_unknown(o: &Options) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let (mut failed, mut places, mut skipped, mut words) = (0, 0, 0, 0);
+    let (mut failed, mut parts, mut places, mut skipped, mut words) = (0, 0, 0, 0, 0);
     let mut out = std::io::stdout().lock();
     for file in &files {
-        let results = match parser.parse_file(file) {
+        let mut results = match parser.parse_file(file) {
             Ok(r) => r,
             Err(e) => {
                 eprintln!("{}: {}", file.display(), e);
@@ -2084,6 +2113,14 @@ fn cmd_unknown(o: &Options) -> ExitCode {
         };
         if !line_endings_taken(o, file, &results) {
             failed += 1;
+            continue;
+        }
+        if reading::is_part(o, file, &results) {
+            for m in std::mem::take(&mut results.errors) {
+                eprintln!("{}: {}", file.display(), cobaltite_semantics::source_units::copybook_part(&m.to_string()));
+            }
+            report_messages(file, &results);
+            parts += 1;
             continue;
         }
         let tree = match &results.tree {
@@ -2105,9 +2142,10 @@ fn cmd_unknown(o: &Options) -> ExitCode {
         }
     }
     eprintln!(
-        "{} files, {} failed to parse; {} of {} words not understood ({:.3}%), in {} places",
+        "{} files, {} failed to parse{}; {} of {} words not understood ({:.3}%), in {} places",
         files.len(),
         failed,
+        if parts > 0 { format!(", {parts} copybooks which cannot be read alone") } else { String::new() },
         skipped,
         words,
         if words == 0 { 0.0 } else { 100.0 * skipped as f64 / words as f64 },

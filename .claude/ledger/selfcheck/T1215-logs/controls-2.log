@@ -1,0 +1,56 @@
+pool-run: took i-028999688ff54d86c (4 other runs there)
+pool-run: t1215-mut starts from the build of none
+== MUT 0
+32 of 953 cases (COBALTITE_CASES)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 18.23s
+== MUT 1
+32 of 953 cases (COBALTITE_CASES)
+5 of 32 cases differ:
+calls-1469 returning-renames: the item RENAMES others, and S never names R (HRLHLHDPF602)
+java: Some(1)
+/home/ubuntu/t/tmp/call_cases-2874092/calls-1469/m.cbl:15:1: not supported in Java: CALL with LR
+/home/ubuntu/t/tmp/call_cases-2874092/calls-1469/m.cbl:17:1: not supported in Java: CALL with LR
+calls-1470 returning-renames-number: the item RENAMES one number (HRLHLHDPF602)
+java: Some(0)
+calls-1471 returning-part-of-renames: a part, with literals, of an item which RENAMES others (HRLHLHDPF602)
+java: Some(1)
+/home/ubuntu/t/tmp/call_cases-2874092/calls-1471/m.cbl:15:1: not supported in Java: CALL with LR
+/home/ubuntu/t/tmp/call_cases-2874092/calls-1471/m.cbl:17:1: not supported in Java: CALL with LR
+calls-1472 invoke-returning-renames: the same with INVOKE (HRLHLHDPF602)
+java: Some(1)
+/home/ubuntu/t/tmp/call_cases-2874092/calls-1472/m.cbl:18:1: not supported in Java: CALL with LR
+/home/ubuntu/t/tmp/call_cases-2874092/calls-1472/m.cbl:20:1: not supported in Java: CALL with LR
+calls-1477 returning-part-of-renames-ssrange: with SSRANGE"2" a part which starts in an item (HRLHLHDPF602)
+java: Some(1)
+/home/ubuntu/t/tmp/call_cases-2874092/calls-1477/m.cbl:16:1: not supported in Java: CALL with LR
+/home/ubuntu/t/tmp/call_cases-2874092/calls-1477/m.cbl:18:1: not supported in Java: CALL with LR
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 11.59s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+== MUT 2
+32 of 953 cases (COBALTITE_CASES)
+1 of 32 cases differ:
+calls-1470 returning-renames-number: the item RENAMES one number (HRLHLHDPF602)
+java: Some(3)
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 12.84s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+== MUT 3
+32 of 953 cases (COBALTITE_CASES)
+3 of 32 cases differ:
+calls-1473 returning-part-before-argument: a part which starts in an item is found before the arguments, and S never names R (HRLHLHDPF602)
+java: Some(1)
+M.java:47: error: cannot find symbol
+M.java:58: error: cannot find symbol
+calls-1475 returning-part-of-unbounded: a part of an element of OCCURS UNBOUNDED, and S never names R (HRLHLHDPF602)
+java: Some(1)
+M.java:40: error: cannot find symbol
+M.java:53: error: cannot find symbol
+calls-1476 using-part-never-named: S never names the parameter which gets a part, or a group with OCCURS UNBOUNDED (HRLHLHDPF602)
+java: Some(1)
+M.java:38: error: cannot find symbol
+M.java:44: error: cannot find symbol
+M.java:50: error: cannot find symbol
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 13.40s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:

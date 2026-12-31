@@ -205,6 +205,7 @@ fn cycle(session: &mut Session, set: &GrammarSet, root: &Path, open: &mut Open, 
     let options = cobaltite_semantics::Options {
         rules,
         hirdb: retained.sql == SqlPrecompiler::HiRdb,
+        db2: retained.sql == SqlPrecompiler::Db2,
         pro_cobol: retained.sql == SqlPrecompiler::Oracle,
         open_esql: retained.sql == SqlPrecompiler::OpenEsql,
         oracle: retained.oracle,

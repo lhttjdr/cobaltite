@@ -1,0 +1,17 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NUR.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(8) VALUE "ABCDEFGH".
+       01 OWN PIC X(4) VALUE SPACES.
+       01 OR2 REDEFINES OWN PIC X(4).
+       01 Z PIC 9 VALUE 0.
+       01 PT USAGE POINTER.
+       LINKAGE SECTION.
+       01 L PIC X(8).
+       01 M PIC 9(4).
+       PROCEDURE DIVISION.
+           MOVE "ab" TO OWN
+           UNSTRING OWN DELIMITED BY "," INTO A OR2
+           DISPLAY "[" OWN "]"
+           GOBACK.

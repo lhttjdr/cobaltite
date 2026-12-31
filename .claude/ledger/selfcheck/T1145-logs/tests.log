@@ -1,0 +1,35 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0b8cc9d134862b408 (2 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 1 test
+test rows_and_programs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 46 filtered out; finished in 0.02s
+
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 7 tests
+test any_length_two_sources ... ok
+test any_length_check_for ... ok
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test any_length_time_and_memory ... ok
+test any_length_accept_input_and_date ... ok
+test any_length_other_dialects ... ok
+test any_length_check_and_lint_silent ... ok
+test any_length_cases ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 13.34s
+
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test data_cases has been running for over 60 seconds
+test data_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 46 filtered out; finished in 90.99s

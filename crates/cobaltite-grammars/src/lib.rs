@@ -25,6 +25,7 @@ pub mod notes;
 pub mod open_esql;
 pub mod pro_cobol;
 pub mod reserved;
+pub mod source_units;
 pub mod tokens;
 pub mod window1;
 pub mod words;

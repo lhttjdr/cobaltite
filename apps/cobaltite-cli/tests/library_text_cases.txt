@@ -1416,9 +1416,99 @@ call other-way "CBL_TOUPPER" using s by value 3 returning st
 stop run.
 --- out
 --- told
-not supported: CALL "CBL_TOUPPER", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19) (UCA021
+not supported: CALL "CBL_TOUPPER", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19); with CALL-CONVENTION 0 IS STD in SPECIAL-NAMES, CALL STD "CBL_TOUPPER" calls it by the standard call convention (UCA021
 --- java
 not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19)
+=== mlt-068-item the call convention 1024 with the name in an item (HHMXCHMIXL19)
+--- status stops dialect MF compiled yes java refused
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+    call-convention 1024 is other-way.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 n pic x(12) value "CBL_TOUPPER".
+01 st pic s9(4) comp-5.
+procedure division.
+display "start"
+call other-way n using s by value 3 returning st
+stop run.
+--- out
+start
+--- told
+not supported: CALL "CBL_TOUPPER", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19); with CALL-CONVENTION 0 IS STD in SPECIAL-NAMES, CALL STD "CBL_TOUPPER" calls it by the standard call convention (UCA021
+--- java
+not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19)
+=== mlt-068-std-literal the way out which the message names (HHMXCHMIXL19 HRCLRHCALL53)
+--- status 0 dialect MF compiled yes java refused
+$set defaultcalls"1024"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+    call-convention 0 is std.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 st pic s9(4) comp-5.
+procedure division.
+display "start"
+call std "CBL_TOUPPER" using s by value 3 returning st
+display s
+move 0 to return-code stop run.
+--- out
+start
+ABC
+--- java
+not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19)
+=== mlt-068-std-name the way out which the message names (HHMXCHMIXL19 HRCLRHCALL53)
+--- status 0 dialect MF compiled yes java refused
+$set defaultcalls"1024"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+    call-convention 0 is std.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 n pic x(12) value "CBL_TOUPPER".
+01 st pic s9(4) comp-5.
+procedure division.
+display "start"
+call std n using s by value 3 returning st
+display s
+move 0 to return-code stop run.
+--- out
+start
+ABC
+--- java
+not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19)
+=== mlt-068-std-java the same without DEFAULTCALLS"1024", also in Java (HHMXCHMIXL19 HRCLRHCALL53)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+    call-convention 0 is std.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 st pic s9(4) comp-5.
+procedure division.
+display "start"
+call std "CBL_TOUPPER" using s by value 3 returning st
+display s
+move 0 to return-code stop run.
+--- out
+start
+ABC
 === mlt-052 too few parameters (HRCLRHCALL53)
 --- status stops dialect MF compiled no java refused
 identification division.

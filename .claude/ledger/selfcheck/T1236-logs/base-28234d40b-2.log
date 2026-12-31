@@ -1,0 +1,105 @@
+pool-run: took i-0cf817116765b1558 (1 other runs there)
+pool-run: t1236base starts from the build of c0ba18f03
+=== cargo test --locked --no-fail-fast -p cobaltite-java --lib names::tests::the_runtime_uses_these_of_java_lang -- --exact --nocapture
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde_json v1.0.157
+   Compiling syn v3.0.10
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 12.29s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-java/54131b31aede43d5/out/cobaltite_java-54131b31aede43d5)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-java/54131b31aede43d5/out/cobaltite_java-54131b31aede43d5)
+
+running 1 test
+test names::tests::the_runtime_uses_these_of_java_lang ... FAILED
+
+failures:
+
+failures:
+    names::tests::the_runtime_uses_these_of_java_lang
+
+test result: FAILED
+thread 'names::tests::the_runtime_uses_these_of_java_lang' (1496319) panicked at crates/cobaltite-java/src/names.rs:214:9:
+assertion `left == right` failed
+  left: ["ArithmeticException", "AssertionError", "AutoCloseable", "Boolean", "Character", "CharSequence", "Class", "ClassCastException", "ClassNotFoundException", "Comparable", "Double", "Exception", "ExceptionInInitializerError", "Float", "IllegalArgumentException", "IllegalStateException", "IndexOutOfBoundsException", "Integer", "LinkageError", "Long", "Math", "NoSuchFieldException", "NoSuchMethodException", "Number", "NumberFormatException", "Object", "OutOfMemoryError", "Override", "ReflectiveOperationException", "Runtime", "RuntimeException", "Short", "StackTraceElement", "StackWalker", "String", "StringBuilder", "SuppressWarnings", "System", "Thread", "Throwable"]
+ right: ["ArithmeticException", "AssertionError", "AutoCloseable", "Boolean", "Character", "CharSequence", "Class", "ClassCastException", "ClassNotFoundException", "Comparable", "Double", "Exception", "ExceptionInInitializerError", "Float", "IllegalArgumentException", "IllegalStateException", "IndexOutOfBoundsException", "Integer", "LinkageError", "Long", "Math", "Number", "NumberFormatException", "Object", "OutOfMemoryError", "Override", "ReflectiveOperationException", "Runtime", "RuntimeException", "Short", "StackTraceElement", "String", "StringBuilder", "SuppressWarnings", "System", "Thread", "Throwable"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `-p cobaltite-java --lib`
+error: 1 target failed:
+    `-p cobaltite-java --lib`
+=== cargo test --locked --no-fail-fast -p cobaltite-cli --test graph passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph -- --exact --nocapture
+   Compiling smallvec v1.16.6
+   Compiling syn v3.0.10
+   Compiling parking_lot_core v0.9.12
+   Compiling parking_lot v0.12.5
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling crossterm v0.29.0
+   Compiling thiserror v2.0.21
+   Compiling cobs v0.3.0
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 16.62s
+  Executable tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
+
+running 1 test
+test passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph ... FAILED
+
+failures:
+
+failures:
+    passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 106 filtered out; finished in 0.33s
+
+
+thread 'passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph' (1508691) panicked at apps/cobaltite-cli/tests/graph.rs:601:9:
+EXEC SQL INSERT INTO T VALUES (ENCRYPTBYPASSPHRASE('***', :NAME, 1, 'A')) END-EXEC: [("statement:P//#1", "EXEC SQL CREATE LOGIN L WITH PASSWORD = '***' END-EXEC", None), ("statement:P//#10", "EXEC SQL CREATE MASTER KEY ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#100", "EXEC SQL CALL SYSPROC.DSNLEUSR('***', '***', '***', '***', '***', :NAME) END-EXEC", None), ("statement:P//#101", "EXEC SQL EXECUTE IMMEDIATE 'SET ENCRYPTION PASSWORD = ''***''' END-EXEC", None), ("statement:P//#102", "EXEC SQL SET ENCRYPTION PASSWORD = :Q END-EXEC", None), ("statement:P//#103", "EXEC SQL SET ENCRYPTION PASSWORD :Q WITH HINT :NAME END-EXEC", None), ("statement:P//#104", "EXEC SQL INSERT INTO T VALUES (ENCRYPT(:NAME, :Q)) END-EXEC", None), ("statement:P//#105", "EXEC SQL SELECT DECRYPT_CHAR(A, :Q) INTO :NAME FROM T END-EXEC", None), ("statement:P//#106", "EXEC SQL CALL SYSPROC.ADMIN_JOB_SUBMIT(:NAME, :Q, ***) END-EXEC", None), ("statement:P//#107", "EXEC SQL EXEC sp_setapprole :NAME, :Q END-EXEC", None), ("statement:P//#108", "EXEC SQL EXEC sp_setapprole @rolename = :NAME, @password = :Q END-EXEC", None), ("statement:P//#109", "STOP RUN", None), ("statement:P//#11", "EXEC SQL ALTER MASTER KEY REGENERATE WITH ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#12", "EXEC SQL ALTER MASTER KEY DROP ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#13", "EXEC SQL OPEN MASTER KEY DECRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#14", "EXEC SQL BACKUP MASTER KEY TO FILE = 'F' ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#15", "EXEC SQL RESTORE MASTER KEY FROM FILE = 'F' DECRYPTION BY PASSWORD = '***' ENCRYPTION BY PASSWORD = '***' FORCE END-EXEC", None), ("statement:P//#16", "EXEC SQL BACKUP SERVICE MASTER KEY TO FILE = 'F' ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#17", "EXEC SQL RESTORE SERVICE MASTER KEY FROM FILE = 'F' DECRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#18", "EXEC SQL ALTER SERVICE MASTER KEY WITH OLD_ACCOUNT = 'A', OLD_PASSWORD = '***' END-EXEC", None), ("statement:P//#19", "EXEC SQL ALTER SERVICE MASTER KEY WITH NEW_ACCOUNT = 'A', NEW_PASSWORD = '***' END-EXEC", None), ("statement:P//#2", "EXEC SQL CREATE LOGIN L WITH PASSWORD = N'***' MUST_CHANGE, CHECK_EXPIRATION = ON END-EXEC", None), ("statement:P//#20", "EXEC SQL CREATE CERTIFICATE C ENCRYPTION BY PASSWORD = '***' WITH SUBJECT = 'S' END-EXEC", None), ("statement:P//#21", "EXEC SQL CREATE CERTIFICATE C FROM FILE = 'F' WITH PRIVATE KEY (FILE = 'K', DECRYPTION BY PASSWORD = '***', ENCRYPTION BY PASSWORD = '***') END-EXEC", None), ("statement:P//#22", "EXEC SQL ALTER CERTIFICATE C WITH PRIVATE KEY (DECRYPTION BY PASSWORD = '***', ENCRYPTION BY PASSWORD = '***') END-EXEC", None), ("statement:P//#23", "EXEC SQL BACKUP CERTIFICATE C TO FILE = 'F' WITH PRIVATE KEY (FILE = 'K', ENCRYPTION BY PASSWORD = '***', DECRYPTION BY PASSWORD = '***') END-EXEC", None), ("statement:P//#24", "EXEC SQL CREATE ASYMMETRIC KEY K WITH ALGORITHM = RSA_2048 ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#25", "EXEC SQL ALTER ASYMMETRIC KEY K WITH PRIVATE KEY (ENCRYPTION BY PASSWORD = '***', DECRYPTION BY PASSWORD = '***') END-EXEC", None), ("statement:P//#26", "EXEC SQL CREATE SYMMETRIC KEY K WITH ALGORITHM = AES_256, KEY_SOURCE = '***', IDENTITY_VALUE = '***' ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#27", "EXEC SQL ALTER SYMMETRIC KEY K ADD ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#28", "EXEC SQL OPEN SYMMETRIC KEY K DECRYPTION BY CERTIFICATE C WITH PASSWORD = '***' END-EXEC", None), ("statement:P//#29", "EXEC SQL OPEN SYMMETRIC KEY K DECRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#3", "EXEC SQL CREATE LOGIN [D\\L] WITH PASSWORD='***', DEFAULT_DATABASE = [M] END-EXEC", None), ("statement:P//#30", "EXEC SQL BACKUP SYMMETRIC KEY K TO FILE = 'F' ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#31", "EXEC SQL RESTORE SYMMETRIC KEY K FROM FILE = 'F' DECRYPTION BY PASSWORD = '***' ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#32", "EXEC SQL ADD SIGNATURE TO P BY CERTIFICATE C WITH PASSWORD = '***' END-EXEC", None), ("statement:P//#33", "EXEC SQL ADD SIGNATURE TO P BY ASYMMETRIC KEY K WITH PASSWORD = '***' END-EXEC", None), ("statement:P//#34", "EXEC SQL CREATE CREDENTIAL C WITH IDENTITY = 'U', SECRET = '***' END-EXEC", None), ("statement:P//#35", "EXEC SQL ALTER CREDENTIAL C WITH IDENTITY = 'U', SECRET = '***' END-EXEC", None), ("statement:P//#36", "EXEC SQL CREATE DATABASE SCOPED CREDENTIAL C WITH IDENTITY = 'U', SECRET = '***' END-EXEC", None), ("statement:P//#37", "EXEC SQL ALTER DATABASE SCOPED CREDENTIAL C WITH IDENTITY = 'U', SECRET = '***' END-EXEC", None), ("statement:P//#38", "EXEC SQL COPY INTO T FROM 'F' WITH (CREDENTIAL = (IDENTITY = 'U', SECRET = '***'), FIELDTERMINATOR = ',') END-EXEC", None), ("statement:P//#39", "EXEC SQL RESTORE DATABASE D FROM DISK = 'F' WITH PASSWORD = '***', MEDIAPASSWORD = '***', RECOVERY END-EXEC", None), ("statement:P//#4", "EXEC SQL ALTER LOGIN L WITH PASSWORD = '***' OLD_PASSWORD = '***' END-EXEC", None), ("statement:P//#40", "EXEC SQL RESTORE LABELONLY FROM DISK = 'F' WITH MEDIAPASSWORD = '***' END-EXEC", None), ("statement:P//#41", "EXEC SQL SELECT PWDENCRYPT('***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#42", "EXEC SQL SELECT A INTO :NAME FROM T WHERE PWDCOMPARE('***', B) = 1 END-EXEC", None), ("statement:P//#43", "EXEC SQL INSERT INTO T VALUES (ENCRYPTBYPASSPHRASE('***', :NAME, 1, '***')) END-EXEC", None), ("statement:P//#44", "EXEC SQL SELECT DECRYPTBYPASSPHRASE('***', A, 1, '***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#45", "EXEC SQL SELECT CERTPRIVATEKEY(1, '***', '***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#46", "EXEC SQL SELECT DECRYPTBYASYMKEY(1, A, N'***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#47", "EXEC SQL SELECT DECRYPTBYCERT(CERT_ID('***'), A, N'***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#48", "EXEC SQL SELECT DECRYPTBYKEYAUTOASYMKEY(1, N'***', A) INTO :NAME FROM T END-EXEC", None), ("statement:P//#49", "EXEC SQL SELECT DECRYPTBYKEYAUTOCERT(CERT_ID('***'), N'***', A) INTO :NAME FROM T END-EXEC", None), ("statement:P//#5", "EXEC SQL ALTER LOGIN L WITH PASSWORD = '***' UNLOCK, NAME = L2 END-EXEC", None), ("statement:P//#50", "EXEC SQL SELECT SIGNBYASYMKEY(1, A, N'***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#51", "EXEC SQL SELECT SIGNBYCERT(CERT_ID('***'), A, '***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#52", "EXEC SQL SELECT A INTO :NAME FROM OPENROWSET('***', '***'; '***'; '***', D.S.T) END-EXEC", None), ("statement:P//#53", "EXEC SQL SELECT A INTO :NAME FROM OPENROWSET('***', '***', '***') END-EXEC", None), ("statement:P//#54", "EXEC SQL SELECT A INTO :NAME FROM OPENDATASOURCE('***', '***').D.S.T END-EXEC", None), ("statement:P//#55", "EXEC SQL EXEC sp_addlogin '***', '***', '***' END-EXEC", None), ("statement:P//#56", "EXEC SQL EXECUTE sp_addlogin @loginame = '***', @passwd = N'***', @defdb = '***' END-EXEC", None), ("statement:P//#57", "EXEC SQL EXEC sp_addlogin ***, *** END-EXEC", None), ("statement:P//#58", "EXEC SQL EXEC sp_password '***', '***', '***' END-EXEC", None), ("statement:P//#59", "EXEC SQL EXEC master..sp_password @old = NULL, @new = '***' END-EXEC", None), ("statement:P//#6", "EXEC SQL CREATE USER U WITH PASSWORD = '***', DEFAULT_SCHEMA = S END-EXEC", None), ("statement:P//#60", "EXEC SQL EXEC sp_addapprole '***', '***' END-EXEC", None), ("statement:P//#61", "EXEC SQL EXEC sys.sp_setapprole '***', '***', '***' END-EXEC", None), ("statement:P//#62", "EXEC SQL EXEC [sys].[sp_setapprole] @rolename = '***', @password = '***' END-EXEC", None), ("statement:P//#63", "EXEC SQL EXEC sp_approlepassword '***', '***' END-EXEC", None), ("statement:P//#64", "EXEC SQL EXEC @R = sp_approlepassword @rolename = '***', @newpwd = '***' END-EXEC", None), ("statement:P//#65", "EXEC SQL EXEC sp_addlinkedsrvlogin '***', '***', NULL, '***', '***' END-EXEC", None), ("statement:P//#66", "EXEC SQL EXEC sp_addlinkedsrvlogin @rmtsrvname = '***', @useself = '***', @rmtuser = '***', @rmtpassword = '***' END-EXEC", None), ("statement:P//#67", "EXEC SQL EXEC sp_addlinkedserver @server = '***', @provstr = '***' END-EXEC", None), ("statement:P//#68", "EXEC SQL EXEC sp_addlinkedserver '***', '', '***', NULL, NULL, '***' END-EXEC", None), ("statement:P//#69", "EXEC SQL EXEC sp_control_dbmasterkey_password @db_name = '***', @password = '***', @action = '***' END-EXEC", None), ("statement:P//#7", "EXEC SQL ALTER USER U WITH PASSWORD = '***' OLD_PASSWORD = '***' END-EXEC", None), ("statement:P//#70", "EXEC SQL EXEC sp_changedistributor_password '***' END-EXEC", None), ("statement:P//#71", "EXEC SQL EXEC sp_change_users_login '***', '***', NULL, '***' END-EXEC", None), ("statement:P//#72", "EXEC SQL EXEC sysmail_add_account_sp @account_name = '***', @username = '***', @password = '***' END-EXEC", None), ("statement:P//#73", "EXEC SQL CALL sp_addlogin('***', '***') END-EXEC", None), ("statement:P//#74", "EXEC SQL EXEC ('CREATE LOGIN L WITH PASSWORD = ''***''') END-EXEC", None), ("statement:P//#75", "EXEC SQL EXEC sp_executesql N'ALTER LOGIN L WITH PASSWORD = N''***'' OLD_PASSWORD = ''***''' END-EXEC", None), ("statement:P//#76", "EXEC SQL EXECUTE IMMEDIATE 'CREATE LOGIN L WITH PASSWORD = ''***'', CHECK_POLICY = OFF' END-EXEC", None), ("statement:P//#77", "EXEC SQL EXECUTE IMMEDIATE 'EXEC (''CREATE LOGIN L WITH PASSWORD = ''''***'''''')' END-EXEC", None), ("statement:P//#78", "EXEC SQL PREPARE S1 FROM 'EXEC sp_setapprole ''***'', ''***''' END-EXEC", None), ("statement:P//#79", "EXEC SQL SET ENCRYPTION PASSWORD = '***' END-EXEC", None), ("statement:P//#8", "EXEC SQL CREATE APPLICATION ROLE R WITH PASSWORD = '***', DEFAULT_SCHEMA = S END-EXEC", None), ("statement:P//#80", "EXEC SQL SET ENCRYPTION PASSWORD '***' WITH HINT 'H' END-EXEC", None), ("statement:P//#81", "EXEC SQL SET ENCRYPTION PASSWORD = '***' WITH HINT = 'H' END-EXEC", None), ("statement:P//#82", "EXEC SQL INSERT INTO T VALUES (ENCRYPT(:NAME, '***', '***')) END-EXEC", None), ("statement:P//#83", "EXEC SQL UPDATE T SET A = ENCRYPT_TDES(:NAME, '***') END-EXEC", None), ("statement:P//#84", "EXEC SQL SELECT DECRYPT_CHAR(A, '***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#85", "EXEC SQL SELECT DECRYPT_BIN(A, '***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#86", "EXEC SQL SELECT DECRYPT_BIT(A, '***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#87", "EXEC SQL SELECT DECRYPT_DB(A, '***', 1208) INTO :NAME FROM T END-EXEC", None), ("statement:P//#88", "EXEC SQL CREATE USER MAPPING FOR U SERVER S OPTIONS (REMOTE_AUTHID 'R', REMOTE_PASSWORD '***') END-EXEC", None), ("statement:P//#89", "EXEC SQL ALTER USER MAPPING FOR U SERVER S OPTIONS (SET REMOTE_PASSWORD '***') END-EXEC", None), ("statement:P//#9", "EXEC SQL ALTER APPLICATION ROLE R WITH NAME = R2, PASSWORD = '***' END-EXEC", None), ("statement:P//#90", "EXEC SQL CREATE SERVER S TYPE DB2/ZOS VERSION 11 WRAPPER DRDA AUTHORIZATION \"A\" PASSWORD \"***\" OPTIONS (DBNAME 'D') END-EXEC", None), ("statement:P//#91", "EXEC SQL CREATE SERVER S TYPE DB2/ZOS VERSION 11 WRAPPER DRDA AUTHORIZATION A PASSWORD *** END-EXEC", None), ("statement:P//#92", "EXEC SQL CREATE SERVER S WRAPPER OLEDB OPTIONS (CONNECTSTRING '***') END-EXEC", None), ("statement:P//#93", "EXEC SQL CREATE FUNCTION F () RETURNS TABLE (A INTEGER) LANGUAGE OLEDB EXTERNAL NAME '***' END-EXEC", None), ("statement:P//#94", "EXEC SQL CREATE EXTERNAL TABLE T (A INT) USING (DATAOBJECT '***' SWIFT('***', '***', '***', '***')) END-EXEC", None), ("statement:P//#95", "EXEC SQL CREATE EXTERNAL TABLE T (A INT) USING (DATAOBJECT '***' S3('***', '***', '***', '***')) END-EXEC", None), ("statement:P//#96", "EXEC SQL CREATE EXTERNAL TABLE T (A INT) USING (DATAOBJECT '***' AZURE('***', '***', '***', '***')) END-EXEC", None), ("statement:P//#97", "EXEC SQL SELECT SOAPHTTPNV('***', '***', '***') INTO :NAME FROM T END-EXEC", None), ("statement:P//#98", "EXEC SQL CALL SYSPROC.ADMIN_JOB_SUBMIT('***', '***', :NAME) END-EXEC", None), ("statement:P//#99", "EXEC SQL CALL SYSPROC.ADMIN_TASK_ADD('***', '***', NULL) END-EXEC", None)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+error: test failed, to rerun pass `-p cobaltite-cli --test graph`
+error: 1 target failed:
+    `-p cobaltite-cli --test graph`
+BASE2_EXIT=1
+pool-run: sccache: Compile requests 61 Cache hits 51 Cache misses 0 Non-cacheable calls 9 

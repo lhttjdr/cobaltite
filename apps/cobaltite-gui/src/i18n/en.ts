@@ -101,6 +101,7 @@ export const en = {
     replaced: "Put here by REPLACING",
     understood: "understood",
     notParsed: "This file could not be parsed",
+    onlyPart: "A copybook which cannot be read alone",
     skipped: (n: number) => `${n} skipped passage${s(n)}`,
     problems: (n: number) => `${n} problem${s(n)}`,
     warnings: (n: number) => `${n} warning${s(n)}`,
@@ -118,6 +119,7 @@ export const en = {
     skippedText: (words: number, within: string) => `${words} word${s(words)} in ${within} ${words === 1 ? "is" : "are"} not in the grammar`,
     error: "Error",
     warning: "Warning",
+    info: "Information",
   },
 
   /** The areas of a line in fixed format. */

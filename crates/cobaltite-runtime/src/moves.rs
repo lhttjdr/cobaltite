@@ -194,7 +194,7 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
                 to.put_signed(target, from.get(bytes)?, false, false, true);
                 return Ok(());
             }
-            Kind::Edited(e) | Kind::NationalEdited(e) if e.is_numeric && e.has_sign() && from.is_negative_zero(bytes) => crate::number::negative_zero_edited()?,
+            _ if kind.zero_sign() == crate::ZeroSign::Shown && from.is_negative_zero(bytes) => crate::number::negative_zero_edited()?,
             _ => {}
         }
     }
@@ -741,12 +741,16 @@ pub enum Style {
     /// Micro Focus with DISPSIGN of the dialects of the IBM mainframe (GUID-D16C5A95).
     MicroFocusCompat,
     MicroFocusSep,
+    /// As `MicroFocus`, but COMP-3 with a sign as with `MicroFocusCompat` (KB 2315, the point UDT078).
+    MicroFocusComp3Compat,
+    /// The same, and an included sign of USAGE DISPLAY as it is stored (release notes of Visual COBOL 3.0, 2879364).
+    MicroFocusAsStored,
 }
 
 impl Style {
     /// By the rules of Micro Focus, whatever is done with the sign.
     pub fn follows_micro_focus(self) -> bool {
-        matches!(self, Style::MicroFocus | Style::MicroFocusCompat | Style::MicroFocusSep)
+        matches!(self, Style::MicroFocus | Style::MicroFocusCompat | Style::MicroFocusSep | Style::MicroFocusComp3Compat | Style::MicroFocusAsStored)
     }
 }
 
@@ -811,7 +815,11 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
     if !n.signed {
         return Ok(digits);
     }
-    let as_stored = matches!(style, Style::AsStored | Style::MicroFocusCompat);
+    if style == Style::MicroFocusAsStored && matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) {
+        return Ok(bytes.to_vec());
+    }
+    let is_packed_compat = n.repr == Repr::Packed && matches!(style, Style::MicroFocusComp3Compat | Style::MicroFocusAsStored);
+    let as_stored = is_packed_compat || matches!(style, Style::AsStored | Style::MicroFocusCompat);
     if zoned && as_stored {
         // With its own sign it is all characters already.
         let at = match n.repr {
@@ -1033,6 +1041,16 @@ mod tests {
         assert_eq!(of_mf(Packed, true, &[0x12, 0x3D]), ["-123", "12L", "-123"]);
         assert_eq!(of_mf(Binary, true, &[0xFF, 0xFE]), ["-002", "00K", "-002"]);
         assert_eq!(of_mf(Binary, true, &[0, 2]), ["+002", "002", "+002"]);
+        // With directives and dialects of the mainframe without DISPSIGN: COMP-3 as COMPAT (KB 2315, UDT078), and at 3.0 an included sign as it is
+        // stored (release notes of Visual COBOL 3.0, 2879364), the rest as MicroFocus.
+        let without = |repr, signed, bytes: &[u8]| [show(MicroFocusComp3Compat, repr, signed, bytes), show(MicroFocusAsStored, repr, signed, bytes)];
+        assert_eq!(without(Packed, true, &[0x12, 0x3D]), ["12L", "12L"]);
+        assert_eq!(without(Packed, true, &[0x12, 0x3C]), ["123", "123"]);
+        assert_eq!(without(Packed, false, &[0x12, 0x3F]), ["123", "123"]);
+        assert_eq!(without(Zoned(Last), true, b"12s"), ["123-", "12s"]);
+        assert_eq!(without(Zoned(First), true, b"q23"), ["-123", "q23"]);
+        assert_eq!(without(Zoned(Trailing), true, b"123-"), ["123-", "123-"]);
+        assert_eq!(without(Binary, true, &[0xFF, 0xFE]), ["-002", "-002"]);
     }
 
     /// NATIVE"EBCDIC" (HRCDRHCDIR4I, HRLHLHACHA01): a relation asks for the place of a byte only if it needs a direction, and the pages

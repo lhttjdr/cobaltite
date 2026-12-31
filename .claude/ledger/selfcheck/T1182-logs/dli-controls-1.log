@@ -1,0 +1,64 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-028999688ff54d86c (4 other runs there)
+test selection::selection_of_cases ... ok
+test rows_and_programs ... ok
+test first_and_last_of_insert_are_refused_at_each_level ... ok
+test check_and_lint_do_not_know_the_bytes ... ok
+test example_of_the_guide_on_an_area_filled_in_part ... ok
+test dli_cases has been running for over 60 seconds
+test ways_out_of_the_guide_for_short_items has been running for over 60 seconds
+test ways_out_of_the_guide_for_short_items ... ok
+test dli_cases ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 93.52s
+@@@MUT 1:126
+1 of 1 cases differ:
+dli-126 other calls which end well (IMS 13 Application Programming APIs SC19-3647-01, pp. 8-9, 15)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.66s
+@@@MUT 2:132
+2 of 2 cases differ:
+dli-132-repl REPL twice (EXEC DLI Commands SC18-7811-02, pp. 36, 61, 62)
+dli-132-dlet DLET after REPL (EXEC DLI Commands SC18-7811-02, pp. 36, 61, 62)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.85s
+@@@MUT 3:132
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.92s
+@@@MUT 4:200
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.92s
+@@@MUT 5:152
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.89s
+@@@MUT 6:151
+3 of 6 cases differ:
+dli-151-hidam-first HIDAM, L with insert first (IMS 13 Application Programming APIs SC19-3647-01, p. 28: the codes count for roots of HDAM a
+dli-151-phidam-first PHIDAM, L with insert first (IMS 13 Application Programming APIs SC19-3647-01, p. 28: the codes count for roots of HDAM
+dli-151-hisam-first HISAM, L with insert first (IMS 13 Application Programming APIs SC19-3647-01, p. 28: the codes count for roots of HDAM a
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.93s
+@@@MUT 7:200
+2 of 4 cases differ:
+dli-200-alone insert here, none of its type there (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28, 220)
+dli-200-unique insert here, a unique key (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28, 220)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.87s
+@@@MUT 8:165
+1 of 1 cases differ:
+dli-165 P and a search argument (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.83s
+@@@MUT 9:174
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.73s
+@@@MUT 10:166
+1 of 2 cases differ:
+dli-166-before a root before (IMS 13 Application Programming APIs SC19-3647-01, p. 222; IMS 10 Application Programming Guide SC18-9698-01, p
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.69s
+@@@MUT 11:174
+1 of 2 cases differ:
+dli-174-gnp GNP (IMS 13 Application Programming APIs SC19-3647-01, pp. 19, 222)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.68s
+@@@MUT 12:165
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.60s
+@@@MUT 13:173
+2 of 2 cases differ:
+dli-173-gu GU (IMS 13 Application Programming APIs SC19-3647-01, p. 222)
+dli-173-gn GN (IMS 13 Application Programming APIs SC19-3647-01, p. 222)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.82s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+pool-run: sccache: Compile requests 38 Cache hits 0 Cache misses 34 Non-cacheable calls 4 
+exit 0

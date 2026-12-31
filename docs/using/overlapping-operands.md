@@ -151,3 +151,112 @@ These run without a message, and their result follows the order of the character
 - **Micro Focus, `STRING` from an item into itself:** the characters go one at a time, so a character which was put is read again. `STRING X(1:4) DELIMITED BY SIZE INTO X(2:7)` makes `aaaaafgh` of `abcdefgh`. Where the characters cover a delimiter, as in `STRING X DELIMITED BY SPACE INTO X(2:7)`, the program stops with the point [URR068](../unspecified-behaviour.md#registered-points).
 - **IBM, `MOVE` which fills an item:** `MOVE X TO X(2:7)` with a space in `X(1:1)` makes all of `X` spaces.
 - **GnuCOBOL, `UNSTRING` into its own sender or delimiter:** both are read again for each item of `INTO`.
+
+## An operand which is not there
+
+Only operands which are there can share storage. One is not there if its record in the `LINKAGE SECTION` has no address, if the program was called without it or with fewer bytes, or if a subscript, a reference modification or the number of an `OCCURS DEPENDING ON` is out of range. Such an operand stops the program only if the statement comes to it, with the message for that item, such as `L is used, but it has no address`. If the statement has another error, the one it comes to first is told. Two operands which are both there stop the program at the start of the statement, also if it would not have come to one of them.
+
+This program shows `NO PIECES` and `0007`, as the `DIVIDE` does not come to the `REMAINDER`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PARTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TOTAL PIC 9(4) VALUE 7.
+       01 PIECES PIC 9 VALUE 0.
+       01 WHERE-IT-IS USAGE POINTER.
+       LINKAGE SECTION.
+       01 LEFT-OVER PIC 9(4).
+       PROCEDURE DIVISION.
+           SET WHERE-IT-IS TO ADDRESS OF TOTAL
+           SET ADDRESS OF LEFT-OVER TO NULL
+           DIVIDE TOTAL BY PIECES GIVING PIECES REMAINDER LEFT-OVER
+             ON SIZE ERROR DISPLAY "NO PIECES"
+           END-DIVIDE
+           DISPLAY TOTAL
+           GOBACK.
+```
+
+The same holds for [`STRING` and `UNSTRING`](string-subscripts.md#an-operand-which-is-not-there).
+
+Not yet so in compiled programs for an item without an address in the value of a `COMPUTE`, behind a division by zero: the program stops with the message for what is missing. There, ask before the statement: `IF ADDRESS OF L NOT = NULL`.
+
+## An own item which comes back as a parameter
+
+A program can get its own item from the `WORKING-STORAGE SECTION` or `FILE SECTION` back under another name: as a parameter, when it calls itself or a program which calls it, or by an address which a program that got the item keeps. The two names are one storage then, and a statement between them stops the program. This holds after a `CALL`, a `PERFORM` of a section with a parameter `BY REFERENCE`, `EXEC SQL WHENEVER … DO CALL` of Pro\*COBOL, and for Micro Focus an `INVOKE`. Nothing stops where the parameter is another item, where the argument was given `BY CONTENT` or `BY VALUE`, or for an item of the `LOCAL-STORAGE SECTION`, which each call has anew. A program which `EXEC CICS LINK` or `XCTL` starts has a `WORKING-STORAGE SECTION` of its own, also if it is the same program, so it goes on; only an address which it gives back in the `COMMAREA` leads to the item.
+
+This program stops at the `MOVE`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. START-IT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-ONE PIC X(8).
+       PROCEDURE DIVISION.
+           CALL "AGAIN" USING FIRST-ONE
+           GOBACK.
+       END PROGRAM START-IT.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AGAIN RECURSIVE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KEPT PIC X(8) VALUE "ABCDEFGH".
+       01 DEPTH PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 COPIED PIC X(8).
+       LINKAGE SECTION.
+       01 GIVEN PIC X(8).
+       PROCEDURE DIVISION USING GIVEN.
+           ADD 1 TO DEPTH
+           IF DEPTH = 1
+              CALL "AGAIN" USING KEPT
+              DISPLAY KEPT
+           ELSE
+              MOVE GIVEN(3:6) TO KEPT(1:6)
+           END-IF
+           GOBACK.
+       END PROGRAM AGAIN.
+```
+
+with the message:
+
+```text
+not supported: MOVE with GIVEN and KEPT, which share storage, as the manual calls the result undefined
+```
+
+Move the parameter to an item of its own first. This shows `CDEFGHGH`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. START-IT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-ONE PIC X(8).
+       PROCEDURE DIVISION.
+           CALL "AGAIN" USING FIRST-ONE
+           GOBACK.
+       END PROGRAM START-IT.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AGAIN RECURSIVE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KEPT PIC X(8) VALUE "ABCDEFGH".
+       01 DEPTH PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 COPIED PIC X(8).
+       LINKAGE SECTION.
+       01 GIVEN PIC X(8).
+       PROCEDURE DIVISION USING GIVEN.
+           ADD 1 TO DEPTH
+           IF DEPTH = 1
+              CALL "AGAIN" USING KEPT
+              DISPLAY KEPT
+           ELSE
+              MOVE GIVEN TO COPIED
+              MOVE COPIED(3:6) TO KEPT(1:6)
+           END-IF
+           GOBACK.
+       END PROGRAM AGAIN.
+```

@@ -1,0 +1,18 @@
+pool-run: took i-070cb90864e39463f (4 other runs there)
+pool-run: t1261-rm starts from the build of none
+===ONE===
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 65.48s
+
+===TWO===
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.98s
+
+===DC===
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 44 filtered out; finished in 15.02s
+
+pool-run: sccache: Compile requests 178 Cache hits 111 Cache misses 24 Non-cacheable calls 37 
+
+## precheck of 480b7ce95 against ed662c579 (selfcheck/T1261-logs/precheck.log)
+  cargo test -p cobaltite-cli --test data_cases --test usage_bytes: 67 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-rules --lib: 178 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-semantics --lib: 48 passed, 0 failed, 0 ignored (1 binaries)
+  docs (local-run.sh docs): 5 + 3 + 3 passed, 0 failed

@@ -768,7 +768,7 @@ fn settings_and_commands_of_the_guide_on_calls_hrcdrhcdir7k_hrlhlhdpf602() {
     let settings = of(&blocks, "toml\n");
     // Without the description of an input (`the_guide` of crates/cobaltite-java/tests/looks.rs) and the line for a rule file
     // (`a_rule_file_without_external_record_names_hrlhlhclanu005` of data_cases.rs).
-    let settings: Vec<&str> = settings.into_iter().filter(|s| !s.starts_with("format = 1\n") && !s.starts_with("[run]\n")).collect();
+    let settings: Vec<&str> = settings.into_iter().filter(|s| !s.starts_with("format = 1\n") && !s.starts_with("[run]\n") && !s.starts_with("[source]\nformat = \"fixed\"\n")).collect();
     let [directive, points, of_files] = settings[..] else { panic!("the settings of the guide: {settings:?}") };
     let commands: Vec<Vec<String>> = of(&blocks, "\ncobaltite ").iter()
         .map(|c| c.trim().split('\'').enumerate().flat_map(|(i, part)| if i % 2 == 1 { vec![part.to_string()] } else { part.split_whitespace().map(str::to_string).collect() }).collect()).collect();

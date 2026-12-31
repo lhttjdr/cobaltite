@@ -1,13 +1,13 @@
 # Micro Focus: the letters of a program name
 
-Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1280 to CALLS-1359. Their programs are in `design/probes/names-of-programs`, each named in brackets in its row. How a CALL works otherwise: [calls.md](calls.md).
+Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1280 to CALLS-1359 and CALLS-1410 to CALLS-1433. Their programs are in `design/probes/names-of-programs`, each named in brackets in its row. How a CALL works otherwise: [calls.md](calls.md).
 
 ## Purpose and limits
 
 Whether `CALL`, `CANCEL`, `SET … TO ENTRY` and `ADDRESS OF PROGRAM` find a program whose name has other letters (`sub`, `SUB`), and whether a `CALL` has a prototype of such a name, for Micro Focus with the directives `CASE`, `NOCASE` and `FOLD-CALL-NAME`. The other dialects keep their rules.
 
 - `ADDRESS OF PROGRAM` asks for the letters of its name here; the rest of it and its rows are in [mf-program-address.md](mf-program-address.md).
-- Not here: which level and platform has `CASE` as its default (still `NOCASE`), and names in the graph and lint, which are joined in any letters ([below](#check-lint-and-graph)).
+- Not here: which level and platform has `CASE` as its default (still `NOCASE`), and the letters of a name in an item in check, lint and graph ([below](#check-lint-and-graph)).
 - `CHAIN` is refused before it looks for a program. `LINK` and `XCTL` of CICS find a program in any letters and stay so.
 - `INVOKE` and names of classes and methods are not concerned.
 
@@ -173,7 +173,7 @@ If nothing answers, the arguments are not used and the mark says nothing.
 - `pp` without `AS` calls `pp` by one reading and `PP` by the other. A `PROGRAM-ID. pp.` is found by both, so the halves agree and nothing is settled (CALLS-1349). A `PROGRAM-ID. "pp".` is found by one (CALLS-1350).
 - `REPOSITORY … PROGRAM pp AS "sub"` is compared with the name of the prototype with its letters.
 
-The graph and `check` take `Prototyped::program` in capitals, as they take all names (`semantics/src/calls.rs`).
+`check`, lint and the graph take both names of `Prototyped::program` too ([below](#check-lint-and-graph)).
 
 ### 4. Order at a statement
 
@@ -237,7 +237,25 @@ If no program of the run is open, no `CALL` has a mark and no program has `lower
   - for `Doubt::NameOfSet`.
 - A `CALL` without a phrase which only one half finds has no warning.
 - It is a warning, as a `CALL` before can settle the reading (CALLS-1284). It is silent where the policy of the file accepts the point. A name in an item has no warning.
-- `check` compares a `CALL` with its prototype by step 3, as the run does. `check` for sizes and numbers of arguments of a program, lint and graph take the names in capitals, with `CASE` too. They then join `CALL "SUB"` with `PROGRAM-ID. "sub"` (CALLS-1334), and the check of sizes stays right for an open program (CALLS-1333).
+- `check` compares a `CALL` with its prototype by step 3, as the run does. The graph joins a `CALL` as check does (CALLS-1334).
+
+**check, lint, the data flow, the editor and the graph join a `CALL` with what the run calls**: its arguments, what is done with them, and routines of the library which a program of the name answers. One function decides, `found` of `crates/cobaltite-semantics/src/letters.rs`, for `Linker::named` of `calls.rs` there and for `Scopes::reached` of `crates/cobaltite-graph/src/calls.rs`.
+
+| Type | Has |
+| --- | --- |
+| `Letters` | a name by the two readings of UCA082, twice the same where nothing is open |
+| `Stored`, of each `Entry` | the name for the system (`ProgramNames::defined` by the rules of its file), whether it is an `ENTRY`, whether letters count there |
+| `Wanted`, of each `Call` and `Addressed` by its names | what it looks for (`referenced`, or `pointed` for `SET … TO ENTRY`, by the rules of its file), the name as it is written, and the `Readings` |
+
+- Each name goes by the rules of its own file, also between Micro Focus and another dialect (CALLS-1415, 1416, 1431; GRF-122). A program of another dialect finds an `ENTRY` of Micro Focus by the rules of the file with the `ENTRY`, as `names_for_entries`. Two files which are both not of Micro Focus are joined in any letters, not yet by their rules (CALLS-1426, GRF-119).
+- For Micro Focus a program comes before an `ENTRY` of its name, within each reading (CALLS-1433, GRF-110, 111).
+- `Readings` follows the level of UCA082 in the file with the statement, as `judge`. Refused: either reading (CALLS-1333, 1412). Accepted: the name as written; a `CALL` which has no phrase and whose name no routine answers takes the capitals if only they find something, as the run would end by the other (CALLS-1432, GRF-123). What a description of the input answers, and what an earlier `CALL` has settled, is not known here.
+- check takes what both readings find, or the only one which finds something, as `Look::one` of the run; else it is not known which one it is, as for `sub` beside `"SUB"` and `CALL "SUB"` (CALLS-1413). The graph joins what either finds, `ambiguous` if it is more than one program (GRF-117).
+- No `Wanted`, no letters: a command of CICS, and a name in an item whose letters count, as the values of items are kept in capitals (CALLS-1422, not yet; how it is to be: [names-in-items.md](names-in-items.md)). Contained programs are looked for first, in any letters (CALLS-1420).
+- What finds no program is a `CALL` of a program which is not known: nothing is said of its arguments (CALLS-1410, 1427).
+- The text of a finding names a program in capitals, and one of Micro Focus with its letters where another has the name in other letters (CALLS-1411).
+- `Settled`, what is kept of other files for the editor, has all programs of a name in capitals, and `passed` chooses among them in the same way (CALLS-1430).
+- The summaries of the graph have `letters`, `entry` and `case` of an entry and `wanted` of a `CALL`, where they say more than the name in capitals. The ids stay in capitals: what is not found is `missing:SUB` beside `program:SUB` (GRF-116). The summaries of all sources are compared anew with `--base` (GRF-121); a base of format 25, whose `ENTRY` has no letters, is refused (GRF-124).
 
 ## Refusals
 
@@ -352,4 +370,6 @@ Places shared with the forms of `CALL` ([calls.md](calls.md)); which program is 
 - All tests which the unit test runner executes in one process are one run, so a `CALL` in one test settles the reading for the next.
 - `check` does not see a name in an item, and cannot tell which statement comes first.
 - A `CALL` whose prototype counts by one reading only is refused as not yet if the run has settled the other one (CALLS-1345).
-- Not yet: lint and graph join names in any letters with `CASE` too. Where letters count, the graph only keeps an ENTRY of the name beside the program, `ambiguous` ([graph-and-dataflow.md](graph-and-dataflow.md), GRF-111).
+- Not yet: the letters of a name in an item. check, lint and graph join it with a program in any letters (CALLS-1422, GRF-118).
+- Not yet: `find`, `export`, the search of the language server and the rules SCP003 and SCP004 take names in any letters. The diagnostics of the language server are those of check.
+- Names which another rule than that of the letters changes, `MAPNAME` or `PGMNAME(COMPAT)`, are found by check and graph only where the names are the same without it.
