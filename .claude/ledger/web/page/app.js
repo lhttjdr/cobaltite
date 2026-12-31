@@ -60,7 +60,7 @@ function kanbanCols(L, S, ui, key) {
 // The board is grouped by batch, each batch an accordion section; tasks with no batch stay at the bottom as Backlog.
 function kanban(T, S, ui) {
   const cols = new Set(ui.collapsed || []), opened = new Set(ui.opened || []);
-  const batches = [...new Set(T.map(t => t.batch || ''))].sort((a, b) => (b === '') - (a === '') || Number(b) - Number(a));
+  const batches = [...new Set(T.map(t => t.batch || ''))].sort((a, b) => (a === '') - (b === '') || Number(b) - Number(a));
   const newest = batches.find(b => b !== '') || '';
   return batches.map(b => {
     const L = T.filter(t => (t.batch || '') === b), key = b ? 'batch:' + b : 'backlog';
