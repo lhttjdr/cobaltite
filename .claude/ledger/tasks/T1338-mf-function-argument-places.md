@@ -3,10 +3,11 @@ id: T1338
 title: "MF user functions: arguments from LINKAGE, FILE SECTION, EXTERNAL and GLOBAL items, and groups as parameters and arguments"
 short: "MF 自定义函数：参数可取自 LINKAGE、文件记录等，也可是组项"
 state: running
-updated: 2027-01-01 06:01
+updated: 2027-01-01 06:57
 priority: high
 size: L
 estimate_h: 6
+actual_min: 60
 owner: internal-designer
 worktree: koopa-rs-t1338
 branch: t1338
@@ -23,7 +24,7 @@ claims:
   - docs/using/functions.md
   - docs/zh/using/functions.md
   - docs/ja/using/functions.md
-progress: 0
+progress: 30 (study and design of four loops)
 batch: -
 kind: code
 phases: [study, design, code, unit]
@@ -39,12 +40,16 @@ Slices 3 and 4 of studies/T1143.md, which no task had. `F (X)` is refused today 
 - Ground: main with T1144 (delivery 308). Run, compiled, check, guide in three languages; Java refuses a source with a function until T1294.
 
 ## Log
+- 2027-01-01 06:57 internal-designer: design submitted, 5b3fbeeb8c. Links need nothing (rule 3 of T1339), so slices a and b are one design, 5 h of code. Found while trying: an EXTERNAL record which a contained unit describes again has another area number, and can_share says "not the same" (9 or 10 without a word); solved in is_reached, the other callers of can_share in held.rs not looked at. Found on t1339 already, not in this task: data of a class object beside a function which calls a program that enters another method by INVOKE, `OI + CALLER (ZX)`, 16 or 15 by the order (programs/ob_calls*.cbl). CALL ... AS BY CONTENT with DEPENDING ON to a JUSTIFIED parameter as long as the least length runs today and shows the first characters whatever the count is: left as it is (cj_2).
 - 2027-01-01 06:01 internal-designer: read study, points, page and code of T1339 at 897ee3514. Rule 3 of T1339 has no owners any more, so traps 2 and 6 of the study fall away (nothing of kept_links is left). Throwaway tree for trials in ~/.cobaltite/scratch-moved/t1338-design.
 
 ## Time
-- 2027-01-01 05:57 → (open) internal-designer
+- 2027-01-01 05:57 → 2027-01-01 06:57 internal-designer (60 min)
 
 ## Result
+Design: `design/mf-user-functions.md#where-an-argument-lies-and-groups-slice-3a`, rows MUF-044 to 047, 052, 243, 436 to 445 (281, 393 narrowed). Self-check: selfcheck/T1338-design.tsv, matrix and logs.
+Claims to add for the code: crates/cobaltite-semantics/src/prototypes.rs, prototypes/called_as.rs, crates/cobaltite-ir/src/held.rs, externals.rs, crates/cobaltite-interp/src/lib.rs and crates/cobaltite-llvm/src/emit.rs (one argument each), crates/cobaltite-interp/tests/micro_focus_prototypes.rs, docs/using/calls.md (en, zh, ja).
+Affected: none stops or changes.
 
 ## Notes for others
 - 2026-12-31 22:26 pm: argument BY REFERENCE with OCCURS DEPENDING ON: the greatest length counts (docs/evidence/README.md#mf-argument-depending-length in evid-1231), for CALL ... AS too. Replaces the earlier decision.

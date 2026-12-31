@@ -207,3 +207,6 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2027-01-01 T1391: Micro Focus CHAIN with `PROCEDURE DIVISION USING P Q`, Q redefining P: runs and gives each its own value; a CALL which gives two storages to such parameters is UCA067. No page looked up, no row.
 - 2027-01-01 T1268 (author): a MOVE before a `%write` item of a user's grammar still reaches the read behind it; LENGTH OF E(I) in managed arguments counts as a read of E (the old code too).
 - 2027-01-01 T1350 (study): IBM, RETURN-CODE is not reset at entry of a RECURSIVE program (LR 6.4 p. 46).
+- 2027-01-01 T1338 (designer): Micro Focus, `OI + CALLER (ZX)` with OI in the data of a class object, where the called program enters another method by INVOKE: 16 or 15 by the order, no word (selfcheck/T1338-logs/programs/ob_calls*.cbl). With T1346 or T1399, the same rule.
+- 2027-01-01 T1338 (designer): an EXTERNAL record described again in a contained unit counts as other storage in `can_share`; solved for functions in T1338, the other callers in held.rs not looked at. The coder of T1338 looks at them.
+- 2027-01-01 T1338 (designer): CALL ... AS BY CONTENT with DEPENDING ON to a JUSTIFIED parameter as long as the least length shows the first characters whatever the count is.
