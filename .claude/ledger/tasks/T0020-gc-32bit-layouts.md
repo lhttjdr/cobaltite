@@ -12,11 +12,14 @@ started:
 finished:
 worktree:
 branch:
+sprint: 306
 depends: []
 claims:
 evidence: []
 commits: []
 updated: 2026-12-21
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -16,7 +16,7 @@ open(f'tasks/{i}-{slug}.md','w',encoding='utf8').write(f'''---
 id: {i}
 title: {title}
 short: {short}
-state: planned
+state: todo
 priority: {pri}
 size: {size}
 estimate_h: {h}

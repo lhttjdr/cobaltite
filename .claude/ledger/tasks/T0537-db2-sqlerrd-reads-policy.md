@@ -7,11 +7,13 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: T0473
 claims: crates/cobaltite-ir/src/sql.rs sqlca_area (Db2 branch), description sql Db2 counts, Java equivalent
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

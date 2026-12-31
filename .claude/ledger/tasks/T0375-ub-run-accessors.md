@@ -7,11 +7,13 @@ size: L
 estimate_h: 8.0
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree: ../koopa-rs-t0375-ub-run-accessors
 branch: t0375-ub-run-accessors
 depends: T0360
 claims: crates/cobaltite-rules/src/run.rs and its ~1,160 readers
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

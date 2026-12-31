@@ -2,7 +2,7 @@
 id: T0117
 title: "MQ step 3: mode \"interpreter\": Cobaltite's own MQI after the IBM MQ manuals, checked against a real queue manager"
 owner: runtime-engineer
-state: planned
+state: todo
 priority: medium
 size: L
 estimate_h: 6
@@ -19,6 +19,8 @@ claims:
 evidence: []
 commits: []
 updated: 2026-12-22 00:48
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

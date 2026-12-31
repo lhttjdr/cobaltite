@@ -2,7 +2,7 @@
 id: T1111
 title: GnuCOBOL: SET TO FALSE, WHEN NUMERIC and NUMERIC of a binary item are refused, cobc runs them
 short: GC：SET TO FALSE、二进制项 NUMERIC 被拒
-state: planned
+state: todo
 priority: medium
 size: S
 estimate_h: 4
@@ -12,6 +12,8 @@ branch:
 depends: [T0928]
 claims: []
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

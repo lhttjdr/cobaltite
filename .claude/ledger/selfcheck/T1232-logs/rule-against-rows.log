@@ -1,0 +1,129 @@
+T1232: the rule of the design applied BY HAND to the Java which target/debug/cobaltite (12-30 12:41) writes, then javac 17 and java; 12-31.
+Scripts and programs: ~/.cobaltite/scratch-moved/T1232/ (rule.py, try.py .. try4.py).
+
+1. The programs of the existing rows (apps/cobaltite-cli/tests/compile/undefined-call-*-ibm), compared with their .shows:
+address-one-length	same as .shows
+beyond-part-nossrange	same as .shows
+beyond-part-ssrange	same as .shows
+beyond-subscript-nossrange	same as .shows
+beyond-subscript-ssrange	same as .shows
+by-content	same as .shows
+by-value	same as .shows
+cancel	same as .shows
+comp-3	same as .shows
+contained	same as .shows
+depending-content	same as .shows
+depending	same as .shows
+element	same as .shows
+element-undefined	same as .shows
+fewer-arguments	same as .shows
+group	same as .shows
+indexed	same as .shows
+item	same as .shows
+middle	same as .shows
+more-arguments	same as .shows
+name-twice	same as .shows
+name-twice-more	same as .shows
+none	same as .shows
+on-exception	same as .shows
+on-overflow	same as .shows
+part	same as .shows
+passed-on-content	same as .shows
+passed-on	same as .shows
+passed-on-unused	same as .shows
+pointer	same as .shows
+recursive-same	same as .shows
+relative	same as .shows
+rest-stays	same as .shows
+returning-depending-all	same as .shows
+returning-element	same as .shows
+returning	same as .shows
+returning-none-filled	same as .shows
+returning-none	same as .shows
+returning-none-item	same as .shows
+returning-none-using	same as .shows
+routine	same as .shows
+same	same as .shows
+subscript	same as .shows
+two	same as .shows
+two-one-undefined	same as .shows
+whole	same as .shows
+whole-longer	same as .shows
+working-storage	same as .shows
+global	same as .shows (second run, in a fresh folder, with the check or the option which the first run of the script lacked)
+global-other	same as .shows (second run, in a fresh folder, with the check or the option which the first run of the script lacked)
+longer-than-record	same as .shows (second run, in a fresh folder, with the check or the option which the first run of the script lacked)
+longer-unused	same as .shows (second run, in a fresh folder, with the check or the option which the first run of the script lacked)
+part-longer	same as .shows (second run, in a fresh folder, with the check or the option which the first run of the script lacked)
+other-source	same as .shows (second run, in a fresh folder, with the check or the option which the first run of the script lacked)
+unbounded	same as .shows (second run, in a fresh folder, with the check or the option which the first run of the script lacked)
+routine-reads	same as .shows (second run, in a fresh folder, with the check or the option which the first run of the script lacked)
+passed-on-longer-item	SUB GHI, then "SUB2 cannot be called here": as the design states (T1295)
+pointer-longer	"PP cannot be called here": as the design states (T1295)
+item-longer	stops at the CALL, "SUB cannot be called here", not the words of run: as the design states (T1295)
+none-item	stops at the CALL, "SUB is not among the programs" for "there is no program": the line of three_ways/messages.tsv which there is
+first run of global, global-other: the script had also removed the check of a GLOBAL record, which the design keeps; corrected
+Not run, as Java refuses the translation for another reason or for a longer used parameter:
+  undefined-call-cancel-longer-ibm	1	m.cbl:25:12: not supported in Java: CALL with R3, which is shorter than A
+  undefined-call-cics-ibm	1	m.cbl:3:8: not supported in Java: EXEC CICS
+  undefined-call-cics-link-length-ibm	1	m.cbl:3:8: not supported in Java: EXEC CICS
+  undefined-call-cics-link-record-ibm	1	m.cbl:3:8: not supported in Java: EXEC CICS
+  undefined-call-cics-link-within-ibm	1	m.cbl:3:8: not supported in Java: EXEC CICS
+  undefined-call-cics-longer-ibm	1	m.cbl:3:8: not supported in Java: EXEC CICS
+  undefined-call-cics-writeq-length-ibm	1	m.cbl:3:8: not supported in Java: EXEC CICS
+  undefined-call-cics-xctl-length-ibm	1	m.cbl:3:8: not supported in Java: EXEC CICS
+  undefined-call-dli-filled-ibm	1	m.cbl:38:12: not supported in Java: CALL of CBLTDLI, which is not among the given programs
+  undefined-call-dli-ibm	1	m.cbl:23:12: not supported in Java: CALL of CBLTDLI, which is not among the given programs
+  undefined-call-dli-none-ibm	1	m.cbl:24:12: not supported in Java: CALL of CBLTDLI, which is not among the given programs
+  undefined-call-element-longer-ibm	1	m.cbl:23:12: not supported in Java: CALL with T, which is shorter than A
+  undefined-call-fewer-arguments-longer-ibm	1	m.cbl:24:12: not supported in Java: CALL with R3, which is shorter than A
+  undefined-call-longer-filled-ibm	1	m.cbl:24:12: not supported in Java: CALL with R3, which is shorter than A
+  undefined-call-longer-first-ibm	1	m.cbl:24:12: not supported in Java: CALL with R3, which is shorter than A
+  undefined-call-longer-full-ibm	1	m.cbl:31:12: not supported in Java: CALL with R3, which is shorter than A
+  undefined-call-longer-ibm	1	m.cbl:24:12: not supported in Java: CALL with R3, which is shorter than A
+  undefined-call-longer-part-ibm	1	m.cbl:24:12: not supported in Java: CALL with R3, which is shorter than A
+  undefined-call-not-on-exception-ibm	1	m.cbl:23:12: not supported in Java: NOT ON EXCEPTION after a DISPLAY
+  undefined-call-omitted-ibm	1	m.cbl:24:12: not supported in Java: CALL with OMITTED or NULL, which pass a null address
+  undefined-call-passed-on-dli-ibm	1	m.cbl:33:12: not supported in Java: CALL of CBLTDLI, which is not among the given programs
+  undefined-call-passed-on-if-ibm	1	m.cbl:34:25: not supported in Java: CALL with A, which is shorter than A
+  undefined-call-passed-on-longer-ibm	1	m.cbl:34:12: not supported in Java: CALL with A, which is shorter than A
+  undefined-call-passed-on-longer-nested-ibm	1	m.cbl:39:12: not supported in Java: CALL with A, which is shorter than A
+  undefined-call-passed-on-none-ibm	1	m.cbl:25:12: not supported in Java: CALL of SUB with 1 of the 2 items which it uses, as B is used where Java does not find whether control gets to it
+  undefined-call-passed-on-part-ibm	1	m.cbl:34:12: not supported in Java: CALL with A, which is shorter than A
+  undefined-call-passed-on-unbounded-ibm	1	m.cbl:24:12: not supported in Java: passing R3 to a parameter whose address is used, as it is not known which storage it is in
+  undefined-call-recursive-ibm	1	m.cbl:34:12: not supported in Java: CALL with A, which is shorter than A
+  undefined-call-redefined-filler-ibm	1	m.cbl:24:12: not supported in Java: CALL with R3, which is shorter than A
+  undefined-call-redefined-ibm	1	m.cbl:24:12: not supported in Java: CALL with R3, which is shorter than A
+  undefined-call-redefined-parameter-ibm	1	m.cbl:36:12: not supported in Java: SUB has an item after USING beside one with the same storage, as a field of Java is one storage
+  undefined-call-rest-filled-ibm	1	m.cbl:25:12: not supported in Java: CALL with R3, which is shorter than A
+  undefined-call-returning-depending-ibm	1	m.cbl:28:12: not supported in Java: R, which a shorter record can leave undefined, with an OCCURS DEPENDING ON
+  undefined-call-returning-longer-ibm	1	m.cbl:24:12: not supported in Java: CALL with R3, which is shorter than A
+  undefined-call-table-filled-ibm	1	m.cbl:26:24: not supported in Java: CALL with R3, which is shorter than A
+  undefined-call-table-ibm	1	m.cbl:25:24: not supported in Java: CALL with R3, which is shorter than A
+Not run, as they need a description of the input (.toml), which Java does not take: described, described-filled, returning-described.
+
+2. The new rows, changed by hand:
+UKC-135 3 what is after A in its record is used by SUB3, whose parameter A is longer
+UKC-136 0 IN BACK
+UKC-137 0 GHI|
+UKC-138 0 GHI|
+UKC-139 3 what is after R in its record is used by SUB, whose parameter A is longer
+UKC-140 0 GH
+UKC-141 3 what is after A in its record is used by SUB2, whose parameter A is longer
+UKC-143 3 what is after R1 in its record is used by SUB, whose parameter A is longer, ... record of F
+UKC-142 NOT run by hand: it needs the view of a group parameter which only the translator writes. Run instead: two arguments of one storage (CALL SUB USING W W,
+  parameters groups of X and 99) make a group parameter the storage of its argument today, run and Java H12 H12. The row is for the implementer.
+UKC-144 is today: run GHI|, java GH |.
+
+3. The same programs on the unchanged binary (its run is from before the CALL rule of run, which stops at the CALL too):
+UKC-135 run 3 F is used | java 3 F is used
+UKC-136 run 0 IN BACK | java 0 IN BACK
+UKC-137 run 0 GHI| | java 0 GH |
+UKC-138 run 3 F is used | java 3 F is used
+UKC-139 run 3 F is used | java 3 F is used
+UKC-140 run 0 GH | java 0 G
+UKC-141 run 3 F is used | java 3 F is used
+UKC-143 run 3 F is used | java 3 F is used
+UKC-144 run 0 GHI| | java 0 GH |
+returning of an item which SUB never names: run 0; java refused "CALL with RETURNING of SUB, which does not set what it returns"
+returning of an item which SUB only sets and displays, and of a COMP-3 item: run and java the same

@@ -2,7 +2,7 @@
 id: T1221
 title: "coverage jacoco tells branches, paragraphs and copies wrongly"
 short: "JaCoCo 覆盖率：已执行的分支、段落被报成未执行"
-state: review
+state: merge-queue
 priority: high
 size: S
 estimate_h: 3
@@ -13,8 +13,10 @@ worktree: /home/demo/Workspaces/koopa-rs-t1221-jacoco
 commits: [35cfc9c2f, eb0bfff9a, 8731ca708, 3d0679e5f, 1007b862a, f1d39771e, 32829f0ba, d4ebfe4ec, df2fe9303, dec6b286d, a1d24f667, 84ab89883, bcf0018c3, 43f968eb6]
 actual_min: 478
 progress: 98
-batch: 303
+batch: 306
 updated: 2026-12-31 06:35
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

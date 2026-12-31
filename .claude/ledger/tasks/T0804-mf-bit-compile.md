@@ -1,7 +1,7 @@
 ---
 id: T0804
 title: Micro Focus - USAGE BIT at level 14 in compiled programs
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: M
@@ -10,6 +10,8 @@ progress: 0
 depends: [T0788, T0789]
 claims: [cobaltite-native]
 commits: []
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

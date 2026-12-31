@@ -2,7 +2,7 @@
 id: T1287
 title: T1156 slice 2a: shared-storage rest, first slice
 short: 共享存储重叠判定：第 2a 片
-state: review
+state: merge-queue
 priority: high
 size: S
 estimate_h: 4.5
@@ -10,11 +10,14 @@ actual_min: 131
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1287
 branch: t1287
+parent: T1156
 depends: [T1156]
 claims: []
 progress: 100
 commits: [5fe8e5db4, 6f7d9ed70, 8e8799fe0, cba3b2a78, 3e6c5ad06]
 batch: 306
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -7,11 +7,13 @@ size: S
 estimate_h: 2.0
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: T0365
 claims: crates/cobaltite-runtime/src/screens*, tools/screens/
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

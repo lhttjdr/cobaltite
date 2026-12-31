@@ -1,0 +1,32 @@
+---
+id: T1298
+title: Lint (MF): WRITE without ADVANCING beside WRITE ... ADVANCING
+short: 提醒：MF 报表中不带 ADVANCING 的 WRITE 会连成一行
+state: doing
+priority: high
+size: S
+estimate_h: 2
+owner: -
+worktree:
+branch:
+depends: []
+claims: []
+progress: 0
+---
+
+## Brief
+
+Proposed by the code review of T1217 (2026-12-31): the bytes of such files change without a message. A lint rule of group FIL, Micro Focus, default warning, at each WRITE without the phrase where the file has fixed format, is no printer, and also has a WRITE with the phrase. The text names the remedy: AFTER ADVANCING 1 LINE, or LINE ADVANCING FILE (docs/using/files.md). Same window as T1217. Pages: HRLHLHPDFC0E, system-reference-2-54.
+
+## Log
+
+- 2026-12-31 16:32: study in studies/T1298.md: FIL003, a remark of semantics as FIL002 is; decisions D1 to D4; A3 and A6 not proved. No build, no worktree made.
+
+## Time
+
+- 2026-12-31 16:27 → 16:32 task-investigator: study
+
+## Result
+
+## Notes for others
+- 2026-12-31 16:32 pm: decisions: D1 the condition in semantics, called by ir, with the comparing test (A3); D2 check tells it too; D3 programs of one source, the rest named as a limit; D4 silent for literal /dev/..., LPT1 and LPT2, as T1217 does not change them; a name known only at run time is reported with the words 'if the file is on disk'. The text says that AFTER ADVANCING 1 LINE keeps the bytes of before and LINE ADVANCING FILE gives others. Code FIL003, lint.file.plain-write.

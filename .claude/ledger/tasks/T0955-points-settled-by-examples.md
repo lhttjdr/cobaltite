@@ -2,9 +2,10 @@
 id: T0955
 title: Pro*COBOL and OpenESQL - points which the vendors' examples settle or narrow
 short: 示例定论的 SQL 未定点
-state: running
+state: blocked
 priority: high
 owner: procobol-engineer
+sprint: 306
 depends: [T0951, T0911]
 claims: []
 size: M
@@ -12,7 +13,9 @@ estimate_h: 4
 actual_min: 19
 progress: 20
 started: 2026-12-31 05:57
-updated: 2026-12-31 07:21
+updated: 2026-12-31 13:05
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -41,3 +44,4 @@ From T0951; pages and quoted code in `~/.cobaltite/patches/examples/procobol.tsv
 ## Result
 - 2026-12-30 pm: USQ081, 085 settled; 089, 030, 041, 053, 112, 038 narrowed: studies/points-2026-12-30.md; D3: 0 and 00000 at unguaranteed; D4: converted to COMP-5 at unguaranteed.
 - 2026-12-30 14:12 pm: more from studies/points-web/procobol.md: settled USQ053 (COMP5=YES), USQ116 (ORA-01007), USQ133 (SQLCODE 0); narrowed USQ077, 032, 017, 028, 067, 076, 096, 118, 141; and from openesql-markup.md USQ055 (STOP RUN without COMMIT rolls back). USQ032: the READMEs of 10.1 and 11.1 and the guides disagree: it stays a point that names both. First read the bug lists of the four READMEs in reference/oracle whole (USQ028, 032, 067, 076, 077).
+- 2026-12-31 13:05 pm: wake.py: umbrella; slice 1 (T1289 host tables) passed and in next; remaining slices 2-4 + USQ053: PM to create tasks.

@@ -2,7 +2,7 @@
 id: T1206
 title: "DL/I: GU, CHKP and ROLB into a too short area are refused after the commit or rollback; CHNG ignores an options list"
 short: "DL/I：提交后才因区域太短被拒绝"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 1.5
@@ -10,6 +10,9 @@ depends: [T1141]
 claims: []
 progress: 0
 updated: 2026-12-30 13:16
+parent: T1141
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

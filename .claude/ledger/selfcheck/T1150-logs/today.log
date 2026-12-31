@@ -1,0 +1,141 @@
+# T1150 slice 1: today (binary 2026-12-30 12:41; before batch 305 and the CASE names design); rule files: extends MF, platform unix, syntax as shown
+## MDR-629 level 12 unix
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules today-12.toml m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-630 level 15 unix
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules today-15.toml m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-631 level 16 unix
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules today-16.toml m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-632 level 17 unix
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules today-17.toml m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-633 level 18 unix
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules today-18.toml m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-639 level 24 unix
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules today-24.toml m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-635 MF alone unix
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules today-mf.toml m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-636 Windows level 16
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules win16.toml m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-636 Windows MF alone
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules winmf.toml m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-637 no platform level 16
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules none16.toml m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-637 no platform MF alone
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules nonemf.toml m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-638 GC unix
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules gc-unix.toml m.cbl s.cbl
+NONE
+DONE
+exit=0
+## MDR-638 IBM unix
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules ibm-unix.toml m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-638 ACU rules MF no platform
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect ACU --rules today-mf.toml m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-641 rule file any-case (today; after it is kept)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules anycase.toml m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-639 $SET NOCASE before program today
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules today-16.toml mnocase.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-640 --directives NOCASE today
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules today-16.toml --directives NOCASE m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-640 cobaltite.toml NOCASE today
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --project . m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-640 cobol.dir NOCASE today
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules today-16.toml m.cbl s.cbl
+IN S
+DONE
+exit=0
+## MDR-642 $SET CASE inside today
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules today-16.toml inside_case.cbl
+inside_case.cbl:5:8: not supported: the option CASE, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR1R), but only one before a program is done here
+exit=1
+## MDR-642 $SET NOCASE inside today
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --rules today-16.toml inside_nocase.cbl
+A
+B
+exit=0
+## CALLS-251 today (unix rule)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --format FREE --rules today-mf.toml calls-251.cbl
+1
+exit=0
+## CALLS-1315 today (unix rule)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --format FREE --rules today-mf.toml calls-1315.cbl
+sub N=1
+sub N=1
+sub N=2
+exit=0
+## CALLS-1327 today (unix rule)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --format FREE --rules today-mf.toml calls-1327.cbl
+sub N=1
+exit=0
+## CALLS-1335 today (unix rule)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --format FREE --rules today-mf.toml calls-1335.cbl
+calls-1335.cbl:7:1: SET ... TO ENTRY SUB with FOLD-CALL-NAME"LOWER" and without CASE, which finds sub only if NOCASE puts both names in capitals: the directive does not affect the name in this statement (HRCDRHCDIR3F), and no page tells what NOCASE does then (HRCDRHCDIR1R); the name in small letters settles it (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-case-default: as it is written by HRCDRHCDIR1R, in capitals by HRLHLHCLANU005; HRCDRHCDIR3F has only that FOLD-CALL-NAME does not affect the name in SET; HRLHLHPDFX02; COBOL for UNIX on HP MPE/iX 5.0, user-guide-24, which does not name CASE); [unspecified] in cobaltite.toml or --unspecified UCA082=<level> accepts it with unguaranteed)
+exit=3
+## CALLS-1336 today (unix rule)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --format FREE --rules today-mf.toml calls-1336.cbl
+sub N=1
+exit=0
+## CALLS-1337 today (unix rule)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --format FREE --rules today-mf.toml calls-1337.cbl
+sub N=1
+exit=0
+## CALLS-1353 today (unix rule)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --format FREE --rules today-mf.toml calls-1353.cbl
+calls-1353.cbl:7:1: SET ... TO ENTRY SUB with FOLD-CALL-NAME"LOWER" and without CASE, which finds sub only if NOCASE puts both names in capitals: the directive does not affect the name in this statement (HRCDRHCDIR3F), and no page tells what NOCASE does then (HRCDRHCDIR1R); the name in small letters settles it (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-case-default: as it is written by HRCDRHCDIR1R, in capitals by HRLHLHCLANU005; HRCDRHCDIR3F has only that FOLD-CALL-NAME does not affect the name in SET; HRLHLHPDFX02; COBOL for UNIX on HP MPE/iX 5.0, user-guide-24, which does not name CASE); [unspecified] in cobaltite.toml or --unspecified UCA082=<level> accepts it with unguaranteed)
+exit=3
+## CALLS-1354 today (unix rule)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --format FREE --rules today-mf.toml calls-1354.cbl
+s
+e
+calls-1354.cbl:10:1: SET ... TO ENTRY ENT with FOLD-CALL-NAME"LOWER" and without CASE, which finds ent only if NOCASE puts both names in capitals: the directive does not affect the name in this statement (HRCDRHCDIR3F), and no page tells what NOCASE does then (HRCDRHCDIR1R); the name in small letters settles it (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-case-default: as it is written by HRCDRHCDIR1R, in capitals by HRLHLHCLANU005; HRCDRHCDIR3F has only that FOLD-CALL-NAME does not affect the name in SET; HRLHLHPDFX02; COBOL for UNIX on HP MPE/iX 5.0, user-guide-24, which does not name CASE); [unspecified] in cobaltite.toml or --unspecified UCA082=<level> accepts it with unguaranteed)
+exit=3

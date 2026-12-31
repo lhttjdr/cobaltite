@@ -6,12 +6,14 @@ priority: high
 size: M
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: 
 claims:
 estimate_h: 10
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

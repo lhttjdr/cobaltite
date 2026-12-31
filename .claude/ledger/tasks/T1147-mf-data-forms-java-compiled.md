@@ -2,7 +2,7 @@
 id: T1147
 title: Data descriptions valid in run, refused compiled or in Java (STR-088, 134, 201, DAT-284, 310 and rows without an owner)
 short: 数据描述：编译版与 Java 仍拒绝
-state: planned
+state: todo
 priority: medium
 size: S
 estimate_h: 4
@@ -12,6 +12,8 @@ branch:
 depends: []
 claims: []
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

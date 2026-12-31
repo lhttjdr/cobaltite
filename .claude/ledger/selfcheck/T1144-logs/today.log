@@ -1,0 +1,113 @@
+=== today_071.cbl
+exit=1
+OUT:
+ERR:
+today_071.cbl:30:19: not supported yet: the function COUNT in UNTIL; MOVE its result to an item in a statement before, and use the item
+=== today_080.cbl
+exit=1
+OUT:
+ERR:
+today_080.cbl:32:18: not supported yet: the function ADDUP in a condition of more than one part; MOVE its result to an item in a statement before, and use the item
+=== today_083.cbl
+exit=1
+OUT:
+ERR:
+today_083.cbl:30:14: not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== today_108.cbl
+exit=0
+OUT:
+DONE
+ERR:
+=== today_109.cbl
+exit=3
+OUT:
+ERR:
+today_109.cbl:31:5: a subscript of T is 11, and has to be from 1 to 5
+=== today_110.cbl
+exit=1
+OUT:
+ERR:
+today_110.cbl:32:27: not supported yet: the function ADDUP in a condition of more than one part; MOVE its result to an item in a statement before, and use the item
+=== today_111.cbl
+exit=1
+OUT:
+ERR:
+today_111.cbl:32:23: not supported yet: the function ADDUP in a condition of more than one part; MOVE its result to an item in a statement before, and use the item
+=== today_119all.cbl
+exit=1
+OUT:
+ERR:
+today_119all.cbl:31:32: not supported yet: the function ADDUP in SEARCH; MOVE its result to an item in a statement before, and use the item
+=== today_119.cbl
+exit=1
+OUT:
+ERR:
+today_119.cbl:30:47: not supported yet: the function COUNT in SEARCH; MOVE its result to an item in a statement before, and use the item
+=== today_234.cbl
+exit=1
+OUT:
+ERR:
+today_234.cbl:29:19: not supported yet: the function CHANGE in a condition of more than one part; MOVE its result to an item in a statement before, and use the item
+=== today_234r.cbl
+exit=1
+OUT:
+ERR:
+today_234r.cbl:29:8: not supported yet: the function CHANGE in a condition of more than one part; MOVE its result to an item in a statement before, and use the item
+=== today_249.cbl
+exit=1
+OUT:
+ERR:
+today_249.cbl:35:14: not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== today_249v.cbl
+exit=1
+OUT:
+ERR:
+today_249v.cbl:34:14: not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== today_250b.cbl
+exit=1
+OUT:
+ERR:
+today_250b.cbl:33:14: not supported yet: the function ADDUP in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== today_250.cbl
+exit=1
+OUT:
+ERR:
+today_250.cbl:31:14: not supported yet: the function ADDUP in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== today_269.cbl
+exit=1
+OUT:
+ERR:
+today_269.cbl:33:21: not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item
+today_269.cbl:33:35: not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== today_270.cbl
+exit=1
+OUT:
+ERR:
+today_270.cbl:30:14: not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== today_287.cbl
+exit=1
+OUT:
+ERR:
+today_287.cbl:34:14: not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== today_293.cbl
+exit=1
+OUT:
+ERR:
+today_293.cbl:31:14: not supported yet: the function CHANGE in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== today_remedy_eval.cbl
+exit=0
+OUT:
+SHOWN
+ZERO
+DONE
+ERR:
+=== today_remedy_if.cbl
+exit=0
+OUT:
+DONE
+ERR:
+=== today_080.cbl with --dialect GC
+today_080.cbl:1:1: not supported: ADDUP is not a program
+today_080.cbl:32:18: not supported: ADDUP here
+=== today_080.cbl check --for java
+[(32, 'not supported yet: the function ADDUP in a condition of more than one part; MOVE its result to an item in a statement before, and use the item')]

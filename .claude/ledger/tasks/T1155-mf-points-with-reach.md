@@ -2,7 +2,7 @@
 id: T1155
 title: Registered points that reach most programs: UAR012 (SQRT, MEAN), UXJ001, USQ081
 short: 影响面大的未定点
-state: review
+state: merge-queue
 priority: high
 size: S
 estimate_h: 4
@@ -13,8 +13,10 @@ branch: t1155
 depends: []
 claims: []
 progress: 100
-batch: 303
-updated: 2026-12-31 11:53
+batch: 306
+updated: 2026-12-31 13:10
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

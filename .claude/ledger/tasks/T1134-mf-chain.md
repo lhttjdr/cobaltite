@@ -2,20 +2,24 @@
 id: T1134
 title: Micro Focus - CHAIN is refused
 short: MF：CHAIN 语句
-state: review
+state: merge-queue
 priority: high
 size: L
 estimate_h: 6
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1134
 branch: t1134
+batch: 306
 depends: [T0886]
 commits: [5db8ee577, f59b6736e, 63f0b5678, 9521db138, 11eccf766, e52bcde78, 5d7e9aee9, e2a1bf8bb, 91d6202f5, 86d2ec797, 08bdb4e13, cb3ed3728, 3ea92185f, d1619c626]
 claims: []
 progress: 100
-actual_min: 202
+actual_min: 228
 started: 2026-12-31 08:03
-updated: 2026-12-31 12:37
+updated: 2026-12-31 13:12
+parent: T0886
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -53,7 +57,9 @@ PM decisions (2026-12-31, updated after the feasibility return): D1 HRLHLHPDF806
 - 2026-12-31 09:29 internal-designer: fixed all 5: row 1861 aligned to refused_in_ebcdic (chain_refused wording, what 'a routine of the Micro Focus library (prcblr, Object COBOL 4.1)', ON EXCEPTION sentence, appended EBCDIC letter sentence; source chapter prcblr of Object COBOL 4.1); row 1860 both GIVING forms with both today messages and probe giving_hdr2.cbl; row 1864 item target under CASE added (ours as CALLS-1281); Parts stale target RETURNING removed; VERSION 56 reasons corrected (returning, parameter_sizes, LettersMeta.by); matrix directives cell literal + item CASE; model 61/61, matrix 54 cells; design.tsv 62 lines (2 cause lines) proof whole; docs local green; commit 00e6a0f65.
 
 - 2026-12-31 09:30 → 2026-12-31 11:52 runtime-engineer (142 min)
-- 2026-12-31 11:52 → 2026-12-31 12:37 runtime-engineer (45 min, code return 1 fixes) (S1 code: rules chain rule + chain_refused, runtime By::Chain/letters/statements, ir End::Chain/parameter_places/chain lowering/chains.rs/readers, interp run_at chain + cancel-all + D1 buffer, native meta VERSION 56 + chain runtime + cbl_unwinding, llvm chain emission + @main dispatch + stop switch, java chains_unsupported; all crates cargo check clean locally; pool smoke test running)
+- 2026-12-31 11:52 → 2026-12-31 12:37 runtime-engineer (45 min, code return 1 fixes)
+- 2026-12-31 12:38 → 2026-12-31 12:56 runtime-engineer (18 min, unit loop on d1619c626)
+- 2026-12-31 12:56 → 2026-12-31 13:04 runtime-engineer (8 min, unit return fixes) (S1 code: rules chain rule + chain_refused, runtime By::Chain/letters/statements, ir End::Chain/parameter_places/chain lowering/chains.rs/readers, interp run_at chain + cancel-all + D1 buffer, native meta VERSION 56 + chain runtime + cbl_unwinding, llvm chain emission + @main dispatch + stop switch, java chains_unsupported; all crates cargo check clean locally; pool smoke test running)
 
 - 2026-12-31 10:05 runtime-engineer: commit 5db8ee577 on t1134 (all crates check clean, rules 466 tests green locally, docs 11 green locally); guide_chains.rs, check_for chain test, unit_test 1840, coverage chain test added; T1134-code.tsv proof "whole". 10:12 fixes 1809/1858/coverage committed f59b6736e (1858 pending).
 - 2026-12-31 10:13 runtime-engineer: pool i-07b1f5893076ae67f went down mid-run (System is going down), i-0308fa7a6541c3084 also lost; waiting on fresh machines i-02f4/i-02d0/i-023f/i-0048 for build + smoke + tests. PM: i-07b gone.
@@ -66,6 +72,10 @@ PM decisions (2026-12-31, updated after the feasibility return): D1 HRLHLHPDF806
 
 - 2026-12-31 12:37 runtime-engineer: code RETURN fixes (86d2ec797, 08bdb4e13, cb3ed3728, 3ea92185f, d1619c626): (1) guide refusal messages match run (no "not supported:" on self), target RETURNING moved to refusals in en/zh/ja; guide_chains runs every quoted refusal (run/compile/java) against the quoted message in the three pages; (2) CHAIN target in an item goes through is_no_cut_program/mapped_what/cut_name_what as CALL (TRUNCCALLNAME cut, long program in source refused, IDENTIFIERLEN refused); rows CALLS-1865..1869 added with design/cases and design/calls.md; (3) SeveralEntries tells several_entries, one ENTRY names the program with that entry (rows 1868/1869); (4) design/calls.md tests plan corrected: crates/cobaltite-interp/tests/micro_focus_chain.rs covers D1/sizes/cancel-all/CHAINING gate; internal buffer/owned_by are not asserted directly, observable rows 1794..1798/146/1807/1808; (5) Java chains_unsupported keeps lowering errors of other sources (test in crates/cobaltite-java/tests/micro_focus.rs), design parameter_places aligned to Lowerer::parameter_places. Tests: call_cases 65/65 selected ok (6.2 s), guide_chains ok (6.2 s), micro_focus_chain 3 ok, java micro_focus 167 ok; precheck.sh 3ea92185f on d1619c626 ok (98 s: commit/text/check/clippy/rules/tests ok); earlier full precheck 91d6202f5 vs d1f24ca23 ok (1079 s) with results ok. Logs refreshed.
 
+- 2026-12-31 12:56 runtime-engineer: code PASSED d1619c626; T1134-code.tsv P11 reader line aligned (1793..1810 and 1825..1869 new rows, Java 145..1869). Unit loop on d1619c626 in pool: call_cases 65/65 selected ok (7.5 s), guide_chains ok (3.7 s), micro_focus_chain 3 ok, java micro_focus 167 ok (total 177 with lib), three_ways sample 464 of 46040 programs / 568 compared ok (33.7 s), interp/ir/llvm/native/rules/docs tests ok, full precheck d1619c626 vs d1f24ca23 ok: commit/text/check/clippy/rules/results/tests ok (results 243 s, tests 260 s; cli 99, interp 9, ir 24, java 177, llvm 2, native 0, rules 182, runtime 294). Distinct logs in selfcheck/T1134-logs/{tests,suites,unit,precheck}.log (no FAILED). Gate unit submitted.
+
+- 2026-12-31 13:04 runtime-engineer: unit RETURN fixes: design/calls.md:442 Cases line aligned to CALLS-1825..1869 (70a4598f7); on 70a4598f7 (code d1619c626): structure_cases STR-189 ok (49.8 s), library_cases LIB-052 ok (0.38 s), library_cases_in_java LIB-052 ok (0.62 s), call_cases table_and_cases ok (0.04 s); docs tests locally 11 ok; selfcheck/T1134-logs/{tests,suites}.log refreshed with these + earlier tests, unit/precheck logs fresh; no FAILED. Gate refused unit because the unit return (back code) set code=returned; resubmitted code; code PASSED for 70a4598f7 (rules-reviewer); unit submitted 13:11 on 70a4598f7 (structure STR-189, LIB-052 run/compiled/Java, table_and_cases, call_cases 65/65, guide_chains, micro_focus_chain 3, java micro_focus 177, three_ways sample 568 compared ok, precheck d1619c626 vs d1f24ca23 ok; logs refreshed).
+
 ## Result
 Loop 0 study: studies/T1134.md (135 lines incl. feasibility §9). T1134 = S1 only: Rust run + compiled core CHAIN + CHAINING, size L, 5.5-6 h, docs in S1 so mergeable alone; Java refuses CHAIN "not yet" in S1 with three_ways exception and guide (parity task S1j later). Rows CALLS-145..147, STR-189 + CALLS-1793..1810 (add self-CHAIN, contained, item target with USING, D2/D3/D4/D9 refusals); ENTRY name/LIB-052 in S3. Refuted assumptions A2/A3/A7 and open A4/A5/A8 integrated in section 6; design answers P1-P14 in selfcheck/T1134-points.md. S1j/S2/S3/S4 separate tasks later. Gate study resubmitted (round 3) 2026-12-31 08:26. No product code, no commit.
 
@@ -75,3 +85,4 @@ Loop 0 study: studies/T1134.md (135 lines incl. feasibility §9). T1134 = S1 onl
 - Row ids CALLS 1793-1810 registered in row-ids.md:251 (18 rows); brief's "48 rows" corrected to CALLS-145..147, STR-189, LIB-052 + 18 new rows; T0886 table rows "CHAIN of itself/contained/INTLEVEL" become new rows in S1 (self, contained) / S2 (INTLEVEL).
 - selfcheck/T1134-points.md P1-P14 is the design checklist for S1.
 - Worktree /home/demo/Workspaces/koopa-rs-t1134 untouched (clean, no commits).
+- 2026-12-31 13:12 pm: T1134 unit PASSED on 70a4598f7; merged into next by merge-tester.

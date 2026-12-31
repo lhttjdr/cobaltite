@@ -7,11 +7,13 @@ size: S
 estimate_h: 3
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: 
 claims: docs/execution/mfunit.md (zUnit part)
+kind: docs
+phases: [research, write, review]
 ---
 
 ## Brief

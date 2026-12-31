@@ -2,18 +2,23 @@
 id: T1182
 title: "CICS and DL/I: long TS queue names stop, updates of DL/I give DJ, a generic browse loses records"
 short: "CICS 长队列名停止；DL/I 更新和部分键浏览出错"
-state: running
+state: merge-queue
 priority: medium
 size: M
 estimate_h: 4.5
+actual_min: 320
+sprint: 306
+from_sprint: 303
 depends: []
 worktree: /home/demo/Workspaces/koopa-rs-t1182-cics-dli
 branch: t1182-cics-dli
 claims: [design/dli.md, design/cics-files-queues.md, design/cases/cics-dli.tsv, design/cases/dli.tsv, crates/cobaltite-description/src/cics/exec/store.rs, crates/cobaltite-description/src/cics/exec/commands.rs, crates/cobaltite-description/src/dli/exec.rs, crates/cobaltite-description/src/dli/exec/store.rs]
-commits: [029862be8, 17d344aff]
-progress: 90
-batch: 303
-updated: 2026-12-30 16:25
+commits: [029862be8, 17d344aff, 1dcffa7eb, 8b34dabef, 320431721, 1b25f7555]
+progress: 97
+updated: 2026-12-31 15:19
+parent: T0902
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -28,7 +33,9 @@ Slices 1, 2 and 4 of studies/T0902.md, with pages and places there. The study is
 - 2026-12-30 15:01 engineer: CICS part coded and tested: 029862be8, on the merge of T1141 7a784c4ea. One build with controls (selfcheck/T1182-logs/cics-controls-1.log), a second narrow run for two of them, precheck ok. DL/I part begun.
 - 2026-12-30 16:06 engineer: DL/I part 17d344aff: all 8 tests of dli_cases ok in the pool (15:20, the build which still had the switches of the controls; the commit is that source without them), interp `dli` 22 ok (15:13, same source), 13 controls red. Precheck: no result, the machine went away at the start. Here: docs tests, all of cobaltite-rules, and commit and text of the precheck ok on the commit.
 - 2026-12-30 16:25 engineer: round 1 of the code review: all 6 points written, code, design, rows, programs, guide in three languages; not committed, as nothing of it is compiled into a program yet. The tree is /home/demo/Workspaces/koopa-rs-t1182-cics-dli, a copy in ~/.cobaltite/scratch-moved/T1182/code/round2.patch (on 17d344aff). New rows CDL-175 to 180, DLI-203 to 209; for the design reviewer: "Parentage" and "What a call which finds or changes nothing leaves" in design/dli.md, the first known limit and the line on files without records in design/cics-files-queues.md.
-- 2026-12-30 16:58 engineer: the six corrections of both reviews written (words, sources, dli-208-repl-v1), still uncommitted with round 1; round2.patch is renewed. pool-round2.sh is unchanged and is what is to run.
+- 2026-12-30 16:58 engineer: the six corrections of both reviews written (words, sources, dli-208-repl-v1), still uncommitted with round 1; round2.patch is renewed.
+- 2026-12-31 13:05 session: merged origin/main 118f80ca7 into t1182-cics-dli (commit 1dcffa7eb; conflicts in docs/{,zh/,ja/}using/other-results.md and dli.tsv/dli_cases.txt resolved by union; main adds DLI-210 to 216). Round-1/3 corrections applied on top. pool-round2.sh runs tests, commits if green, precheck against 17d344aff.
+- 2026-12-31 13:12 tests green in pool on 8b34dabef: cics_cases 5/5, dli_cases 10/10, interp cics 80/80, interp dli 22/22, java unspecified 2/2; nothing skipped. Committed 1dcffa7eb (merge origin/main) + 8b34dabef (corrections). Local docs/design_cases 11/11. Precheck against 17d344aff falsely flags results.tsv of main commit ae6d04454 (merged in), so the branch precheck is run against origin/main 118f80ca7 instead; waiting for a pool place.
 
 ## The six open points, as decided
 
@@ -64,6 +71,7 @@ Three commits: 1. EIB (CDL-001 to 019). 2. DL/I (DLI-120 to 179, 200 to 202), af
 - 2026-12-30 15:59 → 2026-12-30 16:06 engineer (local tests, hand-over)
 - 2026-12-30 16:13 → 2026-12-30 16:47 engineer (code review, round 1; part of it waiting for a local place)
 - 2026-12-30 16:49 → 2026-12-30 16:58 engineer (corrections of both reviews)
+- 2026-12-31 13:00 → 14:30 session (merge main, pool tests, precheck, resubmit) (90 min)
 
 ## For the pool, one command
 
@@ -79,8 +87,19 @@ Tried with `git merge-tree` against 5a941d6c7: conflicts only in docs/{,zh/,ja/}
 
 ## Hand-over
 
+2026-12-31 14:29 Resubmitted to code review: 8b34dabef on 1dcffa7eb (merge of origin/main 118f80ca7 into t1182-cics-dli) on 17d344aff. Session summary below (round 1 corrections committed and tested).
+
 2026-12-30 16:06 DL/I part, code: 17d344aff, submitted. Next: code review by reading; the command above when a machine is up.
 
 2026-12-30 15:01 CICS part, code: 029862be8, submitted. Next: code review. One commit for EIB and browses, not two: both were tested in one build. Merged with T1141 before the hand-over, as design/dli.md names its files and `design_cases` was red without them.
 
 Branch t1182-cics-dli. CICS part: ae6841d90 (coded before T1141, after its own pass). DL/I part: 5200ce6c9, on 0398a602c of T1141 (coded after it). Docs tests 11/11 for each. State: both submitted. Next: design review.
+
+## Result
+
+Code loop resubmitted 2026-12-31 14:29: branch t1182-cics-dli at 8b34dabef, base origin/main 118f80ca7 (merge 1dcffa7eb). Round-1 review corrections: rejected GU/GN and their P end parentage (DLI-203 to 209, design table); X'FF' in RIDFLD during browse documented unsettled (CDL-175); CDL-176 to 180 programs run and compiled; guide rows for entry-sequenced file without records and GNP after a rejected GU/GN; review-3 wording (sources for position stays, CDL-177, known limit). Tests green in selfcheck/T1182-logs/tests.log; precheck against 118f80ca7 ok in precheck.log.
+
+Round 2 (returned 14:40): commit 320431721 adds DLI-217 (GHU, GHN, EXEC DLI GHU), CDL-174 RESETBR at 0, the known limit on X'FF' in a browse, design and guide words. precheck.log against 8b34dabef ok on 320431721 (46 rules tests; no code changed). Session 14:31-14:51 ended in a pause; resumed 14:55.
+- 2026-12-31 15:09 resubmitted 320431721; tests.log (cics_cases 5, dli_cases 10) and precheck.log green. Time: 2026-12-31 14:31 → 14:51 (20 min) and 14:55 → 15:09 (14 min).
+- 2026-12-31 15:11 → 15:19 unit loop: guide sentence (1b25f7555), precheck against 118f80ca7 ok on 1b25f7555 (selfcheck/T1182-logs/unit.log); submitted (8 min).
+- 2026-12-31 15:25 pm: unit PASSED (1b25f7555); next window after 306. The integration of that window must show green: cli unspecified, rules, user_rules, policy_of_file, java_names; java descriptions; interp cics_options; parser diagrams; three_ways of interp cics.rs.

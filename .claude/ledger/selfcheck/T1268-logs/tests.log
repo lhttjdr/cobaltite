@@ -1,18 +1,17 @@
-# 2026-12-31 runtime-engineer, branch t1268-places (commits 1b734d679, 0efca8d2d)
-## cargo test -p cobaltite-semantics --test forms --test uses
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.33s
-test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
-test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.79s
-test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.31s
-test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.89s
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 39.73s
-## cargo test -p cobaltite-cli --test t1268
-test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.79s
-
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-## cargo test -p cobaltite-cli --test graph_cases --test flow_trace --test reads
-test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.31s
-test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.89s
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 39.73s
-## cargo test -p cobaltite-cli --test graph calls
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 1.59s
+# commit 0f42a7005; cli t1268 graph graph_cases graph_warnings reads flow_trace analyze_output analyze_sources
+     Running tests/analyze_output.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67b1566a681d9f65/out/analyze_output-67b1566a681d9f65)
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.52s
+     Running tests/analyze_sources.rs (/home/ubuntu/t/debug/build/cobaltite-cli/08d19fc89df77f64/out/analyze_sources-08d19fc89df77f64)
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.51s
+     Running tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5407821a317b87f6/out/flow_trace-5407821a317b87f6)
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.05s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
+test result: ok. 105 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 16.65s
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5d726684759e58e5/out/graph_cases-5d726684759e58e5)
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.25s
+     Running tests/graph_warnings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/574be2dccf921994/out/graph_warnings-574be2dccf921994)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.93s
+     Running tests/reads.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b10d213879bb0a0d/out/reads-b10d213879bb0a0d)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.65s
+     Running tests/t1268.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c96959d0348ce56a/out/t1268-c96959d0348ce56a)
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.75s

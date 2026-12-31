@@ -1,0 +1,60 @@
+## rel IBM:6.4 run main
+   FU GM FC ['FU0 00', 'GM0 00', 'FC0 00'] 0  {'OPS.dat': 48, 'OUT.dat': 12, 'MRG.dat': 48}
+   FU GS FC ['FU0 00', 'GS0 00', 'FC0 00'] 0  {'OPS.dat': 48, 'OUT.dat': 36, 'MRG.dat': 48}
+   FI GT FC ['FI0 00', 'GT0 00', 'FC0 00'] 0  {'OUT.dat': 12, 'MRG.dat': 48, 'OPS.dat': 20}
+   GI GR4 GC ['GI0 00', 'GR4 23 0004', 'GC0 00 0004'] 0  {'OUT.dat': 12, 'MRG.dat': 48, 'OPS.dat': 20}
+## rel IBM:6.4 java rule
+   FU GM FC ['FU0 00'] 3 wsm-rel-IBM/s/OPS.cbl:50:20: opening G for SORT failed with the status 39 {'OPS.dat': 48, 'OUT.dat': 12}
+   FU GS FC ['FU0 00'] 3 wsm-rel-IBM/s/OPS.cbl:48:20: opening G for SORT failed with the status 39 {'OPS.dat': 48, 'OUT.dat': 12}
+   FI GT FC ['FI0 00', 'GT0 00', 'FC0 00'] 0  {'OUT.dat': 12, 'OPS.dat': 20}
+   GI GR4 GC ['GI0 00', 'GR4 23 0004', 'GC0 00 0004'] 0  {'OUT.dat': 12, 'OPS.dat': 20}
+## rel ISO:1985 run main
+   FU GM FC ['FU0 00', 'GM0 00', 'FC0 00'] 0  {'OPS.dat': 48, 'OUT.dat': 12, 'MRG.dat': 48}
+   FU GS FC ['FU0 00', 'GS0 00', 'FC0 00'] 0  {'OPS.dat': 48, 'OUT.dat': 36, 'MRG.dat': 48}
+   FI GT FC ['FI0 00', 'GT0 00', 'FC0 00'] 0  {'OUT.dat': 12, 'MRG.dat': 48, 'OPS.dat': 20}
+   GI GR4 GC ['GI0 00', 'GR4 23 0004', 'GC0 00 0004'] 0  {'OUT.dat': 12, 'MRG.dat': 48, 'OPS.dat': 20}
+## rel ISO:1985 java rule
+   FU GM FC ['FU0 00'] 3 wsm-rel-ISO/s/OPS.cbl:50:20: opening G for SORT failed with the status 39 {'OPS.dat': 48, 'OUT.dat': 12}
+   FU GS FC ['FU0 00'] 3 wsm-rel-ISO/s/OPS.cbl:48:20: opening G for SORT failed with the status 39 {'OPS.dat': 48, 'OUT.dat': 12}
+   FI GT FC ['FI0 00', 'GT0 00', 'FC0 00'] 0  {'OUT.dat': 12, 'OPS.dat': 20}
+   GI GR4 GC ['GI0 00', 'GR4 23 0004', 'GC0 00 0004'] 0  {'OUT.dat': 12, 'OPS.dat': 20}
+## rel GC run main
+   FU GM FC ['FU0 00', 'GM0', 'FC0 00'] 0  {'OPS.dat': 48, 'OUT.dat': 12, 'MRG.dat': 48}
+   FU GS FC ['FU0 00', 'GS0', 'FC0 00'] 0  {'OPS.dat': 48, 'OUT.dat': 36, 'MRG.dat': 48}
+   FI GT FC ['FI0 00', 'GT0', 'FC0 00'] 0  {'OUT.dat': 12, 'MRG.dat': 48, 'OPS.dat': 20}
+   GI GR4 GC ['GI0 00', 'GR4 23 0004', 'GC0 00 0004'] 0  {'OUT.dat': 12, 'MRG.dat': 48, 'OPS.dat': 20}
+## rel GC java rule
+   FU GM FC ['FU0 00'] 3 the run has it open by the file F with a longest record of 8 characters: cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one. The file was not opened. Give both files the longest record with which the data file was made. To use another one, copy the records into a new file first {'OPS.dat': 48, 'OUT.dat': 12}
+   FU GS FC ['FU0 00'] 3 the run has it open by the file F with a longest record of 8 characters: cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one. The file was not opened. Give both files the longest record with which the data file was made. To use another one, copy the records into a new file first {'OPS.dat': 48, 'OUT.dat': 12}
+   FI GT FC ['FI0 00', 'GT0', 'FC0 00'] 0  {'OUT.dat': 12, 'OPS.dat': 20}
+   GI GR4 GC ['GI0 00', 'GR4 23 0004', 'GC0 00 0004'] 0  {'OUT.dat': 12, 'OPS.dat': 20}
+## idx IBM:6.4 run main
+   FU GM FC ['FU0 00', 'GM0 00', 'FC0 00'] 0  {'OPS.dat': 24, 'OUT.dat': 12, 'MRG.dat': 36}
+   FU GS FC ['FU0 00', 'GS0 00', 'FC0 00'] 0  {'OPS.dat': 24, 'OUT.dat': 24, 'MRG.dat': 36}
+   FI GT FC ['FI0 00', 'GT0 00', 'FC0 00'] 0  {'OUT.dat': 12, 'MRG.dat': 36, 'OPS.dat': 12}
+   GI GR4 GC ['GI0 00', 'GR4 00 0004aaaaaaaa', 'GC0 00 0004'] 0  {'OUT.dat': 12, 'MRG.dat': 36, 'OPS.dat': 12}
+## idx IBM:6.4 java rule
+   FU GM FC ['FU0 00'] 3 wsm-idx-IBM/s/OPS.cbl:50:20: opening G for SORT failed with the status 39 {'OPS.dat': 24, 'OUT.dat': 12}
+   FU GS FC ['FU0 00'] 3 wsm-idx-IBM/s/OPS.cbl:48:20: opening G for SORT failed with the status 39 {'OPS.dat': 24, 'OUT.dat': 12}
+   FI GT FC ['FI0 00', 'GT0 00', 'FC0 00'] 0  {'OUT.dat': 12, 'OPS.dat': 12}
+   GI GR4 GC ['GI0 00', 'GR4 00 0004aaaaaaaa', 'GC0 00 0004'] 0  {'OUT.dat': 12, 'OPS.dat': 12}
+## idx ISO:1985 run main
+   FU GM FC ['FU0 00', 'GM0 00', 'FC0 00'] 0  {'OPS.dat': 24, 'OUT.dat': 12, 'MRG.dat': 36}
+   FU GS FC ['FU0 00', 'GS0 00', 'FC0 00'] 0  {'OPS.dat': 24, 'OUT.dat': 24, 'MRG.dat': 36}
+   FI GT FC ['FI0 00', 'GT0 00', 'FC0 00'] 0  {'OUT.dat': 12, 'MRG.dat': 36, 'OPS.dat': 12}
+   GI GR4 GC ['GI0 00', 'GR4 00 0004aaaaaaaa', 'GC0 00 0004'] 0  {'OUT.dat': 12, 'MRG.dat': 36, 'OPS.dat': 12}
+## idx ISO:1985 java rule
+   FU GM FC ['FU0 00'] 3 wsm-idx-ISO/s/OPS.cbl:50:20: opening G for SORT failed with the status 39 {'OPS.dat': 24, 'OUT.dat': 12}
+   FU GS FC ['FU0 00'] 3 wsm-idx-ISO/s/OPS.cbl:48:20: opening G for SORT failed with the status 39 {'OPS.dat': 24, 'OUT.dat': 12}
+   FI GT FC ['FI0 00', 'GT0 00', 'FC0 00'] 0  {'OUT.dat': 12, 'OPS.dat': 12}
+   GI GR4 GC ['GI0 00', 'GR4 00 0004aaaaaaaa', 'GC0 00 0004'] 0  {'OUT.dat': 12, 'OPS.dat': 12}
+## idx GC run main
+   FU GM FC ['FU0 00', 'GM0', 'FC0 00'] 0  {'OPS.dat': 24, 'OUT.dat': 12, 'MRG.dat': 36}
+   FU GS FC ['FU0 00', 'GS0', 'FC0 00'] 0  {'OPS.dat': 24, 'OUT.dat': 24, 'MRG.dat': 36}
+   FI GT FC ['FI0 00', 'GT0', 'FC0 00'] 0  {'OUT.dat': 12, 'MRG.dat': 36, 'OPS.dat': 12}
+   GI GR4 GC ['GI0 00', 'GR4 00 0004aaaaaaaa', 'GC0 00 0004'] 0  {'OUT.dat': 12, 'MRG.dat': 36, 'OPS.dat': 12}
+## idx GC java rule
+   FU GM FC ['FU0 00'] 3 e run has it open by the file F with records of 8 characters: cobc 3.2 opens it too, as its file has the length of each record, which the file here does not have for records of one length. The file was not opened. Give both files the records with which the data file was made. To use others, copy the records into a new file first {'OPS.dat': 24, 'OUT.dat': 12}
+   FU GS FC ['FU0 00'] 3 e run has it open by the file F with records of 8 characters: cobc 3.2 opens it too, as its file has the length of each record, which the file here does not have for records of one length. The file was not opened. Give both files the records with which the data file was made. To use others, copy the records into a new file first {'OPS.dat': 24, 'OUT.dat': 12}
+   FI GT FC ['FI0 00', 'GT0', 'FC0 00'] 0  {'OUT.dat': 12, 'OPS.dat': 12}
+   GI GR4 GC ['GI0 00', 'GR4 00 0004aaaaaaaa', 'GC0 00 0004'] 0  {'OUT.dat': 12, 'OPS.dat': 12}

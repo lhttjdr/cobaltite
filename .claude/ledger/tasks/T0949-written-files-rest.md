@@ -2,7 +2,7 @@
 id: T0949
 title: Files a command writes - what the review of T0926 left
 short: 写文件规则的收尾
-state: planned
+state: todo
 priority: low
 owner: runtime-engineer
 depends: [T0926]
@@ -10,6 +10,8 @@ claims: []
 size: S
 estimate_h: 1
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

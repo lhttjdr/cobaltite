@@ -1,9 +1,204 @@
-running 1 test
-test chain_runs_and_compiles_but_not_java ... ok
+===UNIT
+::lines_found_once_are_the_same ... ok
+test options::tests::indd_and_outdd_came_with_object_cobol_4_1_cyadir_system_reference_2_44 ... ok
+test options::tests::micro_focus_checkrefmod_reason_by_product_guid_874f9c72 ... ok
+test options::tests::micro_focus_convspace_from_level_9_system_reference_2_34 ... ok
+test options::tests::micro_focus_arithmetic_not_in_set_with_a_hyphen_cyadir_hrcdrhcdir1a ... ok
+test options::in_effect::tests::directives_which_are_not_known_hrlhlhcomp0n ... ok
+test options::tests::micro_focus_dbspace_mixed_hrcdrhcdir2j ... ok
+test options::in_effect::tests::directives_which_hold_hrlhlhcomp0n ... ok
+test options::tests::file_status_conversion_hrcdrhcdir1w ... ok
+test options::tests::micro_focus_dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j ... ok
+test options::dump::prototypes_are_no_programs_with_micro_focus_hrlhlhpdf601 ... ok
+test options::tests::filetype_sets_idxformat_hrcdrhcdir37_nip1742952235334 ... ok
+test options::tests::fp_rounding_by_release_hrcdrhcdir8r ... ok
+test options::dump::locks_files_with_micro_focus_hrlhlhpdf209 ... ok
+test options::dump::lists_of_options_are_whole ... ok
+test options::tests::micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j ... ok
+test options::tests::micro_focus_directives_anywhere_hrcdrhcdir0x_hhbuchcomp08 ... ok
+test options::tests::micro_focus_directive_pages ... ok
+test options::tests::micro_focus_dialects ... ok
+test options::tests::micro_focus_directives_of_the_audits_t0204 ... ok
+test options::tests::micro_focus_directives_which_stay_refused ... ok
+test options::tests::micro_focus_dialect_rm_by_version ... ok
+test options::tests::micro_focus_dialects_and_what_keeps_them_refused ... ok
+test options::tests::micro_focus_flags_as_errors ... ok
+test options::tests::micro_focus_flags_of_conflicts ... ok
+test options::tests::micro_focus_forms ... ok
+test options::tests::micro_focus_directives_up_to_level_12 ... ok
+test options::tests::micro_focus_dialects_for_the_grammars_hrcdrhcdir2p ... ok
+test options::tests::micro_focus_defaults_by_product_hrcdrhcdirc9_guid_4addae29_guid_8d8bb85b ... ok
+test options::tests::micro_focus_dbcs_levels ... ok
+test options::tests::micro_focus_late_initial_directives_t0217 ... ok
+test options::tests::micro_focus_names_of_11 ... ok
+test options::tests::dispsign_guid_d16c5a95 ... ok
+test options::tests::micro_focus_initialize_asks_udi071_udi072_lhpdf90b_lrpdf9 ... ok
+test options::tests::micro_focus_pointers_by_level_hrlhlhpdf90b_guid_71314ec2 ... ok
+test options::tests::micro_focus_host_numbers_with_a_value_hrcdrhcdir8t_8u_cyadir ... ok
+test options::tests::micro_focus_prototype_hrcdrhcdir7k ... ok
+test options::tests::micro_focus_rest_of_the_list ... ok
+test options::tests::micro_focus_levels ... ok
+test options::tests::micro_focus_levels_hrcdrhcdir4e_hrcdrhcdir2j ... ok
+test options::tests::micro_focus_run_time_refusals_t0205 ... ok
+test options::tests::micro_focus_sources_and_precompilers ... ok
+test options::tests::micro_focus_values_by_product_in_cobol_dir_hrcdrhcdirce_61 ... ok
+test options::tests::micro_focus_options ... ok
+test options::tests::micro_focus_run_time_directives_t0216 ... ok
+test options::tests::micro_focus_directives_which_a_book_does_not_have_cyadir_system_reference_2_33 ... ok
+test options::tests::odo_of_os_vs ... ok
+test options::tests::origin_of_the_signs_after_a_dialect_guid_d16c5a95 ... ok
+test options::tests::micro_focus_arithmetic_not_in_set_cyadir_hrcdrhcdir1a ... ok
+test options::tests::places ... ok
+test options::tests::micro_focus_run_time_directives ... ok
+test options::tests::reads_options ... ok
+test options::tests::micro_focus_dbspace_by_product_dbspace_8_9_changes_1_system_reference_2_35_cyadir ... ok
+test options::tests::micro_focus_intlevel_hrcdrhcdir3t_hrlhlhclanu943 ... ok
+test options::tests::micro_focus_without_a_level_dbspace_cyadir_hrcdrhcdir2j ... ok
+test options::tests::truncinc_only_before_the_first_line_bri_mjm ... ok
+test options::tests::sizes_of_a_rule_file_with_p64_intlevel_and_ibmcomp_hrcdrhcdir3t_hrcdrhcdir3m ... ok
+test oracle::tests::a_tab_is_one_byte_of_the_record_guid_251ba944 ... ok
+test oracle::tests::boolean_values_by_14_3 ... ok
+test oracle::tests::comp5_of_pcbcfg_a96113_04_2_2 ... ok
+test oracle::tests::cwh_sql99_values ... ok
+test oracle::tests::default_values_accepted_others_refused ... ok
+test oracle::tests::defaults_by_14_8_and_version ... ok
+test oracle::tests::exec_sql_in_a_copybook_of_copy ... ok
+test oracle::tests::format_values ... ok
+test oracle::tests::include_option_guid_fede115b_29fe45d4 ... ok
+test options::tests::personal_cobol_class_library_directives ... ok
+test oracle::tests::input_line_problems_by_format_and_ireclen ... ok
+test oracle::tests::ireclen_values ... ok
+test oracle::tests::listing_and_output_options_do_nothing ... ok
+test oracle::tests::mode_and_micro_options ... ok
+test oracle::tests::option_abbreviations_by_14_3 ... ok
+test oracle::tests::options_by_release ... ok
+test oracle::tests::options_in_force_are_those_taken_14_3_3 ... ok
+test options::tests::rules_of_a_file_hold_after_other_directives_guid_d16c5a95 ... ok
+test oracle::tests::options_which_only_check_or_speed ... ok
+test oracle::tests::other_options ... ok
+test oracle::tests::outline_and_plan_options ... ok
+test oracle::tests::prefetch_checked_at_the_last_one_by_14_3_1 ... ok
+test oracle::tests::prefetch_ranges_by_release ... ok
+test oracle::tests::pro_cobol_comment_lines_of_a_block_have_no_area_check ... ok
+test oracle::tests::pro_cobol_multibyte_across_72_in_an_sql_comment_is_read ... ok
+test options::tests::record_areas_while_open_hrcdrhcdir8s ... ok
+test oracle::tests::release_cursor_and_the_versions_9_4_14_26 ... ok
+test oracle::tests::rows_ahead_of_prefetch_14_26 ... ok
+test oracle::tests::pro_cobol_sql_comments_over_lines_of_a_block ... ok
+test oracle::tests::tab_in_a_line_of_a_block_is_point_usq052_hrcdrhcdirce ... ok
+test oracle::tests::values_of_the_options_which_do_nothing ... ok
+test oracle::tests::unknown_option_reason_names_its_page ... ok
+test oracle_config::tests::levels_by_14_3_1_and_14_3_2 ... ok
+test oracle::tests::wrong_options ... ok
+test oracle_config::tests::lines_of_a_file ... ok
+test oracle::tests::input_line_problems_by_counting ... ok
+test oracle_config::tests::options_with_their_sources_14_4_3 ... ok
+test run::tests::names_of_programs_with_case_hrcdrhcdir1r_hrcdrhcdir3f_hrlhlhpdfx02 ... ok
+test unspecified::tests::accepted_points_go_to_the_sink_hrlhlhclanu944 ... ok
+test run::tests::names_of_programs ... ok
+test oracle_config::tests::refused_option_of_one_of_two_files_14_3_1 ... ok
+test unspecified::tests::refusal_in_a_text_names_its_point_hrcdrhcdir2j ... ok
+test oracle_config::tests::system_file_by_release ... ok
+test options::tests::values_of_indd_and_outdd_hrcdrhcdir3o_hrcdrhcdir4z ... ok
+test options::tests::micro_focus_dialects_before_16_rhcdirb7_rhcdirb0 ... ok
+test options::tests::values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a ... ok
+test options::tests::directives_of_the_mainframe_and_signs_kb_2315_hrcdrhcdir76_hrcdrhcdir4y_hrcdrhcdir8n ... ok
+test options::tests::micro_focus_without_a_level_cyadir_hrcdrhcdir4e ... ok
+test options::tests::micro_focus_dialect_sets_by_product_hrcdrhcdirb0_bc ... ok
+test options::tests::no_directive_of_mainframe_dialects_is_refused_by_product_hrcdrhcdirb3_b5_b9_bc ... ok
+test options::tests::micro_focus_intlevel_not_in_set_hrcdrhcdir3t ... ok
+test options::tests::micro_focus_values_by_product_hrcdrhcdirce_61_1z_5h_1u_2p_58 ... ok
+test options::tests::micro_focus_what_sets_dbcs_and_dbspace_hrcdrhcdir2i_hrcdrhcdir76_hrcdrhcdir9d_hrcdrhcdir91_hrcdrhcdir8y ... ok
+test options::tests::mainframe_dialects_and_directives_around_them_hrcdrhcdirb3_b5_b9_bc ... ok
+test options::dump::options_do_what_they_did ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 0.16s
-running 1 test
-    Finished `dev` profile [optimized] target(s) in 0.10s
-test test_suites_which_are_refused ... ok
+test result: ok. 179 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.06s
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.86s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.33s
+
+     Running tests/dialect_questions.rs (/home/ubuntu/t/debug/build/cobaltite-rules/109c60f7670477c7/out/dialect_questions-109c60f7670477c7)
+
+running 3 tests
+test matches_on_names_are_found ... ok
+test questions_are_found_in_code_alone ... ok
+test no_new_questions_for_the_dialect ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.08s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/every_form.rs (/home/ubuntu/t/debug/build/cobaltite-rules/cb525e3a21bed58c/out/every_form-cb525e3a21bed58c)
+
+running 5 tests
+test faults_of_forms_and_lists_are_found ... ok
+test lists_are_written ... ok
+test forms_of_a_diagram ... ok
+test every_operand_has_classes_or_a_reason ... ok
+test every_form_has_a_case_or_is_on_a_list ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.35s
+
+     Running tests/old_names.rs (/home/ubuntu/t/debug/build/cobaltite-rules/7e7341e47cd4979f/out/old_names-7e7341e47cd4979f)
+
+running 1 test
+test old_names_are_errors_with_the_new_name ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
+
+running 26 tests
+test codes_of_the_files_of_directives_count_outside_comments ... ok
+test areas_have_codes_of_their_own ... ok
+test mistakes_in_a_file_are_found ... ok
+test measured_takes_the_value_of_an_allowed_source ... ok
+test command_line_wins_over_the_project ... ok
+test a_point_of_two_dialects_hrlhlhdpf60ru031 ... ok
+test a_point_whose_default_goes_on_is_refused_when_refuse_is_chosen ... ok
+test notices_count_each_point_once ... ok
+test measured_without_a_recorded_value_is_refused ... ok
+test old_names_of_retired_points_are_told ... ok
+test policy_takes_the_most_specific_level ... ok
+test policy_refuses_what_is_not_one ... ok
+test points_of_run_rules_are_registered ... ok
+test sources_are_only_the_allowed_ones ... ok
+test undefined_point_without_a_choice_is_always_refused_hrcdrhcdir2j ... ok
+test the_scan_counts_only_literal_decides_of_product_code ... ok
+test unguaranteed_takes_the_recorded_choice_hrlhlhclanu944 ... ok
+test points_without_values_are_refused_at_every_level ... ok
+test docs_list_the_points_of_the_registry ... ok
+test docs_name_the_measured_points_of_the_registry ... ok
+test registry_is_well_formed ... ok
+test run_rules_no_manual_settles_are_refused_by_default_hrlhlhclanu020 ... ok
+test run_rules_no_manual_settles_take_the_recorded_choice_hrlhlhclanu020 ... ok
+test run_rules_of_rm_no_level_accepts_lrm_p201_ug_p240 ... ok
+test accept_of_gnucobol_acu_and_rm_is_a_point_until_measured ... ok
+test every_point_is_asked_for_and_every_code_asked_is_registered ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+

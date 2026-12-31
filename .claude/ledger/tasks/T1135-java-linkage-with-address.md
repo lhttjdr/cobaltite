@@ -2,21 +2,29 @@
 id: T1135
 title: Java - a called program whose LINKAGE record gets an address (SET ADDRESS OF, memory routines)
 short: Java：被调用程序中的地址项
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 4
+actual_min: 85
 owner: java-engineer
 worktree:
 branch:
+sprint: 306
 depends: [T1009, T1017]
 claims: []
-progress: 25
+commits: [8bb984189, 91d8735b5, 84adcde73, e237f7d19]
+progress: 45
+updated: 2026-12-31 14:52
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
 
 Java refuses every called program of Micro Focus with a LINKAGE record that gets an address (crates/cobaltite-java/src/lib.rs, 'each call of Micro Focus unlinks'), so the example HRLHLHEXAM04 does not run there. Run and compiled carry it out. Case table first; the rows on Java of design/cases/mf-library-memory.tsv (T1009) name the programs. Done: these programs run in Java as with run, or are refused with a reason; guide in three languages.
+
+Study note (second feasibility pass, 2026-12-31): S1 alone runs 12 of the 13 refused cases (`CALLS-077, 079, 195, 196, 240, 279, 293, 294, 295, 296`, `CALLS-1160-as-1122/-as-1124`); `calls-1160-as-1151` stays refused in Java by the unrelated omitted-parameter refusal (`calls.rs:3722`, `HRLHLHPDF60L`, general rule 1c; rows `CALLS-1047..1049`), keep `java no` with those words. `MDR-089` stops after S1; `LKP-001`/`MLM-003` need S2; `mlm-055` runs after S1. Details studies/T1135.md §3/§5/§6/§8.5.
 
 ## Log
 
@@ -28,12 +36,35 @@ Java refuses every called program of Micro Focus with a LINKAGE record that gets
 
 - 2026-12-31 08:42 feasibility return addressed in studies/T1135.md (95 lines): S2 site list adds header-RETURNING path give_returning/value_for/take_back and :2354 pointTo (not assigned); unlink in callee run()+enterAt(k) (objects.rs:318-330, unit.rs:109, interp lib.rs:1454), first program too; §5 adds SHS-058/059/060 MF, overlapping-operands:181, option-effects:805, translation/java:1071-1094, MLM-079 retire, MLM-131/132 sticky, calls_back row+guide, messages.tsv:13 stays; A7 partly; A2 stays design risk (i-07b1 still busy with 305 precheck main, load 51, trial not run). Resubmitted at gate.
 
+- 2026-12-31 13:18 feasibility-checker (2nd pass): trial build on t1135 (lib.rs:626 refusal filter false, reverted; pool i-0093) ran the 13 S1 cases + mdr-089 + lkp-001 + mlm-055/003: 12 of 13 run exit 0 (10 call_cases + calls-1160-as-1122/1124), mdr-089 runs to end without S1 (will stop after S1), lkp-001/mlm-003 hit ADDRESS OF CALL-AREA (S2), mlm-055 runs; calls-1160-as-1151 STILL refused by unrelated omitted-parameter pass-on (calls.rs:3722, HRLHLHPDF60L; rows CALLS-1047..1049) -> A2 refuted as 13, corrected to 12; study §5/§8.5/call-1160 row need the correction. Second Checked section appended to studies/T1135.md. RETURN.
+- 2026-12-31 13:22 task-investigator: applied second-pass corrections to studies/T1135.md: §3/§5 13→12 after S1, CALLS-1160-as-1151 stays java no (calls.rs:3722 words), CALLS-1160 row expected text; §6 A1/A2/A7 notes (Cobol.hasStorage exists but names nowhere/gone; condition data uses need the check, IR checks.rs:150,529/undefined::condition_uses exclude Address::Of; header-RETURNING read pointer_value(&Address::In(a))→area.address() pointers.rs:331-334, write area.pointTo; check_returned_is_there harmless based_part None for item None pointers.rs:495); §7/§8.5 A2 resolved; cut unchanged (S1+S2 5-6 h M, no root task, S3 independent).
+
+- 2026-12-31 13:22 feasibility-checker (3rd pass): study resubmitted (110 lines) with A2 corrected to 12 of 13, calls-1160-as-1151 kept `java no` (omitted-parameter refusal calls.rs:3722, HRLHLHPDF60L; rows CALLS-1047..1049), CALLS-1160 expected text, hasStorage/condition/header-RETURNING notes and not_yet.tsv:107 (verified: `java passing on OMITTED`). All corrections match the trial and reading; no open item. PASS at gate; points P1-P13 remain in selfcheck/T1135-points.md.
+- 2026-12-31 13:26 internal-designer: design started; base merged origin/main 36deb7891 (t1135 had d1f24ca23; fast-forward to 36deb7891). Wrote selfcheck/T1135-matrix.tsv (297 combinations) first; tried rows with existing binary in /tmp/t1135-design/rows (keep/sticky1/sticky2/param/sticky2/cancel/initial/callback/retnull/hdrret/hdrretnull/hdrret2/ptrret/cond/mlm180/routine; log selfcheck/T1135-logs/run-trials.log and rule-against-rows.log). Found: run refuses recursion with Based (called_again_with_pointers), so no recursion row; 9 openesql SQLDA cases also carry the unlink refusal (osd-029-*, osd-031-*; study missed); SHS-058/059/060 are status-0 java yes and stay so (lazy checkAddress hook), not java refused.
+- 2026-12-31 13:58 internal-designer: local-run rules (cobaltite-rules all tests incl design_cases) FAILED on design/calls.md backticked path:line; fixed paths, reran `tools/dev/local-run.sh /home/demo/Workspaces/koopa-rs-t1135 rules` -> all tests pass (design_cases ok); follow-up commit added.
+- 2026-12-31 13:55 internal-designer: design/calls.md section "A record of LINKAGE which gets an address, in Java" (unlink in run()/enterAt(k), checked area subclass checkAddress/hasStorage hook, S2 based_at in system-area and header-RETURNING routes); related design pages updated; design/cases rows updated on t1135: calls.tsv (12 java yes, CALLS-1160 text, new CALLS-1811..1824), mf-library-memory.tsv (MLM-002/003/055 java yes, MLM-079 retired, MLM-131/132/166, new MLM-180/181), mf-directives.tsv (MDR-089, new MDR-643/644), mf-linkage-parts.tsv (LKP-001, new LKP-205), openesql-sqlda.tsv (OSD-029/031 text); selfcheck/T1135-design.tsv written, gate.py proof whole. Committed on t1135 (design files only).
+- 2026-12-31 14:35 internal-designer: design return round 1 (gates.tsv 14:14) 8 points fixed: (1) openesql 9 cases measured on 36deb7891/91d8735b5 with only lib.rs:626-627 off and cases java yes: pool trial `openesql_sqlda order_of_bytes_behind_an_sqlda` ok, 9 of 400 cases, equal run/compiled/Java (`selfcheck/T1135-logs/openesql-trial.log`) — rows OSD-029/031 java yes valid; (2) CALLS-1817 is called program S via entryCallback, first-program callback refused by run called_again/called_again_with_pointers; (3) CALLS-1815/1816/MDR-643 flag-argument program (Y sets L, N displays); (4) scope: unlink only non-parameter LINKAGE MF; named check all MF based_records incl sticky/BASED outside LINKAGE, LKP-206 added; (5) matrix rewritten (63 lines): sticky java runs today, IBM/GC not refused, compiled honest, no placeholders, P64/ENTRY USING/INVOKE rows, check/lint/graph; (6) proof corrected (pointers.rs:23, docs overlapping-operands:157 already right, java-calls refused list no entry, trial lines); (7) codable: area ctors package-private, view/declare_view base class, Address::In(a.clone()), give_returning is_same_pointer guard, full storage()/root() caller list incl areaIfFound, b.records area filter; (8) MDR-089 no differences.tsv, expected cells split, LKP-206/207 added. design_cases/docs tests pass (`selfcheck/T1135-logs/design-docs.log`), gate proof whole; commit 84adcde73 on t1135.
+- 2026-12-31 14:44 internal-designer: return round 2 (gates.tsv 14:36? two points) fixed: (1) guide tested example: docs/using/library-routines.md Memory section adds MEMCALL/MEMSUB called-program example (set ADDRESS OF LINKAGE mem-area, GOBACK RETURNING pointer, caller RETURNING ADDRESS OF work-area) in en/zh/ja with output block Hello! (row LKP-208); tests library_routines.rs::examples_of_the_guide_on_library_routines (run + compiled) and library_routines_java.rs::examples_of_the_guide_in_java updated to run it; old wording claiming single-first-program MEMORY block was called-program corrected; (2) INVOKE RETURNING ADDRESS OF identifier-10 in HRLHLHPDF90D/HRLHLHPDF922IMG but IR objects.rs:1345 accepts identifier only: trial invokeaddr.cbl exit 1 'not supported: invoke k "m" returning address of lg'; run/compiled/Java all refuse at lowering, does not apply, no row; proof cause line added; docs tests 5+3+3 pass, proof whole; commit e237f7d19.
+
 ## Time
 
 - 2026-12-31 08:18 → 08:22 (4 min) task-investigator, loop 0 study
 - 2026-12-31 08:23 → 08:41 (18 min) feasibility-checker, loop 0 study
 - 2026-12-31 08:41 → 08:43 (2 min) task-investigator, study corrections after feasibility return
+- 2026-12-31 13:21 → 13:23 (2 min) task-investigator, study corrections after 2nd feasibility pass
+- 2026-12-31 13:26 → 13:55 internal-designer (29 min) loop 1 design
+- 2026-12-31 14:14 → 14:35 internal-designer (21 min) loop 1 design corrections after return
+- 2026-12-31 14:36 → 14:44 internal-designer (9 min) loop 1 design corrections after return round 2
+- 2026-12-31 14:46 → (open) java-engineer (code)
+- 2026-12-31 14:52 java-engineer: code loop started; merged origin/next 7644d00be into t1135 (conflicts in calls.tsv, mf-directives.tsv, docs/evidence/README.md resolved as union; merge commit 0060b14b2). Base 7644d00be.
 
 ## Result
+- Loop 0 study: `studies/T1135.md` corrected after the second feasibility pass: A2 — 12 of the 13 refused cases run after S1 alone (10 `call_cases` + `CALLS-1160-as-1122/-as-1124`); `calls-1160-as-1151` stays `java no` with the omitted-parameter refusal (`calls.rs:3722`, `HRLHLHPDF60L` general rule 1c; rows `CALLS-1047..1049`); CALLS-1160 expected text; notes on `Cobol.hasStorage`, condition data uses, header-RETURNING read side (`pointer_value(&Address::In(a))`) and `check_returned_is_there`. Cut unchanged: S1+S2 5-6 h M, no root task, S3 independent 1-2 h. Resubmitted to the gate; waiting for feasibility-checker pass.
+- Loop 1 design: design/calls.md "A record of LINKAGE which gets an address, in Java" (S1 unlink in callee run()/enterAt(k) for Based{unlinked}; MF-only checked Cobol.Area subclass with checkAddress hook + hasStorage named message, lazy at byte access and never for ADDRESS OF/SET ADDRESS OF; S2 based_at register target in system-area arm and header-RETURNING give_returning/take_back with area.address()/area.pointTo, value_for unchanged for S3). Rows added CALLS-1811..1824, LKP-205, MLM-180/181, MDR-643/644; MLM-079 retired; 12 call/address cases + MDR-089 + MLM-003/055 + LKP-001 + 9 openesql SQLDA cases (OSD-029/031) to run; calls-1160-as-1151 stays java no with omitted-parameter words. Matrix selfcheck/T1135-matrix.tsv (297 combinations), logs selfcheck/T1135-logs/run-trials.log, rule-against-rows.log, proof selfcheck/T1135-design.tsv (gate.py proof: whole); `tools/dev/local-run.sh /home/demo/Workspaces/koopa-rs-t1135 rules` passes all cobaltite-rules tests including design_cases (second commit 91d8735b5 fixed path:line in design/calls.md). Note for design review: P5 study assumption "all 13 run" was resolved by study trial (12 run; calls-1151 refused); openesql 9 cases need the code loop to run openesql_sqlda.rs in Java and report any remaining SQLDA difference.
+- Loop 1 design corrections (round 1): commit 84adcde73 (after 8bb984189, 91d8735b5); design/calls.md corrected scope/unlink, P8 callback, codable constructor/view/caller details, openesql trial equal on 36deb7891 (9 of 400 cases ok), MDR-089 no differences; rows CALLS-1815/1816/1817/1820/1824, MDR-643/644, LKP-205/206/207, MLM-180/181; matrix 63 lines; proof selfcheck/T1135-design.tsv whole; `tools/dev/local-run.sh t1135 docs` passes 5+3+3 (`selfcheck/T1135-logs/design-docs.log`).
+- Loop 1 design corrections round 2: commit e237f7d19; design/calls.md guide tested MEMCALL/MEMSUB example (LKP-208) and INVOKE RETURNING ADDRESS OF answered (objects.rs:1345; trial invokeaddr.cbl exit 1); matrix 63 lines updated; proof selfcheck/T1135-design.tsv whole (with cause line); `local-run.sh t1135 docs` 5+3+3 pass (selfcheck/T1135-logs/design-docs.log).
 
 ## Notes for others
+
+- Resubmitted design after return round 1; openesql 9 cases measured equal in pool trial on 36deb7891 with only the refusal off, so no finding needed. Code loop: implement S1+S2 per design/calls.md; docs en/zh/ja per Files/Guide bullets; rows and case files per list.
+- 2026-12-31 15:47 pm: blocked: code paused on purpose: carry-over of 303/304 has the machines first (user). Goes on when delivery 306 is pushed, on main, not on next; the changes so far are in its worktree.

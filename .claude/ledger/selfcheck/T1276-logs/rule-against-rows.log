@@ -1,0 +1,48 @@
+# T1276 rule-against-rows, 2026-12-31 14:33, binary /home/demo/Workspaces/koopa-rs/target/debug/cobaltite (product base a6219fb66)
+# 32 row trials (SHS-150, SHS-171..190 including extra cases); expected from HRCDRHCDIR2L and the Java rule; output of run today
+SHS-150 MF default: expected spaces; today: exit 0: ZERO
+SHS-171 MF DEFAULTBYTE 0: expected X"00" unchanged; today: exit 0: ZERO
+SHS-172 MF DEFAULTBYTE 64: expected X"4040"; today: exit 0: ZERO
+SHS-173 MF DEFAULTBYTE 65: expected X"4141"; today: exit 0: ZERO
+SHS-174 MF level 77: expected spaces; today: exit 0: ZERO
+SHS-175 MF level 01 group A: expected spaces; today: exit 0: ZERO
+SHS-176 MF inner redefinition: expected spaces already; today: exit 0: SPACES
+SHS-177 RM/COBOL: expected spaces; today: exit 0: ZERO
+SHS-178 GC+MF: expected spaces; today: exit 0: ZERO
+SHS-179 GC+ACU: expected spaces; today: exit 0: ZERO
+SHS-180 GC+RM: expected spaces; today: exit 0: ZERO
+SHS-181 MF NOBOUND E(I) item: expected keeps X"00"; today: exit 0: ZERO
+SHS-181-debug MF NOBOUND USE FOR DEBUGGING ON E: expected spaces (debug blocks skipped); today: exit 0: ZERO
+SHS-182-lit MF NOBOUND E(1): expected spaces; today: exit 0: ZERO
+SHS-182-const MF NOBOUND E(K) 78: expected spaces; today: exit 0: ZERO
+SHS-182-add MF NOBOUND E(1 + 1): expected keeps X"00"; today: exit 0: ZERO
+SHS-183 MF NOBOUND ODO slides: expected spaces; today: exit 0: ZERO
+SHS-184 GC+MF NOBOUND: expected spaces; today: exit 0: ZERO
+SHS-185-num MF numeric in tail: expected error 163 X"2020"; today: exit 3: SHS-185-num.cbl:10:1: N does not have a valid number in it, but X"0000" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+SHS-185-txt MF text in tail: expected spaces; today: exit 0: TLOW | NSPACES
+SHS-185-ptr MF POINTER in tail: expected not NULL as normal; today: exit 0: PNULL | NNOTNULL
+SHS-186-gcmf GC+MF VALUE behind: expected R2 zz, R3 spaces; today: exit 0: VALZZ | ZERO
+SHS-186-bit MF bit VALUE in tail: expected byte AA stays; today: exit 0: AA
+SHS-187 MF table child without NOBOUND: expected spaces; today: exit 0: ZERO
+SHS-188 MF nested GLOBAL group: expected spaces outer/inner; today: exit 0: ZERO | INNERZERO
+SHS-188-called MF called separate program own record: expected spaces; today: exit 0: ZERO
+SHS-188-initial MF IS INITIAL called twice: expected spaces each call; today: exit 0: ZERO | ZERO
+SHS-188-cancel MF CALL then CANCEL then CALL: expected spaces each call; today: exit 0: ZERO | ZERO
+SHS-189 MF nested GLOBAL table NOBOUND: expected keeps X"00" outer/inner; today: exit 0: OUTERZERO | INNERZERO
+SHS-190-MF file record area MF: expected spaces already; today: exit 0: SPACES
+SHS-190-GC+MF file record area GC+MF: expected X"00" unchanged out of scope; today: exit 0: ZERO
+SHS-150-param-called called LINKAGE parameter redefined longer, 6 bytes: expected abcdef stays; today: exit 0: abcdef
+# 6 control and look-alike trials
+control numonly (normal unset numeric record, no redefinition -> error 163 X"2020"): today: exit 3: numonly.cbl:7:1: N does not have a valid number in it, but X"2020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+control ibm (IBM default unchanged X"00"): today: exit 0: ZERO
+control gc (GC default unchanged X"00"): today: exit 0: ZERO
+control extmf (EXTERNAL MF unchanged spaces): today: exit 0: SPACES
+control extgcmf (EXTERNAL GC+MF refused by existing rule (out of scope)): today: exit 1: extgcmf.cbl:6:1: R has 6 bytes, and cannot have more than the EXTERNAL record A, which it redefines and which has 4
+control param (parameter of first program refused unchanged): today: exit 3: param.cbl:8:1: L is used, but the program was called without it
+# Java and compiled trials (old translator; normal record without a redefinition has the bytes the tail gets after the fill)
+java jnum: translate exit 0; gen: private final Cobol.Area nArea = new Cobol.Area(2); | private int n() { | return Cobol.fromZoned(nArea.get(1, 2), "99").intValue(); | private String nText() {; javarun exit 3: '  ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+java jptr: translate exit 0; gen: private long n = 538976288L; | long p;; javarun exit 0: PNULL | NNOTNULL
+java jtxt: translate exit 0; gen: private String n = ""; | String t = "\000\000";; javarun exit 0: TLOW | NSPACES
+java jtail_old (today, ir.memory zeros): translate exit 0; gen: final Cobol.Area nArea = new Cobol.Area(2, "\000\000") (declared inside the redefinition); javarun exit 3: '  ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture); after fill same as java jnum (new Cobol.Area(2), same '  ' is not a number)
+java jbit: exit 1: /home/demo/.cobaltite/scratch-moved/T1276-jt/jbit/m.cbl:8:1: not supported in Java yet: R, as B has USAGE BIT (HRLHLHPDF40Q)
+compiled bit: exit 1: jbit/m.cbl:8:1: not supported when compiling: R, as B has USAGE BIT (HRLHLHPDF40Q)

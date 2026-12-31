@@ -1,7 +1,7 @@
 ---
 id: T0860
 title: GnuCOBOL - STOP RUN with a number is accepted by cobc and not executed here
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: S
@@ -10,6 +10,8 @@ actual_min: 0
 progress: 0
 depends: [T0599]
 claims: [rule types.stop-run-number for GC dialects, STOP RUN in run, compiled and Java]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

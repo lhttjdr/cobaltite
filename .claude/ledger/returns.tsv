@@ -947,3 +947,122 @@ batch	task	first review	cause of each return
 304	T1257	return	code round 1: a rule with a value tried with two values only
 304	T1258	return	code round 1: the guide tells affected users that they are not
 304	T1270	pass	design round 3
+305	T1188	return	code rules-reviewer: round 3, 312bc4afc, by reading: all round-2 points fixed (guide notice, remedy cases calls-1730-remedy-* status 0 in three ways, d
+305	T1250	return	design design-reviewer: round after code return (993a98dfc): 1 claim/refusal: SX 2.2 SP1 and SX 4.0 SP2 SQLTYPE tables give 454/455 for fixed char and no 
+304	T1195	return	design design-reviewer: Round 4 on 040e0d0fd: R1-R9 addressed and verified (pages, 75 entries 35/17/23, NLS GUID-6508FD4C, exception list, JVMCLASSPATH/JV
+305	T1271	return	code rules-reviewer: Read cfbe5b4dc/f0acfe1bd (refs/review/T1271-code): moved.rs, shared.rs, data.rs, counts.rs, address.rs, graph_cases.rs, design/dat
+304	T1268	return	design design-reviewer-c: round 4, findings 1-7 and changes: findings 2,3,4,6,7 met; still return: (a) DFL-1079/reads.md 96/guide: WRITE/SEND AFTER ADVANCIN
+305	T1187	return	design design-reviewer: Older and now is untrue for the rules standing in and omits ISO:2002+: (1) lines 111,113,116,121-123,127 say IBM/Fujitsu/Hitachi/G
+305	T1261	return	code rules-reviewer: return: en/zh/ja guide other-results.md:1482/1484 says "An item without a USAGE clause and one with its own number are not concern
+305	T1256	return	code rules-reviewer: return: wrong result for a level-78 or directive constant with a negative integer: 78 S VALUE -1. 01 N PIC S9(9) COMP (S). -> Buil
+304	T1268	return	design design-reviewer-c: round 5 on 61af99356: findings 1-5 mostly met (ADVANCING build of DFL-1079/guide removed, answers 434/592 and matrix 964/1122 corr
+304	T1223	return	code rules-reviewer: Read diff 43329fd9d..ed2888b66, design/mf-file-names-of-programs.md, calls.tsv rows 1560-1662, GRF-142, selfcheck/T1223-code.tsv/p
+304	T1254	return	code rules-reviewer: Java national->number narrowing fixes MOVE too but leaves WHN-006 (--- java defect, row status defect with false reason) and three
+305	T1250	return	design design-reviewer: round after 1540e0cab: the round-3 findings are corrected (454/455 tables, design.tsv line 22, edges.log for 53 releases + MF alon
+304	T1268	return	design design-reviewer-c: round 6 on 04ea83247: findings 1-3 met (DFL-1076 acceptFromWindow target/window names any+form, round3-check forms match; LOCALE d
+304	T1193	return	code rules-reviewer: Guide still tells the old state (en/zh/ja): docs/using/program-names.md:307 lists 'in EVALUATE P WHEN' as Not yet refused, contrad
+305	T1260	return	code rules-reviewer: round 2, by reading, 46136c306, points P26 to P29 in selfcheck/T1260-points.md (P18 to P25 verified answered, the code right by re
+305	T1271	return	code rules-reviewer: Round 3 (928feb54c) read: counts.rs least_total/least_offsets/room, moved.rs prefilter/put_range, graph_cases DFL-1073/1074 + cost
+305	T1187	return	design design-reviewer: Round 4 (e21dccf88) still returns: (1) design line 125 Older column says PASSES both ways for RM and Q to R for IBM/Fujitsu/Hitach
+303	T1221	return	code rules-reviewer: RETURN (round 3). (1) docs/ai/ai-loop.md Times table in en/zh/ja still contradicts the new prose and tests.log measurements: cover
+305	T1256	return	unit test-reviewer: precheck results red is not only base: 77 changed run results (8 entries) come from this branch and are untold (commit names only 
+305	T1257	return	code rules-reviewer: round 2: P15/P16/P17/B1 answered, code right by reading. RETURN: (1) told/claim: guide en/zh/ja (other-results.md:463, zh:465, ja:
+305	T1258	return	code rules-reviewer: round 2: P18 answered, rows FILES-1322/1323 and cases right by reading. RETURN: the MUT=12 (is_text) note is not honest: !is_text 
+305	T1187	return	design design-reviewer: Round 5 (baf2ee72c): residual untrue rows/expected: (1) RIF-103 includes ENTRY "E" USING P GIVING Q and ENTRY "E" GIVING Q called 
+305	T1271	return	code rules-reviewer: Round 4 (1387d6c78) read: counts.rs least_total/least_offsets (REDEFINES skip, synchronized_itself), moved.rs sets_marks prefilter
+303	T1221	return	code rules-reviewer: RETURN (round 2). Confirmed fixed: ai-loop Times table/prose/step 8 en/zh/ja; coverage.rs run (16/16); tests-for entries; size-err
+304	T1193	return	design design-reviewer: Round 3 (77e8ec005, t1193-code): return points 1-3 and 5-10 mostly done (CALL lookahead in SQL.kg and call_of, OES-097/107/108, KG
+305	T1271	return	code rules-reviewer: Round 5 (855942c56) read: counts.rs least_total/least_offsets (redefinition chain max), moved.rs (prefilter dropped), graph_cases 
+305	T1187	return	design design-reviewer: Round 6 (846fd2607): residual evidence/row contradiction on RIF-108. The 5 residuals are fixed (RIF-103, RIF-105, RIF-093, MF PASS
+305	T1257	return	code rules-reviewer: round 3: P15/P16/P17/B1 fixes verified (guide names run.sign-of-zero en/zh/ja; page sentence qualified; NOBOUND/parameter tests ex
+305	T1256	return	code rules-reviewer: return: new regression in 210f25755 for a rule file extending MF/RM with [storage.binary] given-bytes = false (or "unknown"). Exam
+305	T1187	return	design design-reviewer: Round 7 (006591a9a): RIF-108 now records an untrue result. Row says check stays silent status 0 on branch and on main with both so
+305	T1271	return	code rules-reviewer: Round 6 (7300c7cb2, wording/selfcheck only) read: design/dataflow.md:232, DFL-1076 row, guide en:632/zh:405/ja:405, T1271-code.tsv
+305	T1260	return	unit test-reviewer: T1260 unit on c77d9bfe9 (code 46136c306+8132114d8): one red result in its own scope, not base: apps/cobaltite-cli/tests/flow_trace
+305	T1271	return	code rules-reviewer: Round 7 (7dc43cae0, text only) read: design/dataflow.md:232, guide en:632/zh:405/ja:405, T1271-code.tsv lines 33-47. Code/design/g
+304	T1193	return	design design-reviewer: Round 4 (4b93c5e5c): findings 1-3, 5, 6 fixed and verified (source-dialect condition in design + guide en/zh/ja + DAT-928 + mixed 
+305	T1271	return	unit test-reviewer: Unit on 89296036c (worktree koopa-rs-t1187-graph, HEAD e5815863e includes it): coverage and strength pass, 1 fault in code text. R
+304	T1193	return	design design-reviewer: Round 5 (ledger only, 4b93c5e5c): both round-4 points are fixed (matrix lines 95-99/103 have no 'not looked at'; check/lint/analyz
+305	T1187	return	code rules-reviewer: Untrue sentences in guide en/zh/ja: (1) parameter bullet (README 1041-1043, 777; zh/ja 641,487; Older row 1116/689) says a WORKING
+305	T1187	return	code rules-reviewer: Round 3 fixes mostly good (guide copy/RETURN-CODE/other-results, moved zh/ja paragraph, RIF-103/108 Q in WS, tests RIF-104/105/107
+304	T1193	return	code rules-reviewer: Return. (1) crates/cobaltite-description/src/sql/odbc.rs:900: dynamic-call guard tests only !list.starts_with('('), so {CALL P (?)
+305	T1250	return	code rules-reviewer: Self-check lines untrue: T1250-code.tsv:12 (claim: 249 programs, NOT RUN with new code; file has 400 and tests.log ran all three w
+306	T1150	return	study feasibility-checker: R1 T1223 slice 3 does not exist (T1223 code = slices 2a/2b; t1223-files still has open_capitals for OuterCase): on main with CASE,
+306	T0955	return	study feasibility-checker: Return. Cut/size: 9-12 h is credible (XL > 8) and T0955 must be split; first slice USQ085(+USQ086) can stand alone (M ~2.5-3 h) af
+303	T1155	return	study feasibility-checker: Checked added to studies/T1155.md. A1 proved; A2 refuted in part: Exact::quotient stops at 38 decimals (exact.rs:131), MEAN(0 0 1)
+302	T1212	return	unit test-reviewer: rows ODY-091..093 (test a_group_in_every_statement_through_odbc_iwu1742952492283_iaq1742951816041) have no run on the final commit
+305	T1250	return	unit test-reviewer: One of the two ODBC reds is T1250's, not base: crates/cobaltite-interp/tests/sql/cases.rs::one_item_for_two_uses_in_every_statemen
+304	T1193	return	code rules-reviewer: Return. Round-2 code points are fixed and green (dynamic call enclosed(list), CALL P WITH FOO, guide/design/rows, OES Java read), 
+306	T1286	return	design design-reviewer: RETURN: 13 points. 1 told/rids row ids CALLS-1656..1662 are already used in the post-304 tree (t1223-files calls.tsv 1656-1662 fil
+306	T1286	return	design design-reviewer: Round 2: the 13 points are fixed (row ids CALLS-1785..1792 with row-ids.md 1785-1792; PGA-071/076/077/102/107 and Java condition y
+306	T1181	return	study feasibility-checker: assumptions 1 proved, 2/4/6/8 open, 3/7 partly refuted, 5 refuted as stated; boundary: T1251 owns HIT-113/114, 121, 154-159 refuse
+306	T1181	return	study feasibility-checker: second check: 6 points answered except small residue: HIT-162 (T1251 COMP record) missing from slice 3 supersedes, HIT-165/166 (CA
+304	T1193	return	code rules-reviewer: Return. Round-3 code fixes hold (EXECSP trailing check, CALL P WITH FOO, guide/design/rows, tests), but (1) selfcheck/T1193-code.t
+306	B305	return	itdesign design-reviewer: Return: 221 MF items-without-usage LENGTH 8 B 1 (UBY-010), not 7/2; 251 Java does not agree with run (SHS-150 run/compiled wrong, 
+306	T0918	return	study feasibility-checker: Checked in studies/T0918.md §9. Proved: A1 (378/108/1221 forms; every_form 5 passed; no form named) with 127 JVM diagrams not 129;
+306	T1146	return	study feasibility-checker: Checked in studies/T1146.md §9. Proved: A1 (Picture fields and form test give DAT-152/153/NUM-096 output; reading), A3/A4 (compile
+306	B305	return	itdesign design-reviewer: Round 2: 9 of 12 answered, 3 residuals: (4) 247 still says SQLDA with COMP (4) refused by USQ144; UBY-088 is the COBSQL area refus
+306	B305	return	itdesign design-reviewer: Round 3: 5 prior items verified (221 RM BINARY(4) page/11 and UBY-101 two messages; 239(c)/252(3) GEN-SQLCA in OpenESQL; 247 COBSQ
+306	T0683	return	design design-reviewer: slice A grammar as written breaks prototypes and ENV+PROGRAM-ID: leading COPY alone satisfies %notempty, programIdParagraph partia
+306	T1287	return	design design-reviewer: design: false selfcheck evidence (same.cbl/msg.cbl absent, control/valid claims wrong); guide/unspecified-behaviour URR061 definit
+306	T1181	return	study feasibility-checker: third check: residues 1-4 fixed (HIT-162/165/166, HIT-090, CBLDAY H 223, section 8 PM decisions, Brief); assumption 2 trial log is
+306	T0613	return	design design-reviewer: 4 findings. (1) when/reader: step 4 prepare_opentp1 (Files::new) in cbl_parameters is stated for every [opentp1], not guarded by i
+306	T1287	return	design design-reviewer: round 2: model log contradicts rows SHS-166/167 (model pairs=[] vs expected stop PP/CC; summary 'all match' false; header stale 01
+303	T1155	return	design design-reviewer: RETURN 13 findings. [claim] UAR-028 and STF-146 give MIDRANGE(1 9 2)=4.0000; wrong: alv1742952184588 (least 1, greatest 9) gives 5
+306	T0613	return	design design-reviewer: Round 2: 3 of 4 points fixed (step-4 guard and OTP-113 case, program-names/README, OTP-121 exit 2, OTP-114/120 assumed-rules line,
+306	T1289	return	design design-reviewer: Design/findings: (1) WITH ... SELECT INTO host tables is accepted by lowering and reaches several_rows/file/ODBC inconsistently: a
+304	T1193	return	code rules-reviewer: Return. Round-4 points are fixed (selfcheck:42 value {call P(WITH FOO)}; fresh green odbc.log and odbc-all.log on e84c59336 with t
+306	T0683	return	design design-reviewer: round 2: rule fixes MYMAIN, proto/progt without ID DIV, ENV+PID, COPY alone (verified with --grammars); remaining untrue sentences
+303	T1155	return	design design-reviewer: Round 2: prior 13 mostly fixed (MIDRANGE 5.0000, STF-148/UAR-046, Java fortyQuotient/validity/step/RANDOM/mf*/thirtyNine, docs/tra
+306	T0683	return	design design-reviewer: round 3: all 4 points fixed for call/program prototypes, ID-IV without PROGRAM-ID, GC --rules MF and docs; one untrue attribution 
+306	T1289	return	design design-reviewer: Round 2: the 6 points are fixed and verified (WITH included in guard/rows/matrix, FETCH control; editions corrected incl. ED 11.0 
+303	T1155	return	design design-reviewer: Round 3: design files/rows/matrix cleaned (UAR028 and STF-397 gone, STF-145 restored, 12 rows UAR-041..047/049..053, guide table s
+306	T1134	return	study feasibility-checker: A2 refuted as reuse without new machinery: unload refuses active programs in interp/native/Java, compiled needs unwind + @main loo
+306	T0504	return	study feasibility-checker: Assumptions 1-2 proved; 3 proved for run/compiled/Java route but refuted for Java status 35: no mapping-status path (CobolFile.pla
+306	T1146	return	design design-reviewer: Exact test uses half-even + cut!=round: 1.2345/12345/125-to-2-digits are ties giving cut==round and silently truncate (contradicts
+306	T1290	return	design design-reviewer: NOT TRUE: THREAD-POINTER 4 bytes by default vs no-platform unknown; graph list/wiring: design line 40 lists THR-032 as graph yes b
+306	T1146	return	design design-reviewer: Round 2: 6 findings fixed; 2 remain. (1) [claim] step 2 / selfcheck P5 / model log say 'any digit beyond digits which is not zero 
+306	T1135	return	study feasibility-checker: study RETURNED: Checked added to studies/T1135.md; A1/A3/A4/A5/A6/A8 proved, A7 partly, A2 open (trial of 13 cases queued behind 3
+306	T1290	return	design design-reviewer: Round 2: 12 points mostly answered, but still: (1) design/threads.md:39 rows_of cannot pair lettered case ids THR-008a (data_cases
+304	T1270	return	code rules-reviewer: wrong results by reading: (1) compiled LLVM inline has no rule 1a for signed cut COMP/BINARY in PERFORM VARYING (inline.rs:748 gua
+306	T1290	return	design design-reviewer: Round 3: the 5 points fixed, but one untrue row/matrix cell remains (missed before): THR-014 says 'SET formats 16 and 17' and expe
+306	T1139	return	design design-reviewer: Rows wrong under own rule: LKP-123/124 must flip to no remark (T among files, K(1:N) leaves; model assumed T unknown); LKP-150-154
+306	T0504	return	design design-reviewer: Design misses MappingVersion::Older (levels 1-9): procedures()/OLDER includes Procedure::OBJECT_COBOL (runtime files.rs:4694, Java
+306	T1134	return	design design-reviewer: RETURN: (1) claim/control P4 compiled active of old main stays 1 (active[0]=1 lib.rs:349; no caller unwind for main; dispatch cbl_
+306	T1139	return	design design-reviewer: Round 2: 10 points fixed, 3 remain (two missed before). (1) Methods/INVOKE AS: 'the class ... when it is a class of the files or d
+306	T0504	return	design design-reviewer: Round 2: 5 round-1 points fixed (Older branch/rows, I-O none, unlisted wording, ACU row, MFN-007 tests). Remaining: selfcheck/T050
+306	T1251	return	design design-reviewer: Design f396936cb still includes D1 Java sign-in-front in S1 although T1291 split it off: keep Java refusing sign-in-front 'not yet
+306	T1251	return	design design-reviewer: Round 2 read 39cd4b056 diff and changed lines: findings 1-8 fixed (D1 out with Java refusal/three_ways/guide/HIT-057/181 no/HIT-36
+306	T1134	return	design design-reviewer: RETURN round 2: most of 1-14 addressed (active/chain_next, CHAINING gate, chain_refused, pointer text, rows 1846-1859, Gen::all, c
+306	T1251	return	design design-reviewer: Round 3 read d22e33a11: HIT-090 TIME into PIC 9(8) HHMMSScc and T <= 23595999 fixed; HIT-099c X 496 p. 496 fixed; row HIT-090 upda
+306	T1251	return	design design-reviewer: Round 4 read b7c46203b: section 7 IBM DISPSIGN(SEP) bullet added and selfcheck evidence paths fixed; proof whole. One untrue selfc
+306	T1134	return	design design-reviewer: RETURN round 3: 11 points mostly fixed (1858 compiled no + D1 run only, GIVING/USING header refusal, RETURNING at statement 1852/1
+303	T1145	return	code rules-reviewer: Missing Changed-results lines for DAT-260/353 (now run) and DAT-261/263/352 (new words) in f86dea621; precheck.sh results step can
+306	T1290	return	code rules-reviewer: THR-009 case program invalid: thread_cases.txt:248 'SET E1 TO E2 OF G' names E2 outside G (G has only E4), run says 'E2 OF G is no
+303	T1155	return	code rules-reviewer: stale comments (micro_focus.rs test doc says 40 digits/every function refused; MF-run.toml says SQRT precision untold/refused), se
+306	T1289	return	code rules-reviewer: design/openesql-host-tables.md still says the guard is the first word SELECT/WITH (code accepts FOR :n SELECT/WITH); docs/unspecif
+306	B305	return	it test-reviewer: Return: cases 256 and 259 did not run on the merged tree. (1) Case 256 ODBC half: ODBC tests self-skipped in debug lane (94 throug
+306	T1251	return	code rules-reviewer: design/hitachi-execution.md:525 is untrue: with run.initialize-depending = as-receiver, all occurrences are set when the DEPENDING
+304	T1253	return	code rules-reviewer: item_is_native_number ignores level 88 (valid STRING/FILE STATUS/HEX-TO-CHAR/TRIM refused, UPPER-CASE wrapped to digits) and ignor
+303	T1145	return	code rules-reviewer: calls.rs:1371 Address::Of(place) is the target item whose address is taken, not the pointer value passed (passed_address makes the
+304	T1270	return	code rules-reviewer: RETURN round 2, read 95d05533a+f1930cc84 on t1256-usage: (1) Mixed packed/non-packed split (crates/cobaltite-ir/src/statements.rs:
+306	T0504	return	code rules-reviewer: guide example sh command has no platform rules and fails with platform-not-known refusal (test adds --rules and never runs the sh 
+306	T1146	return	code rules-reviewer: MFL-051 row still expects status 0 / 0012 (not corrected in 4b88f8613 per PM ruling); statements taking numeric operands via numbe
+306	T1134	return	code rules-reviewer: docs quoted CHAIN of-self message has a false 'not supported: ' prefix in en/zh/ja and guide_chains never runs quoted refusals (cl
+304	T1270	return	code rules-reviewer: RETURN round 3: code fixes verified, but untrue lines remain (each is a return). (1) design/move-arithmetic.md:88 still says "Not 
+304	T1253	return	code rules-reviewer: fixes verified except: docs zh/ja other-results misplaced the four tab-section bullets from 'A tab in a literal' to the end of the
+306	T1146	return	code rules-reviewer: 7 findings addressed (MFL-051 row, statement refusals via number_of/integer_of, MF comma refusal, guide sentence, Java finite/plai
+304	T1268	return	code rules-reviewer: Confirmed wrong answers: uses.rs:1591 ON EXCEPTION name of acceptFromOther (ACCEPT A FROM ENVIRONMENT B ON EXCEPTION M) answered R
+303	T1213	return	code rules-reviewer (fault design): RM/COBOL allows debugging lines before OBJECT-COMPUTER as comments (pp. 31-32), the design refuses them; untrue yes cells; guide says RM lines were executed, they were not
+303	T1217	return	code rules-reviewer: 25e0e5ecc removed the only Java test of UFI052=unguaranteed with an untrue reason; other-results.md contradicts the change; "no page tells" although the page does
+304	T1254	return	code rules-reviewer: guide contradicts its own table and rows; level-78 constant read as identifier in check; strict refusal of FROM SPACES/ZERO without test or word
+303	T1213	return	design design-reviewer round 4: RM place rule refuses valid programs which run on main; ISO 1985 order of COPY/REPLACE; RM and ISO parts cut out (T1300, T1301)
+303	T1203	return	unit test-reviewer: four rows claim ways or programs which their tests do not drive (java cell, status only, one PIC form, no two-level graph)
+304	T1195	return	code rules-reviewer: trial merges of 8 tasks are ancestors, their content dropped; section Decisions of the design page deleted; user rule key accepted and ignored
+303	T0702	return	code rules-reviewer (fault design): two SELECTs with other record lengths destroy a relative file at CLOSE, Java ends with an internal error; 39 for an indexed file holds only by the size of the file
+306	T1178	return	design design-reviewer: exception for REPLACE asks a node which the grammar does not always give; kept back without a word for 88 and 78; valid programs behind an unread COPY
+303	T0702	return	design design-reviewer: the remedy loses records on an existing file; message wrong for two rows; programs which run right today and stop are not told
+303	T1213	return	code rules-reviewer: refusal told for three statements, tested for one; an untrue self-check line
+306	T1178	return	design design-reviewer: words of comment-entries taken for REPLACE; -INC and ++INCLUDE missing from what was not done
+304	T1268	return	code rules-reviewer (fault design in part): RECEIVE and WAIT ask for a word anywhere before the name; ENTER USING by reference as read; two contradictions in the design; a list instead of forms
+306	T1232	return	design design-reviewer: sharing instead of a copy stops programs which Java runs right; kind of argument missing in the matrix; log of another rule

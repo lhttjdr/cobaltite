@@ -2,7 +2,7 @@
 id: T1145
 title: Micro Focus: ANY LENGTH (valid, refused today)
 short: MF：ANY LENGTH
-state: review
+state: merge-queue
 priority: high
 size: M
 estimate_h: 2
@@ -13,7 +13,9 @@ branch: t1145-any-length
 depends: [T0048]
 claims: []
 progress: 100
-batch: 303
+batch: 306
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

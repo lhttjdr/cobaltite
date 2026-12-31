@@ -1,7 +1,7 @@
 ---
 id: T0815
 title: IBM - words of METHOD-ID which the program does not carry out are ignored in run (as T0814 for Micro Focus)
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: S
@@ -12,6 +12,8 @@ branch:
 depends: [T0814]
 claims: [crates/cobaltite-ir/src/objects.rs]
 commits: []
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

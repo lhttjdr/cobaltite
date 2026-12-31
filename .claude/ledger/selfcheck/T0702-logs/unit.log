@@ -1,0 +1,36 @@
+# Commit 461123eb7: the tests of precheck.log.
+precheck of 461123eb7 against b5e9126f3: ok (1045 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test two_runs: 161 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-interp --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-ir --lib: 24 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib --test keyed_and_sorted --test run_records: 30 passed, 0 failed, 0 ignored (3 binaries)
+  cargo test -p cobaltite-runtime --lib: 298 passed, 0 failed, 0 ignored (1 binaries)
+
+# Commit de4b73611: the wider set (java, cli guides, library and opentp1 tests). 461123eb7 changes only keyed.rs, KeyedFile.java, one_store.rs, design and docs.
+pool-run: no place for a run on i-0093dd7053ef96046; waiting
+pool-run: running now
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.11s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.48s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.30s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.25s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.83s
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 100.13s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.80s
+test screen::tests::the_end_is_filled_from_the_overflow_buffer_bkciciadiss043 ... ok
+test result: ok. 298 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.56s
+test result: ok. 161 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 294.14s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 181.66s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 12.19s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.22s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.88s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.93s
+test result: ok. 112 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 74.20s
+orphans of two_runs: 0

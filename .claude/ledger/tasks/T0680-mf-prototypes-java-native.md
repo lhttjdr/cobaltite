@@ -1,12 +1,14 @@
 ---
 id: T0680
 title: Micro Focus - prototypes in compiled programs and Java (piece D)
-state: planned
+state: todo
 priority: medium
 owner: java-engineer
 size: S
 estimate_h: 0.8
 depends: [T0679]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

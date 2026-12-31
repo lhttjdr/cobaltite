@@ -2,18 +2,21 @@
 id: T0918
 title: Audit of finished work - XML and JSON, threads, JVM COBOL
 short: 补查：XML/JSON、线程、JVM
-state: review
+state: blocked
 priority: medium
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0918
 branch: t0918
+sprint: 306
 depends: [T0889]
 claims: []
 size: M
 estimate_h: 4
 actual_min: 17
 progress: 100
-updated: 2026-12-31 07:41
+updated: 2026-12-31 13:05
+kind: audit
+phases: [study, report]
 ---
 
 ## Brief
@@ -35,3 +38,4 @@ Study only (`studies/T0918.md`, 90 lines): pages/contradictions/unsettled points
 - 2026-12-31 07:39 feasibility-checker: study RETURNED; Checked in studies/T0918.md §9: A1-A7 proved (count 127 JVM diagrams not 129), A8 partly refuted (CBL_EVENT_*/CBL_MUTEX_* pages are in ED 7.0 en, handles cblt-pointer usage pointer); 36 probes re-run on fresh 00b081d2e build in pool (run/compile/java), managed forms refused before running and told; row estimates 5-35 forms/row vs repo 0.42-1.03; slice 4 1 h, lows below 2 h; row-ids.md has no T0918 range; design pages not named.
 - 2026-12-31 07:41 task-investigator: study revised after return and PM decisions: counts 127 JVM diagrams/167 total, JVM 379 class + 842 non-class forms; CBL_* pages in ED 7.0 en and pointer-size gap in §2/§3/A5/A8; `START T` routed to files.rs:2104, START WORKER/SYNC pinned by tests/objects.rs:1125-1134; XML file slice merged into slice 3; 6 slices 2-3.5 h totaling 14-20 h, row ranges XJO/XMLF/THR/JVM within limits, row-grouping rule stated and design pages named; A1-A7 proved in §9; gate resubmitted.
 - 2026-12-31 07:47 feasibility-checker: study PASSED (round 2); §10 in studies/T0918.md; selfcheck/T0918-points.md P1-P12 for slice 1 (threads, THR 001-040). Residue for later JVM slices: row arithmetic (13-23 forms/row vs stated 4-10).
+- 2026-12-31 13:05 pm: wake.py: umbrella; slice 1 (T1290 threads) passed and in next; remaining slices 2-6: PM to create tasks.

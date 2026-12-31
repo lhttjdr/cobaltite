@@ -2,12 +2,14 @@
 id: T1268
 title: "Graph: every place of the grammar without an answer is told as unknown: form (slice 4 of T1187)"
 short: "流程图：没分析到的位置一律标明未知"
-state: review
+state: doing
 priority: high
 size: L
 estimate_h: 7
+sprint: 306
+from_sprint: 304
 depends: [T1187]
-claims:
+claims: [crates/cobaltite-ir/src/uses.rs, crates/cobaltite-ir/src/forbidden.rs, crates/cobaltite-ir/src/resolve.rs, crates/cobaltite-ir/src/data.rs, crates/cobaltite-grammars/kg/Cobol.kg, crates/cobaltite-semantics/src/, apps/cobaltite-cli/tests/t1268.rs, apps/cobaltite-cli/tests/forms.rs, docs/ai/graph-export/, docs/using/unused-values.md, docs/using/data-descriptions.md]
   - crates/cobaltite-semantics/src/uses.rs
   - crates/cobaltite-semantics/src/resolve.rs
   - crates/cobaltite-semantics/src/forbidden.rs
@@ -25,10 +27,12 @@ claims:
   - design/dataflow.md
   - design/cases/
   - docs/
-batch: 304
 branch: t1268-places
 progress: 35
 updated: 2026-12-31 05:59
+parent: T1187
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -58,6 +62,14 @@ Design in design/reads.md on t1187-graph. First count how many of the 271 places
 
 - 2026-12-31 10:55 runtime-engineer: RDS-012..030 green; t1268 35/37 then fixed SET LENGTH UP arm and REWRITE RETRY syntax; docs tests 11/11; broad pool run (t1268, semantics forms/uses/dataflow/forbidden/names/typedef/types/model, cli reads/graph/graph_cases/graph_warnings/flow_trace) queued
 
+- 2026-12-31 13:25 runtime-engineer: code returned; fixed all 7 code defects (SUPPRESS phrase scope/group descendants, WAIT ON EXCEPTION order, ACCEPT ON EXCEPTION Write, MOVE CONVERSION target, managed PASSED fact, compilerStatement path, nested skipped text) and docs/design sentences; added tests returned_places_of_the_review, DFL1032-34 variants, RDS-030 strict with 99 missing page pieces and 14 forms rows; Java duplicate commit applied; forms 12/12; t1268 37/38 waiting returned test rerun
+
+- 2026-12-31 14:58 runtime-engineer: resumed after the session end; added to RDS-013 that by_place of a real tree's place is an answer of the walk; dumping uses of all forms.tsv statements on the branch and on base d630cc8a7 to list every changed answer
+
+- 2026-12-31 15:13 runtime-engineer: walker defect found and fixed (ways were told apart by rule-local key, words of outer rules lost: CALL by value/by reference never asked); 95->101 open places, 111 answered places not shown by a line now listed in forms/unshown.tsv (ratchet; design/reads.md and RDS-013 row say so - reviewer to rule, design asks for a line each); old/new uses diff over the 364 forms lines: 53 changes, one not in the design (Hitachi ACCEPT A FROM B FIRST FIELD IS C lost B), fixed; forms 12/12; committed, precheck running
+
+- 2026-12-31 15:58 runtime-engineer: resumed after session restart at 0f42a7005 (next not merged again, coordinator); precheck of 12a77232a: commit/text/check/clippy/rules/results ok, tests red only by javac -Werror of a trial commit in the base, fixed in 0f42a7005; running the changed crates' tests
+
 ## Study
 
 studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-logs/count.txt.
@@ -78,3 +90,9 @@ studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-l
 - Affected: JSON PARSE ... SUPPRESS a CONSTANT item and ACCEPT FROM a CONSTANT item are no longer refused; ENTER ... OF a CONSTANT item no longer refused; docs/using/data-descriptions.md (en, zh, ja) tells old and new
 - time: 05:59 → 12:21 (6 h 20 min, wait of the pool not counted)
 - 2026-12-31 12:21 runtime-engineer: code submitted for review
+
+## Result of the return (2026-12-31 16:21)
+- commits on t1268-places: f19d5ca26, 611f7beec (merge of next), b9aa8b56d, 12a77232a, 0f42a7005; base for one-commit merge-tree: d1f24ca23 is the next commit in the branch
+- tests of 0f42a7005: semantics whole crate and cli t1268, graph, graph_cases, graph_warnings, reads, flow_trace, analyze_*: 730 passed 0 failed; lint, debugging_lines, unit_test, java, ir --lib: 19 failure lines, the same without T1268 (selfcheck/T1268-logs/base-control.log)
+- precheck of 12a77232a: commit, text, check, clippy, rules, results ok; tests red by javac -Werror of a trial commit (fixed in 0f42a7005); not run again (precheck-control.log)
+- open for the reviewer: forms/unshown.tsv (111 answered places without a line), design asks a line each; GO TO ENTRY ... DEPENDING ON, PERFORM usingResource and EXEC DLI generic options are open places (form), as before

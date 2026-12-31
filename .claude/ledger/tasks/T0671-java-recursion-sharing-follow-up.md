@@ -1,12 +1,14 @@
 ---
 id: T0671
 title: Java - INVOKE in find_sharing, keeps_given after an early return, speed of recursive programs
-state: planned
+state: todo
 priority: medium
 owner: java-engineer
 size: S
 estimate_h: 0.3
 depends: [T0661]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

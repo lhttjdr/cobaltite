@@ -1,7 +1,7 @@
 ---
 id: T0902
 title: Audit of finished work - CICS and DL/I
-state: open
+state: todo
 priority: medium
 owner: runtime-engineer
 worktree: 
@@ -13,6 +13,8 @@ estimate_h: 2
 actual_min: 14
 progress: 60
 updated: 2026-12-30 13:02
+kind: audit
+phases: [study, report]
 ---
 
 ## Brief
