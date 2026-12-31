@@ -23,7 +23,7 @@ Related: [`READ INTO`](read-into.md) · [what `MOVE` allows](move.md) · [all do
 | `GC`: such a function | Refused | Runs, as with cobc 3.2 | Nothing |
 | `MF` with `DBCS(3)`: `G"..."` and `N"..."`; with `run` a `USAGE BIT` item | Refused | Runs | Nothing |
 
-- With `NOIOCONV` of Micro Focus `WRITE FROM` an item is a move of groups: what `MOVE` allows and `HOST-NUMMOVE` are not asked, and only an object reference is still refused. A literal or a constant of level 78 is no item and is moved as without the directive. `REWRITE` and `RELEASE` convert.
+- With `NOIOCONV` of Micro Focus `WRITE FROM` an item is a move of groups: what `MOVE` allows and `HOST-NUMMOVE` are not asked, and of the rules of this page only an object reference is still refused; an item which shares storage with the record is still refused by [`URR061`](overlapping-operands.md). A literal or a constant of level 78 is no item and is moved as without the directive. `REWRITE` and `RELEASE` convert.
 - With `--strict`, `IBM` and `ISO:1985` refuse `WRITE` and `REWRITE FROM` a literal, also a figurative constant such as `SPACES` or `ZERO`, as `RELEASE` before: their formats have an identifier alone. Without `--strict` it runs. What to do: `MOVE` the literal to the record, then the statement without `FROM`.
 - With `ISO:1985` a `PIC A` item to a number, and a number to a `PIC A` record, still run: `check` tells that not all compilers can move them.
 - A `JUSTIFIED` record: see [`READ INTO`](read-into.md#an-item-or-a-record-with-justified).

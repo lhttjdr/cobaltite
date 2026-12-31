@@ -23,7 +23,7 @@
 | `GC`：同じ関数 | 拒否 | cobc 3.2 と同じく動く | 何もしない |
 | `DBCS(3)` を付けた `MF`：`G"..."` と `N"..."`。`run` では `USAGE BIT` の項目も | 拒否 | 動く | 何もしない |
 
-- Micro Focus の `NOIOCONV` では、項目からの `WRITE FROM` は集団項目の転記です。`MOVE` が許すかどうかも `HOST-NUMMOVE` も調べませんが、オブジェクト参照は拒否します。リテラルとレベル 78 の定数は項目ではないので、指令がないときと同じく転記します。`REWRITE` と `RELEASE` は変換します。
+- Micro Focus の `NOIOCONV` では、項目からの `WRITE FROM` は集団項目の転記です。`MOVE` が許すかどうかも `HOST-NUMMOVE` も調べませんが、この頁の規則で拒否が残るのはオブジェクト参照だけです。レコードと記憶域を共有する項目は、引き続き [`URR061`](overlapping-operands.md) で拒否します。リテラルとレベル 78 の定数は項目ではないので、指令がないときと同じく転記します。`REWRITE` と `RELEASE` は変換します。
 - `--strict` を付けると、`IBM` と `ISO:1985` は、以前からの `RELEASE` と同じく、定数からの `WRITE FROM` と `REWRITE FROM` を拒否します。`SPACES` や `ZERO` のような表意定数も同じです。書式には一意名しかないためです。`--strict` がなければ動きます。対処：定数をレコードに `MOVE` し、`FROM` のない文を書きます。
 - `ISO:1985` では、`PIC A` の項目から数へ、数から `PIC A` のレコードへの転記は今も動きます。`check` は、すべてのコンパイラにできることではないと伝えます。
 - `JUSTIFIED` の付いたレコード：[`READ INTO`](read-into.md#justified-の付いた項目やレコード)を参照。

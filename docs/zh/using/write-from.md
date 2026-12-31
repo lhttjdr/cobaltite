@@ -23,7 +23,7 @@
 | `GC`：这样的函数 | 拒绝 | 可以运行，与 cobc 3.2 相同 | 不用做什么 |
 | 带 `DBCS(3)` 的 `MF`：`G"..."` 和 `N"..."`；使用 `run` 时还有 `USAGE BIT` 项 | 拒绝 | 可以运行 | 不用做什么 |
 
-- 使用 Micro Focus 的 `NOIOCONV` 时，从数据项 `WRITE FROM` 是组项传送：不检查 `MOVE` 是否允许，也不检查 `HOST-NUMMOVE`，只有对象引用仍然被拒绝。字面量和级别 78 常量不是数据项，传送方式与不带该指令时相同。`REWRITE` 和 `RELEASE` 仍作转换。
+- 使用 Micro Focus 的 `NOIOCONV` 时，从数据项 `WRITE FROM` 是组项传送：不检查 `MOVE` 是否允许，也不检查 `HOST-NUMMOVE`，本页的规则中只有对象引用仍然被拒绝；与记录共用存储的项仍按 [`URR061`](overlapping-operands.md) 拒绝。字面量和级别 78 常量不是数据项，传送方式与不带该指令时相同。`REWRITE` 和 `RELEASE` 仍作转换。
 - 使用 `--strict` 时，`IBM` 和 `ISO:1985` 拒绝从字面量 `WRITE` 和 `REWRITE FROM`，`SPACES`、`ZERO` 这样的表意常量也一样，与以前的 `RELEASE` 相同：它们的格式只有标识符。不带 `--strict` 时可以运行。怎么办：先把字面量 `MOVE` 到记录，再执行不带 `FROM` 的语句。
 - 使用 `ISO:1985` 时，`PIC A` 项写到数字，以及数字写到 `PIC A` 记录仍可运行：`check` 会说明并非所有编译器都能这样传送。
 - 带 `JUSTIFIED` 的记录：见 [`READ INTO`](read-into.md#带-justified-的项或记录)。
