@@ -2,7 +2,10 @@
 id: T1390
 title: "Micro Focus: PROCEDURE DIVISION behind PROGRAM-ID (or REPLACE behind AUTHOR) on one line: the program runs, does nothing and says nothing"
 short: "Micro Focus：PROCEDURE DIVISION 与 PROGRAM-ID 写在同一行时整段程序悄悄不执行"
-state: planned
+state: doing
+owner: task-investigator
+worktree: koopa-rs-t1390
+branch: t1390
 priority: high
 size: S
 estimate_h: 2
