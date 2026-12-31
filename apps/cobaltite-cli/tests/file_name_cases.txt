@@ -4901,3 +4901,84 @@ goback.
 --- out
 start
 end
+=== calls-1979 a CALL which is never reached: RETURNING in the CALL alone, with the convention 1024 in all (HHMXCHMIXL19 of VC 11.0)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: the call convention 1024
+$set defaultcalls"1024"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+01 r pic 9(5) value 11.
+procedure division.
+display "start"
+if x = "never" call "OLD" returning r end-if
+display "end"
+stop run.
+*>file OLD.cbl
+$set defaultcalls"1024"
+program-id. OLD.
+procedure division.
+display "old"
+goback.
+*>file NEW.cbl
+$set defaultcalls"1024"
+program-id. OLD.
+data division.
+linkage section.
+01 lr pic 9(5).
+procedure division returning lr.
+move 44 to lr
+goback.
+--- out
+--- told
+OLD is called with the call convention 1024, by which the first parameter is always the item of RETURNING (HHMXCHMIXL19): the CALL has R after RETURNING, but the PROCEDURE DIVISION which it calls has no RETURNING
+=== calls-1979-alone as with the program of that file alone (HHMXCHMIXL19 of VC 11.0)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: the call convention 1024
+$set defaultcalls"1024"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+01 r pic 9(5) value 11.
+procedure division.
+display "start"
+if x = "never" call "OLD" returning r end-if
+display "end"
+stop run.
+*>file OLD.cbl
+$set defaultcalls"1024"
+program-id. OLD.
+procedure division.
+display "old"
+goback.
+--- out
+--- told
+OLD is called with the call convention 1024, by which the first parameter is always the item of RETURNING (HHMXCHMIXL19): the CALL has R after RETURNING, but the PROCEDURE DIVISION which it calls has no RETURNING
+=== calls-1979-left-out the way out: without that file the copy is the only one (HHMXCHMIXL19 of VC 11.0)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: the call convention 1024
+$set defaultcalls"1024"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+01 r pic 9(5) value 11.
+procedure division.
+display "start"
+if x = "never" call "OLD" returning r end-if
+display "end"
+stop run.
+*>file NEW.cbl
+$set defaultcalls"1024"
+program-id. OLD.
+data division.
+linkage section.
+01 lr pic 9(5).
+procedure division returning lr.
+move 44 to lr
+goback.
+--- out
+start
+end

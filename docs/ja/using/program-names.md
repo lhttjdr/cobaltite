@@ -45,7 +45,7 @@
 | 一回の実行で、一つのプログラムに `PROGRAM-ID`、ポインタ、または主プログラムとして入り、ファイルの名前でも入る | Micro Focus | ファイルの名前では何も見つからなかった | 実行が止まる：`UCA083` | [名前を一つにする](#a-program-called-by-the-name-of-its-file) |
 | `PROGRAM-ID` かポインタで入ったプログラムの、ファイルの名前による `CANCEL` | Micro Focus | 何もしなかった | 実行が止まる：`UCA083` | [`PROGRAM-ID` を書くか、`CANCEL` を取り除く](#a-program-called-by-the-name-of-its-file) |
 | `RATES.cbl` とその写し `RATES-OLD.cbl` のように、複数のファイルのプログラムが同じ `PROGRAM-ID` を持ち、`"RATES"` の `CALL`、`CANCEL`、`CHAIN` がある | Micro Focus | 実行が止まった：`there are several programs RATES` | `RATES.cbl` のプログラムを使う。写しが読み込まれている間は実行が止まる | [何もしない、またはそれぞれに別の `PROGRAM-ID` を付ける](#a-copy-of-a-program) |
-| 同じファイルで、実行が到達しない `CALL "RATES"` がある | Micro Focus | 最後まで実行した | 見つかったほかのプログラムと同じく、実行の前に `RATES.cbl` を調べる。呼び出し規約が違えば拒否する（`UCA019`）。Java では、引数がパラメーターより短いときと、`RATES.cbl` がその `CALL` のあるプログラムを呼び出すときも拒否する | [`CALL` を直すか、`RATES.cbl` を渡さない](#a-copy-of-a-program) |
+| 同じファイルで、実行が到達しない `CALL "RATES"` がある | Micro Focus | 最後まで実行した | 見つかったプログラムについて実行の前または Java への変換で拒否するものは、すべてこの `CALL` でも拒否する。たとえば、呼び出し規約が違うとき（`UCA019`）や、Java で引数がパラメーターより短いとき | [`CALL` を直すか、`RATES.cbl` を渡さない](#a-copy-of-a-program) |
 | 同じファイルで、`"RATES-OLD"` を持つ項目の `CALL` がある | Micro Focus、Java | 実行が止まった：`RATES-OLD cannot be called here` | 写しを呼び出す | 何もしない |
 | 別々のフォルダーに二つの `FOO.cbl` があり、`CALL "FOO"` がある | Micro Focus | `ON EXCEPTION` を実行した | 実行が止まる：`there are several programs FOO` | [コマンドには一つだけ渡す](#a-program-called-by-the-name-of-its-file) |
 | UNIX、`CASE`、`bar.cbl` に `PROGRAM-ID. BAR.` があり、`CALL "BAR"` と `CALL "bar"` がある | Micro Focus | `"bar"` では `ON EXCEPTION` を実行した | 二つめで実行が止まる：`UCA083` | [大文字と小文字をそろえる](#a-program-called-by-the-name-of-its-file) |
@@ -567,7 +567,7 @@ not supported yet: CALL of RATES, the program of the file RATES, while this run 
 - `PROGRAM-ID` のないプログラムは、ファイルの名前がその名前です。その名前のファイルにあるものとして扱います。
 - どれかをファイルから決められないときは、これまでどおり `there are several programs RATES` で止まります。その名前のファイルがないとき、別々のフォルダーに二つあるとき、そして、`PROGID-INT-NAME` を使う、ソースの二つめ以降のプログラムである、`RATES.old.cbl` にあるなどの理由で、どれかのプログラムにファイルの名前がないときです。
 - `SET … TO ENTRY`、`ADDRESS OF PROGRAM`、`entryCallback` の `"active"` と `"finalize"`、OpenTP1 のサービスはファイルを指しません。プログラム `RATES` が二つあれば、実行を止めます。
-- 実行が到達しない `CALL "RATES"` も、`RATES.cbl` だけのときと同じく、実行の前の検査の対象です。`RATES.cbl` の呼び出し規約が 1024 で、`CALL` がそうでなければ、何も実行しません。
+- 見つかったプログラムについて実行の前または Java への変換で拒否するものは、実行が到達しない `CALL "RATES"` でも、`RATES.cbl` だけのときと同じくすべて拒否します。たとえば、`RATES.cbl` の呼び出し規約が 1024 で、`CALL` がそうでなければ、何も実行しません。
 
 ```
 not supported: RATES has the call convention 1024, but is called with 0, by which the COBOL system may become corrupt (HRLHLHPDF804, HRLHLHDPF602)

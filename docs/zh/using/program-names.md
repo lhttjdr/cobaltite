@@ -45,7 +45,7 @@
 | 一次运行中既用 `PROGRAM-ID`、指针或作为主程序进入一个程序，又用它的文件名 | Micro Focus | 文件名找不到任何程序 | 运行停止：`UCA083` | [只用一个名字](#a-program-called-by-the-name-of-its-file) |
 | 用文件名 `CANCEL` 一个以 `PROGRAM-ID` 或指针进入的程序 | Micro Focus | 不起作用 | 运行停止：`UCA083` | [写 `PROGRAM-ID`，或去掉 `CANCEL`](#a-program-called-by-the-name-of-its-file) |
 | 多个文件的程序 `PROGRAM-ID` 相同，例如 `RATES.cbl` 和它的副本 `RATES-OLD.cbl`，并有 `"RATES"` 的 `CALL`、`CANCEL` 或 `CHAIN` | Micro Focus | 运行停止：`there are several programs RATES` | 使用 `RATES.cbl` 的程序；副本已装载时运行停止 | [不用改，或者给每个程序各自的 `PROGRAM-ID`](#a-copy-of-a-program) |
-| 同样的文件，并有运行从不到达的 `CALL "RATES"` | Micro Focus | 运行到结束 | 与找到的其他程序一样，运行前检查 `RATES.cbl`。拒绝：调用约定不同（`UCA019`）；在 Java 中还有参数比形式参数短，以及 `RATES.cbl` 调用含有该 `CALL` 的程序 | [更正 `CALL`，或者不提供 `RATES.cbl`](#a-copy-of-a-program) |
+| 同样的文件，并有运行从不到达的 `CALL "RATES"` | Micro Focus | 运行到结束 | 对找到的程序，凡是在运行前或翻译为 Java 时会被拒绝的，对这个 `CALL` 也同样拒绝：例如调用约定不同（`UCA019`），或者在 Java 中参数比形式参数短 | [更正 `CALL`，或者不提供 `RATES.cbl`](#a-copy-of-a-program) |
 | 同样的文件，并用数据项 `CALL` `"RATES-OLD"` | Micro Focus，Java 中 | 运行停止：`RATES-OLD cannot be called here` | 调用副本 | 不用改 |
 | 不同文件夹中有两个 `FOO.cbl`，并有 `CALL "FOO"` | Micro Focus | 执行 `ON EXCEPTION` | 运行停止：`there are several programs FOO` | [只把一个交给命令](#a-program-called-by-the-name-of-its-file) |
 | UNIX、`CASE`，`bar.cbl` 中有 `PROGRAM-ID. BAR.`，并有 `CALL "BAR"` 和 `CALL "bar"` | Micro Focus | `"bar"` 执行 `ON EXCEPTION` | 运行在第二个语句停止：`UCA083` | [写相同的大小写](#a-program-called-by-the-name-of-its-file) |
@@ -567,7 +567,7 @@ not supported yet: CALL of RATES, the program of the file RATES, while this run 
 - 没有 `PROGRAM-ID` 的程序以文件名为名字，算作文件名是该名字的那一个。
 - 如果文件不能说明是哪一个，运行仍以 `there are several programs RATES` 停止：没有文件叫这个名字，或者不同文件夹中有两个；或者其中一个程序没有自己的文件名，例如使用 `PROGID-INT-NAME`、是源程序中后面的程序，或者在 `RATES.old.cbl` 中。
 - `SET … TO ENTRY`、`ADDRESS OF PROGRAM`、`entryCallback` 的 `"active"` 和 `"finalize"`，以及 OpenTP1 的服务都不指文件：有两个程序 `RATES` 时，它们使运行停止。
-- 即使运行从不到达 `CALL "RATES"`，运行前的检查也会考虑它，与只有 `RATES.cbl` 时一样。如果 `RATES.cbl` 使用调用约定 1024 而 `CALL` 没有，则什么也不执行：
+- 对找到的程序，凡是在运行前或翻译为 Java 时会被拒绝的，即使运行从不到达 `CALL "RATES"` 也同样拒绝，与只有 `RATES.cbl` 时一样。例如，如果 `RATES.cbl` 使用调用约定 1024 而 `CALL` 没有，则什么也不执行：
 
 ```
 not supported: RATES has the call convention 1024, but is called with 0, by which the COBOL system may become corrupt (HRLHLHPDF804, HRLHLHDPF602)
