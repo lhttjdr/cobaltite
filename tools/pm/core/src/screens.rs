@@ -214,6 +214,12 @@ impl Reader {
         issues.sort_by_key(|i| (i.place, i.id.clone()));
         let all = asked.all_tasks == Some(1);
         let mut found = cards_of(&issues, by_issue, all, around.now - DAY, &mut scope);
+        if let Some(why) = &mut scope.why {
+            why.push_str(&match scope.waiting {
+                0 => "：显示所有未完成的事项".to_owned(),
+                n => format!("：显示已开始的事项，另有 {n} 个还没有开始"),
+            });
+        }
         found.cards.retain(|c| {
             is(&asked.kind, c.kind.as_ref().map(|k| k.id.as_str()))
                 && asked
@@ -286,7 +292,7 @@ impl Reader {
         let day = match asked.sprint.as_deref() {
             None | Some("running" | "") => {
                 if running.is_none() {
-                    scope.why = Some("没有进行中的 Sprint：显示所有未完成的事项".into());
+                    scope.why = Some("没有进行中的 Sprint".into());
                 }
                 running
             }
@@ -300,10 +306,11 @@ impl Reader {
             )?;
             if !issues.is_empty() {
                 let row = desk
-                    .rows("SELECT * FROM sprint WHERE item = ?1", &[&day])?
+                    .rows("SELECT s.*, i.version FROM sprint s JOIN item i ON i.id = s.item WHERE s.item = ?1", &[&day])?
                     .pop();
                 if let Some(row) = row {
                     scope.goal = word(&row, "goal");
+                    scope.version = number(&row, "version");
                     (scope.from, scope.to) = (number(&row, "from"), number(&row, "to"));
                 }
                 scope.sprint = Some(day);
@@ -311,7 +318,7 @@ impl Reader {
                 issues.extend(desk.deliveries(None, desk.around.now - DAY)?);
                 return Ok((scope, issues));
             }
-            scope.why = Some(format!("Sprint {day} 没有事项：显示所有未完成的事项"));
+            scope.why = Some(format!("Sprint {day} 没有事项"));
         }
         let since = desk.around.now - DAY;
         let mut issues = desk.issues(
@@ -330,6 +337,11 @@ impl Reader {
             .map_err(internal)?;
         let desk = Desk::new(self, around)?;
         let mut open = desk.issues("i.state NOT IN ('done', 'dropped')", &[])?;
+        open.extend(
+            desk.deliveries(None, i64::MAX)?
+                .into_iter()
+                .filter(|d| d.category != Category::Out),
+        );
         let head = desk.head(&open)?;
         let words = asked.q.as_deref().unwrap_or_default().to_lowercase();
         let has = |i: &Whole| {

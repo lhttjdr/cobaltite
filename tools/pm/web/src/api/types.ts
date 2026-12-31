@@ -74,6 +74,10 @@ export type Scope = {
  */
 sprint: string | null, 
 /**
+ * Of the sprint.
+ */
+version: number | null, 
+/**
  * Why it is not what was asked for.
  */
 why: string | null, goal: string | null, from: number | null, to: number | null, 

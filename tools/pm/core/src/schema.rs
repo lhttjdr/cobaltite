@@ -62,6 +62,27 @@ pub(crate) fn find(name: &str) -> Result<&'static Table> {
         .ok_or_else(|| internal(format!("no table {name}")))
 }
 
+/// Refuses a file with a form which this program does not open.
+pub(crate) fn fits(file: &Path) -> Result<()> {
+    let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY;
+    let have: i64 = Connection::open_with_flags(file, flags)
+        .and_then(|c| c.pragma_query_value(None, "user_version", |r| r.get(0)))
+        .map_err(internal)?;
+    let (first, newest) = (FIRST as i64, (FIRST + MIGRATIONS.len() - 1) as i64);
+    if (first..=newest).contains(&have) {
+        return Ok(());
+    }
+    Err(crate::bad(format!(
+        "{} has form {have}, and this program opens {first} to {newest}: nothing was moved. {}",
+        file.display(),
+        if have < first {
+            "Its issues have no tasks yet; the files of the ledger fill a new database, and it can be read with sqlite3."
+        } else {
+            "Use the newer program."
+        }
+    )))
+}
+
 /// Brings the database to the newest form. One that has data is copied first, to `<file>.before-<number>`.
 pub(crate) fn migrate(connection: &mut Connection, file: Option<&Path>) -> Result<()> {
     migrate_with(connection, file, &MIGRATIONS, FIRST)
