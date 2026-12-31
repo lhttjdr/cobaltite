@@ -190,7 +190,9 @@ const KNOWN: &[(&str, bool, bool)] = &[("FILES-1090", true, false)];
 /// The programs of Micro Focus among the cases of files, which have files of all kinds. One which `run` executes has to be lowered.
 #[test]
 fn semantics_and_ir_agree_on_the_cases_of_files_hrlhlhpdfc0e() {
-    let text = include_str!("../../../apps/cobaltite-cli/tests/file_cases.txt").replace("\r\n", "\n");
+    // Read when the test runs, as `three_ways` takes the text of include_str! as programs of this test.
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/cobaltite-cli/tests/file_cases.txt");
+    let text = std::fs::read_to_string(file).unwrap().replace("\r\n", "\n");
     let (mut files, mut whole, mut programs, mut refused) = (0, 0, 0, 0);
     let (mut wrong, mut known) = (Vec::new(), Vec::new());
     for case in text.split("=== ").skip(1) {

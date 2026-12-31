@@ -67,7 +67,8 @@ struct Case {
 }
 
 fn cases() -> Vec<Case> {
-    let text = include_str!("plain_write_cases.txt").replace("\r\n", "\n");
+    // Read when the test runs: `three_ways` takes the text of include_str! as programs of this test, and those of a table as what they are.
+    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/plain_write_cases.txt")).unwrap().replace("\r\n", "\n");
     let of = |case: &str| {
         let (title, rest) = case.split_once('\n').unwrap();
         let (facts, rest) = rest.split_once('\n').unwrap();
