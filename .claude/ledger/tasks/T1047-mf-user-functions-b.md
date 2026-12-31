@@ -4,16 +4,45 @@ title: Micro Focus user functions, part b: recursion, LOCAL-STORAGE, Java
 short: MF 自定义函数：递归与 Java
 state: running
 priority: high
-size: S
+size: M
 estimate_h: 9.5
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1047
 branch: t1047
 depends: [T0966]
-claims: [function calls in crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
+claims:
+  - crates/cobaltite-semantics/src/user_functions.rs
+  - crates/cobaltite-ir/src/lower.rs
+  - crates/cobaltite-ir/src/objects.rs
+  - crates/cobaltite-ir/src/activations.rs
+  - crates/cobaltite-ir/src/reach.rs
+  - crates/cobaltite-interp/src/lib.rs
+  - crates/cobaltite-llvm/src/emit.rs
+  - crates/cobaltite-native/src/programs.rs
+  - crates/cobaltite-runtime/src/programs.rs
+  - crates/cobaltite-runtime/src/performs.rs
+  - crates/cobaltite-rules/unspecified/
+  - docs/unspecified-inventory.tsv
+  - docs/unspecified-behaviour.md
+  - docs/zh/unspecified-behaviour.md
+  - docs/ja/unspecified-behaviour.md
+  - crates/cobaltite-java/src/Unspecified.java
+  - apps/cobaltite-cli/tests/user_function_cases.rs
+  - apps/cobaltite-cli/tests/call_cases.txt
+  - apps/cobaltite-cli/tests/control_cases.rs
+  - apps/cobaltite-cli/tests/control_cases.txt
+  - design/mf-user-functions.md
+  - design/cases/mf-user-functions.tsv
+  - design/control-flow.md
+  - design/cases/control-flow.tsv
+  - docs/using/functions.md
+  - docs/using/zh/functions.md
+  - docs/using/ja/functions.md
+  - docs/evidence/micro-focus.md
+  - docs/evidence/README.md
 progress: 20
-actual_min: 18
-updated: 2026-12-31 13:09
+actual_min: 23
+updated: 2026-12-31 13:12
 ---
 
 ## Brief
@@ -28,19 +57,23 @@ Outline in tasks/T0966-*.md and design/mf-user-functions.md (branch t0997-mf-res
 - 2026-12-31 13:05 feasibility-checker: re-cut worktree t1047 1b73754d4 -> origin/main 118f80ca7 (fast-forward, 0 commits ahead; batch 305 and two ledger commits; brief's 7422a14af is an ancestor). Read code on 118f80ca7 and checked pages in reference/ (laz1742952179288, lyz1742953030681, HRLHLHPDF40F, HRCDRHCDIR9I).
 - 2026-12-31 13:08 feasibility-checker: RETURN study. Proved A1, A2, A5 (with A3 fix), A6 (T1120 merged, call_cases lines 11893-11945; compiled/Java function depth unrun), A8 (data_of EXTERNAL/GLOBAL, calls.rs:556 USING LS, linkage_item RETURNING). Refuted: A3 (activations.rs:92 argument copy and :102 result temp never call for_the_call; recursion via expression arg F(N-1) and returning item after self-reference are wrong with shared hidden storage); A7 5-6 h for Java (End::Activate has no Java codegen; sharing graph only End::Call; model/lowered order mismatch through lowered_order vs lib.rs:366,380/nest.rs:166; has_program_object/starts/nesting filter assume Program; hidden temps and altered fields not in Java frame). A4 extends to LLVM/native (@alt globals emit.rs:2456,3506, reset at 4391 before every call, never restored; ~2-3 h). Missing: MUF-167 index locality (lower.rs:1999 never adds index counter to local; Java fields not per-call); S1 run-only breaks user_function_cases differs (run and compiled share one expectation; 084/085/103/104 compiled change with semantics/IR); stale 12-30 binary trial "has CALL" (CALL in function built by T1142 slice 1b on main; code TAKEN_IN_FUNCTION includes callStatement); evidence/rows only in b0567461e. Open: MUF-170 no browser/Playwright/WebSearch here; claims not paths. Estimate 15 h -> 20-27 h; recommend S1+S2 one slice, S3 own task, MUF-170 deferred, claims fixed.
 
+- 2026-12-31 13:12 task-investigator: feasibility return read (A3 activations.rs:92,102 without for_the_call; A4 ALTER also in LLVM @alt globals; A7 Java cost; MUF-167 index locality lower.rs:1999; S1+S2 one slice; stale 12-30 binary for 1b-1d; claims paths). studies/T1047.md revised (110 lines): T1047=S1+S2 9.5 h, T1294 Java, MUF-170 deferred, graph 173 deferred, rows MUF-150-180 and 220-222 and recursion evidence copied from b0567461e into §2, assumptions A1-A10 with fixes, claims path list, base 118f80ca7.
+
 ## Time
 - 2026-12-31 12:49 → 13:01 task-investigator (12 min)
+- 2026-12-31 13:09 → 13:12 task-investigator (3 min)
 - 2026-12-31 13:01 → 13:09 feasibility-checker (8 min)
 
 ## Result
 
-Loop 0 study submitted: studies/T1047.md (81 lines).
+Loop 0 study revised and resubmitted: studies/T1047.md (110 lines), after the feasibility return.
 - Question: recursion and per-activation state of MF user functions (LOCAL-STORAGE, parameters, result, PERFORM/ALTER) in run, compiled and Java; not prototypes/other sources (T1048), conditions/receivers (T1144), slice 2/3 forms (T1200/T1201).
 - Pages: 12.0 laz1742952179288 "always recursive", lyz1742953030681, vuj1742953030512, wcf1742953030910, oph1742953037165; ED 7.0 HRLHLHPDF306, HRLHLHPDF907, HRLHLHPDF40F, HRLHLHCPRO01U955, HRLHLHCPRO01U052; VC 11.0 ja HRLHLHPDFC06; VC 2.3 U2 ja HRLHLHCLANU045F004, HRCDRHCDIR9I. Contradiction with older lrpdfx/lrpdf3 (programs). No page: depth (MUF-169), RECURSECHECK with functions (MUF-170, browser search still due).
 - Today: binary trials in /tmp/t1047; code places in grammar, semantics, ir, interp, runtime, llvm/native, java, lint, graph, check with file:line; ALTER not reset per activation (run+Java measured) and LOCAL-STORAGE without VALUE blank (run+Java measured).
 - Affected: refused-today run; MUF-157 and ALTER fixes change programs that run today; check --for java changes.
 - Assumptions A1-A9 for feasibility-checker; size 13-16 h (estimate 5 h too low); cut S1 run ~3 h, S2 compiled ~2 h, S3 Java ~5-6 h, roots ALTER ~1.5 h, marks ~1.5 h, graph ~2 h, MUF-170 ~1 h; deferred rows listed.
 - Decisions D1-D8: scope on slice-1 base; order with T1144 (T1144 first recommended); MUF-157 root; ALTER root; MUF-170 browser search; depth policy; MUF-173 graph; row split + worktree re-cut to origin/main 7422a14af.
+- After feasibility return (13:12): T1047 = S1+S2 (run+compiled together, 9.5 h, size M); T1294 = Java (depends T1047); MUF-170 deferred until browser search; MUF-173 graph deferred; claims are a path list; rows/evidence from b0567461e copied into the study §2; assumptions updated (A3 fix: for_the_call in activations.rs:92,102; A4 ALTER missing in interp/LLVM/native; A10 MUF-167 index locality); base 118f80ca7; design starts after T1144 merges into next; T1203 claims ir/calls.rs.
 
 ## Feasibility check (loop 0) — RETURN
 
@@ -66,3 +99,4 @@ Rows, design and evidence are in commit b0567461e of branch t0997-mf-research (n
   - a LOCAL-STORAGE item without VALUE (PIC X and PIC 9) shows blanks without a word. It is the same point as MUF-157.
 - 2026-12-31 13:00 pm: study PM decisions: S1-S3 (run, compiled, Java) on the slice-1 base, rows needing unbuilt slices deferred; T1144 first then T1047; MUF-157 LOCAL-STORAGE marks fixed at source; ALTER per activation fixed inside T1047; MUF-170 browser search first; depth reuses T1120 (>=10000); MUF-173 graph deferred; rows 150-180 here, 181-222 T1048; worktree re-cut to 7422a14af; estimate 5 -> 15 h.
 - 2026-12-31 13:15 pm: feasibility returned study (A3 temporaries collide on recursion; A7 Java cost much larger; A4 ALTER in LLVM/native too; MUF-167 index locality; S1/S2 one slice). PM decision: T1047 = S1+S2 (run+compiled, 2 slices together) estimate 9.5 h; T1294 = S3 Java (depends T1047); MUF-170 deferred until a browser search exists; claims must be a file-path list; rows/evidence from t0997-mf-research b0567461e to be brought in; design after T1144 merges into next.
+- 2026-12-31 13:20 pm: study PM decisions on §8: MUF-157 fixed at source here; ALTER per activation here; MUF-167 index locality here; depth reuses T1120 (>=10000); rows 150-180 here, 174-180 Java cells in T1294, 181-222 T1048; MUF-170 deferred (no browser); design waits T1144 merged into next.

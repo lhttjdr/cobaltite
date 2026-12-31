@@ -4,34 +4,48 @@ title: MF user functions, slices 4 and 5: conditions, and functions in subscript
 short: MF 自定义函数：条件与接收方下标
 state: running
 priority: high
-size: S
-estimate_h: 10
-actual_min: 17
+size: M
+estimate_h: 4.5
+actual_min: 21
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1144
 branch: t1144
 depends: [T0966, T1126]
 evidence: []
-claims: []
-progress: 15
+claims:
+  - crates/cobaltite-semantics/src/user_functions.rs
+  - crates/cobaltite-ir/src/conditions.rs
+  - crates/cobaltite-ir/src/activations.rs
+  - crates/cobaltite-ir/src/statements.rs
+  - crates/cobaltite-ir/src/searching.rs
+  - crates/cobaltite-ir/src/lower.rs
+  - apps/cobaltite-cli/tests/user_function_cases.rs
+  - design/mf-user-functions.md
+  - design/cases/mf-user-functions.tsv
+  - docs/using/functions.md
+progress: 25
 started: 2026-12-31 12:50
-updated: 2026-12-31 13:09
+updated: 2026-12-31 13:13
 ---
 
 ## Brief
 
-Slices 4 (15 rows) and 5 (5 rows) of design/mf-user-functions.md. Slice 5 needs T1126 (page: What is needed from evaluate-when.md).
+T1144 = slices 1+2 of studies/T1144.md: condition split (one End::Branch per simple condition at AND/OR/NOT/abbreviated in IF, PERFORM UNTIL/VARYING UNTIL, SEARCH WHEN; activation in its simple-condition block; gate opens these forms and row 251 loses them; SEARCH ALL refused; 108/109 tests) and EVALUATE without points (WHEN conditions and ALSO objects at their WHEN, subject once, two functions in separate simple conditions/objects): rows MUF-071, 080, 108, 109, 110, 111, 119, 234, 235, 249, 250, 269, 270. Size M, 4.5 h, two slices; no interp/llvm/native/java change. Not here: rows 223-225, 272, 273 (T1292, depends T1144), row 287 point (T1293, depends T1144), rows 083/293 (wait T1200 items 2, 8), row 248 coverage (deferred own task). T1144 before T1047. T1146 (running) claims crates/cobaltite-ir/src: coordinate.
 
 ## Log
 - 2026-12-31 12:50 task-investigator: started; read task, design/mf-user-functions.md (slices 4 and 5), evaluate-when.md, gate in user_functions.rs, activations.rs, when.rs.
 
 - 2026-12-31 12:56 task-investigator: study written, studies/T1144.md (108 lines); trials in /tmp/T1144/p with binary 12-30 12:41, compiled clang 23, Java 17. Gate rows 251/271 refuse all slice 4/5 forms; 108/109 hold today; coverage+function refused (activations.rs:71); EXTERNAL/RETURN-CODE refused in function (row 293 blocked on slice 2). when.rs lacks Role::Given, End::Activate operands, known over blocks. Estimate 4 h too low: ~9-11 h, 6 slices. Progress 15%: study done, not yet submitted.
 - 2026-12-31 12:57 task-investigator: origin/main moved 1b73754d4 -> 7422a14af (batch 305) and changed interp lib.rs, ir statements.rs, llvm emit.rs, semantics user_functions.rs, design/evaluate-when.md; worktree is behind, re-cut before design. Gate submitted.
+- 2026-12-31 13:12 task-investigator: feasibility returned on cut; study revised for PM split (T1144 = slices 1+2, M 4.5 h; T1292 = 5+6; T1293 = 287; 083/293 wait T1200; 248 deferred); Brief/size/estimate/claims updated; resubmitted.
 - 2026-12-31 13:09 feasibility-checker: merged main 45004a944 into t1144 (fast-forward). Read code; reran trials with --dialect mf. A1/A3/A7/A8 proved, A2/A6 feasible (reading), A5 partly (no beside.rs; 287 needs new static summary + registry point; D4 browser search missing), A4 deferred/open. Cut returned: 2 reuses 1's split helper, 287 needs 2, 6 reuses 5's prepare/emit (not hard); one task is 10 h XL with size S, claims [], T1146 claims ir/java/native/llvm; 287 browser search open. Checked table in studies/T1144.md §9. Gate: return study.
+- 2026-12-31 13:13 feasibility-checker: re-read revised studies/T1144.md (99 lines) and task file: cut slices 1+2 (MUF-071,080,108-111,119,234,235,249,250,269,270), Brief/rows/claims updated, T1292/T1293/T1200/248 out. PASS recorded; P1-P13 written to selfcheck/T1144-points.md. Notes for PM: T1146 (running) claims crates/cobaltite-ir/src, apps/cobaltite-cli/tests, docs/using*, design; T1268 (code returned) claims design/cases/ and docs/ -> all T1144 paths still claimed by another open task; narrow before design/code edits. 4.5 h is L by estimates.md (M 1-3, L 3-8), task says size M; title/short still say slices 4 and 5 / receivers.
 
 ## Time
 - 2026-12-31 12:50 → 12:57 task-investigator (7 min)
+- 2026-12-31 13:11 → 13:13 task-investigator (2 min)
 - 2026-12-31 12:59 → 13:09 feasibility-checker (10 min)
+- 2026-12-31 13:11 → 13:13 feasibility-checker (2 min)
 
 ## Result
 
@@ -46,6 +60,12 @@ Study: see studies/T1144.md (full study, 108 lines). Summary:
 - Size: 4 h too low, ~9-11 h, size M/L; cut of 6 slices in study §7.
 - Decisions D1-D5: cut (recommended 1,2,5,6 now ~6 h); row 293 with slice 2; T1144 before T1047; browser search for points; coverage row 248 now or separate.
 - Worktree 1b73754d4 is behind origin/main 7422a14af (batch 305 changed files T1144 touches); re-cut before design.
+
+Study revised 2026-12-31 13:12 for the PM split (studies/T1144.md, 99 lines):
+- T1144 scope: slices 1+2 only — condition split (IF, PERFORM UNTIL/VARYING UNTIL, SEARCH WHEN; activation in its simple-condition block; check_beside per simple condition (activations.rs:180-214); gate user_functions.rs:1021-1042 opens; SEARCH ALL refused; rows 251 loses them) and EVALUATE without points (WHEN conditions and ALSO objects at their WHEN; subject once; one_in_each_statement per simple condition/object): rows MUF-071, 080, 108, 109, 110, 111, 119, 234, 235, 249, 250, 269, 270. Size M, 4.5 h, two slices (2 h + 1.5 h + tests/docs).
+- Out of scope: rows 223-225, 272, 273 (T1292, depends T1144); row 287 point (T1293, depends T1144); rows 083/293 (wait T1200 items 2, 8); row 248 coverage (deferred separate task). No interp/llvm/native/java change. T1144 before T1047.
+- Claims listed in frontmatter. Open for PM: T1146 (running) claims crates/cobaltite-ir/src (whole) and T1144 edits four ir files.
+- Feasibility §9 kept: A1/A3 proved, A2 feasible, A4/A5 moved; worktree now 45004a944 (batch 305 merged).
 
 Feasibility check (2026-12-31 13:09): RETURN on study/cut; all technical assumptions proved or feasible; see studies/T1144.md §9 Checked. A1/A3/A7/A8 proved by reading (conditions.rs flatten/Reader; block/end + interp 2053/llvm 3522; five evaluate-when additions absent; EXTERNAL/RETURN-CODE gate); A2 and A6 feasible but new work (one_in_each unit walk; prepare/emit activation, MOVE targets eager, arithmetic Form temp + REMAINDER); A5 only partly: row 287 needs a static function-effect summary, a new registry point and the D4 browser search (evidence record is WebSearch only); A4 deferred. Slice 2 reuses slice 1's split helper, 287 needs slice 2, slice 6 reuses slice 5's prepare/emit (5 before 6 is order, not hard dependency). No interp/llvm/native/java code change needed for this cut. Returned because: 10 h with size S is XL (estimates.md: >8 h must be split; §7 sums 7.5-8 h + 287 ~1.5-2.5 = 9-10.5 h, code read 10-14 h), one task over four slices is too big for one design/code loop; claims [] and T1146 running claims crates/cobaltite-ir/src; Brief still says slices 4 and 5; 287 point lacks the browser search the study D4 names. Split e.g. (1+2) / (5+6) / 287, set size/claims, then PASS.
 

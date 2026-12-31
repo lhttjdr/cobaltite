@@ -176,3 +176,5 @@ test every_row_has_its_program ... ok
 test dev_stdout_is_a_device_however_it_is_redirected ... ok
 test record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209 ... ok
 test a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e ... ok
+test files_as_the_guide_tells ... ok
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 has been running for over 60 seconds

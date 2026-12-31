@@ -185,3 +185,135 @@ test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
    Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
    Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
    Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 1m 09s
+  Executable tests/cics.rs (/home/ubuntu/t/debug/build/cobaltite-interp/244b6314e7aea3ef/out/cics-244b6314e7aea3ef)
+  Executable tests/dli.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4cbb713fa87c1dc6/out/dli-4cbb713fa87c1dc6)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/cics.rs (/home/ubuntu/t/debug/build/cobaltite-interp/244b6314e7aea3ef/out/cics-244b6314e7aea3ef)
+
+running 80 tests
+test cspg_messages ... ok
+test groups_with_occurs_depending_on_without_length_sc33_0512_1_p_26_hrlhlhclanu020 ... ok
+test addresses ... ok
+test cspg_queues_and_retains ... ok
+test channels_and_containers ... ok
+test containers_not_converted ... ok
+test halfwords_beyond_the_picture_in_comp_5_sc34_7401_p26_hrlhlhclanu943 ... ok
+test a_parameter_in_working_storage_for_cics_hrlhlhdpf602 ... ok
+test browses_after_resetbr_with_notfnd_sc34_7402_p532 ... ok
+test containers_without_a_channel_and_ccsids_out_of_range ... ok
+test dfhcommarea_with_the_length_of_eibcalen_hrlhlhexam04 ... ok
+test numbers_of_the_commarea_keep_their_digits_t0653 ... ok
+test ccsids_of_containers ... ok
+test cwa_tctua_and_twa ... ok
+test code_pages_of_containers ... ok
+test abend_in_a_contained_program_after_the_exit_was_used_sc34_7402_p314 ... ok
+test a_difference_with_a_parenthesis_in_an_option_8_3_1_1 ... ok
+test cspg_chains_transactions ... ok
+test numbers_in_the_list_of_send_map_hrlhlhpdf80d ... ok
+test programs_which_are_not_there ... ok
+test cancel ... ok
+test points_no_manual_settles_dfhp473 ... ok
+test files ... ok
+test conditions_from_the_description ... ok
+test links_out_of_service ... ok
+test entry_sequenced_files ... ok
+test default_actions_of_conditions_sc33_0514_2 ... ok
+test needs_a_description ... ok
+test other_tasks ... ok
+test storage_of_the_task_is_not_of_cbl_free_mem_hrclrhcall27 ... ok
+test relative_records ... ok
+test containers_of_utf16 ... ok
+test abend_exit_programs ... ok
+test delay_and_start_by_the_time_of_day ... ok
+test numbers_in_items_of_more_than_8_bytes_hrlhlhclanu943 ... ok
+test browses ... ok
+test points_of_started_tasks_and_the_eib_dfhp4_retrieve_dfhp4_assign_dfhp4_eib ... ok
+test queues ... ok
+test documents ... ok
+test storage_of_the_task ... ok
+test start_on_a_remote_system ... ok
+test set_of_files ... ok
+test conditions ... ok
+test the_length_of_the_commarea_and_the_end_of_the_run ... ok
+test tokens_of_browses_without_rls ... ok
+test handle_abend_reset_at_each_level_sc34_7402_p314 ... ok
+test the_local_system ... ok
+test load_and_release ... ok
+test function_shipping ... ok
+test literals_of_more_than_8_bytes_are_refused_before_the_run_hrlhlhclanu943 ... ok
+test with_sql ... ok
+test the_interface_block ... ok
+test units_of_work ... ok
+test set_of_queues ... ok
+test other_programs ... ok
+test receive_map_with_the_macros_of_the_mapset ... ok
+test undefined_bytes_passed_by_link ... ok
+test the_guide_has_handle_abend_reset_sc34_7402_p315 ... ok
+test what_dfhresp_and_dfhvalue_are ... ok
+test time ... ok
+test send_map_with_the_macros_of_the_mapset ... ok
+test tokens_of_browses_with_rls ... ok
+test tokens ... ok
+test the_terminal ... ok
+test spool_reports ... ok
+test handle_abend_reset_sc34_7402_p315 ... ok
+test what_receive_map_needs_of_the_input ... ok
+test started_tasks ... ok
+test what_accum_needs ... ok
+test refusals ... ok
+test send_map_accum_builds_pages ... ok
+test write_to_entry_sequenced_files ... ok
+test handle_abend_reset_in_an_exit_program_sc34_7401_p372 ... ok
+test send_map_paging_and_cspg ... ok
+test what_send_map_needs_of_the_mapset ... ok
+test systems_which_are_not_defined ... ok
+test what_chaining_needs ... ok
+test what_paging_needs ... ok
+test undefined_bytes_sent_by_cics_commands ... ok
+test web_support ... ok
+
+test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/dli.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4cbb713fa87c1dc6/out/dli-4cbb713fa87c1dc6)
+
+running 22 tests
+test names_of_the_description_are_ascii ... ok
+test the_pcb_when_the_program_starts ... ok
+test exec_dli_in_a_batch_program ... ok
+test chng_to_a_destination_which_is_not_ascii ... ok
+test statuses_from_the_description ... ok
+test get_next_goes_through_the_database ... ok
+test names_which_are_not_ascii_name_nothing ... ok
+test the_aib_names_the_pcb ... ok
+test path_calls_and_command_codes ... ok
+test a_roll_back_forgets_changes_and_messages ... ok
+test messages_of_a_transaction ... ok
+test get_unique_and_get_next_in_parent ... ok
+test exec_dli_in_cics ... ok
+test statuses_which_end_the_program ... ok
+test changes_with_hold ... ok
+test what_the_description_needs ... ok
+test undefined_bytes_sent_by_exec_dli ... ok
+test what_is_refused ... ok
+test unbounded_groups_which_commands_fill_hrlhlhpdf40f ... ok
+test keys_shorter_than_the_concatenated_key_udl004_sc18_7811_02_p_40 ... ok
+test groups_with_occurs_depending_on_without_their_length_p_205 ... ok
+test returning_of_a_call_of_dli_uca040_hrlhlhpdf804_sc18_9698_01 ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 37.33s
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/e8e0734f929a3904/out/unspecified-e8e0734f929a3904)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/e8e0734f929a3904/out/unspecified-e8e0734f929a3904)
+
+running 2 tests
+test unspecified_java_is_generated_from_the_registry ... ok
+test java_decides_as_rust_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+
+pool-run: sccache: Compile requests 204 Cache hits 119 Cache misses 34 Non-cacheable calls 44 
