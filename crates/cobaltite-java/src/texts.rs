@@ -1246,8 +1246,6 @@ impl Translator<'_> {
         let unsupported = match style(&self.ir.rules) {
             Style::DigitsAndSign => Some("digits-and-sign"),
             s if s.follows_micro_focus() && matches!(n.repr, Repr::National(_)) => Some("micro-focus"),
-            // DISPSIGN"SEP" (GUID-D16C5A95).
-            Style::MicroFocusSep if n.signed => Some("micro-focus-sep"),
             // [MF] It is converted to USAGE DISPLAY, of the size after the conversion (HRLHLHPDF80D),
             // and P is no character of it (HRLHLHPDF40G): of a number with P only the digits which its
             // field holds, without the zeros which P stands for and without a point, as `display_as`
@@ -1259,7 +1257,6 @@ impl Translator<'_> {
             // COMP-3 with a sign as DISPSIGN"COMPAT" has it (UDT078) never comes here in a program which is translated: UDI076 refuses it with
             // SIGN"ASCII", and rules.rs the program with SIGN"EBCDIC".
             s if s.follows_micro_focus() => return self.shown_by_micro_focus(&storage(*n), p),
-            Style::SignInFront if n.signed => Some("sign-in-front"),
             _ => None,
         };
         if let Some(value) = unsupported {
@@ -1267,16 +1264,22 @@ impl Translator<'_> {
         }
         // Of a number with P its field has only the digits: that is what DISPLAY shows.
         let stored = storage(*n);
+        // [IBM] DISPSIGN(SEP), [HI] URR070: the digits are those of a number as it is stored, the sign is a character of its own.
+        let has_own_sign = n.signed && style(&self.ir.rules) == Style::SignInFront;
+        let [zoned, field_method, binary] = match has_own_sign {
+            true => ["displaySignFirst", "displaySignFirstField", "displayBinarySignFirst"],
+            false => ["display", "displayField", "displayBinary"],
+        };
         if let Some(field) = self.shown_field(&stored, p)? {
-            return Ok(field.replacen("showField", "displayField", 1));
+            return Ok(field.replacen("showField", field_method, 1));
         }
         if self.field_type_of(&stored, p).is_none() {
             return self.no(format!("the PICTURE of {}", p.name));
         }
         let path = self.path(p)?;
         Ok(match stored.repr {
-            Repr::Zoned(_) => format!("Cobol.display({path}, {})", crate::stored::picture(&stored).expect("has a type")),
-            _ => format!("Cobol.displayBinary({path}, \"{}\")", shown(&stored, p.size)),
+            Repr::Zoned(_) => format!("Cobol.{zoned}({path}, {})", crate::stored::picture(&stored).expect("has a type")),
+            _ => format!("Cobol.{binary}({path}, \"{}\")", shown(&stored, p.size)),
         })
     }
 
@@ -1304,10 +1307,15 @@ impl Translator<'_> {
 
     /// What DISPLAY shows of a number for Micro Focus (run.display-numbers = "micro-focus"):
     /// its digits, and a sign after them, or before them if it is leading or not zoned. Binary numbers
-    /// which are not cut to their picture have one digit more.
+    /// which are not cut to their picture have one digit more. With DISPSIGN"SEP" (GUID-D16C5A95, "micro-focus-sep")
+    /// the digits are the same and the sign is always in front.
     fn shown_by_micro_focus(&mut self, n: &Number, p: &Place) -> Result<String> {
+        let method = match n.signed && style(&self.ir.rules) == Style::MicroFocusSep {
+            true => "displaySignFirst",
+            false => "displayDigits",
+        };
         if let Some(field) = self.shown_field(n, p)? {
-            return Ok(field.replacen("showField", "displayDigitsField", 1));
+            return Ok(field.replacen("showField", &format!("{method}Field"), 1));
         }
         if self.field_type_of(n, p).is_none() {
             return self.no(format!("the PICTURE of {}", p.name));
@@ -1326,7 +1334,7 @@ impl Translator<'_> {
                 format!("\"{}{}{point}{}\"", if n.signed { "+" } else { "" }, nines(width.saturating_sub(scale)), nines(scale))
             }
         };
-        Ok(format!("Cobol.displayDigits({}, {picture})", self.path(p)?))
+        Ok(format!("Cobol.{method}({}, {picture})", self.path(p)?))
     }
 
     pub fn displayed(&mut self, o: &Operand) -> Result<String> {

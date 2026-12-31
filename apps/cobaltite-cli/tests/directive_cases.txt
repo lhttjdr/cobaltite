@@ -19036,8 +19036,7 @@ goback.
 --- out
 00N
 === mdn-073-with-sep what the message tells to write (GUID-D16C5A95, gwe1742953112886)
---- status 0 run yes compiled yes java no
---- not yet not supported in Java: DISPLAY of A by the rule run.display-numbers = "micro-focus-sep"
+--- status 0 run yes compiled yes java yes
 $set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
 identification division.
 program-id. M.
@@ -20082,3 +20081,227 @@ display o(i)
 goback.
 --- out
 Y
+=== mdn-080 DISPSIGN"SEP": the sign in front of numbers of each usage, with one digit more for COMP-5 (GUID-D16C5A95, gwe1742953112886, HRLHLHPDF80D)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+01 f pic s9(3) sign leading value -12.
+01 l pic s9(3) sign leading separate value -12.
+01 p3 pic s9(3) comp-3 value -12.
+01 p4 pic s9(4) comp-3 value -12.
+01 b4 pic s9(4) comp value -12.
+01 b18 pic s9(18) comp value -12.
+01 c4 pic s9(4) comp-5 value -12.
+01 c9 pic s9(9) comp-5 value -12.
+01 b9 pic s9(9) comp value 12.
+01 x1 pic s9 value -1.
+01 tb.
+ 05 te pic s9(3) comp-3 occurs 3.
+procedure division.
+display a ' ' f ' ' l ' ' p3 ' ' p4
+display b4 ' ' b18 ' ' c4 ' ' c9
+display b9 ' ' x1
+move -7 to te(2)
+display te(2)
+goback.
+--- out
+-012 -012 -012 -012 -0012
+-0012 -000000000000000012 -00012 -0000000012
++000000012 -1
+-007
+=== mdn-081 DISPSIGN"SEP": V and P are no characters, and a number without a sign has none (GUID-D16C5A95, gwe1742953112886, HRLHLHPDF40G)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v1 pic s9(3)v99 value -1.25.
+01 v2 pic s9(3)v99 comp-3 value -1.25.
+01 v3 pic s9(3)v99 comp value -1.25.
+01 sp1 pic s9(3)pp value -1200.
+01 sp2 pic spp9(3) value .00012.
+01 u pic 9(3) value 12.
+01 up1 pic 9(3) comp-3 value 12.
+01 ub pic 9(4) comp value 12.
+01 uv pic 9(3)v99 value 1.25.
+procedure division.
+display v1 ' ' v2 ' ' v3
+display sp1 ' ' sp2
+display u ' ' up1 ' ' ub ' ' uv
+goback.
+--- out
+-00125 -00125 -00125
+-012 +012
+012 012 0012 00125
+=== mdn-082 DISPSIGN"SEP": RETURN-CODE, EXHIBIT NAMED and DISPLAY UPON CONSOLE (GUID-D16C5A95, gwe1742953112886)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(5) value -10000.
+procedure division.
+move -5 to return-code
+display return-code
+move 0 to return-code
+display return-code
+exhibit named n
+display n upon console
+goback.
+--- out
+-0005
++0000
+N = -10000
+-10000
+=== mdn-083 DISPSIGN"SEP": a zero with a minus, from MOVE and from the bytes of a group (GUID-D16C5A95, gwe1742953112886, fsf1742953021737)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(5) value -10000.
+01 z pic s9(4).
+01 zl pic s9(4) sign leading.
+01 zs pic s9(4) sign leading separate.
+01 zp pic s9(4) comp-3.
+01 gz.
+ 05 gp pic s9(3) value -5.
+01 gr redefines gz pic x(3).
+procedure division.
+move n to z zl zs zp
+display z ' ' zl ' ' zs ' ' zp
+move 0 to z zl zs zp
+display z ' ' zl ' ' zs ' ' zp
+move '00p' to gr
+display gp
+goback.
+--- out
+-0000 -0000 -0000 -0000
++0000 +0000 +0000 +0000
+-000
+=== mdn-084 DISPSIGN"SEP": characters which are no number are shown as they are; bytes beyond the picture (HRLHLHPDF80D)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 gx pic x(3) value 'AB1'.
+01 gn redefines gx pic s9(3).
+01 gb.
+ 05 b3 pic s9(3) comp.
+01 br redefines gb pic xx.
+procedure division.
+display gn
+move x'8001' to br
+display b3
+goback.
+--- out
+AB1
+-767
+=== mdn-087 DISPSIGN"SEP": a separate sign which is neither + nor -: the run ends (HRLHLHPDF40M)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value ' 012'.
+01 n redefines x pic s9(3) sign leading separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+goback.
+--- out
+before
+--- told error 163
+=== mdn-088-none-leading no dialect: a separate sign which is neither + nor -: the run ends (HRLHLHPDF40M)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value ' 012'.
+01 n redefines x pic s9(3) sign leading separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+goback.
+--- out
+before
+--- told error 163
+=== mdn-088-none-trailing no dialect: the same with SIGN TRAILING SEPARATE (HRLHLHPDF40M)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value '012 '.
+01 n redefines x pic s9(3) sign trailing separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+goback.
+--- out
+before
+--- told error 163
+=== mdn-088-rocket-leading DISPSIGN"ROCKET": a separate sign which is neither + nor -: the run ends (HRLHLHPDF40M)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value ' 012'.
+01 n redefines x pic s9(3) sign leading separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+goback.
+--- out
+before
+--- told error 163
+=== mdn-088-rocket-trailing DISPSIGN"ROCKET": the same with SIGN TRAILING SEPARATE (HRLHLHPDF40M)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value '012 '.
+01 n redefines x pic s9(3) sign trailing separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+goback.
+--- out
+before
+--- told error 163
+=== mdn-088-remedy what the guide tells to do: IF NUMERIC before the DISPLAY, or a sign (docs/using/other-results.md)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value ' 012'.
+01 n redefines x pic s9(3) sign leading separate.
+procedure division.
+if n numeric display n else display 'none' end-if
+move '+' to x(1:1)
+if n numeric display n else display 'none' end-if
+goback.
+--- out
+none
++012

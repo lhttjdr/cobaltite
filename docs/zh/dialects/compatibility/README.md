@@ -968,7 +968,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、带字面量的 `STOP`、`DISPLAY`、`SEARCH` | ◐ 对 Micro Focus，`WHEN` 和 `PERFORM-TYPE` 的一些形式尚未实现（[列表](#micro-focus-的-perform缩写条件和-set-to-true)）。带字面量的 `STOP` 按 SC27-8713-03 第 457 页；在使用屏幕的运行中被拒绝 |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` | ✔ 用于字符的比较、键、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`，方言的规则要求时也用于 `ORD` 和 `CHAR` |
 | Micro Focus 的 `NATIVE"EBCDIC"`，没有 `CHARSET"EBCDIC"` | ◐ 与 `cobaltite run` 相同（[指南](../../using/directives.md#使用-nativeebcdic-时字符的顺序)） |
-| `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项、表、带 `P` 的 PICTURE；`COMP-6`（每字节两位数字，不带符号）和每字节一位数字的数据项（带 `COMP2"DECIMAL"` 的 `COMP-2`） | ✔ 不支持向带 `P` 的编辑型数据项 `ROUNDED`；不支持带 `COMP"UNPACKED"` 的 `COMP`（同样每字节一位数字），含有它的程序在翻译时被拒绝（zms1742952256573） |
+| `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项、表、带 `P` 的 PICTURE；`COMP-6`（每字节两位数字，不带符号）和每字节一位数字的数据项（带 `COMP2"DECIMAL"` 的 `COMP-2`） | ✔ 不支持向带 `P` 的编辑型数据项 `ROUNDED`；不支持带 `COMP"UNPACKED"` 的 `COMP`（同样每字节一位数字），含有它的程序在翻译时被拒绝（zms1742952256573）。使用 IBM 的 `DISPSIGN(SEP)` 和 Micro Focus 的 `DISPSIGN"SEP"` 时，`DISPLAY` 语句把符号显示在前面 |
 | `COMP-1`、`COMP-2` | ◐ 对 IBM，也包括浮点字面量；不能在同时有浮点函数和 `ON SIZE ERROR` 时进行定点除法；`ARITH(EXTEND)` 下仅限按 `ARITH(COMPAT)` 方式计算之处（SC27-8714-03，第 800 页） |
 | `REDEFINES`、`RENAMES`、`IS NUMERIC` | ◐ 尚不支持：组作为整体使用，其中有重新定义较短项的项，而程序没有使用较长的项的名称（[指南](../../using/other-results.md#java-中组的初值)） |
 | 没有 `VALUE` 的数据 | ✔ 初值与 `cobaltite run` 的字节相同，例如 IBM 的 `LOW-VALUES`。字节不是数字的 `DISPLAY` 或 `COMP-3` 数字项，只在可能先读后写时才是 `Cobol.Area`。有 `VALUE` 的组具有该 `VALUE` 的字符，组中的项是数字或被重新定义时也是如此。对于数据记录，其后的字节是 `run.data-without-value` 的值，即空格或 `DEFAULTBYTE` 的字节（HRCDRHCDIR2L）；规则为空格时，`run` 在此处是 X"00"，尚未更正（[指南](../../using/other-results.md#java-中组的初值)） |

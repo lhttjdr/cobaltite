@@ -1042,6 +1042,11 @@ fn dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a9
         let (code, _, errors) = f.command(translate);
         assert!(code != Some(0) && errors.contains(why), "{gone}: {code:?} {errors}");
     }
+    // The program with its number as it is, as the guide says, with DISPSIGN"SEP".
+    f.write("BALANCE.cbl", &changed(&program, set, &changed(&of_java, "NOINDD NOOUTDD", "NOINDD NOOUTDD DISPSIGN\"SEP\"")));
+    let (code, out, errors) = f.command(translate);
+    assert_eq!(code, Some(0), "{out} {errors}");
+    f.shows(&command, sign.trim());
     // DISPSIGN before 4.0, without a value and with another one.
     for (more, dialect) in [("DISPSIGN\"SEP\"", "MF:VC-2.2"), ("DISPSIGN", "MF"), ("DISPSIGN\"ALL\"", "MF")] {
         f.write("BALANCE.cbl", &changed(&program, set, &changed(&terminal, "NOOUTDD", &format!("NOOUTDD {more}"))));

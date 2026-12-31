@@ -2905,10 +2905,29 @@ final class Cobol {
         if (!isNumeric(digitsOf(field, picture))) {
             return field;
         }
-        return displayDigits(fromZoned(field, picture, true), picture);
+        return displayDigits(fromZoned(field, picture), picture);
     }
 
-    /** The same for numbers of other forms: only those below zero have a letter. */
+    /** The digits with the sign before them, or behind them if it is TRAILING SEPARATE. */
+    static String displaySignFirst(long value, String picture) {
+        return displaySignFirst(BigDecimal.valueOf(value), picture);
+    }
+
+    static String displaySignFirst(BigDecimal value, String picture) {
+        String digits = displayDigits(value, withoutSign(picture));
+        String sign = hasMinus(value) ? "-" : "+";
+        return picture.endsWith("+") ? digits + sign : sign + digits;
+    }
+
+    /** The same of a field, which is shown as it is if it has no number. */
+    static String displaySignFirstField(String field, String picture) {
+        if (!isNumeric(digitsOf(field, picture))) {
+            return field;
+        }
+        return displaySignFirst(fromZoned(field, picture), picture);
+    }
+
+    /** What DISPLAY shows of a number of another form on the mainframe: only those below zero have a letter. */
     static String displayBinary(long value, String picture) {
         return displayBinary(BigDecimal.valueOf(value), picture);
     }
@@ -2921,6 +2940,15 @@ final class Cobol {
         String digits = all.length() > expand(plain).replace("V", "").length() ? all : digits(number, plain);
         int last = digits.length() - 1;
         return !hasMinus(value) ? digits : digits.substring(0, last) + letter(digits.charAt(last), true);
+    }
+
+    /** The same digits with the sign before them. */
+    static String displayBinarySignFirst(long value, String picture) {
+        return displayBinarySignFirst(BigDecimal.valueOf(value), picture);
+    }
+
+    static String displayBinarySignFirst(BigDecimal value, String picture) {
+        return (hasMinus(value) ? "-" : "+") + displayBinary(value.abs(), picture);
     }
 
     private static char letter(char digit, boolean negative) {
