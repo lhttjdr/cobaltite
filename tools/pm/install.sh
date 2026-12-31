@@ -9,5 +9,9 @@ target=${CARGO_TARGET_DIR:-$HOME/.cobaltite/pm/target}
 for program in pm pm-server; do install -m 755 "$target/release/$program" "$bin/$program.new"; mv "$bin/$program.new" "$bin/$program"; done
 for unit in "$here"/units/*.service; do install -m 644 "$unit" "$units/$(basename "$unit").new"; mv "$units/$(basename "$unit").new" "$units/$(basename "$unit")"; done
 systemctl --user daemon-reload
+# The one which measures, for the way back (uninstall.sh). Not when the one which only tells stands there already.
+watch=$HOME/.cobaltite/pool-watch.sh
+if [ -e "$watch" ] && ! grep -q "It only tells" "$watch"; then cp -p "$watch" "$watch.before-pm.new"; mv "$watch.before-pm.new" "$watch.before-pm"; fi
 echo "installed in $bin: $("$bin/pm" --version), $(git -C "$here" rev-parse --short HEAD)"
 echo "first time: systemctl --user enable --now pm-server pm-pool-report    later: systemctl --user restart pm-server"
+echo "the way back: $here/uninstall.sh"

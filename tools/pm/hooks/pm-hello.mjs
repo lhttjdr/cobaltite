@@ -13,10 +13,10 @@ const REAL = /^(?:127\.0\.0\.1|localhost):8766$/;
 // Programs whose arguments are only words.
 const WORDS = new Set(["git", "echo", "printf", "grep", "rg", "cat", "sed", "awk", "ls"]);
 
-// `hello pm` behind any program, whatever it is called: $PM hello pm, xargs pm hello pm.
+// `hello` and after it `pm`, behind any program, whatever it is called and whatever stands between: $PM hello --json pm.
 function registers(words) {
-  const at = words.findIndex((w, i) => w === "hello" && words[i + 1] === "pm");
-  if (at < 0) return false;
+  const at = words.indexOf("hello");
+  if (at < 0 || !words.includes("pm", at + 1)) return false;
   const server = words.map((w, i) => w.match(/^--server=(.*)$/)?.[1] ?? (words[i - 1] === "--server" ? w : null)).find((w) => w !== null);
   return server === undefined || REAL.test(server);
 }

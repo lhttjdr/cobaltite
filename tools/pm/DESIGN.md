@@ -158,7 +158,7 @@ The instructions of the role come from the agent file, which Claude Code loads b
 - The PM's token stands only in its own session. After a restart it registers again; the history shows each time.
 - The server answers only to `Host: 127.0.0.1` or `localhost`, and other pages in the browser cannot send the header `X-PM-Request`.
 
-- **Only the PM's own session registers.** `tools/pm/hooks/pm-hello.mjs`, a hook of Claude Code before each tool which runs commands (Bash, PowerShell, Monitor), refuses `hello pm` to subagents, behind whatever program it stands. A trial with a service of its own (`--server`) passes.
+- **Only the PM's own session registers.** `tools/pm/hooks/pm-hello.mjs`, a hook of Claude Code before each tool which runs commands (Bash, PowerShell, Monitor), refuses `hello pm` to subagents, behind whatever program it stands, also with options between the two words. A trial with a service of its own (`--server`) passes.
 - **The hook stops slips, not intent**: a script in a file, an alias or words put together pass it. That is accepted because the service records and tells each session that takes the place of the PM: in the history, for a day as `TAKEOVER` in `pm wake`, and in the answer to the next `hello`, also when the PM was quiet, as it is while it waits for agents.
 - The refusal of `hello` sends an agent to its brief, and does not say how a session takes over.
 
@@ -792,6 +792,7 @@ Each problem has **one action and one owner**:
 | `reporter` | No report for 3 minutes | `systemctl --user restart pm-pool-report` | dispatcher |
 | `network` | Two or more machines, or the only one, silent in the same report | Look at the connection from here. Nothing about the machines: they are not known to be ill | dispatcher |
 | `silent` | One machine without an answer for 3 minutes **and** without a banner, while others answer | `pm machine drain <id>`; the PM looks at it and decides whether it ends | PM |
+| `memory` | Less than 4 GB free | `pm machine drain <id>` | dispatcher |
 | `disk` | 88 % full, or less than 12 GB free, 3 minutes after it was tidied | `pm machine drain <id>` | dispatcher |
 | `delivery` | A delivery is open and asked for a run, no machine is held for it, none is under its full test, none is starting | `pm machine hold <id> B307`, the emptiest; only when there is none: propose `up` | dispatcher |
 | `long_wait` | A request of a delivery waits 5 minutes, another one 15, because all machines are full, and none is starting | Propose `up`, with the size | dispatcher |
@@ -814,7 +815,16 @@ Nothing depends on the order: without `pool.token` or without an answer `pool-ru
 1. The branch on `main`; then `tools/pm/install.sh`, which builds, puts the programs into `~/.cobaltite/pm/bin` and the units beside the others of this user, and starts nothing.
 2. The running `pool-watch.sh` is ended, and the version which only tells put in its place. Two which write `pool-load.tsv` would disturb each other.
 3. `systemctl --user enable --now pm-server pm-pool-report`. The unit has no `--write-ledger`: that comes with the switch.
-4. `wake.py` and `pool-merge.sh`, each as a new file, not while one of them runs.
+4. `wake.py` and `pool-merge.sh`, each as a new file, not while one of them runs. `pool-merge.sh` goes with the `pool-lane.sh` beside it.
+
+**The way back** is one script, `tools/pm/uninstall.sh`, as long as the files rule:
+
+- `uninstall.sh --service` ends only the service. `pool-run.sh` chooses by itself then, and the reporter goes on measuring and tidying.
+- `uninstall.sh` ends the reporter too, and puts back and starts the `pool-watch.sh` which measures and tidies; `install.sh` has kept it as `pool-watch.sh.before-pm`. Without that file it does nothing, since nobody would measure.
+- It ends no run and no machine, and deletes nothing: the units are disabled, their files, the programs and all records stay. `pool-run.sh`, `pool-merge.sh` and `wake.py` may stay in place: they work without the service.
+- After the switch it refuses: the way back of 11.8 comes first.
+
+The units run only while the user has a session, unless lingering is allowed (`loginctl enable-linger`): that is asked of the user at the switch.
 
 #### Before the switch
 
@@ -1637,7 +1647,7 @@ The present board reads the ledger through scripts, so these stay until the scre
 
 | What | When | Kept |
 | --- | --- | --- |
-| `VACUUM INTO` a new file, a consistent copy of the running database ([sqlite.org](https://www.sqlite.org/lang_vacuum.html)) | Every hour with changes; before each change of the table structure | 48 hourly, 30 daily, in `~/.cobaltite/pm/backup` |
+| `VACUUM INTO` a new file, a consistent copy of the running database ([sqlite.org](https://www.sqlite.org/lang_vacuum.html)) | Every hour with changes; before each change of the table structure | The last 8, and the last one of each of 7 days: 14 at most, about 0.8 GB, in `~/.cobaltite/pm/backup` |
 | Copy in the private S3 bucket which holds the backup of `reference/`, under `pm/` | Daily, with the folders `spool` and `usage` | 30 days |
 | Export in git | See 11.7 | For ever |
 
@@ -1689,7 +1699,8 @@ All run on the development machine. The slice in which each begins is behind it.
 | Pause of the commits | An export during an open delivery is written and not committed; `main` can be fast-forwarded to the tested tree; the first commit after the push has the changes | 1c |
 | Machines: choice | On a clock which the test sets, as all rows here. A table: machines, runs, requests, the expected machine, place or `not_known`, and the reason: full by runs, full by load, just below; wish and last machine at half; starting, silent, drained, held, under a full test, disk; minutes left just enough and one fewer, for a command seen before and one never seen; a report of 2 minutes and one older **while the service answers**; two requests in one second; the delivery first; one that waits passed by one that fits | 1f |
 | Machines: reports | A false `pool.sh` and `ssh`: one machine silent with and without a banner, all silent at once, the reporter killed, `pool.sh` failing, a machine from `up` to its first seed, the disk at 80 %. The report files kept since slice 1 are read once and completely | 1f |
-| Machines: `pool-run.sh` | The service hanging, away, answering nonsense or `not_known`: it goes its own way, after 2 seconds at the latest, with the exit code of the test. Asked only after the lock of the worktree; `POOL_THIS`, `POOL_FIRST`; a machine whose locks are all taken, once and twice; a script killed while it waits; `reserved` changed by hand | 1f |
+| Machines: `pool-run.sh` | The service hanging, away, answering nonsense or `not_known`: it goes its own way, after 2 seconds at the latest, with the exit code of the test; after a wait at the service it looks again which machines there are. Asked only after the lock of the worktree; `POOL_THIS`, `POOL_FIRST`; a machine whose locks are all taken, once and twice; a script killed while it waits; `reserved` changed by hand | 1f |
+| Putting in place | `install.sh` and `uninstall.sh` in a home folder of their own: there and back, only the service, refused after the switch and without the `pool-watch.sh` of before | 1f |
 | Machines: problems | Each just before and at its limit, with its one owner, and its end. **None** of them for: a held machine without work, a full test under way without a run of `pool-run.sh`, a machine that is starting, a network fault for `silent`, overload. A held machine freed at the push, at giving up, after 20 minutes without a request with the problem 5 minutes before, and not while something of the delivery runs or waits; not asked for again until the delivery asks. Taken up: nobody is woken again, after 10 minutes the PM. In mirror mode: each request of 1f goes, a task stays refused; `wake.py` with the service there, hanging and away. A proposal beyond the number and beyond the money, with the hours still to come. Nothing of tasks with the token of the dispatcher or of `pool`; no start and no end of a machine by anybody but `pool.sh` | 1f |
 | Cost | A made day with shared, idle and held minutes and a full test: the parts add up to the machines' total | 2b |
 | Bottleneck, productivity | A made week with known waiting times. No answer of the API sorts or compares users | 2a, 5 |

@@ -23,6 +23,9 @@ const REGISTER = [
   `env A=1 ${PM} hello pm`,
   "echo x | xargs pm hello pm",
   "some-copy hello pm",
+  `${PM} hello --take-over pm`,
+  `${PM} hello --json pm`,
+  `${PM} hello -t R0001.x --patience 3 pm`,
 ];
 
 test("each tool which runs commands is meant", () => {

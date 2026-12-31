@@ -10,6 +10,7 @@ gave_up = 1.5       # a script which has not asked for so long
 starting = 10       # at most
 unknown_run = 20    # of a command never seen
 spare = 5
+memory_low_gb = 4.0  # less: a problem
 disk_free_gb = 8.0  # less: no run
 disk_low_gb = 12.0  # less: a problem
 disk_full = 88.0    # %

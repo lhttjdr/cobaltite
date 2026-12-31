@@ -11,8 +11,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// So many of the newest are kept, and of the days before the last one of each.
-const HOURLY: usize = 48;
-const DAILY: usize = 30;
+const HOURLY: usize = 8;
+/// Days of which the last one stays, today among them: 14 files at most. One of the real ledger has about 55 MB.
+const DAILY: usize = 7;
 
 fn failed(error: std::io::Error) -> pm_api::Refusal {
     bad(format!("The backup failed: {error}"))
@@ -338,11 +339,11 @@ mod tests {
             .collect();
         let gone = superfluous(&all);
         let left: Vec<_> = all.iter().filter(|f| !gone.contains(f)).cloned().collect();
-        // Two days whole, and the last one of each of the 28 before.
-        assert_eq!(left.len(), 48 + 28);
+        // Eight hours, and the last one of each of the six days before.
+        assert_eq!(left.len(), 8 + 6);
         assert_eq!(
-            (&left[0], &left[27], &left[28]),
-            (&file(10, 23), &file(37, 23), &file(38, 0))
+            (&left[0], &left[5], &left[6]),
+            (&file(33, 23), &file(38, 23), &file(39, 16))
         );
     }
 

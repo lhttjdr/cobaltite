@@ -139,7 +139,7 @@ place_on() { # <machine>
   done
   exec 8>&-; return 1
 }
-service=${COBALTITE_PM_SERVER:-127.0.0.1:8766} token_file=${COBALTITE_PM_TOKEN:-$HOME/.cobaltite/pm/pool.token}
+answered= service=${COBALTITE_PM_SERVER:-127.0.0.1:8766} token_file=${COBALTITE_PM_TOKEN:-$HOME/.cobaltite/pm/pool.token}
 says() { # <seconds> <address> [<body>]: one of the three answers, or fails. The token is not among the words of a process.
   local answer
   answer=$(curl -sf --connect-timeout 2 --max-time "$1" ${3:+-X POST -H "Content-Type: application/json" --data-binary "$3"} \
@@ -150,6 +150,7 @@ from_service() { # takes a place on the machine which the service names; fails w
   local answer machine reason before= full=0
   [ -r "$token_file" ] && [ -z "${POOL_THIS:-}${POOL_FIRST:-}" ] || return 1
   answer=$(says 2 /api/tests "$(jq -cn --arg request "$request" --arg worktree "$tree" --arg command "$command" --arg wish "$wanted" '{request: $request, worktree: $worktree, command: $command, wish: $wish}' 2>/dev/null)") || return 1
+  answered=1
   while :; do
     machine=$(jq -r '.machine // empty' <<< "$answer") reason=$(jq -r '.reason // .not_known // empty' <<< "$answer")
     if [ -n "$machine" ]; then
@@ -165,6 +166,11 @@ from_service() { # takes a place on the machine which the service names; fails w
 }
 if [ "$mode" = run ] && from_service; then echo "$id" > "$last"
 elif [ "$mode" = run ]; then
+  # It may have waited for the service for long: the machines of before can have ended, and an ended one looks like the emptiest.
+  if [ -n "$answered" ]; then
+    up=$(machines)
+    [ -n "$up" ] || { echo "pool-run: error: while this run waited for a place, $([ "$id" = any ] && echo "the last machine" || echo "$id") went away; nothing was run" >&2; exit 75; }
+  fi
   said= turns=0 asked=$id
   while :; do
     while read -r _ _ runs id address most; do

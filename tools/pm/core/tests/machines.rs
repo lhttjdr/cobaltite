@@ -716,6 +716,18 @@ fn each_problem_at_its_limit() {
         assert_eq!(pool.problems(), expected, "{what}");
     }
 
+    // The memory, as it is now.
+    for (free, expected) in [
+        (4.0, vec![]),
+        (3.9, vec!["memory a → dispatcher: pm machine drain a"]),
+    ] {
+        let sample = Sample {
+            memory_free_gb: Some(free),
+            ..machine("a")
+        };
+        assert_eq!(Pool::with(vec![sample]).problems(), expected, "{free}");
+    }
+
     // Idle, 10 minutes below 30 %.
     let idle = |p: f64| Sample {
         processor: Some(p),

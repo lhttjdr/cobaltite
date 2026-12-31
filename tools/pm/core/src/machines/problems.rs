@@ -180,6 +180,19 @@ impl Machines {
                     format!("pm machine drain {id}"),
                 ));
             }
+            if let Some(free) = m
+                .memory_free_gb
+                .filter(|f| *f < l.memory_low_gb && !look.drained(id))
+            {
+                let words = format!("{id} has only {free:.1} GB of memory free");
+                found.push(problem(
+                    "memory",
+                    id,
+                    DISPATCHER,
+                    words,
+                    format!("pm machine drain {id}"),
+                ));
+            }
             for stuck in &m.stuck {
                 let (worktree, program) = stuck.split_once(' ').unwrap_or(("", stuck));
                 let task: String = worktree

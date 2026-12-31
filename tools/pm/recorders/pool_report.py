@@ -21,6 +21,7 @@ import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from http.client import HTTPException
 from pathlib import Path
 
 HOME = Path(os.environ.get("COBALTITE_HOME", Path.home() / ".cobaltite"))
@@ -117,7 +118,7 @@ class Reporter:
                                              headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
             with urllib.request.urlopen(request, timeout=10):
                 return True
-        except OSError as error:
+        except (OSError, HTTPException) as error:
             print(f"pool_report: the service did not take it: {error}", file=sys.stderr, flush=True)
             return False
 

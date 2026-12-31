@@ -305,6 +305,31 @@ class Asking(Records):
         self.assertEqual(self.took(**more)[:2], ("i-1", "script"))
         self.assertLess(time.monotonic() - begun, usual + 4)
 
+    def test_the_machines_are_looked_at_again_after_waiting_for_the_service(self):
+        # i-1 is there until the service was asked; then i-3, or none.
+        changes = """#!/bin/sh
+if [ -e "$FAKE/asked" ]; then cat "$FAKE/later"; else printf 'i-1 c7a.8xlarge running x 10.0.0.1\\n'; fi
+"""
+        for last in ({"not_known": "no machine answered in the last report"}, 500):
+            for later, code in (("i-3 c7a.8xlarge running x 10.0.0.3\n", 4), ("", 75)):
+                with self.subTest(last=last, later=later):
+                    self.setUp()
+                    more = self.service({"place": 1, "reason": "1 machine full"}, last)
+                    (self.top / "keys/pool.sh").write_text(changes)
+                    (self.top / "later").write_text(later)
+                    asked, sign = self.asked, self.top / "asked"
+
+                    def ends():
+                        while not asked:
+                            time.sleep(0.01)
+                        sign.touch()
+
+                    threading.Thread(target=ends, daemon=True).start()
+                    done, _, err = self.run_it("any", str(self.tree), COMMAND, CODE="4", **more)
+                    self.assertEqual(done, code, err)
+                    ended = self.records()["ended"]
+                    self.assertEqual((ended["machine"], ended["given_by"]), ("i-3", "script") if later else (None, None))
+
     def test_who_insists_or_does_not_wait_asks_nothing(self):
         for name in ("POOL_THIS", "POOL_FIRST"):
             more = self.service({"machine": "i-2", "reason": "x"})

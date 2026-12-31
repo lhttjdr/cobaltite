@@ -35,6 +35,7 @@ pub struct Limits {
     pub starting: i64,
     pub unknown_run: i64,
     pub spare: i64,
+    pub memory_low_gb: f64,
     pub disk_free_gb: f64,
     pub disk_low_gb: f64,
     pub disk_full: f64,
