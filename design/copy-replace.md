@@ -86,7 +86,7 @@ Micro Focus defines `__unix` or `__windows` by the platform which compiles, from
 
 ### Steps
 
-1. **Two readings** (`crates/cobaltite-cobol/src/sources/conditional_compilation.rs`). What `ConditionalCompilation` is today becomes `Reading`, with the same functions; `ConditionalCompilation` holds `readings: Vec<Reading>` and has the functions which `CompilerDirectives` calls today. There is one `Reading` until a directive comes whose words have a name of `not_known` and none of these names is given by `--define`. Then the one is cloned, before it sees the directive: `readings[0]` is as on UNIX, `readings[1]` as on Windows. So a source without the names costs nothing. For the clone the closures of `MicroFocus` are `Rc<dyn Fn>` in place of `Box`, and `Level78` and `OfMicroFocus` derive `Clone`.
+1. **Two readings** (`crates/cobaltite-cobol/src/sources/conditional_compilation.rs`). What `ConditionalCompilation` is today becomes `Reading`, with the same functions; `ConditionalCompilation` holds `readings: Vec<Reading>` and has the functions which `CompilerDirectives` calls today. There is one `Reading` until a directive comes whose words have a name of `not_known` and none of these names is given by `--define`. Then the one is cloned, before it sees the directive: `readings[0]` is as on UNIX, `readings[1]` as on Windows. So the second reading is there only where a source asks for one of the names while the platform is not known, and from that directive on; every other source is read once, as before, and parsed once. For the clone the closures of `MicroFocus` are `Rc<dyn Fn>` in place of `Box`, and `Level78` and `OfMicroFocus` derive `Clone`.
 2. **The name of the platform in a `Reading`** is `platform_name: Option<String>`, not an entry of `variables`: `constant(name)` and `variable(name)` ask for it where they ask for `variables` today, and give a constant without a value. `define_of_micro_focus` with `OFF`, or with `PARAMETER` without a value, sets `platform_name_off`, which `variable` alone regards. So the name is gone for `>>IF` and stays for `$IF`.
 3. **`saw(directive)`** gives the directive to each reading and compares what each noted of it: `asked`, a new field, is `None` where the reading is in a branch left out, else the value of the condition or of `>>DEFINE`, or that there is an error; and the problems which it added.
    - The words of the directive, for `>>WHEN` with those of `subject`, have a name of `not_known`, and the values of those readings which asked differ, an error and a value included: the node of the condition, or `define`, gets the mark `notKnown`, as today from `has_not_known`, which goes.
@@ -95,7 +95,7 @@ Micro Focus defines `__unix` or `__windows` by the platform which compiles, from
    - `is_defined` and the marks of a CBL line set their mark only if the node has none, as two readings pass there.
    Two readings can differ only behind a directive with the mark, so what is dropped or not told always stands beside a refusal.
 4. **Which text goes on.** `ConditionalCompilation::branches` says it: `Every`, a line which is active in any reading, as today; or `Of(i)`, a line which is active in that reading. `line()` goes to the readings in which the line is active.
-   - Who executes or checks (`run`, `compile`, `java`, `test`, `check`, `lint`, the editor) reads the text of one platform, so nothing comes of two branches side by side: no item with two descriptions, no second header, no sentence cut in two. The refusal of the platform tells that the other branch was not looked at.
+   - Who executes or checks (`run`, `compile`, `java`, `test`, `check`, `lint`, the editor) reads the text of one platform, so nothing comes of two branches side by side: no item with two descriptions, no second header, no sentence cut in two. The refusal of the platform says so (Words): with `Of(i)` the mark `notKnown` gets a child `unix` or `windows`, the reading whose text goes on, and `platform_condition` adds the note for it. With `Every` it has none.
    - The graph, `parse`, `query` and the formatter take `Every`: a graph with the statements of one platform alone would lack what the source has.
    - `ParserConfig` and `ParseOptions` get the field `branches_of_one_platform`, false by default; `config_for`, `Session::parse_file_as_check` and the options of `executing: true` set it.
    - Where the text does not parse, it is parsed again: `Every`, then `Of(0)`, `Of(1)`; for the others `Of(0)`, then `Of(1)`. The first which parses is taken, and if none does, `Of(0)` with its errors. This is one function, `first_which_parses`, which `CobolParser` and `GrammarParser` call around what they do today; it asks `CompilerDirectives::readings_differ()` after the first parse, so no other source is parsed twice. A `KeptParse` is given to the first parse alone.
@@ -110,7 +110,7 @@ A copybook which is read by itself has no program, so nothing is told of a condi
 - `source_cases` runs the programs of `MIF-049` to `MIF-083`; those with `yes` for compiled and Java also with `old_copy_compiled_and_in_java_hrcdrhcdir90`, which takes them by id. A row with several programs has a letter behind its number for each.
 - `MIF-074` and the column `check`: `conditions.rs`. `MIF-075` and the column `graph`: `graph_warnings.rs`; the manifest has the one warning.
 - `a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633` (`STR-358`) expects for `__unix` the entry `not understood`, which goes, as `check` reads the text of one platform. `platform_constants_not_known` and `MIF-029` stay.
-- In `conditional_compilation.rs`: a source without the names has one reading, and readings which differ have a mark before.
+- In `conditional_compilation.rs`: `MIF-085`, by the number of `readings` and by `readings_differ()`; and readings which differ have a mark before.
 
 ### Words
 
@@ -119,6 +119,7 @@ A copybook which is read by itself has no program, so nothing is told of a condi
 | with `$` | as before: `not supported: $IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: ` and the remedy |
 | with `>>` | `not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: ` and the remedy |
 | the remedy | `Platform::HOW_TO_SET`, then `, or give --define __windows or --define __unix` |
+| the note behind the remedy, where the text of one platform was read (run, compile, java, check, lint, the editor) | `; read as on UNIX: the branch for Windows was not checked`, or `; read as on Windows: the branch for UNIX was not checked` where only that text parses |
 
 ### Programs which give something else
 
