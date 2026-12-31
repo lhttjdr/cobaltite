@@ -169,7 +169,7 @@ Rules of the store (`store_at`, `found` in Java) for an indexed file of IBM or I
 - DUPLICATES alone is none either: the lists of both status 39 do not have it (Programming Guide 6.5, p. 207; XVII-75 and 76). Each SELECT keeps its own for WRITE and REWRITE: 22 where its key has no DUPLICATES.
 - A SELECT that joins takes the order of the store: `keys` become its own keys in that order, each with its own DUPLICATES, and `numbers` leads from the key of the program to its place, as with the keys recorded in a file (`take_keys`, `number_in_file`; Java `keys` and `numberInFile`). `others` of the store and its orders on the disk are by that place. Without it a READ by one key would use the index of the other.
 
-**With what it is compared.** The attributes are "fixed at the time the file is created" (XVII-75), and a mismatch is 39, "the failure of the OPEN statement" (Programming Guide 6.5, p. 207; Language Reference 6.5, pp. 154 and 310; IX-6, IX-11).
+**With what it is compared.** The attributes are "fixed at the time the file is created" (XVII-75), and a mismatch is 39, "the failure of the OPEN statement" (Programming Guide 6.5, p. 207; Language Reference 6.5, pp. 154 and 310; IX-5, IX-11).
 
 1. With the file: only one with the record of its keys tells them, and `look_in` compares those.
 2. Else with the SELECT which has the file open. It can be the first one which does not fit; nobody knows it then, and the second has the 39. Nothing is emptied before it.
@@ -197,12 +197,17 @@ EXCEPTION-STATUS of GnuCOBOL is `EC-I-O-FILE-SHARING` after 61 and EXCEPTION-FIL
 
 **An OPEN of a file which the run has open by a description with another record length is not carried out, whatever the two modes are, by one name or by two hard links, and whatever the size of the file is.** IBM and ISO 1985 give 39, GnuCOBOL ends the run with a message. The one exception is OPEN OUTPUT beside SELECTs which only read: 00, as it makes the file anew.
 
-Nothing in a relative file, or in an indexed one with records of one length, tells the length of its records. Read by another one, a record has parts of two; written by another one, neither description can open the file again. The size of the file shows that only where it does not divide: 3 records of 8 characters are 2 of 12.
+Nothing in a relative file, or in an indexed one with records of one length, tells the length of its records. Without the rule:
+
+- Relative: the SELECTs have one store, so each reads whole records, and the file is right as long as nobody writes, or only the one which fits it. CLOSE of another one writes the file by its own length, or parts of both: then one of the two, or neither, can open it again, and Java ends in the CLOSE.
+- Indexed: G reads the file by its own length. Where the size does not divide, it has 39. Where it does (3 records of 8 characters are 2 of 12), it has 00, READ gives parts of two records, and REWRITE spoils the file.
+
+The pages do not ask what the program does with the file: a relative file which both only read is no exception.
 
 | Dialect | Relative | Indexed | Source |
 | --- | --- | --- | --- |
 | IBM | 39 if the longest record differs | 39 if the longest record or the record type (one length, or several) differs | Programming Guide 6.5, p. 207: "Maximum record size", "Record type", for ESDS, KSDS and RRDS |
-| ISO 1985 | the same | the same | XVII-75: the maximum record size and the record type are fixed when the file is created, for every organization; VIII-5 and IX-6 (39) |
+| ISO 1985 | the same | the same | XVII-75: the maximum record size and the record type are fixed when the file is created, for every organization; VIII-4 and IX-5 (39) |
 | GnuCOBOL | the run ends if the longest record differs | the run ends if the longest record or the record type differs, but not if both have records of several lengths | cobc 3.2 opens each of them ([measured](../docs/evidence/README.md#other-dialects-two-runs)); see below |
 
 **GnuCOBOL.** cobc 3.2 has 00 for both OPENs.
@@ -218,24 +223,43 @@ Nothing in a relative file, or in an indexed one with records of one length, tel
 - H, described as F, is opened while F still reads: 39 or the message. Without the change of the length it would join the records of G and write them by its own length.
 - F is closed and opened again beside G: the same.
 
-**One place answers it**: `is_described_otherwise(path, records, mode, is_gnucobol)` of `one_path.rs`. It asks the list `OPEN`, which has every relative and indexed file that is open in the run, of each dialect. The stores of `keyed.rs` cannot answer it: an indexed file of GnuCOBOL has none, and one of an indexed file which was made anew has the old stamp.
+**One place answers it**: `described_otherwise(path, records, mode, is_gnucobol) -> Option<FileLength>` of `one_path.rs`. It asks the list `OPEN`, which has every relative and indexed file that is open in the run, of each dialect. The stores of `keyed.rs` cannot answer it: an indexed file of GnuCOBOL has none, and one of an indexed file which was made anew has the old stamp.
 
-- `Records` of `keyed.rs`, which `hold` puts into the list already, gets `largest` and `is_varying` (`organization` other than `Fixed`; for a relative file false). `KeyedFile::records` and `KeyedFile::joins` fill them: for a relative file `largest` is that of its store, `Store::largest`, as a reader of Micro Focus can have another one than the file; else that of the description. `are_those_of` goes on comparing the store alone.
-- `is_described_otherwise` looks at each entry whose file is the same (`is_same` gives `Some(true)`) and whose `is_relative` is that of the new one.
-  1. `mode` is OUTPUT and each of these entries is INPUT: false.
-  2. Else true if one of them differs: another `largest`, or for an indexed file another `is_varying`; but not if `is_gnucobol`, the file is indexed and both are `is_varying`.
-- `KeyedFile::open` asks it when it has `real`, before `store_at`, if the rules are not those of Micro Focus (`has_micro_focus_statuses`): so after `look` and after the lock, and before anything is made, emptied or read. True is `DOES_NOT_FIT` for all but `has_gnucobol_statuses`, and there `not_fitted(Look::Refused(…))` with the message. The lease goes as for each OPEN which fails (`strengthen` is given back).
-- `hold` with OUTPUT gives `largest` and `is_varying` of the new file to the other entries of the same file and the same `is_relative`. It is called only after an OPEN which was carried out, so one which fails (37) changes nothing.
+- `FileLength` is what the run knows of the length of a file: `largest`, `is_varying` (records of several lengths; for a relative file always false), `by` (the name of the file, as in the SELECT, whose description that is) and `is_made` (that one was opened OUTPUT). It is a new field `length: Option<FileLength>` of `Holder`, the entry of `OPEN`; none for a sequential file.
+- `Records` of `keyed.rs`, which `hold` gets already, has `largest` and `is_varying` (`organization` other than `Fixed`) for it. `KeyedFile::records` and `KeyedFile::joins` fill them: for a relative file `largest` is that of its store, `Store::largest`, as a reader of Micro Focus can have another one than the file; else that of the description. `are_those_of` goes on comparing the store alone.
+- `described_otherwise` looks at the entries whose file is the same (`is_same` gives `Some(true)`) and whose `is_relative` is that of the new one.
+  1. `mode` is OUTPUT and each of these entries is INPUT: none.
+  2. Else the `length` of the entry which was opened last among those which differ, or none. One differs by another `largest`, or for an indexed file by another `is_varying`; but it does not if `is_gnucobol`, the file is indexed and both are `is_varying`.
+  - Several which differ have one length, but for indexed files of GnuCOBOL with records of several lengths: F up to 8, H up to 10 and then G with 12. Any of them is a right answer for the message; the last one is taken so that all ways name the same.
+- `KeyedFile::open` asks it when it has `real`, before `store_at`, if the rules are not those of Micro Focus (`has_micro_focus_statuses`): so after `look` and after the lock, and before anything is made, emptied or read. With an answer it gives `DOES_NOT_FIT` for all but `has_gnucobol_statuses`, and there `not_fitted(Look::Refused(…))` with the message made of the answer. The lease goes as for each OPEN which fails (`strengthen` is given back).
+- `hold` makes the entry with `by` its own name and `is_made` for OUTPUT. With OUTPUT it gives this same `length` to the other entries of the same file and the same `is_relative`. It is called only after an OPEN which was carried out, so one which fails (37) changes nothing.
 - `store_at` stays as it is. For a relative file of these dialects it has no check, and needs none: whoever can write has the length of the store. For an indexed one its comparison of the length and the organization finds nothing any more; it is right for the keys.
-- Java, the same in `KeyedFile`: `fileSize` and `isFileVarying` of each file, set where it is put into `OPEN` (`fileSize` is `kept.size` for a relative file, else `size`; `isFileVarying` is `isVarying`), and for OUTPUT set in the others of the same file. `isDescribedOtherwise(newMode)` goes over `OPEN` (`isSame`, `isRelative` alike, not `isMissing`). `load` asks it for a file with `isForOneWriter` right behind `realPath = RunLock.resolved(path)`. It returns `39`, or throws the message for `isGnuCobol`. `numbered` stays: whoever writes has the length of the file.
+- Java, the same in `KeyedFile`: a record `FileLength(largest, isVarying, by, isMade)` in a field of each file, set where it is put into `OPEN` (`largest` is `kept.size` for a relative file, else `size`), and for OUTPUT set in the others of the same file. `describedOtherwise(newMode)` goes over `OPEN` (`isSame`, `isRelative` alike, not `isMissing`), which has the order of the OPENs, and gives the last which differs, or null. `load` asks it for a file with `isForOneWriter` right behind `realPath = RunLock.resolved(path)`. It returns `39`, or throws the message for `isGnuCobol`. `numbered` stays: whoever writes has the length of the file.
 
 A program of Micro Focus keeps its rule: 9/065, and for two files which only read [each its own length](#who-uses-the-side-file-and-whose-description-it-has). A program of the other dialects which opens a file that one of Micro Focus has open in the run has the rule of this section, by its own dialect. An indexed file of Micro Focus tells its lengths itself, and `look` answers before (39, `UFI047`).
 
 **The messages of GnuCOBOL**, exit code 3; a USE procedure is not performed. What F changed before is in the file, as at each end of a run.
 
-- Relative: `not supported: OPEN I-O of the file G (data), whose longest record has 12 characters, while the run has the file open with 8: cobc 3.2 opens it, and each of the two then reads and writes parts of the records of the other one. The file was not opened. Give both the same record length`
-- Indexed: `not supported: OPEN I-O of the file G (data), whose records have 12 characters, while the run has the file open with 8: cobc 3.2 opens it, as its file has the length of each record; the file here has none for records of one length. The file was not opened. Give both the same record length`
-  - A description with several lengths is told as `up to 12`, on both sides: `whose records have up to 12 characters, while the run has the file open with 12`.
+The message has four parts, and tells which file and which length are meant, as the two need not be those of the two files which are open:
+
+1. `not supported: OPEN I-O of the file G (data) <G>, while the run has it open by the file F <F>: `. If `is_made`: `…, while the run has it open, made anew by the file F <F>: `. `<G>` and `<F>` are
+   - relative: `with a longest record of 12 characters`
+   - indexed, one length: `with records of 12 characters`
+   - indexed, several lengths: `with records of several lengths, up to 12 characters`
+2. Relative: `cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one. ` Indexed: `cobc 3.2 opens it too, as its file has the length of each record, which the file here does not have for records of one length. `
+3. `The file was not opened. `
+4. What to do:
+   - `is_made`, so the length of the file is known: `Open it by a description with the longest record of the file F`; indexed: `… with the records of the file F`.
+   - Else nobody knows whether F or G fits the file: `Give both files the longest record with which the data file was made. To use another one, copy the records into a new file first`; indexed: `Give both files the records with which the data file was made. To use others, copy the records into a new file first`.
+
+"The same length in both" alone is no advice: with that of the wrong one both open an indexed file of 3 records of 8 characters by 12, and REWRITE loses a record.
+
+| Case | The message, from the description of G on |
+| --- | --- |
+| Relative, F I-O with 8, G I-O with 12 | `with a longest record of 12 characters, while the run has it open by the file F with a longest record of 8 characters: cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one. The file was not opened. Give both files the longest record with which the data file was made. To use another one, copy the records into a new file first` |
+| Indexed, F OUTPUT with 8, G I-O with 12 | `with records of 12 characters, while the run has it open, made anew by the file F with records of 8 characters: cobc 3.2 opens it too, as its file has the length of each record, which the file here does not have for records of one length. The file was not opened. Open it by a description with the records of the file F` |
+| Relative, F INPUT with 8, G OUTPUT with 12 and closed, H I-O with 8 | `with a longest record of 8 characters, while the run has it open, made anew by the file G with a longest record of 12 characters: … Open it by a description with the longest record of the file G` |
+| Indexed, F with 12, G `RECORD VARYING` up to 12 | `with records of several lengths, up to 12 characters, while the run has it open by the file F with records of 12 characters: … Give both files the records with which the data file was made. To use others, copy the records into a new file first` |
 
 **Two runs.** What another run has open says nothing of its record length: the marks and locks of these dialects are empty files. No length is needed. A second run which writes, or comes beside one which writes, has 61, 93 or the message of the lock, whatever its length is. Two which only read open the file each as if it were alone, and neither can change it.
 
@@ -334,7 +358,9 @@ READ WITH WAIT and RETRYLOCK give the gate back, pause (1 ms, doubled up to 50 m
 - Other dialects:
   - Sequential files of GnuCOBOL take no lock, while cobc has 61 for them as for relative ones: not yet.
   - A file has no record of its keys: of two SELECTs with different keys the second has 39, also where the first is the wrong one; one alone is opened as it is, also after the run made the file by the other one.
-  - A file which is open alone is not compared with the length by which it was made, as it does not tell it: not yet. A longer record gets 00 where its length divides the size of the file (indexed), or where the file has one record (relative); a REWRITE then leaves a file which the right description cannot open. So it is for G as soon as F is closed.
+  - A file which is open alone is not compared with the length by which it was made, as it does not tell it: not yet. So it is for G as soon as F is closed.
+    - Indexed, records of one length: a longer and a shorter record get 00 where the length divides the size of the file (3 records of 8 opened with 12, 2 of 12 opened with 8). READ gives parts of records, and a REWRITE spoils the file. Else 39.
+    - Relative: a longer record gets 00 where the file has one record, and a REWRITE leaves a file which the right description cannot open. A shorter one gets 39 where the records are as long as the longest.
   - Two SELECTs of a relative file with the same longest record, one with records of one length and one with several: 00, where the Programming Guide 6.5, p. 207, and XVII-75 have 39. So it is for the shortest record of ISO 1985 (XVII-75) in both organizations. The file is the same for both, and nothing is lost.
   - A file with `ORDERS` which another run made by a SELECT whose alternate keys are in another order: records with equal values come in the wrong order among themselves.
   - One run which opens an indexed or relative file by two hard links where the system does not tell which file a name leads to (some drives of a network) has two stores, and the last CLOSE wins. On Windows CLOSE gives the name a new file, so the other name keeps the old records after it.
