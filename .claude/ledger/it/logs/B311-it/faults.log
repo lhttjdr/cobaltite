@@ -1,1 +1,3 @@
 pool-run: waiting, place 1: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310, 1 machine held for b311
+pool-run: waiting, place 1: 2 machines ending too soon for a run of 20 minutes, 2 machines held for b310, 1 machine held for b311, 1 machine without a free place
+pool-run: took i-020bc103dc1d38239 (0 other runs there)

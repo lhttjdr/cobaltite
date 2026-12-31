@@ -3,12 +3,12 @@ id: T1402
 title: "Micro Focus 9.0 (and 8.0, 10.0): run, compile, java and layout work without --rules MF"
 short: "Micro Focus 9.0：不加 --rules MF 就什么都运行不了"
 state: running
-updated: 2027-01-01 07:02
+updated: 2027-01-01 08:41
 priority: high
 size: S
 estimate_h: 3
 worktree: koopa-rs-t1402
-owner: internal-designer
+owner: runtime-engineer
 depends: []
 after: []
 claims: []
