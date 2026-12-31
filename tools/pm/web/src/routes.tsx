@@ -6,6 +6,7 @@ import { IssuePage, TaskPage } from "./issue";
 import { PoolPage } from "./pool";
 import { Soon } from "./soon";
 import { WorkflowPage } from "./workflow";
+import { KnowledgePage } from "./knowledge";
 
 const word = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) || undefined : undefined);
 
@@ -43,10 +44,11 @@ const start = createRoute({ getParentRoute: () => root, path: "/home", component
 const time = createRoute({ getParentRoute: () => root, path: "/time", component: () => <Soon title="时间线" /> });
 const cost = createRoute({ getParentRoute: () => root, path: "/cost", component: () => <Soon title="成本" /> });
 const pool = createRoute({ getParentRoute: () => root, path: "/pool", component: PoolPage });
-const pages = createRoute({ getParentRoute: () => root, path: "/pages", component: () => <Soon title="知识" /> });
 const workflow = createRoute({ getParentRoute: () => root, path: "/workflow", validateSearch: (s: Record<string, unknown>): { name?: string } => ({ name: word(s.name) }), component: WorkflowPage });
+const pages = createRoute({ getParentRoute: () => root, path: "/pages", component: KnowledgePage });
+const page = createRoute({ getParentRoute: () => root, path: "/pages/$", component: KnowledgePage });
 
-export const routeTree = root.addChildren([home, board, backlog, issue, task, start, time, cost, pool, pages, workflow]);
+export const routeTree = root.addChildren([home, board, backlog, issue, task, start, time, cost, pool, pages, page, workflow]);
 export const router = createRouter({ routeTree, scrollRestoration: true });
 
 declare module "@tanstack/react-router" {
