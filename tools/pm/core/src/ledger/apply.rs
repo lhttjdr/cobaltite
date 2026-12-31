@@ -201,7 +201,13 @@ impl Run<'_> {
                     Event::State(word_of(&change.state), &change.commit),
                 ));
             }
-            self.gate_events(&task.lines, &task.keys, &task.reviews, &mut events);
+            self.gate_events(
+                &task.lines,
+                &task.keys,
+                &task.handed,
+                &task.reviews,
+                &mut events,
+            );
             events.sort_by_key(|e| (e.0, e.1));
             let begun = history
                 .first()
@@ -254,6 +260,7 @@ impl Run<'_> {
                 self.gate_events(
                     &delivery.lines,
                     &delivery.keys,
+                    &delivery.handed,
                     &delivery.reviews,
                     &mut events,
                 );
@@ -301,17 +308,19 @@ impl Run<'_> {
         &self,
         lines: &[Line],
         keys: &[String],
+        handed: &'e Rows,
         reviews: &'e Rows,
         events: &mut Vec<(i64, usize, Event<'e>)>,
     ) {
         let mut review = reviews.iter().filter(|r| r["kind"] == "step");
+        let mut handed = handed.iter();
         for (n, line) in lines
             .iter()
             .enumerate()
             .filter(|(_, l)| keys.contains(&l.gate))
         {
             let row = if line.verb == "submit" {
-                None
+                handed.next()
             } else {
                 review.next()
             };
@@ -341,7 +350,7 @@ impl Run<'_> {
                 self.tx
                     .end_change(change("set_state", Some(id), Some(&why), "server"))
             }
-            Event::Gate(n, review) => {
+            Event::Gate(n, row) => {
                 let line = &lines[n];
                 for (at, step) in (1..).zip(gates::states(id, lines, n + 1, keys)) {
                     let by = step.submitted_by.map(|who| {
@@ -353,10 +362,15 @@ impl Run<'_> {
                     });
                     self.tx.set_item(&format!("{id}.{at}"), json!({ "state": step.state, "round": step.round, "submitted_by": by, "skipped_reason": step.skipped }))?;
                 }
-                if let Some(review) = review {
-                    let mut row = review.clone();
-                    row.insert("number".into(), json!(self.tx.next_number("review")?));
-                    self.tx.insert("review", row.into())?;
+                if let Some(row) = row {
+                    let table = if row.contains_key("verdict") {
+                        "review"
+                    } else {
+                        "entry"
+                    };
+                    let mut row = row.clone();
+                    row.insert("number".into(), json!(self.tx.next_number(table)?));
+                    self.tx.insert(table, row.into())?;
                 }
                 let step = keys
                     .iter()
@@ -385,7 +399,11 @@ impl Run<'_> {
             // Another template: what stood there was only a plan, or came from the same lines and comes again.
             for row in &have {
                 let step = text(row, "id");
-                for (table, column) in [("assignment", "step"), ("review", "item")] {
+                for (table, column) in [
+                    ("assignment", "step"),
+                    ("review", "item"),
+                    ("entry", "item"),
+                ] {
                     for old in self.tx.query(
                         &format!("SELECT number FROM {table} WHERE {column} = ?1"),
                         &[&step],
@@ -485,6 +503,12 @@ impl Run<'_> {
         self.tx.set_item(id, new.into())?;
 
         self.list("review", "(item = ?1 AND kind = 'first' OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step'))", id, &task.reviews)?;
+        self.list(
+            "entry",
+            "kind = 'log' AND item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')",
+            id,
+            &task.handed,
+        )?;
         self.list(
             "assignment",
             "step IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')",
@@ -704,6 +728,12 @@ impl Run<'_> {
         self.steps(id, &delivery.steps)?;
         self.list("review", "(item = ?1 AND kind = 'first' OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step'))", id, &delivery.reviews)?;
         self.list(
+            "entry",
+            "kind = 'log' AND item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')",
+            id,
+            &delivery.handed,
+        )?;
+        self.list(
             "assignment",
             "step IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')",
             id,
@@ -782,7 +812,7 @@ impl Run<'_> {
 
 enum Event<'e> {
     State(Option<&'static str>, &'e str),
-    /// The line of gates.tsv, and the review it made.
+    /// The line of gates.tsv, and the row it made: a hand-over or a review.
     Gate(usize, Option<&'e Fields>),
 }
 

@@ -443,6 +443,14 @@ fn everything_is_taken_over() {
         ["4 bytes"]
     );
 
+    let handed = test.item("T0101.2", &["log"])["log"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| l["text"].as_str().unwrap().to_owned())
+        .collect::<Vec<_>>();
+    assert_eq!(handed, ["Submitted: rows", "Submitted: rows again"]);
+
     // The history of the states is that of git, and that of the steps the one of gates.tsv, each at its time.
     let changes = first["changes"]
         .as_array()

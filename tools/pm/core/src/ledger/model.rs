@@ -24,6 +24,8 @@ pub(crate) struct Task {
     pub log: Rows,
     pub comments: Rows,
     pub sessions: Rows,
+    /// What was handed over, as log lines of the steps.
+    pub handed: Rows,
     pub reviews: Rows,
     pub assignments: Rows,
     pub depends: BTreeMap<String, &'static str>,
@@ -46,6 +48,8 @@ pub(crate) struct Delivery {
     /// Task -> outcome.
     pub tasks: BTreeMap<String, Option<&'static str>>,
     pub steps: Vec<(String, String, Fields)>,
+    /// What was handed over, as log lines of the steps.
+    pub handed: Rows,
     pub reviews: Rows,
     pub assignments: Rows,
     pub users: BTreeMap<String, (String, i64)>,
@@ -158,7 +162,7 @@ impl Maker<'_> {
         closed: bool,
         causes: &BTreeMap<String, Vec<String>>,
         users: &mut BTreeMap<String, (String, i64)>,
-    ) -> (Vec<(String, String, Fields)>, Rows, Rows) {
+    ) -> (Vec<(String, String, Fields)>, Rows, Rows, Rows) {
         let keys: Vec<_> = template.step.iter().map(|s| s.key.clone()).collect();
         let states = gates::states(of, lines, lines.len(), &keys);
         let id = |key: &str| {
@@ -166,7 +170,7 @@ impl Maker<'_> {
                 .position(|k| k == key)
                 .map(|n| format!("{of}.{}", n + 1))
         };
-        let mut reviews = Rows::new();
+        let (mut reviews, mut handed) = (Rows::new(), Rows::new());
         let mut duties: Vec<(String, String, &str, i64, i64)> = Vec::new();
         for (n, line) in lines.iter().enumerate() {
             let Some(step) = id(&line.gate) else { continue };
@@ -184,7 +188,12 @@ impl Maker<'_> {
                 Some(found) => (found.3, found.4) = (found.3.min(at), found.4.max(at)),
                 None => duties.push((user.clone(), step.clone(), duty, at, at)),
             }
-            if line.verb != "submit" {
+            if line.verb == "submit" {
+                let words = format!("Submitted: {}", line.what);
+                handed.push(fields(
+                    json!({ "item": step, "at": at, "user": user, "kind": "log", "text": words }),
+                ));
+            } else {
                 let round = gates::states(of, lines, n, &keys)
                     [keys.iter().position(|k| *k == line.gate).unwrap_or(0)]
                 .round;
@@ -220,7 +229,7 @@ impl Maker<'_> {
             let by = s.submitted_by.map(|name| self.user(users, &name, of, i64::MAX));
             (step.key.clone(), step.label.clone(), fields(json!({ "state": state, "round": s.round, "submitted_by": by, "skipped_reason": s.skipped })))
         });
-        (steps.collect(), reviews, assignments.collect())
+        (steps.collect(), handed, reviews, assignments.collect())
     }
 
     fn task(&mut self, file: &TaskFile, lines: Vec<Line>, snapshot: &Snapshot) -> Option<Task> {
@@ -306,7 +315,7 @@ impl Maker<'_> {
             (template, version) = (json!(found.name), json!(number));
             task.keys = found.step.iter().map(|s| s.key.clone()).collect();
             let (found, lines) = (found.clone(), std::mem::take(&mut task.lines));
-            (task.steps, task.reviews, task.assignments) = self.steps(
+            (task.steps, task.handed, task.reviews, task.assignments) = self.steps(
                 id,
                 &found,
                 &lines,
@@ -676,7 +685,12 @@ impl Model {
                 lines.remove(&format!("B{number}")),
                 maker.templates.get("delivery"),
             ) {
-                (delivery.steps, delivery.reviews, delivery.assignments) = maker.steps(
+                (
+                    delivery.steps,
+                    delivery.handed,
+                    delivery.reviews,
+                    delivery.assignments,
+                ) = maker.steps(
                     &id,
                     &template.clone(),
                     &lines,

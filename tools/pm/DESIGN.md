@@ -1312,7 +1312,7 @@ Counted on 2026-12-31 about 15:00. The import counts both sides again each time 
 | --- | --- | --- |
 | `tasks/`, `tasks/done/` | 1,268 tasks: 240 open (184 todo, 28 in work, 12 blocked, 16 waiting for the push), 1,028 closed (973 merged, 55 dropped) | `item`, `task`, `section`, `entry`, `session`, `review` |
 | Other files in these folders | 11 | `link`, `import_file` |
-| `gates.tsv` | 1,841 | `step`, `review`, `assignment` (who had which duty), `change` at the time of the line |
+| `gates.tsv` | 1,841 | `step`, `review`, `entry` (what was handed over, as log of the step), `assignment` (who had which duty), `change` at the time of the line |
 | `returns.tsv` | 1,055 | `review` of the kind `first`: it has no time and is not matched to a gate line. Lines about a batch, `join` or an `IT case` go to the delivery |
 | `cause` lines of `selfcheck/T####-<step>.tsv` | – | `review.cause`, one for each return from the second on |
 | `scores.tsv` | 340 | `mark` |
