@@ -2,7 +2,7 @@
 id: T1254
 title: "WRITE, REWRITE and RELEASE FROM go through the functions of a written MOVE (HOST-NUMMOVE, TRUNC"ACU", check_moved, cut_comp_5)"
 short: "Micro Focus：WRITE FROM 与普通 MOVE 不一致"
-state: doing
+state: merge-queue
 priority: high
 size: S
 estimate_h: 5
@@ -71,3 +71,4 @@ Found by reading in T0948; not tried. Same proof as into_moves.rs: FROM against 
 - WRITE, REWRITE and RELEASE FROM go through move_one; Java cuts TRUNC"ACU" itself; index-name to group writes its number's bytes; E3 marks a literal after FROM for IBM and ISO:1985; rows 1243 to 1269, 1280 to 1289, 1296, 1340 to 1344; guide write-from.md en/zh/ja. National to number in Java is that of main.
 - Tests: precheck against 36deb7891 ok; cli (evaluate_when, file_cases, from_moves, into_moves) 59/59; ir 24/24; java lib and micro_focus 176/176; semantics lib 46/46. Golden full 3/3 (0 differ), NIST 5/5, semantics and interp 2543/0 on 3661c70a5; parser and grammars 510/0 on 09cf1483e.
 - Affected: IBM, ISO:1985, Micro Focus, GnuCOBOL, see docs/using/write-from.md "Who is affected" (en, zh, ja; test from_as_the_guide_tells). No untold result of run.
+- 2026-12-31 16:53 pm: unit PASSED (1a512f7e8 on t1226-justified). The delivery runs NIST with run, compiled and Java, three_ways whole, and the java and cli tests listed by the test reviewer (gates.tsv).
