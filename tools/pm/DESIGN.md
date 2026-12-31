@@ -794,7 +794,7 @@ Each problem has **one action and one owner**:
 | `silent` | One machine without an answer for 3 minutes **and** without a banner, while others answer | `pm machine drain <id>`; the PM looks at it and decides whether it ends | PM |
 | `memory` | Less than 4 GB free | `pm machine drain <id>` | dispatcher |
 | `disk` | 88 % full, or less than 12 GB free, 3 minutes after it was tidied | `pm machine drain <id>` | dispatcher |
-| `delivery` | A delivery is open and asked for a run, no machine is held for it, none is under its full test, none is starting | `pm machine hold <id> B307`: of those which are not full the one with the most time left, and none with 20 minutes or fewer; only when there is none: propose `up` | dispatcher |
+| `delivery` | A delivery is open and asked for a run, no machine is held for it, none is under its full test, none is starting | `pm machine hold <id> B307`: of those which are not full and have more than 20 minutes left the one with the most time; when there is none: propose `up` | dispatcher |
 | `long_wait` | A request of a delivery waits 5 minutes, another one 15, because all machines are full, and none is starting | Propose `up`, with the size | dispatcher |
 | `near_end` | 20 minutes left on a machine which is held or while requests wait, and none is starting | Propose `up` | dispatcher |
 | `held_idle` | The delivery for which a machine is held asked for nothing for 15 minutes, and nothing of it runs there | `pm machine free <id>`; without an action the service frees it 5 minutes later | dispatcher |
