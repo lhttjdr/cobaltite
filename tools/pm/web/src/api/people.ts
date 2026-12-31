@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { get, live } from "./client";
+import { get, live, type User } from "./client";
 import type { Category, Head, Named } from "./types";
 
 /** A member: an entry of people.toml and what he does now (DESIGN.md 2.1, 2.2 and 9.8). */
@@ -45,7 +45,16 @@ export interface MemberPage {
   runs: { id: string; began: number; ended: number | null; task: string | null; tokens: number | null; usd: number | null }[] | null;
 }
 
-export const usePeople = () => useQuery(live("/api/people", () => get<People>("/api/people")));
+const people = live("/api/people", () => get<People>("/api/people"));
+export const usePeople = () => useQuery(people);
+
+/** All who can be named, for the names on the screens and the list at an @: the members, also those who left, and the user himself. */
+export function teamOf({ people }: Pick<People, "people">): User[] {
+  const members = people.map((m): User => ({ id: m.id, name: m.name, role: m.role.id, kind: "agent", free: m.state === "free", active: Number(m.active), state: m.state ?? undefined, task: m.task }));
+  return [...members, { id: "human", name: "用户", role: null, kind: "human", free: false, active: 1 }];
+}
+/** Names seldom change, so a page with names does not ask for them again and again. */
+export const useTeam = () => useQuery({ ...people, select: teamOf, refetchInterval: false, staleTime: 60_000 });
 export const useMember = (id: string) => {
   const path = `/api/people/${encodeURIComponent(id)}`;
   return useQuery(live(path, () => get<MemberPage>(path)));

@@ -1,6 +1,7 @@
 import { Combobox, type ComboboxStore, Textarea, type TextareaProps, useCombobox } from "@mantine/core";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type User, useUsers } from "./api/client";
+import type { User } from "./api/client";
+import { useTeam } from "./api/people";
 import type { Issue, Named, Task } from "./api/types";
 import { MemberName, RoleName } from "./member";
 import { useLabels } from "./ui";
@@ -89,23 +90,22 @@ export function written(text: string, all: Choice[]) {
 }
 
 export function useChoices(worked: Worked) {
-  const users = useUsers();
+  const team = useTeam();
   const { role } = useLabels();
-  const list = users.data?.users ?? [];
-  return { all: useMemo(() => choicesOf(list, worked, role), [users.data, worked, role]), failed: users.isError };
+  return { all: useMemo(() => choicesOf(team.data ?? [], worked, role), [team.data, worked, role]), empty: team.data ? null : team.isError ? "读不到成员" : "正在读取成员" };
 }
 
 const step = (box: ComboboxStore, key: string) => (key === "ArrowDown" ? box.selectNextOption() : box.selectPreviousOption());
 
 /** A field in which @ opens the list of the members and roles. */
-export function MentionArea({ all, failed, value, onText, ...rest }: Omit<TextareaProps, "value"> & { all: Choice[]; failed: boolean; value: string; onText: (text: string) => void }) {
+export function MentionArea({ all, empty, value, onText, ...rest }: Omit<TextareaProps, "value"> & { all: Choice[]; empty: string | null; value: string; onText: (text: string) => void }) {
   const box = useCombobox();
   const field = useRef<HTMLTextAreaElement>(null);
   const [at, setAt] = useState<{ from: number; query: string } | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
   const found = at ? matching(all, at.query) : [];
-  // Without a list it says why; a word which nobody has is just a word.
-  const open = at != null && (found.length > 0 || (failed && !at.query));
+  // Without the list of the members it says why; a word which nobody has is just a word.
+  const open = at != null && (found.length > 0 || empty != null);
   const look = () => {
     const f = field.current;
     setAt(f && f.selectionStart === f.selectionEnd ? asked(f.value, f.selectionStart) : null);
@@ -116,7 +116,7 @@ export function MentionArea({ all, failed, value, onText, ...rest }: Omit<Textar
   }, [open]);
   useEffect(() => {
     if (open) box.selectFirstOption();
-  }, [open, at?.query]);
+  }, [open, at?.query, all]);
   // The cursor goes behind the name once this stands in the field.
   useEffect(() => {
     if (cursor == null) return;
@@ -160,7 +160,7 @@ export function MentionArea({ all, failed, value, onText, ...rest }: Omit<Textar
       </Combobox.Target>
       <Combobox.Dropdown onMouseDown={(e) => e.preventDefault()}>
         <Combobox.Options mah={300} style={{ overflowY: "auto" }} aria-label="成员和角色">
-          {!found.length && <Combobox.Empty>读不到成员</Combobox.Empty>}
+          {!found.length && <Combobox.Empty>{empty}</Combobox.Empty>}
           {groups.map((g) => (
             <Combobox.Group key={g} label={g}>
               {found.filter((c) => c.group === g).map((c) => (
@@ -183,8 +183,8 @@ export function MentionArea({ all, failed, value, onText, ...rest }: Omit<Textar
 
 /** `@lin-zhou` in a text, by the name of the member or role; what nobody is called stays as it is. */
 export function Mention({ id }: { id: string }) {
-  const { data } = useUsers();
+  const { data: team } = useTeam();
   const { role } = useLabels();
-  if (data?.users.some((u) => u.id === id)) return <span className="mention"><MemberName id={id} at="@" /></span>;
-  return data?.users.some((u) => u.role === id) ? <span className="mention"><RoleName id={id}>{`@${role(id)}`}</RoleName></span> : `@${id}`;
+  if (team?.some((u) => u.id === id)) return <span className="mention"><MemberName id={id} at="@" /></span>;
+  return team?.some((u) => u.role === id) ? <span className="mention"><RoleName id={id}>{`@${role(id)}`}</RoleName></span> : `@${id}`;
 }

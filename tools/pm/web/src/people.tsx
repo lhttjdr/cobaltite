@@ -2,6 +2,7 @@ import { Button, Checkbox, Group, Select, Textarea, TextInput } from "@mantine/c
 import { getRouteApi, Link, useLocation } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { canWrite, versionOf } from "./api/change";
+import type { Named } from "./api/types";
 import { type Member, type MemberPage, type People, useMember, usePeople } from "./api/people";
 import { Ask } from "./change";
 import { Names } from "./links";
@@ -134,6 +135,12 @@ function Doing({ member: m, now }: { member: Member; now: number }) {
   );
 }
 
+/** The roles as the list of the members has them, those without a member last. */
+const inOrder = ({ people, roles }: People) => {
+  const at = (r: Named) => people.findIndex((m) => m.role.id === r.id);
+  return roles.toSorted((a, b) => (at(a) < 0 ? people.length : at(a)) - (at(b) < 0 ? people.length : at(b)));
+};
+
 export function PeopleView({ data }: { data: People }) {
   const [left, setLeft] = useState(false);
   const [add, setAdd] = useState<{ role?: string } | null>(null);
@@ -181,7 +188,7 @@ export function PeopleView({ data }: { data: People }) {
           <ul>{gone.map(row)}</ul>
         </section>
       )}
-      {data.roles.map((r) => {
+      {inOrder(data).map((r) => {
         const members = here.filter((m) => m.role.id === r.id);
         return (
           <section key={r.id} id={r.id} className={hash === r.id ? "team named" : "team"} aria-label={r.label}>
@@ -240,7 +247,7 @@ export function MemberView({ data, people }: { data: MemberPage; people: People 
       <div className="title">
         <h1>{m.name}</h1>
         <ReadOnly head={data.head} />
-        {m.state && m.active && <Link to="/board" search={{ person: m.id }}>他在看板上的任务</Link>}
+        {m.state && m.active && <Link to="/board" search={{ person: m.id }}>看板上的任务</Link>}
         {people && canWrite(data.head) && <Actions data={people} member={m} />}
       </div>
       {!m.in_file && <p className="stale">最近的改动还没有写进 people.toml。</p>}
@@ -283,7 +290,8 @@ export function MemberView({ data, people }: { data: MemberPage; people: People 
                     <div>
                       {c.by && <b><MemberName id={c.by} /> </b>}
                       {c.text}
-                      {(c.why || c.commit) && <p>{c.why && <Names>{`原因：${c.why}`}</Names>} {c.commit && <Names>{c.commit}</Names>}</p>}
+                      {/* The reason of a change in the file is its commit, with the number before the words. */}
+                      {(c.why || c.commit) && <p><Names>{c.commit ? (c.why?.startsWith(c.commit) ? c.why : `${c.commit} ${c.why ?? ""}`) : `原因：${c.why}`}</Names></p>}
                     </div>
                   </li>
                 ))}

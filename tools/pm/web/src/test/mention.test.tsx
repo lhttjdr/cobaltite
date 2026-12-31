@@ -4,6 +4,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
 import type { User } from "../api/client";
+import { teamOf } from "../api/people";
 import type { Issue } from "../api/types";
 import { Comments } from "../comments";
 import { asked, choicesOf, matching, workedAt, written } from "../mention";
@@ -55,6 +56,12 @@ test("where an @ asks, and what the server gets", () => {
   expect(written("@林舟 和 @Java 工程师：a@林舟", choicesOf(USERS, nobody, roleOf))).toBe("@lin-zhou 和 @java-engineer：a@林舟");
 });
 
+test("the names come from the list of the members: also who left, and the user himself", () => {
+  const member = { good_at: [], version: 1, kind: null, since: null, sign: null, in_file: true, task: null };
+  const people = [{ ...member, id: "lin-zhou", name: "林舟", role: { id: "runtime-engineer", label: "运行时工程师" }, active: true, state: "free" as const }, { ...member, id: "old", name: "旧人", role: { id: "pm", label: "项目经理" }, active: false, state: "retired" as const }];
+  expect(teamOf({ people }).map((u) => [u.id, u.role, u.active, u.kind])).toEqual([["lin-zhou", "runtime-engineer", 1, "agent"], ["old", "pm", 0, "agent"], ["human", null, 1, "human"]]);
+});
+
 let sent: { text: string }[];
 beforeEach(() => {
   sent = [];
@@ -62,7 +69,7 @@ beforeEach(() => {
   globalThis.fetch = (async (path: string, how?: RequestInit) => {
     if (how?.method === "POST") sent.push(JSON.parse(String(how.body)));
     const roles = Object.entries(LABEL).map(([id, label]) => ({ id, label }));
-    const a = path.startsWith("/api/users") ? { users: USERS } : path.startsWith("/api/workflow") ? { ...workflow, roles } : path.startsWith("/api/resolve") ? { words: {} } : { id: "x", change: 1 };
+    const a = path.startsWith("/api/people") ? { people: USERS.filter((u) => u.role).map((u) => ({ ...u, role: { id: u.role, label: LABEL[u.role!] }, active: u.active === 1, task: u.task ?? null })) } : path.startsWith("/api/workflow") ? { ...workflow, roles } : path.startsWith("/api/resolve") ? { words: {} } : { id: "x", change: 1 };
     return { ok: true, status: 200, json: async () => a } as Response;
   }) as typeof fetch;
 });
@@ -103,4 +110,13 @@ test("a comment names members and roles by their names; an unknown one stays", a
   expect(screen.getByText("@Java 工程师")).toBeTruthy();
   expect(document.querySelectorAll(".mention")).toHaveLength(2);
   expect(document.querySelector(".history")!.textContent).toContain("@nobody a@lin-zhou @types/node");
+});
+
+test("while the members are read, or cannot be, the list says so", async () => {
+  const answers = globalThis.fetch;
+  globalThis.fetch = (async (path: string, how?: RequestInit) => (path.startsWith("/api/people") ? ({ ok: false, status: 404, json: async () => ({ message: "x" }) } as Response) : answers(path, how))) as typeof fetch;
+  show();
+  await screen.findByLabelText("写评论");
+  type("@");
+  expect(await screen.findByText("读不到成员")).toBeTruthy();
 });

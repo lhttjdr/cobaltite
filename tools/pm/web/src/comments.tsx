@@ -24,7 +24,7 @@ export const Entries = ({ list }: { list: Entry[] }) => (
 /** The talk about an issue or a task, the newest last, and a place to write. */
 export function Comments({ issue, item, list }: { issue: Issue; item: string; list: Entry[] }) {
   const head: Head = issue.head;
-  const { all, failed } = useChoices(useMemo(() => workedAt(issue), [issue]));
+  const { all, empty } = useChoices(useMemo(() => workedAt(issue), [issue]));
   const [text, setText] = useState("");
   const [key, setKey] = useState(newKey);
   const send = useChange(() => {
@@ -43,7 +43,7 @@ export function Comments({ issue, item, list }: { issue: Issue; item: string; li
       >
         <MentionArea
           all={all}
-          failed={failed}
+          empty={empty}
           aria-label="写评论"
           placeholder={write ? "写评论，@ 提到成员" : READ_ONLY}
           disabled={!write}

@@ -2,7 +2,8 @@ import { Badge, Button, Group, Menu, Select, Tooltip } from "@mantine/core";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { canWrite, versionOf } from "./api/change";
-import { useBoard, useUsers } from "./api/client";
+import { useBoard } from "./api/client";
+import { useTeam } from "./api/people";
 import type { Board, Column, Card as Lane, TaskRow } from "./api/types";
 import { DropDialog, FlagDialog } from "./change";
 import { Drag, Drop } from "./drag";
@@ -140,9 +141,9 @@ export function BoardView({ data, filter, set }: { data: Board; filter: BoardFil
   const lanes = data.cards.map((issue) => ({ issue, tasks: issue.tasks.filter((t) => fits(t, issue, filter)) })).filter((l) => l.tasks.length).sort((a, b) => rank(a.issue) - rank(b.issue));
   const visible = lanes.flatMap((l) => l.tasks);
   const anyOpen = lanes.some((l) => isOpen(l.issue));
-  const { data: users } = useUsers();
+  const { data: team } = useTeam();
   const people = [...new Set([...all.map(personOf), filter.person].filter((p) => p != null))]
-    .map((p) => ({ value: p, label: users?.users.find((u) => u.id === p)?.name ?? p }))
+    .map((p) => ({ value: p, label: team?.find((u) => u.id === p)?.name ?? p }))
     .sort((a, b) => a.label.localeCompare(b.label, "zh"));
   const { scope } = data;
   const lane = ({ issue, tasks }: Shown) => (

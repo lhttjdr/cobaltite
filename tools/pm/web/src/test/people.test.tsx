@@ -80,6 +80,19 @@ test("where the ledger rules nothing can be changed, and work is told by role", 
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "添加成员" }).disabled).toBe(true);
 });
 
+test("the roles stand as in the list of the members, those without one last", async () => {
+  answers["/api/people"] = { ...all, roles: [all.roles[2]!, all.roles[1]!, all.roles[0]!] };
+  open("/people");
+  await item("叶青");
+  expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["Java 工程师", "运行时工程师", "测试机操作员"]);
+});
+
+test("a change by the file has its commit once", async () => {
+  answers["/api/people/zhou-mu"] = { ...page, changes: [{ at: 1, by: null, text: "成为成员", why: "f8dea453c5 the members", commit: "f8dea453c5" }] };
+  open("/people/zhou-mu");
+  expect((await screen.findByText("成为成员")).textContent).toBe("成为成员f8dea453c5 the members");
+});
+
 test("the page of a member: tasks, reviews, record, runs and the changes of the entry", async () => {
   open("/people/zhou-mu");
   expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("周牧");
