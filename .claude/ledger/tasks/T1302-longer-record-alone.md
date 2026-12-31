@@ -26,3 +26,4 @@ Found by the code review of T0702 (2026-12-31), on main too, IBM, ISO 1985 and G
 
 ## Notes for others
 - 2026-12-31 pm: from T0702: relative files too: one with a single record, opened alone with a longer record, gets 00 and REWRITE spoils it.
+- 2026-12-31 pm: from T0702: a shorter record opened alone spoils an indexed file too (2 records of 12 opened with 8: 00, after REWRITE both are gone).

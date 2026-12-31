@@ -260,6 +260,7 @@ Every line comes from a review return. Go through the common part and the part o
 - What is read again once a lock is had: is every check made before it (size, number of blocks, key) made again with the new value?
 - A change that lifts a refusal: every form that was refused before is a row.
 - Two descriptions (SELECT) of one file in one program; opened and closed in both orders; the INPUT one closed last.
+- A remedy which changes the description of a file (record length, keys): tried on the file which is there, made by the old description, not only on a new one.
 - Two SELECTs which begin to share their records: one reads the old file while the other one makes it new (INPUT and OUTPUT); the same keys in another order.
 - Two runs: reader and writer, two writers; the second run starts before or after the open; a run that is killed; a full disk; a lock file that cannot be made.
 - A third run that only reads and leaves while this run has closed one of its two descriptions: who removes a helper file, and does the next OPEN notice?
