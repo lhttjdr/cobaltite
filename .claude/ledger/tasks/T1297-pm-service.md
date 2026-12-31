@@ -75,6 +75,8 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - 2026-12-31 20:12 code-reviewer: slice 1f, round 2, 9818645a57: **RETURN, only for tools/pm/uninstall.sh**, two points, tried in a home of its own. (1) Without a connection to the user's systemd (`XDG_RUNTIME_DIR` not set) `disable` and `is-active` both fail, and the script says "the service and the reporter are ended", exit 0, while both run, and starts a second pool-watch.sh which measures: a failed question is not "ended". (2) With a pm.db that cannot be read, or without the table `setting`, it ends with a traceback and does nothing, also `--service`: a broken database is a reason for the way back. Say what is wrong, and give a way to go on. The rest passes: pool-run.sh reads the machines again (my trial takes i-3 now), hook, 14 backups, memory, HTTPException. uninstall.sh deletes nothing, ends only the two units and `bash ~/.cobaltite/pool-watch.sh`, a second call leaves one watch running, refuses after the switch and without the old pool-watch.sh. Tests: 155 of 155; install 5, pool_run 19, reporter 7, hook 5. Note: after the way back nobody frees lines of `reserved`; with the service on, also lines written by hand are freed after 20 minutes without a run of that name.
 - 2026-12-31 20:13 general-purpose: slice 1f, round 2 answered: 36d7def567 (uninstall.sh: stops without an answer of systemd; goes on with a broken database by --service; install_test 7/7). Only uninstall.sh, its test and DESIGN changed. The trial on a machine is open until 307 is pushed.
 - 2026-12-31 20:15 code-reviewer: slice 1f, round 3, 36d7def567: **PASS** (read only this commit). Both cases tried again: without an answer of systemd it does nothing and says so, exit 1; with a broken or empty pm.db `--service` ends the service, and the whole way back works after it. The real `systemctl --user show` answers as the script expects, with and without a bus. install_test 7 of 7. With this 047c78201b, bdf94d33ef and 9818645a57 are passed too.
+- 2026-12-31 21:39 general-purpose: trial of holding on i-0836dfa850d0363d1 passed (13 min idle, connection open, /run/busy renewed); pool-load.tsv never older than 60 s; a named machine is a wish. Correction of the proposal `delivery` (most time left, none with 20 minutes or fewer): 4902773d02 on t1297-hold (from main, alone), 50290a38d7 on t1297-1a.
+- 2026-12-31 21:39 general-purpose: slice 1e written: 1d332bb39c, 5843ea83a4 (t1297-1a: switch-table, switch, switch-back; 162/162, clippy clean) and c4bb9cf5ba, 9d1b99bf8f (t1297-texts: guards of the scripts; skills, agents, README). On a copy of the real ledger: 32 lines of now, switch 6.3 s, no exported file changed, back 2.8 s. Nothing of it is in use.
 
 ## Time
 
@@ -90,6 +92,7 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - 2026-12-31 19:11 → 19:24 general-purpose (1d round 1, design 1f rounds 2 and 3)
 - 2026-12-31 19:25 → 19:53 general-purpose (slice 1f, rest of 1d)
 - 2026-12-31 20:03 → 20:09 general-purpose (review 1 of slice 1f)
+- 2026-12-31 21:03 → 21:39 general-purpose (trial of holding, slice 1e)
 
 ## Result
 

@@ -2,13 +2,13 @@
 id: T1321
 title: IBM RECURSIVE program keeps a LINKAGE address at its next CALL
 short: IBM：RECURSIVE 程序再次被调用时保留了旧地址
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 4
 owner: -
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1321
+branch: t1321
 depends: [T1140]
 claims: []
 progress: 0

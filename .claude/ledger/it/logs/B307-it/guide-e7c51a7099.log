@@ -1,0 +1,61 @@
+pool-run: took i-00c948de407cf26f3 (0 other runs there)
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.69s
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 121.22s
+     Running tests/check_for.rs (/home/ubuntu/t/debug/build/cobaltite-cli/11131037e3ad6f08/out/check_for-11131037e3ad6f08)
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.93s
+     Running tests/cics_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/16011ce9637d72ec/out/cics_cases-16011ce9637d72ec)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.04s
+     Running tests/debugging_lines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/569565bf0855c808/out/debugging_lines-569565bf0855c808)
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.55s
+     Running tests/dli_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/087091045763c61f/out/dli_cases-087091045763c61f)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.44s
+     Running tests/guide_chains.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0cb4590188f39c15/out/guide_chains-0cb4590188f39c15)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
+     Running tests/guide_directives.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ebfb9ef9a84e0aec/out/guide_directives-ebfb9ef9a84e0aec)
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.84s
+     Running tests/guide_program_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/46857bc1e308721c/out/guide_program_names-46857bc1e308721c)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ca7cb939625a2963/out/unspecified-ca7cb939625a2963)
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.50s
+test any_length_as_the_guide_tells_hrlhlhpdf403 ... ok
+test go_to_out_of_phrases_as_the_guide_tells_hrlhlhpdfc01_hrlhlhpdf804 ... ok
+test suppressed_keys_as_the_guide_tells_fhmisc_hrlhlhpdf209_hrlhlpdf613u903 ... ok
+test record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209 ... ok
+test file_statuses_as_the_guide_tells ... ok
+test characters_to_numbers_of_gnucobol_as_the_guide_tells ... ok
+test groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f ... ok
+test read_into_of_gnucobol_as_the_guide_tells ... ok
+test record_delimiter_as_the_guide_tells_ufi053_hrlhlhpdf209_guid_de0af376 ... ok
+test justified_items_as_the_guide_tells_hrlhlhpdfa02_hrlhlhpdfb04_hrcdrhcdir3u ... ok
+test numbers_in_a_table_as_the_guide_tells_hrlhlhpdf40f ... ok
+test the_new_file_of_the_guide_on_indexed_files_hrlhlhpdfc0e ... ok
+test read_into_as_the_guide_tells ... ok
+test read_into_of_one_description_as_the_guide_tells ... ok
+test return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01 ... ok
+test from_as_the_guide_tells_hrlhlhpdfc0e_hrcdrhcdir8u_guid_04c1cff2 ... ok
+test subscripts_outside_as_the_guide_tells_hrcdrhcdir1i ... ok
+test sort_after_a_procedure_left_by_go_to_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test sort_in_a_procedure_of_sort_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test value_of_file_id_as_the_guide_tells_hrlhlhpdf40s ... ok
+test totals_of_a_report_as_the_guide_tells_hrlhlhrwri11 ... ok
+test unbounded_tables_as_the_guide_tells_hrlhlhpdf40f ... ok
+test the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e ... ok
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f ... ok
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 ... ok
+test files_as_the_guide_tells has been running for over 60 seconds
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 has been running for over 60 seconds
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 has been running for over 60 seconds
+test files_as_the_guide_tells ... ok
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... ok
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f ... ok
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 ... ok
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 168.09s
+test options::tests::the_guide_names_every_late_form_which_changes_nothing_hrcdrhcdir0x ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 186 filtered out; finished in 8.35s

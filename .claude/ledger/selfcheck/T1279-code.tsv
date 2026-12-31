@@ -1,0 +1,26 @@
+reader	P3, P19: every place in Rust which makes one of these texts: grep of the words of section 3 in crates/*/src; each user of the functions followed to the exit	crates/cobaltite-runtime/src/statements.rs:14 crates/cobaltite-runtime/src/performs.rs:36 crates/cobaltite-runtime/src/files.rs:3592 crates/cobaltite-runtime/src/sorting.rs:199 crates/cobaltite-runtime/src/pointer.rs:250 ; EXS-051
+reader	P3: the same words in the Java runtime and in translated programs; found beside the design: CobolSql.occurrence, two in CobolMarkup.java, `is used up to byte` (three_ways/messages.tsv tells it is `goes up to byte`), checkNotCalledAgain, positionOfPart, has more than, no digit of a decimal number	crates/cobaltite-java/src/Cobol.java crates/cobaltite-java/src/CobolSql.java crates/cobaltite-java/src/CobolMarkup.java crates/cobaltite-java/src/calls.rs ; EXS-057, EXS-065
+reader	P4, P19: every io::Error and Fault which becomes a String in interp and native: grep of to_string() there; what is left is the file of results of the runner (unit.rs:49), whose status nobody reads	crates/cobaltite-native/src/lib.rs crates/cobaltite-interp/src/lib.rs ; EXS-037, 038, 072
+reader	P4: every exit of the native runtime: grep of exit( ; three keep 3: a wrong COBALTITE_UNIT_RESULTS, end_before, not_given, all before the first program	crates/cobaltite-native/src/lib.rs:439 crates/cobaltite-native/src/lib.rs:474 crates/cobaltite-native/src/described.rs:257
+reader	places in Java which make a new error of an old one: grep of getMessage() in new and wrong( ; four could lose the mark and keep it by Cobol.as: closeAll twice, CobolMarkup generated and parsed	crates/cobaltite-java/src/CobolFile.java crates/cobaltite-java/src/CobolMarkup.java ; EXS-073
+valid	P8: STOP RUN GIVING 3, RETURN-CODE -1, ON EXCEPTION, ON SIZE ERROR, FILE STATUS: as before in the three ways	EXS-006, 010, 015, 016, 017 ; selfcheck/T1279-logs/tests.log
+valid	P6: the called program is of another dialect, both ways; CHAIN too	EXS-034, 035, 036, 061 ; selfcheck/T1279-logs/tests.log
+refusal	none: no program is refused which was not, and no text of a message changes	git diff of crates/*/src: only the constructor around the texts
+claim	P1: what stops before the first program keeps 3 and shows nothing, by the place where the number is set	EXS-028 to 033 ; crates/cobaltite-interp/src/lib.rs crates/cobaltite-native/src/described.rs crates/cobaltite-java/src/procedures.rs
+claim	P2, P18: what is ours keeps 3, a row for each kind; no list of prefixes in the code	EXS-018 to 027, 045, 048, 063, 064, 066
+claim	P5: UFI020 keeps 3 with every RETURN-CODE, at CANCEL and with STOP RUN GIVING; an error before it decides	policy_of_file.rs::a_pipe_left_open_ufi020 ; EXS-042, 043, 060
+claim	P7: RETURN-CODE before the error does not count	EXS-014, CALLS-314 ; design/calls.md:354
+claim	P10: exit of run --json is that of the process, for error, input and output	EXS-044, 045, 046
+claim	P11, P17: cobaltite test: exit 1 and a document with 1 passed and 2 errored, also --compiled; --java 1 and 1	EXS-047, 053
+claim	P15: a file or data with the words of our refusals: 255 in the three ways	EXS-007, 054, 055
+claim	P16: a new text without the constructor keeps 3; a new error number without it is red	EXS-065
+claim	P20: 048 and 166 give 255; the other fatal errors are limits, each with a row	EXS-067, 068, 069
+when	P9: platform = windows 32 on Linux, unix 255, none that of the host; Java asks os.name	EXS-002, 003, 057 (entersFirst null)
+when	another dialect first: 3, with GnuCOBOL, IBM, RM/COBOL and Hitachi; 3 before the first program is entered	EXS-004, 035, 040, 051
+told	P7, P14: search of `status 3`, `exit code 3`, `with 3` in docs (en, zh, ja), design and design/cases: json.md, input/README.md, other-results.md, java.md, native.md, execution.md, status.md, calls.md, calls.tsv, mf-any-length.tsv corrected; UCA041 and refusals stay	git diff --stat docs design
+told	P12: the helpers of sql.rs and markup.rs take 3, 255 and 32 and compare the status with Failure::status() of the same program	crates/cobaltite-java/tests/sql.rs crates/cobaltite-java/tests/markup.rs
+told	P13: each changed number has its Windows value, by cfg!(windows) or `windows 32`; those on /dev/full run on UNIX alone	selfcheck/T1279-logs/tests.log
+question	State of Java beside run: the line in main stands before copied_parameters, so a missing CHAINING parameter has 255 too	CALLS-1810, EXS-011
+question	A rule for one dialect in shared code: the same program with the others	EXS-004, 035, 040
+question	A second start in the same process: begins() clears the list and the number	end_of_run.rs::a_run_time_error_has_the_number_of_micro_focus_emrunt, last part
+question	A remark or message gets new words: none does, so the patterns of the desktop application stay	no text in the diff

@@ -2,13 +2,13 @@
 id: T1310
 title: MF: run panics when methods use a file described in the OBJECT paragraph
 short: MF 面向对象：方法使用 OBJECT 段里的文件时崩溃
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 2
 owner: -
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1309
+branch: t1309
 depends: []
 claims: []
 progress: 0

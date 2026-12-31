@@ -1,0 +1,47 @@
+---
+id: T1338
+title: "MF user functions: arguments from LINKAGE, FILE SECTION, EXTERNAL and GLOBAL items, and groups as parameters and arguments"
+short: "MF 自定义函数：参数可取自 LINKAGE、文件记录等，也可是组项"
+state: doing
+updated: 2026-12-31 21:55
+priority: high
+size: L
+estimate_h: 4.5
+owner: -
+worktree:
+branch:
+parent: T1143
+depends: [T1144]
+after: []
+claims:
+  - crates/cobaltite-semantics/src/user_functions.rs
+  - crates/cobaltite-ir/src/activations.rs
+  - crates/cobaltite-ir/src/reach.rs
+  - apps/cobaltite-cli/tests/user_function_cases.rs
+  - design/mf-user-functions.md
+  - design/cases/mf-user-functions.tsv
+  - docs/using/functions.md
+  - docs/zh/using/functions.md
+  - docs/ja/using/functions.md
+progress: 0
+batch: -
+kind: code
+phases: [study, design, code, unit]
+---
+
+## Brief
+
+Slices 3 and 4 of studies/T1143.md, which no task had. `F (X)` is refused today when X is not in WORKING-STORAGE ("not in WORKING-STORAGE but in LINKAGE"), and any parameter which is a group. The place of an argument counts as "anywhere" already (`is_reached`, reach.rs).
+
+- **Rows:** MUF-052 (each section, qualified names), 044 to 047, 243 (group for group, shorter parameter, group and PIC X, literal to a group, OCCURS DEPENDING ON); gate rows 280, 281 lose these forms.
+- **Pages:** HRLHLHPDF620S002, S004, S005 (ED 7.0 en)
+- **Left out:** Operands in LINKAGE beside the reference stay refused (T1361; for functions which only compute T1339). ANY LENGTH: T1343. An argument in LOCAL-STORAGE of the caller: say in the study whether it comes along.
+- Ground: main with T1144 (delivery 308). Run, compiled, check, guide in three languages; Java refuses a source with a function until T1294.
+
+## Log
+
+## Time
+
+## Result
+
+## Notes for others

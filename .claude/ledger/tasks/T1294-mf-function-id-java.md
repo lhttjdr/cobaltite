@@ -10,7 +10,7 @@ owner: -
 worktree:
 branch:
 parent: T1047
-depends: [T1047]
+depends: [T1352]
 claims: []
 progress: 0
 kind: code
@@ -19,7 +19,7 @@ phases: [study, design, code, unit]
 
 ## Brief
 
-Slice S3 of studies/T1047.md split off by feasibility return 2026-12-31: Java codegen for MF user functions (End::Activate, sharing graph includes Activate, behind_programs vs model order, Program-only object/starts/nesting, hidden temps/altered in frame, per-call fields for index locality MUF-167, depth >=10000, rows MUF-089/147/148/174-178 and Java cells of 150-180); design starts after T1047 (S1+S2) merges and T1144 is in next.
+Slice S3 of studies/T1047.md split off by feasibility return 2026-12-31: Java codegen for MF user functions (End::Activate, sharing graph includes Activate, behind_programs vs model order, Program-only object/starts/nesting, hidden temps/altered in frame, per-call fields for index locality MUF-167, depth >=10000, rows MUF-089/147/148/174-178 and Java cells of 150-180); design starts after T1352 (recursion; T1047 was cut) merges and T1144 is in next.
 
 ## Log
 

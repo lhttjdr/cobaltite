@@ -2,13 +2,13 @@
 id: T1314
 title: Case rows which say yes for a way that no test drives
 short: 用例表写着已测、其实没有测试的行
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 5
 owner: -
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1314
+branch: t1314
 depends: [T1304]
 claims: []
 progress: 0
@@ -23,7 +23,12 @@ Also: the guide lookups by first match (found.md, 2026-12-31, review of T0702) a
 
 ## Log
 
+- 2026-12-31 21:19 the 70 Pro*COBOL rows name tests of cobaltite-interp/tests/sql/cases.rs: new binary cobaltite-cli/tests/sql_compiled.rs includes them (as Java does) and runs each program compiled.
+- 2026-12-31 21:46 first run of sql_compiled: 493 of 508 tests alike; of the 15 none is a defect (7: only `cobaltite sql` goes on there, 3: documented limits of compiled programs, 5: the harness). The values are compared by the message of an answer which no value fits. New programs groupvalues.cbl and groupvarchar.cbl pass with the database, run and compiled. ways.py: 0 errors (was 123). Second run started.
+
 ## Time
+
+- 2026-12-31 21:16 → (open) procobol
 
 ## Result
 

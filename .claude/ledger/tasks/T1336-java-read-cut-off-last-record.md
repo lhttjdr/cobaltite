@@ -2,13 +2,13 @@
 id: T1336
 title: Java ends with an error where READ of a cut-off last record gives 04
 short: Java：读到被截断的最后一条记录时报错退出
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 1.5
 owner: -
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1334
+branch: t1334
 depends: []
 claims: []
 progress: 0

@@ -2,13 +2,13 @@
 id: T1334
 title: Java differs from run in random programs of other seeds: keyed files and a cut number
 short: Java：换随机数后发现的两处结果不同
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 2
 owner: -
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1334
+branch: t1334
 depends: []
 claims: []
 progress: 0

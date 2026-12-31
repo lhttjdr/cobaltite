@@ -2,14 +2,14 @@
 id: T1282
 title: "RETRYLOCK by statement (cut out of T1195)"
 short: "Micro Focus：RETRYLOCK 按语句生效"
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 2
 depends: [T1195]
 claims: []
 progress: 0
-updated: 2026-12-30 20:27
+updated: 2026-12-31 21:20
 parent: T1195
 kind: code
 phases: [study, design, code, unit]

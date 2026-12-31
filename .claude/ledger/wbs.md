@@ -26,7 +26,7 @@ Snapshot: **237 open task files** in `tasks/` on 2026-12-31 (no state or gate ch
 
 - `estimate_h` of a task is active agent hours, already multiplied by the calibration factor of its kind (`estimates.md`); it is the number the PM dispatches with.
 - To-cut packages give a **range** or "not sized"; the range comes from the study. Where a task estimate contradicts its study (T1156: 6 h in the file, 25 h by the study; T0918: 4 h in the file, 14–20 h by the study) the study is the basis of the plan and the PM should correct the task estimate.
-- A container task's `estimate_h` is the sum of its study's slices, not one dispatchable piece: T1200 14 h, T1201 14 h, T1202 9.5 h, T1240 15.5 h, T1183 11 h, T1199 13 h (77 h together). Each must be sliced before dispatch (§6, GAP-32).
+- A container task's `estimate_h` is the sum of its study's slices, not one dispatchable piece: T1240 15.5 h, T1183 11 h, T1199 13 h (39.5 h together). Each must be sliced before dispatch (§6, GAP-32).
 
 ### 1.3 Phases are sub-tasks, chosen by the content of the work package
 
@@ -228,7 +228,33 @@ Micro Focus data descriptions, storage, layouts and numeric item rules (ANY LENG
 | T1146 | Micro Focus: external floating-point items (valid, refused today) | code | doing | 6 h | — | — |
 | T1147 | Data descriptions valid in run, refused compiled or in Java (STR-088, 134, 201, DAT-284, 310 and rows … | code | todo | 4 h | — | — |
 | T1162 | Micro Focus: a CONSTANT passed BY REFERENCE | code | todo | 4 h | T1063 | parent T1063 |
-| T1202 | Micro Focus ANY LENGTH: slices 2 to 8 | code | todo | 9.5 h | T1145, T1203 | parent T1145; container: slice before dispatch |
+| T1338 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1339 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1340 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1341 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1342 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1344 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1345 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1346 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1347 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1348 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1349 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1350 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1351 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1352 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1353 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1354 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1355 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1356 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1357 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1358 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1359 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1360 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1361 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1362 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1363 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1364 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1365 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
 | T1219 | Micro Focus: PIC 9P VALUE 10 compared with a literal gives the opposite of a published run | code | todo | 1 h | — | — |
 | T1240 | Micro Focus: forbidden data forms, slices 5 to 17 | code | todo | 15.5 h | T1158 | parent T1158; container: slice before dispatch |
 | T1276 | Micro Focus, level 01 with a longer redefinition: run has X'00' behind the first description where DEF… | code | doing | 2 h | T1257 | — |
@@ -239,17 +265,15 @@ Micro Focus FUNCTION-ID user functions: recursion, conditions, EVALUATE, forms, 
 
 | WP | Deliverable | Kind | State | Est | Depends | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| T1047 | Micro Focus user functions part b: recursion (run, compiled), LOCAL-STORAGE, ALTER per activation | code | doing | 9.5 h | T0966 | — |
-| T1048 | Micro Focus user functions, part c: prototypes, functions in other sources, AS in REPOSITORY, OPTIONAL… | code | todo | 5 h | T1047 | — |
+| T1048 | Micro Focus user functions, part c: prototypes, functions in other sources, AS in REPOSITORY, OPTIONAL… | code | todo | 5 h | T1352 | — |
 | T1144 | MF user functions: conditions and EVALUATE without points (T1144 slices 1+2) | code | doing | 4.5 h | T0966, T1126 | — |
-| T1200 | Micro Focus user functions: slices 2 to 10 | code | todo | 14 h | T1142 | parent T1142; container: slice before dispatch |
-| T1201 | Micro Focus user functions, forms: slices 5 to 14 | code | todo | 14 h | T1143 | parent T1143; container: slice before dispatch |
+| T1343 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
 | T1292 | MF user functions: EVALUATE and MOVE/arithmetic receivers (T1144 slices 5+6) | code | todo | 4 h | T1144 | parent T1144 |
 | T1293 | MF user functions: EVALUATE subject frequency and matching WHEN objects (row 287 point) | code | todo | 2.5 h | T1144 | parent T1144 |
 
 | WP | To cut: deliverable (covers) | Est | Depends | Notes |
 | --- | --- | --- | --- | --- |
-| WBS-GAP-27 | T1047 MUF-170 — RECURSECHECK with a self-naming function (deferred) (T1047) | 0.5–1.5 h (uncertain) | T1047; browser evidence-search first | row MUF-170 |
+| WBS-GAP-27 | T1047 MUF-170 — RECURSECHECK with a self-naming function (deferred) (T1047) | 0.5–1.5 h (uncertain) | T1352; browser evidence-search first | row MUF-170 |
 
 #### B.4 Micro Focus — library routines, OO & prototypes
 
@@ -599,7 +623,7 @@ Pure-Java runtime parity: files, SQL/PLSQL, CICS/DLI, OO, functions, screens, da
 | T1243 | Java: a parameter never named: OCCURS UNBOUNDED (javac refuses), USING beyond the storage at its addre… | code | todo | 2 h | T1215, T1232 | — |
 | T1255 | Java: items of USAGE DISPLAY-1 and numbers of USAGE NATIONAL are refused | code | todo | 7 h | T0948 | — |
 | T1291 | T1251 S1j: Java signed DISPLAY sign-in-front under URR070 | code | todo | 2 h | T1251 | parent T1251 |
-| T1294 | MF user functions in Java: recursion and function calls | code | todo | 9 h | T1047 | parent T1047 |
+| T1294 | MF user functions in Java: recursion and function calls | code | todo | 9 h | T1352 | parent T1047 |
 
 ### F. Native back-end
 
@@ -785,10 +809,10 @@ Only the epics/roots that have open children or uncut remaining scope are listed
 | T1181 Hitachi execution: 9 slices | arithmetic, lines, binary/COMP, CALL, BY VALUE, line sequential, ACCEPT/DATE, SORT/MERGE, strings | — (T1251 and T1291 are cut; T1181 itself is the container) | GAP-12..GAP-20 | 20.5 h | needs T1251 (merge-queue) lands; slices 1,2,3 first; slice 1 alone first; slices 2–7b hit rows of T1251 S2/S3 |
 | T1251 Hitachi execution lines 7+8 (S1) | S2 refused files/statuses, S3 end of file/SORT | T1291 S1j Java signed DISPLAY (todo); T1251 merge-queue | GAP-25 (S2 2.5 h), GAP-26 (S3 2 h) | 4.5 h | D7: S2/S3 separate tasks later; T1181 needs them for rows 2–7b |
 | T1134 MF CHAIN (S1) | Java parity (S1j), S2 USING forms, S3 names/analysis, S4 evidence | T1134 merge-queue 100% (S1) | GAP-21, GAP-22, GAP-23, GAP-24 | ~7–8.5 h | S1j hours uncertain (2.5–3.5) |
-| T1144 MF user functions: conditions/EVALUATE | slices 1+2 in T1144 (doing); slices 5+6 and row 287 split out | T1144 doing; T1292 (4 h), T1293 (2.5 h) todo | — (remaining rows wait T1200/T1201: row 293; slice 3 EVALUATE points in T1293) | T1292 4 h + T1293 2.5 h | T1292/T1293 depend T1144 |
-| T1047 MF user functions part b: recursion | S1+S2 in T1047 (doing); Java S3 → T1294; part c → T1048 | T1047 doing; T1294 (9 h) todo; T1048 (5 h) todo depends T1047 | GAP-27 MUF-170 (0.5–1.5 h) | T1294 9 h + T1048 5 h + GAP-27 | T1294 design starts after T1047 merges and T1144 in next; T1048 part c (prototypes/other sources) |
+| T1144 MF user functions: conditions/EVALUATE | receivers, points | T1144 merge-queue; T1292 (4 h), T1293 (2.5 h) todo | — (row 293 waits T1354, T1362) | 6.5 h | its limits MUF-274, 278, 281, 282, 299 are in T1355, T1339, T1338/T1353/T1358, T1358, T1341 |
+| T1047 MF user functions part b: recursion | cut 2026-12-31 | T1340, T1344, T1350, T1351, T1352; Java T1294 (9 h, to be cut before dispatch); T1048 (5 h) | GAP-27 MUF-170 (0.5–1.5 h) | 19.5 h + 14 h + GAP-27 | T1352 needs T1339: the example of the manual has `parm1 * factorial (parm1 - 1)` with parm1 in LINKAGE |
 | T1155 points with reach (UAR012/UXJ001/USQ081) | exact functions over 39 digits | T1155 merge-queue; T1288 (5 h) todo | — | 5 h | T1288 after T1155 |
-| T1145 MF ANY LENGTH | slices 2–8 | T1145 merge-queue (slice 1); T1203 (doing, contained RETURNING); T1202 container (9.5 h) | cut T1202 into 7 slices (GAP-32) | 9.5 h | slice 7 needs T1203; T1202 is a container, not dispatchable whole |
+| T1145 MF ANY LENGTH | cut 2026-12-31 | T1343, T1356, T1357, T1360, T1365 | — | 18.5 h | T1365 begins with the browser search |
 | T1158 MF forbidden data forms | slices 5–17 | T1158 merged; T1240 container (15.5 h) | cut T1240 into 13 slices (GAP-32) | 15.5 h | T1240 depends T1158; slices each own task |
 | T1141 lengths of MQ/DLI/OpenTP1 | slices B, 3, 4 and found items | T1141 merged; T1179 (4 h), T1180 (1.5 h), T1206 (1.5 h), T1207 (3.5 h) | — | 10.5 h | all four children of T1141 |
 | T0048 IBM record area | slices 2, 3, 4 and Java follow-ups | T0048 merged; T1184 (doing), T1185, T1186; T1228, T1232, T1263 | — | 3.5 + 1.5 + 3.5 + 4 + 2 + 2.5 h | T1184/1185/1186 slices 3/2/4 |
@@ -801,8 +825,8 @@ Only the epics/roots that have open children or uncut remaining scope are listed
 | T1223 CASE / points UCA082, UCA052, UCA021 | slice 4 dead readings (2 h) and rest in T1223 (doing 92%) | T1269 merged (1a+1b); T1286 (doing, slice 3); T1265 (todo, slice 2c); T1150 (review, parent T1223) | — (study slice 4 remains inside T1223) | 2 h + T1223 remainder | T1150 and T1265 wait T1223 |
 | T1195 MF $SET between statements etc. | RETRYLOCK by statement | T1195 doing 80%; T1282 (2 h) | — | 2 h | T1282 cut out of T1195 |
 | T1270 GC COMP-5 below zero | NOT ON SIZE ERROR slice | T1270 doing; T1253 doing (related); T1283 (1.5 h) | — | 1.5 h | T1283 is second slice of T1270 |
-| T1142 MF user functions slice 2 | slices 2–10 | T1142 merged; T1200 container (14 h) | cut T1200 into 9 slices (GAP-32) | 14 h | container; each slice own task |
-| T1143 MF user functions slice 3 | slices 5–14 | T1143 merged; T1201 container (14 h) | cut T1201 into 10 slices (GAP-32) | 14 h | container: two tasks when given out |
+| T1142 MF user functions slice 2 | cut 2026-12-31 | T1341, T1346, T1348, T1354, T1355, T1361 to T1364 | — | 33.5 h | T1361 to T1364 need the browser search |
+| T1143 MF user functions slice 3 | cut 2026-12-31 | T1338, T1342, T1345, T1347, T1349, T1353, T1358, T1359 | — | 31 h | slices 3 and 4 had no task before: T1338 |
 | T1085 INSPECT GC/RM | GC part moves to T1156 2c; RM part T1204 | T1085 blocked; T1204 (1.5 h, parent T1085) | GAP-06 absorbs T1085 part 1 | 1.5 h | T1085 closes with T1204 and T1156 2c (study D6) |
 
 ## 5. Parent-child edges (task files)
@@ -837,9 +861,34 @@ Written with the PL's WBS pass 2026-12-31 into the task frontmatter (`parent: T#
 | T1186 | T0048 | Slice 4 of studies/T0048.md (record area after failed READ) | new |
 | T1198 | T0900 | Slices 2, 3 and 4 of studies/T0900.md (MF screens) | new |
 | T1199 | T0900 | Slices 5 to 8 of studies/T0900.md (screens rest) | new |
-| T1200 | T1142 | Slices 2 to 10 of studies/T1142.md (MF user functions rest) | new |
-| T1201 | T1143 | Slices 5 to 14 of studies/T1143.md (MF user function forms) | new |
-| T1202 | T1145 | Slices 2 to 8 of studies/T1145.md (ANY LENGTH rest) | new |
+| T1338 | T1145 | cut 2026-12-31 | new |
+| T1339 | T1145 | cut 2026-12-31 | new |
+| T1340 | T1145 | cut 2026-12-31 | new |
+| T1341 | T1145 | cut 2026-12-31 | new |
+| T1342 | T1145 | cut 2026-12-31 | new |
+| T1343 | T1145 | cut 2026-12-31 | new |
+| T1344 | T1145 | cut 2026-12-31 | new |
+| T1345 | T1145 | cut 2026-12-31 | new |
+| T1346 | T1145 | cut 2026-12-31 | new |
+| T1347 | T1145 | cut 2026-12-31 | new |
+| T1348 | T1145 | cut 2026-12-31 | new |
+| T1349 | T1145 | cut 2026-12-31 | new |
+| T1350 | T1145 | cut 2026-12-31 | new |
+| T1351 | T1145 | cut 2026-12-31 | new |
+| T1352 | T1145 | cut 2026-12-31 | new |
+| T1353 | T1145 | cut 2026-12-31 | new |
+| T1354 | T1145 | cut 2026-12-31 | new |
+| T1355 | T1145 | cut 2026-12-31 | new |
+| T1356 | T1145 | cut 2026-12-31 | new |
+| T1357 | T1145 | cut 2026-12-31 | new |
+| T1358 | T1145 | cut 2026-12-31 | new |
+| T1359 | T1145 | cut 2026-12-31 | new |
+| T1360 | T1145 | cut 2026-12-31 | new |
+| T1361 | T1145 | cut 2026-12-31 | new |
+| T1362 | T1145 | cut 2026-12-31 | new |
+| T1363 | T1145 | cut 2026-12-31 | new |
+| T1364 | T1145 | cut 2026-12-31 | new |
+| T1365 | T1145 | cut 2026-12-31 | new |
 | T1204 | T1085 | studies/T1085.md, part RM (INSPECT TRAILING) | new |
 | T1206 | T1141 | Decision 3 of studies/T1141.md and Found beside it (DL/I) | new |
 | T1207 | T1141 | Slice B of studies/T1141.md (MQI known bytes) | new |
@@ -876,7 +925,7 @@ A WBS-GAP is scope with a study or an epic behind it and no open task file. The 
 | 17 | WBS-GAP-11 | C.3 | T1156 task G (slice 8) — remarks + DAT010 by bytes (T1156) | 2 h | task D | SHS-029, 030 |
 | 18 | WBS-GAP-23 | B.1 | T1134 S3 — names and analysis (FOLD-CALL-NAME/CASE, semantics, check/lint/graph, LIB-052/ENTRY) (T1134) | 1.5 h | T1134 | — |
 | 19 | WBS-GAP-24 | B.1 | T1134 S4 — evidence records and open points (D2/D3 stay refused not yet) (T1134) | 0.5–1 h | T1134 | — |
-| 20 | WBS-GAP-27 | B.3 | T1047 MUF-170 — RECURSECHECK with a self-naming function (deferred) (T1047) | 0.5–1.5 h (uncertain) | T1047; browser evidence-search first | row MUF-170 |
+| 20 | WBS-GAP-27 | B.3 | T1047 MUF-170 — RECURSECHECK with a self-naming function (deferred) (T1047) | 0.5–1.5 h (uncertain) | T1352; browser evidence-search first | row MUF-170 |
 | 21 | WBS-GAP-30 | C.3 | T1139 S2 graph storage given away (4 h) and S3 longer LINKAGE item (2 h, only if evidence-search settles) (T1139) | 4 + 2 h (conditional) | T1139 (S1), T1268 | S2 after T1268; S3 needs browser search first |
 | 22 | WBS-GAP-29 | C.1 | T1125 slices 5–9 — compiled expression order, Java STRING/UNSTRING, GC parameter H5, Java one list of places, Java names item (studies/T1125.md §8) | 2–8 h (re-check; item 6 likely overtaken by T1188) | after T1125 closes | uncertain; check against main before cutting |
 | 23 | WBS-GAP-31 | I.3 | T0918 slices 2–6 — JSON clauses (2.5–3.5), XML + PREXML (2.5–3.5), JVM class/unit forms (2.5–3.5), JVM non-class statements (2.5–3.5), JVM ordinary statements (2–3) (T0918) | 12–17 h (uncertain) | T1125 (checks overlap); T1290 landed slice 1 | row grouping condition could raise JVM hours several-fold |
@@ -891,7 +940,7 @@ A WBS-GAP is scope with a study or an epic behind it and no open task file. The 
 
 | Structural gap | Scope | Est | Why |
 | --- | --- | --- | --- |
-| WBS-GAP-32 | Slice six container tasks before dispatch: T1200 (9 slices of T1142), T1201 (10 slices of T1143), T1202 (7 slices of T1145), T1240 (13 slices of T1158), T1183 (slices 3, 5–9 of T0902), T1199 (slices 5–8 of T0900) | 77 h in 6 containers (14 + 14 + 9.5 + 15.5 + 11 + 13) | each is larger than the 12 h limit or its brief says "each slice becomes its own task"; dispatching one whole would break the rules; T1200/T1201 become dispatch-ready (deps merged) at once |
+| WBS-GAP-32 | Slice three container tasks before dispatch: T1240 (13 slices of T1158), T1183 (slices 3, 5–9 of T0902), T1199 (slices 5–8 of T0900) | 39.5 h in 3 containers (15.5 + 11 + 13) | each is larger than the 12 h limit; one whole is never dispatched |
 
 No gap in G.2 (incremental index contract): no open task, the contract is rehearsed by `tools/ai-loop/drill.py`; a finding becomes a task. T1157 (BLANK WHEN ZERO panic) is merged, not a gap. Open low-priority research tasks (T0039, T0585, T0004, T0064) are tasks with `kind: docs`, not gaps.
 
@@ -903,25 +952,25 @@ The ledger's windows are dynamic: a window takes whatever has passed loops 0–3
 
 | Chain | Path (what must land before the next) | Remaining est | Why critical |
 | --- | --- | --- | --- |
-| A. Micro Focus user functions | T1047 (doing) → T1294 (9 h) and → T1048 (5 h); T1047 and T1144 (doing) → T1200/T1201 slices (28 h container); T1144 → T1292 (4 h) / T1293 (2.5 h) | ~50 h cut or to cut | largest high-priority feature block; T1047 holds T1294 and T1048; T1200/T1201 cannot start until cut |
+| A. Micro Focus user functions | T1144 → T1339 → (T1340 → T1344), T1350, T1351 → T1352 → T1294 (9 h) and T1048 (5 h); beside it T1338, T1341 to T1343, T1345 to T1349 | 105 h in 28 tasks + T1292, T1293, T1294, T1048 | nearly all change user_functions.rs, so their code goes one after the other (`after:`); studies and designs run in parallel |
 | B. Pro*COBOL top priority | T1289 (merge-queue) → GAP-01 → GAP-02 → GAP-03; GAP-04 USQ053 needs an Oracle round-trip trial and a user decision | 7.5–9 h + USQ053 | top priority side (Pro*COBOL); T0955 is blocked on the next slice; USQ053 decision blocks scope, start the trial now |
 | C. Hitachi | T1251 (merge-queue) → T1291 (2 h), GAP-25 (2.5 h), GAP-26 (2 h), GAP-12 slice 1 (4 h) → GAP-13..GAP-20 | 4.5 + 20.5 h | T1181 is XL 20.5 h blocked on T1251; slices 2–7b rows need T1251 S2/S3 |
 | D. Shared storage | T1287 (merge-queue) → GAP-05 (2b) and GAP-06 (2c); then GAP-08 (D) → GAP-09 (E) → GAP-10 (F), GAP-08 → GAP-11 (G); GAP-07 (C) free | 23.5 h | T1156 is blocked on its next slice; task file estimate 6 h is wrong (study 25 h); GAP-05 closes T1220 |
 | E. Graph / indexer | T1268 (doing, code submitted) → T1139 (blocked 32%) → GAP-30; T1268 → T1139; GAP-28 6 h has no task | 6 + 6 h + T1139 remainder | T1139 waits T1268; GAP-28 slices 7/8/10/11 have no owner and the indexer (priority 1) sees them |
-| F. CHAIN and ANY LENGTH | T1134 (merge-queue) → GAP-21 S1j → GAP-22 S2 → GAP-23 S3 → GAP-24 S4; T1145 (merge-queue) + T1203 (doing) → T1202 slices | 7–8.5 h + 9.5 h | high; T1294 and Java parity wait on Java work; T1202 container to slice |
+| F. CHAIN and ANY LENGTH | T1134 (merge-queue) → GAP-21 S1j → GAP-22 S2 → GAP-23 S3 → GAP-24 S4; ANY LENGTH: T1343, T1356, T1357, T1360, T1365 | 7–8.5 h + 18.5 h | high; T1294 and Java parity wait on Java work |
 | G. Pull to Java parity | T1135 (review), T1291 (from T1251), T1294 (from T1047), T1243/T1255 etc. | see E.2 rows (64.7 h) | 25 open tasks in E.2; the largest subsystem backlog after B.1/B.3 |
 
 ### 7.2 Window W1 (next, ~4–6 h, ≤15 tasks) — what to cut and start now
 
 1. **Cut now** (study/design without the pool): WBS-GAP-01 (T0955 slice 2, 4–5 h), WBS-GAP-05 (T1156 slice 2b, 3 h), WBS-GAP-06 (T1156 slice 2c, 3 h), WBS-GAP-21 (T1134 S1j, 2.5–3.5 h), WBS-GAP-22 (T1134 S2, 2.5 h), WBS-GAP-25 (T1251 S2, 2.5 h), WBS-GAP-26 (T1251 S3, 2 h), WBS-GAP-12 (T1181 slice 1, 4 h — its design may start as soon as T1251 passes, which is in merge-queue now), WBS-GAP-28 (T1123 graph slices 7/8/10/11, 6 h — no task today).
-2. **Take in W1** (through loops 0–3 first, carry-over first, score order): the 12 merge-queue cards (T0504, T0613, T0683, T1134, T1145, T1155, T1193, T1221, T1251, T1287, T1289, T1290) and whichever high `doing` tasks close loops 0–3 first (T1223, T1217, T1213, T1268, T1254, T1146, T1152, T1140, T1195, T1203, T1262, T1286, T1270, T1253, T1276, T1277, T1279, T1280, T1047, T1144, T1182, T1184 ...). The tree says: **T1268 first** (it unblocks T1139), then the MF high fixes whose slices are already cut.
-3. **Cut but do not dispatch yet**: T1200/T1201/T1202/T1240/T1183/T1199 into their study slices (GAP-32; 77 h) — at least T1200 and T1201, which become dispatch-ready as soon as T1142/T1143 (merged) are seen; a container is never dispatched whole.
+2. **Take in W1** (through loops 0–3 first, carry-over first, score order): the 12 merge-queue cards (T0504, T0613, T0683, T1134, T1145, T1155, T1193, T1221, T1251, T1287, T1289, T1290) and whichever high `doing` tasks close loops 0–3 first (T1223, T1217, T1213, T1268, T1254, T1146, T1152, T1140, T1195, T1203, T1262, T1286, T1270, T1253, T1276, T1277, T1279, T1280, T1144, T1182, T1184 ...). The tree says: **T1268 first** (it unblocks T1139), then the MF high fixes whose slices are already cut.
+3. **Cut but do not dispatch yet**: T1240/T1183/T1199 into their study slices (GAP-32; 39.5 h); a container is never dispatched whole.
 4. **Decision needed in W1**: USQ053 (GAP-04) — the Oracle round-trip trial and the user decision on default COMP/BINARY conversion; start the trial because it blocks the Pro*COBOL epic scope.
 
 ### 7.3 Window W2 (next + ~4–6 h)
 
 - Finish the chains started in W1: GAP-02 and GAP-03 (T0955 slices 3, 4, 2–2.5 + 1–1.5 h), GAP-07 (T1156 task C, 3.5 h), GAP-08 (T1156 task D, 4 h), GAP-13/GAP-14 (T1181 slices 2, 3, 2.5 + 3 h), GAP-09/GAP-11 (T1156 E, G, 3 + 2 h), GAP-23/GAP-24 (T1134 S3, S4), GAP-27 (MUF-170 after the browser search).
-- Open T1200 slices once T1144/T1047 are in the window (T1142 study slice 2 RETURN-CODE 2 h, slice 3 files 1.5 h, slice 4 reachable operand 2 h; slice 8 EXTERNAL 1 h needs slice 4); T1202 slices 2–3 after T1145/T1203 land (1.5 + 2 h); T1292/T1293 after T1144; T1294 after T1047.
+- User functions and ANY LENGTH in the order of their ids: T1338, T1339, T1340 to a study first, then T1341 to T1352; T1292/T1293 after T1144; T1294 after T1352.
 - T0918 slices 2–3 (JSON 2.5–3.5 h; XML+PREXML 2.5–3.5 h) only after T1125, whose register/check list they overlap; T1125's own slices 5–9 (GAP-29) after T1125 closes and re-checked against main.
 
 ### 7.4 Window W3 (next + ~8–12 h)
@@ -932,7 +981,7 @@ The ledger's windows are dynamic: a window takes whatever has passed loops 0–3
 
 ### 7.5 What is uncertain
 
-- **T0918 JVM slices 4–6** (12–17 h): if rows cannot group 4–10 forms each, the study says hours rise several-fold. T1200/T1201/T1202/T1240 slice boundaries come from studies that themselves say "each slice becomes its own task"; the exact cut is the PM's at `new-task.py` time.
+- **T0918 JVM slices 4–6** (12–17 h): if rows cannot group 4–10 forms each, the study says hours rise several-fold. T1240 slice boundaries come from studies that themselves say "each slice becomes its own task"; the exact cut is the PM's at `new-task.py` time.
 - **T1134 S1j** has no hour figure in the study; 2.5–3.5 h is inferred from the old wbs.md sum (~8 h for S1j+S2+S3+S4). **T1156** study total 25 h vs task file 6 h; **T0918** study 14–20 h vs task file 4 h — correct the task estimates.
 - **T1125 slices 5–9** were partly overtaken by later tasks (T1188 Java STRING/UNSTRING, T1126/T1118/T1137 Java checks); re-read against main before cutting. **T1204** (RM INSPECT TRAILING) and **T1085** share studies/T1085.md; T1085 closes when T1204 and GAP-06 land.
 - Estimates of old low/medium tasks without `estimate_h` (22 open tasks) are unknown ("—"); they are not in any total above.

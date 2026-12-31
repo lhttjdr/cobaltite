@@ -2,7 +2,7 @@
 id: T1279
 title: "Exit status of a program which the run-time system ends: 255 (Server Express, UNIX), ours 3"
 short: "Micro Focus：运行错误后的退出状态应为 255"
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 5
@@ -11,7 +11,7 @@ depends: []
 claims: []
 progress: 20
 actual_min: 12
-updated: 2026-12-31 18:18
+updated: 2026-12-31 21:18
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -21,6 +21,7 @@ phases: [study, design, code, unit]
 KB 14751, RC 9583: 'the return code is always 255' (studies/points-web/arithmetic-data-run.md:94). Scripts around a program see it. Study: compiled, run and Java apart (3 of cobaltite run tells tools that nothing was executed or that a run-time error ended it: docs and AI loop), other releases and Windows, STOP RUN and RETURN-CODE stay.
 
 ## Time
+- 2026-12-31 21:16 → (open) engineer (code)
 - 2026-12-31 13:48 → 14:00 task-investigator (12 min)
 - 2026-12-31 20:12 → 20:17 internal-designer (after the third return)
 - 2026-12-31 20:08 → 20:11 internal-designer (the default turned round)
@@ -48,6 +49,7 @@ KB 14751, RC 9583: 'the return code is always 255' (studies/points-web/arithmeti
 
 - 2026-12-31 20:17 internal-designer: fifth design, commit addb22de92: every place followed to the exit (design section 3): `Gen::fail` of no_program, 17 places where an io::Error and 8 where a Fault becomes a text. New in the table: 048, 166, 114 (RC 9583 names it). EXS-068 to 072. One slice, about 3.5 to 4 h.
 - Seen, not of this task: `GO TO.` without ALTER goes on with status 0 in the three ways (emrunt 214, Fatal); `OPEN` of a name of one space is refused by run and compiled programs and has the status 35 in Java (binary of 12-30).
+- 2026-12-31 21:36 engineer: code written (runtime end_of_run.rs, 19 places in Rust, about 50 in Java), 62 case programs, exit_status.rs, unit tests, guide in 3 languages, reference page of RC 9583; first run in the pool started. Found beside the design: CobolSql.occurrence, CobolMarkup, `is used up to byte` and `checkNotCalledAgain` in Java make the same errors as Rust, so they are marked; Cobol.java may not name CobolSql (it is not beside every program), so an interface marks its exceptions.
 
 ## Result
 Study `studies/T1279.md`. Base `7a03fae4f`; no code changed. Pages: SE 2.0 `emrunt.htm` §4.2.6, SE 4.0 SP2 ja `classic/emrunt.htm`, RC 9583. Open: D1 (which failures count), D2 (host vs rules platform), D4 (Windows 32), D5 (`run --json` exit), row ids and points file for design.
