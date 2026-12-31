@@ -1325,17 +1325,18 @@ impl<'a> Machine<'a> {
             return Err(Problem::Text(cobaltite_runtime::statements::chain_returning(&target_name, given)));
         }
         let rule = self.rules().by_value;
+        let mut sizes = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
             let p = &self.programs[id];
-            let size = p.parameter_sizes.get(i).copied().flatten();
             let place = p.parameter_places.get(i).and_then(|p| p.as_ref());
-            if size.is_none() || place.is_none() {
+            let size = p.parameter_sizes.get(i).copied().flatten().or_else(|| place.map(|p| p.size));
+            let Some(size) = size.filter(|_| place.is_some()) else {
                 return Err(Problem::Text(cobaltite_runtime::statements::chain_unknown_parameter(p.parameter_name(i), &p.name)));
-            }
+            };
+            sizes.push(size);
             cobaltite_ir::passed(rule, p, &p.by_value, i, a, true).map_err(Problem::Text)?;
         }
         // Make the new-run-unit storage and move the values into it with a COBOL MOVE of the chaining program.
-        let sizes: Vec<usize> = (0..count).map(|i| self.programs[id].parameter_sizes[i].expect("checked")).collect();
         let kinds: Vec<std::rc::Rc<Kind>> = (0..count).map(|i| self.programs[id].parameter_places[i].as_ref().expect("checked").kind.clone()).collect();
         let names: Vec<String> = (0..count).map(|i| self.programs[id].parameter_name(i).to_string()).collect();
         let slots = self.chain_slots(&sizes);

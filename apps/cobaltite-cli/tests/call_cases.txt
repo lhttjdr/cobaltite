@@ -22858,8 +22858,8 @@ program-id. M.
 data division.
 procedure division.
 display "a" no advancing
-chain "NOPE" on exception display "e" end-chain
-chain "NOPE2" on overflow display "oo" end-chain
+chain "NOPE" on exception display "e" no advancing end-chain
+chain "NOPE2" on overflow display "oo" no advancing end-chain
 goback.
 end program M.
 --- out
@@ -22873,7 +22873,7 @@ program-id. M.
 data division.
 procedure division.
 call "S"
-chain "NOPE" on exception display "ex" end-chain
+chain "NOPE" on exception display "ex" no advancing end-chain
 call "S"
 goback.
 end program M.
@@ -22951,25 +22951,39 @@ st
 --- status 0 dialect MF run yes compiled yes java no
 --- not yet (java) not supported in Java: CHAIN is not executed yet
 identification division.
-program-id. M.
+program-id. A.
 data division.
+working-storage section.
+01 x pic x(4) value "t   ".
+procedure division.
+display "m" no advancing
+call "P" using x
+display "after"
+end program A.
+identification division.
+program-id. P.
+data division.
+working-storage section.
+01 w pic x(4) value "back".
 linkage section.
 01 p pic x(4).
 procedure division using p.
-if p omitted
-  display "m" no advancing
-  chain "S"
+if p not = "back"
+  move "xxxx" to w
+  chain "S" using p
 end-if
-display p goback.
-end program M.
+display w goback.
+end program P.
 identification division.
 program-id. S.
 data division.
 working-storage section.
 01 q pic x(4) value "back".
-procedure division.
-display "t" no advancing
-chain "M" using q.
+linkage section.
+01 a pic x(4).
+procedure division using a.
+display a(1:1) no advancing
+chain "P" using q.
 end program S.
 --- out
 mtback

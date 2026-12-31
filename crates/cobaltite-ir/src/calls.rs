@@ -928,6 +928,7 @@ impl Lowerer<'_> {
                         "REFERENCE" => mode = Mode::Reference,
                         "CONTENT" => mode = Mode::Content,
                         "VALUE" => mode = Mode::Value,
+                        "OMITTED" => return error(using, cobaltite_runtime::statements::chain_using("OMITTED")),
                         _ => return unsupported(using),
                     }
                     continue;

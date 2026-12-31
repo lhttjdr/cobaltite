@@ -719,7 +719,9 @@ impl<'a> Gen<'a> {
                 name_mapping: Some(p.name_mapping),
                 cds,
                 parameters: p.parameters.clone(),
-                parameter_sizes: p.parameter_sizes.iter().map(|s| s.map(|n| n as u64)).collect(),
+                parameter_sizes: (0..p.parameters.len())
+                    .map(|n| p.parameter_sizes.get(n).copied().flatten().or_else(|| p.parameter_places.get(n).and_then(|p| p.as_ref()).map(|p| p.size)).map(|n| n as u64))
+                    .collect(),
                 returning: p.returned_by_header().map(str::to_string),
                 eib_parameters: p.eib_parameters.clone(),
                 by_value: p.by_value.iter().map(Option::is_some).collect(),
@@ -988,8 +990,8 @@ impl<'a> Gen<'a> {
         if !p.parameters.is_empty() {
             let mut ptrs = Vec::new();
             let mut lens = Vec::new();
-            for (n, size) in p.parameter_sizes.iter().enumerate() {
-                match size {
+            for n in 0..p.parameters.len() {
+                match p.parameter_sizes.get(n).copied().flatten().or_else(|| p.parameter_places.get(n).and_then(|p| p.as_ref()).map(|p| p.size)) {
                     Some(size) => {
                         let _ = writeln!(self.globals, "@chainarg{i}.{n} = internal global [{size} x i8] zeroinitializer, align 16");
                         ptrs.push(format!("ptr @chainarg{i}.{n}"));
@@ -4001,13 +4003,15 @@ impl<'a> Gen<'a> {
             return self.fail(&text);
         }
         let rule = programs[caller].rules.by_value;
+        let mut sizes = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
-            let size = target.parameter_sizes.get(i).copied().flatten();
             let place = target.parameter_places.get(i).and_then(|p| p.as_ref());
-            if size.is_none() || place.is_none() {
+            let size = target.parameter_sizes.get(i).copied().flatten().or_else(|| place.map(|p| p.size));
+            let Some(size) = size.filter(|_| place.is_some()) else {
                 let text = cobaltite_runtime::statements::chain_unknown_parameter(target.parameter_name(i), &name);
                 return self.fail(&text);
-            }
+            };
+            sizes.push(size);
             if let Err(text) = cobaltite_ir::passed(rule, target, &target.by_value, i, a, true) {
                 return self.fail(&text);
             }
@@ -4015,7 +4019,7 @@ impl<'a> Gen<'a> {
         self.line(format!("call void @cbl_chain_target(ptr %ctx, i32 {caller}, i32 {id}, i64 {})", arguments.len()));
         for (i, a) in arguments.iter().enumerate() {
             let target_kind = target.parameter_places[i].as_ref().expect("checked").kind.clone();
-            let size = target.parameter_sizes[i].expect("checked");
+            let size = sizes[i];
             let (tag, kind_id, ptr, len, name_of) = self.source(&Operand::Item(a.place.clone()));
             self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {kind_id}, ptr {ptr}, i64 {len}, i32 {name_of})"));
             self.line("call void @cbl_move_rewrites(ptr %ctx, i1 true)");
@@ -5360,7 +5364,7 @@ impl<'a> Gen<'a> {
         let body = std::mem::take(&mut self.body);
         let allocas = std::mem::take(&mut self.allocas);
         format!(
-            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {meta_len})\n  call void @cbl_memories(ptr %ctx, ptr @memories, ptr {externals}, i64 {external_count})\n{alters}{initial_cds}  %rc = getelementptr i8, ptr {area0}, i64 {rc_address}\n  call void @cbl_unit_test(ptr %ctx, ptr @unit_enter, i32 {kind0}, ptr %rc, i64 {rc_size})\n  %n = call i64 @cbl_parameters(ptr %ctx)\n  %pa = call ptr @cbl_parameter_addresses(ptr %ctx)\n  %pl = call ptr @cbl_parameter_lengths(ptr %ctx)\n  call void @p0(ptr %ctx, ptr %pa, ptr %pl, i64 %n, i1 true, i32 -1)\n  call void @cbl_came_back(ptr %ctx, i32 0)\n  br label %dispatch\n{allocas}{body}}}\n",
+            "define i32 @main(i32 %argc, ptr %argv) {{\n{allocas}  %ctx = call ptr @cbl_start(ptr @meta, i64 {meta_len})\n  call void @cbl_memories(ptr %ctx, ptr @memories, ptr {externals}, i64 {external_count})\n{alters}{initial_cds}  %rc = getelementptr i8, ptr {area0}, i64 {rc_address}\n  call void @cbl_unit_test(ptr %ctx, ptr @unit_enter, i32 {kind0}, ptr %rc, i64 {rc_size})\n  %n = call i64 @cbl_parameters(ptr %ctx)\n  %pa = call ptr @cbl_parameter_addresses(ptr %ctx)\n  %pl = call ptr @cbl_parameter_lengths(ptr %ctx)\n  call void @p0(ptr %ctx, ptr %pa, ptr %pl, i64 %n, i1 true, i32 -1)\n  call void @cbl_came_back(ptr %ctx, i32 0)\n  br label %dispatch\n{body}}}\n",
             externals = if self.external_count == 0 { "null".to_string() } else { "@externals".to_string() },
         )
     }
