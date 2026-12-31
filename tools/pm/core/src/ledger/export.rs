@@ -877,6 +877,21 @@ fn place_of(folder: &Path) -> Result<std::path::PathBuf> {
     Err(bad(format!("{} is no folder.", folder.display())))
 }
 
+/// The last change which the files should have.
+fn last(tx: &Tx<'_>) -> Result<i64> {
+    let sql = "SELECT max(seq) AS seq FROM change WHERE verb <> 'export' AND fields <> '[]'";
+    Ok(tx.query(sql, &[])?[0]["seq"].as_i64().unwrap_or(0))
+}
+
+/// Is something changed here which the files do not have yet? Never while they rule, or when there are none.
+pub(crate) fn waits(tx: &Tx<'_>) -> Result<bool> {
+    let files = tx.query("SELECT path FROM import_file", &[])?;
+    if files.is_empty() || super::mirrors(tx)? {
+        return Ok(false);
+    }
+    Ok(since(tx)? < last(tx)? || files.iter().any(|r| text(r, "path").starts_with(PENDING)))
+}
+
 /// Writes all files into another folder: a whole ledger, on which the old scripts run. Never into the ledger itself, by
 /// whatever name it is called: that is written only by `write_changed`.
 pub(crate) fn write_all(tx: &Tx<'_>, roles: &Roles, folder: &Path, ledger: &Path) -> Result<usize> {
@@ -907,13 +922,7 @@ pub(crate) fn write_changed(mut tx: Tx<'_>, roles: &Roles, ledger: &Path) -> Res
             "The files rule: they are not written from here.",
         ));
     }
-    let last = tx.query(
-        "SELECT max(seq) AS seq FROM change WHERE verb <> 'export' AND fields <> '[]'",
-        &[],
-    )?[0]["seq"]
-        .as_i64()
-        .unwrap_or(0);
-    let since = since(&tx)?;
+    let (last, since) = (last(&tx)?, since(&tx)?);
     let kept: BTreeMap<String, String> = tx
         .query("SELECT path, sha256 FROM import_file", &[])?
         .iter()
@@ -1024,12 +1033,16 @@ fn write(path: &Path, content: &[u8]) -> std::io::Result<()> {
     let folder = path.parent().unwrap_or(Path::new("."));
     std::fs::create_dir_all(folder)?;
     let mode = std::fs::metadata(path).ok().map(|m| m.permissions());
+    let guarded = std::fs::metadata(folder)?.permissions().readonly();
     let new = folder.join(format!(
         ".{}.pm-new",
         path.file_name().unwrap_or_default().to_string_lossy()
     ));
     opened(folder, || {
         std::fs::write(&new, content)?;
+        // A new file in a folder which nobody may write is one which nobody may write.
+        let mode =
+            mode.or_else(|| guarded.then(|| std::os::unix::fs::PermissionsExt::from_mode(0o444)));
         if let Some(mode) = mode {
             std::fs::set_permissions(&new, mode)?;
         }
@@ -1065,8 +1078,8 @@ pub(crate) fn foreign(tx: &Tx<'_>, ledger: &Path) -> Result<Vec<String>> {
         .collect())
 }
 
-/// Commits the export: only its paths, only on `main`, not while a merge goes on there, and not while a delivery is open,
-/// whose tested tree could not be fast-forwarded any more. Gives the commit, or why there is none.
+/// Commits the export: only its paths, only on `main`, not while a merge goes on there, and not from the first join of a
+/// delivery until its push: its tested tree could not be fast-forwarded any more. Gives the commit, or why there is none.
 pub(crate) fn commit(
     tx: &Tx<'_>,
     repository: &Path,
@@ -1093,6 +1106,13 @@ pub(crate) fn commit(
     {
         return Ok(Err(format!("{} is open", text(open, "id"))));
     }
+    let joined = "SELECT i.id FROM item i JOIN task t ON t.item = i.id WHERE i.state = 'merge-queue' AND t.joined_commit IS NOT NULL ORDER BY i.id LIMIT 1";
+    if let Some(task) = tx.query(joined, &[])?.first() {
+        return Ok(Err(format!(
+            "{} is joined into next and not pushed",
+            text(task, "id")
+        )));
+    }
     if said(git(&["branch", "--show-current"])?) != "main" {
         return Ok(Err("the checkout is not on main".into()));
     }
@@ -1110,8 +1130,11 @@ pub(crate) fn commit(
     {
         return Ok(Err("a merge or another command of git goes on there".into()));
     }
-    let paths = ["tasks", "gates.tsv", "returns.tsv", "scores.tsv", "pm"]
-        .map(|p| format!(".claude/ledger/{p}"));
+    let paths: Vec<_> = ["tasks", "gates.tsv", "returns.tsv", "scores.tsv", "pm"]
+        .map(|p| format!(".claude/ledger/{p}"))
+        .into_iter()
+        .filter(|p| repository.join(p).exists())
+        .collect();
     let paths: Vec<_> = paths.iter().map(String::as_str).collect();
     let add = git(&[&["add", "-A", "--"], paths.as_slice()].concat())?;
     if !add.status.success() {

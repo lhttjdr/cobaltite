@@ -2,6 +2,7 @@
 
 mod load;
 mod machines;
+mod switch;
 
 use actix_web::dev::{ServiceRequest, ServiceResponse};
 use actix_web::http::StatusCode;
@@ -106,6 +107,18 @@ impl Service {
             .iter()
             .map(|r| send(&self.store, who, None, r).map(|a| a.id))
             .collect()
+    }
+
+    /// One request, for the programs which work with the database themselves.
+    pub fn request(&self, who: &Actor, request: &Request) -> pm_core::Result<pm_api::Answer> {
+        send(&self.store, who, None, request)
+    }
+
+    /// The user of a token.
+    pub fn identify(&self, token: &str) -> pm_core::Result<Actor> {
+        self.lock()
+            .identify(token)?
+            .ok_or_else(|| Refusal::new(Code::NoUser, NO_USER))
     }
 
     /// Finds the agents of the runs which have none yet, by the token in their first message.

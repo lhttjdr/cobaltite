@@ -22,6 +22,7 @@ mod schema;
 mod spool;
 mod sprint;
 mod store;
+mod switch;
 mod templates;
 mod wake;
 mod words;
@@ -36,6 +37,7 @@ pub use read::{ItemFilter, Reader, STANDS};
 pub use schema::{TABLES, Table};
 pub use spool::{LastRun, Spool, is_script};
 pub use store::{Config, Store, send};
+pub use switch::Given;
 pub use templates::{Finish, Template};
 
 use pm_api::{Code, Refusal};

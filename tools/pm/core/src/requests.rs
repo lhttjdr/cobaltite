@@ -4,7 +4,7 @@ use crate::permissions::{self, Permission, Roles, set_of};
 use crate::rows::{Fields, Tx, field_versions};
 use crate::templates::Template;
 use crate::{Result, bad, delivery, points, sprint, work};
-use pm_api::{Actor, Code, MachineAct, NewTask, Refusal, Request, SetFields};
+use pm_api::{Actor, Code, MachineAct, Mode, NewTask, Refusal, Request, SetFields};
 use serde_json::{Map, Value, json};
 
 /// What the answer and the row of history say.
@@ -35,7 +35,15 @@ pub(crate) fn apply(
         }
         Request::LoadTemplate { text } => load_template(tx, who, text),
         Request::LoadWords { text } => keep_version(tx, who, "setting", "private-words", text),
-        Request::SetMode { mode } => keep_version(tx, who, "setting", "mode", mode.name()),
+        Request::SetMode { mode } => {
+            // The next pass over the files would undo what they do not have.
+            if *mode == Mode::Mirror && crate::ledger::waits(tx)? {
+                return Err(bad(
+                    "The files do not have all changes yet: they are written within a minute, but not over a file which somebody changed by hand (pm wake: FOREIGN).",
+                ));
+            }
+            keep_version(tx, who, "setting", "mode", mode.name())
+        }
         Request::Machine {
             act,
             machine,

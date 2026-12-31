@@ -814,7 +814,7 @@ Nothing depends on the order: without `pool.token` or without an answer `pool-ru
 
 1. The branch on `main`; then `tools/pm/install.sh`, which builds, puts the programs into `~/.cobaltite/pm/bin` and the units beside the others of this user, and starts nothing.
 2. The running `pool-watch.sh` is ended, and the version which only tells put in its place. Two which write `pool-load.tsv` would disturb each other.
-3. `systemctl --user enable --now pm-server pm-pool-report`. The unit has no `--write-ledger`: that comes with the switch.
+3. `systemctl --user enable --now pm-server pm-pool-report`. The unit has no `--write-ledger`: that comes with the switch. While the files rule the option would write and commit nothing.
 4. `wake.py` and `pool-merge.sh`, each as a new file, not while one of them runs. `pool-merge.sh` goes with the `pool-lane.sh` beside it.
 
 **The way back** is one script, `tools/pm/uninstall.sh`, as long as the files rule:
@@ -1152,7 +1152,7 @@ $ pm tests
 | Dispatcher and PM: machines (slice 1f) | `machine watch`, `machine problems`, `machine take <number>`, `machine hold/free/drain/undrain/tidy`, `machine propose up`; each with `--problem <number>` or `--why` |
 | PM: other records | `range take/free/list`, `ask`, `answer --told`, `price` |
 | PM: first command of a session | `hello pm [--take-over]` |
-| Operation | `template load`. Those which work on the database while no server does are commands of `pm-server`: `mirror`, `figures`, `export --to`, `backup`, `restore --from`; `switch [--map, --back]` comes with slice 1e |
+| Operation | `template load`. Those which work on the database while no server does are commands of `pm-server`: `mirror`, `figures`, `export --to`, `backup`, `restore --from`; `switch-table --to`, `switch --from`, `switch-back` |
 
 ### 8.2 What each present script becomes
 
@@ -1526,10 +1526,11 @@ Fields of the task files without a field of the same name here:
 A name in `gates.tsv` is no person: `runtime-engineer` stands at several open tasks at once, for different agents. The mapping is therefore by **task, step and duty**, never by name.
 
 1. The import makes a former user for each name **within one task**, such as `runtime-engineer@T1213`. This is what `gate.py` compares today, so "not the own work" gives the same answers. Former users are retired from the start. Their role is the one with which the name begins, else `former`. The names in log and times become users in the same way when they begin with a role; others stay in the text.
-2. `pm switch --map` writes a table with one line for each step of each open task that was begun: task, step, duty, old name, agent id if the name is one, state, new user (empty). It has also the tasks in work whose **next step has no gate line** (15 of 25 on this day); there the old name is empty.
-3. For each task in `merge-queue` the table asks for `joined_commit`, the commit by which it was joined into `next`: no file of the ledger has it, and without it no delivery takes the task (`not_through`). Empty means: not joined yet.
+2. `pm-server switch-table --to <file>` writes a table with one line for each duty at each step of each open task that was begun: task, step, duty, old name, state, new user, commit. A duty of the past has the state `over`, and `former` as its user until the PM puts another one there; of a blocked task the next step has `nobody`. It has also the tasks in work whose **next step has no gate line** (15 of 25 on this day); there the old name is empty.
+3. For each task in `merge-queue` the table has a line with the state `through`, whose column `commit` asks for `joined_commit`, the commit by which it was joined into `next`: no file of the ledger has it, and without it no delivery takes the task (`not_through`). Empty means: not joined yet.
 4. The PM fills the column of the user: a user of the new team, `nobody` (the step waits for a dispatch), or `former` (the agent is gone and only its past duty counts).
-5. The switch refuses to go on while a line of a task in work is empty, while one user has two tasks at work, or while a commit named in the table is not in `next`.
+5. The switch refuses to go on while a line of a task in work is empty, while one user has two tasks at work, while a commit named in the table is not in `next`, or when a line does not fit what the files say now: an agent that went on meanwhile changes its line. Everything that does not fit is told at once, and nothing is changed.
+6. A new user on a line of the past gets that duty beside the old name, so that "not the own work" counts it. One on a line of now gets the step, a run and a token, without the questions of a dispatch: the work has begun already.
 
 Figures of the past are by role; the record of single users begins with the switch.
 
@@ -1583,14 +1584,14 @@ The database is filled again and again while the files still rule, so that the l
 2. **Compare**, every hour: the counts of 11.1; state, steps, returns and points of each open task against `gate.py json`, `score.py` and `wake.py`. The switch needs a day without a difference that is not explained.
 3. **Prepare**: changed texts of the skills, agent files, rules and the ledger README on a branch; the team and the mapping.
 4. **The moment**: directly after a delivery was pushed, when the fewest are at work. The PM gives out nothing new.
-5. `pm switch` does, in this order:
+5. The server is stopped, and `pm-server switch --from <table>` does, in this order:
    1. takes the write permission from `tasks/` and `tasks/done/`, **folders and files**. The files alone are not enough: `sed -i` and `os.replace` change a read-only file, because they put a new one in its place; with a read-only folder they fail. The exported files of the top folder (`gates.tsv`, `returns.tsv`, `scores.tsv`) become read-only, **the top folder itself stays writable**: with a read-only folder a `git merge` which changes a tracked file there, such as `README.md`, stops half done (`unable to unlink old README.md`);
-   2. replaces the **writing** scripts (11.6) by one which names the new command and ends with 2;
-   3. imports what changed since the last pass, twice, until the hashes of all files are the same before and after;
-   4. compares the counts, and puts everything back as before if one differs;
-   5. goes to live mode, writes the first export, and prints a token for each user who has a task.
-6. The PM sends each running agent its token and the path of `pm`, and merges the branch of step 3.
-7. **For 8 hours after it** the server compares the hashes of all exported files every minute, and later once an hour. A difference is `FOREIGN` in `pm wake`, with the lines. In `tasks/` this finds a program which changed the permissions itself. In the top folder it is the only protection against a program which replaces a file: **there a change is found, not refused**.
+   2. makes the file `pm/switched`. The **writing** scripts (11.6) look for it, name the new command and end with 2. So no script is changed at that moment and none has to be put back; the lines which look are on `main` before;
+   3. imports what changed since the last pass, until two looks in a row find nothing new; somebody who goes on writing for 10 seconds makes the switch refuse;
+   4. renders the export and compares it with the files, byte for byte, and puts everything back as before if one differs (the counts and points: `compare.py`, before);
+   5. changes the mode and carries out the table, all in one transaction, writes the first export, and prints a token for each user who has a step.
+6. The server is started with `--write-ledger yes` (in its unit). The PM sends each running agent its token and the path of `pm`, and merges the branch of step 3 (`t1297-texts`).
+7. The server compares the hashes of all exported files every minute. A difference is `FOREIGN` in `pm wake`, with the lines. In `tasks/` this finds a program which changed the permissions itself. In the top folder it is the only protection against a program which replaces a file: **there a change is found, not refused**.
 
 An agent that still writes the old way gets an error with the new command, or, in the top folder, is found within a minute. Steps 5.1 to 5.5 take minutes; no agent has to stop. `selfcheck/`, `studies/`, `it/`, `README.md`, `found.md`, `row-ids.md` and `wbs.md` stay writable. A branch must not change files in `tasks/`, as today (rules for the ledger in git): its merge would stop there.
 
@@ -1600,7 +1601,7 @@ The present board reads the ledger through scripts, so these stay until the scre
 
 | Script | At the switch | Goes with |
 | --- | --- | --- |
-| `gate.py` `submit`, `pass`, `return` | refused, names `pm` | slice 1e |
+| `gate.py` `submit`, `pass`, `return` | refused by `pm/switched`, names `pm` | slice 1e |
 | `new-task.py`, `new-task.sh`, `review.py`, `batches.py` | refused, name `pm` | slice 1e |
 | `wbs.py`, with `wbs-tasks.md` and `wbs-nodes.tsv`, which it writes | stays, on the export | slice 4 |
 | `gate.py` `list`, `check`, `push`, `proof` | stay, on the export | slice 1e, when the skills name `pm` |
@@ -1629,7 +1630,7 @@ The present board reads the ledger through scripts, so these stay until the scre
 - A task that is done is written as `merged`: `network.js`, `flow.py` and `gate.py list` do not know the word `done`.
 - It is written one minute after a change, only the files that differ. The server gives itself the write permission in `tasks/` for that moment.
 - It is committed every hour with changes while the present board stands, because that board takes the times of the tasks from the commits; then once a day and at each push of a delivery.
-- **The commits pause from the last join of a delivery, at the latest from its opening, until its push or until it is given up.** Otherwise `main` would move away from the tree that is tested, and could not be fast-forwarded. The files are written meanwhile; the first commit after the push has them.
+- **The commits pause from the first join into `next` until the push**: as long as a task is joined and not pushed, or a delivery is open. Otherwise `main` would move away from the tree that is tested, and could not be fast-forwarded. The files are written meanwhile; the first commit after the push has them.
 - Each commit has only these paths, only on `main`, and not while a merge is going on there. It is pushed with the next delivery, as today.
 - `gate.py` knows no reopening without a verdict, and no step that was left out: they are written as a `return` and a `pass` with the words "opened again" and "left out". They do not stand in `returns.tsv`.
 - A heading `## ` within a text is written as `###`, since it would begin a section.
@@ -1639,10 +1640,10 @@ The present board reads the ledger through scripts, so these stay until the scre
 
 ### 11.8 Way back
 
-`pm switch --back` writes the full export, gives files and folders their write permission and puts the old scripts back from git. The work goes on with the files at once. What the old scripts do not know stays in the database and in `pm/`: runs, versions of texts, and what later slices add. The way back is tried before the switch (section 12) and stays open until slice 4 is in use.
+`pm-server switch-back`, with the server stopped, writes the full export, sets the mode, gives files and folders their write permission and takes `pm/switched` away. A file that was changed by hand stops it, with its name. The work goes on with the files at once. What the old scripts do not know stays in the database and in `pm/`: runs, versions of texts, and what later slices add. The way back is tried before the switch (section 12) and stays open until slice 4 is in use.
 
-- **Back to the mirror** (`set_mode mirror`) with changes which are not exported yet would lose them with the next pass: slice 1e refuses it, or exports first.
-- The pause of the commits of 11.7 begins with the last join of a delivery, not only with its opening: slice 1e reads this from `joined_commit`.
+- Back to the mirror (`set_mode mirror`) is refused while changes are not exported: the next pass would lose them.
+- Another switch after it is the same as the first one, with a new table.
 
 ### 11.9 Backup
 

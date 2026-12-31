@@ -6,6 +6,9 @@
 //!   export    writes the whole ledger, as the database has it, into the folder `--to`
 //!   backup    writes a copy of the database beside it
 //!   restore   puts the backup `--from` in the place of the database
+//!   switch-table  writes who worked at what into the file `--to`, for the PM to fill (DESIGN.md, 11.2)
+//!   switch    takes over from the files, with the table `--from`; `--next`: the branch in which joined tasks are
+//!   switch-back   gives the ledger back to the files
 //!
 //! `--write-ledger yes`: a server which has taken over from the files also writes them, and commits them each hour.
 //! `--copy-command "<words>"`: gets each day the newest backup and the folders of the recorders as its last words.
@@ -19,6 +22,11 @@ use std::time::Duration;
 
 const LOOK_EVERY: Duration = Duration::from_secs(15);
 const PER_HOUR: u64 = 240;
+
+fn all_of_it(refusal: pm_api::Refusal) -> Error {
+    let details: String = refusal.details.iter().map(|d| format!("\n  {d}")).collect();
+    Error::other(format!("{}{details}", refusal.message))
+}
 
 fn refused(refusal: pm_api::Refusal) -> Error {
     Error::other(refusal.message)
@@ -37,6 +45,7 @@ async fn main() -> Result<()> {
     };
     let mut port = 8766;
     let mut every_notice = false;
+    let mut next = "next".to_owned();
     let (mut to, mut from, mut writes, mut away) = (None, None, false, Vec::new());
     let mut words = std::env::args().skip(1).peekable();
     let command = words
@@ -55,6 +64,7 @@ async fn main() -> Result<()> {
             "--notices" => every_notice = value == "all",
             "--to" => to = Some(PathBuf::from(value)),
             "--from" => from = Some(PathBuf::from(value)),
+            "--next" => next = value,
             "--write-ledger" => writes = value == "yes",
             "--copy-command" => {
                 away = value
@@ -141,13 +151,36 @@ async fn main() -> Result<()> {
             );
             return Ok(());
         }
+        "switch-table" => {
+            let to = to.ok_or_else(|| Error::other("where to? --to <file>"))?;
+            std::fs::write(&to, service.switch_table().map_err(refused)?)?;
+            println!(
+                "{}: fill the column user (a user, nobody or former), and commit for the tasks which are joined",
+                to.display()
+            );
+            return Ok(());
+        }
+        "switch" => {
+            let from = from.ok_or_else(|| Error::other("which table? --from <file>"))?;
+            let given = service
+                .switch(&std::fs::read_to_string(&from)?, &next)
+                .map_err(all_of_it)?;
+            println!("the service rules the ledger now: start the server with --write-ledger yes");
+            Service::told(&given).iter().for_each(|l| println!("{l}"));
+            return Ok(());
+        }
+        "switch-back" => {
+            service.switch_back().map_err(all_of_it)?;
+            println!("the files rule again: start the server without --write-ledger");
+            return Ok(());
+        }
         "figures" => {
             println!("{}", service.figures().map_err(refused)?);
             return Ok(());
         }
         _ => {
             return Err(Error::other(format!(
-                "{command} is not known: mirror, figures, export, backup, restore"
+                "{command} is not known: mirror, figures, export, backup, restore, switch-table, switch, switch-back"
             )));
         }
     }

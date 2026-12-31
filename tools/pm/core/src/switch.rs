@@ -1,0 +1,249 @@
+//! The switch from the files to this service, and who goes on with what (DESIGN.md, 11.2, 11.5, 11.8). The files themselves
+//! are the matter of the server.
+
+use crate::delivery;
+use crate::permissions::Roles;
+use crate::requests::keep_version;
+use crate::rows::{Fields, Tx, fields};
+use crate::work::{self, Place, text};
+use crate::{Result, bad};
+use pm_api::{Actor, Duty, Refusal};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+
+const HEAD: &str = "task\tstep\tduty\told name\tstate\tuser\tcommit";
+/// The step waits for a dispatch.
+const NOBODY: &str = "nobody";
+/// The agent is gone, and only its past duty counts.
+const FORMER: &str = "former";
+
+/// A line of the table which the PM fills: a duty at a step, or a task which is through.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Line {
+    /// `T0001.3`, or the task when it is through.
+    of: String,
+    task: String,
+    key: String,
+    duty: String,
+    old: String,
+    state: String,
+    user: String,
+    commit: String,
+}
+
+impl Line {
+    /// What has to be the same as when the table was written.
+    fn place(&self) -> (&str, &str, &str, &str, &str) {
+        (&self.task, &self.key, &self.duty, &self.old, &self.state)
+    }
+
+    /// Is somebody to go on here?
+    fn now(&self) -> bool {
+        !matches!(self.state.as_str(), "over" | "through")
+    }
+
+    fn words(&self) -> String {
+        [
+            &self.task,
+            &self.key,
+            &self.duty,
+            &self.old,
+            &self.state,
+            &self.user,
+            &self.commit,
+        ]
+        .map(String::as_str)
+        .join("\t")
+    }
+}
+
+/// A user who goes on, with the token of its run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Given {
+    pub user: String,
+    pub step: String,
+    pub duty: String,
+    pub run: String,
+    pub token: String,
+}
+
+fn lines(tx: &Tx<'_>) -> Result<Vec<Line>> {
+    let mut found = Vec::new();
+    for task in tx.query("SELECT id, state FROM item WHERE kind = 'task' AND state IN ('doing', 'blocked', 'merge-queue') ORDER BY length(id), id", &[])? {
+        let (id, state) = (text(&task, "id"), text(&task, "state"));
+        let line = |of: &str, key: &str, duty: &str, old: &str, state: &str, user: &str| Line {
+            of: of.into(),
+            task: id.into(),
+            key: key.into(),
+            duty: duty.into(),
+            old: old.into(),
+            state: state.into(),
+            user: user.into(),
+            commit: String::new(),
+        };
+        let place = Place::of_task(tx, id)?;
+        let next = place.steps.iter().position(|s| !matches!(text(s, "state"), "done" | "skipped"));
+        for (n, step) in place.steps.iter().enumerate() {
+            let (of, key) = (text(step, "id"), text(step, "key"));
+            let old = tx.query("SELECT DISTINCT duty, user FROM assignment WHERE step = ?1 ORDER BY duty, user", &[&of])?;
+            let old: Vec<_> = old.iter().map(|a| (text(a, "duty"), text(a, "user"))).collect();
+            found.extend(old.iter().map(|(duty, user)| line(of, key, duty, user, "over", FORMER)));
+            if Some(n) != next {
+                continue;
+            }
+            // Of a blocked task nobody goes on before it is taken up again.
+            let user = if state == "blocked" { NOBODY } else { "" };
+            let definition = place.definition(n)?;
+            let now = text(step, "state");
+            if !definition.author.is_empty() {
+                found.push(line(of, key, Duty::Author.name(), "", now, user));
+            }
+            if now == "review" || definition.author.is_empty() {
+                found.push(line(of, key, Duty::Reviewer.name(), "", now, user));
+            }
+        }
+        if state == "merge-queue" {
+            found.push(line(id, "", "", "", "through", ""));
+        }
+    }
+    Ok(found)
+}
+
+/// The table for the PM, with what is known already.
+pub(crate) fn table(tx: &Tx<'_>) -> Result<String> {
+    let lines: Vec<_> = lines(tx)?.iter().map(Line::words).collect();
+    Ok(format!("{HEAD}\n{}\n", lines.join("\n")))
+}
+
+fn filled(tx: &Tx<'_>, table: &str) -> Result<Vec<Line>> {
+    let mut problems = Vec::new();
+    let mut said: BTreeMap<String, (String, String)> = BTreeMap::new();
+    for (n, line) in table.lines().enumerate().filter(|(_, l)| !l.is_empty()) {
+        let cells: Vec<_> = line.split('\t').map(str::trim).collect();
+        if n == 0 && line == HEAD {
+            continue;
+        }
+        let [task, key, duty, old, state, user, rest @ ..] = cells.as_slice() else {
+            problems.push(format!("line {} has less than 6 columns", n + 1));
+            continue;
+        };
+        let place = [*task, *key, *duty, *old, *state].join("\t");
+        let commit = rest.first().copied().unwrap_or_default();
+        said.insert(place, ((*user).into(), commit.into()));
+    }
+    let mut all = lines(tx)?;
+    for line in &mut all {
+        let (a, b, c, d, e) = line.place();
+        let name = format!("{a} {b} {c}").trim().to_owned();
+        match said.remove(&[a, b, c, d, e].join("\t")) {
+            None => problems.push(format!("{name} is {e} now: the table has no such line")),
+            Some((user, commit)) => {
+                if line.now() && user.is_empty() {
+                    problems.push(format!(
+                        "{name} ({e}): who goes on? A user, {NOBODY} or {FORMER}"
+                    ));
+                }
+                (line.user, line.commit) = (user, commit);
+            }
+        }
+    }
+    problems.extend(
+        said.keys()
+            .map(|l| format!("{} is not so any more", l.replace('\t', " ").trim())),
+    );
+    if problems.is_empty() {
+        return Ok(all);
+    }
+    Err(Refusal {
+        details: problems,
+        ..bad("The table does not fit; nothing was changed:")
+    })
+}
+
+/// All at once: the mode, who goes on, and which tasks were joined. `in_next`: is this commit in the branch `next`?
+pub(crate) fn switch(
+    tx: &mut Tx<'_>,
+    roles: &Roles,
+    table: &str,
+    in_next: &dyn Fn(&str) -> bool,
+) -> Result<Vec<Given>> {
+    if !crate::ledger::mirrors(tx)? {
+        return Err(bad("The files do not rule: there is nothing to switch."));
+    }
+    let lines = filled(tx, table)?;
+    let server = Actor {
+        user: "server".into(),
+        run: None,
+    };
+    let end = |tx: &mut Tx<'_>, verb: &str, item: Option<&str>, reason: String| {
+        tx.end_change(fields(json!({ "user": "server", "verb": verb, "item": item, "reason": reason, "fingerprint": "", "answer": "{}" })))
+    };
+    keep_version(tx, &server, "setting", "mode", "service")?;
+    end(tx, "set_mode", None, "the switch".into())?;
+    let (mut given, mut problems) = (Vec::new(), Vec::new());
+    for line in &lines {
+        let name = format!("{} {} {}", line.of, line.key, line.duty);
+        let done = match (line.state.as_str(), line.user.as_str()) {
+            ("through", _) if line.commit.is_empty() => Ok(()),
+            ("through", _) if !in_next(&line.commit) => {
+                Err(bad(format!("{} is not in next", line.commit)))
+            }
+            ("through", _) => delivery::join(tx, &line.task, &line.commit).map(drop),
+            (_, NOBODY | FORMER | "") => Ok(()),
+            ("over", user) => past(tx, line, user),
+            (_, user) => work::adopt(tx, roles, &line.of, &line.duty, user).map(|(run, token)| {
+                given.push(Given {
+                    user: user.into(),
+                    step: line.of.clone(),
+                    duty: line.duty.clone(),
+                    run,
+                    token,
+                });
+            }),
+        };
+        match done {
+            Ok(()) => end(
+                tx,
+                "adopt",
+                Some(&line.of),
+                format!(
+                    "the switch: {}",
+                    if line.old.is_empty() {
+                        "goes on"
+                    } else {
+                        &line.old
+                    }
+                ),
+            )?,
+            Err(refusal) => problems.push(format!("{}: {}", name.trim(), refusal.message)),
+        }
+    }
+    if problems.is_empty() {
+        return Ok(given);
+    }
+    Err(Refusal {
+        details: problems,
+        ..bad("The table cannot be carried out; nothing was changed:")
+    })
+}
+
+/// A user of the team had this duty under its old name: it counts for "not the own work".
+fn past(tx: &mut Tx<'_>, line: &Line, user: &str) -> Result<()> {
+    if tx.row("user", json!({ "id": user }))?.is_none() {
+        return Err(bad(format!("there is no user {user}")));
+    }
+    let old: Vec<Fields> = tx.query(
+        "SELECT * FROM assignment WHERE step = ?1 AND duty = ?2 AND user = ?3 ORDER BY number",
+        &[&line.of, &line.duty, &line.old],
+    )?;
+    for mut row in old {
+        row.insert("number".into(), json!(tx.next_number("assignment")?));
+        row.insert("user".into(), json!(user));
+        if row["until"].is_null() {
+            row.insert("until".into(), json!(tx.now));
+        }
+        row.insert("end_reason".into(), Value::from("the switch"));
+        tx.insert("assignment", row.into())?;
+    }
+    Ok(())
+}

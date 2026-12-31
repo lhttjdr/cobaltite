@@ -629,6 +629,39 @@ pub(crate) fn dispatch(tx: &mut Tx<'_>, roles: &Roles, wanted: &Dispatch) -> Res
     Ok(done)
 }
 
+/// A user goes on with what it did in the files, when this service takes over: what a dispatch gives, without asking whether
+/// the work may begin, since it has. Gives its run and token.
+pub(crate) fn adopt(
+    tx: &mut Tx<'_>,
+    roles: &Roles,
+    step: &str,
+    duty: &str,
+    user: &str,
+) -> Result<(String, String)> {
+    let place = Place::of(tx, step)?;
+    let duty = if duty == Duty::Author.name() {
+        Duty::Author
+    } else {
+        Duty::Reviewer
+    };
+    if let Some(taken) = open_assignment(tx, step, duty)? {
+        return refuse(
+            Code::StepTaken,
+            format!("{step} has the {} {}.", duty.name(), text(&taken, "user")),
+        );
+    }
+    let user = named(tx, &place, duty, user, None)?;
+    if roles.many(text(&user, "role")) {
+        return Err(bad(format!(
+            "{} works in its own session.",
+            text(&user, "id")
+        )));
+    }
+    let number = tx.next_number("assignment")?;
+    tx.insert("assignment", json!({ "number": number, "user": user["id"], "step": step, "duty": duty.name(), "since": tx.now }))?;
+    new_run(tx, text(&user, "id"))
+}
+
 fn fits(place: &Place, duty: Duty, role: &str) -> Result<()> {
     let fitting = place.definition(place.at)?.roles(duty);
     if fitting.iter().any(|r| r == role) {

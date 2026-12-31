@@ -6,7 +6,7 @@ use crate::requests::{self, Done};
 use crate::rows::{Fields, Outside, Tx, fields, query};
 use crate::work::hash;
 use crate::{Agents, Reader, Result, bad, internal, schema, words};
-use crate::{Export, Pass, Snapshot};
+use crate::{Export, Given, Pass, Snapshot};
 use pm_api::{Actor, Answer, Code, Refusal, Request};
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
@@ -261,6 +261,29 @@ impl Store {
         let tx = Tx::begin(&mut self.connection, &self.outside, now)?;
         let roles = Roles::of(tx.connection())?;
         crate::ledger::write_changed(tx, &roles, &self.places.ledger)
+    }
+
+    /// The table which says who goes on with what, for the PM to fill (DESIGN.md, 11.2).
+    pub fn switch_table(&mut self) -> Result<String> {
+        let now = (self.clock)();
+        crate::switch::table(&Tx::look(&self.connection, &self.outside, now)?)
+    }
+
+    /// This service rules from now on, with this table; all of it or nothing. `keep` false: only a look whether it would go.
+    pub fn switch(
+        &mut self,
+        table: &str,
+        in_next: &dyn Fn(&str) -> bool,
+        keep: bool,
+    ) -> Result<Vec<Given>> {
+        let now = (self.clock)();
+        let mut tx = Tx::begin(&mut self.connection, &self.outside, now)?;
+        let roles = Roles::of(tx.connection())?;
+        let given = crate::switch::switch(&mut tx, &roles, table, in_next)?;
+        if keep {
+            tx.keep()?;
+        }
+        Ok(given)
     }
 
     /// Files of the export which somebody else changed.
