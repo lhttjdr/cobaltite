@@ -113,13 +113,16 @@ MQCNO of MQCONNX: Version and Options, asked for as they are read (638 to 643).
 6. The buffer: MQPUT and MQPUT1 `bytes_at(5, 0, BufferLength)`; the length is compared with `size(5)` first. MQGET only `size(5)`.
 7. The client is called.
 8. Each structure comes back field by field: a noted field whose C bytes are all still the filler was not written, and nothing is put there; its bytes and its marks stay. Every other field is put by `set_bytes`.
-9. Buffer of MQGET, DataLength, CompCode, Reason, Hconn, Hobj as now, through the methods which define.
+9. **DataLength of MQGET and Hobj of MQOPEN**: the client gets the filler in them, in place of the 0 of today: `Client::get` and `Client::open` take `&mut i32`, and `Library` passes it on. What is still the filler was not written: the item of the program keeps its bytes and its marks. "Other parameters are unchanged, except where noted" after MQCC_FAILED (846). Buffer then gets nothing. Else `set_long`, a 0 of the client too (MQI-046 to 049).
+10. CompCode and Reason are always put. Buffer of MQGET: `min(DataLength, BufferLength)` bytes.
+11. Hconn of MQDISC and Hobj of MQCLOSE went in with a value and come back with that of the client.
+12. **Hconn of MQCONN and MQCONNX**: put after MQCC_OK and MQCC_WARNING. After MQCC_FAILED "the Hconn value is undefined" (638, 641, 643): nothing is put, and the 4 bytes are not known, `set_not_known(i, why)` of `Arguments` (`unknown.mark` in `run`, `undefined.not_known` in compiled programs). A use says: `H is used, but what is in it is not known, as it comes from CALL 'MQCONN', which failed: IBM MQ calls Hconn undefined then` (MQI-050, 051). `can_arise` of `cobaltite-ir` is true for a program which can call MQCONN or MQCONNX, by the way in which `can_allocate` finds the routines for memory; else compiled programs would not ask.
 
 ### The filler
 
 **What was written is found by a value which the program did not have there, never by comparing with the bytes of before.** These are undefined and can be what MQ writes: spaces in ReplyToQ, a zero in a count (MQI-020 to 023).
 
-- For a field of a structure: x"A5 5A C3 3C", again and again from the start of the field. As an MQLONG it is no value of these fields, and the three fields of one character have only a space and capital letters (357).
+- For a field of a structure: x"A5 5A C3 BC", again and again from the start of the field. As an MQLONG it is negative in both orders of the bytes, and the only negative values of these fields are small ones as -1 (Expiry can be more than 999 999 999, so a positive number would not do), and the three fields of one character have only a space and capital letters (357).
 - The same comparison after each completion code. After MQCC_OK all output fields are set (846), so no filler is left; if one is, the field was not written, and it stays undefined.
 - No filler ever reaches the program.
 
@@ -141,7 +144,7 @@ MQCNO of MQCONNX: Version and Options, asked for as they are read (638 to 643).
 
 - A field which was known comes back as the client has it, as now.
 - Buffer after a failed MQGET: MQ94 667 says it "might still have changed". The mode puts `min(DataLength, BufferLength)` bytes, and these are known; with DataLength 0 none.
-- Hconn after a failed MQCONN and MQDISC: the page calls it undefined (640, 658). The program gets what the client gives, and it counts as known.
+- Hconn, Hobj and DataLength: steps 9 to 12. For MQDISC only the client of z/OS leaves an undefined Hconn (658), and the mode has that of Linux.
 
 ## Refusals
 
@@ -159,7 +162,10 @@ What helps: give the item a value before the CALL, or a BufferLength which ends 
 
 ## What the user is told
 
-No program which runs now stops at the CALL: today every byte of each argument is asked for. One which goes past the CALL now can stop later, where it uses bytes behind the message.
+No program which runs now stops at the CALL for bytes which it passes: today every byte of each argument is asked for. One which goes past the CALL now can stop later, where it uses bytes behind the message. Two results change:
+
+- **A program which uses Hconn after a failed MQCONN or MQCONNX stops there**; it went on with what the client left. Way out: look at CompCode first, or MOVE 0 TO the item in the branch of the failure.
+- DataLength after a failed MQGET and Hobj after a failed MQOPEN keep what they had; they got 0.
 
 - `docs/execution/communication.md`, below "IBM MQ: the mode ibm-mq", a part "The bytes which a call uses" (en, zh, ja): the rule in one paragraph; a table with MQPUT, MQGET, MQINQ and the structures; the example of MQI-045 with what it shows; the way out, `MOVE BUF(1:D) TO W`, or `MOVE SPACES TO BUF` before the MQGET. A test runs the example.
 - `docs/using/other-results.md`: "`[[calls]]` of a description of the input or MQ" loses "or MQ" (3 languages), and the table of changed results gets one line: a CALL of the MQI with a buffer filled in part stopped, and goes on.
@@ -174,6 +180,5 @@ No program which runs now stops at the CALL: today every byte of each argument i
 ## Known limits
 
 - An argument which the call itself moves is not asked for at its new place (CHK-134, 135).
-- After a failure DataLength gets what the C client leaves in it, 0 if it writes nothing, though the page says that other parameters are unchanged then (846).
 - What the C client leaves unchanged is known from the pages. The tests without a queue manager have a stand-in library, which is no evidence for IBM MQ; `tools/mq-test.sh` shows it with the queue manager.
 - An argument BY CONTENT is copied by a MOVE before the CALL, so an undefined byte in it stops there, also one which the call does not use (MQI-032). One which is not known goes into the copy with its mark.
