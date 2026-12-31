@@ -4,7 +4,7 @@
 Everything is in memory and gone with the program; no file of the ledger and no service is changed. Without --from it has three issues of its
 own (the tests use them), with it a copy of what a server shows. The rules are those of workflow.toml as far as a screen meets them; the real
 ones are in the core of the service. Tests of the screens never write to the real service: that would be an act of the user (DESIGN.md 2.4)."""
-import argparse, copy, json, os, re, threading, time, urllib.request
+import argparse, copy, json, os, re, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -183,6 +183,8 @@ def read(path):
     raise Refused(404, "not_found", f"没有 {path.rsplit('/', 1)[-1]}。")
 
 
+OWN = ("/api/workflow", "/api/users", "/api/board", "/api/backlog", "/api/issues/")
+TOLD = '<div style="padding:5px 24px;background:#8a4a00;color:#fff;font-size:13px">试用：这里的改动只在内存里，不写进台账，重新启动就没有了。成员是编的。</div>'
 MIME = dict(html="text/html; charset=utf-8", js="text/javascript", css="text/css")
 
 
@@ -203,11 +205,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
+        if A.source and path.startswith("/api/") and not path.startswith(OWN):
+            # Pages on which nothing is written: as the source has them.
+            try: a = urllib.request.urlopen(A.source + self.path, timeout=60)
+            except urllib.error.HTTPError as e: a = e
+            return self.send(a.status, a.read(), "application/json; charset=utf-8")
         if path.startswith("/api/"): return self.answer(lambda: read(path))
         dist = os.path.join(os.path.dirname(HERE), "dist")
         f = os.path.realpath(dist + path)
         if not f.startswith(os.path.realpath(dist) + "/") or not os.path.isfile(f): f = dist + "/index.html"
-        self.send(200, open(f, "rb").read(), MIME.get(f.rsplit(".", 1)[-1], "application/octet-stream"))
+        body = open(f, "rb").read()
+        if f.endswith(".html"): body = body.replace(b'<div id="root">', TOLD.encode() + b'<div id="root">')
+        self.send(200, body, MIME.get(f.rsplit(".", 1)[-1], "application/octet-stream"))
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
