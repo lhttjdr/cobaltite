@@ -2234,6 +2234,22 @@ No family of routines gives a value back for the item after `RETURNING` or `GIVI
 - RM/COBOL passes the item as an argument, so it is found before the program runs.
 - The page of ANSI names subscripting and reference modification only. For the address of an item of the `LINKAGE SECTION` which the program changes, none has a rule for Micro Focus where the value comes from the system area. With `RETURNING` in the header of the program the storage of the item is that of the `CALL`: it "is allocated in the activating source unit" (HRLHLHDPF602).
 
+<a id="subscripts-of-set"></a>
+
+## When SET takes its sender and finds its receivers
+
+Each format has its own rule, or none. Read: every sentence with "evaluated", "only once" or "immediately before" beside a subscript in the English manuals of Micro Focus in `reference/micro-focus` from COBOL for UNIX 5.0 (HP) to Enterprise Developer 12.0, in Enterprise COBOL 6.4 and in the RM/COBOL 12 Language Reference, and the general rules of SET in ISO/IEC FCD 1989:2001 and 2010.
+
+- Index formats: the sender "as it was at the beginning of the execution of the statement", a receiver "immediately before" it is changed: HRLHLHPDFC03 (Enterprise Developer 2.1); Enterprise COBOL 6.4, PDF p. 470; RM/COBOL 12, PDF p. 423; FCD 2001, PDF p. 549.
+- Pointers:
+  - Micro Focus has no sentence on it in any of them.
+  - FCD 2001, PDF pp. 550 and 551, formats 7 to 9, and FCD 2010, PDF p. 588: "Item identification of the data item referenced by identifier-5 is done immediately before the value of that data item is changed", for data-pointers, program-pointers and UP or DOWN BY. Item identification has the subscripts and the reference modification as steps (FCD 2001, 14.7.3, PDF pp. 416 and 417).
+  - Enterprise COBOL 6.4: the formats 5 and 6 (PDF pp. 471 to 474) have no rule, so that of p. 95 holds: "Unless otherwise specified by the rules for a statement, any subscripts and reference modification are evaluated only once as the first step in executing that statement". It does not name the address of a record of the `LINKAGE SECTION`.
+- Object references: no sentence in HRLHLHPDFC03 (format 9), Enterprise COBOL 6.4 (format 7, PDF p. 474) or FCD 2001 (format 5, PDF p. 550). The general rule holds: IBM as above; ANSI X3.23-1985, IV-18; FCD 2001, PDF p. 417.
+- What is sent: HRLHLHPDFC03 names as the sending area NULL and the pointers. "ENTRY identifier-8" is the "sending value", identifier-3 after UP BY the "increment value". Enterprise COBOL 6.4 labels the pointers as sending fields and not identifier-8 after ENTRY (PDF p. 473), and labels identifier-3 of UP BY so for indexes (PDF p. 470). ADDRESS OF PROGRAM "creates a unique data item" (HRLHLHCLANU045F012). No page tells whether the storage of the item after ENTRY or after UP BY of a pointer counts for the rule on overlapping operands.
+- GnuCOBOL, cobc 3.2.0, measured: sender and receivers are found again each time ([cobc-3.2.txt](../../design/probes/shared-storage/cobc-3.2.txt)).
+- Examples: that of Enterprise COBOL 6.4 on PDF p. 474 has one receiver; HRLHLHPDFC03 has none with several receivers and a subscript.
+
 <a id="subscripts-by-the-general-rule"></a>
 
 ## When the subscripts of MOVE, ADD and SUBTRACT CORRESPONDING and of SEARCH VARYING are evaluated
