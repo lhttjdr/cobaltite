@@ -3,6 +3,7 @@ id: T1321
 title: IBM RECURSIVE program keeps a LINKAGE address at its next CALL
 short: IBM：RECURSIVE 程序再次被调用时保留了旧地址
 state: blocked
+wait_reason: "等 T1135 的单元测试"
 priority: high
 size: S
 estimate_h: 2

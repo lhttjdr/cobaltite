@@ -3,6 +3,7 @@ id: T1328
 title: SET ADDRESS OF an item whose storage is a RETURNING item or a parameter of a method
 short: "IBM 方法：用到传值参数的地址时改写了别的数据"
 state: blocked
+wait_reason: "先让位给新看板，设计做了一半"
 priority: high
 size: M
 estimate_h: 1.5

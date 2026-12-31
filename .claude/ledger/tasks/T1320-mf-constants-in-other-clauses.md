@@ -3,6 +3,7 @@ id: T1320
 title: Micro Focus: a constant-name refused in LINAGE, report numbers, BY VALUE SIZE and section numbers
 short: MF：LINAGE、报表等处写常量名被误拒
 state: blocked
+wait_reason: "等 T1317 的代码"
 priority: high
 size: S
 estimate_h: 2.7

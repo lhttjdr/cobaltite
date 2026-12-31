@@ -316,3 +316,109 @@ test terminal_format_from_outside_guid_69ac447d ... ok
 test a_copybook_with_mixed_endings_usr002 ... ok
 test terminal_format_ends_lines_at_a_cr_guid_69ac447d ... ok
 test gnucobol_reads_mixed_endings_as_measured ... ok
+test a_project_decides_each_file_with_its_dialect_usr001_usr002 ... ok
+test mixed_endings_unguaranteed_usr002 ... ok
+test export_decides_the_line_endings_usr001 ... ok
+test micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d ... ok
+test the_refusal_comes_before_the_parse_usr001_usr002 ... ok
+test a_line_with_only_null_guid_4b78f3d5 ... ok
+test format_keeps_a_null_guid_4b78f3d5 ... ok
+test mixed_endings_are_refused_by_default_usr001_usr002 ... ok
+test parse_and_query_decide_the_line_endings_usr001_usr002 ... ok
+test every_command_decides_the_line_endings_usr001_usr002 ... ok
+test analyze_decides_the_line_endings_usr001 ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.75s
+
+
+running 25 tests
+     Running tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/351b2051d9327524/out/lint-351b2051d9327524)
+test list_rules ... ok
+test wrong_settings ... ok
+test grammars_with_a_project_are_refused ... ok
+test call_of_a_program_with_cics_sc34_7401 ... ok
+test copy_replacing_clash ... ok
+test sql_rules_of_pro_cobol ... ok
+test a_section_as_a_function_with_check_lint_and_flow_guid_5f718dac_guid_7241be36 ... ok
+test settings_of_the_project ... ok
+test host_length_needs_the_credentials ... ok
+test returning_of_a_contained_program_with_check_lint_and_coverage_hrlhlhdpf602 ... ok
+test options_of_the_project ... ok
+test jobs_do_not_change_the_output ... ok
+test call_with_a_longer_parameter_p320 ... ok
+test lint_and_check ... ok
+test codes_prefixes_and_sources ... ok
+test the_guide_on_a_part_in_a_subscript_when_run ... ok
+test the_guide_on_a_part_in_a_subscript_when_checked ... ok
+test own_part_in_the_text_of_dynamic_sql ... ok
+test the_example_of_the_guide_on_names_and_functions ... ok
+test the_guide_on_a_parameter_of_the_container ... ok
+test the_guide_on_names_of_programs_in_items_hrlhlhpdf804 ... ok
+test the_remarks_of_these_rows_with_check_and_lint ... ok
+test own_part_cases_with_check ... ok
+test parameters_which_are_items_of_another_program ... ok
+test own_part_checks ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.07s
+
+     Running tests/old_copy.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2915b711be3b289b/out/old_copy-2915b711be3b289b)
+
+running 7 tests
+test in_the_directives_of_a_project_hrcdrhcdir90 ... ok
+test not_for_other_dialects ... ok
+test without_preprocessing ... ok
+test two_refused_statements_and_one_which_is_taken ... ok
+test the_other_commands_zzo1742953059363 ... ok
+test for_each_release_hrcdrhcdir90 ... ok
+test each_refusal_in_lint_and_the_graph ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.20s
+
+     Running tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b03af737cce304b5/out/source_units-b03af737cce304b5)
+
+running 57 tests
+test cobaltite_test_refuses_them ... ok
+test a_routine_named_by_replacing_is_told_at_the_copybook_hrlhlhcomp02 ... ok
+test a_project_without_a_source_is_told ... ok
+    Finished `dev` profile [optimized] target(s) in 0.42s
+test detect_takes_the_hints_of_a_part ... ok
+test a_host_variable_beside_the_part_of_its_entry_guid_0499c071 ... ok
+test a_contained_program_of_ibm_is_not_told ... ok
+test analyze_has_the_place_of_copied_text ... ok
+test a_program_with_an_error_beside_a_part_stays_an_error ... ok
+test a_value_in_a_copybook_under_a_redefinition_hrlhlhpdf40r ... ok
+test analyze_and_check_agree_on_a_part ... ok
+test copybooks_of_other_statements_say_nothing_hrlhlhcomp02 ... ok
+test a_mistake_in_a_copybook_is_told_in_the_program ... ok
+test a_mistake_in_a_part_of_an_entry_is_uncertain_in_the_program ... ok
+test the_formatter_asks_for_no_program ... ok
+test other_commands_refuse_a_part ... ok
+test a_project_which_does_not_read_its_parts ... ok
+test other_readers_name_the_parts_of_sql_programs ... ok
+test a_subscript_from_a_copybook_in_a_block_iwu1742952492283 ... ok
+test a_part_named_like_a_program_is_a_copybook_by_its_folder ... ok
+test a_copybook_named_like_a_program_is_told_the_way_out ... ok
+test copybooks_are_no_fault ... ok
+test the_place_is_that_of_the_text ... ok
+test a_program_without_a_name_beside_copybooks_stays_an_error ... ok
+test sentences_alone_are_told_by_check ... ok
+test what_else_is_told_of_a_part_stays ... ok
+test format_keeps_a_block_with_the_word_copy_13_4_4 ... ok
+test a_program_without_any_heading_is_a_copybook_in_its_folder ... ok
+test a_copybook_which_is_a_part_is_no_fault_hrlhlhcomp02 ... ok
+test what_is_missing_or_not_parsed_is_told_alone ... ok
+test the_text_of_a_block_in_a_copybook_hrlhlhcomp02_guid_0499c071 ... ok
+test what_is_a_copybook_by_its_folder ... ok
+test a_missing_copybook_in_the_text_is_told_alone ... ok
+test the_word_program_id_in_a_part_is_no_heading ... ok
+test what_is_just_outside ... ok
+test text_before_a_program_is_told_in_the_same_words ... ok
+test other_readers_name_a_part_and_go_on ... ok
+test the_folders_of_copybooks_are_those_of_copy ... ok
+test other_dialects_tell_a_program_id_which_is_taken_in ... ok
+test other_sources_which_are_refused_stay_refused ... ok
+test a_program_which_does_nothing_is_told ... ok
+test each_part_of_an_entry_or_a_statement_is_no_fault ... ok
+test a_source_unit_in_a_copybook_with_an_error_stays_an_error ... ok
+test each_dialect_tells_a_unit_without_program_id ... ok
+test a_program_contained_in_the_text_before_it_is_called_by_nobody ... ok

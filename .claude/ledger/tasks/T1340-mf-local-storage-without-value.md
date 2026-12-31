@@ -3,6 +3,7 @@ id: T1340
 title: "Micro Focus: an item of LOCAL-STORAGE without VALUE is shown as blanks without a word"
 short: "Micro Focus：LOCAL-STORAGE 项未赋值就使用时悄悄当成空格"
 state: blocked
+wait_reason: "等 T1228 的代码"
 updated: 2026-12-31 22:08
 priority: high
 size: L

@@ -226,3 +226,67 @@ test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; fi
 running 2 tests
 test the_guide_on_move_measured ... ok
     Finished `dev` profile [optimized] target(s) in 0.13s
+test the_guide_on_return_code_of_another_dialect ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 3.64s
+
+     Running tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/071b677fe5d80b49/out/copied_text-071b677fe5d80b49)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test the_guide_on_included_files ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.91s
+
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f76b9c168b5c65a7/out/data_cases-f76b9c168b5c65a7)
+
+running 8 tests
+test guide_on_suppress_of_everything_guid_ea039140 ... ok
+test the_guide_on_reports_in_copybooks_hrlhlhrwri10 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test guide_on_letters_of_external_names_hrlhlhclanu005 ... ok
+test the_guide_on_as_with_a_typedef_orn0qz4xgkl2etab_kfgiw ... ok
+test the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501 ... ok
+test the_guide_on_first_values_in_java_hrlhlhpdf40r ... ok
+test guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909 ... ok
+test guide_on_data_descriptions ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 50 filtered out; finished in 20.42s
+
+     Running tests/debugging_lines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/adfedd7b26d0fef3/out/debugging_lines-adfedd7b26d0fef3)
+
+running 1 test
+test guide_on_debugging_lines_hrlhlhpdf203 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.99s
+
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9b901ab8096d4d0b/out/file_cases-9b901ab8096d4d0b)
+
+running 32 tests
+test the_page_of_other_results_has_the_message_of_files_1030 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.22s
+test any_length_as_the_guide_tells_hrlhlhpdf403 ... ok
+test suppressed_keys_as_the_guide_tells_fhmisc_hrlhlhpdf209_hrlhlpdf613u903 ... ok
+test read_into_of_gnucobol_as_the_guide_tells ... ok
+test go_to_out_of_phrases_as_the_guide_tells_hrlhlhpdfc01_hrlhlhpdf804 ... ok
+test justified_items_as_the_guide_tells_hrlhlhpdfa02_hrlhlhpdfb04_hrcdrhcdir3u ... ok
+test read_into_as_the_guide_tells ... ok
+test read_into_of_one_description_as_the_guide_tells ... ok
+test return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01 ... ok
+test record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209 ... ok
+test from_as_the_guide_tells_hrlhlhpdfc0e_hrcdrhcdir8u_guid_04c1cff2 ... ok
+test a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e ... ok
+test file_statuses_as_the_guide_tells ... ok
+test sort_after_a_procedure_left_by_go_to_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test characters_to_numbers_of_gnucobol_as_the_guide_tells ... ok
+test groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f ... ok
+test record_delimiter_as_the_guide_tells_ufi053_hrlhlhpdf209_guid_de0af376 ... ok
+test the_new_file_of_the_guide_on_indexed_files_hrlhlhpdfc0e ... ok
+test numbers_in_a_table_as_the_guide_tells_hrlhlhpdf40f ... ok
+test sort_in_a_procedure_of_sort_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test value_of_file_id_as_the_guide_tells_hrlhlhpdf40s ... ok
+test spaces_at_the_end_of_a_file_name_as_the_guide_tells ... ok
+test totals_of_a_report_as_the_guide_tells_hrlhlhrwri11 ... ok
+test the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e ... ok
+test unbounded_tables_as_the_guide_tells_hrlhlhpdf40f ... ok
+test subscripts_outside_as_the_guide_tells_hrcdrhcdir1i_hrcdrhcdir6q ... ok

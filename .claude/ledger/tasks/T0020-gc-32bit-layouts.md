@@ -1,8 +1,10 @@
 ---
 id: T0020
 title: "GnuCOBOL record layouts on 32-bit"
+short: "GnuCOBOL：32 位的数据布局"
 owner: runtime-engineer
 state: blocked
+wait_reason: "没有 32 位的 cobc 可以测量"
 priority: low
 size:
 estimate_h:

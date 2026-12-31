@@ -3,6 +3,7 @@ id: T1232
 title: "Java: a CALL uses the bytes of its arguments, and the rest of the record only as far as the program called reaches"
 short: "Java：CALL 只用到的字节（IBM 短记录）"
 state: blocked
+wait_reason: "设计已通过，写代码要等 T1125 随 308 推送"
 priority: high
 size: S
 estimate_h: 3

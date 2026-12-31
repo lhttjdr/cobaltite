@@ -3,6 +3,7 @@ id: T1332
 title: The Windows run on GitHub gets through: tests shared out over several jobs
 short: GitHub 的 Windows 测试拆成多份并行，能跑完
 state: blocked
+wait_reason: "等您给 GitHub 授权（gh auth refresh -h github.com -s workflow）"
 priority: high
 size: S
 estimate_h: 3

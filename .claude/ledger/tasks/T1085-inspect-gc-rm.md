@@ -3,6 +3,7 @@ id: T1085
 title: INSPECT: GnuCOBOL LEADING ... AFTER with another phrase counts one less; RM/COBOL 12 TRAILING missing
 short: INSPECT：GC 计数差一、RM TRAILING
 state: blocked
+wait_reason: "GnuCOBOL 部分并入 T1156，RM 部分是 T1204；309 推送后关闭"
 priority: medium
 size: S
 estimate_h: 2
