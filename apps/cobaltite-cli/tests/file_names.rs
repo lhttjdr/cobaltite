@@ -74,6 +74,23 @@ impl Folder {
         done(&Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp", ".", class]).current_dir(&dir).output().unwrap())
     }
 
+    /// The compiled program of these files, run; what `compile` tells where it refuses. `None` without the native options.
+    fn compiled(&self, options: &[&str], described: Option<&str>, files: &[&str]) -> Option<Done> {
+        let native = match native::options() {
+            Err(why) => {
+                eprintln!("Skipped: compiled programs: {why}.");
+                return None;
+            }
+            Ok(native) => native,
+        };
+        let made = done(&self.cobaltite(&[&["compile", "--format", "free", "--dialect", "MF"], options, &native.iter().map(String::as_str).collect::<Vec<_>>(), &["-o", "program"], files].concat()));
+        if !made.0 {
+            return Some(made);
+        }
+        let mut program = Command::new(self.0.join("program"));
+        Some(done(&program.current_dir(&self.0).envs(described.map(|d| ("COBALTITE_INPUT", d))).output().unwrap()))
+    }
+
     /// The texts with this ID which a command gives as JSON.
     fn told(&self, command: &[&str], id: &str, files: &[&str]) -> Vec<String> {
         let o = self.cobaltite(&[command, &["--json", "--format", "free", "--dialect", "MF"], files].concat());
@@ -180,8 +197,10 @@ fn windows_and_two_files_in_other_letters_prcall() {
 fn executable_file_named_by_a_directive_hrcdrhcdir3r() {
     let f = Folder::with("executable", &[("m.cbl", &main("", &call("FOO"))), ("FOO.cbl", &bar(""))]);
     for (directive, shown) in [("INT\"OTHER\"", "none"), ("GNT\"OTHER.gnt\"", "none"), ("OBJ\"lib/OTHER.o\"", "none"), ("INT\"lib/\"", "bar1"), ("INT\"lib/FOO.int\"", "bar1"), ("INT()", "bar1"), ("INT\"OTHER\" NOINT", "bar1")] {
-        let (ended, out, errors) = f.run(&["--directives", directive], &["m.cbl", "FOO.cbl"]);
+        let (ended, out, errors) = f.both(&["--directives", directive], None, &["m.cbl", "FOO.cbl"]);
         assert_eq!((ended, out.trim_end()), (true, shown), "{directive}: {errors}");
+        let (jended, jout, jerrors) = f.java(&["--directives", directive], &["m.cbl", "FOO.cbl"], "M");
+        assert_eq!((jended, jout.trim_end()), (true, shown), "{directive} java: {jerrors}");
     }
 }
 
@@ -204,6 +223,18 @@ fn files_of_two_dialects_prcall() {
         assert_eq!((called.len(), missed), (0, true), "{file}: {called:?}");
         let (_, out, errors) = done(&f.cobaltite(&["run", "--project", ".", "m.cbl", "FOO.cbl"]));
         assert_eq!(out.lines().next(), Some("none"), "{file}: {errors}");
+        if let Ok(native) = native::options() {
+            let made = done(&f.cobaltite(&[&["compile", "--project", "."][..], &native.iter().map(String::as_str).collect::<Vec<_>>(), &["-o", "program", "m.cbl", "FOO.cbl"]].concat()));
+            assert!(!made.0 && made.2.contains("not supported when compiling: programs which are compiled with different rules for CALL"), "{file} compiled: {}", made.2);
+        }
+        let _ = std::fs::remove_dir_all(f.0.join("java"));
+        let made = done(&f.cobaltite(&["java", "--project", ".", "-o", "java", "m.cbl", "FOO.cbl"]));
+        assert!(made.0, "{file} java: {}", made.2);
+        let sources: Vec<String> = std::fs::read_dir(f.0.join("java")).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
+        let javac = done(&Command::new("javac").args(["-J-XX:-UsePerfData", "-nowarn", "-encoding", "UTF-8", "-d", "."]).args(&sources).current_dir(f.0.join("java")).output().unwrap());
+        assert!(javac.0, "{file} javac: {}", javac.2);
+        let (_, out, errors) = done(&Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp", ".", "M"]).current_dir(f.0.join("java")).output().unwrap());
+        assert_eq!(out.lines().next(), Some("none"), "{file} java: {errors}");
     }
 }
 
@@ -356,6 +387,10 @@ fn a_call_of_the_mqi_is_no_file_prcall() {
         let [without, with] = [&["m.cbl"][..], &["m.cbl", "MQPUT.cbl"]].map(|files| f.run(options, files));
         assert!(!with.0 && !with.1.contains("bar"), "{with:?}");
         assert_eq!(without, with, "{options:?}");
+        let described = options.get(1).copied();
+        let [without, with] = [&["m.cbl"][..], &["m.cbl", "MQPUT.cbl"]].map(|files| (f.compiled(&[], described, files), f.java(options, files, "M")));
+        assert!(with.0.iter().all(|c| !c.0 && !c.1.contains("bar")) && !with.1.0 && !with.1.1.contains("bar"), "{with:?}");
+        assert_eq!(without, with, "{options:?}");
     }
     let sized = "program-id. bar.\ndata division.\nlinkage section.\n01 l pic x(5).\nprocedure division using l.\ndisplay l\ngoback.\n";
     f.write("MQPUT.cbl", sized);
@@ -428,4 +463,45 @@ fn check_lint_and_graph_know_the_file_prcall() {
     }
     f.write("m.cbl", &main("", "set p to entry \"FOO\"").replace("01 x pic", "01 p procedure-pointer.\n01 x pic"));
     assert!(f.graph("", &["m.cbl", "FOO.cbl"]).0.is_empty());
+}
+
+/// CALLS-1562 (article 10994 of the vendor's community): where the rules name no platform, the letters of a file count as on UNIX.
+#[test]
+fn letters_without_a_platform_kb_4108() {
+    for (n, first, shown) in [(0, "$set case\n", ["bar1", "none"]), (1, "", ["none", "none"])] {
+        let f = Folder::with(&format!("no-platform-{n}"), &[("foo.cbl", &bar(first))]);
+        for by_item in [false, true] {
+            let statement = |name: &str| if by_item { format!("move \"{name}\" to x\ncall x on exception display \"none\" end-call\n") } else { call(name) };
+            f.write("m.cbl", &main(first, &(statement("foo") + &statement("FOO"))));
+            let expected = format!("{}\n{}\n", shown[0], shown[1]);
+            let (ended, out, errors) = f.both(&[], None, &["m.cbl", "foo.cbl"]);
+            assert_eq!((ended, out.as_str()), (true, expected.as_str()), "{first}{by_item}: {errors}");
+            let (jended, jout, jerrors) = f.java(&[], &["m.cbl", "foo.cbl"], "M");
+            assert_eq!((jended, jout.as_str()), (true, expected.as_str()), "{first}{by_item} java: {jerrors}");
+        }
+    }
+}
+
+/// CALLS-1659 (article 10994 of the vendor's community, KB 4108): for Windows with CASE, BAR.cbl is found as "BAR" and not as "bar", in either order.
+#[test]
+fn windows_two_names_which_differ_by_letters_kb_4108() {
+    let f = Folder::with("windows-bar", &[("windows.toml", WINDOWS), ("BAR.cbl", &bar("$set case\n").replace("program-id. bar", "program-id. \"BAR\""))]);
+    for (names, expected) in [(["BAR", "bar"], "bar1\nnone\n"), (["bar", "BAR"], "none\nbar1\n")] {
+        f.write("m.cbl", &main("$set case\n", &(call(names[0]) + &call(names[1]))));
+        let (ended, out, errors) = f.both(&["--rules", "windows.toml"], None, &["m.cbl", "BAR.cbl"]);
+        assert_eq!((ended, out.as_str()), (true, expected), "{names:?}: {errors}");
+        let (jended, jout, jerrors) = f.java(&["--rules", "windows.toml"], &["m.cbl", "BAR.cbl"], "M");
+        assert_eq!((jended, jout.as_str()), (true, expected), "{names:?} java: {jerrors}");
+    }
+}
+
+/// CALLS-1564 (prcall of Server Express 2.0; HRCDRHCDIR1R): with CASE, SUB.cbl with PROGRAM-ID sub and CALL "SUB" with a phrase is not yet: UCA082.
+#[test]
+fn a_phrase_with_two_readings_of_the_name_prcall() {
+    let f = Folder::with("two-readings", &[("m.cbl", &main("$set case\n", &call("SUB"))), ("SUB.cbl", &bar("$set case\n").replace("program-id. bar", "program-id. sub"))]);
+    for (way, done) in [("run", Some(f.run(&[], &["m.cbl", "SUB.cbl"]))), ("compiled", f.compiled(&[], None, &["m.cbl", "SUB.cbl"])), ("java", Some(f.java(&[], &["m.cbl", "SUB.cbl"], "M")))] {
+        if let Some((ended, out, errors)) = done {
+            assert!(!ended && out.is_empty() && errors.contains("UCA082"), "{way}: {ended} {out:?} {errors}");
+        }
+    }
 }

@@ -777,6 +777,34 @@ display "bar" n
 goback.
 --- out
 bar1
+=== calls-1580-function after a function the program is not the first (HRLHLHPDF601 of ED 2.1)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported yet: the user function FF in Java
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+function-id. ff.
+data division.
+linkage section.
+01 r pic 9.
+procedure division returning r.
+goback.
+end function ff.
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+none
 === calls-1594-literal MAPNAME changes the name in a literal, not in an item (HRCDRHCDIR8X of ED 2.1)
 --- status 0 dialect MF compiled yes java no
 --- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
