@@ -532,9 +532,148 @@ END PROGRAM MAIN.
 
 **A `PIC X` result compared with an item of class DBCS, or of class NCHAR with `NCHAR"2"`**, is refused, as the same comparison of a `PIC X` item: "Each operand must be either a group item or of class DBCS" (HRLHLHDBCS0ZU902). `MOVE` the result to a group, and compare that. A group result is taken. With `NCHAR"2"` it has the length of the item it is compared with, as any group (HRLHLHEDBC0T).
 
+## Operands and other functions beside a reference
+
+**A function which only computes its result can stand beside any item and any number of other functions,** in an expression, beside a receiver and in a condition. No page tells the order in which the operands and functions of one expression are evaluated, and here none can be seen:
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. ADDUP.
+DATA DIVISION.
+LINKAGE SECTION.
+01 A PIC 9(4).
+01 B PIC 9(4).
+01 R PIC 9(5).
+PROCEDURE DIVISION USING A B RETURNING R.
+    COMPUTE R = A + B.
+    GOBACK.
+END FUNCTION ADDUP.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION ADDUP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 12.
+01 Y PIC 9(4) VALUE 30.
+01 Z PIC 9(5).
+PROCEDURE DIVISION.
+    COMPUTE Z = X + ADDUP (X Y).
+    DISPLAY Z.
+    COMPUTE Z = ADDUP (1 2) + ADDUP (3 4).
+    DISPLAY Z.
+    ADD ADDUP (X Y) TO X.
+    DISPLAY X.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+00054
+00010
+0054
+```
+
+**A function only computes** if all of this holds:
+
+- it stores into its `RETURNING` item, or items below it, and into nothing else;
+- its statements are `MOVE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE`, `INITIALIZE`, `IF`, `EVALUATE`, `CONTINUE`, `GOBACK`, `EXIT FUNCTION` and `PERFORM` without `VARYING`;
+- it uses no name whose value changes by itself, such as `CURRENT-DATE` or `RANDOM`, and refers only to functions which only compute.
+
+**Every other function does more.** A counter or a temporary in `WORKING-STORAGE`, `PERFORM VARYING`, `STRING` into the result, `DISPLAY` or a `CALL` is enough. One such function can stand among those which only compute, as in `ONE (Y) + SHOW (X)`, but not two, and not beside an item which it could change:
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. NARROW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC 9(4).
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING R.
+    MOVE P TO W.
+    COMPUTE R = W + 1.
+    GOBACK.
+END FUNCTION NARROW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION NARROW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 12.
+01 N PIC 9(4).
+01 Z PIC 9(5).
+PROCEDURE DIVISION.
+    COMPUTE Z = X + NARROW (X).
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+not supported yet: the function NARROW can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+```
+
+With the `MOVE` which the message names it runs:
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. NARROW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC 9(4).
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING R.
+    MOVE P TO W.
+    COMPUTE R = W + 1.
+    GOBACK.
+END FUNCTION NARROW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION NARROW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 12.
+01 N PIC 9(4).
+01 Z PIC 9(5).
+PROCEDURE DIVISION.
+    MOVE NARROW (X) TO N.
+    COMPUTE Z = X + N.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+00025
+```
+
+**With `STICKY-LINKAGE"2"` a reference which leaves an argument out has more limits:** see [below](#sticky-linkage2-and-an-argument-which-is-left-out).
+
+**If a function ends with an error,** as a division by zero, no page tells which message comes when two functions have one, nor whether the line which another function shows is there before. Cobaltite activates them from left to right: `SHOW (X) + OVER (0)` shows the line of `SHOW`, and ends in `OVER`.
+
 ## STICKY-LINKAGE"2" and an argument which is left out
 
-With `STICKY-LINKAGE"2"` a parameter which a reference leaves out is still the argument of the reference before (HRCDRHCDIR6S). So the function can change that item, and it is refused beside the reference, whether the function calls a program or not:
+With `STICKY-LINKAGE"2"` a parameter which a reference leaves out is still the argument of the reference before (HRCDRHCDIR6S). Which item that is, nothing in the statement tells, so what stands beside such a reference is limited:
+
+| The reference | What can stand beside it |
+| --- | --- |
+| gives every argument, and its function calls no program and refers only to functions in the same way | what [the section above](#operands-and-other-functions-beside-a-reference) says |
+| leaves an argument out, itself or in a function to which its function refers, and its function only computes | literals, constants and items, but no other function |
+| the same, and its function does more than compute; or its function calls a program, whatever that does | literals and constants only |
+
+"Beside" is within one statement, one simple condition, or a subject and an object of `EVALUATE` which are compared. A subject which an abbreviated condition leaves out counts: `PUREF (X) = 1 OR CHANGE (Y)` is refused, and `PUREF (X) = 1 OR CHANGE (Y) = 7` runs. What is refused is refused before the run, also where the item beside it is given to no function:
 
 ```cobol
 $SET STICKY-LINKAGE"2"
@@ -570,8 +709,10 @@ END PROGRAM MAIN.
 ```
 
 ```text
-not supported yet: the function NEXT-ONE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+not supported yet: the function NEXT-ONE beside K, as the argument for COUNTER of NEXT-ONE is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
 ```
+
+The ways out are the argument, or the `MOVE` of the result. With `NEXT-ONE (X K)` the function can stand beside every item but `X` and `K`, which it could change:
 
 ```cobol
 $SET STICKY-LINKAGE"2"
@@ -597,11 +738,14 @@ DATA DIVISION.
 WORKING-STORAGE SECTION.
 01 X PIC 9(4) VALUE 5.
 01 K PIC 9(4) VALUE 10.
+01 Y PIC 9(4) VALUE 1.
 01 Z PIC 9(4).
 PROCEDURE DIVISION.
     COMPUTE Z = NEXT-ONE (X K).
     MOVE NEXT-ONE (X) TO Z.
     COMPUTE Z = K + Z.
+    DISPLAY Z.
+    COMPUTE Z = Y + NEXT-ONE (X K).
     DISPLAY Z.
     STOP RUN.
 END PROGRAM MAIN.
@@ -609,19 +753,12 @@ END PROGRAM MAIN.
 
 ```text
 0018
+0007
 ```
 
-Give all arguments, or use two statements. An item which was given for another parameter runs.
+**The refusal names the function which reads the argument of before,** what stands beside it, and why. After `PUREF (X K)`, `IF PUREF (X) = 1 OR PUREF (Y K2)` gives `not supported yet: the function PUREF beside PUREF (Y K2), as the argument for Q of PUREF is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item`. For a function which calls a program, as `Y + CALLER (X)`, it is `the function CALLER beside Y, as it calls a program, which can use the argument of a reference before with STICKY-LINKAGE"2"`. If another message comes after the `MOVE`, follow that one too: in `PUREF (X) = 1 OR CALLER (Y)` both results have to be moved.
 
-**What another function beside it keeps counts as an operand too.** After `PUREF (X K)`, `IF PUREF (X) = 1 OR CHANGE (K)` and `EVALUATE PUREF (X) WHEN CHANGE (K)` are refused before the run: `not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item`.
-
-**Not told yet: where an argument is left out, some statements run and give a value which depends on an order that no page tells.** After a reference which gave `K`:
-
-- `K + VIAB (X)`, where `VIAB` refers to another function without the argument, and that one changes `K`; the same through a program which the function calls;
-- `IF PUREF (X) = 1 OR PUREF (Y K2)` and `EVALUATE PUREF (X) WHEN PUREF (Y K2)`: the first `PUREF` can have `K` or `K2`;
-- a `PUREF (X)` behind an `EVALUATE` with `PUREF (Y K2)` in a `WHEN` which may not be reached.
-
-Give the argument in each reference, also inside the functions and the programs which they call. The statement then runs with that argument, or is refused with a message above.
+**Where some reference of the source leaves an argument out, two references which give it cannot stand beside each other,** as in `PUREF (X K) + PUREF (Y K2)`: the later one would have `K` or `K2`. The message is `not supported yet: the functions PUREF and PUREF in one statement`. For the same reason the run stops with `not supported yet: the function PUREF in EVALUATE` where a `WHEN` matches before one with `PUREF (Y K2)`. `MOVE` the results to items in statements before.
 
 ## Conditions and `EVALUATE`
 
@@ -801,7 +938,7 @@ These are refused before the run, with `MOVE` of the result to an item in a stat
 
 - **A reference in `SEARCH ALL`:** `not supported yet: the function COUNT in SEARCH ALL, as the number of its tests is not told; MOVE its result to an item in a statement before, and use the item`.
 - **A function which can change an operand beside it,** also in the inserted subject of an abbreviated condition, as `X = 1 OR CHANGE (X)`, and two functions which do more than compute in one inserted relation, as `SHOW (X) = 1 OR SHOW (Y)`: `MOVE` a result to an item in a statement before.
-- **Two references in one simple condition or selection object:** `not supported yet: the functions F and F in one statement; MOVE the result of the first to an item in a statement before, and use the item`.
+- **Two functions which both do more than compute, in one simple condition or selection object:** `not supported yet: the functions F and F in one statement; MOVE the result of the first to an item in a statement before, and use the item`.
 - **The receivers:** a function in the subscript or reference modification of a receiver, as `MOVE 1 TO T (NEXT (I))`, gives `not supported yet: the function NEXT in the subscript of a receiver`, or `in the reference modification of a receiver`.
 
 **Where the pages of `EVALUATE` differ, the run stops at the point where they differ,** with `not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item`:
@@ -820,8 +957,8 @@ A function which writes only its `RETURNING` item, or items below it, and uses n
 
 Each of these is refused before the run, with a message which begins with `not supported yet: the function` and names the way out; the cases of `EVALUATE` above which stop at the run are the exception:
 
-- **Where the reference stands:** a reference is taken in `MOVE`, `COMPUTE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `DISPLAY`, in `IF` with any condition, in `PERFORM UNTIL` and `PERFORM VARYING ... UNTIL`, in the `WHEN` of `SEARCH`, and in the subject, `WHEN` condition and selection object of `EVALUATE`; one in each simple condition or selection object. In other statements, in a subscript or an argument of a function, and with `ON SIZE ERROR`: `MOVE` the result to an item in a statement before, and use the item.
-- **What stands beside it:** an item which the function can change by its argument, as in `X + ADDUP (X 1)`. The way out is the same.
+- **Where the reference stands:** a reference is taken in `MOVE`, `COMPUTE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `DISPLAY`, in `IF` with any condition, in `PERFORM UNTIL` and `PERFORM VARYING ... UNTIL`, in the `WHEN` of `SEARCH`, and in the subject, `WHEN` condition and selection object of `EVALUATE`. In other statements, in a subscript or an argument of a function, and with `ON SIZE ERROR`: `MOVE` the result to an item in a statement before, and use the item.
+- **What stands beside it:** an item which the function can change by its argument, as in `X + CHANGE (X)`, and [a second function which does more than compute](#operands-and-other-functions-beside-a-reference). The way out is the same.
 - **An argument which is not in `WORKING-STORAGE` of the program,** such as an item of `LINKAGE`: `not supported yet: the function F with X as argument, which is not in WORKING-STORAGE but in LINKAGE`. `MOVE` it to an item of `WORKING-STORAGE`, and give that. If the function changes its parameter, `MOVE` the item back behind the statement.
 - **A subscript which is not checked,** with [`NOBOUND` and `NOBOUNDOPT`](table-bounds.md) in effect: `T (I)` as argument or beside the reference, `the function F beside T (I), whose subscript is not checked with NOBOUNDOPT`, and in the function a table which redefines a parameter. Give `BOUND`, for the function in front of it. A literal subscript, as `T (1)`, is taken.
 - **What the function has:** files, `ACCEPT`, `SORT`, `EXEC SQL`, `EXEC CICS`, `RETURN-CODE`, `LOCAL-STORAGE`, `EXTERNAL` and `GLOBAL` items, pointers, a reference to itself, and the call convention 1024 of `DEFAULTCALLS`.

@@ -3039,11 +3039,12 @@ impl Lowerer<'_> {
         // evaluated, from the second WHEN on.
         let at_start: Vec<Rc<Tree>> = evaluate.subject_nodes.iter().zip(&expanded).filter(|(_, e)| !**e).map(|(n, _)| n.clone()).collect();
         let subject_fail: Option<String> = (n >= 2).then(|| self.impure_under(&at_start)).flatten().map(|key| evaluate_fail(&self.prepared_name(key)));
-        // Behind a matching WHEN: the first such function in a value object of a later one.
+        // Behind a matching WHEN: the first such function in a value object of a later one, or one which leaves a link for a later reference.
+        let read = sem::user_functions::links_read(self.model);
         let object_fail: Vec<Option<String>> = (0..n)
             .map(|k| {
                 let later: Vec<Rc<Tree>> = (k + 1..n).flat_map(|j| evaluate.value_objects(j, 0)).collect();
-                self.impure_under(&later).map(|key| evaluate_fail(&self.prepared_name(key)))
+                self.impure_or_kept_under(&later, &read).map(|key| evaluate_fail(&self.prepared_name(key)))
             })
             .collect();
         let after = self.block();
@@ -3084,7 +3085,7 @@ impl Lowerer<'_> {
                 if k == 0 {
                     behind.extend(evaluate.subject_nodes.iter().zip(&expanded).skip(j + 1).filter(|(_, e)| !**e).map(|(n, _)| n.clone()));
                 }
-                let stop = self.impure_under(&behind).map(|key| (self.block(), evaluate_fail(&self.prepared_name(key))));
+                let stop = self.impure_or_kept_under(&behind, &read).map(|key| (self.block(), evaluate_fail(&self.prepared_name(key))));
                 let no = stop.as_ref().map_or(fail_target, |(block, _)| *block);
                 self.emit_object_branch(&evaluate, k, j, yes, no)?;
                 if let Some((block, text)) = stop {
@@ -3159,11 +3160,6 @@ impl Lowerer<'_> {
             self.emit_activation(key, std::slice::from_ref(node), outside, node)?;
         }
         Ok(())
-    }
-
-    /// The first activation below these nodes, in source order, whose function does more than compute its result.
-    fn impure_under(&self, nodes: &[Rc<Tree>]) -> Option<crate::activations::PreparedKey> {
-        self.prepared_under(nodes).find(|&key| !self.computes_only(key))
     }
 
     /// Whether an object is a partial expression, and then what it is without parentheses, and whether it had them. A class-name

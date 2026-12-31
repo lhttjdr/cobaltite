@@ -532,9 +532,148 @@ END PROGRAM MAIN.
 
 **`PIC X` 结果与 DBCS 类数据项比较，或在 `NCHAR"2"` 下与 NCHAR 类数据项比较**，会被拒绝，与 `PIC X` 数据项的同样比较一致：“Each operand must be either a group item or of class DBCS”（HRLHLHDBCS0ZU902）。请把结果 `MOVE` 到一个组项，再用它比较。组项结果可以使用。在 `NCHAR"2"` 下，与任何组项一样，它的长度必须与被比较的数据项相同（HRLHLHEDBC0T）。
 
+## 引用旁边的操作数和其他函数
+
+**只计算自己结果的函数，旁边可以有任意数据项和任意多个其他函数，** 在表达式中、接收项旁边和条件中都可以。没有手册说明同一个表达式中操作数和函数的求值次序，而在这里次序也看不出来：
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. ADDUP.
+DATA DIVISION.
+LINKAGE SECTION.
+01 A PIC 9(4).
+01 B PIC 9(4).
+01 R PIC 9(5).
+PROCEDURE DIVISION USING A B RETURNING R.
+    COMPUTE R = A + B.
+    GOBACK.
+END FUNCTION ADDUP.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION ADDUP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 12.
+01 Y PIC 9(4) VALUE 30.
+01 Z PIC 9(5).
+PROCEDURE DIVISION.
+    COMPUTE Z = X + ADDUP (X Y).
+    DISPLAY Z.
+    COMPUTE Z = ADDUP (1 2) + ADDUP (3 4).
+    DISPLAY Z.
+    ADD ADDUP (X Y) TO X.
+    DISPLAY X.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+00054
+00010
+0054
+```
+
+**同时满足以下各条的函数才算只做计算：**
+
+- 只存入自己的 `RETURNING` 数据项或其下属项，不存入别处；
+- 语句只有 `MOVE`、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`、`INITIALIZE`、`IF`、`EVALUATE`、`CONTINUE`、`GOBACK`、`EXIT FUNCTION` 和不带 `VARYING` 的 `PERFORM`；
+- 不使用值会自行变化的名称，如 `CURRENT-DATE` 或 `RANDOM`，并且只引用同样只做计算的函数。
+
+**其他函数都不只是计算。** 只要有 `WORKING-STORAGE` 中的计数器或临时项、`PERFORM VARYING`、向结果做 `STRING`、`DISPLAY` 或 `CALL` 中的一样就算。这样的函数可以有一个与只做计算的函数并列，如 `ONE (Y) + SHOW (X)`，但不能有两个，也不能与它可能改变的数据项并列：
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. NARROW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC 9(4).
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING R.
+    MOVE P TO W.
+    COMPUTE R = W + 1.
+    GOBACK.
+END FUNCTION NARROW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION NARROW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 12.
+01 N PIC 9(4).
+01 Z PIC 9(5).
+PROCEDURE DIVISION.
+    COMPUTE Z = X + NARROW (X).
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+not supported yet: the function NARROW can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+```
+
+按消息所说先做 `MOVE`，就可以运行：
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. NARROW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC 9(4).
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING R.
+    MOVE P TO W.
+    COMPUTE R = W + 1.
+    GOBACK.
+END FUNCTION NARROW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION NARROW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 12.
+01 N PIC 9(4).
+01 Z PIC 9(5).
+PROCEDURE DIVISION.
+    MOVE NARROW (X) TO N.
+    COMPUTE Z = X + N.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+00025
+```
+
+**使用 `STICKY-LINKAGE"2"` 时，省略实参的引用限制更多：** 见[下文](#sticky-linkage2-与省略的实参)。
+
+**如果函数因错误而结束，** 如除以零，手册没有说明两个函数都出错时先出哪条消息，也没有说明另一个函数显示的行是否已经出现。Cobaltite 从左到右激活：`SHOW (X) + OVER (0)` 先显示 `SHOW` 的行，然后在 `OVER` 中结束。
+
 ## STICKY-LINKAGE"2" 与省略的实参
 
-使用 `STICKY-LINKAGE"2"` 时，引用中省略的形参仍然是前一次引用的实参（HRCDRHCDIR6S）。因此函数可以改变那个数据项，它出现在引用旁边时会被拒绝，无论函数是否调用程序：
+使用 `STICKY-LINKAGE"2"` 时，引用中省略的形参仍然是前一次引用的实参（HRCDRHCDIR6S）。语句中看不出那是哪个数据项，因此这种引用旁边能写什么是有限制的：
+
+| 引用 | 旁边可以有什么 |
+| --- | --- |
+| 给出全部实参，其函数不调用程序，并且只引用同样如此的函数 | [上一节](#引用旁边的操作数和其他函数)所说的内容 |
+| 自己省略了实参，或其函数所引用的函数处省略了实参，而其函数只做计算 | 字面量、常量和数据项，但不能有其他函数 |
+| 同上，而其函数不只是计算；或者其函数调用程序，无论那个程序做什么 | 只能有字面量和常量 |
+
+“旁边”指同一条语句、同一个简单条件，或 `EVALUATE` 中相互比较的主题和对象。缩写条件省略的主语也算在内：`PUREF (X) = 1 OR CHANGE (Y)` 被拒绝，`PUREF (X) = 1 OR CHANGE (Y) = 7` 可以运行。拒绝都发生在运行之前，即使旁边的数据项没有给过任何函数：
 
 ```cobol
 $SET STICKY-LINKAGE"2"
@@ -570,8 +709,10 @@ END PROGRAM MAIN.
 ```
 
 ```text
-not supported yet: the function NEXT-ONE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+not supported yet: the function NEXT-ONE beside K, as the argument for COUNTER of NEXT-ONE is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
 ```
+
+替代办法是给出实参，或者先把结果 `MOVE` 出来。写成 `NEXT-ONE (X K)` 时，除了它可能改变的 `X` 和 `K`，旁边可以有任何数据项：
 
 ```cobol
 $SET STICKY-LINKAGE"2"
@@ -597,11 +738,14 @@ DATA DIVISION.
 WORKING-STORAGE SECTION.
 01 X PIC 9(4) VALUE 5.
 01 K PIC 9(4) VALUE 10.
+01 Y PIC 9(4) VALUE 1.
 01 Z PIC 9(4).
 PROCEDURE DIVISION.
     COMPUTE Z = NEXT-ONE (X K).
     MOVE NEXT-ONE (X) TO Z.
     COMPUTE Z = K + Z.
+    DISPLAY Z.
+    COMPUTE Z = Y + NEXT-ONE (X K).
     DISPLAY Z.
     STOP RUN.
 END PROGRAM MAIN.
@@ -609,19 +753,12 @@ END PROGRAM MAIN.
 
 ```text
 0018
+0007
 ```
 
-给出全部实参，或者分成两条语句。为另一个形参给出过的数据项可以运行。
+**拒绝的消息会指出读取先前实参的函数、** 它旁边的内容以及原因。在 `PUREF (X K)` 之后，`IF PUREF (X) = 1 OR PUREF (Y K2)` 给出 `not supported yet: the function PUREF beside PUREF (Y K2), as the argument for Q of PUREF is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item`。对于调用程序的函数，如 `Y + CALLER (X)`，消息是 `the function CALLER beside Y, as it calls a program, which can use the argument of a reference before with STICKY-LINKAGE"2"`。如果 `MOVE` 之后又出现另一条消息，请照那条再做：`PUREF (X) = 1 OR CALLER (Y)` 的两个结果都要先移出来。
 
-**旁边另一个函数所保留的数据项也算操作数。** 在 `PUREF (X K)` 之后，`IF PUREF (X) = 1 OR CHANGE (K)` 和 `EVALUATE PUREF (X) WHEN CHANGE (K)` 在运行前被拒绝：`not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item`。
-
-**目前还不提示：省略实参时，有些语句照常运行，其结果取决于没有手册说明的次序。** 在给出过 `K` 的引用之后：
-
-- `K + VIAB (X)`，其中 `VIAB` 引用另一个函数时省略了该实参，而那个函数改变 `K`；经由函数所调用的程序时也是如此；
-- `IF PUREF (X) = 1 OR PUREF (Y K2)` 和 `EVALUATE PUREF (X) WHEN PUREF (Y K2)`：第一个 `PUREF` 可能使用 `K`，也可能使用 `K2`；
-- `EVALUATE` 之后的 `PUREF (X)`，而该 `EVALUATE` 中不一定到达的 `WHEN` 含有 `PUREF (Y K2)`。
-
-请在每个引用中都给出该实参，包括函数内部以及函数所调用的程序中的引用。这样语句就使用该实参运行，或者以上面的消息被拒绝。
+**只要源代码中有一处引用省略了某个实参，给出该实参的两个引用就不能并列，** 如 `PUREF (X K) + PUREF (Y K2)`：后面那处引用得到的可能是 `K`，也可能是 `K2`。消息是 `not supported yet: the functions PUREF and PUREF in one statement`。出于同样的原因，如果某个 `WHEN` 已匹配，而后面的 `WHEN` 含有 `PUREF (Y K2)`，运行会停止，并给出 `not supported yet: the function PUREF in EVALUATE`。请在前面的语句中把结果 `MOVE` 到数据项。
 
 ## 条件和 `EVALUATE`
 
@@ -801,7 +938,7 @@ X AS BEFORE
 
 - **`SEARCH ALL` 中的引用：** `not supported yet: the function COUNT in SEARCH ALL, as the number of its tests is not told; MOVE its result to an item in a statement before, and use the item`。
 - **能改变旁边操作数的函数，** 缩写条件中插入的主语也算在内，如 `X = 1 OR CHANGE (X)`；以及一个插入后的关系中有两个不只是计算的函数，如 `SHOW (X) = 1 OR SHOW (Y)`：请在前一条语句中把一个结果 `MOVE` 到数据项。
-- **同一个简单条件或选择对象中的两个引用：** `not supported yet: the functions F and F in one statement; MOVE the result of the first to an item in a statement before, and use the item`。
+- **同一个简单条件或选择对象中有两个不只是计算的函数：** `not supported yet: the functions F and F in one statement; MOVE the result of the first to an item in a statement before, and use the item`。
 - **接收项：** 接收项的下标或引用修改中的函数，如 `MOVE 1 TO T (NEXT (I))`，给出 `not supported yet: the function NEXT in the subscript of a receiver` 或 `in the reference modification of a receiver`。
 
 **`EVALUATE` 的手册说法不同之处，运行在分歧处停止，** 并给出 `not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item`：
@@ -820,8 +957,8 @@ X AS BEFORE
 
 以下各项都在运行之前拒绝，消息以 `not supported yet: the function` 开头，并说明替代办法；上面在运行中停止的 `EVALUATE` 情况除外：
 
-- **引用的位置：** 引用可以写在 `MOVE`、`COMPUTE`、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`DISPLAY` 中，写在任意条件的 `IF`、`PERFORM UNTIL` 和 `PERFORM VARYING ... UNTIL`、`SEARCH` 的 `WHEN` 中，以及 `EVALUATE` 的主题、`WHEN` 条件和选择对象中；每个简单条件或选择对象一个。在其他语句、下标、函数的实参中，以及带有 `ON SIZE ERROR` 时：请在前一条语句中把结果用 `MOVE` 送到数据项，再使用该数据项。
-- **引用旁边的内容：** 函数可以通过实参改变的数据项，如 `X + ADDUP (X 1)`。替代办法相同。
+- **引用的位置：** 引用可以写在 `MOVE`、`COMPUTE`、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`DISPLAY` 中，写在任意条件的 `IF`、`PERFORM UNTIL` 和 `PERFORM VARYING ... UNTIL`、`SEARCH` 的 `WHEN` 中，以及 `EVALUATE` 的主题、`WHEN` 条件和选择对象中。在其他语句、下标、函数的实参中，以及带有 `ON SIZE ERROR` 时：请在前一条语句中把结果用 `MOVE` 送到数据项，再使用该数据项。
+- **引用旁边的内容：** 函数可以通过实参改变的数据项，如 `X + CHANGE (X)`；以及[第二个不只是计算的函数](#引用旁边的操作数和其他函数)。替代办法相同。
 - **不在程序的 `WORKING-STORAGE` 中的实参，** 例如 `LINKAGE` 的数据项：`not supported yet: the function F with X as argument, which is not in WORKING-STORAGE but in LINKAGE`。请把它 `MOVE` 到 `WORKING-STORAGE` 的数据项，再用该数据项作实参。如果函数会改变它的形参，请在该语句之后把数据项 `MOVE` 回去。
 - **不检查的下标，** 即 [`NOBOUND` 和 `NOBOUNDOPT`](table-bounds.md) 生效时：`T (I)` 作为实参或位于引用旁边，给出 `the function F beside T (I), whose subscript is not checked with NOBOUNDOPT`；函数中重定义形参的表也是如此。请设置 `BOUND`，对函数则写在函数之前。字面量下标（如 `T (1)`）可以使用。
 - **函数中的内容：** 文件、`ACCEPT`、`SORT`、`EXEC SQL`、`EXEC CICS`、`RETURN-CODE`、`LOCAL-STORAGE`、`EXTERNAL` 和 `GLOBAL` 数据项、指针、对自身的引用，以及 `DEFAULTCALLS` 的调用约定 1024。

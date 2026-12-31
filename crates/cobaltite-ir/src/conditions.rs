@@ -234,24 +234,20 @@ impl Lowerer<'_> {
     }
 
     /// The activations of a simple condition: that of the subject which it leaves out, again each time ("as if the last preceding
-    /// stated subject were inserted", fti1742953047321), then that of what is written in it.
+    /// stated subject were inserted", fti1742953047321), then those of what is written in it, each in the order of the source.
     fn emit_leaf(&mut self, leaf: &Leaf, outside: &[Rc<Tree>]) -> Result<()> {
         let subject = leaf.subject.as_slice();
-        let of_subject = self.prepared_under(subject).next();
-        let own = self.prepared_under(&leaf.nodes).next();
-        // No page tells the order of two functions of one relation; it cannot be seen where one only computes.
-        if let (Some(a), Some(b)) = (of_subject, own) {
-            if !self.computes_only(a) && !self.computes_only(b) {
-                return error(&leaf.at, two_functions(&self.prepared_name(a), &self.prepared_name(b)));
-            }
+        // No page tells the order of two functions of one relation; it cannot be seen where only one does more than compute.
+        if let (Some(a), Some(b)) = (self.impure_under(subject), self.impure_under(&leaf.nodes)) {
+            return error(&leaf.at, two_functions(&self.prepared_name(a), &self.prepared_name(b)));
         }
-        if let Some(key) = of_subject {
-            let outside: Vec<Rc<Tree>> = leaf.nodes.iter().chain(outside).cloned().collect();
-            self.emit_activation(key, subject, &outside, &leaf.at)?;
+        let beside_subject: Vec<Rc<Tree>> = leaf.nodes.iter().chain(outside).cloned().collect();
+        for key in self.prepared_under(subject) {
+            self.emit_activation(key, subject, &beside_subject, &leaf.at)?;
         }
-        if let Some(key) = own {
-            let outside: Vec<Rc<Tree>> = subject.iter().chain(outside).cloned().collect();
-            self.emit_activation(key, &leaf.nodes, &outside, &leaf.at)?;
+        let beside_own: Vec<Rc<Tree>> = subject.iter().chain(outside).cloned().collect();
+        for key in self.prepared_under(&leaf.nodes) {
+            self.emit_activation(key, &leaf.nodes, &beside_own, &leaf.at)?;
         }
         Ok(())
     }

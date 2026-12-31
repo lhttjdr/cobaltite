@@ -532,9 +532,148 @@ END PROGRAM MAIN.
 
 **`PIC X` の結果と、DBCS クラスの項目、または `NCHAR"2"` での NCHAR クラスの項目との比較**は拒否します。`PIC X` の項目の同じ比較と同じ扱いです。「Each operand must be either a group item or of class DBCS」（HRLHLHDBCS0ZU902）。結果を集団項目に `MOVE` し、それを比較してください。集団項目の結果は使えます。`NCHAR"2"` では、ほかの集団項目と同じく、比較する項目と同じ長さが必要です（HRLHLHEDBC0T）。
 
+## 参照の横のオペランドとほかの関数
+
+**自分の結果を計算するだけの関数の横には、どの項目も、ほかの関数もいくつでも書けます。** 式の中でも、受け取り項目の横でも、条件の中でも同じです。一つの式のオペランドと関数を評価する順序は、どのページも述べていません。ここでは順序の違いが結果に現れません。
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. ADDUP.
+DATA DIVISION.
+LINKAGE SECTION.
+01 A PIC 9(4).
+01 B PIC 9(4).
+01 R PIC 9(5).
+PROCEDURE DIVISION USING A B RETURNING R.
+    COMPUTE R = A + B.
+    GOBACK.
+END FUNCTION ADDUP.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION ADDUP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 12.
+01 Y PIC 9(4) VALUE 30.
+01 Z PIC 9(5).
+PROCEDURE DIVISION.
+    COMPUTE Z = X + ADDUP (X Y).
+    DISPLAY Z.
+    COMPUTE Z = ADDUP (1 2) + ADDUP (3 4).
+    DISPLAY Z.
+    ADD ADDUP (X Y) TO X.
+    DISPLAY X.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+00054
+00010
+0054
+```
+
+**次のすべてを満たす関数が、計算だけをする関数です。**
+
+- 自分の `RETURNING` 項目かその下位項目だけに格納し、ほかには格納しない。
+- 文は `MOVE`、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`、`INITIALIZE`、`IF`、`EVALUATE`、`CONTINUE`、`GOBACK`、`EXIT FUNCTION` と、`VARYING` のない `PERFORM` だけである。
+- `CURRENT-DATE` や `RANDOM` のように値がひとりでに変わる名前を使わず、参照する関数も計算だけをする。
+
+**それ以外の関数は、計算以外もする関数です。** `WORKING-STORAGE` のカウンターや一時項目、`PERFORM VARYING`、結果への `STRING`、`DISPLAY`、`CALL` のどれか一つがあれば、そうなります。このような関数は、`ONE (Y) + SHOW (X)` のように、計算だけをする関数の間に一つだけ書けます。二つは書けません。また、その関数が変えうる項目の横にも書けません。
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. NARROW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC 9(4).
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING R.
+    MOVE P TO W.
+    COMPUTE R = W + 1.
+    GOBACK.
+END FUNCTION NARROW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION NARROW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 12.
+01 N PIC 9(4).
+01 Z PIC 9(5).
+PROCEDURE DIVISION.
+    COMPUTE Z = X + NARROW (X).
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+not supported yet: the function NARROW can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+```
+
+メッセージのとおりに `MOVE` すれば、実行します。
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. NARROW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC 9(4).
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING R.
+    MOVE P TO W.
+    COMPUTE R = W + 1.
+    GOBACK.
+END FUNCTION NARROW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION NARROW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 12.
+01 N PIC 9(4).
+01 Z PIC 9(5).
+PROCEDURE DIVISION.
+    MOVE NARROW (X) TO N.
+    COMPUTE Z = X + N.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+00025
+```
+
+**`STICKY-LINKAGE"2"` を指定すると、引数を省略した参照の制限が増えます。** [次の節](#sticky-linkage2-と省略した引数)を見てください。
+
+**関数がゼロ除算などのエラーで終わる場合、** 二つの関数がどちらもエラーになるときにどのメッセージが出るか、ほかの関数が表示する行がその前に出るかは、どのページも述べていません。Cobaltite は左から右へ有効にします。`SHOW (X) + OVER (0)` は `SHOW` の行を表示し、`OVER` の中で終わります。
+
 ## STICKY-LINKAGE"2" と省略した引数
 
-`STICKY-LINKAGE"2"` を指定すると、参照で省略したパラメーターは、前の参照の引数のままです（HRCDRHCDIR6S）。関数はその項目を変えることができるので、参照の横にあれば拒否します。関数がプログラムを呼び出すかどうかには関係しません。
+`STICKY-LINKAGE"2"` を指定すると、参照で省略したパラメーターは、前の参照の引数のままです（HRCDRHCDIR6S）。それがどの項目かは文からは分からないので、そのような参照の横に書けるものには制限があります。
+
+| 参照 | 横に書けるもの |
+| --- | --- |
+| 引数をすべて書き、関数がプログラムを呼び出さず、参照する関数も同じである | [上の節](#参照の横のオペランドとほかの関数)のとおり |
+| 引数を省略している（関数の中の参照が省略している場合も含む）。関数は計算だけをする | リテラル、定数、項目。ほかの関数は書けない |
+| 同じく省略していて、関数が計算以外もする。または、関数がプログラムを呼び出す（そのプログラムが何をするかは関係しない） | リテラルと定数だけ |
+
+「横」とは、一つの文、一つの単純条件、または `EVALUATE` で比較する主題とオブジェクトの中のことです。省略した条件に挿入される主語も数えます。`PUREF (X) = 1 OR CHANGE (Y)` は拒否し、`PUREF (X) = 1 OR CHANGE (Y) = 7` は実行します。横の項目をどの関数にも渡していない場合も、実行の前に拒否します。
 
 ```cobol
 $SET STICKY-LINKAGE"2"
@@ -570,8 +709,10 @@ END PROGRAM MAIN.
 ```
 
 ```text
-not supported yet: the function NEXT-ONE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+not supported yet: the function NEXT-ONE beside K, as the argument for COUNTER of NEXT-ONE is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
 ```
+
+代わりに、引数を書くか、先に結果を `MOVE` してください。`NEXT-ONE (X K)` と書けば、この関数が変えうる `X` と `K` を除いて、どの項目も横に書けます。
 
 ```cobol
 $SET STICKY-LINKAGE"2"
@@ -597,11 +738,14 @@ DATA DIVISION.
 WORKING-STORAGE SECTION.
 01 X PIC 9(4) VALUE 5.
 01 K PIC 9(4) VALUE 10.
+01 Y PIC 9(4) VALUE 1.
 01 Z PIC 9(4).
 PROCEDURE DIVISION.
     COMPUTE Z = NEXT-ONE (X K).
     MOVE NEXT-ONE (X) TO Z.
     COMPUTE Z = K + Z.
+    DISPLAY Z.
+    COMPUTE Z = Y + NEXT-ONE (X K).
     DISPLAY Z.
     STOP RUN.
 END PROGRAM MAIN.
@@ -609,19 +753,12 @@ END PROGRAM MAIN.
 
 ```text
 0018
+0007
 ```
 
-引数をすべて書くか、2 つの文に分けてください。別のパラメーターに渡した項目は実行します。
+**拒否のメッセージは、前の引数を読む関数と、** その横にあるもの、理由を示します。`PUREF (X K)` の後の `IF PUREF (X) = 1 OR PUREF (Y K2)` では、`not supported yet: the function PUREF beside PUREF (Y K2), as the argument for Q of PUREF is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item` となります。`Y + CALLER (X)` のように関数がプログラムを呼び出す場合は、`the function CALLER beside Y, as it calls a program, which can use the argument of a reference before with STICKY-LINKAGE"2"` となります。`MOVE` した後に別のメッセージが出たら、それにも従ってください。`PUREF (X) = 1 OR CALLER (Y)` では、二つの結果をどちらも移す必要があります。
 
-**横にある別の関数が保持している項目も、オペランドとして数えます。** `PUREF (X K)` の後では、`IF PUREF (X) = 1 OR CHANGE (K)` と `EVALUATE PUREF (X) WHEN CHANGE (K)` を実行の前に拒否します：`not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item`。
-
-**まだ知らせないもの：引数を省略すると、どのページも述べていない順序によって値が変わる文が、そのまま実行されることがあります。** `K` を渡した参照の後では、次の文です。
-
-- `K + VIAB (X)`。`VIAB` がその引数を省略して別の関数を参照し、その関数が `K` を変える場合です。関数が呼び出すプログラムを通じて変える場合も同じです。
-- `IF PUREF (X) = 1 OR PUREF (Y K2)` と `EVALUATE PUREF (X) WHEN PUREF (Y K2)`。最初の `PUREF` が使うのは `K` のことも `K2` のこともあります。
-- `EVALUATE` の後の `PUREF (X)`。その `EVALUATE` の、達するとは限らない `WHEN` に `PUREF (Y K2)` がある場合です。
-
-どの参照にも引数を書いてください。関数の中の参照と、関数が呼び出すプログラムの中の参照も同じです。そうすれば、文はその引数で実行されるか、上のメッセージで拒否されます。
+**ソースのどこかの参照が引数を省略していると、その引数を渡す二つの参照は並べて書けません。** たとえば `PUREF (X K) + PUREF (Y K2)` では、後の参照の引数が `K` にも `K2` にもなりえます。メッセージは `not supported yet: the functions PUREF and PUREF in one statement` です。同じ理由で、`PUREF (Y K2)` のある `WHEN` より前の `WHEN` が一致すると、実行は `not supported yet: the function PUREF in EVALUATE` で止まります。前の文で結果を項目に `MOVE` してください。
 
 ## 条件と `EVALUATE`
 
@@ -801,7 +938,7 @@ X AS BEFORE
 
 - **`SEARCH ALL` の参照：** `not supported yet: the function COUNT in SEARCH ALL, as the number of its tests is not told; MOVE its result to an item in a statement before, and use the item`。
 - **隣のオペランドを変えうる関数。** 省略した条件に挿入される主語も含みます（`X = 1 OR CHANGE (X)`）。また、挿入後の一つの関係に計算以外もする関数が二つある場合（`SHOW (X) = 1 OR SHOW (Y)`）。前の文で一方の結果を項目に `MOVE` してください。
-- **一つの単純条件または選択オブジェクトにある二つの参照：** `not supported yet: the functions F and F in one statement; MOVE the result of the first to an item in a statement before, and use the item`。
+- **一つの単純条件または選択オブジェクトに、計算以外もする関数が二つある場合：** `not supported yet: the functions F and F in one statement; MOVE the result of the first to an item in a statement before, and use the item`。
 - **受け取り項目：** 受け取り項目の添字または参照修飾にある関数、たとえば `MOVE 1 TO T (NEXT (I))` は、`not supported yet: the function NEXT in the subscript of a receiver` または `in the reference modification of a receiver` となります。
 
 **`EVALUATE` でマニュアルの記述が異なる場所では、実行はその分かれる点で止まり、** `not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item` と示します：
@@ -820,8 +957,8 @@ X AS BEFORE
 
 次のものは、どれも実行の前に拒否します。メッセージは `not supported yet: the function` で始まり、代わりの書き方を示します。上の `EVALUATE` で実行中に止まる場合は例外です。
 
-- **参照の場所：** 参照を書けるのは、`MOVE`、`COMPUTE`、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`DISPLAY`、任意の条件の `IF`、`PERFORM UNTIL` と `PERFORM VARYING ... UNTIL`、`SEARCH` の `WHEN`、`EVALUATE` の主題、`WHEN` の条件と選択オブジェクトです。一つの単純条件または選択オブジェクトに一つです。ほかの文、添字、関数の引数、`ON SIZE ERROR` のある文では、前の文で結果を項目に `MOVE` し、その項目を使ってください。
-- **参照の隣にあるもの：** `X + ADDUP (X 1)` のように、関数が引数を通じて変えうる項目です。代わりの書き方は同じです。
+- **参照の場所：** 参照を書けるのは、`MOVE`、`COMPUTE`、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`DISPLAY`、任意の条件の `IF`、`PERFORM UNTIL` と `PERFORM VARYING ... UNTIL`、`SEARCH` の `WHEN`、`EVALUATE` の主題、`WHEN` の条件と選択オブジェクトです。ほかの文、添字、関数の引数、`ON SIZE ERROR` のある文では、前の文で結果を項目に `MOVE` し、その項目を使ってください。
+- **参照の隣にあるもの：** `X + CHANGE (X)` のように、関数が引数を通じて変えうる項目と、[計算以外もする二つ目の関数](#参照の横のオペランドとほかの関数)です。代わりの書き方は同じです。
 - **プログラムの `WORKING-STORAGE` にない引数。** たとえば `LINKAGE` の項目です：`not supported yet: the function F with X as argument, which is not in WORKING-STORAGE but in LINKAGE`。`WORKING-STORAGE` の項目に `MOVE` し、その項目を引数にしてください。関数がパラメーターを変えるなら、その文の後で項目を `MOVE` し戻します。
 - **検査されない添字。** [`NOBOUND` と `NOBOUNDOPT`](table-bounds.md) が有効なときです。引数または参照の隣にある `T (I)` は `the function F beside T (I), whose subscript is not checked with NOBOUNDOPT` となり、関数の中でパラメーターを再定義する表も同じです。`BOUND` を指定してください。関数の場合は、その関数の前に書きます。`T (1)` のようなリテラルの添字は使えます。
 - **関数の中にあるもの：** ファイル、`ACCEPT`、`SORT`、`EXEC SQL`、`EXEC CICS`、`RETURN-CODE`、`LOCAL-STORAGE`、`EXTERNAL` と `GLOBAL` の項目、ポインター、自分自身への参照、`DEFAULTCALLS` の呼び出し規約 1024。
