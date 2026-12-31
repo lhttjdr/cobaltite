@@ -24,7 +24,7 @@
 | `the address of …, as the parameters … and … have one storage by REDEFINES`（`UCA078`）、または `… are parameters with one storage: …` | 二つのパラメーターが一つの記憶域を共有し、`SET` か `ADDRESS OF` がある | [一つを `USING` から取り除く](#address-beside-redefined-parameters)か、その点を受け入れる |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | `CALL` の後に語 `PROGRAM` がある | [その語を取り除く](#the-word-program-after-call)：`CALL "SUB"` |
 | `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `LINKAGE SECTION` の外で `REDEFINES` を持つ項目、従属する項目、01 級でも 77 級でもない項目への `SET ADDRESS OF` | [全体のレコードのアドレスを設定する](#setting-the-address-of-a-redefining-item)。`LINKAGE SECTION` の外の項目は、まず `LINKAGE SECTION` に 01 級の項目として記述する |
-| `not supported: setting the address of …, as it redefines …, which is after RETURNING`、`…, which is a parameter of a method`、または `…, and the parameter … of the method has the same storage` | 固有のアドレスのない項目と同じ記憶域を持つ項目への `SET ADDRESS OF` | [`LINKAGE SECTION` に `REDEFINES` のない 01 級の項目を記述し](#setting-the-address-of-a-redefining-item)、そのアドレスを設定する |
+| `not supported yet: setting the address of …, as it redefines …, which is after RETURNING`、`…, which is a parameter of a method`、または `…, and the parameter … of the method has the same storage` | 固有のアドレスのない項目と同じ記憶域を持つ項目への `SET ADDRESS OF` | [`LINKAGE SECTION` に `REDEFINES` のない 01 級の項目を記述し](#setting-the-address-of-a-redefining-item)、そのアドレスを設定する |
 | `… names after USING, of which there can be at most 62` | Language Reference が許す数より名前が多い（HRLHLHDPF602） | 複数の項目を一つの集団にして渡す |
 
 <a id="the-item-after-returning-is-of-another-class"></a>
@@ -693,9 +693,9 @@ A 1234 B 1234
 
 **記憶域に、設定できる固有のアドレスがない場合は拒否されます：**
 
-- 見出しの `RETURNING` の後の項目：`not supported: setting the address of B, as it redefines A, which is after RETURNING`
-- メソッドのパラメーター：`not supported: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus では `SET ADDRESS OF A` を書くと B も移ります。IBM ではパラメーターでない `LINKAGE SECTION` のレコードを使います。
-- 記憶域が、それ自身に `REDEFINES` があるメソッドのパラメーターのものである項目：`not supported: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`。`REDEFINES` がなく、パラメーターでもない `LINKAGE SECTION` のレコードを使います。
+- 見出しの `RETURNING` の後の項目：`not supported yet: setting the address of B, as it redefines A, which is after RETURNING`
+- メソッドのパラメーター：`not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus では `SET ADDRESS OF A` を書くと B も移ります。IBM ではパラメーターでない `LINKAGE SECTION` のレコードを使います。
+- 記憶域が、それ自身に `REDEFINES` があるメソッドのパラメーターのものである項目：`not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`。`REDEFINES` がなく、パラメーターでもない `LINKAGE SECTION` のレコードを使います。
 
 **Java では**、上のプログラムは `run` と同じように実行できます。次のものは `run` とコンパイルしたプログラムは実行しますが、Java は拒否します：
 

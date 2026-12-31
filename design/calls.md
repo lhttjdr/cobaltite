@@ -249,13 +249,13 @@ So with B and D redefining A, and `SET ADDRESS OF B` only: D shares B's pointer 
 
 **Several parameters on one storage.** UCA078 is counted as it is: nothing is added. `Addresses::used` has the operand of ADDRESS OF too, so with `USING B C`, B and C redefining A, a SET of A or of a further D and a read of `ADDRESS OF B` is already refused with UCA078 (CALLS-1917, CALLS-1919), and accepted gives one address. Where the point is not counted (only B used, as in `USING A B C`), each parameter has its own argument and A stays `Area::Parameter` (CALLS-1186); the records which belong to no parameter share one `Based` record by rule 3. Where UCA078 is accepted, each parameter has its own `Based` record, and a statement which gives an address sets all of them (`moved_with`).
 
-**The storage has a place but no pointer of its own.** Here there is no one address to set for B, and the reason (`address_not_given`) is told before the whole-record message of `register_for`:
+**The storage has a place but no pointer of its own.** Here there is no one address to set for B, and the reason (`address_not_given`) is told before the whole-record message of `register_for`. The programs of the first three lines are valid (Enterprise COBOL 6.4 Language Reference, pp. 225, 261, 443; HRLHLHDPF602, HRLHLHPDFC03): that they are refused is a limit of Cobaltite, not a rule of a page:
 
 | Case | Result |
 | --- | --- |
-| A after RETURNING of a program's header (IBM, Micro Focus), B redefines A | `not supported: setting the address of B, as it redefines A, which is after RETURNING` (CALLS-1922). SET ADDRESS OF A keeps its own message |
-| A a parameter of a method (IBM BY VALUE, Micro Focus), only B set | `not supported: setting the address of B, as it redefines A, which is a parameter of a method` (CALLS-1923). Micro Focus: `SET ADDRESS OF A` runs, and B follows it. IBM: use a LINKAGE record which is no parameter |
-| B a parameter of a method, B and D redefine A; SET ADDRESS OF B or of D | `not supported: setting the address of D, as it redefines A, and the parameter B of the method has the same storage` (CALLS-1927): D and B would have two addresses. In a method no rule of `redefining_parameter` gives the first record the place of the parameter |
+| A after RETURNING of a program's header (IBM, Micro Focus), B redefines A | `not supported yet: setting the address of B, as it redefines A, which is after RETURNING` (CALLS-1922). SET ADDRESS OF A keeps its own message |
+| A a parameter of a method (IBM BY VALUE, Micro Focus), only B set | `not supported yet: setting the address of B, as it redefines A, which is a parameter of a method` (CALLS-1923). Micro Focus: `SET ADDRESS OF A` runs, and B follows it. IBM: use a LINKAGE record which is no parameter |
+| B a parameter of a method, B and D redefine A; SET ADDRESS OF B or of D | `not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage` (CALLS-1927): D and B would have two addresses. In a method no rule of `redefining_parameter` gives the first record the place of the parameter |
 | FUNCTION-ID with RETURNING A, B redefines A | unchanged: Micro Focus refuses it at the header (`the function F gives back A, which B redefines`); user functions of IBM and GnuCOBOL are not executed |
 | PROGRAM-ID with RETURNING, GnuCOBOL | unchanged: refused at the header |
 

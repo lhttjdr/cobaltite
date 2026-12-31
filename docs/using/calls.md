@@ -24,7 +24,7 @@ Related: [what is checked, with the evidence](../dialects/compatibility/executio
 | `the address of …, as the parameters … and … have one storage by REDEFINES` (`UCA078`), or `… are parameters with one storage: …` | `SET` or `ADDRESS OF` beside two parameters with one storage | [Take one of them out of `USING`](#address-beside-redefined-parameters), or accept the point |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | The word `PROGRAM` after `CALL` | [Take the word away](#the-word-program-after-call): `CALL "SUB"` |
 | `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `SET ADDRESS OF` an item with `REDEFINES` outside the LINKAGE SECTION, a subordinate item, or an item which is not level 01 or 77 | [Set the address of the whole record](#setting-the-address-of-a-redefining-item); for an item outside the LINKAGE SECTION, describe a level 01 item there first |
-| `not supported: setting the address of …, as it redefines …, which is after RETURNING`, `…, which is a parameter of a method`, or `…, and the parameter … of the method has the same storage` | `SET ADDRESS OF` an item whose storage is that of an item which has no address of its own | [Describe a level 01 item without `REDEFINES`](#setting-the-address-of-a-redefining-item) in the LINKAGE SECTION and set its address |
+| `not supported yet: setting the address of …, as it redefines …, which is after RETURNING`, `…, which is a parameter of a method`, or `…, and the parameter … of the method has the same storage` | `SET ADDRESS OF` an item whose storage is that of an item which has no address of its own | [Describe a level 01 item without `REDEFINES`](#setting-the-address-of-a-redefining-item) in the LINKAGE SECTION and set its address |
 | `… names after USING, of which there can be at most 62` | More names than the Language Reference allows (HRLHLHDPF602) | Pass several items as one group |
 
 ## The item after RETURNING is of another class
@@ -681,9 +681,9 @@ A 1234 B 1234
 
 **Refused where the storage has no address of its own which could be set:**
 
-- after `RETURNING` of the header: `not supported: setting the address of B, as it redefines A, which is after RETURNING`;
-- a parameter of a method: `not supported: setting the address of B, as it redefines A, which is a parameter of a method`. With Micro Focus write `SET ADDRESS OF A`, and B follows; with IBM use a LINKAGE record which is no parameter;
-- an item whose storage is a parameter of a method which itself has `REDEFINES`: `not supported: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`. Use a LINKAGE record without `REDEFINES` which is no parameter.
+- after `RETURNING` of the header: `not supported yet: setting the address of B, as it redefines A, which is after RETURNING`;
+- a parameter of a method: `not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`. With Micro Focus write `SET ADDRESS OF A`, and B follows; with IBM use a LINKAGE record which is no parameter;
+- an item whose storage is a parameter of a method which itself has `REDEFINES`: `not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`. Use a LINKAGE record without `REDEFINES` which is no parameter.
 
 **In Java** the program above runs as with `run`. Java refuses these, which `run` and compiled programs carry out:
 

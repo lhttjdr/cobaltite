@@ -6239,7 +6239,35 @@ end program S.
 WXYZ
 --- told
 B is used, but it has no address
-=== calls-1922-mf SET ADDRESS OF B, which redefines A after RETURNING (ours: A has storage and no pointer)
+=== calls-1922-ibm SET ADDRESS OF B, which redefines A after RETURNING (valid by Enterprise COBOL 6.4 Language Reference, pp. 225, 443, HRLHLHPDFC03: not supported yet)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4).
+procedure division.
+display "no" call "R" returning x goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 p redefines a pic x(4).
+procedure division returning a.
+set address of b to address of w
+move "1234" to a
+goback.
+end program R.
+--- out
+
+--- told
+not supported yet: setting the address of B, as it redefines A, which is after RETURNING
+=== calls-1922-mf SET ADDRESS OF B, which redefines A after RETURNING (valid by Enterprise COBOL 6.4 Language Reference, pp. 225, 443, HRLHLHPDFC03: not supported yet)
 --- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
@@ -6266,7 +6294,7 @@ end program R.
 --- out
 
 --- told
-not supported: setting the address of B, as it redefines A, which is after RETURNING
+not supported yet: setting the address of B, as it redefines A, which is after RETURNING
 === calls-1922-remedy-ibm The remedy: a LINKAGE record without REDEFINES beside the item after RETURNING (ours: the remedy of the guide)
 --- status 0 dialect IBM compiled yes java yes
 identification division.
@@ -6322,7 +6350,99 @@ goback.
 end program R.
 --- out
 WXYZ
-=== calls-1927-b-ibm SET ADDRESS OF B, the parameter of a method, which redefines A (ours: not supported yet)
+=== calls-1923-ibm SET ADDRESS OF B, which redefines A, a parameter of a method (valid by Enterprise COBOL 6.4 Language Reference, pp. 261, 443, HRLHLHDPF602 HRLHLHPDFC03: not supported yet)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 w pic s9(9) binary value 42.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 d redefines a pic s9(9) binary.
+procedure division using by value a.
+set address of b to address of w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+
+--- told
+not supported yet: setting the address of B, as it redefines A, which is a parameter of a method
+=== calls-1927-ibm SET ADDRESS OF D in a method whose parameter B redefines A, as D does (valid by Enterprise COBOL 6.4 Language Reference, pp. 261, 443, HRLHLHDPF602 HRLHLHPDFC03: not supported yet)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 w pic s9(9) binary value 42.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 d redefines a pic s9(9) binary.
+procedure division using by value b.
+set address of d to address of w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+
+--- told
+not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage
+=== calls-1927-b-ibm SET ADDRESS OF B, the parameter of a method, which redefines A (valid by Enterprise COBOL 6.4 Language Reference, pp. 261, 443, HRLHLHDPF602 HRLHLHPDFC03: not supported yet)
 --- status stops dialect IBM compiled yes java yes
 identification division.
 program-id. "M" recursive.
@@ -6367,7 +6487,7 @@ end class K.
 --- out
 
 --- told
-not supported: setting the address of B, as it redefines A, and the parameter B of the method has the same storage
+not supported yet: setting the address of B, as it redefines A, and the parameter B of the method has the same storage
 === calls-1928-asked-ibm D is used in a method, and only B is given an address (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307)
 --- status stops dialect IBM compiled yes java yes
 identification division.
@@ -6417,7 +6537,7 @@ end class K.
 
 --- told
 not supported: D, as it does not have storage of its own, nor is it a parameter
-=== calls-1923-mf SET ADDRESS OF B, which redefines A, a parameter of a method (ours: not supported yet)
+=== calls-1923-mf SET ADDRESS OF B, which redefines A, a parameter of a method (valid by Enterprise COBOL 6.4 Language Reference, pp. 261, 443, HRLHLHDPF602 HRLHLHPDFC03: not supported yet)
 --- status stops dialect MF compiled yes java yes
 $set ooctrl(+w)
 identification division.
@@ -6463,8 +6583,8 @@ end class K.
 --- out
 
 --- told
-not supported: setting the address of B, as it redefines A, which is a parameter of a method
-=== calls-1927-mf SET ADDRESS OF D in a method whose parameter B redefines A, as D does (ours: not supported yet)
+not supported yet: setting the address of B, as it redefines A, which is a parameter of a method
+=== calls-1927-mf SET ADDRESS OF D in a method whose parameter B redefines A, as D does (valid by Enterprise COBOL 6.4 Language Reference, pp. 261, 443, HRLHLHDPF602 HRLHLHPDFC03: not supported yet)
 --- status stops dialect MF compiled yes java yes
 $set ooctrl(+w)
 identification division.
@@ -6510,8 +6630,8 @@ end class K.
 --- out
 
 --- told
-not supported: setting the address of D, as it redefines A, and the parameter B of the method has the same storage
-=== calls-1927-b-mf SET ADDRESS OF B, the parameter of a method, which redefines A (ours: not supported yet)
+not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage
+=== calls-1927-b-mf SET ADDRESS OF B, the parameter of a method, which redefines A (valid by Enterprise COBOL 6.4 Language Reference, pp. 261, 443, HRLHLHDPF602 HRLHLHPDFC03: not supported yet)
 --- status stops dialect MF compiled yes java yes
 $set ooctrl(+w)
 identification division.
@@ -6557,7 +6677,7 @@ end class K.
 --- out
 
 --- told
-not supported: setting the address of B, as it redefines A, and the parameter B of the method has the same storage
+not supported yet: setting the address of B, as it redefines A, and the parameter B of the method has the same storage
 === calls-1928-mf SET ADDRESS OF B and then of D in a method without a parameter (HRLHLHPDF40K HRLHLHPDFC03)
 --- status 0 dialect MF compiled yes java no
 --- not yet (java) not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE

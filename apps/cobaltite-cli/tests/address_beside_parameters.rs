@@ -294,9 +294,9 @@ fn the_guide_on_setting_the_address_of_a_redefining_item_p443() {
             "not supported: A, as it does not have storage of its own, nor is it a parameter",
             "B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)",
             "B has to be BASED for ALLOCATE",
-            "not supported: setting the address of B, as it redefines A, which is after RETURNING",
-            "not supported: setting the address of B, as it redefines A, which is a parameter of a method",
-            "not supported: setting the address of D, as it redefines A, and the parameter B of the method has the same storage",
+            "not supported yet: setting the address of B, as it redefines A, which is after RETURNING",
+            "not supported yet: setting the address of B, as it redefines A, which is a parameter of a method",
+            "not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage",
         ] {
             assert!(page.contains(&format!("`{message}`")), "{message}");
         }

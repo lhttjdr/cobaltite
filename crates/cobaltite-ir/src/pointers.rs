@@ -208,7 +208,7 @@ impl Lowerer<'_> {
             return error(node, format!("not supported: setting the address of {}, which is after RETURNING", place.name));
         }
         if let Some(why) = owner.address_not_given(id, &place) {
-            return error(node, format!("not supported: setting the address of {}, {why}", place.name));
+            return error(node, format!("not supported yet: setting the address of {}, {why}", place.name));
         }
         // The register has the name which the statement has: with a parameter which redefines the record that is not its own.
         let named = |pointer: Place| Place { name: format!("ADDRESS OF {}", item.name.as_deref().unwrap_or("FILLER")), ..pointer };
