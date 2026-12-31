@@ -7,7 +7,7 @@ use crate::rows::{Fields, Tx, fields};
 use crate::templates::{Finish, Kind, Template, progress};
 use crate::words::TOKEN_LETTERS;
 use crate::{Result, bad, internal, names};
-use pm_api::{Actor, Code, DependKind, Dispatch, Duty, IssueState, Refusal, Submit};
+use pm_api::{Actor, Code, DependKind, Dispatch, Duty, IssueState, NewFile, Refusal, Submit};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -304,7 +304,11 @@ pub(crate) fn release_all(tx: &mut Tx<'_>, roles: &Roles, task: &str, why: &str)
 }
 
 pub(crate) fn hash(token: &str) -> String {
-    Sha256::digest(token.as_bytes())
+    hash_of(token.as_bytes())
+}
+
+pub(crate) fn hash_of(bytes: &[u8]) -> String {
+    Sha256::digest(bytes)
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect()
@@ -507,12 +511,15 @@ pub(crate) fn resume(tx: &mut Tx<'_>, roles: &Roles, id: &str) -> Result<Done> {
     Ok(done)
 }
 
-pub(crate) fn link_run(tx: &mut Tx<'_>, run: &str, agent: &str) -> Result<Done> {
+pub(crate) fn link_run(tx: &mut Tx<'_>, run: &str, agent: &str, by_hand: bool) -> Result<Done> {
     not_empty("agent", agent)?;
-    if tx.row("run", json!({ "id": run }))?.is_none() {
+    let Some(row) = tx.row("run", json!({ "id": run }))? else {
         return refuse(Code::NotFound, format!("There is no run {run}."));
-    }
+    };
     tx.update("run", json!({ "id": run }), json!({ "agent_id": agent }))?;
+    if by_hand {
+        crate::files::place_those_of(tx, &row, agent)?;
+    }
     Ok(Done {
         id: run.into(),
         ..Done::default()
@@ -591,13 +598,30 @@ pub(crate) fn dispatch(tx: &mut Tx<'_>, roles: &Roles, wanted: &Dispatch) -> Res
     if let Some(role) = asked.or(own.first().filter(|_| sent.is_empty())) {
         return alone(role);
     }
-    let (user, why, new) = match &wanted.user {
+    let of_agent = wanted
+        .agent
+        .as_deref()
+        .map(|a| user_of_agent(tx, a))
+        .transpose()?;
+    if let (Some(user), Some(agent)) = (&wanted.user, &of_agent)
+        && user != agent
+    {
+        return Err(bad(format!(
+            "This agent is {agent}, not {user}: leave out --user."
+        )));
+    }
+    let (user, why, new) = match wanted.user.as_ref().or(of_agent.as_ref()) {
         Some(user) => {
             let user = named(tx, &place, duty, user, wanted.role.as_deref())?;
             if roles.many(text(&user, "role")) {
                 return alone(text(&user, "id"));
             }
-            (user, "named", false)
+            let why = if of_agent.is_some() {
+                "its agent goes on"
+            } else {
+                "named"
+            };
+            (user, why, false)
         }
         None => {
             let role = match (&wanted.role, sent.as_slice()) {
@@ -620,6 +644,9 @@ pub(crate) fn dispatch(tx: &mut Tx<'_>, roles: &Roles, wanted: &Dispatch) -> Res
     let number = tx.next_number("assignment")?;
     tx.insert("assignment", json!({ "number": number, "user": user["id"], "task": place.id(), "duty": duty.name(), "since": tx.now }))?;
     let (run, token) = new_run(tx, text(&user, "id"))?;
+    if let Some(agent) = &wanted.agent {
+        tx.update("run", json!({ "id": run }), json!({ "agent_id": agent }))?;
+    }
     let warnings = warnings_in_issues(tx, &place, duty, text(&user, "id"))?;
     if place.is("issue") && place.issue["state"] == json!("todo") {
         let started = place.issue["started"].as_i64().unwrap_or(tx.now);
@@ -631,7 +658,7 @@ pub(crate) fn dispatch(tx: &mut Tx<'_>, roles: &Roles, wanted: &Dispatch) -> Res
     let mut done = of_item(place.id(), None);
     done.more = fields(json!({
         "user": user["id"], "name": user["name"], "run": run, "task": place.id(), "duty": duty.name(),
-        "issue_state": the_item(tx, place.issue_id())?["state"], "why_this_user": why, "user_is_new": new,
+        "agent": wanted.agent, "issue_state": the_item(tx, place.issue_id())?["state"], "why_this_user": why, "user_is_new": new,
     }));
     let load = crate::wake::load(tx.connection(), tx.now)?;
     done.more.insert(
@@ -646,6 +673,20 @@ pub(crate) fn dispatch(tx: &mut Tx<'_>, roles: &Roles, wanted: &Dispatch) -> Res
     done.more.insert("load".into(), load.to_json());
     token_told(&mut done, token);
     Ok(done)
+}
+
+/// Whose agent this is, by its last run.
+fn user_of_agent(tx: &Tx<'_>, agent: &str) -> Result<String> {
+    let sql = "SELECT user FROM run WHERE agent_id = ?1 ORDER BY started DESC, id DESC LIMIT 1";
+    match tx.query(sql, &[&agent])?.first() {
+        Some(run) => Ok(text(run, "user").to_owned()),
+        None => refuse(
+            Code::NotFound,
+            format!(
+                "No run had the agent {agent}: dispatch without --agent, and put the token into the message to it."
+            ),
+        ),
+    }
 }
 
 /// A user goes on with what it did in the files, when this service takes over: what a dispatch gives, without asking whether
@@ -1215,6 +1256,7 @@ pub(crate) fn submit(
     who: &Actor,
     task: &str,
     submit: &Submit,
+    logs: &[NewFile],
     scope: Option<Scope>,
 ) -> Result<Done> {
     let place = Place::of(tx, task)?;
@@ -1289,6 +1331,8 @@ pub(crate) fn submit(
             tx.insert("link", key)?;
         }
     }
+    let round = place.tasks[place.at]["round"].clone();
+    let counted = crate::files::count(tx, &author, task, &round, logs)?;
     entry(
         tx,
         &author,
@@ -1305,8 +1349,8 @@ pub(crate) fn submit(
         "state".into(),
         json!(if reviewed { "review" } else { "done" }),
     );
-    done.more
-        .insert("round".into(), place.tasks[place.at]["round"].clone());
+    done.more.insert("round".into(), round);
+    done.more.insert("files".into(), json!(counted));
     Ok(done)
 }
 

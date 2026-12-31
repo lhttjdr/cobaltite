@@ -14,7 +14,7 @@ echo "$*" >> "$FAKE/said"
 place() { echo "$FAKE/s3/${1#s3://}"; }
 case "$2" in
   cp) shift 3; case $1 in s3://*) cp "$(place "$1")" "$2" ;; *) mkdir -p "$(dirname "$(place "$2")")"; if [ -e "$FAKE/half" ]; then head -c 20 "$1"; else cat "$1"; fi > "$(place "$2")" ;; esac ;;
-  ls) p=$(place "$3"); if [ -d "$p" ]; then ls "$p"; else [ -e "$p" ] && echo "2026-12-31 21:00:00 $(stat -c %s "$p") x"; fi ;;
+  ls) p=$(place "$3"); if [ "$4" = --recursive ]; then cd "$FAKE/s3/a-private-bucket" 2>/dev/null && find pm/files -type f -printf '2026-12-31 21:00:00 %10s %p\n' 2>/dev/null; elif [ -d "$p" ]; then ls "$p"; else [ -e "$p" ] && echo "2026-12-31 21:00:00 $(stat -c %s "$p") x"; fi ;;
 esac
 """
 
@@ -62,6 +62,30 @@ class Copies(unittest.TestCase):
         for line in (self.top / "said").read_text().splitlines():
             self.assertRegex(line, r"^s3 (cp|ls) ")  # it deletes and makes nothing else
             self.assertIn("s3://a-private-bucket/pm/", line)
+
+    def test_the_contents_of_the_files(self):
+        files = self.top / "files"
+        for name, words in (("ab/ab01", "one"), ("cd/cd02", "two of them"), ("cd/.new-x", "half written")):
+            (files / name).parent.mkdir(parents=True, exist_ok=True)
+            (files / name).write_text(words)
+        sent = lambda: [line.split()[-1] for line in (self.top / "said").read_text().splitlines() if line.startswith("s3 cp")]
+        there = "s3://a-private-bucket/pm/files/"
+        self.assertEqual(self.script("--files", files), (0, "files: 2 new of 2\n"))
+        self.assertEqual(sorted(sent()), [there + "ab/ab01", there + "cd/cd02"])
+        self.assertEqual((self.top / "s3/a-private-bucket/pm/files/cd/cd02").read_text(), "two of them")
+        # Only the new one, and one which arrived with another size.
+        (files / "ab/ab03").write_text("three")
+        (self.top / "s3/a-private-bucket/pm/files/ab/ab01").write_text("o")
+        self.assertEqual(self.script("--files", files), (0, "files: 2 new of 3\n"))
+        self.assertEqual(sorted(sent()[2:]), [there + "ab/ab01", there + "ab/ab03"])
+        self.assertEqual(self.script("--files", files), (0, "files: 0 new of 3\n"))
+        (files / "ab/ab04").write_text("more than twenty letters of a file")
+        (self.top / "half").touch()
+        code, said = self.script("--files", files)
+        self.assertEqual((code, "1 files are not there or have another size" in said), (1, True), said)
+        (self.top / "fails").touch()
+        self.assertNotEqual(self.script("--files", files)[0], 0)
+        self.assertEqual(self.script("--files", self.top / "nothing")[0], 2)
 
     def test_what_fails_is_told(self):
         (self.top / "fails").touch()

@@ -387,6 +387,8 @@ types! {
         /// The issue or the task at which it stands.
         item: String,
         text: String,
+        /// Of the comment to the report of an agent: the report, `D0412`. The word of an agent, never of the user.
+        file: Option<String>,
     }
 
     /// `GET /api/workflow`: what is in force, and all labels.

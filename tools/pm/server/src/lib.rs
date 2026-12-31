@@ -2,6 +2,7 @@
 
 mod board;
 mod change;
+mod files;
 mod leads;
 mod load;
 mod machines;
@@ -90,7 +91,12 @@ impl Service {
             );
         }
         let programs = paths.database.with_file_name("checks");
+        let files = pm_core::files::Contents {
+            folder: paths.database.with_file_name("files"),
+            most: None,
+        };
         let places = Places {
+            files,
             ledger: paths.repository.join(".claude/ledger"),
             repository: paths.repository,
             programs,
@@ -286,6 +292,7 @@ impl Service {
             .iter()
             .map(|(kind, words)| (*kind, words.clone()))
             .chain(of_machines)
+            .chain(self.file_lines())
             .chain(half)
             .chain(nowhere_else)
             .chain(self.search.line_for_wake().map(|l| ("SEARCH", l)))
@@ -359,7 +366,15 @@ impl Service {
         let Some(newest) = backup::list(&self.path.with_file_name("backup"))?.pop() else {
             return Ok(false);
         };
-        let done = backup::copy_away(command, &[newest]);
+        // The contents of the files never change: those which are not there yet go after it, one by one.
+        let files = &self.config.places.files.folder;
+        let done = backup::copy_away(command, &[newest]).and_then(|()| {
+            if files.is_dir() {
+                backup::copy_away(command, &["--files".into(), files.clone()])
+            } else {
+                Ok(())
+            }
+        });
         self.say(
             "COPY",
             done.as_ref()
@@ -986,6 +1001,7 @@ async fn task_verb(
         "submit" => Request::Submit {
             task,
             submit: body(&bytes)?,
+            logs: Vec::new(), // `send` finds them
         },
         "pass" => Request::Pass {
             task,
@@ -1034,9 +1050,11 @@ async fn try_submit(
     let request = Request::Submit {
         task: task.into_inner(),
         submit: body(&bytes)?,
+        logs: Vec::new(),
     };
     let (who, of) = (service.who(&http)?, service.clone());
     let missing = web::block(move || {
+        let request = pm_core::with_logs(&of.store, &request)?;
         let checks = of.lock().checks(&who, &request)?;
         Ok::<_, Refusal>(
             checks
@@ -1322,6 +1340,7 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
                 "/items/{id}/sections/{name}/append",
                 web::post().to(append_section),
             )
+            .configure(files::routes)
             .route("/items/{id}/{part}", web::post().to(to_item))
             .route("/items/{id}/{part}", web::delete().to(from_item))
             .route("/dispatch", web::post().to(dispatch))

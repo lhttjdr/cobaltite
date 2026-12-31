@@ -66,7 +66,7 @@ nothing found: none is in none of these texts
 $ pm find locks nothing-has-this
 nothing found: locks is in 1; nothing-has-this is in none of these texts
 $ pm find a --kind letters
-letters is no kind: log, comment, review, sprint, study, integration, finding, cases, estimates, record, doc, evidence, design, row, rule, page.
+letters is no kind: report, log, comment, review, sprint, study, integration, finding, cases, estimates, record, doc, evidence, design, row, rule, page.
 [1]
 $ pm find result --in docs/locks.md
 docs/locks.md:3  Locks › Result  (doc, 12-30)
@@ -170,6 +170,32 @@ T0001 is doing (it was so already)
 $ pm -t {R0002} start
 设计师甲 · T0001-1 design · author · round 1 · since <time>
 Read: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.… brief
+# file trial.log 3 rows\n41 passed\n
+# file key.log one\nAuthorization: Bearer abcdefghijklmnop\n
+$ pm -t {R0002} file add trial.log
+D0001 log trial.log at T0001-1
+$ pm -t {R0002} file add key.log
+key.log, line 2: an Authorization line. Take it out, then give the file again.
+[1]
+$ pm -t {R0002} file add trial.log --at T0002
+designer-a has no assignment at T0002.
+[1]
+$ pm files T0001
+D0001 log      trial.log  17 B  <day>  T0001-1  designer-a
+$ pm files T0777
+There is no T0777.
+[1]
+$ pm file get D0001 --lines 2-2
+41 passed
+$ pm -t {R0001} file move D0001 T0001
+D0001 is at T0001
+$ pm -t {R0002} file add trial.log --at T0001-1
+D0002 log trial.log at T0001-1
+$ pm files T0001 --newest --kind log
+D0001 log      trial.log  17 B  <day>  T0001  designer-a
+D0002 log      trial.log  17 B  <day>  T0001-1  designer-a
+$ pm -t {R0002} file withdraw D0002
+D0002 is withdrawn
 $ pm -t {R0002} submit --try "9e041c978"
 T0001-1: the checks find nothing. It is not handed over yet.
 $ pm -t {R0002} submit "9e041c978, 32 rows" --commit 9e041c978
@@ -683,10 +709,10 @@ $ pm history T0002
 26 <day> pm add_depend T0002: - waits_for T0001; + after T0001
 28 <day> pm set_first T0002 (told to the PM: this one first): first: – → this one first
 29 <day> pm set_first T0002 (told to the PM: in its order again): first: this one first → –
-77 <day> pm waive T0002 (docs only): + waiver claim_missing
-78 <day> pm set_state T0002: state: todo → doing; started: – → <day>
-79 <day> pm set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later
-80 <day> pm set_fields T0002: small: 0 → 1
+81 <day> pm waive T0002 (docs only): + waiver claim_missing
+82 <day> pm set_state T0002: state: todo → doing; started: – → <day>
+83 <day> pm set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later
+84 <day> pm set_fields T0002: small: 0 → 1
 $ pm history java-a
 nothing was changed
 $ pm history nobody
@@ -712,49 +738,49 @@ REPORT    T0004-1 result     <day>  yours: pm start T0004-1, then the text and p
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
 $ pm history pm
 … older changes are left out
-39 <day> pm comment T0001: + entry yes
-48 <day> pm dispatch T0001-1: + user; + assignment; + run
-52 <day> pm comment T0001: + entry note 1
-53 <day> pm comment T0001: + entry note 2
-54 <day> pm comment T0001: + entry note 3
-55 <day> pm comment T0001: + entry note 4
-56 <day> pm comment T0001: + entry note 5
-57 <day> pm comment T0001: + entry note 6
-58 <day> pm comment T0001: + entry note 7
-61 <day> pm dispatch T0001-1: + assignment; + run
-63 <day> pm cause T0001-1: cause: – → rows were not compared with the pages
-64 <day> pm set_fields T0001: worktree: koopa-rs-none → repository
-67 <day> pm dispatch T0001-1: + assignment; + run
-69 <day> pm dispatch T0001-2: + user; + assignment; + run
-70 <day> pm link_run : R0006 agent_id: – → a5cee3df765e500a6
-71 <day> pm new_run T0001-2: R0006 end_reason: – → a new run; R0006 ended: – → <day>; R0006 last_activity: – → <day>; + run
-72 <day> pm withdraw T0001-2 (another first): end_reason: – → another first; until: – → <day>; R0007 end_reason: – → another first; R0007 ended: – → <day>; R0007 last_activity: – → <day>
-73 <day> pm new_user : + user
-74 <day> pm retire_user  (one is enough): java-b active: 1 → 0; java-b retire_reason: – → one is enough; java-b retired: – → <day>
-75 <day> pm activate_user : java-b active: 0 → 1; java-b retire_reason: one is enough → –; java-b retired: <day> → –
-76 <day> pm reopen T0001-1 (the pages changed): state: done → returned; round: 3 → 4; + entry Opened again: the pages changed
-77 <day> pm waive T0002 (docs only): + waiver claim_missing
-78 <day> pm set_state T0002: state: todo → doing; started: – → <day>
-79 <day> pm set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later
-80 <day> pm set_fields T0002: small: 0 → 1
-81 <day> pm new_issue T0003: + item Small one; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
-82 <day> pm set_goal 2100-01-01: + item Sprint 2100-01-01; + sprint
-83 <day> pm choose_issue T0001 (both small): + sprint_issue
-84 <day> pm choose_issue T0003 (both small): + sprint_issue
-85 <day> pm unchoose_issue T0003 (too much): - sprint_issue
-86 <day> pm cancel_sprint 2100-01-01 (holiday (told to the PM: no work that day)): cause: – → rows were not compared with the pages; outcome: – → back; red: – → row 6 too; state: planned → cancelled; + item Sprint 01-01 收尾; + issue; + item 报告;…
-87 <day> pm new_issue T0005: + item Joined; + issue; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
-93 <day> pm join T0005: joined_commit: – → abc1234
-94 <day> pm open_delivery B001: + item Delivery 1; + delivery; + item 集成用例; + task; + item 合并; + task; + item 集成测试; + task; + item 文档检查; + task; + item 推送; + task; + contains T0005; T0005 deli…
-95 <day> pm take_out_of_delivery B001 (three_ways red): - contains T0005; T0005 delivery: B001 → –; T0005 joined_commit: abc1234 → –
-96 <day> pm join T0005: joined_commit: – → abc1235
-97 <day> pm add_to_delivery B001: + contains T0005; T0005 delivery: – → B001
-98 <day> pm give_up_delivery B001 (a new round): - contains T0005; T0005 delivery: B001 → –; state: open → given_up; reason: – → a new round
-99 <day> pm new_run : + run
-107 <day> pm hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run
+48 <day> pm move_file T0001: 
+52 <day> pm dispatch T0001-1: + user; + assignment; + run
+56 <day> pm comment T0001: + entry note 1
+57 <day> pm comment T0001: + entry note 2
+58 <day> pm comment T0001: + entry note 3
+59 <day> pm comment T0001: + entry note 4
+60 <day> pm comment T0001: + entry note 5
+61 <day> pm comment T0001: + entry note 6
+62 <day> pm comment T0001: + entry note 7
+65 <day> pm dispatch T0001-1: + assignment; + run
+67 <day> pm cause T0001-1: cause: – → rows were not compared with the pages
+68 <day> pm set_fields T0001: worktree: koopa-rs-none → repository
+71 <day> pm dispatch T0001-1: + assignment; + run
+73 <day> pm dispatch T0001-2: + user; + assignment; + run
+74 <day> pm link_run : R0006 agent_id: – → a5cee3df765e500a6
+75 <day> pm new_run T0001-2: R0006 end_reason: – → a new run; R0006 ended: – → <day>; R0006 last_activity: – → <day>; + run
+76 <day> pm withdraw T0001-2 (another first): end_reason: – → another first; until: – → <day>; R0007 end_reason: – → another first; R0007 ended: – → <day>; R0007 last_activity: – → <day>
+77 <day> pm new_user : + user
+78 <day> pm retire_user  (one is enough): java-b active: 1 → 0; java-b retire_reason: – → one is enough; java-b retired: – → <day>
+79 <day> pm activate_user : java-b active: 0 → 1; java-b retire_reason: one is enough → –; java-b retired: <day> → –
+80 <day> pm reopen T0001-1 (the pages changed): state: done → returned; round: 3 → 4; + entry Opened again: the pages changed
+81 <day> pm waive T0002 (docs only): + waiver claim_missing
+82 <day> pm set_state T0002: state: todo → doing; started: – → <day>
+83 <day> pm set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later
+84 <day> pm set_fields T0002: small: 0 → 1
+85 <day> pm new_issue T0003: + item Small one; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
+86 <day> pm set_goal 2100-01-01: + item Sprint 2100-01-01; + sprint
+87 <day> pm choose_issue T0001 (both small): + sprint_issue
+88 <day> pm choose_issue T0003 (both small): + sprint_issue
+89 <day> pm unchoose_issue T0003 (too much): - sprint_issue
+90 <day> pm cancel_sprint 2100-01-01 (holiday (told to the PM: no work that day)): cause: – → rows were not compared with the pages; outcome: – → back; red: – → row 6 too; state: planned → cancelled; + item Sprint 01-01 收尾; + issue; + item 报告;…
+91 <day> pm new_issue T0005: + item Joined; + issue; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
+97 <day> pm join T0005: joined_commit: – → abc1234
+98 <day> pm open_delivery B001: + item Delivery 1; + delivery; + item 集成用例; + task; + item 合并; + task; + item 集成测试; + task; + item 文档检查; + task; + item 推送; + task; + contains T0005; T0005 deli…
+99 <day> pm take_out_of_delivery B001 (three_ways red): - contains T0005; T0005 delivery: B001 → –; T0005 joined_commit: abc1234 → –
+100 <day> pm join T0005: joined_commit: – → abc1235
+101 <day> pm add_to_delivery B001: + contains T0005; T0005 delivery: – → B001
+102 <day> pm give_up_delivery B001 (a new round): - contains T0005; T0005 delivery: B001 → –; state: open → given_up; reason: – → a new round
+103 <day> pm new_run : + run
+111 <day> pm hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run
 … more of what ends with … : pm history pm --all
 $ pm -t {R0001} log a
 No user: give your token (pm -t …). Without it you can only read. The token of an ended run is void; ask the PM.
 [1]
 $ pm -t {R0009} comment T0001 done --json
-{"change":108,"id":"T0001","number":18}
+{"change":112,"id":"T0001","number":18}

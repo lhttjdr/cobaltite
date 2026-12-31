@@ -8,6 +8,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd) bin=$HOME/.cobaltite/pm/bin units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 mkdir -p "$bin" "$units"
+mkdir -p -m 700 "$HOME/.cobaltite/pm/reports" # where the hook writes the reports of the agents
 target=${CARGO_TARGET_DIR:-$HOME/.cobaltite/pm/target}
 (cd "$here" && CARGO_TARGET_DIR=$target nice -n 10 mise exec -- cargo build --locked --release -j 2 -p pm-server -p pm-cli)
 home=$HOME/.cobaltite/pm before=$HOME/.cobaltite/pm/before-install own=(pm-compare.service pm-compare.timer pm-pool-report.service pm-server.service)

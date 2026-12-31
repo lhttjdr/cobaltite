@@ -29,6 +29,9 @@ pub(crate) struct Issue {
     pub handed: Rows,
     pub reviews: Rows,
     pub assignments: Rows,
+    /// Only in `pm/`.
+    pub files: Rows,
+    pub counted: Rows,
     pub depends: Rows,
     pub claims: BTreeSet<String>,
     pub links: Rows,
@@ -59,6 +62,9 @@ pub(crate) struct Delivery {
     pub handed: Rows,
     pub reviews: Rows,
     pub assignments: Rows,
+    /// Only in `pm/`.
+    pub files: Rows,
+    pub counted: Rows,
     pub users: BTreeMap<String, (String, i64)>,
     pub lines: Vec<Line>,
     pub keys: Vec<String>,
@@ -776,6 +782,8 @@ impl Model {
                 continue;
             };
             delivery.own.clone_from(&dump.own);
+            delivery.files = dump.list("files");
+            delivery.counted = dump.list("counted");
             // The old files know when it was pushed since; else its state is the one that was kept.
             if delivery.state != "pushed"
                 && let Some(state) = ["open", "pushed", "given_up"]

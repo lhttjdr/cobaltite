@@ -22,6 +22,8 @@ pub struct Places {
     pub repository: PathBuf,
     /// Where the programs are written to run, beside the database.
     pub programs: PathBuf,
+    /// The contents of the files, beside the database.
+    pub files: crate::files::Contents,
 }
 
 /// What is to be checked before a request.
@@ -84,6 +86,7 @@ pub(crate) fn of(tx: &Tx<'_>, request: &Request, places: &Places) -> Result<Opti
         "issue": issue, "task": task, "key": row["key"], "round": row["round"], "returns": returns_of(tx, task)?.len(),
         "small": place.issue.get("small") == Some(&json!(1)), "branch": place.issue.get("branch"), "branch_shared": !shared.is_empty(),
         "worktree": place.issue.get("worktree"), "ledger": places.ledger, "repository": places.repository,
+        "files": crate::files::for_checks(tx, &issue, if let Request::Submit { logs, .. } = request { logs } else { &[] })?,
     });
     let at = Stamp {
         task: task.into(),

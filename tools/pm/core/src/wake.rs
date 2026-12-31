@@ -210,10 +210,36 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
 }
 
 /// The kinds of lines, the most urgent first. What waits on purpose comes last.
-const KINDS: [&str; 26] = [
-    "SWITCH", "FOREIGN", "BACKUP", "COPY", "SEARCH", "TYPES", "WORKFLOW", "EPICS", "TAKEOVER",
-    "MACHINE", "BLOCKED", "RESUME", "DEAD-RUN", "LOST", "STALE", "BOX", "RED", "CAUSE", "RETURNED",
-    "REVIEW", "NOBODY", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
+const KINDS: [&str; 29] = [
+    "SWITCH",
+    "FOREIGN",
+    "BACKUP",
+    "COPY",
+    "FILES",
+    "SEARCH",
+    "TYPES",
+    "WORKFLOW",
+    "EPICS",
+    "TAKEOVER",
+    "MACHINE",
+    "BLOCKED",
+    "RESUME",
+    "DEAD-RUN",
+    "LOST",
+    "STALE",
+    "NO-REPORT",
+    "UNPLACED",
+    "BOX",
+    "RED",
+    "CAUSE",
+    "RETURNED",
+    "REVIEW",
+    "NOBODY",
+    "CLOSE",
+    "JOIN",
+    "GOAL",
+    "REPORT",
+    "PAUSED",
 ];
 
 struct Lines(Vec<Value>);
@@ -304,6 +330,9 @@ impl Reader {
             );
         }
         let runs = spool.last_runs(now);
+        for (task, since, words) in self.without_report(agents, now)? {
+            lines.add("NO-REPORT", &task, "", since, words);
+        }
         self.users_at_work(&mut lines, &runs, seen, agents, now)?;
         for owner in owners(self.connection())? {
             self.owner_lines(&mut lines, &owner, now)?;

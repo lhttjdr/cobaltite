@@ -757,7 +757,7 @@ The task is that of the assignment of the run, the user that of the run. Nothing
 - An agent asked again gives a new report each time.
 - **`NO-REPORT`** in `pm wake`: an agent with a run is finished for 10 minutes and gave no report since the last message to it. So a hook which is switched off or broken is seen.
 
-**The comment** goes to the issue, in the name of the user of the run, as an entry of its own kind (`report`):
+**The comment** goes to the issue, in the name of the user of the run. It is a comment which has the number of the report (`entry.file`), so everybody can tell it from what people say:
 
 ```
 Report D0412 · T1213-3 code, round 3 · review
@@ -797,7 +797,7 @@ Today 1,251 `.log` files of the ledger are in git, below `selfcheck/T####-logs/`
 
 - **`pm submit` takes the logs in by itself**: from `selfcheck/T####-logs/` the files `tests.log`, `suites.log`, `unit.log` and `precheck.log`, and every other `.log` there which the self-check names. One which the service has already with the same sum is not taken twice. `made` is the time of the file on the disk, so an old log is not made new. Agents write their logs where they do today, and nobody has to upload them.
 - **What was taken in is what counted**: `file_counted` keeps it with task and round, and `pm show` and `pm brief` show it to the reviewer, also when newer ones come. A hand-over without a log which its template wants is refused as today.
-- **The checks of the template read these files** (`files` in their input: number, name, `made`, path of the content, to read only), so there is one place and no rule which of two counts. `checks/proof.py` keeps its rules: green, and not older than the last commit of code by `made`. In the self-check a log is named by its path, as today, or by its number.
+- **The checks of the template read these files** (`files` in their input: number, name, `made`, path of the content, to read only), so there is one place and no rule which of two counts. `checks/proof.py` keeps its rules: green, and not older than the last commit of code by `made`. Of each name the log made last counts, on the disk or given with `pm file add`. In the self-check a log is named by its path, as today, or by its number.
 - A log with a secret refuses the hand-over, with file, line and kind.
 - Other logs and pictures: `pm file add <path>… [--at T1213-3]`, without `--at` to the own task. The kind follows from the ending; `--kind` says it. Those of an integration test go to `B308-2` in the same way, from `it/`; its cases stay in `it/B308.md` until slice 7c.
 - **The old ones stay where they are**, in git and at their paths, since self-checks and reviews name them. They are not imported. `.gitignore` gets `.claude/ledger/selfcheck/*-logs/*.log` and `.claude/ledger/it/**/*.log`; what git has already is not touched by it.
@@ -1928,7 +1928,7 @@ The Gantt is the least widespread of these libraries (224 stars on GitHub, one m
 - `rusqlite` and not `sqlx`: there is one writer, and a rule reads and writes within one transaction; asynchronous access brings nothing here. It runs on a thread of its own.
 - Server-sent events need no library. The WebSocket of the present board is not needed, since only the server sends.
 - Changes of the table structure are numbered SQL files in the server, run at the start, after a backup.
-- A new kind in a condition of a table (`entry.kind` gets `report` with slice 1g-1, `item.kind` gets `page` with 7c) needs this table built again, since SQLite changes no condition: a new one, the rows copied, the old name given to it, in one transaction with the foreign keys off and `foreign_key_check` before its end. The history plays into the new form; a test does it on a copy of a full database.
+- A new kind in a condition of a table (`item.kind` gets `page` with 7c) needs this table built again, since SQLite changes no condition: a new one, the rows copied, the old name given to it, in one transaction with the foreign keys off and `foreign_key_check` before its end. The history plays into the new form; a test does it on a copy of a full database.
 
 ### 10.3 From Rust types to TypeScript types
 

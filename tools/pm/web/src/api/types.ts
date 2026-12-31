@@ -389,7 +389,11 @@ of_user: boolean,
 /**
  * The issue or the task at which it stands.
  */
-item: string, text: string, };
+item: string, text: string, 
+/**
+ * Of the comment to the report of an agent: the report, `D0412`. The word of an agent, never of the user.
+ */
+file: string | null, };
 
 /**
  * `GET /api/workflow`: what is in force, and all labels.

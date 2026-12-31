@@ -5,14 +5,36 @@ use crate::work::hash;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::fs::{self, File};
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, PoisonError};
 use std::time::UNIX_EPOCH;
 
 const PROJECT: &str = "-home-demo-Workspaces-koopa-rs";
-/// The first message of an agent stands within the first lines, after what was handed to it.
+/// The brief of an agent stands within the first lines, after what was handed to it.
 const FIRST_LINES: usize = 400;
+
+/// Something that was said to an agent. Its words are looked at and not kept.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Message {
+    /// In thousandths of a second.
+    pub at: i64,
+    /// Of the PM or another agent. Else the notice of a finished command.
+    pub said: bool,
+    /// The run whose token stands in it, and the hash of the token.
+    pub token: Option<(String, String)>,
+    /// The issues which its first two lines name.
+    pub issues: Vec<String>,
+}
+
+/// What was read of a transcript, and how far. They only grow, and have up to 70 MB.
+#[derive(Clone, Debug, Default)]
+struct Known {
+    to: u64,
+    messages: Vec<Message>,
+}
+
+static READ: LazyLock<Mutex<HashMap<PathBuf, Known>>> = LazyLock::new(Mutex::default);
 
 /// The folder of the transcripts, `~/.claude/projects`.
 #[derive(Clone, Debug, Default)]
@@ -22,6 +44,10 @@ pub struct Agents(pub PathBuf);
 pub struct Agent {
     pub finished: bool,
     pub last_write: i64,
+    /// When Claude Code last wrote what it tells of the agent.
+    pub told: i64,
+    /// 1: the PM started it; more: another agent did. None: Claude Code says nothing of it.
+    pub depth: Option<i64>,
 }
 
 fn changed(path: &Path) -> Option<i64> {
@@ -59,25 +85,44 @@ impl Agents {
         {
             return None;
         }
-        let paths = self
-            .sessions()
-            .map(|s| s.join(format!("agent-{agent}.jsonl")));
-        let (last_write, path) = paths.filter_map(|p| Some((changed(&p)?, p))).max()?;
-        let meta = fs::read_to_string(path.with_extension("meta.json")).ok();
+        let (last_write, path) = self
+            .transcripts(agent)
+            .filter_map(|p| Some((changed(&p)?, p)))
+            .max()?;
+        let file = path.with_extension("meta.json");
+        let meta = fs::read_to_string(&file).ok();
         let meta: Option<Value> = meta.and_then(|m| serde_json::from_str(&m).ok());
         Some(Agent {
-            finished: meta.is_some_and(|m| m["finished"] == json!(true)),
+            finished: meta.as_ref().is_some_and(|m| m["finished"] == json!(true)),
             last_write,
+            told: changed(&file).unwrap_or(0),
+            depth: meta.map(|m| m["spawnDepth"].as_i64().unwrap_or(1)),
         })
     }
 
-    /// Finds the agents of runs which have none yet: `(run, hash of its token, start)`. The token stands in the first
-    /// message of the agent.
+    fn transcripts(&self, agent: &str) -> impl Iterator<Item = PathBuf> {
+        let name = format!("agent-{agent}.jsonl");
+        self.sessions().map(move |s| s.join(&name))
+    }
+
+    /// All that was said to an agent, the oldest first.
+    pub(crate) fn messages(&self, agent: &str) -> Vec<Message> {
+        let mut all: Vec<_> = self
+            .transcripts(agent)
+            .filter(|p| p.is_file())
+            .flat_map(|p| messages(&p))
+            .collect();
+        all.sort_by_key(|m| m.at);
+        all
+    }
+
+    /// Finds the agents of runs which have none yet: `(run, hash of its token, start)`. The token stands in a message to the
+    /// agent: the first one, or a later one when it goes on with another issue.
     pub fn link(&self, runs: &[(String, String, i64)]) -> Vec<(String, String)> {
         let Some(earliest) = runs.iter().map(|r| r.2).min() else {
             return Vec::new();
         };
-        let mut found = Vec::new();
+        let mut found: Vec<(String, String)> = Vec::new();
         for path in self
             .sessions()
             .flat_map(|s| folders(&s).collect::<Vec<_>>())
@@ -92,12 +137,11 @@ impl Agents {
             if changed(&path).is_none_or(|at| at < earliest) {
                 continue;
             }
-            let Some(token) = first_token(&path) else {
-                continue;
-            };
-            let hash = hash(&token);
-            if let Some((run, ..)) = runs.iter().find(|r| r.1 == hash) {
-                found.push((run.clone(), agent.to_owned()));
+            for (id, hash) in messages(&path).into_iter().filter_map(|m| m.token) {
+                if runs.iter().any(|r| r.0 == id && r.1 == hash) && !found.iter().any(|f| f.0 == id)
+                {
+                    found.push((id, agent.to_owned()));
+                }
             }
         }
         found
@@ -131,30 +175,16 @@ fn begun(path: &Path) -> Option<i64> {
         .take(FIRST_LINES);
     let at = lines.map_while(std::io::Result::ok).find_map(|l| {
         let entry: Value = serde_json::from_str(&l).ok()?;
-        (entry["type"] == json!("user")).then(|| seconds(entry["timestamp"].as_str()?))?
+        (entry["type"] == json!("user")).then(|| milliseconds(entry["timestamp"].as_str()?))?
     })?;
+    let at = at / 1000;
     all.insert(path.to_owned(), at);
     Some(at)
 }
 
 /// `2026-12-31T06:24:50.214Z` in seconds since 1970.
 pub(crate) fn seconds(at: &str) -> Option<i64> {
-    let (date, time) = at.strip_suffix('Z')?.split_once('T')?;
-    let whole = |words: &str| -> Option<[i64; 3]> {
-        let parts: Option<Vec<i64>> = words.split(['-', ':']).map(|n| n.parse().ok()).collect();
-        parts?.try_into().ok()
-    };
-    let ([year, month, day], [hour, minute, second]) =
-        (whole(date)?, whole(time.split('.').next()?)?);
-    // Years begin in March here, so that a leap day is the last one.
-    let (year, month) = if month > 2 {
-        (year, month - 3)
-    } else {
-        (year - 1, month + 9)
-    };
-    let leap = year.div_euclid(4) - year.div_euclid(100) + year.div_euclid(400);
-    let days = 365 * year + leap + (153 * month + 2) / 5 + day - 719_469;
-    Some(((days * 24 + hour) * 60 + minute) * 60 + second)
+    milliseconds(at).map(|m| m / 1000)
 }
 
 impl Agents {
@@ -217,18 +247,160 @@ impl Agents {
     }
 }
 
-fn first_token(path: &Path) -> Option<String> {
-    for line in BufReader::new(File::open(path).ok()?)
-        .lines()
-        .take(FIRST_LINES)
+/// Of a transcript, from where it was read last.
+fn messages(path: &Path) -> Vec<Message> {
+    let known = |to: Option<Known>| {
+        let mut all = READ.lock().unwrap_or_else(PoisonError::into_inner);
+        match to {
+            Some(new) => all.insert(path.to_owned(), new),
+            None => all.get(path).cloned(),
+        }
+    };
+    let mut have = known(None).unwrap_or_default();
+    let Ok(mut file) = File::open(path) else {
+        return Vec::new();
+    };
+    let length = file.metadata().map_or(0, |m| m.len());
+    if length < have.to {
+        have = Known::default(); // another file of this name
+    }
+    if length == have.to {
+        return have.messages;
+    }
+    let mut new = Vec::new();
+    if file.seek(SeekFrom::Start(have.to)).is_err()
+        || file.take(length - have.to).read_to_end(&mut new).is_err()
     {
-        let entry: Value = serde_json::from_str(&line.ok()?).unwrap_or_default();
-        if entry["type"] == json!("user") {
-            let message = entry["message"]["content"].to_string();
-            return token_in(&message).map(str::to_owned);
+        return have.messages;
+    }
+    // A line which is being written is read the next time, unless it is whole already.
+    let whole = new.iter().rposition(|b| *b == b'\n').map_or(0, |n| n + 1);
+    let rest = &new[whole..];
+    let end = if serde_json::from_slice::<Value>(rest).is_ok() {
+        new.len()
+    } else {
+        whole
+    };
+    for line in new[..end].split(|b| *b == b'\n') {
+        let line = String::from_utf8_lossy(line);
+        // Most lines are answers and results, some of them long: only these two kinds are taken apart.
+        if !line.contains("\"user\"") && !line.contains("\"queued_command\"") {
+            continue;
+        }
+        let entry: Value = serde_json::from_str(&line).unwrap_or_default();
+        if let Some(message) = message(&entry) {
+            have.messages.push(message);
         }
     }
-    None
+    have.to += end as u64;
+    known(Some(have.clone()));
+    have.messages
+}
+
+/// What a line of a transcript tells of something said to the agent (DESIGN.md, 4.9).
+fn message(entry: &Value) -> Option<Message> {
+    let (words, of) = match entry["type"].as_str()? {
+        "user" => (&entry["message"]["content"], entry),
+        "attachment" if entry["attachment"]["type"] == "queued_command" => {
+            (&entry["attachment"]["prompt"], &entry["attachment"])
+        }
+        _ => return None,
+    };
+    let parts = words.as_array().map(Vec::as_slice).unwrap_or_default();
+    if parts.iter().any(|p| p["type"] == "tool_result") {
+        return None;
+    }
+    let said = match of["origin"]["kind"].as_str() {
+        Some("task-notification") => false,
+        Some("unclassified") => return None,
+        Some(_) => true,
+        // A reminder, or the summary with which a long session goes on.
+        None if of["isMeta"] == json!(true) || of["isCompactSummary"] == json!(true) => {
+            return None;
+        }
+        // The brief.
+        None => true,
+    };
+    let text = words.as_str().map(str::to_owned).unwrap_or_else(|| {
+        let texts: Vec<_> = parts.iter().filter_map(|p| p["text"].as_str()).collect();
+        texts.join("\n")
+    });
+    let at = entry["timestamp"]
+        .as_str()
+        .or(of["timestamp"].as_str())
+        .and_then(milliseconds);
+    Some(Message {
+        // Without a time it is as old as anything: it does not take the place of one that has one.
+        at: at.unwrap_or(0),
+        said,
+        token: said
+            .then(|| token_in(&text))
+            .flatten()
+            .and_then(|t| Some((t.split_once('.')?.0.to_owned(), hash(t)))),
+        issues: if said {
+            issues_of(own_words(&text))
+        } else {
+            Vec::new()
+        },
+    })
+}
+
+/// Without what Claude Code puts before the words of the one who writes.
+fn own_words(text: &str) -> &str {
+    let mut text = text.trim_start();
+    while text.starts_with("<system-reminder") {
+        let Some(end) = text.find("</system-reminder") else {
+            break;
+        };
+        let after = text[end..].find('>').map_or(text.len(), |n| end + n + 1);
+        text = text[after..].trim_start();
+    }
+    match text.split_once('\n') {
+        Some((first, rest)) if first.starts_with("The coordinator sent a message") => {
+            rest.trim_start()
+        }
+        _ => text,
+    }
+}
+
+/// `T1309` in the first two lines.
+fn issues_of(text: &str) -> Vec<String> {
+    let lines = text.lines().filter(|l| !l.trim().is_empty()).take(2);
+    let mut found = Vec::new();
+    for line in lines {
+        for word in line.split(|c: char| !c.is_ascii_alphanumeric()) {
+            if crate::ledger::is_issue(word) && !found.iter().any(|f| f == word) {
+                found.push(word.to_owned());
+            }
+        }
+    }
+    found
+}
+
+/// `2026-12-31T06:24:50.214Z` in thousandths of a second since 1970.
+fn milliseconds(at: &str) -> Option<i64> {
+    let (date, time) = at.strip_suffix('Z')?.split_once('T')?;
+    let whole = |words: &str| -> Option<Vec<i64>> {
+        words.split(['-', ':']).map(|n| n.parse().ok()).collect()
+    };
+    let (time, part) = time.split_once('.').unwrap_or((time, "0"));
+    let ([year, month, day], [hour, minute, second]) = (
+        <[i64; 3]>::try_from(whole(date)?).ok()?,
+        <[i64; 3]>::try_from(whole(time)?).ok()?,
+    );
+    let part: i64 = format!("{part:0<3}").get(..3)?.parse().ok()?;
+    // Years begin in March here, so that a leap day is the last one.
+    let (year, month) = if month > 2 {
+        (year, month - 3)
+    } else {
+        (year - 1, month + 9)
+    };
+    let days = 365 * year + year.div_euclid(4) - year.div_euclid(100)
+        + year.div_euclid(400)
+        + (153 * month + 2) / 5
+        + day
+        - 719_469;
+    Some((((days * 24 + hour) * 60 + minute) * 60 + second) * 1000 + part)
 }
 
 /// What the PM has to see of a user at work. None: nothing is wrong.
@@ -275,6 +447,11 @@ pub fn sign(
         return (now - since > 600 && now - heard > 600).then_some(Sign::Lost);
     }
     let last = agent.map_or(0, |a| a.last_write).max(heard).max(since);
+    // It ended before it got this work, as one which goes on with a second issue: the message to it is still to come.
+    let not_told = agent.is_some_and(|a| a.last_write < since) && heard < since;
+    if task_state != "returned" && not_told && now - since <= 600 {
+        return None;
+    }
     if agent.is_some_and(|a| a.finished) {
         return Some(if task_state == "returned" {
             Sign::Returned
@@ -299,6 +476,8 @@ mod tests {
             Some(Agent {
                 finished,
                 last_write: 100_000 - ago,
+                told: 0,
+                depth: Some(1),
             })
         };
         let of = |state, linked, agent, since: i64| {
@@ -315,6 +494,13 @@ mod tests {
             Some(Sign::Returned)
         );
         assert_eq!(of("blocked", true, agent(true, 10), 10), None);
+        // It ended before it was given this work: 10 minutes for the message to it.
+        assert_eq!(of("todo", true, agent(true, 9999), 600), None);
+        assert_eq!(of("todo", true, agent(true, 9999), 601), Some(Sign::Lost));
+        assert_eq!(
+            of("returned", true, agent(true, 9999), 10),
+            Some(Sign::Returned)
+        );
         // Quiet.
         assert_eq!(of("doing", true, agent(false, 1800), 9999), None);
         assert_eq!(
@@ -352,7 +538,82 @@ mod tests {
     }
 
     #[test]
-    fn agents_are_found_by_the_token_of_their_first_message() {
+    fn each_kind_of_line_of_a_transcript() {
+        let token = format!("R0412.{}", "k".repeat(24));
+        let words = format!(
+            "The coordinator sent a message while you were working:\nT1309: go on\n{token}\nT0001 is over"
+        );
+        let reminded =
+            format!("<system-reminder id=\"a\">\nT0002\n</system-reminder id=\"a\">{words}");
+        let time = "2026-12-31T06:24:50.214Z";
+        let user = |more: Value, text: &str| {
+            let mut line =
+                json!({ "type": "user", "timestamp": time, "message": { "content": text } });
+            line.as_object_mut()
+                .unwrap()
+                .extend(more.as_object().unwrap().clone());
+            line
+        };
+        let queued = |more: Value| {
+            let mut line = json!({ "type": "attachment", "timestamp": time, "attachment": { "type": "queued_command", "prompt": words } });
+            line["attachment"]
+                .as_object_mut()
+                .unwrap()
+                .extend(more.as_object().unwrap().clone());
+            line
+        };
+        let of = |line: &Value| message(line);
+        let told = Some(Message {
+            at: 1_798_698_290_214,
+            said: true,
+            token: Some(("R0412".into(), hash(&token))),
+            issues: vec!["T1309".into()],
+        });
+        let notice = told.clone().map(|m| Message {
+            said: false,
+            token: None,
+            issues: vec![],
+            ..m
+        });
+        for form in [&user as &dyn Fn(Value, &str) -> Value, &|more, _| {
+            queued(more)
+        }] {
+            let origin = |kind: &str| json!({ "isMeta": true, "origin": { "kind": kind } });
+            assert_eq!(of(&form(origin("coordinator"), &words)), told);
+            assert_eq!(of(&form(origin("something-new"), &words)), told);
+            assert_eq!(of(&form(json!({}), &words)), told);
+            assert_eq!(of(&form(origin("task-notification"), &words)), notice);
+            assert_eq!(of(&form(origin("unclassified"), &words)), None);
+            assert_eq!(of(&form(json!({ "isMeta": true }), &words)), None);
+        }
+        assert_eq!(of(&user(json!({}), &reminded)), told);
+        assert_eq!(
+            of(&user(json!({ "isCompactSummary": true }), &words)),
+            None,
+            "the summary repeats old messages"
+        );
+        let result = json!({ "type": "user", "message": { "content": [{ "type": "tool_result", "content": words }] } });
+        assert_eq!(of(&result), None);
+        assert_eq!(of(&json!({ "type": "assistant", "message": {} })), None);
+        // The brief can stand in parts.
+        let parts = json!({ "type": "user", "timestamp": time, "message": { "content": [{ "type": "text", "text": words }] } });
+        assert_eq!(of(&parts), told);
+    }
+
+    #[test]
+    fn times() {
+        for (words, at) in [
+            ("1970-01-01T00:00:00.000Z", 0),
+            ("2024-02-29T23:59:59.5Z", 1_709_251_199_500),
+            ("2027-01-01T00:00:00Z", 1_798_761_600_000),
+        ] {
+            assert_eq!(milliseconds(words), Some(at), "{words}");
+        }
+        assert_eq!(milliseconds("yesterday"), None);
+    }
+
+    #[test]
+    fn agents_are_found_by_a_token_in_a_message_to_them() {
         let folder = tempfile::tempdir().unwrap();
         let session = |name: &str| {
             let path = folder.path().join(PROJECT).join(name).join("subagents");
@@ -374,12 +635,8 @@ mod tests {
             ),
         )
         .unwrap();
-        // The second message tells of another run: it is not its own.
-        fs::write(
-            first.join("agent-bbb.jsonl"),
-            format!("{}\n{}\n", user("no token"), user(&token("R0002", "b"))),
-        )
-        .unwrap();
+        let second = first.join("agent-bbb.jsonl");
+        fs::write(&second, format!("{}\n", user("no token"))).unwrap();
         fs::write(first.join("agent-ccc.jsonl"), user(&token("R0003", "x"))).unwrap();
         let agents = Agents(folder.path().to_owned());
         let runs = [
@@ -389,9 +646,27 @@ mod tests {
             ("R0009", "z"),
         ]
         .map(|(run, letter)| (run.to_owned(), hash(&token(run, letter)), 0));
-        assert_eq!(agents.link(&runs), [("R0001".to_owned(), "aaa".to_owned())]);
-        let later = [(runs[0].0.clone(), runs[0].1.clone(), i64::MAX)];
-        assert_eq!(agents.link(&later), [], "a transcript older than the run");
+        let of = |run: &str, agent: &str| (run.to_owned(), agent.to_owned());
+        assert_eq!(agents.link(&runs), [of("R0001", "aaa")]);
+        // It goes on with a second issue: the token comes later, in a message while it works. A line half written is read when it is whole.
+        let later = json!({ "type": "attachment", "timestamp": "2026-12-31T06:24:50.214Z", "attachment": { "type": "queued_command", "prompt": token("R0002", "b"), "origin": { "kind": "coordinator" }, "isMeta": true } }).to_string();
+        let write = |words: &str| {
+            use std::io::Write;
+            let mut file = File::options().append(true).open(&second).unwrap();
+            file.write_all(words.as_bytes()).unwrap();
+        };
+        write(&later[..90]);
+        assert_eq!(agents.link(&runs), [of("R0001", "aaa")]);
+        write(&later[90..]);
+        let mut both = agents.link(&runs);
+        both.sort();
+        assert_eq!(both, [of("R0001", "aaa"), of("R0002", "bbb")]);
+        let too_late = [(runs[0].0.clone(), runs[0].1.clone(), i64::MAX)];
+        assert_eq!(
+            agents.link(&too_late),
+            [],
+            "a transcript older than the run"
+        );
 
         assert!(!agents.find("aaa").unwrap().finished, "no meta file");
         // It went on in another session.

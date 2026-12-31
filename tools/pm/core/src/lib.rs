@@ -12,6 +12,8 @@ mod checks;
 mod claims;
 mod delivery;
 mod facts;
+pub mod files;
+mod heard;
 mod hidden;
 mod history;
 pub mod leads;
@@ -28,7 +30,6 @@ mod rows;
 mod schema;
 mod screens;
 pub mod search;
-#[allow(dead_code, reason = "the files of slice 1g use the rest of it")]
 mod secrets;
 mod spool;
 mod sprint;
@@ -52,7 +53,7 @@ pub use read::{ItemFilter, Reader, STANDS};
 pub use schema::{TABLES, Table};
 pub use screens::{BacklogQuestion, BoardQuestion};
 pub use spool::{LastRun, Spool, is_script};
-pub use store::{Config, Store, send};
+pub use store::{Config, Store, send, with_logs};
 pub use switch::Given;
 pub use templates::{Finish, Template};
 

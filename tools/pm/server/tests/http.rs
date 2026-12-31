@@ -987,7 +987,44 @@ async fn a_design_is_handed_over_only_with_its_proof() {
         "T0001-matrix.tsv",
         "what\tanswer\na\tR-1\nb\tR-2\nc\tR-3\nd\tnone: no such size\n",
     );
-    assert_eq!(submit("/api/tasks/T0001-2/submit").await.0, 200);
+    // Of a log of tests the one made last counts, on the disk or given here: a red one says so, and names itself.
+    std::fs::create_dir_all(folder.join("T0001-logs")).unwrap();
+    write(
+        "T0001-logs/tests.log",
+        "test one ... ok\ntest two ... FAILED\n",
+    );
+    let missing = submit("/api/tasks/T0001-2/submit/try").await.1;
+    let words = missing["missing"][0].as_str().unwrap();
+    assert!(
+        words.starts_with("selfcheck/T0001-logs/tests.log has a red test (two)"),
+        "{missing}"
+    );
+    let upload = |made: i64, text: &'static str| {
+        let path = format!("/api/items/T0001-2/files?kind=log&name=tests.log&made={made}");
+        let bearer = format!("Bearer {author}");
+        let client = &client;
+        async move {
+            let ask = Ask {
+                host: HOST,
+                headers: &[("Authorization", &bearer)],
+            };
+            client.ask(&ask, Method::POST, &path, text).await
+        }
+    };
+    let later = 4_000_000_000;
+    assert_eq!(upload(later, "test two ... FAILED\n").await.0, 201);
+    let missing = submit("/api/tasks/T0001-2/submit/try").await.1;
+    assert!(
+        missing["missing"][0]
+            .as_str()
+            .unwrap()
+            .starts_with("D0001/tests.log has a red test"),
+        "{missing}"
+    );
+    assert_eq!(upload(later + 1, "test two ... ok\n").await.0, 201);
+    let (status, done) = submit("/api/tasks/T0001-2/submit").await;
+    // What counted: of this name the last one, not that of the disk, which was taken in too.
+    assert_eq!((status, &done["files"]), (200, &json!(["D0002"])), "{done}");
 }
 
 /// A program which was changed in the checkout is not run: only what is committed on `main`.
@@ -2173,4 +2210,257 @@ async fn the_words_of_a_text_lead_somewhere() {
     ] {
         assert_eq!(client.get(path).await.0, status, "{path}");
     }
+}
+
+/// The head of an answer with the content of a file, and the content.
+async fn content(client: &Client, path: &str) -> (u16, Vec<(String, String)>, Vec<u8>) {
+    let app = test::init_service(App::new().configure(routes(client.service.clone()))).await;
+    let request = test::TestRequest::with_uri(path).insert_header(("Host", HOST));
+    let answer = test::call_service(&app, request.to_request()).await;
+    let head = answer.headers().iter();
+    let head = head
+        .map(|(n, v)| (n.to_string(), v.to_str().unwrap().to_owned()))
+        .collect();
+    (
+        answer.status().as_u16(),
+        head,
+        test::read_body(answer).await.to_vec(),
+    )
+}
+
+#[actix_web::test]
+async fn files_come_and_go_and_are_never_a_page() {
+    let client = Client::new();
+    client
+        .send(
+            Method::POST,
+            "/api/items",
+            json!({ "title": "Threads", "template": "software" }),
+        )
+        .await;
+    let give = |kind: &str, name: &str, bytes: &[u8]| {
+        let path = format!("/api/items/T0001/files?kind={kind}&name={name}&made=100");
+        let (client, bytes) = (&client, bytes.to_vec());
+        async move { client.ask(&HUMAN, Method::POST, &path, bytes).await }
+    };
+    let script = b"<script>fetch('/api/items', {method: 'POST'})</script>";
+    let (status, answer) = give("log", "a.html", script).await;
+    assert_eq!(
+        (status.as_u16(), &answer["file"]),
+        (201, &json!("D0001")),
+        "{answer}"
+    );
+    assert_eq!(
+        give("log", "sjis.log", b"\x93\xfa\n\x96\x7b\n").await.0,
+        201
+    );
+    assert_eq!(give("picture", "a.png", b"\x89PNG\r\n\x1a\nx").await.0, 201);
+    let head = |found: &(u16, Vec<(String, String)>, Vec<u8>), name: &str| {
+        found
+            .1
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| v.clone())
+            .unwrap_or_default()
+    };
+    for (file, media, name, bytes) in [
+        ("D0001", "text/plain; charset=utf-8", "a.html", &script[..]),
+        (
+            "D0002",
+            "application/octet-stream",
+            "sjis.log",
+            b"\x93\xfa\n\x96\x7b\n",
+        ),
+        ("D0003", "image/png", "a.png", b"\x89PNG\r\n\x1a\nx"),
+    ] {
+        let found = content(&client, &format!("/api/files/{file}/content")).await;
+        assert_eq!((found.0, &found.2[..]), (200, bytes), "{file}");
+        for (header, value) in [
+            ("content-type", media),
+            (
+                "content-disposition",
+                &format!("attachment; filename=\"{name}\""),
+            ),
+            ("x-content-type-options", "nosniff"),
+            ("content-security-policy", "default-src 'none'; sandbox"),
+            ("cross-origin-resource-policy", "same-origin"),
+        ] {
+            assert_eq!(head(&found, header), value, "{file} {header}");
+        }
+    }
+    assert_eq!(
+        content(&client, "/api/files/D0002/content?lines=2-9")
+            .await
+            .2,
+        b"\x96\x7b\n"
+    );
+    assert_eq!(
+        content(&client, "/api/files/D0002/content?lines=-1")
+            .await
+            .2,
+        b"\x96\x7b\n"
+    );
+    for path in [
+        "/api/files/D0003/content?lines=1-2",
+        "/api/files/D0001/content?lines=0-2",
+        "/api/files/D0001/content?lines=x",
+        "/api/files/x",
+    ] {
+        assert_eq!(client.get(path).await.0, 400, "{path}");
+    }
+    assert_eq!(client.get("/api/files/D0099").await.0, 404);
+
+    // What is wrong, and nobody: each with its number.
+    for (kind, name, bytes, status) in [
+        ("picture", "a.svg", &b"<svg/>"[..], 415),
+        (
+            "log",
+            "key.log",
+            b"a\nAuthorization: Bearer abcdefghijkl",
+            422,
+        ),
+        ("report", "a.md", b"a", 400),
+        ("log", "a%2Fb", b"a", 400),
+        ("other", "a", b"a", 400),
+        ("picture", "a.png", &vec![0; (4 << 20) + 1], 413),
+        ("log", "a.log", &vec![b'a'; (8 << 20) + 1], 413),
+    ] {
+        let (is, answer) = give(kind, name, bytes).await;
+        assert_eq!(is.as_u16(), status, "{kind} {name}: {answer}");
+    }
+    let path = "/api/items/T0001/files?kind=log&name=a.log&made=1";
+    assert_eq!(client.ask(&NOBODY, Method::POST, path, "a").await.0, 401);
+    let other = Ask {
+        host: "evil.example:8766",
+        ..NOBODY
+    };
+    assert_eq!(
+        client
+            .ask(&other, Method::GET, "/api/files/D0001/content", "")
+            .await
+            .0,
+        400
+    );
+
+    let listed = client
+        .get("/api/items/T0001/files?kind=log&newest=1")
+        .await
+        .1;
+    assert_eq!(listed["files"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        client
+            .send(
+                Method::POST,
+                "/api/files/D0001/move",
+                json!({ "item": "T0001-1" })
+            )
+            .await
+            .0,
+        200
+    );
+    assert_eq!(client.get("/api/files/D0001").await.1["item"], "T0001-1");
+    assert_eq!(
+        client
+            .send(Method::POST, "/api/files/D0001/withdraw", json!({}))
+            .await
+            .0,
+        200
+    );
+    assert_eq!(
+        content(&client, "/api/files/D0001/content").await.0,
+        200,
+        "by its number it is there"
+    );
+    // No bytes in the history.
+    let changes = client.get("/api/changes?item=T0001").await.1.to_string();
+    assert!(changes.contains("sjis.log") && !changes.contains("<script>"));
+    // A word which came into the list later is hidden in an old file too.
+    let words = pm_api::Request::LoadWords {
+        text: "fetch\n".into(),
+    };
+    client.service.request(&server(), &words).unwrap();
+    let hidden = String::from_utf8(content(&client, "/api/files/D0001/content").await.2).unwrap();
+    assert!(hidden.contains("<script>▇▇▇("), "{hidden}");
+}
+
+#[actix_web::test]
+async fn a_report_of_the_hook_is_read_and_found() {
+    let client = Client::new();
+    client
+        .send(
+            Method::POST,
+            "/api/items",
+            json!({ "title": "Threads", "template": "software", "small": true }),
+        )
+        .await;
+    client
+        .send(
+            Method::PATCH,
+            "/api/items/T0001",
+            json!({ "version": 1, "estimate_h": 4 }),
+        )
+        .await;
+    let given = client
+        .send(
+            Method::POST,
+            "/api/dispatch",
+            json!({ "task": "T0001-2", "role": "internal-designer" }),
+        )
+        .await;
+    let token = token(&given);
+    let agents = client
+        .folder
+        .path()
+        .join("projects/-home-demo-Workspaces-koopa-rs/s/subagents");
+    std::fs::create_dir_all(&agents).unwrap();
+    let brief = json!({ "type": "user", "timestamp": "2020-01-01T00:00:00.000Z", "message": { "content": format!("T0001\npm -t {token} brief") } });
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64;
+    std::fs::write(agents.join("agent-a1.jsonl"), format!("{brief}\n")).unwrap();
+    std::fs::write(agents.join("agent-a1.meta.json"), "{}").unwrap();
+    std::fs::create_dir_all(client.service.reports()).unwrap();
+    let told = json!({ "event": "PostToolUse", "time": now, "agent_id": "a1", "agent_type": "internal-designer", "text": "T0001 review\nDone: the zebra table\nNeeds: none" });
+    std::fs::write(client.service.reports().join("1.json"), told.to_string()).unwrap();
+    assert_eq!(client.service.take_reports().unwrap(), 1);
+
+    let reports = client.get("/api/issues/T0001/reports").await.1;
+    let report = &reports["files"][0];
+    assert_eq!(
+        (
+            &report["id"],
+            &report["item"],
+            &report["user"],
+            &report["agent"]
+        ),
+        (
+            &json!("D0001"),
+            &json!("T0001-2"),
+            &json!("designer-a"),
+            &json!("a1")
+        )
+    );
+    assert_eq!(client.get("/api/issues/T0777/reports").await.0, 404);
+    // On the page of the issue, as a comment of its own kind.
+    let issue = client.get("/api/items/T0001?with=comments").await.1;
+    assert_eq!(
+        (&issue["comments"][0]["file"], &issue["comments"][0]["user"]),
+        (&json!(1), &json!("designer-a"))
+    );
+    // Found once, in the task; the comment to it is no second hit.
+    client.service.renew_index(true).unwrap();
+    let found = client.get("/api/find?q=zebra%20table").await.1;
+    let counts: Vec<_> = found["groups"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|g| g["count"].clone())
+        .collect();
+    assert_eq!(counts, [0, 1, 0]);
+    let hit = &found["groups"][1]["hits"][0];
+    assert_eq!(
+        (&hit["id"], &hit["what"], &hit["heading"]),
+        (&json!("T0001-2"), &json!("report"), &json!("Report D0001"))
+    );
 }

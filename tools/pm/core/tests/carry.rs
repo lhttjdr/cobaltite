@@ -139,6 +139,7 @@ fn what_only_the_service_has_goes_with_it() {
     }
     test.store = Store::open(&test.path).unwrap().with(pm_core::Config {
         places: pm_core::Places {
+            files: Default::default(),
             ledger,
             repository,
             programs: test.folder.path().join("checks"),

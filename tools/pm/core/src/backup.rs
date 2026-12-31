@@ -111,6 +111,8 @@ pub struct Restored {
     pub last_change: i64,
     /// Issues whose file is newer than the backup.
     pub newer: Vec<String>,
+    /// Files whose content is not in the folder.
+    pub without_content: Vec<String>,
 }
 
 /// The lock which a running server holds beside its database.
@@ -164,6 +166,11 @@ pub fn restore(backup: &Path, database: &Path, repository: &Path, now: &str) -> 
             for row in query(&old, ids, &[]).unwrap_or_default() {
                 highest(text(&row, "id"), &mut floor);
             }
+            // One of an older form has no such table.
+            let last = query(&old, "SELECT max(number) AS n FROM file", &[]).unwrap_or_default();
+            if let Some(number) = last.first().and_then(|r| r["n"].as_i64()) {
+                floor.insert('D', number);
+            }
         }
         let to = database.with_file_name(format!(
             "{}.replaced-{now}",
@@ -204,6 +211,23 @@ pub fn restore(backup: &Path, database: &Path, repository: &Path, now: &str) -> 
                     .unwrap_or_default(),
                 &mut floor,
             );
+        }
+    }
+    // Of the files only the number stands there, in the rows of each item.
+    for entry in fs::read_dir(ledger.join("pm"))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        let words = fs::read_to_string(entry.path()).unwrap_or_default();
+        let whole: Value = serde_json::from_str(&words).unwrap_or_default();
+        let mut rows: Vec<Value> = whole["files"].as_array().cloned().unwrap_or_default();
+        if entry.file_name() == "files.jsonl" {
+            rows.extend(words.lines().filter_map(|l| serde_json::from_str(l).ok()));
+        }
+        for number in rows.iter().filter_map(|r| r["number"].as_i64()) {
+            let entry = floor.entry('D').or_default();
+            *entry = (*entry).max(number);
         }
     }
     let tree = crate::programs::output(
@@ -274,10 +298,26 @@ pub fn restore(backup: &Path, database: &Path, repository: &Path, now: &str) -> 
     };
     crate::requests::keep_version(&mut tx, &server, "setting", FLOOR, &words)?;
     tx.commit(crate::rows::fields(json!({ "user": "server", "verb": "restore", "fingerprint": "", "answer": "{}", "reason": format!("from {}", backup.display()) })))?;
+    let contents = crate::files::Contents {
+        folder: database.with_file_name("files"),
+        most: None,
+    };
+    let rows = query(
+        &connection,
+        "SELECT number, sha256 FROM file ORDER BY number",
+        &[],
+    );
+    let without_content = rows
+        .unwrap_or_default()
+        .iter()
+        .filter(|r| !contents.path(text(r, "sha256")).is_file())
+        .map(|r| crate::files::id(r["number"].as_i64().unwrap_or(0)))
+        .collect();
     Ok(Restored {
         aside,
         last_change,
         newer,
+        without_content,
     })
 }
 

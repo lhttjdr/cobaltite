@@ -122,6 +122,7 @@ pub fn start(task: &str) -> Request {
 pub fn submit(task: &str) -> Request {
     Request::Submit {
         task: task.into(),
+        logs: vec![],
         submit: Submit {
             what: "9e041c978, 4 rows".into(),
             commits: vec!["9e041c978".into()],
@@ -184,6 +185,30 @@ pub fn claim(item: &str, pattern: &str) -> Request {
     }
 }
 
+/// A row for a log, whose content nobody laid down.
+pub fn a_file(name: &str) -> NewFile {
+    NewFile {
+        kind: FileKind::Log,
+        name: name.into(),
+        size: 5,
+        sha256: format!("{name:0>64}"),
+        media: "text/plain".into(),
+        utf8: true,
+        made: START,
+        commit: Some("1a2b3c4d5e".into()),
+        masked: 0,
+    }
+}
+
+pub fn heard(agent: &str, at: i64) -> Heard {
+    Heard {
+        by: HeardBy::Handback,
+        agent: agent.into(),
+        agent_type: "java-engineer".into(),
+        at,
+    }
+}
+
 impl Test {
     /// No roles, no templates: as the service finds a new database.
     pub fn empty() -> Test {
@@ -193,6 +218,10 @@ impl Test {
         let clock = now.clone();
         let config = Config {
             places: Places {
+                files: pm_core::files::Contents {
+                    folder: folder.path().join("files"),
+                    most: None,
+                },
                 ledger: folder.path().join("ledger"),
                 repository: folder.path().join("repository"),
                 programs: folder.path().join("checks"),
@@ -436,5 +465,87 @@ impl Test {
                 agent: run,
             },
         );
+    }
+
+    fn transcripts(&self) -> PathBuf {
+        let folder = self
+            .folder
+            .path()
+            .join("projects/-home-demo-Workspaces-koopa-rs/s1/subagents");
+        std::fs::create_dir_all(&folder).unwrap();
+        folder
+    }
+
+    /// Adds a line to the transcript of an agent: `kind` is that of its origin, none for the brief. `at` counts from START.
+    pub fn said(&self, agent: &str, at: i64, kind: Option<&str>, words: &str) {
+        self.line(agent, at, kind, words, false);
+    }
+
+    /// The same, as it stands when it came while the agent worked.
+    pub fn said_meanwhile(&self, agent: &str, at: i64, kind: Option<&str>, words: &str) {
+        self.line(agent, at, kind, words, true);
+    }
+
+    fn line(&self, agent: &str, at: i64, kind: Option<&str>, words: &str, meanwhile: bool) {
+        use std::io::Write;
+        let sql = "SELECT strftime('%Y-%m-%dT%H:%M:%S.000Z', ?1, 'unixepoch')";
+        let reader = self.store.reader().unwrap();
+        let time: String = reader
+            .connection()
+            .query_row(sql, [START + at], |r| r.get(0))
+            .unwrap();
+        let mut line = if meanwhile {
+            json!({ "type": "attachment", "timestamp": time, "attachment": { "type": "queued_command", "prompt": words } })
+        } else {
+            json!({ "type": "user", "timestamp": time, "message": { "content": words } })
+        };
+        if let Some(kind) = kind {
+            let of = if meanwhile {
+                &mut line["attachment"]
+            } else {
+                &mut line
+            };
+            of["origin"] = json!({ "kind": kind });
+        }
+        let path = self.transcripts().join(format!("agent-{agent}.jsonl"));
+        let mut file = std::fs::File::options()
+            .create(true)
+            .append(true)
+            .open(&path)
+            .unwrap();
+        writeln!(file, "{line}").unwrap();
+        self.written(&path, at);
+        if !path.with_extension("meta.json").exists() {
+            self.meta(agent, at, json!({ "spawnDepth": 1 }));
+        }
+    }
+
+    pub fn meta(&self, agent: &str, at: i64, meta: Value) {
+        let path = self.transcripts().join(format!("agent-{agent}.meta.json"));
+        std::fs::write(&path, meta.to_string()).unwrap();
+        self.written(&path, at);
+    }
+
+    fn written(&self, path: &std::path::Path, at: i64) {
+        let at = std::time::UNIX_EPOCH + std::time::Duration::from_secs((START + at) as u64);
+        let file = std::fs::File::options().append(true).open(path).unwrap();
+        file.set_modified(at).unwrap();
+    }
+
+    /// What the hook writes.
+    pub fn hook(&self, event: &str, at: i64, agent: &str, text: &str) {
+        let folder = self.folder.path().join("reports");
+        std::fs::create_dir_all(&folder).unwrap();
+        let time = (START + at) * 1000 + 500;
+        let told = json!({ "event": event, "time": time, "agent_id": agent, "agent_type": "task-investigator", "tool_use_id": null, "text": text });
+        let name = format!("{time:015}-{agent}-{event}.json");
+        std::fs::write(folder.join(name), told.to_string()).unwrap();
+    }
+
+    /// The service looks at the folder of the hook, so many seconds after START.
+    pub fn take(&mut self, at: i64) -> usize {
+        self.now.store(START + at, Ordering::SeqCst);
+        let folder = self.folder.path().join("reports");
+        self.store.take_reports(&folder).unwrap()
     }
 }

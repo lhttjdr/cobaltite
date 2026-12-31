@@ -473,6 +473,32 @@ fn every_request() -> Vec<(&'static str, Request)> {
             },
         ),
         (
+            "pm",
+            Request::AddFile {
+                item: "T0004".into(),
+                file: a_file("a.log"),
+            },
+        ),
+        (
+            "server",
+            Request::AddReport {
+                file: NewFile {
+                    kind: FileKind::Report,
+                    ..a_file("report.md")
+                },
+                heard: heard("a1", 1),
+                run: None,
+            },
+        ),
+        (
+            "pm",
+            Request::MoveFile {
+                file: 1,
+                item: "T0004-2".into(),
+            },
+        ),
+        ("pm", Request::WithdrawFile { file: 2 }),
+        (
             "human",
             Request::Move {
                 task: "T0004-1".into(),

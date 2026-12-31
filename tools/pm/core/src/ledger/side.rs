@@ -1,5 +1,6 @@
 //! What the old format has no place for: `pm/<id>.json`, one file for each issue, sprint and delivery which this service
-//! touched, with its rows as they are; `pm/users.jsonl`, `pm/runs.jsonl` and `pm/templates.jsonl`.
+//! touched, with its rows as they are; `pm/users.jsonl`, `pm/runs.jsonl`,
+//! `pm/templates.jsonl` and `pm/files.jsonl`.
 //!
 //! An issue whose old files are as this service wrote them is taken from its rows, so nothing of it is lost. When somebody
 //! changed the old files since, they rule, and the rows give only what those cannot say.
@@ -15,11 +16,21 @@ use std::collections::BTreeMap;
 
 /// The rows of each table which belong to an item, for one that has tasks: which of them, by its number `?1`.
 /// A test looks whether each table of an item stands here or is written elsewhere.
-pub(crate) const TABLES: [(&str, &str, &str); 12] = [
+pub(crate) const TABLES: [(&str, &str, &str); 14] = [
     (
         "tasks",
         "task",
         "SELECT i.position, i.title, i.short, i.state, s.* FROM task s JOIN item i ON i.id = s.item WHERE i.parent = ?1 ORDER BY i.position",
+    ),
+    (
+        "files",
+        "file",
+        "SELECT * FROM file WHERE item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task') ORDER BY number",
+    ),
+    (
+        "counted",
+        "file_counted",
+        "SELECT * FROM file_counted WHERE task IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task') ORDER BY task, round, file",
     ),
     (
         "entries",
@@ -94,6 +105,8 @@ pub(crate) struct Side {
     pub runs: Vec<Fields>,
     /// Every version of each template: the rows of the issues name them.
     pub templates: Vec<Fields>,
+    /// Reports of which nobody knows whose they are.
+    pub files: Vec<Fields>,
 }
 
 fn rows_of(value: &Value) -> Vec<Fields> {
@@ -118,8 +131,9 @@ impl Dump {
         let mut rows = BTreeMap::new();
         for (name, _, sql) in TABLES {
             let mut found = tx.query(sql, &[&id])?;
-            // The order says it; a number is given anew with each taking over. That of a comment stays: answers name it.
-            if name != "entries" {
+            // The order says it; a number is given anew with each taking over. That of a comment stays: answers name it; and that of
+            // a file, which has its comment and the hand-overs at which it counted.
+            if !matches!(name, "entries" | "files") {
                 found.iter_mut().for_each(|r| drop(r.remove("number")));
             }
             rows.insert(name.to_owned(), found);
@@ -223,6 +237,7 @@ impl Side {
                 "pm/users.jsonl" => side.users = lines(),
                 "pm/runs.jsonl" => side.runs = lines(),
                 "pm/templates.jsonl" => side.templates = lines(),
+                "pm/files.jsonl" => side.files = lines(),
                 _ => {
                     if let (Some(id), Some(dump)) = (
                         path.strip_prefix("pm/")
@@ -248,6 +263,8 @@ impl Side {
             let Some(issue) = model.issues.get_mut(id) else {
                 continue;
             };
+            issue.files = dump.list("files");
+            issue.counted = dump.list("counted");
             if dump.sum == sum(snapshot, id, paths.get(id)) {
                 whole(issue, dump, id);
             } else {
