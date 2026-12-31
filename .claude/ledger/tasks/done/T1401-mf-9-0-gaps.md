@@ -2,7 +2,7 @@
 id: T1401
 title: "Micro Focus 9.0: what a valid program of this release meets here - refused, misread or told as not known at this release"
 short: "Micro Focus 9.0：清点这一版的合法程序在这里会被拒绝或算错的地方"
-state: running
+state: merged
 priority: high
 size: M
 estimate_h: 3
