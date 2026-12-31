@@ -2,6 +2,7 @@
 id: T1195
 title: "Micro Focus: $SET between statements, first SWITCH-TYPE, REMAINDER, RETRYLOCK"
 short: "Micro Focus：语句之间的 $SET 被拒绝"
+batch: 307
 state: merge-queue
 priority: high
 size: M

@@ -2,6 +2,7 @@
 id: T1203
 title: "Micro Focus: a contained program with RETURNING is refused"
 short: "Micro Focus：内含程序带 RETURNING 被拒绝"
+batch: 307
 state: merge-queue
 priority: high
 size: S

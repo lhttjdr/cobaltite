@@ -1,0 +1,12 @@
+# T1304 code, branch t1304-join-check on main; tooling only
+reader	P1, P2: who reads the result of the gate: only gate_red in M; pool-lane.sh writes it	grep gate M, pool-lane.sh:46-53
+reader	P3: who uses the key of a test binary: chosen, without_a_test, nothing_ran, run; tests-for.py says --lib for both	J: unit, matches
+reader	P5: every use of the folder of the script: keys, jacoco, oracle-ready, verdict, skips from the installed one	grep "\$S" M
+control	P1: each source of a false green (exit 1, 137, none, part, nothing, clippy empty or unfinished)	pool_merge_test.py: red with the version before
+control	P2: gate.end before clippy.json	test_the_end_comes_before_the_files_beside_it
+control	P3	join_check_test.py: test_library_and_program_of_a_crate_both_run, test_a_selection_of_which_nothing_ran
+control	P4	test_each_task_has_its_folder
+control	P5	test_a_copy_elsewhere_uses_the_lock_and_logs_of_the_installed_one
+control	P6	test_what_is_left_to_the_full_test_is_told, test_a_part_is_not_ok, test_a_step_without_an_end; branch_check_test.py test_the_first_error; pool_merge_test.py test_an_interruption_while_it_waits_for_a_place
+claim	not proven: no whole pool-merge has run with these copies; the coverage lane ran on a machine only with a quick test in its place	report of T1304
+cause	P1 to P4: silence was read as success. Searched in M and J for each `ok` and `green`: each now needs a positive line	gate_red; told; nothing_ran; main

@@ -1,0 +1,25 @@
+pool-run: took i-01708e42b0b4ba351 (2 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+
+running 1 test
+test address_cases ... FAILED
+
+failures:
+
+---- address_cases stdout ----
+
+thread 'address_cases' (1055367) panicked at apps/cobaltite-cli/tests/call_cases.rs:231:5:
+only in the cases or only in the table: ["CALLS-1196", "CALLS-1900"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    address_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test call_cases`
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

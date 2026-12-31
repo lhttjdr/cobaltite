@@ -1,0 +1,54 @@
+pool-run: took i-0cf5d474bea9efec0 (1 other runs there)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 10.20s
+EQUAL 303-debug r exit=0 out='M 3 -13\nin C\nC -01\n'
+EQUAL 303-debug c exit=0 out='M 3 -13\nin C\nC -01\n'
+EQUAL 303-debug J exit=0 out='M 3 -13\nin C\nC -01\n'
+EQUAL 303-debug K exit=0
+EQUAL 303-debug L exit=1
+shown 303-debug G exit=0
+EQUAL 303-debug F exit=0
+EQUAL 303-plain r exit=0 out='C -01\n'
+EQUAL 303-plain c exit=0 out='C -01\n'
+EQUAL 303-plain J exit=0 out='C -01\n'
+EQUAL 303-plain K exit=0
+EQUAL 303-plain L exit=1
+shown 303-plain G exit=0
+EQUAL 303-late r exit=0 out='M 3 -13\nin C\nC -13\n'
+EQUAL 303-late c exit=0 out='M 3 -13\nin C\nC -13\n'
+EQUAL 303-late J exit=0 out='M 3 -13\nin C\nC -13\n'
+EQUAL 309-debug r exit=0 out='[101:apple   ]\n[trace       ]\n[102:pear    ]\n[trace       ]\n'
+EQUAL 309-debug c exit=0 out='[101:apple   ]\n[trace       ]\n[102:pear    ]\n[trace       ]\n'
+EQUAL 309-debug J exit=0 out='[101:apple   ]\n[trace       ]\n[102:pear    ]\n[trace       ]\n'
+EQUAL 309-debug K exit=0
+EQUAL 309-debug L exit=0
+shown 309-debug G exit=0
+EQUAL 309-debug F exit=0
+EQUAL 309-plain r exit=0 out='[101:apple   ]\n[102:pear    ]\n'
+EQUAL 309-plain c exit=0 out='[101:apple   ]\n[102:pear    ]\n'
+EQUAL 309-plain J exit=0 out='[101:apple   ]\n[102:pear    ]\n'
+EQUAL 309-plain K exit=0
+EQUAL 309-plain L exit=0
+shown 309-plain G exit=0
+EQUAL 310-clause I exit=0
+EQUAL 310-file I exit=0
+EQUAL 314-plain r exit=0 out='M\n'
+EQUAL 314-plain c exit=0 out='M\n'
+EQUAL 314-plain J exit=0 out='M\n'
+EQUAL 314-plain K exit=0
+EQUAL 314-plain k exit=0
+EQUAL 314-plain G exit=0
+EQUAL 314-debug r exit=0 out='M\nab   \n'
+EQUAL 314-debug c exit=0 out='M\nab   \n'
+EQUAL 314-debug J exit=0 out='M\nab   \n'
+EQUAL 314-debug K exit=0
+EQUAL 314-debug k exit=0
+EQUAL 314-debug G exit=0
+EQUAL 314-short k exit=1
+EQUAL 314-short-plain r exit=0 out='M\n'
+EQUAL 314-short-plain c exit=0 out='M\n'
+EQUAL 314-short-plain J exit=0 out='M\n'
+EQUAL 314-short-plain k exit=0
+TOTAL 48 runs, judged 44, equal 44, different 0
+pool-run: sccache: Compile requests 25 Cache hits 23 Cache misses 0 Non-cacheable calls 2 

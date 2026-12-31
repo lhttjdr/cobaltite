@@ -124,10 +124,11 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 
 ## Result
 
-Now (after code return 1): one commit 556f24cf3 on batch306 5d88baf43, branch t1125-checks-2, worktree ../koopa-rs-t1125-2. precheck against 5d88baf43 ok on all steps; call_cases 13, flow_trace 48, interp sql 515 passed (selfcheck/T1125-logs). The reds of the earlier base are gone.
+Now (after code return 2): one commit eb76fe61a on batch306 5d88baf43, branch t1125-checks-2, worktree ../koopa-rs-t1125-2. precheck against 5d88baf43 ok on all steps; call_cases 13, flow_trace 48, interp sql 515 passed (selfcheck/T1125-logs). The reds of the earlier base are gone.
 
 - Affected, beside the list below: Micro Focus programs with SET pointer UP BY or DOWN BY keep their marks over it (a later use stops; CHK-155) and carry them with MOVE (a MOVE which stopped goes on with HOSTFD; CHK-156). Told in docs/using/other-results.md (en, zh, ja).
 - CHK-157 and 158: defects of Java, T1312.
+- Return 2: the item of RETURNING of CALL and INVOKE keeps its marks until it gets a value in every program which can have undefined bytes (HOSTFD, ACCEPT ... FROM ENVIRONMENT, IBM), in all ways which execute it (CHK-146, 147, 160 to 162). Affected: such programs now stop at a later use where ON EXCEPTION was done; 146 and 147 newly in Java. A function gives its value into an item of its own, so nothing is visible there.
 
 Code of slices 1, 2 and 4 of the passed design (a90f9427a), branch t1125-checks, head 9b209fd32, base 73bd81a71 (next, given up; the change goes to main as one commit later: `git merge-tree --write-tree --merge-base 73bd81a71 main t1125-checks`).
 

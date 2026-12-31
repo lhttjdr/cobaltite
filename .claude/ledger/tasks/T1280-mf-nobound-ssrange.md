@@ -2,7 +2,7 @@
 id: T1280
 title: "NOBOUND before SSRANGE: up to 6.0 NOBOUND stays in effect, from 7.0 error 153"
 short: "Micro Focus：NOBOUND 后写 SSRANGE，6.0 及以前应照常运行"
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 1.5
@@ -11,7 +11,7 @@ sprint: 306
 depends: []
 claims: []
 progress: 100
-updated: 2026-12-31 13:57
+updated: 2026-12-31 18:18
 kind: code
 phases: [study, design, code, unit]
 ---

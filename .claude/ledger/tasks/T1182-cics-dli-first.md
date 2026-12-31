@@ -2,6 +2,7 @@
 id: T1182
 title: "CICS and DL/I: long TS queue names stop, updates of DL/I give DJ, a generic browse loses records"
 short: "CICS 长队列名停止；DL/I 更新和部分键浏览出错"
+batch: 307
 state: merge-queue
 priority: medium
 size: M

@@ -2,6 +2,7 @@
 id: T1223
 title: "Points settled by the search: UCA082 (CASE, unquoted PROGRAM-ID as written), UCA052 (CBL_READ_FILE flags 128), UCA021 message"
 short: "Micro Focus CASE：不加引号的程序名按原样保留；库例程读文件"
+batch: 307
 state: merge-queue
 priority: high
 size: L
