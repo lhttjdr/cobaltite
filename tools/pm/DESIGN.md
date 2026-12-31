@@ -439,9 +439,9 @@ testing = "review"           # a state which is no more = the one which its task
 
 | Transition | From → to | Who | Needs |
 | --- | --- | --- | --- |
-| `start` 开始 | 待办 → 进行中 | authors, PM | own, free, before done |
+| `start` 开始 | 待办 → 进行中 | human, authors, PM | own, free, before done |
 | `put_back` 退回待办 | 进行中 → 待办 | human, PM | reason |
-| `submit` 提交评审 | 进行中 → 评审中 | authors, PM | own, free, before done, parts done, checks, 要点 |
+| `submit` 提交评审 | 进行中 → 评审中 | human, authors, PM | own, free, before done, parts done, checks, 要点 |
 | `pass` 通过 | 评审中 → 完成 | human, reviewers | other user, free |
 | `return` 退回修改, counts | 评审中 → 进行中 | human, reviewers | other user, reason |
 | `return_passed` 退回已通过的, counts | 完成 → 进行中 | authors, reviewers | later, reason |
@@ -457,6 +457,7 @@ testing = "review"           # a state which is no more = the one which its task
 | `verdict` 只评审 | `review` of `docs`, `verify` of `ops` | `begun` and `submit` = 评审中, `return` = 待办 | `start` 待办 → 评审中 by a reviewer; `pass`; `return` → 待办, counts, and names the task at fault. No 进行中 |
 | `push` 推送 | `push` | `pass` = 完成 | `push` 待办 → 完成 by the PM or `merge-tester`; needs `before_done`, `carried_done`, `free`, `checks`. Never opened again |
 
+- **The human may carry out every transition**, as the mock-up says: `own` does not bind him, everything else does. When he begins a task he names its user; the task has its assignment then, and `pm wake` says `LOST` until the PM has started the agent (`pm resume java-b --new`).
 - **A new state** needs an entry, its place in `states` and its transitions, for example 待测 between 进行中 and 评审中. A transition with a name of its own is done with `pm move T1268-3 <id>`.
 - **The order of the tasks of an issue is `before_done`**, at `start` and `submit` of `default` and `direct` and at `start` of `verdict`. Taken out of the file, a task can be begun before the one before it is done. The refusal is `step_order` (4.3).
 - **What the file cannot change**: nobody judges his own work, a token acts only for its user, only the study of a small issue is left out by the PM and no task of a delivery (4.3), each transition has its row in the history.
@@ -487,7 +488,7 @@ testing = "review"           # a state which is no more = the one which its task
 | `pm`, or a user of the team | A decision or an answer of that one | 等 PM |
 | `"<words>"` | Something outside: a right, a machine, a vendor | 等 S3 的写权限 |
 
-Without both `pm block` is refused (`reason_missing`, `wait_missing`), and nothing is changed.
+Without a reason `pm block` is refused (`reason_missing`); without `--for` from slice 2a on (`wait_missing`), before that it is taken and says "等谁未记录". A refusal changes nothing.
 
 **What the files call blocked** becomes a flag at the issue. The reason is that of the last block (`blocked_because` of an imported task, the reason of the change of one blocked here), the item is that of `--until`, from its dependency. Only what is really missing is "未记录": often "for whom" alone, sometimes the reason too. `BLOCKED` in `pm wake` asks for the missing part; nothing is refused for it.
 
@@ -549,7 +550,6 @@ Each refusal has a code, a message which says what to do, and a test. Codes are 
 | `confirm_missing` | A task of a delivery is submitted, or it is pushed, without a point which the template asks to be confirmed | `Say that it was done: --confirm docs-read.` |
 | `red_missing` | An issue is taken out of a delivery without its red, the cause and the command to repeat it | `Keep what the next delivery starts from: --red "…" --cause "…" --repeat "…".` |
 | `not_author` | Somebody else's comment is edited | `The comment is of runtime-a: answer it instead.` |
-| `first_class_open` | 推送 of a delivery while an issue with 75 points or more and a link 发现于 is in no sprint and has no reason why it waits | `T1390 (80 points): choose it, or say why it waits: pm set T1390 wait_reason=…` |
 | `wrong_result_note` | A proposal marked as a wrong result is refused without a commit | `#5188 is a wrong result: name the commit, or make an issue of it.` |
 | `range_overlap` | A new range of numbers meets another | `CALLS 1200 to 1249 belongs to T1118. The next free one begins at 1400.` |
 | `version_missing` | A whole text is written over one that exists, without its version | `Result of T1213 exists (version 7): read it, then --version 7, or use --append.` |
@@ -620,7 +620,7 @@ An issue done while it is in no sprint is shown in the running one as "done, not
 | Rule | How |
 | --- | --- |
 | Found twice is first class | Two links 发现于: at least 75 points |
-| None of the first class is left lying when a delivery is pushed | `first_class_open` |
+| None of the first class is left lying: one with 75 points or more and a link 发现于 which is in no sprint and has no reason why it waits (`wait_reason`) | **A warning, not a refusal**: in the answer of 推送 and as `FIRST` in `pm wake` |
 | A wrong result is never only a note | `wrong_result_note` |
 | Every proposal in the reports of a delivery is decided before its push | `follow_ups_open` |
 | "The user said first" goes before every figure | Field `first`, with the words of the user; the order puts these on top, among themselves by date |
@@ -817,11 +817,11 @@ Reports, studies and docs are written in English, and the user reads Chinese. So
 
 - When the text of a page changes and the summary does not, the page says of which version it is ("要点写于 v3"), and so does the answer to `pm page put`.
 - The comment of a report begins with it. It is the word of an agent like the report itself.
-- Hand-overs before slice 2a and imported ones have none and are not asked for it.
+- **From the switch on (1e) `--summary`, `--for` and `pm propose` are taken and kept, and nothing is refused for want of them.** With slice 2a they are asked for (`summary_missing`, `wait_missing`), and only then the texts of agents and skills name them. Hand-overs before that and imported ones may have none.
 - A missing summary is named together with everything else that a hand-over lacks, also with `--try`, so nobody is refused twice.
 - A verdict of the user on the screen needs none. With `submit --for` the PM writes it.
 - It is exported in `pm/<id>.json` (11.7) with the hand-over, the review or the page.
-- The texts of agents and skills name `--summary`, `--for` and `pm ask` in the same delivery as slice 2a.
+- The texts of agents and skills name `--summary`, `--for`, `pm ask` and `pm propose` in the same delivery as slice 2a, not before.
 
 ## 5. Templates
 
@@ -1020,6 +1020,7 @@ The service records, computes and warns. It starts no agent, moves no issue and 
 | `MACHINE`, `COST` | The warnings of 6.3 and 6.4 |
 | `NO-REPORT`, `UNPLACED`, `FILES` | An agent is finished for 10 minutes and no report of it came; reports which belong to no run or cannot be read; the files reach 80 % of their limit (4.9) |
 | `NEEDS` | An agent asked something, `pm` or the user, and the PM has not answered or passed it on; an agent proposed an issue, and the PM has not decided; a report needs something, and no question was made of it (4.6) |
+| `FIRST` | An issue of the first class is in no sprint and has no reason why it waits (4.6) |
 | `WORKFLOW`, `EPIC` | A newer `workflow.toml` has a fault (4.1); open issues without a 大目标 |
 | `ANSWER`, `MENTION` | The user answered a question; a comment names the PM, or an agent that has not read it |
 | `TAKEOVER` | Another session took the place of the PM in the last 24 hours, at work or quiet (2.4) |
@@ -1618,7 +1619,8 @@ In Chinese; labels of states, columns, kinds and types come from `GET /api/workf
 
 - The filter and what is open stand in the address, so a view can be linked.
 - Every change goes through the same API and the same rules as a command; a refusal shows its message where the change was tried.
-- **In mirror mode a screen changes nothing**: buttons are grey and say "切换后可用", and the head shows how old the data is (`read_at`). What does not fit is a small mark at the card with the notice (11.1).
+- **What the user can do on the screens from the switch on** (slice B-3): the menu of the state of a task and dragging a card on the board, both with the transitions of `workflow.toml`; moving an issue into a sprint and out of it; writing comments; the goal of a sprint; 开始 and 结束 Sprint. Everything else comes with the slice named in section 13.
+- **A grey button says the true reason**: in mirror mode "现在以台账文件为准，切换后可用"; one which no slice has brought yet "还没有做"; one which a rule stops the message of that rule. The head shows how old the data is (`read_at`). What does not fit is a small mark at the card with the notice (11.1).
 
 ### 9.1 Sprint board
 
@@ -1648,7 +1650,7 @@ Purpose: what stands where in the sprint which runs.
 - **A card**: kind of work, title of the issue, id, hours, who holds it. Beside that only what needs attention: ⚑ 受阻 with reason and for whom, also when the flag is at the issue; "退回 3 次"; "安静 40 分钟"; "⚠ 无人" and since when.
 - **Without a sprint**, or when it is empty, the board has all open issues without lanes for what was not begun, and says so in its head: "没有进行中的 Sprint：全部未完成的事项".
 - **Dragging** a card to another column carries out the transition which leads there, with its dialog: who gets it, reason, summary. When there is none the card goes back, and the line says "工作流不允许：待办 → 完成". The same transitions stand in the menu of the state on the page of the task.
-- 开始 and 结束 Sprint do by hand what the clock does at 09:00 (4.4); 结束 asks for the result of the goal.
+- 结束 Sprint does by hand what the clock does at 09:00 (4.4), and asks for the result of the goal.
 
 ### 9.2 Backlog
 
@@ -1668,7 +1670,7 @@ Purpose: what is to be done, in which order and in which sprint.
  [再显示 25 个]
 ```
 
-- **The running sprint and the next one are always there, also empty**, then the planned ones, then the backlog. The goal of the next one is written at its head.
+- **The running sprint and the next one are always there, also empty**, then the planned ones, then the backlog. The goal of the next one is written at its head. **开始 Sprint** at the next one is grey while one runs ("Sprint 01-01 还在进行，先结束它"), and when it has no issue.
 - A row is an issue; opened, it shows its tasks. It is moved by dragging or with "移动".
 - The order in the backlog: what is begun first, then the points (6.1). Who wants another order changes a mark and gives its ground. "建议约 9 个" says how many the last three sprints finished.
 - A row says what stands in the way of choosing it: larger than one sprint ("一天做不完"), waits for another, no estimate, no 大目标, the same path as another chosen one.
@@ -1909,7 +1911,7 @@ Counted on 2026-12-31 about 15:00. The import counts both sides again each time 
 | `burn.tsv` | 144 | `snapshot`, with slice 5 |
 | `row-ids.md` | 267 | `number_range`, with slice 4. Until then the PM keeps the file as today |
 | `found.md` | 125 | Not imported: a list which the PM works through by hand (4.6) |
-| `wbs.md` | the groups A to K and below, the gaps | `item` of kind group, with slice 4; a gap becomes a task in `todo` without estimate. Until then `wbs.md` is kept as today. The parent of a task is imported at once |
+| `wbs.md` | the groups A to K and below, the gaps | Not imported. The 大目标 of the open issues were taken from it into `epics.toml`; a gap becomes an issue when the PM makes one. The file stays as it is. The issue from which another was cut is imported (`parent`) |
 | `estimates.md`, table History | 418 | compared with the tasks; not stored a second time |
 | History of git, lines `+state:` | 4,723 | `change`: when each task was begun and closed |
 | Transcripts still on the disk whose agent id stands in `gates.tsv` | counted at the import | saved by the recorder (6.4) from its first day on; `usage` with slice 1g |
@@ -1943,12 +1945,23 @@ Fields of the task files without a field of the same name here:
 | --- | --- |
 | Link `contains` | A line of `batches.tsv`, or `batch: 309` in the head of a file; `planned` as long as the file does not say `merge-queue` or `merged`. Removed there: the link ends. A dropped issue is not contained |
 | `B309-1` 集成用例, `B309-3` 集成测试 | The gate lines `itdesign` and `it`, by the table below |
-| `B309-2` 合并 | 完成 when 集成测试 was submitted once. Else 待办, with the notice `not_recorded` |
-| `B309-4` 文档检查, `B309-5` 推送 | 完成 when it is pushed. Else 待办, with the same notice |
+| `B309-2` 合并, `B309-4` 文档检查, and that `B309-3` 集成测试 was begun | The lines of the PM in `it/B309.md` (below). Without one: 合并 is 进行中 when the branch `batch309` is there and `main` does not have its tip, 完成 when 集成测试 was submitted once; else 待办, with the notice `not_recorded` |
+| `B309-5` 推送 | 完成 when it is pushed, else 待办 |
 | Pushed | One of the issues it contains is `merged`, since they become so together. The time is that of the state in the history of git. Then all five tasks are 完成 with `source` = `pushed`, and the page says "由推送得出" where no gate line speaks |
 | 不做 | It was not pushed, and no link is open |
 
 Several can be under way.
+
+**The lines of the PM.** The ledger has no line for 合并 and 文档检查, and nothing else in it proves them: `B309-docs-notes.md` is what the docs check has to do and not that it was done, and a branch does not say that everything is joined. So the PM, or the agent which did it, adds a line to `it/B309.md`, under the heading `## Tasks`:
+
+```
+## Tasks
+- 2026-12-31 23:14 merge done merge-tester e7adb9f6de
+- 2027-01-01 01:37 it begun merge-tester
+- 2027-01-01 02:20 docscheck done docs-writer 1a2b3c4d5e
+```
+
+Time, kind (`itdesign`, `merge`, `it`, `docscheck`), `begun`, `done` or `back`, role, and a commit if there is one. The last line of a kind counts; for `itdesign` and `it` a later line of `gates.tsv` goes before it. A line of another form is told (`unknown_kind`). A file with only this heading will do when the cases are not written yet. After the switch these lines are not read any more.
 
 **The state of a task**, from the first source which speaks; `source` keeps which one it was:
 
@@ -1988,7 +2001,7 @@ Several can be under way.
 | `file_behind` | Every task has its pass and the file does not say `merge-queue`; or the file says `todo` and a task was begun |
 | `no_task_begun` | The file says `doing` or `running`, and no source knows a task which was begun |
 | `no_pass` | The issue is closed, and the task has no pass on record |
-| `not_recorded` | A task of a delivery for which the ledger has no line: 合并, 文档检查, 推送 |
+| `not_recorded` | 合并 or 文档检查 of a delivery under way, without a line of the PM |
 | `out_of_order` | A task was begun, and one before it has no record |
 | `unknown_kind` | A gate line of a kind which the type does not have |
 
@@ -2036,7 +2049,7 @@ Nothing is dropped and nothing is guessed: the old text stays in `import_file`, 
 
 ### 11.4 Mirror mode
 
-The database is filled again and again while the files still rule, so that the last task is small.
+The database is filled again and again while the files still rule, so that the last step is small.
 
 | | Belongs to | In mirror mode |
 | --- | --- | --- |
@@ -2047,7 +2060,7 @@ The database is filled again and again while the files still rule, so that the l
 | `import_key`: source, key of the row, id | The service | Kept, so that an id stays the same from pass to pass |
 
 - **A quiet moment.** The files change every few minutes. A pass reads all of them and looks whether size or time of one changed meanwhile; then it reads again, at most 8 times, and else leaves it to the next pass 15 seconds later.
-- **What is half written or on its way stays as it was**: a file without its head, the last line of a table without its end, an issue which is in neither folder between the two tasks of a move. It is told in the notices, and nothing is ever deleted for it.
+- **What is half written or on its way stays as it was**: a file without its head, the last line of a table without its end, an issue which is in neither folder between the two halves of a move. It is told in the notices, and nothing is ever deleted for it.
 - Who works at an issue now stands in no file of the ledger. The mirror takes it from the agents (11.1): role and agent, never a user of the team, and the board says so. `pm wake` shows an issue in work without one as `NOBODY`.
 - Keys: a task by its issue and kind; an issue by its number, a link by both ends and its kind, a sprint by its date. So an id is the same after each pass, also when the order of lines or `phases` changes. A task whose kind left `phases` stays, with the notice `unknown_kind`.
 - A change of an agent (it began, it ended) writes no history: `holder` is worked out when it is asked for, and only a state which changes is a change.
@@ -2058,11 +2071,11 @@ The database is filled again and again while the files still rule, so that the l
 
 ### 11.5 The switch
 
-**Before it, in this order**: the new board on the live data in mirror mode, looked at by the user for at least a day (this proves model, import and screens while the files still rule); then the switch. The model of 3.2 is in the database before it: a database never changes from steps to tasks after the switch (11.4).
+**Before it, in this order**: the new board on the live data in mirror mode; the user looks at it and **says yes**; what he can then do on it is there (slice B-3); the way back was tried once on a copy of the ledger; then the switch. The model of 3.2 is in the database before it: a database never changes from steps to tasks after the switch (11.4).
 
-1. **Mirror** for at least one working day. The present board and scripts stay in use beside the new one.
-2. **Compare**, every hour, by `pm-compare.timer`: the counts of 11.1; each task with its returns and the points of each open issue against `gate.py json`, `score.py` and `wake.py`. `gate.py` knows the four gates of an issue: 完成 is `pass`, 评审中 `submit`, 进行中 after a return `return`, everything else nothing. What the new model tells and the old scripts do not know (合并, 文档检查, 推送; a task begun by an agent; the worked-out state) is left out by name. `compare.py --live` takes a copy of the database of the running service, and a difference counts when two looks, 25 seconds apart, show it, since the service follows the files every 15 seconds; one look without any is good. One line of each goes into `~/.cobaltite/pm/compare.tsv`. **The switch needs a day without a difference that is not explained**: `compare.py --day` says yes when the last 24 hours have a comparison every 2 hours at least, and nothing unexplained. **No open issue has a notice `file_ahead`, `file_behind` or `no_task_begun`** which the PM has not looked at: after the switch the worked-out state rules.
-3. **Prepare**: changed texts of the skills, agent files, rules and the ledger README on a branch: ids `T1213-3`, the words issue and task, `--summary`, `--for`, `pm propose`, a delivery as an issue; the team and the mapping.
+1. **Mirror**. The present board and scripts stay in use beside the new one.
+2. **Compare**, every hour, by `pm-compare.timer`: the counts of 11.1; each task with its returns and the points of each open issue against `gate.py json`, `score.py` and `wake.py`. `gate.py` knows the four gates of an issue: 完成 is `pass`, 评审中 `submit`, 进行中 after a return `return`, everything else nothing. What the new model tells and the old scripts do not know (合并, 文档检查, 推送; a task begun by an agent; the worked-out state) is left out by name. `compare.py --live` takes a copy of the database of the running service, and a difference counts when two looks, 25 seconds apart, show it, since the service follows the files every 15 seconds; one look without any is good. One line of each goes into `~/.cobaltite/pm/compare.tsv`. **The last comparison before the switch is clean**: nothing unexplained, and not older than an hour. `pm-server switch` reads the last line of the file and refuses otherwise. **No open issue has a notice `file_ahead`, `file_behind` or `no_task_begun`** which the PM has not looked at: after the switch the worked-out state rules.
+3. **Prepare**: changed texts of the skills, agent files, rules and the ledger README on a branch: ids `T1213-3`, the words issue and task, a delivery as an issue; not yet the options which 2a asks for (4.10); the team and the mapping.
 4. **The moment**: directly after a 推送, when the fewest are at work. The PM gives out nothing new.
 5. The server is stopped, and `pm-server switch --from <table>` does, in this order:
    1. makes the file `pm/switched`, which is taken away last: it stands as long as anything is closed. The **writing** scripts (11.6) look for it, name the new command and end with 2. So no script is changed at that moment and none has to be put back; the lines which look are on `main` before;
@@ -2072,9 +2085,9 @@ The database is filled again and again while the files still rule, so that the l
    5. changes the mode and carries out the table, all in one transaction, writes the first export, and prints a token for each user who has a task. The 大目标 of `epics.toml` become fields. **From here a task is 进行中 only by `start`**: one which an agent made so in mirror mode keeps the state when the table names its user, and goes back to 待办 when it says `nobody`.
 6. The server is started with `--write-ledger yes` (in its unit). The PM sends each running agent its token and the path of `pm`, and merges the branch of point 3 (`t1297-texts`).
 7. The server compares the hashes of all exported files every minute. A difference is `FOREIGN` in `pm wake`, with the lines. In `tasks/` this finds a program which changed the permissions itself. In the top folder it is the only protection against a program which replaces a file: **there a change is found, not refused**.
-8. The buttons of the screens work from now on, since every page asks for the mode.
+8. The buttons of slice B-3 work from now on, since every page asks for the mode.
 
-An agent that still writes the old way gets an error with the new command, or, in the top folder, is found within a minute. Steps 5.1 to 5.5 take minutes; no agent has to stop. `selfcheck/`, `studies/`, `it/`, `README.md`, `found.md`, `row-ids.md` and `wbs.md` stay writable. A branch must not change files in `tasks/`, as today (rules for the ledger in git): its merge would stop there.
+An agent that still writes the old way gets an error with the new command, or, in the top folder, is found within a minute. Points 5.1 to 5.5 take minutes; no agent has to stop. `selfcheck/`, `studies/`, `it/`, `README.md`, `found.md`, `row-ids.md` and `wbs.md` stay writable. A branch must not change files in `tasks/`, as today (rules for the ledger in git): its merge would stop there.
 
 ### 11.6 Which scripts go when
 
@@ -2107,7 +2120,8 @@ The present board reads the ledger through scripts, so these stay until the scre
 - **An entry of an item with a file in `pm/` keeps its number**, since answers name it (slice 2a), also when somebody changed the old files. So an answer stands at the same item, or at a task or the issue of it. An entry without a number gets one above all in the files. In a database which already gave the number to another item, as a trial beside the real one can, the entry gets a new one.
 - An empty database takes the versions of the templates from the files, under their numbers. A text which is on `main` and not among them comes after them as the next version.
 - The names `Log` and `Time` are refused for a text, since these sections of a file are tables here; so is a line break in a field of the head.
-- **The new model in the old words.** The state of an issue is written as the ledger README has it, from its tasks, the flag and the push:
+- **`state:` is written only when it was changed here.** The import keeps for each issue the word of the file and the state which it worked out. As long as no task, flag, push or 不做 of this issue was changed in the service since, the line stays letter for letter, also where the two differ (T1152 says `todo`, and a task of it is done). What the switch itself does with a task which an agent had begun (11.5, 5.5) is no such change. So the export of an untouched ledger is the same byte for byte.
+- **The new model in the old words.** A changed state is written as the ledger README has it, from the tasks, the flag and the push:
 
 | Issue | `state:` |
 | --- | --- |
@@ -2117,8 +2131,8 @@ The present board reads the ledger through scripts, so these stay until the scre
 | Pushed; or 完成 without a push | `merged` |
 | 不做 | `dropped` |
 
-- A transition of a task with the kind of a gate is a line of `gates.tsv` (`submit`, `pass`, `return`, with "to" for the task at fault); `reopen` a `return` and `leave_out` a `pass` with the words below. Transitions with other names have no line. Those of `B309-1` and `B309-3` are the lines `itdesign` and `it` of `B309`; 合并, 文档检查 and 推送 have none.
-- The link 包含 is a line of `batches.tsv` and the field `batch`; `sprint` and `from_sprint` are the dates of the sprint and of the one before. Links 等待 are `depends`. 大目标, `due`, comments which ask and everything else stand in `pm/<id>.json`.
+- A transition of a task with the kind of a gate is a line of `gates.tsv` (`submit`, `pass`, `return`, with "to" for the task at fault); `reopen` a `return` and `leave_out` a `pass` with the words below. Transitions with other names have no line. Those of `B309-1` and `B309-3` are the lines `itdesign` and `it` of `B309`; 合并, 文档检查 and 推送 have none, and `it/B309.md` is not written by the service.
+- The link 包含 is a line of `batches.tsv` and the field `batch`; `sprint` and `from_sprint` are the dates of the sprint and of the one before. Links 等待 are `depends`, links `after` the field `after`. 大目标, `due`, comments which ask and everything else stand in `pm/<id>.json`.
 - It is written one minute after a change, only the files that differ. The server gives itself the write permission in `tasks/` for that moment.
 - It is committed every hour with changes while the present board stands, because that board takes the times of the issues from the commits; then once a day and at each push of a delivery.
 - **The commits pause from the first join into `next` until the push**: as long as an issue is joined and not pushed, or a delivery is open. Otherwise `main` would move away from the tree that is tested, and could not be fast-forwarded. The files are written meanwhile; the first commit after the push has them.
@@ -2185,7 +2199,7 @@ All run on the development machine. The slice in which each begins is behind it.
 | `workflow.toml` | Each of the eight faults, alone and all at once, with its line; a file with a fault after a good one; a state replaced with tasks in it, and without its line; `return_passed` by the reviewer of a later task, and of an earlier one (refused); each workflow from start to end; `submit` by the PM for an agent which ended | board |
 | Agents and tasks | The five conditions of 11.1, one row each with an agent which just fails it; one which ended, with `doing` in the file (进行中, 无人) and with `todo` (待办); a design handed over in the minute in which the code agent of two issues begins; `general-purpose` at a `tool` | board |
 | Ids | Two passes; `phases` in another order; a `batch` taken away and set again: the same ids, and only the link changes | board |
-| Deliveries as issues | Two under way; 推送 before each task and with a carried issue in review: refused; done: every carried issue has the same time; an issue taken out, added, opened again; carried twice: refused; B309 from the ledger with its gate lines | board |
+| Deliveries as issues | Two under way; 推送 before each task and with a carried issue in review: refused; done: every carried issue has the same time; an issue taken out, added, opened again; carried twice: refused; B309 from the ledger with its gate lines, with each line of the PM, one of a wrong form, and without any | board |
 | Old database | With a goal, a result, a retired user and a mapping: all there afterwards; empty; killed in between; in service mode | board |
 | Questions to the user | Asked by a specialist: `NEEDS`, not yet in the list; passed on, answered by the PM instead; `RESUME` after the answer. Asked by the PM, answered on the screen, by `--told`, withdrawn; a report which needs something: `NEEDS` until a question or a reason; the list has all that are open with `asks = user` and no other. An issue proposed by an author: made, linked to one that is there, refused | 2a |
 | Agent ended | Transcripts and `meta.json` files made for each line of the table in 2.3 | 1b |
@@ -2214,13 +2228,16 @@ All run on the development machine. The slice in which each begins is behind it.
 | Commands | A session with each command and what it prints (`cli/tests/commands.txt`), with the refusal and the version of a text; the server away. A command which is not in the session fails the test. `pm check --push` refuses in each case in which `pm delivery push` would, and only then | 1d |
 | Reports of tests | `pool-run.sh` with a false `pool.sh` and `ssh`: with a full disk at the spool, without the folder, killed in the middle. The exit code and output of the test are the same each time; the files are complete, or the end is missing | 1d |
 | Switch | On a copy of the repository, with three programs that go on writing, in `tasks/` and in the top folder: one appends, one replaces files (`os.replace`, `sed -i`), one gives itself the permission first. Each of their lines is in the database, was refused to the program, or is shown as `FOREIGN` within a minute. Killed at each place of the way there and back | 1e |
+| Export after the import | A ledger with one issue each of: `todo` with a task done, `merge-queue` without all passes, `doing` without a task on record, `planned`, `review`, `ready-to-merge`: the export is the same byte for byte, also after the switch. Then `start` at one of them: only its file changes, and its `state:` with it | 1e |
+| Buttons | Each of those of B-3 in mirror mode, after it, and stopped by a rule: its words; the user begins a task and names a user; a card dragged where no transition leads; the next sprint while one runs | B-3 |
+| Options before 2a | `submit --summary`, `block --for`, `propose`: taken and kept; without them nothing is refused | 1e |
 | Merge after the switch | On the same copy: a `git merge` of a branch that changes `README.md` of the ledger, and a fast-forward of `main` to a tested tree with export commits, both go through and leave a clean tree | 1e |
 | Pause of the commits | An export during an open delivery is written and not committed; `main` can be fast-forwarded to the tested tree; the first commit after the push has the changes | 1c |
 | Machines: choice | On a clock which the test sets, as all rows here. A table: machines, runs, requests, the expected machine, place or `not_known`, and the reason: full by runs, full by load, just below; wish and last machine at half; starting, silent, drained, held, under a full test, disk; minutes left just enough and one fewer, for a command seen before and one never seen; a report of 2 minutes and one older **while the service answers**; two requests in one second; the delivery first; one that waits passed by one that fits | 1f |
 | Machines: reports | A false `pool.sh` and `ssh`: one machine silent with and without a banner, all silent at once, the reporter killed, `pool.sh` failing, a machine from `up` until it is ready, the disk at 80 %. The report files kept since slice 1 are read once and completely | 1f |
 | Machines: `pool-run.sh` | The service hanging, away, answering nonsense or `not_known`: it goes its own way, after 2 seconds at the latest, with the exit code of the test; after a wait at the service it looks again which machines there are. Asked only after the lock of the worktree; `POOL_THIS`, `POOL_FIRST`; a machine whose locks are all taken, once and twice; a script killed while it waits; `reserved` changed by hand | 1f |
 | Copy | `copy-to-s3.sh` with an `aws` which keeps the files in a folder: there and back, a failure, half a file, a broken database, no bucket; from 1g on the files: only the new ones, one of the wrong size. A failed copy stays in `pm wake` until one arrives | 1e |
-| Day of comparison | A whole day, an hour too few, a gap, one unexplained (`compare_test.py`) | 1e |
+| Comparison before the switch | The last one clean and new; clean and older than an hour; with one unexplained: only the first lets the switch go on | 1e |
 | Putting in place | `install.sh` and `uninstall.sh` in a home folder of their own: there and back, only the service, refused after the switch, without the `pool-watch.sh` of before and without an answer of systemd; a broken database | 1f |
 | Machines: problems | Each just before and at its limit, with its one owner, and its end. **None** of them for: a held machine without work, a full test under way without a run of `pool-run.sh`, a machine that is starting, a network fault for `silent`, overload. A held machine freed at the push, at giving up, after 20 minutes without a request with the problem 5 minutes before, and not while something of the delivery runs or waits; not asked for again until the delivery asks. Taken up: nobody is woken again, after 10 minutes the PM. In mirror mode: each request of 1f goes, an issue stays refused; `wake.py` with the service there, hanging and away. A proposal beyond the number and beyond the money, with the hours still to come. Nothing of issues with the token of the dispatcher or of `pool`; no start and no end of a machine by anybody but `pool.sh` | 1f |
 | Bottleneck, productivity | A made week with known waiting times. No answer of the API sorts or compares users | 2a, 5 |
@@ -2236,23 +2253,24 @@ Hours are active working hours of agents, reviews and corrections included. Basi
 | 1b | Users, tokens, dispatch; templates `software`, `tool`, `delivery` and `sprint`, and the plain tasks of `docs`, `ops`, `audit` for the 15 open issues that have them; rules; submit, pass and return with proof; sprint and delivery; plain comments. The model of steps, which B-1 replaces | – | 3 to 4.5 | 1a |
 | 1c | Import, mirror, comparison, export with its commits, backup, way back | Comparison with the files | 2 to 3.5 | 1a; its tests also 1b |
 | 1d | Command line; `wake`, `next` in the order of the points, `check`, history; the **two recorders**: report files of `pool-run.sh` and `pool-merge.sh`, token counts of the agents | All commands on a copy. What cannot be made up later is kept from here on | 1 to 2 | 1b; the recorders need nothing and can begin at once |
-| 1e | Texts of skills and agents, role `web-engineer`, trial of the switch and of the way back, the switch | **Import, API and command line in use.** The present board and the other scripts go on, on the export | 1.5 to 2.5, and a day in mirror mode beside other work | 1c, 1d, **B-2 looked at by the user**; a pushed delivery |
+| 1e | Texts of skills and agents, role `web-engineer`, trial of the switch and of the way back, the switch | **Import, API and command line in use.** The present board and the other scripts go on, on the export | 1.5 to 2.5 | 1c, 1d, **the yes of the user to B-2, and B-3**; a 推送 just done |
 | 1f | Test machines, first part (6.3): reporter, state, problems with one action and one owner, in `wake.py` before the switch, choice of the emptiest machine by load, hold, free and drain; the role `dispatcher`, used from the switch on; `pool-run.sh` asks, `pool-merge.sh` reports. No screen: `pm tests`, `pm machines` | No more fixed machines; a silent reporter, a hung machine or a full disk is told within 3 minutes; the delivery has a machine of its own. Replaces `pool-watch.sh`, `ec2.md` and `pool-queue.md` | 2 to 3 | 1d. Not the switch: it writes nothing into the ledger |
 | 1g-1 | Files at issues, tasks and deliveries, `pm file`, the hook, report and comment, `dispatch --agent` and links by a later message, logs taken in by `submit` (4.9), copy of the files | Nobody has to remember a report; no more logs in git | 2.5 to 3.5 | 1e in use; the yes of the user for the hook; the hook tried on one agent first |
 | 1g-2 | `usage` by stretches, `price`, task and user of a test run, sharing out of machines (6.4), cost of a report, the PM's own session, `pm cost` | What each piece of work cost stands beside it | 2 to 3 | 1g-1, 1f |
 | **B-1** | **The board, server**: issues and tasks, `workflow.toml` with its checks, deliveries as issues, `epics.toml`, import by 11.1, the old database set aside, the answers of 7.6 | Before everything else, by the word of the user: the new model is proved on the live ledger while there is work | 3 to 5 | 1c, 1d |
 | **B-2** | **The board, screens** by the approved mock-up: frame, board, backlog, issue, task, workflow, on the live data in mirror mode; export in the new words (11.7) and the comparison | The user looks at today's work; the present board stays beside it | 3 to 5 | B-1; the form of the answers |
-| 2a | The other screens and what they need: first screen, timeline of the past, comments on the screen with mentions, unread marks and editing; live events; files and reports at the task, sums of cost; reason and `--for` of 受阻, 要点 at hand-overs and verdicts, questions and proposed issues (`ask`, `answer`, `propose`); changing by buttons and dragging, planning a sprint; the other warnings of 6.2; team with load | Daily work without the command line; the user answers and comments | 6 to 9.5 | B-2, 1e in use |
+| **B-3** | **What the user writes on the screens** (9): the menu of a task and dragging with the transitions of `workflow.toml`, an issue into a sprint and out, comments, the goal, 开始 and 结束 Sprint; true reasons at grey buttons | With the switch the user works on the board, as he was promised | 2 to 3.5 | B-2. Tried on `--test-data`, in use with 1e |
+| 2a | The other screens and what they need: first screen, timeline of the past, mentions, unread marks and editing of comments; live events; files and reports at the task, sums of cost; 受阻 on the screen; 要点 and `--for` asked for, questions and proposed issues (`ask`, `answer`, `propose`) with their list; the points of a sprint while it is planned; the other warnings of 6.2; team with load | Daily work without the command line; the user answers what is asked | 4.5 to 7.5 | 1e in use |
 | 2b | Screen of the test machines (9.9) and of the cost (9.10), limit of the day | Before and after at a glance; cost of each issue and delivery | 1.5 to 2.5 | 1f, 1g-2; screens after the frame of 2a |
-| 3 | Improvements of the coach with their figures, first class and wrong results at the push (4.6), dispatch and verdicts of the user on the screens | The user works without the PM as a go-between | 1.5 to 3 | 2a |
+| 3 | Improvements of the coach with their figures, the warning about the first class (4.6), dispatch and verdicts of the user on the screens | The user works without the PM as a go-between | 1.5 to 3 | 2a |
 | 4 | Tree by 大目标, number ranges, critical path, forecast in the timeline | Replaces `wbs.py`, `row-ids.md`, `network.js`, `rebuild-board.js`, and the pictures AOE and AOV | 2.5 to 4.5 | 2a |
 | 5 | Productivity and statistics: burn, flow, waiting, returns, estimates and their factors, cost of issues, sprints, record of a user; `pm report` | Replaces `burn.py`, `flow.py`, `progress.py`, `score.py`, `web/` | 3 to 5 | 2a, 2b |
 | 6 | Screens for exemptions and templates; checks for `docs`, `ops`, `audit` | Exemptions and templates without a file | 0.5 to 1.5 | 2a |
 | | **Slice 1 together** | | **9 to 15** | |
 | 7a to 7c | Knowledge pages: search, reading, pages (15.10) | Issues and knowledge in one tool | 8.5 to 13 | 15.10 |
-| | **All** | | **45 to 73, middle about 58** | |
+| | **All** | | **45.5 to 74.5, middle about 59** | |
 
-- **Order from now on**: B-1, B-2, the look of the user, 1e, then 1g-1 and 7a at the same time, 2a, 7b, 1g-2, 7c, 2b, and 3 to 6.
+- **Order from now on**: B-1, B-2, the yes of the user, B-3 (begun while he looks), 1e, then 1g-1 and 7a at the same time, 2a, 7b, 1g-2, 7c, 2b, and 3 to 6.
 - Each slice is an issue of its own with the tasks of the type `tool`. Until the switch it is kept in the present ledger, and the results of its reviews in the Log of the issue.
 
 **What slice 1 has, and what comes later:**
@@ -2260,7 +2278,7 @@ Hours are active working hours of agents, reviews and corrections included. Basi
 | | In slice 1 | Later |
 | --- | --- | --- |
 | Tables | `role`, `user`, `run`, `item`, `issue`, `task`, `assignment`, `session`, `issue_link`, `flag`, `claim`, `section`, `entry`, `review`, `link`, `sprint`, `sprint_task`, `mark`, `waiver`, `template`, `setting`, `change`, `import_file`, `import_key` (the form of B-1) | 2a: `mention`. 1f: `test_run`, `problem`, `machine`, `machine_sample`. 1g-1: `file`, `file_counted`. 1g-2: `report_cost`, `usage`, `price`. 4: `number_range`. 5: `snapshot`. 7c: `page` |
-| Rules of 4.3 | All others | 2a: `not_author`, `wait_missing`, `summary_missing`, `follow_ups_open`, `wrong_result_note`. 3: `first_class_open`. 4: `range_overlap`. 7c: `user_lines` |
+| Rules of 4.3 | All others | 2a: `not_author`, `wait_missing`, `summary_missing`, `follow_ups_open`, `wrong_result_note`. 4: `range_overlap`. 7c: `user_lines` |
 | `pm wake` | The lines and counts named in 6.1 | The other lines with their subject |
 | Comments | Write and read; `pm brief` shows the last 5 of its issue | 2a: mentions, unread marks, editing, the user's word |
 | Commands | `brief`, `start`, `log`, `block`, `submit`, `stop`, `result`, `stands`, `comment`, `link`, `pass`, `return`; `show`, `list`, `find` in titles, `history`, `comments`, `team`; the PM's commands for work, team, sprint and delivery, `mark`, `wake`, `next`, `check`; `hello`, and those for operation | `tests`, `machines`, `machine …` 1f; `read`, `ask`, `answer`, `propose` 2a; `files`, `file …` 1g-1; `cost`, `price` 1g-2; `load` 2b; `improve` 3; `tree`, `range`, `path` 4; `stats`, `report` 5 |
