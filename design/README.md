@@ -54,15 +54,15 @@ Rows are written from the manual before the code. The list of cases that were mi
 
 ## Running single cases
 
-`COBALTITE_CASES=<id>,…` runs only these cases of a table; one command is for one table and names its test function:
+`COBALTITE_CASES=<id>,…` runs only these cases of a table; a command names the test function of its table:
 
 ```
 COBALTITE_CASES=NUM-024,NUM-199 cargo test --locked -p cobaltite-cli --test arithmetic_cases -- --exact arithmetic_cases
 ```
 
-- **Always name the function.** Without it the other tests of the file run as well, and a function whose table does not have the id fails.
+- **Always name the function.** Without it the other tests of the file run as well.
 - An id is that of the row, in capitals or not, with the hyphen before its number or without. `IXF-012` takes its parts `IXF-012a` and `IXF-012b` too, and `MLT-009` takes `mlt-009-lower`.
-- The run says `n of m cases (COBALTITE_CASES)`. An id which the function does not run fails and is named. With `COBALTITE_GOLDEN=full`, the full test, a selection is refused.
+- The run says `n of m cases (COBALTITE_CASES)`. Ids of other tables are named behind it, and where the table has none of them it says `0 of m cases (COBALTITE_CASES), this table has none of: …` and runs nothing. An id which no table has fails: no program of a `*_cases.txt`, of `tests/compile` or `tests/flow/programs`, and no row here. `precheck.sh` gives one list to several tables and fails for an id which none of them ran. With `COBALTITE_GOLDEN=full`, the full test, a selection is refused.
 - `graph_cases` analyses the whole folder of the selected case, as a class can inherit from that of another case (DFL-504 from DFL-512), and compares only the selected ones.
 - The functions which compare a table with its programs look at the selected rows only. `COBALTITE_WRITE_CASES=1` with a selection writes only those rows.
 

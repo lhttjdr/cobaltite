@@ -1,4 +1,5 @@
 """The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|notes|clippy|results|code|crates|cases <base> [--batch] [--old-branches]
+and of what the selected cases printed: python3 tools/dev/precheck.py selected
 
 --batch: the commits have the new list of a batch. --old-branches, for results: a change which no commit tells is only shown.
 
@@ -816,7 +817,7 @@ def changed_cases(change, all_of=()):
     folders = {root.rsplit("/", 1)[1][:-3]: root for root in needed.tree.roots}
 
     def of_its_files(target, test, ids):
-        """A row can have programs in several files, and a test fails for an id which its own do not have."""
+        """A row can have programs in several files. What is left of other tables here, each table tells when it runs (`not_run`)."""
         path = next((i.path for i in needed.tree.tests(folders[target]) if i.name == test), folders[target])
         files = look.seen(path, test)[1]
         known = {i.lower() for f in files for i in ways.tests_for.blocks(needed.tree.read(f))}
@@ -827,7 +828,27 @@ def changed_cases(change, all_of=()):
     return sorted(o for o in out if o[2] not in ("three_ways", "--lib") and (o[1], f"--test {o[2]}") not in all_of)
 
 
+def not_run(lines):
+    """The ids given to tests of which none ran them. `lines`: for each run `given <ids> <test>`, and then what its tables said (`told` in
+    apps/cobaltite-cli/tests/selection/mod.rs). A run whose tests say nothing ran no table, and counts for neither."""
+    ran, tests, given = set(), {}, []
+    for line in lines:
+        if line.startswith("given "):
+            _, ids, test = line.split()
+            given = ids.split(",")
+        elif found := re.search(r"\d+ of \d+ cases \(COBALTITE_CASES\)(?:, (?:not in this table|this table has none of): (.*))?$", line.rstrip()):
+            others = set((found[1] or "").split(", "))
+            ran.update(i for i in given if i not in others)
+            for i in given:
+                tests.setdefault(i, []).append(test)
+    return [f"{i}: no table which was asked has this case: {', '.join(dict.fromkeys(of))}" for i, of in tests.items() if i not in ran]
+
+
 def main():
+    if sys.argv[1:] == ["selected"]:
+        found = not_run(sys.stdin)
+        print("\n".join(found), end="\n" if found else "")
+        sys.exit(1 if found else 0)
     what, base, *options = sys.argv[1:]
     if set(options) - {"--batch", "--old-branches"}:
         sys.exit(__doc__)

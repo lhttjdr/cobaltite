@@ -469,6 +469,31 @@ class Results(unittest.TestCase):
             self.assertFalse(p.is_code(path), path)
 
 
+class Selected(unittest.TestCase):
+    """What the tables say of the ids which they were given."""
+    GIVEN = "given calls-001,adr-001 call_cases::"
+
+    def test_each_table_has_some(self):
+        lines = [self.GIVEN + "call_cases", "1 of 90 cases (COBALTITE_CASES), not in this table: adr-001\n",
+                 self.GIVEN + "address_cases", "test x ... 1 of 60 cases (COBALTITE_CASES), not in this table: calls-001\n"]
+        self.assertEqual(p.not_run(lines), [])
+        # Two tables in one run, as the name of a test is the end of another's.
+        self.assertEqual(p.not_run([lines[0], lines[1], lines[3]]), [])
+
+    def test_a_table_without_any_is_no_failure(self):
+        lines = [self.GIVEN + "call_cases", "2 of 90 cases (COBALTITE_CASES)\n",
+                 self.GIVEN + "address_cases", "0 of 60 cases (COBALTITE_CASES), this table has none of: calls-001, adr-001\n"]
+        self.assertEqual(p.not_run(lines), [])
+
+    def test_a_case_which_no_table_ran(self):
+        lines = [self.GIVEN + "call_cases", "1 of 90 cases (COBALTITE_CASES), not in this table: adr-001\n",
+                 self.GIVEN + "own_part_cases", "0 of 60 cases (COBALTITE_CASES), this table has none of: calls-001, adr-001\n"]
+        self.assertEqual(p.not_run(lines), ["adr-001: no table which was asked has this case: call_cases::call_cases, call_cases::own_part_cases"])
+
+    def test_a_run_without_a_table(self):
+        self.assertEqual(p.not_run([self.GIVEN + "rows_and_programs"]), [])
+
+
 class Clippy(unittest.TestCase):
     source = ("fn f(o: &Operation) {\n    match o {\n        Operation::A | Operation::B | Operation::C => 1,\n"
               "        Operation::D => 2,\n        Operation::E => 3,\n        _ => 0,\n    }\n}\n")

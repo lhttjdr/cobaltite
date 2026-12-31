@@ -121,8 +121,16 @@ changed_tests() {
   while read -r ids crate target names; do
     # shellcheck disable=SC2086 # the functions are words
     if [ "$ids" = - ]; then tested -p "$crate" --test "$target" -- $names || code=1
-    else COBALTITE_CASES=$ids tested -p "$crate" --test "$target" -- "$names" || code=1; fi
+    else
+      COBALTITE_CASES=$ids tested -p "$crate" --test "$target" -- "$names" || code=1
+      { echo "given $ids $target::$names"; grep -a ' cases (COBALTITE_CASES)' "$out/tested.log"; } >>"$out/selected"
+    fi
   done <"$out/cases"
+  # A table tells the ids which it does not have, and is green: one of them has to have run each.
+  if [ -f "$out/selected" ]; then
+    grep -a ', this table has none of: ' "$out/selected" | cut -c1-300 >>"$out/counts"
+    python3 "$here/precheck.py" selected <"$out/selected" || code=1
+  fi
   return $code
 }
 
