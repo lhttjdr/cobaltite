@@ -28,7 +28,7 @@ EXEC SQL in the run	literal	all ways	MF	tried (today.log sqlchain probe): chain 
 program for CICS	literal	all ways	MF	tried (today.log cicschain probe): chain refusal first	refused before run	CALLS-1845
 cobaltite test run	any accepted CHAIN	run compiled (cobaltite test)	MF	tried: lowering refusal	stops at CHAIN not yet (D3 flag)	CALLS-1840
 chaining program inside another	any	all ways	MF	tried: lowering refusal	refused before run not yet (D9)	CALLS-1843
-dialect GnuCOBOL / ACUCOBOL-GT / FLAGOSVS etc. (grammar takes CHAIN)	any	run	GC, ACU, other grammar-enabled	tried (today.log ch_gc.cbl GC): not supported: chain	unchanged: rule chain = refused, lowering unsupported	none: rule + semantics understood/gnucobol.txt line 159
+dialect GnuCOBOL / ACUCOBOL-GT / FLAGOSVS etc. (grammar takes CHAIN)	any	run	GC, ACU, other grammar-enabled	tried (today.log ch_gc.cbl GC): lowering fallback not supported: chain	unchanged: new rule chain = refused keeps lowering unsupported	none: new rule + semantics understood/gnucobol.txt line 159
 other dialect values	any	n/a	IBM, RM, ISO, FUJITSU, HITACHI	grammar does not take CHAIN	none: parser refuses as today	none: grammar Cobol.kg:5527
 CALL PROGRAM / DG / NOCANCEL	none	run	MF	tried (today.log callprog.cbl): refused	unchanged refused (D5)	CALLS-1020; CALLS-1023; CALLS-1050 to CALLS-1052
 neighbours: CALL USING, USING program run alone, table/element, procedure pointer	none	run	MF	tried (today.log call_plain.cbl abcrock; using_alone.cbl status 3)	unchanged	CALLS-144; CALLS-148; CALLS-721; CALLS-1810
@@ -37,3 +37,16 @@ semantics calls/dataflow/graph edges, check shared-name/open-letters warnings	an
 cancel-all: called program, contained programs, files, CBL_ALLOC_MEM, switches	literal	run compiled	MF	tried: lowering refusal	cancelled: data at first values, files closed, CBL_ALLOC_MEM freed, contained fresh	CALLS-146; CALLS-1807; CALLS-1808; unit tests named in design/calls.md
 chained program ends: RETURN-CODE, RTNCODE-SIZE 4, GOBACK GIVING	literal	run compiled	MF	tried: lowering refusal	status from last program's RETURN-CODE/GIVING with its kind and size	CALLS-1804 to CALLS-1806
 chained program CHAINs again / back to former chaining program	literal	run compiled	MF	tried: lowering refusal	allowed except self; new main again	CALLS-1802; CALLS-1803
+CHAINING header in GC/ACU/FLAG*	header CHAINING	run/compile/java	GC, ACU other grammar-enabled	tried: lowering unsupported of header	refused unchanged: header CHAINING accepted only when chain=micro-focus	none: gate in calls.rs groups; no row (unchanged refusal)
+CHAIN literal target in another source file	literal / none	run compiled	MF	tried: lowering refusal	found at run (run) / findings over all programs (compiled); runs as new main; Java refuses	CALLS-1848
+CHAIN item target missing	item / none	run compiled	MF	tried: lowering refusal	ON EXCEPTION phrase runs and execution continues after END-CHAIN	CALLS-1849
+CHAIN of an ENTRY name by item or cross-source literal	item / literal other source	run compiled	MF	tried: lowering refusal	stops at CHAIN entry text; literal of same source refused before run	CALLS-1829; CALLS-1846; CALLS-1847
+CHAIN with ON EXCEPTION written at a refused target (self, item)	item self + phrase	run compiled	MF	tried: lowering refusal	refusal ends run, phrase not taken, nothing shown	CALLS-1826
+target header has RETURNING	literal/item	all ways	MF	tried: lowering refusal	literal refused before run, item at statement: gives back R with RETURNING...	CALLS-1852
+run has CICS in another program (same source)	literal	all ways	MF	tried (today.log cicschain probe)	refused before run: any program for CICS in the run with CHAIN; cross-source with description refused before start	CALLS-1845; CALLS-1851
+cross-source EXTERNAL with CHAIN	literal / separate files	run compiled java	MF	tried: lowering refusal	run refused before start, compiled Gen::all refuses, Java not-in-Java refusal (not_yet.tsv)	CALLS-1850
+name directives: CASE, CASE FOLDCALLNAME, UCA082, MAPNAME, TRUNCCALLNAME	literal / item	run compiled java	MF	tried: lowering refusal	CALL literal path with By::Chain; UCA082 text CHAIN of; TRUNCCALLNAME cut refused before run; Java refuses	CALLS-1853 to CALLS-1857; CALLS-1830
+D1 MOVE with COMP without a value (comp_overflow_undefined)	literal / identifiers	run compiled	MF	tried: lowering refusal	MOVE rule of chaining program: number not fitting binary target stops with comp_overflow_text	CALLS-1858
+target parameter with OCCURS UNBOUNDED	literal / identifiers	run compiled	MF	tried: lowering refusal	stops at statement before side effects: kind and fixed length not known	CALLS-1859
+analyze and indexer (CFG/DFD JSON, incremental key)	any CHAIN	analyze	MF	analyze reads semantics without lowering; no CHAIN edge	unchanged: no CALLS/PASSES edge for CHAIN in S1 (S3); no new item; source hash as usual	none: design/calls.md Known limits; S3
+target header GIVING / call convention 1024 yielding	literal/item	run compiled	MF	RM/IBM only; MF convention 1024 covered by returned_by_header	refused as RETURNING by returned_by_header	CALLS-1852

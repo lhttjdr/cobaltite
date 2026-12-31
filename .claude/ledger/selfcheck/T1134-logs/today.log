@@ -34,3 +34,15 @@ rc=1
 ch_basic.cbl:8:1: not supported: chain "S" using x
 ch_basic.cbl:16:1: not supported: procedure division chaining a.
 rc=0
+=== chaining_gc.cbl run --dialect GC --format FREE (today: header CHAINING refused)
+chaining_gc.cbl:6:1: not supported: procedure division chaining a.
+rc=1
+=== ch_xsrc_m.cbl + ch_xsrc_s.cbl run --dialect MF --format FREE (today: lowering refusal in m.cbl)
+ch_xsrc_m.cbl:4:1: not supported: chain "S"
+rc=1
+=== ch_case.cbl run --dialect MF --format FREE (today: lowering refusal)
+ch_case.cbl:5:1: not supported: chain "sub"
+rc=1
+=== ch_forms.cbl run --dialect MF --format FREE (today: lowering refusal)
+ch_forms.cbl:7:1: not supported: chain "S" using by content x
+rc=1

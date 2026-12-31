@@ -25,7 +25,21 @@ PASS	CALLS-1827	refused	CHAIN of C: the program which CHAIN passes control to mu
 PASS	CALLS-1828	stops	CHAIN of C: the program which CHAIN passes control to must not be a program in another (HRLHLHPDF806)	
 PASS	CALLS-1829	refused	CHAIN of E1: E1 is an entry point of S, and the name of a chained program is that of its PROGRAM-ID paragraph (HRLHLHPDF806)	
 PASS	CALLS-1830	ok	0	s
-PASS	CALLS-1831	stops	not supported: CHAIN "PC_PRINT_FILE", a routine of the Micro Focus library	
+PASS	CALLS-1831	stops	not supported: CHAIN "PC_PRINT_FILE", a routine of the Micro Focus library, which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place.	
+PASS	CALLS-1846	stops	CHAIN of E1: E1 is an entry point of S, and the name of a chained program is that of its PROGRAM-ID paragraph (HRLHLHPDF806)	
+PASS	CALLS-1847	stops	CHAIN of E1: E1 is an entry point of S, and the name of a chained program is that of its PROGRAM-ID paragraph (HRLHLHPDF806)	
+PASS	CALLS-1848	ok	0	s
+PASS	CALLS-1849	ok	0	aeb
+PASS	CALLS-1850	refused	not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open	
+PASS	CALLS-1851	refused	not supported: CHAIN in a program for CICS is not yet executed: no page tells what CHAIN does under CICS	
+PASS	CALLS-1852	refused	S gives back R with RETURNING, so it has to be called by another program	
+PASS	CALLS-1853	ok	0	sub
+PASS	CALLS-1854	ok	0	sub
+PASS	CALLS-1855	ok	0	sub
+PASS	CALLS-1856	ok	0	sub-1
+PASS	CALLS-1857	refused	CHAIN of abcdefgh, which is the name of abcdefghij cut to 8 characters	
+PASS	CALLS-1858	stops	not supported: a number which does not fit A, a binary item, with the directive COMP without a value of Micro Focus	
+PASS	CALLS-1859	stops	not supported: CHAIN cannot give a value to parameter A of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	
 PASS	CALLS-1832	refused	not supported: CHAIN USING BY CONTENT is not yet executed: CHAIN USING takes identifiers BY REFERENCE here	
 PASS	CALLS-1833	refused	not supported: CHAIN USING BY VALUE is not yet executed: CHAIN USING takes identifiers BY REFERENCE here	
 PASS	CALLS-1834	refused	not supported: CHAIN USING a literal is not yet executed: CHAIN USING takes identifiers BY REFERENCE here	
@@ -41,4 +55,4 @@ PASS	CALLS-1843	refused	not supported: CHAIN in a program inside another is not 
 PASS	CALLS-1844	refused	not supported: CHAIN in a run with EXEC SQL is not yet executed: no page tells what CHAIN does with an open connection or transaction	
 PASS	CALLS-1845	refused	not supported: CHAIN in a program for CICS is not yet executed: no page tells what CHAIN does under CICS	
 
-42 of 42 rows agree with the model of the S1 rule
+56 of 56 rows agree with the model of the S1 rule
