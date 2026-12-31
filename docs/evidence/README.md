@@ -2981,3 +2981,18 @@ Only RM/COBOL tells what a line with `D` before the clause `WITH DEBUGGING MODE`
 | Hitachi | 3021-3-602-50, PDF pages 751, 768, 784, 885; 3020-3-d45-q0, PDF page 428 | nothing on the place; the option decides |
 
 The web was not searched, as the page of RM/COBOL answers the question and the other dialects either have a rule or are not executed.
+
+<a id="mf-nobound-before-ssrange"></a>
+
+## Micro Focus: NOBOUND before SSRANGE
+
+Question: with `NOBOUND` and `SSRANGE` after it, is a subscript outside its table checked, and is 6.0 different from 7.0?
+
+Result: it is checked in every version, as the page of `SSRANGE` says. A published result for 6.0 says otherwise; it is weaker than the page.
+
+- **HRCDRHCDIR6Q (`SSRANGE`)**: "Sets BOUND immediately" (Enterprise Developer 7.0, English); 直ちに BOUND が設定されます (Visual COBOL and Enterprise Developer 6.0 to 11.0, Japanese). The Japanese pages of 2.1 to 5.0 say the same in other words: BOUNDに設定される, or すぐに BOUND が設定されます.
+- **HRCDRHCDIR0X (how to read the directives)** of 6.0 and 11.0 (Japanese), under 直ちに: a value set immediately by the first directive can be reset by the second. So Cobaltite takes `NOBOUND` after `SSRANGE` at every version.
+- **HRCDRHCDIR1H (`BOUND`)** of 6.0, 7.0 and 10.0 (Japanese): names `CHECK`, and neither `SSRANGE` nor an order.
+- **Release notes of Enterprise Developer 7.0 for Eclipse**, 00491644 (69551): "The NOBOUND directive specified after the SSRANGE option is now correctly respected. Also, when both NOBOUND and SSRANGE are specified, the behaviors of the intermediate and generated code are now consistent." That is the other order; it implies that the product before 7.0 did not always respect `NOBOUND` there. It does not say in which cases or versions.
+- **Rocket community, thread 21240** (https://community.rocketsoftware.com/rocket-visual-cobol-28/nobound-and-ssrange-setting-in-cobol-version-7-0-21240), 2022-11-22: with both directives a program goes on in Visual COBOL Development Hub 6.0 and ends with "153 Subscript out of range" in 7.0. The answer: in 6.0 `NOBOUND` stayed in effect "even if SSRANGE was specified after NOBOUND", which "was changed in 7.0"; change the order or remove `SSRANGE`. The program is not shown.
+- **Not found**: a page or a published result on this order for 2.1 to 5.0.

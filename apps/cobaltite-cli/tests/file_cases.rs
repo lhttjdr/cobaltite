@@ -1069,9 +1069,10 @@ fn unbounded_tables_as_the_guide_tells_hrlhlhpdf40f() {
 }
 
 /// `docs/using/table-bounds.md`: a subscript beyond its table with and without NOBOUND and NOBOUNDOPT (HRCDRHCDIR1H, HRCDRHCDIR1I).
-/// A subscript which is no `int` ends it in the three ways.
+/// A subscript which is no `int` ends it in the three ways. SSRANGE after NOBOUND sets BOUND at once (HRCDRHCDIR6Q),
+/// which a later NOBOUND resets (HRCDRHCDIR0X).
 #[test]
-fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i() {
+fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i_hrcdrhcdir6q() {
     let (pages, source) = guide("table-bounds.md", "cobol");
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("table-bounds-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
@@ -1110,6 +1111,17 @@ fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i() {
             let told = if i == java { told.split(": with NOBOUND").next().unwrap() } else { told };
             let is_right = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n").trim_end() == shows && o.status.success() == !ends.contains(&name);
             assert!(is_right && (o.status.success() || String::from_utf8_lossy(&o.stderr).contains(told)), "{name}, way {i}: {}", shown(o));
+        }
+    }
+    let ordered = block_after(&pages, ["NOBOUND before SSRANGE", "NOBOUND 写在 SSRANGE 之前", "SSRANGE より前の NOBOUND"], 0);
+    let (written, turned) = ("$SET NOBOUND NOBOUNDOPT SSRANGE\"1\"", "$SET SSRANGE\"1\" NOBOUND NOBOUNDOPT");
+    assert!(ordered.contains(written) && pages.iter().all(|p| p.contains(&format!("`{turned}`"))));
+    for dialect in ["MF:VC-2.3-U2", "MF:VC-6.0", "MF:VC-7.0", "MF"] {
+        for (name, source, shows) in [("checked", ordered.clone(), ""), ("unchecked", ordered.replace(written, turned), "Y")] {
+            for (i, (o, _)) in in_the_ways(&work.join(name), "ordered.cbl", &source, &["--dialect", dialect, "--rules", "MF"], &[]).iter().enumerate() {
+                let is_right = String::from_utf8_lossy(&o.stdout).trim_end() == shows && o.status.success() == (name == "unchecked");
+                assert!(is_right && (o.status.success() || String::from_utf8_lossy(&o.stderr).contains(text)), "{name}, {dialect}, way {i}: {}", shown(o));
+            }
         }
     }
     fs::remove_dir_all(&work).unwrap();
