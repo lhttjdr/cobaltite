@@ -1235,6 +1235,9 @@ run_rules! {
     bytes_size_errors: SizeErrors = "size-error-bytes", |v| choice(v, &[("cut", SizeErrors::Cut), ("undefined", SizeErrors::Undefined), ("notrunc-cut", SizeErrors::NotruncCut)]);
     /// What a statement with NOT ON SIZE ERROR alone does on a size error.
     not_alone_size_errors: NotAlone = "not-on-size-error-alone", |v| choice(v, &[("keep", NotAlone::Keep), ("no-phrase", NotAlone::NoPhrase)]);
+    /// [GC] Whether several literals in one operand count as their sum, one integer, or are separate operands, as with -std=acu.
+    /// An item with the literal 0 behind it counts as the item where they are added together.
+    literal_sums_apart: bool = "literals-of-add", |v| choice(v, &[("together", false), ("apart", true)]);
     /// Whether what ALTER changed in a section with a number from 50 is as at
     /// first again when control gets there from one with another number.
     renews_segments: bool = "independent-segments", |v| choice(v, &[("initial", true), ("as-left", false)]);

@@ -2,13 +2,13 @@
 id: T1150
 title: Micro Focus CASE: the default by level and platform, with the guide
 short: MF CASE：按级别与平台的默认值
-state: blocked
+state: doing
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1150
-branch: t1150
+branch: t1150-2
 parent: T1223
 sprint: 306
 depends: [T0997, T1149, T1223]
@@ -16,7 +16,7 @@ claims: []
 commits: [eded90289, 528331864, af394082b]
 progress: 48
 actual_min: 33
-updated: 2026-12-31 14:00
+updated: 2026-12-31 21:05
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -33,6 +33,8 @@ Slice 3 of studies/T0997.md: affected programs, tests and guide pages are listed
 - 2026-12-31 06:22 feasibility-checker: study round 2 PASS (gates.tsv); "Second look" in studies/T1150.md: R1-R5 fixed, D-A(a)..D-E recorded, A10 basis after batch 304, row ranges free here (row-ids.md registration is PM's), mf.txt unchanged (only hashes.tsv regenerates). Points P6-P11 updated in selfcheck/T1150-points.md for round 2. Slice 1 sound; design starts once batch 304 and the new T1223 slice 3 task are in the tree and row ids are registered.
 
 - 2026-12-31 14:30 runtime-engineer: core rule in OptionsSettings::new and mf::case_is_default, unit tests files.rs case_by_platform/MDR-641 guard and options.rs case_is_default_on_unix (local rules green); options_dump hashes regenerated (33 rows changed); docs en/zh/ja: program-names new sections, directives, json, input README, copybooks, status, rule-files, semantic-rules, compatibility 173-174, oo-micro-focus, evidence README+micro-focus, inventory URR031, MF-run/MF.toml comments; tests written: directive_cases MDR-629..642, call_cases/name_letters_cases CALLS-1771..1784 and 251/1335/1337/1353/1354 updates, sql WHENEVER platform unix, semantics data flow, name_letters description, guide_program_names default examples+GRF-143/144; docs local-run 5+3+3 green; check compiling on pool i-0093dd7053ef96046; t1286 still uncommitted in its worktree (41 dirty files), not merged yet; progress 60%
+- 2026-12-31 21:15 runtime-engineer: rebased on main 526ab1dd0 (delivery 307 with T1223) as branch t1150-2 (4f2751ee39 + CHAIN rows 9fb63c4820; old t1150 kept; next not merged); includes T1286 code 1bb6a5627; CHAIN with CASE now takes the name as written (CALLS-1855 changes); precheck vs main running
+- 2026-12-31 22:10 runtime-engineer: joined tree t1150-2 is one commit fd83f2977 on main (branches t1150, t1150-2-steps kept); found by precheck+binaries and fixed: T1286 had dropped "=== " of calls-001; T1223 file-name cases and MDR-491 assumed NOCASE default; CALLS-1564 now calls sub by file name (no UCA082), CHAIN "SUB" ends the run; precheck test step fails on a selection across call_cases tables (tools defect); precheck --no-tests and workspace tests running
 ## Time
 - 2026-12-31 14:00 → (open) runtime-engineer
 - 2026-12-31 13:04 → 13:24 internal-designer (20 min)

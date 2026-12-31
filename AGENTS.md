@@ -25,7 +25,7 @@ The folder is still called `koopa-rs`. The project is called **Cobaltite**.
 | `crates/cobaltite-rules` | What compilers do differently, as rule files |
 | `reference/` | Vendor manuals and standards: the evidence for every claim |
 | `testdata/koopa` | Koopa's grammar tests |
-| `tools/` | Golden-file generators, the AI-loop drill, database helper scripts |
+| `tools/` | Golden-file generators, the AI-loop drill, database helper scripts, and the service which keeps the maintainers' work (`tools/pm`, a workspace of its own; in use for the machines of the build pool, the rest not yet) |
 | `design/` | Detailed design: how each area works and its table of cases |
 | `docs/` | Docs in English, with translations in `docs/zh` and `docs/ja` |
 | `vendor/oracle`, `vendor/odpic-sys` | Patched copies of the crates `oracle` and `odpic-sys`, outside the workspace |

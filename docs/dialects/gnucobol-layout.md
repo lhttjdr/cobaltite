@@ -9,6 +9,7 @@ How cobc 3.2 lays out records, with its default configuration (`-std=default`),
 [GC.toml](../../crates/cobaltite-rules/rules/GC.toml), offsets in
 [layout.rs](../../crates/cobaltite-semantics/src/layout.rs).
 
+- An item of `PIC X(n) COMP-5` with a level 88 directly under it stays characters: `MOVE 5` stores `5 ` (X"3520"), `ADD` is refused, and a `VALUE` at the level 88 is right (measured with cobc 3.2).
 ## Rules
 
 - `COMP`, `BINARY`, `COMP-4`, `COMP-5`: 1, 2, 4 or 8 bytes, the fewest which hold
@@ -87,12 +88,13 @@ The other `-std` of cobc 3.2 were measured the same way, 64-bit, with seeds 77 a
 | `ibm` | `GC,GC+IBM` | `BINARY` and `COMP` take 2, 4 or 8 bytes |
 | `mf` | `GC,GC+MF` | binary items take the fewest bytes which hold the digits, also 3, 5, 6 or 7; `COMP-5` with `PIC X(n)` takes n bytes; `SYNCHRONIZED` puts no slack bytes before any item |
 | `cobol85` | `GC,GC+COBOL85` | `SYNCHRONIZED` puts no slack bytes before any item |
-| `mvs`, `bs2000`, `realia` | `GC,GC+MVS` | `BINARY` and `COMP` take 2, 4 or 8 bytes |
+| `mvs`, `realia` | `GC,GC+MVS` | `BINARY` and `COMP` take 2, 4 or 8 bytes |
+| `bs2000` | `GC,GC+BS2000` | the layout of `mvs`; `COMP` is cut to its picture, and a `PERFORM` stays active with one count as with `-std=default` |
 | `acu` | `GC,GC+ACU` | `COMP-1` is a binary item of 2 bytes |
 | `rm` | `GC,GC+RM` | both of the last two |
 | `gcos` | `GC,GC+GCOS` | 2, 4 or 8 bytes, and its words for usages: `COMP` is `COMP-3`, `COMP-1` `BINARY-SHORT`, `COMP-2` `BINARY-LONG`, `COMP-5` and `COMP-8` `PACKED-DECIMAL`, `COMP-9` `FLOAT`, `COMP-10` `FLOAT-LONG` and `COMP-15` `FLOAT-EXTENDED` |
 
-Programs run with `GC,GC+MVS`, `GC,GC+ACU` and `GC,GC+RM` as well, with what was not measured refused where a program uses it:
+Programs run with `GC,GC+MVS`, `GC,GC+BS2000`, `GC,GC+ACU` and `GC,GC+RM` as well, with what was not measured refused where a program uses it:
 
 - `run.accept`, as `ACCEPT` is on the screen with both: `ACCEPT` from the console and `SYSIN` is refused with its name.
 - With `GC,GC+ACU` also `DISPLAY` without `UPON` and `DISPLAY UPON CONSOLE`, which are on the screen too (`console-is-crt: yes` in `acu-strict.conf`; the probes ran with `-fno-console-is-crt`). `DISPLAY UPON SYSOUT` runs. `-std=rm` has `console-is-crt: no`.
@@ -111,5 +113,5 @@ its words change what the usages are. The parser gets the words of the rules.
 32-bit was not measured, as there was no cobc for it.
 
 How programs are executed with these was measured afterwards with the programs of `cobaltite probe`
-(`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`). Programs are executed with `GC+MVS`; with
+(`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`). Programs are executed with `GC+MVS`, and those of `bs2000` with `GC+BS2000`; with
 the others some rules could not be measured, so programs are refused. These rules are not yet checked only where a program needs them.

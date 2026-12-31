@@ -39,7 +39,7 @@ pub fn routines() -> impl Iterator<Item = &'static str> {
 
 /// Whether a CALL of this name is one of a routine of the run-time system. The interpreter and compiled programs both ask
 /// this. A program of the description with such a name is taken for the routine too.
-fn is_routine(name: &str) -> bool {
+pub fn is_routine(name: &str) -> bool {
     no_value(name).is_some()
 }
 
@@ -108,6 +108,14 @@ pub fn refused_with_1024(name: &str, policy: &Policy) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The list of cobaltite-rules, by which check, lint and the graph look for no file (CALLS-1657), has the same names.
+    #[test]
+    fn the_list_of_the_rules_has_the_same_routines() {
+        let of = |all: &mut dyn Iterator<Item = &'static str>| all.collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(of(&mut routines()), of(&mut cobaltite_rules::libraries::RUN_TIME_ROUTINES.into_iter()));
+        assert!(routines().all(is_routine));
+    }
 
     /// The list which Java gets has the routines which the run knows, in capitals and each once, and ADDRESS OF PROGRAM of each is refused
     /// (HRLHLHCLANU045F012 of Enterprise Developer 2.1): PGA-034.

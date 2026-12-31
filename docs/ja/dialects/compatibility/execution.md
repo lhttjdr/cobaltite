@@ -180,7 +180,7 @@ Micro Focus では、含まれるプログラムごとに自分の `RETURN-CODE`
 - IBM：最後に渡した値が有効で、名前ごとに自分の引数を持ちます（Enterprise COBOL 6.4 Language Reference、p. 261）。
 - GnuCOBOL：cobc 3.2 と同じく、どちらも拒否します。ほかの方言：拒否します。
 - Micro Focus：`USING` の後の名前は 62 個までです（HRLHLHDPF602、HRLHLHPDF902）。
-- IBM と Micro Focus：ただ一つのパラメーターが再定義する項目への `SET ADDRESS OF` は、両方を移します（Enterprise COBOL 6.4 Language Reference、pp. 225、264、HRLHLHPDF40K、HRLHLHPDFC03）。複数のパラメーターが一つの記憶域を共有するとき、または `STICKY-LINKAGE` を使うときのアドレスは、点 [`UCA078`](../../using/calls.md#address-beside-redefined-parameters) です。
+- IBM と Micro Focus：ただ一つのパラメーターが再定義する項目への `SET ADDRESS OF` は、両方を移します（Enterprise COBOL 6.4 Language Reference、pp. 225、264、HRLHLHPDF40K、HRLHLHPDFC03）。そのパラメーターを再定義する項目への `SET ADDRESS OF` も同じです（[手引き](../../using/calls.md#setting-the-address-of-a-redefining-item)）。複数のパラメーターが一つの記憶域を共有するとき、または `STICKY-LINKAGE` を使うときのアドレスは、点 [`UCA078`](../../using/calls.md#address-beside-redefined-parameters) です。
 
 `CALL PROGRAM` はどの方言でも拒否します（[理由](../../using/calls.md#the-word-program-after-call)）。
 
@@ -211,7 +211,7 @@ Micro Focus では、含まれるプログラムごとに自分の `RETURN-CODE`
 
 `SORT` は、キーが同じレコードおよび出現の順序を常に保ちます。cobc 3.2 は表についてはそうせず、`DUPLICATES` があっても同様です。プログラムの二つの `SORT` が同じ作業ファイルを使い、二つ目にだけ `COLLATING SEQUENCE` がある場合、cobc はそれを両方に使います。
 
-次の行に続く定数は、72 桁目までのすべての空白を含みます。エディタが空白を取り除いたためにファイルにそれがない場合でも同様です。VARIABLE 形式では cobc 3.2 と同じく 250 桁目です。その後のテキストはプログラムテキストではなく、GC は無視し、その他の方言は拒否します（[input.md](../../using/input/README.md#ソースのエンコーディング)）。`REPLACING` と `REPLACE` は、IBM のマニュアルに従い、`D` がないものとしてデバッグ行の語を見つけます。GnuCOBOL 以外のすべての方言でも同様です：cobc 3.2 ではこれらの行は注記です。`cobaltite run` と `java` は、プログラムが `WITH DEBUGGING MODE` であればそれらを実行します。cobc では、この句はファイル内でその後に続くすべてのプログラムにも適用されます。`REPLACING` と `REPLACE` が比較する原文では、規格（4.2.1、分離符）と Micro Focus の言語リファレンスのとおり、ハイフンは分離符ではありません：`==AB1234==` は `AB1234-NAME` の中では一致しません。かっことコロンは分離符なので、Micro Focus の部分語置換の例のとおり、`==(TAG)==` のような仮原文は `(TAG)-WEEK` の中で一致します。IBM も同じです："parenthesis can also be used as delimiters, as in (TAG)"（Enterprise COBOL 6.4 Language Reference、SC27-8713-03、693-694 ページ）。そのため IBM 方言でも、`(TAG)-ERR-NO` は `REPLACING ==(TAG)== BY ==X==` で `X-ERR-NO` になります（テスト `ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694`）。登録集原文では、部分語置換のためにコロンで囲んだプレースホルダー（`:TAG:-NAME` の `:TAG:`）を置けます（Visual COBOL 11.0 の HRLHLHCOMP02、"The COPY Statement"）：REPLACING はこれを三つの原文語として比較します。何も入れられていないときは、パーサーはこれと名前の残りを一つの名前として読み、段落名でも同様です（`:TAG:-SQL-ERROR-00.`）。単独で置いた場合は（`:CLAUSES:`）、REPLACING がそこに入れるテキストとして扱います（テスト `placeholder_paragraph_names` と `issue_66_and_54_replacing`、crates/cobaltite-parser/tests/issues.rs）。
+次の行に続く定数は、72 桁目までのすべての空白を含みます。エディタが空白を取り除いたためにファイルにそれがない場合でも同様です。VARIABLE 形式では cobc 3.2 と同じく 250 桁目です。その後のテキストはプログラムテキストではなく、GC は無視し、その他の方言は拒否します（[input.md](../../using/input/README.md#ソースのエンコーディング)）。`REPLACING` と `REPLACE` は、IBM のマニュアルに従い、`D` がないものとしてデバッグ行の語を見つけます。GnuCOBOL 以外のすべての方言でも同様です：cobc 3.2 ではこれらの行は注記です。`run`、コンパイルしたプログラム、Java は、プログラムか外側のプログラムが `WITH DEBUGGING MODE` であればそれらを実行し、`check`、lint、エディタ、`analyze` もそのように読みます。この句は、それを持つプログラムの終わりまでです（HRLHLHPDF203）。cobc では、ファイル内でその後に続くすべてのプログラムにも適用され（RM/COBOL も同じで、マニュアルどおりにはまだなっていない）、Hitachi では注記にすぎません（[デバッグ行](../../using/other-results.md#デバッグ行)）。`REPLACING` と `REPLACE` が比較する原文では、規格（4.2.1、分離符）と Micro Focus の言語リファレンスのとおり、ハイフンは分離符ではありません：`==AB1234==` は `AB1234-NAME` の中では一致しません。かっことコロンは分離符なので、Micro Focus の部分語置換の例のとおり、`==(TAG)==` のような仮原文は `(TAG)-WEEK` の中で一致します。IBM も同じです："parenthesis can also be used as delimiters, as in (TAG)"（Enterprise COBOL 6.4 Language Reference、SC27-8713-03、693-694 ページ）。そのため IBM 方言でも、`(TAG)-ERR-NO` は `REPLACING ==(TAG)== BY ==X==` で `X-ERR-NO` になります（テスト `ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694`）。登録集原文では、部分語置換のためにコロンで囲んだプレースホルダー（`:TAG:-NAME` の `:TAG:`）を置けます（Visual COBOL 11.0 の HRLHLHCOMP02、"The COPY Statement"）：REPLACING はこれを三つの原文語として比較します。何も入れられていないときは、パーサーはこれと名前の残りを一つの名前として読み、段落名でも同様です（`:TAG:-SQL-ERROR-00.`）。単独で置いた場合は（`:CLAUSES:`）、REPLACING がそこに入れるテキストとして扱います（テスト `placeholder_paragraph_names` と `issue_66_and_54_replacing`、crates/cobaltite-parser/tests/issues.rs）。
 
 <a id="text-words-of-replacing-and-replace"></a>
 どの方言でも、`_` はそれを含む原文語の文字の一つで、コロンは単独の原文語です。
@@ -425,7 +425,7 @@ GnuCOBOL の場合（cobc 3.2 で実測）：
 | `USAGE POINTER`、`POINTER-32` | 4 バイト | 8 バイト | 4 バイト |
 | `PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER` | 8、4、✘ | それぞれ 8 | 4、✘ マニュアルにない、4 |
 | 送出し側としての `ADDRESS OF` | `WORKING-STORAGE`、`LOCAL-STORAGE`、`LINKAGE` の項目 | `BASED` 項目も | `FILE SECTION` のものも |
-| `SET ADDRESS OF` | `LINKAGE` のレベル 01 または 77 のレコード | および `BASED` 項目；他のレコードに再定義されるレコード、および外側のプログラムの `GLOBAL` 項目は不可（cobc がコンパイルしない） | IBM と同じ |
+| `SET ADDRESS OF` | `LINKAGE` のレベル 01 または 77 のレコード。[`REDEFINES` を持つもの](../../using/calls.md#setting-the-address-of-a-redefining-item)も可 | および `BASED` 項目；外側のプログラムの `GLOBAL` 項目は不可（cobc がコンパイルしない） | IBM と同じ |
 | `SET ... UP BY`、`DOWN BY` | ✘ マニュアルにない | ✔ | ✔ レコードの中で。その外ではエラー |
 | 比較 | `=` と `NOT =`、`NULL = NULL` は不可 | `<`、`>` なども | IBM と同じ |
 | `MOVE`、`MOVE CORRESPONDING`、`INITIALIZE` | 認められていない；除外される | 転記される；`NULL` に設定される | 認められていない；`REPLACING` なしでは `NULL` に設定される |
@@ -957,7 +957,7 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 - 実行時チューナー `intra_process_record_locking`（HRRTRHRTCF0S）と `strict_file_locking`（GUID-0DC41FD2）の既定は TRUE で、それがここに述べた動作です。FALSE は拒否します。
 - 1 つの索引ファイルを同時に開いているファイルは、メモリ上のレコードを共有し、位置はそれぞれが持ちます（HRLHLHCPRO01U019）。`INPUT` で開き、キーやレコード長の記述が異なるファイルは、それぞれ別にレコードを持ちます。その間にほかのものがディスク上のファイルを変更した場合、すべてが `INPUT` なら次の `OPEN` はファイルを読み直し、そうでなければ拒否されます。
 - COBOL 3.2、Object COBOL 4.1、レベル 10 以前では、このような `OPEN` は検査されず、レコードがどうなるかを述べたページはありません。これは点 `UFI024` で、既定では `OPEN` で拒否します。`unguaranteed` では両方を開き、それぞれが独立して読み書きします。両方が `INPUT` のファイルはここでも許されます。
-- 2 つの相対ファイルが同じパスを `I-O` で開いていると、一方が読んだレコードをもう一方が削除できます。その後の順アクセスの `REWRITE` または `DELETE` の状態を述べたページはありません。これは点 `UFI028` で、既定ではその文で拒否します。`unguaranteed` では 23 になり、何も変更しません。GnuCOBOL 以外のすべての方言に当てはまります。GnuCOBOL では点 `UFI030` で、既定では拒否し、`measured` では `cobc` 3.2 と同じく 00 になり、何も変更しません（[evidence](../../evidence/README.md#change-of-a-deleted-record)）。
+- 2 つの相対ファイル、または Micro Focus、IBM、ISO 1985 の 2 つの索引ファイルが同じパスを `I-O` で開いていると、一方が読んだレコードをもう一方が削除できます。その後の順アクセスの `REWRITE` または `DELETE` の状態を述べたページはありません。これは点 `UFI028` で、既定ではその文で拒否します。`unguaranteed` では 23 になり、何も変更しません。GnuCOBOL 以外のすべての方言に当てはまります。GnuCOBOL では点 `UFI030` で、既定では拒否し、`measured` では `cobc` 3.2 と同じく 00 になり、何も変更しません（[evidence](../../evidence/README.md#change-of-a-deleted-record)）。
 
 調査の記録は [evidence](../../evidence/README.md#mf-one-path-t0641) にあります。
 
@@ -1094,7 +1094,7 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
   - `INPUT` の実行は、別の実行が後から置き換えた内容を読みます。先読みしたレコードでも同じで、相対ファイルと索引ファイルでは項目の変更も読みます。別の実行が書いている途中のレコードの一部を読むことはありません。
   - 同じ実行の別の `SELECT` とレコードを共有するファイルも同じです。その `SELECT` が句のない `INPUT` で、`CLOSE` までどの実行にも書かせなかった場合も含みます（HRLHLHCPRO01U019、HRLHLHPDFA07）。
   - 次の場合は 2 つ目の `OPEN` を拒否します。レコードの記述が互いに違う場合（相対ファイルと索引ファイルでは、キー、レコード長、相対と索引の違い）、`USING` のある `SORT`、レコードのロックがない版（そこでは `REWRITE` にファイルの独占が必要です）、1 つの `EXTERNAL` ファイルを持つプログラムの間でロックするものが違う場合です。`I-O` で開いたファイルが別の実行のそばで `LOCK MODE` なしに `SHARING` だけを持つときは `UFI033` で、既定では拒否し、`unguaranteed` では何もロックしません。
-- ほかの方言のプログラムは、これまでどおりロックを作らず、調べもしません。どの方言のどの `OPEN` も `<name>.cobaltite-records` を 1 度調べます。未反映の項目を適用できないプログラムは、`has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` で拒否します。
+- GnuCOBOL、IBM、ISO 1985 の相対ファイルと索引ファイルは、句に関係なく同じロックを使います：1 つの実行が書くか、複数の実行が読みます。失敗した `OPEN` の状態は 61 か 93 で、ISO 1985 では実行が止まります：[手引き](../../using/other-results.md#別の実行が開いている相対ファイルと索引ファイル)を参照してください。したがって Micro Focus の実行とほかの方言の実行は互いを締め出し、それぞれ自分の状態を得ます。これらの方言の順ファイルはロックを作らず、調べもしません：まだ実装していません。cobc 3.2 は順ファイルにも 61 を返します。どの方言のどの `OPEN` も `<name>.cobaltite-records` を 1 度調べます。未反映の項目を適用できないプログラムは、`has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` で拒否します。
 
 実現の方法：
 

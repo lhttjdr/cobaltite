@@ -272,6 +272,138 @@ fn directive_cases() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// A command with a program in a folder of its own: its status, what it writes to the output and the messages.
+fn command_at(name: &str, args: &[&str], source: &str, dialect: &str) -> (Option<i32>, String, String) {
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let count = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("directive-{name}-{}-{count}", std::process::id()));
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("m.cbl"), source).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).args(["--dialect", dialect, "--format", "FREE", "m.cbl"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    fs::remove_dir_all(&folder).unwrap();
+    (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned())
+}
+
+/// As [`command_at`], with the default dialect `MF`.
+fn command_on(name: &str, args: &[&str], source: &str) -> (Option<i32>, String, String) {
+    command_at(name, args, source, "MF")
+}
+
+/// A directive which cannot be in `$SET` (HRCDRHCDIRCR, HRCDRHCDIRBL, GUID-A042F670, GUID-1DEEB8CC for JVMCLASSPATH before 11.0; PRT003),
+/// the forms of LIST and PRINT (HRCDRHCDIR43, HRCDRHCDIR57) and NLS-CURRENCY-LENGTH from 2.3 (GUID-6508FD4C), with what `check` and `lint`
+/// tell of each: taken in the source with one warning and status 1 of lint, also from before the program; plain LIST and NOLIST, PRINT and
+/// NOPRINT without one; from outside the source without one; NLS-CURRENCY-LENGTH"3" refused behind the first line. Rows MDR-615, MDR-616,
+/// MDR-618 and MDR-619.
+#[test]
+fn check_and_lint_tell_never_directives_and_forms_hrcdrhcdircr_hrcdrhcdir43_guid_1deeb8cc_guid_6508fd4c() {
+    let (head, tail) = ("identification division.\nprogram-id. M.\nprocedure division.\ndisplay \"A\"\n", "goback.\n");
+    let told = |directive: &str, page: &str| format!("the directive {directive} in the source is taken here, but its page does not let it be in $SET ({page}): leave it out, or give it with --directives");
+    let mut never = vec![
+        ("nodotnet", "MF", "HRCDRHCDIRCR"),
+        ("noilgen", "MF", "HRCDRHCDIRBL"),
+        ("nojvmgen", "MF", "GUID-A042F670"),
+        ("nojvmclasspath", "MF:VC-2.3", "GUID-1DEEB8CC"),
+        ("list\"a.lst\"", "MF", "HRCDRHCDIR43"),
+        ("list()", "MF", "HRCDRHCDIR43"),
+        ("print\"a.lst\"", "MF", "HRCDRHCDIR57"),
+        ("print()", "MF", "HRCDRHCDIR57"),
+    ];
+    never.sort();
+    for (directive, dialect, page) in never {
+        for source in [format!("$set {directive}\n{head}{tail}"), format!("{head}$set {directive}\n{tail}")] {
+            for (command, status) in [("check", 0), ("lint", 1)] {
+                let (code, out, errors) = command_at(command, &[command], &source, dialect);
+                let all = format!("{out}{errors}");
+                assert_eq!(code, Some(status), "{command} {directive} {dialect}: {all}");
+                assert_eq!(all.matches(&told(directive, page)).count(), 1, "{command} {directive} {dialect}: {all}");
+            }
+        }
+        // From outside the source there is no warning (HRCDRHCDIR01).
+        let (code, out, errors) = command_at("lint", &["lint", "--directives", directive], &format!("{head}{tail}"), dialect);
+        assert_eq!(code, Some(0), "{directive}: {out}{errors}");
+        assert!(!format!("{out}{errors}").contains("in the source is taken here"), "{directive}: {out}{errors}");
+    }
+    for directive in ["list", "nolist", "print", "noprint"] {
+        for source in [format!("$set {directive}\n{head}{tail}"), format!("{head}$set {directive}\n{tail}")] {
+            let (code, out, errors) = command_at("lint", &["lint"], &source, "MF");
+            assert_eq!(code, Some(0), "{directive}: {out}{errors}");
+            assert!(!format!("{out}{errors}").contains("does not let it be in $SET"), "{directive}: {out}{errors}");
+        }
+    }
+    let nls = "nls-currency-length\"3\"";
+    let late = format!("{head}$set {nls}\n{tail}");
+    for command in ["check", "lint"] {
+        let (code, out, errors) = command_at(command, &[command], &late, "MF:VC-2.3");
+        let all = format!("{out}{errors}");
+        assert!(code == Some(0) && all.contains("uncertain: not supported: the option nls-currency-length\"3\", which is not before the first line of COBOL code (GUID-6508FD4C"), "{command} {code:?}: {all}");
+    }
+    let top = format!("$set {nls}\n{head}{tail}");
+    for command in ["check", "lint"] {
+        let (code, out, errors) = command_at(command, &[command], &top, "MF:VC-2.3");
+        assert_eq!(code, Some(0), "{command}: {out}{errors}");
+        assert!(!format!("{out}{errors}").contains("nls-currency-length"), "{command}: {out}{errors}");
+    }
+}
+
+/// REMAINDER between two DIVIDE (HRCDRHCDIR96): `cobaltite ir` tells the rule of the one which has another than the program, and nothing where all
+/// have that of the program (MDR-597).
+#[test]
+fn the_text_of_the_ir_names_another_remainder_hrcdrhcdir96() {
+    let data = "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 q pic 9.\n01 r pic s99.\nprocedure division.\n";
+    let divide = "divide -7 by 2 giving q remainder r\n";
+    let lines = |source: String| -> Vec<String> {
+        let (status, out, errors) = command_on("ir", &["ir"], &source);
+        assert_eq!(status, Some(0), "{errors}");
+        out.lines().filter(|l| l.contains("divmod")).map(|l| l.trim().to_string()).collect()
+    };
+    let plain = "Q#4+1, R#5+2 = -7 divmod 2";
+    assert_eq!(lines(format!("{data}{divide}{divide}goback.\n")), [plain, plain]);
+    assert_eq!(lines(format!("$set remainder\"2\"\n{data}{divide}{divide}goback.\n")), [plain, plain]);
+    let other = |quotient: &str| format!("{plain} remainder of the {quotient} quotient");
+    assert_eq!(lines(format!("{data}{divide}$set remainder\"2\"\n{divide}goback.\n")), [plain.to_string(), other("whole")]);
+    assert_eq!(lines(format!("$set remainder\"2\"\n{data}{divide}$set remainder\"1\"\n{divide}goback.\n")), [plain.to_string(), other("stored")]);
+}
+
+/// SWITCH-TYPE"2" between two uses of a switch (HRCDRHCDIR6V, HHBUCHCOMP08): `check --json --for` tells what run, compile and java refuse (MDR-612).
+#[test]
+fn check_tells_two_kinds_of_switches_hrcdrhcdir6v() {
+    let source = "identification division.\nprogram-id. M.\nenvironment division.\nconfiguration section.\nspecial-names.\nswitch-1 is s1 on status is on1 off status is off1.\nprocedure division.\nset s1 to on\n$set switch-type\"2\"\nif on1 display \"A\" end-if\ngoback.\n";
+    let (status, out, errors) = command_on("switch", &["check", "--json", "--for", "run,compile,java"], source);
+    let document: serde_json::Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out} {errors}"));
+    let told: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| !d["refused_by"].is_null()).collect();
+    assert!(status != Some(0) && told.len() == 1, "{document}");
+    assert_eq!(told[0]["refused_by"], serde_json::json!(["run", "compile", "java"]), "{document}");
+    let text = told[0].to_string();
+    assert!(text.contains("ON1 with SWITCH-TYPE") && text.contains("as S1 in line 8 is used with SWITCH-TYPE") && text.contains("write the $SET before the first statement which uses a switch, or behind the last"), "{text}");
+}
+
+/// A directive which its page does not let be in `$SET` (INT, HRCDRHCDIR3R; NOWB, HRCDRHCDIR78), before the program and behind a statement: `check` has a
+/// remark and the status 0, `lint` the warning PRT003 and the status 1, once for each directive; and a late one which has to stand first
+/// (NOCOMS85, HRCDRHCDIR22) is told by both.
+#[test]
+fn check_and_lint_tell_what_cannot_be_in_set_hrcdrhcdir3r() {
+    let (head, tail) = ("identification division.\nprogram-id. M.\nprocedure division.\ndisplay \"A\"\n", "goback.\n");
+    let told = |directive: &str, page: &str| format!("the directive {directive} in the source is taken here, but its page does not let it be in $SET ({page}): leave it out, or give it with --directives");
+    let set = "$set int\"x\" nowb\n";
+    for source in [format!("{set}{head}{tail}"), format!("{head}{set}{tail}")] {
+        for (command, status) in [("check", 0), ("lint", 1)] {
+            let (code, out, errors) = command_on(command, &[command], &source);
+            let all = format!("{out}{errors}");
+            assert_eq!(code, Some(status), "{command}: {all}");
+            for text in [told("int\"x\"", "HRCDRHCDIR3R"), told("nowb", "HRCDRHCDIR78")] {
+                assert_eq!(all.matches(&text).count(), 1, "{command}: {all}");
+            }
+        }
+    }
+    let late = format!("{head}$set nocoms85\n{tail}");
+    for command in ["check", "lint"] {
+        let (code, out, errors) = command_on(command, &[command], &late);
+        // What an option is refused for is `uncertain` there, as for each of them: `check --for run` ends with 1.
+        assert!(code == Some(0) && format!("{out}{errors}").contains("uncertain: not supported: the option nocoms85, which is not before the first line of COBOL code (HRCDRHCDIR22"), "{command} {code:?}: {out}{errors}");
+    }
+}
+
 const GUIDE: [&str; 3] = [
     include_str!("../../../docs/using/directive-results.md"),
     include_str!("../../../docs/zh/using/directive-results.md"),

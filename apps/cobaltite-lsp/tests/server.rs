@@ -363,6 +363,46 @@ fn follows_changes_in_the_editor_and_on_disk() {
     e.stop();
 }
 
+/// Debugging lines are program text WITH DEBUGGING MODE (HRLHLHPDF203): the item on one is defined. The clause taken out, and written again: what is
+/// told is what is told of the text opened anew.
+#[test]
+fn debugging_lines_follow_the_clause_hrlhlhpdf203() {
+    let program = "       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 1.
+      D01 X PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           MOVE X TO N
+      D    ADD 1 TO N
+      D    PERFORM P1
+           DISPLAY N
+           STOP RUN.
+       P1.
+           DISPLAY \"P1\".
+";
+    let without = program.replace(" WITH DEBUGGING MODE", "");
+    let f = Folder::new("debugging", &[("cobaltite.toml", "[source]\ndialect = \"mf\"\nformat = \"fixed\"\n"), ("a.cbl", program), ("b.cbl", &without)]);
+    let e = Editor::new(Some(&f), json!({}));
+    let texts = |found: Vec<Value>| found.iter().map(|d| d["message"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let uri = f.uri("a.cbl");
+    e.open(&uri, program);
+    let first = texts(e.diagnostics(&uri).1);
+    assert!(!first.iter().any(|t| t.contains("X is not defined") || t.contains("never executed")), "{first:?}");
+    e.change(&uri, 2, &without);
+    let second = texts(e.diagnostics(&uri).1);
+    assert!(second.iter().any(|t| t.contains("X is not defined")), "{second:?}");
+    let other = f.uri("b.cbl");
+    e.open(&other, &without);
+    assert_eq!(texts(e.diagnostics(&other).1), second);
+    e.change(&uri, 3, program);
+    assert_eq!(texts(e.diagnostics(&uri).1), first);
+    e.stop();
+}
+
 /// An edited configuration file of Pro*COBOL (Programmer's Guide 26, 14.8.8) counts for an open program also where it is
 /// the only one of the project, so that no file is read from disk; and where both were saved together.
 #[test]

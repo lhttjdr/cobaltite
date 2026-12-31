@@ -1,0 +1,30 @@
+    Finished `dev` profile [optimized] target(s) in 52.84s
+bin /home/ubuntu/t/debug/cobaltite /home/ubuntu/t/debug/libcobaltite_native.a
+556f24cf3 T1125: one list of the checks of an operation for run, compiled programs and Java
+=== w1-ibminvoke.ibm
+-- run
+in
+exc
+m.cbl:28:5: N is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 
+-- compiled
+m.cbl:0:0: not supported when compiling: object-oriented COBOL of IBM
+m.cbl:43:5: not supported when compiling: object-oriented COBOL of IBM
+m.cbl:23:5: not supported when compiling: object-oriented COBOL of IBM
+-- java
+/tmp/tmp.vE7B1Mnrsr/m.cbl:1:1: not supported in Java: INVOKE and object references
+/tmp/tmp.vE7B1Mnrsr/m.cbl:32:1: not supported in Java: classes and methods
+/tmp/tmp.vE7B1Mnrsr/m.cbl:38:1: not supported in Java: classes and methods
+=== w2-ibminvoke.ibm
+-- run
+in
+000000007
+after
+-- compiled
+m.cbl:0:0: not supported when compiling: object-oriented COBOL of IBM
+m.cbl:43:5: not supported when compiling: object-oriented COBOL of IBM
+m.cbl:51:5: not supported when compiling: object-oriented COBOL of IBM
+-- java
+/tmp/tmp.kEQThzOXE8/m.cbl:1:1: not supported in Java: INVOKE and object references
+/tmp/tmp.kEQThzOXE8/m.cbl:32:1: not supported in Java: classes and methods
+/tmp/tmp.kEQThzOXE8/m.cbl:38:1: not supported in Java: classes and methods
+pool-run: sccache: Compile requests 6 Cache hits 0 Cache misses 5 Non-cacheable calls 1 

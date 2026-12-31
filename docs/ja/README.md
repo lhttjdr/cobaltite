@@ -18,7 +18,7 @@
 - [copybooks](using/copybooks.md)：Micro Focus プロジェクトのコピーブックが見つからないときに設定するもの：大文字と小文字、フォルダー、拡張子。取り込まれていない `COPY` でプログラムが止まる理由と、`OLDCOPY` での `COPY` も。
 - [replace](using/replace.md)：Micro Focus の `REPLACE` と `COPY … REPLACING` がどの文字列をどこまで変えるか、`EXEC SQL` の中やホスト変数の記述項の `REPLACE` が拒否されたときの対処。
 - [input](using/input/README.md)：`cobaltite run` のプログラムの入力と `EXEC SQL`：Pro*COBOL、Oracle データベース、PL/SQL インタープリター、OpenESQL、動的 SQL の発見、Micro Focus の指令。
-- [calls](using/calls.md)：Micro Focus の `CALL` がプロトタイプや、1 つのパラメーターへの 2 つの引数のために、または最初のプログラムがその `RETURNING` のために拒否されるとき、何を直し、何を設定するか。`CHAIN` も。
+- [calls](using/calls.md)：Micro Focus の `CALL` がプロトタイプや、1 つのパラメーターへの 2 つの引数のために、または最初のプログラムがその `RETURNING` のために拒否されるとき、何を直し、何を設定するか。`REDEFINES` を持つ項目への `SET ADDRESS OF` と `CHAIN` も。
 - [プログラムの名前](using/program-names.md)：`CALL` がどのプログラムを見つけるか、見つからないときや以前の Cobaltite と結果が違うときに何を直すか。
 - [プロジェクトの一覧での、内側のプログラムの呼び出し](using/contained-calls.md)：プログラムが別のプログラムに含まれるとき、`export` と `find` が `CALL` に対してどのプログラムを示すか、その CSV を読むツールで何を直すか。
 - [何も実行しないソース](using/source-units.md)：プログラムの前にテキストがある Micro Focus のソースが拒否されるとき、またはプログラムがないときに、何を直すか。記述項の一部だけの copybook の調べ方も。
@@ -26,7 +26,7 @@
 - [Java での呼び出し](using/java-calls.md)：Java へ変換し直すと結果が変わるプログラムと、呼び出しが拒否されるときに直すこと。
 - [status](using/status.md)：Micro Focus の `STOP RUN` や `GOBACK` の `GIVING` の後の項目が拒否されるとき、何を直し、何を設定するか。また、以前の Cobaltite と違うテスト スイートの結果と、Java に翻訳したプログラムの終了コード。Micro Focus の値のない `EXTERNAL` レコードとファイルのレコード領域が何で始まるかも説明します。
 - [返される値](using/returning.md)：`CALL` や `INVOKE` の `RETURNING` や `GIVING` の後の項目や `RETURN-CODE` が以前の版と違う理由と、書き方。
-- [ユーザー関数](using/functions.md)：Micro Focus のプログラムがソースの関数（`FUNCTION-ID`）を参照する方法と、拒否されたときの書き方。
+- [ユーザー関数](using/functions.md)：Micro Focus のプログラムがソースの関数（`FUNCTION-ID`）を参照する方法、条件や `EVALUATE` の中の関数がいつ有効になるか、拒否されたときの書き方。
 - [methods](using/methods.md)：Micro Focus の `METHOD-ID` の句や `OPERATOR-ID` が拒否されるとき、代わりに何を書くか。
 - [制御の流れ](using/control-flow.md)：Micro Focus の `PERFORM`、`NOT`、`SET … TO TRUE` が思ったように動かないとき、または実行が止まるとき、何を直すか。
 - [数が 2 つある `VALUE`](using/value.md)：`VALUE 10 -1` や `VALUE 1 1` が拒否されるとき、何を直すか。
@@ -53,7 +53,8 @@
 - [自分の添字を変える `STRING`、`UNSTRING`、`INSPECT`](using/string-subscripts.md)：結果が古い版と違う理由と、書き方。
 - [自分の添字を変える `MOVE`（`CORRESPONDING` を含む）と `INITIALIZE`](using/move-subscripts.md)：結果が古い版と違う理由、止まるもの、書き方。
 - [`READ INTO`](using/read-into.md)：結果が古い版と違う理由と、書き方や設定。
-- [Micro Focus のファイル](using/files.md)：フォルダーに対する `OPEN OUTPUT` の状態と、`WRITE ADVANCING` が拒否されたときに何を書くか、`SORT`、`MERGE`、2 度目の `OPEN` がどの `USE` の手続きを実行するか、相対レコード 0 と `NOT OPTIONAL` のある `OPEN EXTEND` の状態、どのファイルの文で実行が終わるか、`$`、`dd_`、`EXTERNAL` がファイル名をどうマップするか。
+- [`WRITE FROM`](using/write-from.md)、`REWRITE FROM`、`RELEASE FROM`：プログラムが拒否される、止まる、または古い版と違う数を書く理由と、書き方。
+- [Micro Focus のファイル](using/files.md)：フォルダーに対する `OPEN OUTPUT` の状態と、`WRITE ADVANCING` が拒否されたときに何を書くか、`ADVANCING` のある `WRITE` とない `WRITE` が混在する帳票に何が入るか、`SORT`、`MERGE`、2 度目の `OPEN` がどの `USE` の手続きを実行するか、相対レコード 0 と `NOT OPTIONAL` のある `OPEN EXTEND` の状態、どのファイルの文で実行が終わるか、`$`、`dd_`、`EXTERNAL` がファイル名をどうマップするか。
 - [Micro Focus の `RECORD DELIMITER`](using/record-delimiter.md)：プログラムが `UFI053` で止まる理由と、書き方や設定。
 - [Micro Focus の副キーの抑制される値](using/sparse-keys.md)：`SUPPRESS` の動作と、プログラムが `UFI057`、`UFI058` で止まる理由。
 - [RM/COBOL 向けの Micro Focus プログラムのファイル](using/rm-files.md)：`FILETYPE"21"` のときの状態、`INTEROP=RM`、`CODE-SET`、`CLOSE WITH NO REWIND`。
@@ -63,7 +64,7 @@
 - [最大回数のない表 `OCCURS UNBOUNDED`](using/occurs-unbounded.md)：使える方言、記憶域の与え方、拒否されたときの書き方。
 - [`ANY LENGTH`：長さが引数の長さになる仮引数](using/any-length.md)：使える場合、拒否されるもの、書き換え方。
 - [ファイルの `SORT` や `MERGE` でプログラムが止まる場合](using/sort-files.md)：どこに書けないか、`USING` や `GIVING` のファイルのエラーで何が起きるか、書き方。
-- [Micro Focus：添え字が表の外にある場合](using/table-bounds.md)：`BOUND`、`NOBOUND`、`BOUNDOPT` の働きと、先へ進むようになるプログラム。
+- [Micro Focus：添え字が表の外にある場合](using/table-bounds.md)：`BOUND`、`NOBOUND`、`BOUNDOPT` の働き、`SSRANGE` との順序、先へ進むようになるプログラム。
 - [Java に変換したプログラムの `GO TO`](using/java-go-to.md)：古い版の Java コードが終わっていた所で、変換したプログラムが先へ進む理由。
 - [`VALUE OF FILE-ID` のあるファイル](using/file-id.md)：古い版と違うファイルを開く理由と、書き方。
 - [JSON と XML での `#` 付きのデータ名](using/json-names.md)：Micro Focus のプログラムが読み書きする名前が以前と違う理由と、`#` を残す方法。

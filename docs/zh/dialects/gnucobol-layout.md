@@ -8,6 +8,7 @@ GnuCOBOL 3.2 如何布局记录，`--dialect GC` 遵循这些规则。
 
 cobc 3.2 在其默认配置（`-std=default`）、64 位下如何布局记录。这就是 `--dialect GC` 所遵循的：大小在 [GC.toml](../../../crates/cobaltite-rules/rules/GC.toml) 中，偏移在 [layout.rs](../../../crates/cobaltite-semantics/src/layout.rs) 中。
 
+- 直接带 88 级的 `PIC X(n) COMP-5` 数据项保持为字符：`MOVE 5` 存入 `5 `（X"3520"），`ADD` 被拒绝，88 级的 `VALUE` 正确（cobc 3.2 实测）。
 ## 规则
 
 - `COMP`、`BINARY`、`COMP-4`、`COMP-5`：1、2、4 或 8 个字节，取能容纳其数字位的最少字节数。
@@ -57,12 +58,13 @@ cobc 3.2 的其他 `-std` 也以同样方式测量过：64 位，种子 77 和 4
 | `ibm` | `GC,GC+IBM` | `BINARY` 和 `COMP` 占 2、4 或 8 个字节 |
 | `mf` | `GC,GC+MF` | 二进制数据项占能容纳其数字位的最少字节数，也可以是 3、5、6 或 7；带 `PIC X(n)` 的 `COMP-5` 占 n 个字节；`SYNCHRONIZED` 不在任何数据项之前放松弛字节 |
 | `cobol85` | `GC,GC+COBOL85` | `SYNCHRONIZED` 不在任何数据项之前放松弛字节 |
-| `mvs`、`bs2000`、`realia` | `GC,GC+MVS` | `BINARY` 和 `COMP` 占 2、4 或 8 个字节 |
+| `mvs`、`realia` | `GC,GC+MVS` | `BINARY` 和 `COMP` 占 2、4 或 8 个字节 |
+| `bs2000` | `GC,GC+BS2000` | 布局与 `mvs` 相同；`COMP` 截到 PICTURE，`PERFORM` 与 `-std=default` 一样保持活动并共用一个计数 |
 | `acu` | `GC,GC+ACU` | `COMP-1` 是 2 个字节的二进制数据项 |
 | `rm` | `GC,GC+RM` | 上面两项都有 |
 | `gcos` | `GC,GC+GCOS` | 2、4 或 8 个字节，以及它自己的用法词：`COMP` 是 `COMP-3`，`COMP-1` 是 `BINARY-SHORT`，`COMP-2` 是 `BINARY-LONG`，`COMP-5` 和 `COMP-8` 是 `PACKED-DECIMAL`，`COMP-9` 是 `FLOAT`，`COMP-10` 是 `FLOAT-LONG`，`COMP-15` 是 `FLOAT-EXTENDED` |
 
-程序可以用 `GC,GC+MVS` 执行，也可以用 `GC,GC+ACU` 和 `GC,GC+RM` 执行，未测量的部分在程序用到时被拒绝：
+程序可以用 `GC,GC+MVS`、`GC,GC+BS2000` 执行，也可以用 `GC,GC+ACU` 和 `GC,GC+RM` 执行，未测量的部分在程序用到时被拒绝：
 
 - `run.accept`，因为两者的 `ACCEPT` 都在屏幕上：从控制台和 `SYSIN` 的 `ACCEPT` 会被拒绝并给出规则名称。
 - `GC,GC+ACU` 还拒绝不带 `UPON` 的 `DISPLAY` 和 `DISPLAY UPON CONSOLE`，它们也在屏幕上（`acu-strict.conf` 中 `console-is-crt: yes`；探测程序是用 `-fno-console-is-crt` 运行的）。`DISPLAY UPON SYSOUT` 可以执行。`-std=rm` 是 `console-is-crt: no`。
@@ -73,4 +75,4 @@ cobc 3.2 的其他 `-std` 也以同样方式测量过：64 位，种子 77 和 4
 
 没有测量 32 位，因为没有 32 位的 cobc。
 
-程序在这些配置下如何执行，是之后用 `cobaltite probe` 的程序测量的（`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`）。程序按 `GC+MVS` 执行；对其他配置，有些规则无法测量，所以程序被拒绝（报错）。尚未做到只在程序需要时才检查这些规则。
+程序在这些配置下如何执行，是之后用 `cobaltite probe` 的程序测量的（`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`）。程序按 `GC+MVS` 执行，`bs2000` 的程序按 `GC+BS2000` 执行；对其他配置，有些规则无法测量，所以程序被拒绝（报错）。尚未做到只在程序需要时才检查这些规则。

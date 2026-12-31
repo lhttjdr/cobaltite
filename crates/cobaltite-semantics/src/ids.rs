@@ -160,6 +160,7 @@ ids! {
     CALLS_MISSING = "check.calls.missing", "a parameter which is used, but not given or OMITTED";
     CALLS_PASSING = "check.calls.passing", "BY VALUE where BY REFERENCE is expected, or the other way";
     CALLS_SIZE = "check.calls.size", "an argument which is shorter than the parameter";
+    CALLS_PARAMETER = "check.calls.parameter", "a parameter which is an item of another program, so that what is done with its argument is not known";
     CALLS_NUMBERS = "check.calls.numbers", "an argument whose number differs in form, decimals or byte order from the parameter";
     CALLS_ROUTINE = "check.calls.routine", "a call of a routine of the library of the compiler which its page does not allow";
     CALLS_LITERAL = "check.calls.literal", "a constant as an argument which the compiler does not take or pass so";

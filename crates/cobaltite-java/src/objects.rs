@@ -492,6 +492,9 @@ impl<'a> Translator<'a> {
         if calls_back && known.as_deref().is_none_or(|k| is_left(k) || asks(k)) {
             let entries = self.entries();
             self.method.line(format!("Cobol.Objects.entries = {entries};"));
+            if let Some(files) = self.files_called_back() {
+                self.method.line(format!("Cobol.Objects.files = {files};"));
+            }
         }
         let to_instance = self.world.numbers && matches!(invoke.target, Invoked::Object(_));
         let is_base = |k: &str| ["CompatibilityError", "malloc", "dealloc"].iter().any(|m| m.eq_ignore_ascii_case(k));
@@ -661,6 +664,12 @@ impl<'a> Translator<'a> {
         }
         if !first {
             self.method.line("}");
+        }
+        // The item of RETURNING has its value now, from a method of the program or of the class library
+        // (`undefined::call_forgotten_before`). No program reaches this today: of the items which can have undefined bytes, Java refuses
+        // ACCEPT ... FROM ENVIRONMENT, and INVOKE refuses one of a record area of HOSTFD.
+        if let (Returning::Item(to), true) = (&returned, self.tracks_undefined()) {
+            self.defines(to, crate::looks::Form::There)?;
         }
         Ok(Reach::Yes)
     }

@@ -1,0 +1,482 @@
+pool-run: took i-051e9a4f7e9256f68 (4 other runs there)
+pool-run: t1156-base starts from the build of none
+   Compiling proc-macro2 v1.0.107
+   Compiling cfg-if v1.0.5
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling core_detect v1.0.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling serde v1.0.230
+   Compiling hashbrown v0.17.2
+   Compiling equivalent v1.0.3
+   Compiling autocfg v1.5.1
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling iana-time-zone v0.1.65
+   Compiling regex-syntax v0.8.12
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling log v0.4.35
+   Compiling zmij v1.0.23
+   Compiling libm v0.2.16
+   Compiling parking_lot_core v0.9.12
+   Compiling serde_json v1.0.157
+   Compiling tinyvec v1.13.3
+   Compiling signal-hook v0.3.18
+   Compiling version_check v0.9.5
+   Compiling unicode-segmentation v1.14.0
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling itoa v1.0.19
+   Compiling pxfm v0.1.30
+   Compiling smallvec v1.16.6
+   Compiling num-traits v0.2.19
+   Compiling unicode-normalization v0.1.26
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling typenum v1.20.1
+   Compiling lock_api v0.4.14
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling generic-array v0.14.7
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling utf8parse v0.2.2
+   Compiling convert_case v0.10.0
+   Compiling cpufeatures v0.2.17
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling colorchoice v1.0.6
+   Compiling anstyle-query v1.1.6
+   Compiling anstyle v1.0.15
+   Compiling same-file v1.0.6
+   Compiling document-features v0.2.12
+   Compiling indexmap v2.14.2
+   Compiling aho-corasick v1.1.5
+   Compiling bstr v1.14.0
+   Compiling anstyle-parse v1.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling anstream v1.0.1
+   Compiling flate2 v1.1.11
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling digest v0.10.7
+   Compiling regex-automata v0.4.19
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling sha2 v0.10.9
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling num-bigint v0.4.8
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling parking_lot v0.12.5
+   Compiling signal-hook-registry v1.4.9
+   Compiling encoding_rs v0.8.44
+   Compiling signal-hook-mio v0.2.5
+   Compiling derive_more-impl v2.1.1
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling derive_more v2.1.1
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 22.62s
+== MF guide-set-remedy
+What the program does may depend on rules which are only assumed: run.byte-order
+ABCDEFGH
+== MF guide-set
+What the program does may depend on rules which are only assumed: run.byte-order
+ABCDEFGH
+== MF sdk
+design/probes/shared-storage/sdk.cbl:15:22: not supported: K, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+design/probes/shared-storage/sdk.cbl:16:22: not supported: K, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+== MF sea
+What the program does may depend on rules which are only assumed: run.byte-order
+[ABCDEFGH]
+== MF sei
+What the program does may depend on rules which are only assumed: run.byte-order
+same
+== MF sek
+What the program does may depend on rules which are only assumed: run.byte-order
+[BC]
+== MF sem
+What the program does may depend on rules which are only assumed: run.byte-order
+same
+== MF seq
+What the program does may depend on rules which are only assumed: run.byte-order
+same
+== MF ses
+What the program does may depend on rules which are only assumed: run.byte-order
+same
+== MF set1
+What the program does may depend on rules which are only assumed: run.byte-order
+same
+== MF seu
+What the program does may depend on rules which are only assumed: run.byte-order
+design/probes/shared-storage/seu.cbl:25:12: Q1 would point outside the record which it points into
+== MF sod
+What the program does may depend on rules which are only assumed: run.byte-order
+before
+ran
+== MF soe
+What the program does may depend on rules which are only assumed: run.byte-order
+before
+ran
+== MF sox
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+K +00000
+first
+== MF sqa
+What the program does may depend on rules which are only assumed: run.byte-order
+before
+3
+== MF sqb
+What the program does may depend on rules which are only assumed: run.byte-order
+before
+8
+== MF st2
+What the program does may depend on rules which are only assumed: run.byte-order
+same
+itself
+== MF sta
+design/probes/shared-storage/sta.cbl:15:22: not supported: K, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+design/probes/shared-storage/sta.cbl:17:22: not supported: K, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+== MF stc
+design/probes/shared-storage/stc.cbl:15:22: not supported: K, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+design/probes/shared-storage/stc.cbl:17:22: not supported: K, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+== MF ste
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+called
+== MF stg
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+ABCDEFGH
+== MF stj
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+set
+same
+set
+== MF stl
+What the program does may depend on rules which are only assumed: run.byte-order
+before
+ran
+== MF stm
+What the program does may depend on rules which are only assumed: run.byte-order
+1
+== MF stn
+design/probes/shared-storage/stn.cbl:8:26: not supported: NM, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+design/probes/shared-storage/stn.cbl:9:28: not supported: NM, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+== MF sto
+What the program does may depend on rules which are only assumed: run.byte-order
+own
+ran
+== MF stp
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+set
+same
+set
+== MF stq
+design/probes/shared-storage/stq.cbl:8:26: not supported: NM, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+design/probes/shared-storage/stq.cbl:9:41: not supported: NM, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+== MF str
+What the program does may depend on rules which are only assumed: run.byte-order
+before
+design/probes/shared-storage/str.cbl:16:12: NODE is used, but it has no address
+== MF stt
+What the program does may depend on rules which are only assumed: run.byte-order
+2
+== MF stu
+What the program does may depend on rules which are only assumed: run.byte-order
+no
+== MF stv
+What the program does may depend on rules which are only assumed: run.byte-order
+Y3
+== MF stw
+What the program does may depend on rules which are only assumed: run.byte-order
+1
+2
+end
+== MF stx
+What the program does may depend on rules which are only assumed: run.byte-order
+same
+== MF sty
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+1
+2
+== MF stz
+What the program does may depend on rules which are only assumed: run.byte-order
+[CDEFGH]
+== MF sub
+What the program does may depend on rules which are only assumed: run.byte-order
+before 000
+design/probes/shared-storage/sub.cbl:20:12: QE would point outside the record which it points into
+== MF svk
+What the program does may depend on rules which are only assumed: run.byte-order
+second
+== MF svn
+What the program does may depend on rules which are only assumed: run.byte-order
+before
+null
+== MF svo
+What the program does may depend on rules which are only assumed: run.byte-order
+before
+set
+== MF svq
+What the program does may depend on rules which are only assumed: run.byte-order
+second
+== MF svr
+What the program does may depend on rules which are only assumed: run.byte-order
+second
+== IBM guide-set-remedy
+ABCDEFGH
+== IBM guide-set
+ABCDEFGH
+== IBM sdk
+first
+== IBM sea
+[ABCDEFGH]
+== IBM sei
+same
+== IBM sek
+design/probes/shared-storage/sek.cbl:24:12: Q1 is a pointer, and they cannot go up or down
+== IBM sem
+same
+== IBM seq
+same
+== IBM ses
+same
+== IBM set1
+same
+== IBM seu
+design/probes/shared-storage/seu.cbl:1:8: not supported: the option NOP64, as the compiler has no SET directive
+design/probes/shared-storage/seu.cbl:25:12: Q1 is a pointer, and they cannot go up or down
+== IBM sod
+before
+ran
+== IBM soe
+before
+ran
+== IBM sox
+design/probes/shared-storage/sox.cbl:18:45: NM is not of a type which Java has: one character, binary with a sign and no decimals, COMP-1, COMP-2 or an object reference
+== IBM sqa
+before
+3
+== IBM sqb
+before
+0
+== IBM st2
+same
+itself
+== IBM sta
+before
+ran
+== IBM stc
+before
+ran
+== IBM ste
+called
+== IBM stg
+ABCDEFGH
+== IBM stj
+set
+same
+set
+ran
+== IBM stl
+before
+ran
+== IBM stm
+1
+== IBM stn
+called
+== IBM sto
+own
+ran
+== IBM stp
+set
+same
+set
+ran
+== IBM stq
+design/probes/shared-storage/stq.cbl:9:22: not supported: ADDRESS OF PROGRAM NM
+== IBM str
+before
+design/probes/shared-storage/str.cbl:16:12: NODE is used, but it has no address
+== IBM stt
+2
+== IBM stu
+no
+== IBM stv
+Y3
+== IBM stw
+1
+2
+end
+== IBM stx
+same
+== IBM sty
+1
+2
+== IBM stz
+design/probes/shared-storage/stz.cbl:13:12: Q1 is a pointer, and they cannot go up or down
+== IBM sub
+design/probes/shared-storage/sub.cbl:1:8: not supported: the option NOP64, as the compiler has no SET directive
+design/probes/shared-storage/sub.cbl:10:11: the length of K is not known: IBM has no COMP-X
+design/probes/shared-storage/sub.cbl:8:8: the length of K is not known: IBM has no COMP-X
+design/probes/shared-storage/sub.cbl:19:30: not supported: K, as it does not have storage of its own, nor is it a parameter
+== IBM svk
+second
+== IBM svn
+before
+null
+== IBM svo
+before
+set
+== IBM svq
+second
+== IBM svr
+second
+== GC guide-set-remedy
+ABCDEFGH
+== GC guide-set
+ABCDEFGH
+== GC sdk
+first
+== GC sea
+[ABCDEFGH]
+== GC sei
+same
+== GC sek
+[BC]
+== GC sem
+same
+== GC seq
+same
+== GC ses
+same
+== GC set1
+same
+== GC seu
+ran
+== GC sod
+design/probes/shared-storage/sod.cbl:11:11: not supported: classes, methods and INVOKE, as the compiler does not have them
+design/probes/shared-storage/sod.cbl:5:8: not supported: classes, methods and INVOKE, as the compiler does not have them
+== GC soe
+design/probes/shared-storage/soe.cbl:12:11: not supported: classes, methods and INVOKE, as the compiler does not have them
+design/probes/shared-storage/soe.cbl:5:8: not supported: classes, methods and INVOKE, as the compiler does not have them
+== GC sox
+design/probes/shared-storage/sox.cbl:13:11: not supported: classes, methods and INVOKE, as the compiler does not have them
+design/probes/shared-storage/sox.cbl:18:12: not supported: classes, methods and INVOKE, as the compiler does not have them
+design/probes/shared-storage/sox.cbl:9:8: not supported: classes, methods and INVOKE, as the compiler does not have them
+design/probes/shared-storage/sox.cbl:14:8: not supported: classes, methods and INVOKE, as the compiler does not have them
+== GC sqa
+before
+3
+== GC sqb
+before
+0
+== GC st2
+same
+itself
+== GC sta
+before
+ran
+== GC stc
+before
+ran
+== GC ste
+called
+== GC stg
+design/probes/shared-storage/stg.cbl:20:27: not supported: setting the address of L, which is in another program, as cobc cannot compile it
+== GC stj
+set
+same
+set
+ran
+== GC stl
+before
+ran
+== GC stm
+1
+== GC stn
+called
+== GC sto
+design/probes/shared-storage/sto.cbl:5:8: not supported: classes, methods and INVOKE, as the compiler does not have them
+design/probes/shared-storage/sto.cbl:7:8: not supported: classes, methods and INVOKE, as the compiler does not have them
+design/probes/shared-storage/sto.cbl:6:8: not supported: classes, methods and INVOKE, as the compiler does not have them
+== GC stp
+set
+same
+set
+ran
+== GC stq
+design/probes/shared-storage/stq.cbl:9:22: not supported: ADDRESS OF PROGRAM NM
+== GC str
+before
+design/probes/shared-storage/str.cbl:16:12: NODE is used, but it has no address
+== GC stt
+2
+== GC stu
+no
+== GC stv
+Y3
+== GC stw
+1
+2
+end
+== GC stx
+same
+== GC sty
+design/probes/shared-storage/sty.cbl:14:8: not supported: STZ is RECURSIVE
+== GC stz
+[CDEFGH]
+== GC sub
+design/probes/shared-storage/sub.cbl:10:11: not supported: K has USAGE COMP-X
+== GC svk
+second
+== GC svn
+before
+null
+== GC svo
+before
+set
+== GC svq
+second
+== GC svr
+second
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

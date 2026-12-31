@@ -1,0 +1,1098 @@
+=== 443-text INTO, "AB" and "ABCDE"
+--- sql oracle:12.1,oracle:26,oracle,oracle:1.8 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           MOVE 5 TO A-L.
+           MOVE "ZZZZZ" TO A-T.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           PERFORM SHOW-IT.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP2 END-EXEC.
+           PERFORM SHOW-IT.
+           STOP RUN.
+       SHOW-IT.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP2"""
+rows = [["ABCDE"]]
+--- out
+[AB   ]     0
+     2
+[ABCDE]     0
+     5
+=== 443-null INTO, NULL with an indicator, no row, an error, NULL without an indicator
+--- sql oracle:12.1,oracle:26,oracle,oracle:1.8 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 A-IND PIC S9(4) COMP.
+       PROCEDURE DIVISION.
+           MOVE 3 TO A-L.
+           MOVE "ZZZZZ" TO A-T.
+           EXEC SQL SELECT ENAME INTO :A FROM E1 END-EXEC.
+           PERFORM SHOW-IT.
+           EXEC SQL SELECT ENAME INTO :A FROM E2 END-EXEC.
+           PERFORM SHOW-IT.
+           EXEC SQL SELECT ENAME INTO :A FROM E3 END-EXEC.
+           PERFORM SHOW-IT.
+           EXEC SQL SELECT ENAME INTO :A:A-IND FROM E4 END-EXEC.
+           PERFORM SHOW-IT.
+           MOVE A-IND TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           STOP RUN.
+       SHOW-IT.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM E1"""
+sqlcode = 1403
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM E2"""
+sqlcode = -942
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM E3"""
+rows = [[{ null = true }]]
+[[sql]]
+statement = """SELECT ENAME INTO :A:A-IND FROM E4"""
+rows = [[{ null = true }]]
+--- out
+[ZZZZZ]  1403
+     3
+[ZZZZZ]  -942
+     3
+[ZZZZZ] -1405
+     3
+[ZZZZZ]     0
+     3
+    -1
+=== 443-cut a longer text with an indicator
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 A-IND PIC S9(4) COMP.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A:A-IND FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-IND TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A:A-IND FROM EMP"""
+rows = [["ABCDEFG"]]
+--- out
+[ABCDE]     5
+     7
+=== 443-fetch FETCH in a loop
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL DECLARE C CURSOR FOR SELECT ENAME FROM EMP
+               END-EXEC.
+           EXEC SQL OPEN C END-EXEC.
+           PERFORM 2 TIMES
+               EXEC SQL FETCH C INTO :A END-EXEC
+               MOVE A-L TO CODE-SHOWN
+               DISPLAY "[" A-T "]" CODE-SHOWN
+           END-PERFORM.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME FROM EMP"""
+rows = [["ABCD"], ["C"]]
+--- out
+[ABCD ]     4
+[C    ]     1
+=== 444-where read in WHERE, the length 5 and 2
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 N PIC X.
+       PROCEDURE DIVISION.
+           MOVE "AB" TO A-T.
+           MOVE 5 TO A-L.
+           EXEC SQL SELECT ENO INTO :N FROM EMP
+               WHERE ENAME = :A END-EXEC.
+           DISPLAY N.
+           MOVE 4 TO A-L.
+           EXEC SQL SELECT ENO INTO :N FROM EMP2
+               WHERE ENAME = :A END-EXEC.
+           DISPLAY N "[" A-T "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO INTO :N FROM EMP WHERE ENAME = :A"""
+with = { A = "   AB" }
+rows = [["X"]]
+[[sql]]
+statement = """SELECT ENO INTO :N FROM EMP2 WHERE ENAME = :A"""
+with = { A = "   A" }
+rows = [["Y"]]
+--- out
+X
+Y[   AB]
+=== 444-values VALUES, USING, PREPARE FROM, the query of a cursor
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(28) JUST.
+       01 N PIC X.
+       PROCEDURE DIVISION.
+           MOVE "DELETE FROM EMP WHERE E = :1" TO A-T.
+           MOVE 28 TO A-L.
+           EXEC SQL PREPARE S FROM :A END-EXEC.
+           MOVE "XY" TO A-T(1:2).
+           MOVE 2 TO A-L.
+           EXEC SQL EXECUTE S USING :A END-EXEC.
+           EXEC SQL INSERT INTO EMP VALUES (:A) END-EXEC.
+           EXEC SQL DECLARE C CURSOR FOR SELECT ENO FROM EMP
+               WHERE ENAME = :A END-EXEC.
+           EXEC SQL OPEN C END-EXEC.
+           EXEC SQL FETCH C INTO :N END-EXEC.
+           DISPLAY N.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """PREPARE S FROM :A"""
+sqlcode = 0
+[[sql]]
+statement = """EXECUTE S USING :A"""
+with = { A = "XY" }
+sqlcode = 0
+[[sql]]
+statement = """INSERT INTO EMP VALUES (:A)"""
+with = { A = "XY" }
+sqlcode = 0
+[[sql]]
+statement = """SELECT ENO FROM EMP WHERE ENAME = :A"""
+with = { A = "XY" }
+rows = [["X"]]
+--- out
+X
+=== 444-block a block and CALL which fill it
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           MOVE "AB" TO A-T.
+           MOVE 5 TO A-L.
+           EXEC SQL EXECUTE
+           BEGIN PR(:A); END;
+           END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE 5 TO A-L.
+           EXEC SQL CALL P(:A) END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """EXECUTE BEGIN PR(:A); END"""
+with = { A = "   AB" }
+sqlcode = 0
+sets = { A = "CD" }
+[[sql]]
+statement = """CALL P(:A)"""
+sqlcode = 0
+sets = { A = "E" }
+--- out
+[CD   ]     2
+[E    ]     1
+=== 445-table a table of them, and FOR
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 T.
+         05 A OCCURS 3.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           MOVE A-L (2) TO CODE-SHOWN.
+           DISPLAY "[" A-T (1) "][" A-T (2) "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"], ["CDE"], ["F"]]
+--- out
+[AB   ][CDE  ]     3
+=== 446-group :G with N and such an A, INTO and VALUES
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 N PIC X(3).
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENO, ENAME INTO :G FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY N "[" A-T "]" CODE-SHOWN.
+           EXEC SQL INSERT INTO EMP VALUES (:G) END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
+rows = [["007", "AB"]]
+[[sql]]
+statement = """INSERT INTO EMP VALUES (:G)"""
+with = { "G.N" = "007", "G.A" = "AB" }
+sqlcode = 0
+--- out
+007[AB   ]     2
+=== 446-mixed :G with N JUST and such an A, INTO and VALUES
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 N PIC X(3)  JUST.
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENO, ENAME INTO :G FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY N "[" A-T "]" CODE-SHOWN.
+           EXEC SQL INSERT INTO EMP VALUES (:G) END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
+rows = [["007", "AB"]]
+[[sql]]
+statement = """INSERT INTO EMP VALUES (:G)"""
+with = { "G.N" = "007", "G.A" = "AB" }
+sqlcode = 0
+--- out
+007[AB   ]     2
+=== 452-charf-in-group A of :G has a type: one value of 7 bytes, 11.2
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 N PIC X(3).
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+           EXEC SQL VAR A IS CHARF(7) END-EXEC.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENO, ENAME INTO :G FROM EMP END-EXEC.
+           DISPLAY N "[" A "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
+rows = [["007", "ABCDEFG"]]
+--- told
+1 not supported: G
+=== 452-charf VAR A IS CHARF(7), 11.2
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+           EXEC SQL VAR A IS CHARF(7) END-EXEC.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           DISPLAY "[" A "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["ABCDEFG"]]
+--- told
+1 not supported: A
+=== 452-varchar VAR A IS VARCHAR(5)
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP-5.
+         49 A-T PIC X(5) JUST.
+           EXEC SQL VAR A IS VARCHAR(5) END-EXEC.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           DISPLAY "[" A-T "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 not supported: :A, as VAR gives it VARCHAR
+0 PCB-00214
+=== 451-type A of a type with such a text, 11.2
+--- sql oracle:11.2,oracle:12.1 dialects MF,GC options --precompiler-option VARCHAR=YES
+       01 T TYPEDEF.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 A USAGE T.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           DISPLAY "[" A-T OF A "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]
+=== 451-same-as A SAME AS B
+--- sql oracle:11.2,oracle:12.1 dialects MF,GC options --precompiler-option VARCHAR=YES
+       01 B.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 A SAME AS B.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           DISPLAY "[" A-T OF A "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]
+=== 452-whole VAR G IS CHARF(10), G holds such an A: one value
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 N PIC X(3).
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+           EXEC SQL VAR G IS CHARF(10) END-EXEC.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :G FROM EMP END-EXEC.
+           DISPLAY "[" G "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :G FROM EMP"""
+rows = [["ABCDEFGHIJ"]]
+--- out
+[ABCDEFGHIJ]
+=== 453-other Db2, OpenESQL and HiRDB
+--- sql db2,openesql,hirdb dialects MF,IBM
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 not supported: A
+=== 454-n PIC N
+--- sql oracle:11.2,oracle:12.1 dialects IBM options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC N(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 not supported: A, as a VARCHAR of PIC N or PIC G
+=== 454-g PIC G
+--- sql oracle:11.2,oracle:12.1 dialects IBM options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC G(5) DISPLAY-1 JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 not supported: A-T has USAGE DISPLAY-1, and is justified or edited
+0 PCB-00214
+=== 454-a PIC A
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC A(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           DISPLAY "[" A-T "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]
+=== 455-no VARCHAR=NO, :A in WHERE
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM,GC
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 N PIC X.
+       PROCEDURE DIVISION.
+           MOVE 1 TO A-L.
+           EXEC SQL SELECT ENO INTO :N FROM EMP
+               WHERE ENAME = :A END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO INTO :N FROM EMP WHERE ENAME = :A"""
+rows = [["A"]]
+--- told
+1 with the precompiler option VARCHAR=YES it is one VARCHAR
+=== 450-item :A-T itself, VARCHAR=YES
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A.A-T FROM EMP END-EXEC.
+           DISPLAY "[" A-T "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A.A-T FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]
+=== 447-into 11.2, :A
+--- sql oracle:8.0.5,oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 PCB-00214
+=== 448-where 11.2, WHERE and VALUES and a cursor: once
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 N PIC X.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL DECLARE C CURSOR FOR SELECT ENO FROM EMP
+               WHERE ENAME = :A END-EXEC.
+           EXEC SQL OPEN C END-EXEC.
+           EXEC SQL INSERT INTO EMP VALUES (:A) END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO FROM EMP WHERE ENAME = :A"""
+rows = [["A"]]
+--- told
+1 PCB-00214
+=== 448-table 11.2, a table of them
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 T.
+         05 A OCCURS 3.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 PCB-00214
+=== 449-group 11.2, :G which holds A
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 N PIC X(3).
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENO, ENAME INTO :G FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
+rows = [["007", "AB"]]
+--- told
+1 PCB-00214
+=== 457-copy the group in a copybook of COPY, 11.2
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+           COPY TJ.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- file TJ.cpy
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 the host variable A, declared in a copybook of COPY
+0 PCB-00214
+=== 456-literal what T1190's words say, followed as they stand
+--- sql oracle:11.2 dialects MF options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 A-SQL.
+         49 A-SQL-L PIC S9(4) COMP.
+         49 A-SQL-T PIC X(5).
+       PROCEDURE DIVISION.
+           MOVE 5 TO A-L.
+           MOVE "ZZZZZ" TO A-T.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           IF SQLCODE = 0
+               MOVE A-SQL-T (1:A-SQL-L) TO A-T
+           END-IF.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"]]
+--- out
+[   AB]     5
+=== 448-block 11.2, a block
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL EXECUTE
+           BEGIN PR(:A); END;
+           END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """EXECUTE BEGIN PR(:A); END"""
+sqlcode = 0
+--- told
+1 PCB-00214
+=== 457-replace REPLACE writes the clause, 11.2
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+           REPLACE ==XJ== BY ==JUST==.
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) XJ.
+           REPLACE OFF.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 no page tells whether Pro*COBOL reads it before or after that
+0 PCB-00214
+=== 448-01-occurs 11.2, a table of level 01
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A OCCURS 3.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 PCB-00214
+=== 448-filler 11.2, a table in a group without a name
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 FILLER.
+         05 A OCCURS 3.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 PCB-00214
+=== 449-mixed 11.2, N with JUST beside it
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 N PIC X(3) JUST.
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENO, ENAME INTO :G FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
+rows = [["7", "AB"]]
+--- told
+2 PCB-00214
+=== 454-len-x2 a length which makes no VARCHAR
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC X(2).
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 not supported: A
+0 PCB-00214
+=== 454-len-dec a length which makes no VARCHAR
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC S9(3)V9 COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 not supported: A
+0 PCB-00214
+=== 454-len-comp5 a length PIC X(2) COMP-5, 11.2
+--- sql oracle:11.2 dialects MF options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC X(2) COMP-5.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 PCB-00214
+=== 456-into
+--- sql oracle:8.0.5,oracle:11.2,oracle:26 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL REDEFINES A.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       01 I PIC S9(4) COMP.
+       PROCEDURE DIVISION.
+           MOVE 3 TO A-L.
+           MOVE "ZZZZZ" TO A-T.
+           EXEC SQL SELECT ENAME INTO :A-SQL
+               FROM E1 END-EXEC.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           EXEC SQL SELECT ENAME INTO :A-SQL
+               FROM E2 END-EXEC.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           EXEC SQL SELECT ENAME INTO :A-SQL
+               FROM E3 END-EXEC.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           EXEC SQL SELECT ENAME INTO :A-SQL:I
+               FROM E4 END-EXEC.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           EXEC SQL SELECT ENAME INTO :A-SQL
+               FROM E5 END-EXEC.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           EXEC SQL SELECT ENAME INTO :A-SQL:I
+               FROM E6 END-EXEC.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM E1"""
+sqlcode = 1403
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM E2"""
+sqlcode = -942
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM E3"""
+rows = [[{ null = true }]]
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL:I FROM E4"""
+rows = [[{ null = true }]]
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM E5"""
+rows = [["AB"]]
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL:I FROM E6"""
+rows = [[""]]
+--- out
+[ZZZZZ]  1403
+     3
+[ZZZZZ]  -942
+     3
+[ZZZZZ] -1405
+     3
+[ZZZZZ]     0
+     3
+[AB   ]     0
+     2
+[     ]     0
+     0
+=== 456-first
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL REDEFINES A.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]     2
+=== 456-read
+--- sql oracle:8.0.5,oracle:11.2,oracle:26 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL REDEFINES A.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       01 N PIC X.
+       PROCEDURE DIVISION.
+           MOVE "AB" TO A-T.
+           MOVE 5 TO A-L.
+           EXEC SQL SELECT ENO INTO :N FROM EMP
+               WHERE ENAME = :A-SQL END-EXEC.
+           DISPLAY N.
+           MOVE 4 TO A-L.
+           EXEC SQL DECLARE C CURSOR FOR SELECT ENO FROM EMP
+               WHERE ENAME = :A-SQL END-EXEC.
+           EXEC SQL OPEN C END-EXEC.
+           EXEC SQL FETCH C INTO :N END-EXEC.
+           DISPLAY N.
+           EXEC SQL EXECUTE
+           BEGIN PR(:A-SQL); END;
+           END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO INTO :N FROM EMP WHERE ENAME = :A-SQL"""
+with = { A-SQL = "   AB" }
+rows = [["X"]]
+[[sql]]
+statement = """SELECT ENO FROM EMP WHERE ENAME = :A-SQL"""
+with = { A-SQL = "   A" }
+rows = [["Y"]]
+[[sql]]
+statement = """EXECUTE BEGIN PR(:A-SQL); END"""
+with = { A-SQL = "   A" }
+sqlcode = 0
+sets = { A-SQL = "CD" }
+--- out
+X
+Y
+[CD   ]     2
+=== 460-mixed
+--- sql oracle:8.0.5,oracle:11.2,oracle:26 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 N PIC X(3) JUST.
+         05 M PIC S9(5) COMP-3.
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 G-SQL REDEFINES G.
+         05 N2 PIC X(3).
+         05 M2 PIC S9(5) COMP-3.
+         05 A2.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENO, M, ENAME INTO :G-SQL FROM EMP
+               END-EXEC.
+           MOVE M TO CODE-SHOWN.
+           DISPLAY "[" N "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE "9" TO N.
+           MOVE 5 TO A-L.
+           MOVE "CD" TO A-T.
+           EXEC SQL INSERT INTO EMP VALUES (:G-SQL) END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, M, ENAME INTO :G-SQL FROM EMP"""
+rows = [["7", 8, "AB"]]
+[[sql]]
+statement = """INSERT INTO EMP VALUES (:G-SQL)"""
+with = { "G-SQL.N2" = "  9", "G-SQL.A2" = "   CD" }
+sqlcode = 0
+--- out
+[7  ]     8
+[AB   ]     2
+=== 456-table
+--- sql oracle:8.0.5,oracle:11.2,oracle:26 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 T.
+         05 A OCCURS 3.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 T-SQL REDEFINES T.
+         05 A-SQL OCCURS 3.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L (2) TO CODE-SHOWN.
+           DISPLAY "[" A-T (1) "][" A-T (2) "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"], ["CDE"], ["F"]]
+--- out
+[AB   ][CDE  ]     3
+=== 460-table-of-groups
+--- sql oracle:8.1.7,oracle:11.2,oracle:26 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 T.
+         05 G OCCURS 3.
+          10 N PIC X(3) JUST.
+          10 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 T-SQL REDEFINES T.
+         05 G-SQL OCCURS 3.
+          10 N2 PIC X(3).
+          10 A2.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENO, ENAME INTO :G-SQL FROM EMP
+               END-EXEC.
+           MOVE A-L (2) TO CODE-SHOWN.
+           DISPLAY N (1) "[" A-T (1) "][" A-T (2) "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, ENAME INTO :G-SQL FROM EMP"""
+rows = [["7", "AB"], ["8", "CDE"], ["9", "F"]]
+--- out
+7  [AB   ][CDE  ]     3
+=== 456-01-occurs
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A OCCURS 3.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL REDEFINES A OCCURS 3.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L (2) TO CODE-SHOWN.
+           DISPLAY "[" A-T (1) "][" A-T (2) "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"], ["CDE"], ["F"]]
+--- out
+[AB   ][CDE  ]     3
+=== 456-05-occurs
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 FILLER.
+         05 A OCCURS 3.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+         05 A-SQL REDEFINES A OCCURS 3.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L (2) TO CODE-SHOWN.
+           DISPLAY "[" A-T (1) "][" A-T (2) "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"], ["CDE"], ["F"]]
+--- out
+[AB   ][CDE  ]     3
+=== 460-inner-group
+--- sql oracle:8.0.5,oracle:11.2,oracle:26 dialects MF,IBM,GC
+       01 R.
+         05 G.
+           10 N PIC X(3) JUST.
+           10 B PIC X.
+         05 G-SQL REDEFINES G.
+           10 N2 PIC X(3).
+           10 B2 PIC X.
+         05 Z PIC X VALUE "Z".
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENO, B INTO :G-SQL FROM EMP END-EXEC.
+           DISPLAY N B Z.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, B INTO :G-SQL FROM EMP"""
+rows = [["7", "Y"]]
+--- out
+7  YZ
+=== 460-two-items
+--- sql oracle:8.0.5,oracle:11.2,oracle:26 dialects MF,IBM,GC
+       01 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL REDEFINES A.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT L, ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT L, ENAME INTO :A-SQL FROM EMP"""
+rows = [[2, "AB"]]
+--- out
+[AB   ]     2
+=== 460-filler
+--- sql oracle:8.0.5,oracle:11.2,oracle:26 dialects MF,IBM,GC
+       01 G.
+         05 FILLER PIC X(3) JUST.
+         05 B PIC X.
+       01 G-SQL REDEFINES G.
+         05 FILLER PIC X(3).
+         05 B2 PIC X.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENO, B INTO :G-SQL FROM EMP END-EXEC.
+           DISPLAY G.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, B INTO :G-SQL FROM EMP"""
+rows = [["7", "Y"]]
+--- out
+7  Y
+=== 456-linkage
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 X PIC X(7) VALUE LOW-VALUES.
+       LINKAGE SECTION.
+       01 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL REDEFINES A.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           SET ADDRESS OF A TO ADDRESS OF X.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]     2
+=== 456-guide
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 NO-OF-IT   PIC X(3).
+         05 A.
+           49 A-LEN     PIC S9(4) COMP.
+           49 A-TXT     PIC X(5) JUSTIFIED RIGHT.
+       01 G-SQL REDEFINES G.
+         05 NO-SQL     PIC X(3).
+         05 A-SQL.
+           49 A-SQL-LEN PIC S9(4) COMP.
+           49 A-SQL-TXT PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENO, ENAME INTO :G-SQL FROM EMP
+           END-EXEC.
+           MOVE A-LEN TO CODE-SHOWN.
+           DISPLAY NO-OF-IT "[" A-TXT "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, ENAME INTO :G-SQL FROM EMP"""
+rows = [["007", "AB"]]
+--- out
+007[AB   ]     2
+=== 456-global
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A GLOBAL.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL REDEFINES A GLOBAL.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           DISPLAY "[" A-T "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]

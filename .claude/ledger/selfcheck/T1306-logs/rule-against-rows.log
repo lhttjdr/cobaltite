@@ -1,0 +1,2288 @@
+# Throwaway change of 2026-12-31 on 928382ae63 (slice 1 always, slice 2 with S2=1, OLD=1: the code of before, MUT=n: a condition dropped), run in the pool, taken out again. Generators: ~/.cobaltite/scratch-moved/T1306/design (make.py, make7.py, show.py, all.sh, s3.sh to s5.sh) In out2.log G1 and G2 of project b (IBM) ran into the time limit in java and compile: the script had exported a variable B, which IBM takes for COPY B (the binary was read as copybook); no fault of the program.
+######## out2.log
+NEW b G1 run: 
+NEW b G1 java 124: 
+NEW b G1 compile 124: 
+OLD b G1 run: 
+OLD b G1 java 124: 
+OLD b G1 compile 124: 
+NEW b G2 run: 
+NEW b G2 java 124: 
+NEW b G2 compile 124: 
+OLD b G2 run: 
+OLD b G2 java 124: 
+OLD b G2 compile 124: 
+NEW b J1 run: P|P|
+NEW b J1 java 0 [J1]: P|P|
+NEW b J1 compiled: P|P|
+OLD b J1 run: P|P|
+OLD b J1 java 1: p/b/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD b J1 compiled: P|P|
+NEW b J2 run: P|P|
+NEW b J2 java 0 [J2]: P|P|
+NEW b J2 compiled: P|P|
+OLD b J2 run: P|P|
+OLD b J2 java 0 [J2]: P|P|
+OLD b J2 compiled: P|P|
+NEW b J3 run: P|P|
+NEW b J3 java 0 [J3]: P|P|
+NEW b J3 compiled: P|P|
+OLD b J3 run: P|P|
+OLD b J3 java 1: p/b/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD b J3 compiled: P|P|
+NEW b J4 run: P|
+NEW b J4 java 0 [J4]: P|
+NEW b J4 compiled: P|
+OLD b J4 run: P|
+OLD b J4 java 0 [J4]: P|
+OLD b J4 compiled: P|
+NEW b J5 run: P|P|
+NEW b J5 java 0 [J5]: P|P|
+NEW b J5 compiled: P|P|
+OLD b J5 run: P|P|
+OLD b J5 java 0 [J5]: P|P|
+OLD b J5 compiled: P|P|
+NEW b J6 run: P|P|P|P|
+NEW b J6 java 0 [J6]: P|P|P|P|
+NEW b J6 compiled: P|P|P|P|
+OLD b J6 run: P|P|P|P|
+OLD b J6 java 1: p/b/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD b J6 compiled: P|P|P|P|
+NEW b J7 run: P|P|P|
+NEW b J7 java 0 [J7]: P|P|P|
+NEW b J7 compiled: P|P|P|
+OLD b J7 run: P|P|P|
+OLD b J7 java 1: p/b/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD b J7 compiled: P|P|P|
+NEW b J8 run: Y|N|
+NEW b J8 java 0 [J8]: Y|N|
+NEW b J8 compiled: Y|N|
+OLD b J8 run: Y|N|
+OLD b J8 java 1: p/b/copy/IFS.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD b J8 compiled: Y|N|
+NEW b J9 run: P|
+NEW b J9 java 0 [J9]: P|
+NEW b J9 compiled: P|
+OLD b J9 run: P|
+OLD b J9 java 1: p/b/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD b J9 compiled: P|
+NEW b R1 run: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R1.cbl:7:12'] | None there is no program "NOPROG"
+NEW b R1 java 0 [R1]: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW b R1 compiled: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD b R1 run: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD b R1 java 0 [R1]: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD b R1 compiled: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW b R2 run: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R2.cbl:11:12'] | None there is no program "NOPROG"
+NEW b R2 java 0 [R2]: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW b R2 compiled: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD b R2 run: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R2.cbl:9:12'] | None there is no program "NOPROG"
+OLD b R2 java 1: p/b/copy/PARA.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD b R2 compiled: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW b R3 run: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R3.cbl:7:12', 'OUTR.cpy:1:12'] | None there is no program "NOPROG"
+NEW b R3 java 0 [R3]: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW b R3 compiled: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD b R3 run: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD b R3 java 0 [R3]: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD b R3 compiled: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW b R5 run: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R5.cbl:7:12'] | None there is no program "NOPROG"
+NEW b R5 java 0 [R5]: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW b R5 compiled: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD b R5 run: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R5.cbl:7:12'] | None there is no program "NOPROG"
+OLD b R5 java 0 [R5]: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD b R5 compiled: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW b R6 run: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R6.cbl:7:12', 'OUTC.cpy:1:12'] | None there is no program "NOPROG"
+NEW b R6 java 0 [R6]: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW b R6 compiled: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD b R6 run: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['OUTC.cpy:1:12'] | None there is no program "NOPROG"
+OLD b R6 java 0 [R6]: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD b R6 compiled: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW b R7 run: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R7.cbl:11:12'] | None there is no program "NOPROG"
+NEW b R7 java 0 [R7]: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW b R7 compiled: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD b R7 run: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R7.cbl:11:12'] | None there is no program "NOPROG"
+OLD b R7 java 0 [R7]: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD b R7 compiled: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW b R8 run: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R8.cbl:11:12'] | None there is no program "NOPROG"
+NEW b R8 java 0 [R8]: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW b R8 compiled: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD b R8 run: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD b R8 java 1: p/b/copy/PARA.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD b R8 compiled: p/b/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW b S1 run: A|A|
+NEW b S1 java 1: p/b/src/S1.cbl:1:30: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+NEW b S1 compiled: A|A|
+OLD b S1 run: A|A|
+OLD b S1 java 1: p/b/src/S1.cbl:1:30: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD b S1 compiled: A|A|
+NEW b S2 run: A|K|B|K|
+NEW b S2 java 0 [S2]: A|K|B|K|
+NEW b S2 compiled: A|K|B|K|
+OLD b S2 run: A|K|B|K|
+OLD b S2 java 0 [S2]: A|K|B|K|
+OLD b S2 compiled: A|K|B|K|
+NEW b T2 run: P|P|
+NEW b T2 java 0 [T2]: P|P|
+NEW b T2 compiled: P|P|
+OLD b T2 run: P|P|
+OLD b T2 java 0 [T2]: P|P|
+OLD b T2 compiled: P|P|
+NEW b U1 run: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U1.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW b U1 java 1: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW b U1 compile 1: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD b U1 run: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=[] | run.program.not-executable NOT-THERE is not defined
+OLD b U1 java 1: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD b U1 compile 1: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW b U2 run: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U2.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW b U2 java 1: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW b U2 compile 1: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD b U2 run: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U2.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+OLD b U2 java 1: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD b U2 compile 1: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW b U3 run: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U3.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW b U3 java 1: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW b U3 compile 1: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD b U3 run: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U3.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+OLD b U3 java 1: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD b U3 compile 1: p/b/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW g G1 run:     |
+NEW g G1 java 0 [G1]:     |
+NEW g G1 compiled:     |
+OLD g G1 run:     |
+OLD g G1 java 0 [G1]:     |
+OLD g G1 compiled:     |
+NEW g G2 run: 
+NEW g G2 java 0 [G2]: 
+NEW g G2 compiled: 
+OLD g G2 run: 
+OLD g G2 java 0 [G2]: 
+OLD g G2 compiled: 
+NEW g J1 run: P|P|
+NEW g J1 java 0 [J1]: P|P|
+NEW g J1 compiled: P|P|
+OLD g J1 run: P|P|
+OLD g J1 java 1: p/g/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD g J1 compiled: P|P|
+NEW g J2 run: P|P|
+NEW g J2 java 0 [J2]: P|P|
+NEW g J2 compiled: P|P|
+OLD g J2 run: P|P|
+OLD g J2 java 0 [J2]: P|P|
+OLD g J2 compiled: P|P|
+NEW g J3 run: P|P|
+NEW g J3 java 0 [J3]: P|P|
+NEW g J3 compiled: P|P|
+OLD g J3 run: P|P|
+OLD g J3 java 1: p/g/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD g J3 compiled: P|P|
+NEW g J4 run: P|
+NEW g J4 java 0 [J4]: P|
+NEW g J4 compiled: P|
+OLD g J4 run: P|
+OLD g J4 java 0 [J4]: P|
+OLD g J4 compiled: P|
+NEW g J5 run: P|P|
+NEW g J5 java 0 [J5]: P|P|
+NEW g J5 compiled: P|P|
+OLD g J5 run: P|P|
+OLD g J5 java 0 [J5]: P|P|
+OLD g J5 compiled: P|P|
+NEW g J6 run: P|P|P|P|
+NEW g J6 java 0 [J6]: P|P|P|P|
+NEW g J6 compiled: P|P|P|P|
+OLD g J6 run: P|P|P|P|
+OLD g J6 java 1: p/g/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD g J6 compiled: P|P|P|P|
+NEW g J7 run: P|P|P|
+NEW g J7 java 0 [J7]: P|P|P|
+NEW g J7 compiled: P|P|P|
+OLD g J7 run: P|P|P|
+OLD g J7 java 1: p/g/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD g J7 compiled: P|P|P|
+NEW g J8 run: Y|N|
+NEW g J8 java 0 [J8]: Y|N|
+NEW g J8 compiled: Y|N|
+OLD g J8 run: Y|N|
+OLD g J8 java 1: p/g/copy/IFS.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD g J8 compiled: Y|N|
+NEW g J9 run: P|P|
+NEW g J9 java 0 [J9]: P|P|
+NEW g J9 compiled: P|P|
+OLD g J9 run: P|P|
+OLD g J9 java 1: p/g/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD g J9 compiled: P|P|
+NEW g R1 run: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R1.cbl:7:12'] | None there is no program "NOPROG"
+NEW g R1 java 0 [R1]: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW g R1 compiled: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD g R1 run: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD g R1 java 0 [R1]: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD g R1 compiled: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW g R2 run: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R2.cbl:11:12'] | None there is no program "NOPROG"
+NEW g R2 java 0 [R2]: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW g R2 compiled: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD g R2 run: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R2.cbl:9:12'] | None there is no program "NOPROG"
+OLD g R2 java 1: p/g/copy/PARA.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD g R2 compiled: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW g R3 run: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R3.cbl:7:12', 'OUTR.cpy:1:12'] | None there is no program "NOPROG"
+NEW g R3 java 0 [R3]: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW g R3 compiled: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD g R3 run: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD g R3 java 0 [R3]: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD g R3 compiled: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW g R5 run: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R5.cbl:7:12'] | None there is no program "NOPROG"
+NEW g R5 java 0 [R5]: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW g R5 compiled: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD g R5 run: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R5.cbl:7:12'] | None there is no program "NOPROG"
+OLD g R5 java 0 [R5]: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD g R5 compiled: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW g R6 run: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R6.cbl:7:12', 'OUTC.cpy:1:12'] | None there is no program "NOPROG"
+NEW g R6 java 0 [R6]: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW g R6 compiled: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD g R6 run: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['OUTC.cpy:1:12'] | None there is no program "NOPROG"
+OLD g R6 java 0 [R6]: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD g R6 compiled: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW g R7 run: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R7.cbl:11:12'] | None there is no program "NOPROG"
+NEW g R7 java 0 [R7]: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW g R7 compiled: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD g R7 run: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R7.cbl:11:12'] | None there is no program "NOPROG"
+OLD g R7 java 0 [R7]: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD g R7 compiled: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW g R8 run: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R8.cbl:11:12'] | None there is no program "NOPROG"
+NEW g R8 java 0 [R8]: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW g R8 compiled: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD g R8 run: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD g R8 java 1: p/g/copy/PARA.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD g R8 compiled: p/g/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW g S1 run: A|A|
+NEW g S1 java 1: p/g/src/S1.cbl:1:30: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+NEW g S1 compiled: A|A|
+OLD g S1 run: A|A|
+OLD g S1 java 1: p/g/src/S1.cbl:1:30: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD g S1 compiled: A|A|
+NEW g S2 run: A|K|B|K|
+NEW g S2 java 0 [S2]: A|K|B|K|
+NEW g S2 compiled: A|K|B|K|
+OLD g S2 run: A|K|B|K|
+OLD g S2 java 0 [S2]: A|K|B|K|
+OLD g S2 compiled: A|K|B|K|
+NEW g T2 run: P|P|
+NEW g T2 java 0 [T2]: P|P|
+NEW g T2 compiled: P|P|
+OLD g T2 run: P|P|
+OLD g T2 java 0 [T2]: P|P|
+OLD g T2 compiled: P|P|
+NEW g U1 run: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U1.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW g U1 java 1: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW g U1 compile 1: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD g U1 run: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=[] | run.program.not-executable NOT-THERE is not defined
+OLD g U1 java 1: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD g U1 compile 1: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW g U2 run: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U2.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW g U2 java 1: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW g U2 compile 1: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD g U2 run: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U2.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+OLD g U2 java 1: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD g U2 compile 1: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW g U3 run: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U3.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW g U3 java 1: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW g U3 compile 1: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD g U3 run: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U3.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+OLD g U3 java 1: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD g U3 compile 1: p/g/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW l G1 run: p/l/src/G1.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|    |
+NEW l G1 java 0 [G1]:     |
+NEW l G1 compiled:     |
+OLD l G1 run: p/l/src/G1.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|    |
+OLD l G1 java 0 [G1]:     |
+OLD l G1 compiled:     |
+NEW l G2 run: p/l/src/G2.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|
+NEW l G2 java 0 [G2]: 
+NEW l G2 compiled: 
+OLD l G2 run: p/l/src/G2.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|
+OLD l G2 java 0 [G2]: 
+OLD l G2 compiled: 
+NEW l J1 run: p/l/src/J1.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+NEW l J1 java 0 [J1]: P|P|
+NEW l J1 compiled: P|P|
+OLD l J1 run: p/l/src/J1.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+OLD l J1 java 1: p/l/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD l J1 compiled: P|P|
+NEW l J2 run: p/l/src/J2.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+NEW l J2 java 0 [J2]: P|P|
+NEW l J2 compiled: P|P|
+OLD l J2 run: p/l/src/J2.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+OLD l J2 java 0 [J2]: P|P|
+OLD l J2 compiled: P|P|
+NEW l J3 run: p/l/src/J3.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+NEW l J3 java 0 [J3]: P|P|
+NEW l J3 compiled: P|P|
+OLD l J3 run: p/l/src/J3.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+OLD l J3 java 1: p/l/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD l J3 compiled: P|P|
+NEW l J4 run: p/l/src/J4.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|
+NEW l J4 java 0 [J4]: P|
+NEW l J4 compiled: P|
+OLD l J4 run: p/l/src/J4.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|
+OLD l J4 java 0 [J4]: P|
+OLD l J4 compiled: P|
+NEW l J5 run: p/l/src/J5.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+NEW l J5 java 0 [J5]: P|P|
+NEW l J5 compiled: P|P|
+OLD l J5 run: p/l/src/J5.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+OLD l J5 java 0 [J5]: P|P|
+OLD l J5 compiled: P|P|
+NEW l J6 run: p/l/src/J6.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|P|P|
+NEW l J6 java 0 [J6]: P|P|P|P|
+NEW l J6 compiled: P|P|P|P|
+OLD l J6 run: p/l/src/J6.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|P|P|
+OLD l J6 java 1: p/l/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD l J6 compiled: P|P|P|P|
+NEW l J7 run: p/l/src/J7.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|P|
+NEW l J7 java 0 [J7]: P|P|P|
+NEW l J7 compiled: P|P|P|
+OLD l J7 run: p/l/src/J7.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|P|
+OLD l J7 java 1: p/l/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD l J7 compiled: P|P|P|
+NEW l J8 run: p/l/src/J8.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|Y|N|
+NEW l J8 java 0 [J8]: Y|N|
+NEW l J8 compiled: Y|N|
+OLD l J8 run: p/l/src/J8.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|Y|N|
+OLD l J8 java 1: p/l/copy/IFS.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD l J8 compiled: Y|N|
+NEW l J9 run: p/l/src/J9.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+NEW l J9 java 0 [J9]: P|P|
+NEW l J9 compiled: P|P|
+OLD l J9 run: p/l/src/J9.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+OLD l J9 java 1: p/l/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD l J9 compiled: P|P|
+NEW l L1 run: p/l/src/L1.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+NEW l L1 java 0 [L1]: P|P|
+NEW l L1 compiled: P|P|
+OLD l L1 run: p/l/src/L1.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+OLD l L1 java 0 [L1]: P|P|
+OLD l L1 compiled: P|P|
+NEW l L2 run: p/l/src/L2.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+NEW l L2 java 0 [L2]: P|P|
+NEW l L2 compiled: P|P|
+OLD l L2 run: p/l/src/L2.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+OLD l L2 java 0 [L2]: P|P|
+OLD l L2 compiled: P|P|
+NEW l L3 run: p/l/src/L3.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+NEW l L3 java 0 [L3]: P|P|
+NEW l L3 compiled: P|P|
+OLD l L3 run: p/l/src/L3.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+OLD l L3 java 0 [L3]: P|P|
+OLD l L3 compiled: P|P|
+NEW l L4 run: p/l/src/L4.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|P|
+NEW l L4 java 0 [L4]: P|P|P|
+NEW l L4 compiled: P|P|P|
+OLD l L4 run: p/l/src/L4.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|P|
+OLD l L4 java 1: p/l/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD l L4 compiled: P|P|P|
+NEW l L5 run: p/l/src/L5.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['L5.cbl:7:8'] | None there is no program "NOPROG"
+NEW l L5 java 0 [L5]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l L5 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l L5 run: p/l/src/L5.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD l L5 java 0 [L5]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l L5 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l L6 run: p/l/src/L6.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['L6.cbl:7:1'] | None there is no program "NOPROG"
+NEW l L6 java 0 [L6]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l L6 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l L6 run: p/l/src/L6.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['L6.cbl:7:1'] | None there is no program "NOPROG"
+OLD l L6 java 0 [L6]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l L6 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l R1 run: p/l/src/R1.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R1.cbl:7:12'] | None there is no program "NOPROG"
+NEW l R1 java 0 [R1]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l R1 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l R1 run: p/l/src/R1.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD l R1 java 0 [R1]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l R1 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l R2 run: p/l/src/R2.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R2.cbl:11:12'] | None there is no program "NOPROG"
+NEW l R2 java 0 [R2]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l R2 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l R2 run: p/l/src/R2.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R2.cbl:9:12'] | None there is no program "NOPROG"
+OLD l R2 java 1: p/l/copy/PARA.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD l R2 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l R3 run: p/l/src/R3.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R3.cbl:7:12', 'OUTR.cpy:1:12'] | None there is no program "NOPROG"
+NEW l R3 java 0 [R3]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l R3 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l R3 run: p/l/src/R3.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD l R3 java 0 [R3]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l R3 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l R5 run: p/l/src/R5.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R5.cbl:7:12'] | None there is no program "NOPROG"
+NEW l R5 java 0 [R5]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l R5 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l R5 run: p/l/src/R5.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R5.cbl:7:12'] | None there is no program "NOPROG"
+OLD l R5 java 0 [R5]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l R5 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l R6 run: p/l/src/R6.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R6.cbl:7:12', 'OUTC.cpy:1:12'] | None there is no program "NOPROG"
+NEW l R6 java 0 [R6]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l R6 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l R6 run: p/l/src/R6.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['OUTC.cpy:1:12'] | None there is no program "NOPROG"
+OLD l R6 java 0 [R6]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l R6 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l R7 run: p/l/src/R7.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R7.cbl:11:12'] | None there is no program "NOPROG"
+NEW l R7 java 0 [R7]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l R7 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l R7 run: p/l/src/R7.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R7.cbl:11:12'] | None there is no program "NOPROG"
+OLD l R7 java 0 [R7]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l R7 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l R8 run: p/l/src/R8.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R8.cbl:11:12'] | None there is no program "NOPROG"
+NEW l R8 java 0 [R8]: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l R8 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD l R8 run: p/l/src/R8.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD l R8 java 1: p/l/copy/PARA.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD l R8 compiled: p/l/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW l S1 run: p/l/src/S1.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|A|A|
+NEW l S1 java 1: p/l/src/S1.cbl:1:30: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+NEW l S1 compiled: A|A|
+OLD l S1 run: p/l/src/S1.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|A|A|
+OLD l S1 java 1: p/l/src/S1.cbl:1:30: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD l S1 compiled: A|A|
+NEW l S2 run: p/l/src/S2.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|A|K|B|K|
+NEW l S2 java 0 [S2]: A|K|B|K|
+NEW l S2 compiled: A|K|B|K|
+OLD l S2 run: p/l/src/S2.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|A|K|B|K|
+OLD l S2 java 0 [S2]: A|K|B|K|
+OLD l S2 compiled: A|K|B|K|
+NEW l T2 run: p/l/src/T2.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+NEW l T2 java 0 [T2]: P|P|
+NEW l T2 compiled: P|P|
+OLD l T2 run: p/l/src/T2.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|P|P|
+OLD l T2 java 0 [T2]: P|P|
+OLD l T2 compiled: P|P|
+NEW l U1 run: p/l/src/U1.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U1.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW l U1 java 1: p/l/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW l U1 compile 1: p/l/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD l U1 run: p/l/src/U1.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=[] | run.program.not-executable NOT-THERE is not defined
+OLD l U1 java 1: p/l/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD l U1 compile 1: p/l/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW l U2 run: p/l/src/U2.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U2.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW l U2 java 1: p/l/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW l U2 compile 1: p/l/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD l U2 run: p/l/src/U2.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U2.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+OLD l U2 java 1: p/l/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD l U2 compile 1: p/l/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW l U3 run: p/l/src/U3.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U3.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW l U3 java 1: p/l/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW l U3 compile 1: p/l/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD l U3 run: p/l/src/U3.cbl: PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)|p/l/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U3.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+OLD l U3 java 1: p/l/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD l U3 compile 1: p/l/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW m G1 run:     |
+NEW m G1 java 0 [G1]:     |
+NEW m G1 compiled:     |
+OLD m G1 run:     |
+OLD m G1 java 0 [G1]:     |
+OLD m G1 compiled:     |
+NEW m G2 run: 
+NEW m G2 java 0 [G2]: 
+NEW m G2 compiled: 
+OLD m G2 run: 
+OLD m G2 java 0 [G2]: 
+OLD m G2 compiled: 
+NEW m J1 run: P|P|
+NEW m J1 java 0 [J1]: P|P|
+NEW m J1 compiled: P|P|
+OLD m J1 run: P|P|
+OLD m J1 java 1: p/m/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD m J1 compiled: P|P|
+NEW m J2 run: P|P|
+NEW m J2 java 0 [J2]: P|P|
+NEW m J2 compiled: P|P|
+OLD m J2 run: P|P|
+OLD m J2 java 0 [J2]: P|P|
+OLD m J2 compiled: P|P|
+NEW m J3 run: P|P|
+NEW m J3 java 0 [J3]: P|P|
+NEW m J3 compiled: P|P|
+OLD m J3 run: P|P|
+OLD m J3 java 1: p/m/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD m J3 compiled: P|P|
+NEW m J4 run: P|
+NEW m J4 java 0 [J4]: P|
+NEW m J4 compiled: P|
+OLD m J4 run: P|
+OLD m J4 java 0 [J4]: P|
+OLD m J4 compiled: P|
+NEW m J5 run: P|P|
+NEW m J5 java 0 [J5]: P|P|
+NEW m J5 compiled: P|P|
+OLD m J5 run: P|P|
+OLD m J5 java 0 [J5]: P|P|
+OLD m J5 compiled: P|P|
+NEW m J6 run: P|P|P|P|
+NEW m J6 java 0 [J6]: P|P|P|P|
+NEW m J6 compiled: P|P|P|P|
+OLD m J6 run: P|P|P|P|
+OLD m J6 java 1: p/m/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD m J6 compiled: P|P|P|P|
+NEW m J7 run: P|P|P|
+NEW m J7 java 0 [J7]: P|P|P|
+NEW m J7 compiled: P|P|P|
+OLD m J7 run: P|P|P|
+OLD m J7 java 1: p/m/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD m J7 compiled: P|P|P|
+NEW m J8 run: Y|N|
+NEW m J8 java 0 [J8]: Y|N|
+NEW m J8 compiled: Y|N|
+OLD m J8 run: Y|N|
+OLD m J8 java 1: p/m/copy/IFS.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD m J8 compiled: Y|N|
+NEW m J9 run: P|P|
+NEW m J9 java 0 [J9]: P|P|
+NEW m J9 compiled: P|P|
+OLD m J9 run: P|P|
+OLD m J9 java 1: p/m/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD m J9 compiled: P|P|
+NEW m R1 run: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R1.cbl:7:12'] | None there is no program "NOPROG"
+NEW m R1 java 0 [R1]: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW m R1 compiled: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD m R1 run: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD m R1 java 0 [R1]: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD m R1 compiled: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW m R2 run: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R2.cbl:11:12'] | None there is no program "NOPROG"
+NEW m R2 java 0 [R2]: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW m R2 compiled: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD m R2 run: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R2.cbl:9:12'] | None there is no program "NOPROG"
+OLD m R2 java 1: p/m/copy/PARA.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD m R2 compiled: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW m R3 run: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R3.cbl:7:12', 'OUTR.cpy:1:12'] | None there is no program "NOPROG"
+NEW m R3 java 0 [R3]: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW m R3 compiled: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD m R3 run: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD m R3 java 0 [R3]: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD m R3 compiled: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW m R5 run: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R5.cbl:7:12'] | None there is no program "NOPROG"
+NEW m R5 java 0 [R5]: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW m R5 compiled: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD m R5 run: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R5.cbl:7:12'] | None there is no program "NOPROG"
+OLD m R5 java 0 [R5]: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD m R5 compiled: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW m R6 run: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R6.cbl:7:12', 'OUTC.cpy:1:12'] | None there is no program "NOPROG"
+NEW m R6 java 0 [R6]: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW m R6 compiled: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD m R6 run: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['OUTC.cpy:1:12'] | None there is no program "NOPROG"
+OLD m R6 java 0 [R6]: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD m R6 compiled: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW m R7 run: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R7.cbl:11:12'] | None there is no program "NOPROG"
+NEW m R7 java 0 [R7]: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW m R7 compiled: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD m R7 run: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R7.cbl:11:12'] | None there is no program "NOPROG"
+OLD m R7 java 0 [R7]: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD m R7 compiled: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW m R8 run: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R8.cbl:11:12'] | None there is no program "NOPROG"
+NEW m R8 java 0 [R8]: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW m R8 compiled: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD m R8 run: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD m R8 java 1: p/m/copy/PARA.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD m R8 compiled: p/m/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW m S1 run: A|A|
+NEW m S1 java 1: p/m/src/S1.cbl:1:30: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+NEW m S1 compiled: A|A|
+OLD m S1 run: A|A|
+OLD m S1 java 1: p/m/src/S1.cbl:1:30: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD m S1 compiled: A|A|
+NEW m S2 run: A|K|B|K|
+NEW m S2 java 0 [S2]: A|K|B|K|
+NEW m S2 compiled: A|K|B|K|
+OLD m S2 run: A|K|B|K|
+OLD m S2 java 0 [S2]: A|K|B|K|
+OLD m S2 compiled: A|K|B|K|
+NEW m T2 run: P|P|
+NEW m T2 java 0 [T2]: P|P|
+NEW m T2 compiled: P|P|
+OLD m T2 run: P|P|
+OLD m T2 java 0 [T2]: P|P|
+OLD m T2 compiled: P|P|
+NEW m U1 run: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U1.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW m U1 java 1: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW m U1 compile 1: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD m U1 run: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=[] | run.program.not-executable NOT-THERE is not defined
+OLD m U1 java 1: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD m U1 compile 1: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW m U2 run: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U2.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW m U2 java 1: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW m U2 compile 1: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD m U2 run: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U2.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+OLD m U2 java 1: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD m U2 compile 1: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW m U3 run: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U3.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW m U3 java 1: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW m U3 compile 1: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD m U3 run: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U3.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+OLD m U3 java 1: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD m U3 compile 1: p/m/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW n G1 run:     |
+NEW n G1 java 0 [G1]:     |
+NEW n G1 compiled:     |
+OLD n G1 run:     |
+OLD n G1 java 0 [G1]:     |
+OLD n G1 compiled:     |
+NEW n G2 run: 
+NEW n G2 java 0 [G2]: 
+NEW n G2 compiled: 
+OLD n G2 run: 
+OLD n G2 java 0 [G2]: 
+OLD n G2 compiled: 
+NEW n J1 run: P|P|
+NEW n J1 java 0 [J1]: P|P|
+NEW n J1 compiled: P|P|
+OLD n J1 run: P|P|
+OLD n J1 java 1: p/n/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD n J1 compiled: P|P|
+NEW n J2 run: P|P|
+NEW n J2 java 0 [J2]: P|P|
+NEW n J2 compiled: P|P|
+OLD n J2 run: P|P|
+OLD n J2 java 0 [J2]: P|P|
+OLD n J2 compiled: P|P|
+NEW n J3 run: P|P|
+NEW n J3 java 0 [J3]: P|P|
+NEW n J3 compiled: P|P|
+OLD n J3 run: P|P|
+OLD n J3 java 1: p/n/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD n J3 compiled: P|P|
+NEW n J4 run: P|
+NEW n J4 java 0 [J4]: P|
+NEW n J4 compiled: P|
+OLD n J4 run: P|
+OLD n J4 java 0 [J4]: P|
+OLD n J4 compiled: P|
+NEW n J5 run: P|P|
+NEW n J5 java 0 [J5]: P|P|
+NEW n J5 compiled: P|P|
+OLD n J5 run: P|P|
+OLD n J5 java 0 [J5]: P|P|
+OLD n J5 compiled: P|P|
+NEW n J6 run: P|P|P|P|
+NEW n J6 java 0 [J6]: P|P|P|P|
+NEW n J6 compiled: P|P|P|P|
+OLD n J6 run: P|P|P|P|
+OLD n J6 java 1: p/n/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD n J6 compiled: P|P|P|P|
+NEW n J7 run: P|P|P|
+NEW n J7 java 0 [J7]: P|P|P|
+NEW n J7 compiled: P|P|P|
+OLD n J7 run: P|P|P|
+OLD n J7 java 1: p/n/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD n J7 compiled: P|P|P|
+NEW n J8 run: Y|N|
+NEW n J8 java 0 [J8]: Y|N|
+NEW n J8 compiled: Y|N|
+OLD n J8 run: Y|N|
+OLD n J8 java 1: p/n/copy/IFS.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD n J8 compiled: Y|N|
+NEW n J9 run: P|P|
+NEW n J9 java 0 [J9]: P|P|
+NEW n J9 compiled: P|P|
+OLD n J9 run: P|P|
+OLD n J9 java 1: p/n/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD n J9 compiled: P|P|
+NEW n R1 run: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R1.cbl:7:12'] | None there is no program "NOPROG"
+NEW n R1 java 0 [R1]: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW n R1 compiled: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD n R1 run: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD n R1 java 0 [R1]: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD n R1 compiled: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW n R2 run: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R2.cbl:11:12'] | None there is no program "NOPROG"
+NEW n R2 java 0 [R2]: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW n R2 compiled: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD n R2 run: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R2.cbl:9:12'] | None there is no program "NOPROG"
+OLD n R2 java 1: p/n/copy/PARA.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD n R2 compiled: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW n R3 run: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R3.cbl:7:12', 'OUTR.cpy:1:12'] | None there is no program "NOPROG"
+NEW n R3 java 0 [R3]: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW n R3 compiled: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD n R3 run: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD n R3 java 0 [R3]: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD n R3 compiled: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW n R5 run: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R5.cbl:7:12'] | None there is no program "NOPROG"
+NEW n R5 java 0 [R5]: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW n R5 compiled: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD n R5 run: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R5.cbl:7:12'] | None there is no program "NOPROG"
+OLD n R5 java 0 [R5]: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD n R5 compiled: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW n R6 run: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R6.cbl:7:12', 'OUTC.cpy:1:12'] | None there is no program "NOPROG"
+NEW n R6 java 0 [R6]: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW n R6 compiled: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD n R6 run: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['OUTC.cpy:1:12'] | None there is no program "NOPROG"
+OLD n R6 java 0 [R6]: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD n R6 compiled: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW n R7 run: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R7.cbl:11:12'] | None there is no program "NOPROG"
+NEW n R7 java 0 [R7]: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW n R7 compiled: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD n R7 run: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R7.cbl:11:12'] | None there is no program "NOPROG"
+OLD n R7 java 0 [R7]: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD n R7 compiled: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW n R8 run: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R8.cbl:11:12'] | None there is no program "NOPROG"
+NEW n R8 java 0 [R8]: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW n R8 compiled: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD n R8 run: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD n R8 java 1: p/n/copy/PARA.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD n R8 compiled: p/n/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW n S1 run: A|A|
+NEW n S1 java 1: p/n/src/S1.cbl:1:30: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+NEW n S1 compiled: A|A|
+OLD n S1 run: A|A|
+OLD n S1 java 1: p/n/src/S1.cbl:1:30: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD n S1 compiled: A|A|
+NEW n S2 run: A|K|B|K|
+NEW n S2 java 0 [S2]: A|K|B|K|
+NEW n S2 compiled: A|K|B|K|
+OLD n S2 run: A|K|B|K|
+OLD n S2 java 0 [S2]: A|K|B|K|
+OLD n S2 compiled: A|K|B|K|
+NEW n T2 run: P|P|
+NEW n T2 java 0 [T2]: P|P|
+NEW n T2 compiled: P|P|
+OLD n T2 run: P|P|
+OLD n T2 java 0 [T2]: P|P|
+OLD n T2 compiled: P|P|
+NEW n U1 run: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U1.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW n U1 java 1: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW n U1 compile 1: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD n U1 run: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=[] | run.program.not-executable NOT-THERE is not defined
+OLD n U1 java 1: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD n U1 compile 1: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW n U2 run: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U2.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW n U2 java 1: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW n U2 compile 1: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD n U2 run: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U2.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+OLD n U2 java 1: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD n U2 compile 1: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW n U3 run: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U3.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW n U3 java 1: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW n U3 compile 1: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD n U3 run: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U3.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+OLD n U3 java 1: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD n U3 compile 1: p/n/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW o G1 run:     |
+NEW o G1 java 0 [G1]:     |
+NEW o G1 compiled:     |
+OLD o G1 run:     |
+OLD o G1 java 0 [G1]:     |
+OLD o G1 compiled:     |
+NEW o G2 run: 
+NEW o G2 java 0 [G2]: 
+NEW o G2 compiled: 
+OLD o G2 run: 
+OLD o G2 java 0 [G2]: 
+OLD o G2 compiled: 
+NEW o J1 run: P|P|
+NEW o J1 java 0 [J1]: P|P|
+NEW o J1 compiled: P|P|
+OLD o J1 run: P|P|
+OLD o J1 java 1: p/o/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD o J1 compiled: P|P|
+NEW o J2 run: P|P|
+NEW o J2 java 0 [J2]: P|P|
+NEW o J2 compiled: P|P|
+OLD o J2 run: P|P|
+OLD o J2 java 0 [J2]: P|P|
+OLD o J2 compiled: P|P|
+NEW o J3 run: P|P|
+NEW o J3 java 0 [J3]: P|P|
+NEW o J3 compiled: P|P|
+OLD o J3 run: P|P|
+OLD o J3 java 1: p/o/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD o J3 compiled: P|P|
+NEW o J4 run: P|
+NEW o J4 java 0 [J4]: P|
+NEW o J4 compiled: P|
+OLD o J4 run: P|
+OLD o J4 java 0 [J4]: P|
+OLD o J4 compiled: P|
+NEW o J5 run: P|P|
+NEW o J5 java 0 [J5]: P|P|
+NEW o J5 compiled: P|P|
+OLD o J5 run: P|P|
+OLD o J5 java 0 [J5]: P|P|
+OLD o J5 compiled: P|P|
+NEW o J6 run: P|P|P|P|
+NEW o J6 java 0 [J6]: P|P|P|P|
+NEW o J6 compiled: P|P|P|P|
+OLD o J6 run: P|P|P|P|
+OLD o J6 java 1: p/o/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD o J6 compiled: P|P|P|P|
+NEW o J7 run: P|P|P|
+NEW o J7 java 0 [J7]: P|P|P|
+NEW o J7 compiled: P|P|P|
+OLD o J7 run: P|P|P|
+OLD o J7 java 1: p/o/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD o J7 compiled: P|P|P|
+NEW o J8 run: Y|N|
+NEW o J8 java 0 [J8]: Y|N|
+NEW o J8 compiled: Y|N|
+OLD o J8 run: Y|N|
+OLD o J8 java 1: p/o/copy/IFS.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD o J8 compiled: Y|N|
+NEW o J9 run: P|P|
+NEW o J9 java 0 [J9]: P|P|
+NEW o J9 compiled: P|P|
+OLD o J9 run: P|P|
+OLD o J9 java 1: p/o/copy/DISP.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD o J9 compiled: P|P|
+NEW o R1 run: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R1.cbl:7:12'] | None there is no program "NOPROG"
+NEW o R1 java 0 [R1]: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW o R1 compiled: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD o R1 run: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD o R1 java 0 [R1]: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD o R1 compiled: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW o R2 run: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R2.cbl:11:12'] | None there is no program "NOPROG"
+NEW o R2 java 0 [R2]: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW o R2 compiled: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD o R2 run: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R2.cbl:9:12'] | None there is no program "NOPROG"
+OLD o R2 java 1: p/o/copy/PARA.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD o R2 compiled: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW o R3 run: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R3.cbl:7:12', 'OUTR.cpy:1:12'] | None there is no program "NOPROG"
+NEW o R3 java 0 [R3]: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW o R3 compiled: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD o R3 run: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD o R3 java 0 [R3]: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD o R3 compiled: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW o R5 run: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R5.cbl:7:12'] | None there is no program "NOPROG"
+NEW o R5 java 0 [R5]: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW o R5 compiled: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD o R5 run: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R5.cbl:7:12'] | None there is no program "NOPROG"
+OLD o R5 java 0 [R5]: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD o R5 compiled: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW o R6 run: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R6.cbl:7:12', 'OUTC.cpy:1:12'] | None there is no program "NOPROG"
+NEW o R6 java 0 [R6]: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW o R6 compiled: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD o R6 run: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['OUTC.cpy:1:12'] | None there is no program "NOPROG"
+OLD o R6 java 0 [R6]: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD o R6 compiled: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW o R7 run: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R7.cbl:11:12'] | None there is no program "NOPROG"
+NEW o R7 java 0 [R7]: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW o R7 compiled: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD o R7 run: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R7.cbl:11:12'] | None there is no program "NOPROG"
+OLD o R7 java 0 [R7]: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD o R7 compiled: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW o R8 run: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=['R8.cbl:11:12'] | None there is no program "NOPROG"
+NEW o R8 java 0 [R8]: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW o R8 compiled: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+OLD o R8 run: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+   copy/PARA.cpy:1 copy=[] | None there is no program "NOPROG"
+OLD o R8 java 1: p/o/copy/PARA.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD o R8 compiled: p/o/copy/PARA.cpy:1:12: there is no program "NOPROG"|
+NEW o S1 run: A|A|
+NEW o S1 java 1: p/o/src/S1.cbl:1:30: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+NEW o S1 compiled: A|A|
+OLD o S1 run: A|A|
+OLD o S1 java 1: p/o/src/S1.cbl:1:30: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+OLD o S1 compiled: A|A|
+NEW o S2 run: A|K|B|K|
+NEW o S2 java 0 [S2]: A|K|B|K|
+NEW o S2 compiled: A|K|B|K|
+OLD o S2 run: A|K|B|K|
+OLD o S2 java 0 [S2]: A|K|B|K|
+OLD o S2 compiled: A|K|B|K|
+NEW o T2 run: P|P|
+NEW o T2 java 0 [T2]: P|P|
+NEW o T2 compiled: P|P|
+OLD o T2 run: P|P|
+OLD o T2 java 0 [T2]: P|P|
+OLD o T2 compiled: P|P|
+NEW o U1 run: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U1.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW o U1 java 1: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW o U1 compile 1: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD o U1 run: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=[] | run.program.not-executable NOT-THERE is not defined
+OLD o U1 java 1: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD o U1 compile 1: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW o U2 run: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U2.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW o U2 java 1: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW o U2 compile 1: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD o U2 run: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U2.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+OLD o U2 java 1: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD o U2 compile 1: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW o U3 run: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U3.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+NEW o U3 java 1: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined
+NEW o U3 compile 1: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD o U3 run: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined|
+   copy/UND.cpy:1 copy=['U3.cbl:7:12'] | run.program.not-executable NOT-THERE is not defined
+OLD o U3 java 1: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined
+OLD o U3 compile 1: p/o/copy/UND.cpy:1:20: NOT-THERE is not defined
+-rw-r--r-- 1 ubuntu ubuntu   327 2026-12-31 09:36:10.152265108 +0000 l-J3-OLD
+-rw-r--r-- 1 ubuntu ubuntu   327 2026-12-31 09:36:10.157265127 +0000 l-J1-OLD
+-rw-r--r-- 1 ubuntu ubuntu   197 2026-12-31 09:36:24.077319612 +0000 l-J4-OLD
+######## s2.log
+pool-run: took i-089295a3650045073 (1 other runs there)
+pool-run: t1306 starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 26.89s
+== i 0
+TRIAL UNPLACED src/BROK.cbl EXEC SQL INCLUDE PAR END-EXEC.
+TRIAL UNPLACED src/BROK.cbl EXEC SQL INCLUDE EMPTY END-EXEC.
+TRIAL UNPLACED src/BROK.cbl EXEC SQL INCLUDE IT1 END-EXEC.
+TRIAL UNPLACED src/SAMEL.cbl EXEC SQL INCLUDE EMPTY END-EXEC.
+TRIAL UNPLACED src/BROK.cbl EXEC SQL INCLUDE PAR END-EXEC.
+TRIAL UNPLACED src/BROK.cbl EXEC SQL INCLUDE EMPTY END-EXEC.
+TRIAL UNPLACED src/BROK.cbl EXEC SQL INCLUDE IT1 END-EXEC.
+TRIAL UNPLACED src/SAMEL.cbl EXEC SQL INCLUDE EMPTY END-EXEC.
+  double ids []
+== c 0
+TRIAL NOT IN TREE src/BROK.cbl Some("copyStatement") COPY PAR.
+TRIAL UNPLACED src/BROK.cbl COPY PAR.
+TRIAL NOT IN TREE src/BROK.cbl Some("copyStatement") COPY EMPTY.
+TRIAL UNPLACED src/BROK.cbl COPY EMPTY.
+TRIAL NOT IN TREE src/BROK.cbl Some("copyStatement") COPY IT1.
+TRIAL UNPLACED src/BROK.cbl COPY IT1.
+TRIAL NOT IN TREE src/BROK.cbl Some("copyStatement") COPY PAR.
+TRIAL UNPLACED src/BROK.cbl COPY PAR.
+TRIAL NOT IN TREE src/BROK.cbl Some("copyStatement") COPY EMPTY.
+TRIAL UNPLACED src/BROK.cbl COPY EMPTY.
+  double ids []
+== k 0
+   V copybook:<builtin>/oracle/ORACA.cpy {'builtin': True, 'found': True}
+   V copybook:<builtin>/oracle/SQLCA.cpy {'builtin': True, 'found': True}
+   V copybook:?NOPE {'found': False, 'name': 'NOPE'}
+   V copybook:?NOPEG {'found': False, 'name': 'NOPEG'}
+   V copybook:?NOPEP {'found': False, 'name': 'NOPEP'}
+   V copybook:copy/CV.cpy {'found': True}
+   V copybook:copy/HV.cpy {'found': True}
+   V copybook:copy/NESI.cpy {'found': True}
+   V copybook:copy/PAR.cpy {'found': True}
+   BOTH.cbl BOTH -> copybook:copy/CV.cpy COPY BOTH.cbl:5:12-5:19 copy= []  COPIES[src/BOTH.cbl:5:12]
+   BOTH.cbl BOTH -> copybook:copy/CV.cpy INCLUDE BOTH.cbl:6:12-6:40 copy= []  COPIES[src/BOTH.cbl:6:12]
+   BRK.cbl BRK -> copybook:copy/CV.cpy INCLUDE BRK.cbl:5:12-5:40 copy= []  
+   BRK.cbl BRK2 -> copybook:copy/CV.cpy COPY BRK.cbl:13:12-13:19 copy= []  
+   BRK.cbl BRK2 -> copybook:copy/HV.cpy INCLUDE BRK.cbl:14:12-14:40 copy= []  
+   LIN.cbl LIN -> copybook:copy/PAR.cpy INCLUDE LIN.cbl:7:25-7:53 copy= []  
+   MISS.cbl MISS -> copybook:?NOPE COPY MISS.cbl:5:12-5:21 copy= []  COPIES[src/MISS.cbl:5:12]
+   MISS.cbl MISS -> copybook:?NOPE INCLUDE MISS.cbl:6:12-6:41 copy= []  COPIES[src/MISS.cbl:6:12]
+   MISS.cbl MISS -> copybook:?NOPEG INCLUDE MISS.cbl:9:12-9:42 copy= []  
+   MISS.cbl MISS -> copybook:?NOPEP INCLUDE MISS.cbl:12:12-12:42 copy= []  
+   NES2.cbl NES2 -> copybook:copy/CV.cpy COPY NES2.cbl:5:12-5:19 copy= []  COPIES[src/NES2.cbl:5:12]
+   NES2.cbl NES2 -> copybook:copy/CV.cpy COPY NESI.cpy:1:12-1:19 copy= ['NES2.cbl:6:12']  COPIES[src/NES2.cbl:6:12>copy/NESI.cpy:1:12]
+   NES2.cbl NES2 -> copybook:copy/CV.cpy COPY NESI.cpy:1:12-1:19 copy= ['NES2.cbl:7:12']  COPIES[src/NES2.cbl:7:12>copy/NESI.cpy:1:12]
+   NES2.cbl NES2 -> copybook:copy/HV.cpy INCLUDE NESI.cpy:2:12-2:40 copy= ['NES2.cbl:6:12']  COPIES[src/NES2.cbl:6:12>copy/NESI.cpy:2:12]
+   NES2.cbl NES2 -> copybook:copy/HV.cpy INCLUDE NESI.cpy:2:12-2:40 copy= ['NES2.cbl:7:12']  COPIES[src/NES2.cbl:7:12>copy/NESI.cpy:2:12]
+   NES2.cbl NES2 -> copybook:copy/NESI.cpy INCLUDE NES2.cbl:6:12-6:42 copy= []  COPIES[src/NES2.cbl:6:12]
+   NES2.cbl NES2 -> copybook:copy/NESI.cpy INCLUDE NES2.cbl:7:12-7:42 copy= []  COPIES[src/NES2.cbl:7:12]
+   ONE.cbl ONE -> copybook:copy/CV.cpy INCLUDE ONE.cbl:5:12-5:40 copy= []  
+   ONE.cbl ONE -> copybook:copy/HV.cpy INCLUDE ONE.cbl:6:12-6:40 copy= []  
+   SQLC.cbl SQLC -> copybook:<builtin>/oracle/ORACA.cpy INCLUDE SQLC.cbl:6:12-6:43 copy= []  
+   SQLC.cbl SQLC -> copybook:<builtin>/oracle/SQLCA.cpy INCLUDE SQLC.cbl:5:12-5:43 copy= []  
+   SQLCC.cbl SQLCC -> copybook:<builtin>/oracle/SQLCA.cpy COPY SQLCC.cbl:5:12-5:22 copy= []  
+  double ids []
+TRIAL UNPLACED src/NOPR.cbl COPY EMPTY.
+TRIAL UNPLACED src/NOPR.cbl EXEC SQL INCLUDE EMPTY END-EXEC.
+TRIAL NOT IN TREE src/OUT.cbl Some("copyStatement") COPY CV.
+TRIAL UNPLACED src/OUT.cbl COPY CV.
+TRIAL NOT IN TREE src/OUT.cbl Some("copyStatement") COPY CV.
+TRIAL UNPLACED src/OUT.cbl COPY CV.
+TRIAL NOT IN TREE src/OUT.cbl Some("copyStatement") COPY EMPTY.
+TRIAL UNPLACED src/OUT.cbl COPY EMPTY.
+TRIAL UNPLACED src/OUT.cbl EXEC SQL INCLUDE EMPTY END-EXEC.
+TRIAL UNPLACED src/OUT.cbl EXEC SQL INCLUDE EMPTY END-EXEC.
+TRIAL UNPLACED src/OUT.cbl EXEC SQL INCLUDE EMPTY END-EXEC.
+TRIAL NOT IN TREE src/BRK.cbl Some("copyStatement") COPY PAR.
+TRIAL UNPLACED src/BRK.cbl COPY PAR.
+TRIAL NOT IN TREE src/BRK.cbl Some("copyStatement") COPY CV.
+TRIAL UNPLACED src/BRK.cbl COPY CV.
+TRIAL UNPLACED src/BRK.cbl EXEC SQL INCLUDE PAR END-EXEC.
+TRIAL UNPLACED src/BRK.cbl EXEC SQL INCLUDE HV END-EXEC.
+  -- before
+   BOTH.cbl BOTH -> copybook:copy/CV.cpy - BOTH.cbl:5:12-5:19 copy= []  
+   BRK.cbl BRK2 -> copybook:copy/CV.cpy - BRK.cbl:13:12-13:19 copy= []  
+   MISS.cbl MISS -> copybook:?NOPE - MISS.cbl:5:12-5:21 copy= []  
+   NES2.cbl NES2 -> copybook:copy/CV.cpy - NES2.cbl:5:12-5:19 copy= []  COPIES[src/NES2.cbl:5:12]
+   NES2.cbl NES2 -> copybook:copy/CV.cpy - NESI.cpy:1:12-1:19 copy= []  COPIES[copy/NESI.cpy:1:12]
+   NES2.cbl NES2 -> copybook:copy/CV.cpy - NESI.cpy:1:12-1:19 copy= []  COPIES[copy/NESI.cpy:1:12]
+   SQLCC.cbl SQLCC -> copybook:<builtin>/oracle/SQLCA.cpy - SQLCC.cbl:5:12-5:22 copy= []  
+  double ids ['program:NES2 COPIES[copy/NESI.cpy:1:12] copybook:copy/CV.cpy']
+== d 0
+   V copybook:<builtin>/db2/SQLCA.cpy {'builtin': True, 'found': True}
+   V copybook:<builtin>/db2/SQLDA.cpy {'builtin': True, 'found': True}
+   V copybook:copy/CV.cpy {'found': True}
+   V copybook:copy/HV.cpy {'found': True}
+   V copybook:copy/NEST.cpy {'found': True}
+   NDB.cbl NDB -> copybook:copy/CV.cpy COPY NEST.cpy:1:12-1:19 copy= ['NDB.cbl:6:12']  
+   NDB.cbl NDB -> copybook:copy/HV.cpy INCLUDE NEST.cpy:2:12-2:40 copy= ['NDB.cbl:6:12']  
+   NDB.cbl NDB -> copybook:copy/NEST.cpy COPY NDB.cbl:6:12-6:21 copy= []  
+   NES3.cbl NES3 -> copybook:copy/CV.cpy COPY NEST.cpy:1:12-1:19 copy= ['NES3.cbl:5:12']  COPIES[src/NES3.cbl:5:12>copy/NEST.cpy:1:12]
+   NES3.cbl NES3 -> copybook:copy/CV.cpy COPY NEST.cpy:1:12-1:19 copy= ['NES3.cbl:6:12']  COPIES[src/NES3.cbl:6:12>copy/NEST.cpy:1:12]
+   NES3.cbl NES3 -> copybook:copy/HV.cpy INCLUDE NEST.cpy:2:12-2:40 copy= ['NES3.cbl:5:12']  COPIES[src/NES3.cbl:5:12>copy/NEST.cpy:2:12]
+   NES3.cbl NES3 -> copybook:copy/HV.cpy INCLUDE NEST.cpy:2:12-2:40 copy= ['NES3.cbl:6:12']  COPIES[src/NES3.cbl:6:12>copy/NEST.cpy:2:12]
+   NES3.cbl NES3 -> copybook:copy/NEST.cpy COPY NES3.cbl:5:12-5:21 copy= []  COPIES[src/NES3.cbl:5:12]
+   NES3.cbl NES3 -> copybook:copy/NEST.cpy COPY NES3.cbl:6:12-6:21 copy= []  COPIES[src/NES3.cbl:6:12]
+   SQLD.cbl SQLD -> copybook:<builtin>/db2/SQLCA.cpy INCLUDE SQLD.cbl:5:12-5:43 copy= []  
+   SQLD.cbl SQLD -> copybook:<builtin>/db2/SQLDA.cpy INCLUDE SQLD.cbl:6:12-6:43 copy= []  
+  double ids []
+  -- before
+   NDB.cbl NDB -> copybook:copy/CV.cpy - NEST.cpy:1:12-1:19 copy= ['NDB.cbl:6:12']  
+   NDB.cbl NDB -> copybook:copy/NEST.cpy - NDB.cbl:6:12-6:21 copy= []  
+   NES3.cbl NES3 -> copybook:copy/CV.cpy - NEST.cpy:1:12-1:19 copy= ['NES3.cbl:5:12']  COPIES[copy/NEST.cpy:1:12]
+   NES3.cbl NES3 -> copybook:copy/CV.cpy - NEST.cpy:1:12-1:19 copy= ['NES3.cbl:6:12']  COPIES[copy/NEST.cpy:1:12]
+   NES3.cbl NES3 -> copybook:copy/NEST.cpy - NES3.cbl:5:12-5:21 copy= []  COPIES[src/NES3.cbl:5:12]
+   NES3.cbl NES3 -> copybook:copy/NEST.cpy - NES3.cbl:6:12-6:21 copy= []  COPIES[src/NES3.cbl:6:12]
+  double ids ['program:NES3 COPIES[copy/NEST.cpy:1:12] copybook:copy/CV.cpy']
+== l 0
+   V copybook:?CV {'found': False, 'name': 'CV'}
+   V copybook:?NOLIB {'found': False, 'name': 'NOLIB'}
+   V copybook:?NOPAN {'found': False, 'name': 'NOPAN'}
+   V copybook:copy/CV.cpy {'found': True}
+   V copybook:copy/EMPTY.cpy {'found': True}
+   V copybook:copy/HV.cpy {'found': True}
+   V copybook:copy/NEL.cpy {'found': True}
+   LB.cbl LB -> copybook:?NOLIB -INC LB.cbl:6:1-6:10 copy= []  
+   LB.cbl LB -> copybook:?NOPAN ++INCLUDE LB.cbl:8:8-8:22 copy= []  
+   LB.cbl LB -> copybook:copy/CV.cpy -INC LB.cbl:5:1-5:16 copy= []  COPIES[src/LB.cbl:5:1]
+   LB.cbl LB -> copybook:copy/CV.cpy ++INCLUDE LB.cbl:9:8-9:19 copy= []  COPIES[src/LB.cbl:9:8]
+   LB.cbl LB -> copybook:copy/HV.cpy ++INCLUDE LB.cbl:7:8-7:19 copy= []  
+   LC.cbl LC -> copybook:?CV -INC LC.cbl:5:1-5:7 copy= []  
+   LO.cbl LO -> copybook:copy/EMPTY.cpy -INC LO.cbl:1:1-1:10 copy= [] OUTSIDE COPIES[src/LO.cbl:1:1]
+   LO.cbl LO -> copybook:copy/EMPTY.cpy ++INCLUDE LO.cbl:10:8-10:22 copy= [] OUTSIDE COPIES[src/LO.cbl:10:8]
+   NESL.cbl NESL -> copybook:copy/CV.cpy -INC NEL.cpy:1:1-1:7 copy= ['NESL.cbl:5:1']  COPIES[src/NESL.cbl:5:1>copy/NEL.cpy:1:1]
+   NESL.cbl NESL -> copybook:copy/CV.cpy -INC NEL.cpy:1:1-1:7 copy= ['NESL.cbl:6:1']  COPIES[src/NESL.cbl:6:1>copy/NEL.cpy:1:1]
+   NESL.cbl NESL -> copybook:copy/HV.cpy COPY NEL.cpy:2:12-2:19 copy= ['NESL.cbl:5:1']  COPIES[src/NESL.cbl:5:1>copy/NEL.cpy:2:12]
+   NESL.cbl NESL -> copybook:copy/HV.cpy COPY NEL.cpy:2:12-2:19 copy= ['NESL.cbl:6:1']  COPIES[src/NESL.cbl:6:1>copy/NEL.cpy:2:12]
+   NESL.cbl NESL -> copybook:copy/NEL.cpy -INC NESL.cbl:5:1-5:8 copy= []  COPIES[src/NESL.cbl:5:1]
+   NESL.cbl NESL -> copybook:copy/NEL.cpy -INC NESL.cbl:6:1-6:8 copy= []  COPIES[src/NESL.cbl:6:1]
+  double ids []
+  -- before
+   NESL.cbl NESL -> copybook:copy/HV.cpy - NEL.cpy:2:12-2:19 copy= []  COPIES[copy/NEL.cpy:2:12]
+   NESL.cbl NESL -> copybook:copy/HV.cpy - NEL.cpy:2:12-2:19 copy= []  COPIES[copy/NEL.cpy:2:12]
+  double ids ['program:NESL COPIES[copy/NEL.cpy:2:12] copybook:copy/HV.cpy']
+== l1 0
+  double ids []
+  -- before
+  double ids []
+== l0 0
+   V copybook:?CV {'found': False, 'name': 'CV'}
+   V copybook:?EMPTY {'found': False, 'name': 'EMPTY'}
+   V copybook:?HV {'found': False, 'name': 'HV'}
+   V copybook:?NOLIB {'found': False, 'name': 'NOLIB'}
+   V copybook:?NOPAN {'found': False, 'name': 'NOPAN'}
+   LB.cbl LB -> copybook:?CV -INC LB.cbl:5:1-5:16 copy= []  
+   LB.cbl LB -> copybook:?HV ++INCLUDE LB.cbl:7:8-7:19 copy= []  
+   LB.cbl LB -> copybook:?NOLIB -INC LB.cbl:6:1-6:10 copy= []  
+   LB.cbl LB -> copybook:?NOPAN ++INCLUDE LB.cbl:8:8-8:22 copy= []  
+   LO.cbl LO -> copybook:?EMPTY -INC LO.cbl:1:1-1:10 copy= [] OUTSIDE COPIES[src/LO.cbl:1:1]
+   LO.cbl LO -> copybook:?EMPTY ++INCLUDE LO.cbl:10:8-10:22 copy= [] OUTSIDE COPIES[src/LO.cbl:10:8]
+  double ids []
+  -- before
+  double ids []
+== x 0
+   V copybook:?CV {'found': False, 'name': 'CV'}
+   V copybook:?PAR {'found': False, 'name': 'PAR'}
+   V copybook:?SQLCA {'found': False, 'name': 'SQLCA'}
+   V copybook:?SQLDA {'found': False, 'name': 'SQLDA'}
+   X1.cbl X1 -> copybook:?CV INCLUDE X1.cbl:7:12-7:39 copy= []  COPIES[src/X1.cbl:7:12]
+   X1.cbl X1 -> copybook:?CV COPY X1.cbl:8:12-8:19 copy= []  COPIES[src/X1.cbl:8:12]
+   X1.cbl X1 -> copybook:?PAR INCLUDE X1.cbl:12:12-12:40 copy= []  
+   X1.cbl X1 -> copybook:?SQLCA INCLUDE X1.cbl:5:12-5:42 copy= []  COPIES[src/X1.cbl:5:12]
+   X1.cbl X1 -> copybook:?SQLCA COPY X1.cbl:9:12-9:22 copy= []  COPIES[src/X1.cbl:9:12]
+   X1.cbl X1 -> copybook:?SQLDA INCLUDE X1.cbl:6:12-6:42 copy= []  
+   X3.cbl X3 -> copybook:?CV COPY X3.cbl:1:12-1:19 copy= []  
+   X3.cbl PROGRAM -> copybook:?CV COPY X3.cbl:10:12-10:19 copy= []  
+  double ids []
+  -- before
+   X1.cbl X1 -> copybook:?CV - X1.cbl:8:12-8:19 copy= []  
+   X1.cbl X1 -> copybook:?SQLCA - X1.cbl:9:12-9:22 copy= []  
+   X3.cbl X3 -> copybook:?CV - X3.cbl:1:12-1:19 copy= []  
+   X3.cbl PROGRAM -> copybook:?CV - X3.cbl:10:12-10:19 copy= []  
+  double ids []
+== n 0
+   V copybook:?IT1 {'found': False, 'name': 'IT1'}
+   V copybook:?IT2 {'found': False, 'name': 'IT2'}
+   V copybook:?IT3 {'found': False, 'name': 'IT3'}
+   V copybook:?PAR {'found': False, 'name': 'PAR'}
+   N1.cbl PA -> copybook:?IT1 INCLUDE N1.cbl:6:12-6:40 copy= []  
+   N1.cbl PA -> copybook:?IT2 INCLUDE N1.cbl:8:12-8:40 copy= []  
+   N1.cbl PA -> copybook:?IT3 INCLUDE N1.cbl:11:12-11:40 copy= []  
+   N1.cbl PA -> copybook:?PAR INCLUDE N1.cbl:13:12-13:40 copy= []  
+  double ids []
+  -- before
+  double ids []
+== q 0
+  double ids []
+  -- before
+  double ids []
+== s 0
+  double ids []
+TRIAL TIME src/BIG.cbl 86.969397ms tokens=376524 inclusions=120
+== i against c
+INCLUDE 91 COPY 94 COPY before 83 both 91
+ only c ('src/MISSO.cbl', 'copybook:?NOPE', 'program:PA@src/MISSO.cbl', 1, (), False)
+ only c ('src/SAMEL.cbl', 'copybook:copy/COMM.cpy', 'program:PA@src/SAMEL.cbl', 5, (), False)
+ only c ('src/SAMEL.cbl', 'copybook:copy/EMPTY.cpy', 'program:PA@src/SAMEL.cbl', 5, (), False)
+COPY before but not now []
+COPY now, not before, not outside []
+== errors of BRK
+{'cut': ['program:BRK2'], 'errors': ['/home/ubuntu/x1306d/p7/k/src/BRK.cbl: could not be parsed'], 'incomplete': True, 'programs': ['program:BRK', 'program:BRK2']}
+Incomplete parse. Last successful match: identifier < mnemonicName < header < procedureDivision < programDefinition < sourceUnit < compilationGroup. T {'column': 36, 'copy': [], 'end_column': 36, 'end_line': 16, 'file': 'src/BRK.cbl', 'line': 16}
+src/X1.cbl None [('EXEC SQL INCLUDE CV END-EXEC in line 7 and 3 more statements of COPY, REPLACE or EXEC SQL INCLUDE were not read, so what', 7)]
+src/X2.cbl True [('Incomplete parse. Last successful match: verb < paragraph < procedureDivisionBodyWithoutHeader < programDefinition < sou', 2)]
+src/X3.cbl None [('COPY CV. in line 1 and 1 more statement of COPY, REPLACE or EXEC SQL INCLUDE were not read, so what they bring in is not', 1)]
+src/CTL.cbl True [] [('not supported: BASIS SUBJ, a text-name, whose file is SUBJ (USR004 unspecified.source.basis-text-name, unknown: the file which the text-name of a BASIS statemen', {'column': 1, 'copy': [], 'end_column': 17, 'end_line': 1, 'file': 'src/CTL.cbl', 'line': 1})]
+@@@@ COV
+OLD J1
+   program:J1 [('1', 'DISP.cpy', 1, [], 2), ('3', 'J1.cbl', 9, [], 1)]
+NEW J1
+   program:J1 [('1', 'DISP.cpy', 1, ['7'], 2), ('3', 'J1.cbl', 9, [], 1)]
+OLD J2
+   program:J2 [('1', 'DISP.cpy', 1, ['7'], 2), ('3', 'J2.cbl', 9, [], 1)]
+NEW J2
+   program:J2 [('1', 'DISP.cpy', 1, ['7'], 2), ('3', 'J2.cbl', 9, [], 1)]
+OLD J3
+   program:J3 [('1', 'DISP.cpy', 1, ['7'], 2), ('3', 'J3.cbl', 9, [], 1)]
+NEW J3
+   program:J3 [('1', 'DISP.cpy', 1, ['7'], 2), ('3', 'J3.cbl', 9, [], 1)]
+OLD J5
+   program:J5 [('1', 'DISP.cpy', 1, [], 2), ('3', 'J5.cbl', 9, [], 1)]
+NEW J5
+   program:J5 [('1', 'DISP.cpy', 1, ['7'], 2), ('3', 'J5.cbl', 9, [], 1)]
+OLD J8
+   program:J8 [('1', 'J8.cbl', 7, [], 1), ('2', 'IFS.cpy', 1, [], 2), ('3', 'IFS.cpy', 2, [], 1), ('4', 'IFS.cpy', 4, [], 1), ('5', 'J8.cbl', 9, [], 1), ('9', 'J8.cbl', 11, [], 1)]
+NEW J8
+   program:J8 [('1', 'J8.cbl', 7, [], 1), ('2', 'IFS.cpy', 1, ['8'], 2), ('3', 'IFS.cpy', 2, ['8'], 1), ('4', 'IFS.cpy', 4, ['8'], 1), ('5', 'J8.cbl', 9, [], 1), ('9', 'J8.cbl', 11, [], 1)]
+P
+P
+J1 appended to a file of the old one
+   program:J1 [('1', 'DISP.cpy', 1, [], 2), ('3', 'J1.cbl', 9, [], 2), ('1', 'DISP.cpy', 1, ['7'], 2)]
+OLD J1 graph
+   J1//#1 copy/DISP.cpy 1 None
+   J1//#2 copy/DISP.cpy 1 None
+   J1//#3 src/J1.cbl 9 None
+NEW J1 graph
+   J1//#1 copy/DISP.cpy 1 ['src/J1.cbl:7:12']
+   J1//#2 copy/DISP.cpy 1 ['src/J1.cbl:8:12']
+   J1//#3 src/J1.cbl 9 None
+OLD J2 graph
+   J2//#1 copy/DISP.cpy 1 ['src/J2.cbl:7:12']
+   J2//#2 copy/DISP.cpy 1 ['src/J2.cbl:8:12']
+   J2//#3 src/J2.cbl 9 None
+NEW J2 graph
+   J2//#1 copy/DISP.cpy 1 ['src/J2.cbl:7:12']
+   J2//#2 copy/DISP.cpy 1 ['src/J2.cbl:8:12']
+   J2//#3 src/J2.cbl 9 None
+OLD J3 graph
+   J3//#1 copy/DISP.cpy 1 ['src/J3.cbl:7:12']
+   J3//#2 copy/DISP.cpy 1 ['src/J3.cbl:7:12']
+   J3//#3 src/J3.cbl 9 None
+NEW J3 graph
+   J3//#1 copy/DISP.cpy 1 ['src/J3.cbl:7:12']
+   J3//#2 copy/DISP.cpy 1 ['src/J3.cbl:8:12']
+   J3//#3 src/J3.cbl 9 None
+@@@@ ARCADE
+/dev/root        96G   80G   17G  84% /
+IMAGE                                                                                             ID             DISK USAGE   CONTENT SIZE   EXTRA
+cobaltite/oracle-free-ja16sjis:23.26.4                                                            6f10ba27781f       8.36GB         2.77GB   U    
+gvenzl/oracle-free@sha256:48a3d9db7fa7c2a2fdbdf5fff7502c93e807349a2d625718fe61668cc3daa844        48a3d9db7fa7       2.85GB          854MB   U    
+icr.io/ibm-messaging/mq@sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986   28cd7e9dc413       1.57GB          551MB   U    
+Unable to find image 'arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892' locally
+docker.io/arcadedata/arcadedb@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892: Pulling from arcadedata/arcadedb
+4f4fb700ef54: Pulling fs layer
+06b17c4c4df7: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+044db1a1859f: Pulling fs layer
+62375fa13eb9: Pulling fs layer
+d65e121c42aa: Pulling fs layer
+7698e7a7e396: Pulling fs layer
+bf3ca2d05e39: Pulling fs layer
+881fc932939e: Pulling fs layer
+377bbf94ed60: Pulling fs layer
+4f4fb700ef54: Already exists
+06b17c4c4df7: Download complete
+7698e7a7e396: Download complete
+bf3ca2d05e39: Download complete
+881fc932939e: Download complete
+044db1a1859f: Download complete
+377bbf94ed60: Download complete
+d65e121c42aa: Download complete
+44136fa355b3: Download complete
+881fc932939e: Pull complete
+ce2d5749965e: Download complete
+44136fa355b3: Download complete
+377bbf94ed60: Pull complete
+251893a1eacb: Download complete
+62375fa13eb9: Download complete
+06b17c4c4df7: Pull complete
+044db1a1859f: Pull complete
+d65e121c42aa: Pull complete
+7698e7a7e396: Pull complete
+bf3ca2d05e39: Pull complete
+4f4fb700ef54: Pull complete
+62375fa13eb9: Pull complete
+Digest: sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892
+Status: Downloaded newer image for arcadedata/arcadedb@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892
+cp: cannot create regular file '/tkold.ndjson': Permission denied
+== k/old: 7 COPIES lines, 0 different ids
+{"result":"ok"} [200]
+
+{"error":"Cannot execute command","requestId":"6b5f4bd8ad3312c-4","exception":"java.lang.IllegalArgumentException","detail":"Error on importing database: the source 'file:///import/tkold.ndjson' was not found (/import/tkold.ndjson) -> Error on parsing source 'file:///import/tkold.ndjson': /import/tkold.ndjson -> /import/tkold.ndjson"} [400]
+
+{"error":"Schema error","requestId":"dcc2310192f3e823-5","exception":"com.arcadedb.exception.SchemaException","detail":"Type with name 'COPIES' was not found"} [400]
+
+CREATE VERTEX TYPE Copybook IF NOT EXISTS;
+{"user":"root","result":[{"operation":"create vertex type","typeName":"Copybook","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY Copybook.id IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"Copybook","propertyName":"id","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON Copybook (id) UNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"Copybook[id]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY Copybook.unit IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"Copybook","propertyName":"unit","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON Copybook (unit) NOTUNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"Copybook[unit]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE EDGE TYPE COPIES IF NOT EXISTS;
+{"user":"root","result":[{"operation":"create edge type","typeName":"COPIES","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY COPIES.id IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"COPIES","propertyName":"id","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON COPIES (id) UNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"COPIES[id]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY COPIES.unit IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"COPIES","propertyName":"unit","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON COPIES (unit) NOTUNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"COPIES[unit]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+{"user":"root","result":[],"limit":20000,"returned":0,"truncated":false} [200]
+
+cp: cannot create regular file '/tkout.ndjson': Permission denied
+== k/out: 22 COPIES lines, 0 different ids
+{"result":"ok"} [200]
+
+{"error":"Cannot execute command","requestId":"c2706487325a6dcf-13","exception":"java.lang.IllegalArgumentException","detail":"Error on importing database: the source 'file:///import/tkout.ndjson' was not found (/import/tkout.ndjson) -> Error on parsing source 'file:///import/tkout.ndjson': /import/tkout.ndjson -> /import/tkout.ndjson"} [400]
+
+{"error":"Schema error","requestId":"91961fb0c088c22-14","exception":"com.arcadedb.exception.SchemaException","detail":"Type with name 'COPIES' was not found"} [400]
+
+CREATE VERTEX TYPE Copybook IF NOT EXISTS;
+{"user":"root","result":[{"operation":"create vertex type","typeName":"Copybook","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY Copybook.id IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"Copybook","propertyName":"id","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON Copybook (id) UNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"Copybook[id]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY Copybook.unit IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"Copybook","propertyName":"unit","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON Copybook (unit) NOTUNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"Copybook[unit]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE EDGE TYPE COPIES IF NOT EXISTS;
+{"user":"root","result":[{"operation":"create edge type","typeName":"COPIES","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY COPIES.id IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"COPIES","propertyName":"id","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON COPIES (id) UNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"COPIES[id]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY COPIES.unit IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"COPIES","propertyName":"unit","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON COPIES (unit) NOTUNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"COPIES[unit]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+{"user":"root","result":[],"limit":20000,"returned":0,"truncated":false} [200]
+
+cp: cannot create regular file '/tdold.ndjson': Permission denied
+== d/old: 6 COPIES lines, 0 different ids
+{"result":"ok"} [200]
+
+{"error":"Cannot execute command","requestId":"55681e15c5e761ba-22","exception":"java.lang.IllegalArgumentException","detail":"Error on importing database: the source 'file:///import/tdold.ndjson' was not found (/import/tdold.ndjson) -> Error on parsing source 'file:///import/tdold.ndjson': /import/tdold.ndjson -> /import/tdold.ndjson"} [400]
+
+{"error":"Schema error","requestId":"f265cb1d3ecc327d-23","exception":"com.arcadedb.exception.SchemaException","detail":"Type with name 'COPIES' was not found"} [400]
+
+CREATE VERTEX TYPE Copybook IF NOT EXISTS;
+{"user":"root","result":[{"operation":"create vertex type","typeName":"Copybook","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY Copybook.id IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"Copybook","propertyName":"id","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON Copybook (id) UNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"Copybook[id]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY Copybook.unit IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"Copybook","propertyName":"unit","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON Copybook (unit) NOTUNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"Copybook[unit]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE EDGE TYPE COPIES IF NOT EXISTS;
+{"user":"root","result":[{"operation":"create edge type","typeName":"COPIES","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY COPIES.id IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"COPIES","propertyName":"id","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON COPIES (id) UNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"COPIES[id]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY COPIES.unit IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"COPIES","propertyName":"unit","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON COPIES (unit) NOTUNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"COPIES[unit]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+{"user":"root","result":[],"limit":20000,"returned":0,"truncated":false} [200]
+
+cp: cannot create regular file '/tdout.ndjson': Permission denied
+== d/out: 11 COPIES lines, 0 different ids
+{"result":"ok"} [200]
+
+{"error":"Cannot execute command","requestId":"a8c19166f1f9f988-31","exception":"java.lang.IllegalArgumentException","detail":"Error on importing database: the source 'file:///import/tdout.ndjson' was not found (/import/tdout.ndjson) -> Error on parsing source 'file:///import/tdout.ndjson': /import/tdout.ndjson -> /import/tdout.ndjson"} [400]
+
+{"error":"Schema error","requestId":"8b84f0660dabe636-32","exception":"com.arcadedb.exception.SchemaException","detail":"Type with name 'COPIES' was not found"} [400]
+
+CREATE VERTEX TYPE Copybook IF NOT EXISTS;
+{"user":"root","result":[{"operation":"create vertex type","typeName":"Copybook","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY Copybook.id IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"Copybook","propertyName":"id","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON Copybook (id) UNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"Copybook[id]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY Copybook.unit IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"Copybook","propertyName":"unit","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON Copybook (unit) NOTUNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"Copybook[unit]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE EDGE TYPE COPIES IF NOT EXISTS;
+{"user":"root","result":[{"operation":"create edge type","typeName":"COPIES","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY COPIES.id IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"COPIES","propertyName":"id","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON COPIES (id) UNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"COPIES[id]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE PROPERTY COPIES.unit IF NOT EXISTS STRING;
+{"user":"root","result":[{"operation":"create property","typeName":"COPIES","propertyName":"unit","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+CREATE INDEX IF NOT EXISTS ON COPIES (unit) NOTUNIQUE;
+{"user":"root","result":[{"operation":"create index","name":"COPIES[unit]","type":"LSM_TREE","created":true,"totalIndexed":0}],"limit":20000,"returned":1,"truncated":false} [200]
+
+{"user":"root","result":[],"limit":20000,"returned":0,"truncated":false} [200]
+
+pool-run: sccache: Compile requests 150 Cache hits 111 Cache misses 1 Non-cacheable calls 33 
+done 0
+######## s3.log
+pool-run: took i-089295a3650045073 (1 other runs there)
+    Finished `dev` profile [optimized] target(s) in 22.49s
+== k 0
+   BOTH.cbl BOTH -> copybook:copy/CV.cpy COPY BOTH.cbl:5:12-5:19 copy= []  COPIES[src/BOTH.cbl:5:12]
+   BOTH.cbl BOTH -> copybook:copy/CV.cpy INCLUDE BOTH.cbl:6:12-6:40 copy= []  COPIES[src/BOTH.cbl:6:12]
+   BRK.cbl BRK -> copybook:copy/CV.cpy INCLUDE BRK.cbl:5:12-5:40 copy= []  
+   BRK.cbl BRK2 -> copybook:copy/CV.cpy COPY BRK.cbl:13:12-13:19 copy= []  
+   BRK.cbl BRK2 -> copybook:copy/HV.cpy INCLUDE BRK.cbl:14:12-14:40 copy= []  
+   LIN.cbl LIN -> copybook:copy/PAR.cpy INCLUDE LIN.cbl:7:25-7:53 copy= []  
+   MISS.cbl MISS -> copybook:?NO.PE INCLUDE MISS.cbl:7:12-7:44 copy= []  
+   MISS.cbl MISS -> copybook:?NOPE COPY MISS.cbl:5:12-5:21 copy= []  COPIES[src/MISS.cbl:5:12]
+   MISS.cbl MISS -> copybook:?NOPE INCLUDE MISS.cbl:6:12-6:41 copy= []  COPIES[src/MISS.cbl:6:12]
+   MISS.cbl MISS -> copybook:?NOPEG INCLUDE MISS.cbl:9:12-9:42 copy= []  
+   MISS.cbl MISS -> copybook:?NOPEP INCLUDE MISS.cbl:12:12-12:42 copy= []  
+   OUTR.cbl OUTR -> copybook:copy/EMPTY.cpy COPY OUTR.cbl:1:12-1:22 copy= [] OUTSIDE COPIES[src/OUTR.cbl:1:12]
+   OUTR.cbl OUTR -> copybook:copy/EMPTY.cpy INCLUDE OUTR.cbl:2:12-2:43 copy= [] OUTSIDE COPIES[src/OUTR.cbl:2:12]
+   OUTR.cbl OUTR2 -> copybook:copy/EMPTY.cpy COPY OUTR.cbl:11:12-11:22 copy= [] OUTSIDE COPIES[src/OUTR.cbl:11:12]
+   OUTR.cbl OUTR2 -> copybook:copy/EMPTY.cpy INCLUDE OUTR.cbl:12:12-12:43 copy= [] OUTSIDE COPIES[src/OUTR.cbl:12:12]
+   OUTR.cbl PROGRAM -> copybook:?NOPE COPY OUTR.cbl:23:12-23:21 copy= []  
+   OUTR.cbl PROGRAM -> copybook:copy/EMPTY.cpy COPY OUTR.cbl:21:12-21:22 copy= [] OUTSIDE COPIES[src/OUTR.cbl:21:12]
+   OUTR.cbl PROGRAM -> copybook:copy/EMPTY.cpy INCLUDE OUTR.cbl:22:12-22:43 copy= [] OUTSIDE COPIES[src/OUTR.cbl:22:12]
+  double ids []
+  incomplete src/BRK.cbl ['program:BRK', 'program:BRK2'] [('Incomplete parse. Last successful match: identifier < mnemonicName < header < procedureDivision < programDefinition < sourceUnit < compilati', 16)]
+  incomplete src/OUT.cbl [] [('Incomplete parse. The text which could not be parsed starts at 1:8.', 1)]
+TRIAL UNPLACED src/BRK.cbl COPY CV.
+TRIAL UNPLACED src/BRK.cbl COPY PAR.
+TRIAL UNPLACED src/BRK.cbl EXEC SQL INCLUDE HV END-EXEC.
+TRIAL UNPLACED src/BRK.cbl EXEC SQL INCLUDE PAR END-EXEC.
+TRIAL UNPLACED src/NOPR.cbl COPY EMPTY.
+TRIAL UNPLACED src/NOPR.cbl EXEC SQL INCLUDE EMPTY END-EXEC.
+TRIAL UNPLACED src/OUT.cbl COPY CV.
+TRIAL UNPLACED src/OUT.cbl COPY EMPTY.
+TRIAL UNPLACED src/OUT.cbl EXEC SQL INCLUDE EMPTY END-EXEC.
+== q 0
+  double ids []
+  incomplete src/CTL.cbl [] [('not supported: INSERT 001900, whose number 001900 no line of the subject program has (USR005 unspecified.source.basis-number-not-in-subject,', 7)]
+== q before
+  double ids []
+== controls: which edges change
+MUT=1
+< ('BEFE.cbl', 1, 'EMPTY.cpy', 'program:PA', True, 0)
+> ('BEFE.cbl', 1, 'EMPTY.cpy', 'program:PA', False, 0)
+< ('BTNE.cbl', 8, 'EMPTY.cpy', 'program:PA', False, 0)
+> ('BTNE.cbl', 8, 'EMPTY.cpy', 'program:PA/PB', False, 0)
+< ('BTWE.cbl', 9, 'EMPTY.cpy', 'program:PB', True, 0)
+> ('BTWE.cbl', 9, 'EMPTY.cpy', 'program:PB', False, 0)
+< ('FUNC.cbl', 3, 'EMPTY.cpy', 'program:CC', False, 0)
+> ('FUNC.cbl', 3, 'EMPTY.cpy', 'program:CC/OBJECT', False, 0)
+< ('NESE.cbl', 9, 'EMPTY.cpy', 'program:PO', False, 0)
+> ('NESE.cbl', 9, 'EMPTY.cpy', 'program:PO/PI', False, 0)
+< ('WHOL.cbl', 1, 'WHOLE.cpy', 'program:PW', True, 0)
+< ('WHOLE2.cbl', 1, 'WHOLEE.cpy', 'program:PW', True, 0)
+> ('WHOL.cbl', 1, 'WHOLE.cpy', 'program:PW', False, 0)
+> ('WHOLE2.cbl', 1, 'WHOLEE.cpy', 'program:PW', False, 0)
+MUT=2
+< ('CMANY.cbl', 9, 'EMPTY.cpy', 'program:PB', False, 0)
+< ('CMANY.cbl', 12, 'IT2.cpy', 'program:PB', False, 0)
+> ('CMANY.cbl', 9, 'EMPTY.cpy', 'program:PA', False, 0)
+> ('CMANY.cbl', 12, 'IT2.cpy', 'program:PA', False, 0)
+< ('CMANY2.cbl', 9, 'EMPTY.cpy', 'program:PC', False, 0)
+< ('CMANY2.cbl', 12, 'IT2.cpy', 'program:PC', False, 0)
+> ('CMANY2.cbl', 9, 'EMPTY.cpy', 'program:PA', False, 0)
+> ('CMANY2.cbl', 12, 'IT2.cpy', 'program:PA', False, 0)
+< ('CREPW.cbl', 3, 'EMPTY.cpy', 'program:PQ', False, 0)
+> ('CREPW.cbl', 3, 'EMPTY.cpy', 'program:PQ', True, 0)
+MUT=3
+== coverage appended
+  MUT 4 program:J1 [('1', [], 2), ('3', [], 3), ('1', [7], 4)]
+  MUT 0 program:J1 [('1', [], 2), ('3', [], 1)]
+  MUT 0 program:J1 [('1', [7], 4), ('3', [], 2)]
+@@@@ ARCADE
+  double ids ['program:NES2 COPIES[copy/NESI.cpy:1:12] copybook:copy/CV.cpy']
+== k/old: 8 COPIES lines
+{"result":"ok"} [200]
+
+{"user":"root","result":[{"operation":"import database","fromUrl":"file:///import/ukold.ndjson","parsedRecords":235,"createdRecords":235,"createdVertices":119,"createdEdges":116,"result":"OK"}],"limit":20000,"returned":1,"truncated":false} [200]
+
+{"user":"root","result":[{"n":8}],"limit":20000,"returned":1,"truncated":false} [200]
+
+- the unique index of schema.sql
+{"user":"root","result":[{"operation":"create property","typeName":"COPIES","propertyName":"id","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+{"error":"Found duplicate key in index","requestId":"3b1a2447213234f2-44","exception":"com.arcadedb.exception.DuplicatedKeyException","exceptionArgs":"COPIES_0_4009905589807|[program:NES2 COPIES[copy/NESI.cpy:1:12] copybook:copy/CV.cpy]|#30:4","detail":"Duplicated key [program:NES2 COPIES[copy/NESI.cpy:1:12] copybook:copy/CV.cpy] found on index 'COPIES_0_4009905589807' already assigned to record #30:4"} [409]
+
+  double ids []
+== k/out: 30 COPIES lines
+{"result":"ok"} [200]
+
+{"user":"root","result":[{"operation":"import database","fromUrl":"file:///import/ukout.ndjson","parsedRecords":265,"createdRecords":265,"createdVertices":127,"createdEdges":138,"result":"OK"}],"limit":20000,"returned":1,"truncated":false} [200]
+
+{"user":"root","result":[{"n":30}],"limit":20000,"returned":1,"truncated":false} [200]
+
+- the unique index of schema.sql
+{"user":"root","result":[{"operation":"create property","typeName":"COPIES","propertyName":"id","created":true}],"limit":20000,"returned":1,"truncated":false} [200]
+
+{"user":"root","result":[{"operation":"create index","name":"COPIES[id]","type":"LSM_TREE","created":true,"totalIndexed":30}],"limit":20000,"returned":1,"truncated":false} [200]
+
+pool-run: sccache: Compile requests 4 Cache hits 0 Cache misses 3 Non-cacheable calls 1 
+done 0
+######## s4.log
+pool-run: took i-089295a3650045073 (0 other runs there)
+    Finished `dev` profile [optimized] target(s) in 0.11s
+== q 0
+   CTL.cbl SUBJ -> copybook:copy/CV.cpy INCLUDE SUBJ.cbl:5:12-5:40 copy= []  
+   CTL.cbl SUBJ -> copybook:copy/EMPTY.cpy INCLUDE CTL.cbl:3:12-3:43 copy= []  COPIES[src/CTL.cbl:3:12]
+   CTL.cbl SUBJ -> copybook:copy/EMPTY.cpy INCLUDE SUBJ.cbl:8:12-8:43 copy= []  COPIES[/tmp/x13/SUBJ.cbl:8:12]
+  double ids []
+  incomplete src/CTL.cbl ['program:SUBJ'] [('Incomplete parse. Last successful match: procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be ', 9)]
+TRIAL UNPLACED src/CTL.cbl COPY EMPTY.
+TRIAL UNPLACED src/CTL.cbl COPY HV.
+TRIAL UNPLACED src/CTL.cbl EXEC SQL INCLUDE EMPTY END-EXEC.
+TRIAL UNPLACED src/CTL.cbl EXEC SQL INCLUDE HV END-EXEC.
+== q before
+  double ids []
+   CV1 copy/CV.cpy 1 ['/tmp/x13/SUBJ.cbl:5:12']
+   W /tmp/x13/SUBJ.cbl 6 None
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+KeyError: 'name'
+       BASIS "/tmp/x13/SUBJ.cbl"
+       INSERT 000600
+           EXEC SQL INCLUDE EMPTY END-EXEC.
+       INSERT 000900
+           EXEC SQL INCLUDE HV END-EXEC.
+           COPY EMPTY.
+       INSERT 001800
+           EXEC SQL INCLUDE EMPTY END-EXEC.@@@@ SUITES of slice 1 alone
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-backend/024842fbfff968b6/out/cobaltite_backend-024842fbfff968b6)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+     Running tests/backend.rs (/home/ubuntu/t/debug/build/cobaltite-backend/f37983c30b86c34b/out/backend-f37983c30b86c34b)
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.59s
+     Running tests/changes.rs (/home/ubuntu/t/debug/build/cobaltite-backend/e04ae1f5e1798a6f/out/changes-e04ae1f5e1798a6f)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.02s
+     Running tests/dialog.rs (/home/ubuntu/t/debug/build/cobaltite-backend/21370c66189043d2/out/dialog-21370c66189043d2)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+     Running tests/hirdb.rs (/home/ubuntu/t/debug/build/cobaltite-backend/5c9370f896a951eb/out/hirdb-5c9370f896a951eb)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+     Running tests/le.rs (/home/ubuntu/t/debug/build/cobaltite-backend/129c251a0cc73fcc/out/le-129c251a0cc73fcc)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+     Running tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-backend/8e5888c863bf359b/out/mq-8e5888c863bf359b)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+     Running tests/project.rs (/home/ubuntu/t/debug/build/cobaltite-backend/260c88af651c0a2a/out/project-260c88af651c0a2a)
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-graph/432e59406950f437/out/cobaltite_graph-432e59406950f437)
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/cb1b012b583dc4b3/out/cobaltite_ir-cb1b012b583dc4b3)
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/copy_before_program.rs (/home/ubuntu/t/debug/build/cobaltite-cli/81a46d1ee440dfa3/out/copy_before_program-81a46d1ee440dfa3)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.85s
+     Running tests/copy_positions.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ab03b894abad258b/out/copy_positions-ab03b894abad258b)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+     Running tests/copybooks.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d0c660b3949246/out/copybooks-b5d0c660b3949246)
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.44s
+     Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.98s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 90.33s
+     Running tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4eef935733bad5a8/out/flow_trace-4eef935733bad5a8)
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.54s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95d55e0eda5e7be3/out/graph-95d55e0eda5e7be3)
+test result_of_an_entry_sc27_8713_03_p_264 ... ok
+test result_of_what_is_not_entered_hrlhlhpdf601 ... ok
+test result_which_only_comes_back_sc27_8713_03_p_323 ... ok
+test result_which_is_one_storage_hrlhlhpdf804_hrlhlhdpf602_hhmxchmixl19 ... ok
+test result_of_ile_acu_and_tandem_with_micro_focus_rules_rif_091 ... ok
+test result_which_is_not_known_sc27_8713_03_p_323_acucobol_8_1_3_p_6_116 ... ok
+test result_which_is_an_argument_rm_cobol_12_p_283 ... ok
+test result: ok. 133 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 24.78s
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/353ef7426cd063d4/out/graph_cases-353ef7426cd063d4)
+test result: ok. 63 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 11.72s
+     Running tests/graph_warnings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3a5e8e9b2d2c8301/out/graph_warnings-3a5e8e9b2d2c8301)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.31s
+     Running tests/guide_copybooks.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1b4aa52990838cd5/out/guide_copybooks-1b4aa52990838cd5)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.52s
+     Running tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67f4ceb67f0b751f/out/jacoco-67f4ceb67f0b751f)
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.13s
+     Running tests/json.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ab4e5d8c765b6804/out/json-ab4e5d8c765b6804)
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.05s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.62s
+pool-run: sccache: Compile requests 75 Cache hits 26 Cache misses 17 Non-cacheable calls 30 
+done 0
+######## s5.log
+pool-run: took i-089295a3650045073 (1 other runs there)
+    Finished `dev` profile [optimized] target(s) in 0.11s
+== q 0
+   CTL.cbl SUBJ -> copybook:copy/CV.cpy INCLUDE SUBJ.cbl:5:12-5:40 copy= []  
+   CTL.cbl SUBJ -> copybook:copy/EMPTY.cpy INCLUDE CTL.cbl:3:12-3:43 copy= []  COPIES[src/CTL.cbl:3:12]
+   CTL.cbl SUBJ -> copybook:copy/EMPTY.cpy INCLUDE SUBJ.cbl:8:12-8:43 copy= []  COPIES[/tmp/x13/SUBJ.cbl:8:12]
+   CTL.cbl SUB2 -> copybook:copy/EMPTY.cpy COPY CTL.cbl:6:12-6:22 copy= []  COPIES[src/CTL.cbl:6:12]
+   CTL.cbl SUB2 -> copybook:copy/EMPTY.cpy INCLUDE CTL.cbl:8:12-8:43 copy= [] OUTSIDE COPIES[src/CTL.cbl:8:12]
+   CTL.cbl SUB2 -> copybook:copy/HV.cpy INCLUDE CTL.cbl:5:12-5:40 copy= []  COPIES[src/CTL.cbl:5:12]
+   CTL.cbl SUB2 -> copybook:copy/HV.cpy COPY SUBJ.cbl:15:12-15:19 copy= []  COPIES[/tmp/x13/SUBJ.cbl:15:12]
+  double ids []
+== q before
+   V copybook:copy/EMPTY.cpy {'found': True}
+   V copybook:copy/HV.cpy {'found': True}
+   CTL.cbl SUB2 -> copybook:copy/EMPTY.cpy - CTL.cbl:6:12-6:22 copy= []  
+   CTL.cbl SUB2 -> copybook:copy/HV.cpy - SUBJ.cbl:15:12-15:19 copy= []  
+  double ids []
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+KeyError: 'file'
+   CV1 copy/CV.cpy 1 ['/tmp/x13/SUBJ.cbl:5:12']
+   W /tmp/x13/SUBJ.cbl 6 None
+   HV1 copy/HV.cpy 1 ['src/CTL.cbl:5:12']
+   HV1 copy/HV.cpy 1 ['/tmp/x13/SUBJ.cbl:15:12']
+       BASIS "/tmp/x13/SUBJ.cbl"
+       INSERT 000600
+           EXEC SQL INCLUDE EMPTY END-EXEC.
+       INSERT 001400
+           EXEC SQL INCLUDE HV END-EXEC.
+           COPY EMPTY.
+       INSERT 001800
+           EXEC SQL INCLUDE EMPTY END-EXEC.@@@@ COPY alone, old against new: every vertex and edge
+c same, 520 lines
+   src/CREP.cbl ZZ copy/D1.cpy 2 ['src/CREP.cbl:5:8']
+   src/CREP.cbl I2 copy/IT2.cpy 1 ['src/CREP.cbl:5:8', 'copy/D1.cpy:4:12']
+   src/CREP.cbl ZZ copy/D1.cpy 2 ['src/CREP.cbl:13:8']
+   src/CREP.cbl I2 copy/IT2.cpy 1 ['src/CREP.cbl:13:8', 'copy/D1.cpy:4:12']
+   src/CREPW.cbl W1 copy/WHOLEE.cpy 6 ['src/CREPW.cbl:1:8']
+   src/NREPP.cbl NN copy/NREP.cpy 1 ['src/NREPP.cbl:5:12']
+   src/NREPP.cbl RR copy/SUBR.cpy 1 ['src/NREPP.cbl:5:12', 'copy/NREP.cpy:2:8']
+   src/NREPP.cbl Q2 copy/SUBR.cpy 2 ['src/NREPP.cbl:5:12', 'copy/NREP.cpy:2:8']
+@@@@ OpenESQL, no sql, GC
+dialect = "mf"\nsql = "openesql"
+   V copybook:copy/CV.cpy {'found': True}
+   V copybook:copy/HV.cpy {'found': True}
+   BOTH.cbl BOTH -> copybook:copy/CV.cpy COPY BOTH.cbl:5:12-5:19 copy= []  COPIES[src/BOTH.cbl:5:12]
+   BOTH.cbl BOTH -> copybook:copy/CV.cpy INCLUDE BOTH.cbl:6:12-6:40 copy= []  COPIES[src/BOTH.cbl:6:12]
+   ONE.cbl ONE -> copybook:copy/CV.cpy INCLUDE ONE.cbl:5:12-5:40 copy= []  
+   ONE.cbl ONE -> copybook:copy/HV.cpy INCLUDE ONE.cbl:6:12-6:40 copy= []  
+  double ids []
+dialect = "mf"
+   V copybook:copy/CV.cpy {'found': True}
+   V copybook:copy/HV.cpy {'found': True}
+   BOTH.cbl BOTH -> copybook:copy/CV.cpy COPY BOTH.cbl:5:12-5:19 copy= []  COPIES[src/BOTH.cbl:5:12]
+   BOTH.cbl BOTH -> copybook:copy/CV.cpy INCLUDE BOTH.cbl:6:12-6:40 copy= []  COPIES[src/BOTH.cbl:6:12]
+   ONE.cbl ONE -> copybook:copy/CV.cpy INCLUDE ONE.cbl:5:12-5:40 copy= []  
+   ONE.cbl ONE -> copybook:copy/HV.cpy INCLUDE ONE.cbl:6:12-6:40 copy= []  
+  double ids []
+dialect = "gc"
+   V copybook:copy/CV.cpy {'found': True}
+   V copybook:copy/HV.cpy {'found': True}
+   BOTH.cbl BOTH -> copybook:copy/CV.cpy COPY BOTH.cbl:5:12-5:19 copy= []  COPIES[src/BOTH.cbl:5:12]
+   BOTH.cbl BOTH -> copybook:copy/CV.cpy INCLUDE BOTH.cbl:6:12-6:40 copy= []  COPIES[src/BOTH.cbl:6:12]
+   ONE.cbl ONE -> copybook:copy/CV.cpy INCLUDE ONE.cbl:5:12-5:40 copy= []  
+   ONE.cbl ONE -> copybook:copy/HV.cpy INCLUDE ONE.cbl:6:12-6:40 copy= []  
+  double ids []
+dialect = "ibm"
+   V copybook:copy/CV.cpy {'found': True}
+   V copybook:copy/HV.cpy {'found': True}
+   BOTH.cbl BOTH -> copybook:copy/CV.cpy COPY BOTH.cbl:5:12-5:19 copy= []  COPIES[src/BOTH.cbl:5:12]
+   BOTH.cbl BOTH -> copybook:copy/CV.cpy INCLUDE BOTH.cbl:6:12-6:40 copy= []  COPIES[src/BOTH.cbl:6:12]
+   ONE.cbl ONE -> copybook:copy/CV.cpy INCLUDE ONE.cbl:5:12-5:40 copy= []  
+   ONE.cbl ONE -> copybook:copy/HV.cpy INCLUDE ONE.cbl:6:12-6:40 copy= []  
+  double ids []
+@@@@ upper layer
+another member: analyzed ['src/NES2.cbl', 'src/ONE.cbl', 'src/SQLC.cbl']
+{"type":"delete","unit":"src/NES2.cbl"}
+{"type":"delete","unit":"src/ONE.cbl"}
+{"type":"delete","unit":"src/SQLC.cbl"}
+   + ['Copybook'] copybook:copy/PAR2.cpy
+   + COPIES program:NES2 COPIES[src/NES2.cbl:5:12] copybook:copy/CV.cpy
+   + COPIES program:NES2 COPIES[src/NES2.cbl:6:12>copy/NESI.cpy:1:12] copybook:copy/CV.cpy
+   + COPIES program:NES2 COPIES[src/NES2.cbl:7:12>copy/NESI.cpy:1:12] copybook:copy/CV.cpy
+   + COPIES program:NES2 COPIES[src/NES2.cbl:6:12>copy/NESI.cpy:2:12] copybook:copy/HV.cpy
+   + COPIES program:NES2 COPIES[src/NES2.cbl:7:12>copy/NESI.cpy:2:12] copybook:copy/HV.cpy
+   + COPIES program:NES2 COPIES[src/NES2.cbl:6:12] copybook:copy/NESI.cpy
+   + COPIES program:NES2 COPIES[src/NES2.cbl:7:12] copybook:copy/NESI.cpy
+   + COPIES program:ONE COPIES copybook:copy/CV.cpy
+   + COPIES program:ONE COPIES copybook:copy/PAR2.cpy
+   + COPIES program:SQLC COPIES copybook:<builtin>/oracle/ORACA.cpy
+   + COPIES program:SQLC COPIES copybook:<builtin>/oracle/SQLCA.cpy
+one taken away: analyzed ['src/ONE.cbl']
+{"type":"delete","unit":"src/ONE.cbl"}
+   + COPIES program:ONE COPIES copybook:copy/HV.cpy
+member changed: analyzed ['src/NES2.cbl', 'src/ONE.cbl']
+{"type":"delete","unit":"src/NES2.cbl"}
+{"type":"delete","unit":"src/ONE.cbl"}
+   + COPIES program:NES2 COPIES[src/NES2.cbl:5:12] copybook:copy/CV.cpy
+   + COPIES program:NES2 COPIES[src/NES2.cbl:6:12>copy/NESI.cpy:1:12] copybook:copy/CV.cpy
+   + COPIES program:NES2 COPIES[src/NES2.cbl:7:12>copy/NESI.cpy:1:12] copybook:copy/CV.cpy
+   + COPIES program:NES2 COPIES[src/NES2.cbl:6:12>copy/NESI.cpy:2:12] copybook:copy/HV.cpy
+   + COPIES program:NES2 COPIES[src/NES2.cbl:7:12>copy/NESI.cpy:2:12] copybook:copy/HV.cpy
+   + COPIES program:NES2 COPIES[src/NES2.cbl:6:12] copybook:copy/NESI.cpy
+   + COPIES program:NES2 COPIES[src/NES2.cbl:7:12] copybook:copy/NESI.cpy
+   + COPIES program:ONE COPIES copybook:copy/CV.cpy
+   + COPIES program:ONE COPIES copybook:copy/HV.cpy
+@@@@ flow trace and function
+OLD FU 7|
+NEW FU 7|
+OLD AR A|C|
+NEW AR A|C|
+@@@@ check chain
+OLD check --json check.names.undefined copy/UND.cpy 1 [('src/U4.cbl', 7, 12), ('copy/OUTU.cpy', 1, 12)] ; 
+OLD lint --json check.names.undefined copy/UND.cpy 1 [('src/U4.cbl', 7, 12), ('copy/OUTU.cpy', 1, 12)] ; 
+NEW check --json check.names.undefined copy/UND.cpy 1 [('src/U4.cbl', 7, 12), ('copy/OUTU.cpy', 1, 12)] ; 
+NEW lint --json check.names.undefined copy/UND.cpy 1 [('src/U4.cbl', 7, 12), ('copy/OUTU.cpy', 1, 12)] ; 
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+done 0
+
+######## Round 2: statements which were not done (NOTDONE: the trees which the two stages parsed and did not do; WORDS: the search in the words, BLOCK: copy_left_in_block), levels, --program, kept, with the binary of today and a throwaway print
+pool-run: took i-04903a733a23e9725 (4 other runs there)
+pool-run: t1306 starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 29.77s
+=== p
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: 'z/p/out/graph.ndjson'
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: 'z/p/out/manifest.json'
+=== x
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: 'z/x/out/graph.ndjson'
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: 'z/x/out/manifest.json'
+=== d
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: 'z/d/out/graph.ndjson'
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: 'z/d/out/manifest.json'
+=== o
+TRIAL BLOCK src/B1.cbl 8:12 COPY NOPE.
+TRIAL BLOCK src/B2.cbl 8:12 COPY NOPE.
+TRIAL BLOCK src/B6.cbl 8:12 COPY NOPE.
+TRIAL WORDS src/B3.cbl 6:17 ["COPY", "NOPE", ".", "PROCEDURE", "DIVISION", "."] chain=0
+TRIAL WORDS src/B9.cbl 7:17 ["COPY", "NOPF", ".", "01", "PROCEDURE", "DIVISION"] chain=0
+TRIAL WORDS src/BA.cbl 6:17 ["COPY", "NOPE", ".", "88", "Y", "COPY"] chain=0
+TRIAL WORDS src/BA.cbl 7:17 ["COPY", "NOPF", "REPLACING", "=", "=", "A"] chain=0
+TRIAL WORDS src/BA.cbl 7:48 ["COPY", "NOPG", "=", "=", ".", "PROCEDURE"] chain=0
+TRIAL WORDS src/BB.cbl 2:18 ["COPY", "NOPE", ".", "PROCEDURE", "DIVISION", "."] chain=1
+TRIAL WORDS src/BC.cbl 6:17 INCLUDE NOPE
+   edge B4.cbl program:B4 -> copybook:?NOPE 6 12
+   edge B4.cbl program:B4 -> copybook:?NOPF 10 12
+   edge B4.cbl program:B4 -> copybook:?NOPG 12 12
+   edge B5.cbl program:B5 -> copybook:?NOPE 6 12
+   edge B8.cbl program:B8 -> copybook:copy/VALX.cpy 6 17
+   edge B8.cbl program:B8 -> copybook:copy/WHR.cpy 9 12
+   edge B9.cbl program:B9 -> copybook:?NOPE 6 22
+   edge B9.cbl program:B9 -> copybook:?NOPE 10 20
+   edge B9.cbl program:B9 -> copybook:?NOPG 8 11
+   edge BB.cbl program:BB -> copybook:copy/INNER.cpy 6 12
+  manifest level full analyzed ['src/B1.cbl', 'src/B2.cbl', 'src/B3.cbl', 'src/B4.cbl', 'src/B5.cbl', 'src/B6.cbl', 'src/B7.cbl', 'src/B8.cbl', 'src/B9.cbl', 'src/BA.cbl', 'src/BB.cbl', 'src/BC.cbl']
+   src/B1.cbl {'programs': ['program:B1'], 'incomplete': None, 'cut': None, 'kept': None} [('Missing copybook NOPE', 8)]
+   src/B2.cbl {'programs': ['program:B2'], 'incomplete': None, 'cut': None, 'kept': None} [('Missing copybook NOPE', 8)]
+   src/B3.cbl {'programs': ['program:B3'], 'incomplete': None, 'cut': None, 'kept': None} [('Missing copybook NOPE', 6)]
+   src/B4.cbl {'programs': ['program:B4'], 'incomplete': None, 'cut': None, 'kept': None} [('Missing copybook NOPE', 6), ('Missing copybook NOPF', 10), ('Missing copybook NOPG', 12)]
+   src/B5.cbl {'programs': ['program:B5'], 'incomplete': None, 'cut': None, 'kept': None} [('Missing copybook NOPE', 6)]
+   src/B6.cbl {'programs': ['program:B6'], 'incomplete': None, 'cut': None, 'kept': None} [('Missing copybook NOPE', 8), ('Missing copybook NOPF in LIBX', 9)]
+   src/B7.cbl {'programs': ['program:B7'], 'incomplete': None, 'cut': None, 'kept': None} []
+   src/B8.cbl {'programs': ['program:B8'], 'incomplete': None, 'cut': None, 'kept': None} []
+   src/B9.cbl {'programs': ['program:B9'], 'incomplete': None, 'cut': None, 'kept': None} [('Missing copybook NOPE', 6), ('Missing copybook NOPF', 7), ('Missing copybook NOPG', 8), ('Missing copybook NOPE', 10)]
+   src/BA.cbl {'programs': ['program:BA'], 'incomplete': None, 'cut': None, 'kept': None} [('Missing copybook NOPE', 6), ('Missing copybook NOPF', 7)]
+   src/BB.cbl {'programs': ['program:BB'], 'incomplete': None, 'cut': None, 'kept': None} [('Missing copybook NOPE', 2)]
+   src/BC.cbl {'programs': ['program:BC'], 'incomplete': None, 'cut': None, 'kept': None} [('Missing SQL include file NOPE', 6)]
+=== levels, program
+-- 
+   edge BRK.cbl program:RB -> copybook:?NOPE 16 12
+   edge BRK.cbl program:RB -> copybook:copy/CV.cpy 14 12
+   edge BRK.cbl program:RB -> copybook:copy/HV.cpy 15 12
+   edge K.cbl program:KB -> copybook:copy/CV.cpy 14 12
+  manifest level full analyzed ['src/BRK.cbl', 'src/K.cbl', 'src/Q.cbl']
+   src/BRK.cbl {'programs': ['program:RA', 'program:RB'], 'incomplete': True, 'cut': ['program:RB'], 'kept': None} [('Incomplete parse. Last successful match: identifier < mnemonicName < h', 18), ('Missing copybook NOPE', 16)]
+   src/K.cbl {'programs': ['program:KA', 'program:KB'], 'incomplete': None, 'cut': None, 'kept': None} []
+   src/Q.cbl {'programs': ['program:Q'], 'incomplete': None, 'cut': None, 'kept': None} []
+-- --level control
+   edge BRK.cbl program:RB -> copybook:?NOPE 16 12
+   edge BRK.cbl program:RB -> copybook:copy/CV.cpy 14 12
+   edge BRK.cbl program:RB -> copybook:copy/HV.cpy 15 12
+   edge K.cbl program:KB -> copybook:copy/CV.cpy 14 12
+  manifest level control analyzed ['src/BRK.cbl', 'src/K.cbl', 'src/Q.cbl']
+   src/BRK.cbl {'programs': ['program:RA', 'program:RB'], 'incomplete': True, 'cut': ['program:RB'], 'kept': None} [('Incomplete parse. Last successful match: identifier < mnemonicName < h', 18), ('Missing copybook NOPE', 16)]
+   src/K.cbl {'programs': ['program:KA', 'program:KB'], 'incomplete': None, 'cut': None, 'kept': None} []
+   src/Q.cbl {'programs': ['program:Q'], 'incomplete': None, 'cut': None, 'kept': None} []
+-- --level summary
+   edge BRK.cbl program:RB -> copybook:?NOPE 16 12
+   edge BRK.cbl program:RB -> copybook:copy/CV.cpy 14 12
+   edge BRK.cbl program:RB -> copybook:copy/HV.cpy 15 12
+   edge K.cbl program:KB -> copybook:copy/CV.cpy 14 12
+  manifest level summary analyzed ['src/BRK.cbl', 'src/K.cbl', 'src/Q.cbl']
+   src/BRK.cbl {'programs': ['program:RA', 'program:RB'], 'incomplete': True, 'cut': ['program:RB'], 'kept': None} [('Incomplete parse. Last successful match: identifier < mnemonicName < h', 18), ('Missing copybook NOPE', 16)]
+   src/K.cbl {'programs': ['program:KA', 'program:KB'], 'incomplete': None, 'cut': None, 'kept': None} []
+   src/Q.cbl {'programs': ['program:Q'], 'incomplete': None, 'cut': None, 'kept': None} []
+-- --program RB
+   edge BRK.cbl program:RB -> copybook:?NOPE 16 12
+   edge BRK.cbl program:RB -> copybook:copy/CV.cpy 14 12
+   edge BRK.cbl program:RB -> copybook:copy/HV.cpy 15 12
+  manifest level full analyzed ['src/BRK.cbl']
+   src/BRK.cbl {'programs': ['program:RA', 'program:RB'], 'incomplete': True, 'cut': ['program:RB'], 'kept': None} [('Incomplete parse. Last successful match: identifier < mnemonicName < h', 18), ('Missing copybook NOPE', 16)]
+-- --program RA
+   edge BRK.cbl program:RB -> copybook:?NOPE 16 12
+   edge BRK.cbl program:RB -> copybook:copy/CV.cpy 14 12
+   edge BRK.cbl program:RB -> copybook:copy/HV.cpy 15 12
+  manifest level full analyzed ['src/BRK.cbl']
+   src/BRK.cbl {'programs': ['program:RA', 'program:RB'], 'incomplete': True, 'cut': ['program:RB'], 'kept': None} [('Incomplete parse. Last successful match: identifier < mnemonicName < h', 18), ('Missing copybook NOPE', 16)]
+=== kept and reused
+src/K.cbl:16:12: warning: Missing copybook NOPE
+src/K.cbl: kept as the base has them, as the source could not be read to its end: program:KB
+  manifest level full analyzed ['src/K.cbl']
+   src/BRK.cbl {'programs': ['program:RA', 'program:RB'], 'incomplete': True, 'cut': ['program:RB'], 'kept': None} [('Incomplete parse. Last successful match: identifier < mnemonicName < h', 18), ('Missing copybook NOPE', 16)]
+   src/K.cbl {'programs': ['program:KA', 'program:KB'], 'incomplete': True, 'cut': None, 'kept': ['program:KB']} [('Incomplete parse. Last successful match: identifier < mnemonicName < h', 18), ('Missing copybook NOPE', 16)]
+   src/Q.cbl {'programs': ['program:Q'], 'incomplete': None, 'cut': None, 'kept': None} []
+{"type":"relationship","id":"e5","label":"COPIES","start":{"id":"program:KB","labels":["Program"]},"end":{"id":"copybook:copy/CV.cpy","labels":["Copybook"]},"properties":{"column":12,"end_column":19,"end_line":14,"file":"src/K.cbl","id":"program:KB COPIES copybook:copy/CV.cpy","line":14,"unit":"src/K.cbl"}}
+{"type":"delete","unit":"src/K.cbl"}
+src/K.cbl:16:12: warning: Missing copybook NOPE
+src/K.cbl: kept as the base has them, as the source could not be read to its end: program:KB
+  manifest level summary analyzed ['src/K.cbl']
+   src/BRK.cbl {'programs': ['program:RA', 'program:RB'], 'incomplete': True, 'cut': ['program:RB'], 'kept': None} [('Incomplete parse. Last successful match: identifier < mnemonicName < h', 18), ('Missing copybook NOPE', 16)]
+   src/K.cbl {'programs': ['program:KA', 'program:KB'], 'incomplete': True, 'cut': None, 'kept': ['program:KB']} [('Incomplete parse. Last successful match: identifier < mnemonicName < h', 18), ('Missing copybook NOPE', 16)]
+   src/Q.cbl {'programs': ['program:Q'], 'incomplete': None, 'cut': None, 'kept': None} []
+{"type":"relationship","id":"e1","label":"COPIES","start":{"id":"program:KB","labels":["Program"]},"end":{"id":"copybook:copy/CV.cpy","labels":["Copybook"]},"properties":{"column":12,"end_column":19,"end_line":14,"file":"src/K.cbl","id":"program:KB COPIES copybook:copy/CV.cpy","line":14,"unit":"src/K.cbl"}}
+{"type":"delete","unit":"src/K.cbl"}
+=== Java text old and new
+K1 same
+K2 same
+K3 same
+K4 same
+K5 same
+K7 differs: diff -r jOLD-K7/K7.java jNEW-K7/K7.java 11c11 <         if (w.equals("A")) { --- 
+k/copy/MV.cpy:1:12: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+diff: jOLD-F2: No such file or directory
+diff: jOLD-F2: No such file or directory
+F2 differs: 
+F3 same
+=== only a branch
+Y
+Y
+[[0, 4, 3, 1]]
+^ no
+Y
+Y
+[[0, 4, 2, 1], [0, 4, 2, 1]]
+^ all
+Y
+Y
+[[0, 4, 3, 1]]
+^ branches
+pool-run: sccache: Compile requests 150 Cache hits 109 Cache misses 3 Non-cacheable calls 33 
+done 0
+pool-run: took i-01708e42b0b4ba351 (2 other runs there)
+pool-run: t1306 starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 12.52s
+=== p
+TRIAL BLOCK src/B1.cbl 8:12 COPY NOPE.
+TRIAL BLOCK src/B2.cbl 8:12 COPY NOPE.
+TRIAL BLOCK src/B6.cbl 8:12 COPY NOPE.
+TRIAL WORDS src/B3.cbl 6:17 ["COPY", "NOPE", ".", "PROCEDURE", "DIVISION", "."] chain=0
+TRIAL WORDS src/B9.cbl 7:17 ["COPY", "NOPF", ".", "01", "PROCEDURE", "DIVISION"] chain=0
+TRIAL WORDS src/BA.cbl 6:17 ["COPY", "NOPE", ".", "88", "Y", "COPY"] chain=0
+TRIAL WORDS src/BA.cbl 7:17 ["COPY", "NOPF", "REPLACING", "=", "=", "A"] chain=0
+TRIAL WORDS src/BA.cbl 7:48 ["COPY", "NOPG", "=", "=", ".", "PROCEDURE"] chain=0
+TRIAL WORDS src/BB.cbl 2:18 ["COPY", "NOPE", ".", "PROCEDURE", "DIVISION", "."] chain=1
+TRIAL WORDS src/BC.cbl 6:17 INCLUDE NOPE
+   edge B4.cbl -> copybook:?NOPE 6 12
+   edge B4.cbl -> copybook:?NOPF 10 12
+   edge B4.cbl -> copybook:?NOPG 12 12
+   edge B5.cbl -> copybook:?NOPE 6 12
+   edge B8.cbl -> copybook:copy/VALX.cpy 6 17
+   edge B8.cbl -> copybook:copy/WHR.cpy 9 12
+   edge B9.cbl -> copybook:?NOPE 6 22
+   edge B9.cbl -> copybook:?NOPE 10 20
+   edge B9.cbl -> copybook:?NOPG 8 11
+   edge BB.cbl -> copybook:copy/INNER.cpy 6 12
+src/B1.cbl: warning: not supported: EXEC SQL at /home/ubuntu/x1306f2/z/p/src/B1.cbl: line 7 with COPY NOPE. in it, which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL", neither
+src/B1.cbl:8:12: warning: Missing copybook NOPE
+src/B2.cbl:8:12: warning: Missing copybook NOPE
+src/B3.cbl:6:17: warning: Missing copybook NOPE
+src/B4.cbl:6:12: warning: Missing copybook NOPE
+src/B4.cbl:10:12: warning: Missing copybook NOPF
+src/B4.cbl:12:12: warning: Missing copybook NOPG
+src/B5.cbl:6:12: warning: Missing copybook NOPE
+src/B6.cbl: warning: not supported: EXEC SQL at /home/ubuntu/x1306f2/z/p/src/B6.cbl: line 7 with COPY NOPE. in it, which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL", neither
+src/B6.cbl:8:12: warning: Missing copybook NOPE
+src/B6.cbl:9:12: warning: Missing copybook NOPF in LIBX
+src/B8.cbl: warning: not supported: EXEC SQL at /home/ubuntu/x1306f2/z/p/src/B8.cbl: line 8, which is partly in the COPY at /home/ubuntu/x1306f2/z/p/src/B8.cbl: line 9 (/home/ubuntu/x1306f2/z/p/copy/W
+src/B9.cbl:6:22: warning: Missing copybook NOPE
+src/B9.cbl:7:17: warning: Missing copybook NOPF
+src/B9.cbl:8:11: warning: Missing copybook NOPG
+src/B9.cbl:10:20: warning: Missing copybook NOPE
+src/BA.cbl:6:17: warning: Missing copybook NOPE
+src/BA.cbl:7:17: warning: Missing copybook NOPF
+copy/INNER.cpy:2:18: warning: Missing copybook NOPE
+src/BC.cbl:6:17: warning: Missing SQL include file NOPE
+=== x
+TRIAL BLOCK src/B1.cbl 8:12 COPY NOPE.
+TRIAL BLOCK src/B2.cbl 8:12 COPY NOPE.
+TRIAL BLOCK src/B6.cbl 8:12 COPY NOPE.
+TRIAL BLOCK src/B8.cbl 9:12 COPY WHR.
+TRIAL WORDS src/B3.cbl 6:17 ["COPY", "NOPE", ".", "PROCEDURE", "DIVISION", "."] chain=0
+TRIAL WORDS src/B8.cbl 6:17 ["COPY", "VALX", ".", "PROCEDURE", "DIVISION", "."] chain=0
+TRIAL WORDS src/B9.cbl 7:17 ["COPY", "NOPF", ".", "01", "PROCEDURE", "DIVISION"] chain=0
+TRIAL WORDS src/BA.cbl 6:17 ["COPY", "NOPE", ".", "88", "Y", "COPY"] chain=0
+TRIAL WORDS src/BA.cbl 7:17 ["COPY", "NOPF", "REPLACING", "=", "=", "A"] chain=0
+TRIAL WORDS src/BA.cbl 7:48 ["COPY", "NOPG", "=", "=", ".", "PROCEDURE"] chain=0
+TRIAL WORDS src/BC.cbl 6:17 INCLUDE NOPE
+   edge B4.cbl -> copybook:?NOPE 6 12
+   edge B4.cbl -> copybook:?NOPF 10 12
+   edge B4.cbl -> copybook:?NOPG 12 12
+   edge B5.cbl -> copybook:?NOPE 6 12
+   edge B9.cbl -> copybook:?NOPE 6 22
+   edge B9.cbl -> copybook:?NOPE 10 20
+   edge B9.cbl -> copybook:?NOPG 8 11
+   edge BB.cbl -> copybook:?INNER 6 12
+src/B1.cbl: warning: not supported: EXEC SQL at /home/ubuntu/x1306f2/z/x/src/B1.cbl: line 7 with COPY NOPE. in it, which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL", neither
+src/B1.cbl:8:12: warning: COPY NOPE. in line 8 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+src/B2.cbl:8:12: warning: COPY NOPE. in line 8 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+src/B3.cbl:6:17: warning: COPY NOPE. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+src/B4.cbl:6:12: warning: COPY NOPE. in line 6 and 2 more statements of COPY, REPLACE or EXEC SQL INCLUDE were not read, so what they bring in is not known here: give --preprocess, or in a project rem
+src/B5.cbl:6:12: warning: COPY NOPE. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+src/B6.cbl: warning: not supported: EXEC SQL at /home/ubuntu/x1306f2/z/x/src/B6.cbl: line 7 with COPY NOPE. in it, which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL", neither
+src/B6.cbl:8:12: warning: COPY NOPE. in line 8 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+src/B8.cbl: warning: not supported: EXEC SQL at /home/ubuntu/x1306f2/z/x/src/B8.cbl: line 8 with COPY WHR. in it, which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL", neither 
+src/B8.cbl:6:17: warning: COPY VALX. in line 6 and 1 more statement of COPY, REPLACE or EXEC SQL INCLUDE were not read, so what they bring in is not known here: give --preprocess, or in a project remo
+src/B9.cbl:6:22: warning: COPY NOPE. in line 6 and 2 more statements of COPY, REPLACE or EXEC SQL INCLUDE were not read, so what they bring in is not known here: give --preprocess, or in a project rem
+src/BA.cbl:6:17: warning: COPY NOPE. in line 6 and 1 more statement of COPY, REPLACE or EXEC SQL INCLUDE were not read, so what they bring in is not known here: give --preprocess, or in a project remo
+src/BB.cbl:6:12: warning: COPY INNER. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+=== d
+TRIAL BLOCK src/B1.cbl 8:12 COPY NOPE.
+TRIAL BLOCK src/B2.cbl 8:12 COPY NOPE.
+TRIAL BLOCK src/B6.cbl 8:12 COPY NOPE.
+TRIAL WORDS src/B3.cbl 6:17 ["COPY", "NOPE", ".", "PROCEDURE", "DIVISION", "."] chain=0
+TRIAL WORDS src/B9.cbl 7:17 ["COPY", "NOPF", ".", "01", "PROCEDURE", "DIVISION"] chain=0
+TRIAL WORDS src/BA.cbl 6:17 ["COPY", "NOPE", ".", "88", "Y", "COPY"] chain=0
+TRIAL WORDS src/BA.cbl 7:17 ["COPY", "NOPF", "REPLACING", "=", "=", "A"] chain=0
+TRIAL WORDS src/BA.cbl 7:48 ["COPY", "NOPG", "=", "=", ".", "PROCEDURE"] chain=0
+TRIAL WORDS src/BB.cbl 2:18 ["COPY", "NOPE", ".", "PROCEDURE", "DIVISION", "."] chain=1
+TRIAL WORDS src/BC.cbl 6:17 INCLUDE NOPE
+   edge B4.cbl -> copybook:?NOPE 6 12
+   edge B4.cbl -> copybook:?NOPF 10 12
+   edge B4.cbl -> copybook:?NOPG 12 12
+   edge B5.cbl -> copybook:?NOPE 6 12
+   edge B8.cbl -> copybook:copy/VALX.cpy 6 17
+   edge B8.cbl -> copybook:copy/WHR.cpy 9 12
+   edge B9.cbl -> copybook:?NOPE 6 22
+   edge B9.cbl -> copybook:?NOPE 10 20
+   edge B9.cbl -> copybook:?NOPG 8 11
+   edge BB.cbl -> copybook:copy/INNER.cpy 6 12
+src/B1.cbl: warning: not supported: COPY NOPE. in the block of EXEC SQL at /home/ubuntu/x1306f2/z/d/src/B1.cbl: line 7: between EXEC SQL and END-EXEC "COBOL statements, such as COPY or REPLACE, are no
+src/B1.cbl:8:12: warning: Missing copybook NOPE
+src/B2.cbl:8:12: warning: Missing copybook NOPE
+src/B3.cbl:6:17: warning: Missing copybook NOPE
+src/B4.cbl:6:12: warning: Missing copybook NOPE
+src/B4.cbl:10:12: warning: Missing copybook NOPF
+src/B4.cbl:12:12: warning: Missing copybook NOPG
+src/B5.cbl:6:12: warning: Missing copybook NOPE
+src/B6.cbl: warning: not supported: COPY NOPE. in the block of EXEC SQL at /home/ubuntu/x1306f2/z/d/src/B6.cbl: line 7: between EXEC SQL and END-EXEC "COBOL statements, such as COPY or REPLACE, are no
+src/B6.cbl:8:12: warning: Missing copybook NOPE
+src/B6.cbl:9:12: warning: COPY NOPF, library LIBX: the environment variable LIBX, which names the folders of the library, is not set ("If the environment variable is not set, an error occurs": the COP
+src/B7.cbl:3:16: warning: Missing copybook NOPE
+src/B8.cbl: warning: not supported: COPY WHR. in the block of EXEC SQL at /home/ubuntu/x1306f2/z/d/src/B8.cbl: line 8: between EXEC SQL and END-EXEC "COBOL statements, such as COPY or REPLACE, are not
+src/B9.cbl:6:22: warning: Missing copybook NOPE
+src/B9.cbl:7:17: warning: Missing copybook NOPF
+src/B9.cbl:8:11: warning: Missing copybook NOPG
+src/B9.cbl:10:20: warning: Missing copybook NOPE
+src/BA.cbl:6:17: warning: Missing copybook NOPE
+src/BA.cbl:7:17: warning: Missing copybook NOPF
+copy/INNER.cpy:2:18: warning: Missing copybook NOPE
+src/BC.cbl:6:17: warning: Missing SQL include file NOPE
+OLD K7 run: X 
+OLD K7 java: X Y 
+8:        if (w.equals("A")) {
+11:        if (w.equals("A")) {
+NEW K7 run: X 
+NEW K7 java: X 
+8:        if (w.equals("A")) {
+11:        if (v.equals("A")) {
+OLD K10 run: W 
+OLD K10 java: W V 
+8:        if (w.equals("A")) {
+11:        if (w.equals("A")) {
+NEW K10 run: W 
+NEW K10 java: W 
+8:        if (w.equals("A")) {
+11:        if (v.equals("A")) {
+OLD K11 run: W 
+OLD K11 java: W V 
+8:        if (w.equals("A")) {
+11:        if (w.equals("A")) {
+NEW K11 run: W 
+NEW K11 java: W V 
+8:        if (w.equals("A")) {
+11:        if (w.equals("A")) {
+OLD K12 run: W 
+OLD K12 java: W 
+8:        if (w.equals("A")) {
+11:        if (v.equals("A")) {
+NEW K12 run: W 
+NEW K12 java: W 
+8:        if (w.equals("A")) {
+11:        if (v.equals("A")) {
+OLD K13 run: Y 
+OLD K13 java: Y 
+8:        if (w.equals("A")) {
+11:        if (v.equals("A")) {
+NEW K13 run: Y 
+NEW K13 java: Y 
+8:        if (w.equals("A")) {
+11:        if (v.equals("A")) {
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 
+done 0
+pool-run: took i-04903a733a23e9725 (3 other runs there)
+    Finished `dev` profile [optimized] target(s) in 26.32s
+=== p
+      1 TRIAL NOTDONE B1.cbl copyStatement Some("NOPE") None 8:12-8:21 chain=0
+      1 TRIAL NOTDONE B2.cbl copyStatement Some("NOPE") None 8:12-8:21 chain=0
+      1 TRIAL NOTDONE B3.cbl copyStatement Some("NOPE") None 6:17-6:26 chain=0
+      1 TRIAL NOTDONE B4.cbl copyStatement Some("NOPE") None 6:12-6:21 chain=0
+      1 TRIAL NOTDONE B4.cbl copyStatement Some("NOPF") None 10:12-10:21 chain=0
+      1 TRIAL NOTDONE B4.cbl copyStatement Some("NOPG") None 12:12-12:21 chain=0
+      1 TRIAL NOTDONE B5.cbl copyStatement Some("NOPE") None 6:12-6:21 chain=0
+      1 TRIAL NOTDONE B6.cbl copyStatement Some("NOPE") None 8:12-8:21 chain=0
+      1 TRIAL NOTDONE B6.cbl copyStatement Some("NOPF") Some("LIBX") 9:12-9:29 chain=0
+      1 TRIAL NOTDONE B9.cbl copyStatement Some("NOPE") None 10:20-10:29 chain=0
+      1 TRIAL NOTDONE B9.cbl copyStatement Some("NOPE") None 6:22-6:31 chain=0
+      1 TRIAL NOTDONE B9.cbl copyStatement Some("NOPF") None 7:17-7:26 chain=0
+      1 TRIAL NOTDONE B9.cbl copyStatement Some("NOPG") None 8:11-8:20 chain=0
+      1 TRIAL NOTDONE BA.cbl copyStatement Some("NOPE") None 6:17-6:26 chain=0
+      1 TRIAL NOTDONE BA.cbl copyStatement Some("NOPF") None 7:17-7:59 chain=0
+      1 TRIAL NOTDONE BC.cbl execSqlIncludeStatement Some("NOPE") None 6:17-6:47 chain=0
+      2 TRIAL NOTDONE BRO.cbl copyStatement Some("NOPE") None 7:12-7:21 chain=0
+      2 TRIAL NOTDONE BRO.cbl execSqlIncludeStatement Some("NOPF") None 8:12-8:42 chain=0
+      1 TRIAL NOTDONE INNER.cpy copyStatement Some("NOPE") None 2:18-2:27 chain=1
+      1 TRIAL WORDS src/B3.cbl 6:17 ["COPY", "NOPE", ".", "PROCEDURE", "DIVISION", "."] chain=0
+      1 TRIAL WORDS src/B9.cbl 7:17 ["COPY", "NOPF", ".", "01", "PROCEDURE", "DIVISION"] chain=0
+      1 TRIAL WORDS src/BA.cbl 6:17 ["COPY", "NOPE", ".", "88", "Y", "COPY"] chain=0
+      1 TRIAL WORDS src/BA.cbl 7:17 ["COPY", "NOPF", "REPLACING", "=", "=", "A"] chain=0
+      1 TRIAL WORDS src/BB.cbl 2:18 ["COPY", "NOPE", ".", "PROCEDURE", "DIVISION", "."] chain=1
+      1 TRIAL WORDS src/BC.cbl 6:17 INCLUDE NOPE
+   edge B4.cbl -> copybook:?NOPE 6:12-6:21
+   edge B4.cbl -> copybook:?NOPF 10:12-10:21
+   edge B4.cbl -> copybook:?NOPG 12:12-12:21
+   edge B5.cbl -> copybook:?NOPE 6:12-6:21
+   edge B8.cbl -> copybook:copy/VALX.cpy 6:17-6:26
+   edge B8.cbl -> copybook:copy/WHR.cpy 9:12-9:20
+   edge B9.cbl -> copybook:?NOPE 6:22-6:31
+   edge B9.cbl -> copybook:?NOPE 10:20-10:29
+   edge B9.cbl -> copybook:?NOPG 8:11-8:20
+   edge BB.cbl -> copybook:copy/INNER.cpy 6:12-6:22
+src/BRO.cbl: /home/ubuntu/x1306f2/z/p/src/BRO.cbl: could not be parsed
+src/BRO.cbl:6:36: error: Incomplete parse. Last successful match: identifier < mnemonicName < header < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not b
+src/BRO.cbl:7:12: warning: Missing copybook NOPE
+src/BRO.cbl:8:12: warning: Missing SQL include file NOPF
+src/CP.cbl: /home/ubuntu/x1306f2/z/p/src/CP.cbl: could not be parsed
+src/CP.cbl:6:8: error: Incomplete parse. Last successful match: copyStatementBody < copyStatement < recordDescriptionEntry < workingStorageSection < body < dataDivision < programDefinition < sourceUni
+=== x
+      1 TRIAL WORDS src/B3.cbl 6:17 ["COPY", "NOPE", ".", "PROCEDURE", "DIVISION", "."] chain=0
+      1 TRIAL WORDS src/B8.cbl 6:17 ["COPY", "VALX", ".", "PROCEDURE", "DIVISION", "."] chain=0
+      1 TRIAL WORDS src/B9.cbl 7:17 ["COPY", "NOPF", ".", "01", "PROCEDURE", "DIVISION"] chain=0
+      1 TRIAL WORDS src/BA.cbl 6:17 ["COPY", "NOPE", ".", "88", "Y", "COPY"] chain=0
+      1 TRIAL WORDS src/BA.cbl 7:17 ["COPY", "NOPF", "REPLACING", "=", "=", "A"] chain=0
+      1 TRIAL WORDS src/BC.cbl 6:17 INCLUDE NOPE
+   edge B4.cbl -> copybook:?NOPE 6:12-6:21
+   edge B4.cbl -> copybook:?NOPF 10:12-10:21
+   edge B4.cbl -> copybook:?NOPG 12:12-12:21
+   edge B5.cbl -> copybook:?NOPE 6:12-6:21
+   edge B9.cbl -> copybook:?NOPE 6:22-6:31
+   edge B9.cbl -> copybook:?NOPE 10:20-10:29
+   edge B9.cbl -> copybook:?NOPG 8:11-8:20
+   edge BB.cbl -> copybook:?INNER 6:12-6:22
+src/BRO.cbl: /home/ubuntu/x1306f2/z/x/src/BRO.cbl: could not be parsed
+src/BRO.cbl:6:36: error: Incomplete parse. Last successful match: identifier < mnemonicName < header < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not b
+src/CP.cbl: /home/ubuntu/x1306f2/z/x/src/CP.cbl: could not be parsed
+src/CP.cbl:6:8: error: Incomplete parse. Last successful match: copyStatementBody < copyStatement < recordDescriptionEntry < workingStorageSection < body < dataDivision < programDefinition < sourceUni
+=== d
+      1 TRIAL NOTDONE B1.cbl copyStatement Some("NOPE") None 8:12-8:21 chain=0
+      1 TRIAL NOTDONE B2.cbl copyStatement Some("NOPE") None 8:12-8:21 chain=0
+      1 TRIAL NOTDONE B3.cbl copyStatement Some("NOPE") None 6:17-6:26 chain=0
+      1 TRIAL NOTDONE B4.cbl copyStatement Some("NOPE") None 6:12-6:21 chain=0
+      1 TRIAL NOTDONE B4.cbl copyStatement Some("NOPF") None 10:12-10:21 chain=0
+      1 TRIAL NOTDONE B4.cbl copyStatement Some("NOPG") None 12:12-12:21 chain=0
+      1 TRIAL NOTDONE B5.cbl copyStatement Some("NOPE") None 6:12-6:21 chain=0
+      1 TRIAL NOTDONE B6.cbl copyStatement Some("NOPE") None 8:12-8:21 chain=0
+      1 TRIAL NOTDONE B6.cbl copyStatement Some("NOPF") Some("LIBX") 9:12-9:29 chain=0
+      1 TRIAL NOTDONE B7.cbl copyStatement Some("NOPE") None 3:16-3:25 chain=0
+      1 TRIAL NOTDONE B9.cbl copyStatement Some("NOPE") None 10:20-10:29 chain=0
+      1 TRIAL NOTDONE B9.cbl copyStatement Some("NOPE") None 6:22-6:31 chain=0
+      1 TRIAL NOTDONE B9.cbl copyStatement Some("NOPF") None 7:17-7:26 chain=0
+      1 TRIAL NOTDONE B9.cbl copyStatement Some("NOPG") None 8:11-8:20 chain=0
+      1 TRIAL NOTDONE BA.cbl copyStatement Some("NOPE") None 6:17-6:26 chain=0
+      1 TRIAL NOTDONE BA.cbl copyStatement Some("NOPF") None 7:17-7:59 chain=0
+      1 TRIAL NOTDONE BC.cbl execSqlIncludeStatement Some("NOPE") None 6:17-6:47 chain=0
+      2 TRIAL NOTDONE BRO.cbl copyStatement Some("NOPE") None 7:12-7:21 chain=0
+      2 TRIAL NOTDONE BRO.cbl execSqlIncludeStatement Some("NOPF") None 8:12-8:42 chain=0
+      1 TRIAL NOTDONE INNER.cpy copyStatement Some("NOPE") None 2:18-2:27 chain=1
+      1 TRIAL WORDS src/B3.cbl 6:17 ["COPY", "NOPE", ".", "PROCEDURE", "DIVISION", "."] chain=0
+      1 TRIAL WORDS src/B9.cbl 7:17 ["COPY", "NOPF", ".", "01", "PROCEDURE", "DIVISION"] chain=0
+      1 TRIAL WORDS src/BA.cbl 6:17 ["COPY", "NOPE", ".", "88", "Y", "COPY"] chain=0
+      1 TRIAL WORDS src/BA.cbl 7:17 ["COPY", "NOPF", "REPLACING", "=", "=", "A"] chain=0
+      1 TRIAL WORDS src/BB.cbl 2:18 ["COPY", "NOPE", ".", "PROCEDURE", "DIVISION", "."] chain=1
+      1 TRIAL WORDS src/BC.cbl 6:17 INCLUDE NOPE
+   edge B4.cbl -> copybook:?NOPE 6:12-6:21
+   edge B4.cbl -> copybook:?NOPF 10:12-10:21
+   edge B4.cbl -> copybook:?NOPG 12:12-12:21
+   edge B5.cbl -> copybook:?NOPE 6:12-6:21
+   edge B8.cbl -> copybook:copy/VALX.cpy 6:17-6:26
+   edge B8.cbl -> copybook:copy/WHR.cpy 9:12-9:20
+   edge B9.cbl -> copybook:?NOPE 6:22-6:31
+   edge B9.cbl -> copybook:?NOPE 10:20-10:29
+   edge B9.cbl -> copybook:?NOPG 8:11-8:20
+   edge BB.cbl -> copybook:copy/INNER.cpy 6:12-6:22
+src/BRO.cbl: /home/ubuntu/x1306f2/z/d/src/BRO.cbl: could not be parsed
+src/BRO.cbl:6:36: error: Incomplete parse. Last successful match: identifier < mnemonicName < header < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not b
+src/BRO.cbl:7:12: warning: Missing copybook NOPE
+src/BRO.cbl:8:12: warning: Missing SQL include file NOPF
+src/CP.cbl: /home/ubuntu/x1306f2/z/d/src/CP.cbl: could not be parsed
+src/CP.cbl:6:8: error: Incomplete parse. Last successful match: copyStatementBody < copyStatement < recordDescriptionEntry < workingStorageSection < body < dataDivision < programDefinition < sourceUni
+=== o
+      1 TRIAL NOTDONE B1.cbl copyStatement Some("NOPE") None 8:12-8:21 chain=0
+      1 TRIAL NOTDONE B2.cbl copyStatement Some("NOPE") None 8:12-8:21 chain=0
+      1 TRIAL NOTDONE B3.cbl copyStatement Some("NOPE") None 6:17-6:26 chain=0
+      1 TRIAL NOTDONE B4.cbl copyStatement Some("NOPE") None 6:12-6:21 chain=0
+      1 TRIAL NOTDONE B4.cbl copyStatement Some("NOPF") None 10:12-10:21 chain=0
+      1 TRIAL NOTDONE B4.cbl copyStatement Some("NOPG") None 12:12-12:21 chain=0
+      1 TRIAL NOTDONE B5.cbl copyStatement Some("NOPE") None 6:12-6:21 chain=0
+      1 TRIAL NOTDONE B6.cbl copyStatement Some("NOPE") None 8:12-8:21 chain=0
+      1 TRIAL NOTDONE B6.cbl copyStatement Some("NOPF") Some("LIBX") 9:12-9:29 chain=0
+      1 TRIAL NOTDONE B9.cbl copyStatement Some("NOPE") None 10:20-10:29 chain=0
+      1 TRIAL NOTDONE B9.cbl copyStatement Some("NOPE") None 6:22-6:31 chain=0
+      1 TRIAL NOTDONE B9.cbl copyStatement Some("NOPF") None 7:17-7:26 chain=0
+      1 TRIAL NOTDONE B9.cbl copyStatement Some("NOPG") None 8:11-8:20 chain=0
+      1 TRIAL NOTDONE BA.cbl copyStatement Some("NOPE") None 6:17-6:26 chain=0
+      1 TRIAL NOTDONE BA.cbl copyStatement Some("NOPF") None 7:17-7:59 chain=0
+      1 TRIAL NOTDONE BC.cbl execSqlIncludeStatement Some("NOPE") None 6:17-6:47 chain=0
+      2 TRIAL NOTDONE BRO.cbl copyStatement Some("NOPE") None 7:12-7:21 chain=0
+      2 TRIAL NOTDONE BRO.cbl execSqlIncludeStatement Some("NOPF") None 8:12-8:42 chain=0
+      1 TRIAL NOTDONE INNER.cpy copyStatement Some("NOPE") None 2:18-2:27 chain=1
+      1 TRIAL WORDS src/B3.cbl 6:17 ["COPY", "NOPE", ".", "PROCEDURE", "DIVISION", "."] chain=0
+      1 TRIAL WORDS src/B9.cbl 7:17 ["COPY", "NOPF", ".", "01", "PROCEDURE", "DIVISION"] chain=0
+      1 TRIAL WORDS src/BA.cbl 6:17 ["COPY", "NOPE", ".", "88", "Y", "COPY"] chain=0
+      1 TRIAL WORDS src/BA.cbl 7:17 ["COPY", "NOPF", "REPLACING", "=", "=", "A"] chain=0
+      1 TRIAL WORDS src/BB.cbl 2:18 ["COPY", "NOPE", ".", "PROCEDURE", "DIVISION", "."] chain=1
+      1 TRIAL WORDS src/BC.cbl 6:17 INCLUDE NOPE
+   edge B4.cbl -> copybook:?NOPE 6:12-6:21
+   edge B4.cbl -> copybook:?NOPF 10:12-10:21
+   edge B4.cbl -> copybook:?NOPG 12:12-12:21
+   edge B5.cbl -> copybook:?NOPE 6:12-6:21
+   edge B8.cbl -> copybook:copy/VALX.cpy 6:17-6:26
+   edge B8.cbl -> copybook:copy/WHR.cpy 9:12-9:20
+   edge B9.cbl -> copybook:?NOPE 6:22-6:31
+   edge B9.cbl -> copybook:?NOPE 10:20-10:29
+   edge B9.cbl -> copybook:?NOPG 8:11-8:20
+   edge BB.cbl -> copybook:copy/INNER.cpy 6:12-6:22
+src/BRO.cbl: /home/ubuntu/x1306f2/z/o/src/BRO.cbl: could not be parsed
+src/BRO.cbl:6:36: error: Incomplete parse. Last successful match: identifier < mnemonicName < header < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not b
+src/BRO.cbl:7:12: warning: Missing copybook NOPE
+src/BRO.cbl:8:12: warning: Missing SQL include file NOPF
+src/CP.cbl: /home/ubuntu/x1306f2/z/o/src/CP.cbl: could not be parsed
+src/CP.cbl:6:8: error: Incomplete parse. Last successful match: copyStatementBody < copyStatement < recordDescriptionEntry < workingStorageSection < body < dataDivision < programDefinition < sourceUni
+pool-run: sccache: Compile requests 5 Cache hits 0 Cache misses 4 Non-cacheable calls 1 
+done 0
+######## t6.log: each Missing of the warnings against the list, and an INCLUDE and COPY behind PROGRAM-ID and before the first header
+pool-run: took i-04903a733a23e9725 (1 other runs there)
+    Finished `dev` profile [optimized] target(s) in 19.93s
+TRIAL NOTDONE /home/ubuntu/x1306f2/a/src/C1.cbl Some("NOPE") None 3:12-3:42
+TRIAL NOTDONE /home/ubuntu/x1306f2/a/src/C3.cbl Some("NOPE") None 3:12-3:21
+TRIAL NOTDONE /home/ubuntu/x1306f2/a/src/C2.cbl Some("NOPE") None 1:12-1:42
+TRIAL NOTDONE /home/ubuntu/x1306f2/a/src/C2.cbl Some("NOPE") None 1:12-1:42
+src/C1.cbl:3:12: warning: Missing SQL include file NOPE
+src/C2.cbl: /home/ubuntu/x1306f2/a/src/C2.cbl: could not be parsed
+src/C2.cbl:2:23: error: Incomplete parse. Last successful match: verb < paragraph < procedureDivisionBodyWithoutHeader < programDefinition < sourceUnit < compilationGroup. The text which could not be 
+src/C2.cbl:1:12: warning: Missing SQL include file NOPE
+src/C3.cbl:3:12: warning: Missing copybook NOPE
+=== every Missing against the list
+mf "mf" warnings 0 in the list 0
+ora "mf" warnings 0 in the list 0
+db2 "mf" warnings 0 in the list 0
+compile "mf" warnings 4 in the list 4
+koopa "mf" warnings 0 in the list 0
+mf "ibm" warnings 0 in the list 0
+ora "ibm" warnings 8 in the list 8
+db2 "ibm" warnings 0 in the list 0
+compile "ibm" warnings 4 in the list 4
+koopa "ibm" warnings 0 in the list 0
+mf "gc" warnings 0 in the list 0
+ora "gc" warnings 8 in the list 8
+db2 "gc" warnings 0 in the list 0
+compile "gc" warnings 4 in the list 4
+koopa "gc" warnings 0 in the list 0
+mf "mf" warnings 0 in the list 0
+ora "mf" warnings 8 in the list 8
+db2 "mf" warnings 0 in the list 0
+compile "mf" warnings 4 in the list 4
+koopa "mf" warnings 0 in the list 0
+total 40 not in the list 0
+pool-run: sccache: Compile requests 25 Cache hits 20 Cache misses 3 Non-cacheable calls 2 
+done 0

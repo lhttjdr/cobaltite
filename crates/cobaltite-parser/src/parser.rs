@@ -16,7 +16,7 @@ use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_core::{Data, Position, Tag, TokenRef};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
-use crate::preprocessing::{statements_not_read, BasisFindings, CopyInclude, OldCopy, Problem, ProblemPlace, Replace, Reported, SqlInclude};
+use crate::preprocessing::{debugging, statements_not_read, BasisFindings, CopyInclude, OldCopy, Problem, ProblemPlace, Replace, Reported, SqlInclude};
 use crate::tokens::{cobol_tokens_with_codes, columns_for, Reading};
 use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
@@ -66,9 +66,12 @@ pub struct ParserConfig {
     pub strict: Option<Dialect>,
     /// The dialect of the sources. What its words mean is up to [`Dialect::names`].
     pub dialect: Option<Dialect>,
-    /// The program is to be executed: WITH DEBUGGING MODE its debugging lines are
-    /// program text. Otherwise they are always comments, as they were in Java.
+    /// The program is to be executed: what cannot be read as the compiler reads it is an error and no warning. The debugging
+    /// lines are read as with `debugging_mode`.
     pub executing: bool,
+    /// WITH DEBUGGING MODE the debugging lines are program text, as far as the clause reaches ([`Dialect::debugging_reach`]).
+    /// Otherwise they are always comments, as they were in Java: the text as it is written.
+    pub debugging_mode: bool,
     /// What the programs are compiled to, for the constants which the compiler of the dialect
     /// defines itself (see [`Dialect::predefined`]). Native code unless set otherwise.
     pub target: CodeTarget,
@@ -93,6 +96,7 @@ impl Default for ParserConfig {
             strict: None,
             dialect: None,
             executing: false,
+            debugging_mode: false,
             target: CodeTarget::Native,
         }
     }
@@ -319,6 +323,8 @@ pub struct CobolParser {
     strict: Option<Dialect>,
     dialect: Option<Dialect>,
     executing: bool,
+    /// See [`ParserConfig::debugging_mode`].
+    debugging_mode: bool,
     /// See [`CobolParser::parse_as_written`].
     as_written: bool,
 }
@@ -364,13 +370,14 @@ impl CobolParser {
             strict: config.strict,
             dialect: config.dialect,
             executing: config.executing,
+            debugging_mode: config.debugging_mode,
             as_written: false,
         })
     }
 
     /// A parser for any project, building trees but not keeping tokens.
     pub fn with_project(project: Box<dyn CobolProject>, grammars: Arc<Grammars>) -> CobolParser {
-        CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false, strict: None, dialect: None, executing: false, as_written: false }
+        CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false, strict: None, dialect: None, executing: false, debugging_mode: false, as_written: false }
     }
 
     pub fn set_build_trees(&mut self, on: bool) {
@@ -453,6 +460,7 @@ impl CobolParser {
             strict: self.strict,
             dialect: self.dialect,
             executing: self.executing,
+            debugging_mode: self.debugging_mode,
             as_written: true,
         };
         own.parse_text(file, text)
@@ -547,7 +555,7 @@ impl CobolParser {
         if let Some(read) = read {
             codes.borrow_mut().add(file.map(cobaltite_core::sources::canonical_name).as_deref(), read.codes.clone());
         }
-        let source = Box::new(LOCCount::new(cobol_tokens_with_codes(file, text, &self.project, &self.grammars, self.dialect, Reading { executing: self.executing, as_written: self.as_written }, codes.clone())));
+        let source = Box::new(LOCCount::new(cobol_tokens_with_codes(file, text, &self.project, &self.grammars, self.dialect, Reading { executing: self.executing, debugging_mode: self.debugging_mode, as_written: self.as_written }, codes.clone())));
         let mut parse = Parse::new(grammars, source).with_units(&cobaltite_grammars::units(grammars));
         if let Some(dialect) = self.dialect {
             parse = parse.with_names_and_statements(
@@ -910,6 +918,11 @@ impl CobolParser {
         if accepts && !self.executing && !self.as_written && !self.project.is_preprocessing(file) {
             let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
             preprocessing.extend(tree.as_ref().and_then(|t| statements_not_read(t, self.dialect)));
+        }
+        // Debugging lines of which it is not known, or not told by the clause in the tree, what they are. The lowering tells its own.
+        if accepts && self.debugging_mode && !self.executing && !self.as_written {
+            let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+            preprocessing.extend(tree.iter().flat_map(|t| debugging::not_read(t, self.dialect)));
         }
         let preprocessing_problems: Vec<String> = preprocessing.iter().map(|p| p.text.clone()).collect();
 

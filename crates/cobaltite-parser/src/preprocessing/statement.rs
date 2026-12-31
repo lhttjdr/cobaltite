@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use cobaltite_cobol::sources::{ContinuationOfLines, SqlComments};
+use cobaltite_cobol::sources::{ContinuationOfLines, DebuggingMode, SqlComments};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::parse::Parse;
 use cobaltite_core::sources::{ListSource, Source};
@@ -33,6 +33,19 @@ pub(crate) fn get_line(source: &mut dyn Source) -> Option<Line> {
 /// Java's `s.trim().length() == 0`.
 pub(crate) fn is_blank_text(text: &str) -> bool {
     text.chars().all(|c| c <= ' ')
+}
+
+/// Tells the source which reads WITH DEBUGGING MODE, if there is one, that a copybook comes now, and what is left of the line after it.
+pub(crate) fn before_copybook(source: &mut dyn Source, line: &Line) {
+    if let Some(mode) = source.find_source::<DebuggingMode>() {
+        mode.comes_again(line.iter().filter_map(|d| d.as_token()));
+    }
+}
+
+/// Whether a COPY, REPLACE or EXEC SQL INCLUDE statement can start behind this token: it "shall be preceded by a space". The indicator
+/// of a debugging line which is text is one. `column_8`: not for RM/COBOL, where that is not done yet.
+pub(crate) fn can_start_after(t: &TokenRef, column_8: bool) -> bool {
+    is_blank_text(t.text()) || column_8 && t.has_tag(Tag::INDICATOR_AREA) && t.text().ends_with(['D', 'd'])
 }
 
 /// Is the first token from `index` on whitespace or the end of the line (or is

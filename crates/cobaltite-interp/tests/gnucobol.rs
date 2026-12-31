@@ -308,6 +308,13 @@ fn integers() {
 
 /// The whole of a group is changed by MOVE and INITIALIZE only.
 /// What is moved to and from a group is not converted.
+/// [GC] Several literals count as their sum (run.literals-of-add = together): only GnuCOBOL uses the rule.
+#[test]
+fn literals_of_add() {
+    let data = "01 N PIC 9(4) COMP-5.";
+    check(data, "MOVE 5 TO N SUBTRACT 4 3 FROM N DISPLAY N.", "65534\n", "00002\n");
+}
+
 #[test]
 fn moving_groups() {
     let data = "01 G4.\n 05 GA PIC X(4) VALUE '1234'.\n01 G8.\n 05 GB PIC X(8) VALUE 'ABCDEFGH'.\n\
@@ -451,8 +458,8 @@ fn two_descriptions_of_one_file() {
 }
 
 /// A file whose name is only spaces: cobc 3.2 gives 31 to OPEN for every organization, OPTIONAL
-/// or not, then 47 to READ and 42 to CLOSE. A record longer than the area of another description
-/// of a relative file gives the part which fits, with 00.
+/// or not, then 47 to READ and 42 to CLOSE. A relative file which the run has open is not opened by a description with another record length: the run ends (FBR-193; cobc 3.2
+/// reads and writes parts of records then, which is not done here).
 #[test]
 fn files_without_names_and_longer_records() {
     let file = temporary("long").display().to_string();
@@ -474,7 +481,9 @@ fn files_without_names_and_longer_records() {
     );
     let shown = outcome(&text, Dialect::GnuCobol, b"");
     std::fs::remove_file(&file).unwrap();
-    assert_eq!(shown, "31\n47\n42\n31\n31\n31\n31\n31\n00\n00\n00\n00\n00 ABCD\n");
+    let ends = "31\n47\n42\n31\n31\n31\n31\n31\n00\n00\n00\nnot supported: OPEN INPUT of the file D (";
+    assert!(shown.starts_with(ends), "{shown}");
+    assert!(shown.contains(") with a longest record of 4 characters, while the run has it open by the file E with a longest record of 8 characters: cobc 3.2 opens it too"), "{shown}");
 }
 
 /// A directory opened for input, and an OPTIONAL file opened I-O in a directory which is not
@@ -576,7 +585,7 @@ fn floating_point() {
         assert_eq!(outcome(&source(FLOATS, statements), Dialect::GnuCobol, b""), expected, "{statements}");
     };
     check("DISPLAY F ' ' D ' ' F2 ' ' GD.", "0 0 1.1 1.5\n");
-    check("MOVE 0.1 TO F D DISPLAY F ' ' D MOVE 123456789 TO F D DISPLAY F ' ' D.", "0.1 0.09999999999999999\n1.2345679E+08 123456789\n");
+    check("MOVE 0.1 TO F D DISPLAY F ' ' D MOVE 123456789 TO F D DISPLAY F ' ' D.", "0.1 0.09999999999999999\n1.2345679E+8 123456789\n");
     check("COMPUTE D = 2 / 3 MOVE D TO N I E DISPLAY N I E COMPUTE N ROUNDED = D DISPLAY N.", "+00000.666000     0.66\n+00000.667\n");
     check("MOVE F2 TO D DISPLAY D ADD 1 TO F2 DISPLAY F2 COMPUTE D = D + 0.1 DISPLAY D.", "1.100000023841858\n2.0999999\n1.200000023841858\n");
     check("PERFORM VARYING D FROM 0 BY 0.1 UNTIL D > 0.3 DISPLAY D END-PERFORM.", "0\n0.09999999999999999\n0.2\n0.2999999999999999\n");

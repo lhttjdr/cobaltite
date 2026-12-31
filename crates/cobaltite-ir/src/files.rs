@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{FirstValue, RecordHeader, RecordLengths, VariableContents};
-use cobaltite_runtime::files::Mapping;
+use cobaltite_runtime::files::{Mapping, PlainRecord};
 use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::record_locks::{Locks, ReadLock, RecordLocks};
 use cobaltite_runtime::{Number, Repr};
@@ -355,6 +355,9 @@ impl Lowerer<'_> {
                     let place = self.place(&only(&c)?, Length::Sent)?;
                     if place.size != 2 {
                         return error(&c, format!("{} has to have 2 characters", place.name));
+                    }
+                    if self.item_is_native_number(&place) {
+                        return error(&c, format!("FILE STATUS {} must be USAGE DISPLAY (cobc 3.2, measured)", place.name));
                     }
                     status = Some(place);
                 }
@@ -775,7 +778,8 @@ impl Lowerer<'_> {
         let name = name.clone();
         let writes_through = self.program.settings_of_select(select).writes_through;
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, if_blank, organization, keyed, is_for_sort, area_while_open, record, shares_record, smallest, length, length_read: None, record_word: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, rm_statuses, is_opened: false, shares_file, record_locks, writes_through, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives, by_directive: false, cuts_longer: false })
+        let plain_write = self.plain_record(organization, keyed.is_some(), file);
+        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, if_blank, organization, plain_write, keyed, is_for_sort, area_while_open, record, shares_record, smallest, length, length_read: None, record_word: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, rm_statuses, is_opened: false, shares_file, record_locks, writes_through, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives, by_directive: false, cuts_longer: false })
     }
 
     /// [MF] How the name of a file is mapped. The separator of the elements of a name is that of the platform (BKFHFHNAMEU002); the
@@ -832,6 +836,8 @@ impl Lowerer<'_> {
             assigned,
             if_blank: None,
             organization,
+            // No WRITE is for it.
+            plain_write: PlainRecord::NextLine,
             keyed: None,
             is_for_sort: false,
             area_while_open: false,
@@ -998,6 +1004,23 @@ impl Lowerer<'_> {
             return self.decide("UFI058", &place).map(|_| character).or_else(|why| error(suppress, why));
         }
         Ok(character)
+    }
+
+    /// What a WRITE without ADVANCING does to a file which also has one with it, by its description: `organization` and `is_keyed` are as they
+    /// are without ADVANCING.
+    ///
+    /// [MF] The record area alone for record sequential files whose records are without doubt of fixed format (HRLHLHPDFC0E;
+    /// system-reference-2-54 of COBOL for UNIX 5.0): [`cobaltite_semantics::Program::has_fixed_format`], but for RECORDING MODE V and RECORD VARYING,
+    /// which are other organizations here. The remark FIL003 finds the same by `writes_area_alone` of cobaltite-semantics.
+    fn plain_record(&self, organization: Organization, is_keyed: bool, file: &cobaltite_semantics::File) -> PlainRecord {
+        if !self.rules.writes_without_line {
+            return PlainRecord::NextLine;
+        }
+        if !self.rules.lines_of_micro_focus {
+            return PlainRecord::Alone;
+        }
+        let is_record_sequential = organization == Organization::Fixed && !is_keyed;
+        if is_record_sequential && self.program.has_fixed_format(file) { PlainRecord::WholeArea } else { PlainRecord::NextLine }
     }
 
     fn has_national(&self, id: ItemId) -> bool {
@@ -1919,7 +1942,7 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// The MOVE of INTO, which is a written one: [`Self::check_moved`] and [`Self::move_to_all`]. `is_told`: what MOVE cannot do is told with what
+    /// The MOVE of INTO, which is a written one: [`Self::move_checked`]. `is_told`: what MOVE cannot do is told with what
     /// INTO is, where [`crate::statements::check_move`] says so.
     fn move_into(&mut self, from: Place, to: Place, node: &Rc<Tree>, is_number: bool, is_told: bool, s: &Rc<Tree>) -> Result<()> {
         let verb = if s.is_node_named("returnStatement") { "RETURN" } else { "READ" };
@@ -1964,8 +1987,7 @@ impl Lowerer<'_> {
         if matches!(&*to.kind, Kind::Pointer(_)) {
             return error(node, format!("{} is a pointer, and cannot be used here", to.name));
         }
-        self.check_moved(&from, s);
-        self.move_to_all(from, vec![(to, node.clone())], s).map_err(|e| match refused.is_some_and(|r| r.text == e.text) {
+        self.move_checked(from, vec![(to, node.clone())], s).map_err(|e| match refused.is_some_and(|r| r.text == e.text) {
             true => Error { text: e.text + &cobaltite_semantics::into::as_move(verb, &name, is_number), ..e },
             false => e,
         })
@@ -2226,15 +2248,21 @@ impl Lowerer<'_> {
             return error(&name, format!("{} {text}", description.name));
         }
         if let Some(from) = from {
-            let value = self.operand(&from)?;
-            // NOIOCONV of Micro Focus: WRITE FROM is a move of groups (HRCDRHCDIR3U).
             // "MOVE identifier-1 TO record-name-1" (Enterprise COBOL 6.4 Language Reference, WRITE statement; HRLHLHPDFC0E, HRLHLHPDFB05): the
             // record is a receiver, whatever number of occurrences it has until then.
-            let to = self.with_length(record.clone(), Length::Received, &name)?;
-            let moves_groups = !self.program.settings_at(s).flags.io_conv && s.is_node_named("writeStatement");
-            match value {
-                Operand::Item(p) if moves_groups => self.move_to(Operand::Item(as_group(p)), vec![(as_group(to), from)], s)?,
-                value => self.move_to(value, vec![(to, from)], s)?,
+            let to = only(&name)?;
+            // [MF] NOIOCONV: WRITE FROM an item is a move of groups, of which nothing is asked (HRCDRHCDIR3U).
+            let sent = match cobaltite_semantics::into::is_group_from(self.program, s) {
+                true => self.sent_value(&from, s)?.0,
+                false => return self.move_one(&from, vec![to], s).map(|()| (file, record)),
+            };
+            match sent {
+                Value::Operand(Operand::Item(p)) if !matches!(*p.kind, Kind::Object) => {
+                    let to = self.target(&to)?;
+                    self.move_to(Operand::Item(as_group(p)), vec![(as_group(to), from)], s)?;
+                }
+                // An object reference is refused there.
+                _ => self.move_one(&from, vec![to], s)?,
             }
         }
         Ok((file, record))

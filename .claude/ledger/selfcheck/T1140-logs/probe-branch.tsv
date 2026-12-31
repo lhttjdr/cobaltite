@@ -1,0 +1,549 @@
+func_A	ibm	1	1:1: not supported: F is not a program|26:18: X is not a number|
+func_A	mf	1	10:39: not supported yet: the function F gives back A, which B redefines; use an item of WORKING-STORAGE, and MOVE it to the returning item|12:5: not supported yet: the function F has ADDRESS OF; do it in the program, and pass the data as an argument|12:21: no
+func_A	gc	1	1:1: not supported: F is not a program|26:18: X is not a number|
+func_B	ibm	1	1:1: not supported: F is not a program|26:18: X is not a number|
+func_B	mf	1	10:39: not supported yet: the function F gives back A, which B redefines; use an item of WORKING-STORAGE, and MOVE it to the returning item|12:5: not supported yet: the function F has ADDRESS OF; do it in the program, and pass the data as an argument|12:21: no
+func_B	gc	1	1:1: not supported: F is not a program|26:18: X is not a number|
+gcnameB	ibm	3	27:1: B is used, but it has no address|
+gcnameB	mf	3	27:1: B is used, but it has no address|
+gcnameB	gc	3	27:1: B is used, but it has no address|
+m_param_allocB-setD_A	ibm	0	A=vvvv|
+m_param_allocB-setD_A	mf	0	A=vvvv|
+m_param_allocB-setD_A	gc	1	p/m_param_allocB-setD_A.cbl:28:10: B has to be BASED for ALLOCATE|
+m_param_allocB-setD_B	ibm	0	B=vvvv|
+m_param_allocB-setD_B	mf	0	B=vvvv|
+m_param_allocB-setD_B	gc	1	p/m_param_allocB-setD_B.cbl:28:10: B has to be BASED for ALLOCATE|
+m_param_allocB-setD_D	ibm	0	D=vvvv|
+m_param_allocB-setD_D	mf	0	D=vvvv|
+m_param_allocB-setD_D	gc	1	p/m_param_allocB-setD_D.cbl:28:10: B has to be BASED for ALLOCATE|
+m_param_allocB-setD_G	ibm	0	G=vvvv|
+m_param_allocB-setD_G	mf	0	G=vvvv|
+m_param_allocB-setD_G	gc	1	p/m_param_allocB-setD_G.cbl:28:10: B has to be BASED for ALLOCATE|
+m_param_allocB-setD_atA	ibm	0	@A=set|
+m_param_allocB-setD_atA	mf	0	@A=set|
+m_param_allocB-setD_atA	gc	1	p/m_param_allocB-setD_atA.cbl:28:10: B has to be BASED for ALLOCATE|
+m_param_allocB-setD_atB	ibm	0	@B=set|
+m_param_allocB-setD_atB	mf	0	@B=set|
+m_param_allocB-setD_atB	gc	1	p/m_param_allocB-setD_atB.cbl:28:10: B has to be BASED for ALLOCATE|
+m_param_allocB-setD_atD	ibm	0	@D=set|
+m_param_allocB-setD_atD	mf	0	@D=set|
+m_param_allocB-setD_atD	gc	1	p/m_param_allocB-setD_atD.cbl:28:10: B has to be BASED for ALLOCATE|
+m_param_askB_A	ibm	0	@B=set|A=abcd|
+m_param_askB_A	mf	0	@B=set|A=abcd|
+m_param_askB_A	gc	0	@B=set|A=abcd|
+m_param_askB_B	ibm	0	@B=set|B=abcd|
+m_param_askB_B	mf	0	@B=set|B=abcd|
+m_param_askB_B	gc	0	@B=set|B=abcd|
+m_param_askB_D	ibm	0	@B=set|D=abcd|
+m_param_askB_D	mf	0	@B=set|D=abcd|
+m_param_askB_D	gc	0	@B=set|D=abcd|
+m_param_askB_G	ibm	0	@B=set|G=abcd|
+m_param_askB_G	mf	0	@B=set|G=abcd|
+m_param_askB_G	gc	0	@B=set|G=abcd|
+m_param_askB_atA	ibm	0	@B=set|@A=set|
+m_param_askB_atA	mf	0	@B=set|@A=set|
+m_param_askB_atA	gc	0	@B=set|@A=set|
+m_param_askB_atB	ibm	0	@B=set|@B=set|
+m_param_askB_atB	mf	0	@B=set|@B=set|
+m_param_askB_atB	gc	0	@B=set|@B=set|
+m_param_askB_atD	ibm	0	@B=set|@D=set|
+m_param_askB_atD	mf	0	@B=set|@D=set|
+m_param_askB_atD	gc	0	@B=set|@D=set|
+m_param_setA_A	ibm	0	A=WXYZ|
+m_param_setA_A	mf	0	A=WXYZ|
+m_param_setA_A	gc	0	A=WXYZ|
+m_param_setA_B	ibm	0	B=WXYZ|
+m_param_setA_B	mf	0	B=WXYZ|
+m_param_setA_B	gc	0	B=WXYZ|
+m_param_setA_D	ibm	0	D=WXYZ|
+m_param_setA_D	mf	0	D=WXYZ|
+m_param_setA_D	gc	0	D=WXYZ|
+m_param_setA_G	ibm	0	G=WXYZ|
+m_param_setA_G	mf	0	G=WXYZ|
+m_param_setA_G	gc	0	G=WXYZ|
+m_param_setA_atA	ibm	0	@A=set|
+m_param_setA_atA	mf	0	@A=set|
+m_param_setA_atA	gc	0	@A=set|
+m_param_setA_atB	ibm	0	@B=set|
+m_param_setA_atB	mf	0	@B=set|
+m_param_setA_atB	gc	0	@B=set|
+m_param_setA_atD	ibm	0	@D=set|
+m_param_setA_atD	mf	0	@D=set|
+m_param_setA_atD	gc	0	@D=set|
+m_param_setB-askD_A	ibm	0	@D=set|A=WXYZ|
+m_param_setB-askD_A	mf	0	@D=set|A=WXYZ|
+m_param_setB-askD_A	gc	0	@D=set|A=WXYZ|
+m_param_setB-askD_B	ibm	0	@D=set|B=WXYZ|
+m_param_setB-askD_B	mf	0	@D=set|B=WXYZ|
+m_param_setB-askD_B	gc	0	@D=set|B=WXYZ|
+m_param_setB-askD_D	ibm	0	@D=set|D=WXYZ|
+m_param_setB-askD_D	mf	0	@D=set|D=WXYZ|
+m_param_setB-askD_D	gc	0	@D=set|D=WXYZ|
+m_param_setB-askD_G	ibm	0	@D=set|G=WXYZ|
+m_param_setB-askD_G	mf	0	@D=set|G=WXYZ|
+m_param_setB-askD_G	gc	0	@D=set|G=WXYZ|
+m_param_setB-askD_atA	ibm	0	@D=set|@A=set|
+m_param_setB-askD_atA	mf	0	@D=set|@A=set|
+m_param_setB-askD_atA	gc	0	@D=set|@A=set|
+m_param_setB-askD_atB	ibm	0	@D=set|@B=set|
+m_param_setB-askD_atB	mf	0	@D=set|@B=set|
+m_param_setB-askD_atB	gc	0	@D=set|@B=set|
+m_param_setB-askD_atD	ibm	0	@D=set|@D=set|
+m_param_setB-askD_atD	mf	0	@D=set|@D=set|
+m_param_setB-askD_atD	gc	0	@D=set|@D=set|
+m_param_setB-setD_A	ibm	0	A=vvvv|
+m_param_setB-setD_A	mf	0	A=vvvv|
+m_param_setB-setD_A	gc	0	A=vvvv|
+m_param_setB-setD_B	ibm	0	B=vvvv|
+m_param_setB-setD_B	mf	0	B=vvvv|
+m_param_setB-setD_B	gc	0	B=vvvv|
+m_param_setB-setD_D	ibm	0	D=vvvv|
+m_param_setB-setD_D	mf	0	D=vvvv|
+m_param_setB-setD_D	gc	0	D=vvvv|
+m_param_setB-setD_G	ibm	0	G=vvvv|
+m_param_setB-setD_G	mf	0	G=vvvv|
+m_param_setB-setD_G	gc	0	G=vvvv|
+m_param_setB-setD_atA	ibm	0	@A=set|
+m_param_setB-setD_atA	mf	0	@A=set|
+m_param_setB-setD_atA	gc	0	@A=set|
+m_param_setB-setD_atB	ibm	0	@B=set|
+m_param_setB-setD_atB	mf	0	@B=set|
+m_param_setB-setD_atB	gc	0	@B=set|
+m_param_setB-setD_atD	ibm	0	@D=set|
+m_param_setB-setD_atD	mf	0	@D=set|
+m_param_setB-setD_atD	gc	0	@D=set|
+m_param_setB_A	ibm	0	A=WXYZ|
+m_param_setB_A	mf	0	A=WXYZ|
+m_param_setB_A	gc	0	A=WXYZ|
+m_param_setB_B	ibm	0	B=WXYZ|
+m_param_setB_B	mf	0	B=WXYZ|
+m_param_setB_B	gc	0	B=WXYZ|
+m_param_setB_D	ibm	0	D=WXYZ|
+m_param_setB_D	mf	0	D=WXYZ|
+m_param_setB_D	gc	0	D=WXYZ|
+m_param_setB_G	ibm	0	G=WXYZ|
+m_param_setB_G	mf	0	G=WXYZ|
+m_param_setB_G	gc	0	G=WXYZ|
+m_param_setB_atA	ibm	0	@A=set|
+m_param_setB_atA	mf	0	@A=set|
+m_param_setB_atA	gc	0	@A=set|
+m_param_setB_atB	ibm	0	@B=set|
+m_param_setB_atB	mf	0	@B=set|
+m_param_setB_atB	gc	0	@B=set|
+m_param_setB_atD	ibm	0	@D=set|
+m_param_setB_atD	mf	0	@D=set|
+m_param_setB_atD	gc	0	@D=set|
+m_param_setG_A	ibm	0	A=WXYZ|
+m_param_setG_A	mf	0	A=WXYZ|
+m_param_setG_A	gc	0	A=WXYZ|
+m_param_setG_B	ibm	0	B=WXYZ|
+m_param_setG_B	mf	0	B=WXYZ|
+m_param_setG_B	gc	0	B=WXYZ|
+m_param_setG_D	ibm	0	D=WXYZ|
+m_param_setG_D	mf	0	D=WXYZ|
+m_param_setG_D	gc	0	D=WXYZ|
+m_param_setG_G	ibm	0	G=WXYZ|
+m_param_setG_G	mf	0	G=WXYZ|
+m_param_setG_G	gc	0	G=WXYZ|
+m_param_setG_atA	ibm	0	@A=set|
+m_param_setG_atA	mf	0	@A=set|
+m_param_setG_atA	gc	0	@A=set|
+m_param_setG_atB	ibm	0	@B=set|
+m_param_setG_atB	mf	0	@B=set|
+m_param_setG_atB	gc	0	@B=set|
+m_param_setG_atD	ibm	0	@D=set|
+m_param_setG_atD	mf	0	@D=set|
+m_param_setG_atD	gc	0	@D=set|
+m_unused_allocB-setD_A	ibm	1	p/m_unused_allocB-setD_A.cbl:31:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_unused_allocB-setD_A	mf	1	p/m_unused_allocB-setD_A.cbl:31:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_unused_allocB-setD_A	gc	1	p/m_unused_allocB-setD_A.cbl:28:10: B has to be BASED for ALLOCATE|
+m_unused_allocB-setD_B	ibm	0	B=new4|
+m_unused_allocB-setD_B	mf	0	B=new4|
+m_unused_allocB-setD_B	gc	1	p/m_unused_allocB-setD_B.cbl:28:10: B has to be BASED for ALLOCATE|
+m_unused_allocB-setD_D	ibm	0	D=vvvv|
+m_unused_allocB-setD_D	mf	0	D=vvvv|
+m_unused_allocB-setD_D	gc	1	p/m_unused_allocB-setD_D.cbl:28:10: B has to be BASED for ALLOCATE|
+m_unused_allocB-setD_G	ibm	0	G=new4|
+m_unused_allocB-setD_G	mf	0	G=new4|
+m_unused_allocB-setD_G	gc	1	p/m_unused_allocB-setD_G.cbl:28:10: B has to be BASED for ALLOCATE|
+m_unused_allocB-setD_atA	ibm	0	@A=set|
+m_unused_allocB-setD_atA	mf	0	@A=set|
+m_unused_allocB-setD_atA	gc	1	p/m_unused_allocB-setD_atA.cbl:28:10: B has to be BASED for ALLOCATE|
+m_unused_allocB-setD_atB	ibm	0	@B=set|
+m_unused_allocB-setD_atB	mf	0	@B=set|
+m_unused_allocB-setD_atB	gc	1	p/m_unused_allocB-setD_atB.cbl:28:10: B has to be BASED for ALLOCATE|
+m_unused_allocB-setD_atD	ibm	0	@D=set|
+m_unused_allocB-setD_atD	mf	0	@D=set|
+m_unused_allocB-setD_atD	gc	1	p/m_unused_allocB-setD_atD.cbl:28:10: B has to be BASED for ALLOCATE|
+m_unused_askB_A	ibm	1	30:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_unused_askB_A	mf	1	30:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_unused_askB_A	gc	1	30:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_unused_askB_B	ibm	3	@B=null|30:1: B is used, but it has no address|
+m_unused_askB_B	mf	3	@B=null|30:1: B is used, but it has no address|
+m_unused_askB_B	gc	3	@B=null|30:1: B is used, but it has no address|
+m_unused_askB_D	ibm	1	30:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_unused_askB_D	mf	1	30:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_unused_askB_D	gc	1	30:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_unused_askB_G	ibm	3	@B=null|30:1: B is used, but it has no address|
+m_unused_askB_G	mf	3	@B=null|30:1: B is used, but it has no address|
+m_unused_askB_G	gc	3	@B=null|30:1: B is used, but it has no address|
+m_unused_askB_atA	ibm	0	@B=null|@A=null|
+m_unused_askB_atA	mf	0	@B=null|@A=null|
+m_unused_askB_atA	gc	0	@B=null|@A=null|
+m_unused_askB_atB	ibm	0	@B=null|@B=null|
+m_unused_askB_atB	mf	0	@B=null|@B=null|
+m_unused_askB_atB	gc	0	@B=null|@B=null|
+m_unused_askB_atD	ibm	0	@B=null|@D=null|
+m_unused_askB_atD	mf	0	@B=null|@D=null|
+m_unused_askB_atD	gc	0	@B=null|@D=null|
+m_unused_setA_A	ibm	0	A=WXYZ|
+m_unused_setA_A	mf	0	A=WXYZ|
+m_unused_setA_A	gc	0	A=WXYZ|
+m_unused_setA_B	ibm	0	B=WXYZ|
+m_unused_setA_B	mf	0	B=WXYZ|
+m_unused_setA_B	gc	0	B=WXYZ|
+m_unused_setA_D	ibm	0	D=WXYZ|
+m_unused_setA_D	mf	0	D=WXYZ|
+m_unused_setA_D	gc	0	D=WXYZ|
+m_unused_setA_G	ibm	0	G=WXYZ|
+m_unused_setA_G	mf	0	G=WXYZ|
+m_unused_setA_G	gc	0	G=WXYZ|
+m_unused_setA_atA	ibm	0	@A=set|
+m_unused_setA_atA	mf	0	@A=set|
+m_unused_setA_atA	gc	0	@A=set|
+m_unused_setA_atB	ibm	0	@B=set|
+m_unused_setA_atB	mf	0	@B=set|
+m_unused_setA_atB	gc	0	@B=set|
+m_unused_setA_atD	ibm	0	@D=set|
+m_unused_setA_atD	mf	0	@D=set|
+m_unused_setA_atD	gc	0	@D=set|
+m_unused_setB-askD_A	ibm	1	p/m_unused_setB-askD_A.cbl:31:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_unused_setB-askD_A	mf	1	p/m_unused_setB-askD_A.cbl:31:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_unused_setB-askD_A	gc	0	@D=set|A=WXYZ|
+m_unused_setB-askD_B	ibm	0	@D=null|B=WXYZ|
+m_unused_setB-askD_B	mf	0	@D=null|B=WXYZ|
+m_unused_setB-askD_B	gc	0	@D=null|B=WXYZ|
+m_unused_setB-askD_D	ibm	3	@D=null|p/m_unused_setB-askD_D.cbl:31:1: D is used, but it has no address|
+m_unused_setB-askD_D	mf	3	@D=null|p/m_unused_setB-askD_D.cbl:31:1: D is used, but it has no address|
+m_unused_setB-askD_D	gc	3	@D=null|p/m_unused_setB-askD_D.cbl:31:1: D is used, but it has no address|
+m_unused_setB-askD_G	ibm	0	@D=null|G=WXYZ|
+m_unused_setB-askD_G	mf	0	@D=null|G=WXYZ|
+m_unused_setB-askD_G	gc	0	@D=null|G=WXYZ|
+m_unused_setB-askD_atA	ibm	0	@D=set|@A=set|
+m_unused_setB-askD_atA	mf	0	@D=set|@A=set|
+m_unused_setB-askD_atA	gc	0	@D=set|@A=set|
+m_unused_setB-askD_atB	ibm	0	@D=null|@B=set|
+m_unused_setB-askD_atB	mf	0	@D=null|@B=set|
+m_unused_setB-askD_atB	gc	0	@D=null|@B=set|
+m_unused_setB-askD_atD	ibm	0	@D=null|@D=null|
+m_unused_setB-askD_atD	mf	0	@D=null|@D=null|
+m_unused_setB-askD_atD	gc	0	@D=null|@D=null|
+m_unused_setB-setD_A	ibm	1	p/m_unused_setB-setD_A.cbl:30:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_unused_setB-setD_A	mf	1	p/m_unused_setB-setD_A.cbl:30:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_unused_setB-setD_A	gc	0	A=vvvv|
+m_unused_setB-setD_B	ibm	0	B=WXYZ|
+m_unused_setB-setD_B	mf	0	B=WXYZ|
+m_unused_setB-setD_B	gc	0	B=WXYZ|
+m_unused_setB-setD_D	ibm	0	D=vvvv|
+m_unused_setB-setD_D	mf	0	D=vvvv|
+m_unused_setB-setD_D	gc	0	D=vvvv|
+m_unused_setB-setD_G	ibm	0	G=WXYZ|
+m_unused_setB-setD_G	mf	0	G=WXYZ|
+m_unused_setB-setD_G	gc	0	G=WXYZ|
+m_unused_setB-setD_atA	ibm	0	@A=set|
+m_unused_setB-setD_atA	mf	0	@A=set|
+m_unused_setB-setD_atA	gc	0	@A=set|
+m_unused_setB-setD_atB	ibm	0	@B=set|
+m_unused_setB-setD_atB	mf	0	@B=set|
+m_unused_setB-setD_atB	gc	0	@B=set|
+m_unused_setB-setD_atD	ibm	0	@D=set|
+m_unused_setB-setD_atD	mf	0	@D=set|
+m_unused_setB-setD_atD	gc	0	@D=set|
+m_unused_setB_A	ibm	1	29:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_unused_setB_A	mf	1	29:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_unused_setB_A	gc	0	A=WXYZ|
+m_unused_setB_B	ibm	0	B=WXYZ|
+m_unused_setB_B	mf	0	B=WXYZ|
+m_unused_setB_B	gc	0	B=WXYZ|
+m_unused_setB_D	ibm	1	29:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_unused_setB_D	mf	1	29:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_unused_setB_D	gc	1	29:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_unused_setB_G	ibm	0	G=WXYZ|
+m_unused_setB_G	mf	0	G=WXYZ|
+m_unused_setB_G	gc	0	G=WXYZ|
+m_unused_setB_atA	ibm	0	@A=set|
+m_unused_setB_atA	mf	0	@A=set|
+m_unused_setB_atA	gc	0	@A=set|
+m_unused_setB_atB	ibm	0	@B=set|
+m_unused_setB_atB	mf	0	@B=set|
+m_unused_setB_atB	gc	0	@B=set|
+m_unused_setB_atD	ibm	0	@D=null|
+m_unused_setB_atD	mf	0	@D=null|
+m_unused_setB_atD	gc	0	@D=null|
+m_unused_setG_A	ibm	1	29:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_unused_setG_A	mf	1	29:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_unused_setG_A	gc	0	A=WXYZ|
+m_unused_setG_B	ibm	1	29:14: not supported: B, as it does not have storage of its own, nor is it a parameter|
+m_unused_setG_B	mf	1	29:14: not supported: B, as it does not have storage of its own, nor is it a parameter|
+m_unused_setG_B	gc	1	29:14: not supported: B, as it does not have storage of its own, nor is it a parameter|
+m_unused_setG_D	ibm	1	29:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_unused_setG_D	mf	1	29:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_unused_setG_D	gc	1	29:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_unused_setG_G	ibm	0	G=WXYZ|
+m_unused_setG_G	mf	0	G=WXYZ|
+m_unused_setG_G	gc	0	G=WXYZ|
+m_unused_setG_atA	ibm	0	@A=set|
+m_unused_setG_atA	mf	0	@A=set|
+m_unused_setG_atA	gc	0	@A=set|
+m_unused_setG_atB	ibm	0	@B=set|
+m_unused_setG_atB	mf	0	@B=set|
+m_unused_setG_atB	gc	0	@B=set|
+m_unused_setG_atD	ibm	0	@D=null|
+m_unused_setG_atD	mf	0	@D=null|
+m_unused_setG_atD	gc	0	@D=null|
+m_used_allocB-setD_A	ibm	1	p/m_used_allocB-setD_A.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|p/m_used_allocB-setD_A.cbl:32:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_allocB-setD_A	mf	1	p/m_used_allocB-setD_A.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|p/m_used_allocB-setD_A.cbl:32:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_allocB-setD_A	gc	1	p/m_used_allocB-setD_A.cbl:29:10: B has to be BASED for ALLOCATE|
+m_used_allocB-setD_B	ibm	1	p/m_used_allocB-setD_B.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_allocB-setD_B	mf	1	p/m_used_allocB-setD_B.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_allocB-setD_B	gc	1	p/m_used_allocB-setD_B.cbl:29:10: B has to be BASED for ALLOCATE|
+m_used_allocB-setD_D	ibm	1	p/m_used_allocB-setD_D.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_allocB-setD_D	mf	1	p/m_used_allocB-setD_D.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_allocB-setD_D	gc	1	p/m_used_allocB-setD_D.cbl:29:10: B has to be BASED for ALLOCATE|
+m_used_allocB-setD_G	ibm	1	p/m_used_allocB-setD_G.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_allocB-setD_G	mf	1	p/m_used_allocB-setD_G.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_allocB-setD_G	gc	1	p/m_used_allocB-setD_G.cbl:29:10: B has to be BASED for ALLOCATE|
+m_used_allocB-setD_atA	ibm	0	@A=set|
+m_used_allocB-setD_atA	mf	0	@A=set|
+m_used_allocB-setD_atA	gc	1	p/m_used_allocB-setD_atA.cbl:29:10: B has to be BASED for ALLOCATE|
+m_used_allocB-setD_atB	ibm	1	p/m_used_allocB-setD_atB.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_allocB-setD_atB	mf	1	p/m_used_allocB-setD_atB.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_allocB-setD_atB	gc	1	p/m_used_allocB-setD_atB.cbl:29:10: B has to be BASED for ALLOCATE|
+m_used_allocB-setD_atD	ibm	1	p/m_used_allocB-setD_atD.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_allocB-setD_atD	mf	1	p/m_used_allocB-setD_atD.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_allocB-setD_atD	gc	1	p/m_used_allocB-setD_atD.cbl:29:10: B has to be BASED for ALLOCATE|
+m_used_askB_A	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|31:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_A	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|31:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_A	gc	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|31:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_B	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_B	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_B	gc	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_D	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|31:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_D	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|31:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_D	gc	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|31:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_G	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_G	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_G	gc	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_atA	ibm	0	@B=null|@A=null|
+m_used_askB_atA	mf	0	@B=null|@A=null|
+m_used_askB_atA	gc	0	@B=null|@A=null|
+m_used_askB_atB	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_atB	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_atB	gc	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_atD	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_atD	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_askB_atD	gc	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setA_A	ibm	0	A=WXYZ|
+m_used_setA_A	mf	0	A=WXYZ|
+m_used_setA_A	gc	0	A=WXYZ|
+m_used_setA_B	ibm	0	B=WXYZ|
+m_used_setA_B	mf	0	B=WXYZ|
+m_used_setA_B	gc	0	B=WXYZ|
+m_used_setA_D	ibm	0	D=WXYZ|
+m_used_setA_D	mf	0	D=WXYZ|
+m_used_setA_D	gc	0	D=WXYZ|
+m_used_setA_G	ibm	0	G=WXYZ|
+m_used_setA_G	mf	0	G=WXYZ|
+m_used_setA_G	gc	0	G=WXYZ|
+m_used_setA_atA	ibm	0	@A=set|
+m_used_setA_atA	mf	0	@A=set|
+m_used_setA_atA	gc	0	@A=set|
+m_used_setA_atB	ibm	0	@B=set|
+m_used_setA_atB	mf	0	@B=set|
+m_used_setA_atB	gc	0	@B=set|
+m_used_setA_atD	ibm	0	@D=set|
+m_used_setA_atD	mf	0	@D=set|
+m_used_setA_atD	gc	0	@D=set|
+m_used_setB-askD_A	ibm	1	p/m_used_setB-askD_A.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|p/m_used_setB-askD_A.cbl:32:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-askD_A	mf	1	p/m_used_setB-askD_A.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|p/m_used_setB-askD_A.cbl:32:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-askD_A	gc	0	@D=set|A=WXYZ|
+m_used_setB-askD_B	ibm	1	p/m_used_setB-askD_B.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-askD_B	mf	1	p/m_used_setB-askD_B.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-askD_B	gc	0	@D=set|B=WXYZ|
+m_used_setB-askD_D	ibm	1	p/m_used_setB-askD_D.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-askD_D	mf	1	p/m_used_setB-askD_D.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-askD_D	gc	0	@D=set|D=WXYZ|
+m_used_setB-askD_G	ibm	1	p/m_used_setB-askD_G.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-askD_G	mf	1	p/m_used_setB-askD_G.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-askD_G	gc	0	@D=set|G=WXYZ|
+m_used_setB-askD_atA	ibm	0	@D=set|@A=set|
+m_used_setB-askD_atA	mf	0	@D=set|@A=set|
+m_used_setB-askD_atA	gc	0	@D=set|@A=set|
+m_used_setB-askD_atB	ibm	1	p/m_used_setB-askD_atB.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-askD_atB	mf	1	p/m_used_setB-askD_atB.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-askD_atB	gc	0	@D=set|@B=set|
+m_used_setB-askD_atD	ibm	1	p/m_used_setB-askD_atD.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-askD_atD	mf	1	p/m_used_setB-askD_atD.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-askD_atD	gc	0	@D=set|@D=set|
+m_used_setB-setD_A	ibm	1	p/m_used_setB-setD_A.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|p/m_used_setB-setD_A.cbl:31:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-setD_A	mf	1	p/m_used_setB-setD_A.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|p/m_used_setB-setD_A.cbl:31:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-setD_A	gc	0	A=vvvv|
+m_used_setB-setD_B	ibm	1	p/m_used_setB-setD_B.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-setD_B	mf	1	p/m_used_setB-setD_B.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-setD_B	gc	0	B=vvvv|
+m_used_setB-setD_D	ibm	1	p/m_used_setB-setD_D.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-setD_D	mf	1	p/m_used_setB-setD_D.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-setD_D	gc	0	D=vvvv|
+m_used_setB-setD_G	ibm	1	p/m_used_setB-setD_G.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-setD_G	mf	1	p/m_used_setB-setD_G.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-setD_G	gc	0	G=vvvv|
+m_used_setB-setD_atA	ibm	0	@A=set|
+m_used_setB-setD_atA	mf	0	@A=set|
+m_used_setB-setD_atA	gc	0	@A=set|
+m_used_setB-setD_atB	ibm	1	p/m_used_setB-setD_atB.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-setD_atB	mf	1	p/m_used_setB-setD_atB.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-setD_atB	gc	0	@B=set|
+m_used_setB-setD_atD	ibm	1	p/m_used_setB-setD_atD.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-setD_atD	mf	1	p/m_used_setB-setD_atD.cbl:28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB-setD_atD	gc	0	@D=set|
+m_used_setB_A	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|30:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB_A	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|30:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB_A	gc	0	A=WXYZ|
+m_used_setB_B	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB_B	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB_B	gc	0	B=WXYZ|
+m_used_setB_D	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|30:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_used_setB_D	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|30:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_used_setB_D	gc	0	D=WXYZ|
+m_used_setB_G	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB_G	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB_G	gc	0	G=WXYZ|
+m_used_setB_atA	ibm	0	@A=set|
+m_used_setB_atA	mf	0	@A=set|
+m_used_setB_atA	gc	0	@A=set|
+m_used_setB_atB	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB_atB	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB_atB	gc	0	@B=set|
+m_used_setB_atD	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB_atD	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setB_atD	gc	0	@D=set|
+m_used_setG_A	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|30:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setG_A	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|30:14: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setG_A	gc	0	A=WXYZ|
+m_used_setG_B	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|30:14: not supported: B, as it does not have storage of its own, nor is it a parameter|
+m_used_setG_B	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|30:14: not supported: B, as it does not have storage of its own, nor is it a parameter|
+m_used_setG_B	gc	0	B=WXYZ|
+m_used_setG_D	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|30:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_used_setG_D	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|30:14: not supported: D, as it does not have storage of its own, nor is it a parameter|
+m_used_setG_D	gc	0	D=WXYZ|
+m_used_setG_G	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setG_G	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setG_G	gc	0	G=WXYZ|
+m_used_setG_atA	ibm	0	@A=set|
+m_used_setG_atA	mf	0	@A=set|
+m_used_setG_atA	gc	0	@A=set|
+m_used_setG_atB	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setG_atB	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setG_atB	gc	0	@B=set|
+m_used_setG_atD	ibm	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setG_atD	mf	1	28:18: not supported: A, as it does not have storage of its own, nor is it a parameter|
+m_used_setG_atD	gc	0	@D=set|
+meth_A	ibm	1	16:1: the parameter A of a method has to be BY VALUE|
+meth_A	mf	1	2:22: BASE is not a class in the CLASS-CONTROL paragraph|13:1: not supported: the WORKING-STORAGE of a method without OOCTRL(-W), as with +W it is different, as from level 12 on the pages of one version disagree on the default: +W in optrbl and -W in cyadir of
+meth_A	gc	1	1:1: not supported: classes, methods and INVOKE, as the compiler does not have them|7:1: not supported: classes, methods and INVOKE, as the compiler does not have them|11:1: not supported:  is RECURSIVE|10:1: not supported: classes, methods and INVOKE, as the 
+meth_B	ibm	1	16:1: the parameter A of a method has to be BY VALUE|19:16: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION|
+meth_B	mf	1	2:22: BASE is not a class in the CLASS-CONTROL paragraph|13:1: not supported: the WORKING-STORAGE of a method without OOCTRL(-W), as with +W it is different, as from level 12 on the pages of one version disagree on the default: +W in optrbl and -W in cyadir of
+meth_B	gc	1	1:1: not supported: classes, methods and INVOKE, as the compiler does not have them|7:1: not supported: classes, methods and INVOKE, as the compiler does not have them|11:1: not supported:  is RECURSIVE|10:1: not supported: classes, methods and INVOKE, as the 
+openA	ibm	1	21:1: not supported: the address of A, as the parameters B and C have one storage by REDEFINES: no page tells where each of them is then (UCA078 unspecified.calls.address-beside-redefined-parameters, unknown: where the records are which have one storage by RED
+openA	mf	1	21:1: not supported: the address of A, as the parameters B and C have one storage by REDEFINES: no page tells where each of them is then (UCA078 unspecified.calls.address-beside-redefined-parameters, unknown: where the records are which have one storage by RED
+openA	gc	1	26:26: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)|
+r1910	ibm	0	WXYZ vvvv|
+r1910	mf	0	WXYZ vvvv|
+r1910	gc	0	WXYZ vvvv|
+r1910p	ibm	0	vvvv vvvv|
+r1910p	mf	0	vvvv vvvv|
+r1910p	gc	0	vvvv vvvv|
+r1911	ibm	0	null|not|
+r1911	mf	0	null|not|
+r1911	gc	0	null|not|
+r1912a	ibm	1	27:9: not supported: D, as it does not have storage of its own, nor is it a parameter|
+r1912a	mf	1	27:9: not supported: D, as it does not have storage of its own, nor is it a parameter|
+r1912a	gc	1	27:9: not supported: D, as it does not have storage of its own, nor is it a parameter|
+r1912b	ibm	0	WXYZ|
+r1912b	mf	0	WXYZ|
+r1912b	gc	0	WXYZ|
+r1912c	ibm	1	27:9: not supported: A, as it does not have storage of its own, nor is it a parameter|
+r1912c	mf	1	27:9: not supported: A, as it does not have storage of its own, nor is it a parameter|
+r1912c	gc	1	27:9: not supported: A, as it does not have storage of its own, nor is it a parameter|
+r1913	ibm	1	27:15: not supported: D, as it does not have storage of its own, nor is it a parameter|
+r1913	mf	1	27:15: not supported: D, as it does not have storage of its own, nor is it a parameter|
+r1913	gc	1	27:15: not supported: D, as it does not have storage of its own, nor is it a parameter|
+r1914	ibm	0	 vvvv|
+r1914	mf	0	 vvvv|
+r1914	gc	1	26:10: B has to be BASED for ALLOCATE|
+r1916	ibm	0	WXYZ vvvv|
+r1916	mf	0	WXYZ vvvv|
+r1916	gc	1	25:26: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)|
+r1917	ibm	1	23:1: not supported: the address of D, as the parameters B and C have one storage by REDEFINES: no page tells where each of them is then (UCA078 unspecified.calls.address-beside-redefined-parameters, unknown: where the records are which have one storage by RED
+r1917	mf	1	23:1: not supported: the address of D, as the parameters B and C have one storage by REDEFINES: no page tells where each of them is then (UCA078 unspecified.calls.address-beside-redefined-parameters, unknown: where the records are which have one storage by RED
+r1917	gc	1	25:26: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)|
+r1918g	ibm	1	28:25: not supported: A, as it does not have storage of its own, nor is it a parameter|
+r1918g	mf	1	28:25: not supported: A, as it does not have storage of its own, nor is it a parameter|
+r1918g	gc	1	28:25: not supported: A, as it does not have storage of its own, nor is it a parameter|
+r1918u	ibm	1	28:9: not supported: A, as it does not have storage of its own, nor is it a parameter|
+r1918u	mf	1	28:9: not supported: A, as it does not have storage of its own, nor is it a parameter|
+r1918u	gc	1	28:9: not supported: A, as it does not have storage of its own, nor is it a parameter|
+ret_A	ibm	1	19:16: not supported: setting the address of A, which is after RETURNING|
+ret_A	mf	1	19:16: not supported: setting the address of A, which is after RETURNING|
+ret_A	gc	1	7:20: X after RETURNING has to be a number|18:20: not supported: RETURNING in the header, as cobc does not give its item any storage|
+ret_B	ibm	1	19:16: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION|
+ret_B	mf	1	19:16: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION|
+ret_B	gc	1	7:20: X after RETURNING has to be a number|18:20: not supported: RETURNING in the header, as cobc does not give its item any storage|
+second_cancel_A	ibm	0	A WXYZ|A WXYZ|
+second_cancel_A	mf	3	A WXYZ|28:1: A is used, but it has no address|
+second_cancel_A	gc	3	A WXYZ|28:1: A is used, but it has no address|
+second_initial_A	ibm	3	B WXYZ|28:1: A is used, but it has no address|
+second_initial_A	mf	3	B WXYZ|28:1: A is used, but it has no address|
+second_initial_A	gc	3	B WXYZ|28:1: A is used, but it has no address|
+second_initial_B	ibm	3	B WXYZ|28:1: B is used, but it has no address|
+second_initial_B	mf	3	B WXYZ|28:1: B is used, but it has no address|
+second_initial_B	gc	3	B WXYZ|28:1: B is used, but it has no address|
+second_initial_param	ibm	0	0 abcd abcd|1 WXYZ WXYZ|0 abcd abcd|1 abcd abcd|
+second_initial_param	mf	0	0 abcd abcd|1 WXYZ WXYZ|0 abcd abcd|1 abcd abcd|
+second_initial_param	gc	0	0 abcd abcd|1 WXYZ WXYZ|0 abcd abcd|1 abcd abcd|
+second_plain_A	ibm	0	B WXYZ|B WXYZ|
+second_plain_A	mf	3	B WXYZ|28:1: A is used, but it has no address|
+second_plain_A	gc	0	B WXYZ|B WXYZ|
+second_plain_B	ibm	0	B WXYZ|B WXYZ|
+second_plain_B	mf	3	B WXYZ|28:1: B is used, but it has no address|
+second_plain_B	gc	0	B WXYZ|B WXYZ|
+second_plain_param	ibm	0	0 abcd abcd|1 WXYZ WXYZ|0 abcd abcd|1 abcd abcd|
+second_plain_param	mf	0	0 abcd abcd|1 WXYZ WXYZ|0 abcd abcd|1 abcd abcd|
+second_plain_param	gc	0	0 abcd abcd|1 WXYZ WXYZ|0 abcd abcd|1 abcd abcd|
+second_recursive_A	ibm	0	B WXYZ|B WXYZ|
+second_recursive_A	mf	1	15:1: not supported: S is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again|
+second_recursive_A	gc	1	15:1: not supported: S is RECURSIVE|
+second_recursive_B	ibm	0	B WXYZ|B WXYZ|
+second_recursive_B	mf	1	15:1: not supported: S is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again|
+second_recursive_B	gc	1	15:1: not supported: S is RECURSIVE|
+second_recursive_param	ibm	0	0 abcd abcd|1 WXYZ WXYZ|0 abcd abcd|1 abcd abcd|
+second_recursive_param	mf	1	15:1: not supported: S is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again|
+second_recursive_param	gc	1	15:1: not supported: S is RECURSIVE|
+second_thread_A	ibm	0	B WXYZ|B WXYZ|
+second_thread_A	mf	1	1:1: not supported: the option thread, as it is not known what CBL and PROCESS do for Micro Focus (UDI059 unspecified.directives.cbl-process-mf, unknown: what the lines CBL and PROCESS do for Micro Focus is not settled by the manuals (searched: the directives 
+second_thread_A	gc	1	16:1: not supported: S is RECURSIVE|
+ws	ibm	1	24:16: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION|
+ws	mf	1	24:16: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION|
+ws	gc	1	24:16: the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION|
+r1910	java-ibm	0	
+r1910	java-mf	1	p/r1910.cbl:12:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+r1911	java-ibm	0	
+r1911	java-mf	1	p/r1911.cbl:12:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+r1912a	java-ibm	1	p/r1912a.cbl:27:9: not supported: D, as it does not have storage of its own, nor is it a parameter
+r1912a	java-mf	1	p/r1912a.cbl:27:9: not supported: D, as it does not have storage of its own, nor is it a parameter
+r1913	java-ibm	1	p/r1913.cbl:27:15: not supported: D, as it does not have storage of its own, nor is it a parameter
+r1913	java-mf	1	p/r1913.cbl:27:15: not supported: D, as it does not have storage of its own, nor is it a parameter
+r1914	java-ibm	0	
+r1914	java-mf	1	p/r1914.cbl:12:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+openA	java-ibm	1	p/openA.cbl:21:1: not supported: the address of A, as the parameters B and C have one storage by REDEFINES: no page tells where each of them is then (UCA078 unspecified.calls.address-beside-redefined-parameters, unknown: where the records are which have one st
+openA	java-mf	1	p/openA.cbl:21:1: not supported: the address of A, as the parameters B and C have one storage by REDEFINES: no page tells where each of them is then (UCA078 unspecified.calls.address-beside-redefined-parameters, unknown: where the records are which have one st

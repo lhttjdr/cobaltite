@@ -1,0 +1,1035 @@
+pool-run: took i-0cf5d474bea9efec0 (2 other runs there)
+pool-run: b307des starts from the build of none
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 1m 02s
+DIFF  303-debug r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'M 3 -13\nin C\nC -01\n'
+      err: M.cbl:16:8: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+           M.cbl:24:27: a program in another one cannot have RETURNING
+           M.cbl:26:46: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  303-debug c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'M 3 -13\nin C\nC -01\n'
+      err: [compile] M.cbl:16:8: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+           M.cbl:24:27: a program in another one cannot have RETURNING
+           M.cbl:26:46: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  303-debug J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'M 3 -13\nin C\nC -01\n'
+      err: [java] M.cbl:16:8: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+           M.cbl:24:27: a program in another one cannot have RETURNING
+           M.cbl:26:46: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  303-debug K exit=1
+      ! exit 1, expected 0
+      err: 
+DIFF  303-debug L exit=1
+      ! exit 1, expected 0
+      err: 
+shown 303-debug G exit=0
+EQUAL 303-debug F exit=0
+DIFF  303-plain r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'C -01\n'
+      err: M.cbl:13:8: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+           M.cbl:21:27: a program in another one cannot have RETURNING
+           M.cbl:23:46: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  303-plain c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'C -01\n'
+      err: [compile] M.cbl:13:8: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+           M.cbl:21:27: a program in another one cannot have RETURNING
+           M.cbl:23:46: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  303-plain J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'C -01\n'
+      err: [java] M.cbl:13:8: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+           M.cbl:21:27: a program in another one cannot have RETURNING
+           M.cbl:23:46: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  303-plain K exit=1
+      ! exit 1, expected 0
+      err: 
+DIFF  303-plain L exit=1
+      ! exit 1, expected 0
+      err: 
+shown 303-plain G exit=0
+DIFF  303-late r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'M 3 -13\nin C\nC -13\n'
+      err: M.cbl:26:8: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+           M.cbl:23:27: a program in another one cannot have RETURNING
+           M.cbl:25:46: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  303-late c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'M 3 -13\nin C\nC -13\n'
+      err: [compile] M.cbl:26:8: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+           M.cbl:23:27: a program in another one cannot have RETURNING
+           M.cbl:25:46: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  303-late J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'M 3 -13\nin C\nC -13\n'
+      err: [java] M.cbl:26:8: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+           M.cbl:23:27: a program in another one cannot have RETURNING
+           M.cbl:25:46: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  304-plain r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'A\nOFF\n'
+      err: M.cbl:10:8: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+           
+DIFF  304-plain c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'A\nOFF\n'
+      err: [compile] M.cbl:10:8: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+           
+DIFF  304-plain J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'A\nOFF\n'
+      err: [java] M.cbl:10:8: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+           
+DIFF  304-plain K exit=1
+      ! exit 1, expected 0
+      err: 
+DIFF  304-debug r exit=1 out=''
+      ! not told: a program has one kind of switches here
+      err: M.cbl:11:8: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+           
+DIFF  304-debug c exit=1 out=''
+      ! not told: a program has one kind of switches here
+      err: [compile] M.cbl:11:8: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+           
+DIFF  304-debug J exit=1 out=''
+      ! not told: a program has one kind of switches here
+      err: [java] M.cbl:11:8: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+           
+DIFF  304-debug K exit=1
+      ! not told: a program has one kind of switches here
+      err: 
+DIFF  305 r exit=3 out='M 3 -01\n'
+      ! exit 3, expected 0
+      ! output 'M 3 -01\n', expected 'M 3 -01\nO1 -13\nO2 -13\nO1 -13\nM 3 -01\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:11:12: there is no program "ORDERS"
+           
+DIFF  305 c exit=3 out='M 3 -01\n'
+      ! exit 3, expected 0
+      ! output 'M 3 -01\n', expected 'M 3 -01\nO1 -13\nO2 -13\nO1 -13\nM 3 -01\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:11:12: there is no program "ORDERS"
+           
+DIFF  305 J exit=3 out='M 3 -01\n'
+      ! exit 3, expected 0
+      ! output 'M 3 -01\n', expected 'M 3 -01\nO1 -13\nO2 -13\nO1 -13\nM 3 -01\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:9:12: note: Q has no sign, so a negative number loses it here
+           M.cbl:11:12: note: CALL of ORDERS, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it
+           ORDERS.cbl:9:12: note: N can lose the first digits of a large number here
+           ORDERS.cbl:10:12: note: Q has no sign, so a negative number loses it here
+           M.cbl:11:12: there is no program "ORDERS"
+           
+EQUAL 305 K exit=0
+DIFF  305 L exit=1
+      ! exit 1, expected 0
+      err: 
+shown 305 G exit=0
+DIFF  306 r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '3 -13\n030 -01+00-13\n'
+      err: M.cbl:13:8: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+           M.cbl:10:34: Q(FUNCTION NUMVAL(P(1:1))) is alphanumeric, so it cannot get the result of arithmetic
+           M.cbl:11:26: R(FUNCTION NUMVAL(P(2:1))) is alphanumeric, so it cannot get the result of arithmetic
+           M.cbl:14:34: Q(FUNCTION NUMVAL(P(1:1))) is alphanumeric, so it cannot get the result of arithmetic
+           M.cbl:15:26: R(FUNCTION NUMVAL(P(3:1))) is alphanumeric, so it cannot get the result of arithmetic
+           
+DIFF  306 c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '3 -13\n030 -01+00-13\n'
+      err: [compile] M.cbl:13:8: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+           M.cbl:10:34: Q(FUNCTION NUMVAL(P(1:1))) is alphanumeric, so it cannot get the result of arithmetic
+           M.cbl:11:26: R(FUNCTION NUMVAL(P(2:1))) is alphanumeric, so it cannot get the result of arithmetic
+           M.cbl:14:34: Q(FUNCTION NUMVAL(P(1:1))) is alphanumeric, so it cannot get the result of arithmetic
+           M.cbl:15:26: R(FUNCTION NUMVAL(P(3:1))) is alphanumeric, so it cannot get the result of arithmetic
+           
+DIFF  306 J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '3 -13\n030 -01+00-13\n'
+      err: [java] M.cbl:13:8: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+           M.cbl:10:34: Q(FUNCTION NUMVAL(P(1:1))) is alphanumeric, so it cannot get the result of arithmetic
+           M.cbl:11:26: R(FUNCTION NUMVAL(P(2:1))) is alphanumeric, so it cannot get the result of arithmetic
+           M.cbl:14:34: Q(FUNCTION NUMVAL(P(1:1))) is alphanumeric, so it cannot get the result of arithmetic
+           M.cbl:15:26: R(FUNCTION NUMVAL(P(3:1))) is alphanumeric, so it cannot get the result of arithmetic
+           
+DIFF  306 K exit=1
+      ! exit 1, expected 0
+      err: 
+DIFF  307-stop r exit=0 out='END\n'
+      ! exit 0, expected not 0
+      ! output 'END\n', expected ''
+      ! not told: moving S with HOST-NUMMOVE, as its characters are not a valid number
+      ! file f.dat: '1a2b  1a2b  ', expected '1a2b  '
+      err: 
+DIFF  307-stop c exit=0 out='END\n'
+      ! exit 0, expected not 0
+      ! output 'END\n', expected ''
+      ! not told: moving S with HOST-NUMMOVE, as its characters are not a valid number
+      ! file f.dat: '1a2b  1a2b  ', expected '1a2b  '
+      err: 
+DIFF  307-stop J exit=0 out='END\n'
+      ! exit 0, expected not 0
+      ! output 'END\n', expected ''
+      ! not told: moving S with HOST-NUMMOVE, as its characters are not a valid number
+      ! file f.dat: '1a2b  1a2b  ', expected '1a2b  '
+      err: 
+EQUAL 307-ioconv r exit=0 out='END\n'
+EQUAL 307-ioconv c exit=0 out='END\n'
+EQUAL 307-ioconv J exit=0 out='END\n'
+EQUAL 307-off r exit=0 out='END\n'
+EQUAL 307-off c exit=0 out='END\n'
+EQUAL 307-off J exit=0 out='END\n'
+DIFF  308-fixed r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '000000042\n'
+      err: M.cbl:20:35: a program in another one cannot have RETURNING
+           M.cbl:21:40: not supported: X, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  308-fixed c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '000000042\n'
+      err: [compile] M.cbl:20:35: a program in another one cannot have RETURNING
+           M.cbl:21:40: not supported: X, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  308-fixed J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '000000042\n'
+      err: [java] M.cbl:20:35: a program in another one cannot have RETURNING
+           M.cbl:21:40: not supported: X, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  308-fixed K exit=1
+      ! exit 1, expected 0
+      err: 
+EQUAL 308-fixed L exit=0
+shown 308-fixed G exit=0
+DIFF  308-any r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '003000005\n'
+      err: M.cbl:22:35: a program in another one cannot have RETURNING
+           M.cbl:20:8: X cannot have ANY LENGTH: it is not in the PROCEDURE DIVISION header of C (HRLHLHPDF403)
+           
+DIFF  308-any c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '003000005\n'
+      err: [compile] M.cbl:22:35: a program in another one cannot have RETURNING
+           M.cbl:20:8: X cannot have ANY LENGTH: it is not in the PROCEDURE DIVISION header of C (HRLHLHPDF403)
+           
+EQUAL 308-any J exit=1 out=''
+shown 308-any K exit=1
+DIFF  309-debug r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[101:apple   ]\n[trace       ]\n[102:pear    ]\n[trace       ]\n'
+      err: ORDERS.cbl:39:27: a program in another one cannot have RETURNING
+           ORDERS.cbl:41:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  309-debug c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[101:apple   ]\n[trace       ]\n[102:pear    ]\n[trace       ]\n'
+      err: [compile] ORDERS.cbl:39:27: a program in another one cannot have RETURNING
+           ORDERS.cbl:41:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  309-debug J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[101:apple   ]\n[trace       ]\n[102:pear    ]\n[trace       ]\n'
+      err: [java] ORDERS.cbl:39:27: a program in another one cannot have RETURNING
+           ORDERS.cbl:41:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  309-debug K exit=1
+      ! exit 1, expected 0
+      err: 
+EQUAL 309-debug L exit=0
+shown 309-debug G exit=0
+EQUAL 309-debug F exit=0
+DIFF  309-plain r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[101:apple   ]\n[102:pear    ]\n'
+      err: ORDERS.cbl:37:27: a program in another one cannot have RETURNING
+           ORDERS.cbl:39:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  309-plain c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[101:apple   ]\n[102:pear    ]\n'
+      err: [compile] ORDERS.cbl:37:27: a program in another one cannot have RETURNING
+           ORDERS.cbl:39:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  309-plain J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[101:apple   ]\n[102:pear    ]\n'
+      err: [java] ORDERS.cbl:37:27: a program in another one cannot have RETURNING
+           ORDERS.cbl:39:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  309-plain K exit=1
+      ! exit 1, expected 0
+      err: 
+EQUAL 309-plain L exit=0
+shown 309-plain G exit=0
+EQUAL 310-clause I exit=0
+EQUAL 310-file I exit=0
+DIFF  311-after r exit=3 out=''
+      ! exit 3, expected 0
+      ! output '', expected 'O1\nO2\nO1\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:4:12: there is no program "ORDERS"
+           
+DIFF  311-after c exit=3 out=''
+      ! exit 3, expected 0
+      ! output '', expected 'O1\nO2\nO1\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:4:12: there is no program "ORDERS"
+           
+EQUAL 311-after J exit=1 out=''
+DIFF  311-chain r exit=3 out='M\n'
+      ! exit 3, expected 0
+      ! output 'M\n', expected 'M\nO1\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:5:12: CHAIN: there is no program ORDERS
+           
+DIFF  311-chain c exit=3 out='M\n'
+      ! exit 3, expected 0
+      ! output 'M\n', expected 'M\nO1\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:5:12: CHAIN: there is no program ORDERS
+           
+EQUAL 311-chain J exit=1 out=''
+shown 311-chain K exit=1
+DIFF  312-plain r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'M\nREST\n'
+      err: M.cbl:23:27: a program in another one cannot have RETURNING
+           M.cbl:24:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  312-plain c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'M\nREST\n'
+      err: [compile] M.cbl:23:27: a program in another one cannot have RETURNING
+           M.cbl:24:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  312-plain J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'M\nREST\n'
+      err: [java] M.cbl:23:27: a program in another one cannot have RETURNING
+           M.cbl:24:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  312-plain K exit=1
+      ! exit 1, expected 0
+      err: 
+DIFF  312-debug r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'M\nS 042\n'
+      err: M.cbl:26:27: a program in another one cannot have RETURNING
+           M.cbl:27:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  312-debug c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'M\nS 042\n'
+      err: [compile] M.cbl:26:27: a program in another one cannot have RETURNING
+           M.cbl:27:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  312-debug J exit=1 out=''
+      ! not told: CHAIN is not executed yet
+      err: [java] M.cbl:26:27: a program in another one cannot have RETURNING
+           M.cbl:27:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+shown 312-debug K exit=1
+EQUAL 312-inside r exit=1 out=''
+EQUAL 312-inside c exit=1 out=''
+EQUAL 312-inside J exit=1 out=''
+shown 312-inside K exit=1
+DIFF  313 r exit=3 out=''
+      ! output '', expected 'O1\nO1\n'
+      ! not told: CALL of ORDERS, the file name of the program TAKE-ORDER, which this run has under its own name: what two names for one file give
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:10:12: there is no program "ORDERS"
+           
+DIFF  313 c exit=3 out=''
+      ! output '', expected 'O1\nO1\n'
+      ! not told: CALL of ORDERS, the file name of the program TAKE-ORDER, which this run has under its own name: what two names for one file give
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:10:12: there is no program "ORDERS"
+           
+DIFF  313 J exit=3 out=''
+      ! output '', expected 'O1\nO1\n'
+      ! not told: CALL of ORDERS, the file name of the program TAKE-ORDER, which this run has under its own name: what two names for one file give
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:10:12: note: this can call TAKE-ORDER. Programs which were not given are not found
+           M.cbl:11:12: note: CANCEL of programs which were not given does nothing
+           M.cbl:12:12: note: this can call TAKE-ORDER. Programs which were not given are not found
+           M.cbl:13:12: note: this can call TAKE-ORDER. Programs which were not given are not found
+           ORDERS.cbl:7:12: note: N can lose the first digits of a large number here
+           M.cbl:10:12: ORDERS is not among the programs
+           
+EQUAL 313 K exit=0
+EQUAL 314-plain r exit=0 out='M\n'
+EQUAL 314-plain c exit=0 out='M\n'
+EQUAL 314-plain J exit=0 out='M\n'
+EQUAL 314-plain K exit=0
+EQUAL 314-plain k exit=0
+shown 314-plain G exit=0
+DIFF  314-debug r exit=3 out='M\n'
+      ! exit 3, expected 0
+      ! output 'M\n', expected 'M\nab\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:11:12: there is no program "ORDERS"
+           
+DIFF  314-debug c exit=3 out='M\n'
+      ! exit 3, expected 0
+      ! output 'M\n', expected 'M\nab\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:11:12: there is no program "ORDERS"
+           
+DIFF  314-debug J exit=3 out='M\n'
+      ! exit 3, expected 0
+      ! output 'M\n', expected 'M\nab\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:11:12: note: CALL of ORDERS, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it
+           M.cbl:11:12: there is no program "ORDERS"
+           
+shown 314-debug G exit=0
+DIFF  315 r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'inner 042\nO1\n'
+      err: M.cbl:16:27: a program in another one cannot have RETURNING
+           M.cbl:17:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  315 c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'inner 042\nO1\n'
+      err: [compile] M.cbl:16:27: a program in another one cannot have RETURNING
+           M.cbl:17:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  315 J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'inner 042\nO1\n'
+      err: [java] M.cbl:16:27: a program in another one cannot have RETURNING
+           M.cbl:17:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  315 K exit=1
+      ! exit 1, expected 0
+      err: 
+EQUAL 315 L exit=0
+shown 315 G exit=0
+DIFF  316-case r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '042\n'
+      err: orders.cbl:16:27: a program in another one cannot have RETURNING
+           orders.cbl:17:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  316-case c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '042\n'
+      err: [compile] orders.cbl:16:27: a program in another one cannot have RETURNING
+           orders.cbl:17:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  316-case J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '042\n'
+      err: [java] orders.cbl:16:27: a program in another one cannot have RETURNING
+           orders.cbl:17:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  316-case K exit=1
+      ! exit 1, expected 0
+      err: 
+DIFF  316-nocase r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'none\n'
+      err: orders.cbl:15:27: a program in another one cannot have RETURNING
+           orders.cbl:16:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  316-nocase c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'none\n'
+      err: [compile] orders.cbl:15:27: a program in another one cannot have RETURNING
+           orders.cbl:16:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  316-nocase J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'none\n'
+      err: [java] orders.cbl:15:27: a program in another one cannot have RETURNING
+           orders.cbl:16:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  316-nocase K exit=1
+      ! exit 1, expected 0
+      err: 
+DIFF  317 r exit=3 out=''
+      ! exit 3, expected 0
+      ! output '', expected '00012\n00007\n'
+      ! file f.dat: '', expected '0001200007'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:13:12: there is no program "ORDERS"
+           
+DIFF  317 c exit=3 out=''
+      ! exit 3, expected 0
+      ! output '', expected '00012\n00007\n'
+      ! file f.dat: '', expected '0001200007'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:13:12: there is no program "ORDERS"
+           
+DIFF  317 J exit=3 out=''
+      ! exit 3, expected 0
+      ! output '', expected '00012\n00007\n'
+      ! file f.dat: '', expected '0001200007'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:13:12: note: CALL of ORDERS, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it
+           ORDERS.cbl:15:12: note: R has no sign, so a negative number loses it here
+           M.cbl:13:12: there is no program "ORDERS"
+           
+DIFF  318 r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[  ] 001AAA\n[  ]\n[  ]\n[  ] 001YYY\n[  ]\n[GE]\n'
+      err: M.cbl:46:47: a program in another one cannot have RETURNING
+           M.cbl:47:38: not supported: SHOP-PCB, as it does not have storage of its own, nor is it a parameter
+           M.cbl:48:17: not supported: STAT, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  318 c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[  ] 001AAA\n[  ]\n[  ]\n[  ] 001YYY\n[  ]\n[GE]\n'
+      err: [compile] M.cbl:46:47: a program in another one cannot have RETURNING
+           M.cbl:47:38: not supported: SHOP-PCB, as it does not have storage of its own, nor is it a parameter
+           M.cbl:48:17: not supported: STAT, as it does not have storage of its own, nor is it a parameter
+           
+EQUAL 318 J exit=1 out=''
+DIFF  319-debug r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected "EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('two  ')\n[ORDERS-O]\nEXEC CICS WRITEQ TS QUEUE('TRACE') FROM('231')\none  \n"
+      err: M.cbl:17:41: FUNCTION is not defined
+           M.cbl:17:50: NUMVAL is not defined
+           M.cbl:19:41: FUNCTION is not defined
+           
+DIFF  319-debug c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected "EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('two  ')\n[ORDERS-O]\nEXEC CICS WRITEQ TS QUEUE('TRACE') FROM('231')\none  \n"
+      err: [compile] M.cbl:17:41: FUNCTION is not defined
+           M.cbl:17:50: NUMVAL is not defined
+           M.cbl:19:41: FUNCTION is not defined
+           
+EQUAL 319-debug J exit=1 out=''
+shown 319-debug K exit=1
+shown 319-debug L exit=1
+shown 319-debug G exit=0
+DIFF  319-plain r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected "EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('two  ')\n[ORDERS-O]\none  \n"
+      err: M.cbl:14:41: FUNCTION is not defined
+           M.cbl:14:50: NUMVAL is not defined
+           M.cbl:16:41: FUNCTION is not defined
+           
+DIFF  319-plain c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected "EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('two  ')\n[ORDERS-O]\none  \n"
+      err: [compile] M.cbl:14:41: FUNCTION is not defined
+           M.cbl:14:50: NUMVAL is not defined
+           M.cbl:16:41: FUNCTION is not defined
+           
+EQUAL 319-plain J exit=1 out=''
+shown 319-plain K exit=1
+shown 319-plain L exit=1
+shown 319-plain G exit=0
+DIFF  320 r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'A1aaa\nA2bbb\nC1eee\n'
+      err: M.cbl:28:27: a program in another one cannot have RETURNING
+           M.cbl:29:25: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  320 c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'A1aaa\nA2bbb\nC1eee\n'
+      err: [compile] M.cbl:28:27: a program in another one cannot have RETURNING
+           M.cbl:29:25: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+EQUAL 320 J exit=1 out=''
+EQUAL 321-plain r exit=0 out='M\n'
+EQUAL 321-plain c exit=0 out='M\n'
+EQUAL 321-plain J exit=0 out='M\n'
+EQUAL 321-plain k exit=0
+shown 321-plain L exit=0
+DIFF  321-debug r exit=0 out='M\n007\n'
+      ! exit 0, expected not 0
+      ! output 'M\n007\n', expected ''
+      ! not told: is numeric, so it cannot be moved to AA, which is alphabetic
+      err: 
+DIFF  321-debug c exit=0 out='M\n007\n'
+      ! exit 0, expected not 0
+      ! output 'M\n007\n', expected ''
+      ! not told: is numeric, so it cannot be moved to AA, which is alphabetic
+      err: 
+DIFF  321-debug J exit=0 out='M\n007\n'
+      ! exit 0, expected not 0
+      ! output 'M\n007\n', expected ''
+      ! not told: is numeric, so it cannot be moved to AA, which is alphabetic
+      err: 
+DIFF  321-debug k exit=0
+      ! exit 0, expected not 0
+      ! not told: is numeric, so it cannot be moved to AA, which is alphabetic
+      err: 
+shown 321-debug L exit=0
+EQUAL 321-x r exit=0 out='M\n007\n'
+EQUAL 321-x c exit=0 out='M\n007\n'
+EQUAL 321-x J exit=0 out='M\n007\n'
+EQUAL 321-x k exit=0
+shown 321-x L exit=0
+DIFF  322 r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '65535\nI04 65535\n65534 65533\nN2 0001\n'
+      err: M.cbl:10:29: only a number can have a numeric VALUE
+           M.cbl:29:22: X is not a number
+           
+DIFF  322 c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '65535\nI04 65535\n65534 65533\nN2 0001\n'
+      err: [compile] M.cbl:10:29: only a number can have a numeric VALUE
+           M.cbl:29:22: X is not a number
+           
+DIFF  322 J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '65535\nI04 65535\n65534 65533\nN2 0001\n'
+      err: [java] M.cbl:10:29: only a number can have a numeric VALUE
+           M.cbl:29:22: X is not a number
+           
+DIFF  322 K exit=1
+      ! exit 1, expected 0
+      err: 
+shown 322 L exit=1
+shown 322 G exit=0
+DIFF  322 B exit=127 out=''
+      ! exit 127, expected 0
+      ! output '', expected '65535\nI04 65535\n65534 65533\nN2 0001\n'
+      err: ./program: error while loading shared libraries: libcob.so.4: cannot open shared object file: No such file or directory
+           
+EQUAL 323-MF r exit=0 out='0007\n0012\n'
+EQUAL 323-MF c exit=0 out='0007\n0012\n'
+EQUAL 323-MF J exit=0 out='0007\n0012\n'
+EQUAL 323-MF K exit=0
+DIFF  323-MF-alpha r exit=3 out=''
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: M.cbl:23:12: TA does not have a valid number in it, but X"61626364" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+           
+DIFF  323-MF-alpha c exit=3 out=''
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: M.cbl:23:12: TA does not have a valid number in it, but X"61626364" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+           
+DIFF  323-MF-alpha J exit=3 out=''
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: M.cbl:23:12: 'abcd' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+           
+DIFF  323-MF-alpha k exit=0
+      ! exit 0, expected not 0
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: 
+EQUAL 323-IBM r exit=0 out='0007\n0012\n'
+EQUAL 323-IBM c exit=0 out='0007\n0012\n'
+EQUAL 323-IBM J exit=0 out='0007\n0012\n'
+EQUAL 323-IBM K exit=0
+DIFF  323-IBM-alpha r exit=3 out=''
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: M.cbl:23:12: TA does not have a valid number in it, but X"61626364"
+           
+DIFF  323-IBM-alpha c exit=3 out=''
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: M.cbl:23:12: TA does not have a valid number in it, but X"61626364"
+           
+DIFF  323-IBM-alpha J exit=3 out=''
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: M.cbl:23:12: 'abcd' is not a number
+           
+DIFF  323-IBM-alpha k exit=0
+      ! exit 0, expected not 0
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: 
+EQUAL 323-GC r exit=0 out='0007\n0012\n'
+EQUAL 323-GC c exit=0 out='0007\n0012\n'
+EQUAL 323-GC J exit=0 out='0007\n0012\n'
+EQUAL 323-GC K exit=0
+DIFF  323-GC B exit=127 out=''
+      ! exit 127, expected 0
+      ! output '', expected '0007\n0012\n'
+      err: ./program: error while loading shared libraries: libcob.so.4: cannot open shared object file: No such file or directory
+           
+DIFF  323-GC-alpha r exit=3 out=''
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: M.cbl:23:12: not supported: a MOVE of characters which are no number to an integer of USAGE DISPLAY: cobc 3.2 leaves some of their digits or zero there, by rules which are not followed (docs/dialects/compatibility/execution.md)
+           
+DIFF  323-GC-alpha c exit=3 out=''
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: M.cbl:23:12: not supported: a MOVE of characters which are no number to an integer of USAGE DISPLAY: cobc 3.2 leaves some of their digits or zero there, by rules which are not followed (docs/dialects/compatibility/execution.md)
+           
+DIFF  323-GC-alpha J exit=3 out=''
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: M.cbl:22:12: note: R has no sign, so a negative number loses it here
+           M.cbl:23:12: note: R has no sign, so a negative number loses it here
+           M.cbl:27:12: note: R has no sign, so a negative number loses it here
+           M.cbl:23:12: not supported: a MOVE of characters which are no number to an integer of USAGE DISPLAY: cobc 3.2 leaves some of their digits or zero there, by rules which are not followed (docs/dialects/compatibility/execution.md)
+           
+DIFF  323-GC-alpha k exit=0
+      ! exit 0, expected not 0
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: 
+EQUAL 323-GC-alpha B exit=1 out=''
+DIFF  324 r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '     34567\n    -54321\n'
+      err: M.cbl:36:27: a program in another one cannot have RETURNING
+           M.cbl:37:29: not supported: R2, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  324 c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '     34567\n    -54321\n'
+      err: [compile] M.cbl:36:27: a program in another one cannot have RETURNING
+           M.cbl:37:29: not supported: R2, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  324 J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '     34567\n    -54321\n'
+      err: [java] M.cbl:36:27: a program in another one cannot have RETURNING
+           M.cbl:37:29: not supported: R2, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  324 K exit=1
+      ! exit 1, expected 0
+      err: 
+DIFF  325 r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '00000 65535\n00066\nB\n65532\n03\n'
+      err: M.cbl:11:28: T(FUNCTION NUMVAL(P(1:1))) is alphanumeric, so it cannot be used in arithmetic
+           M.cbl:14:21: X(FUNCTION NUMVAL(P(1:1))) is alphanumeric, so it cannot be used in arithmetic
+           M.cbl:17:29: X(FUNCTION NUMVAL(P(1:1))) is alphanumeric, so it cannot be used in arithmetic
+           M.cbl:20:20: X(FUNCTION NUMVAL(P(1:1))) is alphanumeric, but has to be an integer
+           M.cbl:8:41: only a number can have a numeric VALUE
+           M.cbl:14:21: X is not a number
+           M.cbl:17:29: X is not a number
+           M.cbl:20:20: X(FUNCTION NUMVAL(P(1:1))) is not a number
+           
+DIFF  325 c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '00000 65535\n00066\nB\n65532\n03\n'
+      err: [compile] M.cbl:11:28: T(FUNCTION NUMVAL(P(1:1))) is alphanumeric, so it cannot be used in arithmetic
+           M.cbl:14:21: X(FUNCTION NUMVAL(P(1:1))) is alphanumeric, so it cannot be used in arithmetic
+           M.cbl:17:29: X(FUNCTION NUMVAL(P(1:1))) is alphanumeric, so it cannot be used in arithmetic
+           M.cbl:20:20: X(FUNCTION NUMVAL(P(1:1))) is alphanumeric, but has to be an integer
+           M.cbl:8:41: only a number can have a numeric VALUE
+           M.cbl:14:21: X is not a number
+           M.cbl:17:29: X is not a number
+           M.cbl:20:20: X(FUNCTION NUMVAL(P(1:1))) is not a number
+           
+DIFF  325 J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '00000 65535\n00066\nB\n65532\n03\n'
+      err: [java] M.cbl:11:28: T(FUNCTION NUMVAL(P(1:1))) is alphanumeric, so it cannot be used in arithmetic
+           M.cbl:14:21: X(FUNCTION NUMVAL(P(1:1))) is alphanumeric, so it cannot be used in arithmetic
+           M.cbl:17:29: X(FUNCTION NUMVAL(P(1:1))) is alphanumeric, so it cannot be used in arithmetic
+           M.cbl:20:20: X(FUNCTION NUMVAL(P(1:1))) is alphanumeric, but has to be an integer
+           M.cbl:8:41: only a number can have a numeric VALUE
+           M.cbl:14:21: X is not a number
+           M.cbl:17:29: X is not a number
+           M.cbl:20:20: X(FUNCTION NUMVAL(P(1:1))) is not a number
+           
+DIFF  325 K exit=1
+      ! exit 1, expected 0
+      err: 
+DIFF  325 B exit=127 out=''
+      ! exit 127, expected 0
+      ! output '', expected '00000 65535\n00066\nB\n65532\n03\n'
+      err: ./program: error while loading shared libraries: libcob.so.4: cannot open shared object file: No such file or directory
+           
+DIFF  326-to r exit=0 out='66\n03\n01\n00\n'
+      ! output '66\n03\n01\n00\n', expected '00066\n00300\n00012\n00000\n'
+      ! file f.dat: '66030100', expected 'B\x00,\x01\x0c\x00\x00\x00'
+      err: 
+DIFF  326-to c exit=0 out='66\n03\n01\n00\n'
+      ! output '66\n03\n01\n00\n', expected '00066\n00300\n00012\n00000\n'
+      ! file f.dat: '66030100', expected 'B\x00,\x01\x0c\x00\x00\x00'
+      err: 
+DIFF  326-to J exit=3 out=''
+      ! exit 3, expected 0
+      ! output '', expected '00066\n00300\n00012\n00000\n'
+      ! file f.dat: None, expected 'B\x00,\x01\x0c\x00\x00\x00'
+      err: [java] M.cbl:10:8: note: r is left out: there is nothing for its type, and nothing uses it
+           M.cbl:17:12: note: R has room for 2 of 4 characters
+           M.cbl:18:12: note: R has room for 2 of 3 characters
+           javac failed (exit status: 1): M.java:16: error: cannot find symbol
+                   r = "65";
+                   ^
+             symbol:   variable r
+             location: class M
+           M.java:17: error: cannot find symbol
+                   f.write(r);
+                           ^
+             symbol:   variable r
+             location: class M
+           M.java:18: error: cannot find symbol
+                   r = Cobol.left(Cobol.digits(n, 4), 2);
+                   ^
+             symbol:   variable r
+             location: class M
+           M.java:19: error: cannot find symbol
+                   f.write(r);
+                           ^
+             symbol:   variable r
+             location: c
+EQUAL 326-to K exit=0
+DIFF  326-to B exit=127 out=''
+      ! exit 127, expected 0
+      ! output '', expected '00066\n00300\n00012\n00000\n'
+      ! file f.dat: None, expected 'B\x00,\x01\x0c\x00\x00\x00'
+      err: ./program: error while loading shared libraries: libcob.so.4: cannot open shared object file: No such file or directory
+           
+DIFF  327-GC r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: M.cbl:14:29: only a number can have a numeric VALUE
+           M.cbl:18:28: X is not a number
+           
+DIFF  327-GC c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: [compile] M.cbl:14:29: only a number can have a numeric VALUE
+           M.cbl:18:28: X is not a number
+           
+DIFF  327-GC J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: [java] M.cbl:14:29: only a number can have a numeric VALUE
+           M.cbl:18:28: X is not a number
+           
+DIFF  327-GC B exit=127 out=''
+      ! exit 127, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: ./program: error while loading shared libraries: libcob.so.4: cannot open shared object file: No such file or directory
+           
+DIFF  327-mf r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: M.cbl:14:29: only a number can have a numeric VALUE
+           M.cbl:18:28: X is not a number
+           
+DIFF  327-mf c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: [compile] M.cbl:14:29: only a number can have a numeric VALUE
+           M.cbl:18:28: X is not a number
+           
+DIFF  327-mf J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: [java] M.cbl:14:29: only a number can have a numeric VALUE
+           M.cbl:18:28: X is not a number
+           
+DIFF  327-mf B exit=127 out=''
+      ! exit 127, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: ./program: error while loading shared libraries: libcob.so.4: cannot open shared object file: No such file or directory
+           
+DIFF  327-ibm r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: M.cbl:14:29: only a number can have a numeric VALUE
+           M.cbl:18:28: X is not a number
+           
+DIFF  327-ibm c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: [compile] M.cbl:14:29: only a number can have a numeric VALUE
+           M.cbl:18:28: X is not a number
+           
+DIFF  327-ibm J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: [java] M.cbl:14:29: only a number can have a numeric VALUE
+           M.cbl:18:28: X is not a number
+           
+DIFF  327-ibm B exit=127 out=''
+      ! exit 127, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: ./program: error while loading shared libraries: libcob.so.4: cannot open shared object file: No such file or directory
+           
+DIFF  327-bs2000 r exit=2 out=''
+      ! exit 2, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: there are no rules GC+BS2000; use the path of a .toml file, or one of common, IBM-run, GC-run, MF-run, RM-run, HITACHI-run, FUJITSU-run, IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM, GC+IBM, GC+MF, GC+COBOL85, GC+MVS, GC+ACU, GC+RM, GC+GCOS, GC-LP64, GC-LLP64
+           
+           Usage: cobaltite <command> [options] <arguments>
+           
+           Commands:
+             parse <source>... [-o <target>]  Parse COBOL files or folders to XML (like
+                                              Java's ToXml). Without -o, a single file's
+                                              XML goes to standard output.
+             query <xpath> <source>...        Parse, then evaluate an XPath expression
+                                              on each syntax tree.
+             batch 
+DIFF  327-bs2000 c exit=2 out=''
+      ! exit 2, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: [compile] there are no rules GC+BS2000; use the path of a .toml file, or one of common, IBM-run, GC-run, MF-run, RM-run, HITACHI-run, FUJITSU-run, IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM, GC+IBM, GC+MF, GC+COBOL85, GC+MVS, GC+ACU, GC+RM, GC+GCOS, GC-LP64, GC-LLP64
+           
+           Usage: cobaltite <command> [options] <arguments>
+           
+           Commands:
+             parse <source>... [-o <target>]  Parse COBOL files or folders to XML (like
+                                              Java's ToXml). Without -o, a single file's
+                                              XML goes to standard output.
+             query <xpath> <source>...        Parse, then evaluate an XPath expression
+                                              on each syntax tree
+DIFF  327-bs2000 J exit=2 out=''
+      ! exit 2, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: [java] there are no rules GC+BS2000; use the path of a .toml file, or one of common, IBM-run, GC-run, MF-run, RM-run, HITACHI-run, FUJITSU-run, IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM, GC+IBM, GC+MF, GC+COBOL85, GC+MVS, GC+ACU, GC+RM, GC+GCOS, GC-LP64, GC-LLP64
+           
+           Usage: cobaltite <command> [options] <arguments>
+           
+           Commands:
+             parse <source>... [-o <target>]  Parse COBOL files or folders to XML (like
+                                              Java's ToXml). Without -o, a single file's
+                                              XML goes to standard output.
+             query <xpath> <source>...        Parse, then evaluate an XPath expression
+                                              on each syntax tree.
+            
+DIFF  327-bs2000 B exit=127 out=''
+      ! exit 127, expected 0
+      ! output '', expected '[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+      err: ./program: error while loading shared libraries: libcob.so.4: cannot open shared object file: No such file or directory
+           
+DIFF  328-release r exit=0 out='\x01\x00\n,\x01\n7 \n'
+      ! output '\x01\x00\n,\x01\n7 \n', expected '00300\n08247\n65535\n'
+      err: 
+DIFF  328-release c exit=0 out='\x01\x00\n,\x01\n7 \n'
+      ! output '\x01\x00\n,\x01\n7 \n', expected '00300\n08247\n65535\n'
+      err: 
+DIFF  328-release J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '00300\n08247\n65535\n'
+      err: [java] M.cbl:11:11: not supported in Java: a group with this item is used as a whole
+           
+DIFF  328-release B exit=127 out=''
+      ! exit 127, expected 0
+      ! output '', expected '00300\n08247\n65535\n'
+      err: ./program: error while loading shared libraries: libcob.so.4: cannot open shared object file: No such file or directory
+           
+shown 329-float r exit=0 out='+1.250E+01 00012500\n+2.500E+02 00250000\n'
+      err: 
+shown 329-float c exit=0 out='+1.250E+01 00012500\n+2.500E+02 00250000\n'
+      err: 
+shown 329-float J exit=0 out='+1.250E+01 00012500\n+2.500E+02 00250000\n'
+      err: M.cbl:24:16: note: SH has no sign, so a negative number loses it here
+           M.cbl:24:16: note: SH can lose the first digits of a large number here
+           M.cbl:29:12: note: Q has no sign, so a negative number loses it here
+           M.cbl:29:12: note: Q can lose the first digits of a large number here
+           
+EQUAL 329-any r exit=0 out='[abc     ]\n[123]\n'
+EQUAL 329-any c exit=0 out='[abc     ]\n[123]\n'
+EQUAL 329-any J exit=1 out=''
+shown 329-any K exit=1
+EQUAL 330-MF-plain r exit=0 out='1\n'
+EQUAL 330-MF-plain c exit=0 out='1\n'
+EQUAL 330-MF-plain J exit=0 out='1\n'
+EQUAL 330-MF-plain k exit=0
+DIFF  330-MF-debug r exit=0 out='2\n'
+      ! exit 0, expected not 0
+      ! output '2\n', expected ''
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: 
+DIFF  330-MF-debug c exit=0 out='2\n'
+      ! exit 0, expected not 0
+      ! output '2\n', expected ''
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: 
+DIFF  330-MF-debug J exit=0 out='2\n'
+      ! exit 0, expected not 0
+      ! output '2\n', expected ''
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: M.cbl:25:29: note: C can lose the first digits of a large number here
+           
+DIFF  330-MF-debug k exit=0
+      ! exit 0, expected not 0
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: 
+EQUAL 330-MF-x r exit=0 out='2\n'
+EQUAL 330-MF-x c exit=0 out='2\n'
+EQUAL 330-MF-x J exit=0 out='2\n'
+EQUAL 330-MF-x k exit=0
+EQUAL 330-IBM-plain r exit=0 out='1\n'
+EQUAL 330-IBM-plain c exit=0 out='1\n'
+EQUAL 330-IBM-plain J exit=0 out='1\n'
+EQUAL 330-IBM-plain k exit=0
+DIFF  330-IBM-debug r exit=0 out='2\n'
+      ! exit 0, expected not 0
+      ! output '2\n', expected ''
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: 
+DIFF  330-IBM-debug c exit=0 out='2\n'
+      ! exit 0, expected not 0
+      ! output '2\n', expected ''
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: 
+DIFF  330-IBM-debug J exit=0 out='2\n'
+      ! exit 0, expected not 0
+      ! output '2\n', expected ''
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: M.cbl:25:29: note: C can lose the first digits of a large number here
+           
+DIFF  330-IBM-debug k exit=0
+      ! exit 0, expected not 0
+      ! not told: is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does
+      err: 
+EQUAL 330-IBM-x r exit=0 out='2\n'
+EQUAL 330-IBM-x c exit=0 out='2\n'
+EQUAL 330-IBM-x J exit=0 out='2\n'
+EQUAL 330-IBM-x k exit=0
+DIFF  331 r exit=1 out=''
+      ! exit 1, expected 0
+      ! file orders.txt: None, expected '101:\x82è\x82ñ\x82²\ntrace\n102:\x97\x9c\ntrace\n'
+      err: ORDERS.cbl:39:27: a program in another one cannot have RETURNING
+           ORDERS.cbl:41:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  331 c exit=1 out=''
+      ! exit 1, expected 0
+      ! file orders.txt: None, expected '101:\x82è\x82ñ\x82²\ntrace\n102:\x97\x9c\ntrace\n'
+      err: [compile] ORDERS.cbl:39:27: a program in another one cannot have RETURNING
+           ORDERS.cbl:41:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  331 J exit=1 out=''
+      ! exit 1, expected 0
+      ! file orders.txt: None, expected '101:\x82è\x82ñ\x82²\ntrace\n102:\x97\x9c\ntrace\n'
+      err: [java] ORDERS.cbl:39:27: a program in another one cannot have RETURNING
+           ORDERS.cbl:41:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+           
+shown 331 K exit=1
+shown 331 L exit=0
+DIFF  331-acu r exit=3 out='M 3 -01\n'
+      ! exit 3, expected 0
+      ! output 'M 3 -01\n', expected 'M 3 -01\nO1 -13\nO2 -13\nO1 -13\nM 3 -01\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:11:12: there is no program "ORDERS"
+           
+DIFF  331-acu c exit=3 out='M 3 -01\n'
+      ! exit 3, expected 0
+      ! output 'M 3 -01\n', expected 'M 3 -01\nO1 -13\nO2 -13\nO1 -13\nM 3 -01\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:11:12: there is no program "ORDERS"
+           
+DIFF  331-acu J exit=3 out='M 3 -01\n'
+      ! exit 3, expected 0
+      ! output 'M 3 -01\n', expected 'M 3 -01\nO1 -13\nO2 -13\nO1 -13\nM 3 -01\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:9:12: note: Q has no sign, so a negative number loses it here
+           M.cbl:11:12: note: CALL of ORDERS, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it
+           ORDERS.cbl:9:12: note: N can lose the first digits of a large number here
+           ORDERS.cbl:10:12: note: Q has no sign, so a negative number loses it here
+           M.cbl:11:12: there is no program "ORDERS"
+           
+TOTAL 257 runs, judged 227, equal 72, different 155
+pool-run: sccache: Compile requests 150 Cache hits 94 Cache misses 18 Non-cacheable calls 33 
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any  'bash it307/go.sh'  15.55s user 1.23s system 16% cpu 1:40.67 total

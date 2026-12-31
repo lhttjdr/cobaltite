@@ -327,6 +327,39 @@ fn directives_of_the_user() {
     assert_eq!(refused(&ours, "TRUNC-INC\"8\"", Place::Outside), ["not supported: the option TRUNC-INC\"8\", which our release lost"]);
 }
 
+/// `set = 'never'` in a file of the user: in the source a form which changes nothing is taken with a warning, and one which changes something is
+/// refused, as for the directives whose pages say so (HRCDRHCDIR0X); from outside the source both are taken.
+#[test]
+fn a_directive_of_the_user_which_cannot_be_in_the_source() {
+    let of = |place: &str| {
+        let text = format!(
+            "[directive.OUR-MODE]\npage = 'our handbook, 3'\n{place}\n[[directive.OUR-MODE.form]]\nplain = true\nrules = {{ 'run.division-by-zero' = 'dividend' }}\n[[directive.OUR-MODE.form]]\nno = true\nnothing = true\n"
+        );
+        load("directive-never", &format!("{OURS}{text}")).unwrap()
+    };
+    let rules = of("set = 'never'");
+    let given = |line: &str, place: Place| Settings::new(rules.clone()).apply_in_source(&Line::Set(line.into()), place);
+    for place in [Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+        assert_eq!(given("OUR-MODE", place), (vec!["not supported: the option OUR-MODE, in the source, as its page does not let it be in $SET (our handbook, 3), and it changes what the program does: give it outside the source, as with --directives".to_string()], vec![]));
+        assert_eq!(given("NOOUR-MODE", place), (vec![], vec!["the directive NOOUR-MODE in the source is taken here, but its page does not let it be in $SET (our handbook, 3): leave it out, or give it with --directives".to_string()]));
+    }
+    assert_eq!([given("OUR-MODE", Place::Outside), given("NOOUR-MODE", Place::Outside)], [(vec![], vec![]), (vec![], vec![])]);
+}
+
+/// `set` on a form in a file of the user holds for that form, of a directive of its own and of a built-in one (LIST, HRCDRHCDIR43).
+#[test]
+fn a_form_of_the_user_with_a_place_of_its_own_hrcdrhcdir43() {
+    let text = "[directive.OUR-MODE]\npage = 'our handbook, 3'\n\
+        [[directive.OUR-MODE.form]]\nplain = true\nnothing = true\n\
+        [[directive.OUR-MODE.form]]\nno = true\nnothing = true\nset = 'never'\n\
+        [[directive.LIST.form]]\nany = true\nset = 'any'\n";
+    let rules = load("directive-form-set", &format!("{OURS}{text}")).unwrap();
+    let given = |line: &str| Settings::new(rules.clone()).apply_in_source(&Line::Set(line.into()), Place::BeforeAll);
+    assert_eq!(given("NOOUR-MODE"), (vec![], vec!["the directive NOOUR-MODE in the source is taken here, but its page does not let it be in $SET (our handbook, 3): leave it out, or give it with --directives".to_string()]));
+    assert_eq!(given("OUR-MODE"), (vec![], vec![]));
+    assert_eq!(given("LIST\"a.lst\""), (vec![], vec![]));
+}
+
 /// FLAGCD is in the books up to level 12 only (HRCDRHCDIR01 has none), and does there what it does also where the file of a
 /// user says that a later release has it.
 #[test]

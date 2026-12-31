@@ -86,7 +86,7 @@ final class CobolByteFiles {
     }
 
     /** `locks` are those of this run: of the file, of those which others can be beside, and of a reader which denies writing; null without one. */
-    private record Handle(FileChannel file, Path path, Mode mode, CobolFile.RunLock[] locks) {
+    private record Handle(FileChannel file, Path path, Mode mode, CobolFile.RunLock[] locks, boolean needsAlone) {
 
         void close() {
             try {
@@ -94,11 +94,14 @@ final class CobolByteFiles {
             } catch (IOException e) {
                 // What was written is with the system already.
             }
-            freeAll(locks);
+            freeAll(locks, needsAlone);
         }
     }
 
-    private static void freeAll(CobolFile.RunLock[] locks) {
+    private static void freeAll(CobolFile.RunLock[] locks, boolean needsAlone) {
+        if (needsAlone) {
+            locks[0].giveAlone();
+        }
         for (CobolFile.RunLock lock : locks) {
             free(lock);
         }
@@ -373,6 +376,11 @@ final class CobolByteFiles {
             return DENIED;
         }
         FileChannel channel = null;
+        // From here on each way out gives it back.
+        boolean needsAlone = !changes.onlyReads() && locks[0] != null;
+        if (needsAlone) {
+            locks[0].needAlone();
+        }
         try {
             String left = CobolFile.leftBeside(path, changes.writes && locks[0] != null);
             if (left != null) {
@@ -401,10 +409,10 @@ final class CobolByteFiles {
             throw e;
         } finally {
             if (channel == null) {
-                freeAll(locks);
+                freeAll(locks, needsAlone);
             }
         }
-        OPEN.put(++last, new Handle(channel, path, mode, locks));
+        OPEN.put(++last, new Handle(channel, path, mode, locks, needsAlone));
         byte[] handle = ByteBuffer.allocate(4).order(ByteOrder.nativeOrder()).putInt(last).array();
         at.put(4, 0, chars(handle, 4));
         return 0;
@@ -485,7 +493,8 @@ final class CobolByteFiles {
 
     private static boolean isFree(Path mark) {
         try {
-            return CobolFile.RunLock.ofThisRun(mark) != null || CobolFile.RunLock.isFree(mark, TRIES);
+            CobolFile.RunLock own = CobolFile.RunLock.ofThisRun(mark);
+            return own != null ? !own.isWithOthers(TRIES) : CobolFile.RunLock.isFree(mark, TRIES);
         } catch (IOException e) {
             return true;
         }

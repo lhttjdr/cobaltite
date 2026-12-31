@@ -53,7 +53,8 @@ Related: [effects of the directives](../dialects/compatibility/option-effects.md
 | `a subscript of … is …: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too …` | The program has `NOBOUND`, or a directive which sets it, and the subscript leads outside the table | [Correct the subscript, or see what the directives do](table-bounds.md) |
 | `not supported: opening …, an indexed file, whose SELECT has IDXFORMAT"0" and this statement IDXFORMAT"3" …` | `IDXFORMAT` or `FILETYPE` comes between the `SELECT` and the `OPEN` | [Set it before the `SELECT`](#directives-in-the-middle-of-a-program) |
 | `not supported: opening …, an indexed file, whose SELECT has KEYCHECK and this statement NOKEYCHECK …` | `KEYCHECK` or `NOKEYCHECK` comes between the `SELECT` and the statement which opens the file | [Set it before the `SELECT`](#directives-in-the-middle-of-a-program) |
-| `not supported: the option … behind the first statement of a program: its page lets it be in any $SET …` | `SWITCH-TYPE` and `REMAINDER` are one for the whole program here | [Set it before the first statement](#directives-in-the-middle-of-a-program), if it is for the whole program |
+| `not supported: … with SWITCH-TYPE"2", as … is used with SWITCH-TYPE"1": a program has one kind of switches here …` | Statements before and behind a `SWITCH-TYPE` with another value use a switch, and a program has one kind of switches here | [Set it before the first of them, or behind the last](#directives-in-the-middle-of-a-program) |
+| `not supported: the option …, which is not before the first line of COBOL code …` | The directive has to stand before `IDENTIFICATION DIVISION`, also where it changes nothing | [Move the line, or take it out](#directives-in-the-middle-of-a-program) |
 | `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64` are one for the whole program here | [Set it before the program](#directives-in-the-middle-of-a-program), if it is for the whole program |
 | `not supported: …, a COMP-6 item of 11 digits or more with COMP-6"1" …` | A null byte is before such an item, and no page tells whether it counts in a table, in the record of a file, or where the item redefines one of another kind | Take `COMP-6"1"` away if the data is packed decimal; else put the item into a group: `05 T OCCURS 2.` with `10 A PIC 9(11) COMP-6.` in it |
 | `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | An item with `SYNC` has another size, such as 3 bytes | Give the item a size of 2, 4 or 8 bytes, or take `SYNC` away: `NOMFSYNC` does the same for all |
@@ -717,7 +718,61 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 ```
 
 - **Who is affected by `KEYCHECK`:** a program with `$SET NOKEYCHECK` or `KEYCHECK` between the `SELECT` of an indexed file and its `OPEN`. It stops at the `OPEN`; move the directive before the `SELECT`.
-- **Not yet within a program:** `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64`; and `SWITCH-TYPE` and `REMAINDER` behind the first statement.
+- **Not yet within a program:** `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64`; `SWITCH-TYPE` between two statements which use a switch, and `RETRYLOCK` between two `READ` statements for one file.
+
+**`REMAINDER` and `SWITCH-TYPE` count from their `$SET` on, as the others** (HRCDRHCDIR96, HRCDRHCDIR6V): each `DIVIDE` goes by the last `REMAINDER` before it in the source. A program with one of them behind its first statement was refused; it runs now. It is still refused where statements before and behind a `SWITCH-TYPE` with another value use a switch: write the `$SET` before the first of them or behind the last. `RETRYLOCK` between two `READ` statements for one file stays refused.
+
+**A directive which has to stand first is refused behind the first line of code, also where it changes nothing** (HRCDRHCDIR0X, HHBUCHCOMP08). These ran there without a word, and stop the program now:
+
+- `NOACU`, `ACUUNDERSCORE`, `NOACUUNDERSCORE`, `NOCHECKREFMOD`, `COLLECTION`, `COLLECTION"…"`, `NOCOLLECTION`, `NOCOMMAND-LINE-LINKAGE`, `NOCOMS85`, `COPYSEARCH"MF"`, `COPYSEARCH"RM"`, `COPYSEARCH"RM-EXPANDED"`, `NODISPLAYAT`, `DPC-IN-DATA"XML"`, `EBC-COL-SEQ"1"`, `FASTINIT`, `GNTLITLINKSTD`, `NOGNTLITLINKSTD`, `NOHOSTRW`, `NOILCLR`, `NOILCUTPREFIX`, `NOILOPTIMIZEDATA`, `NOILSMARTLINKAGE`, `NOILSMARTRESTRICT`, `NOILSMARTSERIAL`, `NOINIT-BY-TYPE`, `INITPTR`, `JAVA-CALLABLE`, `NOJAVA-CALLABLE`, `NOJVMDECIMAL`, `NOMAINFRAME-FLOATING-POINT`, `NOMANAGED-FNC-PARAM-BY`, `METHODDEFAULT"REFERENCE"`, `NLS-CURRENCY-LENGTH"…"`, `NONUMPROC`, `NORMFILEERRORS`, `RTNCODE-TYPE"COMP"`, `NOSIGNDISCARD`, `SORTTYPE"DFSORT"`, `XMLPARSE"XMLSS"`
+- From 11.0 on `NOJVMCLASSPATH`, `NOJVMTARGET`, `NOILSTRINGLOAD`, and from 12.0 on `NOSYNC`. `NOJVMTARGET` and `NOILSTRINGLOAD` before 11.0, and `NOSYNC` before 12.0, are taken as before: no page here says that they stand first.
+- Up to 4.0 `NOCALLMCS` and `COMS85`
+- Up to 2.3 Update 2 `NOFASTINIT`, `NOHOSTSIGNS` and `NOTRUNCALLNAME`
+- Up to 2.2 Update 2 `COMP5-BYTE-ORDER"NATIVE"`
+
+Before 2.3 `NLS-CURRENCY-LENGTH"…"` is taken there as before, as these versions have no page of it.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TOTALS.
+       PROCEDURE DIVISION.
+           DISPLAY "done".
+      $SET NOCOMS85
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF TOTALS.cbl
+```
+
+```
+not supported: the option NOCOMS85, which is not before the first line of COBOL code (HRCDRHCDIR22: "$SET: 初期", Initial, HRCDRHCDIR0X)
+```
+
+What to do: put the line before `IDENTIFICATION DIVISION`, or take it out. Other forms of these directives were refused there before. `NOJVMCLASSPATH` from 2.1 to 10.0 may not stand in `$SET` at all, as the directives of the next paragraph, and is taken with `PRT003`.
+
+**A directive which its page does not allow in `$SET` is taken, and `check` and `lint` tell it** (`PRT003`): `COBIDY`, `CONFIRM`, `COPYLBR`, `DATE`, `ECHOALL`, `ERRLIST`, `FCD3`, `FLAGSINEDIT`, `IDYSRCPATH`, `NOILINCREMENTALBUILD`, `INT`, `NOLNKALIGN`, `PREPLIST`, `PROFILE`, `REFNO`, `TIME`, `VERBOSE`, `NOWB`, `NOWB2`, `NOWB3`, `NODOTNET`, `NOILGEN`, `NOJVMGEN`. So are `NOJVMCLASSPATH` up to 10.0 (from 11.0 on `JVMCLASSPATH` has to stand before the first line of code), and the forms `LIST"filename"`, `LIST()`, `PRINT"filename"` and `PRINT()`; `LIST`, `NOLIST`, `PRINT` and `NOPRINT` without a destination may stand anywhere. `check` prints a remark and ends with 0; `lint` prints a warning and ends with 1. None changes what the program does here: take the line out, give the directive with `--directives`, or [turn the rule off](lint.md).
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TIMED.
+       PROCEDURE DIVISION.
+           DISPLAY "done".
+      $SET TIME
+           STOP RUN.
+```
+
+```
+cobaltite lint --dialect MF TIMED.cbl
+```
+
+```
+the directive TIME in the source is taken here, but its page does not let it be in $SET (HRCDRHCDIR70): leave it out, or give it with --directives
+```
+
+**`PROGID-INT-NAME` behind the beginning of the program stops it; an earlier Cobaltite took it there without a word:** `not supported: the option PROGID-INT-NAME, which is not before the first program`. Put it before `IDENTIFICATION DIVISION`, or take it out: it changes [the name by which a `CALL` finds the file](program-names.md#a-program-called-by-the-name-of-its-file). `INT`, `GNT` and `OBJ` with a name change that too, but only before `IDENTIFICATION DIVISION` or with `--directives`; behind it the program runs and the file keeps its name. `INT` in the source is told with `PRT003`, `GNT` and `OBJ` are not.
+
+**Server Express (`MF:SX-2.0` to `MF:SX-5.0`, and `MF:LEVEL-11`, which stands for 2.2): `REMAINDER` has to stand first** (cyadir), and is refused behind the first line of code. That holds for `REMAINDER"1"` too, which changes nothing and ran there: take it out, or put it before `IDENTIFICATION DIVISION`. What a `DIVIDE` gives does not change: `REMAINDER"1"` is the default.
 
 ## Names longer than IDENTIFIERLEN
 

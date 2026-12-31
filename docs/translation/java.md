@@ -671,7 +671,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   puts a number into such an item, is a port of `Editing::edit_by_symbols` and gets the same codes, with the
   digits and the scale of the picture (`edited`).
 - **HOST-NUMMOVE and HOST-NUMCOMPARE** of Micro Focus (HRCDRHCDIR8U, HRCDRHCDIR8T): a `MOVE` of a numeric item of
-  `USAGE DISPLAY` and a comparison with one stop the program when its characters are not a valid number, as in `run`;
+  `USAGE DISPLAY`, also by `INTO` and `FROM`, and a comparison with one stop the program when its characters are not a valid number, as in `run`;
   a valid number is moved and compared as without the directives. An item which Java keeps as a number without its
   characters, not in an area, can only be a valid number: no guard is written for it and its class `NUMERIC` is true.
   The IR lowers the checks as `Operation::Fail` for a `MOVE` (`check_moved`) and `Condition::Fail` in a comparison; Java writes the guard with the `MOVE`
@@ -1303,7 +1303,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   interpreter, whose states `KeyedFile.Reading` copies. For Micro Focus, `locksRecords(...)` says how the file
   locks its records, by its `LOCK MODE` and the directives, and `reading(...)` gives a `READ` its phrase for locks.
   `UNLOCK` (`unlock(...)`) frees those locks, and `COMMIT` and `ROLLBACK` those of all files
-  (`CobolFile.freeAllRecords()`). For GnuCOBOL there are no locks, and `UNLOCK` only sets the `FILE STATUS`.
+  (`CobolFile.freeAllRecords()`). For GnuCOBOL there are no locks for records, and `UNLOCK` only sets the `FILE STATUS`.
 - **The rules for files** are each followed alone, as in the interpreter: `asGnuCobol()` for the
   statuses of GnuCOBOL (`files.status`), `counted()`, `varying()` or `headed(...)` for the length before a record
   (`files.length-of-record`), for a file with keys too: an indexed file with `headed()` has the same bytes as one of `run`, `ofMicroFocus()` for lines (`files.line-sequential`), and `over(...)` and, for a relative file, `keepsRest()` for the rest of the

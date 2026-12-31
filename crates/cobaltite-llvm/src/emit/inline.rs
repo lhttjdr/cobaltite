@@ -721,12 +721,41 @@ impl Gen<'_> {
         }
     }
 
+    /// [GC] Whether an expression has an item of 4 bytes without a sign: an operand of the rules of one integer.
+    fn has_unsigned_4_byte(e: &Expression) -> bool {
+        match e {
+            Expression::Item(p) => {
+                matches!(&*p.kind, Kind::Number(n)
+                    if !n.signed && n.scale == 0 && p.size == 4
+                        && matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. }))
+            }
+            Expression::Negate(e) => Self::has_unsigned_4_byte(e),
+            Expression::Binary { left, right, .. } => Self::has_unsigned_4_byte(left) || Self::has_unsigned_4_byte(right),
+            _ => false,
+        }
+    }
+
     /// COMPUTE and the like, if it can be in the code: then it is, and this gives true.
     /// Not where a size error without ON SIZE ERROR can leave a target undefined (`unchecked`): the runtime ends the
     /// program then, as the interpreter does.
     pub(super) fn inline_compute(&mut self, value: &Expression, stores: &[Store], checked: bool, continues: bool, unchecked: Unchecked) -> bool {
         // Nor where the runtime asks for the sign of a zero ([`Store::asks_sign_of_zero`]).
         if !self.may_inline() || stores.iter().any(|s| s.asks_sign_of_zero) {
+            return false;
+        }
+        // [GC] One integer in the bits (design/move-arithmetic.md): an unsigned receiver, or an operand of 4 bytes without a
+        // sign, is left to the runtime, which knows the bits of the receiver and the signed 32-bit amount.
+        if unchecked.adds_small()
+            && (stores.iter().any(|s| matches!(&*s.to.kind, Kind::Number(n) if !n.signed))
+                || Self::has_unsigned_4_byte(value)
+                || stores.iter().filter_map(|s| s.with.as_ref()).any(Self::has_unsigned_4_byte))
+        {
+            return false;
+        }
+        // [GC] The step of PERFORM VARYING keeps the bits of a cut BINARY receiver (rule 1a).
+        if unchecked.steps()
+            && stores.iter().any(|s| matches!(&*s.to.kind, Kind::Number(n) if n.scale == 0 && n.repr == Repr::Binary))
+        {
             return false;
         }
         let numbers = arithmetic::computed_with(self.rules(), value, stores);

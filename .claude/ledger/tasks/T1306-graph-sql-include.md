@@ -2,14 +2,14 @@
 id: T1306
 title: Graph: EXEC SQL INCLUDE makes no Copybook node and no COPIES edge
 short: 流程图缺少 EXEC SQL INCLUDE 引入的 copybook
-state: doing
+state: blocked
 priority: high
 size: M
 estimate_h: 6
 owner: task-investigator
 worktree: /home/demo/Workspaces/koopa-rs-t1306
 branch: t1306
-depends: [T1213]
+depends: [T1213, T1178, T1316]
 claims: []
 progress: 0
 ---
@@ -19,6 +19,9 @@ progress: 0
 Found 2026-12-31 beside the review of T1213, tried on the main binary of 12-30 (/home/demo/tmp/incl: src/P.cbl with EXEC SQL INCLUDE HVARS and COPY CVARS): graph.ndjson has a Copybook node and a COPIES edge for CVARS and none for HVARS, and says nothing of it; the DataItem HV has its file but no property copy, CV has one. find copybooks, find copies and the manifest (incremental) have both. The user's indexer reads the graph, and Pro*COBOL code uses INCLUDE everywhere. Also to settle: -INC and ++INCLUDE; an INCLUDE which was not found (found: false, as for COPY); SQLCA and SQLDA; nested INCLUDE and COPY; the line and column of the statement; schema and docs/ai/graph-export (en, zh, ja), changed ids in the incremental lists.
 
 ## Log
+
+- 2026-12-31 19:32 pm: design passed (0be8ea259c, slice 2). Code waits for T1316, T1213 (307) and T1178 in main; level 1 of -INC and ++INCLUDE must not come in through the new list (GRI-043); left_as_words keeps the exemptions of SQLCA, SQLDA and COPY RESOURCE.
+
 
 Decisions of the PM on section 8 of studies/T1306.md (2026-12-31 18:00):
 - D1 (b): the edge tells the form (COPY, INCLUDE, -INC, ++INCLUDE), as Pro*COBOL reads their texts differently; one change of the format together with that of T1268 if that raises it too.
@@ -30,13 +33,25 @@ Decisions of the PM on section 8 of studies/T1306.md (2026-12-31 18:00):
 
 - 2026-12-31 17:56 task-investigator: study in studies/T1306.md (pages, programs tried in four runs of the pool, readers, neighbours, 9 assumptions, 4 slices, 7 decisions). Size is M, not S: about 6 h against 3. INCLUDE done leaves no node in the tree; -INC and ++INCLUDE leave one which the graph does not read. Beside the brief: wrong `copy` after a COPY of the same book, two COPIES edges with one id, COPY outside a program not told.
 - 2026-12-31 17:56 task-investigator: one trial (places in messages of run, ir and Java) not run: the pool machine i-0cf5d474bea9efec0 has 5 GB free. Own folder there removed.
+- 2026-12-31 18:13 feasibility-checker: study passed (section 9). A5 proved without a node in the tree; A8 proved and worse: Java refuses a member which is included twice. Cut: `copy` from the token first, then vertex and edge; D7 as a task of its own. Review points: selfcheck/T1306-points.md. Trial code taken out of the worktree, nothing committed.
+
+- 2026-12-31 19:01 internal-designer: main merged. Design in two commits: 5eaca8d4a3 slice 1 (design/copied-text.md, CPT, is T1316 and the graph's `copy`), fd36a476ee slice 2 (design/graph-inclusions.md, GRI). Rule tried as a throwaway change in the pool, taken out; log selfcheck/T1306-logs/rule-against-rows.log.
+- Settled: behind a parse error no edge, `unplaced_copies` in the manifest. BASIS needs no rule of its own, the BASIS statement gives no edge. ArcadeDB 26.12.1 imports a double id, then the unique index of schema.sql fails. delete.jsonl never names a COPIES edge.
+- Against the study: a missing INCLUDE of a literal has no node includeStatement, so its words are asked. Appending to a coverage file of an older version would double statements: step 5 of slice 1.
+- Found beside it: two EXEC SQL INCLUDE on one line, the second is not done and the file is not parsed (SAMEL). Java refuses a statement which REPLACE writes twice (CPT-020).
+- 2026-12-31 19:28 internal-designer: return of 19:08 answered, 0be8ea259c. Statements which were not done come from the stages which parsed them, so each Missing has an edge or an entry (40 of 40 warnings over the test sources in four settings). Table of every place where a unit is made, reused, cut; levels and --program in rows and matrix (GRI-033 to 039, 064 to 068).
 
 ## Time
 
 - 2026-12-31 17:47 → 17:57 task-investigator (10 min)
+- 2026-12-31 18:02 → 2026-12-31 18:13 feasibility-checker (from the first trial file; 11 min)
+
+- 2026-12-31 18:13 → 2026-12-31 19:01 internal-designer
+- 2026-12-31 19:08 → 2026-12-31 19:28 internal-designer (with T1316)
 
 ## Result
 
 Study: studies/T1306.md. Trials: /home/demo/.cobaltite/scratch-moved/T1306/trials/.
+Design: 5eaca8d4a3, fd36a476ee on t1306. Generators of the trials: ~/.cobaltite/scratch-moved/T1306/design.
 
 ## Notes for others

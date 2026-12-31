@@ -261,6 +261,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
 | `UCA081` | `unspecified.calls.user-function-without-a-result-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA082` | `unspecified.calls.unquoted-program-id-with-case-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA083` | `unspecified.calls.two-names-of-one-file-mf` | unknown | MF | refuse |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -304,6 +305,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCI050` | `unspecified.cics.header-after-eventual` | unknown | CICS | refuse |
 | `UCI051` | `unspecified.cics.commarea-and-channel` | unknown | CICS | refuse |
 | `UCI052` | `unspecified.cics.item-in-record-of-eib-address` | unknown | CICS | refuse |
+| `UCI053` | `unspecified.cics.key-length-after-zero` | unknown | CICS | refuse |
+| `UCI054` | `unspecified.cics.key-length-zero-with-equal` | undefined | CICS | refuse |
+| `UCI056` | `unspecified.cics.browse-position-after-notfnd` | unknown | CICS | refuse |
 | `UDI001` | `unspecified.directives.command-line-ebcdic` | unknown | MF | refuse |
 | `UDI003` | `unspecified.directives.flag-lacks` | unknown | MF | refuse |
 | `UDI004` | `unspecified.directives.noacu-after-acu` | unknown | MF | refuse |
@@ -367,6 +371,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI083` | `unspecified.directives.binlit-numeric-size` | unknown | MF | refuse |
 | `UDI084` | `unspecified.directives.native-ebcdic-place` | unknown | MF | refuse, unguaranteed |
 | `UDL004` | `unspecified.dli.short-concatenated-key` | unknown | DLI | refuse |
+| `UDL005` | `unspecified.dli.first-and-last-of-insert` | unknown | DLI | refuse |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -888,11 +893,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` の結果が、引用符のない `PROGRAM-ID. sub.` が `sub`（HRCDRHCDIR1R）か `SUB`（HRLHLHCLANU005）かで変わるとき、その文で判定します。`ON EXCEPTION` のない `CALL` が一方の読み方でだけ先へ進めるときは、その実行全体の読み方が決まり、その後は判定しません。
   - `NOCASE` と `FOLD-CALL-NAME"LOWER"` では、名前に大文字がある `SET ... TO ENTRY` と `ADDRESS OF PROGRAM` でも判定します。この指令はその名前に影響しません（HRCDRHCDIR3F）。
   - `unguaranteed`：名前は書いたとおりです。Java はこの点で止まり、この水準を拒否します。
-- `UCI001` から `UCI052`（CICS）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles) にあります。
+- `UCA083`（MF）：一つのプログラムを自分の名前とファイルの名前の両方で呼び出す場合。対処は[ファイルの名前で呼び出すプログラム](using/program-names.md#a-program-called-by-the-name-of-its-file)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-file-names-of-programs)にあります。
+- `UCI001` から `UCI054` と `UCI056`（CICS）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。`UCI053` と `UCI054` の調査記録は [evidence.md](../evidence/cics-mq.md#cics-key-length-after-zero) に、`UCI056` のものは[別の節](../evidence/cics-mq.md#cics-browse-after-notfnd)に、ほかの各点のものは[共通の節](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)にあります。
+  - `UCI053`、`UCI054`、`UCI056` はブラウズについてのものです：[影響を受けるプログラムと代わりの書き方](execution/cics.md#browses-which-changed)。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。
   - `--unspecified unguaranteed`（または `measured`）を指定しても CICS の点は拒否されます。実行中に見つかる点は `refuse` レベルのテキストを、lowering 時に見つかる点はそのレベルが求められたが記録された選択がない（または実測してよい情報源がない）ことを示し、どちらも「no level accepts it」で終わります（`cics_points_are_refused_at_every_level`）。
   - 一覧のうち点ではないコードは、理由とともに `cics.toml` と `dli.toml` で退役扱いにしています。
 - `UDL004`（DL/I）：`EXEC DLI` の `KEYS` のバイト数がセグメントの連結キーより少ない場合。長さが `KEYLENGTH`、集団項目の反復の回数、書いた部分のどれによるかは問いません。マニュアルは `KEYLENGTH` が何かだけを述べ、短い場合の動作は述べていません（EXEC DLI Commands for CICS and IMS、SC18-7811-02、40 ページ）。受け入れるレベルはありません。DL/I には許可された実測元がなく、記録された選択もないためです。調査記録は [evidence.md](../evidence/cics-mq.md#cics-and-dli-short-concatenated-key) にあります。
+- `UDL005`（DL/I）：一つの検索引数にコマンドコード `F` と `L` がある `ISRT` で、セグメントが `insert = "here"` であり、キーのない、または同じキーの同じ型のセグメントがすでにある場合。ページはそれぞれのコードの働きを述べていますが（SC19-3647-01、28、218-220 ページ。SH20-9026-4、3.5 ページ）、両方を一緒に使った場合は述べていません。同じ理由で、受け入れるレベルはありません。代わりの書き方は [DL/I](execution/dli.md#calls-which-changed) にあります。調査記録は [evidence.md](../evidence/cics-mq.md#cics-and-dli-first-and-last) にあります。
 - `UDI006`：Visual COBOL の HRCDRHCDIR2J がその動作を未定義としています。受け入れるレベルはありません。
 - `UDI007`：`DBCS` のページは既定値を `NODBCS` としていますが（2.1 から 4.0 ではすべてのプラットフォームで、レベル 12 以降のほかのバージョンでは UNIX で）、既定の方言 `DIALECT"MF"` は `DBCS"3"` を設定します（HRCDRHCDIR2I、HRCDRHCDIR2P、HRCDRHCDIRB7、rhcdir2i、rhcdirb7）。すべてのプラットフォームのレベル 8 から 10 と、Windows のレベル 11 では `MF` の既定値がそう設定します（Object COBOL 4.1 の cyadir、System Reference Volume 2、B2433-90046、Net Express 3.0 と 3.1 の mcdire）。`DBCS` も `NODBCS` も与えずに DBCS 項目を使うプログラムは、既定では拒否されます。`unguaranteed` は警告付きで `DBCS"3"` を採り、`measured` は拒否します。MF には測定してよいソースがないためです。
 - `UDI008`：2.2 ～ 2.3 では `CHECKREFMOD` のページ（Enterprise Developer 2.3 の GUID-874F9C72）が部分参照の境界チェックをオンにし、制約はありませんが、チェックに失敗したときどうなるかを書いていません。同じマニュアルの HRCDRHCDIR0D はマネージ COBOL と書いています。これらのレベルの `$SET CHECKREFMOD` は、採る値がないため、ポリシーのどのレベルでも拒否します。2.3 Update 1 からはページがマネージ COBOL または JVM COBOL に限っており、ここではどちらも作りません。
@@ -1184,7 +1192,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UFI009`（MF）：行順ファイルで、`REWRITE` が行をより短い行で置き換えたとき、古い行の残りがどうなるか。この `REWRITE` は成功し（HRLHLHPDFB05）、長い行だけが誤りです（HRLHLPDF613U908）。既定では `REWRITE` で拒否し、ファイルは元のままです。`unguaranteed` は残りを空白で埋めます。この点と次の点で何をするか：[使い方](using/file-statuses.md)。調査の記録は[証拠](../evidence/micro-focus.md#mf-status-readonly-folder)にあります。
 - `UFI055`（MF）：存在しないフォルダーで、ファイルを作らない `OPEN` がどの状態になるか。35 は存在しないファイル（HRLHLPDF613U907）、9/009 はフォルダー（HRERRHRERR0B）のためのものです。既定では `OPEN` で拒否し、`unguaranteed` は 35 にします。`OPTIONAL` のファイルは 05、ファイルを作る `OPEN` は 9/009 です。2 点のテスト：`cobaltite-rules` の `status_points_hrlhlhpdfb05_hrlhlpdf613u907` と、`cobaltite-cli` の `file_cases` の FILES-281、287、493、494、503、504。
   - テスト：`cobaltite-interp` の `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209`、`extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（それぞれ既定と `unguaranteed` で）、`cobaltite-rules` の `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`、`cobaltite-java` の `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
-- `UFI052`（MF）：実行単位の別のプログラムが `ADVANCING` 付きで書く `EXTERNAL` のレコード順ファイルに、`ADVANCING` のない `WRITE` で書くこと。禁じるページはなく、何が書かれるかを述べたページもありません。一致が必要なのは名前とレコードの長さだけで（HRLHLHPDF409）、句のない `WRITE` の動作は行順ファイルとリスト装置についてだけ述べられています（HRLHLHPDFC0E）。既定では `WRITE` で拒否し、Java は実行前に拒否します。`unguaranteed` では `AFTER ADVANCING 1 LINE` としてレコードを書きます。`ASSIGN TO PRINTER` のファイルはこれに当たりません。テスト：`apps/cobaltite-cli/tests/compile` の `external-advancing-mf`、`external-advancing-level-mf`、`external-advancing-printer-mf`、`cobaltite-java` の `external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e`。
+- `UFI052`（MF）：実行単位の別のプログラムが `ADVANCING` 付きで書く `EXTERNAL` のレコード順ファイルに、`ADVANCING` のない `WRITE` で書くこと。ただし、そのプログラムの一つがファイルを可変形式で記述しているか、ファイルが装置、プロセス、または閉じている場合です。禁じるページはなく、何が書かれるかを述べたページもありません。一致が必要なのは名前とレコードの長さだけで（HRLHLHPDF409）、句のない `WRITE` の動作は行順ファイル、リスト装置、固定長のレコードについてだけ述べられています（HRLHLHPDFC0E）。すべてのプログラムが固定形式で記述したディスク上のファイルはこれに当たりません。レコード領域だけを書きます（[ファイル](using/files.md#advancing-のある-write-とない-write-が混在する帳票)）。既定では `WRITE` で拒否します。Java は、句のないプログラムが可変形式で記述していれば実行前に拒否します。句のないプログラムが固定形式で、別のプログラムが可変形式なら、既定では実行前に拒否し、`unguaranteed` では変換して `run` と同じように書きます。すべて固定形式でファイルが装置、プロセス、または閉じているときは、`WRITE` で拒否します。`unguaranteed` では `AFTER ADVANCING 1 LINE` としてレコードを書きます。`ASSIGN TO PRINTER` のファイルはこれに当たりません。テスト：`apps/cobaltite-cli/tests/compile` の `external-advancing-mf`、`external-advancing-level-mf`、`external-advancing-printer-mf`、`cobaltite-java` の `external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e`。
 - `UFI053`（MF）：Visual COBOL 4.0（レベル 19）以降で、別の種類の順ファイルに `RECORD DELIMITER IS LINE-SEQUENTIAL` または `BINARY-SEQUENTIAL` がある場合。HRLHLHPDF209 はこの句が編成を指定するとし、GUID-C343BC7C は `DIALECT"RM"` のときだけ指定するとしています（8.0 と 11.0 の GUID-DE0AF376 も同じ）。既定では拒否します。`unguaranteed` では、3.0 までと同じく句に効果がありません。`ORGANIZATION` に `LINE`、`RECORD`、`BINARY` のどれかがあるときと、どちらの読み方でも同じファイルになるときは、この点は関係しません。[evidence](../evidence/micro-focus.md#mf-record-delimiter) と[対処](using/record-delimiter.md)を参照。
 - `UFI054`（MF）：`ORGANIZATION BINARY SEQUENTIAL` と指令 `SEQUENTIAL"ADVANCING"` の組み合わせ。どちらに従うかを述べるページはありません。既定では拒否し、`unguaranteed` ではレコード順にします。[evidence](../evidence/micro-focus.md#mf-binary-sequential) を参照。
 - `UFI056`（GnuCOBOL 以外のすべての方言）：レコードの長さが有効でなく、しかもファイルがその文のために開かれていないか、`REWRITE` の前にレコードが読まれていないときの、`WRITE` や `REWRITE` の状態。2 つの状況にはそれぞれ状態があり、48、49、43 と 44 です。ISO は実装者に任せており、IBM と Micro Focus のページには書かれていません。既定ではその文で拒否し、何も書きません。`unguaranteed` は cobc 3.2 と同じくファイルの状態 48、49、43 を返します。[証拠](../evidence/README.md#state-before-length)と[影響を受けるプログラム](using/other-results.md#短すぎるか長すぎるレコード)を参照。テスト：`file_cases` の FILES-793 と FILES-798 から FILES-808。

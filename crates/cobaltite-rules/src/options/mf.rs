@@ -24,10 +24,11 @@ pub(crate) fn default_form(name: &str, rules: &Rules) -> Option<&'static str> {
     directive_files::micro_focus().default_form(name, release_of_micro_focus(rules))
 }
 
-/// [MF] Where in a source a directive can be at the release of the rules (`directives/MF.toml`).
-pub(crate) fn in_source(name: &str, rules: &Rules) -> InSource {
+/// [MF] Where in a source a directive of the source can be, with the form of its arguments too: a form can have a place of
+/// its own (`LIST()`).
+pub(crate) fn in_source_of(name: &str, arguments: &[String], parenthesized: bool, rules: &Rules) -> InSource {
     let own = own_release(rules);
-    rules.layers.directives().find_map(|d| d.says_place(name, own)).unwrap_or_else(|| directive_files::micro_focus().in_source(name, release_of_micro_focus(rules)))
+    rules.layers.directives().find_map(|d| d.says_place(name, arguments, parenthesized, own)).unwrap_or_else(|| directive_files::micro_focus().place_of(name, arguments, parenthesized, release_of_micro_focus(rules)))
 }
 
 /// [MF] The release of the rules as rule files of users know it, which may add it.
@@ -44,18 +45,28 @@ pub(crate) fn page_of(name: &str, rules: &Rules) -> String {
 /// later $SET counts for what is compiled after that $SET" (HHBUCHCOMP08 of Enterprise Developer 2.3), without hyphens and `NO`. What they
 /// count for is what their pages name: a statement, a description of data or of a file, or a name, by `Program::settings_at` of
 /// cobaltite-semantics. Those for single files are in `is_for_clauses_after`.
-const COUNTS_BY_PLACE: [&str; 32] = [
+const COUNTS_BY_PLACE: [&str; 34] = [
     "DBSPACE", "SPZERO", "LEVEL78PREC", "BINLIT", "APOST", "QUOTE", "FPROUNDING", "ZEROLENGTHFALSE", "IGNOREEXEC", "EXITPROGRAM", "RESTRICTGOTO", "DECLARE",
     "BWZSTAR", "IOCONV", "QUAL", "QUALPROC", "RETRYLOCK", "OLDBLANKLINE", "OLDNEXTSENTENCE", "AREACHECK", "RDW", "DBCSSOSI", "HOSTNUMCOMPARE",
     "HOSTNUMMOVE", "PRESERVECASE", "INTDATE", "LITVALSIZE", "PROTOTYPE", "DISPLAY", "DEFAULTCALLS", "CURRENTDATE", "DEEDIT",
+    "REMAINDER", "SWITCHTYPE",
 ];
 
-/// [MF] Whether the directive, or its `NO`, is one of [`COUNTS_BY_PLACE`], or SWITCH-TYPE or REMAINDER, which are one for a whole program here, so
-/// that they have to be before its first statement (`OptionsSoFar::of_unit` of cobaltite-semantics).
+/// [MF] Whether the directive, or its `NO`, is one of [`COUNTS_BY_PLACE`].
 pub(crate) fn counts_by_place(name: &str) -> bool {
     let name = name.replace('-', "").to_uppercase();
     let name = name.strip_prefix("NO").unwrap_or(&name);
-    COUNTS_BY_PLACE.contains(&name) || matches!(name, "SWITCHTYPE" | "REMAINDER")
+    COUNTS_BY_PLACE.contains(&name)
+}
+
+/// [MF] What the page of a directive which cannot be in `$SET` says, and what to do about one there which changes nothing; `None`
+/// for a directive which can be in the source.
+pub(crate) fn not_in_source(name: &str, can_be: InSource, rules: &Rules) -> Option<(String, &'static str)> {
+    let InSource::Never(why) = can_be else { return None };
+    Some(match why {
+        Some(why) => (why.to_string(), ""),
+        None => (format!("its page does not let it be in $SET ({})", page_of(name, rules)), ": leave it out, or give it with --directives"),
+    })
 }
 
 /// [MF] Why a directive which can only be before the first line of COBOL code, "Initial", is refused after it; `None` for one
@@ -790,6 +801,7 @@ pub(crate) fn setting_effect(fields: &[(&'static str, SettingValue)], s: &Settin
         ("iso_switches", SettingValue::Bool(b)) => Some(Effect::IsoSwitches(b)),
         ("length_from_catalog", SettingValue::Bool(b)) => Some(Effect::LengthFromCatalog(b)),
         ("maps_names", SettingValue::Bool(b)) => Some(Effect::MapNames(b)),
+        ("executable_has_program_id", SettingValue::Bool(b)) => Some(Effect::ExecutableHasProgramId(b)),
         ("mf_alone", SettingValue::Bool(true)) => Some(Effect::MfAlone),
         ("ms", SettingValue::Bool(b)) => Some(Effect::Ms(b)),
         ("n_is_dbcs", SettingValue::Bool(b)) => Some(Effect::DbcsForN(b)),
@@ -847,7 +859,7 @@ pub(crate) fn knows_setting(key: &str) -> bool {
             | "detects_locks" | "display_at" | "display_sign" | "displays_on_crt" | "exit_program_goes_back" | "external_indexes" | "fast_init"
             | "file_share" | "file_type" | "flag" | "flag_as" | "flag_cd" | "flag_std" | "folds_call_names"
             | "host_num_compare" | "host_num_move" | "hostfd" | "indd" | "outdd" | "ignores_cancel" | "ignores_exec" | "init_by_type" | "init_pointers_given"
-            | "initial_one" | "iso_switches" | "length_from_catalog" | "maps_names" | "mf_alone" | "ms" | "n_is_dbcs"
+            | "initial_one" | "iso_switches" | "length_from_catalog" | "maps_names" | "executable_has_program_id" | "mf_alone" | "ms" | "n_is_dbcs"
             | "names_printer_files" | "native_ebcdic" | "native_floats" | "next_sentence_continues" | "no_mf" | "old_blank_line"
             | "open_esql" | "osvs" | "part_checks" | "perform_depth" | "preserves_case" | "print_extension" | "record_words" | "restricts_go_to" | "retries_locks"
             | "return_code_comp5" | "rm" | "rm_file_errors" | "rounds_after_floating" | "runtime_encoding"
@@ -919,6 +931,12 @@ pub(crate) fn by_code(code: &str, s: &Setting, given: &Rules) -> Effect {
             Ok(()) if code == "file-of-accept" => Effect::InDd(Some(s.text.clone())),
             Ok(()) => Effect::OutDd(Some(s.text.clone())),
         },
+        // GNT, INT and OBJ (HRCDRHCDIR3I, HRCDRHCDIR3R): the name of the file with its letters.
+        "executable-file" => {
+            let value = s.text.find(['"', '\'', '(']).map_or("", |at| s.text[at..].trim_matches(['"', '\'', '(', ')', ' ']));
+            Effect::ExecutableFile(s.name.clone(), Some(value.to_string()).filter(|v| !v.is_empty()))
+        }
+        "no-executable-file" => Effect::ExecutableFile(s.name.trim_start_matches("NO").to_string(), None),
         "sourcetabstop" => {
             let n = s.argument().unwrap_or_default();
             match n.parse::<u32>() {
@@ -1244,7 +1262,7 @@ pub(crate) fn knows_code(code: &str) -> bool {
         code,
         "alphabet-start" | "assign-printer" | "checkrefmod" | "cics-ecm" | "comp-binary" | "comp-unpacked" | "copy-dir" | "copy-ext"
             | "copy-path" | "currency-sign" | "default-calls" | "defaultbyte" | "display-at" | "displaypicu" | "flag"
-            | "flag-as" | "flag-std" | "ibmcomp" | "file-of-accept" | "file-of-display" | "identifier-len" | "idxformat" | "intlevel" | "litval-size"
+            | "flag-as" | "flag-std" | "ibmcomp" | "executable-file" | "no-executable-file" | "file-of-accept" | "file-of-display" | "identifier-len" | "idxformat" | "intlevel" | "litval-size"
             | "method-default" | "mf-level" | "no-cobol370" | "no-ibmcomp" | "no-p64" | "ooctrl" | "p64"
             | "print-ext" | "protect-linkage" | "prototype" | "report-line" | "sourcetabstop" | "sql" | "symbol-start"
             | "syspunch" | "trunc-call-name" | "trunc-copy" | "trunc-inc" | "truncallname" | "dialect"
@@ -1262,7 +1280,7 @@ pub(crate) fn micro_focus(s: &Setting, given: &Rules) -> Effect {
     let name = s.name.replace('-', "");
     let is_plain = s.arguments.is_empty();
     // One which only a rule file of the user has.
-    if let Some(outcome) = given.layers.directives().find_map(|d| d.outcome(&name, &s.arguments, own_release(given))) {
+    if let Some(outcome) = given.layers.directives().find_map(|d| d.outcome(&name, &s.arguments, s.parenthesized, own_release(given))) {
         return outcome_effect(outcome, s, given);
     }
     // FLAGCD and the others which are in the books of the directives up to level 12 only (cyadir of Object
@@ -1275,7 +1293,7 @@ pub(crate) fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         return Refused("which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents");
     }
     let release = release_of_micro_focus(given);
-    if let Some(outcome) = directive_files::micro_focus().outcome(&name, &s.arguments, release) {
+    if let Some(outcome) = directive_files::micro_focus().outcome(&name, &s.arguments, s.parenthesized, release) {
         return outcome_effect(outcome, s, given);
     }
     // SOURCEFORMAT counts when the source is read, and is no directive of the file.

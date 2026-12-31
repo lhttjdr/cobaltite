@@ -1,0 +1,29 @@
+pool-run: took i-00c948de407cf26f3 (3 other runs there)
+pool-run: t1317 starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 21.29s
+    Finished `dev` profile [optimized] target(s) in 1m 39s
+==base
+G hi fd:P0/F "'o.dat'" -> 'file:o.dat' None
+G hi fd:P1/F "'o.dat '" -> 'file:o.dat ' None
+G hi fd:P2/F "'o.dat rest'" -> 'file:o.dat rest' None
+G hi fd:P3/F "' e.dat'" -> 'file: e.dat' None
+G hi fd:P4/F "'  '" -> 'file:  ' None
+G hi fd:P5/F "x'6F2E64617400'" -> "file:x'6F2E64617400" None
+G hi File nodes ['file:  ', 'file: e.dat', 'file:o.dat', 'file:o.dat ', 'file:o.dat rest', "file:x'6F2E64617400"]
+==new
+G hi fd:P0/F "'o.dat'" -> 'file:o.dat' None
+G hi fd:P1/F "'o.dat '" -> 'file:o.dat' None
+G hi fd:P2/F "'o.dat rest'" -> 'file:o.dat' None
+G hi fd:P3/F "' e.dat'" -> None ['assign']
+G hi fd:P4/F "'  '" -> None ['assign']
+G hi fd:P5/F "x'6F2E64617400'" -> 'file:o.dat' None
+G hi File nodes ['file:o.dat']
+==run
+/home/ubuntu/src/rows/hit2/hi/p0.cbl:6:8: it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains (the recordsp0.cbl 
+/home/ubuntu/src/rows/hit2/hi/p1.cbl:6:8: it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains (the recordsp1.cbl 
+/home/ubuntu/src/rows/hit2/hi/p2.cbl:6:8: it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains (the recordsp2.cbl 
+/home/ubuntu/src/rows/hit2/hi/p3.cbl:6:8: it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains (the recordsp3.cbl 
+/home/ubuntu/src/rows/hit2/hi/p4.cbl:6:8: it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains (the recordsp4.cbl 
+/home/ubuntu/src/rows/hit2/hi/p5.cbl:6:8: it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains (the recordsp5.cbl 
+==END
+pool-run: sccache: Compile requests 160 Cache hits 112 Cache misses 9 Non-cacheable calls 34 

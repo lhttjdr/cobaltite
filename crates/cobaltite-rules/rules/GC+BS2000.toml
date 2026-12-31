@@ -1,0 +1,41 @@
+# GnuCOBOL with -std=bs2000. Goes after GC. Measured with cobc 3.2, with the programs of
+# `cobaltite probe` and design/probes/gc-add-below-zero/bs2000.txt: the layout of records is
+# that of -std=mvs; COMP is cut to its picture, and a PERFORM stays active with one count, as
+# with -std=default.
+format = 1
+name = "GC+BS2000"
+
+[run]
+# As GC-run.toml has it, which is not what cobc 3.2 does: so it is not said to be measured below.
+sign-of-zero = "dropped"
+binary = "picture"
+data-without-value = "low-values"
+display-numbers = "digits-and-sign"
+# As with -std=default, a PERFORM stays active with one count for all executions (measured).
+performs-left = "stay-active-with-one-count"
+# What cobc shows on the screen with -std=bs2000 was not looked into.
+screens = "not-supported"
+
+[run.files]
+assigned-name = "after-last-hyphen"
+
+[storage]
+after-variable-table = "moves-as-gnucobol"
+
+[storage.binary]
+signed = { 4 = 2, 9 = 4, 18 = 8 }
+unsigned = { 4 = 2, 9 = 4, 18 = 8 }
+
+[move]
+decimal = { alphanumeric = true, alphanumeric-edited = true, national = true }
+computational-decimal = { alphanumeric = true, alphanumeric-edited = true, national = true }
+floating-point = { alphanumeric = true, alphanumeric-edited = true, national = true }
+
+[evidence]
+"run.performs-left" = "measured"
+"run.binary" = "measured"
+"storage" = "measured"
+"run" = "measured"
+"run.sign-of-zero" = "open"
+"run.screens" = "measured"
+"move" = "measured"

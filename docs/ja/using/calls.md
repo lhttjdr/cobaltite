@@ -23,6 +23,8 @@
 | `… is more than once after USING of …, and the CALL gives them two storages`（`UCA066`）、または `… and …, which have the same storage, are both after USING of …`（`UCA067`） | 一つのパラメーターに二つの引数が渡る | [引数ごとに名前を付ける](#1-つのパラメーターに-2-つの引数)か、その点を受け入れる |
 | `the address of …, as the parameters … and … have one storage by REDEFINES`（`UCA078`）、または `… are parameters with one storage: …` | 二つのパラメーターが一つの記憶域を共有し、`SET` か `ADDRESS OF` がある | [一つを `USING` から取り除く](#address-beside-redefined-parameters)か、その点を受け入れる |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | `CALL` の後に語 `PROGRAM` がある | [その語を取り除く](#the-word-program-after-call)：`CALL "SUB"` |
+| `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `LINKAGE SECTION` の外で `REDEFINES` を持つ項目、従属する項目、01 級でも 77 級でもない項目への `SET ADDRESS OF` | [全体のレコードのアドレスを設定する](#setting-the-address-of-a-redefining-item)。`LINKAGE SECTION` の外の項目は、まず `LINKAGE SECTION` に 01 級の項目として記述する |
+| `not supported yet: setting the address of …, as it redefines …, which is after RETURNING`、`…, which is a parameter of a method`、または `…, and the parameter … of the method has the same storage` | 固有のアドレスのない項目と同じ記憶域を持つ項目への `SET ADDRESS OF` | [`LINKAGE SECTION` に `REDEFINES` のない 01 級の項目を記述し](#setting-the-address-of-a-redefining-item)、そのアドレスを設定する |
 | `… names after USING, of which there can be at most 62` | Language Reference が許す数より名前が多い（HRLHLHDPF602） | 複数の項目を一つの集団にして渡す |
 
 <a id="the-item-after-returning-is-of-another-class"></a>
@@ -235,7 +237,23 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 <a id="translated-programs-which-stop-where-run-stops"></a>
 ## 変換したプログラムは run が止まるところで止まる
 
-**`cobaltite java` で変換したプログラムは、`cobaltite run` と同じ文で、同じ理由で止まります。ただし、[run が止まり Java が続くところ](#where-run-stops-and-java-goes-on)の場合を除きます。** 1 つの文に誤りが 2 つあるときは、どちらも先に来るほうを示します。たとえば `MOVE E(I) TO T` の添字です。添字では言葉も同じで、`a subscript of E is 0, and has to be from 1 to 3` です。ほかでは違うことがあります。`LINAGE` では Java は文字が数ではないと示し、項目も位置も示しません。
+**`cobaltite java` で変換したプログラムは、`cobaltite run` と同じ文で、同じ理由で止まります。ただし、まだ正しくないものがいくつかあります。**
+
+- Micro Focus では、`K` が 0 のときの `COMPUTE C = E(K) + 1 / K ON SIZE ERROR ...` で、`run` は添字のために止まり、Java は `ON SIZE ERROR` の文を実行します。`K` が 0 のときの `CALL "SUB" USING E(K)` では、Java は `Index -1 out of bounds for length 3` で止まります。文の前に `IF` で `K` を調べてください。
+- 項目の外にはみ出す部分の `FUNCTION LENGTH` と、存在しない項目を使う `DIVIDE ... BY 0 ... ON SIZE ERROR` では、`run` は止まりますが Java は続きます。
+- `ON SIZE ERROR` のある文で添字の計算がゼロ除算になる場合（`J` が 0 のときの `E(5 / J)` など）は、`run` は `ON SIZE ERROR` の文を実行しますが、Java とコンパイルしたプログラムは `division by zero` で終了します。
+
+**内容の分からないバイトがあるときは、** どの方法でも[内容の分からないバイトがあるときの受け取り側と添字](other-results.md#receivers-and-subscripts-while-bytes-are-not-known)のとおりに続くか止まります。例外は次のとおりです。
+
+- 短いレコードの後、`K` が 0 のとき、Java は `CALL "NOSUCH" USING E(K) ON EXCEPTION` で止まります。`CALL` の前にレコード全体を要求するためです。
+- `K` が 0 で `Q` がアドレスのないレコードのとき、コンパイルしたプログラムは `COMPUTE C = 1 / K + Q ON SIZE ERROR` で止まります。
+- コンパイルしたプログラムは `rest = "unknown"` のある入力の記述を受け付けません。始めに `not supported in compiled programs: ` と、そのパラメーターの `rest = "unknown"` を示して終わります。
+
+**メッセージの言葉：**
+
+- 1 つの文に誤りが 2 つあるときは、どちらも先に来るほうを示します。たとえば `MOVE E(I) TO T` の添字です。
+- そのほかの添字では言葉も同じで、`a subscript of E is 0, and has to be from 1 to 3` です。変換結果の 1 行に 2 つの表の添字がある場合、Java は `a subscript of TN or E is 0` のように両方の名前を示すことがあります。
+- ほかでは違うことがあります。`LINAGE` では Java は文字が数ではないと示し、項目も位置も示しません。
 
 **存在しない項目に `STRING` や `UNSTRING` が達しない場合、Java は `run` と同じく続きます。** たとえば `K` が 0 のときの、`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` は 3 文字）の `E(K)` です。以前に変換したプログラムはそこで止まりました。変換し直してください（[どの作用対象か、例付き](string-subscripts.md#存在しない作用対象)）。
 
@@ -249,7 +267,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | 同じで、パラメーターを `STRING`、`UNSTRING`、除算、`READ ... INTO`、内側のプログラムで使う | 空の項目のまま続いた。または最初の文の前に `not supported in Java: T, which the program was called without, is used where …` で止まった | 文がそのパラメーターに達したところで同じメッセージ。達しなければ続く。たとえば `K` が 0 のときの `K > 0 AND T(K) = "x"` の `T(K)`、`STRING` のあふれた後の項目、`UNSTRING` で切り出しが届かない受け取り側、`ON SIZE ERROR` 付きのゼロ除算より後の部分、ファイルの終わりでの `INTO` | 同じ |
 | 同じだが、`SET P TO ADDRESS OF T` のようにパラメータのアドレスを取るだけである | `a record is used, but it has no address` で終わった | アドレスは `NULL`。`cobaltite run` と同じ | 何も要らない |
 | 同じで、[入力の記述](input/README.md)がそのパラメータを与える | 最初の文の前に `a record is used, but it has no address` で終わった | 実行される。`cobaltite run` と同じ | 何も要らない |
-| 同じで、記述がそのパラメータを与え、文が達しない部分に正しくない添字や部分参照、または与えたバイトを超える場所がある。`K > 0 AND T(K) = "x"` の `T(K)` など | その添字、部分、バイトのメッセージで終わった | 続けて実行される。`cobaltite run` と同じ。`rest = "unknown"` では、[Java が続くところ](#where-run-stops-and-java-goes-on)で `run` が止まることがある | 何も要らない |
+| 同じで、記述がそのパラメータを与え、文が達しない部分に正しくない添字や部分参照、または与えたバイトを超える場所がある。`K > 0 AND T(K) = "x"` の `T(K)` など | その添字、部分、バイトのメッセージで終わった | 続けて実行される。`cobaltite run` と同じ | 何も要らない |
 | 同じで、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`、`SET` が、後の受け取り側の添字を変える。`K` が 0 のときの `ADD 1 TO K SN(K)` や、`DIVIDE 7 BY 2 GIVING Q REMAINDER SN(Q)` など | 受け取り側を前の添字で調べた。`a subscript of SN is 0, and has to be from 1 to 9`。または、与えたバイトを超えるところを変えた | 新しい添字の受け取り側を使う。`cobaltite run` と同じ。それが与えたバイトを超えれば、実行は終わる | 記述で十分なバイトを与える |
 | 同じで、`rest = "unknown"` があり、`SET` がそのような添字を変える。`SET K TN(K) UP BY 1` など | 前の添字の項目が分かっているかを調べ、新しい添字の項目は調べなかった | 新しい添字の項目を調べる。`cobaltite run` と同じで、`TN is used, but what is in it is not known` | 記述でそのバイトを与える |
 | 同じで、`GC` の `MOVE`、`ADD`、`SUBTRACT CORRESPONDING` が、自分の集団の添字を変える | 与えたバイトを超えるところを変えた | `Y goes up to byte 6, but the program was called with something of 4 bytes` | 記述で十分なバイトを与える |
@@ -269,56 +287,6 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
   - 最初のプログラムが、自分自身か、後にあるプログラムからも呼び出される場合：`run` はパラメーターなしで始めますが、そのクラスには `main` がありません。呼び出す側を最初にするか、`cobaltite run` で始めてください。
   - 最初のプログラムがパラメーターを使い、`entryCallback` のようにクラスライブラリーがプログラムを呼び出せる場合：クラスは最初の文の前に `not supported in Java: T, which the program was called without, is used, and the class library can call programs too` で止まります。それを呼び出すプログラムから始めてください。
 - **呼び出されるプログラムを 1 つずつ変換している人** のクラスの働きは変わりません。パラメーターがないのは、そのクラス自身の `main` だけです。クラスを呼ぶ Java のコードや変換したプログラムがパラメーターを渡します。
-
-<a id="where-run-stops-and-java-goes-on"></a>
-### run が止まり Java が続くところ
-
-**内容の分からないバイトがあると、`run` は、Java が続くところで止まったり、別のメッセージで止まったりすることがあります。まだ修正されていません。正しいのは Java です。コンパイルしたプログラムはこのような記述を受け付けません。始めに `not supported in compiled programs: ` と、そのパラメーターの `rest = "unknown"` を示して終わります。** バイトの内容が分からないのは、[入力の記述](input/README.md)に `rest = "unknown"` があるときと、`CBL_ALLOC_MEM` の新しいメモリーの中です（`MF`）。このとき `run` は、1 つの計算のすべての場所を、達しない場所も含めて計算の始まる前に探し、受け取り側は前の添字で探します。複数の項目を持つ `SET` は項目ごとに実行されるので、前の項目を設定した後で次の項目を探します。`GC` の `INITIALIZE` も同じです。ほかの方言では、最初の項目を設定する前に添字が決まります。そのようなバイトがなければ、`run` と Java は同じです。
-
-`K` は 0、`X` は `PIC 9` で文字 `z` が入り、`TN(1)` だけが分かっていて、`U` は渡されなかったパラメーターです。
-
-| 文 | `run` | Java | 対処 |
-| --- | --- | --- | --- |
-| `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | `ON SIZE ERROR` の文を実行する | 文の前に `IF` で `K` を調べる |
-| `COMPUTE C = 1 / K + TN(X) ON SIZE ERROR ...` | `MF`、`IBM`：`X does not have a valid number in it`。`GC`：`a subscript of TN is 10, and has to be from 1 to 3` | `ON SIZE ERROR` の文を実行する | `X` に数を入れる |
-| `COMPUTE C = X + TN(K)` | `MF`、`IBM`：`a subscript of TN is 0, and has to be from 1 to 3` | `MF`、`IBM`：`'z' is not a number` | `X` に数を入れ、`K` を調べる |
-| `ADD 1 TO K TN(K)` | `a subscript of TN is 0, and has to be from 1 to 3` | `K` は 1 になり、`TN(1)` に 1 が加わる | 2 つの文に分ける。`ADD 1 TO K`、次に `ADD 1 TO TN(K)` |
-| 同じで、`K` が 1 | `MF`、`IBM`：`TN does not have a valid number in it`。`GC` は続く | `TN is used, but what is in it is not known` | 記述で `TN(2)` を与える |
-| `K` が 2 のときの `SUBTRACT 1 FROM K TN(K)` | `TN is used, but what is in it is not known` | `K` は 1 になり、`TN(1)` から 1 が引かれる | 2 つの文に分けるか、`TN(2)` を与える |
-| `COMPUTE K E(TN(K)) = 2`、`K` は 1 | `MF`、`IBM`：`TN does not have a valid number in it`。`GC`：`a subscript of E is 0, and has to be from 1 to 3` | `TN is used, but what is in it is not known` | 記述で `TN(2)` を与える |
-
-**または、記述ですべてのバイトを与えてください。** `rest = "spaces"` を使うか、各項目に値を与えます。次のプログラムは、`cobaltite run --dialect MF --format FREE --input input.toml LOOKS.cbl` では `COMPUTE` で止まり、メッセージは `a subscript of E is 0, and has to be from 1 to 3` です。変換したプログラムは `size error` と `after` を表示します。
-
-```cobol
-identification division.
-program-id. LOOKS.
-data division.
-working-storage section.
-01 k pic 9 value 0.
-01 c pic 9(3) value 0.
-01 e-table value "123".
-   02 e pic 9 occurs 3.
-linkage section.
-01 t.
-   02 tn pic 9 occurs 3.
-procedure division using t.
-compute c = 1 / k + e(k)
-  on size error display "size error"
-end-compute
-display "after"
-goback.
-```
-
-```toml
-format = 1
-[[parameters]]
-name = "T"
-rest = "unknown"
-[parameters.values]
-"TN(1)" = 1
-```
-
-`rest = "spaces"` では、どちらも `size error` と `after` を表示します。
 
 <a id="a-program-with-a-name-after-as"></a>
 ## AS の後に名前があるプログラム
@@ -636,6 +604,74 @@ B も使う場合、最初の `CALL` を `IF ADDRESS OF A = NULL` で調べる�
 - **パラメーターが一つ：** それが再定義する項目への `SET ADDRESS OF` は両方を移します（Enterprise COBOL 6.4 Language Reference、pp. 225、264、HRLHLHPDF40K、HRLHLHPDFC03）。その項目の `ADDRESS OF` は引数のアドレスです。
 - **ほかのパラメーターが `USING` の後に書かれているだけ、** またはその長さだけを使う場合。
 - **`FUNCTION LENGTH(ADDRESS OF A)`：** アドレスを使いません。
+- **パラメーターを再定義する項目：** それに `SET ADDRESS OF` を使うと、そのパラメーターとそれを再定義するすべての項目が一緒に移ります（`SET ADDRESS OF B`、[下記](#setting-the-address-of-a-redefining-item)）。
+
+<a id="setting-the-address-of-a-redefining-item"></a>
+### REDEFINES を持つ項目のアドレスを設定する
+
+**B が `LINKAGE SECTION` の `REDEFINES` を持つ 01 級または 77 級の全体の項目であれば、`SET ADDRESS OF B` は実行できます**（Enterprise COBOL 6.4 Language Reference、p. 443、HRLHLHPDFC03、ED 2.1 en）。
+
+**アドレスは 1 つの項目ではなく、記憶域全体のものです。** A と、A を再定義するすべての項目は 1 つのアドレスを持ちます（Enterprise COBOL 6.4 Language Reference、p. 225、HRLHLHPDF40K）。`SET ADDRESS OF B` はすべてを移し、`SET ADDRESS OF B` の後の `SET ADDRESS OF D` は B と D の両方を 2 番目のアドレスに置きます。`ALLOCATE B`、`BY REFERENCE ADDRESS OF B`、`CALL ... RETURNING` または `GIVING ADDRESS OF B`（Micro Focus）、`EXEC CICS ... SET(ADDRESS OF B)` も同じです。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(4) VALUE "abcd".
+       01 Y PIC X(4) VALUE "1234".
+       PROCEDURE DIVISION.
+           CALL "SHOW" USING X Y
+           GOBACK.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOW.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 A PIC X(4).
+       01 B REDEFINES A PIC X(4).
+       01 C PIC X(4).
+       PROCEDURE DIVISION USING A C.
+           SET ADDRESS OF B TO ADDRESS OF C
+           DISPLAY "A " A " B " B
+           GOBACK.
+       END PROGRAM SHOW.
+```
+
+`cobaltite run --dialect IBM P.cbl`、コンパイルしたプログラム、Java はどれも次を表示します。
+
+```text
+A 1234 B 1234
+```
+
+**IBM と Micro Focus では、記憶域のすべての項目がデータとして使えるわけではありません**（Enterprise COBOL 6.4 Language Reference、p. 264、HRLHLHPDF307、ED 2.1 en）。使えるのは、`USING` の後の項目、文がアドレスを与える項目（`SET ADDRESS OF`、`ALLOCATE`、`BY REFERENCE ADDRESS OF`、`EXEC CICS ... SET(ADDRESS OF ...)`、Micro Focus ではさらに `CALL ... RETURNING` または `GIVING ADDRESS OF`）、およびそれらを再定義する項目です。B と D が A を再定義し、B だけを設定すると、A と D は使えません：`not supported: A, as it does not have storage of its own, nor is it a parameter`。それらのアドレスも設定するか、B を使います。`ADDRESS OF D` を読むことはでき、B のアドレスが得られます。
+
+**GnuCOBOL では記憶域のすべての項目が使えます**（cobc 3.2 で実測）。パラメーターは `REDEFINES` を持てません：`B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`。`ALLOCATE B` は `B has to be BASED for ALLOCATE` で拒否されます。代わりに `SET ADDRESS OF B` を書きます。実行時のメッセージは記憶域の最初の項目を指します。`ADDRESS OF B` を尋ねただけで B を使うと、`A is used, but it has no address` となります。
+
+**次の CALL では**、パラメーターは再び引数の位置になります。パラメーターでない項目は次のとおりです。
+
+- IBM：INITIAL でも RECURSIVE でもなく、THREAD でコンパイルされていないプログラムではアドレスを保ちます（Enterprise COBOL 6.4 Language Reference、p. 18）。INITIAL ではアドレスがありません。動的に呼んだプログラム（`DYNAM`、または項目の中の名前）を CANCEL した後もありません。静的に呼んだプログラムには CANCEL は何もしないので（p. 327）、アドレスは残ります。RECURSIVE、THREAD、メソッドでも言語リファレンス上はアドレスがありませんが、Cobaltite は保ちます。これに依存しないでください。
+- GnuCOBOL はアドレスを保ちます。INITIAL と CANCEL の後では Cobaltite にはアドレスがなく、cobc 3.2 は保ちます。
+- STICKY-LINKAGE なしの Micro Focus ではアドレスがなく、使うと実行が終了します（HRCDRHCDIR6S）。
+
+**1 つの記憶域に複数のパラメーターがあるとき**、それぞれは自分の引数のアドレスを持ちます。ある文がアドレスを設定し、そのパラメーターの別のものが使われると、プログラムは `UCA078` の点で拒否されます（[上記](#address-beside-redefined-parameters)）。
+
+**記憶域に、設定できる固有のアドレスがない場合は拒否されます：**
+
+- 見出しの `RETURNING` の後の項目：`not supported yet: setting the address of B, as it redefines A, which is after RETURNING`
+- メソッドのパラメーター：`not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus では `SET ADDRESS OF A` を書くと B も移ります（Java ではまだできません。下記参照）。IBM ではパラメーターでない `LINKAGE SECTION` のレコードを使います。
+- 記憶域が、それ自身に `REDEFINES` があるメソッドのパラメーターのものである項目：`not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`。`REDEFINES` がなく、パラメーターでもない `LINKAGE SECTION` のレコードを使います。
+
+**Java では**、上のプログラムは `run` と同じように実行できます。次のものは `run` とコンパイルしたプログラムは実行しますが、Java は拒否します：
+
+- `BY REFERENCE ADDRESS OF B`（`ADDRESS OF B`）
+- `CALL ... RETURNING` または `GIVING ADDRESS OF B`（`ADDRESS OF B`）と `EXEC CICS ... SET(ADDRESS OF B)`（`EXEC CICS`）
+- Micro Focus で、パラメーターでなく記憶域にもパラメーターがない `LINKAGE SECTION` の項目がアドレスを得るプログラム：`records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`
+
+Java ではまだできず、変換時にも知らされないもの：Micro Focus のメソッドが、パラメーター A への `SET ADDRESS OF A` のように、それ自身の項目のアドレスを設定または参照する場合です。書き出された Java のクラスはコンパイルできません（`cannot find symbol`、`forgetStorage()`）。`run` またはコンパイルしたプログラムを使います。
+
+**`LINKAGE SECTION` の外の項目では、メッセージが変わります。** B が `WORKING-STORAGE` または `LOCAL-STORAGE` で `REDEFINES` を持つとき、`SET ADDRESS OF B` は `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION`（GnuCOBOL：`... a BASED one or one of the LINKAGE SECTION`）で拒否されます。以前のメッセージは `not supported: setting the address of B, as it has REDEFINES` でした。従属する項目や `LINKAGE SECTION` の全体のレコードでない項目も同じメッセージです。従属する項目では、全体のレコード B のアドレスを設定します。`LINKAGE SECTION` の外の項目では、`LINKAGE SECTION` の 01 級の項目として記述するか、`ADDRESS OF B` を送り側のオペランドにします。
 
 <a id="the-word-program-after-call"></a>
 ## CALL の後の語 PROGRAM
@@ -773,7 +809,7 @@ the size of the system area of STOCK is not known, as that of addresses is not
 - **`USING` は値を移します。**`CHAIN "S" USING X` は、`CHAIN` を実行するプログラムの COBOL の `MOVE` の規則で、各識別子の値を `S` のヘッダの対応する仮引数へ移します。PICTURE と USAGE による変換、切り捨て、埋め字を行います。マニュアルのページは矛盾しています。`HRLHLHPDF806` は操作が値を移すと述べ、`HRLHLHPDF804` は `BY REFERENCE` で記憶域を共有すると述べます。文のページである `HRLHLHPDF806` が優先します。値は新しい実行単位の記憶域に入り、`CHAIN` を実行したプログラムやその呼び出し元の記憶域には入らないので、それらを後で呼び直しても変わりません。
 - **すべてのプログラムが取り消されます。**`CHAIN` を実行するプログラムと、それが呼んだすべてのプログラムが取り消されます（`HRLHLHPDF805`、`HRLHLHPDF806`）。ファイルは閉じられ、`CBL_ALLOC_MEM` の記憶域は解放され、プログラムが再び走るときデータは初期値です。`CANCEL` と違い、活動中のプログラムも取り消されます。
 - **`EXIT PROGRAM` は新しいメインプログラムで効力を持ちません。**その後の文から続き、`GOBACK` またはプログラムの終わりが、その `RETURN-CODE` または `GOBACK GIVING` の項目で実行を終えます。
-- **`ON EXCEPTION` と `ON OVERFLOW`** は、その名前のプログラムがないときに句を実行し、`END-CHAIN` の後から続けます。このとき何も取り消されません。句がなければ実行は `CHAIN: there is no program NAME` で止まります。句があっても、他の拒否は実行を終えます。
+- **`ON EXCEPTION` と `ON OVERFLOW`** は、その名前のプログラムがないときに句を実行し、`END-CHAIN` の後から続けます。このとき何も取り消されません。句がなければ実行は `CHAIN: there is no program NAME` で止まります。`HRLHLHPDF806` は `CHAIN` にプログラムの[ファイルの名前](program-names.md#a-program-called-by-the-name-of-its-file)を書くことを許していますが、まだ実行せず、句があっても拒否します：`CHAIN of FOO, the file name of the program BAR, is not yet executed`。`PROGRAM-ID` の名前を書いてください。句があっても、他の拒否は実行を終えます。
 - **`PROCEDURE DIVISION CHAINING`** は `USING` と同じです（`HRLHLHDPF602`）。Micro Focus だけで受け付けます（規則 [`types.chain`](../execution/semantic-rules.md)）。
 
 まだ実行せず、実行前または文のところで拒否するもの（メッセージは `not supported: …` で始まる）：識別子の `BY REFERENCE` 以外の `USING` の形（BY CONTENT、BY VALUE、字面、`OMITTED`、`ADDRESS OF`、ポインタ項目）、項目の中の名前と `USING` の併用、ヘッダの仮引数と違う個数のオペランド、CICS 用のプログラムでの `CHAIN`、`EXTERNAL` のレコードやファイルまたは `EXEC SQL` を含む実行での `CHAIN`、`cobaltite test` での `CHAIN`、別のプログラムの中のプログラムでの `CHAIN`。ヘッダに `RETURNING` のある対象は、その形がまだでないからではなく、ヘッダのページが禁じているので拒否されます。

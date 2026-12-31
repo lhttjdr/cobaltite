@@ -1,0 +1,55 @@
+cobc (GnuCOBOL) 3.2.0
+== calls-1910-gc
+vvvv vvvv
+status 0
+== calls-1910-param-gc
+vvvv vvvv
+status 0
+== calls-1911-gc
+equal
+status 0
+== calls-1911-later-gc
+equal
+status 0
+== calls-1911-param-gc
+equal
+status 0
+== calls-1913
+WXYZ WXYZ
+status 0
+== calls-1915-gc
+WXYZ
+vvvv vvvv
+status 0
+== calls-1918
+Q null
+status 0
+== calls-1918-used-gc
+Q null
+
+attempt to reference invalid memory address (signal)
+
+
+ Last statement of "S" unknown
+ Last statement of "M" unknown
+ Started by ./calls-1918-used-gc
+status 139
+== calls-1920-gc
+abcd abcd
+WXYZ WXYZ
+abcd abcd
+abcd abcd
+status 0
+== calls-1921-gc
+WXYZ
+WXYZ
+status 0
+== calls-1924
+
+attempt to reference invalid memory address (signal)
+
+
+ Last statement of "S" unknown
+ Last statement of "M" unknown
+ Started by ./calls-1924
+status 139

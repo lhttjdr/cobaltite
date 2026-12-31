@@ -139,7 +139,7 @@ impl Reader<'_> {
                 if !o.storage_known {
                     return Err(crate::storage_unknown(o));
                 }
-                let config = crate::config_for(o, false, true, target);
+                let config = crate::config_for(o, false, crate::Purpose::Execution, target);
                 CobolParser::with_grammars(config, grammars.clone()).map(|p| Reader::Options(o, p)).map_err(|e| e.to_string())
             }
             crate::reading::Shared::Project { project, grammars, settings } => {

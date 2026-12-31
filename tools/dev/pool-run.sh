@@ -18,6 +18,10 @@
 # in vain. At once on a machine of 32 cores: 5 runs and 3 cargo builds; of 16 cores 3 runs, of 8 cores 2, and 1 build.
 # No build with less than 8 GB free.
 #
+# Which machine: the PM service says which one is emptiest (tools/pm/DESIGN.md, 6.3), from what is measured each minute, and why a run
+# waits. When it does not answer within 2 seconds, does not know the machines, or gives twice one without a free place, this script
+# chooses by itself, by its locks and pool-load.tsv. The locks are the last word in any case. POOL_THIS=1 and POOL_FIRST=1 do not ask.
+#
 # Each run (not --clean) leaves a record for the PM service (tools/pm/DESIGN.md, 6.3), whatever happens to the run: small
 # files in ~/.cobaltite/pm/spool (COBALTITE_PM_SPOOL), one when it was asked for, one when it has a machine, one at its
 # end; the last one has all of it. null: not known. Without the last file the run was killed. No run waits for the
@@ -40,7 +44,14 @@ keys=${COBALTITE_POOL:-$HOME/.cobaltite/ec2}
 [ "$id" != any ] || [ "$mode" = run ] || { echo "pool-run: --$mode needs the id of a machine" >&2; exit 2; }
 # The machines of a full test under way (pool-merge.sh) are not for "any": other runs there make its tests pass their time limit.
 testing() { local d; for d in "$HOME"/.cobaltite/logs/pm-2*; do [ -n "$(find "$d" -maxdepth 0 -mmin -120 2>/dev/null)" ] && ! grep -qs '^pm_green' "$d/summary.txt" && cat "$d"/id[0-9] 2>/dev/null; done; true; }
-machines() { "$keys/pool.sh" list | { if [ "$id" = any ]; then grep -vwF -e none-is-testing $(testing | awk '{print "-e " $1}') || true; else cat; fi; } | awk -v id="$id" '(id == "any" ? $3 == "running" : $1 == id) && $5 ~ /^[0-9.]+$/ { print $1, $5, ($2 ~ /\.8xlarge$/ ? 5 : $2 ~ /\.4xlarge$/ ? 3 : $2 ~ /\.2xlarge$/ ? 2 : 5) }'; }
+reserved() { cat "$keys/reserved" 2>/dev/null || true; }
+is_reserved_for_me() { reserved | awk -v m="$1" -v n="$name" '$1 == m && index(n, $2) == 1 {f = 1} END {exit !f}'; }
+not_for_me() { reserved | awk -v n="$name" 'NF > 1 && index(n, $2) != 1 {print "-e " $1}'; }
+machines() { "$keys/pool.sh" list | { if [ "$id" = any ]; then grep -vwF -e none-is-testing $(testing | awk '{print "-e " $1}') $(not_for_me) || true; else cat; fi; } | awk -v id="$id" '(id == "any" ? $3 == "running" : $1 == id) && $5 ~ /^[0-9.]+$/ { print $1, $5, ($2 ~ /\.8xlarge$/ ? 5 : $2 ~ /\.4xlarge$/ ? 3 : $2 ~ /\.2xlarge$/ ? 2 : 5) }'; }
+# A machine which is named is a wish: runs which name one all go to the same, while others are idle. It is taken when it is less than half
+# full, else the emptiest. POOL_THIS=1 insists. A delivery (b307, b307-x) keeps the machines of the file `reserved`: "<machine> <name>".
+wish=
+if [ "$mode" = run ] && [ "$id" != any ] && [ -z "${POOL_THIS:-}${POOL_FIRST:-}" ] && ! is_reserved_for_me "$id"; then wish=$id id=any; fi
 up=$(machines)
 if [ -z "$up" ]; then
   if [ "$id" = any ]; then echo "pool-run: no machine is running in the pool" >&2
@@ -55,7 +66,7 @@ there() {
 javac=$(dirname "$(readlink -f "$0")")/pool-javac
 cd "$tree"
 
-spool=${COBALTITE_PM_SPOOL:-$HOME/.cobaltite/pm/spool} asked_at=${EPOCHREALTIME/[.,]/} began_at= others= over= wanted=$id
+spool=${COBALTITE_PM_SPOOL:-$HOME/.cobaltite/pm/spool} asked_at=${EPOCHREALTIME/[.,]/} began_at= others= over= given_by=script wanted=${wish:-$id}
 request=$asked_at-$$
 record() { # asked | began | ended [<exit code, or nothing when it is not known>]
   [ "$mode" != clean ] || return 0
@@ -74,12 +85,12 @@ record() { # asked | began | ended [<exit code, or nothing when it is not known>
     first=false; [ -z "${POOL_FIRST:-}" ] || first=true
     ended=null; [ "$1" != ended ] || ended=$now
     if jq -cn --arg event "$1" --arg request "$request" --argjson pid $$ --arg kind "$mode" --argjson first "$first" --arg task "$task" \
-      --arg worktree "$tree" --arg command "${command:-}" --arg wanted "$wanted" --arg machine "$machine" --argjson others "${others:-null}" \
+      --arg worktree "$tree" --arg command "${command:-}" --arg wanted "$wanted" --arg machine "$machine" --arg given_by "$([ -z "$machine" ] || echo "$given_by")" --argjson others "${others:-null}" \
       --argjson asked "$asked_at" --argjson began "${began_at:-null}" --argjson ended "$ended" --argjson exit_code "${2:-null}" --argjson git "${about:-null}" '
       def known: if . == "" then null else . end; def seconds: if . then . / 1e6 else null end;
       {event: $event, request: $request, pid: $pid, kind: $kind, first: $first, task: ($task | known), worktree: $worktree}
       + ($git // {commit: null, branch: null, uncommitted: null})
-      + {command: ($command | known), wanted: $wanted, machine: ($machine | known), others: $others,
+      + {command: ($command | known), wanted: $wanted, machine: ($machine | known), given_by: ($given_by | known), others: $others,
          asked: ($asked | seconds), began: ($began | seconds), ended: ($ended | seconds), exit_code: $exit_code}' > "$spool/.$file"
     then mv "$spool/.$file" "$spool/$file"; else rm -f "$spool/.$file"; fi
   ) > /dev/null 2>&1 < /dev/null 8>&- 9>&- || true
@@ -100,14 +111,66 @@ locks=${COBALTITE_POOL_LOCKS:-/tmp} last=${COBALTITE_POOL_LOCKS:-/tmp}/pool-run-
 exec 9>"$locks/pool-run-$name.lock"
 flock -n 9 || { echo "pool-run: another run of $name is under way; waiting" >&2; flock 9; }
 # At most so many runs at once on a machine as `machines` tells for its size: more only make every one of them slower. POOL_FIRST=1 (the batch's own run) does not wait.
+# How full a machine is by its load, 10 for three times its cores (5 places are 32 cores), as pool-watch.sh measured it in the last 3 minutes: five
+# small runs are less than one large one.
+measured() {
+  local file=${COBALTITE_POOL_LOAD:-$HOME/.cobaltite/pool-load.tsv}
+  [ -n "$(find "$file" -mmin -3 2>/dev/null)" ] || return 0
+  awk -v m="$1" -v most="$2" '$1 == m && $4 + 0 > 0 {printf "%d", $4 * 10 / (most * 6.4 * 3)}' "$file"
+}
 by_load() { # the machines of $up: first the one of the last run unless it is half full, then the emptiest
-  local machine ip most i runs before; before=$(cat "$last" 2>/dev/null || true)
+  local machine ip most i runs before full weight; before=${wish:-$(cat "$last" 2>/dev/null || true)}
   while read -r machine ip most; do
     runs=0; for ((i = 1; i <= most; i++)); do flock -n "$locks/pool-run-place-$machine-$i.lock" true || runs=$((runs + 1)); done
-    echo "$([ "$machine" = "$before" ] && [ "$runs" -lt $((most / 2 + 1)) ] && echo 0 || echo 1) $((runs * 10 / most)) $runs $machine $ip $most"
+    full=$((runs * 10 / most)) weight=$(measured "$machine" "$most"); [ "${weight:-0}" -le "$full" ] || full=$weight
+    echo "$([ "$machine" = "$before" ] && [ "$full" -le 5 ] && echo 0 || echo 1) $full $runs $machine $ip $most"
   done <<< "$up" | sort -k1,1n -k2,2n -k6,6nr
 }
-if [ "$mode" = run ]; then
+# The first free place of a machine, held by descriptor 8 until the end of this script; `runs`: how many others are there.
+place_on() { # <machine>
+  local i free= most one
+  one=$("$keys/pool.sh" list | awk -v id="$1" '$1 == id && $3 == "running" && $5 ~ /^[0-9.]+$/ { print $5, ($2 ~ /\.8xlarge$/ ? 5 : $2 ~ /\.4xlarge$/ ? 3 : $2 ~ /\.2xlarge$/ ? 2 : 5) }')
+  [ -n "$one" ] || return 1
+  read -r address most <<< "$one"
+  runs=0; for ((i = 1; i <= most; i++)); do flock -n "$locks/pool-run-place-$1-$i.lock" true && free="$free $i" || runs=$((runs + 1)); done
+  for i in $free; do
+    exec 8>>"$locks/pool-run-place-$1-$i.lock"
+    if flock -n 8; then id=$1; return 0; fi
+  done
+  exec 8>&-; return 1
+}
+answered= service=${COBALTITE_PM_SERVER:-127.0.0.1:8766} token_file=${COBALTITE_PM_TOKEN:-$HOME/.cobaltite/pm/pool.token}
+says() { # <seconds> <address> [<body>]: one of the three answers, or fails. The token is not among the words of a process.
+  local answer
+  answer=$(curl -sf --connect-timeout 2 --max-time "$1" ${3:+-X POST -H "Content-Type: application/json" --data-binary "$3"} \
+    --config <(printf 'header = "Authorization: Bearer %s"\n' "$(cat "$token_file")") "http://$service$2" 2>/dev/null) || return 1
+  jq -ec 'select(type == "object") | select((.machine | type) == "string" or (.place | type) == "number" or (.not_known | type) == "string")' <<< "$answer" 2>/dev/null
+}
+from_service() { # takes a place on the machine which the service names; fails when this script has to choose
+  local answer machine reason before= full=0
+  [ -r "$token_file" ] && [ -z "${POOL_THIS:-}${POOL_FIRST:-}" ] || return 1
+  answer=$(says 2 /api/tests "$(jq -cn --arg request "$request" --arg worktree "$tree" --arg command "$command" --arg wish "$wanted" '{request: $request, worktree: $worktree, command: $command, wish: $wish}' 2>/dev/null)") || return 1
+  answered=1
+  while :; do
+    machine=$(jq -r '.machine // empty' <<< "$answer") reason=$(jq -r '.reason // .not_known // empty' <<< "$answer")
+    if [ -n "$machine" ]; then
+      if place_on "$machine"; then given_by=service; echo "pool-run: took $id: $reason" >&2; return 0; fi
+      full=$((full + 1)); [ "$full" -lt 2 ] || return 1
+      answer=$(says 2 "/api/tests/$request/turn?full=$machine") || return 1
+    elif jq -e '.place' <<< "$answer" >/dev/null; then
+      [ "$reason" = "$before" ] || echo "pool-run: waiting, place $(jq -r .place <<< "$answer"): $reason" >&2
+      before=$reason
+      answer=$(says 35 "/api/tests/$request/turn?wait=30") || return 1
+    else echo "pool-run: the service does not know the machines ($reason)" >&2; return 1; fi
+  done
+}
+if [ "$mode" = run ] && from_service; then echo "$id" > "$last"
+elif [ "$mode" = run ]; then
+  # It may have waited for the service for long: the machines of before can have ended, and an ended one looks like the emptiest.
+  if [ -n "$answered" ]; then
+    up=$(machines)
+    [ -n "$up" ] || { echo "pool-run: error: while this run waited for a place, $([ "$id" = any ] && echo "the last machine" || echo "$id") went away; nothing was run" >&2; exit 75; }
+  fi
   said= turns=0 asked=$id
   while :; do
     while read -r _ _ runs id address most; do

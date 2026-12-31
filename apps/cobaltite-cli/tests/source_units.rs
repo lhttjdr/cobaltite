@@ -2440,8 +2440,8 @@ fn a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63() {
     tells("STR-362 CBL", &process, &["--format", "fixed", "--dialect", "GC", "--rules", "IBM"], "t.cbl:10:27", false, "t.cbl:1:8: uncertain: ");
 }
 
-/// STR-364 to 368 (HRLHLHDEBU06): text which check does not read as the compiler does. Debugging lines behind WITH DEBUGGING MODE are text of a program which runs,
-/// and leave their entry open; so do bytes which are no character. A character across the end of an area, a NUL character, x"1A", columns in
+/// STR-364 to 368 (HRLHLHDEBU06): text which check does not read as the compiler does. Debugging lines behind WITH DEBUGGING MODE are text for both, and
+/// leave nothing open. Bytes which are no character leave their entry open. A character across the end of an area, a NUL character, x"1A", columns in
 /// UTF-16 and a COPY which OLDCOPY refuses are reported, and leave all behind them open.
 #[test]
 fn text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain() {
@@ -2452,31 +2452,33 @@ fn text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain() {
         for (mode, options) in [(on, ["--format", "fixed", "--dialect", dialect]), ("", ["--format", "fixed", "--dialect", dialect])] {
             let row = format!("STR-364 {dialect}{mode}");
             let f = Folder::new("debugging", &[("t.cbl", &fixed(&source(mode, lines)))]);
-            let told = [if mode.is_empty() { problem("t.cbl:10:15", "(4) VALUE \"ABCD\"") } else { uncertain("t.cbl:10:15", "(4) VALUE \"ABCD\"") }, no_length("8:8", "N")];
-            checked(&f, &options, &told, &row);
             if mode.is_empty() {
+                let told = [problem("t.cbl:10:15", "(4) VALUE \"ABCD\""), no_length("8:8", "N")];
+                checked(&f, &options, &told, &row);
                 refused_by_run(&f, &options, &told, &row);
             } else {
+                checked(&f, &options, &[], &row);
                 assert_eq!(f.command(&[&["run"], &options[..], &["t.cbl"]].concat()).status, Some(0), "{row}");
             }
         }
     }
     let f = Folder::new("debugging-free", &[("t.cbl", &source(on, "01 N\n>>D  PIC\n  X(4)\n VALUE \"ABCD\".\n"))]);
-    checked(&f, &["--format", "free", "--dialect", "GC"], &[uncertain("t.cbl:10:4", "(4) VALUE \"ABCD\""), no_length("8:1", "N")], "STR-364 >>D");
-    // Only the entry with the line is open: before it, behind it and in a later program the mistake is certain, as run tells it, and a comment
-    // line in an entry is no debugging line. A COPY or REPLACE on the line can change all behind it.
+    checked(&f, &["--format", "free", "--dialect", "GC"], &[], "STR-364 >>D");
+    // Before the line, behind it and in a later program the mistake is certain, as run tells it, and a comment line in an entry is no debugging
+    // line. A COPY, REPLACE or INCLUDE on the line which is not done can change all behind it.
     let mf = ["--format", "fixed", "--dialect", "MF"];
     f.write("t.cbl", &fixed(&source(on, "01 N PIC X(4)\n      * A COMMENT\n              VALU \"A\".\n      D01 M PIC X.\n01 O PIC X VALU \"B\".\n")));
     let both = [problem("t.cbl:10:20", "\"A\""), problem("t.cbl:12:24", "\"B\""), no_length("8:8", "N"), no_length("12:8", "O")];
     checked(&f, &mf, &both, "STR-364 a whole entry");
     refused_by_run(&f, &mf, &both, "STR-364 a whole entry");
-    f.write("t.cbl", &fixed(&format!("{}      D    DISPLAY \"D\".\nEND PROGRAM P.\n{}END PROGRAM Q.\n", source(on, "01 M PIC X.\n"), entries(VALU).replace("PROGRAM-ID. P.", "PROGRAM-ID. Q."))));
+    f.write("t.cbl", &fixed(&format!("{}END PROGRAM P.\n{}END PROGRAM Q.\n", source(on, "01 M PIC X.\n").replace("GOBACK.", "      D    DISPLAY \"D\".\nGOBACK."), entries(VALU).replace("PROGRAM-ID. P.", "PROGRAM-ID. Q."))));
     let later = [problem("t.cbl:17:27", "\"A\""), no_length("17:8", "N")];
     checked(&f, &mf, &later, "STR-364 a later program");
     refused_by_run(&f, &mf, &later, "STR-364 a later program");
-    for statement in ["COPY K.", "REPLACE ==VALU== BY ==VALUE==.", "EXEC SQL INCLUDE K END-EXEC."] {
+    for (statement, start) in [("COPY K.", "COPY K"), ("REPLACE ==VALU== BY ==VALUE==.", "REPLACE ==VALU=="), ("EXEC SQL INCLUDE K END-EXEC.", "EXEC SQL INCLUDE K")] {
         f.write("t.cbl", &fixed(&source(on, &format!("      D    {statement}\n{VALU}"))));
-        checked(&f, &mf, &[uncertain("t.cbl:9:27", "\"A\""), no_length("9:8", "N")], &format!("STR-364 {statement}"));
+        let not_read = format!("t.cbl: preprocessing: {start}…");
+        checked(&f, &mf, &[not_read, uncertain("t.cbl:9:27", "\"A\""), no_length("9:8", "N")], &format!("STR-364 {statement}"));
     }
 
     let bytes = |parts: &[&[u8]], options: &[&str], lines: &[String], row: &str| {

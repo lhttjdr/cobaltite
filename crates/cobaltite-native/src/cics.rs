@@ -316,6 +316,7 @@ impl Ctx {
         // SAFETY: the EIB has its size.
         eib::put_number(unsafe { bytes_mut(at, EIB_SIZE as u64) }, "EIBCALEN", commarea.map_or(0, |c| c.1) as i128);
         let has_commarea = self.meta.programs[id].cics.as_ref().is_some_and(|c| c.has_commarea);
+        self.there_by[id] = Some(cobaltite_runtime::programs::ByName::Own);
         let level = self.cics.levels.last_mut().expect("there is a level");
         (level.program, level.commarea) = (id, commarea);
         let (args, lens): (Box<[*mut u8]>, Box<[u64]>) = match (has_commarea, commarea) {

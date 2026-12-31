@@ -1,0 +1,13 @@
+# T1336: what changes together with the code
+
+- Rows FILES-1510 to 1527: programs in `file_cases.txt`, one for each dialect where a row names two (`FILES-1510a` GC, `b` ISO:1985), test `file_cases`, `yes` in the three ways.
+- `crates/cobaltite-java/tests/gnucobol.rs:247`: the source has `.onlyWhole()` no more, and the READ is `f.over(rArea.text()).read()`; the program runs with a cut-off file too (`abc01def`).
+- `docs/translation/java.md:1324` (zh 522, ja 523), the point on `onlyWhole`:
+  - en: - **A fixed-length record which is not complete** at the end of a file is read by the rules of GnuCOBOL and ISO 1985, and the run goes on: each `READ` has `over(…)` with the record of the program. If the program has no field for the record, as only `INTO` and `FROM` name it, the file keeps it itself: `keepsRecord()`.
+  - zh: - 文件末尾**不完整的定长记录**按 GnuCOBOL 和 ISO 1985 的规则读取，程序继续运行：每个 `READ` 都带有 `over(…)`，给出程序中记录的内容。如果程序没有该记录的字段（只有 `INTO` 和 `FROM` 提到它），则由文件自己保存：`keepsRecord()`。
+  - ja: - ファイルの終わりにある**完全でない固定長レコード**は、GnuCOBOL と ISO 1985 の規則により読み込まれ、実行は続きます。各 `READ` には、プログラムのレコードの内容を渡す `over(…)` が付きます。`INTO` と `FROM` だけがレコードを指定し、プログラムにそのフィールドがない場合は、ファイルが自分で保持します：`keepsRecord()`。
+- `docs/using/other-results.md`, the first table, behind the GnuCOBOL rows; the example is FILES-1510:
+  - en: | Java, GnuCOBOL and ISO 1985: `READ` of [a sequential file with records of one length whose last record is cut off](../translation/java.md) | The run ended with `reading a whole record of F (…) failed with the status 04` (GnuCOBOL: `00`) | The run goes on, as with `run`: status 04, GnuCOBOL 00; the next `READ` is at the end. Behind what was read the record has what was there before | Translate the program again. Look at the `FILE STATUS` for 04 (ISO 1985), and do not use the rest of the record: the standard calls it undefined |
+  - zh: | Java，GnuCOBOL 和 ISO 1985：`READ` [最后一条记录被截断的定长记录顺序文件](../translation/java.md) | 程序以 `reading a whole record of F (…) failed with the status 04`（GnuCOBOL 为 `00`）结束 | 与 `run` 相同，程序继续运行：状态码 04，GnuCOBOL 为 00；下一次 `READ` 到达文件末尾。读到的内容之后是记录区原有的内容 | 重新翻译程序。检查 `FILE STATUS` 是否为 04（ISO 1985），不要使用记录的其余部分：标准称其为未定义 |
+  - ja: | Java、GnuCOBOL と ISO 1985：[最後のレコードが途中で切れている固定長の順ファイル](../translation/java.md)の `READ` | `reading a whole record of F (…) failed with the status 04`（GnuCOBOL では `00`）で終了しました | `run` と同じく実行が続きます。状態コードは 04、GnuCOBOL では 00 で、次の `READ` はファイルの終わりです。読み込んだ内容の後ろには、レコード領域に前からあった内容が残ります | プログラムを変換し直します。`FILE STATUS` が 04 かどうかを調べ（ISO 1985）、レコードの残りは使わないでください。規格では未定義です |
+- The comments at `CobolFile.java:526` ("00" for a record which is not complete) stays true; those at `:534` go with the method.

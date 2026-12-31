@@ -1,0 +1,15 @@
+--rules unix.toml pack run 3 | A~ | pack.cbl:11:8: not supported: reading a COMP-3 item whose first half byte, which none of its digits uses, is 9 and not zero (HRLHLHCLANU942, HRLHLHDPF60RU033) (UAR020 uns
+--rules unix.toml pack compiled 3 | A~ | pack.cbl:11:8: not supported: reading a COMP-3 item whose first half byte, which none of its digits uses, is 9 and not zero (HRLHLHCLANU942, HRLHLHDPF60RU033) (UAR020 uns
+--rules unix.toml pack java 3 | A~ | not supported: reading a COMP-3 item whose first half byte, which none of its digits uses, is 9 and not zero (HRLHLHCLANU942, HRLHLHDPF60RU033) (UAR020 unspecified.arithm
+--rules unix.toml envu run 3 | A~ | envu.cbl:10:8: V is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+--rules unix.toml envu compiled 3 | A~ | envu.cbl:10:8: V is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+--rules unix.toml envu java refused | envu.cbl:9:8: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+--rules unix.toml chai run 1 |  | chai.cbl:5:8: not supported: chain "NEXTP"
+--rules unix.toml chai compiled refused | chai.cbl:5:8: not supported: chain "NEXTP"
+--rules unix.toml chai java refused | chai.cbl:5:8: not supported: chain "NEXTP"
+--rules unix.toml retu run 3 |  | retu.cbl:0:0: RETU gives back R with RETURNING, so it has to be called by another program
+--rules unix.toml retu compiled refused | retu.cbl:0:0: not supported when compiling: RETU gives back R with RETURNING, so it has to be called by another program
+--rules unix.toml retu java refused | retu.cbl:1:8: RETU gives back R with RETURNING, so it has to be called by another program
+--rules unix.toml cdp run 1 |  | cdp.cbl:9:11: F needs both a SELECT and an FD
+--rules unix.toml cdp compiled refused | cdp.cbl:9:11: F needs both a SELECT and an FD
+--rules unix.toml cdp java refused | cdp.cbl:9:11: F needs both a SELECT and an FD

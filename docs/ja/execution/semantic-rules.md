@@ -143,7 +143,7 @@ Micro Focus では、マニュアルが述べていない部分をプログラ�
 | 規則 | 挙げる場合 | マニュアルにあるので挙げない場合 |
 | --- | --- | --- |
 | `run.byte-order` | `COMP-5`、`BINARY-LONG` など、ポインタ、`USAGE INDEX` があるプログラム。`COMP-5` としての `RETURN-CODE`（`RTNCODE-TYPE"COMP5"`）を使うもの。`ADDRESS OF` を `CALL` の引数にするもの。`BY VALUE` の引数やパラメーターがあるもの。`CALL`、手続き部の見出し、`GOBACK`、`EXIT PROGRAM`、`STOP RUN` の `GIVING` または `RETURNING` があるもの。クラスとオブジェクト（ハッシュ値と、クラス ライブラリのメソッドに渡す数）があるもの。長さや 2 進数のフィールドを自分で持つ SQL（`VARCHAR` 型の `EXEC SQL VAR`、SQLDA、`ALLOCATE DESCRIPTOR`、`SQL TYPE`、`GEN-SQLCA`）があるもの。機械を x86 または x86-64 とみなす | これらの機械での値。Windows でも Linux でも同じ：Object COBOL 4.1 の `prenvi`、wsr1742952511382。ほかの機械では異なることがある（bhx1742953021833） |
-| `run.program-names` | `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`、`LINK`、`XCTL`、`WHENEVER ... DO CALL`、クラス `entryCallback` のいずれかがあるプログラム：大文字と小文字を区別しない。つまり `NOCASE` | `platform = "windows"` のとき、指令 `CASE` または `NOCASE` があるとき、レベル 15 まで（HRCDRHCDIR1R、cyadir）。2.1 から 2.2 Update 1 は除く：そのページは `CASE` で、環境を示していない |
+| `run.program-names` | `CALL`、`CHAIN`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`、`LINK`、`XCTL`、`WHENEVER ... DO CALL`、クラス `entryCallback` のいずれかがあるプログラム：大文字と小文字を区別しない。つまり `NOCASE` | `platform = "windows"` のとき、指令 `CASE` または `NOCASE` があるとき、レベル 15 まで（HRCDRHCDIR1R、cyadir）。2.1 から 2.2 Update 1 は除く：そのページは `CASE` で、環境を示していない |
 | `run.display-comp-5` | 符号のない `COMP-5` や `BINARY-LONG` など、小数のあるもの、4 桁でも 9 桁でもないものの `DISPLAY` または `EXHIBIT`。2 バイト以上か小数のある `COMP-X` のものも | `S9(4)` と `S9(9)`：Object COBOL 4.1 の `prh2cp`、kft1742952402734、vlkfnvUf_D5mIsajCK~khA。`PIC X COMP-X`：mzy1742953323607 |
 | `run.display-numbers` | ほかの用途の数の `DISPLAY` または `EXHIBIT`：`COMP`、`BINARY`、`COMP-3`、`COMP-6`、`COMP-1`、`COMP-2`、`RETURN-CODE` などの特殊レジスタ。11.0 より前では、符号が `SEPARATE` でない `USAGE DISPLAY` も（3.0 のメインフレームの方言を除く） | それ以外の `USAGE DISPLAY`：11.0 のリリース ノート（9 ページ）、gwe1742953112886_2、HRLHLHPDF80D。`9(9)` である `LENGTH OF`（HRLHLHCLANU020） |
 
@@ -288,7 +288,7 @@ since."VC-3.0" = { has = true }
 | `since."<リリース>"` | そのリリースと、そこから来るすべてのリリースについて、次の `since` まで |
 | `since."level 12"` | どの製品系列でも、そのレベル以上のすべてのリリースについて |
 | `why` | ないときに拒否する理由。`[why]` の文を指します。なければ `[missing]` のそのリリースの文です |
-| `[[<名前>.form]]` | 指令の形：`value`（一つの値または一覧）、`other-than`（これら以外の値）、`plain = true`（引数なし）、`no-value = true`（引数なし、または二つ以上）、`any = true`（任意の引数）。`no = true` を付けると NO の付いた形（`no = true` だけなら値のない NO の形） |
+| `[[<名前>.form]]` | 指令の形：`value`（一つの値または一覧）、`other-than`（これら以外の値）、`plain = true`（引数なし）、`empty-parens = true`（括弧内に引数なしで、plain の形と区別します）、`no-value = true`（引数なし、または二つ以上）、`any = true`（任意の引数）。`no = true` を付けると NO の付いた形（`no = true` だけなら値のない NO の形） |
 | `nothing = true` | その形は何も変えない |
 | `refused = "text"` | その形は拒否される。理由はこの文 |
 | `outside-only = "text"` | その形はソースの外からのみ使える。文は `$SET` に書けない理由 |
@@ -299,14 +299,14 @@ since."VC-3.0" = { has = true }
 | `point` | 形の中で `has` の代わりに書きます。そのリリースにあるかどうかをどのページも述べておらず、`unspecified/*.toml` のこの点が決めます。`why` は何が分からないかを述べます |
 | `page` | 指令のページ |
 | `set` | `$SET` のどこに書けるか：`any` はどこでも、`initial` と `first-line` は最初のコード行より前だけ（ページの言葉による）、`before-program` は何かを変えるなら最初のプログラムより前だけ（書かなければこれ）、`never` は書けない |
-| `set-why` | 場所が正しくないときの理由。`[why]` の文を指します。`never` には必要です |
+| `set-why` | 場所が正しくないときの理由。`[why]` の文を指し、`page` を示す通常の文の代わりになります |
 | `default` | 何も与えないときの形。`"NOFASTINIT"` など。ファイルが述べないなら false |
 
 - 上のどれも述べる必要のない指令には項目が要りません。
-- `set`、`set-why`、`default` は `since` の中にも書けます。`since` が述べないものは前のままです。
+- `set`、`set-why`、`default` は `since` の中にも書けます。`since` が述べないものは前のままです。形にも独自の `set` と `set-why` を書けますが、`since` の中には書けません。
 - 一つの形が持つ働きは一つまでで、働きは `since` にも書けて、リリースによって変えられます。複数の形が一致するときは、働きを述べる最初の形によります。
 - 調べるのは直接与えられたものだけで、別の指令が設定するものは調べません。
-- 次のものは行番号付きのエラーです（`tests/directive_files.rs`）：未知のキー、リリース、文、使われない文、リリースの順ではない `since`、レベルをリリースとして書いた `since`（`LEVEL-12` は Net Express 5.1 だけを指します）、指令や形の重複（`[NOA]` と `[A]` のような NO の付いたものも）、`why` のない欠けた形、大文字ではない値、必要なページや文のない `set`、その指令の形ではない `default`、一つの形に複数の働き、`unsettled-why` のない、または点ではない `unsettled`、型の違う働きの値、対応するキーのない `open` や `unsettled-why`、true ではない `plain`、`no-value`、`any`。
+- 次のものは行番号付きのエラーです（`tests/directive_files.rs`）：未知のキー、リリース、文、使われない文、リリースの順ではない `since`、レベルをリリースとして書いた `since`（`LEVEL-12` は Net Express 5.1 だけを指します）、指令や形の重複（`[NOA]` と `[A]` のような NO の付いたものも）、`why` のない欠けた形、大文字ではない値、必要なページや文のない `set`、その指令の形ではない `default`、一つの形に複数の働き、`unsettled-why` のない、または点ではない `unsettled`、型の違う働きの値、対応するキーのない `open` や `unsettled-why`、true ではない `plain`、`empty-parens`、`no-value`、`any`。
 
 `tests/directive_files.rs` は形の働きと選択を読み、`src/options/dump.rs` はファイルが名指す設定とコードがすべて既知であることを確かめます。リリースによって異なるものは、二つのテストが見張ります：
 
@@ -654,6 +654,10 @@ Fujitsu にはそのような規則はありません。Hitachi COBOL2002 には
 - `types.optional-procedure-division = true`：手続き部のないプログラムは実行でき、何もしません（Micro Focus、HRLHLHPDF601）。`false`：拒否します（ほかの方言）。別のソース単位の見出しより前にある部は、実行を始めるソースでは拒否し、ほかのソースでは `CALL` にとってプログラムではありません（HRLHLHPDF101）。その単位の `PROGRAM-ID` を取り込むときは、どのソースでも拒否します。
 - `types.programs-named-by-file = true`：ファイルの最初のプログラムに `PROGRAM-ID` がなければ、ファイルの名前がその名前です（Micro Focus、HRLHLHPDFX01）。`false`：名前がなく、拒否します（ほかの方言）。
 - `types.table-values = true`：`FROM` と `TO` のある `VALUE` は表の各要素に初期値を与えます（Micro Focus のレベル 12 から、HRLHLHPDF40R）。`false`：拒否します（ほかの方言）。
+- `types.comp-5-characters`：GnuCOBOL と Micro Focus で、`COMP-5` の `PIC X(n)` が数値かどうか。
+  - `"text"`：文字です（ほかの方言と、COMP-5 がパック十進である GC+GCOS。実測）。
+  - `"number"`：バイトが収めるすべてを数値として持ち、レベル 88 があっても同じです（Micro Focus、HRLHLHPDF40Q）。
+  - `"number-without-level-88"`：数値ですが、直下にレベル 88 がある項目は文字のままです（GnuCOBOL、cobc 3.2 で実測）。
 - `types.texts-in-binary-groups = true`：`COMP` または `COMP-3` の集団の中で PICTURE が数字でない項目は `DISPLAY` です。`COMP-5` の集団の中の編集項目も同じです（Micro Focus、HRLHLHPDF40Q）。`false`：集団の用途になり、PICTURE がそれに合いません（ほかの方言）。
 - `types.renames-of-renames = true`：レベル 66 は、その前にある別のレベル 66 を再命名できます（Micro Focus：Server Express は 2.2 から、すべての版でレベル 12 から、HRLHLHPDF40L）。`false`：拒否します（ほかの方言と、それより前の版）。
 - `files.into-with-varying`：`FD` または `SD` に `RECORD VARYING` があるとき、`READ` と `RETURN` の `INTO` がレコードをどう転記するか。
@@ -677,6 +681,7 @@ Fujitsu にはそのような規則はありません。Hitachi COBOL2002 には
   - `"same-case"`：`"rec"` と `"REC"` は二つのレコードです（Micro Focus、HRLHLHCLANU005）。
   - `"any-case"`：一つのレコードです（ほかの方言）。
   - 規則ファイルにこれがないときは、そのような定数のある `EXTERNAL` のレコードだけを拒否します。ファイルには `files.external-names` があります。
+- `literals-of-add`：GnuCOBOL で算術文の 1 オペランドに複数のリテラルがある場合の扱い。`"together"` はその和を 1 つの整数とし、項目の後にリテラル 0 が続くものはその項目とする。`"apart"`（GnuCOBOL の `-std=acu`）は 2 オペランドで、結果は絶対値（実測；[ガイド](../using/other-results.md#gnucobol-の-2-進項目に整数を一つ加える)）。
 - `string-operands = "checked"`：次のものはエラーです：`STRING` の送り先の集団項目、テキストの長さが入らない `POINTER`、`DELIMITED BY` のない `DELIMITER IN` と `COUNT IN`、`REVERSE`、`UPPER-CASE`、`LOWER-CASE`、`TRIM` の引数の数字（HRLHLHPDFC07、HRLHLHPDFC0B、HRLHLHPDF71A）。[何を直すか](../using/strings-functions.md)を参照。
 - `fractional-position = "cut-or-rounded"`：部分参照の開始位置や長さが整数でないとき、固定小数点では切り捨て、浮動小数点では四捨五入します（HRLHLHCLANU045F005）。`"not-supported"` では実行がそこで止まります。
 - `unstring = "any-usage"`：`UNSTRING` の各部分は、浮動小数点以外のどの `USAGE` の数字項目にも、編集項目にも、`MOVE` と同じように入ります（HRLHLHPDFC0B）。`"display-only"` では項目は `USAGE DISPLAY` でなければなりません。

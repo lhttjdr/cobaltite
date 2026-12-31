@@ -1,0 +1,120 @@
+       identification division.
+       program-id. CONV.
+       data division.
+       working-storage section.
+       01 g.
+        03 n pic 9(3).
+       01 m pic 9(3).
+       procedure division.
+       display "A" move "1 2" to g
+       move 4 to return-code
+       add n to m
+       display m
+       stop run.
+
+       identification division.
+       program-id. FULL.
+       data division.
+       working-storage section.
+       01 n pic 9(5).
+       procedure division.
+       perform varying n from 1 by 1 until n > 20000
+       display "0123456789012345678901234567890"
+       end-perform
+       display "last" upon syserr
+       move 5 to return-code
+       stop run.
+
+       identification division.
+       program-id. SMALL.
+       procedure division.
+       display "x"
+       display "end" upon syserr
+       stop run.
+
+       identification division.
+       program-id. QUOTED.
+       procedure division.
+       display "A"
+       call "not supported"
+       stop run.
+
+       identification division.
+       program-id. DRIVE.
+       procedure division.
+       display "A"
+       call "RECU"
+       stop run.
+       end program DRIVE.
+       identification division.
+       program-id. RECU recursive.
+       data division.
+       local-storage section.
+       01 v pic x(50000).
+       procedure division.
+       call "RECU"
+       goback.
+       end program RECU.
+
+       identification division.
+       program-id. MAINP.
+       procedure division.
+       display "A"
+       call "SUBP"
+       stop run.
+       end program MAINP.
+       identification division.
+       program-id. SUBP.
+       data division.
+       working-storage section.
+       01 g.
+        03 n pic 9(3).
+       01 t.
+        03 e pic x occurs 3.
+       01 i pic 99 value 5.
+       procedure division.
+       display "B"
+       move "x" to e(i)
+       goback.
+       end program SUBP.
+
+       identification division.
+       program-id. LOST.
+       environment division.
+       input-output section.
+       file-control.
+       select f assign to "/dev/full" organization line sequential.
+       data division.
+       file section.
+       fd f.
+       01 r pic x(10).
+       procedure division.
+       display "A"
+       open output f
+       write r from "abc"
+       stop run.
+
+       identification division.
+       program-id. NULLP.
+       data division.
+       working-storage section.
+       01 p procedure-pointer.
+       procedure division.
+       set p to entry "MQCONN"
+       display "A"
+       call p
+       stop run.
+
+      $set nobound noboundopt
+       identification division.
+       program-id. NOC.
+       data division.
+       working-storage section.
+       01 t.
+        03 e pic x occurs 3.
+       01 i pic 99 value 50.
+       procedure division.
+       display "A"
+       display e(i)
+       stop run.
+
