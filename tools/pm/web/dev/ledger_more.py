@@ -146,10 +146,68 @@ def cost(day, issues, roles):
                 **dict(zip((*COUNTS, "tool_uses"), total)), unknown=unknown, items=rows_, roles=sorted(by_role.values(), key=lambda r: -r["output"]))
 
 
-def answer(url, data, base, roles, ledger):
+def cells(line): return [c.strip().strip("*") for c in line.strip().strip("|").split("|")]
+
+
+def forecast(ledger, issues):
+    """The tables of network.md: hours from the time in its first line, when nobody waits for machines or people."""
+    try: text = open(ledger + "/network.md", encoding="utf8").read()
+    except OSError: return None
+    made = re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d", text.split("\n", 1)[0])
+    if not made: return None
+    hours, found, names = (lambda s: float(re.match(r"[\d.]+", s)[0])), {}, []
+    for l in text.split("\n"):
+        if not l.startswith("|"): names = []; continue
+        c = cells(l)
+        if "最早开始" in c: names = c; continue
+        r = dict(zip(names, c)); m = re.match(r"\[(T\d{4})\]", c[0])
+        if not m or "最早开始" not in r: continue
+        try: found[m[1]] = dict(id=m[1], title=issues[m[1]]["title"] if m[1] in issues else r["名称"], state=r["状态"], hours=hours(r["剩余"]), begin=hours(r["最早开始"]), end=hours(r["最早完成"]), slack=hours(r["余量"]), waits=re.findall(r"T\d{4}", r.get("等待", "")))
+        except (TypeError, KeyError): continue
+    return dict(at=int(time.mktime(time.strptime(made[0], "%Y-%m-%d %H:%M"))), items=sorted(found.values(), key=lambda r: (r["slack"] > 0, r["begin"], r["end"], r["id"])))
+
+
+WORK = re.compile(r"- (\d{4}-\d\d-\d\d \d\d:\d\d) → (\d{4}-\d\d-\d\d )?(\d\d:\d\d) ?(.*)")
+moment = lambda s: int(time.mktime(time.strptime(s, "%Y-%m-%d %H:%M")))
+
+
+def past(d, templates, roles):
+    """What is recorded of each issue which was begun: work by the lines under "## Time", reviews by the gates."""
+    out = []
+    for id in d["open"]:
+        i, x = d["issues"][id], d["extra"][id]
+        steps = {s["key"]: s for s in templates[i["type"]]["step"]}
+        bars = {t["kind"]["id"]: [] for t in i["tasks"]}
+        text = "\n".join(s["text"] for s in x["sections"] if s["name"] == "Time")
+        for m in WORK.finditer(text):
+            a, b = moment(m[1]), moment((m[2] or m[1][:11]) + m[3])
+            role = next((r for r in re.findall(r"[a-z]+(?:-[a-z]+)+", m[4].replace(" engineer", "-engineer")) if r in roles), None)
+            mine = [k for k in bars if role in steps[k].get("author", [])] if not any(role in s.get("reviewer", []) for s in steps.values()) else []
+            named = [k for k in mine if re.search(rf"\b{k}\b", m[4])]
+            passed = lambda k: max([e["at"] for e in x["T"][k]["events"] if e["verb"] == "pass"], default=None)
+            k = next(iter(named or [k for k in mine if passed(k) is None or passed(k) >= a] or mine), None)
+            if k and b > a: bars[k].append(dict(what="work", **{"from": a, "to": b}))
+        tasks = []
+        for t in i["tasks"]:
+            k = t["kind"]["id"]; since = None; events = x["T"][k]["events"]
+            for e in events:
+                if e["verb"] == "submit": since = since or int(e["at"])
+                elif since: bars[k].append(dict(what="review", **{"from": since, "to": int(e["at"])})); since = None
+            if since and t["state"] == "review": bars[k].append(dict(what="review", **{"from": since, "to": None}))
+            if t["state"] == "doing" and (t["holder"] or i["type"] == "delivery") and t["since"]: bars[k].append(dict(what="work", **{"from": int(t["since"]), "to": None}))
+            tasks.append(dict(id=t["id"], kind=t["kind"]["label"], state=t["state"], bars=sorted(bars[k], key=lambda b: b["from"]), returns=[int(e["at"]) for e in events if e["verb"] == "return"], passed=next((int(e["at"]) for e in reversed(events) if e["verb"] == "pass"), t["since"] and int(t["since"])) if t["state"] == "done" else None))
+        times = [b["from"] for t in tasks for b in t["bars"]] + [v for t in tasks for v in t["returns"] + [t["passed"]] if v]
+        if not times: continue
+        over = i["state"] in ("ready", "done"); ends = [b["to"] for t in tasks for b in t["bars"] if b["to"]] + times
+        out.append(dict(id=id, title=i["title"], state="done" if over else i["state"], blocked=bool(i["flag"]), at_work=any(b["to"] is None for t in tasks for b in t["bars"]), begin=min(times), last=max(ends), over=over, tasks=tasks))
+    return sorted(out, key=lambda r: (r["over"], not r["at_work"], r["begin"]))
+
+
+def answer(url, data, base, roles, ledger, templates):
     u = urlsplit(url); q = {k: v[0] for k, v in parse_qs(u.query).items()}
     if u.path == "/api/pool": found = pool(data()[0]["issues"])
     elif u.path == "/api/cost": found = cost(q.get("day"), data()[0]["issues"], roles)
+    elif u.path == "/api/time": found = dict(issues=past(data()[0], templates, roles), forecast=forecast(ledger, data()[0]["issues"]))
     else: return None
     found["from"] = found.pop("from_", None)
     d, change = data()

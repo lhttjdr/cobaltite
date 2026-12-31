@@ -33,3 +33,17 @@ export type Cost = Tokens & {
   items: (Of & { hours: number | null; usd: number | null } & { [K in keyof Tokens]: number | null })[];
   roles: ({ id: string; label: string | null; agents: number } & Tokens)[];
 };
+
+/** `to` null: it goes on. */
+export type Bar = { what: "work" | "review"; from: number; to: number | null };
+
+/** What is recorded, of open issues which were begun. */
+export type Past = {
+  id: string; title: string; state: string; blocked: boolean; at_work: boolean; begin: number; last: number; over: boolean;
+  tasks: { id: string; kind: string; state: string; bars: Bar[]; returns: number[]; passed: number | null }[];
+};
+
+/** Hours from `at` on, when nobody waits for machines or people. `slack` 0: on the critical path. */
+export type Forecast = { at: number; items: { id: string; title: string; state: string; hours: number; begin: number; end: number; slack: number; waits: string[] }[] };
+
+export type Times = { head: Head; issues: Past[]; forecast: Forecast | null };

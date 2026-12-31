@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
-import type { Cost, Pool, Run } from "../api/more";
+import type { Cost, Pool, Run, Times } from "../api/more";
 import type { TransitionRow, WorkflowAnswer } from "../api/types";
 import { routeTree } from "../routes";
 import { head, workflow } from "./fixture";
@@ -125,4 +125,45 @@ test("the cost of a day stands by issue; what is not recorded is no zero", async
   expect(money.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["12-31 44.78", "01-01 9.20"]);
   expect(screen.getByText(/测试机的美元从 12-31 开始有记录/)).toBeTruthy();
   expect(screen.getByText(/有 2 个数量没有记录/)).toBeTruthy();
+});
+
+const times: Times = {
+  head,
+  issues: [
+    {
+      id: "T0001", title: "文件名", state: "doing", blocked: false, at_work: true, begin: now - 90_000, last: now - 7200, over: false,
+      tasks: [
+        { id: "T0001-1", kind: "调查", state: "done", bars: [{ what: "work", from: now - 90_000, to: now - 86_000 }, { what: "review", from: now - 86_000, to: now - 80_000 }], returns: [now - 84_000], passed: now - 80_000 },
+        { id: "T0001-2", kind: "设计", state: "doing", bars: [{ what: "work", from: now - 7200, to: null }], returns: [], passed: null },
+      ],
+    },
+    { id: "T0002", title: "索引文件", state: "doing", blocked: true, at_work: false, begin: now - 500_000, last: now - 400_000, over: false, tasks: [] },
+  ],
+  forecast: { at: now, items: [
+    { id: "T0003", title: "先做的", state: "todo", hours: 2, begin: 0, end: 2, slack: 0, waits: [] },
+    { id: "T0004", title: "后做的", state: "todo", hours: 3, begin: 2, end: 5, slack: 0, waits: ["T0003"] },
+    { id: "T0005", title: "不急的", state: "todo", hours: 1, begin: 0, end: 1, slack: 4, waits: [] },
+  ] },
+};
+
+test("the timeline draws what is recorded: work, reviews, returns; what did not move is counted", async () => {
+  answers["/api/time"] = times;
+  open("/time");
+  const one = await screen.findByRole("region", { name: "T0001" });
+  expect([...one.querySelectorAll(".task .bar")].map((b) => b.className)).toEqual(["bar work", "bar review", "bar work"]);
+  expect(one.textContent).toMatch(/调查退回 1 次.*✓/);
+  expect(one.querySelectorAll(".task .bar")[2]!.getAttribute("title")).toMatch(/^工作：.*到 现在$/);
+  expect(screen.queryByRole("region", { name: "T0002" })).toBeNull();
+  expect(screen.getByText(/另有 1 个事项在这段时间里没有动/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "7 天" }));
+  expect((await screen.findByRole("region", { name: "T0002" })).querySelector(".bar")!.className).toBe("bar stuck");
+});
+
+test("the forecast says that it is the shortest time, and which issues decide it", async () => {
+  answers["/api/time"] = times;
+  open("/time?view=next");
+  expect((await screen.findByRole("region", { name: "T0004" })).querySelector(".bar")!.className).toBe("bar critical");
+  expect(screen.getByRole("region", { name: "T0005" }).querySelector(".bar")!.className).toBe("bar planned");
+  expect(document.body.textContent).toMatch(/还有 3 个，估计 6h.*由关键路径上的 2 个事项决定/);
+  expect(screen.getByText(/这是最短时间/)).toBeTruthy();
 });

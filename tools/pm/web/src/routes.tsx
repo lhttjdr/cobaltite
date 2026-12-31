@@ -6,6 +6,7 @@ import { Frame } from "./frame";
 import { IssuePage, TaskPage } from "./issue";
 import { PoolPage } from "./pool";
 import { Soon } from "./soon";
+import { TimePage } from "./time";
 import { WorkflowPage } from "./workflow";
 
 const word = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) || undefined : undefined);
@@ -41,7 +42,7 @@ const backlog = createRoute({
 const issue = createRoute({ getParentRoute: () => root, path: "/issue/$id", component: IssuePage });
 const task = createRoute({ getParentRoute: () => root, path: "/task/$id", component: TaskPage });
 const start = createRoute({ getParentRoute: () => root, path: "/home", component: () => <Soon title="首页" /> });
-const time = createRoute({ getParentRoute: () => root, path: "/time", component: () => <Soon title="时间线" /> });
+const time = createRoute({ getParentRoute: () => root, path: "/time", validateSearch: (s: Record<string, unknown>): { view?: string } => ({ view: word(s.view) }), component: TimePage });
 const cost = createRoute({ getParentRoute: () => root, path: "/cost", validateSearch: (s: Record<string, unknown>): { day?: string } => ({ day: word(s.day) }), component: CostPage });
 const pool = createRoute({ getParentRoute: () => root, path: "/pool", component: PoolPage });
 const pages = createRoute({ getParentRoute: () => root, path: "/pages", component: () => <Soon title="知识" /> });
