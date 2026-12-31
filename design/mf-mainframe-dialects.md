@@ -51,7 +51,6 @@ Cases: [cases/mf-mainframe-dialects.tsv](cases/mf-mainframe-dialects.tsv). For u
 | `"SEP"` of `SIGN TRAILING SEPARATE` | `statements.rs` of cobaltite-ir | `UDI077` |
 | the dialects at levels 11 to 15 | `MAINFRAME_DIALECT_BEFORE_16` in `options/mf.rs` | none |
 | `ARITHMETIC"ENTCOBOL"` and `"OS390"` in Java | `rules.rs` of cobaltite-java | none |
-| a number with a sign and `"SEP"` in Java | `texts.rs` of cobaltite-java | none |
 
 `UDI030` is refused by default and has a value for `unguaranteed`. The other three have none, so every level of the policy refuses them.
 

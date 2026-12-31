@@ -251,7 +251,7 @@ No page tells what `DISPLAY` shows of a number: S 442 leaves the conversion to t
 
 It is the same `UPON` any device, and for an item inside a group named by itself. `DISPLAY` of the group shows its bytes. `STOP` with an item is refused as today. `DISPLAY` of a zero with a sign shows the sign with `unguaranteed`: H 837 says only that the result can differ.
 
-**Java still refuses `DISPLAY` of an item with a sign where `URR070` is accepted**: `shown_as_stored` (`java/src/texts.rs:1123`) keeps `Style::SignInFront if n.signed => Some("sign-in-front")`, so HIT-057 and HIT-181 stay `java no` with `--- not yet (java) by the rule run.display-numbers = "sign-in-front"` in their cases; the compiled and run ways show the values of the table. The `three_ways` entry for a program with such a `DISPLAY` is in `three_ways/not_yet.tsv`, and the guide tells that Java refuses signed items under URR070 (section 7). No Java source is changed for this value in this slice; the Java side is a task of its own.
+**Java** shows the same as `run`, by the methods of `Cobol.java` for `sign-in-front` ([how](mf-display-numbers.md#decisions)): zoned items with each `SIGN` clause and `COMP-3`, a zero with a minus as `-0000` (HIT-057, 181, 380 to 383). `COMP` and `COMP-5` are refused in the three ways before that.
 
 ### 4.6 NOT before `>=`, `<=` and `<>`
 
@@ -424,9 +424,9 @@ Both have `class = "unknown"`, `scope = "HI"`, and `searched` with the pages abo
 - In Java an item behind a table with `OCCURS DEPENDING ON` is refused, as for IBM.
 - `check`, `lint` and the graph read no rule for executing but those below, so they tell none of these refusals. `check` and `lint` tell the operands of `STRING` and `UNSTRING`. The graph follows `QUOTE` as an apostrophe in the names a program builds, and no longer keeps the old value of a receiver after a division, as a division by zero ends the program (`may_keep_target`).
 
-- Java refuses `DISPLAY` of an item with a sign where `URR070` is accepted, as it has no `sign-in-front` yet (HIT-057, 181), and the characters of a number by reference modification (HIT-174). `three_ways/not_yet.tsv` has the line for the guide's signed example.
+- Java refuses the characters of a number by reference modification (HIT-174).
 - Java refuses `SORT` of a table (`SORT E ASCENDING KEY E`) as not yet done (HIT-361), and `STRING` or `UNSTRING` into a group with `OCCURS DEPENDING ON`, as a part whose length is not known (HIT-075).
-- `Style::SignInFront` is also what IBM `CBL DISPSIGN(SEP)` sets (`crates/cobaltite-rules/src/options/ibm.rs`, line 48); a Java `sign-in-front` must keep that style's tests (`crates/cobaltite-java/tests/programs.rs`, line 721) and the notes of `docs/zh/dialects/compatibility/option-effects.md` (line 457) and `docs/ja/dialects/compatibility/option-effects.md` (line 468) in step, and say what binary, `Native`, `WholeBinary` and `Wrapped` items show, which the runtime `display_as` leaves to the same branch.
+- `Style::SignInFront` is also what IBM `CBL DISPSIGN(SEP)` sets (`crates/cobaltite-rules/src/options/ibm.rs`), so a change of it is one for both (NUM-778 to 781).
 - Java's message for a number in USAGE DISPLAY whose bytes are no number is `'field' is not a number` where `run` and compiled programs name the item and its bytes (`three_ways/messages.tsv`); HIT-079 checks that the run stops after `NUMERIC` is false, and the words of `run` are in its row.
 - For GnuCOBOL Java drops the sign of a zero in a `MOVE` between items of `USAGE DISPLAY`, where `run` and compiled programs keep it (HIT-176), and all three drop it where cobc 3.2 keeps it (HIT-177).
 
