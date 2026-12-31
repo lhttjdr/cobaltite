@@ -379,14 +379,17 @@ fn forms_of_copy_and_include() {
     rows.done();
 }
 
-/// GRI-010 to 013: each edge has an id of its own, with the statements which copied it in only where the place does not tell two apart.
+/// GRI-010 to 014: each edge has an id of its own, with the statements which copied it in only where the place does not tell two apart.
 #[test]
 fn ids_of_books_in_books() {
     let mut rows = Rows::default();
     let p = Project::new("nested", ORACLE);
     p.book("NESI", &[copy("CV"), include("HV")].concat());
     p.source("NES2", &data("NES2", &[copy("CV"), include("NESI"), include("NESI")].concat()));
+    p.source("TWICE", &data("TWICE", &[copy("CV"), copy("NESI")].concat()));
     let g = p.analyze("out", &[]);
+    // The places of the two COPY CV differ, so no id has the statement which copied NESI in.
+    rows.same("GRI-014", g.edges("TWICE"), &["TWICE COPY 5:12 copy/CV.cpy #", "TWICE COPY 6:12 copy/NESI.cpy", "TWICE COPY copy/NESI.cpy:1:12 copy/CV.cpy copy=6:12 #", "TWICE INCLUDE copy/NESI.cpy:2:12 copy/HV.cpy copy=6:12"]);
     rows.same(
         "GRI-010",
         g.edges("NES2"),
@@ -628,12 +631,19 @@ fn an_include_behind_a_block_without_end_exec() {
         let p = Project::with(test, ORACLE, copybooks);
         p.source("E1", &procedure("E1", &text));
         p.source("E2", &[&head("E2"), WS, BROKEN, &text].concat());
+        // A REPLACE in the block would be one of its words.
+        let replace = ["           EXEC SQL DELETE FROM T.\n", &include("NOPB"), "           REPLACE ==A== BY ==B==.\n"].concat();
+        p.source("E3", &procedure("E3", &replace));
+        p.source("E4", &[&head("E4"), WS, BROKEN, &replace].concat());
         let g = p.analyze("out", &[]);
         rows.same(&format!("GRI-057 {test}"), g.edges("E1"), &["E1 INCLUDE 8:12 ?NOPB", "E1 COPY 9:12 ?NOPA", "E1 INCLUDE 10:12 ?NOPC"]);
         rows.same(&format!("GRI-057 {test} behind an error"), g.unplaced("E2"), &["INCLUDE 8:12 ?NOPB", "COPY 9:12 ?NOPA", "INCLUDE 10:12 ?NOPC"]);
         if !copybooks.is_empty() {
             for unit in ["E1", "E2"] {
                 assert_eq!(told(&g, unit, &["EXEC SQL INCLUDE NOPB END-EXEC in line 8 and 2 more statements"]).len(), 1, "{unit}");
+            }
+            for unit in ["E3", "E4"] {
+                assert_eq!(told(&g, unit, &["EXEC SQL INCLUDE NOPB END-EXEC in line 8 and 1 more statement of COPY, REPLACE"]).len(), 1, "{unit}: {}", g.manifest["units"][format!("src/{unit}.cbl")]["warnings"]);
             }
         }
     }
