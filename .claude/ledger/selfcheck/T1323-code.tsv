@@ -16,12 +16,12 @@ refusal	no new refusal. P7 a refused REPLACE and a valid one, both orders: one m
 refusal	P11 a REPLACE which REPLACE makes is still refused, with the reason in parser.rs: RPL-087, RPL-008, CPR-042	selfcheck/T1323-logs/run4.log
 refusal	new message, no refusal of its own: Could not parse EXEC SQL INCLUDE A B END-EXEC, PCS-022; the program was refused before; what to do: write one name	selfcheck/T1323-logs/run4.log
 claim	P8 P9 INCLUDE behind a missing, recursive, SQLDA or wrong one: check, graph with the member, order, COPY behind it: PCS-020 to 024	selfcheck/T1323-logs/run4.log
-claim	P14 golden at full size: 510, 459, 1 and 1 files, 0 differ	selfcheck/T1323-logs/suites-1bad1e687d.log
+claim	P14 golden at full size: 510, 459, 1 and 1 files, 0 differ	selfcheck/T1323-logs/suites.log
 claim	the guide: the example and its remedy with IBM, MF and GC run by guide_replace; each row of its table is RPL-059, 069, 070, 078, 093, 095 and 094, 081, 083	selfcheck/T1323-logs/run4.log
 claim	expected results of the RPL and CPR programs with cobc 3.2: all but 19 as the row; those are MF and IBM (end of the program), AUTHOR not at the start of its line, refusals, RPL-089	../../../koopa-rs-t1323/design/cases/copy-replace.tsv
 when	P15 each name of DIALECTS and each version of ISO, and a source without a dialect: check and graph	selfcheck/T1323-logs/run5.log
 told	replace.md, other-results.md, compatibility/README.md in en, zh, ja; searched REPLACE with "END PROGRAM", "comment-entr", "end of the source" in docs and design: nothing else tells the state before	../../../koopa-rs-t1323/docs/using/replace.md
 told	CPR-091 stays a defect, Known limits; json.md has REPLACE and INCLUDE under check.preprocessing.problem already	../../../koopa-rs-t1323/design/copy-replace.md
-control	begins_line without comment_entry = No: RPL-094, 095 give zzzz (run1.log, "== gap"); without block.begins_line: RPL-096 (run5.log, control)	selfcheck/T1323-logs/run1.log selfcheck/T1323-logs/run5.log
+control	begins_line without comment_entry = No: RPL-094, 095 give zzzz (run1.log, "== gap"); without block.begins_line: RPL-096 (controls-run5.log, control)	selfcheck/T1323-logs/run1.log selfcheck/T1323-logs/controls-run5.log
 control	by reading: PROGRAM_TEXT_AREA in Replace RPL-081; in_program_text RPL-083, false for COPY CPR-091; ends_with_unit RPL-071, 090; places for every dialect RPL-078; unshift instead of pending RPL-059, PCS-020	../../../koopa-rs-t1323/crates/cobaltite-parser/src/preprocessing/replace.rs
 question	cases.md, COPY and REPLACE: over the text of a copybook RPL-068, 089; words in pseudo-text (EXEC SQL there begins no block, as the words of a statement are not seen); nested programs RPL-073; the rest of a COPY line counted twice: before_copybook is unchanged	selfcheck/T1323-logs/run4.log

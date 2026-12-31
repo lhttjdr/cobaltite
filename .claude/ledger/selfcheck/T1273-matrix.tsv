@@ -106,9 +106,6 @@ any	any	any	before the run	MF, IBM	graph	none: a mark is known only in the run; 
 OPEN with HOSTFD	index data item	value only for the others; INITIALIZE; a value	stops, stops, 00	MF	run	CHK-239, CHK-240, CHK-241
 OPEN with HOSTFD	index data item	value only for the others; INITIALIZE; a value	stops, stops, 00	MF	compiled	CHK-239, CHK-240, CHK-241
 OPEN with HOSTFD	index data item	value only for the others; INITIALIZE; a value	stops, stops, 00	MF	java	CHK-239, CHK-240, CHK-241
-READ of a shorter record	index data item, pointer	INITIALIZE; MOVE SPACES before it	stops, 00	IBM	run	CHK-240, CHK-241, CHK-243
-READ of a shorter record	index data item, pointer	INITIALIZE; MOVE SPACES before it	stops, 00	IBM	compiled	CHK-240, CHK-241, CHK-243
-READ of a shorter record	index data item, pointer	INITIALIZE; MOVE SPACES before it	stops, 00	IBM	java	CHK-240, CHK-241, CHK-243
 OPEN with HOSTFD	an item which redefines: longer; on a FILLER; itself FILLER	value only for the others	stops, stops, 00	MF	run	CHK-242, CHK-235
 OPEN with HOSTFD	an item which redefines: longer; on a FILLER; itself FILLER	value only for the others	stops, stops, 00	MF	compiled	CHK-242, CHK-235
 OPEN with HOSTFD	an item which redefines: longer; on a FILLER; itself FILLER	value only for the others	stops, stops, 00	MF	java	CHK-242, CHK-235
@@ -127,3 +124,21 @@ OPEN with HOSTFD	item of a type with CONSTANT	any	any	MF	java	none: a record of 
 OPEN with HOSTFD	object reference	any	any	MF	run	none: a name counts whatever its usage; the row for a usage which INITIALIZE passes over is CHK-239
 OPEN with HOSTFD	object reference	any	any	MF	compiled	none: a name counts whatever its usage; the row for a usage which INITIALIZE passes over is CHK-239
 OPEN with HOSTFD	object reference	any	any	MF	java	none: a name counts whatever its usage; the row for a usage which INITIALIZE passes over is CHK-239
+READ of a shorter record	index data item, pointer	INITIALIZE, then WRITE or REWRITE	00, told	IBM	run	CHK-240, CHK-243
+READ of a shorter record	index data item, pointer	INITIALIZE, then WRITE or REWRITE	00, told	IBM	compiled	CHK-240, CHK-243
+READ of a shorter record	index data item, pointer	INITIALIZE, then WRITE or REWRITE	00, told	IBM	java	CHK-240, CHK-243
+READ of a shorter record	index data item, pointer	MOVE SPACES, INITIALIZE, REWRITE	00	IBM	run	CHK-241
+READ of a shorter record	index data item, pointer	MOVE SPACES, INITIALIZE, REWRITE	00	IBM	compiled	CHK-241
+READ of a shorter record	index data item, pointer	MOVE SPACES, INITIALIZE, REWRITE	00	IBM	java	CHK-241
+READ of a shorter record	index data item, pointer	INITIALIZE, then DISPLAY, MOVE, IF	goes on, told	IBM	run	CHK-249, CHK-250
+READ of a shorter record	index data item, pointer	INITIALIZE, then DISPLAY, MOVE, IF	goes on, told	IBM	compiled	CHK-249, CHK-250
+READ of a shorter record	index data item, pointer	INITIALIZE, then DISPLAY, MOVE, IF	goes on, told	IBM	java	CHK-249, CHK-250
+ACCEPT ... FROM ENVIRONMENT	index data item	INITIALIZE, then DISPLAY	goes on, told	MF	run	CHK-250
+ACCEPT ... FROM ENVIRONMENT	index data item	INITIALIZE, then DISPLAY	goes on, told	MF	compiled	CHK-250
+ACCEPT ... FROM ENVIRONMENT	index data item	INITIALIZE, then DISPLAY	goes on, told	MF	java	CHK-250
+READ of a shorter record	index data item, pointer	no INITIALIZE	stops	IBM	run	CHK-251
+READ of a shorter record	index data item, pointer	no INITIALIZE	stops	IBM	compiled	CHK-251
+READ of a shorter record	index data item, pointer	no INITIALIZE	stops	IBM	java	CHK-251
+READ of a shorter record	index data item beside FILLER	INITIALIZE, then DISPLAY	stops	IBM	run	CHK-252
+READ of a shorter record	index data item beside FILLER	INITIALIZE, then DISPLAY	stops	IBM	compiled	CHK-252
+READ of a shorter record	index data item beside FILLER	INITIALIZE, then DISPLAY	stops	IBM	java	CHK-252

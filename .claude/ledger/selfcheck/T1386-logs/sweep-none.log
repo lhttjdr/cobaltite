@@ -69,3 +69,80 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; fin
 test file_cases ... ok
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 43 filtered out; finished in 4.99s
 ## flow_trace
+0 of 731 cases (COBALTITE_CASES), this table has none of: PID-001
+test the_graph_has_what_the_runs_show ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out; finished in 0.03s
+## format
+0 of 694 cases (COBALTITE_CASES), this table has none of: PID-001
+test the_programs_of_the_compile_tests_run_the_same ... FAILED
+thread 'the_programs_of_the_compile_tests_run_the_same' (3503323) panicked at apps/cobaltite-cli/tests/format.rs:2056:36:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 64 filtered out; finished in 0.03s
+error: test failed, to rerun pass `-p cobaltite-cli --test format`
+error: 1 target failed:
+## gc_add_below_zero
+0 of 107 cases (COBALTITE_CASES), this table has none of: PID-001
+test cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.19s
+## gc_comp5_characters
+0 of 59 cases (COBALTITE_CASES), this table has none of: PID-001
+test cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.20s
+## graph_cases
+0 of 867 cases (COBALTITE_CASES), this table has none of: PID-001
+test cases_of_the_table ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.08s
+## graph_warnings
+0 of 694 cases (COBALTITE_CASES), this table has none of: PID-001
+test manifest_tells_what_check_tells_of_every_program ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.04s
+## hitachi_cases
+0 of 229 cases (COBALTITE_CASES), this table has none of: PID-001
+test hitachi_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 6.09s
+## host_variable_cases
+0 of 131 cases (COBALTITE_CASES), this table has none of: PID-001
+test host_variable_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.20s
+## library_routines
+0 of 781 cases (COBALTITE_CASES), this table has none of: PID-001
+test library_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.25s
+## library_routines_java
+0 of 781 cases (COBALTITE_CASES), this table has none of: PID-001
+test library_cases_in_java ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 5.85s
+## openesql_sqlda
+0 of 400 cases (COBALTITE_CASES), this table has none of: PID-001
+test order_of_bytes_behind_an_sqlda ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 5.90s
+## plain_write
+0 of 203 cases (COBALTITE_CASES), this table has none of: PID-001
+test who_is_told_hrlhlhpdfc0e ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.04s
+## procobol_statements
+0 of 284 cases (COBALTITE_CASES), this table has none of: PID-001
+test check_flow_and_uses_take_the_programs_which_run ... ok
+0 of 32 cases (COBALTITE_CASES), this table has none of: PID-001
+test programs_which_are_refused ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.21s
+## reads
+0 of 1462 cases (COBALTITE_CASES), this table has none of: PID-001
+test the_graph_has_what_the_lowered_programs_use ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.03s
+## screen_cases
+0 of 172 cases (COBALTITE_CASES), this table has none of: PID-001
+test screen_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.19s
+## source_cases
+0 of 825 cases (COBALTITE_CASES), this table has none of: PID-001
+test source_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.04s
+## strings_cases
+0 of 329 cases (COBALTITE_CASES), this table has none of: PID-001
+test strings_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.20s
+## table_cases
+0 of 755 cases (COBALTITE_CASES), this table has none of: PID-001
+test table_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 5.58s
+pool-run: sccache: Compile requests 205 Cache hits 135 Cache misses 0 Non-cacheable calls 64 

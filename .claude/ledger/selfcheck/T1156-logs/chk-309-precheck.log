@@ -1,0 +1,13 @@
+pool-run: took i-0121b1d0f9d482502: emptiest of 4: load 57 of 96, 3 runs
+pool-run: a run of t1156-chk is still under way on the machine; waiting
+commit   ok        1 s
+text     ok        8 s
+check    ok        2 s
+clippy   ok       36 s
+rules    ok       24 s
+
+precheck of 2381e62fe against 131bec4a3: ok (72 s)
+  commit ok, text ok, check ok, clippy ok, rules ok
+  without the tests of the changed crates (--no-tests)
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+pool-run: sccache: Compile requests 54 Cache hits 0 Cache misses 0 Non-cacheable calls 54 

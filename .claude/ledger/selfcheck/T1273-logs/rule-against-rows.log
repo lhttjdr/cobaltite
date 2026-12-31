@@ -66,3 +66,7 @@ CHK-240: Java puts x00 into IX at INITIALIZE, on main too (its generated initial
 CHK-243, 240b: IBM goes on in run on main; it stops by T1228, whose INITIALIZE leaves the marks (line of defines taken out by hand)
 CHK-248: Java does not compile, a known defect (three_ways/differences.tsv, condition_of_filler)
 no row for CONSTANT: a record of a file cannot have such a type (n_con: refused by run, compiled and Java)
+# after the decision of the PM on P16 (INITIALIZE passed over an index data item or a pointer): replaces CHK-240b and CHK-243 above
+CHK-240b, 243, 249, 250: they go on in run, compiled and Java of main, with the output of the row (today-initialize.log: u_d, u_m, u_i, u_acc; today2.log i_ix, i_ptr); the line itself is not built in the model
+CHK-251: stops on main (u_nix, u_np)
+CHK-252: goes on on main (u_f); stops by T1228 for the FILLER, as CHK-190, which the decision does not name

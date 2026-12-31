@@ -5,9 +5,9 @@ text     ok        7 s
 check    ok        3 s
 clippy   ok       43 s
 rules    ok       27 s
+tests    ok       13 s
 
-
-precheck of 6b92f2b34 against 4e794a3a9: ok (220 s)
+precheck of c2937872f against 4e794a3a9: ok (95 s)
   commit ok, text ok, check ok, clippy ok, rules ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
   cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
@@ -16,4 +16,4 @@ precheck of 6b92f2b34 against 4e794a3a9: ok (220 s)
   cargo test -p cobaltite-cli --test control_cases -- guide_on_value: 1 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-cli --test control_cases -- rows_and_programs: 1 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-cli --test control_cases -- selection_of_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
-pool-run: sccache: Compile requests 1189 Cache hits 601 Cache misses 10 Non-cacheable calls 561 
+pool-run: sccache: Compile requests 44 Cache hits 0 Cache misses 0 Non-cacheable calls 44 

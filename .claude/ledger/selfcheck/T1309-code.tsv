@@ -26,3 +26,6 @@ control	is_micro_focus in types_match: GC MOVE of two types; looks_at_names: DAT
 control	gets_address in one_storage: DAT-967 runs without it; sending in given.rs: DAT-968; to_coercions for MOVE: DAT-949 is refused without it	selfcheck/T1309-logs/tests.log
 control	is_no_address_beside_one: DAT-959 was the remark PRT001; index outside of it keeps its words	selfcheck/T1309-logs/tests.log
 question	cases.md: several receivers (DAT-941, 948), subscripts changed by the statement (943, 944), Java behind each (all rows), two dialects of the same words (966)	selfcheck/T1309-logs/tests.log
+reader	P19 overlaps.rs has moveStatement too: a pointer to a pointer of Micro Focus is left out, as Point does not ask URR061; the MOVE of other items keeps it. lint shows the issues of check; grep "share storage" and STORAGE_SHARED: no such sentence in lint or graph: DAT-977, whole pointer and table	../../../koopa-rs-t1310/crates/cobaltite-semantics/src/overlaps.rs selfcheck/T1309-logs/tests-2.log
+control	is_address in overlaps.rs: MOVE N1 TO N2 in the same test stays told; without it MOVE PO TO PX is told	../../../koopa-rs-t1310/crates/cobaltite-semantics/tests/typedef.rs
+refusal	P19 (design review) DAT-976: both are refused by the page (orn0QZ4XgkL2ETAB_kfGIw, SxqxYvQ3NfNo9YB4zwNvCw), words as DAT-948; the design review passed it	selfcheck/T1309-logs/tests.log

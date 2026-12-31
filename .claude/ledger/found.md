@@ -191,5 +191,6 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2027-01-01 T1272: SPZERO does not reach report SOURCE: spaces in 9(4) stop with error 163.
 - 2027-01-01 T1272: older docs and rows cite GUID-04C1CFF2 for the cut of TRUNC"ACU"; the page is qeb1742953133537 (VC 12.0 en).
 - 2027-01-01 T1331: MIF-073: with `platform = unix`, `>>DEFINE __unix AS PARAMETER` without a value still counts as defined (wrong branch, silent, Micro Focus).
-- 2027-01-01 T1273: Java INITIALIZE of a group puts x"00" into an index data item; run and compiled leave it alone: the file gets other bytes, and with HOSTFD Java goes on where they stop (CHK-240). Wrong result, Java.
+- 2027-01-01 T1273: Java INITIALIZE of a group puts x"00" into an index data item; run and compiled leave it alone: the file gets other bytes, and with HOSTFD Java goes on where they stop (CHK-240). Wrong result, Java. -> T1389
 - 2027-01-01 T1150: `open_capitals` always gives None: `Reading`, `settled` and `CallLetters` are dead code; clean up after 309.
+- 2027-01-01 T1385: Java, `PERFORM VARYING I ... AFTER J FROM E(I)` with I outside the table while the outer condition holds: run stops at the subscript, Java goes on if the items are used only in the loop, else stops with other words. On main too.

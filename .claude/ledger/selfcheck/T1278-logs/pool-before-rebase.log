@@ -1,0 +1,685 @@
+pool-run: took i-03a3b5b95f3c747e7: emptiest of 2: load 45 of 96, 3 runs
+pool-run: t1265-2 starts from the build of none
+   Compiling rustversion v1.0.23
+   Compiling proc-macro2 v1.0.107
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling core_detect v1.0.0
+   Compiling cfg-if v1.0.5
+   Compiling scopeguard v1.2.0
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.230
+   Compiling autocfg v1.5.1
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling winnow v1.0.5
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling libc v0.2.191
+   Compiling iana-time-zone v0.1.65
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling libm v0.2.16
+   Compiling regex-syntax v0.8.12
+   Compiling tinyvec v1.13.3
+   Compiling pxfm v0.1.30
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.157
+   Compiling itoa v1.0.19
+   Compiling num-traits v0.2.19
+   Compiling unicode-normalization v0.1.26
+   Compiling indexmap v2.14.2
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling num-integer v0.1.47
+   Compiling chrono v0.4.46
+   Compiling regex-automata v0.4.19
+   Compiling encoding_rs v0.8.44
+   Compiling syn v3.0.10
+   Compiling num-bigint v0.4.8
+   Compiling serde_derive v1.0.230
+   Compiling regex v1.13.2
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 1m 29s
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/b6cc0d4de430c307/out/unspecified-b6cc0d4de430c307)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running
+running 2 tests
+ tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/b6cc0d4de430c307/out/unspecified-b6cc0d4de430c307)
+test unspecified_java_is_generated_from_the_registry ... ok
+test java_decides_as_rust_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 3.20s
+  Executable tests/micro_focus_conventions.rs (/home/ubuntu/t/debug/build/cobaltite-interp/1dc7ff9100fd34b3/out/micro_focus_conventions-1dc7ff9100fd34b3)
+  Executable tests/micro_focus_dbcs.rs (/home/ubuntu/t/debug/build/cobaltite-interp/b4416bf396e43fe0/out/micro_focus_dbcs-b4416bf396e43fe0)
+  Executable tests/micro_focus_prototypes.rs (/home/ubuntu/t/debug/build/cobaltite-interp/2c3134c233e2bbcd/out/micro_focus_prototypes-2c3134c233e2bbcd)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/micro_focus_conventions.rs (/home/ubuntu/t/debug/build/cobaltite-interp/1dc7ff9100fd34b3/out/micro_focus_conventions-1dc7ff9100fd34b3)
+
+running 31 tests
+test national_items_after_returning_are_refused ... ok
+test call_as_before_level_12_hrlhlhpdf804 ... ok
+test the_item_of_returning_in_recursive_programs_hrlhlhdpf602_hrlhlhpdfx02 ... ok
+test headers_with_returning_and_1024_hrlhlhdpf602_hrcdrhcdir51 ... ok
+test returning_address_of_with_1024_uca020_hrlhlhpdf804 ... ok
+test the_item_of_returning_is_read_and_shared_hrlhlhdpf602_hrlhlhpdf307 ... ok
+test invoke_returns_edited_items_and_shares_them_hrlhlhdpf602_hrlhlhpdf907 ... ok
+test described_programs_give_items_of_any_type_with_1024_sjz1742952238557 ... ok
+test examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s ... ok
+test object_references_with_the_standard_convention_hrlhlhpdf620s008 ... ok
+test methods_and_cics_with_1024_uca021_hrlhlhpdf90d ... ok
+test status_of_the_run_not_comp_5_of_another_size_uca041_hrlhlhpdfc06_hrlhlhpdf907 ... ok
+test entry_callback_of_a_program_with_1024_uca021_clentr08 ... ok
+test nonnumeric_returning_in_a_header_with_1024_is_refused_without_dialect_rm_sjz1742952238557 ... ok
+test mnemonic_names_of_call_convention_hrlhlhpdf205_hrlhlhdpf602 ... ok
+test returning_of_x_af_uca040_hrclrhcall6w_hrlhlhpdf804 ... ok
+test returning_is_the_first_parameter_hhmxchmixl19_hrcdrhcdir2m_rmz1742952253454 ... ok
+test calls_by_name_pointer_and_entry_with_1024_hrlhlhpdf804_hrlhlhpdf902 ... ok
+test returning_in_one_program_only_uca018_hhmxchmixl19 ... ok
+test nonnumeric_items_beyond_the_system_area_uca022_hrlhlhdpf602 ... ok
+test other_call_conventions_are_refused_hhmxchmixl19_hrlhlhpdf205 ... ok
+test nonnumeric_returning_in_a_header_with_the_standard_convention_hrlhlhdpf602_hrlhlhpdf620s007_guid_96d1ff11 ... ok
+test the_item_of_returning_is_that_of_the_call_hrlhlhdpf602_hrlhlhpdf307 ... ok
+test object_reference_after_returning_of_a_prototype_hrlhlhdpf602_hhmxchmixl19_hrlhlhpdf620s008 ... ok
+test other_convention_in_the_called_program_uca019_hrlhlhpdf804_hrlhlhdpf602 ... ok
+test nonnumeric_returning_in_a_header_with_a_prototype_of_1024_sjz1742952238557_hrlhlhdpf602 ... ok
+test status_of_the_run_size_by_release_hrlhlhpdfc06 ... ok
+test routines_of_the_run_time_system_with_1024_uca021_iik1742952253329 ... ok
+test returned_object_is_checked_in_the_first_argument_hhmxchmixl19_hrlhlhpdf620s008 ... ok
+test nonnumeric_items_with_the_standard_convention_hrlhlhpdf804_hrlhlhpdf620s007_hrlhlhpdf620s008 ... ok
+test status_of_the_run_not_comp_5_uca041_hrlhlhpdfc06_hrlhlhpdf908 ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+     Running tests/micro_focus_dbcs.rs (/home/ubuntu/t/debug/build/cobaltite-interp/b4416bf396e43fe0/out/micro_focus_dbcs-b4416bf396e43fe0)
+
+running 62 tests
+test dbcs_value_quoted_literal_message_hrlhlhdbcs01s015 ... ok
+test euc ... ok
+test dbcs_literal_subject_in_a_partial_expression_hrlhlhpdf903 ... ok
+test literals_where_alphanumeric_ones_go ... ok
+test literals_which_special_names_refuse ... ok
+test dbcssosi_within_a_program_hrcdrhcdir8m ... ok
+test dbcs_compare_with_alphanumeric_refused ... ok
+test dbcs_value_quoted_literal_is_alphanumeric_refused ... ok
+test dbcs_move_to_longer_alphanumeric_dbspace_refused ... ok
+test justified ... ok
+test dbcs_literal_check ... ok
+test nchar2_initial_value_sbcs_spaces ... ok
+test edited ... ok
+test moves ... ok
+test dbspace_mixed_comparisons_hrcdrhcdir2j ... ok
+test names_of_programs ... ok
+test dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j ... ok
+test display_of_literals ... ok
+test lengths ... ok
+test level_88 ... ok
+test length_dbcs_refused_mf32_language_reference_48 ... ok
+test names_of_files ... ok
+test initialize ... ok
+test nchar2_initialize ... ok
+test nchar2_usage_nchar_hrlhlhedbc0o ... ok
+test nchar2_utf8_locale_refused_mfwpv3_2402 ... ok
+test nchar2_moves ... ok
+test nchar2_move_corresponding_hrlhlhedbc0y ... ok
+test nchar2_comparisons_and_strings ... ok
+test nodbspace ... ok
+test comparisons ... ok
+test nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2 ... ok
+test sort_by_dbcs_keys ... ok
+test nchar2_value_needs_nchar_literal_hrlhlhedbc0p ... ok
+test nchar2_justified_and_edited_hrlhlhedbc0n ... ok
+test dbcs_move_to_longer_alphanumeric_nodbspace_pads_sbcs ... ok
+test dbcs_part_and_call_prototype_hrlhlhdpf602_hrlhlhclanu045f005 ... ok
+test nchar2_option_accepted_sets_dbspace ... ok
+test nchar2_dbcs_exclusive_and_nodbspace ... ok
+test values ... ok
+test nchar2_refusals ... ok
+test dbcs_default_of_2_3_hrcdrhcdir2i ... ok
+test nchar2_quoted_dbcs_literal_length_white_paper_6_1_2 ... ok
+test strings ... ok
+test nchar2_move_alphanumeric_converted_hrlhlhedbc0y ... ok
+test dbspace_later_set_convspace_hhbuchcomp08 ... ok
+test nchar2_initialize_replacing_nchar_hrlhlhedbc0w ... ok
+test dbspace_later_set_nested_global_hhbuchcomp08 ... ok
+test nchar_item_length_characters_lhedbc01_white_paper_074 ... ok
+test plain_program_on_windows_before_level_12_does_not_ask_for_dbcs_b2433_90046_mcdire ... ok
+test dbspace_mixed_refusals_hrcdrhcdir2j ... ok
+test refusals ... ok
+test dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o ... ok
+test dbspace_later_set_hhbuchcomp08 ... ok
+test dbspace_later_set_nchar_edited_b_refused_hhbuchcomp08 ... ok
+test dbspace_later_set_move_to_alphanumeric_hhbuchcomp08 ... ok
+test nchar2_quoted_dbcs_literal_white_paper_6_1_2 ... ok
+test nchar2_value_by_version_hrlhlhedbc01_s012 ... ok
+test dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7 ... ok
+test dbcs_default_before_level_12_cyadir_dbcs_dialect_mf_b2433_90046_mcdire ... ok
+test pic_n_and_dbcs_literals_and_call_prototype_hrlhlhdpf602_hrcdrhcdir8a_hrlhlhdbcs01s014 ... ok
+test dbspace_later_set_level_88_hhbuchcomp08 ... ok
+
+test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.88s
+
+     Running tests/micro_focus_prototypes.rs (/home/ubuntu/t/debug/build/cobaltite-interp/2c3134c233e2bbcd/out/micro_focus_prototypes-2c3134c233e2bbcd)
+
+running 47 tests
+test errors_in_a_prototype_are_told_hrlhlhpdf101 ... ok
+test a_copybook_which_is_not_there_beside_a_program_prototype_hrlhlhdpf602 ... ok
+test a_prototype_is_never_run_hrlhlhpdf601_hrlhlhpdf101 ... ok
+test binary_items_larger_than_an_address_hrlhlhpdf804_hrcdrhcdir7k_hrcdrhcdir1a ... ok
+test names_in_literals_with_a_prefix_hrlhlhpdf804_hrlhlhpdfx02 ... ok
+test a_call_by_an_item_takes_nothing_hrlhlhpdf804 ... ok
+test classes_of_object_references_as_arguments_hrlhlhdpf602 ... ok
+test classes_of_object_references_in_a_group_after_returning_hrlhlhdpf602 ... ok
+test omitted_is_by_reference_hrlhlhpdf804 ... ok
+test an_omitted_parameter_is_passed_on_to_delimited_hrlhlhpdf60l_hrlhlhdpf602 ... ok
+test an_unknown_convention_of_a_program_prototype_hrlhlhdpf602_hrlhlhpdf205 ... ok
+test pointers_and_any_hhclchcall12_hhclchcall13 ... ok
+test names_of_call_as_hrlhlhpdf206_hrlhlhpdfx02 ... ok
+test sign_of_a_group_is_for_its_signed_items_hrlhlhpdf40m_hrlhlhdpf602 ... ok
+test another_number_of_arguments_of_call_as_hrlhlhpdf620s001_hrlhlhpdf804 ... ok
+test severe_beside_a_program_prototype_hrcdrhcdir7k ... ok
+test a_prototype_after_a_program_is_uca033_hrlhlhpdf101 ... ok
+test classes_without_a_rule_are_uca034_hrlhlhclanu034 ... ok
+test returning_of_a_prototype_hrlhlhdpf602_hrcdrhcdir7k ... ok
+test delimited_with_ebcdic_is_not_supported_hrcdrhcdir1t_hrlhlhdpf602 ... ok
+test call_as_nested_hrlhlhpdf804_lhpdf602 ... ok
+test typedefs_of_the_prototype_hhclchcall15_hrlhlhpdf40p ... ok
+test a_program_other_than_its_program_prototype_is_uca031_hrlhlhdpf602 ... ok
+test what_is_not_followed_yet_is_not_supported_hrlhlhdpf602_hrlhlhpdf902 ... ok
+test parts_by_constants_of_level_78_hrlhlhdpf602 ... ok
+test relaxed_binary_items_by_value_hrcdrhcdir7k_hhclchcall14 ... ok
+test call_as_a_program_prototype_hrlhlhpdf804_hrlhlhpdf206_hrlhlhpdfx02 ... ok
+test examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrlhlhpdf620s004 ... ok
+test what_cannot_be_compared_is_not_supported_hrlhlhdpf602 ... ok
+test groups_after_returning_hrlhlhdpf602_hrlhlhpdf40p ... ok
+test prototype_normal_hrcdrhcdir7k ... ok
+test call_convention_of_the_prototype_hrlhlhdpf602_hrlhlhpdf205 ... ok
+test returning_of_call_as_hrlhlhpdf620s006_hrlhlhpdf620s007_hrlhlhpdf620s008 ... ok
+test arguments_by_content_are_converted_hrlhlhpdf620s005_hrlhlhdpf602 ... ok
+test delimited_of_spaces_is_uca036_hrlhlhdpf602 ... ok
+test a_literal_for_another_numeric_parameter_is_uca035_hrlhlhexam02_hrlhlhpdf804 ... ok
+test delimited_any_and_repeated_hrlhlhdpf602_hrlhlhpdf902_hrlhlhexam02 ... ok
+test what_a_call_would_take_from_a_program_prototype_is_uca037_hrlhlhdpf602_hrlhlhpdfx02 ... ok
+test phrases_and_sizes_of_the_prototype_hrlhlhdpf602_hrlhlhexam02 ... ok
+test several_prototypes_of_a_name_are_uca032_hrlhlhpdf101 ... ok
+test prototype_strict_hrcdrhcdir7k_hrlhlhpdf804 ... ok
+test a_program_other_than_its_prototype_is_uca031_hrlhlhdpf602 ... ok
+test relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602 ... ok
+test arguments_of_variable_length_hrlhlhdpf602_hrlhlhexam02_hrlhlhclanu045f005 ... ok
+test arguments_of_call_as_which_do_not_conform_hrlhlhpdf620s002_hrlhlhpdf804 ... ok
+test prototype_required_and_severity_hrcdrhcdir7k ... ok
+test a_call_which_does_not_fit_is_uca030_hrlhlhcpro01u905_hrlhlhexam02 ... ok
+
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.93s
+
+   Compiling num-traits v0.2.19
+   Compiling chrono v0.4.46
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Finished `test` profile [optimized] target(s) in 25.73s
+  Executable tests/calls.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/4f63a81e20820e19/out/calls-4f63a81e20820e19)
+  Executable tests/prototypes.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/c9067bf16f436d98/out/prototypes-c9067bf16f436d98)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/calls.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/4f63a81e20820e19/out/calls-4f63a81e20820e19)
+
+running 48 tests
+test a_table_of_names_at_a_filler_byte_p_139 ... ok
+test data_lengths ... ok
+test name_in_the_record_of_a_file_hrlhlhpdfb02 ... ok
+test a_program_whose_name_has_a_space_at_its_end ... ok
+test literal_names_with_a_prefix ... ok
+test names_of_a_call_with_what_each_finds_hrlhlhclanu008 ... ok
+test a_parameter_outside_the_linkage_section_is_a_copy_hrlhlhdpf602 ... ok
+test prototype_does_not_tell_what_is_done_hrlhlhpdf601 ... ok
+test a_program_with_cics_has_unknown_parameters_sc34_7401 ... ok
+test candidates_of_an_item ... ok
+test a_call_by_the_external_name_hrlhlhpdfx02 ... ok
+test numeric_literals_only_by_value ... ok
+test entries_and_nested_programs ... ok
+test result_in_working_storage_is_elsewhere_sc27_8713_03_p_263 ... ok
+test items_whose_names_are_not_known_hrlhlhpdf804 ... ok
+test commareas_which_are_missing ... ok
+test the_name_in_an_item ... ok
+test commareas_with_nolinkage_apg_page_91_hrcorhcpre04 ... ok
+test numeric_literals_of_other_compilers ... ok
+test a_common_program_is_not_seen_inside_itself_hrlhlhclanu008 ... ok
+test passed_on ... ok
+test constants_of_hitachi_call_25_4_5 ... ok
+test containers ... ok
+test data_flow_of_a_call_by_its_file_prcall ... ok
+test the_programs_an_item_names ... ok
+test containers_which_are_passed_on ... ok
+test unknown_ends_of_returning_hhmxchmixl19_hrlhlhpdf804 ... ok
+test item_after_returning_which_nothing_uses_hrlhlhdpf602_hrlhlhpdf804 ... ok
+test what_is_done_with_commareas ... ok
+test numeric_literals ... ok
+test what_is_done_with_arguments ... ok
+test transactions ... ok
+test unsettled_items_after_returning_hhmxchmixl19_hrlhlhpdf804 ... ok
+test groups_and_tables_of_names ... ok
+test commareas_which_do_not_fit ... ok
+test item_after_returning_in_part_and_by_other_names_hrlhlhdpf602 ... ok
+test arguments_which_do_not_fit ... ok
+test data_flow_of_a_call_by_an_item_hrcdrhcdir1r_hrlhlhpdf804_hrclrhcall1b ... ok
+test value_of_the_system_area_comes_after_the_program_hrlhlhpdf804 ... ok
+test data_flow_of_a_call_by_its_letters_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test giving_alone_is_no_parameter_rm_cobol_12_pp_189_190 ... ok
+test wrong_calls_of_library_routines_which_are_executed ... ok
+test what_is_done_with_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804 ... ok
+test an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602 ... ok
+test arguments_of_library_routines_which_are_executed ... ok
+test containers_passed_on_in_the_current_channel ... ok
+test what_an_item_can_hold_hrlhlhpdf804 ... ok
+test known_names_against_every_order_hrlhlhpdf804 ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.15s
+
+     Running tests/prototypes.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/c9067bf16f436d98/out/prototypes-c9067bf16f436d98)
+
+running 11 tests
+test arguments_of_calls_hrlhlhdpf602 ... ok
+test arguments_of_a_copybook_hrlhlhdpf602 ... ok
+test calls_without_a_prototype_hrlhlhpdf804 ... ok
+test uses_of_arguments_hrlhlhdpf602 ... ok
+test programs_with_a_prototype_of_1024_sjz1742952238557 ... ok
+test what_a_call_takes_hrlhlhdpf602_hrlhlhexam02_hrcdrhcdir7k ... ok
+test bit_groups_as_arguments_hrlhlhpdf40v_hrlhlhclanu034 ... ok
+test what_call_as_takes_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s005 ... ok
+test a_mismatch_is_at_its_argument_uca030_hrlhlhcpro01u905 ... ok
+test national_items_and_literals_hrcdrhcdir8a_hrlhlhclanu034 ... ok
+test object_references_after_returning_of_call_as_hrlhlhpdf620s008_hrlhlhpdfc03 ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling log v0.4.35
+   Compiling parking_lot_core v0.9.12
+   Compiling signal-hook v0.3.18
+   Compiling version_check v0.9.5
+   Compiling unicode-segmentation v1.14.0
+   Compiling aho-corasick v1.1.5
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling smallvec v1.16.6
+   Compiling lock_api v0.4.14
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling bstr v1.14.0
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling utf8parse v0.2.2
+   Compiling simd-adler32 v0.3.10
+   Compiling cpufeatures v0.2.17
+   Compiling colorchoice v1.0.6
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling errno v0.3.15
+   Compiling anstyle v1.0.15
+   Compiling unicode-ident v1.0.27
+   Compiling anstyle-query v1.1.6
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling mio v1.2.6
+   Compiling same-file v1.0.6
+   Compiling generic-array v0.14.7
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling convert_case v0.10.0
+   Compiling miniz_oxide v0.9.1
+   Compiling anstyle-parse v1.0.1
+   Compiling signal-hook-registry v1.4.9
+   Compiling document-features v0.2.12
+   Compiling parking_lot v0.12.5
+   Compiling anstream v1.0.1
+   Compiling regex-automata v0.4.19
+   Compiling flate2 v1.1.11
+   Compiling signal-hook-mio v0.2.5
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_json v1.0.157
+   Compiling sha2 v0.10.9
+   Compiling syn v2.0.119
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling syn v3.0.10
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling derive_more-impl v2.1.1
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 30s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+    Finished `test` profile [optimized] target(s) in 0.15s
+
+running 18 tests
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_guide_on_move_measured ... ok
+test table_and_cases ... ok
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+test program_prototypes_in_check_lint_and_graph ... ok
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 48.09s
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 has been running for over 60 seconds
+test address_cases has been running for over 60 seconds
+test call_cases has been running for over 60 seconds
+test contained_cases has been running for over 60 seconds
+test file_name_cases has been running for over 60 seconds
+test linkage_part_cases has been running for over 60 seconds
+test mixed_dialects_cases has been running for over 60 seconds
+test name_letters_cases has been running for over 60 seconds
+test own_part_cases has been running for over 60 seconds
+test program_prototype_cases has been running for over 60 seconds
+test shared_storage_cases has been running for over 60 seconds
+test string_turn_cases has been running for over 60 seconds
+test the_guide_on_return_code_of_another_dialect has been running for over 60 seconds
+test mixed_dialects_cases ... ok
+test contained_cases ... ok
+test file_name_cases ... ok
+test own_part_cases ... ok
+test program_prototype_cases ... ok
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+test the_guide_on_return_code_of_another_dialect ... ok
+test linkage_part_cases ... ok
+test name_letters_cases ... FAILED
+test string_turn_cases ... ok
+test address_cases ... ok
+test shared_storage_cases ... ok
+test call_cases ... FAILED
+
+failures:
+
+---- name_letters_cases stdout ----
+
+thread 'name_letters_cases' (1490924) panicked at apps/cobaltite-cli/tests/call_cases.rs:607:5:
+5 of 121 cases differ:
+calls-1782-entcobol-before default CASE on UNIX: DIALECT folds the names (UPPER) before or after $SET CASE
+java: Some(1)
+/home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-entcobol-before/m.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+/home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-entcobol-before/m.cbl:10:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+/home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-entcobol-before/m.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+/home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-entcobol-before/m.cbl:10:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+/home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-entcobol-before/m.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+/home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-entcobol-before/m.cbl:10:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+
+
+calls-1782-entcobol-after default CASE on UNIX: DIALECT folds the names (UPPER) before or after $SET CASE
+java: Some(1)
+/home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-entcobol-after/m.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+/home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-entcobol-after/m.cbl:10:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+/home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-entcobol-after/m.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+/home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-entcobol-after/m.cbl:10:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+/home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-entcobol-after/m.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+/home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-entcobol-after/m.cbl:10:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+
+
+calls-1782-mf default CASE on UNIX: DIALECT"MF" sets NOFOLDCALLNAME, so CASE
+run: Some(1)
+../m.cbl: error: /home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-mf/m.cbl: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (docs/evidence/micro-focus.md, mf-dollar-column)
+Could not parse ../m.cbl
+
+compiled: Some(1)
+../m.cbl: error: /home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-mf/m.cbl: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (docs/evidence/micro-focus.md, mf-dollar-column)
+Could not parse ../m.cbl
+
+java: Some(1)
+../m.cbl: error: /home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-mf/m.cbl: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (docs/evidence/micro-focus.md, mf-dollar-column)
+Could not parse ../m.cbl
+
+
+calls-1782-mf-case default CASE on UNIX: DIALECT"MF" sets NOFOLDCALLNAME, so CASE
+run: Some(1)
+../m.cbl: error: /home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-mf-case/m.cbl: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (docs/evidence/micro-focus.md, mf-dollar-column)
+Could not parse ../m.cbl
+
+compiled: Some(1)
+../m.cbl: error: /home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-mf-case/m.cbl: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (docs/evidence/micro-focus.md, mf-dollar-column)
+Could not parse ../m.cbl
+
+java: Some(1)
+../m.cbl: error: /home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-mf-case/m.cbl: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (docs/evidence/micro-focus.md, mf-dollar-column)
+Could not parse ../m.cbl
+
+
+calls-1782-case-mf default CASE on UNIX: DIALECT"MF" sets NOFOLDCALLNAME, so CASE
+run: Some(1)
+../m.cbl: error: /home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-case-mf/m.cbl: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (docs/evidence/micro-focus.md, mf-dollar-column)
+Could not parse ../m.cbl
+
+compiled: Some(1)
+../m.cbl: error: /home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-case-mf/m.cbl: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (docs/evidence/micro-focus.md, mf-dollar-column)
+Could not parse ../m.cbl
+
+java: Some(1)
+../m.cbl: error: /home/ubuntu/t/tmp/name_letters_cases-1490915/calls-1782-case-mf/m.cbl: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (docs/evidence/micro-focus.md, mf-dollar-column)
+Could not parse ../m.cbl
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- call_cases stdout ----
+
+thread 'call_cases' (1490918) panicked at apps/cobaltite-cli/tests/call_cases.rs:607:5:
+1 of 1112 cases differ:
+calls-1782 entcobol-set: default CASE on UNIX: DIALECT"ENTCOBOL" SET TO ENTRY "s" of S stops at CALL P
+java: Some(1)
+/home/ubuntu/t/tmp/call_cases-1490915/calls-1782/m.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+/home/ubuntu/t/tmp/call_cases-1490915/calls-1782/m.cbl:12:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+/home/ubuntu/t/tmp/call_cases-1490915/calls-1782/m.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+/home/ubuntu/t/tmp/call_cases-1490915/calls-1782/m.cbl:12:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+/home/ubuntu/t/tmp/call_cases-1490915/calls-1782/m.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+/home/ubuntu/t/tmp/call_cases-1490915/calls-1782/m.cbl:12:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+
+
+
+failures:
+    call_cases
+    name_letters_cases
+
+test result: FAILED. 16 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 227.21s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test call_cases`
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.17s
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ca7cb939625a2963/out/unspecified-ca7cb939625a2963)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ca7cb939625a2963/out/unspecified-ca7cb939625a2963)
+
+running 1 test
+test settings_and_commands_of_the_guide_on_calls_hrcdrhcdir7k_hrlhlhdpf602 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.94s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.73s
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test structure_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 57 filtered out; finished in 24.51s
+
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 2.23s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+  Executable tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
+  Executable tests/unspecified_sql.rs (/home/ubuntu/t/debug/build/cobaltite-rules/310485113abf2c00/out/unspecified_sql-310485113abf2c00)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test defects_of_host_variables_have_their_programs ... ok
+test faults_of_a_case_table_are_found ... ok
+test faults_of_a_design_page_are_found ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.70s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.97s
+
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
+
+running 26 tests
+test codes_of_the_files_of_directives_count_outside_comments ... ok
+test areas_have_codes_of_their_own ... ok
+test measured_takes_the_value_of_an_allowed_source ... ok
+test sources_are_only_the_allowed_ones ... ok
+test the_scan_counts_only_literal_decides_of_product_code ... ok
+test mistakes_in_a_file_are_found ... ok
+test notices_count_each_point_once ... ok
+test a_point_whose_default_goes_on_is_refused_when_refuse_is_chosen ... ok
+test policy_refuses_what_is_not_one ... ok
+test command_line_wins_over_the_project ... ok
+test a_point_of_two_dialects_hrlhlhdpf60ru031 ... ok
+test old_names_of_retired_points_are_told ... ok
+test unguaranteed_takes_the_recorded_choice_hrlhlhclanu944 ... ok
+test policy_takes_the_most_specific_level ... ok
+test run_rules_no_manual_settles_take_the_recorded_choice_hrlhlhclanu020 ... ok
+test undefined_point_without_a_choice_is_always_refused_hrcdrhcdir2j ... ok
+test points_of_run_rules_are_registered ... ok
+test measured_without_a_recorded_value_is_refused ... ok
+test run_rules_no_manual_settles_are_refused_by_default_hrlhlhclanu020 ... ok
+test points_without_values_are_refused_at_every_level ... ok
+test docs_name_the_measured_points_of_the_registry ... ok
+test docs_list_the_points_of_the_registry ... ok
+test run_rules_of_rm_no_level_accepts_lrm_p201_ug_p240 ... ok
+test registry_is_well_formed ... ok
+test accept_of_gnucobol_acu_and_rm_is_a_point_until_measured ... ok
+test every_point_is_asked_for_and_every_code_asked_is_registered ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/unspecified_sql.rs (/home/ubuntu/t/debug/build/cobaltite-rules/310485113abf2c00/out/unspecified_sql-310485113abf2c00)
+
+running 48 tests
+test a_data_definition_statement_executed_again_9_4 ... ok
+test a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065 ... ok
+test close_of_a_call_of_openesql_hrdbrhesql0l ... ok
+test a_national_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd ... ok
+test level_49_text_of_unknown_type_of_openesql_xmk1742952487196 ... ok
+test method_4_indicators_which_are_not_2_bytes_11_18 ... ok
+test level_49_group_of_openesql_tvg1742952540748 ... ok
+test a_decimal_of_an_sqlda_with_fewer_decimals_11_14_4_5 ... ok
+test descriptor_above_max_10_11_and_host_variable_for_two_place_holders_9_22 ... ok
+test flags_of_sqlwarn_in_doubt_8_9_5_8 ... ok
+test message_of_get_diagnostics_after_success_ykl1742952515265 ... ok
+test init_and_result_sets_of_openesql_ibk1742952485065_yiw1742952217328 ... ok
+test dynamic_sql_of_openesql_xhp1742952515067_jmt1742952515913 ... ok
+test a_host_variable_in_using_in_out_upl005 ... ok
+test a_tab_in_a_line_of_exec_sql_guid_776f3add ... ok
+test order_of_bytes_behind_an_sqlda_cck1742952470485_xmk1742952487196 ... ok
+test closed_cursor_statement_5_11_e_10 ... ok
+test integer_beyond_the_picture_of_comp_4_5_4_31_9_2_hrcdrhcdir73 ... ok
+test connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237 ... ok
+test groups_and_for_of_pro_cobol_4_17_7_13_7_16 ... ok
+test option_of_the_driver_of_openesql_vrs1742952484075 ... ok
+test a_longer_value_for_a_charf_table_in_a_block_guid_edb24807 ... ok
+test items_with_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c ... ok
+test a_call_which_no_data_found_ends_upl003 ... ok
+test fraction_and_offset_of_a_record_rkz1742952528124_iht1742952544101 ... ok
+test lob_points_measured_on_oracle_free_13_14_13_16 ... ok
+test openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t ... ok
+test options_diagnostics_and_for_of_openesql_zao1742952516965_bkdbdbhostu002 ... ok
+test a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd ... ok
+test ansi14_close_on_commit_lnpcb_guid_f6d78ec6 ... ok
+test a_prepared_statement_elsewhere_after_commit_or_released_3_6_9_4_9_10 ... ok
+test parse_error_offset_8_3_3_4_usq076 ... ok
+test set_option_and_get_diagnostics_of_openesql_dvh1742952516867_ykl1742952515265 ... ok
+test sqlerrd3_not_known_usq118_usq119 ... ok
+test sql_points_and_their_scopes ... ok
+test sqlerrd_reserved_for_future_use_guid_fc85e714 ... ok
+test the_error_of_a_row_fetched_ahead_5_13_14_26 ... ok
+test the_formats_of_a_territory_upl004 ... ok
+test the_warning_of_the_compilation_at_other_statements_8_9 ... ok
+test var_group_of_another_shape_guid_98db158d ... ok
+test sql_points_are_refused_at_every_level ... ok
+test statement_after_release_3_1_3_11_3_12 ... ok
+test the_length_of_a_char_parameter_out ... ok
+test varchar_of_a_block_with_a_short_length_field_guid_9f511045 ... ok
+test set_connection_to_no_connection_of_openesql_yfj1742952516683 ... ok
+test variables_of_into_undefined_7_2_upl002 ... ok
+test the_inventory_names_the_functions_of_opentp1 ... ok
+test every_point_has_a_row_in_the_inventory ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+pool-run: sccache: Compile requests 220 Cache hits 121 Cache misses 35 Non-cacheable calls 56 

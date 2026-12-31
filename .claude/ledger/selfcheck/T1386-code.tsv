@@ -1,0 +1,5 @@
+reader	who takes COBALTITE_CASES: every test which calls selection::selected (41 in 29 files); three_ways has a selection of its own; data_cases has none	selfcheck/T1386-logs/sweep-none.log: each run with an id of another table, 40 green and format red (its folder was not made: corrected)
+claim	two tables of one binary with one list, and a row which names compile.rs::...[x.cbl]	selfcheck/T1386-logs/trial-two-tables.log
+control	an id no table has fails	selection_for_several_tables, selection_of_cases; selfcheck/T1386-logs/control-mistyped-id.log
+control	an id which exists but which no table asked ran fails in precheck	precheck_test.py test_a_case_which_no_table_ran
+told	design/README.md, Running single cases	corrected
