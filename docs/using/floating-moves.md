@@ -272,7 +272,7 @@ The programs below stop with the same words and exit status in `run`, a compiled
            GOBACK.
 ```
 
-- Arithmetic (`ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and `COMPUTE`, and `PERFORM VARYING`), comparisons, `EVALUATE`, testing a level 88, `INITIALIZE`, `INSPECT`, `SORT` or `MERGE` keys, `ACCEPT`, `STRING`, `UNSTRING`, `SEARCH`, `CALL BY VALUE`, intrinsic functions, JSON and XML, `EXEC SQL` host variables, screen and report items. The pages allow floating-point items as numeric operands and tell no precision, so this program stops with `not yet: ADD with the external floating-point item RATE: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)`; `DIVIDE` with `REMAINDER` is refused by HRLHLHPDF80E:
+- Arithmetic (`ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and `COMPUTE`, and `PERFORM VARYING`), comparisons, `EVALUATE`, testing a level 88, `INITIALIZE`, `INSPECT`, `SORT` or `MERGE` keys, `ACCEPT`, `STRING`, `UNSTRING`, `SEARCH`, `CALL BY VALUE`, intrinsic functions, JSON and XML, `EXEC SQL` host variables, screen and report items. The pages allow floating-point items as numeric operands and tell no precision, so this program stops with `not yet: ADD with the external floating-point item RATE: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float`; `DIVIDE` with `REMAINDER` is refused by HRLHLHPDF80E:
 
 ```cobol
        IDENTIFICATION DIVISION.

@@ -57,10 +57,10 @@ pub(crate) fn refuse_external_float<'a>(node: &Tree, statement: &str, places: im
 
 /// Why arithmetic with an external floating-point item is refused (the page allows it, no precision is told).
 pub(crate) const ARITHMETIC: &str =
-    "the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)";
+    "the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float";
 
 /// Why a comparison with an external floating-point item is refused.
-pub(crate) const COMPARISON: &str = "no page tells its precision (slice 2)";
+pub(crate) const COMPARISON: &str = "no page tells its precision";
 
 /// The refusal which an external floating-point item had before slice 1a at a statement which takes a number,
 /// with the picture of its declaration as the message had it.

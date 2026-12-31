@@ -130,7 +130,7 @@ impl Lowerer<'_> {
             // [MF] An external floating-point item in the WHEN of SEARCH (HRLHLHPDFC01): slice 2.
             let condition_node = part(w, "condition")?;
             if let Some(name) = self.external_float_mentioned(&condition_node) {
-                return error(&condition_node, format!("not yet: SEARCH with the external floating-point item {name} (HRLHLHPDFC01); slice 2"));
+                return error(&condition_node, format!("not yet: SEARCH with the external floating-point item {name} (HRLHLHPDFC01)"));
             }
             // To find everything which is not supported.
             let condition = part(w, "condition").and_then(|c| self.condition(&c)).unwrap_or_else(|e| {
@@ -217,7 +217,7 @@ impl Lowerer<'_> {
     fn compared_keys(&self, node: &Rc<Tree>, table: &Table) -> Result<Vec<(Condition, Condition, bool)>> {
         let name = upper(&table.node);
         if let Some(item) = self.external_float_mentioned(node) {
-            return error(node, format!("not yet: SEARCH with the external floating-point item {item} (HRLHLHPDFC01); slice 2"));
+            return error(node, format!("not yet: SEARCH with the external floating-point item {item} (HRLHLHPDFC01)"));
         }
         let mut tests = Vec::new();
         split(self.condition(node)?, &mut tests);

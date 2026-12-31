@@ -836,7 +836,7 @@ impl Lowerer<'_> {
                 // [MF] An external floating-point item of a report: slice 2.
                 if matches!(&kind, Kind::ExternalFloat(_)) {
                     let name = entry.child_named("dataName").map_or_else(|| "the item".to_string(), |n| upper(&n));
-                    return error(entry, format!("not yet: REPORT item {name}, an external floating-point item (slice 2)"));
+                    return error(entry, format!("not yet: REPORT item {name}, an external floating-point item"));
                 }
                 let is_apart = matches!(place, SignPlace::Leading | SignPlace::Trailing);
                 let has_sign = matches!(&kind, Kind::Number(n) if n.signed && is_apart);

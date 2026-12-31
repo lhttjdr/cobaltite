@@ -97,7 +97,7 @@ impl Lowerer<'_> {
             return error(target, format!("not supported: ACCEPT for {}, which is in floating point", to.name));
         }
         if crate::external_float::place_external_float(&to) {
-            return error(target, format!("not yet: ACCEPT with the external floating-point item {}: the page allows it (HRLHLHPDF801); slice 2", to.name));
+            return error(target, format!("not yet: ACCEPT with the external floating-point item {}: the page allows it (HRLHLHPDF801)", to.name));
         }
         if from != "ARGUMENT-NUMBER" && rule == Surroundings::MicroFocus && !matches!(&*to.kind, Kind::Text) {
             return error(target, format!("{} has to be alphanumeric here", to.name));

@@ -810,5 +810,6 @@ END PROGRAM S.
 - `CHAIN "S" USING BY CONTENT X`：`not supported: CHAIN USING BY CONTENT is not yet executed: CHAIN USING takes identifiers BY REFERENCE here`。
 - `CHAIN N USING X`（`N` は項目）：`not supported: CHAIN of a name in an item with USING is not yet executed`。
 - `EXTERNAL` のレコードかファイルがある実行：`not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open`。
+- 入力の記述に `[opentp1]` がある実行（[OpenTP1](input/README.md#opentp1)）：`not supported: CHAIN in a run with [opentp1] is not yet executed: no page tells what CHAIN does with the open RPC, transaction and files of the OpenTP1 process`。
 - `CHAIN "S"` で `S` のヘッダに `RETURNING` がある：`S gives back R with RETURNING, so it has to be called by another program`。
 - Java：`not supported in Java: CHAIN is not executed yet`。

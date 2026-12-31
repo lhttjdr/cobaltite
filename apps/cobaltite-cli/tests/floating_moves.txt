@@ -550,7 +550,7 @@ error 163, COBRT163: the characters of a numeric item do not agree with its pict
 
 === MFL-052 ADD, SUBTRACT, MULTIPLY, DIVIDE (formats 1-3, and formats 4-5 with REMAINDER refused by the page), COMPUTE and PERFORM arithmetic with an external floating-point operand (HRLHLHPDF802 HRLHLHPDFC08 HRLHLHPDFA03 HRLHLHPDF80E HRLHLHPDFB01; none: no Micro Focus page tells the precision of arithmetic with external floating point)
 --- run refused compiled refused java refused
---- not yet ADD with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)
+--- not yet ADD with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float
 01 a pic +9.9(3)E+99.
 procedure division.
 add 1 to a
@@ -559,7 +559,7 @@ goback.
 
 === MFL-053 Comparison/IF, EVALUATE, 88 test, SET OK TO FALSE, SEARCH, ACCEPT, INSPECT, SORT/MERGE KEY, INITIALIZE (elementary and group/table containing A), STRING/UNSTRING, class condition, intrinsic function (TRIM, UPPER-CASE, SUM, LENGTH), CALL BY VALUE, CALL SQLADR with A, JSON/XML (incl. group containing A), EXEC SQL (incl. group host containing A, and OpenESQL/ODBC, DB2, HiRDB or no precompiler), screen and report items (HRLHLHPDF60H HRLHLHPDF60I HRLHLHPDF801 HRLHLHPDF90C HRLHLHPDFC04 HRLHLHPDFA01 HRLHLHPDFC01 HRLHLHPDFC0G HRLHLHPDF90B HRLHLHPDF903)
 --- run refused compiled refused java refused
---- not yet IF with the external floating-point item A: no page tells its precision (slice 2)
+--- not yet IF with the external floating-point item A: no page tells its precision
 01 a pic +9.9(3)E+99.
 procedure division.
 if a = 1 display "yes" end-if

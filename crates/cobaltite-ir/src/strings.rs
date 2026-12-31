@@ -919,7 +919,7 @@ impl Lowerer<'_> {
         // [MF] INSPECT of an external floating-point item: the page allows it (HRLHLHPDF90C); slice 1b.
         if let Ok(p) = self.place(&target, Length::Sent) {
             if crate::external_float::place_external_float(&p) {
-                return error(&target, format!("not yet: INSPECT with the external floating-point item {}: the page allows it (HRLHLHPDF90C); slice 1b", p.name));
+                return error(&target, format!("not yet: INSPECT with the external floating-point item {}: the page allows it (HRLHLHPDF90C)", p.name));
             }
         }
         // Format 3 is executed as two statements, one after the other: the first one waits for the second.

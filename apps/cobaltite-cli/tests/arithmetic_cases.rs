@@ -1553,7 +1553,7 @@ fn check_and_graph_external_float_slice1a() {
         fs::write(work.join("m.cbl"), &source).unwrap();
         let o = run(&["run", "--format", format, "--dialect", "MF", "--sql", sql, "m.cbl"]);
         assert!(o.status.code() == Some(1) && o.stdout.is_empty(), "--sql {sql}: {}", shown(&o));
-        assert!(text(&o).contains("not yet: EXEC SQL with the external floating-point host variable A (slice 2)"), "--sql {sql}: {}", shown(&o));
+        assert!(text(&o).contains("not yet: EXEC SQL with the external floating-point host variable A"), "--sql {sql}: {}", shown(&o));
     }
     fs::remove_dir_all(&work).unwrap();
 }
@@ -1584,7 +1584,7 @@ fn the_guide_on_external_floating() {
         "not yet: MOVE of a value to RATE, whose picture +9(15)V9E-99 has 16 digits: COMP-1 and COMP-2 do not give the same digits, and no page tells which is the equivalent internal floating-point value (HRLHLHPDFA02)",
         "not yet: MOVE of a value to RATE: the exponent must be a PIC 99 (HRLHLHPDF40G)",
         "not yet: MOVE from the external floating-point item RATE, whose bytes +1.2A0E+02 are not those of its picture +9.9(3)E+99: RATE has 'A' in a digit position",
-        "not yet: ADD with the external floating-point item RATE: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)",
+        "not yet: ADD with the external floating-point item RATE: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float",
         "RATE cannot be used in a class condition, as class conditions cannot be used for external floating-point items",
     ];
     for msg in messages {
@@ -1631,6 +1631,7 @@ fn the_guide_on_external_floating() {
         };
         for (way, o, told) in checks {
             let all = format!("{}{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr), String::from_utf8_lossy(&told));
+            assert!(!all.contains("slice"), "{n} {way}: a word of our own planning in a message: {all}");
             if let Some(msg) = msg {
                 assert!(o.status.code() == Some(i32::from(status)) && o.stdout.is_empty() && all.contains(msg), "{n} {way}: expected status {status} and {msg:?}: {}", shown(&o));
             } else {

@@ -274,7 +274,7 @@ HRLHLHPDF40G と HRLHLHPDF40B は外部浮動小数点項目に `JUSTIFIED` を�
            GOBACK.
 ```
 
-- 算術（`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`、`PERFORM VARYING`）、比較、`EVALUATE`、レベル 88 の判定、`INITIALIZE`、`INSPECT`、`SORT` や `MERGE` のキー、`ACCEPT`、`STRING`、`UNSTRING`、`SEARCH`、`CALL BY VALUE`、組み込み関数、JSON と XML、`EXEC SQL` のホスト変数、画面と帳票の項目。ページは浮動小数点項目を数値オペランドとして許しますが精度を述べていないので、次のプログラムは `not yet: ADD with the external floating-point item RATE: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)` で止まります。`REMAINDER` 付きの `DIVIDE` は HRLHLHPDF80E により拒否します：
+- 算術（`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`、`PERFORM VARYING`）、比較、`EVALUATE`、レベル 88 の判定、`INITIALIZE`、`INSPECT`、`SORT` や `MERGE` のキー、`ACCEPT`、`STRING`、`UNSTRING`、`SEARCH`、`CALL BY VALUE`、組み込み関数、JSON と XML、`EXEC SQL` のホスト変数、画面と帳票の項目。ページは浮動小数点項目を数値オペランドとして許しますが精度を述べていないので、次のプログラムは `not yet: ADD with the external floating-point item RATE: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float` で止まります。`REMAINDER` 付きの `DIVIDE` は HRLHLHPDF80E により拒否します：
 
 ```cobol
        IDENTIFICATION DIVISION.

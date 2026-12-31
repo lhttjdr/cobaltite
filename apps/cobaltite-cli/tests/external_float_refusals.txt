@@ -105,7 +105,7 @@ goback.
 
 === XEF-012 ADD with an external floating-point item is refused before the run (HRLHLHPDF802)
 --- run refused compiled refused java refused
---- not yet ADD with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)
+--- not yet ADD with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float
 01 a pic +9.9(3)E+99.
 procedure division.
 add 1 to a
@@ -114,7 +114,7 @@ goback.
 
 === XEF-013 SUBTRACT with an external floating-point item is refused before the run (HRLHLHPDFC08)
 --- run refused compiled refused java refused
---- not yet SUBTRACT with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)
+--- not yet SUBTRACT with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float
 01 a pic +9.9(3)E+99.
 procedure division.
 subtract 1 from a
@@ -123,7 +123,7 @@ goback.
 
 === XEF-014 MULTIPLY with an external floating-point item is refused before the run (HRLHLHPDFA03)
 --- run refused compiled refused java refused
---- not yet MULTIPLY with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)
+--- not yet MULTIPLY with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float
 01 a pic +9.9(3)E+99.
 procedure division.
 multiply 2 by a
@@ -132,7 +132,7 @@ goback.
 
 === XEF-015 DIVIDE with an external floating-point item is refused before the run (HRLHLHPDF80E)
 --- run refused compiled refused java refused
---- not yet DIVIDE with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)
+--- not yet DIVIDE with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float
 01 a pic +9.9(3)E+99.
 01 b pic 9(4).
 procedure division.
@@ -142,7 +142,7 @@ goback.
 
 === XEF-016 DIVIDE INTO with an external floating-point item is refused before the run (HRLHLHPDF80E)
 --- run refused compiled refused java refused
---- not yet DIVIDE with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)
+--- not yet DIVIDE with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float
 01 a pic +9.9(3)E+99.
 procedure division.
 divide 2 into a
@@ -162,7 +162,7 @@ goback.
 
 === XEF-018 COMPUTE with an external floating-point item is refused before the run (HRLHLHPDFB01)
 --- run refused compiled refused java refused
---- not yet COMPUTE with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)
+--- not yet COMPUTE with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float
 01 a pic +9.9(3)E+99.
 01 b pic 9(4).
 procedure division.
@@ -172,7 +172,7 @@ goback.
 
 === XEF-019 PERFORM VARYING with an external floating-point item is refused before the run (HRLHLHPDFB01)
 --- run refused compiled refused java refused
---- not yet PERFORM with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)
+--- not yet PERFORM with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float
 01 a pic +9.9(3)E+99.
 procedure division.
 perform varying a from 1 by 1 until a > 3 display "x" end-perform
@@ -181,7 +181,7 @@ goback.
 
 === XEF-020 EVALUATE with an external floating-point item is refused before the run (HRLHLHPDF903)
 --- run refused compiled refused java refused
---- not yet EVALUATE with the external floating-point item A: HRLHLHPDF903 allows it for VSC2 and MF and tells no precision (slice 2)
+--- not yet EVALUATE with the external floating-point item A: HRLHLHPDF903 allows it for VSC2 and MF and tells no precision
 01 a pic +9.9(3)E+99.
 procedure division.
 evaluate a when 1 display "x" end-evaluate
@@ -190,7 +190,7 @@ goback.
 
 === XEF-021 testing a level 88 of an external floating-point item is refused before the run (HRLHLHPDF60I)
 --- run refused compiled refused java refused
---- not yet testing the condition-name OK, which is defined on A (slice 2)
+--- not yet testing the condition-name OK, which is defined on A
 01 a pic +9.9(3)E+99.
 88 ok value 12.5.
 procedure division.
@@ -209,7 +209,7 @@ goback.
 
 === XEF-023 ACCEPT into an external floating-point item is refused before the run (HRLHLHPDF801)
 --- run refused compiled refused java refused
---- not yet ACCEPT with the external floating-point item A: the page allows it (HRLHLHPDF801); slice 2
+--- not yet ACCEPT with the external floating-point item A: the page allows it (HRLHLHPDF801)
 01 a pic +9.9(3)E+99.
 procedure division.
 accept a
@@ -218,7 +218,7 @@ goback.
 
 === XEF-024 INSPECT of an external floating-point item is refused before the run (HRLHLHPDF90C)
 --- run refused compiled refused java refused
---- not yet INSPECT with the external floating-point item A: the page allows it (HRLHLHPDF90C); slice 1b
+--- not yet INSPECT with the external floating-point item A: the page allows it (HRLHLHPDF90C)
 01 a pic +9.9(3)E+99.
 01 c pic 9(4).
 procedure division.
@@ -305,7 +305,7 @@ goback.
 
 === XEF-033 FUNCTION TRIM with an external floating-point item is refused before the run
 --- run refused compiled refused java refused
---- not yet FUNCTION TRIM with the external floating-point item A (slice 2)
+--- not yet FUNCTION TRIM with the external floating-point item A
 01 a pic +9.9(3)E+99.
 01 x pic x(10).
 procedure division.
@@ -315,7 +315,7 @@ goback.
 
 === XEF-034 FUNCTION SUM with an external floating-point item is refused before the run
 --- run refused compiled refused java refused
---- not yet FUNCTION SUM with the external floating-point item A (slice 2)
+--- not yet FUNCTION SUM with the external floating-point item A
 01 a pic +9.9(3)E+99.
 01 b pic 9(4).
 procedure division.
@@ -325,7 +325,7 @@ goback.
 
 === XEF-035 FUNCTION LENGTH with an external floating-point item is refused before the run
 --- run refused compiled refused java refused
---- not yet FUNCTION LENGTH with the external floating-point item A (slice 2)
+--- not yet FUNCTION LENGTH with the external floating-point item A
 01 a pic +9.9(3)E+99.
 01 b pic 9(4).
 procedure division.
@@ -344,7 +344,7 @@ goback.
 
 === XEF-037 JSON GENERATE of an external floating-point item is refused before the run (HRLHLHPDFC0G)
 --- run refused compiled refused java refused
---- not yet JSON GENERATE with the external floating-point item A: the page defines the conversion (HRLHLHPDFC0G); slice 2
+--- not yet JSON GENERATE with the external floating-point item A: the page defines the conversion (HRLHLHPDFC0G)
 01 a pic +9.9(3)E+99.
 01 j pic x(100).
 procedure division.
@@ -354,7 +354,7 @@ goback.
 
 === XEF-038 XML GENERATE of a group with an external floating-point item is refused before the run (HRLHLHPDFC0G)
 --- run refused compiled refused java refused
---- not yet XML GENERATE with the external floating-point item A: the page defines the conversion (HRLHLHPDFC0G); slice 2
+--- not yet XML GENERATE with the external floating-point item A: the page defines the conversion (HRLHLHPDFC0G)
 01 g.
    05 a pic +9.9(3)E+99.
 01 j pic x(100).
@@ -365,7 +365,7 @@ goback.
 
 === XEF-039 EXEC SQL with an external floating-point host variable is refused before the run
 --- run refused compiled refused java refused
---- not yet EXEC SQL with the external floating-point host variable A (slice 2)
+--- not yet EXEC SQL with the external floating-point host variable A
 01 a pic +9.9(3)E+99.
 procedure division.
 exec sql select c1 into :a from t1 end-exec
@@ -374,7 +374,7 @@ goback.
 
 === XEF-040 EXEC SQL with a group host which has an external floating-point item is refused before the run
 --- run refused compiled refused java refused
---- not yet EXEC SQL with the external floating-point host variable A (slice 2)
+--- not yet EXEC SQL with the external floating-point host variable A
 01 g.
    05 a pic +9.9(3)E+99.
 procedure division.
@@ -590,7 +590,7 @@ goback.
 
 === XEF-059 SEARCH with an external floating-point item in its WHEN is refused before the run (HRLHLHPDFC01)
 --- run refused compiled refused java refused
---- not yet SEARCH with the external floating-point item E (HRLHLHPDFC01); slice 2
+--- not yet SEARCH with the external floating-point item E (HRLHLHPDFC01)
 01 e pic +9.9(3)E+99 occurs 2 indexed by i.
 procedure division.
 set i to 1
@@ -600,7 +600,7 @@ goback.
 
 === XEF-060 SORT key which is an external floating-point item is refused before the run (HRLHLHPDFC04 HRLHLHPDFA01)
 --- run refused compiled refused java refused
---- not yet SORT key E, an external floating-point item: the page allows it (HRLHLHPDFC04, HRLHLHPDFA01); slice 1b
+--- not yet SORT key E, an external floating-point item: the page allows it (HRLHLHPDFC04, HRLHLHPDFA01)
 identification division.
 program-id. M.
 environment division.
@@ -626,7 +626,7 @@ goback.
 
 === XEF-061 REPORT item which is an external floating-point item is refused before the run
 --- run refused compiled refused java refused
---- not yet REPORT item RI, an external floating-point item (slice 2)
+--- not yet REPORT item RI, an external floating-point item
 identification division.
 program-id. M.
 environment division.

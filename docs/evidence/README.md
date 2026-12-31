@@ -83,6 +83,15 @@ Searched on 2026-12-30:
 - The COBOL reference sends the formats of `CBLDCMCF` `SEND`, `REPLY`, `SENDRECV`, `SENDSYNC`, `RECVSYNC` and `RESEND` to the protocol manuals (PCBL0088). Found: OpenTP1 Version 7 プロトコル TP1/NET/TCP/IP編, 3000-3-D70-50 (April 2024), HTML TCPI0001 to TCPI0217 under https://itpfdoc.hitachi.co.jp/manuals/3000/30003D7050/, PDF `A03D7050.PDF`, saved locally as `reference/hitachi/3000-3-d70-50.pdf` (SHA-256 e5f56a08144f69a45bd916540ef7e9ebae1494683a53612d17628472c954cbec). An AIX edition is `30003D7020/c3D7020.PDF`.
 - Not fetched, as only programs of those protocols need them: the protocol manuals for OSI TP and the other protocols, and OpenTP1 システム定義, which has the syntax of the user service definition (the description will name the program of each service instead).
 
+<a id="hitachi-opentp1-chain"></a>
+
+## Hitachi OpenTP1: CHAIN of Micro Focus in its process
+
+**Not settled.** No page tells what `CHAIN` does with an open RPC, a transaction or the files of the process, so a run with `[opentp1]` refuses it before it starts.
+
+- The OpenTP1 manuals in `reference/hitachi` (3000-3-D50 to 3000-3-D55 and 3000-3-D70): the statement `CHAIN` is not in them.
+- HRLHLHPDF806 (`CHAIN`) tells of the chained program and of `USING`; no page in `reference/micro-focus` names OpenTP1.
+
 <a id="hitachi-opentp1-points"></a>
 
 ## Hitachi OpenTP1: rules without a status code (T0589, 2026-12-26)

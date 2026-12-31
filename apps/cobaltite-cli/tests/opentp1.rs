@@ -1892,6 +1892,83 @@ fn compiled_programs_refuse_opentp1_pcbl0124() {
     }
 }
 
+/// OTP-126: CHAIN (HRLHLHPDF806) in a run with `[opentp1]` is refused before anything runs or is displayed, whichever program of
+/// the run has it, in `run` and compiled programs with the same words and place, as the pages of the guide quote them; Java
+/// refuses CHAIN itself. No page of OpenTP1 (PCBL0124) or of CHAIN tells what becomes of the process of OpenTP1.
+#[test]
+fn chain_with_opentp1_is_refused_before_the_run_hrlhlhpdf806_pcbl0124() {
+    let text = "not supported: CHAIN in a run with [opentp1] is not yet executed: no page tells what CHAIN does with the open RPC, transaction and files of the OpenTP1 process";
+    for (page, guide) in [
+        ("calls.md", include_str!("../../../docs/using/calls.md")),
+        ("zh calls.md", include_str!("../../../docs/zh/using/calls.md")),
+        ("ja calls.md", include_str!("../../../docs/ja/using/calls.md")),
+        ("input", include_str!("../../../docs/using/input/README.md")),
+        ("zh input", include_str!("../../../docs/zh/using/input/README.md")),
+        ("ja input", include_str!("../../../docs/ja/using/input/README.md")),
+    ] {
+        assert!(guide.contains(&format!("`{text}`")), "{page} does not quote the message");
+    }
+    let p = Place::new("chain");
+    let target = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nPROCEDURE DIVISION.\n    DISPLAY 'IN S'\n    GOBACK.\n");
+    let at = |source: &str, what: &str| source.lines().position(|l| l.contains(what)).unwrap() + 1;
+    let open = rpc1("OPEN", "OPEN");
+    // The program which calls OpenTP1 has the CHAIN, by a literal and by an item; and a CHAIN which is not reached.
+    for procedure in [
+        format!("{open}    CHAIN 'S'\n"),
+        format!("{open}    MOVE 'S' TO WS-NAME\n    CHAIN WS-NAME\n"),
+        format!("{open}    STOP RUN.\nP2.\n    CHAIN 'S'\n"),
+    ] {
+        let (code, out, messages) = p.run_both_programs(&[], TRANSACTIONS, &procedure, std::slice::from_ref(&target));
+        assert_eq!((code, out.as_str()), (3, ""), "{messages}");
+        let line = at(&program(&procedure), "CHAIN ");
+        assert!(messages.contains(&format!("main.cbl:{line}:12: {text}")), "{messages}");
+    }
+    // Another program of the run has it, and the first one only calls OpenTP1.
+    let chains = target.replace("DISPLAY 'IN S'", "CHAIN 'MAIN'");
+    let (code, out, messages) = p.run_both_programs(&[], TRANSACTIONS, &open, std::slice::from_ref(&chains));
+    assert_eq!((code, out.as_str()), (3, ""), "{messages}");
+    assert!(messages.contains(&format!("p0.cbl:{}:12: {text}", at(&chains, "CHAIN "))), "{messages}");
+    // A refused program of OpenTP1 is told first, by both.
+    let both = "    CHAIN 'S'\n    CALL 'CBLDCADT' USING RPC-AREA\n";
+    let (code, out, messages) = p.run_both_programs(&[], TRANSACTIONS, both, std::slice::from_ref(&target));
+    assert!((code, out.as_str()) == (3, "") && messages.contains("CALL 'CBLDCADT' of OpenTP1") && !messages.contains("CHAIN in a run"), "{code} {out} {messages}");
+    // With requests, which a compiled program refuses as a whole (OTP-107).
+    let (code, out, messages) = p.run_programs(&[], "format = 1\n[opentp1]\nrequests = []\n", "    CHAIN 'S'\n", std::slice::from_ref(&target));
+    assert!((code, out.as_str()) == (3, "") && messages.contains(text), "{code} {out} {messages}");
+    // Without `[opentp1]` the same CHAIN is executed.
+    let (code, out, messages) = p.run_both_programs(&[], "format = 1\n", "    DISPLAY 'BEFORE'\n    CHAIN 'S'\n", std::slice::from_ref(&target));
+    assert_eq!((code, out.as_str()), (0, "BEFORE\nIN S\n"), "{messages}");
+    // Java takes no CHAIN.
+    let (code, out, messages) = shown(p.command(&["java", "--preprocess", "--dialect", "MF", "main.cbl", "p0.cbl", "-o", "classes"]).output().unwrap());
+    assert!(code != 0 && out.is_empty() && messages.contains("not supported in Java: CHAIN is not executed yet"), "{code} {out} {messages}");
+}
+
+/// HIT-362: a CALL of OpenTP1 is a CALL, so it is refused by name in a program of HITACHI and HITACHI64 also with `[opentp1]`
+/// (3021-3-602-50, p. 352), before anything runs, by `run`, `compile` and `java`; with `--dialect MF`, which the guide names
+/// (docs/using/hitachi.md), the same program runs (PCBL0124).
+#[test]
+fn hitachi_programs_with_opentp1_refuse_its_calls_pcbl0124() {
+    for page in [include_str!("../../../docs/using/hitachi.md"), include_str!("../../../docs/zh/using/hitachi.md"), include_str!("../../../docs/ja/using/hitachi.md")] {
+        let line = page.lines().find(|l| l.contains("`CBLDCRPC`")).expect("the page tells of the calls of OpenTP1");
+        for word in ["`run.program-names`", "`[opentp1]`", "`--dialect MF`", "(input/README.md#opentp1)"] {
+            assert!(line.contains(word), "the page does not tell {word}: {line}");
+        }
+    }
+    let p = Place::new("hitachi");
+    p.write("in.toml", TRANSACTIONS);
+    p.write("main.cbl", &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 RPC-AREA.\n   02 RPC-CODE PIC X(8) VALUE 'OPEN'.\n   02 RPC-STATUS PIC X(5) VALUE SPACES.\n   02 FILLER PIC X(3) VALUE SPACES.\n   02 RPC-C PIC S9(9) COMP VALUE ZERO.\n   02 RPC-D PIC S9(9) COMP VALUE ZERO.\n   02 RPC-SERVICE PIC X(32) VALUE SPACES.\n   02 RPC-GROUP PIC X(32) VALUE SPACES.\nPROCEDURE DIVISION.\n    DISPLAY 'BEFORE'\n    CALL 'CBLDCRPC' USING RPC-AREA\n    DISPLAY 'OPEN ' RPC-STATUS\n    MOVE 'CLOSE' TO RPC-CODE\n    CALL 'CBLDCRPC' USING RPC-AREA\n    DISPLAY 'CLOSE ' RPC-STATUS\n    STOP RUN.\n"));
+    for dialect in ["HITACHI", "HITACHI64"] {
+        for (command, more) in [("run", ["--input", "in.toml"]), ("compile", ["-o", "h"]), ("java", ["-o", "classes"])] {
+            let arguments: Vec<&str> = [command, "--preprocess", "--dialect", dialect].into_iter().chain(more).chain(["main.cbl"]).collect();
+            let (code, out, messages) = shown(p.command(&arguments).output().unwrap());
+            assert_eq!((code, out.as_str()), (1, ""), "{dialect} {command}: {messages}");
+            assert!(messages.contains("run.program-names") && messages.contains("calls of Hitachi programs are not done yet"), "{dialect} {command}: {messages}");
+        }
+    }
+    let (code, out, messages) = shown(p.command(&RUN).output().unwrap());
+    assert_eq!((code, out.as_str()), (0, "BEFORE\nOPEN 00000\nCLOSE 00000\n"), "{messages}");
+}
+
 // -- DAM files and TAM tables --------------------------------------------------
 
 fn literal(text: &str) -> String {

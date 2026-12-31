@@ -38,6 +38,9 @@ impl Gen<'_> {
                 self.t.meta.opentp1_refused.push((position, name.to_string(), text));
             }
         }
+        if let Some((i, position, text)) = cobaltite_ir::chains::refused_with_opentp1(programs) {
+            self.t.meta.opentp1_chain = Some((self.t.position(&position, &self.sources[i]), text));
+        }
     }
 
     /// A CALL of a program which is not there, which can be one of OpenTP1: `literal` is its name

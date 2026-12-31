@@ -4102,7 +4102,7 @@ struct Expanded {
 /// (Oracle, OpenESQL, DB2, HiRDB or none): slice 2. It is not `no_host_variable`, which runs only under Oracle and names no item.
 fn external_float_host(name: &str, place: &Place, node: &Tree) -> Result<()> {
     if crate::external_float::place_external_float(place) {
-        return error(node, format!("not yet: EXEC SQL with the external floating-point host variable {name} (slice 2)"));
+        return error(node, format!("not yet: EXEC SQL with the external floating-point host variable {name}"));
     }
     Ok(())
 }
