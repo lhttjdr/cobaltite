@@ -87,10 +87,6 @@ PROCEDURE DIVISION in a comment-entry	the same	fixed	IBM, GC, ISO:1985	run	STR-3
 PROCEDURE DIVISION in a comment-entry	the same	fixed	IBM, GC, ISO:1985	compiled	STR-391
 PROCEDURE DIVISION in a comment-entry	the same	fixed	IBM, GC, ISO:1985	java	STR-391
 PROCEDURE DIVISION in a comment-entry	the same	fixed	IBM, GC, ISO:1985	check, lint, graph	STR-391
-PROCEDURE DIVISION in a comment-entry	same line	free	MF, IBM, GC, ISO:1985	run	none: the statements behind it are refused lines later (extra.log f2); a known limit of the page
-PROCEDURE DIVISION in a comment-entry	same line	free	MF, IBM, GC, ISO:1985	compiled	none: the statements behind it are refused lines later (extra.log f2); a known limit of the page
-PROCEDURE DIVISION in a comment-entry	same line	free	MF, IBM, GC, ISO:1985	java	none: the statements behind it are refused lines later (extra.log f2); a known limit of the page
-PROCEDURE DIVISION in a comment-entry	same line	free	MF, IBM, GC, ISO:1985	check, lint, graph	none: the statements behind it are refused lines later (extra.log f2); a known limit of the page
 other text, no PROCEDURE DIVISION	sentences; comment alone; with END PROGRAM	fixed	MF, IBM, GC, ISO:1985	run	STR-392
 other text, no PROCEDURE DIVISION	sentences; comment alone; with END PROGRAM	fixed	MF, IBM, GC, ISO:1985	compiled	STR-392
 other text, no PROCEDURE DIVISION	sentences; comment alone; with END PROGRAM	fixed	MF, IBM, GC, ISO:1985	java	STR-392
@@ -171,3 +167,31 @@ any	any	fixed	ACU, FUJITSU, TANDEM, ILE, ISO from 2002	run	none: run does not ex
 any	any	fixed	ACU, FUJITSU, TANDEM, ILE, ISO from 2002	compiled	none: run does not execute them; where the comment ends is in the table of the page by their pages, for check and the parse
 any	any	fixed	ACU, FUJITSU, TANDEM, ILE, ISO from 2002	java	none: run does not execute them; where the comment ends is in the table of the page by their pages, for check and the parse
 any	any	fixed	ACU, FUJITSU, TANDEM, ILE, ISO from 2002	check, lint, graph	none: run does not execute them; where the comment ends is in the table of the page by their pages, for check and the parse
+text behind a comment-entry	next line, start and indented; AUTHOR. alone	free	MF, IBM, GC	run	STR-411
+text behind a comment-entry	next line, start and indented; AUTHOR. alone	free	MF, IBM, GC	compiled	STR-411
+text behind a comment-entry	next line, start and indented; AUTHOR. alone	free	MF, IBM, GC	java	STR-411
+text behind a comment-entry	next line, start and indented; AUTHOR. alone	free	MF, IBM, GC	check, lint, graph	STR-411
+PROCEDURE DIVISION in a comment-entry, statements below	same line	free; fixed with a paragraph in area A	MF, IBM, GC	run	STR-412
+PROCEDURE DIVISION in a comment-entry, statements below	same line	free; fixed with a paragraph in area A	MF, IBM, GC	compiled	STR-412
+PROCEDURE DIVISION in a comment-entry, statements below	same line	free; fixed with a paragraph in area A	MF, IBM, GC	java	STR-412
+PROCEDURE DIVISION in a comment-entry, statements below	same line	free; fixed with a paragraph in area A	MF, IBM, GC	check, lint, graph	STR-412
+a number at the start of the line	12, not 01	fixed, free	MF, IBM, GC, ISO:1985	run	STR-413
+a number at the start of the line	12, not 01	fixed, free	MF, IBM, GC, ISO:1985	compiled	STR-413
+a number at the start of the line	12, not 01	fixed, free	MF, IBM, GC, ISO:1985	java	STR-413
+a number at the start of the line	12, not 01	fixed, free	MF, IBM, GC, ISO:1985	check, lint, graph	STR-413
+each rule of the page	header on the line and below, comment in the form of a header, lost header, text	VARIABLE, TANDEM	MF, IBM, GC	run	STR-414
+each rule of the page	header on the line and below, comment in the form of a header, lost header, text	VARIABLE, TANDEM	MF, IBM, GC	compiled	STR-414
+each rule of the page	header on the line and below, comment in the form of a header, lost header, text	VARIABLE, TANDEM	MF, IBM, GC	java	STR-414
+each rule of the page	header on the line and below, comment in the form of a header, lost header, text	VARIABLE, TANDEM	MF, IBM, GC	check, lint, graph	STR-414
+a change of format in the comment and behind the name	fixed to free, free to fixed; >>SOURCE and $SET	mixed	MF, GC	run	STR-415
+a change of format in the comment and behind the name	fixed to free, free to fixed; >>SOURCE and $SET	mixed	MF, GC	compiled	STR-415
+a change of format in the comment and behind the name	fixed to free, free to fixed; >>SOURCE and $SET	mixed	MF, GC	java	STR-415
+a change of format in the comment and behind the name	fixed to free, free to fixed; >>SOURCE and $SET	mixed	MF, GC	check, lint, graph	STR-415
+any	any	TERMINAL, CRT, XOPEN and the others	MF	run	STR-416
+any	any	TERMINAL, CRT, XOPEN and the others	MF	compiled	STR-416
+any	any	TERMINAL, CRT, XOPEN and the others	MF	java	STR-416
+any	any	TERMINAL, CRT, XOPEN and the others	MF	check, lint, graph	STR-416
+a comment behind the name; the form of a header there; the same later	same line	free	MF, IBM, GC	run	none: free format does not change: the first runs, the other two are refused today and stay so (fmt.log comment-name, form-name, later); f1 is STR-388
+a comment behind the name; the form of a header there; the same later	same line	free	MF, IBM, GC	compiled	none: free format does not change: the first runs, the other two are refused today and stay so (fmt.log comment-name, form-name, later); f1 is STR-388
+a comment behind the name; the form of a header there; the same later	same line	free	MF, IBM, GC	java	none: free format does not change: the first runs, the other two are refused today and stay so (fmt.log comment-name, form-name, later); f1 is STR-388
+a comment behind the name; the form of a header there; the same later	same line	free	MF, IBM, GC	check, lint, graph	none: free format does not change: the first runs, the other two are refused today and stay so (fmt.log comment-name, form-name, later); f1 is STR-388

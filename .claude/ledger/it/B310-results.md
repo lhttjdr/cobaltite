@@ -14,6 +14,7 @@ Tip e2476ef2b1 (batch310, `/home/demo/Workspaces/koopa-rs-b310`): all members, a
 | 458, results of run | 3366 changed, the bound; each has its task | e2476ef2b1 |
 | `docs_contents`, `manual_pages`, `design_cases` | green | e2476ef2b1 |
 | `precheck.sh --no-tests --batch main`; results of run the same program by program as on the trial tree | exit 0 | e2476ef2b1 |
+| Docs check (a0220dd039) joined in 6dfe397609, and MDN-089 (5 programs, run, compiled, Java) | `directive_cases` with the 5, `exit_status`, `guide_copybooks`, `json`, `hitachi_cases`, `design_cases`, `docs_contents`, `manual_pages` green | e438ac095a |
 
 ## Full test: how it starts
 

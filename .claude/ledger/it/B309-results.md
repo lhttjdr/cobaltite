@@ -1,7 +1,7 @@
 # B309: results before the full test
 
 <!-- full -->
-## Full test pm-20270101-034203: state at 05:54
+## Full test pm-20270101-034203: state at 06:17
 
 Tree d4d4ac57ce (4a837c29aa, with 11a1bf9f16). Ended 04:21: `pm_green=no`, for `own_grammar`, for machine 4, which got no Spot machine (its lane ran beside it on i-0c481a7f32b22decf, log `~/.cobaltite/logs/b309-lane4`), and for the 4 CHK results which no commit told.
 
@@ -33,8 +33,27 @@ Tree d4d4ac57ce (4a837c29aa, with 11a1bf9f16). Ended 04:21: `pm_green=no`, for `
 | Loop with moves: `run`, compiled, Java | 3.341, 3.163, 2.554 | 3.384, 3.163, 2.576 | +1.3 %, 0.0 %, +0.8 % |
 | Loop on new memory: `run`, compiled, Java | 2.629, 3.214, 2.660 | 2.242, 3.159, 2.632 | -14.7 %, -1.7 %, -1.1 % |
 
-Instructions for 100,000 rounds, compiled: 1,678.2 and 1,677.2 million; on new memory 2,326.2 and 2,325.1 million. 308 had +0.2 % for `check`, so a member of 309 brings the rest. Which one is being measured.
+Instructions for 100,000 rounds, compiled: 1,678.2 and 1,677.2 million; on new memory 2,326.2 and 2,325.1 million. 308 had +0.2 % for `check`, so a member of 309 brings the rest.
 
+**It is no layout: T1268 makes `check` execute 5.0 % more instructions** (callgrind, a cut of 9,000 lines of the same source, `check-instructions.log`):
+
+| Tree | Million instructions | Against the one before |
+| --- | --- | --- |
+| 307 (526ab1dd0a) | 27,195 | |
+| 308 (b6f2691c66) | 27,371 | +0.6 % |
+| with T1178 (a7a6a3fab5) | 27,600 | +0.8 % |
+| with T1156, T1276, T1318 (88bceb1b8a) | 27,598 | 0.0 % |
+| with T1316 (fe42fcdb49) | 27,616 | +0.1 % |
+| with T1277, t1156-chk (0a86b7730b) | 27,616 | 0.0 % |
+| **with T1268 (1433704a5f)** | **29,001** | **+5.0 %** |
+| the tip (1ebe5d60ae) | 29,011 | 0.0 % |
+
+- The tip against 308: +6.0 %; against 307: +6.7 %.
+- **The function is `place` in `crates/cobaltite-semantics/src/uses.rs`**: 1,342 million, where the old `decided` took 161. That is 1,181 of the 1,384 million of the step. `access` calls it for each name.
+- By reading, it works out everything before `by_place` asks for it: the rules, words and phrase as new `String`s, the facts as a `BTreeSet`, `measures`, and the keywords of the statement. `by_place` itself takes only 85 million.
+- To be corrected in 309 by the author of T1268, with the same answers. Then `check` is measured again.
+
+- **Tip now a3c8c3daec:** one line of `three_ways.rs` for checkouts with CR LF; its test is green.
 - **i-0c481a7f32b22decf free** (06:02): nothing of b309 runs there; all logs are fetched. The search for the cause of the slower `check` runs on i-0b74826e1c6f1a9c7.
 <!-- /full -->
 

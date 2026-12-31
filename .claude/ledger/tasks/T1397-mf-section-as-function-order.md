@@ -2,12 +2,13 @@
 id: T1397
 title: "Micro Focus: a section used as a function which changes an item beside it gives a value by the order, without a word"
 short: "Micro Focus：把节当函数用、又改了旁边的项时，结果取决于先后顺序，没有提示"
-state: running
-priority: high
+state: blocked
+wait_reason: "调查已完成；这种写法只有 9.0 版才有，先做更急的"
+priority: medium
 size: S
-estimate_h: 3
+estimate_h: 12
 depends: [T1339]
-after: [T1338]
+after: [T1338, T1350]
 owner: runtime-engineer
 claims: []
 kind: code
@@ -22,8 +23,16 @@ phases: [study, design, code, unit]
 
 ## Log
 
+- 2027-01-01 06:20 runtime-engineer: study handed over, studies/T1397.md; 50 programs in three ways (~/.cobaltite/scratch-moved/T1397/three-ways.log).
+
+- 2027-01-01 06:24 pm: decisions on studies/T1397.md: D1 (a) conditions first, a page settles them (HRLHLHPDF60Q001), then the refusals; D2 (a) the set of items a section reads and writes; D3 (b) told at the run where the second line comes, never by a DISPLAY which cannot be reached; D4 medium: these sections are in release 9.0 alone. To be cut in three when it starts (5, 5 and 2 h). Also open: they run at releases without them (2.3 U2, 10.0, 12.0) and with GC without a word: a line of `check` belongs to slice 1.
+
 ## Time
+
+- 2027-01-01 06:11 → 06:20 runtime-engineer (study; the return of T1339 in between)
 
 ## Result
 
 ## Notes for others
+
+- Sections with parameters are in 9.0 alone by the pages, but run at VC 2.3 U2, 10.0 and 12.0 and with GC without a word: no task yet.
