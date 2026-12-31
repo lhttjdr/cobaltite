@@ -169,7 +169,7 @@ The cases of `CORRESPONDING` go into `apps/cobaltite-cli/tests/arithmetic_cases.
 | NUM-726, 727 | Micro Focus: the `ADD` with A `BINARY-CHAR` of 100 in both; the same with `ON SIZE ERROR` | the run ends as at the `ADD` of the two items; the phrase is executed, A stays, B is 6 (NUM-727 is refused in Java: `not supported in Java: …`) | HRLHLHPDF60U, HRLHLHPDF60TU903 (ED 2.1 en) |
 
 - **IBM and RM/COBOL** refuse `PIC X(n)` with `COMP-5` or `COMP-X` at the description, so it is in no pair.
-- **Fujitsu, Hitachi and ISO** are not executed, as their rules are not known. `uses` and the graph have the pairs of `BINARY-LONG` and the like there too, and leave out `PIC X(n)` with `COMP-5`. No page of these was looked up for it.
+- **Fujitsu, Hitachi and ISO**: programs of Fujitsu and of the ISO standards after 1985 are not executed, as their rules are not known; those of Hitachi are, by the rules which have values. `uses` and the graph have the pairs of `BINARY-LONG` and the like there too, and leave out `PIC X(n)` with `COMP-5`. No page of these was looked up for it.
 - **`INITIALIZE ... REPLACING` and `TO VALUE`** (`initialize.rs`) ask the same question for the category `NUMERIC`: `PIC X(2) COMP-X` and `BINARY-LONG` are numbers there too, as `run` has them. `INITIALIZE` without a phrase surely sets `BINARY-LONG` and the like in every dialect, so `uses`, the graph and lint know it as a write (MUF-401).
 - **Not asked:** what is only about the picture as it is written (`build.rs`, `number_clauses.rs`), and the form of a number (`types.rs`, `calls.rs`, `data.rs` of Java, which has `PIC X(n)` by the same rule).
 

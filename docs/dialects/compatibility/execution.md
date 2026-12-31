@@ -20,7 +20,7 @@ other dialects.
   values, files are not done yet and a program with a file is refused until its file rules have values, and what depends
   on a rule without a value is refused with its name and page. `run.communication` is `"none"`: Hitachi's `CD`, `SEND`
   and `RECEIVE` belong to OpenTP1, of which only the `CALL` interface is executed
-  ([input.md](../../using/input/README.md#opentp1)), not these statements.
+  ([input.md](../../using/input/README.md#opentp1)), with the rules of another dialect such as `MF`, not these statements.
 - `--dialect FUJITSU` has only `run.communication` from its manuals
   ([FUJITSU-run.toml](../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)): it has no communication module of the
   standard. The other rules are not known yet, so its programs are still refused, with the names of these rules.
@@ -570,9 +570,19 @@ their bytes is that of `COMP-5` (see above).
 
 `USAGE EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER` of Micro Focus are refused;
 `THREAD-POINTER` is as long as an address (note ⁶). No manual tells the size of the others: neither the `USAGE` clause of Visual COBOL and Enterprise
-Developer 3.0 to 11.0, nor that of Net Express 3.1 and 4.0 or Server Express 2.0. The pages on the routines
-`CBL_EVENT_OPEN` and the like are not among those we have. Their `OPEN`, `CLOSE`, `SET` and `WAIT` also need
-the threads of the run-time system, and so do `START` and `WAIT` with a `THREAD-POINTER`.
+Developer 3.0 to 11.0, nor that of Net Express 3.1 and 4.0 or Server Express 2.0, nor the pages of the library routines
+which take such handles ([evidence](../../evidence/README.md#mf-sync-pointer-size)).
+
+Threads of Micro Focus are not executed:
+
+- `OPEN`, `SET` and `WAIT` with an item of one of these four usages are refused before the run, as the item has no size.
+- `START` of a thread and `WAIT` with a `THREAD-POINTER` are refused before the run. `START N` and `START PP`, with a
+  program-name in an item or a procedure pointer, are valid (HRLHLHPDFC05), but are taken for the `START` of a file: the
+  message is `N is not a file`.
+- A `CALL` of a routine whose name begins with `CBL_EVENT_`, `CBL_MUTEX_`, `CBL_SEMAPHORE_`, `CBL_MONITOR_` or `CBL_THREAD_` is told by a
+  warning before the first statement, and the run ends there ([library routines](../../using/library-routines.md)).
+- The `THREAD-LOCAL-STORAGE SECTION` of a program is executed as `WORKING-STORAGE` (HRLHLHPDF304); that of a method is
+  not yet, and is refused before the run.
 
 Addresses are those of the interpreter, not of a computer: a number in the bytes of the item, so that it is kept by
 `MOVE` of a group or a file.

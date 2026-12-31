@@ -57,7 +57,7 @@ These stay as they are and the policy does not touch them:
 - What is not implemented yet, such as message handles of MQ. Implementing it is the fix.
 - What the manual calls an error. It stays an error.
 - What the user can give: the platform, the encoding of the source, the description of the input, `cics.tctua`.
-- Rules of dialects that have not been researched yet, such as the run-time rules of Fujitsu and Hitachi. The search comes first.
+- Rules of dialects that have not been researched yet, such as the run-time rules of Fujitsu. The search comes first.
 - Statements the island parser did not recognise.
 
 ## The module

@@ -304,7 +304,7 @@ rules = { UFI067 = "unguaranteed" }
 
 ## Names of files in Micro Focus
 
-Micro Focus maps the name in `ASSIGN` before a file is opened. `$` at the start forces the mapping (2.3.5 of the fhname of Object COBOL 4.1, and p. 51 of the System Reference of COBOL 3.2): `"$file1"` is looked up in `dd_file1` or `DD_file1`, then in the variable `$file1`. When none of them is set, `OPEN` gives the status 35 and makes no file; `file1` is not looked for. Only a leading `$` is special: `x/$y` maps `x` alone.
+Micro Focus maps the name in `ASSIGN` before a file is opened. This section is about Object COBOL 4.1 (`MF:OC-4.1`) and, where it says so, COBOL 3.2 (`MF:COBOL-3.2`); the later versions have [rules of their own](../dialects/compatibility/execution.md#environment-variables-of-files-for-micro-focus), and there `"$file1"` is also looked up in `file1`. `$` at the start forces the mapping (2.3.5 of the fhname of Object COBOL 4.1, and p. 51 of the System Reference of COBOL 3.2): `"$file1"` is looked up in `dd_file1` or `DD_file1`, then in the variable `$file1`. When none of them is set, `OPEN` gives the status 35 and makes no file; `file1` is not looked for. Only a leading `$` is special: `x/$y` maps `x` alone.
 
 A `dd_` variable whose value has `;` is a list of paths (2.3.1 of the fhname of Object COBOL 4.1): `OPEN INPUT` and `OPEN I-O` take the first path where the file is, and `OPEN I-O`, `OPEN OUTPUT` and `OPEN EXTEND` make a file which is in none of them in the first directory. COBDATA does not apply to a path which has a separator.
 

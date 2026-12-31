@@ -31,10 +31,10 @@
 - 数据使用：数据项在哪里被赋值和使用，从未被使用的值，以及未赋值就被使用的数据项。
 - 类型：按各编译器所接受的规则，找出类型或长度与其用法不符的数据项和常量。
 - 程序间调用：`CALL` 的实参是否与被调程序的 `USING` 相符，`EXEC CICS LINK` 和 `XCTL` 的 `COMMAREA` 是否与其 `DFHCOMMAREA` 相符，以及被调程序如何使用它们。
-- 执行程序（`cobaltite run`），按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准（`--dialect ISO:1985`）的规则，以及 RM/COBOL（`--dialect RM`）已知的规则，使用 ASCII 而非 EBCDIC 字符：算术运算、`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、常用内部函数、可变长度的表、顺序文件、索引文件和相对文件、`SORT`、报表、给定源程序之间的 `CALL`，以及对 IBM 和 Micro Focus 而言用 COBOL 编写的类和方法。[尚缺少](#进行中)的内容会被报告，此时什么都不执行；只有对缺少的[编译器库例程](docs/zh/using/library-routines.md)的 `CALL` 以警告给出，运行到达那里时结束。输入可以[在文件中描述](docs/zh/using/input/README.md)：`ACCEPT`、文件、参数、日期、不存在的程序的返回值，以及 `EXEC SQL` 的结果。
+- 执行程序（`cobaltite run`），按 IBM、Micro Focus、Hitachi COBOL2002、GnuCOBOL 或 COBOL 85 标准（`--dialect ISO:1985`）的规则，以及 RM/COBOL（`--dialect RM`）已知的规则，使用 ASCII 而非 EBCDIC 字符：算术运算、`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、常用内部函数、可变长度的表、顺序文件、索引文件和相对文件、`SORT`、报表、给定源程序之间的 `CALL`，以及对 IBM 和 Micro Focus 而言用 COBOL 编写的类和方法。[尚缺少](#进行中)的内容会被报告，此时什么都不执行；只有对缺少的[编译器库例程](docs/zh/using/library-routines.md)的 `CALL` 以警告给出，运行到达那里时结束。输入可以[在文件中描述](docs/zh/using/input/README.md)：`ACCEPT`、文件、参数、日期、不存在的程序的返回值，以及 `EXEC SQL` 的结果。
 - 执行 COBOL 85 的[通信模块](docs/zh/execution/communication.md)（不适用于 IBM）：`RECEIVE`、`SEND` 和队列，也可以在同时运行的程序之间进行（`cobaltite mcs`）。
 - 通过以这类输入[执行程序](docs/zh/using/input/README.md#查找动态-sql)来找出动态 SQL（`cobaltite sql`），并将其与程序本身给出的内容区分开来。
-- 将程序翻译为 Java（`cobaltite java`），生成的代码便于阅读和维护：段落变成方法，组项变成类，注释得以保留。适用于计算、条件、循环、段落、文件、`SORT`、报表、`CALL` 和 `EXEC SQL`，按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准的规则；[支持的内容](docs/zh/dialects/compatibility/README.md#翻译为-java)。注释会指出程序可能丢失数位的地方。
+- 将程序翻译为 Java（`cobaltite java`），生成的代码便于阅读和维护：段落变成方法，组项变成类，注释得以保留。适用于计算、条件、循环、段落、文件、`SORT`、报表、`CALL` 和 `EXEC SQL`，按 IBM、Micro Focus、Hitachi COBOL2002、GnuCOBOL 或 COBOL 85 标准的规则；[支持的内容](docs/zh/dialects/compatibility/README.md#翻译为-java)。注释会指出程序可能丢失数位的地方。
 - 用 LLVM 将程序编译为本机程序（`cobaltite compile`），其行为与 `cobaltite run` 相同：计算、条件、循环、段落、`CALL`、文件、`SORT`、报表，以及带输入描述的 `EXEC SQL` 和 `EXEC CICS`。不支持的内容会被拒绝（报错）；[支持的内容](docs/zh/dialects/compatibility/README.md#编译程序)和[工作原理](docs/zh/translation/native.md)。
 - 用解释器运行 Micro Focus Unit Testing Framework 的单元测试（`cobaltite test`）：作为入口点的测试用例、设置和拆卸、断言，以及 `mfurun` 的文本报告和 JUnit 报告；[功能说明](docs/zh/execution/mfunit.md)。
 - 把项目的调用、外部程序、缺失的拷贝簿和拷贝簿的使用者导出为 CSV（`cobaltite export`），并借助桌面应用程序的索引查找调用者、被调用者、两个程序之间的路径、使用某个表的程序，以及谁复制了某个拷贝簿（`cobaltite find`）；[各列的说明](docs/zh/dialects/compatibility/README.md#导出项目以及在其中查找)。
@@ -104,6 +104,8 @@
 | Hitachi COBOL2002 | `HITACHI`、`HITACHI64` | 是 | 否 | 是，32 位和 64 位 |
 | HP NonStop COBOL | `TANDEM` | 是 | 是 | 否 |
 | ISO 标准 COBOL | `ISO` | 是 | 是，至 2014 年版 | `ISO:1985`：同 GnuCOBOL |
+
+Hitachi COBOL2002 的程序按已知的规则执行；带文件、`CALL` 或除法的程序被拒绝（[哪些可以运行](docs/zh/using/hitachi.md)）。
 
 - **严格模式**只对已知某方言缺少的语法提出异议，因此没有警告并不能证明程序能够编译。对于只有 RM/COBOL 和 ACUCOBOL-GT 才有或才缺少的内容，所知甚少。
 - **保留字**：严格模式是否也报告该方言保留的名称。

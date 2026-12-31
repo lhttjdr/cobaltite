@@ -6,7 +6,7 @@
 
 **`HITACHI` 和 `HITACHI64` 的程序会执行。** `HITACHI-run.toml` 和 `HITACHI.toml` 含有手册给出的值：用 `+`、`-`、`*` 的算术（也支持小数、`ROUNDED`、`GIVING` 和最多 30 位的结果）；比较和条件；`MOVE`；`INSPECT`；`SEARCH`；带 `OCCURS DEPENDING ON` 的表；`STRING` 和 `UNSTRING`；`PERFORM`；表的 `SORT`；`ACCEPT FROM DATE`、`DAY` 和 `TIME`；以及其手册提到的函数。`FUJITSU` 仍整体拒绝，消息为 `it is not known how FUJITSU executes programs`。`check`、`lint`、`format`、`layout` 和 `analyze` 也能读取这些程序。
 
-**按名称拒绝的内容。** 每条拒绝都给出规则、页码和可以改写成什么。被拒绝的有：除法（`DIVIDE`、`/`、`REMAINDER`）、`**` 和数字函数（`run.arithmetic`）；`BINARY`、`COMP` 和 `COMP-4`（`run.binary-byte-order`），以及 `COMP-5` 和 `COMP-X`（`run.comp-5`）；`CALL`、`CANCEL` 和包含的程序（`run.program-names`、`run.finding-programs`）；从控制台 `ACCEPT`（`run.accept`）；浮点数（`run.floating-point`）；`RECURSIVE`（`run.recursion`）；带字面量的 `STOP`（`run.stop-with-text`）；指针、对象、调试、`REPORT` 和 `SORT-RETURN`（`run.pointers`、`run.objects`、`run.debug-item`、`run.debug-subjects`、`run.reports`、`run.sort.sort-return`）；以及文件，直到它的规则完成。
+**按名称拒绝的内容。** 每条拒绝都给出规则、页码和可以改写成什么。被拒绝的有：除法（`DIVIDE`、`/`、`REMAINDER`）、`**` 和数字函数（`run.arithmetic`）；`BINARY`、`COMP` 和 `COMP-4`（`run.binary-byte-order`），以及 `COMP-5` 和 `COMP-X`（`run.comp-5`）；`CALL`、`CANCEL` 和包含的程序（`run.program-names`、`run.finding-programs`）；从控制台 `ACCEPT`（`run.accept`）；浮点数（`run.floating-point`）；`RECURSIVE`（`run.recursion`）；带字面量的 `STOP`（`run.stop-with-text`）；指针、对象、调试、`REPORT` 和 `SORT-RETURN`（`run.pointers`、`run.objects`、`run.debug-item`、`run.debug-subjects`、`run.reports`、`run.sort.sort-return`）；以及文件，直到它的规则完成。OpenTP1 的调用（`CBLDCRPC` 等）也是 `CALL`，所以同样被拒绝，描述中有 `[opentp1]` 时也一样：请用其他方言的规则运行这样的程序，例如 `--dialect MF`（[OpenTP1](input/README.md#opentp1)）。
 
 **除以常数写成乘积。** 没有值按手册的位数截断商：把除以 100 写成 `COMPUTE C = A * 0.01`。结果是 123.45：
 

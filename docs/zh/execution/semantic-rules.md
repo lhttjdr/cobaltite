@@ -633,6 +633,7 @@ Fujitsu 没有这样的规则。Hitachi COBOL2002 有[下文](#hitachi-cobol2002
   - `"contained"`：只在包含于另一个程序的程序里（Visual COBOL 和 Enterprise Developer 2.1 到 4.0）。
   - `"programs"`：最外层程序也可以（Visual COBOL 和 Enterprise Developer 5.0 起；不带版本的 Micro Focus）。
   - `"not-taken"`：完全不可以（其他方言）。
+- `types.chain`：`CHAIN` 语句和 `PROCEDURE DIVISION CHAINING` 首部按谁的规则：`"micro-focus"`（HRLHLHPDF806，[指南](../using/calls.md#chain)）或 `"refused"`（其他方言）。
 - `types.unbounded-receiver`：带 `OCCURS UNBOUNDED` 的组项作为接收项、且其出现次数在组项之内时有多长。
   - `"actual-length"`：按该次数（Enterprise COBOL 6.5 Language Reference，第 210 页）。
   - `"not-told"`：此时接收项取最大长度，而这样的组项没有最大长度（Micro Focus，HRLHLHPDF40F；其他方言）。除非接受 `URR069` 这一点，否则以它拒绝。

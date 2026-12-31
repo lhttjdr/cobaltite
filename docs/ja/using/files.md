@@ -304,7 +304,7 @@ rules = { UFI067 = "unguaranteed" }
 
 ## Micro Focus のファイル名
 
-Micro Focus はファイルを開く前に `ASSIGN` の名前をマップします。先頭の `$` はマッピングを強制します（Object COBOL 4.1 の fhname の 2.3.5 と、COBOL 3.2 の System Reference の 51 ページ）。`"$file1"` は `dd_file1` か `DD_file1`、次に変数 `$file1` を探します。どれも設定されていなければ `OPEN` は状態 35 になり、ファイルを作らず、`file1` も探しません。先頭の `$` だけが特別で、`x/$y` は `x` だけをマップします。
+Micro Focus はファイルを開く前に `ASSIGN` の名前をマップします。この節は Object COBOL 4.1（`MF:OC-4.1`）と、そう書いた所では COBOL 3.2（`MF:COBOL-3.2`）についてのものです。後の版には[それぞれの規則](../dialects/compatibility/execution.md#ファイルの環境変数micro-focus)があり、そこでは `"$file1"` は `file1` でも探します。先頭の `$` はマッピングを強制します（Object COBOL 4.1 の fhname の 2.3.5 と、COBOL 3.2 の System Reference の 51 ページ）。`"$file1"` は `dd_file1` か `DD_file1`、次に変数 `$file1` を探します。どれも設定されていなければ `OPEN` は状態 35 になり、ファイルを作らず、`file1` も探しません。先頭の `$` だけが特別で、`x/$y` は `x` だけをマップします。
 
 値に `;` を含む `dd_` 変数はパスのリストです（Object COBOL 4.1 の fhname の 2.3.1）。`OPEN INPUT` と `OPEN I-O` はそのファイルがある最初のパスを選び、`OPEN I-O`、`OPEN OUTPUT`、`OPEN EXTEND` はどのパスにもないファイルを最初のディレクトリに作ります。COBDATA は区切り文字を含むパスには働きません。
 

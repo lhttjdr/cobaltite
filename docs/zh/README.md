@@ -18,7 +18,7 @@
 - [copybooks](using/copybooks.md)：找不到 Micro Focus 项目的副本时要设置什么：大小写、文件夹、扩展名；程序为什么因未执行的 `COPY` 而停止；以及使用 `OLDCOPY` 的 `COPY`。
 - [replace](using/replace.md)：Micro Focus 的 `REPLACE` 和 `COPY … REPLACING` 改动哪些文本、作用到哪里，以及 `EXEC SQL` 中或宿主变量条目中的 `REPLACE` 被拒绝时该怎么做。
 - [input](using/input/README.md)：`cobaltite run` 的程序输入，以及 `EXEC SQL`：Pro*COBOL、Oracle 数据库、PL/SQL 解释器、OpenESQL、查找动态 SQL、Micro Focus 的指令。
-- [calls](using/calls.md)：Micro Focus 的 `CALL` 因原型或因一个参数得到两个实参被拒绝，或第一个程序因其 `RETURNING` 被拒绝时，应该修改或设置什么。
+- [calls](using/calls.md)：Micro Focus 的 `CALL` 因原型或因一个参数得到两个实参被拒绝，或第一个程序因其 `RETURNING` 被拒绝时，应该修改或设置什么；以及 `CHAIN`。
 - [程序名](using/program-names.md)：`CALL` 会找到哪个程序，以及找不到程序或与较早的 Cobaltite 结果不同时应该修改什么。
 - [项目清单中对嵌套程序的调用](using/contained-calls.md)：一个程序包含在另一个程序中时，`export` 和 `find` 对 `CALL` 给出哪个程序，以及读取这些 CSV 的工具需要修改什么。
 - [什么都不执行的源程序](using/source-units.md)：Micro Focus 的源程序在程序之前有文本而被拒绝，或者没有程序时，应该修改什么；以及如何检查只是描述项一部分的 copybook。
@@ -36,10 +36,10 @@
 - [类的 `PROCEDURE DIVISION`](using/class-initialization.md)：Micro Focus 中初始化类的语句为什么现在可以执行，以及哪些方法不能再使用类的 `LOCAL-STORAGE`。
 - [numbers](using/numbers.md)：Micro Focus 的程序在数字的 `MOVE` 或比较处停止、在运行之前被拒绝或得到零时，应该修改或设置什么，以及 `DISPLAY` 如何显示数字；对所有方言，还有未使用的半字节不为零的 `COMP-3` 或 `COMP-6` 项，以及被拒绝的 `BLANK WHEN ZERO`。
 - [overlapping-operands](using/overlapping-operands.md)：一条语句的两个操作数共用存储时（包括自己的数据项作为形参返回时），以及在 IBM 上 `INSPECT TALLYING` 中被检查的数据项与 `BEFORE` 或 `AFTER` 后的文本共用存储时，应该修改或设置什么（Micro Focus、IBM）。
-- [floating-moves](using/floating-moves.md)：Micro Focus 的 `COMP-1` 或 `COMP-2` 项的 `MOVE` 为什么把 8.7 变成 8.6，以及应该怎样写。
+- [floating-moves](using/floating-moves.md)：Micro Focus 的 `COMP-1` 或 `COMP-2` 项的 `MOVE` 为什么把 8.7 变成 8.6，以及应该怎样写；还有外部浮点数据项，如 `PIC +9.9(3)E+99`。
 - [literals](using/literals.md)：Micro Focus 的程序因数据项 `O` 紧挨着字面量而停止时，应该修改什么。
 - [位运算符](using/bitwise.md)：Micro Focus 的 `B-AND`、`B-OR`、`B-XOR` 或 `B-NOT` 的操作数被拒绝时，应该修改什么。
-- [strings and functions](using/strings-functions.md)：函数或字符串语句被拒绝或使程序停止时，应该修改什么（Micro Focus、IBM、ISO 1985、RM/COBOL 和 GnuCOBOL）。
+- [strings and functions](using/strings-functions.md)：函数或字符串语句被拒绝或使程序停止时，应该修改什么（Micro Focus、IBM、ISO 1985、RM/COBOL 和 GnuCOBOL）；以及 Micro Focus 的哪些函数结果是近似的。
 - [`EXHIBIT`](using/exhibit.md)：Micro Focus 的 `EXHIBIT NAMED` 或 `EXHIBIT CHANGED` 被拒绝或使运行停止时，应该写什么或设置什么。
 - [屏幕上的 `ACCEPT`](using/screens.md)：Micro Focus 的 `TIME-OUT AFTER`，如何设置其单位，以及何时停止运行；Tab、Backtab、方向键、Home、End 和 Undo 把光标移到哪里，以及还没有的键。
 - [other results](using/other-results.md)：哪些程序计算、写出或显示的内容与早期 Cobaltite 不同，以及应该怎么做。
@@ -53,7 +53,7 @@
 - [改变自己下标的 `STRING`、`UNSTRING` 和 `INSPECT`](using/string-subscripts.md)：结果为什么与旧版不同，以及应该怎么写。
 - [改变自己下标的 `MOVE`（包括 `CORRESPONDING`）和 `INITIALIZE`](using/move-subscripts.md)：结果为什么与旧版不同，哪些会停止，以及应该怎么写。
 - [`READ INTO`](using/read-into.md)：结果为什么与旧版不同，以及应写什么或设置什么。
-- [Micro Focus 的文件](using/files.md)：`OPEN OUTPUT` 遇到文件夹时给出什么状态，`WRITE ADVANCING` 被拒绝时应写什么，`SORT`、`MERGE` 和再次 `OPEN` 执行哪个 `USE` 过程，相对记录 0 和带 `NOT OPTIONAL` 的 `OPEN EXTEND` 的状态，以及哪些文件语句会使运行结束。
+- [Micro Focus 的文件](using/files.md)：`OPEN OUTPUT` 遇到文件夹时给出什么状态，`WRITE ADVANCING` 被拒绝时应写什么，`SORT`、`MERGE` 和再次 `OPEN` 执行哪个 `USE` 过程，相对记录 0 和带 `NOT OPTIONAL` 的 `OPEN EXTEND` 的状态，哪些文件语句会使运行结束，以及 `$`、`dd_` 和 `EXTERNAL` 如何映射文件名。
 - [Micro Focus 的 `RECORD DELIMITER`](using/record-delimiter.md)：程序为什么因 `UFI053` 停止，以及应写什么或设置什么。
 - [Micro Focus 副键中被抑制的值](using/sparse-keys.md)：`SUPPRESS` 做什么，以及程序为什么因 `UFI057` 或 `UFI058` 停止。
 - [面向 RM/COBOL 的 Micro Focus 程序的文件](using/rm-files.md)：`FILETYPE"21"` 下的状态、`INTEROP=RM`、`CODE-SET` 和 `CLOSE WITH NO REWIND`。

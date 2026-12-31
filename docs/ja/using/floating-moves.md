@@ -302,4 +302,4 @@ HRLHLHPDF40G と HRLHLHPDF40B は外部浮動小数点項目に `JUSTIFIED` を�
 
 算術以外で数値を取る文（`PERFORM RATE TIMES`、`GO TO ... DEPENDING ON RATE`、`SET RATE UP BY 1`、`SET ... UP BY RATE`、`WRITE ... ADVANCING RATE`、ポインタの `UP BY RATE`、サイズに `RATE` を使う `ALLOCATE`、`LINAGE IS RATE LINES`）は、実行前に `not supported: RATE has the picture +9.9(3)E+99` で拒否します。Micro Focus では、`DECIMAL-POINT IS COMMA` のあるプログラムで実際の小数点を持つ外部浮動小数点項目は、実行前に `not yet: RATE is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)` で拒否します。仮定小数点（`V`）の項目は実行できます。IBM と GnuCOBOL は、その PICTURE に対応していない旨の拒否のままです。
 
-`check` と `lint` は次のスライスまでこの項目を浮動小数点として扱います。`check --for run,compile,java` はこれらの拒否を報告します。IBM と GnuCOBOL は、その PICTURE が対応していない旨のメッセージのままです。
+`check` と `lint` はこの項目を浮動小数点として扱います。`check --for run,compile,java` はこれらの拒否を報告します。IBM と GnuCOBOL は、その PICTURE が対応していない旨のメッセージのままです。

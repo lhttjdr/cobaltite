@@ -10,7 +10,7 @@
 
 - IBM 和 Micro Focus 的规则来自其手册；GnuCOBOL 的规则是 cobc 3.2 在默认配置下的行为。关于标准，参见[上文](README.md#方言和版本)的 ¹¹。
 - `--dialect RM` 有 RM/COBOL 的存储规则，以及 63 条执行规则中取自其手册的 36 条（[RM-run.toml](../../../../crates/cobaltite-rules/rules/RM-run.toml)）；其余规则（如中间结果保留多少位）手册未说明，因此其程序仍会被拒绝，并给出这些规则的名称。
-- `--dialect HITACHI` 有取自其手册和手册所引用的标准的执行规则（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[HITACHI.toml](../../../../crates/cobaltite-rules/rules/HITACHI.toml)）：程序按有值的规则执行；文件尚未支持，带文件的程序在文件规则有值之前被拒绝；依赖没有值的规则的内容会带名称和页码被拒绝。`run.communication` 为 `"none"`：Hitachi 的 `CD`、`SEND` 和 `RECEIVE` 属于 OpenTP1，其中只执行 `CALL` 接口（[input.md](../../using/input/README.md#opentp1)），不执行这些语句。
+- `--dialect HITACHI` 有取自其手册和手册所引用的标准的执行规则（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[HITACHI.toml](../../../../crates/cobaltite-rules/rules/HITACHI.toml)）：程序按有值的规则执行；文件尚未支持，带文件的程序在文件规则有值之前被拒绝；依赖没有值的规则的内容会带名称和页码被拒绝。`run.communication` 为 `"none"`：Hitachi 的 `CD`、`SEND` 和 `RECEIVE` 属于 OpenTP1，其中只执行 `CALL` 接口（[input.md](../../using/input/README.md#opentp1)），并且要用其他方言（如 `MF`）的规则，不执行这些语句。
 - `--dialect FUJITSU` 只有取自其手册的 `run.communication`（[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）：它没有标准的通信模块。其余规则尚不清楚，因此其程序仍会被拒绝，并给出这些规则的名称。
 
 IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rules/src/run.rs)。无效的数字和越界的下标对两者都会使程序出错终止，`USING` 或 `GIVING` 的文件无法读取或写入时也是如此，除非有针对该文件的 `USE` 过程（GnuCOBOL 除外，见 [sort-files.md](../../using/sort-files.md)）。只有在文件无法打开时，GnuCOBOL 才会将其略去，并在 `SORT-RETURN` 中放入 16。
@@ -435,7 +435,14 @@ GnuCOBOL 的情况（用 cobc 3.2 实测）：
 | `SET ... TO ENTRY`、通过指针 `CALL` | ✔ 也可以是 `ENTRY` 语句的入口点，不能是嵌套程序的；Micro Focus 还有 `ADDRESS OF PROGRAM`，未知名称得到 `NULL` | ✔ 未知名称得到 `NULL` | 与 IBM 相同 |
 | Java | ◐ 见[翻译为 Java](README.md#翻译为-java) | ◐ 同左 | ◐ 同左 |
 
-Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 `SEMAPHORE-POINTER` 会被拒绝；`THREAD-POINTER` 与地址一样长（注 ⁶）。没有手册给出其余的大小：Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 `USAGE` 子句没有，Net Express 3.1、4.0 和 Server Express 2.0 的也没有。关于 `CBL_EVENT_OPEN` 等例程的页面不在我们手头。它们的 `OPEN`、`CLOSE`、`SET` 和 `WAIT` 还需要运行时系统的线程，使用 `THREAD-POINTER` 的 `START` 和 `WAIT` 也一样。
+Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 `SEMAPHORE-POINTER` 会被拒绝；`THREAD-POINTER` 与地址一样长（注 ⁶）。没有手册给出其余的大小：Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 `USAGE` 子句没有，Net Express 3.1、4.0 和 Server Express 2.0 的也没有，接受这类句柄的库例程的页面同样没有（[证据](../../../evidence/README.md#mf-sync-pointer-size)）。
+
+Micro Focus 的线程不会执行：
+
+- 对这四种用法的数据项使用 `OPEN`、`SET` 和 `WAIT` 时，在运行之前拒绝，因为数据项没有大小。
+- 启动线程的 `START` 和使用 `THREAD-POINTER` 的 `WAIT` 在运行之前拒绝。`START N` 和 `START PP`（数据项中的程序名或过程指针）是合法的（HRLHLHPDFC05），但被当作文件的 `START`：消息是 `N is not a file`。
+- 调用名称以 `CBL_EVENT_`、`CBL_MUTEX_`、`CBL_SEMAPHORE_`、`CBL_MONITOR_` 或 `CBL_THREAD_` 开头的例程时，在第一条语句之前给出警告，运行到该 `CALL` 时结束（[库例程](../../using/library-routines.md)）。
+- 程序的 `THREAD-LOCAL-STORAGE SECTION` 按 `WORKING-STORAGE` 执行（HRLHLHPDF304）；方法的该节尚不支持，在运行之前拒绝。
 
 地址是解释器的地址，而不是计算机的地址：是数据项字节中的一个数，因此组项或文件的 `MOVE` 会将其保留下来。
 

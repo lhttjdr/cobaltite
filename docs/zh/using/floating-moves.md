@@ -147,7 +147,7 @@ Micro Focus 有带外部指数的数据项，例如 `PIC +9.9(3)E+99` 或 `PIC -
 
 ### 拒绝 JUSTIFIED
 
-HRLHLHPDF40G 和 HRLHLHPDF40B 禁止对外部浮点数据项使用 `JUSTIFIED`，因此现在在运行前拒绝，消息是 `RATE cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out`。请去掉该子句：`JUSTIFIED` 对外部浮点数据项没有作用（HRLHLHPDF40G）。IBM 和 GnuCOBOL 程序仍得到不支持该 PICTURE 的消息。
+HRLHLHPDF40G 和 HRLHLHPDF40B 禁止对外部浮点数据项使用 `JUSTIFIED`，因此在运行前拒绝，消息是 `RATE cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out`。请去掉该子句：`JUSTIFIED` 对外部浮点数据项没有作用（HRLHLHPDF40G）。IBM 和 GnuCOBOL 程序仍得到不支持该 PICTURE 的消息。
 
 ```cobol
        IDENTIFICATION DIVISION.

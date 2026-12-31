@@ -1,8 +1,8 @@
 # ANY LENGTH：长度取实参的形参
 
+Micro Focus 程序 `LINKAGE SECTION` 中的 `01 P PIC X ANY LENGTH.` 使形参 `P` 取每次 `CALL` 实参的长度（HRLHLHPDF403）。`LENGTH OF P` 和 `FUNCTION LENGTH (P)` 给出本次调用的长度，`MOVE` 到 `P` 只修改它的字符。
 
 相关：[没有最大次数的表](occurs-unbounded.md) · [数据描述](../dialects/compatibility/README.md) · [全部文档](../README.md)
-Micro Focus 程序 `LINKAGE SECTION` 中的 `01 P PIC X ANY LENGTH.` 使形参 `P` 取每次 `CALL` 实参的长度（HRLHLHPDF403）。`LENGTH OF P` 和 `FUNCTION LENGTH (P)` 给出本次调用的长度，`MOVE` 到 `P` 只修改它的字符。
 
 ## 谁可以使用
 
