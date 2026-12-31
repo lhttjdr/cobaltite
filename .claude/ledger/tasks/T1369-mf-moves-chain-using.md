@@ -33,6 +33,7 @@ Slice 3 of studies/T1272.md.
 - 2027-01-01 00:56 runtime-engineer: changed in the design (to be looked at in the code review): CALLS-2015 shows -012, not 012-, as DISPLAY of COMP-3 has the sign in front; two object references are `Moves`; edited to COMP-2 with DE-EDIT"1" and a point in the picture is UDI033; cases in files of their own
 - 2027-01-01 02:26 runtime-engineer: return 1 corrected, 982450c98d: `run.renames-moves` is asked only where it decides (`needs_renames`), guide and test; precheck ok against a053e64fe6
 - 2027-01-01 03:16 runtime-engineer: return 2 corrected, 6543d74a8: every caller of is_plain_group listed (selfcheck, lines round 2; design/calls.md, table), each asks the rule; INTO and Java's GIVING had been missed too. NUM-790 to 796, CALLS-2046 to 2048. precheck: all steps ok but tests, where the tool gave the ids of call_cases.txt to ten functions with tables of their own (as in T1135); the whole of call_cases without a selection behind it in the log: 18/18
+- 2027-01-01 03:27 runtime-engineer: return 3 (words): 57e68d966: INTO and FROM named in move.md and other-results.md, WRITE FROM in NUM-796; precheck ok; unit suites of tests-for.py under way at this commit
 
 ## Time
 
@@ -42,6 +43,7 @@ Slice 3 of studies/T1272.md.
 - 2026-12-31 23:27 → 2026-12-31 23:34 internal-designer (both, after the return)
 - 2027-01-01 02:03 → 2027-01-01 02:26 runtime-engineer (return 1 and the unit logs of T1305)
 - after return 2 → 2027-01-01 03:16 runtime-engineer (start not noted; about half of it waiting for tests)
+- 2027-01-01 03:23 → (open) runtime-engineer (return 3, unit)
 
 ## Result
 

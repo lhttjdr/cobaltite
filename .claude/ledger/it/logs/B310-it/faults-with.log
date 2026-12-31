@@ -1,6 +1,6 @@
 pool-run: took i-0ef38328fb203593d: emptiest of 2: load 37 of 96, 3 runs
-SOUND  without a fault: go.sh 447 416 417 ends with 0
-        TOTAL 27 runs, judged 27, equal 27, different 0
+SOUND  without a fault: go.sh 447 416 417 453 454 423 424 425 ends with 0
+        TOTAL 61 runs, judged 61, equal 61, different 0
         GO: all equal
 RED    (T1279) the rules of Windows give 255: go.sh 447 ends with 1
         DIFF  447-windows r exit=255 out='windows\n'
@@ -11,6 +11,16 @@ RED    (T1331) both branches are done: go.sh 447 ends with 1
         DIFF  447-unix r exit=255 out='unix\nwindows\n'
               ! output 'unix\nwindows\n', expected 'unix\n'
         TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1369 x T1309) check refuses the MOVE of a pointer: go.sh 453 ends with 1
+        DIFF  453-pointer k exit=1
+              ! told, but should not be: problem: 
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1369) the value has the picture of the copy: go.sh 454 ends with 1
+        DIFF  454 r exit=0 out='new 12\n'
+              ! output 'new 12\n', expected 'new 00012\n'
+        TOTAL 3 runs, judged 3, equal 2, different 1
         GO: FAILED
 FAULTS: all red
 pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

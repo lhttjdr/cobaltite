@@ -2,7 +2,7 @@
 id: T1331
 title: Micro Focus: >>IF __unix DEFINED leaves both branches in when no platform is given
 short: MF：>>IF __unix DEFINED 两个分支都执行，且不提示
-state: doing
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3
@@ -11,8 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1331
 branch: t1331
 depends: [T1178]
 claims: []
-progress: 75
-batch: -
+progress: 100
+batch: 310
 ---
 
 ## Brief

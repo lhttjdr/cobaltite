@@ -57,3 +57,4 @@ Found already: in 412 cobc loses the record which was read, ours keeps it, as `o
 - Open: T1228 with T1207 and T1273: in only if they are ready when the others are.
 - Delivery 310: T1279 (a5010d55d) passed all loops; its 2604 changed results (3 to 255) are told in the commits: the batch renews results.tsv.
 - Delivery 310: T1278 (94d9209096) passed all loops; join with T1265 26229d8782: keep CALLS-1979 and its 3 programs in file_name_cases.txt.
+- Delivery 310: T1331 (54632e5a7e) passed all loops.

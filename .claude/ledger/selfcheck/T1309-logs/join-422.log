@@ -1,0 +1,257 @@
+pool-run: waiting, place 5: 1 machine ending too soon for a run of 20 minutes, 1 machine full, 1 machine held for b308, 1 machine without an answer; before it: b309seed1334, b309seed308, b309des, b309des2
+pool-run: waiting, place 3: 1 machine ending too soon for a run of 20 minutes, 1 machine full, 1 machine held for b308, 1 machine without an answer; before it: b309des, b309des2
+pool-run: waiting, place 2: 1 machine ending too soon for a run of 20 minutes, 1 machine full, 1 machine held for b308, 1 machine without an answer; before it: b309des2
+pool-run: waiting, place 2: 1 machine ending too soon for a run of 20 minutes, 1 machine full, 1 machine held for b308, 1 machine starting, 1 machine without an answer; before it: b309des2
+pool-run: took i-0ef38328fb203593d: emptiest of 1: load 51 of 96, 4 runs
+pool-run: t1310-309 starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 1m 43s
+EQUAL 422-own r exit=0 out='ABCD\n'
+EQUAL 422-own c exit=0 out='ABCD\n'
+EQUAL 422-own J exit=0 out='ABCD\n'
+EQUAL 422-shared r exit=3 out=''
+EQUAL 422-shared c exit=3 out=''
+EQUAL 422-shared J exit=3 out=''
+EQUAL 422-shared k exit=0
+TOTAL 7 runs, judged 7, equal 7, different 0
+GO: all equal
+error: no test target named `shared_storage` in `cobaltite-cli` package
+help: available test targets:
+    address_beside_parameters
+    analyze_output
+    analyze_sources
+    arithmetic_cases
+    bad_bytes
+    call_cases
+    calls
+    check_for
+    cics_cases
+    compile
+    conditions
+    contained_calls
+    control_cases
+    copied_text
+    copy_before_program
+    copy_left
+    copy_positions
+    copybooks
+    coverage
+    data_cases
+    debugging_lines
+    detect
+    directive_cases
+    display_numbers
+    dli_cases
+    evaluate_when
+    file_cases
+    file_names
+    files_of_objects
+    flow_trace
+    format
+    format_corpus
+    format_encoding
+    from_moves
+    gc_add_below_zero
+    gc_comp5_characters
+    gc_tabs
+    golden
+    graph
+    graph_cases
+    graph_warnings
+    gui_texts
+    guide_assign
+    guide_chains
+    guide_copybooks
+    guide_directives
+    guide_exhibit
+    guide_program_names
+    guide_replace
+    guide_shells
+    guide_source_units
+    guide_sqlerrd
+    guide_strict
+    guide_versions
+    help
+    hitachi_cases
+    host_variable_cases
+    input
+    into_moves
+    jacoco
+    java_names
+    java_recursion
+    json
+    library_byte_files
+    library_files
+    library_routines
+    library_routines_java
+    line_endings
+    lint
+    lint_cics
+    lint_file
+    lint_names
+    lint_scope
+    mcs
+    mf_indd
+    mf_outdd
+    mf_tabs
+    mq_mode
+    mq_queue_manager
+    name_letters
+    names_in_items
+    nist
+    old_copy
+    openesql_sqlda
+    opentp1
+    oracle
+    oracle_sjis
+    own_grammar
+    plain_write
+    policy_of_file
+    procobol_statements
+    program_address
+    project
+    project_encoding
+    reads
+    rules
+    scan
+    screen_cases
+    semantics
+    settings
+    source_cases
+    source_units
+    string_subscripts
+    strings_cases
+    strings_dialects
+    t1268
+    table_cases
+    terminal
+    three_ways
+    two_runs
+    two_runs_sequences
+    unit_test
+    unspecified
+    usage_bytes
+    user_function_cases
+    user_rules
+    with_data
+    written_files
+test constants_as_values_of_a_condition_name_hrlhlhclanu014f005 ... ok
+test string_into_a_group_hrlhlhpdfc07 ... ok
+test comparisons ... ok
+test arithmetic ... ok
+test moves_between_items ... ok
+test what_differs ... ok
+test characters ... ok
+test into_as_move ... ok
+test pointers ... ok
+test parts ... ok
+test pointers_which_are_too_small_hrlhlhpdfc07_hrlhlhpdfc0b ... ok
+test moves_of_constants ... ok
+test functions_of_the_user_named_as_intrinsic_ones_hrlhlhpdf71a_guid_9de0bf67 ... ok
+test names_of_json_and_xml_without_subscripts ... ok
+test functions_of_characters_with_numbers_hrlhlhpdf71a_hrlhlhpdf71h_hrlhlhpdf70s_guid_9de0bf67 ... ok
+test a_part_in_a_subscript_changes_no_finding_hrlhlhclanu045f005 ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.89s
+
+     Running tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/6d307a8df5dce051/out/uses-6d307a8df5dce051)
+
+running 55 tests
+test descriptor_ref_of_pro_cobol ... ok
+test gnucobol_initializes ... ok
+test condition_of_filler ... ok
+test descriptors_of_pro_cobol ... ok
+test incomplete ... ok
+test descriptor_item_of_a_host_variable_named_ref ... ok
+test functions ... ok
+test a_value_left_for_the_next_event_of_xml_parse ... ok
+test corresponding_items ... ok
+test host_variables_without_a_colon ... ok
+test host_variables_of_a_prepared_call_opened_by_open_using ... ok
+test condition_names ... ok
+test item_after_giving_of_call_rm ... ok
+test cursors ... ok
+test initialize_replacing_by_category_hrlhlhpdf90b ... ok
+test sql_statements_read_the_flags_of_the_oraca_8_18_8_19 ... ok
+test files ... ok
+test items_of_perform_hrlhlhpdfb01 ... ok
+test host_variables_of_plsql_and_call ... ok
+test time_out_of_accept_hrlhlhpdf801 ... ok
+test parts_of_a_split_key_hrlhlhpdf209_hrlhlhpdfc05_and_delete_file_hrlhlhpdf80c ... ok
+test same_area_of_a_file_named_record1_hrlhlhpdf20a ... ok
+test use_sets_no_file_status_hrlhlhpdfc0c ... ok
+test groups ... ok
+test the_name_of_a_file_by_file_id_hrlhlhpdf40s ... ok
+test uses_of_an_address_in_move_are_those_of_set_hrlhlhpdfa02 ... ok
+test items_of_json_null_c5huvfm3_redtprn24lllig_ro5pkrtyxxpyrfrc_2cbqw ... ok
+test how_statements_use_names ... ok
+test records_of_read_hrlhlhpdfb02_and_return_hrlhlhpdfb04 ... ok
+test start_of_a_thread_writes_its_status_and_handle_fku0q6e4gsbdnxs7loaihg ... ok
+test items_never_given_a_value ... ok
+test assign_to_dynamic_reads_the_item_hrlhlhpdf209 ... ok
+test item_of_disk_from_is_used_hrlhlhpdf209 ... ok
+test items_of_files_hrlhlhpdfb02_hrlhlhpdf40i ... ok
+test embedded ... ok
+test names_after_returning_hrlhlhpdf804 ... ok
+test what_stands_before_as_of_invoke_hrlhlhpdf90d ... ok
+test operands_of_invoke_hrlhlhpdf90d_hrlhlhdpf602 ... ok
+test host_variables_of_a_prepared_statement ... ok
+test remarks_beside_locators_13_5 ... ok
+test counts_behind_a_table_and_of_all_p206_hrlhlhpdf40f ... ok
+test arguments_in_parentheses_hrlhlhclanu045f009_guid_6b8bb4bf ... ok
+test items_used_too_early ... ok
+test what_a_loop_evaluates_later ... ok
+test values_never_used ... ok
+test item_after_returning_hrlhlhdpf602_hhmxchmixl19 ... ok
+test data_of_invoke_as_clintr0k_opfwin_18_2_2 ... ok
+test storage_given_away_hrlhlhdpf60ru031 ... ok
+test names_after_a_group_hrlhlhclanu045f001 ... ok
+test locators_which_into_fills_13_5 ... ok
+test old_contents_of_accept_hrlhlhpdf801_uiadcf ... ok
+test old_contents_which_accept_does_not_show_hrlhlhpdf801_hrlhlhdmso01u909 ... ok
+test an_sqlda_without_a_colon_sc27_8859_p1985 ... ok
+test records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05 ... ok
+test operands_which_share_storage_hrlhlhdpf60ru031 ... ok
+
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+    Finished `test` profile [optimized] target(s) in 1m 18s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/2f5bb1d533d01e4d/out/cobaltite_ir-2f5bb1d533d01e4d)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/2f5bb1d533d01e4d/out/cobaltite_ir-2f5bb1d533d01e4d)
+
+running 28 tests
+test checks::tests::nothing_is_left_out_of_a_pattern ... ok
+test sql::tests::a_chosen_refuse_reaches_the_run ... ok
+test when::tests::each_statement_has_an_answer ... ok
+test sections::tests::ways_are_followed_once ... ok
+test error_tests::refused_point_keeps_its_code_hrcdrhcdir2j ... ok
+test when::tests::a_plain_sender_of_gnucobol_is_known_at_the_turn_of_each_receiver ... ok
+test when::tests::an_implied_move_has_one_receiver ... ok
+test when::tests::parameters_which_could_be_one_item_hrlhlhpdfa02 ... ok
+test when::tests::a_receiver_is_known_at_its_turn_hrlhlhpdfa02 ... ok
+test when::tests::a_receiver_of_unstring_is_known_when_its_subscript_is_filled_hrlhlhpdfc0b ... ok
+test when::tests::a_held_subscript_is_known_when_it_is_filled_hrlhlhpdfa02 ... ok
+test when::tests::an_item_of_set_is_known_at_its_turn ... ok
+test when::tests::what_is_found_again_is_an_internal_error_hrlhlhpdfa02 ... ok
+test when::tests::nothing_is_kept_without_a_dependency_hrlhlhpdfa02 ... ok
+test when::tests::looks_keep_the_order_of_the_operands_hrlhlhpdfa02 ... ok
+test shared::tests::the_commarea_of_link_is_asked_for ... ok
+test when::tests::what_initialize_finds_again_is_an_internal_error_hrlhlhpdf90b ... ok
+test when::tests::a_pair_of_corresponding_is_known_at_its_turn_or_when_filled ... ok
+test when::tests::what_a_pair_of_corresponding_sends_is_known_at_its_turn_or_when_filled ... ok
+test when::tests::initialize_has_an_answer_but_for_gnucobol_hrlhlhpdf90b ... ok
+test any_length::tests::copies_do_not_take_the_greatest_length ... ok
+test when::tests::initialize_holds_each_subscript_once_hrlhlhpdf90b ... ok
+test when::tests::a_receiver_of_arithmetic_is_known_at_its_turn ... ok
+test when::tests::a_pair_does_not_wait_longer_than_the_looks_hrlhlhpdfa02 ... ok
+test shared::tests::only_storage_given_away_is_asked_for_hrlhlhdpf60ru031 ... ok
+test when::tests::the_first_receiver_with_a_turn_hrlhlhdpf60ru032_hrlhlhpdfc03 ... ok
+test shared::tests::a_common_set_asks_and_holds_nothing_hrlhlhpdfc03 ... ok
+test when::tests::initialize_keeps_nothing_which_is_not_needed_hrlhlhpdf90b ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+pool-run: sccache: Compile requests 183 Cache hits 107 Cache misses 24 Non-cacheable calls 45 
