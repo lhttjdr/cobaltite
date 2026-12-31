@@ -5,7 +5,7 @@ short: MF 自定义函数：递归与 Java
 state: running
 priority: high
 size: S
-estimate_h: 15
+estimate_h: 9.5
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1047
 branch: t1047
@@ -65,3 +65,4 @@ Rows, design and evidence are in commit b0567461e of branch t0997-mf-research (n
   - a program with LOCAL-STORAGE which calls itself without end takes all storage and is aborted ("memory allocation of 1879048192 bytes failed", core dump) instead of ending with a message;
   - a LOCAL-STORAGE item without VALUE (PIC X and PIC 9) shows blanks without a word. It is the same point as MUF-157.
 - 2026-12-31 13:00 pm: study PM decisions: S1-S3 (run, compiled, Java) on the slice-1 base, rows needing unbuilt slices deferred; T1144 first then T1047; MUF-157 LOCAL-STORAGE marks fixed at source; ALTER per activation fixed inside T1047; MUF-170 browser search first; depth reuses T1120 (>=10000); MUF-173 graph deferred; rows 150-180 here, 181-222 T1048; worktree re-cut to 7422a14af; estimate 5 -> 15 h.
+- 2026-12-31 13:15 pm: feasibility returned study (A3 temporaries collide on recursion; A7 Java cost much larger; A4 ALTER in LLVM/native too; MUF-167 index locality; S1/S2 one slice). PM decision: T1047 = S1+S2 (run+compiled, 2 slices together) estimate 9.5 h; T1294 = S3 Java (depends T1047); MUF-170 deferred until a browser search exists; claims must be a file-path list; rows/evidence from t0997-mf-research b0567461e to be brought in; design after T1144 merges into next.
