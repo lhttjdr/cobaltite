@@ -144,6 +144,9 @@
 | IBM 大型机方言读到较短记录之后，以及带 `HOSTFD` 的 Micro Focus 读到较短记录之后或变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[`SET` 指针且其中一个移动另一个，或 `RETURNING` 的数据项没有得到任何值的 `CALL` 或 `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known)，之后使用这些字节 | 其中某些情况下按字节中的内容继续运行 | 在之后使用处停止 | 在使用之前给这些字节赋值 |
 | Micro Focus：[程序中有指针的 `SET ... UP BY` 或 `DOWN BY`](#receivers-and-subscripts-while-bytes-are-not-known) | 变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后，`SET` 后面的使用继续运行。带 `HOSTFD` 时，对较短记录留下的未定义字节执行 `MOVE` 会停止 | 使用处停止。多数程序中 `MOVE` 继续运行，在使用它所填入内容的地方停止 | 见该节的两个示例 |
 | Java，Hitachi 以外的方言：[`ASSIGN` 的字面量末尾的空格或 `X"00"`](#java-中文件名末尾的空格) | 当作文件名的一部分，或状态 30 | 不算在内，与 `run` 相同 | 重新翻译，并给文件改名 |
+| Java：[`EXEC SQL INCLUDE` 两次取入含有语句的同一文件](#由-exec-sql-include-复制进来的文件)，或先 `COPY` 再 `EXEC SQL INCLUDE` | 被拒绝：`two statements at the same place of the source` | 与 `run` 相同，可以翻译 | 无 |
+| Java：[同样的情况，文件含有 `WHEN`，用在两个 `EVALUATE` 中](#由-exec-sql-include-复制进来的文件) | 第二个 `EVALUATE` 判断了第一个的主体，走错分支，没有消息 | 与 `run` 的分支相同 | 重新翻译 |
+| `run --json`、`run --coverage` 和图：[由 `EXEC SQL INCLUDE`、`-INC` 和 `++INCLUDE` 复制进来的文本](#由-exec-sql-include-复制进来的文件) | `copy` 为空，或是前面同一文件的 `COPY` | `copy` 含有该语句及其外层的语句 | 重新开始一个覆盖率文件，并重新编译用 `--coverage` 编译的程序。图不需要处理，[`kept` 中的程序](#由-exec-sql-include-复制进来的文件)除外 |
 
 ## 中间结果超过 30 位
 
@@ -2272,3 +2275,88 @@ mv -n 'o.dat ' o.dat
 `-n` 不会覆盖已有的 `o.dat`。如果执行后目录中仍有 `o.dat `，说明两个文件都存在：请先确认程序需要的是哪一个的数据，并把另一个移走。
 
 两个程序共用一个 EXTERNAL 文件时，文件名的写法必须一致：一个写 `"o.dat"`、另一个写 `"o.dat "` 会被拒绝。
+
+## 由 EXEC SQL INCLUDE 复制进来的文件
+
+**由 `EXEC SQL INCLUDE`、`-INC` 或 `++INCLUDE` 复制进来的文本，位置是它自己那条语句的，同一文件复制两次时也是如此**（“Each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement”，Pro\*COBOL Programmer's Guide 26，p. 54）。这个程序把两个文件各取入两次：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHOICES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC X VALUE "A".
+       01 V PIC X VALUE "B".
+       PROCEDURE DIVISION.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EVALUATE W
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "W IS A"
+           END-EVALUATE
+           EVALUATE V
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "V IS A"
+           END-EVALUATE
+           EXEC SQL INCLUDE LAST1 END-EXEC.
+           STOP RUN.
+```
+
+`LINE1.cpy`:
+
+```cobol
+           DISPLAY "-----".
+```
+
+`ISA.cpy`:
+
+```cobol
+               WHEN "A"
+```
+
+`LAST1.cpy`:
+
+```cobol
+           CALL "NOWHERE".
+```
+
+`cobaltite.toml`：
+
+```toml
+[project]
+name = "twice"
+sources = ["."]
+[source]
+format = "fixed"
+dialect = "mf"
+sql = "oracle"
+[copybooks]
+paths = ["."]
+```
+
+翻译成 Java 并启动：
+
+```sh
+cobaltite java --project . --classes -o out CHOICES.cbl
+java -cp out Choices
+```
+
+它显示以下内容，与 `run` 相同，然后停在 `CALL` 处，因为没有程序 `NOWHERE`：
+
+```text
+-----
+-----
+W IS A
+```
+
+- 早期翻译 Java 时，`LINE1` 会被拒绝，消息是 `two statements at the same place of the source`。没有 `LINE1` 时程序能翻译，但还会显示 `V IS A`，因为第二个 `WHEN` 判断的是 `W`。请重新翻译这样的程序。
+- `cobaltite run --json --project . CHOICES.cbl` 对 `CALL` 的消息给出以下 `copy`，以前是空的：
+
+```json
+[{"file": "CHOICES.cbl", "line": 18, "column": 12}]
+```
+
+- `run --coverage` 的 `copy` 相同。早期版本为这样的程序写的文件保留其计数，新的计数放在旁边（[覆盖率文件](../execution/coverage.md#文件)）。
+- 图：照常运行 `analyze`。版本改变后，上层（`--base`）会重新包含所有单元，因此带有新的 `copy`。只有列在 `kept` 中、源程序现在无法读取的程序仍保留底层的 `copy`：请改正其源程序，再运行一次 `analyze`（[单元](../ai/graph-export/units.md#单元键与清单)）。
+- 整条由 `REPLACE` 写出、并在同一文本中出现两次的语句，Java 仍然拒绝。请直接写出该语句，或用 `COPY`。
+- **整个由 `REPLACE` 写在两个 `EVALUATE` 中的 `WHEN`，在 Java 中仍会走错分支**，而且没有消息。请直接写出该 `WHEN`。

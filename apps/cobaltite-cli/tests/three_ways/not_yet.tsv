@@ -23,6 +23,7 @@ java	a copy which the call prototype of a CALL asks for	copies which a call prot
 java	by the rule run.	a rule which Java does not follow
 java	a number with USAGE NATIONAL	national numbers
 java	as its place or length depends on an OCCURS DEPENDING ON	items after a table of variable length
+java	not supported in Java: two statements at the same place of the source	a statement which REPLACE writes twice (CPT-020)
 java	which has DBCS characters	double-byte items
 java	can be called again before it came back	recursion of a program which keeps data that Java has once
 java	not supported in Java: ACCEPT 	ACCEPT of the command line, the environment and the screen

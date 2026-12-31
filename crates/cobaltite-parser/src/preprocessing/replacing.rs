@@ -72,7 +72,7 @@ pub fn phrases_for_joining(joining: &Rc<Tree>, codes: &SharedCodes, micro_focus:
         let mut tokens: Vec<TokenRef> =
             name.tokens().into_iter().filter(|t| is_program_text(t) && !is_blank(t)).collect();
         let last = tokens.last()?.clone();
-        let hyphen = Token::new("-", last.end().clone(), last.end().clone(), &[Tag::PROGRAM_TEXT_AREA, Tag::SEPARATOR]);
+        let hyphen = Token::new("-", last.end().clone(), last.end().clone(), &[Tag::PROGRAM_TEXT_AREA, Tag::SEPARATOR]).as_replacing(last.replaced());
         tokens.insert(if is_prefix { tokens.len() } else { 0 }, hyphen);
         Some(ReplacingPhraseOperand::with_words_of(Some(OperandType::Word), tokens, micro_focus))
     };
@@ -705,12 +705,7 @@ impl ReplaceLeading {
     }
 
     fn joined(tokens: &[TokenRef]) -> TokenRef {
-        let mut token = tokens::join(tokens, &joined_tags(tokens));
-        // Keep the first replacement information found.
-        if let Some(r) = tokens.iter().find_map(|t| t.replaced()) {
-            token = token.as_replacing(Some(r));
-        }
-        token
+        tokens::join(tokens, &joined_tags(tokens))
     }
 }
 
@@ -1170,7 +1165,7 @@ impl ReplacingPhrase for RenameNames {
         let (before_it, after_it) = self.put_around();
         let renamed = tokens::put_around(&tokens::join(&word, &joined_tags(&word)), &before_it, &after_it);
         new_tokens.extend(seen[..before].iter().cloned().map(Data::Token));
-        new_tokens.push_back(Data::Token(renamed.as_replacing(word[0].replaced())));
+        new_tokens.push_back(Data::Token(renamed));
         // What is in the word and no program text, as the indicator area of a continued line.
         new_tokens.extend(seen[before..].iter().filter(|t| !is_program_text(t)).cloned().map(Data::Token));
         true

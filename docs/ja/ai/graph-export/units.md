@@ -97,7 +97,7 @@
 - `strict` のとき、方言にない語：`{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`。プログラムのグラフはそれでも出力する。
 - プログラムの解析中に受け入れた、マニュアルが定めない振る舞いのほかの点：`kind` は `unspecified` で、行の終わりのものと同じ形。`file` だけを持つ。
 - プログラムのないソース、プログラムの前にあって何もしないテキスト、実行されない単位：`{"severity", "kind": "problem" または "uncertain", "id", "text", "position"}`。ID は `check.program.*`（[何も実行しないソース](../../using/source-units.md)）。グラフにはすべての単位がそのままある。単位についてのものでは `position` に終わりもある。ソースが一つもないプロジェクトでは、`analyze` は標準エラーに警告するだけである。
-- `position` は `{"file", "line", "column", "copy"}` で、ファイルはプロジェクトからの相対パス。語についてのパーサーのメッセージは `end_line` と `end_column` も持ち、`copy` はその語が通ってきた COPY 文を外側から順に挙げる。ほかのものの `copy` は check と同じく空である。位置は、copybook であってもなくても、読んだファイルの中にあるからである。ファイルだけが分かるときは `line` と `column` を省く（ソース外の指令による問題など。`check --json` は前処理の問題に行情報を与えない）。
+- `position` は `{"file", "line", "column", "copy"}` で、ファイルはプロジェクトからの相対パス。語についてのパーサーのメッセージは `end_line` と `end_column` も持ち、`copy` はその語を取り込んだ文（`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE`）を外側から順に挙げる。ほかのものの `copy` は check と同じく空である。位置は、copybook であってもなくても、読んだファイルの中にあるからである。ファイルだけが分かるときは `line` と `column` を省く（ソース外の指令による問題など。`check --json` は前処理の問題に行情報を与えない）。
 - 構文解析できなかったソースは、`errors` に "could not be parsed"、`warnings` にパーサーのエラーとその位置を持つ。その単位は[不完全](#不完全な単位)である。
 - 単位である copybook（`cobcpy` のフォルダーにあるソースなど）が単独で読めないときは、エラーはないが、[不完全](#不完全な単位)である。`warnings` に、`severity` が `info` で ID が `check.syntax.copybook-part` の項目が一つあり（[記述項の一部だけの copybook](../../using/source-units.md#a-copybook-which-is-a-part-of-an-entry)）、標準エラーには出ない。読めるがプログラムのない copybook には `check.program.none` がない。
 - 文字でないバイトは `bad_bytes` にあり、ここにはない。拒否されたオプションと、定義されていない名前などプログラムについてのほかの指摘もここにはない：`check` を見る。

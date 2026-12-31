@@ -336,8 +336,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) now_held: Option<crate::held::NowHeld>,
     /// The addresses of the copies of arguments.
     pub(crate) argument_copies: Vec<usize>,
-    /// For each token which a COPY statement brought in, where that statement is: see [`crate::syntax::copies`].
-    pub copies: crate::syntax::Copies,
+    /// By which statements the lines of copied files came in: see [`crate::syntax::copied_lines`].
+    pub(crate) copied_lines: crate::syntax::CopiedLines,
     /// The statements so far, see [`crate::Program::statements`].
     pub statements: Vec<crate::Statement>,
     /// Phrases which belong to another statement than the one they are in.
@@ -799,7 +799,7 @@ fn program<'a>(
         sender_items: Vec::new(),
         now_held: None,
         argument_copies: Vec::new(),
-        copies: crate::syntax::copies(&p.node.root()),
+        copied_lines: crate::syntax::copied_lines(&p.node.root()),
         statements: Vec::new(),
         taken: Vec::new(),
         reports: Vec::new(),
@@ -1597,12 +1597,12 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// Gives an error which is in a copybook the COPY statements which brought it in, which the
+    /// Gives an error which is in a copied file the statements which copied it in, which the
     /// errors of the statements already have (docs/using/json.md, Positions).
     pub fn with_copies(&self, errors: &mut [Error]) {
         for e in errors {
             if e.position.copied_at.is_none() {
-                if let Some(at) = self.copies.at(&e.position) {
+                if let Some(at) = self.copied_lines.at(&e.position) {
                     e.position.copied_at = Some(at);
                 }
             }

@@ -193,6 +193,22 @@ fn wrong_in(program: &str, file: &Path) -> Vec<String> {
     all.into_iter().filter(|w| w.starts_with("not in the graph")).collect()
 }
 
+/// CPT-032 (design/flow-trace.md; design/copied-text.md): each text of a member which COPY and EXEC SQL INCLUDE copy in has sites of its own, whose `copy` is that of its
+/// statement in the graph. `the_graph_has_what_the_runs_show` compares what they read and write.
+#[test]
+fn a_member_included_twice_has_its_own_sites() {
+    let record = Record::of("included-twice", SMALL, "included-twice");
+    let of = |copy: &Value| -> String { copy.as_array().unwrap().iter().map(|c| c.as_str().unwrap().rsplit('/').next().unwrap()).collect() };
+    let is_member = |v: &Value| v["file"].as_str().is_some_and(|f| f.ends_with("COUNTED.cpy")) && v["line"] == 1;
+    let in_run = record.run();
+    let sites: std::collections::BTreeSet<String> = in_run["sites"].as_array().unwrap().iter().filter(|s| is_member(s)).map(|s| of(&s["copy"])).collect();
+    let lines = record.lines();
+    let graph: std::collections::BTreeSet<String> = lines.iter().filter(|l| l["labels"][0] == "Statement" && is_member(&l["properties"])).map(|l| of(&l["properties"]["copy"])).collect();
+    assert_eq!(sites.iter().collect::<Vec<_>>(), ["included-twice.cbl:10:12", "included-twice.cbl:11:12", "included-twice.cbl:9:12"]);
+    assert_eq!(graph, sites);
+    record.done();
+}
+
 /// Without an edge which the run needs, or without the statements themselves, the comparison says so.
 #[test]
 fn an_edge_taken_out_is_found() {

@@ -3030,7 +3030,7 @@ impl Words {
             return first.clone();
         }
         let tags: Vec<Tag> = first.tags().iter().collect();
-        tokens::join(&self.tokens[from..from + length], &tags).as_replacing(first.replaced())
+        tokens::join(&self.tokens[from..from + length], &tags)
     }
 }
 

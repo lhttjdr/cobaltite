@@ -161,7 +161,7 @@ The rules for these lines:
 - Properties are flat: strings, numbers, booleans and lists of strings. APOC exports hold no maps, so
   a position is written as separate properties ([Positions](#positions)).
 - A property whose value is empty is left out: an empty list, an empty string, `null`, and `false`
-  except for `found` and `analysed` (so a position without COPY statements has no `copy`).
+  except for `found` and `analysed` (so a position in text which no statement copied in has no `copy`).
 - In a file, all vertices come before all edges, as in an APOC export.
 - Every vertex and edge of a program has the property `unit`, the unit it belongs to
   ([Units](units.md#units-keys-and-the-manifest)). Vertices shared by programs (files, tables, columns,
@@ -291,7 +291,7 @@ The vertices that come from source text have these properties:
 | `file` | the file of the text, relative to the project root, with `/`; for text from a copybook, the copybook |
 | `line`, `column` | the first character; both counted from 1; the column is the character in the physical line (in fixed format, column 8 is 8), counted in characters, not bytes |
 | `end_line`, `end_column` | the last character, included; left out where there is none |
-| `copy` | the chain of COPY statements which brought the text in, outermost first, each as `file:line:column` of the COPY statement; `[]` for text which is not from a copybook |
+| `copy` | the chain of statements which copied the text in (`COPY`, `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE`), outermost first, each as `file:line:column` of the statement; `[]` for text which is not from a copybook |
 
 The same notation is used by the JSON of `check`, `run` and `test` and by the coverage output,
 written there as an object (`{"file":..., "line":..., ..., "copy":[{"file":...,"line":...,"column":...}]}`).
@@ -1161,6 +1161,7 @@ The number of the format does not rise when a result is corrected ([Units](units
 | `CALL` of an item which gets parts of two places, or of a group with a prefix and a suffix which both change, also with `VALUE SPACES` | `CALLS` to each program whose name can be put together | no `CALLS`; `call-target` in `unknown` of the statement |
 | `CALL` of an item which redefines one with a `VALUE` | no `CALLS` to the program of that `VALUE` | `CALLS` to it too |
 | `CALL` of a name in small letters in a table which redefines its values, `NOCASE` (Micro Focus), IBM, GnuCOBOL | `not-found` in `unknown` | `CALLS` to the program of that name in any letters |
+| Text of `EXEC SQL INCLUDE`, `-INC` or `++INCLUDE` | No `copy`, that of a `COPY` of the same file before it, or not the statements around it | `copy` with every statement which copied it in |
 
 
 Format 24 has `***` for the passwords of the statements of Oracle ([Passwords](#passwords)), and the differences of the second table below.

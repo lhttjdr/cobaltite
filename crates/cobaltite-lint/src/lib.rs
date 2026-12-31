@@ -332,7 +332,7 @@ impl Settings {
     }
 }
 
-/// A COPY statement which the text of a finding came through: where it is.
+/// A statement which copied the text of a finding in: where it is.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Copy {
     pub resource: Option<String>,
@@ -350,7 +350,7 @@ pub struct Place {
     pub column: i32,
     /// The last character, included: line and column, when it is in the same resource.
     pub end: Option<(i32, i32)>,
-    /// The COPY statements which the text came through, the outermost first.
+    /// The statements which copied the text in, the outermost first.
     pub copy: Vec<Copy>,
 }
 
@@ -359,16 +359,11 @@ impl Place {
         Place { resource: p.resource().map(|r| r.to_string()), line: p.linenumber, column: p.position_in_line, end: None, copy: Vec::new() }
     }
 
-    /// Where a token is: from its first to its last character, with the COPY statements before it.
+    /// Where a token is: from its first to its last character, with the statements which copied it in.
     pub fn of_token(t: &cobaltite_core::data::TokenRef) -> Place {
         let (start, end) = (t.start(), t.end());
         let last = (end.resource() == start.resource()).then(|| (end.linenumber, end.position_in_line));
-        let mut copy = Vec::new();
-        let mut at = t.replaced();
-        while let Some(r) = at {
-            copy.push(Copy { resource: r.start.resource().map(|r| r.to_string()), line: r.start.linenumber, column: r.start.position_in_line });
-            at = r.context.as_ref();
-        }
+        let mut copy: Vec<Copy> = t.inclusions().map(|r| Copy { resource: r.start.resource().map(|r| r.to_string()), line: r.start.linenumber, column: r.start.position_in_line }).collect();
         copy.reverse();
         Place { resource: start.resource().map(|r| r.to_string()), line: start.linenumber, column: start.position_in_line, end: last, copy }
     }

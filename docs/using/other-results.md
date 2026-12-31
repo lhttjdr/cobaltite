@@ -142,6 +142,9 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Dialects of the IBM mainframe after a shorter record, and Micro Focus with `HOSTFD` after one or after `ACCEPT ... FROM ENVIRONMENT` without the variable: [`SET` of pointers one of which moves another, or a `CALL` or `INVOKE` whose item of `RETURNING` gets nothing](#receivers-and-subscripts-while-bytes-are-not-known), and later a use of such bytes | In some of these cases went on with what was in the bytes | It stops at the later use | Give the bytes a value before they are used |
 | Micro Focus: [a program with `SET` of a pointer `UP BY` or `DOWN BY`](#receivers-and-subscripts-while-bytes-are-not-known) | After `ACCEPT ... FROM ENVIRONMENT` without the variable, a use behind the `SET` went on. With `HOSTFD`, a `MOVE` of bytes which a shorter record left undefined stopped | The use stops. The `MOVE` goes on in most programs, and the run stops where what it filled is used | See the two examples of the section |
 | Java, in other dialects than Hitachi: [spaces or `X"00"` at the end of a literal in `ASSIGN`](#spaces-at-the-end-of-a-file-name-in-java) | A part of the file name, or status 30 | Not counted, as with `run` | Translate again, and rename the files |
+| Java: [a file with a statement which `EXEC SQL INCLUDE` copies in twice](#a-file-which-exec-sql-include-copies-in), or `COPY` and then `EXEC SQL INCLUDE` | Refused: `two statements at the same place of the source` | Translated, as `run` does it | Nothing |
+| Java: [the same with a `WHEN`, in two `EVALUATE`](#a-file-which-exec-sql-include-copies-in) | The second `EVALUATE` asked for the subject of the first and took the wrong branch, without a message | The branch of `run` | Translate again |
+| `run --json`, `run --coverage` and the graph: [text of `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE`](#a-file-which-exec-sql-include-copies-in) | `copy` was empty, or named an earlier `COPY` of the same file | `copy` has the statement, with those around it | Start a new file of coverage, and compile again what is compiled with `--coverage`. For the graph nothing, but for [`kept` programs](#a-file-which-exec-sql-include-copies-in) |
 
 ## More than 30 digits on the way
 
@@ -2269,3 +2272,88 @@ mv -n 'o.dat ' o.dat
 `-n` keeps an `o.dat` which is there. If `o.dat ` is still in the folder afterwards, there are two files: look which one has the data your programs need, and move the other one away first.
 
 Two programs with one EXTERNAL file have to write its name alike: `"o.dat"` in one and `"o.dat "` in the other are refused.
+
+## A file which EXEC SQL INCLUDE copies in
+
+**The text of a file which `EXEC SQL INCLUDE`, `-INC` or `++INCLUDE` copies in has the place of its own statement, also when the same file is copied in twice** ("Each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement", Pro\*COBOL Programmer's Guide 26, p. 54). This program takes in two files twice:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHOICES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC X VALUE "A".
+       01 V PIC X VALUE "B".
+       PROCEDURE DIVISION.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EVALUATE W
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "W IS A"
+           END-EVALUATE
+           EVALUATE V
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "V IS A"
+           END-EVALUATE
+           EXEC SQL INCLUDE LAST1 END-EXEC.
+           STOP RUN.
+```
+
+`LINE1.cpy`:
+
+```cobol
+           DISPLAY "-----".
+```
+
+`ISA.cpy`:
+
+```cobol
+               WHEN "A"
+```
+
+`LAST1.cpy`:
+
+```cobol
+           CALL "NOWHERE".
+```
+
+`cobaltite.toml`:
+
+```toml
+[project]
+name = "twice"
+sources = ["."]
+[source]
+format = "fixed"
+dialect = "mf"
+sql = "oracle"
+[copybooks]
+paths = ["."]
+```
+
+Translate it to Java and start it:
+
+```sh
+cobaltite java --project . --classes -o out CHOICES.cbl
+java -cp out Choices
+```
+
+It shows this, as with `run`, and stops at the `CALL`, as there is no program `NOWHERE`:
+
+```text
+-----
+-----
+W IS A
+```
+
+- An earlier Java translation of `LINE1` was refused with `two statements at the same place of the source`. Without `LINE1` the program was translated and showed `V IS A` too, as the second `WHEN` asked for `W`. Translate such programs again.
+- `cobaltite run --json --project . CHOICES.cbl` tells of the `CALL` with this `copy`, which was empty before:
+
+```json
+[{"file": "CHOICES.cbl", "line": 18, "column": 12}]
+```
+
+- `run --coverage` has the same `copy`. A file which an earlier version wrote for such a program keeps its counts, and the new ones stand beside them ([the file of coverage](../execution/coverage.md#the-file)).
+- The graph: run `analyze` as before. An upper layer (`--base`) has every unit again after a change of version, so the new `copy` is in it. Only a program listed in `kept`, whose source cannot be read now, still has the `copy` of the base layer: correct its source and run `analyze` again ([units](../ai/graph-export/units.md#units-keys-and-the-manifest)).
+- A statement which `REPLACE` writes as a whole, and which stands twice in one text, is still refused in Java. Write the statement itself there, or `COPY` it.
+- **A `WHEN` which `REPLACE` writes as a whole in two `EVALUATE` still takes the wrong branch in Java**, without a message. Write the `WHEN` itself there.

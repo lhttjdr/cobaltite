@@ -30,7 +30,7 @@ Check, lint and graph do not lower with coverage.
 
 Each statement and each edge of a counted branch adds one to its count when control comes to it. The condition of a counted branch is a decision, whose simple conditions are numbered in the order of the text.
 
-Adding a file to another (`added`, in `cobaltite-cli` and in `cobaltite-native`): programs are the same by id, file, hash and session, unless a place has another statement id in the one than in the other; then both are kept. Entries are joined by id or statement, case and place, and what is only in one is taken over.
+Adding a file to another (`added` of `coverage_records` in `cobaltite-runtime`, for `cobaltite-cli` and `cobaltite-native`): programs are the same by id, file, hash and session, unless a place has another statement id in the one than in the other, or its text was copied in by other statements ([copied text](copied-text.md)); then both are kept. Entries are joined by id or statement, case and place, and what is only in one is taken over.
 
 ### What JaCoCo does not see
 
