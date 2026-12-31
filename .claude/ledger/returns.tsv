@@ -1068,3 +1068,4 @@ batch	task	first review	cause of each return
 306	T1232	return	design design-reviewer: sharing instead of a copy stops programs which Java runs right; kind of argument missing in the matrix; log of another rule
 304	T1223	return	unit test-reviewer: five rows say yes for ways which no test drives; no results_of_run on the head
 303	T1213	return	code rules-reviewer: a new node in the tree for an INCLUDE on a debugging line stops valid programs (user functions, AREACHECK); a row expects the wrong result
+304	T1254	return	unit test-reviewer: rows and a guide sentence wider than their tests (MDN-074 not run, told line missing, settings of REWRITE and RELEASE)
