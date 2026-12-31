@@ -1277,7 +1277,7 @@ Cost   this time      0.8 h · tokens out 162k, in 0.3k, cache read 68.0M, write
 - The issue so far has all its tasks, reviews and returns, not a share of the full test; that is the delivery's.
 - Working time is the only figure with an estimate. There is none for tokens and machines, so nothing is compared there.
 - The figures of a report are those of its moment. The pages of an issue, a delivery and a sprint compute the sums anew, so they can be higher.
-- **The PM's own session**: `pm hello` sends its session id (`CLAUDE_CODE_SESSION_ID`, which Claude Code gives to the commands it runs), and the recorder reads the transcript of each registered session, each answer once by its message id, since the files of sessions repeat one another. Until this part of the slice is there, and for sessions before it, the sums of a day and a sprint say "PM: not recorded".
+- **The PM's own session**: `pm hello` sends its session id (`CLAUDE_CODE_SESSION_ID`, which Claude Code gives to the commands it runs), and the recorder reads the transcript of each registered session, each answer once by its message id, since the files of sessions repeat one another. Until `hello` does so, the recorder takes each session which was begun with `--agent pm`: its transcript says so in a line of its own. A day without such a session says "PM: not recorded".
 - The PM's stopgap `.claude/ledger/cost.py` divides the money of the day by minutes of runs, idle time included. This differs from the table above, which keeps idle time apart; it goes with this part.
 
 **The limit of the day** (45 USD, day of Tokyo) is a figure with warnings:
@@ -1326,6 +1326,7 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 | --- | --- |
 | `GET /api/items?state=doing&user=java-b&sprint=2027-01-01&q=…&fields=…` | List and search; at most 200, then `next` |
 | `GET /api/board`, `/api/backlog`, `/api/issues/T1213`, `/api/workflow` | What the three screens show, and the states in force (7.6) |
+| `GET /api/pool`, `/api/cost?day=2027-01-01`, `/api/time` | What 测试机, 成本 and 时间线 show (7.7) |
 | `GET /api/items/T1213?with=sections,log,comments,reviews,tasks,links,runs,cost,changes` | One item; the parts only when asked for |
 | `GET /api/tree?epic=mf&depth=3` | 大目标, issues, tasks and what was cut from them |
 | `POST /api/items` | New issue, or a further task of one; `from` a comment which proposes it |
@@ -1353,7 +1354,7 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 | `GET /api/machines/state?since=…` | Machines, runs, queue, what is held, problems; with `since` only what changed |
 | `GET /api/machines/problems?for=dispatcher&wait=60` | Answers at once when a problem of this owner stands, with its action |
 | `POST /api/machines/<id>/{hold,free,drain,undrain,tidy}`, `POST /api/machines/propose`, `POST /api/problems/<number>/take` | Actions of the dispatcher and the PM, each with a problem or a reason |
-| `GET /api/cost?by=issue,task,sprint,day,role&from=…`, `POST /api/prices` | Machines and tokens, working time; prices. The figures of 6.4, also for one item: `?item=T1213` |
+| `GET /api/cost?by=issue,task,sprint,day,role&from=…`, `POST /api/prices`: later | Machines and tokens, working time; prices. The figures of 6.4, also for one item: `?item=T1213` |
 | `GET /api/users?role=…&free=1`, `POST /api/users`, `POST /api/users/java-b/{resume,retire,activate}`, `GET /api/users/java-b/{brief,runs,record}` | The team |
 | `POST /api/hello` | Registers a PM session |
 | `GET /api/me`, `/api/brief` | Only with a token: whose it is, its duty, task and issue; and all a new run has to know (2.3), with what git and the report files of tests say now |
@@ -1503,6 +1504,14 @@ data: {"item":"T1213-3","task":"T1213","verb":"dispatch","by":"pm","user":"runti
 
 `GET /api/workflow` gives the version in force: states, columns, transitions, labels of kinds and types.
 `GET /api/items/…` stays; its kinds are `issue`, `task`, `sprint`.
+
+### 7.7 Test machines, cost and timeline
+
+Forms: `api/src/reports.rs`, for the screens `web/src/api/more.ts`. They only read, and no user is needed. What is not recorded is null, never 0. A run says what kind of command it has, never the command, which can hold anything.
+
+- **`GET /api/pool`**: the machines of the last report with load of two hours, runs and end; the queue; problems which stand; the last 30 runs which ended within an hour, and how many there were; for each machine of today its runs and hours.
+- **`GET /api/cost?day=`**: a day, by issue and role; without a day, or for one without a record, today, and `day` says which it is. What is no day is refused. Until the rule of 6.4 for the minutes of a machine is there, the money of the day is laid on the runs by their minutes, idle time with it. Runs whose end is not known are left out. An agent with several issues counts in equal parts. The session of the PM is the item `pm`; `pm: false` when nothing is recorded of it on that day.
+- **`GET /api/time`**: of each open issue which was begun its tasks with their stretches. A review lasts from the hand-over to the verdict. Work is what the ledger tells of hours; it goes to the first task which this role writes and which had not passed. Hours nobody wrote down are a gap. The forecast is that of `network.md`: the shortest time, when nobody waits for machines or people; null without the file.
 
 **What the types lack** (77e8ed3a4c), all of it added without changing what is there:
 
@@ -1885,7 +1894,7 @@ The Gantt is the least widespread of these libraries (224 stars on GitHub, one m
 
 1. All types of requests, answers, events and error codes are in the crate `api`. Server and command line use them directly.
 2. A list `ROUTES` in the same crate names method, path, request type and answer type of each request.
-3. `cargo test -p pm-api` writes `web/src/api/types.ts` (by `ts-rs`, 64-bit numbers as `number`) and `web/src/api/routes.ts` from the list. Both files are in git.
+3. `cargo test -p pm-api` writes `web/src/api/types.ts` and `more.ts` (by `ts-rs`, 64-bit numbers as `number`) and `web/src/api/routes.ts` from the list. These files are in git.
 4. The test fails when the files in git differ from what it wrote. A changed Rust type that the screens do not follow is then an error of `tsc`.
 
 An OpenAPI description is not made: nobody outside needs it, and a usual tool for it, [openapi-typescript](https://www.npmjs.com/package/openapi-typescript), is marked as no longer maintained.
@@ -2224,6 +2233,7 @@ All run on the development machine. The slice in which each begins is behind it.
 | Cost of a report | A made agent with two hand-overs at one task on one day, two models, one with a price; the last answer missing in the transcript at first, and for 10 minutes; author and reviewer at one issue with runs of their own; a run without a task; one still under way; a size without a price; no run on a machine; a part before the recorder. Counts by hand, "not recorded" in each case and never 0 | 1g-2 |
 | Sharing out | A made day in which a machine is held and idle, has a full test and a run of an issue, two runs, nothing: each minute once, and the parts are the whole. The same sums on the pages of issue, delivery and sprint | 1g-2 |
 | The PM's session | `hello` with and without the variable; two session files with the same answers: once; no session: "PM: not recorded" in day and sprint | 1g-2 |
+| Reports for the screens | 测试机: a machine which does not answer, one held, one drained, a run whose script is gone, a command with a secret, no report at all. 成本: a run over midnight, an agent of two issues, a count which is unknown, a day without money, one without a record, what is no day; with and without the session of the PM. 时间线: the time of a reviewer, a return, a review which goes on, an issue of which nothing is known; `network.md` with a broken line, and none | screens |
 | Warnings | The three counts of `pm wake` against the files and `gate.py list` (`compare.py`); each figure of 6.2 just below and at its threshold; nothing is refused | 1d, 2a |
 | Commands | A session with each command and what it prints (`cli/tests/commands.txt`), with the refusal and the version of a text; the server away. A command which is not in the session fails the test. `pm check --push` refuses in each case in which `pm delivery push` would, and only then | 1d |
 | Reports of tests | `pool-run.sh` with a false `pool.sh` and `ssh`: with a full disk at the spool, without the folder, killed in the middle. The exit code and output of the test are the same each time; the files are complete, or the end is missing | 1d |

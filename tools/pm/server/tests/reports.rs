@@ -1,0 +1,107 @@
+//! `GET /api/pool`, `/api/cost` and `/api/time`: their addresses, and that anybody on this machine may read them.
+
+use actix_web::http::StatusCode;
+use actix_web::{App, test};
+use pm_api::reports::{Cost, Pool, Times};
+use pm_server::{Paths, Service, routes, server};
+use serde_json::{Value, json};
+use std::path::Path;
+use std::process::Command;
+
+async fn ask(service: &Service, host: &str, path: &str) -> (StatusCode, Value) {
+    let app = test::init_service(App::new().configure(routes(service.clone()))).await;
+    let request = test::TestRequest::get()
+        .uri(path)
+        .insert_header(("Host", host))
+        .to_request();
+    match test::try_call_service(&app, request).await {
+        Ok(answer) => {
+            let status = answer.status();
+            let body = test::read_body(answer).await;
+            (status, serde_json::from_slice(&body).unwrap())
+        }
+        Err(error) => (error.error_response().status(), Value::Null),
+    }
+}
+
+fn git(at: &Path, words: &[&str]) {
+    let who = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
+    let mut git = Command::new("git");
+    git.arg("-C").arg(at).args(who).args(words);
+    assert!(git.status().unwrap().success(), "{words:?}");
+}
+
+#[actix_web::test]
+async fn the_answers_of_the_reports() {
+    let folder = tempfile::tempdir().unwrap();
+    let repository = folder.path().join("repository");
+    let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    std::fs::create_dir_all(repository.join("tools/pm/templates")).unwrap();
+    std::fs::create_dir_all(repository.join(".claude/ledger")).unwrap();
+    for file in ["roles.toml", "private-words.txt", "templates/software.toml"] {
+        std::fs::copy(own.join(file), repository.join("tools/pm").join(file)).unwrap();
+    }
+    git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
+    git(&repository, &["add", "."]);
+    git(&repository, &["commit", "-qm", "a"]);
+    std::fs::create_dir_all(folder.path().join("usage")).unwrap();
+    let service = Service::start(Paths {
+        database: folder.path().join("pm.db"),
+        repository,
+        transcripts: folder.path().join("projects"),
+        spool: folder.path().join("spool"),
+        revision: "main".into(),
+        pool: folder.path().join("pool"),
+    })
+    .unwrap();
+    service.load(&server()).unwrap();
+
+    let here = "127.0.0.1:8766";
+    let (status, pool) = ask(&service, here, "/api/pool").await;
+    assert_eq!(status, StatusCode::OK);
+    let pool: Pool = serde_json::from_value(pool).unwrap();
+    assert_eq!((pool.head.mode.as_str(), pool.reported), ("service", None));
+    assert!(pool.head.change > 0 && pool.head.read_at > 0);
+
+    // A new file is seen at the next question.
+    let (_, before) = ask(&service, here, "/api/cost").await;
+    let before: Cost = serde_json::from_value(before).unwrap();
+    assert_eq!((before.agents, before.usd, before.hours), (0, None, None));
+    let now = std::process::Command::new("date")
+        .args(["-u", "+%Y-%m-%dT%H:%M:%SZ"])
+        .output()
+        .unwrap();
+    let now = String::from_utf8(now.stdout).unwrap();
+    let answer = json!({ "at": now.trim(), "id": "x", "input": 1, "output": 5, "cache_read": 0, "cache_write": 0, "tool_uses": 0 });
+    let head = json!({ "role": "java-engineer", "tasks": ["T0001"] });
+    std::fs::write(
+        folder.path().join("usage/a.jsonl"),
+        format!("{head}\n{answer}\n"),
+    )
+    .unwrap();
+    let (_, cost) = ask(&service, here, "/api/cost?day=2020-01-01").await;
+    let cost: Cost = serde_json::from_value(cost).unwrap();
+    assert_eq!((cost.agents, cost.output, cost.today), (1, 5, true));
+
+    let (status, times) = ask(&service, here, "/api/time").await;
+    assert_eq!(status, StatusCode::OK, "{times}");
+    let times: Times = serde_json::from_value(times).unwrap();
+    assert_eq!((times.issues.len(), times.forecast), (0, None));
+
+    for wrong in [
+        "/api/cost?day=today",
+        "/api/cost?month=1",
+        "/api/pool?x=1",
+        "/api/time?x=1",
+    ] {
+        assert_eq!(
+            ask(&service, here, wrong).await.0,
+            StatusCode::BAD_REQUEST,
+            "{wrong}"
+        );
+    }
+    assert_eq!(
+        ask(&service, "evil.example:8766", "/api/cost").await.0,
+        StatusCode::BAD_REQUEST
+    );
+}

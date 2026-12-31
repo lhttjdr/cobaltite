@@ -138,7 +138,7 @@ fn begun(path: &Path) -> Option<i64> {
 }
 
 /// `2026-12-31T06:24:50.214Z` in seconds since 1970.
-fn seconds(at: &str) -> Option<i64> {
+pub(crate) fn seconds(at: &str) -> Option<i64> {
     let (date, time) = at.strip_suffix('Z')?.split_once('T')?;
     let whole = |words: &str| -> Option<[i64; 3]> {
         let parts: Option<Vec<i64>> = words.split(['-', ':']).map(|n| n.parse().ok()).collect();

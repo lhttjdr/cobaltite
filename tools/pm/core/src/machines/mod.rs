@@ -6,6 +6,7 @@
 //! Nothing here starts, ends or holds a machine, or stops a run.
 
 mod choice;
+mod pool;
 mod problems;
 mod records;
 

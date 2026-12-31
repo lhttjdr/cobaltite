@@ -1,6 +1,7 @@
 //! What the service is asked and what it answers (DESIGN.md, sections 4.3 and 7). Fields have the names of the tables.
 
 pub mod board;
+pub mod reports;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};

@@ -98,6 +98,32 @@ class Usage(unittest.TestCase):
         self.transcript(session="s2").unlink()
         self.assertEqual(self.run_it()[0]["answers"], 3)
 
+    def test_the_sessions_of_the_pm(self):
+        folder = self.projects / u.PROJECT
+        folder.mkdir(parents=True)
+        setting = {"type": "agent-setting", "agentSetting": "pm", "sessionId": "s"}
+
+        def session(name, *lines):
+            (folder / f"{name}.jsonl").write_text("".join(json.dumps(line, separators=(",", ":")) + "\n" for line in lines))
+
+        session("s1", setting, answer("00:10", "x"), answer("00:20", "y"))
+        head, answers = self.run_it("session-s1")
+        self.assertEqual((head["role"], head["tasks"], head["output"], [a["id"] for a in answers]), ("pm", [], 10, ["x", "y"]))
+        # It went on in another session, which has a copy of what was before; and one which is not his, though its text says so.
+        session("s2", answer("00:10", "x"), answer("00:20", "y"), setting, answer("00:30", "z", tools=["t"]))
+        session("s3", answer("00:40", "o", secret=json.dumps(setting)))
+        head, answers = self.run_it("session-s2")
+        self.assertEqual((head["output"], head["tool_uses"], head["from"], [a["id"] for a in answers]), (5, 1, "2026-12-31T04:00:30Z", ["z"]))
+        self.assertFalse((self.kept / "session-s3.jsonl").exists())
+        self.assertEqual([Path(p).stem for p in json.loads((self.kept / "other-sessions.json").read_text())], ["s3"])
+        # The first one is gone: its answers stay where they are.
+        (folder / "s1.jsonl").unlink()
+        self.assertEqual(len(self.run_it("session-s1")[1]), 2)
+        self.assertEqual(len(self.run_it("session-s2")[1]), 1)
+        # Another one becomes his.
+        session("s3", answer("00:40", "o"), setting)
+        self.assertEqual(self.run_it("session-s3")[0]["role"], "pm")
+
 
 if __name__ == "__main__":
     unittest.main()
