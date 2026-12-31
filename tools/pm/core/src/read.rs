@@ -330,8 +330,8 @@ impl Reader {
         now: i64,
     ) -> Result<Value> {
         let sql = "SELECT u.id, u.kind, u.name, u.role, u.active, u.created, u.retired, u.retire_reason, a.step, a.duty, a.since, i.state AS step_state,
-                r.id AS run, r.agent_id, r.started AS run_started, coalesce((SELECT max(at) FROM change WHERE run = r.id), 0) AS changed,
-                (SELECT max(at) FROM change WHERE instr(items, ' ' || a.step || ' ') > 0) AS step_changed,
+                r.id AS run, r.agent_id, r.started AS run_started, CASE WHEN r.id IS NULL THEN 0 ELSE coalesce((SELECT max(at) FROM change WHERE run = r.id), 0) END AS changed,
+                CASE WHEN a.step IS NULL THEN NULL ELSE (SELECT max(at) FROM change WHERE instr(items, ' ' || a.step || ' ') > 0) END AS step_changed,
                 (SELECT max(until) FROM assignment WHERE user = u.id) AS free_since
             FROM user u LEFT JOIN assignment a ON a.user = u.id AND a.until IS NULL LEFT JOIN item i ON i.id = a.step
             LEFT JOIN run r ON r.user = u.id AND r.ended IS NULL

@@ -290,5 +290,6 @@ CREATE TABLE change (
 ) STRICT;
 CREATE INDEX change_request ON change (request) WHERE request IS NOT NULL;
 CREATE INDEX change_item ON change (item);
+CREATE INDEX change_run ON change (run) WHERE run IS NOT NULL;
 CREATE TRIGGER change_stays BEFORE UPDATE ON change BEGIN SELECT RAISE(ABORT, 'the history is not changed'); END;
 CREATE TRIGGER change_is_kept BEFORE DELETE ON change BEGIN SELECT RAISE(ABORT, 'the history is not deleted'); END;

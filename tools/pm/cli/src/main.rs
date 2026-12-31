@@ -313,7 +313,7 @@ impl Pm {
             Command::Wake => self.read("/api/wake", 40, show::wake).map(drop),
             Command::Next { delivery, points } => {
                 let path = delivery.map_or("/api/next".into(), |d| format!("/api/next?delivery={}", part(&d)));
-                self.read(&path, 40, |n, _| show::next(n, points)).map(drop)
+                self.read(&path, 40, |n, _| show::next(n, points, self.all)).map(drop)
             }
             Command::Check { delivery, push, confirm } => self.check(&delivery, push, &confirm),
             Command::New { title, template, short, parent, brief, small } => {
@@ -456,7 +456,7 @@ impl Pm {
             let found = self.read(
                 &format!("/api/next?delivery={}", part(delivery)),
                 40,
-                |n, _| show::next(n, false),
+                |n, _| show::next(n, false, self.all),
             )?;
             return if found["not_through"] == 0 {
                 Ok(())

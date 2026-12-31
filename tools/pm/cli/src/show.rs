@@ -504,7 +504,8 @@ pub fn wake(w: &Value, clock: Clock) -> Vec<String> {
     lines
 }
 
-pub fn next(n: &Value, points: bool) -> Vec<String> {
+/// `all`: every task. Else each kind has its share of the 40 lines.
+pub fn next(n: &Value, points: bool, all: bool) -> Vec<String> {
     let line = |t: &Value| {
         let first = if t["first"].is_null() {
             ""
@@ -541,15 +542,17 @@ pub fn next(n: &Value, points: bool) -> Vec<String> {
         )
     };
     let mut lines = Vec::new();
+    let alone = array(n, "ready").is_empty() && array(n, "refused").is_empty();
     for (name, head, most) in [
-        ("in_work", "in work", usize::MAX),
+        ("in_work", "in work", if alone { 36 } else { 16 }),
         ("ready", "can be begun", 12),
         ("refused", "a dispatch would be refused", 8),
     ] {
         let tasks = array(n, name);
+        let most = if all { usize::MAX } else { most };
         if !tasks.is_empty() {
             let shown = if tasks.len() > most {
-                format!(", the first {most}")
+                format!(", the first {most} (--all)")
             } else {
                 String::new()
             };
@@ -841,6 +844,30 @@ mod tests {
             ("01-01 00:13".into(), "02-29 00:00".into())
         );
         assert_eq!(tokyo.time(&Value::Null), "--:--");
+    }
+
+    #[test]
+    fn what_can_be_begun_is_not_pushed_out_by_what_is_in_work() {
+        let many = |n: i64| -> Vec<Value> {
+            (1..=n)
+                .map(|i| json!({ "id": format!("T{i:04}") }))
+                .collect()
+        };
+        let found = json!({ "in_work": many(46), "ready": many(20), "refused": many(9), "not_through": 30 });
+        let lines = next(&found, false, false);
+        assert_eq!(lines.len(), 40);
+        for head in [
+            "in work: 46, the first 16 (--all)",
+            "can be begun: 20, the first 12 (--all)",
+            "a dispatch would be refused: 9, the first 8 (--all)",
+        ] {
+            assert!(lines.iter().any(|l| l == head), "{lines:#?}");
+        }
+        assert_eq!(next(&found, false, true).len(), 46 + 20 + 9 + 4);
+        assert_eq!(
+            next(&json!({ "in_work": many(46) }), false, false).len(),
+            38
+        );
     }
 
     #[test]
