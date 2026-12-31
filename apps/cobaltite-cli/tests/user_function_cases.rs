@@ -790,18 +790,20 @@ fn what_a_called_program_can_change() {
     ]);
     // STICKY-LINKAGE"2": a parameter which is left out is still the argument of a reference before.
     let second = |items: &str, statements: &str| format!("$SET STICKY-LINKAGE\"2\"\n{}", with(F, &[(PARAMETER, "01 P PIC 9(4).\n01 Q PIC 9(4).\n"), (HEADER, "USING P Q RETURNING R"), (DO, "    ADD 1 TO Q.\n    COMPUTE R = P + 1.\n"), (ITEMS, items), (USE, statements)]));
+    let left_out = |beside: &str| Refused(leaked(left_out_beside("F", "F", beside)));
     let sticky = &format!("{WIDE}01 KR.\n   02 K PIC 9(4) VALUE 10.\n   02 N PIC 9(4) VALUE 1.\n01 Y PIC 9(4) VALUE 0.\n");
     let around = with(
         &second(&format!("{WIDE}01 K PIC 9(4) VALUE 10.\n01 KG REDEFINES K PIC 9(4) GLOBAL.\n"), "    COMPUTE Z = F (X K).\n    CALL \"M1\".\n"),
         &[("END PROGRAM M.\n", "IDENTIFICATION DIVISION.\nPROGRAM-ID. M1.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X1 PIC 9(4) VALUE 5.\n01 Z1 PIC 9(6).\nPROCEDURE DIVISION.\n    COMPUTE Z1 = KG + F (X1).\n    DISPLAY Z1.\n    GOBACK.\nEND PROGRAM M1.\nEND PROGRAM M.\n")],
     );
     all.extend([
-        case("MUF-344", second(sticky, &format!("    COMPUTE Z = F (K Y).\n    COMPUTE Z = K + F (X).\n{shows}")), Runs("000016")),
-        case("MUF-344", second(sticky, &format!("    COMPUTE Z = F (X K).\n    COMPUTE Z = N + F (X).\n{shows}")), Runs("000007")),
-        case("MUF-358", second(sticky, &format!("    COMPUTE Z = F (X K).\n    COMPUTE Z = K + F (X).\n{shows}")), Refused("the function F can change the operand K beside it")),
+        // Whose argument it is, and which item stands beside it, is not asked.
+        case("MUF-358", second(sticky, &format!("    COMPUTE Z = F (K Y).\n    COMPUTE Z = K + F (X).\n{shows}")), left_out("K")),
+        case("MUF-358", second(sticky, &format!("    COMPUTE Z = F (X K).\n    COMPUTE Z = N + F (X).\n{shows}")), left_out("N")),
+        case("MUF-358", second(sticky, &format!("    COMPUTE Z = F (X K).\n    COMPUTE Z = K + F (X).\n{shows}")), left_out("K")),
         // Another occurrence of the table, by another name.
-        case("MUF-358", second(&format!("{WIDE}01 TT.\n   02 T PIC 9(4) OCCURS 3 VALUE 1.\n01 TV REDEFINES TT.\n   02 T1 PIC 9(4).\n   02 T2 PIC 9(4).\n"), &format!("    COMPUTE Z = F (X T (2)).\n    COMPUTE Z = T2 + F (X).\n{shows}")), Refused("the function F can change the operand T2 beside it")),
-        case("MUF-358", around, Refused("the function F can change the operand KG beside it")),
+        case("MUF-358", second(&format!("{WIDE}01 TT.\n   02 T PIC 9(4) OCCURS 3 VALUE 1.\n01 TV REDEFINES TT.\n   02 T1 PIC 9(4).\n   02 T2 PIC 9(4).\n"), &format!("    COMPUTE Z = F (X T (2)).\n    COMPUTE Z = T2 + F (X).\n{shows}")), left_out("T2")),
+        case("MUF-358", around, left_out("KG")),
         case("MUF-358", second(sticky, &format!("    COMPUTE Z = F (X K).\n    MOVE F (X) TO Z.\n    COMPUTE Z = K + Z.\n{shows}")), Runs("000018")),
         case("MUF-358", second(sticky, &format!("    COMPUTE Z = F (X K).\n    COMPUTE Z = Y + F (X K).\n{shows}")), Runs("000006")),
     ]);
@@ -1739,6 +1741,12 @@ fn places_not_yet() {
         let program = place(statement).replace("01 G.\n", "01 GR.\n").replace("REDEFINES G ", "REDEFINES GR ");
         program.replace(PROGRAM, &format!("{g}{PROGRAM}")).replace(REPOSITORY, "REPOSITORY.\n    FUNCTION F\n    FUNCTION G.\n")
     };
+    // One which only computes stands beside all of these (MUF-446 to 449): here F changes its parameter.
+    let changing = |id: &str, source: String| match id {
+        "MUF-277" | "MUF-278" | "MUF-279" if source.contains(DO) => with(&source, &[(DO, "    ADD 1 TO P.\n    COMPUTE R = P.\n")]),
+        "MUF-278" => with(&source, &[("    MOVE \"abcd\" TO R.\n", "    ADD 1 TO P.\n    MOVE \"abcd\" TO R.\n")]),
+        _ => source,
+    };
     let mut all = Vec::new();
     for (id, statement, told) in [
         ("MUF-129", "INITIALIZE Z REPLACING NUMERIC DATA BY F (X)", "not supported yet: the function F in INITIALIZE"),
@@ -1776,6 +1784,8 @@ fn places_not_yet() {
     ] {
         let source = place(statement);
         let source = if statement.starts_with("SET IX") { with(&source, &[("OCCURS 5 VALUE 1.", "OCCURS 5 INDEXED BY IX.")]) } else { source };
+        // A reference in an argument is refused whatever the functions do.
+        let source = if told.contains("in an argument of") { source } else { changing(id, source) };
         all.push(case(id, source, Refused(told)));
     }
     for (id, statement, told) in [
@@ -1788,7 +1798,7 @@ fn places_not_yet() {
     ] {
         let source = text(statement);
         // An item which STRING can have is no number.
-        let source = if id == "MUF-271" { source.replace("05 T PIC 9(4) OCCURS 5 VALUE 1", "05 T PIC X(4) OCCURS 5").replace("PIC X(4).\nPROCEDURE", "PIC 9(4).\nPROCEDURE").replace("MOVE \"abcd\" TO R", "MOVE 1 TO R") } else { source };
+        let source = if id == "MUF-271" { source.replace("05 T PIC 9(4) OCCURS 5 VALUE 1", "05 T PIC X(4) OCCURS 5").replace("PIC X(4).\nPROCEDURE", "PIC 9(4).\nPROCEDURE").replace("MOVE \"abcd\" TO R", "MOVE 1 TO R") } else { changing(id, source) };
         all.push(case(id, source, Refused(told)));
     }
     for (statement, told) in [
@@ -1801,9 +1811,9 @@ fn places_not_yet() {
     let search_all = with(&place("SEARCH ALL T WHEN T (IX) = F (X) DISPLAY \"A\" END-SEARCH"), &[("OCCURS 5 VALUE 1.", "OCCURS 5 ASCENDING KEY IS T INDEXED BY IX.")]);
     all.push(case("MUF-119", search_all, Refused("not supported yet: the function F in SEARCH ALL, as the number of its tests is not told; MOVE its result to an item in a statement before, and use the item")));
     let redefined = with(&place("MOVE F (J2) TO T (I)"), &[("01 J PIC 9(4) VALUE 1.\n", "01 J2 REDEFINES I PIC 9(4).\n")]);
-    all.push(case("MUF-279", redefined, Refused("not supported yet: the function F can change I, which tells where the receiver T (I) is")));
+    all.push(case("MUF-279", changing("MUF-279", redefined), Refused("not supported yet: the function F can change I, which tells where the receiver T (I) is")));
     let linkage = with(&place("COMPUTE Z = L + F (X)"), &[("01 C PIC X(9).\n", "01 C PIC X(9).\nLINKAGE SECTION.\n01 L PIC 9(4).\n"), ("PROCEDURE DIVISION.\nM-BEGIN", "PROCEDURE DIVISION USING L.\nM-BEGIN")]);
-    all.push(case("MUF-278", linkage, Refused("not supported yet: the function F can change the operand L beside it")));
+    all.push(case("MUF-278", changing("MUF-278", linkage), Refused("not supported yet: the function F can change the operand L beside it")));
     // WRITE, REWRITE and RELEASE FROM.
     for (verb, kind) in [("WRITE", "FD"), ("REWRITE", "FD"), ("RELEASE", "SD")] {
         let file = with(
@@ -2186,6 +2196,25 @@ fn graph_and_lint() {
     let o = cobaltite(&here, &["check", "--json", "--format", "FREE", "--dialect", "MF", "--for", "run,compile", "src/m.cbl"]);
     let document: Value = serde_json::from_slice(&o.stdout).unwrap();
     assert!(document["diagnostics"].as_array().unwrap().iter().all(|d| d["refused_by"].is_null()), "MUF-425: {document}");
+    // MUF-455: the same of functions beside operands and each other; Java refuses the source.
+    let beside = with(ADDUP, &[("    DISPLAY Z.\n", "    COMPUTE Z = X + addup (X Y) + addup (X Y).\n    ADD addup (X Y) TO X.\n    IF X = addup (X Y) DISPLAY \"A\" END-IF.\n"), ("    COMPUTE Z = addup (X Y).\n", "")]);
+    fs::write(here.join("src/m.cbl"), &beside).unwrap();
+    let o = cobaltite(&here, &["analyze", "--compress", "none", "--project", ".", "-o", "out3"]);
+    assert!(o.status.success(), "MUF-455: {}", told(&o));
+    let lines: Vec<Value> = fs::read_to_string(here.join("out3/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let unknown: Vec<&Value> = lines.iter().map(|l| &l["properties"]["unknown"]).filter(|u| !u.is_null()).collect();
+    assert_eq!(unknown.len(), 3, "MUF-455: {unknown:?}");
+    assert!(unknown.iter().all(|u| **u == serde_json::json!(["user-function"])), "MUF-455: {unknown:?}");
+    assert!(!lines.iter().any(|l| l["label"] == "CALLS"), "MUF-455");
+    let o = cobaltite(&here, &["lint", "--format", "FREE", "--dialect", "MF", "src/m.cbl"]);
+    assert!(!told(&o).to_uppercase().contains("ADDUP"), "MUF-455: {}", told(&o));
+    for (ways, is_refused) in [("run,compile", false), ("java", true)] {
+        let o = cobaltite(&here, &["check", "--json", "--format", "FREE", "--dialect", "MF", "--for", ways, "src/m.cbl"]);
+        let document: Value = serde_json::from_slice(&o.stdout).unwrap();
+        let refused: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| !d["refused_by"].is_null()).collect();
+        assert_eq!(refused.iter().any(|d| d["text"].as_str().unwrap().contains("not supported yet: the user function ")), is_refused, "MUF-455, {ways}: {document}");
+        assert!(is_refused || refused.is_empty(), "MUF-455, {ways}: {document}");
+    }
     fs::remove_dir_all(&here).unwrap();
 }
 
@@ -2239,13 +2268,13 @@ fn guide_on_functions() {
         }
         programs += 1;
     }
-    assert_eq!(programs, 17);
+    assert_eq!(programs, 20);
     // The function which calls a program runs at the oldest release and at the newest one, also as a compiled program (MUF-355).
     let priced = english.iter().find(|(kind, source)| kind == "cobol" && source.contains("CALL \"TARIFF\" USING KIND R")).unwrap().1.clone();
     all_hold("priced", at_both("MUF-355", priced, || Runs("0100\n0250")).into());
     // What the page says of the points and of Java.
     for page in pages {
-        for word in ["UCA079", "UCA080", "UCA081=unguaranteed", "SSRANGE\"2\"", "not supported yet: the function", "in Java", "Incomplete parse", "not understood", "FUNCTION SEVEN ()", "the function F can change the operand E beside it", "can change the receiver E, which is an operand too", "can change E, which tells where the receiver T (E) is", "not supported yet: the function F is activated again by S before it came back; write it as a loop", "has P (1:N), which can go beyond P", "has ADDRESS OF", "uses RETURN-CODE", "PIC S9(18) COMP-5", "not supported yet: the function COUNT in SEARCH ALL, as the number of its tests is not told", "not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item", "not supported yet: the function NEXT in the subscript of a receiver", "not supported yet: the function CHANGE can change the operand X beside it", "not supported yet: the functions COUNT and COUNT in one statement", "in the reference modification of a receiver", "not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE\"2\"; MOVE its result to an item in a statement before, and use the item"] {
+        for word in ["UCA079", "UCA080", "UCA081=unguaranteed", "SSRANGE\"2\"", "not supported yet: the function", "in Java", "Incomplete parse", "not understood", "FUNCTION SEVEN ()", "the function F can change the operand E beside it", "can change the receiver E, which is an operand too", "can change E, which tells where the receiver T (E) is", "not supported yet: the function F is activated again by S before it came back; write it as a loop", "has P (1:N), which can go beyond P", "has ADDRESS OF", "uses RETURN-CODE", "PIC S9(18) COMP-5", "not supported yet: the function COUNT in SEARCH ALL, as the number of its tests is not told", "not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item", "not supported yet: the function NEXT in the subscript of a receiver", "not supported yet: the function CHANGE can change the operand X beside it", "not supported yet: the functions COUNT and COUNT in one statement", "in the reference modification of a receiver", "not supported yet: the function PUREF beside PUREF (Y K2), as the argument for Q of PUREF is left out there and is that of a reference before with STICKY-LINKAGE\"2\"; give the argument, or MOVE its result to an item in a statement before, and use the item", "the function CALLER beside Y, as it calls a program, which can use the argument of a reference before with STICKY-LINKAGE\"2\"", "not supported yet: the functions PUREF and PUREF in one statement", "not supported yet: the function PUREF in EVALUATE"] {
             assert!(page.contains(word), "{word}");
         }
     }
@@ -2305,9 +2334,14 @@ fn kept_program(statement: &str) -> String {
     format!("$SET STICKY-LINKAGE\"2\"\n{program}")
 }
 
-/// The refusal of `kept_program`: `name` can change what PUREF keeps.
-fn kept_refused(name: &str) -> Ends {
-    Refused(leaked(format!("not supported yet: the function {name} can change K, which PUREF keeps from a reference before with STICKY-LINKAGE\"2\"; MOVE its result to an item in a statement before, and use the item")))
+/// The refusal of a reference to `name` which leaves out the argument for Q of `of`, itself or inside, beside `beside`.
+fn left_out_beside(name: &str, of: &str, beside: &str) -> String {
+    format!("not supported yet: the function {name} beside {beside}, as the argument for Q of {of} is left out there and is that of a reference before with STICKY-LINKAGE\"2\"; give the argument, or MOVE its result to an item in a statement before, and use the item")
+}
+
+/// The refusal of `kept_program`: PUREF, which leaves out Q, beside `beside`.
+fn kept_refused(beside: &str) -> Ends {
+    Refused(leaked(left_out_beside("PUREF", "PUREF", beside)))
 }
 
 #[test]
@@ -2378,7 +2412,7 @@ fn conditions_and_order() {
     let char_items = format!("{items}01 C PIC X(4) VALUE \"1234\".\n");
     cases.push(case("MUF-251", program(&all(), &char_items, "    IF C = \"1234\" AND C (SAME (2):2) = \"xx\" DISPLAY \"A\" END-IF.\n"), Refused("not supported yet: the function SAME in a reference modification")));
     // MUF-277 (ifj1742953045882): two functions in one simple condition are refused; in separate simple conditions they run.
-    cases.push(case("MUF-277", program(&all(), items, "    IF ADDUP (1 2) + ADDUP (3 4) = 10 DISPLAY \"YES\" END-IF.\n"), Refused("not supported yet: the functions ADDUP and ADDUP in one statement; MOVE the result of the first to an item in a statement before, and use the item")));
+    cases.push(case("MUF-277", program(&all(), items, "    IF SHOW (X) + SHOW (Y) = 42 DISPLAY \"YES\" END-IF.\n"), Refused("not supported yet: the functions SHOW and SHOW in one statement; MOVE the result of the first to an item in a statement before, and use the item")));
     cases.push(case("MUF-277", program(&all(), items, "    IF SHOW (X) = 5 AND SHOW (X) = 5 DISPLAY \"YES\" END-IF.\n"), Runs("ACTIVATED 0005\nACTIVATED 0005\nYES")));
     // MUF-283 (HRLHLHCLANU045F004): PERFORM VARYING target, FROM and BY are still refused; its UNTIL runs.
     cases.push(case("MUF-283", program(&all(), &loop_items, "    PERFORM VARYING I FROM 1 BY 1 UNTIL SHOW (I) = 3\n        DISPLAY I\n    END-PERFORM.\n"), Runs("ACTIVATED 0001\n0001\nACTIVATED 0002\n0002\nACTIVATED 0003")));
@@ -2419,14 +2453,14 @@ fn conditions_and_order() {
     cases.push(yes("MUF-414", &if_yes("X = 1 OR CHANGE (X)"), Refused(beside("CHANGE"))));
     cases.push(yes("MUF-414", &if_yes("ADDUP (X X) = 1 OR SHOW (Y)"), Runs("ACTIVATED 0005\nNO")));
     cases.push(yes("MUF-414", &format!("MOVE SHOW (X) TO Z.\n    {}", if_yes("Z = 1 OR SHOW (Y)")), Runs(twice)));
-    // MUF-431 (HRCDRHCDIR6S): what a function in the inserted subject keeps from a reference before is an operand beside the other one.
+    // MUF-431 (HRCDRHCDIR6S): a function in the inserted subject which has an argument of a reference before, beside another one.
     let kept = |condition: &str, ends| case("MUF-431", kept_program(&if_yes(condition)), ends);
-    cases.push(kept("PUREF (X) = 1 OR CHANGE (K)", kept_refused("CHANGE")));
-    cases.push(kept("CHANGE (K) = 1 OR PUREF (X)", kept_refused("CHANGE")));
-    cases.push(kept("PUREF (X) = 1 OR BUMP (Y)", kept_refused("BUMP")));
+    cases.push(kept("PUREF (X) = 1 OR CHANGE (K)", kept_refused("CHANGE (K)")));
+    cases.push(kept("CHANGE (K) = 1 OR PUREF (X)", kept_refused("CHANGE (K)")));
+    cases.push(kept("PUREF (X) = 1 OR BUMP (Y)", kept_refused("BUMP (Y)")));
     cases.push(kept("PUREF (X K) = 1 OR CHANGE (K)", Refused("the function CHANGE can change the operand K beside it")));
-    cases.push(kept("PUREF (X) = 1 OR CHANGE (Y)", Runs("NO\n0005")));
-    cases.push(kept("PUREF (X) = 1 OR PUREF (Y)", Runs("NO\n0005")));
+    cases.push(kept("PUREF (X) = 1 OR CHANGE (Y)", kept_refused("CHANGE (Y)")));
+    cases.push(kept("PUREF (X) = 1 OR PUREF (Y)", kept_refused("PUREF (Y)")));
     cases.push(kept("PUREF (X) = 1 OR CHANGE (K) = 7", Runs("YES\n0003")));
     cases.push(case("MUF-431", kept_program(&format!("MOVE CHANGE (K) TO Z.\n    {}", if_yes("PUREF (X) = 8 OR Z"))), Runs("YES\n0003")));
     let unkept = kept_program(&if_yes("PUREF (X) = 1 OR CHANGE (K)")).replace("$SET STICKY-LINKAGE\"2\"\n", "").replace("COMPUTE R = P + Q", "MOVE P TO R");
@@ -2630,10 +2664,10 @@ fn evaluate_without_points() {
     // MUF-432 (HRCDRHCDIR6S): the same of the subject and an object.
     let kept = |parts: &str, ends| case("MUF-432", kept_program(&format!("EVALUATE {parts} END-EVALUATE")), ends);
     let numbers = "WHEN 10 DISPLAY \"TEN\" WHEN 8 DISPLAY \"EIGHT\" WHEN OTHER DISPLAY \"OTHER\"";
-    cases.push(kept(&format!("PUREF (X) WHEN CHANGE (K) DISPLAY \"A\" {numbers}"), kept_refused("CHANGE")));
-    cases.push(kept("CHANGE (K) WHEN PUREF (X) DISPLAY \"A\"", kept_refused("CHANGE")));
-    cases.push(kept("PUREF (X) ALSO TRUE WHEN 10 ALSO CHANGE (K) = 7 DISPLAY \"A\" WHEN 8 ALSO TRUE DISPLAY \"B\"", kept_refused("CHANGE")));
-    cases.push(kept(&format!("PUREF (X) WHEN CHANGE (Y) DISPLAY \"A\" {numbers}"), Runs("TEN\n0005")));
+    cases.push(kept(&format!("PUREF (X) WHEN CHANGE (K) DISPLAY \"A\" {numbers}"), kept_refused("CHANGE (K)")));
+    cases.push(kept("CHANGE (K) WHEN PUREF (X) DISPLAY \"A\"", kept_refused("CHANGE (K)")));
+    cases.push(kept("PUREF (X) ALSO TRUE WHEN 10 ALSO CHANGE (K) = 7 DISPLAY \"A\" WHEN 8 ALSO TRUE DISPLAY \"B\"", kept_refused("CHANGE (K)")));
+    cases.push(kept(&format!("PUREF (X) WHEN CHANGE (Y) DISPLAY \"A\" {numbers}"), kept_refused("CHANGE (Y)")));
     cases.push(kept("PUREF (X) ALSO TRUE WHEN 10 ALSO CHANGE (K) = 7 DISPLAY \"A\"", Runs("A\n0003")));
     cases.push(case("MUF-432", kept_program(&format!("MOVE CHANGE (K) TO Z.\n    EVALUATE PUREF (X) WHEN Z DISPLAY \"A\" {numbers} END-EVALUATE")), Runs("EIGHT\n0003")));
     // MUF-417 (vir1742952952903): a switch is what a program which the function calls can set.
@@ -2642,6 +2676,387 @@ fn evaluate_without_points() {
         .replace("REPOSITORY.\n", "SPECIAL-NAMES.\n    SWITCH-1 IS SW1 ON STATUS IS SW1-ON.\nREPOSITORY.\n");
     cases.push(case("MUF-417", format!("{switched}{}", called("S", "", "    CONTINUE.\n")), Refused(beside("CALLER", "SW1-ON"))));
     all_hold("evaluate", cases);
+}
+
+/// The functions of the rows MUF-446 to 455, 656 and 657.
+fn beside_function(name: &str) -> String {
+    let one = |result: &str, body: &str| fn_def(name, "", &format!("01 P PIC 9(4).\n01 R {result}.\n"), "P", body);
+    let two = |body: &str| fn_def(name, "", "01 P PIC 9(4).\n01 Q PIC 9(4).\n01 R PIC 9(5).\n", "P Q", body);
+    let kept = |data: &str, body: &str| fn_def(name, &format!("WORKING-STORAGE SECTION.\n01 W {data}.\n"), "01 P PIC 9(4).\n01 R PIC 9(5).\n", "P", body);
+    let refers = |to: &str, source: String| with(&source, &[("DATA DIVISION.\n", &format!("ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    FUNCTION {to}.\nDATA DIVISION.\n"))]);
+    match name {
+        "ADDUP" | "PUREF" => two("    COMPUTE R = P + Q.\n"),
+        "BUMP" => two("    ADD 1 TO Q.\n    MOVE P TO R.\n"),
+        "BUMPX" => with(&two("    ADD 1 TO Q.\n    MOVE \"ABCD\" TO R.\n"), &[("01 R PIC 9(5).\n", "01 R PIC X(4).\n")]),
+        "IDLE" => two("    COMPUTE R = P + 1.\n"),
+        "COND" => with(&two("    MOVE P TO R.\n    IF QBIG ADD 100 TO R.\n"), &[("01 Q PIC 9(4).\n", "01 Q PIC 9(4).\n   88 QBIG VALUE 20 THRU 9999.\n")]),
+        "ONE" => one("PIC 9(4)", "    COMPUTE R = P + 1.\n"),
+        "OVER" => one("PIC 9(4)", "    COMPUTE R = 100 / P.\n"),
+        "TXT" => fn_def(name, "", "01 P PIC X(4).\n01 R PIC X(4).\n", "P", "    MOVE P TO R.\n"),
+        "NTXT" => one("PIC X(4)", "    MOVE \"ABCD\" TO R.\n"),
+        "CTXT" => one("PIC X(4)", "    ADD 1 TO P.\n    MOVE \"ABCD\" TO R.\n"),
+        "SHOW" => one("PIC 9(4)", "    DISPLAY \"ACTIVATED \" P.\n    MOVE P TO R.\n"),
+        "CHANGE" => one("PIC 9(4)", "    MOVE 3 TO P.\n    MOVE 7 TO R.\n"),
+        "TEMP" => kept("PIC 9(4) VALUE 0", "    MOVE P TO W.\n    COMPUTE R = W + 1.\n"),
+        "LOOP" => kept("PIC 9(4) VALUE 0", "    MOVE 0 TO R.\n    PERFORM VARYING W FROM 1 BY 1 UNTIL W > P\n        ADD W TO R\n    END-PERFORM.\n"),
+        "TWICE" => refers("ONE", one("PIC 9(4)", "    MOVE ONE (P + 0) TO R.\n    ADD ONE (P + 0) TO R.\n")),
+        "TWICE1" => refers("ONE", one("PIC 9(4)", "    COMPUTE R = ONE (P + 0) + ONE (P + 0).\n")),
+        "VIA" => refers("PUREF", kept("PIC 9(4) VALUE 100", "    MOVE PUREF (W) TO R.\n")),
+        "VIAB" => refers("BUMP", kept("PIC 9(4) VALUE 100", "    MOVE BUMP (W) TO R.\n")),
+        "GIVER" => refers("PUREF", kept("PIC 9(4) VALUE 100", "    MOVE PUREF (W W) TO R.\n")),
+        "CALLER" => one("PIC 9(4)", "    CALL \"S\".\n    MOVE 1 TO R.\n"),
+        "CITEM" => kept("PIC X(8) VALUE \"S\"", "    CALL W.\n    MOVE 1 TO R.\n"),
+        _ => panic!("{name}"),
+    }
+}
+
+/// X 12, Y 30, K 4, K2 50, I 1, J 2, T (1) to T (5) 1 to 5, A "WXYZ", C the constant 5, F-ON true.
+const BESIDE_ITEMS: &str = "01 G.\n   05 X PIC 9(4) VALUE 12.\n01 V REDEFINES G PIC 9(4).\n01 Y PIC 9(4) VALUE 30.\n01 K PIC 9(4) VALUE 4.\n01 K2 PIC 9(4) VALUE 50.\n01 I PIC 9(4) VALUE 1.\n01 I2 REDEFINES I PIC 9(4).\n\
+    01 J PIC 9(4) VALUE 2.\n01 TS.\n   05 T PIC 9(4) OCCURS 5 INDEXED BY IX.\n01 A PIC X(4) VALUE \"WXYZ\".\n01 Z PIC 9(5) VALUE 0.\n78 C VALUE 5.\n01 FL PIC 9 VALUE 1.\n   88 F-ON VALUE 1.\n";
+
+/// A program with these statements, behind the functions which they and `behind` name: a program S, of which none is one of the source itself.
+fn beside_program(statements: &str, behind: &str) -> String {
+    // A function which another one refers to stands in front of it.
+    let all = ["ADDUP", "PUREF", "BUMP", "BUMPX", "IDLE", "COND", "ONE", "OVER", "TXT", "NTXT", "CTXT", "SHOW", "CHANGE", "TEMP", "LOOP", "TWICE", "TWICE1", "VIA", "VIAB", "GIVER", "CALLER", "CITEM"];
+    let names = |text: &str| -> BTreeSet<&str> {
+        let words: BTreeSet<&str> = text.split(|c: char| !c.is_ascii_alphanumeric()).collect();
+        all.into_iter().filter(|n| words.contains(n) && text.contains(&format!("{n} ("))).collect()
+    };
+    let own = names(statements);
+    let inside: BTreeSet<&str> = own.iter().flat_map(|n| names(&beside_function(n))).chain(names(behind)).chain(own.iter().copied()).collect();
+    let functions: String = all.iter().filter(|n| inside.contains(*n)).map(|n| beside_function(n)).collect();
+    let table = "    MOVE 1 TO T (1). MOVE 2 TO T (2). MOVE 3 TO T (3). MOVE 4 TO T (4). MOVE 5 TO T (5).\n";
+    format!("{}{behind}", cond_program(&functions, &own.into_iter().collect::<Vec<_>>(), BESIDE_ITEMS, &format!("{table}{statements}")))
+}
+
+/// A program S with one statement and an item W of its own, 100.
+fn beside_s(repository: &str, statement: &str) -> String {
+    let named = if repository.is_empty() { String::new() } else { format!("ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    {repository}.\n") };
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\n{named}DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC 9(4) VALUE 100.\n01 V PIC 9(4) VALUE 1.\n01 Z PIC 9(5).\nPROCEDURE DIVISION.\nS-BEGIN.\n    {statement}.\n    GOBACK.\nEND PROGRAM S.\n")
+}
+
+fn yes_or_no(condition: &str) -> String {
+    format!("IF {condition} DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF")
+}
+
+/// Functions beside operands, receivers and each other: ifj1742953045882, vka1742953022502, zov1742953022595, aik1742952402134, HRLHLHPDFA02,
+/// and STICKY-LINKAGE"2" of HRCDRHCDIR6S.
+#[test]
+fn beside_each_other() {
+    let beside = |name: &str, item: &str| Refused(leaked(format!("not supported yet: the function {name} can change the operand {item} beside it; MOVE its result to an item in a statement before, and use the item")));
+    let two = |a: &str, b: &str| Refused(leaked(format!("not supported yet: the functions {a} and {b} in one statement; MOVE the result of the first to an item in a statement before, and use the item")));
+    let in_evaluate = |name: &str| leaked(format!("not supported yet: the function {name} in EVALUATE; MOVE its result to an item in a statement before, and use the item"));
+    let mut cases = Vec::new();
+    // What `shows` is displayed behind the statement; nothing if it is empty.
+    let shown = |statement: &str, shows: &str| format!("    {statement}.\n{}", if shows.is_empty() { String::new() } else { format!("    DISPLAY {shows}.\n") });
+    let on = |id: &'static str, statement: &str, shows: &str, ends: Ends| case(id, beside_program(&shown(statement, shows), ""), ends);
+    // MUF-446: operands beside a function which only computes; the modifier behind a reference is found after the function.
+    for (statement, result) in [
+        ("COMPUTE Z = X + ADDUP (X Y)", "00054"),
+        ("COMPUTE Z = ADDUP (X Y) + X", "00054"),
+        ("COMPUTE Z = V + ADDUP (X Y)", "00054"),
+        ("COMPUTE Z = T (J) + ADDUP (T (I) Y)", "00033"),
+        ("COMPUTE Z = X + TWICE (X)", "00038"),
+        ("ADD X Y ADDUP (X Y) GIVING Z", "00084"),
+        ("SUBTRACT X FROM ADDUP (X Y) GIVING Z", "00030"),
+        ("MULTIPLY X BY ADDUP (X Y) GIVING Z", "00504"),
+        ("DIVIDE ADDUP (X Y) BY X GIVING Z", "00003"),
+    ] {
+        cases.push(on("MUF-446", statement, "Z", Runs(result)));
+    }
+    cases.push(on("MUF-446", "DISPLAY G NTXT (X)", "", Runs("0012ABCD")));
+    cases.push(on("MUF-446", "DISPLAY A TXT (A)", "", Runs("WXYZWXYZ")));
+    cases.push(on("MUF-446", "DISPLAY NTXT (J) (J:1)", "", Runs("B")));
+    cases.push(on("MUF-446", "DISPLAY CTXT (J) (J:1)", "", beside("CTXT", "J")));
+    // MUF-447: receivers, and what tells where they are; one activation for all receivers.
+    for (statement, shows, result) in [
+        ("ADD ADDUP (X Y) TO X", "X", "0054"),
+        ("SUBTRACT ONE (I) FROM X", "X", "0010"),
+        ("ADD ONE (X) TO X Y", "X \" \" Y", "0025 0043"),
+        ("MULTIPLY ONE (I) BY I", "I", "0002"),
+        ("DIVIDE ONE (J) INTO X J", "X \" \" J", "0004 0000"),
+        ("COMPUTE X Y = X + ONE (X)", "X \" \" Y", "0025 0025"),
+        ("MOVE ONE (I) TO T (I)", "TS", "00020002000300040005"),
+        ("COMPUTE T (I) = ONE (I)", "TS", "00020002000300040005"),
+        ("MOVE ONE (I2) TO T (I)", "TS", "00020002000300040005"),
+        ("MOVE NTXT (J) TO A (J:1)", "A", "WAYZ"),
+        ("MOVE 9 TO T (2).\n    MOVE ONE (I) TO I T (I)", "I \" \" TS", "0002 00010002000300040005"),
+        ("DIVIDE 100 BY ONE (I) GIVING Z REMAINDER T (I)", "Z \" \" TS", "00050 00000002000300040005"),
+    ] {
+        cases.push(on("MUF-447", statement, shows, Runs(result)));
+    }
+    // MUF-448: items of LINKAGE, also where both are one storage, and one whose address was set.
+    let sub = |statement: &str, shows: &str, arguments: &str, ends: Ends| {
+        let source = beside_program(&shown(statement, shows), "");
+        let m = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T1 PIC 9(4) VALUE 12.\n01 T2 PIC 9(4) VALUE 30.\nPROCEDURE DIVISION.\n    CALL \"SUB\" USING {arguments}.\n    STOP RUN.\nEND PROGRAM M.\n");
+        let source = with(
+            &source,
+            &[
+                ("END PROGRAM M.\n", "END PROGRAM SUB.\n"),
+                ("    STOP RUN.\n", "    GOBACK.\n"),
+                ("PROCEDURE DIVISION.\nM-BEGIN.\n", "LINKAGE SECTION.\n01 LA PIC 9(4).\n01 LB PIC 9(4).\nPROCEDURE DIVISION USING LA LB.\nM-BEGIN.\n"),
+                (PROGRAM, &format!("{m}IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\n")),
+            ],
+        );
+        case("MUF-448", source, ends)
+    };
+    let both = "LA \" \" LB";
+    cases.push(sub("COMPUTE Z = LA + ONE (Y)", "Z", "T1 T2", Runs("00043")));
+    cases.push(sub("COMPUTE Z = LA + ONE (5)", "Z", "T1 T2", Runs("00018")));
+    cases.push(sub("ADD ONE (Y) TO LB", both, "T1 T2", Runs("0012 0061")));
+    cases.push(sub("COMPUTE LA LB = LB + ONE (LA + 0)", both, "T1 T2", Runs("0043 0043")));
+    cases.push(sub("ADD ADDUP (LA + 0 LB + 0) TO LA LB", both, "T1 T1", Runs("0060 0060")));
+    cases.push(sub("COMPUTE Z = LA + ONE (Y) + ONE (LB + 0)", "Z", "T1 T1", Runs("00056")));
+    cases.push(sub("COMPUTE Z = LA + CHANGE (Y)", "Z", "T1 T2", beside("CHANGE", "LA")));
+    for (function, ends) in [("ONE", Runs("00025")), ("CHANGE", beside("CHANGE", "LC"))] {
+        let source = beside_program(&shown(&format!("SET ADDRESS OF LC TO ADDRESS OF X.\n    COMPUTE Z = LC + {function} (X)"), "Z"), "");
+        cases.push(case("MUF-448", with(&source, &[("PROCEDURE DIVISION.\nM-BEGIN.\n", "LINKAGE SECTION.\n01 LC PIC 9(4).\nPROCEDURE DIVISION.\nM-BEGIN.\n")]), ends));
+    }
+    // MUF-449: several functions which only compute.
+    for (statement, shows, result) in [
+        ("COMPUTE Z = ONE (1) + ONE (2)", "Z", "00005"),
+        ("COMPUTE Z = ONE (X) - ONE (Y - 25) + ONE (X)", "Z", "00020"),
+        ("COMPUTE Z = X * ONE (X) + ADDUP (X Y)", "Z", "00198"),
+        ("COMPUTE Z = TWICE1 (X)", "Z", "00026"),
+        ("DISPLAY TXT (A) NTXT (X) TXT (A)", "", "WXYZABCDWXYZ"),
+        ("ADD ONE (X) ONE (Y) TO X Y", "X \" \" Y", "0056 0074"),
+        ("MOVE 9 TO T (1).\n    DIVIDE ONE (Y) BY ONE (I) GIVING Z REMAINDER T (I)", "Z \" \" TS", "00015 00010002000300040005"),
+    ] {
+        cases.push(on("MUF-449", statement, shows, Runs(result)));
+    }
+    // MUF-450: at most one which does more than compute, in every place of the three.
+    for (statement, ends) in [
+        ("COMPUTE Z = ONE (Y) + SHOW (X)", Runs("ACTIVATED 0012\n00043")),
+        ("COMPUTE Z = ONE (Y) + SHOW (X) + ONE (Y)", Runs("ACTIVATED 0012\n00074")),
+        ("COMPUTE Z = SHOW (X) + ONE (Y) + ONE (Y)", Runs("ACTIVATED 0012\n00074")),
+        ("COMPUTE Z = ONE (Y) + TEMP (X)", Runs("00044")),
+        ("COMPUTE Z = X + TEMP (X + 0)", Runs("00025")),
+        ("COMPUTE Z = ONE (Y) + SHOW (X) + ONE (X)", beside("SHOW", "X")),
+        ("COMPUTE Z = ONE (X) + CHANGE (X)", beside("CHANGE", "X")),
+        ("COMPUTE Z = X + LOOP (X)", beside("LOOP", "X")),
+        ("COMPUTE Z = ONE (X) + TEMP (X)", beside("TEMP", "X")),
+        ("COMPUTE Z = SHOW (X) + SHOW (Y) + ONE (K)", two("SHOW", "SHOW")),
+        ("COMPUTE Z = SHOW (X) + ONE (K) + SHOW (Y)", two("SHOW", "SHOW")),
+        ("COMPUTE Z = ONE (K) + SHOW (X) + SHOW (Y)", two("SHOW", "SHOW")),
+        ("COMPUTE Z = TEMP (X) + TEMP (Y)", two("TEMP", "TEMP")),
+        ("MOVE SHOW (X) TO K.\n    COMPUTE Z = K + SHOW (Y)", Runs("ACTIVATED 0012\nACTIVATED 0030\n00042")),
+    ] {
+        cases.push(on("MUF-450", statement, "Z", ends));
+    }
+    // MUF-451 (fti1742953047321, pbj1742953047391): conditions, with every function of a subject which is left out.
+    for (condition, ends) in [
+        ("X = ADDUP (X Y)", Runs("NO")),
+        ("ONE (X) + ONE (I) = 1 OR 15", Runs("YES")),
+        ("3 = ONE (X) OR ONE (I) + ONE (I)", Runs("NO")),
+        ("4 = ONE (X) OR ONE (I) + ONE (I)", Runs("YES")),
+        ("ONE (I) + ONE (I) = ONE (X) OR ONE (J) + ONE (I) OR X - 8", Runs("YES")),
+        ("ONE (Y) + SHOW (X) = 1 OR ONE (Y) + 12", Runs("ACTIVATED 0012\nACTIVATED 0012\nYES")),
+        ("ONE (X) NOT = X AND ONE (X) > X", Runs("YES")),
+        ("ONE (X) + ONE (Y) > 40 AND < 45", Runs("YES")),
+        ("TXT (A) = A AND TXT (A) = TXT (A)", Runs("YES")),
+        ("ADDUP (1 2) + ADDUP (3 4) = 10", Runs("YES")),
+        ("SHOW (X) + SHOW (Y) = 42", two("SHOW", "SHOW")),
+        ("ONE (I) + SHOW (X) = 1 OR ONE (I) + SHOW (Y)", two("SHOW", "SHOW")),
+        ("ONE (X) + ONE (I) = 1 OR CHANGE (X)", beside("CHANGE", "X")),
+    ] {
+        cases.push(on("MUF-451", &yes_or_no(condition), "", ends));
+    }
+    cases.push(on("MUF-451", "PERFORM UNTIL ONE (I) + ONE (I) > I + 5 ADD 1 TO I END-PERFORM", "I", Runs("0004")));
+    cases.push(on("MUF-451", "SET IX TO 1.\n    SEARCH T WHEN T (IX) = ONE (I) + ONE (I) DISPLAY \"FOUND\" END-SEARCH.\n    SET J TO IX", "J", Runs("FOUND\n0004")));
+    // MUF-452 (HRLHLHPDF903, vir1742952952903): EVALUATE.
+    for (parts, ends) in [
+        ("X + ADDUP (X Y) WHEN 1 DISPLAY \"A\" WHEN 54 DISPLAY \"B\"", Runs("B")),
+        ("ONE (X) + ONE (Y) WHEN X + ONE (Y) DISPLAY \"A\" WHEN ONE (X) + 31 DISPLAY \"B\"", Runs("B")),
+        ("X WHEN ONE (I) THRU ONE (Y) DISPLAY \"A\" WHEN OTHER DISPLAY \"B\"", Runs("A")),
+        ("ONE (X) ALSO ONE (X) WHEN 13 ALSO X DISPLAY \"A\" WHEN X + 1 ALSO ONE (X) DISPLAY \"B\"", Runs("B")),
+        ("ONE (X) + ONE (I) WHEN = 1 OR ONE (X) + 2 DISPLAY \"A\" WHEN > ONE (X) DISPLAY \"B\"", Runs("A")),
+        ("TRUE WHEN ONE (X) + ONE (I) = X + 3 DISPLAY \"A\"", Runs("A")),
+        ("X WHEN ONE (Y) + SHOW (K) DISPLAY \"A\" WHEN 12 DISPLAY \"B\"", Runs("ACTIVATED 0004\nB")),
+        ("ONE (Y) + SHOW (K) WHEN 35 DISPLAY \"A\" WHEN 12 DISPLAY \"B\"", Runs("ACTIVATED 0004\nA")),
+        ("ONE (Y) + SHOW (K) WHEN 1 DISPLAY \"A\" WHEN 35 DISPLAY \"B\"", Stops("ACTIVATED 0004", in_evaluate("SHOW"))),
+        ("X WHEN SHOW (Y) + SHOW (K) DISPLAY \"A\"", two("SHOW", "SHOW")),
+        ("ONE (Y) + ONE (X) WHEN CHANGE (X) DISPLAY \"A\"", beside("CHANGE", "X")),
+    ] {
+        cases.push(on("MUF-452", &format!("EVALUATE {parts} END-EVALUATE"), "", ends));
+    }
+    // MUF-656 (HRCDRHCDIR1I): a subscript which is not checked is asked before everything else.
+    let not_checked = |name: &str| Refused(leaked(format!("not supported yet: the function {name} beside T (J), whose subscript is not checked with NOBOUNDOPT; give BOUND")));
+    for (first, statement, shows, ends) in [
+        ("$SET NOBOUND NOBOUNDOPT\n", "COMPUTE Z = T (J) + ADDUP (X Y)".to_string(), "Z", not_checked("ADDUP")),
+        ("$SET NOBOUND NOBOUNDOPT\n", "MOVE ONE (X) TO T (J)".to_string(), "TS", not_checked("ONE")),
+        ("$SET NOBOUND NOBOUNDOPT\n", "COMPUTE Z = T (2) + ADDUP (X Y)".to_string(), "Z", Runs("00044")),
+        ("$SET NOBOUND NOBOUNDOPT\n", yes_or_no("T (J) = 1 OR ADDUP (X Y)"), "", Runs("NO")),
+        ("$SET BOUND\n", "COMPUTE Z = T (J) + ADDUP (X Y)".to_string(), "Z", Runs("00044")),
+    ] {
+        cases.push(case("MUF-656", format!("{first}{}", beside_program(&shown(&statement, shows), "")), ends));
+    }
+    // MUF-657: the order of the source, where an error ends the run.
+    cases.push(on("MUF-657", "COMPUTE Z = SHOW (X) + OVER (0)", "Z", Stops("ACTIVATED 0012", "division by zero")));
+    all_hold("beside", cases);
+}
+
+/// STICKY-LINKAGE"2" of HRCDRHCDIR6S: a reference which can read the argument of one before stands alone in its unit.
+#[test]
+fn beside_a_link() {
+    let sticky = |id: &'static str, before: &str, statement: &str, shows: &str, behind: &str, ends: Ends| {
+        let shows = if shows.is_empty() { String::new() } else { format!("    DISPLAY {shows}.\n") };
+        case(id, format!("$SET STICKY-LINKAGE\"2\"\n{}", beside_program(&format!("    {before}.\n    {statement}.\n{shows}"), behind)), ends)
+    };
+    let left_out = |name: &str, of: &str, beside: &str| Refused(leaked(left_out_beside(name, of, beside)));
+    let calls = |name: &str, beside: &str| {
+        Refused(leaked(format!("not supported yet: the function {name} beside {beside}, as it calls a program, which can use the argument of a reference before with STICKY-LINKAGE\"2\"; MOVE its result to an item in a statement before, and use the item")))
+    };
+    let two = || Refused("not supported yet: the functions PUREF and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item");
+    let in_evaluate = "not supported yet: the function PUREF in EVALUATE; MOVE its result to an item in a statement before, and use the item";
+    let evaluate = |parts: &str| format!("EVALUATE {parts} END-EVALUATE");
+    let mut cases = Vec::new();
+    let (given, given_y) = ("MOVE PUREF (X K) TO Z", "MOVE COND (X Y) TO Z");
+    // MUF-453: it stands beside literals, and beside items if its function only computes.
+    for (before, statement, shows, ends) in [
+        (given, "MOVE 0 TO Z.\n    COMPUTE Z = PUREF (X)".to_string(), "Z", Runs("00016")),
+        (given, "COMPUTE Z = PUREF (X) * 2 + 1".to_string(), "Z", Runs("00033")),
+        (given, "COMPUTE K = PUREF (X)".to_string(), "K", Runs("0016")),
+        (given, "MOVE PUREF (X) TO T (2)".to_string(), "TS", Runs("00010016000300040005")),
+        (given, yes_or_no("PUREF (X) = 1 OR 16"), "", Runs("YES")),
+        (given, yes_or_no("PUREF (X) = 1 OR PUREF (Y K2) = 80"), "", Runs("YES")),
+        (given, yes_or_no("PUREF (X) = 1 OR CHANGE (K) = 7"), "K", Runs("YES\n0003")),
+        (given, yes_or_no("PUREF (X) = 16 AND Y = 30"), "", Runs("YES")),
+        (given, evaluate("PUREF (X) WHEN 1 DISPLAY \"A\" WHEN 16 DISPLAY \"B\""), "", Runs("B")),
+        (given_y, "COMPUTE Z = K + COND (X)".to_string(), "Z", Runs("00116")),
+        (given, "COMPUTE Z = PUREF (X K) + PUREF (Y K2)".to_string(), "Z", Runs("00096")),
+        (given, "COMPUTE Z = K + PUREF (X)".to_string(), "Z", Runs("00020")),
+        (given, "COMPUTE Z = Y + PUREF (X)".to_string(), "Z", Runs("00046")),
+        (given, "MOVE PUREF (X) TO T (J)".to_string(), "TS", Runs("00010016000300040005")),
+        (given, yes_or_no("PUREF (X) = Y"), "", Runs("NO")),
+        (given, yes_or_no("PUREF (X) = 1 OR Y"), "", Runs("NO")),
+        (given, evaluate("Y WHEN PUREF (X) DISPLAY \"A\" WHEN OTHER DISPLAY \"B\""), "", Runs("B")),
+        (given, evaluate("PUREF (X) WHEN Y DISPLAY \"A\" WHEN 16 DISPLAY \"B\""), "", Runs("B")),
+        // Beside another reference it is refused, whatever that one does.
+        (given_y, "COMPUTE Z = COND (X) + CHANGE (Y)".to_string(), "Z", left_out("COND", "COND", "CHANGE (Y)")),
+        (given_y, yes_or_no("COND (X) = 1 OR CHANGE (Y)"), "", left_out("COND", "COND", "CHANGE (Y)")),
+        (given, "COMPUTE Z = PUREF (X) + CHANGE (Y)".to_string(), "Z", left_out("PUREF", "PUREF", "CHANGE (Y)")),
+        (given, "COMPUTE Z = PUREF (X) + PUREF (Y)".to_string(), "Z", left_out("PUREF", "PUREF", "PUREF (Y)")),
+        (given, "COMPUTE Z = PUREF (X) + PUREF (Y K2)".to_string(), "Z", left_out("PUREF", "PUREF", "PUREF (Y K2)")),
+        (given, "COMPUTE Z = PUREF (Y K2) + PUREF (X)".to_string(), "Z", left_out("PUREF", "PUREF", "PUREF (Y K2)")),
+        (given, yes_or_no("PUREF (X) = 1 OR PUREF (Y)"), "", left_out("PUREF", "PUREF", "PUREF (Y)")),
+        (given, yes_or_no("PUREF (X) = 1 OR PUREF (Y K)"), "", left_out("PUREF", "PUREF", "PUREF (Y K)")),
+        (given, yes_or_no("PUREF (X) = 1 OR CHANGE (Y)"), "", left_out("PUREF", "PUREF", "CHANGE (Y)")),
+        (given, yes_or_no("IDLE (X) = 1 OR CHANGE (Y)"), "", left_out("IDLE", "IDLE", "CHANGE (Y)")),
+        (given, evaluate("PUREF (X) WHEN CHANGE (Y) DISPLAY \"A\" WHEN 16 DISPLAY \"B\""), "", left_out("PUREF", "PUREF", "CHANGE (Y)")),
+        (given, evaluate("PUREF (X) WHEN PUREF (Y K2) DISPLAY \"A\" WHEN 16 DISPLAY \"B\""), "", left_out("PUREF", "PUREF", "PUREF (Y K2)")),
+        // The ways out, as the messages say them.
+        (given_y, "MOVE COND (X) TO J.\n    COMPUTE Z = J + CHANGE (Y)".to_string(), "Z", Runs("00119")),
+        (given, "COMPUTE Z = Y + PUREF (X K)".to_string(), "Z", Runs("00046")),
+        (given, "MOVE PUREF (X) TO J.\n    COMPUTE Z = Y + J".to_string(), "Z", Runs("00046")),
+        (given, "MOVE PUREF (X K) TO T (J)".to_string(), "TS", Runs("00010016000300040005")),
+        (given, yes_or_no("PUREF (X K) = 1 OR CHANGE (Y)"), "", Runs("NO")),
+        (given, format!("MOVE PUREF (X) TO J.\n    {}", yes_or_no("J = 1 OR PUREF (Y K)")), "J", Runs("NO\n0016")),
+        (given, yes_or_no("IDLE (X K) = 1 OR CHANGE (Y)"), "", Runs("NO")),
+        (given, format!("MOVE IDLE (X) TO J.\n    {}", yes_or_no("J = 1 OR CHANGE (Y)")), "J", Runs("NO\n0013")),
+        (given, evaluate("Y WHEN PUREF (X K) DISPLAY \"A\" WHEN OTHER DISPLAY \"B\""), "", Runs("B")),
+        (given, evaluate("PUREF (X K) WHEN CHANGE (Y) DISPLAY \"A\" WHEN 16 DISPLAY \"B\""), "", Runs("B")),
+    ] {
+        cases.push(sticky("MUF-453", before, &statement, shows, "", ends));
+    }
+    // MUF-453: which of two gives the argument that a later reference leaves out, and whether EVALUATE comes to one which gives it.
+    for (statement, ends) in [
+        ("COMPUTE Z = PUREF (X K) + PUREF (Y K2)".to_string(), two()),
+        (yes_or_no("PUREF (X K) = 1 OR PUREF (Y K)"), two()),
+        (evaluate("PUREF (X K) WHEN 1 DISPLAY \"A\" WHEN PUREF (Y K2) DISPLAY \"B\" WHEN 16 DISPLAY \"C\""), two()),
+        (evaluate("16 WHEN 16 DISPLAY \"A\" WHEN PUREF (Y K2) DISPLAY \"B\""), Stops("", in_evaluate)),
+        (evaluate("X ALSO 80 WHEN 1 ALSO PUREF (Y K2) DISPLAY \"A\" WHEN OTHER DISPLAY \"B\""), Stops("", in_evaluate)),
+        // The words have the order of the source, though it is GIVER which is found beside PUREF.
+        (evaluate("PUREF (X K) WHEN 1 DISPLAY \"A\" WHEN GIVER (X) DISPLAY \"B\" WHEN 16 DISPLAY \"C\""), Refused("not supported yet: the functions PUREF and GIVER in one statement")),
+        // The same with the way out, and in two simple conditions.
+        ("MOVE PUREF (X K) TO J.\n    COMPUTE Z = J + PUREF (Y K2).\n    DISPLAY Z".to_string(), Runs("00096\n00062")),
+        (format!("MOVE PUREF (X K) TO J.\n    {}.\n    DISPLAY J", yes_or_no("J = 1 OR PUREF (Y K2)")), Runs("NO\n0016\n00062")),
+        (format!("MOVE PUREF (Y K2) TO J.\n    {}", evaluate("16 WHEN 16 DISPLAY \"A\" WHEN J DISPLAY \"B\"")), Runs("A\n00062")),
+        (yes_or_no("PUREF (X K) = 1 OR PUREF (Y K2) = 80"), Runs("YES\n00062")),
+    ] {
+        cases.push(sticky("MUF-453", given, &format!("{statement}.\n    MOVE PUREF (X) TO Z"), "Z", "", ends));
+    }
+    // MUF-454: a link which a function inside the function reads, or a program which is called.
+    let none = &beside_s("", "CONTINUE");
+    let gives = &beside_s("FUNCTION PUREF", "MOVE PUREF (W W) TO Z");
+    let bumps = &beside_s("FUNCTION BUMP", "MOVE BUMP (W) TO Z");
+    let bumped = "MOVE BUMP (X K) TO Z";
+    for (before, statement, shows, behind, ends) in [
+        (given, "COMPUTE Z = CALLER (X) + 1".to_string(), "Z", none, Runs("00002")),
+        (given, "COMPUTE K = CALLER (X)".to_string(), "K", none, Runs("0001")),
+        (given, yes_or_no("CALLER (X) = 1 OR 2"), "", none, Runs("YES")),
+        (given, "COMPUTE Z = Y + CALLER (X)".to_string(), "Z", none, calls("CALLER", "Y")),
+        (given, "COMPUTE Z = Y + CITEM (X)".to_string(), "Z", none, calls("CITEM", "Y")),
+        (given, yes_or_no("CALLER (X) = Y"), "", none, calls("CALLER", "Y")),
+        (given, "MOVE CALLER (X) TO T (J)".to_string(), "TS", none, calls("CALLER", "J")),
+        (given, "ADD CALLER (X) TO Y".to_string(), "Y", none, calls("CALLER", "Y")),
+        (given, yes_or_no("ONE (X) = 1 OR CALLER (Y)"), "", none, calls("CALLER", "ONE (X)")),
+        (given, "COMPUTE Z = VIA (X) + CHANGE (K)".to_string(), "Z", &String::new(), left_out("VIA", "PUREF", "CHANGE (K)")),
+        (given, yes_or_no("VIA (X) = 1 OR CHANGE (K)"), "", &String::new(), left_out("VIA", "PUREF", "CHANGE (K)")),
+        (given, yes_or_no("GIVER (X) = 1 OR PUREF (Y)"), "", &String::new(), left_out("PUREF", "PUREF", "GIVER (X)")),
+        (given, yes_or_no("PUREF (X) = 1 OR CALLER (Y)"), "", gives, left_out("PUREF", "PUREF", "CALLER (Y)")),
+        (bumped, "COMPUTE Z = K + VIAB (X)".to_string(), "Z", &String::new(), left_out("VIAB", "BUMP", "K")),
+        (bumped, "COMPUTE Z = Y + VIAB (X)".to_string(), "Z", &String::new(), left_out("VIAB", "BUMP", "Y")),
+        (bumped, "COMPUTE Z = Y + BUMP (X)".to_string(), "Z", &String::new(), left_out("BUMP", "BUMP", "Y")),
+        (bumped, "COMPUTE Z = K + CALLER (X)".to_string(), "Z", bumps, calls("CALLER", "K")),
+        // The ways out.
+        (given, format!("MOVE VIA (X) TO J.\n    {}", yes_or_no("J = 1 OR CHANGE (K)")), "J", &String::new(), Runs("NO\n0104")),
+        (given, format!("MOVE GIVER (X) TO J.\n    {}", yes_or_no("J = 1 OR PUREF (Y)")), "J", &String::new(), Runs("NO\n0200")),
+        // The first MOVE alone leaves J beside CALLER, which the next message says.
+        (given, format!("MOVE PUREF (X) TO J.\n    {}", yes_or_no("J = 1 OR CALLER (Y)")), "", gives, calls("CALLER", "J")),
+        (given, format!("MOVE PUREF (X) TO J.\n    MOVE CALLER (Y) TO K2.\n    {}", yes_or_no("J = 1 OR K2")), "J \" \" K2", gives, Runs("NO\n0016 0001")),
+        (given, format!("MOVE CALLER (Y) TO J.\n    {}", yes_or_no("ONE (X) = 1 OR J")), "J", none, Runs("NO\n0001")),
+        (given, "MOVE CALLER (X) TO J.\n    COMPUTE Z = Y + J".to_string(), "Z", none, Runs("00031")),
+        (bumped, "COMPUTE Z = Y + BUMP (X K)".to_string(), "Z", &String::new(), Runs("00042")),
+        (bumped, "MOVE VIAB (X) TO J.\n    COMPUTE Z = K + J".to_string(), "Z", &String::new(), Runs("00106")),
+        (bumped, "MOVE CALLER (X) TO J.\n    COMPUTE Z = K + J".to_string(), "Z", bumps, Runs("00007")),
+    ] {
+        cases.push(sticky("MUF-454", before, &statement, shows, behind, ends));
+    }
+    // What is no item beside it, and what is one.
+    for (statement, shows, ends) in [
+        ("COMPUTE Z = C + BUMP (X)".to_string(), "Z", Runs("00017")),
+        ("COMPUTE Z = BUMP (X) + FUNCTION MAX (1 2)".to_string(), "Z", Runs("00014")),
+        ("MOVE BUMP (X) TO T (2)".to_string(), "TS", Runs("00010012000300040005")),
+        ("MOVE 9 TO J.\n    DIVIDE BUMP (X) BY 5 GIVING Z REMAINDER J".to_string(), "Z \" \" J", Runs("00002 0002")),
+        (evaluate("BUMP (X) ALSO Y WHEN 12 ALSO 30 DISPLAY \"A\""), "", Runs("A")),
+        (evaluate("F-ON WHEN BUMP (X) = 12 DISPLAY \"A\""), "", Runs("A")),
+        ("COMPUTE Z = BUMP (X) + FUNCTION MAX (Y 2)".to_string(), "Z", left_out("BUMP", "BUMP", "Y")),
+        ("COMPUTE Z = BUMP (X) + RETURN-CODE".to_string(), "Z", left_out("BUMP", "BUMP", "RETURN-CODE")),
+        ("MOVE BUMP (X) TO T (IX)".to_string(), "TS", left_out("BUMP", "BUMP", "IX")),
+        ("ADD BUMP (X) TO Y".to_string(), "Y", left_out("BUMP", "BUMP", "Y")),
+        (evaluate("Y ALSO BUMP (X) WHEN 30 ALSO 12 DISPLAY \"A\""), "", left_out("BUMP", "BUMP", "Y")),
+        (evaluate("F-ON WHEN BUMP (X) = 1 DISPLAY \"A\" WHEN TRUE DISPLAY \"B\""), "", left_out("BUMP", "BUMP", "F-ON")),
+    ] {
+        cases.push(sticky("MUF-454", &format!("{bumped}.\n    SET IX TO 2"), &statement, shows, "", ends));
+    }
+    // The modifier behind the function itself is no argument: K tells which character, and the function changes it.
+    let bumpx = "MOVE 1 TO K.\n    MOVE BUMPX (X K) TO A";
+    cases.push(sticky("MUF-454", bumpx, "DISPLAY BUMPX (X) (K:1)", "", "", left_out("BUMPX", "BUMPX", "K")));
+    cases.push(sticky("MUF-454", bumpx, "MOVE BUMPX (X) TO A.\n    DISPLAY A (K:1)", "", "", Runs("C")));
+    // A method which the program enters by INVOKE.
+    let invokes = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Acc IS CLASS \"acc\".\nPROCEDURE DIVISION.\n    INVOKE Acc \"go\".\n    EXIT PROGRAM.\nEND PROGRAM S.\n\
+        CLASS-ID. Acc INHERITS FROM Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    FUNCTION BUMP.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Acc IS CLASS \"acc\"\n    Base IS CLASS \"base\".\nCLASS-OBJECT.\nMETHOD-ID. \"go\".\n\
+        WORKING-STORAGE SECTION.\n01 W PIC 9(4) VALUE 1.\n01 V PIC 9(5).\nPROCEDURE DIVISION.\n    MOVE BUMP (W) TO V.\n    EXIT METHOD.\nEND METHOD \"go\".\nEND CLASS-OBJECT.\nEND CLASS Acc.\n";
+    for (statement, ends) in [("COMPUTE Z = K + CALLER (X)", calls("CALLER", "K")), ("MOVE CALLER (X) TO J.\n    COMPUTE Z = K + J", Runs("00007"))] {
+        let of_methods = sticky("MUF-454", bumped, statement, "Z", invokes, ends);
+        cases.push(Case { source: format!("$SET OOCTRL(-W)\n{}", of_methods.source), ..of_methods });
+    }
+    // The item is of a third unit, which gave it to both functions.
+    let owner = &beside_s("FUNCTION PUREF FUNCTION BUMP", "MOVE PUREF (V W) TO Z.\n    MOVE BUMP (V W) TO Z");
+    for (statement, ends) in [
+        ("COMPUTE Z = PUREF (X) + BUMP (Y)", left_out("PUREF", "PUREF", "BUMP (Y)")),
+        ("MOVE PUREF (X) TO J.\n    MOVE BUMP (Y) TO K.\n    COMPUTE Z = J + K", Runs("00143")),
+        ("MOVE BUMP (Y) TO K.\n    MOVE PUREF (X) TO J.\n    COMPUTE Z = J + K", Runs("00144")),
+    ] {
+        cases.push(sticky("MUF-454", "CALL \"S\"", statement, "Z", owner, ends));
+    }
+    // Nothing of this is asked without the directive, and with "1".
+    for first in ["", "$SET STICKY-LINKAGE\"1\"\n"] {
+        for (statement, result) in [("COMPUTE Z = Y + CALLER (X)", "00031"), ("COMPUTE Z = ONE (X) + CALLER (Y)", "00014")] {
+            cases.push(case("MUF-454", format!("{first}{}", beside_program(&format!("    {statement}.\n    DISPLAY Z.\n"), none)), Runs(result)));
+        }
+    }
+    all_hold("links", cases);
 }
 
 /// Each row whose test is in this file is named here, and each id here has such a row.

@@ -8,7 +8,7 @@
 //! Where a function can go beyond a parameter, and what it can change beside a reference, needs places: `cobaltite_ir` asks that
 //! (`activations.rs` there).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
@@ -36,7 +36,7 @@ pub struct Activation {
     /// The function writes only its `RETURNING` item, uses no volatile name, and every function it refers to does the same
     /// (design/mf-user-functions.md, "`EVALUATE` without points").
     pub computes_only: bool,
-    /// The simple-condition atom, subject or object which two references in it refuse.
+    /// The simple condition, subject, object or statement in which only one reference can do more than compute.
     pub(crate) unit: usize,
 }
 
@@ -364,6 +364,16 @@ pub(crate) fn check(model: &mut Model, options: &Options) {
         }
         unit.references();
     }
+    // A function stands in front of the units which refer to it, so its own answer is there when it is asked for.
+    let mut computes_only: HashMap<ProgramId, bool> = HashMap::new();
+    for &f in &functions {
+        let own_ok = computes_only_function(model, f);
+        let refers_ok = found.activations.iter().all(|(id, a)| *id != f || computes_only.get(&a.function) == Some(&true));
+        computes_only.insert(f, own_ok && refers_ok);
+    }
+    for id in 0..model.programs.len() {
+        one_in_each_unit(id, &computes_only, &mut found);
+    }
     // An error of the source goes before the gate.
     let has_error = !found.issues.is_empty();
     for (id, node, kind, text) in found.issues {
@@ -378,7 +388,6 @@ pub(crate) fn check(model: &mut Model, options: &Options) {
         let starts = [format!("{name} is not defined"), format!("{name} is ambiguous")];
         model.programs[id].issues.retain(|i| !([ids::NAMES_UNDEFINED, ids::NAMES_AMBIGUOUS].contains(&i.id) && starts.iter().any(|s| i.text.starts_with(s))));
     }
-    // A function stands in front of the units which refer to it, so its own answer is there when it is asked for.
     let mut can_call: HashMap<ProgramId, bool> = HashMap::new();
     for &f in &functions {
         let mut has_call = false;
@@ -386,17 +395,89 @@ pub(crate) fn check(model: &mut Model, options: &Options) {
         let refers = found.activations.iter().any(|(id, a)| *id == f && can_call.get(&a.function) == Some(&true));
         can_call.insert(f, has_call || refers);
     }
-    let mut computes_only: HashMap<ProgramId, bool> = HashMap::new();
-    for &f in &functions {
-        let own_ok = computes_only_function(&model, f);
-        let refers_ok = found.activations.iter().all(|(id, a)| *id != f || computes_only.get(&a.function) == Some(&true));
-        computes_only.insert(f, own_ok && refers_ok);
-    }
     for (id, activation) in found.activations {
         let can_call = can_call.get(&activation.function) == Some(&true);
         let computes_only = computes_only.get(&activation.function) == Some(&true);
         model.programs[id].activations.push(Activation { can_call, computes_only, ..activation });
     }
+}
+
+/// Two references of one unit of `id` whose functions both do more than compute, neither in the other, which has a refusal of its own: no page
+/// tells their order. Beside one which only computes it cannot be seen (design/mf-user-functions.md, "Functions beside operands and each
+/// other", rule 2).
+fn one_in_each_unit(id: ProgramId, computes_only: &HashMap<ProgramId, bool>, found: &mut Found) {
+    let do_more: Vec<&Activation> = found.activations.iter().filter(|(i, a)| *i == id && computes_only.get(&a.function) != Some(&true)).map(|(_, a)| a).collect();
+    for (n, b) in do_more.iter().enumerate() {
+        let Some(a) = do_more[..n].iter().find(|a| a.unit == b.unit) else { continue };
+        let is_told = |node: &Rc<Tree>| found.refused.iter().any(|(i, at, _)| *i == id && Rc::ptr_eq(at, node));
+        if is_told(&b.node) || is_told(&a.node) || is_told(&a.statement) {
+            continue;
+        }
+        let text = format!("not supported yet: the functions {} and {} in one statement; MOVE the result of the first to an item in a statement before, and use the item", a.name, b.name);
+        found.refused.push((id, a.statement.clone(), text));
+    }
+}
+
+/// A parameter of a function with STICKY-LINKAGE"2": the function, and the record of the parameter. Where a reference leaves it out it is
+/// still the argument of one before (HRCDRHCDIR6S), which no operand of the statement names.
+pub type Link = (ProgramId, ItemId);
+
+/// Why a reference can read a link.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reads {
+    /// This parameter is left out, by the reference or by one in its function.
+    LeftOut(Link),
+    /// Its function calls a program, itself or inside.
+    Calls,
+}
+
+/// What a reference does with links.
+#[derive(Clone, Debug, Default)]
+pub struct Links {
+    /// `None` only where it is proven that no link is read.
+    pub reads: Option<Reads>,
+    /// The parameters which it gives, itself and in its function.
+    pub writes: BTreeSet<Link>,
+}
+
+/// The links of the function of `a` which `a` leaves out.
+fn left_out<'a>(model: &'a Model, a: &'a Activation) -> impl Iterator<Item = Link> + 'a {
+    let f = &model.programs[a.function];
+    let parameters = if f.settings.keeps_all_links { header(f).parameters } else { Vec::new() };
+    parameters.into_iter().filter_map(|q| q.item).filter(|i| !a.arguments.iter().any(|x| x.parameter == *i)).map(|i| (a.function, i))
+}
+
+/// What a reference does with links. **It reads one unless it is proven not to:** it gives an argument for each parameter, its function has no
+/// CALL, and the same is true of each reference in its function. A parameter which is left out counts whether the function uses it or not, and a
+/// CALL counts whatever it calls. A source without a function with STICKY-LINKAGE"2" has no links.
+pub fn links(model: &Model, a: &Activation) -> Links {
+    let mut out = Links::default();
+    if !functions(model).iter().any(|&f| model.programs[f].settings.keeps_all_links) {
+        return out;
+    }
+    let mut seen: BTreeSet<ProgramId> = BTreeSet::new();
+    let mut to_do = vec![a];
+    while let Some(b) = to_do.pop() {
+        if let (None, Some(link)) = (out.reads, left_out(model, b).next()) {
+            out.reads = Some(Reads::LeftOut(link));
+        }
+        if model.programs[b.function].settings.keeps_all_links {
+            out.writes.extend(b.arguments.iter().map(|x| (b.function, x.parameter)));
+        }
+        if seen.insert(b.function) {
+            to_do.extend(model.programs[b.function].activations.iter().rev());
+        }
+    }
+    // `can_call` has the CALLs inside too.
+    if out.reads.is_none() && a.can_call {
+        out.reads = Some(Reads::Calls);
+    }
+    out
+}
+
+/// Each parameter which some reference of the source leaves out, in every unit, methods too.
+pub fn links_read(model: &Model) -> BTreeSet<Link> {
+    model.programs.iter().flat_map(|p| &p.activations).flat_map(|a| left_out(model, a)).collect()
 }
 
 /// Whether a function writes only its `RETURNING` item and uses no volatile name (design/mf-user-functions.md, "`EVALUATE` without points").
@@ -1141,26 +1222,10 @@ impl Unit<'_> {
                 self.walk(c, &At { never, ..At::default() }, &known);
             }
         }
-        self.one_in_each_unit();
     }
 
-    /// Two references of one unit, neither in the other, which has a refusal of its own. A unit is, from the inside out: an object of a
-    /// relation (the first one with the written subject), the simple condition under the nearest combinator, the subject or object of a
-    /// value of `EVALUATE`, or the whole statement.
-    fn one_in_each_unit(&mut self) {
-        let own: Vec<Activation> = self.found.activations.iter().filter(|(id, _)| *id == self.id).map(|(_, a)| a.clone()).collect();
-        for (n, b) in own.iter().enumerate() {
-            let Some(a) = own[..n].iter().find(|a| a.unit == b.unit) else { continue };
-            let is_told = |node: &Rc<Tree>| self.found.refused.iter().any(|(id, at, _)| *id == self.id && Rc::ptr_eq(at, node));
-            if is_told(&b.node) || is_told(&a.node) || is_told(&a.statement) {
-                continue;
-            }
-            let text = format!("not supported yet: the functions {} and {} in one statement; MOVE the result of the first to an item in a statement before, and use the item", a.name, b.name);
-            self.found.refused.push((self.id, a.statement.clone(), text));
-        }
-    }
-
-    /// The unit of a reference: what two references in it refuse.
+    /// The unit of a reference, from the inside out: an object of a relation (the first one with the written subject), the simple condition
+    /// under the nearest combinator, the subject or object of a value of `EVALUATE`, or the whole statement.
     fn unit_of(&self, statement: &Rc<Tree>, node: &Rc<Tree>) -> usize {
         let kind = statement.name().unwrap_or_default();
         let has_conditions = matches!(kind, "ifStatement" | "performStatement" | "searchStatement" | "evaluateStatement");
