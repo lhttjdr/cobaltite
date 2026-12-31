@@ -9,7 +9,7 @@ estimate_h: 4.5
 depends: [T0048]
 claims: []
 progress: 45
-updated: 2027-01-01 02:16
+updated: 2027-01-01 06:43
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -37,19 +37,22 @@ Found by T0048 slice 1 (task file, Notes for others). Undefined bytes are then s
 - 2027-01-01 01:20 runtime-engineer: committed 5e29308fb8 (code, guide, rows), 678790ab67 (batch308 again), 196355ba8a (comments). Session stopped by the usage limit 00:36 to 00:51.
 - 2027-01-01 02:53 runtime-engineer: P16 done, c06ab17678: goes on, and is told, in run, compiled, Java; rows, design, guide follow it. Precheck ok against e7adb9f6de, suites 0 failed.
 - 2027-01-01 04:25 runtime-engineer: return 1 (P17) answered, a695bba1b6: a statement which reads its receiver and stores into it takes the marks of what it stores and no others, one function in run and compiled (Marks::put_back) and its like in Java; design section "What a statement reads and stores"; CHK-254 to 262, MQI-052, 053. Found beside the review: STRING and a POINTER outside of the text in Java, FREE in run, the CBL_ routines which change in place, Hobj and Hconn, INITIALIZE which fills nothing.
+- 2027-01-01 06:43 runtime-engineer: return 2 (P18) answered, 1743032329: an INITIALIZE which fills nothing is an operation of its own, PassOver, which asks for nothing (CHK-263); INSPECT copies its item only where it has a mark. 7cb5f5e297 was committed with a red test of cobaltite-ir and is replaced by it; no branch had it.
 
 ## Time
 - 2026-12-31 23:50 → 2027-01-01 02:53 runtime-engineer: 168 min for T1228 and T1207 together, without the pause 00:36 to 00:51
 - 2027-01-01 02:59 → 2027-01-01 04:25 runtime-engineer: 86 min (return 1, P17; about 20 of them waiting for a machine)
+- 2027-01-01 04:41 → 05:04 runtime-engineer: 23 min (return 2, P18)
+- 2027-01-01 05:52 → 2027-01-01 06:43 runtime-engineer: 51 min (the same after the usage limit; most of it runs, two of them lost to a full disk and an ended machine)
 
 ## Result
 
 - **Done:** each statement takes the marks of what it stores; forget_own, own_watched, forget_changed, end_forgotten, forget_reads, Cobol.forget are gone. Rows CHK-152 to 154 and 169 to 208: 64 programs, run, compiled and Java where it has the statement.
-- **Commits (branch t1228):** 5e29308fb8, 678790ab67 (join), 196355ba8a, 50afee04b8 (told results, no file; on top of T1207), c06ab17678 (P16), a695bba1b6 (P17).
+- **Commits (branch t1228):** 5e29308fb8, 678790ab67 (join), 196355ba8a, 50afee04b8 (told results, no file; on top of T1207), c06ab17678 (P16), a695bba1b6 (P17), 1743032329 (P18).
 - **Not in the design, changed there:** a line of a report in Java showed the rest of a shorter record too (CHK-172b, c), same cause as the argument of a section; one helper `defined_before_part`. OCCURS DEPENDING ON and CURSOR within the ACCEPT are refused for the screen before the run, so CHK-203 and 205 have other forms. `List::found` keeps its own walk, as it notes what is only read as a number.
 - **Affected:** programs which use undefined bytes after SORT, CANCEL, FREE, XML PARSE, a report, a section with parameters or on the screen went on and now stop. After INITIALIZE which leaves the bytes as they were (FILLER, index data item, pointer, REPLACING) they go on as before, and now tell a warning, run.data.undefined-bytes (P16; CHK-190 to 193); docs/using/other-results.md, "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements" (en, zh, ja), with the ways out, tested. Of the programs in the tests three newly stop, CHK-152, 153 and 154, the rows whose defect this corrects (XML PARSE, a PERFORM with parameters, CANCEL, and then a use of undefined bytes); 5 name SR in place of R in the message. All in Changed-results.
 - **Tests:** selfcheck/T1228-logs. **Docs:** other-results.md, national-dbcs.md, native.md in three languages; design/checks-of-operations.md.
 - **Rows changed in the code step:** CHK-190 to 193 (P16: goes on, and is told), 198 (nothing told), 203 and 205 (other forms), 170 and 207 (texts). CHK-190 and 192 have one part more each with HOSTFD, which stops as before; 192 also CBL_CHECK_FILE_EXIST, which reads the whole name.
-- **Rows of P17:** CHK-254 to 262, MQI-052 and 053 (row-ids.md has 209 to 253 for T1273). SORT of a table and ACCEPT ... FROM ENVIRONMENT are not in Java.
+- **Rows of P17:** CHK-254 to 263, MQI-052 and 053 (row-ids.md has 209 to 253 for T1273). SORT of a table and ACCEPT ... FROM ENVIRONMENT are not in Java.
 - **For T1273:** the line names both items, `cobaltite_runtime::undefined::passed_text(name, item)`: "W is used, with bytes which INITIALIZE of R left as they were, ...". Its rows which tell the line follow this text.
 - **Open:** ACCEPT at a position shows undefined bytes; GLOBAL and OCCURS DEPENDING ON in a CALL (T1184).

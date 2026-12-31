@@ -26,6 +26,7 @@ phases: [study]
 - 2027-01-01 06:23 task-investigator: started; read brief, ledger rules, reference/README.md
 - 2027-01-01 06:25 task-investigator: addition from the PM: 9.0 comes before 2.3; second list, what a program of 2.3 U2 does differently at 9.0 and whether the two dialects show it
 - 2027-01-01 06:27 task-investigator: with main's binary (built 12-31 21:52) no program runs at MF:VC-9.0 without --rules: releases/MF.toml has no `checked` for VC-3.0 to VC-10.0; the six storage pages of 9.0 have the text of 11.0. Read: What's New 3.0 to 9.0 (amc VC90, in ~/.cobaltite/scratch-moved/T1401/pages), Significant Changes 3.0 to 9.0 (cumulative changes 12.0 PDF). Next: directive pages 2.3 U2 against 9.0, then trials
+- 2027-01-01 06:37 task-investigator: about 110 small programs tried at VC-2.3-U2 and VC-9.0 --rules MF with main's binary (gen.py, run1.log in the scratch folder). Detached worktree koopa-rs-t1401 of batch310 at e438ac095a with a throwaway patch (9.0 storage marked as checked; three_ways runs the programs of the tests for MF at one release): in the pool, to see what else depends on the release
 
 ## Time
 

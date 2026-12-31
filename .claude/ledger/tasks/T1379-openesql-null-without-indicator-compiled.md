@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 4
 actual_min: 16
-owner: task-investigator
-worktree:
+owner: internal-designer
+worktree: koopa-rs-t1379
 branch:
 depends: []
 claims: []
@@ -26,6 +26,7 @@ Found by T1314 (2026-12-31). First what the page says of a NULL without an indic
 - 2027-01-01 06:11 Cause: description/src/sql.rs:7029-7032 calls m.not_known, which compiled programs always refuse, and not host_not_known; and can_arise (ir/src/unknown.rs:79) does not name the FETCH of OpenESQL. Estimate for slices A and B: 2.5 to 4 h. Open: the cost in speed (A5), decisions D1 to D3.
 
 - 2027-01-01 06:14 pm: decisions on studies/T1379.md: D1 yes, the checks are on for programs with a FETCH without an indicator, if the release timing allows it (bound: a program without such a FETCH pays nothing; one with it at most 5 % while no NULL came); if not, a cheaper mark is looked for before the design. D2 yes: T1398. D3 yes: the text of Server Express for SQLERRMC; guide, evidence and message are corrected. The line of T1314 in sql_compiled.rs:39 goes with it.
+- 2027-01-01 06:37 feasibility-checker: study checked and passed (studies/T1379.md, Checked; points): release build, compiled with a FETCH without indicator +0 to +3 % while no NULL comes (load 21 to 75, not quiet), IR unchanged without one; arm and can_arise both needed; SQLDA not tried.
 
 ## Time
 

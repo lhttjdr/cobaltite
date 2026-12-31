@@ -2,14 +2,14 @@
 
 | Place | Now | Then |
 | --- | --- | --- |
-| `docs/using/calls.md:27` (table of messages; zh, ja line 27) | "`…, which is a parameter of a method`, or `…, and the parameter … of the method has the same storage`" for every dialect | the last two with "(Micro Focus)" behind them |
-| `docs/using/calls.md:627` | "With RECURSIVE, THREAD and in a method the Language Reference gives it none either, but Cobaltite still keeps it" | stays: it is about an item which is no parameter |
-| `docs/using/calls.md:636` (zh, ja 647) | "a parameter of a method: … With Micro Focus write …; with IBM use a LINKAGE record which is no parameter" | "for Micro Focus, a parameter of a method: … Write `SET ADDRESS OF A`, and B follows (not in Java yet, see below)"; the part on IBM goes |
-| `docs/using/calls.md:637` (zh, ja 648) | "an item whose storage is a parameter of a method which itself has `REDEFINES`" | "for Micro Focus, …" |
-| behind `docs/using/calls.md:637` | - | the new part below |
+| `docs/using/calls.md:30` (table of messages; zh, ja line 30) | "`…, which is a parameter of a method`, or `…, and the parameter … of the method has the same storage`" for every dialect | the last two with "(Micro Focus)" behind them |
+| `docs/using/calls.md:726` (zh, ja 738) | "With RECURSIVE, THREAD and in a method the Language Reference gives it none either, but Cobaltite still keeps it" | stays: it is about an item which is no parameter |
+| `docs/using/calls.md:735` (zh, ja 747) | "a parameter of a method: … With Micro Focus write …; with IBM use a LINKAGE record which is no parameter" | "for Micro Focus, a parameter of a method: … Write `SET ADDRESS OF A`, and B follows (not in Java yet, see below)"; the part on IBM goes |
+| `docs/using/calls.md:736` (zh, ja 748) | "an item whose storage is a parameter of a method which itself has `REDEFINES`" | "for Micro Focus, …" |
+| behind `docs/using/calls.md:736` | - | the new part below |
 | `docs/using/other-results.md`, the table | - | the first and the third line of "Who is affected", linked to the new part |
 | `address_beside_parameters.rs::the_guide_on_setting_the_address_of_a_redefining_item_p443` | the messages of the page | stay: they are still in it, for Micro Focus |
-| `docs/dialects/compatibility/README.md:1238`, `:1349` | classes of IBM in Java: not | still true |
+| `docs/dialects/compatibility/README.md:1241`, `:1353` | classes of IBM in Java: not | still true |
 
 ## New part, `### The address of a parameter of an IBM method`, anchor `address-of-a-parameter-of-an-ibm-method`
 

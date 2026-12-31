@@ -137,3 +137,9 @@ BY VALUE	the item after RETURNING	used	LOCAL-STORAGE	first	run	CALLS-1922: refus
 BY VALUE	a record which is no parameter	used	LOCAL-STORAGE	first	run	CALLS-1925: unchanged, T1321
 Micro Focus, by reference and BY VALUE	A or B the parameter, B or D set	used	any	any	run, compiled, Java	CALLS-1923, CALLS-1927: unchanged, T1383
 Micro Focus, by reference and BY VALUE	B the parameter, D asked	used	any	any	run, compiled, Java	CALLS-1932: unchanged, T1383
+BY VALUE	A, B or D on the storage of the parameter	set by a called program which gets BY REFERENCE ADDRESS OF	LOCAL-STORAGE	first and second	run	CALLS-2116
+BY VALUE	A, B or D on the storage of the parameter	passed BY VALUE ADDRESS OF	LOCAL-STORAGE	first and second	run	CALLS-2116
+BY VALUE	A, B or D on the storage of the parameter	FREE	LOCAL-STORAGE	first	run	CALLS-2117
+RETURNING	R after RETURNING, S which redefines it	set, ALLOCATE, BY REFERENCE ADDRESS OF	LOCAL-STORAGE	any	run	CALLS-2118
+RETURNING	R after RETURNING, S which redefines it	asked, SET Q TO, BY VALUE ADDRESS OF	LOCAL-STORAGE	first and second	run	CALLS-2118
+BY VALUE	the same source as an IBM program	each use	LOCAL-STORAGE	first and second	run, compiled, Java	none: unchanged, the control of the sweep, selfcheck/T1328-logs/sweep.tsv

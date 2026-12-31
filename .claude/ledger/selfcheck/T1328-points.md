@@ -20,3 +20,10 @@ P12 Without STICKY-LINKAGE: S_nullset_0 (`IF ADDRESS OF A = NULL SET ADDRESS OF 
 P13 Is each cell of the method compared with the same source as a program (T_ and P_ of the trials), in run and compiled, and do the rows say so?
 P14 The two pages on STICKY-LINKAGE speak of programs only: does the guide say that, and is the search in docs/evidence/README.md?
 P15 Java with S2: CALLS-1923-mf, 1927-mf and 1927-b-mf are translated once the refusal is gone, and the class does not compile ("cannot find symbol", T1325). Is T1135 in the base, or does Java refuse them with words and a row? CALLS-1932 is refused before the run now, in each way.
+
+## Design review of S1 (8e14659f8a, passed), notes for the coder
+
+P16 The words of CALLS-2106 do not say what to do: "not supported: D, as it does not have storage of its own, nor is it a parameter". They are those of programs. Add the remedy for both, where a parameter has the storage: use B, or SET ADDRESS OF D TO ADDRESS OF B before it (tried in 2106-parameter and 2106-remedy); rows and guide quote the words.
+P17 Not in the sweep, which has one class: an inherited method on an object of the subclass, a method which overrides another and invokes SUPER "m1" (two methods active, each with its own copy; not refused as "called again"), and the same method on a second object while the first is active (refused, CALLS-2111). By reading they need nothing, as the copy belongs to the method and not to the class; one row for the first two.
+P18 An argument of another length than the parameter stops in `enter` with "... is not described as the parameter ... of the method" before anything is written (interp/src/objects.rs:550). With two parameters, the second wrong: the copy of the first is written already; it is the method's own, and the run ends. One program with ADDRESS OF used, the words as today.
+P19 CALLS-1923 and 1927 are of Micro Focus alone now and still cite the pages of Enterprise COBOL; keep those of Micro Focus.
