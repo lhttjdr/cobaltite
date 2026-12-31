@@ -32,6 +32,8 @@ size-error-bytes = "undefined"
 not-on-size-error-alone = "keep"
 # Several literals in one operand are added together (the general rule; used only by GnuCOBOL).
 literals-of-add = "together"
+# A level 66 with THRU, or of a group, is a group item (X3.23-1985, p. 271 of the PDF of FIPS 21-2): MOVE takes its bytes.
+renames-moves = "group"
 # When control comes from another segment, but not when a PERFORM or CALL in this one is
 # done (XVI-2). cobc -std=cobol85 does this, too.
 independent-segments = "initial"
@@ -184,6 +186,7 @@ run = "open"
 "run.size-error-bytes" = "manual"
 "run.not-on-size-error-alone" = "manual"
 "run.literals-of-add" = "manual"
+"run.renames-moves" = "manual"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "open"
 "run.zoned-moves" = "open"

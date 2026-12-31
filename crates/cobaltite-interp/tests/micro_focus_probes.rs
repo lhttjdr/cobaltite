@@ -241,6 +241,7 @@ const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.sign-of-zero", "../../../apps/cobaltite-cli/tests/hitachi_cases", "hitachi_cases", "HRLHLHDPF60RS005 (ED 2.1 en): MOVE keeps the sign of a number which is cut to zero (HIT-035a, HIT-185a, HIT-185d)"),
     ("run.stop-with-text", "../../../apps/cobaltite-cli/tests/hitachi_cases", "hitachi_cases", "HIT-068: STOP with a literal shows it on the standard output, and the program goes on; no page of Micro Focus tells it"),
     ("run.literals-of-add", "gnucobol", "literals_of_add", "used only by GnuCOBOL: design/move-arithmetic.md, docs/using/other-results.md; GC+ACU apart (cobc 3.2, measured)"),
+    ("run.renames-moves", "../../../apps/cobaltite-cli/tests/call_cases", "level_66_cases", "HRLHLHPDF40L (ED 2.1 en): a level 66 of several items or of a group is a group for MOVE (NUM-786, NUM-787)"),
 ];
 
 /// The keys of MF-run.toml, with those which its header lists as not known.

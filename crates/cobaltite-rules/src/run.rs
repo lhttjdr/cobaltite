@@ -1238,6 +1238,9 @@ run_rules! {
     /// [GC] Whether several literals in one operand count as their sum, one integer, or are separate operands, as with -std=acu.
     /// An item with the literal 0 behind it counts as the item where they are added together.
     literal_sums_apart: bool = "literals-of-add", |v| choice(v, &[("together", false), ("apart", true)]);
+    /// MOVE takes a level 66 of several items, or of a group, for a group, whose bytes are moved. Otherwise for an
+    /// alphanumeric item, as GnuCOBOL does.
+    renames_move_as_groups: bool = "renames-moves", |v| choice(v, &[("alphanumeric", false), ("group", true)]);
     /// Whether what ALTER changed in a section with a number from 50 is as at
     /// first again when control gets there from one with another number.
     renews_segments: bool = "independent-segments", |v| choice(v, &[("initial", true), ("as-left", false)]);

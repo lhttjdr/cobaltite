@@ -326,11 +326,6 @@ fn chain_values_cases() {
 #[test]
 fn level_66_cases() {
     rows_are_those_of("level_66_cases.txt", "move-arithmetic.tsv", "call_cases.rs::level_66_cases");
-    // The guide has the program of one of them.
-    let example = cases("level_66_cases.txt").into_iter().find(|c| c.title.starts_with("num-786-guide-mf ")).unwrap().source;
-    for page in [include_str!("../../../docs/using/move.md"), include_str!("../../../docs/zh/using/move.md"), include_str!("../../../docs/ja/using/move.md")] {
-        assert!(page.replace('\r', "").contains(&format!("```cobol\n{example}```")));
-    }
     all_ways("level_66_cases.txt", 15);
 }
 
@@ -479,16 +474,17 @@ fn all_ways(file: &str, least: usize) {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// The programs of docs/using/move.md are the cases CALLS-605, CALLS-617 and CALLS-615, which `call_cases` runs in the three ways, in each
-/// language, and the page has what they show (measured with cobc 3.2).
+/// The programs of docs/using/move.md are the cases CALLS-605, CALLS-617 and CALLS-615, which `call_cases` runs in the three ways, and `num-786-guide-mf`
+/// of `level_66_cases`, in each language, and the page has what they show (the first three measured with cobc 3.2).
 #[test]
 fn the_guide_on_move_measured() {
     let cases = cases("call_cases.txt");
-    let case = |id: &str| cases.iter().find(|c| c.title.starts_with(&format!("{id} "))).unwrap();
+    let of_level_66 = self::cases("level_66_cases.txt");
+    let case = |id: &str| cases.iter().chain(&of_level_66).find(|c| c.title.starts_with(&format!("{id} "))).unwrap();
     for page in [include_str!("../../../docs/using/move.md"), include_str!("../../../docs/zh/using/move.md"), include_str!("../../../docs/ja/using/move.md")] {
         let page = page.replace("\r\n", "\n");
         let programs: Vec<&str> = page.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap()).collect();
-        let expected = [case("calls-605"), case("calls-617"), case("calls-615")];
+        let expected = [case("calls-605"), case("calls-617"), case("calls-615"), case("num-786-guide-mf")];
         assert_eq!(programs, expected.map(|c| c.source.as_str()));
         assert!(expected.iter().flat_map(|c| c.out.lines()).all(|line| page.contains(&format!("`{line}`"))));
     }

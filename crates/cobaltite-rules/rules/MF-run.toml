@@ -109,6 +109,8 @@ size-error-bytes = "undefined"
 not-on-size-error-alone = "no-phrase"
 # Several literals in one operand are added together (the general rule; used only by GnuCOBOL).
 literals-of-add = "together"
+# A level 66 with THRU, or of a group, is "a group item" (HRLHLHPDF40L): MOVE takes its bytes.
+renames-moves = "group"
 # (HRLHLHSEGM01U006)
 independent-segments = "initial"
 # Intermediate code ends with run-time error 163 by default: the F run-time switch, on by default,
@@ -516,6 +518,7 @@ initialize-depending = "all"
 "run.size-error-bytes" = "manual"
 "run.not-on-size-error-alone" = "manual"
 "run.literals-of-add" = "manual"
+"run.renames-moves" = "manual"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "manual"
 "run.zoned-moves" = "manual"

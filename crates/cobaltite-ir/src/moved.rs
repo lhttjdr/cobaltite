@@ -364,11 +364,12 @@ pub(crate) fn of_chain(from: Seen, to: Seen, rules: &MoveRules, policy: &Policy)
 }
 
 /// Whether MOVE takes the item for a group: a group, and a level 66 which "RENAMES ... THRU" several items or renames a group (HRLHLHPDF40L;
-/// Enterprise COBOL 6.4 Language Reference, p. 257; X3.23-1985 in FIPS 21-2, PDF p. 271). cobc 3.2 takes a level 66 as an alphanumeric item (`is_gnucobol`).
-pub(crate) fn is_group_item(program: &sem::Program, item: sem::ItemId, is_gnucobol: bool) -> bool {
+/// Enterprise COBOL 6.4 Language Reference, p. 257; X3.23-1985 in FIPS 21-2, PDF p. 271). Without the rule `run.renames-moves = "group"` a level 66 is an
+/// alphanumeric item, as cobc 3.2 takes it.
+pub(crate) fn is_group_item(program: &sem::Program, item: sem::ItemId, renames_are_groups: bool) -> bool {
     let item = &program.items[item];
     match item.renames {
-        Some((first, last)) if !is_gnucobol => first != last || is_group_item(program, first, is_gnucobol),
+        Some((first, last)) if renames_are_groups => first != last || is_group_item(program, first, renames_are_groups),
         _ => item.is_group(),
     }
 }
@@ -378,7 +379,7 @@ impl Lowerer<'_> {
     pub(crate) fn traits(&self, p: &Place) -> Traits {
         let program = |i: sem::ItemId| (self.owner(p).program, i);
         let is_text = *p.kind == Kind::Text && p.part.is_none();
-        let is_item = |(program, i)| is_group_item(program, i, self.is_gnucobol());
+        let is_item = |(program, i)| is_group_item(program, i, self.rules.renames_move_as_groups);
         let is_binary_char = |(program, i): (&sem::Program, sem::ItemId)| match &program.items[i].usage {
             sem::Usage::Other(u) => u.split_whitespace().next().is_some_and(|u| ["BINARY-CHAR", "BINARY-SHORT", "BINARY-LONG", "BINARY-DOUBLE"].contains(&u)),
             _ => false,
@@ -392,10 +393,6 @@ impl Lowerer<'_> {
             is_comp_5: self.item_described(p).is_some_and(|i| is_comp_5(i, &p.kind)),
             in_table: p.item.map(program).and_then(|(program, i)| sem::moves::in_table(program, i, p.part.is_some())),
         }
-    }
-
-    pub(crate) fn is_gnucobol(&self) -> bool {
-        self.rules.surroundings == Surroundings::GnuCobol
     }
 
     /// What the dialect and the directives say of a MOVE at the statement `s`.
@@ -580,9 +577,10 @@ mod tests {
         assert!(results.valid, "{:?}", results.errors);
         let model = analyze(&results.tree.unwrap(), Options { rules: Rules::of(Dialect::Fujitsu), ..Options::of(Dialect::Fujitsu) });
         let program = &model.programs[0];
-        let is_group = |name: &str, is_gnucobol: bool| is_group_item(program, program.items.iter().position(|i| i.name.as_deref() == Some(name)).unwrap(), is_gnucobol);
-        assert_eq!(["R", "G", "B", "A", "K", "E"].map(|n| is_group(n, false)), [true, true, false, true, true, false]);
-        assert_eq!(["R", "G", "B", "A", "K", "E"].map(|n| is_group(n, true)), [true, true, false, false, false, false]);
-        assert_ne!(program.settings.rules.run.surroundings, Some(Surroundings::GnuCobol));
+        let is_group = |name: &str, renames_are_groups: bool| is_group_item(program, program.items.iter().position(|i| i.name.as_deref() == Some(name)).unwrap(), renames_are_groups);
+        assert_eq!(["R", "G", "B", "A", "K", "E"].map(|n| is_group(n, true)), [true, true, false, true, true, false]);
+        assert_eq!(["R", "G", "B", "A", "K", "E"].map(|n| is_group(n, false)), [true, true, false, false, false, false]);
+        assert_eq!(program.settings.rules.run.renames_move_as_groups, Some(true));
+        assert_eq!(Rules::of(Dialect::GnuCobol).run.renames_move_as_groups, Some(false));
     }
 }

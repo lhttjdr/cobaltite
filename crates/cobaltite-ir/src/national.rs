@@ -548,7 +548,7 @@ impl Lowerer<'_> {
         }
         place.item.is_none_or(|i| {
             let program = self.owner(place).program;
-            crate::moved::is_group_item(program, i, self.is_gnucobol()) || program.items[i].renames.is_some_and(|(first, last)| first != last)
+            crate::moved::is_group_item(program, i, self.rules.renames_move_as_groups) || program.items[i].renames.is_some_and(|(first, last)| first != last)
         })
     }
 
