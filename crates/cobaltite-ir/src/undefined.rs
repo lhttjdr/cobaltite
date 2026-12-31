@@ -240,15 +240,6 @@ pub fn has_tracked_items(program: &Program) -> bool {
     program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || !program.followed_numbers.is_empty() || accepted(program).next().is_some()
 }
 
-/// An INITIALIZE which fills nothing does nothing in a program without marks.
-pub(crate) fn drop_passes(program: &mut Program) {
-    if !has_tracked(program) {
-        for b in &mut program.blocks {
-            b.operations.retain(|(o, _)| !matches!(o, Operation::PassOver { .. }));
-        }
-    }
-}
-
 /// [MF] The items of ACCEPT ... FROM ENVIRONMENT, which are undefined when the variable is not there.
 pub fn accepted(program: &Program) -> impl Iterator<Item = &Place> {
     let is_mf = program.rules.surroundings == Surroundings::MicroFocus;
@@ -351,7 +342,6 @@ pub fn is_followed(operation: &Operation) -> bool {
             | Operation::Alter { .. }
             | Operation::Switch { .. }
             | Operation::ForgetException
-            | Operation::PassOver { .. }
             | Operation::Shares { .. }
     )
 }
@@ -829,7 +819,7 @@ fn reads_unasked(operation: &Operation) -> bool {
         Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Display { .. } | Operation::Fill { .. }
         | Operation::CheckOccurrences { .. } | Operation::Open { .. } | Operation::Close { .. } | Operation::DeleteFile { .. }
         | Operation::Read { .. } | Operation::Write { .. } | Operation::Rewrite { .. } | Operation::Delete { .. } | Operation::Start { .. }
-        | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::Alter { .. } | Operation::Switch { .. } | Operation::ForgetException | Operation::PassOver { .. }
+        | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::Alter { .. } | Operation::Switch { .. } | Operation::ForgetException
         | Operation::Shares { .. } | Operation::Accept { .. } | Operation::Point { .. } | Operation::PointBy { .. } | Operation::Allocate { .. }
         | Operation::Free { .. } | Operation::SetObject { .. } | Operation::SetClass { .. } | Operation::Pause { .. } | Operation::Count(_)
         | Operation::Fail(_) | Operation::Sql(_) | Operation::Cancel { .. } => false,
@@ -981,7 +971,7 @@ pub fn stored_into<'a>(program: &Program, operation: &'a Operation) -> Vec<&'a P
         // What is put into an item from the screen, where it is put.
         | Operation::AcceptOnScreen(_) | Operation::DisplayOnScreen(_) | Operation::CallForScreen(_)
         // Nothing of the program is stored.
-        | Operation::Display { .. } | Operation::FreeRecordLocks | Operation::ForgetException | Operation::PassOver { .. } | Operation::Switch { .. }
+        | Operation::Display { .. } | Operation::FreeRecordLocks | Operation::ForgetException | Operation::Switch { .. }
         | Operation::Alter { .. } | Operation::Print { .. } | Operation::PrintPage { .. } | Operation::Shares { .. }
         | Operation::Cancel { .. } => Vec::new(),
     }

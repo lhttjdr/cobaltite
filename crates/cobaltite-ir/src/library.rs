@@ -86,7 +86,7 @@ fn puts_text(program: &Program, name: &[u8]) -> bool {
         Operation::Fill { pieces, .. } => pieces_have(pieces),
         Operation::Allocate { first, pieces, .. } => first.as_ref().is_some_and(has) || pieces_have(pieces),
         Operation::Count(_) | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Accept { .. } | Operation::Display { .. }
-        | Operation::Pause { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException | Operation::PassOver { .. }
+        | Operation::Pause { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException
         | Operation::CheckOccurrences { .. } | Operation::Switch { .. } | Operation::SetObject { .. } | Operation::SetClass { .. }
         | Operation::Point { .. } | Operation::PointBy { .. } | Operation::Free { .. } | Operation::Tally { .. } | Operation::Convert { .. }
         | Operation::Alter { .. } | Operation::Open { .. } | Operation::Close { .. } | Operation::DeleteFile { .. } | Operation::Read { .. }

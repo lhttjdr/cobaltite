@@ -2228,8 +2228,10 @@ goback.
 | `READ` 或 `ACCEPT` 与使用之间的语句 | 以前的 Cobaltite | 现在 |
 | --- | --- | --- |
 | **`SORT`、`MERGE`、`RETURN AT END`、表的 `SORT`、`ALLOCATE` 和 `FREE`、`CANCEL`、`XML PARSE`、报表的 `INITIATE` 到 `TERMINATE`、带参数的节的 `PERFORM`** | 按字节中的内容继续运行 | 在使用处停止 |
-| 含有 `FILLER`、索引数据项或指针的组的 `INITIALIZE`，或带 `REPLACING` 的 `INITIALIZE`；之后使用整个组，包括 `WRITE` | 继续运行，没有消息 | 继续运行，并给出警告：`INITIALIZE` 不改变这些数据项，带 `REPLACING` 时也不改变其他类别的数据项（第 351 页；HRLHLHPDF90B）。带 `HOSTFD` 时，如果记录在 `OPEN` 或 `READ` 之后没有被填入内容，运行仍然停止 |
-| **在屏幕上 `DISPLAY` 这样的字节，如 `DISPLAY G AT 0101`；屏幕的 `DISPLAY`、`ACCEPT` 或 `CALL` 用这样的数据项作下标、位置或长度，如 `DISPLAY E(GN) AT 0101`** | 显示这些字节，或采用字节恰好指到的元素 | 在该语句停止。以 `CBL_ALLOC_MEM` 的新内存作这种下标时也一样 |
+| 含有 `FILLER`、索引数据项或指针的组的 `INITIALIZE`，或带 `REPLACING` 的 `INITIALIZE`；之后使用它没有改变的内容或整个组，包括 `WRITE` | 继续运行，没有消息 | 继续运行，并给出警告：`INITIALIZE` 不改变这些数据项，带 `REPLACING` 时也不改变其他类别的数据项（第 351 页；HRLHLHPDF90B）。如果 `INITIALIZE` 没有可填的数据项，例如对没有数字项的组使用 `REPLACING NUMERIC`，它什么也不做：使用时运行仍然停止。带 `HOSTFD` 时，如果记录在 `OPEN` 或 `READ` 之后没有被填入内容，运行仍然停止 |
+| **在屏幕上 `DISPLAY` 这样的字节，如 `DISPLAY G AT 0101`；屏幕的 `DISPLAY`、`ACCEPT` 或 `CALL` 用这样的数据项作下标、位置或长度，如 `DISPLAY E(GN) AT 0101`** | 显示这些字节，或采用字节恰好指到的元素 | 在该语句停止 |
+| 以 `CBL_ALLOC_MEM` 的新内存作这种下标 | 停止，消息为 `a subscript of E is 0, and has to be from 1 to 3` | 停止，消息为 `K is used, but what is in it is not known` |
+| **在某个位置 `ACCEPT` 这样的字节，如 `ACCEPT G AT 0101`，而没有输入任何内容** | 当作已有值 | 在下一次使用处停止：`ACCEPT` 没有存入任何内容 |
 | **Java：`UNSAFE_NULL=YES` 时得到 NULL，之后是 `CANCEL`、`SORT`、`FREE`，或其所在记录的 `INITIALIZE ... REPLACING`** | 显示宿主变量中原有的内容 | 在使用处停止，与 `run` 相同 |
 | **Java，带 `HOSTFD` 的 Micro Focus：把较短记录的其余部分作为节的 `PERFORM` 的参数** | 该节显示这些字节 | 在 `PERFORM` 处停止，与 `run` 相同 |
 | 程序含有 `CANCEL`、`SORT`、`FREE` 或屏幕上的 `DISPLAY` 而没有 `CALL` 时，这些字节的 `MOVE` | 在 `MOVE` 处停止 | 继续运行，在使用副本处停止。程序含有 `STRING`、`UNSTRING`、`INSPECT`、`XML` 或 `JSON` 语句、报表、屏幕上的 `ACCEPT` 或带参数的节时，仍在 `MOVE` 处停止 |
@@ -2282,7 +2284,7 @@ goback.
 warning: R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md)
 ```
 
-如果在 `INITIALIZE` 之前写 `MOVE SPACES TO R`，则没有警告。
+该行给出这些字节被使用的次数，直到某条语句向其中存入内容为止。接受 `UFI041` 时的警告也这样计数。如果在 `INITIALIZE` 之前写 `MOVE SPACES TO R`，则没有警告。
 
 下面的 Micro Focus 程序用 `cobaltite run --dialect MF --format FREE NOVAR.cbl` 运行时，以前显示 `g` 的 4 个字节。现在它在 `DISPLAY` 处停止，消息为 `G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined`：
 

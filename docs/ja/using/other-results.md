@@ -2228,8 +2228,10 @@ goback.
 | `READ` や `ACCEPT` と使用の間にある文 | 以前の Cobaltite | 現在 |
 | --- | --- | --- |
 | **`SORT`、`MERGE`、`RETURN AT END`、表の `SORT`、`ALLOCATE` と `FREE`、`CANCEL`、`XML PARSE`、報告書の `INITIATE` から `TERMINATE` まで、パラメーターのある節の `PERFORM`** | バイトの中身のまま続いた | 使うところで止まる |
-| `FILLER`、指標データ項目、ポインターのある集団の `INITIALIZE`、または `REPLACING` 付きの `INITIALIZE`。その後で集団全体を使う（`WRITE` も） | 何も言わずに続いた | 続き、警告を出す：`INITIALIZE` はこれらの項目を変えず、`REPLACING` ではほかの類の項目も変えない（351 ページ、HRLHLHPDF90B）。`HOSTFD` で、`OPEN` や `READ` の後に何も入れられていないレコードは、これまでどおり実行を止める |
-| **そのようなバイトの画面への `DISPLAY`（`DISPLAY G AT 0101` など）。画面の `DISPLAY`、`ACCEPT`、`CALL` で、そのような項目を添字、位置、長さに使う（`DISPLAY E(GN) AT 0101` など）** | そのまま表示した、またはバイトがたまたま示す要素を使った | その文で止まる。`CBL_ALLOC_MEM` の新しいメモリをこのような添字に使う場合も同じ |
+| `FILLER`、指標データ項目、ポインターのある集団の `INITIALIZE`、または `REPLACING` 付きの `INITIALIZE`。その後で、変わらなかったものか集団全体を使う（`WRITE` も） | 何も言わずに続いた | 続き、警告を出す：`INITIALIZE` はこれらの項目を変えず、`REPLACING` ではほかの類の項目も変えない（351 ページ、HRLHLHPDF90B）。数字項目のない集団への `REPLACING NUMERIC` のように、入れる項目がない `INITIALIZE` は何もしない：使うところで、これまでどおり実行が止まる。`HOSTFD` で、`OPEN` や `READ` の後に何も入れられていないレコードは、これまでどおり実行を止める |
+| **そのようなバイトの画面への `DISPLAY`（`DISPLAY G AT 0101` など）。画面の `DISPLAY`、`ACCEPT`、`CALL` で、そのような項目を添字、位置、長さに使う（`DISPLAY E(GN) AT 0101` など）** | そのまま表示した、またはバイトがたまたま示す要素を使った | その文で止まる |
+| `CBL_ALLOC_MEM` の新しいメモリをこのような添字に使う | `a subscript of E is 0, and has to be from 1 to 3` で止まった | `K is used, but what is in it is not known` で止まる |
+| **そのようなバイトを位置付きの `ACCEPT`（`ACCEPT G AT 0101` など）で受け取り、何も入力しない** | 値があるものとした | 次に使うところで止まる：`ACCEPT` は何も入れていない |
 | **Java：`UNSAFE_NULL=YES` で NULL を受け取った後の `CANCEL`、`SORT`、`FREE`、またはそのレコードの `INITIALIZE ... REPLACING`** | ホスト変数にあった内容を表示した | `run` と同じく、使うところで止まる |
 | **Java、`HOSTFD` 付きの Micro Focus：短いレコードの残りを、節の `PERFORM` の引数にする** | 節がそのバイトを表示した | `run` と同じく、`PERFORM` で止まる |
 | `CANCEL`、`SORT`、`FREE`、画面への `DISPLAY` があり `CALL` のないプログラムでの、そのようなバイトの `MOVE` | `MOVE` で止まった | 続き、写した先を使うところで止まる。`STRING`、`UNSTRING`、`INSPECT`、`XML` や `JSON` の文、報告書、画面の `ACCEPT`、パラメーターのある節があれば、これまでどおり `MOVE` で止まる |
@@ -2282,7 +2284,7 @@ goback.
 warning: R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md)
 ```
 
-`INITIALIZE` の前に `MOVE SPACES TO R` を書けば、警告は出ません。
+この行には、文が何かを入れるまでに、そのようなバイトを使った回数が付きます。受け入れた `UFI041` の警告も同じように数えます。`INITIALIZE` の前に `MOVE SPACES TO R` を書けば、警告は出ません。
 
 次の Micro Focus のプログラムは、`cobaltite run --dialect MF --format FREE NOVAR.cbl` で `g` の 4 バイトを表示していました。現在は `DISPLAY` で `G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined` と出して止まります。
 

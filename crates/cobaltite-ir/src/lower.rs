@@ -1248,7 +1248,6 @@ fn program<'a>(
     // Of the files of `program`, which are those of `l` in their order; one of another program is no file of `p`.
     let global: Vec<bool> = l.files.iter().enumerate().filter(|(_, f)| f.is_some()).map(|(i, _)| p.files.get(i).is_none_or(|f| f.global)).collect();
     program.followed_numbers = crate::undefined::followed_numbers(&program, &global);
-    crate::undefined::drop_passes(&mut program);
     program.carries_undefined = crate::undefined::carries_marks(&program);
     // The first which is no prototype and no function starts the run.
     if is_function || model.programs[..id].iter().any(|q| !q.is_prototype() && !sem::user_functions::is_function(q)) {
@@ -1499,7 +1498,7 @@ impl<'a> Lowerer<'a> {
             Operation::Markup(_) | Operation::Outside(_) | Operation::AcceptOnScreen(_) => has_items,
             // Arithmetic rounds or cuts by its own rules, and the others put no number into an item.
             Operation::Count(_) | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Display { .. }
-            | Operation::Pause { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException | Operation::PassOver { .. }
+            | Operation::Pause { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException
             | Operation::CheckOccurrences { .. } | Operation::Switch { .. } | Operation::SetObject { .. }
             | Operation::SetClass { .. } | Operation::Point { .. } | Operation::PointBy { .. } | Operation::Allocate { .. }
             | Operation::Free { .. } | Operation::Fill { .. } | Operation::String { .. } | Operation::Tally { .. }

@@ -344,7 +344,6 @@ pub(crate) fn operands(operation: &Operation) -> Uses<'_> {
         | Operation::Unlock { .. }
         | Operation::FreeRecordLocks
         | Operation::ForgetException
-        | Operation::PassOver { .. }
         | Operation::CheckOccurrences { .. }
         | Operation::Switch { .. }
         | Operation::Allocate { .. }
@@ -617,7 +616,6 @@ pub fn receivers(operation: &Operation) -> Vec<(&Place, Option<&Expression>)> {
         | Operation::Unlock { .. }
         | Operation::FreeRecordLocks
         | Operation::ForgetException
-        | Operation::PassOver { .. }
         | Operation::CheckOccurrences { .. }
         | Operation::Switch { .. }
         | Operation::Allocate { .. }

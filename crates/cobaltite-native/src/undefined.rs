@@ -386,12 +386,6 @@ pub unsafe extern "C" fn cbl_passed_over(ctx: *mut Ctx, ptr: *const u8, len: u64
     ctx.undefined.marks.pass_over(ptr as usize..ptr as usize + len as usize, &ctx.meta.texts[name as usize]);
 }
 
-/// Whether an item has a value: none of its bytes is undefined or not known.
-#[no_mangle]
-pub unsafe extern "C" fn cbl_has_value(ctx: *mut Ctx, ptr: *const u8, len: u64) -> bool {
-    (*ctx).undefined.has_nothing(ptr, len as usize)
-}
-
 /// [MF] The item for the result of a function of the user, which is activated next: it has no value until the function gives it one
 /// (UCA081). `text` tells so.
 #[no_mangle]

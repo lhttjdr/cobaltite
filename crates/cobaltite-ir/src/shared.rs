@@ -197,7 +197,6 @@ fn pairs(family: Overlapping, statement: &str, operation: &Operation, is_copy: b
         | Operation::Unlock { .. }
         | Operation::FreeRecordLocks { .. }
         | Operation::ForgetException { .. }
-        | Operation::PassOver { .. }
         | Operation::CheckOccurrences { .. }
         | Operation::Switch { .. }
         | Operation::SetObject { .. }

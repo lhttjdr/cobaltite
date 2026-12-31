@@ -382,11 +382,9 @@ impl Lowerer<'_> {
                 self.initialize_by_moves(&place, item, replacing.as_deref().unwrap_or_default(), &phrases, sets_pointers, &mut steps, s)?;
             } else {
                 let pieces = self.owner(&place).initial(item, &replacing, &phrases, sets_pointers)?;
-                steps.push(match pieces.is_empty() {
-                    // As with REPLACING of a category which no item has. Where nothing can be undefined it is dropped at the end.
-                    true => Step::PassOver { to: place.clone() },
-                    false => Step::Fill { to: place.clone(), pieces },
-                });
+                if !pieces.is_empty() {
+                    steps.push(Step::Fill { to: place.clone(), pieces });
+                }
                 self.initialize_bits(&place, item, replacing.as_deref(), &mut steps, s)?;
             }
             if sets_pointers && !addresses.is_empty() {

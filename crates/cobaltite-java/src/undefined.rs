@@ -513,25 +513,6 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    /// INITIALIZE which fills nothing, as `pass_over` of the interpreter: where the item is not there, or a subscript of it has no value, nothing is
-    /// passed over. An item whose area is not translated has no use which is.
-    pub(crate) fn pass_over(&mut self, to: &Place) -> Result<()> {
-        if !self.can_have_marks(to) || self.watched_area(to).is_err() {
-            return Ok(());
-        }
-        let mut values = vec!["Cobol.hasMarks()".to_string()];
-        for p in cobaltite_ir::checks::tells_where(to) {
-            values.extend(self.look_at_bytes(Bytes::HasValue, Form::Condition, p, "", |t| t.watched_area(p))?);
-        }
-        let name = crate::encoded::quoted_text(&to.name);
-        if let Some(line) = self.look_at_bytes(Bytes::PassedOver, Form::Before, to, &name, |t| t.watched_area(to))? {
-            self.method.open(&format!("if ({})", values.join(" && ")));
-            self.method.line(line);
-            self.method.close("");
-        }
-        Ok(())
-    }
-
     /// After READ has put a record into the area `area`.
     pub fn read_to(&self, file: FileId, area: &str) -> Option<String> {
         let name = &self.fields.files[file];

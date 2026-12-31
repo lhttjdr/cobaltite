@@ -2652,7 +2652,6 @@ impl<'a> Machine<'a> {
             }
             Operation::Pause { text } => self.pause(text)?,
             Operation::Accept { to, from } => self.accept(to, *from)?,
-            Operation::PassOver { to } => self.pass_over(to)?,
             Operation::Fill { to, pieces } => {
                 let range = self.range(to)?;
                 self.undefined.pass_over(range.clone(), &to.name);
@@ -2829,23 +2828,6 @@ impl<'a> Machine<'a> {
             Err(Problem::Text(_) | Problem::Fault(_)) => Ok(None),
             Err(e @ Problem::Output(_)) => Err(e),
         }
-    }
-
-    /// INITIALIZE which fills nothing. Where the item is not there, or a subscript of it has no value, nothing is passed over.
-    fn pass_over(&mut self, to: &Place) -> Result1<()> {
-        if self.undefined.is_empty() || !undefined::is_watched(&self.programs[self.current.program], to) {
-            return Ok(());
-        }
-        for p in cobaltite_ir::checks::tells_where(to) {
-            match self.range_if_there(p)? {
-                Some(range) if !self.undefined.has_any(&range) && self.unknown.first(&range).is_none() => {}
-                _ => return Ok(()),
-            }
-        }
-        if let Some(range) = self.range_if_there(to)? {
-            self.undefined.pass_over(range, &to.name);
-        }
-        Ok(())
     }
 
     /// Before the receiver `n` of an operation is found, if its looks wait for its turn (`cobaltite_ir::when::first_at_turn`): none of the

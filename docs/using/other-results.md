@@ -2224,8 +2224,10 @@ Who is affected:
 | Statement between the `READ` or `ACCEPT` and the use | An earlier Cobaltite | Now |
 | --- | --- | --- |
 | **`SORT`, `MERGE`, `RETURN AT END`, `SORT` of a table, `ALLOCATE` and `FREE`, `CANCEL`, `XML PARSE`, `INITIATE` to `TERMINATE` of a report, `PERFORM` of a section with parameters** | Went on with what was in the bytes | Stops at the use |
-| `INITIALIZE` of a group with `FILLER`, an index data item or a pointer, or with `REPLACING`; then a use of the whole group, also `WRITE` of it | Went on without a word | Goes on, with a warning: `INITIALIZE` leaves these items, and with `REPLACING` those of the other categories, as they were (p. 351; HRLHLHPDF90B). With `HOSTFD`, a record which nothing has filled since the `OPEN` or `READ` stops the run, as before |
-| **`DISPLAY` of such bytes on the screen, as `DISPLAY G AT 0101`; `DISPLAY`, `ACCEPT` or `CALL` for the screen with such an item as subscript, position or length, as `DISPLAY E(GN) AT 0101`** | Showed them, or took the element which the bytes happened to give | Stops at the statement. New memory of `CBL_ALLOC_MEM` as such a subscript is the same |
+| `INITIALIZE` of a group with `FILLER`, an index data item or a pointer, or with `REPLACING`; then a use of what it left as it was, or of the whole group, also `WRITE` of it | Went on without a word | Goes on, with a warning: `INITIALIZE` leaves these items, and with `REPLACING` those of the other categories, as they were (p. 351; HRLHLHPDF90B). An `INITIALIZE` which fills nothing, as `REPLACING NUMERIC` for a group without a number, does nothing: the use stops the run, as before. With `HOSTFD`, a record which nothing has filled since the `OPEN` or `READ` stops the run, as before |
+| **`DISPLAY` of such bytes on the screen, as `DISPLAY G AT 0101`; `DISPLAY`, `ACCEPT` or `CALL` for the screen with such an item as subscript, position or length, as `DISPLAY E(GN) AT 0101`** | Showed them, or took the element which the bytes happened to give | Stops at the statement |
+| New memory of `CBL_ALLOC_MEM` as such a subscript | Stopped with `a subscript of E is 0, and has to be from 1 to 3` | Stops with `K is used, but what is in it is not known` |
+| **`ACCEPT` of such bytes at a position, as `ACCEPT G AT 0101`, where nothing is typed** | Took them as given | Stops at the next use: the `ACCEPT` stored nothing |
 | **Java: a NULL with `UNSAFE_NULL=YES`, then `CANCEL`, `SORT`, `FREE`, or `INITIALIZE ... REPLACING` of its record** | Showed what was in the host variable | Stops at the use, as `run` |
 | **Java, Micro Focus with `HOSTFD`: the rest of a shorter record as an argument of a `PERFORM` of a section** | The section showed the bytes | Stops at the `PERFORM`, as `run` |
 | `MOVE` of such bytes in a program with `CANCEL`, `SORT`, `FREE` or `DISPLAY` on the screen, without `CALL` | Stopped at the `MOVE` | Goes on, and stops where the copy is used. With `STRING`, `UNSTRING`, `INSPECT`, `XML` or `JSON` statements, a report, `ACCEPT` on the screen or a section with parameters it stops at the `MOVE` as before |
@@ -2278,7 +2280,7 @@ With `INITIALIZE R` before the last `DISPLAY` the program goes on and shows `ALL
 warning: R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md)
 ```
 
-With `MOVE SPACES TO R` before the `INITIALIZE` nothing is told.
+The line has how often such bytes were used, until a statement stores something there. The warning of an accepted `UFI041` counts the same way. With `MOVE SPACES TO R` before the `INITIALIZE` nothing is told.
 
 This program of Micro Focus, with `cobaltite run --dialect MF --format FREE NOVAR.cbl`, showed the 4 bytes of `g`. Now it stops at the `DISPLAY` with `G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined`:
 

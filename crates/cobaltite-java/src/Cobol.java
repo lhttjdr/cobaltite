@@ -6514,30 +6514,6 @@ final class Cobol {
         }
     }
 
-    /** Whether some bytes are undefined. */
-    static boolean hasMarks() {
-        return !undefined.isEmpty();
-    }
-
-    /** Whether an item has a value: none of its bytes is undefined or not known. */
-    static boolean hasValue(Area area) {
-        return marksOf(area).isEmpty() && unknownWhy(area) == null;
-    }
-
-    /** The same for one which need not be there, and then has none. */
-    static boolean hasValueIfFound(Supplier<Area> area) {
-        Area found = areaIfFound(area);
-        return found != null && hasValue(found);
-    }
-
-    /** INITIALIZE which fills nothing of an area which need not be there. */
-    static void passedOverIfFound(Supplier<Area> area, String name) {
-        Area found = areaIfFound(area);
-        if (found != null) {
-            passedOver(found, name);
-        }
-    }
-
     /** An area whose storage is there too. */
     private static Area areaIfFound(Supplier<Area> area) {
         return ifFound(() -> {

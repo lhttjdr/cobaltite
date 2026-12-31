@@ -531,7 +531,6 @@ impl<'a> Translator<'a> {
             | Operation::Unlock { .. }
             | Operation::FreeRecordLocks
             | Operation::ForgetException
-            | Operation::PassOver { .. }
             | Operation::Fill { .. }
             | Operation::String { .. }
             | Operation::Unstring { .. }
@@ -742,10 +741,6 @@ impl<'a> Translator<'a> {
         let mut of_copies: Vec<&'a Operation> = Vec::new();
         let mut copied: Vec<&'a Operation> = Vec::new();
         for o in self.after_held(s)? {
-            if let Operation::PassOver { to } = o {
-                self.pass_over(to)?;
-                continue;
-            }
             // The looks for those copies stand where the copies are written.
             if crate::areas::fast_copy(o).is_some() {
                 of_copies.push(o);

@@ -6335,6 +6335,42 @@ stop run.
 in
 00000
 --- told A is used, with bytes which INITIALIZE of R left as they were
+=== CHK-192d initialize-index-and-pointer: INITIALIZE R leaves an index data item and a pointer as READ left them, and WRITE R (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java read
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 ix usage index.
+ 03 q usage pointer.
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+close f.
+open extend f.
+initialize r.
+write r.
+display "after".
+stop run.
+--- out
+in
+after
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value
 === CHK-193a initialize-write: INITIALIZE R and WRITE R, whose FILLER READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
@@ -8111,9 +8147,10 @@ program-id. M.
 data division.
 working-storage section.
 01 vn pic x(6) value "NOPE_X".
-01 g pic x(8).
+01 g pic x(10).
 01 r redefines g.
  03 q usage pointer.
+ 03 b pic 9(2).
 procedure division.
 main section.
 accept g from environment vn.
@@ -8139,9 +8176,10 @@ program-id. M.
 data division.
 working-storage section.
 01 vn pic x(6) value "NOPE_X".
-01 g pic x(8).
+01 g pic x(10).
 01 r redefines g.
  03 q usage pointer.
+ 03 b pic 9(2).
 procedure division.
 main section.
 accept g from environment vn.
@@ -8158,8 +8196,8 @@ in
 set
 set
 --- told Q is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
-=== CHK-262 initialize-nothing-of-the-category: INITIALIZE R REPLACING NUMERIC, where R has no number, passes over all of R, and then R (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
---- status 0 dialect IBM run yes compiled yes java yes
+=== CHK-262 initialize-nothing-of-the-category: INITIALIZE R REPLACING NUMERIC, where R has no number, does nothing, and then R (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status stops dialect IBM run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -8188,8 +8226,7 @@ display "[" r "]".
 stop run.
 --- out
 in
-[GH          ]
---- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+--- told R is used, but READ left it undefined
 === CHK-263a initialize-nothing-out-of-the-table: INITIALIZE WE(I) REPLACING NUMERIC, WE has no number and I is 0 (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
@@ -8222,8 +8259,8 @@ stop run.
 --- out
 in
 on
-=== CHK-263b initialize-nothing-behind-its-subscript: INITIALIZE I WE(I) REPLACING NUMERIC sets I, which was 2, and passes over WE(2); then WE(2) (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
---- status 0 dialect IBM run yes compiled yes java yes
+=== CHK-263b initialize-nothing-behind-its-subscript: INITIALIZE I WE(I) REPLACING NUMERIC sets I, which was 2, and nothing of WE; then WE(2) (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status stops dialect IBM run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -8253,8 +8290,7 @@ display i "[" we(2) "]".
 stop run.
 --- out
 in
-0[  ]
---- told WE is used, with bytes which INITIALIZE of WE left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+--- told WE is used, but READ left it undefined
 === CHK-263c initialize-nothing-by-an-undefined-subscript: INITIALIZE WE(J) REPLACING NUMERIC, READ left J undefined; then WE(2) (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
 --- status stops dialect IBM run yes compiled yes java yes
 --- source

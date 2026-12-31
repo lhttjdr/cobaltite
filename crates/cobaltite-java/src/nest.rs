@@ -426,7 +426,7 @@ fn operation(o: &mut Operation, f: Change) {
             place(&mut p.b, f);
         }),
         Operation::PrintPage { .. } | Operation::Fail(_) | Operation::SaveFrame(_) | Operation::RestoreFrame(_) => {}
-        Operation::Accept { to, .. } | Operation::Fill { to, .. } | Operation::PassOver { to } => place(to, f),
+        Operation::Accept { to, .. } | Operation::Fill { to, .. } => place(to, f),
         Operation::Display { items, .. } | Operation::Cancel { programs: items } => {
             items.iter_mut().for_each(|i| operand(i, f));
         }

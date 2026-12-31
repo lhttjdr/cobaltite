@@ -21,9 +21,6 @@ pub(crate) enum Step {
     Constant { from: Operand, to: Vec<Place> },
     /// Bytes which are known now.
     Fill { to: Place, pieces: Vec<(usize, Vec<u8>)> },
-    /// Nothing is filled, see [`Operation::PassOver`]. It stands before the other steps: none of them has changed then where the item is, and
-    /// nothing is held for it.
-    PassOver { to: Place },
     /// A MOVE to one item. `is_dbcs`: of a DBCS literal of Micro Focus.
     Move { from: Operand, to: Place, node: Rc<Tree>, is_dbcs: bool },
     /// [MF] A MOVE of an item to a bit data item.
@@ -44,7 +41,7 @@ impl Step {
             }
         }
         match self {
-            Step::Check { cut: _, name: _ } | Step::PassOver { to: _ } => (None, Vec::new()),
+            Step::Check { cut: _, name: _ } => (None, Vec::new()),
             Step::Copy { from, to, item: _ } => (Some(from), vec![to]),
             Step::Constant { from, to } => (item(from), to.iter_mut().collect()),
             Step::Fill { to, pieces: _ } => (None, vec![to]),
@@ -66,7 +63,6 @@ impl Lowerer<'_> {
     /// Adds the operations of an INITIALIZE. Where the page wants its operands to be found once, each subscript, start and length which a
     /// receiver before its last use can change is held first, for all steps which use it.
     pub(crate) fn add_steps(&mut self, mut steps: Vec<Step>, s: &Rc<Tree>) -> Result<()> {
-        steps.sort_by_key(|step| !matches!(step, Step::PassOver { .. }));
         if self.finds_items_once() {
             let mut found = Found::default();
             for step in &mut steps {
@@ -94,7 +90,6 @@ impl Lowerer<'_> {
                 Step::Check { cut, name } => self.add(Operation::CheckOccurrences { cut, name }, s),
                 Step::Copy { from, to, item: _ } => self.add(Operation::Move { from: Operand::Item(from), to: vec![to] }, s),
                 Step::Constant { from, to } => self.add(Operation::Move { from, to }, s),
-                Step::PassOver { to } => self.add(Operation::PassOver { to }, s),
                 Step::Fill { to, pieces } => self.add(Operation::Fill { to, pieces }, s),
                 Step::Move { from, to, node, is_dbcs } => {
                     let before = self.moved_dbcs_literal.replace(is_dbcs);
