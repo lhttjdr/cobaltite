@@ -69,7 +69,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 
 ### Moves which another statement makes
 
-Cases: MDR-700 to MDR-724 of [cases/mf-directives.tsv](cases/mf-directives.tsv), SCR-300 to SCR-306 of [cases/screens.tsv](cases/screens.tsv).
+Cases: MDR-700 to MDR-725 of [cases/mf-directives.tsv](cases/mf-directives.tsv), SCR-300 to SCR-306 of [cases/screens.tsv](cases/screens.tsv).
 
 **A statement whose page has it store by `MOVE` asks what a written `MOVE` asks: the guard of `HOST-NUMMOVE` and the cut of `TRUNC"ACU"`.** Neither page of the two directives names a statement but `MOVE` (HRCDRHCDIR8U, GUID-04C1CFF2), so the page of the statement decides:
 
@@ -119,7 +119,9 @@ One rule, without exceptions by statement: who calls `move_to` for a move which 
 - `routine_block` of `java/src/reports.rs` sets `self.method.lines.current` to the place of each operation, and to that of the end of the block. Without it the guard of a report stops in Java without a position, where `run` tells that of the clause.
 - Nothing for the screen: Java refuses it.
 
-**What stops, and when.** The words are those of `MOVE`: `not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number`, when the statement is executed, before the receiver changes. With `SPZERO` spaces have the second text of `check_moved`; `run` alone, as the others refuse `SPZERO` (MDR-723, SCR-306). Asked is an elementary number of `USAGE DISPLAY` as a whole; a part, a group, a counter and a number of another usage are not.
+**Tests.** Each `MDR` row is one or more programs of `directive_cases.txt`, which runs the three ways. The `SCR` rows need a test function of their own in `screen_cases.rs`, for `run` and compiled programs: `STOPS` of `screen_cases.txt` is for the points of the screen alone, and three of the programs have no `ACCEPT`.
+
+**What stops, and when.** The words are those of `MOVE`: `not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number`, when the statement is executed, before the receiver changes. With `SPZERO` spaces have the second text of `check_moved`; `run` alone, as the others refuse `SPZERO` (MDR-723, SCR-306). A `SOURCE` clause is no statement, and `SPZERO` is not asked for it: spaces have the first text there (MDR-725). Asked is an elementary number of `USAGE DISPLAY` as a whole; a part, a group, a counter and a number of another usage are not.
 
 | Who is affected | Before | Now | Remedy, tried |
 | --- | --- | --- | --- |

@@ -103,6 +103,8 @@ So a `USE` without `GLOBAL` of a program between the two does not count (MDR-650
 
 What does not wait: `START`, `REWRITE` and `DELETE` (MDR-606), as the page names `READ`; and `SORT` and `MERGE USING`, which read without a phrase: their files are open `WITH LOCK` (HRLHLHPDFC04), so no other one has a lock there (MDR-657).
 
+**Tests.** The rows are programs of `directive_cases.txt`; MDR-604 needs two runs at once and belongs into `two_runs.rs`: each organization, both orders of the two `READ`s, and each way beside each. That the reader waits is shown by asking whether it still runs before the holder goes on, not by its end alone.
+
 A wait inside one run stays the refusal "so for ever", when the `READ` is executed; with another run it waits as before ([files-between-runs.md](files-between-runs.md)).
 
 **What changes for programs which run:**
