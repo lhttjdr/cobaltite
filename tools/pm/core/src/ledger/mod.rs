@@ -14,7 +14,7 @@ pub(crate) use apply::{pass, read};
 pub use export::Export;
 pub(crate) use export::{commit, foreign, waits, write_all, write_changed};
 pub(crate) use parse::claims;
-pub use snapshot::Snapshot;
+pub use snapshot::{MARK, Snapshot};
 
 use crate::rows::Tx;
 use crate::{Result, bad};

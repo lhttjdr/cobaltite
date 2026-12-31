@@ -11,7 +11,7 @@
 //!   switch-back   gives the ledger back to the files
 //!
 //! `--write-ledger yes`: a server which has taken over from the files also writes them, and commits them each hour.
-//! `--copy-command "<words>"`: gets each day the newest backup and the folders of the recorders as its last words.
+//! `--copy-command "<words>"`: gets each day the newest backup as its last word (copy-to-s3.sh).
 
 use actix_web::{App, HttpServer};
 use pm_core::Pass;
@@ -152,7 +152,7 @@ async fn run() -> Result<()> {
             return Ok(());
         }
         "backup" => {
-            let file = service.back_up(None).map_err(refused)?;
+            let file = service.back_up().map_err(refused)?;
             println!(
                 "{}",
                 file.map_or("nothing was changed since the last one".into(), |f| f
@@ -180,8 +180,13 @@ async fn run() -> Result<()> {
             return Ok(());
         }
         "switch-back" => {
-            service.switch_back().map_err(all_of_it)?;
-            println!("the files rule again: start the server without --write-ledger");
+            if service.switch_back().map_err(all_of_it)? {
+                println!("the files rule again: start the server without --write-ledger");
+            } else {
+                println!(
+                    "a switch had been stopped on its way: the files are open again, and rule as before"
+                );
+            }
             return Ok(());
         }
         "figures" => {
@@ -193,6 +198,9 @@ async fn run() -> Result<()> {
                 "{command} is not known: mirror, figures, export, backup, restore, switch-table, switch, switch-back"
             )));
         }
+    }
+    if !away.is_empty() {
+        service.copies_go_away();
     }
     let looking = service.clone();
     std::thread::spawn(move || {
@@ -215,12 +223,10 @@ async fn run() -> Result<()> {
                 say("measurements", looking.tidy_the_measurements());
             }
             if hourly {
-                say(
-                    "backup",
-                    looking
-                        .back_up((daily && !away.is_empty()).then_some(&away))
-                        .map(drop),
-                );
+                say("backup", looking.back_up().map(drop));
+                if !away.is_empty() {
+                    say("copy", looking.copy_away(&away).map(drop));
+                }
             }
             if round % (PER_HOUR / 4) == 2 {
                 say("usage", looking.keep_usage());

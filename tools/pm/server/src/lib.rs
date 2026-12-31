@@ -18,6 +18,7 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 const NO_USER: &str = "No user: give your token (pm -t …). Without it you can only read. The token of an ended run is void; ask the PM.";
@@ -37,6 +38,9 @@ pub struct Service {
     tidy: Arc<std::path::Path>,
     /// What the service has to say of itself in `wake`: files changed by hand, a backup which failed.
     own: Arc<Mutex<BTreeMap<&'static str, String>>>,
+    /// When the database was copied to another place.
+    copied: Arc<Mutex<Option<i64>>>,
+    goes_away: Arc<AtomicBool>,
     /// Held as long as this service lives: no other one works with the same database.
     _lock: Arc<std::fs::File>,
 }
@@ -90,6 +94,8 @@ impl Service {
             pool_token,
             tidy: paths.pool.join("pool-tidy.sh").into(),
             own: Arc::default(),
+            copied: Arc::default(),
+            goes_away: Arc::default(),
             _lock: lock,
         })
     }
@@ -179,6 +185,8 @@ impl Service {
     }
 
     fn own_lines(&self) -> Vec<(&'static str, String)> {
+        let half = self.is_half_switched().unwrap_or(false).then(|| ("SWITCH", "a switch was stopped on its way: the files rule, and nobody can write them. Stop the server, then pm-server switch-back".to_owned()));
+        let nowhere_else = self.no_copy_elsewhere();
         let lines = self.machine_lines().unwrap_or_else(|r| vec![r.message]);
         let of_machines = lines.into_iter().map(|l| ("MACHINE", l));
         self.own
@@ -187,7 +195,21 @@ impl Service {
             .iter()
             .map(|(kind, words)| (*kind, words.clone()))
             .chain(of_machines)
+            .chain(half)
+            .chain(nowhere_else)
             .collect()
+    }
+
+    /// Copies go to another place too (`copy_away`): then only one that failed is told.
+    pub fn copies_go_away(&self) {
+        self.goes_away.store(true, Ordering::Relaxed);
+    }
+
+    fn no_copy_elsewhere(&self) -> Option<(&'static str, String)> {
+        let zone = Reader::open(&self.path).and_then(|r| r.zone()).ok()?;
+        let told =
+            !self.goes_away.load(Ordering::Relaxed) && is_time_to_tell(self.lock().now(), zone);
+        told.then(|| ("COPY", "no copy of the database exists outside of this machine; beside it the last 7 days are kept".into()))
     }
 
     /// Says something in `wake` until it is not so any more.
@@ -227,33 +249,35 @@ impl Service {
         self.lock().export_to(folder)
     }
 
-    /// A copy of the database, looked at; with a command it goes to another place too, with the folders of the recorders.
-    pub fn back_up(&self, away: Option<&[String]>) -> pm_core::Result<Option<PathBuf>> {
-        let folder = self.path.with_file_name("backup");
-        let made = self.lock().backup(&folder);
-        let copied = match (&made, away) {
-            (Ok(_), Some(command)) => {
-                let newest = backup::list(&folder)?.pop();
-                let beside = [self.spool.0.clone(), self.path.with_file_name("usage")];
-                backup::copy_away(
-                    command,
-                    &newest
-                        .into_iter()
-                        .chain(beside.into_iter().filter(|p| p.exists()))
-                        .collect::<Vec<_>>(),
-                )
-            }
-            _ => Ok(()),
-        };
-        let failed = made
-            .as_ref()
-            .err()
-            .map(|r| r.message.clone())
-            .or(copied.err());
-        if away.is_some() || failed.is_some() || made.as_ref().is_ok_and(Option::is_some) {
-            self.say("BACKUP", failed);
-        }
+    /// A copy of the database beside it, looked at.
+    pub fn back_up(&self) -> pm_core::Result<Option<PathBuf>> {
+        let made = self.lock().backup(&self.path.with_file_name("backup"));
+        self.say("BACKUP", made.as_ref().err().map(|r| r.message.clone()));
         made
+    }
+
+    /// The newest copy goes to another place too, once a day; when it failed, again each time this is asked. Until one arrives
+    /// `wake` says so: a good copy beside the database takes nothing of it away.
+    pub fn copy_away(&self, command: &[String]) -> pm_core::Result<bool> {
+        let now = self.lock().now();
+        let mut last = self.copied.lock().unwrap_or_else(PoisonError::into_inner);
+        if last.is_some_and(|at| now - at < 23 * 3600) {
+            return Ok(false);
+        }
+        let Some(newest) = backup::list(&self.path.with_file_name("backup"))?.pop() else {
+            return Ok(false);
+        };
+        let done = backup::copy_away(command, &[newest]);
+        self.say(
+            "COPY",
+            done.as_ref()
+                .err()
+                .map(|why| format!("the database was not copied to the other place: {why}")),
+        );
+        if done.is_ok() {
+            *last = Some(now);
+        }
+        Ok(done.is_ok())
     }
 
     /// Points, `wake` and `next` as they are now, for a comparison with the scripts of the ledger.
@@ -376,6 +400,11 @@ impl ResponseError for Refused {
 
 fn bad(message: impl Into<String>) -> Refusal {
     Refusal::new(Code::BadRequest, message)
+}
+
+/// What is so every day is told for one hour of it, the first of a sprint, and not at each look.
+fn is_time_to_tell(now: i64, zone: i64) -> bool {
+    (now + zone).rem_euclid(24 * 3600) / 3600 == 9
 }
 
 /// A new token for the reporter and the scripts of the pool, in a file which only this account reads.
@@ -1204,5 +1233,23 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .app_data(Data::new(service))
             .app_data(web::PayloadConfig::new(LARGEST))
             .service(api);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_time_to_tell;
+
+    #[test]
+    fn once_a_day_from_nine_to_ten() {
+        let tokyo = 9 * 3600;
+        let midnight = 1_798_729_200; // 2027-01-01 00:00 there
+        let told: Vec<_> = (0..48 * 60)
+            .filter(|m| is_time_to_tell(midnight + m * 60, tokyo))
+            .collect();
+        assert_eq!(
+            (told.len(), told[0], told[59], told[60]),
+            (120, 540, 599, 24 * 60 + 540)
+        );
     }
 }

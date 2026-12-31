@@ -83,15 +83,15 @@ class Ways(unittest.TestCase):
         self.assertEqual(self.running(), [], "it starts nothing")
         self.watch.write_text(TELLS)
         subprocess.Popen(["bash", str(self.watch), "45"], start_new_session=True)
-        subprocess.run([self.top / "bin/systemctl", "--user", "enable", "--now", "pm-server", "pm-pool-report"], env=self.env, check=True)
-        self.assertEqual(self.running(), ["pm-pool-report", "pm-server"])
+        subprocess.run([self.top / "bin/systemctl", "--user", "enable", "--now", "pm-server", "pm-pool-report", "pm-compare.timer"], env=self.env, check=True)
+        self.assertEqual(self.running(), ["pm-compare.timer", "pm-pool-report", "pm-server"])
         return self.ran(1)[0][0]
 
     def test_there_and_back(self):
         tells = self.in_use()
         self.assertEqual(subprocess.run([self.pool / "pm/bin/pm"], capture_output=True, text=True).stdout, "pm 1\n")
         units = self.top / ".config/systemd/user"
-        self.assertEqual(sorted(p.name for p in units.iterdir()), ["pm-pool-report.service", "pm-server.service"])
+        self.assertEqual(sorted(p.name for p in units.iterdir()), ["pm-compare.service", "pm-compare.timer", "pm-pool-report.service", "pm-server.service"])
         self.assertEqual(self.before.read_text(), MEASURES)
         # Installed again, the one for the way back is still the one which measures.
         self.assertEqual(self.script("install.sh")[0], 0)

@@ -40,7 +40,7 @@ away() { # <unit>: ended, and not begun again
   now=$(state "$1") || { echo "uninstall: the systemd of this user does not answer any more: whether $1 runs is not known" >&2; exit 1; }
   case $now in inactive|failed) ;; *) echo "uninstall: $1 still runs ($now)" >&2; exit 1 ;; esac
 }
-away pm-server
+away pm-server; away pm-compare.timer
 if [ -n "$only" ]; then echo "the service is ended; the reporter goes on"; exit 0; fi
 away pm-pool-report
 if [ -e "$watch.before-pm" ]; then

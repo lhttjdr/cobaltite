@@ -31,7 +31,7 @@ mod work;
 pub use agents::{Agent, Agents, Sign, sign};
 pub use checks::{Checks, Places, Proof};
 pub use history::{Tables, dump, replay};
-pub use ledger::{Export, Pass, Snapshot};
+pub use ledger::{Export, MARK, Pass, Snapshot};
 pub use permissions::{Permission, Roles, Scope};
 pub use read::{ItemFilter, Reader, STANDS};
 pub use schema::{TABLES, Table};

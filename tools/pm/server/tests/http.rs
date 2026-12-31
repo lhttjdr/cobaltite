@@ -83,6 +83,7 @@ impl Client {
         };
         let service = Service::start(paths).unwrap();
         service.load(&server()).unwrap();
+        service.copies_go_away(); // else a line of `wake` depends on the hour
         Client { service, folder }
     }
 
@@ -1367,15 +1368,33 @@ async fn the_ledger_is_followed_and_then_written() {
     assert_eq!(kinds(client.get("/api/wake").await.1), Vec::<String>::new());
     std::fs::write(&file, "by hand").unwrap();
     client.service.write_the_files().unwrap();
-    assert!(client.service.back_up(None).unwrap().is_some());
-    client.service.back_up(Some(&["false".into()])).unwrap();
+    assert!(client.service.back_up().unwrap().is_some());
+    let words = |w: &str| vec![w.to_owned()];
+    assert!(!client.service.copy_away(&words("false")).unwrap());
     let wake = client.get("/api/wake").await.1;
-    assert_eq!(kinds(wake.clone()), ["FOREIGN", "BACKUP"]);
+    assert_eq!(kinds(wake.clone()), ["FOREIGN", "COPY"]);
     assert_eq!(
         wake["lines"][0]["text"],
         "changed by hand, and not written over: tasks/T0101-a.md"
     );
-    client.service.back_up(Some(&["true".into()])).unwrap();
+    // The next backup beside it is good: the copy is still missing.
+    let log = json!({ "text": "a" });
+    client.send(Method::POST, "/api/items/T0101/log", log).await;
+    client.service.back_up().unwrap();
+    assert_eq!(kinds(client.get("/api/wake").await.1), ["FOREIGN", "COPY"]);
+    // The command gets the newest backup, and nothing else; once a day.
+    let to = client.folder.path().join("away");
+    let script = client.folder.path().join("copy.sh");
+    std::fs::write(&script, format!("echo \"$@\" >> {}\n", to.display())).unwrap();
+    let command = vec!["sh".to_owned(), script.display().to_string()];
+    assert!(client.service.copy_away(&command).unwrap());
+    assert!(!client.service.copy_away(&command).unwrap());
+    let said = std::fs::read_to_string(&to).unwrap();
+    assert_eq!(said.lines().count(), 1);
+    assert!(
+        said.trim_end().ends_with(".db") && !said.contains(' '),
+        "{said}"
+    );
     assert_eq!(kinds(client.get("/api/wake").await.1), ["FOREIGN"]);
 }
 

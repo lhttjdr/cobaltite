@@ -94,6 +94,12 @@ impl World {
         .unwrap();
         fs::write(ledger.join("scores.tsv"), "task\tC\tM\tR\tG\tU\tground\n").unwrap();
         fs::write(ledger.join("README.md"), "The rules.\n").unwrap();
+        // The mark is ignored as it is in this repository.
+        let ignored = include_str!("../../../../.gitignore")
+            .lines()
+            .find(|l| l.ends_with("pm/switched"))
+            .unwrap();
+        fs::write(repository.join(".gitignore"), format!("{ignored}\n")).unwrap();
         git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
         git(&repository, &["add", "."]);
         git(&repository, &["commit", "-qm", "a"]);
@@ -108,6 +114,7 @@ impl World {
         })
         .unwrap();
         service.load(&server()).unwrap();
+        service.copies_go_away(); // else a line of `wake` depends on the hour
         service.follow_the_files(true).unwrap().unwrap();
         World { folder, service }
     }
@@ -211,27 +218,27 @@ fn the_table_has_a_line_for_each_duty() {
     assert_eq!(
         lines,
         [
-            "task|step|duty|old name|state|user|commit",
-            "T0001|study|author|runtime-engineer@T0001|over|former|",
-            "T0001|study|reviewer|rules-reviewer@T0001|over|former|",
-            "T0001|design|author||todo||",
-            "T0002|study|author|runtime-engineer@T0002|over|former|",
-            "T0002|study|reviewer|rules-reviewer@T0002|over|former|",
-            "T0002|design|author|runtime-engineer@T0002|over|former|",
-            "T0002|design|reviewer|rules-reviewer@T0002|over|former|",
-            "T0002|code|author|runtime-engineer@T0002|over|former|",
-            "T0002|code|author||review||",
-            "T0002|code|reviewer||review||",
-            "T0003|study|author|runtime-engineer@T0003|over|former|",
-            "T0003|study|reviewer|rules-reviewer@T0003|over|former|",
-            "T0003|design|author|runtime-engineer@T0003|over|former|",
-            "T0003|design|reviewer|rules-reviewer@T0003|over|former|",
-            "T0003|code|author|runtime-engineer@T0003|over|former|",
-            "T0003|code|reviewer|rules-reviewer@T0003|over|former|",
-            "T0003|unit|author|runtime-engineer@T0003|over|former|",
-            "T0003|unit|reviewer|rules-reviewer@T0003|over|former|",
-            "T0003||||through||",
-            "T0004|study|author||todo|nobody|",
+            "task|step|duty|old name|state|user|commit|if nobody, a dispatch says",
+            "T0001|study|author|runtime-engineer@T0001|over|former||",
+            "T0001|study|reviewer|rules-reviewer@T0001|over|former||",
+            "T0001|design|author||todo|||",
+            "T0002|study|author|runtime-engineer@T0002|over|former||",
+            "T0002|study|reviewer|rules-reviewer@T0002|over|former||",
+            "T0002|design|author|runtime-engineer@T0002|over|former||",
+            "T0002|design|reviewer|rules-reviewer@T0002|over|former||",
+            "T0002|code|author|runtime-engineer@T0002|over|former||",
+            "T0002|code|author||review|||",
+            "T0002|code|reviewer||review|||",
+            "T0003|study|author|runtime-engineer@T0003|over|former||",
+            "T0003|study|reviewer|rules-reviewer@T0003|over|former||",
+            "T0003|design|author|runtime-engineer@T0003|over|former||",
+            "T0003|design|reviewer|rules-reviewer@T0003|over|former||",
+            "T0003|code|author|runtime-engineer@T0003|over|former||",
+            "T0003|code|reviewer|rules-reviewer@T0003|over|former||",
+            "T0003|unit|author|runtime-engineer@T0003|over|former||",
+            "T0003|unit|reviewer|rules-reviewer@T0003|over|former||",
+            "T0003||||through|||",
+            "T0004|study|author||todo|nobody||",
         ]
     );
 }
@@ -279,6 +286,11 @@ fn a_table_which_does_not_fit_changes_nothing() {
         (
             change("\tthrough\t\t", "\tthrough\t\tdeadbeef"),
             "T0003: deadbeef",
+        ),
+        // The same line twice: no user wins without a word.
+        (
+            good.clone() + "T0001\tdesign\tauthor\t\ttodo\tnobody\t\n",
+            "T0001 design author stands there twice, with \"designer-a\" and \"nobody\"",
         ),
         ("task\tstep\n".to_owned(), "line 1 has less than 6 columns"),
     ];
@@ -681,6 +693,26 @@ fn merges_go_through_after_the_switch() {
     world.service.write_the_files().unwrap();
     assert!(world.service.commit_the_files().unwrap().is_ok());
     assert_eq!(git(&repository, &["status", "--porcelain"]), "");
+    // The mark is in no commit, also where nothing ignores it.
+    fs::write(repository.join(".gitignore"), "").unwrap();
+    world.human(&Request::Log {
+        item: "T0001".into(),
+        text: "two".into(),
+    });
+    world.service.write_the_files().unwrap();
+    assert!(world.service.commit_the_files().unwrap().is_ok());
+    assert!(world.ledger().join("pm/switched").exists());
+    let marks = git(
+        &repository,
+        &[
+            "log",
+            "--all",
+            "--format=%h",
+            "--",
+            ".claude/ledger/pm/switched",
+        ],
+    );
+    assert_eq!(marks, "");
 }
 
 /// The program itself tells each line which does not fit in a line of its own.
@@ -717,4 +749,151 @@ fn the_program_says_what_does_not_fit() {
             "  T0002 code reviewer (review): who goes on? A user, nobody or former",
         ]
     );
+}
+
+/// Killed at any place of the switch or of the way back: `switch_back` opens the files and lets them rule, and after it
+/// everything goes as if nothing had been.
+#[test]
+fn killed_on_the_way() {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+    // Whatever stands behind the place is not done, nothing is tidied: as when the program is killed.
+    type Step<'s> = &'s dyn Fn(&'static str);
+    let killed = |at: &'static str, what: &dyn Fn(Step)| {
+        let done = catch_unwind(AssertUnwindSafe(|| {
+            what(&|place: &'static str| assert_ne!(place, at, "killed here"))
+        }));
+        assert!(done.is_err(), "it never came to {at:?}");
+    };
+    let there = [
+        "the mark",
+        "some files",
+        "all files",
+        "the service rules",
+        "the first export",
+    ];
+    let back = ["the files rule", "some files", "all files"];
+    for (n, at) in there.into_iter().chain(back).enumerate() {
+        let world = World::new();
+        with_team(&world);
+        let table = filled(&world);
+        if n < there.len() {
+            killed(at, &|step| {
+                drop(world.service.switch_by_steps(&table, "next", step))
+            });
+        } else {
+            world.service.switch(&table, "next").unwrap();
+            killed(at, &|step| drop(world.service.switch_back_by_steps(step)));
+        }
+        let mirror = n < 3 || n >= there.len();
+        assert!(
+            world.ledger().join("pm/switched").exists(),
+            "{n} {at}: the mark stands as long as anything is closed"
+        );
+        assert_eq!(
+            world
+                .own_lines()
+                .contains("a switch was stopped on its way"),
+            mirror,
+            "{n} {at}"
+        );
+        assert_eq!(world.service.switch_back().unwrap(), !mirror, "{n} {at}");
+        assert!(
+            world.state().iter().all(|(_, mode, _)| mode & 0o200 != 0),
+            "{n} {at}"
+        );
+        assert!(!world.ledger().join("pm/switched").exists(), "{n} {at}");
+        assert!(!world.own_lines().contains("a switch was stopped"));
+        // The files rule, and what is written there is taken; then it can be switched as before.
+        let path = world.ledger().join("tasks/T0001-a.md");
+        fs::write(
+            &path,
+            world.read("tasks/T0001-a.md") + "- 2027-01-01 10:00 pm: after it\n",
+        )
+        .unwrap();
+        world.service.follow_the_files(false).unwrap().unwrap();
+        assert!(
+            world.reader().item("T0001", &["log"]).unwrap()["log"]
+                .to_string()
+                .contains("after it")
+        );
+        assert_eq!(
+            world.service.switch_back().unwrap_err().message,
+            "The files rule already."
+        );
+        if n < 3 {
+            assert_eq!(
+                world.service.switch(&table, "next").unwrap().len(),
+                2,
+                "{n} {at}"
+            );
+        }
+    }
+}
+
+/// One user as the author of the design and of the code of a task is refused, whichever of the two is of the past: the lines of
+/// the past count also when they stand below.
+#[test]
+fn the_past_counts_whatever_line_it_is_in() {
+    for (task, past, now, user) in [
+        (
+            "T0002",
+            "design author ",
+            "code author  review",
+            "runtime-a",
+        ),
+        (
+            "T0006",
+            "code author ",
+            "design author  returned",
+            "designer-a",
+        ),
+    ] {
+        let world = World::new();
+        with_team(&world);
+        // The code of T0006 was handed over, and its review sent it back to the design.
+        fs::write(
+            world.ledger().join("tasks/T0006-a.md"),
+            TASK.replace("{id}", "T0006").replace("{state}", "doing"),
+        )
+        .unwrap();
+        let mut gates = world.read("gates.tsv");
+        for (n, (verb, key, who)) in [
+            ("submit", "study", "x"),
+            ("pass", "study", "y"),
+            ("submit", "design", "x"),
+            ("pass", "design", "y"),
+            ("submit", "code", "z"),
+        ]
+        .iter()
+        .enumerate()
+        {
+            gates += &gate("T0006", 10 + n as i64, verb, key, who);
+        }
+        gates += "2026-12-30 10:20	T0006	return	code	y	words	design
+";
+        fs::write(world.ledger().join("gates.tsv"), gates).unwrap();
+        let all = [
+            ("T0001 design author  todo".to_owned(), "nobody"),
+            (format!("{task} {past}"), user),
+            (format!("{task} {now}"), user),
+            ("T0002 code author  review".to_owned(), "nobody"),
+            ("T0002 code reviewer  review".to_owned(), "nobody"),
+            ("T0006 design author  returned".to_owned(), "nobody"),
+        ];
+        let all: Vec<_> = all
+            .iter()
+            .map(|(line, user)| (line.as_str(), *user, ""))
+            .collect();
+        let refused = world
+            .service
+            .switch(&world.table(&all), "next")
+            .unwrap_err();
+        assert_eq!(refused.details.len(), 1, "{refused:?}");
+        assert!(
+            refused.details[0].starts_with(&format!("{task}."))
+                && refused.details[0].contains("needs another author"),
+            "{:?}",
+            refused.details
+        );
+    }
 }

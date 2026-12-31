@@ -11,7 +11,7 @@ use pm_api::{Actor, Duty, Refusal};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
-const HEAD: &str = "task\tstep\tduty\told name\tstate\tuser\tcommit";
+const HEAD: &str = "task\tstep\tduty\told name\tstate\tuser\tcommit\tif nobody, a dispatch says";
 /// The step waits for a dispatch.
 const NOBODY: &str = "nobody";
 /// The agent is gone, and only its past duty counts.
@@ -29,6 +29,8 @@ struct Line {
     state: String,
     user: String,
     commit: String,
+    /// What a dispatch of this step would refuse now. An agent which is at work is named, and is asked none of it.
+    note: String,
 }
 
 impl Line {
@@ -51,6 +53,7 @@ impl Line {
             &self.state,
             &self.user,
             &self.commit,
+            &self.note,
         ]
         .map(String::as_str)
         .join("\t")
@@ -80,6 +83,7 @@ fn lines(tx: &Tx<'_>) -> Result<Vec<Line>> {
             state: state.into(),
             user: user.into(),
             commit: String::new(),
+            note: String::new(),
         };
         let place = Place::of_task(tx, id)?;
         let next = place.steps.iter().position(|s| !matches!(text(s, "state"), "done" | "skipped"));
@@ -96,7 +100,12 @@ fn lines(tx: &Tx<'_>) -> Result<Vec<Line>> {
             let definition = place.definition(n)?;
             let now = text(step, "state");
             if !definition.author.is_empty() {
-                found.push(line(of, key, Duty::Author.name(), "", now, user));
+                let mut author = line(of, key, Duty::Author.name(), "", now, user);
+                if state != "blocked" && now != "review" {
+                    let refused = work::may_begin(tx, &Place::of(tx, of)?).err();
+                    author.note = refused.map(|r| r.message.replace(['\t', '\n'], " ")).unwrap_or_default();
+                }
+                found.push(author);
             }
             if now == "review" || definition.author.is_empty() {
                 found.push(line(of, key, Duty::Reviewer.name(), "", now, user));
@@ -129,7 +138,16 @@ fn filled(tx: &Tx<'_>, table: &str) -> Result<Vec<Line>> {
         };
         let place = [*task, *key, *duty, *old, *state].join("\t");
         let commit = rest.first().copied().unwrap_or_default();
-        said.insert(place, ((*user).into(), commit.into()));
+        let twice = said.insert(place, ((*user).into(), commit.into()));
+        if let Some((other, _)) = twice {
+            let name = format!("{task} {key} {duty} {old}");
+            let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
+            problems.push(format!(
+                "line {}: {name} stands there twice, with {:?} and {user:?}",
+                n + 1,
+                other
+            ));
+        }
     }
     let mut all = lines(tx)?;
     for line in &mut all {
@@ -181,7 +199,9 @@ pub(crate) fn switch(
     keep_version(tx, &server, "setting", "mode", "service")?;
     end(tx, "set_mode", None, "the switch".into())?;
     let (mut given, mut problems) = (Vec::new(), Vec::new());
-    for line in &lines {
+    // The past first: who may go on at a step depends on who had which duty at all of them.
+    let (now, past_ones): (Vec<_>, Vec<_>) = lines.iter().partition(|l| l.now());
+    for line in past_ones.into_iter().chain(now) {
         let name = format!("{} {} {}", line.of, line.key, line.duty);
         let done = match (line.state.as_str(), line.user.as_str()) {
             ("through", _) if line.commit.is_empty() => Ok(()),

@@ -3,15 +3,21 @@
 
 use crate::{Service, bad};
 use pm_api::{Code, Mode, Refusal, Request};
-use pm_core::{Given, Result, send};
+use pm_core::{Given, MARK, Result, send};
 use serde_json::json;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-/// While this file is there the writing scripts of the ledger refuse and name `pm`.
-pub const SWITCHED: &str = "pm/switched";
+/// Told after each step which stays when the program is killed: the tests stop there.
+type At<'a> = &'a dyn Fn(&'static str);
+
+/// While this file is there the writing scripts of the ledger refuse and name `pm`. It is made first and taken away last: as
+/// long as anything is closed, it says so.
+fn mark(ledger: &Path) -> PathBuf {
+    ledger.join("pm").join(MARK)
+}
 /// Which this service exports in the top folder. The folder itself stays writable: a merge changes other files in it.
 const TABLES: [&str; 3] = ["gates.tsv", "returns.tsv", "scores.tsv"];
 const FOLDERS: [&str; 2] = ["tasks", "tasks/done"];
@@ -40,7 +46,7 @@ fn permit(path: &Path, writable: bool) -> Result<()> {
 
 /// Takes the write permission from what this service exports, or gives it back: files and folders of the tasks. The files alone
 /// are not enough, since `sed -i` and `os.replace` put a new one in their place.
-fn guard(ledger: &Path, on: bool) -> Result<()> {
+fn guard(ledger: &Path, on: bool, at: At) -> Result<()> {
     if !on {
         FOLDERS
             .iter()
@@ -51,6 +57,7 @@ fn guard(ledger: &Path, on: bool) -> Result<()> {
         for entry in fs::read_dir(&path).map_err(|e| failed(&path, e))?.flatten() {
             if entry.file_type().is_ok_and(|t| t.is_file()) {
                 permit(&entry.path(), !on)?;
+                at("some files");
             }
         }
     }
@@ -91,32 +98,45 @@ impl Service {
     }
 
     /// Everything as it is told in 11.5, step 5. When something does not fit, the files are as before and nothing is changed.
+    /// Killed on the way, `switch_back` puts it right.
     pub fn switch(&self, table: &str, next: &str) -> Result<Vec<Given>> {
+        self.switch_by_steps(table, next, &|_| {})
+    }
+
+    #[doc(hidden)]
+    pub fn switch_by_steps(&self, table: &str, next: &str, at: At) -> Result<Vec<Given>> {
         let in_next = |commit: &str| self.is_in(next, commit);
         self.follow_the_files(false)?;
         // First only a look: most often the table is older than the files.
         self.lock().switch(table, &in_next, false)?;
         let ledger = self.ledger();
         let done = self
-            .guarded(&ledger)
+            .guarded(&ledger, at)
             .and_then(|()| self.lock().switch(table, &in_next, true));
         let given = match done {
             Ok(given) => given,
             Err(refusal) => {
-                self.unguard(&ledger)?;
+                self.unguard(&ledger, at)?;
                 return Err(refusal);
             }
         };
-        // The service rules now. What cannot be written yet is written by the server, each minute.
+        at("the service rules");
+        // What cannot be written yet is written by the server, each minute.
         if let Err(refusal) = self.write_the_files() {
             eprintln!("pm-server: the first export: {}", refusal.message);
         }
+        at("the first export");
         Ok(given)
     }
 
+    /// A switch, or the way back, which was killed: the files rule, and are still closed.
+    pub fn is_half_switched(&self) -> Result<bool> {
+        Ok(self.lock().mirrors()? && mark(&self.ledger()).exists())
+    }
+
     /// Nobody writes any more, and the database has all that was written.
-    fn guarded(&self, ledger: &Path) -> Result<()> {
-        let mark = ledger.join(SWITCHED);
+    fn guarded(&self, ledger: &Path, at: At) -> Result<()> {
+        let mark = mark(ledger);
         fs::create_dir_all(ledger.join("pm"))
             .and_then(|()| {
                 fs::write(
@@ -125,7 +145,9 @@ impl Service {
                 )
             })
             .map_err(|e| failed(&mark, e))?;
-        guard(ledger, true)?;
+        at("the mark");
+        guard(ledger, true, at)?;
+        at("all files");
         let mut quiet = 0;
         for _ in 0..TRIES {
             quiet = if self.follow_the_files(false)?.is_none() {
@@ -182,9 +204,10 @@ impl Service {
         })
     }
 
-    fn unguard(&self, ledger: &Path) -> Result<()> {
-        guard(ledger, false)?;
-        let mark = ledger.join(SWITCHED);
+    fn unguard(&self, ledger: &Path, at: At) -> Result<()> {
+        guard(ledger, false, at)?;
+        at("all files");
+        let mark = mark(ledger);
         match fs::remove_file(&mark) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(failed(&mark, e)),
             _ => Ok(()),
@@ -193,7 +216,18 @@ impl Service {
 
     /// The way back: the files have everything, may be written, and rule. What they have no place for stays in the database
     /// and in `pm/`.
-    pub fn switch_back(&self) -> Result<()> {
+    /// Gives false when only a switch was undone which had been killed.
+    pub fn switch_back(&self) -> Result<bool> {
+        self.switch_back_by_steps(&|_| {})
+    }
+
+    #[doc(hidden)]
+    pub fn switch_back_by_steps(&self, at: At) -> Result<bool> {
+        if self.is_half_switched()? {
+            self.unguard(&self.ledger(), at)?;
+            self.follow_the_files(false)?;
+            return Ok(false);
+        }
         if self.lock().mirrors()? {
             return Err(bad("The files rule already."));
         }
@@ -215,9 +249,10 @@ impl Service {
             None,
             &Request::SetMode { mode: Mode::Mirror },
         )?;
-        self.unguard(&self.ledger())?;
+        at("the files rule");
+        self.unguard(&self.ledger(), at)?;
         self.follow_the_files(false)?;
-        Ok(())
+        Ok(true)
     }
 
     /// The agents get these with the first message after the switch.

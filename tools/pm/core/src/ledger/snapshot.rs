@@ -13,6 +13,9 @@ use std::time::{Duration, SystemTime};
 /// The name under which it is kept, which no file has.
 pub(crate) const BESIDE: &str = "(beside)";
 
+/// `pm/switched`: this service rules the ledger.
+pub const MARK: &str = "switched";
+
 /// How often a reading is tried which others disturb.
 const TRIES: usize = 8;
 
@@ -51,6 +54,10 @@ fn stamps(ledger: &Path) -> Result<Stamps> {
         for entry in entries {
             let entry = entry?;
             let name = entry.file_name().to_string_lossy().into_owned();
+            // The mark of the switch says something about these files, and is none of them.
+            if folder == "pm" && name == MARK {
+                continue;
+            }
             let wanted = !folder.is_empty() || name.ends_with(".tsv") || name.ends_with(".md");
             // What an editor or a script has just begun has another name, and is gone at once.
             let begun = name.starts_with('.')

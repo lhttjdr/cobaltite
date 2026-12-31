@@ -6,7 +6,7 @@ use super::io;
 use super::model::{Model, Task};
 use super::parse::{field, heading, lines_with_code, parts};
 use super::side::{self, Dump};
-use super::snapshot::{BESIDE, Snapshot};
+use super::snapshot::{BESIDE, MARK, Snapshot};
 use crate::permissions::Roles;
 use crate::rows::{Fields, Tx, fields};
 use crate::work::{Place, text};
@@ -1130,11 +1130,17 @@ pub(crate) fn commit(
     {
         return Ok(Err("a merge or another command of git goes on there".into()));
     }
-    let paths: Vec<_> = ["tasks", "gates.tsv", "returns.tsv", "scores.tsv", "pm"]
+    let mut paths: Vec<_> = ["tasks", "gates.tsv", "returns.tsv", "scores.tsv", "pm"]
         .map(|p| format!(".claude/ledger/{p}"))
         .into_iter()
         .filter(|p| repository.join(p).exists())
         .collect();
+    // Never the mark: brought back by a stash or a reset it would close the scripts of a ledger which the files rule. Where
+    // .gitignore has it, git refuses to be told the same again.
+    let mark = format!(".claude/ledger/pm/{MARK}");
+    if !git(&["check-ignore", "-q", &mark])?.status.success() {
+        paths.push(format!(":(exclude){mark}"));
+    }
     let paths: Vec<_> = paths.iter().map(String::as_str).collect();
     let add = git(&[&["add", "-A", "--"], paths.as_slice()].concat())?;
     if !add.status.success() {

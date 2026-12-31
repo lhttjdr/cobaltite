@@ -22,3 +22,6 @@ apps/cobaltite-gui/src-tauri/gen/schemas/
 # The names of the programs which `cobaltite analyze` keeps next to a project (docs/ai/graph-export/units.md).
 .cobaltite-analyze/
 __pycache__/
+
+# The mark that the PM service rules the ledger (tools/pm/DESIGN.md, 11.5): of this checkout only.
+/.claude/ledger/pm/switched

@@ -71,6 +71,7 @@ impl World {
         })
         .unwrap();
         service.load(&server()).unwrap();
+        service.copies_go_away(); // else a line of `wake` depends on the hour
         World {
             folder,
             service,

@@ -686,7 +686,7 @@ The service records, computes and warns. It starts no agent, moves no task and s
 | `MACHINE`, `COST` | The warnings of 6.3 and 6.4 |
 | `ANSWER`, `MENTION` | The user answered a question; a comment names the PM, or an agent that has not read it |
 | `TAKEOVER` | Another session took the place of the PM in the last 24 hours, at work or quiet (2.4) |
-| `FOREIGN`, `BACKUP` | An exported file was changed by hand (11.5, 11.7); a backup failed. These two are about the service itself and stand above all others |
+| `SWITCH`, `FOREIGN`, `BACKUP`, `COPY` | A switch was killed on its way (11.8); an exported file was changed by hand (11.5, 11.7); a backup failed; the last copy to the other place failed, or none arrived yet since. These are about the service itself and stand above all others |
 | `DISPATCH` | The first 8 tasks which can start |
 
 ### 6.2 Work in progress
@@ -814,7 +814,7 @@ Nothing depends on the order: without `pool.token` or without an answer `pool-ru
 
 1. The branch on `main`; then `tools/pm/install.sh`, which builds, puts the programs into `~/.cobaltite/pm/bin` and the units beside the others of this user, and starts nothing.
 2. The running `pool-watch.sh` is ended, and the version which only tells put in its place. Two which write `pool-load.tsv` would disturb each other.
-3. `systemctl --user enable --now pm-server pm-pool-report`. The unit has no `--write-ledger`: that comes with the switch. While the files rule the option would write and commit nothing.
+3. `systemctl --user enable --now pm-server pm-pool-report pm-compare.timer`. The unit has no `--write-ledger`: that comes with the switch. While the files rule the option would write and commit nothing.
 4. `wake.py` and `pool-merge.sh`, each as a new file, not while one of them runs. `pool-merge.sh` goes with the `pool-lane.sh` beside it.
 
 **The way back** is one script, `tools/pm/uninstall.sh`, as long as the files rule:
@@ -1526,11 +1526,13 @@ Fields of the task files without a field of the same name here:
 A name in `gates.tsv` is no person: `runtime-engineer` stands at several open tasks at once, for different agents. The mapping is therefore by **task, step and duty**, never by name.
 
 1. The import makes a former user for each name **within one task**, such as `runtime-engineer@T1213`. This is what `gate.py` compares today, so "not the own work" gives the same answers. Former users are retired from the start. Their role is the one with which the name begins, else `former`. The names in log and times become users in the same way when they begin with a role; others stay in the text.
-2. `pm-server switch-table --to <file>` writes a table with one line for each duty at each step of each open task that was begun: task, step, duty, old name, state, new user, commit. A duty of the past has the state `over`, and `former` as its user until the PM puts another one there; of a blocked task the next step has `nobody`. It has also the tasks in work whose **next step has no gate line** (15 of 25 on this day); there the old name is empty.
+2. `pm-server switch-table --to <file>` writes a table with one line for each duty at each step of each open task that was begun: task, step, duty, old name, state, new user, commit. A duty of the past has the state `over`, and `former` as its user until the PM puts another one there; of a blocked task the next step has `nobody`. The last column says what a dispatch of the step would refuse, such as a missing claim or common cause. It has also the tasks in work whose **next step has no gate line** (15 of 25 on this day); there the old name is empty.
 3. For each task in `merge-queue` the table has a line with the state `through`, whose column `commit` asks for `joined_commit`, the commit by which it was joined into `next`: no file of the ledger has it, and without it no delivery takes the task (`not_through`). Empty means: not joined yet.
 4. The PM fills the column of the user: a user of the new team, `nobody` (the step waits for a dispatch), or `former` (the agent is gone and only its past duty counts).
 5. The switch refuses to go on while a line of a task in work is empty, while one user has two tasks at work, while a commit named in the table is not in `next`, or when a line does not fit what the files say now: an agent that went on meanwhile changes its line. Everything that does not fit is told at once, and nothing is changed.
-6. A new user on a line of the past gets that duty beside the old name, so that "not the own work" counts it. One on a line of now gets the step, a run and a token, without the questions of a dispatch: the work has begun already.
+6. **Wherever an agent is still at work, the line names its user.** A line of now asks none of the questions of a dispatch; `nobody` meets all of them later.
+7. All lines of the past are entered before those of now, whatever their order, and a line that stands there twice is refused with both users.
+8. A new user on a line of the past gets that duty beside the old name, so that "not the own work" counts it. One on a line of now gets the step, a run and a token, without the questions of a dispatch: the work has begun already.
 
 Figures of the past are by role; the record of single users begins with the switch.
 
@@ -1581,12 +1583,12 @@ The database is filled again and again while the files still rule, so that the l
 ### 11.5 The switch
 
 1. **Mirror** for at least one working day. The present board and scripts stay in use.
-2. **Compare**, every hour: the counts of 11.1; state, steps, returns and points of each open task against `gate.py json`, `score.py` and `wake.py`. The switch needs a day without a difference that is not explained.
+2. **Compare**, every hour, by `pm-compare.timer`: the counts of 11.1; state, steps, returns and points of each open task against `gate.py json`, `score.py` and `wake.py`. `compare.py --live` takes a copy of the database of the running service, and a difference counts when two looks, 25 seconds apart, show it, since the service follows the files every 15 seconds; one look without any is good. One line of each goes into `~/.cobaltite/pm/compare.tsv`. **The switch needs a day without a difference that is not explained**: `compare.py --day` says yes when the last 24 hours have a comparison every 2 hours at least, and nothing unexplained.
 3. **Prepare**: changed texts of the skills, agent files, rules and the ledger README on a branch; the team and the mapping.
 4. **The moment**: directly after a delivery was pushed, when the fewest are at work. The PM gives out nothing new.
 5. The server is stopped, and `pm-server switch --from <table>` does, in this order:
    1. takes the write permission from `tasks/` and `tasks/done/`, **folders and files**. The files alone are not enough: `sed -i` and `os.replace` change a read-only file, because they put a new one in its place; with a read-only folder they fail. The exported files of the top folder (`gates.tsv`, `returns.tsv`, `scores.tsv`) become read-only, **the top folder itself stays writable**: with a read-only folder a `git merge` which changes a tracked file there, such as `README.md`, stops half done (`unable to unlink old README.md`);
-   2. makes the file `pm/switched`. The **writing** scripts (11.6) look for it, name the new command and end with 2. So no script is changed at that moment and none has to be put back; the lines which look are on `main` before;
+   2. (before 1) makes the file `pm/switched`, first of all, and it is taken away last: it stands as long as anything is closed. The **writing** scripts (11.6) look for it, name the new command and end with 2. So no script is changed at that moment and none has to be put back; the lines which look are on `main` before;
    3. imports what changed since the last pass, until two looks in a row find nothing new; somebody who goes on writing for 10 seconds makes the switch refuse;
    4. renders the export and compares it with the files, byte for byte, and puts everything back as before if one differs (the counts and points: `compare.py`, before);
    5. changes the mode and carries out the table, all in one transaction, writes the first export, and prints a token for each user who has a step.
@@ -1631,6 +1633,7 @@ The present board reads the ledger through scripts, so these stay until the scre
 - It is written one minute after a change, only the files that differ. The server gives itself the write permission in `tasks/` for that moment.
 - It is committed every hour with changes while the present board stands, because that board takes the times of the tasks from the commits; then once a day and at each push of a delivery.
 - **The commits pause from the first join into `next` until the push**: as long as a task is joined and not pushed, or a delivery is open. Otherwise `main` would move away from the tree that is tested, and could not be fast-forwarded. The files are written meanwhile; the first commit after the push has them.
+- `pm/switched` is no part of the export: the import does not read it, and it gets into no commit (`.gitignore`, and left out by name), since a stash or a reset would bring it back and close the scripts.
 - Each commit has only these paths, only on `main`, and not while a merge is going on there. It is pushed with the next delivery, as today.
 - `gate.py` knows no reopening without a verdict, and no step that was left out: they are written as a `return` and a `pass` with the words "opened again" and "left out". They do not stand in `returns.tsv`.
 - A heading `## ` within a text is written as `###`, since it would begin a section.
@@ -1640,7 +1643,9 @@ The present board reads the ledger through scripts, so these stay until the scre
 
 ### 11.8 Way back
 
-`pm-server switch-back`, with the server stopped, writes the full export, sets the mode, gives files and folders their write permission and takes `pm/switched` away. A file that was changed by hand stops it, with its name. The work goes on with the files at once. What the old scripts do not know stays in the database and in `pm/`: runs, versions of texts, and what later slices add. The way back is tried before the switch (section 12) and stays open until slice 4 is in use.
+`pm-server switch-back`, with the server stopped, writes the full export, sets the mode, gives files and folders their write permission and takes `pm/switched` away. A file that was changed by hand stops it, with its name.
+
+**Killed on the way**, the switch as well as the way back can leave files closed which rule. `pm-server switch-back` sees that by `pm/switched` in mirror mode, opens them, takes the mark away and changes nothing else; until then `pm wake` says `SWITCH`. A test stops at each place where something is left. The work goes on with the files at once. What the old scripts do not know stays in the database and in `pm/`: runs, versions of texts, and what later slices add. The way back is tried before the switch (section 12) and stays open until slice 4 is in use.
 
 - Back to the mirror (`set_mode mirror`) is refused while changes are not exported: the next pass would lose them.
 - Another switch after it is the same as the first one, with a new table.
@@ -1650,10 +1655,12 @@ The present board reads the ledger through scripts, so these stay until the scre
 | What | When | Kept |
 | --- | --- | --- |
 | `VACUUM INTO` a new file, a consistent copy of the running database ([sqlite.org](https://www.sqlite.org/lang_vacuum.html)) | Every hour with changes; before each change of the table structure | The last 8, and the last one of each of 7 days: 14 at most, about 0.8 GB, in `~/.cobaltite/pm/backup` |
-| Copy in the private S3 bucket which holds the backup of `reference/`, under `pm/` | Daily, with the folders `spool` and `usage` | 30 days |
+| `copy-to-s3.sh`: the newest of these, packed, in the private S3 bucket which holds the backup of `reference/`, under `pm/` | Once a day; when it failed, again each hour | One file a day. Nothing is deleted there |
 | Export in git | See 11.7 | For ever |
 
-`pm restore <file>` works with the server stopped, which a lock beside the database proves, and moves the present database aside.
+The name of the bucket stands in `~/.cobaltite/reference-bucket`, not in this repository. The script sends only a database that is whole, and looks whether what arrived has the size of what was sent. It needs the right to write, read and list below `pm/` in that bucket (`PutObject`, `GetObject`, `ListBucket` for that prefix), which the role of the development machine does not have yet. **Until the user has given it** the unit has no `--copy-command`: the copies of the last 7 days beside the database are the only ones, and `pm wake` says so for one hour a day, from 09:00. `copy-to-s3.sh --get <day> <file>` fetches one. The folders `spool` and `usage` are not copied.
+
+`pm-server restore --from <file>` works with the server stopped, which a lock beside the database proves, and moves the present database aside.
 
 - **Numbers go on above the highest one in use**: of the database restored, of the export in the working folder and of its last commit. A `T####`, `B###` or `R####` given after the backup, which may stand in a branch or a commit already, is not given twice.
 - It lists the tasks whose export is newer than the backup, for the PM to take over.
@@ -1696,12 +1703,14 @@ All run on the development machine. The slice in which each begins is behind it.
 | Warnings | The three counts of `pm wake` against the files and `gate.py list` (`compare.py`); each figure of 6.2 just below and at its threshold; nothing is refused | 1d, 2a |
 | Commands | A session with each command and what it prints (`cli/tests/commands.txt`), with the refusal and the version of a text; the server away. A command which is not in the session fails the test. `pm check --push` refuses in each case in which `pm delivery push` would, and only then | 1d |
 | Reports of tests | `pool-run.sh` with a false `pool.sh` and `ssh`: with a full disk at the spool, without the folder, killed in the middle. The exit code and output of the test are the same each time; the files are complete, or the end is missing | 1d |
-| Switch | On a copy of the repository, with three programs that go on writing, in `tasks/` and in the top folder: one appends, one replaces files (`os.replace`, `sed -i`), one gives itself the permission first. Each of their lines is in the database, was refused to the program, or is shown as `FOREIGN` within a minute | 1e |
+| Switch | On a copy of the repository, with three programs that go on writing, in `tasks/` and in the top folder: one appends, one replaces files (`os.replace`, `sed -i`), one gives itself the permission first. Each of their lines is in the database, was refused to the program, or is shown as `FOREIGN` within a minute. Killed at each place of the way there and back | 1e |
 | Merge after the switch | On the same copy: a `git merge` of a branch that changes `README.md` of the ledger, and a fast-forward of `main` to a tested tree with export commits, both go through and leave a clean tree | 1e |
 | Pause of the commits | An export during an open delivery is written and not committed; `main` can be fast-forwarded to the tested tree; the first commit after the push has the changes | 1c |
 | Machines: choice | On a clock which the test sets, as all rows here. A table: machines, runs, requests, the expected machine, place or `not_known`, and the reason: full by runs, full by load, just below; wish and last machine at half; starting, silent, drained, held, under a full test, disk; minutes left just enough and one fewer, for a command seen before and one never seen; a report of 2 minutes and one older **while the service answers**; two requests in one second; the delivery first; one that waits passed by one that fits | 1f |
 | Machines: reports | A false `pool.sh` and `ssh`: one machine silent with and without a banner, all silent at once, the reporter killed, `pool.sh` failing, a machine from `up` to its first seed, the disk at 80 %. The report files kept since slice 1 are read once and completely | 1f |
 | Machines: `pool-run.sh` | The service hanging, away, answering nonsense or `not_known`: it goes its own way, after 2 seconds at the latest, with the exit code of the test; after a wait at the service it looks again which machines there are. Asked only after the lock of the worktree; `POOL_THIS`, `POOL_FIRST`; a machine whose locks are all taken, once and twice; a script killed while it waits; `reserved` changed by hand | 1f |
+| Copy | `copy-to-s3.sh` with an `aws` which keeps the files in a folder: there and back, a failure, half a file, a broken database, no bucket. A failed copy stays in `pm wake` until one arrives | 1e |
+| Day of comparison | A whole day, an hour too few, a gap, one unexplained (`compare_test.py`) | 1e |
 | Putting in place | `install.sh` and `uninstall.sh` in a home folder of their own: there and back, only the service, refused after the switch, without the `pool-watch.sh` of before and without an answer of systemd; a broken database | 1f |
 | Machines: problems | Each just before and at its limit, with its one owner, and its end. **None** of them for: a held machine without work, a full test under way without a run of `pool-run.sh`, a machine that is starting, a network fault for `silent`, overload. A held machine freed at the push, at giving up, after 20 minutes without a request with the problem 5 minutes before, and not while something of the delivery runs or waits; not asked for again until the delivery asks. Taken up: nobody is woken again, after 10 minutes the PM. In mirror mode: each request of 1f goes, a task stays refused; `wake.py` with the service there, hanging and away. A proposal beyond the number and beyond the money, with the hours still to come. Nothing of tasks with the token of the dispatcher or of `pool`; no start and no end of a machine by anybody but `pool.sh` | 1f |
 | Cost | A made day with shared, idle and held minutes and a full test: the parts add up to the machines' total | 2b |
