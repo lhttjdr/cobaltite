@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
-import type { Pool, Run } from "../api/more";
+import type { Cost, Pool, Run } from "../api/more";
 import type { TransitionRow, WorkflowAnswer } from "../api/types";
 import { routeTree } from "../routes";
 import { head, workflow } from "./fixture";
@@ -101,4 +101,28 @@ test("an old report is told, not shown as the state of now", async () => {
   answers["/api/pool"] = { ...pool, reported: now - 600 };
   open("/pool");
   expect(await screen.findByText(/超过 3 分钟没有上报/)).toBeTruthy();
+});
+
+const cost: Cost = {
+  head, day: "2027-01-01", today: true, days: [{ day: "2026-12-30", usd: null, output: 2_000_000 }, { day: "2026-12-31", usd: 44.78, output: 4_000_000 }, { day: "2027-01-01", usd: 9.2, output: 3_100_000 }], limit: 45,
+  usd: 9.2, hours: 29.8, agents: 64, input: 4460, output: 3_100_000, cache_read: 822_194_633, cache_write: 87_279_479, tool_uses: 3177, unknown: 2,
+  items: [
+    { id: "T0001", issue: "T0001", title: "文件名", hours: 1.9, usd: 0.585, output: 126_247, cache_read: 42_551_908, tool_uses: 93 },
+    { id: "B308", issue: "B308", title: null, hours: 3.46, usd: 1.067, output: null, cache_read: null, tool_uses: null },
+    { id: "", issue: null, title: null, hours: null, usd: null, output: 5000, cache_read: 10, tool_uses: 1 },
+  ],
+  roles: [{ id: "java-engineer", label: "Java 工程师", agents: 3, output: 131_198, cache_read: 1, tool_uses: 1 }],
+};
+
+test("the cost of a day stands by issue; what is not recorded is no zero", async () => {
+  answers["/api/cost"] = cost;
+  open("/cost");
+  const rows = within(await screen.findByRole("region", { name: "按事项" })).getAllByRole("row").map((r) => within(r).queryAllByRole("cell").map((c) => c.textContent));
+  expect(rows).toContainEqual(["T0001 文件名", "0.58", "1.9h", "0.1M", "42.6M", "93"]);
+  expect(rows).toContainEqual(["交付 308", "1.07", "3.5h", "", "", ""]);
+  expect(rows).toContainEqual(["没有写事项的成员", "", "", "5k", "10", "1"]);
+  const money = within(screen.getByRole("region", { name: "测试机，美元" }));
+  expect(money.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["12-31 44.78", "01-01 9.20"]);
+  expect(screen.getByText(/测试机的美元从 12-31 开始有记录/)).toBeTruthy();
+  expect(screen.getByText(/有 2 个数量没有记录/)).toBeTruthy();
 });

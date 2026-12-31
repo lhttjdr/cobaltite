@@ -20,3 +20,16 @@ export type Pool = {
   /** The last ones of the `ended` runs of an hour. */
   recent: Run[]; ended: number; today: { machine: string; runs: number; hours: number }[];
 };
+
+/** Counts of tokens, never a price. The money is of the machines alone. */
+export type Tokens = { output: number; cache_read: number; tool_uses: number };
+
+export type Cost = Tokens & {
+  head: Head; day: string; today: boolean; days: { day: string; usd: number | null; output: number | null }[]; limit: number;
+  usd: number | null; hours: number | null; agents: number; input: number; cache_write: number;
+  /** Counts which the transcripts do not show, and which are missing in the sums. */
+  unknown: number;
+  /** An empty id: agents whose order names no issue. */
+  items: (Of & { hours: number | null; usd: number | null } & { [K in keyof Tokens]: number | null })[];
+  roles: ({ id: string; label: string | null; agents: number } & Tokens)[];
+};

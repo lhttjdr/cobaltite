@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Link, redirect } from "@tanstack/react-router";
 import { type BacklogFilter, BacklogPage } from "./backlog";
 import { type BoardFilter, BoardPage } from "./board";
+import { CostPage } from "./cost";
 import { Frame } from "./frame";
 import { IssuePage, TaskPage } from "./issue";
 import { KnowledgePage } from "./knowledge";
@@ -43,7 +44,7 @@ const issue = createRoute({ getParentRoute: () => root, path: "/issue/$id", comp
 const task = createRoute({ getParentRoute: () => root, path: "/task/$id", component: TaskPage });
 const start = createRoute({ getParentRoute: () => root, path: "/home", component: () => <Soon title="首页" /> });
 const time = createRoute({ getParentRoute: () => root, path: "/time", component: () => <Soon title="时间线" /> });
-const cost = createRoute({ getParentRoute: () => root, path: "/cost", component: () => <Soon title="成本" /> });
+const cost = createRoute({ getParentRoute: () => root, path: "/cost", validateSearch: (s: Record<string, unknown>): { day?: string } => ({ day: word(s.day) }), component: CostPage });
 const pool = createRoute({ getParentRoute: () => root, path: "/pool", component: PoolPage });
 const pages = createRoute({ getParentRoute: () => root, path: "/pages", component: KnowledgePage });
 const search = createRoute({

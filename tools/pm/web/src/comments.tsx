@@ -51,7 +51,7 @@ export function Comments({ head, item, list }: { head: Head; item: string; list:
         />
         {send.error && <p className="refused" role="alert">{send.error.message}</p>}
         <Tooltip label={READ_ONLY} disabled={write}>
-          <span className="under">
+          <span className="send">
             <Button type="submit" size="xs" disabled={!write || !text.trim()} loading={send.isPending}>
               发送
             </Button>
