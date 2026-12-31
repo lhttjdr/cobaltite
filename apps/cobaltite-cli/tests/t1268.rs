@@ -162,10 +162,10 @@ fn three_ways(dialect: &str, source: &str) -> Vec<(&'static str, (Option<i32>, S
             }
         }
         let mut javac = Command::new("javac");
-        javac.args(["-encoding", "UTF-8", "-nowarn", "-d"]).arg(&classes).args(&sources);
+        javac.args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d"]).arg(&classes).args(&sources);
         let made = done(javac);
         let mut start = Command::new("java");
-        start.arg("-cp").arg(&classes).arg("M");
+        start.args(["-XX:-UsePerfData", "-cp"]).arg(&classes).arg("M");
         if made.0 == Some(0) { done(start) } else { made }
     }));
     let _ = std::fs::remove_dir_all(&dir);
