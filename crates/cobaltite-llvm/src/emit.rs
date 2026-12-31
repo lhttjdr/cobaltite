@@ -59,7 +59,7 @@ declare i32 @cbl_limited_division(ptr, i32, i32, i32, i32, i1 zeroext, i1 zeroex
 declare i32 @cbl_whole_quotient(ptr, i32, i32)
 declare i32 @cbl_remainder(ptr, i32, i32, i32, i32, i1 zeroext)
 declare zeroext i1 @cbl_puts_remainder(ptr, i32)
-declare i64 @cbl_occurrence(ptr, i32, i64, i32)
+declare i64 @cbl_occurrence(ptr, i32, i64, i32, i1 zeroext)
 declare i64 @cbl_occurrence_or_outside(ptr, i32, i64, i32, ptr)
 declare i64 @cbl_beside_table(ptr, i64, i64, i64, ptr)
 declare void @cbl_reached(ptr, i64, i64, i64, i64, i32, i32, ptr)
@@ -1312,7 +1312,7 @@ impl<'a> Gen<'a> {
             let within = to.subscripts.first().and_then(|s| s.within);
             let outside = within.map(|_| self.nothing_outside());
             for s in &to.subscripts {
-                held.push(self.occurrence(&s.value, s.max, name, outside.as_deref()));
+                held.push(self.occurrence(s, name, outside.as_deref()));
             }
             if let Some(outside) = &outside {
                 let after = self.if_outside(outside);
@@ -1402,17 +1402,16 @@ impl<'a> Gen<'a> {
         self.within_with(p, &base, known, last)
     }
 
-    /// The occurrence, from 0, which a subscript with the value of `e` stands for in a table of
-    /// `max`. `outside` as for `inline_occurrence`.
-    fn occurrence(&mut self, e: &Expression, max: u64, name: u32, outside: Option<&str>) -> String {
-        if let Some(n) = self.inline_occurrence(e, max, name, outside) {
+    /// The occurrence, from 0, which a subscript stands for in its table. `outside` as for `inline_occurrence`.
+    fn occurrence(&mut self, s: &cobaltite_ir::Subscript, name: u32, outside: Option<&str>) -> String {
+        if let Some(n) = self.inline_occurrence(s, name, outside) {
             return n;
         }
-        let h = self.evaluate(e);
+        let (h, max) = (self.evaluate(&s.value), s.max);
         if let Some(outside) = outside {
             return self.call("i64", "cbl_occurrence_or_outside", &format!("ptr %ctx, i32 {h}, i64 {max}, i32 {name}, ptr {outside}"));
         }
-        self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {max}, i32 {name}"))
+        self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {max}, i32 {name}, i1 zeroext {}", s.is_asked))
     }
 
     /// Ends the run if a subscript was noted in `outside` and the place, of `len` bytes at `offset`, is not `within`, as the
@@ -1482,7 +1481,7 @@ impl<'a> Gen<'a> {
         for (i, s) in p.subscripts.iter().enumerate() {
             let n = match last {
                 _ if held.is_some() => held.as_ref().expect("they are")[i].clone(),
-                Some(h) if i + 1 == count => self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", s.max)),
+                Some(h) if i + 1 == count => self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}, i1 zeroext {}", s.max, s.is_asked)),
                 _ if is_given => {
                     let slot = self.alloca("i64");
                     let has = self.value();
@@ -1494,11 +1493,11 @@ impl<'a> Gen<'a> {
                     self.line(format!("{at} = getelementptr i64, ptr %given, i64 {i}"));
                     let number = self.value();
                     self.line(format!("{number} = load i64, ptr {at}"));
-                    let n = self.call("i64", "cbl_given_occurrence", &format!("ptr %ctx, i64 {number}, i64 {}, i32 {name}, ptr {}", s.max, outside.unwrap_or("null")));
+                    let n = self.call("i64", "cbl_given_occurrence", &format!("ptr %ctx, i64 {number}, i64 {}, i32 {name}, ptr {}, i1 zeroext {}", s.max, outside.unwrap_or("null"), s.is_asked));
                     self.line(format!("store i64 {n}, ptr {slot}"));
                     self.line(format!("br label %{after}"));
                     self.start(&own);
-                    let n = self.occurrence(&s.value, s.max, name, outside);
+                    let n = self.occurrence(s, name, outside);
                     self.line(format!("store i64 {n}, ptr {slot}"));
                     self.line(format!("br label %{after}"));
                     self.start(&after);
@@ -1506,7 +1505,7 @@ impl<'a> Gen<'a> {
                     self.line(format!("{n} = load i64, ptr {slot}"));
                     n
                 }
-                _ => self.occurrence(&s.value, s.max, name, outside),
+                _ => self.occurrence(s, name, outside),
             };
             let m = self.value();
             self.line(format!("{m} = mul i64 {n}, {}", s.stride));

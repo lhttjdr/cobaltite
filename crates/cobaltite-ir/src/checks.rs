@@ -653,7 +653,7 @@ pub(crate) fn place<'a>(p: &'a Place, out: &mut impl Places<'a>) {
 /// What the bytes of a place depend on.
 pub(crate) fn inside<'a>(p: &'a Place, out: &mut impl Places<'a>) {
     let Place { name: _, area: _, address: _, size: _, kind: _, subscripts, cut: at_end, slides, part, item: _ } = p;
-    for Subscript { value, max: _, stride: _, within: _ } in subscripts {
+    for Subscript { value, max: _, stride: _, within: _, is_asked: _ } in subscripts {
         expression(value, out);
     }
     if let Some(slides) = slides {

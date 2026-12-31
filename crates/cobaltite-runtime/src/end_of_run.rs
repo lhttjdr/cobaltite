@@ -54,6 +54,12 @@ pub fn error(text: String) -> String {
     text
 }
 
+/// The text of a limit of ours which a run-time error can have too, as a subscript whose check the program does not ask for: none from now on.
+pub fn limit(text: String) -> String {
+    TEXTS.with_borrow_mut(|texts| texts.retain(|t| *t != text));
+    text
+}
+
 /// What a fault tells: a run-time error for a number which is none (163) and a division by zero (048).
 pub fn fault_text(fault: &Fault) -> String {
     let text = fault.to_string();
@@ -97,7 +103,7 @@ mod tests {
         let mut all = vec![
             statements::not_a_number("N", b"1 2"),
             statements::occurrence(Some(5), 3, "E").unwrap_err(),
-            statements::occurrence(None, 3, "E").unwrap_err(),
+            statements::occurrence_of(None, 3, "F", false).unwrap_err(),
             statements::reached(4, 1, within, 5, 3, "E").unwrap_err(),
             statements::reference_part(9, Some(1), 5, 1, false, false, "A").unwrap_err(),
             statements::no_program("NOSUCH"),
@@ -127,6 +133,7 @@ mod tests {
         vec![
             statements::reached(4, 1, within(Reach::Record), 5, 3, "E").unwrap_err(),
             statements::reached(4, 1, within(Reach::Assumed), 5, 3, "E").unwrap_err(),
+            statements::occurrence_of(Some(5), 3, "E", false).unwrap_err(),
             format!("{} (UDT060)", statements::missing_parameter("L")),
             format!("not supported: closing the file F\n{}", files::not_closed_text("F")),
             "there is no program \"NOSUCH\", and nothing about it in the description of the input".into(),

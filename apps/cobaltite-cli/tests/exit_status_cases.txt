@@ -461,6 +461,105 @@ goback.
 end program S.
 --- out
 A
+=== exs-076-slide NOBOUND and ODOSLIDE: a table behind an OCCURS DEPENDING ON, whose place the run finds (HRCDRHCDIR1I)
+--- status 3 dialect MF compiled yes java no
+--- not yet not supported in Java: B, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+$set nobound odoslide
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 i pic 9 value 7.
+01 t.
+ 03 a pic x occurs 1 to 5 depending on n.
+ 03 b pic x occurs 3.
+procedure division.
+display "A"
+display b(i)
+stop run.
+--- out
+A
+--- told
+a subscript of B is 7, and has to be from 1 to 3
+=== exs-076-slide-free The same with NOBOUNDOPT (HRCDRHCDIR1I)
+--- status 3 dialect MF compiled yes java no
+--- not yet not supported in Java: B, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+$set nobound noboundopt odoslide
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 i pic 9 value 7.
+01 t.
+ 03 a pic x occurs 1 to 5 depending on n.
+ 03 b pic x occurs 3.
+procedure division.
+display "A"
+display b(i)
+stop run.
+--- out
+A
+--- told
+a subscript of B is 7, and has to be from 1 to 3
+=== exs-076-bit NOBOUND: a table of bit items (HRCDRHCDIR1I)
+--- status 3 dialect MF compiled no java no
+--- not yet B has USAGE BIT (HRLHLHPDF40Q)
+$set nobound
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 i pic 9 value 7.
+01 t.
+ 03 b pic 1(8) usage bit occurs 3.
+procedure division.
+display "A"
+display b(i)
+stop run.
+--- out
+A
+--- told
+a subscript of B is 7, and has to be from 1 to 3
+=== exs-077 The same with BOUND: the check is asked for (emrunt 153 and 4.2.6)
+--- status 255 dialect MF compiled yes java no
+--- not yet not supported in Java: B, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+$set odoslide
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 i pic 9 value 7.
+01 t.
+ 03 a pic x occurs 1 to 5 depending on n.
+ 03 b pic x occurs 3.
+procedure division.
+display "A"
+display b(i)
+stop run.
+--- out
+A
+--- told
+a subscript of B is 7, and has to be from 1 to 3
+=== exs-078 NOBOUND: a subscript which leaves the storage which SET ADDRESS gave (emrunt 114 and 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+$set nobound noboundopt
+program-id. M.
+data division.
+working-storage section.
+01 b pic x(6) value "ABCDEF".
+01 i pic 9 value 7.
+linkage section.
+01 r.
+ 03 e pic x occurs 3.
+procedure division.
+set address of r to address of b
+display "A"
+display e(i)
+stop run.
+--- out
+A
+--- told
+E goes up to byte 7
 === exs-034 A program of IBM which one of Micro Focus called has the error: the first program decides (emrunt 4.2.6)
 --- status 255 windows 32 dialect MF called IBM compiled yes java yes
 identification division.

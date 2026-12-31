@@ -3040,7 +3040,7 @@ impl<'a> Machine<'a> {
                             is_outside = true;
                             statements::outside(n) as usize
                         }
-                        None => statements::occurrence(n, s.max, &to.name).map_err(Problem::Text)?,
+                        None => statements::occurrence_of(n, s.max, &to.name, s.is_asked).map_err(Problem::Text)?,
                     });
                 }
                 if is_outside {
@@ -3076,7 +3076,7 @@ impl<'a> Machine<'a> {
                 address += statements::outside(n) as i128 * s.stride as i128;
                 continue;
             }
-            let n = statements::occurrence(n, s.max, &place.name).map_err(Problem::Text)?;
+            let n = statements::occurrence_of(n, s.max, &place.name, s.is_asked).map_err(Problem::Text)?;
             address += (n * s.stride) as i128;
             if let Some(stride) = place.slides.as_ref().map(|s| &s.strides[i]).filter(|s| !s.is_empty()) {
                 address -= (n * self.left_out(stride, &place.name)?) as i128;

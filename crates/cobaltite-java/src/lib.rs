@@ -1219,9 +1219,8 @@ impl<'a> Translator<'a> {
         let (mut lines, table, subscripts) = lines::table(lines);
         let table_start = table.clone();
         lines.extend(lines::fields(&table, &subscripts));
-        // [MF] As `numbered` of cobaltite-ir: with NOBOUND no subscript is checked by the compiler (HRCDRHCDIR1I).
-        let settings = &self.program.settings;
-        if settings.rules.composite_subscripts == Some(true) && !settings.checks_bounds {
+        // [MF] As `Subscript::is_asked` of cobaltite-ir: with NOBOUND the program asks for the check of no subscript (HRCDRHCDIR1I).
+        if !self.program.settings.checks_bounds {
             lines.push("\n    /** NOBOUND: a subscript outside its table ends the run by a limit of Cobaltite, see Cobol.status. */\n    static final String[] NOBOUND = {};".into());
         }
         lines.push("}\n".into());

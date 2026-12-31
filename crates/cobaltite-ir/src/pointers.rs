@@ -316,7 +316,7 @@ impl Lowerer<'_> {
             return None;
         }
         // The first one, where the record itself is a table.
-        let first = |stride| Subscript { value: Expression::Number(Decimal::new(1, 0)), max: layout.occurrences, stride, within: None };
+        let first = |stride| Subscript { value: Expression::Number(Decimal::new(1, 0)), max: layout.occurrences, stride, within: None, is_asked: true };
         let subscripts = items[record].occurs.iter().map(|_| first(layout.size as usize)).collect();
         let name = items[record].name.clone().unwrap_or_else(|| "FILLER".into());
         let record = Place { name, area, address, size: layout.size as usize, kind, subscripts, cut: None, slides: None, part: None, item: Some(record) };

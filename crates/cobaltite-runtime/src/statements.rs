@@ -381,12 +381,18 @@ pub fn undefined_division(fault: Fault, checked: bool, refuses_division_by_zero:
 
 /// The occurrence which a subscript with the value `n` stands for, from 0.
 pub fn occurrence(n: Option<i128>, max: u64, name: &str) -> Result<usize, String> {
-    match n.filter(|&n| n >= 1 && n <= max as i128) {
-        Some(n) => Ok(n as usize - 1),
-        None => {
-            let n = n.map_or("not an integer".to_string(), |n| n.to_string());
-            Err(error(format!("a subscript of {name} is {n}, and has to be from 1 to {max}")))
-        }
+    occurrence_of(n, max, name, true)
+}
+
+/// The same where the program can have no check of its subscripts. `is_asked`: see `Subscript::is_asked` of cobaltite-ir; without it
+/// a number outside of the table is no run-time error, but one which is no integer is.
+pub fn occurrence_of(n: Option<i128>, max: u64, name: &str, is_asked: bool) -> Result<usize, String> {
+    let text = |n: &str| format!("a subscript of {name} is {n}, and has to be from 1 to {max}");
+    match n {
+        Some(n) if n >= 1 && n <= max as i128 => Ok(n as usize - 1),
+        Some(n) if !is_asked => Err(crate::end_of_run::limit(text(&n.to_string()))),
+        Some(n) => Err(error(text(&n.to_string()))),
+        None => Err(error(text("not an integer"))),
     }
 }
 

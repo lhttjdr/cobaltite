@@ -155,7 +155,7 @@ impl Memory for Machine<'_> {
     }
 
     fn table(&self, p: &Place, count: u64, size: usize, kind: Kind) -> Place {
-        let first = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: count, stride: size, within: None };
+        let first = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: count, stride: size, within: None, is_asked: true };
         Place { size, kind: Rc::new(kind), subscripts: vec![first], ..p.clone() }
     }
 
@@ -169,7 +169,7 @@ impl Memory for Machine<'_> {
             Some(count) => {
                 let first = at(&occurrence(p, 1))?;
                 let stride = if count > 1 { at(&occurrence(p, 2))?.start - first.start } else { first.len() };
-                let element = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: count, stride, within: None };
+                let element = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: count, stride, within: None, is_asked: true };
                 (first.start..first.start + (count.max(1) as usize - 1) * stride + first.len(), first.len(), vec![element])
             }
             None => {

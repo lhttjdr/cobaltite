@@ -1160,14 +1160,14 @@ fn integer(ctx: &Ctx, h: u32) -> Option<i128> {
     }
 }
 
-/// The occurrence which a subscript stands for, from 0.
+/// The occurrence which a subscript stands for, from 0. `is_asked`: see `statements::occurrence_of`.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_occurrence(ctx: *mut Ctx, h: u32, max: u64, name: u32) -> u64 {
+pub unsafe extern "C" fn cbl_occurrence(ctx: *mut Ctx, h: u32, max: u64, name: u32, is_asked: bool) -> u64 {
     let ctx = &mut *ctx;
     if ctx.skips() {
         return 0;
     }
-    match statements::occurrence(integer(ctx, h), max, ctx.text(name)) {
+    match statements::occurrence_of(integer(ctx, h), max, ctx.text(name), is_asked) {
         Ok(n) => n as u64,
         Err(text) => {
             ctx.not_there(&text);
@@ -1179,10 +1179,10 @@ pub unsafe extern "C" fn cbl_occurrence(ctx: *mut Ctx, h: u32, max: u64, name: u
 /// A subscript which the code computed, of 128 bits in two halves, is not within its table:
 /// ends the run as `cbl_occurrence` does.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_bad_occurrence(ctx: *mut Ctx, lo: u64, hi: u64, max: u64, name: u32) -> ! {
+pub unsafe extern "C" fn cbl_bad_occurrence(ctx: *mut Ctx, lo: u64, hi: u64, max: u64, name: u32, is_asked: bool) -> ! {
     let ctx = &mut *ctx;
     let n = ((hi as u128) << 64 | lo as u128) as i128;
-    let text = statements::occurrence(Some(n), max, ctx.text(name)).expect_err("is not within the table");
+    let text = statements::occurrence_of(Some(n), max, ctx.text(name), is_asked).expect_err("is not within the table");
     ctx.fail(&text)
 }
 

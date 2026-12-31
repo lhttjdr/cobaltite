@@ -3793,7 +3793,7 @@ impl<'a> Lowerer<'a> {
             _ => None,
         };
         let is_cut = is_free && settings.cuts_subscripts;
-        let one = |((_, stride, max), value)| Subscript { value: if is_cut { last_digits(value, max) } else { value }, max, stride, within };
+        let one = |((_, stride, max), value)| Subscript { value: if is_cut { last_digits(value, max) } else { value }, max, stride, within, is_asked: settings.checks_bounds };
         Ok(tables.into_iter().zip(values).map(one).collect())
     }
 
