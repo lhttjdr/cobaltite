@@ -34,7 +34,7 @@ Slice B of studies/T1141.md (section 3): MQINQ by its selectors, output-only fie
 - 2027-01-01 01:20 runtime-engineer: committed 5c23a3c69d, behind T1228. With the queue manager: 25 of 25 of mq_mode, MQI-044 included.
 
 ## Time
-- 2026-12-31 23:50 → (open) runtime-engineer (after T1228 in the same session)
+- 2026-12-31 23:50 → 2027-01-01 02:53 runtime-engineer: counted at T1228 (after T1228 in the same session)
 
 ## Result
 

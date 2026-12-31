@@ -34,6 +34,7 @@ Found by T1178, on main: with MF and no platform given, run executes both branch
 - 2027-01-01 01:50 grammar-engineer: P18: cause removed. A reader gets the text of one platform only if it asks (Platforms::One, AllOrOne), the default is all branches without a fallback, and first_which_parses returns Read, #[must_use]. By this list more places were found than P18 names, which read UNIX alone without a word: layout, flow, uses, rules, the index, the overview, sources of classes, a copybook by itself; and the error of a source which parses on neither platform. All corrected, rows MIF-087 to 089.
 - 2027-01-01 02:28 grammar-engineer: d768c77d34 (P18 to P20) and 6b924be391 (P21). On 6b924be391: precheck ok, 141 binaries green, golden full green, results_of_run 0 changed.
 - 2027-01-01 02:43 grammar-engineer: P22: a source read for another one is read as that one. Found beside it: the index of the editor and the desktop application read called programs with both branches and showed the same false error. Rows MIF-091 to 093.
+- 2027-01-01 03:01 grammar-engineer: d7a2657c00: precheck ok, 151 binaries green, golden full green, results_of_run 0 changed; all on this commit.
 
 ## Time
 
@@ -43,16 +44,17 @@ Found by T1178, on main: with MF and no platform given, run executes both branch
 - 2026-12-31 23:42 → 2027-01-01 00:45 grammar-engineer (63 min; ended by the usage limit)
 - 2027-01-01 01:07 → 2027-01-01 01:42 grammar-engineer (35 min)
 - 2027-01-01 01:43 → 2027-01-01 02:29 grammar-engineer (46 min, 25 of them waiting for tests)
-- 2027-01-01 02:32 → (open) grammar-engineer
+- 2027-01-01 02:32 → 2027-01-01 03:02 grammar-engineer (30 min, about 20 of them waiting for tests)
 
 ## Result
 
-Commits: 3598c1be06, d768c77d34, 6b924be391 on 0ec1cfb81c (join of batch308 at e7adb9f6de; T1178 is below) in t1331.
+Commits: 3598c1be06, d768c77d34, 6b924be391, d7a2657c00 on 0ec1cfb81c (join of batch308 at e7adb9f6de; T1178 is below) in t1331.
 
 - Two readings of the source from the first directive on which asks for `__unix` or `__windows`, where no platform is given (`conditional_compilation.rs`). What both give is taken; what differs is refused, once and alone, with how to give the platform and which text was read.
 - Rows MIF-049 to 072, 074 to 086 and STR-358 have tests: 77 programs, each but MIF-073 with run, compiled, Java, check and lint, those without options in the graph too. MIF-073 stays a defect.
 - Changed in the design while coding, to be read again: step 4 (who reads one platform: `Session::checking`, not `parse_file_as_check`; `unknown` has both branches), `end()` (words of the reading whose text goes on), the rows MIF-081 (the graph tells of a second unit made by the two branches) and MIF-083 (a block without its end: check, lint and graph tell the platform beside it), MIF-086 new.
 - P18 to P21: a reader gets the text of one platform only if it asks (`Platforms`), and tells it; the table of all readers is in step 4 of the design. MIF-086 to 090.
+- P22: a source read for another one (class, called program) is read as that one; MIF-091 to 093.
 - STR-364 of T1178 did not hold with batch308 (T1213: check reads debugging lines by the clause). Test and row are those of delivery 309.
 
 Affected: Micro Focus from 9.0 on or without a release, without a platform, with `__unix` or `__windows` in `>>IF`, `>>EVALUATE` or `>>DEFINE`: ran both branches, stop now, or take the branch both platforms take. docs/using/directives.md#conditions-of-if-and-if and other-results.md, with a tested example.

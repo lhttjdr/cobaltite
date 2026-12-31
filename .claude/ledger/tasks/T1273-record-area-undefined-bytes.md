@@ -27,6 +27,7 @@ it/B303-review-1.md point 1, case 143. Places: record_bytes in interp/src/files.
 - 2027-01-01 01:49 internal-designer: return 1 answered, 35b8655983: only bytes which no elementary item names are told; CHK-235 changed, CHK-239 to 248 new. Found: Java puts x"00" into an index data item at INITIALIZE of its group, run and compiled leave it (CHK-240, defect of main).
 - 2027-01-01 01:54 internal-designer: decision on P16 in the design, 96f82fe755: marks of READ and ACCEPT on an index data item, pointer or object reference which INITIALIZE passed over get a flag and are told, not refused, at every use. ID is now run.data.undefined-bytes. CHK-240 b, 243 changed, 249 to 252 new. T1228 builds flag, line and ID.
 - 2027-01-01 01:57 internal-designer: second decision on P16, 0b93facde6: the flag takes all which INITIALIZE (Fill) passes over, no list of kinds; CHK-190 to 192, 232, 249, 250, 252 go on and are told, 253 new (REPLACING BY an item stops, as on main). Replaces 96f82fe755 for T1228.
+- 2027-01-01 02:55 internal-designer: e259d1b640, words only: passed_text(name, item) and Cause::Passed(name) as coded in c06ab17678 (t1228). When t1228 is joined: 'What INITIALIZE passed over' stands twice, keep that of t1228 with the row ids of this one; rows CHK-190 to 192 from t1228, CHK-193 from here once the line with the file is coded.
 
 ## Time
 

@@ -1,0 +1,52 @@
+pool-run: took i-0ef38328fb203593d: emptiest of 2: load 51 of 96, 3 runs
+pool-run: b309des2 starts from the build of none
+SOUND  without a fault: go.sh 446 447 449 450 451 452 453 454 416 417 423 424 425 ends with 0
+        TOTAL 77 runs, judged 77, equal 77, different 0
+        GO: all equal
+RED    (T1279) a missing program ends with 3: go.sh 446 ends with 1
+        DIFF  446-unix r exit=3 out=''
+              ! exit 3, expected 255
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1279) the rules of Windows give 255: go.sh 447 ends with 1
+        DIFF  447-windows r exit=255 out='windows\n'
+              ! exit 255, expected 32
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1331) both branches are done: go.sh 447 ends with 1
+        DIFF  447-unix r exit=255 out='unix\nwindows\n'
+              ! output 'unix\nwindows\n', expected 'unix\n'
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1306) the edge of an INCLUDE is lost: go.sh 449 ends with 1
+        DIFF  449 G exit=0
+              ! COPIES [['COPY', 10, 'TWOS.cpy'], ['INCLUDE', 12, 'TWOS.cpy']], expected [['COPY', 10, 'TWOS.cpy'], ['INCLUDE', 11, 'TWOS.cpy'], ['INCLUDE', 12, 'TWOS.cpy']]
+        TOTAL 2 runs, judged 2, equal 1, different 1
+        GO: FAILED
+RED    (T1306) form is COPY for each: go.sh 449 ends with 1
+        DIFF  449 G exit=0
+              ! COPIES [['COPY', 10, 'TWOS.cpy'], ['COPY', 11, 'TWOS.cpy'], ['COPY', 12, 'TWOS.cpy']], expected [['COPY', 10, 'TWOS.cpy'], ['INCLUDE', 11, 'TWOS.cpy'], ['INCLUDE', 12, 'TWOS.cpy']]
+        TOTAL 2 runs, judged 2, equal 1, different 1
+        GO: FAILED
+RED    (T1306) the book of the other platform is not there: go.sh 450 ends with 1
+        DIFF  450-none G exit=0
+              ! COPIES [['COPY', 6, 'BOOKU.cpy']], expected [['COPY', 6, 'BOOKU.cpy'], ['INCLUDE', 8, 'BOOKW.cpy']]
+        TOTAL 3 runs, judged 3, equal 2, different 1
+        GO: FAILED
+RED    (T1278) the CALL takes the copy: go.sh 452 ends with 1
+        DIFF  452 r exit=0 out='old abcd\n'
+              ! output 'old abcd\n', expected 'new abcd\n'
+        TOTAL 3 runs, judged 3, equal 2, different 1
+        GO: FAILED
+RED    (T1369 x T1309) check refuses the MOVE of a pointer: go.sh 453 ends with 1
+        DIFF  453-pointer k exit=1
+              ! told, but should not be: problem: 
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1369) the value has the picture of the copy: go.sh 454 ends with 1
+        DIFF  454 r exit=0 out='new 12\n'
+              ! output 'new 12\n', expected 'new 00012\n'
+        TOTAL 3 runs, judged 3, equal 2, different 1
+        GO: FAILED
+FAULTS: all red
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

@@ -1,0 +1,129 @@
+pool-run: took i-0ef38328fb203593d: emptiest of 4: load 60 of 96, 3 runs
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 19.27s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+  Executable tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_case_table_are_found ... ok
+test faults_of_a_design_page_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.02s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.55s
+
+== docs 0
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.27s
+  Executable tests/contained_calls.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a83730d73b7b2f43/out/contained_calls-a83730d73b7b2f43)
+  Executable tests/guide_program_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/016dd59b165113ea/out/guide_program_names-016dd59b165113ea)
+  Executable tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0effe31322121870/out/hitachi_cases-0effe31322121870)
+  Executable tests/rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ed237d93d30df3fc/out/rules-ed237d93d30df3fc)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/contained_calls.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a83730d73b7b2f43/out/contained_calls-a83730d73b7b2f43)
+
+running 21 tests
+test a_separate_program_in_the_file_of_the_call ... ok
+test entries_of_separate_programs_and_of_methods_hrlhlhpdf902 ... ok
+test a_call_which_is_not_known_in_a_contained_program ... ok
+test a_prototype_and_a_class_are_told_as_programs_hrlhlhpdf601_hrlhlhpdf804 ... ok
+test a_chain_leads_through_both_separate_programs_of_one_name ... ok
+test an_index_of_an_earlier_version ... ok
+test the_names_around_a_program_hrlhlhpdfx02 ... ok
+test what_the_lists_do_not_tell_hrcdrhcdir1r ... ok
+test link_and_xctl_reach_no_contained_program ... ok
+test a_chain_leads_into_a_contained_program_hrlhlhclanu008 ... ok
+test the_guide_shows_what_find_prints ... ok
+test a_name_with_a_space_at_its_end ... ok
+test the_same_programs_around_in_two_files ... ok
+test a_program_with_a_slash_in_its_name ... ok
+test an_item_with_a_contained_and_a_separate_program_hrlhlhclanu008 ... ok
+test letters_and_as_of_a_contained_program_hrlhlhpdfx02 ... ok
+test an_entry_in_a_contained_program_hrlhlhpdf902 ... ok
+test a_separate_program_beside_a_contained_one_hrlhlhpdf804 ... ok
+test a_contained_program_which_calls_itself_hrlhlhclanu008_hrlhlhpdf804 ... ok
+test a_program_two_levels_down_hrlhlhclanu008 ... ok
+test each_call_has_the_program_in_its_scope_hrlhlhclanu008_hrlhlhpdf804 ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.83s
+
+     Running tests/guide_program_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/016dd59b165113ea/out/guide_program_names-016dd59b165113ea)
+
+running 12 tests
+test address_of_program_hrlhlhclanu045f012 ... ok
+test a_rule_file_without_the_rule_hrlhlhpdfx02 ... ok
+test a_program_called_by_its_file_hrlhlhpdf804 ... ok
+test chain_in_other_letters_hrcdrhcdir1r_hrlhlhpdf806 ... ok
+test missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805 ... ok
+test graph_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test names_after_as_hrlhlhpdfx02 ... ok
+test as_with_the_name_of_another_program_hrlhlhpdfx02_hrlhlhclanu008 ... ok
+test a_contained_program_which_calls_its_own_name_hrlhlhclanu008 ... ok
+test a_routine_of_the_run_time_system_hrlhlhpdfc03 ... ok
+test arguments_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.28s
+
+     Running tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0effe31322121870/out/hitachi_cases-0effe31322121870)
+
+running 8 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_guide_on_rule_files_which_leave_rules_out ... ok
+test every_row_has_its_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.20s
+test check_and_lint_tell_the_operands_of_string ... ok
+test the_guide_on_hitachi ... ok
+test the_sign_of_zero_in_a_run_of_two_dialects ... ok
+test hitachi_cases has been running for over 60 seconds
+test hitachi_cases ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 72.53s
+
+     Running tests/rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ed237d93d30df3fc/out/rules-ed237d93d30df3fc)
+
+running 8 tests
+    Finished `dev` profile [optimized] target(s) in 0.55s
+test showing_rules ... ok
+test unknown_version_in_a_rule_file ... ok
+test the_standard ... ok
+test rules_from_files ... ok
+test probing_ourselves ... ok
+test moved_floats_are_told_where_a_program_has_them ... ok
+test dialect_with_a_version_has_its_storage_rules ... ok
+test assumed_rules_are_told_where_a_program_uses_them ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.25s
+
+== cli 0
+59:apps/cobaltite-cli/tests/checks_cases.txt: 1 gone, 1 new, 152 programs before and 152 now: other texts
+pool-run: sccache: Compile requests 20 Cache hits 7 Cache misses 1 Non-cacheable calls 11 

@@ -1,0 +1,172 @@
+pool-run: took i-0ef38328fb203593d: emptiest of 4: load 51 of 96, 2 runs
+pool-run: b309 starts from the build of none
+[59] check: ok
+[301] build: ok, 370 test binaries
+[310] not run here: with_the_database_and_with_the_answers: needs a database
+[310] not run here: in_java_with_the_database: needs a database
+[310] not run here: refused_with_the_database: needs a database
+[310] not run here: defects_with_the_database: needs a database
+[310] not run here: samples_of_the_guide: needs a database
+[310] not run here: statements_of_pro_cobol: needs a database
+[310] not run here: constants_and_letters_with_the_database_guid_0499c071_8_12: needs a database
+[310] not run here: COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden: left to the full test
+[310] not run here: three_ways: left to the full test
+[310] not run here: cobaltite-cli nist: left to the full test
+  cobaltite-cli-unit_test: every_jvm_is_started_without_a_performance_file, exit 101 (114 s, /home/ubuntu/pool/tasks/b309/join-check/cobaltite-cli-unit_test.log)
+  no test ran of cobaltite-cli oracle: refused_programs_share_no_object_with_the_others
+[1411] tests: red, 5153 passed in 272 binaries
+[1411] ended
+join_check=red (tests)
+== join 1
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 13.04s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9b901ab8096d4d0b/out/file_cases-9b901ab8096d4d0b)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9b901ab8096d4d0b/out/file_cases-9b901ab8096d4d0b)
+
+running 43 tests
+test a_read_only_file_system_hrlhlpdf613u907_hrlhlhpdfa07 ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test rows_of_one_path_have_their_programs ... ok
+test every_row_has_its_program ... ok
+test rows_of_checks_have_their_programs ... ok
+test rows_of_indexed_files_have_their_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.19s
+test any_length_as_the_guide_tells_hrlhlhpdf403 ... ok
+test the_page_of_other_results_has_the_message_of_files_1030 ... ok
+test go_to_out_of_phrases_as_the_guide_tells_hrlhlhpdfc01_hrlhlhpdf804 ... ok
+test changed_names_of_copy_hrlhlhcomp02 ... ok
+test read_into_of_gnucobol_as_the_guide_tells ... ok
+test suppressed_keys_as_the_guide_tells_fhmisc_hrlhlhpdf209_hrlhlpdf613u903 ... ok
+test dev_stdout_is_a_device_however_it_is_redirected ... ok
+test read_into_as_the_guide_tells ... ok
+test from_as_the_guide_tells_hrlhlhpdfc0e_hrcdrhcdir8u_guid_04c1cff2 ... ok
+test record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209 ... ok
+test read_into_of_one_description_as_the_guide_tells ... ok
+test file_statuses_as_the_guide_tells ... ok
+test a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e ... ok
+test characters_to_numbers_of_gnucobol_as_the_guide_tells ... ok
+test groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f ... ok
+test justified_items_as_the_guide_tells_hrlhlhpdfa02_hrlhlhpdfb04_hrcdrhcdir3u ... ok
+test record_delimiter_as_the_guide_tells_ufi053_hrlhlhpdf209_guid_de0af376 ... ok
+test the_new_file_of_the_guide_on_indexed_files_hrlhlhpdfc0e ... ok
+test numbers_in_a_table_as_the_guide_tells_hrlhlhpdf40f ... ok
+test return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01 ... ok
+test older_indexed_files_of_java ... ok
+test sort_after_a_procedure_left_by_go_to_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test value_of_file_id_as_the_guide_tells_hrlhlhpdf40s ... ok
+test sort_in_a_procedure_of_sort_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test spaces_at_the_end_of_a_file_name_as_the_guide_tells ... ok
+test file_cases has been running for over 60 seconds
+test files_as_the_guide_tells has been running for over 60 seconds
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 has been running for over 60 seconds
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 has been running for over 60 seconds
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 has been running for over 60 seconds
+test subscripts_outside_as_the_guide_tells_hrcdrhcdir1i_hrcdrhcdir6q has been running for over 60 seconds
+test the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e has been running for over 60 seconds
+test totals_of_a_report_as_the_guide_tells_hrlhlhrwri11 has been running for over 60 seconds
+test the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e ... ok
+test unbounded_tables_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test totals_of_a_report_as_the_guide_tells_hrlhlhrwri11 ... ok
+test subscripts_outside_as_the_guide_tells_hrcdrhcdir1i_hrcdrhcdir6q ... ok
+test unbounded_tables_as_the_guide_tells_hrlhlhpdf40f ... ok
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f ... ok
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 ... ok
+test files_as_the_guide_tells ... ok
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... ok
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f ... ok
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 ... ok
+test file_cases ... ok
+
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 399.71s
+
+== file_cases 0
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 5.27s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+  Executable tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_case_table_are_found ... ok
+test faults_of_a_design_page_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.02s
+
+
+running 3 tests
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s
+
+== docs 0
+=== /home/ubuntu/pool/tasks/b309/join-check/cobaltite-cli-unit_test.log
+3:test every_jvm_is_started_without_a_performance_file ... FAILED
+4-    Finished `dev` profile [optimized] target(s) in 0.48s
+5-test a_test_case_gives_back_to_the_runner_as_to_a_caller_hrlhlhpdf804_guid_338ffb06 has been running for over 60 seconds
+6-test a_test_case_gives_back_to_the_runner_as_to_a_caller_hrlhlhpdf804_guid_338ffb06 ... ok
+7-
+8-failures:
+9-
+10----- every_jvm_is_started_without_a_performance_file stdout ----
+11-
+12:thread 'every_jvm_is_started_without_a_performance_file' (2200345) panicked at apps/cobaltite-cli/tests/unit_test.rs:198:5:
+13-/home/ubuntu/src/apps/cobaltite-cli/../../apps/cobaltite-cli/tests/t1268.rs:167
+14-/home/ubuntu/src/apps/cobaltite-cli/../../apps/cobaltite-cli/tests/t1268.rs:164
+15-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+16-
+17-
+18-failures:
+19-    every_jvm_is_started_without_a_performance_file
+20-
+21:test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 114.32s
+22-
+pool-run: sccache: Compile requests 39 Cache hits 29 Cache misses 0 Non-cacheable calls 9 

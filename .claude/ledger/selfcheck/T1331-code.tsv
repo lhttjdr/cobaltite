@@ -1,4 +1,4 @@
-# T1331 code, 6b924be391 on t1331; all logs are of this commit (results.log: the lines of the precheck). Logs: selfcheck/T1331-logs (tests.log, results.log, golden.log, precheck.log)
+# T1331 code, d7a2657c00 on t1331; all logs are of this commit (results.log: the lines of the precheck). Logs: selfcheck/T1331-logs (tests.log, results.log, golden.log, precheck.log)
 reader	P2 who marks: ConditionalCompilation::mark alone; who reads the mark: mark_below, for platform_condition, differs_by_platform and is_unclear_condition (grep notKnown over crates and apps)	crates/cobaltite-cobol/src/sources/conditional_compilation.rs:346 crates/cobaltite-semantics/src/build.rs:3114
 reader	P2 who reads problems(): CobolParser and GrammarParser. Never for the platform, so one message; each of the 77 programs is counted by command in conditions_on_the_platform_in_check_lint_and_the_graph	selfcheck/T1331-logs/tests.log apps/cobaltite-cli/tests/source_cases.rs
 reader	every lowering goes through lower_as_noting (run, compile, java, check --for, test): the refusal for the platform is its first step, before the rules are asked	crates/cobaltite-ir/src/lower.rs:429

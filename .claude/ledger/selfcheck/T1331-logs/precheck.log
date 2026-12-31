@@ -1,16 +1,16 @@
-pool-run: took i-03a3b5b95f3c747e7: emptiest of 4: load 58 of 96, 2 runs
+pool-run: took i-03a3b5b95f3c747e7: it ran there last, and it is at most half full: load 5 of 96, 2 runs
 commit   ok        0 s
-text     ok        5 s
-check    ok       31 s
-clippy   ok       29 s
-rules    ok       22 s
-results  ok      224 s
-tests    ok      114 s
+text     ok        9 s
+check    ok       35 s
+clippy   ok       26 s
+rules    ok       21 s
+results  ok      200 s
+tests    ok       39 s
 
-precheck of 6b924be39 against 3598c1be0: ok (427 s)
+precheck of d7a2657c0 against 6b924be39: ok (332 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 60068 programs, 59567 of them in the list, 0 changed, 1 vary by the list, in 195 s
+  run results: 60069 programs, 59567 of them in the list, 0 changed, 1 vary by the list, in 170 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 79 GC, 3 HITACHI, 1 HITACHI64, 3860 IBM, 9 ISO:1985, 1178 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 9 RM
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 173 ISO, 325 ISO:2002, 74 ISO:2014, 16 ISO:2023
@@ -41,9 +41,9 @@ precheck of 6b924be39 against 3598c1be0: ok (427 s)
   run results: apps/cobaltite-cli/tests/java_names.rs::the_guide_on_names_of_classes: 1 gone, 1 new, 2 programs before and 2 now: other texts
   run results: 16 gone which are in no test of the tree of the list: generated ones, or the list is older than its commit
   run results: 24 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
-  cargo test -p cobaltite-backend --lib: 4 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --lib --test conditions --test source_cases: 45 passed, 0 failed, 0 ignored (3 binaries)
-  cargo test -p cobaltite-cobol --lib: 19 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-parser --lib: 15 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-backend --lib --test backend: 37 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-cli --lib --test with_data: 42 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-lsp --lib: 6 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-semantics --lib: 48 passed, 0 failed, 0 ignored (1 binaries)
-pool-run: sccache: Compile requests 999 Cache hits 466 Cache misses 0 Non-cacheable calls 523 
+  cargo test -p cobaltite-cli --test source_cases -- every_row_has_its_program: 1 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 997 Cache hits 454 Cache misses 10 Non-cacheable calls 523 
