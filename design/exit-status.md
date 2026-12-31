@@ -193,7 +193,7 @@ The example and the lines on `RETURN-CODE` and `xargs` are run by the test of EX
 | `docs/translation/java.md`, `docs/translation/native.md` | "A run-time error ends with 3" and the row of `cbl_fail`: the rule in one sentence, with a link to status.md |
 | `docs/using/lint.md`, `status.md` (UCA041), `compiled.md`, `indexed-files.md`, `java-files.md`, `library-routines.md`, `directives.md`, `floating-moves.md`; `docs/dialects/compatibility/execution.md` (pipes) | read: they tell refusals, or no number, and stay |
 | `docs/dialects/compatibility/execution.md` | one line for Micro Focus: the status of a run-time error, with its pages |
-| `docs/evidence/micro-focus.md` | question, places and result of the search (study), with RC 9583; the page itself goes into `reference/micro-focus/community/` with its row in `reference/README.md` and `SHA256SUMS` |
+| `docs/evidence/micro-focus.md` | question, places and result of the search (study), with RC 9583; the page itself goes into `reference/micro-focus/community/` with its row in the list of the reference and its sum |
 | `design/cases/calls.tsv` | CALLS-314 and CALLS-1810: `status 255 (Windows: 32)`, source as EXS-001 |
 | `design/cases/mf-any-length.tsv`, `design/cases/unknown-contents.tsv` and others | each row of a case which changes in section 7 and tells the number |
 | `json.rs` of the command, `mod exit`; the help of `run` if it names 3; the comments of `Cobol.failed` and `Ctx::fail` | the rule instead of "3" |
