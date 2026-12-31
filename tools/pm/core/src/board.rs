@@ -20,6 +20,7 @@ use pm_api::board::*;
 use rusqlite::ToSql;
 use serde::Deserialize;
 use serde_json::json;
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, HashMap};
 
 pub(crate) const DAY: i64 = 24 * 3600;
@@ -204,6 +205,24 @@ pub(crate) struct Desk<'r> {
     pub facts: Facts,
     /// Issue -> its type and the version of it.
     types: HashMap<String, (String, i64)>,
+    // What several parts of one answer need, read once.
+    all_lines: OnceCell<HashMap<String, Vec<Line>>>,
+    all_steps: OnceCell<Steps>,
+    order: OnceCell<HashMap<String, (usize, Option<f64>)>>,
+}
+
+/// The rows of the tasks by issue, and of each issue those which are open: whose turn it is.
+struct Steps {
+    of: HashMap<String, Vec<Fields>>,
+    turns: HashMap<String, Vec<String>>,
+}
+
+/// The value of a cell, worked out when it is asked for the first time.
+fn once<T>(cell: &OnceCell<T>, make: impl FnOnce() -> Result<T>) -> Result<&T> {
+    if cell.get().is_none() {
+        let _ = cell.set(make()?);
+    }
+    Ok(cell.get().expect("it was set"))
 }
 
 pub(crate) fn number(row: &Fields, name: &str) -> Option<i64> {
@@ -273,6 +292,9 @@ impl<'r> Desk<'r> {
                     Some((text(r, "item").to_owned(), of))
                 })
                 .collect(),
+            all_lines: OnceCell::new(),
+            all_steps: OnceCell::new(),
+            order: OnceCell::new(),
         };
         if mirror {
             desk.facts = reader.facts()?;
@@ -346,27 +368,7 @@ impl<'r> Desk<'r> {
         );
         let rows = self.rows(&sql, parameters)?;
         let lines = self.lines()?;
-        let mut steps: HashMap<String, Vec<Fields>> = HashMap::new();
-        for row in self.rows(
-            "SELECT i.id, i.version, i.state, i.field_versions, i.parent, s.key, s.skipped_reason, s.workflow_state FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
-            &[],
-        )? {
-            let owner = text(&row, "parent").to_owned();
-            steps.entry(owner).or_default().push(row);
-        }
-        // Of each issue its open steps, in their order: whose turn it is.
-        let turns: HashMap<String, Vec<String>> = steps
-            .iter()
-            .map(|(issue, all)| {
-                let open = all
-                    .iter()
-                    .filter(|s| !matches!(text(s, "state"), "done" | "skipped" | "unrecorded"));
-                (
-                    issue.clone(),
-                    open.map(|s| text(s, "id").to_owned()).collect(),
-                )
-            })
-            .collect();
+        let steps = self.steps()?;
         let pairs = |sql: &str| -> Result<HashMap<String, String>> {
             let rows = self.rows(sql, &[])?;
             let pair = |r: &Fields| (text(r, "issue").to_owned(), text(r, "of").to_owned());
@@ -380,11 +382,11 @@ impl<'r> Desk<'r> {
         let back = pairs(
             "SELECT issue, sprint AS of FROM sprint_issue WHERE outcome = 'back' ORDER BY sprint",
         )?;
-        let order: HashMap<String, (usize, Option<f64>)> = points::of(self.reader.connection())?
-            .into_iter()
-            .enumerate()
-            .map(|(n, p)| (p.id, (n, p.points)))
-            .collect();
+        let order = once(&self.order, || {
+            let all = points::of(self.reader.connection())?;
+            let one = |(n, p): (usize, points::Points)| (p.id, (n, p.points));
+            Ok(all.into_iter().enumerate().map(one).collect())
+        })?;
         let flags = crate::change::open_flags(self.reader.connection())?;
         let mut found = Vec::new();
         for row in rows {
@@ -438,15 +440,15 @@ impl<'r> Desk<'r> {
                     ..flag
                 });
             }
-            for step in steps.remove(&id).unwrap_or_default() {
-                let definition = template.and_then(|t| t.task(text(&step, "key")));
-                let mut task = self.task(&step, definition, own, &mut whole);
-                task.flag = flags.get(text(&step, "id")).cloned();
+            for step in steps.of.get(&id).into_iter().flatten() {
+                let definition = template.and_then(|t| t.task(text(step, "key")));
+                let mut task = self.task(step, definition, own, &mut whole);
+                task.flag = flags.get(text(step, "id")).cloned();
                 whole.tasks.push(task);
             }
             self.by_the_word(&mut whole, own);
             if let Some(template) = template {
-                self.begun(&mut whole, template, own, &lines, &turns);
+                self.begun(&mut whole, template, own, lines, &steps.turns);
                 self.holders(&mut whole, template);
             }
             self.worked_out(&mut whole, number(&row, "finished"));
@@ -456,8 +458,39 @@ impl<'r> Desk<'r> {
         Ok(found)
     }
 
+    fn steps(&self) -> Result<&Steps> {
+        once(&self.all_steps, || {
+            let mut steps: HashMap<String, Vec<Fields>> = HashMap::new();
+            for row in self.rows(
+                "SELECT i.id, i.version, i.state, i.field_versions, i.parent, s.key, s.skipped_reason, s.workflow_state FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
+                &[],
+            )? {
+                let owner = text(&row, "parent").to_owned();
+                steps.entry(owner).or_default().push(row);
+            }
+            // Of each issue its open steps, in their order: whose turn it is.
+            let turns: HashMap<String, Vec<String>> = steps
+                .iter()
+                .map(|(issue, all)| {
+                    let open = all
+                        .iter()
+                        .filter(|s| !matches!(text(s, "state"), "done" | "skipped" | "unrecorded"));
+                    (
+                        issue.clone(),
+                        open.map(|s| text(s, "id").to_owned()).collect(),
+                    )
+                })
+                .collect();
+            Ok(Steps { of: steps, turns })
+        })
+    }
+
     /// What was handed over, passed and returned, by issue.
-    pub fn lines(&self) -> Result<HashMap<String, Vec<Line>>> {
+    pub fn lines(&self) -> Result<&HashMap<String, Vec<Line>>> {
+        once(&self.all_lines, || self.read_lines())
+    }
+
+    fn read_lines(&self) -> Result<HashMap<String, Vec<Line>>> {
         let sql = "SELECT r.at, r.verdict AS verb, r.item AS task, r.fault_task, u.role, r.user, r.round, r.text, r.cause, r.number AS n, 1 AS later
                 FROM review r LEFT JOIN user u ON u.id = r.user WHERE r.kind = 'task'
             UNION ALL SELECT e.at, 'submit', e.item, NULL, u.role, e.user, NULL, e.text, NULL, e.number, 0

@@ -7,8 +7,8 @@ use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::sync::{LazyLock, Mutex, PoisonError};
-use std::time::UNIX_EPOCH;
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 const PROJECT: &str = "-home-demo-Workspaces-koopa-rs";
 /// The first message of an agent stands within the first lines, after what was handed to it.
@@ -120,6 +120,22 @@ pub(crate) struct AtWork {
 /// Of a transcript what does not change: when it began. There are thousands, and only a few new ones each day.
 static BEGUN: LazyLock<Mutex<HashMap<PathBuf, i64>>> = LazyLock::new(Mutex::default);
 
+type About = (SystemTime, Arc<Value>);
+/// What stands beside a transcript, read again only when it changed.
+static ABOUT: LazyLock<Mutex<HashMap<PathBuf, About>>> = LazyLock::new(Mutex::default);
+
+fn about(path: &Path) -> Option<Arc<Value>> {
+    let at = fs::metadata(path).and_then(|m| m.modified()).ok()?;
+    let mut all = ABOUT.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((_, known)) = all.get(path).filter(|k| k.0 == at) {
+        return Some(known.clone());
+    }
+    let new: Value = serde_json::from_str(&fs::read_to_string(path).ok()?).ok()?;
+    let new = Arc::new(new);
+    all.insert(path.to_owned(), (at, new.clone()));
+    Some(new)
+}
+
 fn begun(path: &Path) -> Option<i64> {
     let mut all = BEGUN.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some(at) = all.get(path) {
@@ -158,6 +174,11 @@ pub(crate) fn seconds(at: &str) -> Option<i64> {
 }
 
 impl Agents {
+    /// Reads what is kept of all of them, thousands of files: at the start, so that the first page does not wait for it.
+    pub fn warm(&self) {
+        self.since(0);
+    }
+
     /// The agents which wrote something since a moment and were started for an issue, the oldest first.
     pub(crate) fn since(&self, moment: i64) -> Vec<AtWork> {
         let mut found: Vec<AtWork> = Vec::new();
@@ -173,8 +194,7 @@ impl Agents {
             else {
                 continue;
             };
-            let meta = fs::read_to_string(path.with_extension("meta.json")).ok();
-            let Some(meta) = meta.and_then(|m| serde_json::from_str::<Value>(&m).ok()) else {
+            let Some(meta) = about(&path.with_extension("meta.json")) else {
                 continue;
             };
             let mut issues: Vec<String> = Vec::new();

@@ -213,6 +213,11 @@ impl Service {
             .ok_or_else(|| Refusal::new(Code::NoUser, NO_USER))
     }
 
+    /// So that the first page does not wait for the files of all agents.
+    pub fn warm(&self) {
+        self.config.agents.warm();
+    }
+
     /// Finds the agents of the runs which have none yet, by the token in their first message.
     pub fn link_agents(&self) -> pm_core::Result<usize> {
         let runs = self.lock().runs_without_agent()?;
