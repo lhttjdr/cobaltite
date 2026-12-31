@@ -205,9 +205,11 @@ impl Leads {
         }
         let out = self.git(None, &["ls-tree", "-r", "-z", "--full-tree", commit], b"")?;
         let files = out.split('\0').filter(|l| l.starts_with("100"));
-        let tree = Arc::new(Tree::of(
-            files.filter_map(|l| Some(l.split_once('\t')?.1.to_owned())),
-        ));
+        // `100644 blob <id>` and the path.
+        let tree = Arc::new(Tree::of_commit(files.filter_map(|l| {
+            let (head, path) = l.split_once('\t')?;
+            Some((path.to_owned(), head.rsplit(' ').next()?.to_owned()))
+        })));
         let mut all = self.trees.lock().unwrap_or_else(PoisonError::into_inner);
         if all.len() >= TREES {
             all.remove(0);
@@ -333,11 +335,12 @@ impl Leads {
             .collect())
     }
 
-    /// The files which a path means, in the first of the places which has any.
+    /// The files which a path means, in the first of the places which has any; and before those of `main` what the branch of the issue
+    /// has instead: which of the two is meant, nobody knows. `with_line`: a line of a changed file is another one there.
     fn places(
         &self,
         reader: &Reader,
-        word: &str,
+        (word, with_line): (&str, bool),
         own: &mut Option<Own>,
         of: Option<&str>,
     ) -> Result<Vec<Place>> {
@@ -397,11 +400,32 @@ impl Leads {
         if found.iter().any(|f| f.path == word) {
             found.retain(|f| f.path == word);
         }
-        if !found.is_empty() {
-            return Ok(found);
-        }
         if own.is_none() {
             *own = Some(self.own(reader, of)?);
+        }
+        if !found.is_empty() {
+            let mut first = match own {
+                Some(own) => self.in_branch(own, word)?,
+                None => Vec::new(),
+            };
+            let trees = own
+                .iter()
+                .filter_map(|o| self.tree(o.commit.as_ref()?).ok());
+            let branch = trees.last();
+            first.retain(|place| {
+                let same = found.iter().any(|f| f.path == place.path);
+                let changed = || {
+                    // One of the worktree is not committed, so it is another.
+                    place.at == "worktree"
+                        || branch
+                            .as_ref()
+                            .is_some_and(|b| b.differs(&main, &place.path))
+                };
+                // A branch has the ledger as it was when it was begun.
+                !place.path.starts_with(LEDGER) && (!same || with_line && changed())
+            });
+            first.extend(found);
+            return Ok(first);
         }
         if let Some(own) = own {
             found = self.in_branch(own, word)?;
@@ -482,7 +506,7 @@ impl Leads {
             } else {
                 let (path, line, last) = lines_of(plain);
                 let places = if is_path(path) {
-                    self.places(reader, path, &mut own, of)?
+                    self.places(reader, (path, line.is_some()), &mut own, of)?
                 } else {
                     Vec::new()
                 };

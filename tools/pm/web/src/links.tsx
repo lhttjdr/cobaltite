@@ -1,7 +1,7 @@
 import { Menu } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { createContext, Fragment, type ReactNode, useContext } from "react";
-import type { Target } from "./api/links";
+import type { Target, Where } from "./api/links";
 import { useTargets } from "./api/resolve";
 import { useLabels, when } from "./ui";
 import { candidates } from "./names";
@@ -28,6 +28,8 @@ export function meant(targets: Target[], of: string): Target[] {
 }
 
 /** A word which names something leads there; several of one name are offered; one which names nothing stays as it is. */
+const PLACE: Record<Where, string> = { main: "main", disk: "台账", branch: "事项的分支", worktree: "工作树，还没有提交", log: "日志", reference: "手册" };
+
 export function Name({ word, children }: { word: string; children?: ReactNode }) {
   const of = useContext(Of);
   const targets = meant(useTargets(word, of), of);
@@ -46,16 +48,17 @@ export function Name({ word, children }: { word: string; children?: ReactNode })
   return (
     <Menu position="bottom-start" withinPortal>
       <Menu.Target>
-        <button type="button" className="name-link several" title={`${targets.length} 个文件都叫这个名字`}>
+        <button type="button" className="name-link several" title={`${targets.length} 处可能是它`}>
           {shown}
         </button>
       </Menu.Target>
       <Menu.Dropdown className="choice">
-        <Menu.Label>{targets.length} 个文件都叫这个名字</Menu.Label>
+        <Menu.Label>{targets.length} 处可能是它</Menu.Label>
         {targets.map((t) => (
           <Menu.Item key={t.to} renderRoot={(props) => <Link {...props} {...linkTo(t)} />}>
             {t.label}
             {t.kind === "page" && <span className="muted path">{t.path}</span>}
+            {t.kind === "file" && <span className="muted path">{PLACE[t.where]}{t.rev && `，提交 ${t.rev}`}</span>}
           </Menu.Item>
         ))}
       </Menu.Dropdown>

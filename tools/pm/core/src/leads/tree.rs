@@ -1,11 +1,11 @@
 //! The paths of one place, found by what people write of them.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// Files which are never shown or named, wherever they lie: keys, passwords, and the list of the private words.
 pub fn is_secret(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path).to_lowercase();
-    let ends = [".pem", ".key", ".p12", ".pfx", ".jks", ".keystore"];
+    let ends = [".env", ".pem", ".key", ".p12", ".pfx", ".jks", ".keystore"];
     let begins = ["id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", ".env."];
     ends.iter().any(|e| name.ends_with(e))
         || begins.iter().any(|b| name.starts_with(b))
@@ -48,6 +48,8 @@ fn fits(pattern: &str, name: &str) -> bool {
 pub struct Tree {
     /// Name of a file -> its paths.
     by: BTreeMap<String, BTreeSet<String>>,
+    /// Path -> the id of its content; only of a commit.
+    contents: HashMap<String, String>,
 }
 
 impl Tree {
@@ -58,6 +60,21 @@ impl Tree {
             tree.by.entry(name).or_default().insert(path);
         }
         tree
+    }
+
+    /// Of a commit: each path with the id of its content.
+    pub fn of_commit(files: impl Iterator<Item = (String, String)>) -> Tree {
+        let contents: HashMap<String, String> = files.collect();
+        Tree {
+            contents: contents.clone(),
+            ..Tree::of(contents.into_keys())
+        }
+    }
+
+    /// Do both have this file with another content?
+    pub fn differs(&self, other: &Tree, path: &str) -> bool {
+        let ids = (self.contents.get(path), other.contents.get(path));
+        matches!(ids, (Some(a), Some(b)) if a != b)
     }
 
     pub fn has(&self, path: &str) -> bool {
@@ -150,6 +167,7 @@ mod tests {
     fn secrets_have_names() {
         for path in [
             ".env",
+            "deploy/prod.env",
             "a/.env.local",
             "a/b.PEM",
             "id_rsa",

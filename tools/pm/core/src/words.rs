@@ -1,7 +1,7 @@
 //! Words which must not reach the public repository, and tokens (DESIGN.md, 3.4).
 
 use crate::rows::Tx;
-use crate::{Result, internal};
+use crate::{Result, internal, secrets};
 use pm_api::{Code, Refusal, Request};
 use serde_json::Value;
 
@@ -29,13 +29,6 @@ fn same_form(text: &str) -> String {
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
-}
-
-fn has(text: &str, word: &str) -> bool {
-    let inside = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
-    text.match_indices(word).any(|(at, _)| {
-        !inside(text[..at].chars().next_back()) && !inside(text[at + word.len()..].chars().next())
-    })
 }
 
 fn texts<'v>(value: &'v Value, found: &mut Vec<&'v str>) {
@@ -79,8 +72,8 @@ pub(crate) fn check(tx: &Tx<'_>, request: &Request) -> Result<()> {
         );
     }
     let list = listed(tx)?;
-    let texts: Vec<_> = found.iter().map(|t| same_form(t)).collect();
-    match list.iter().find(|word| texts.iter().any(|t| has(t, word))) {
+    let stands = |word: &&String| found.iter().any(|t| secrets::has_phrase(t, word));
+    match list.iter().find(stands) {
         Some(word) => refuse(word),
         None => Ok(()),
     }
@@ -116,8 +109,11 @@ pub(crate) fn in_texts<'t>(
     texts: impl Iterator<Item = (&'t String, String)>,
 ) -> Result<Vec<(String, String)>> {
     let list = listed(tx)?;
-    let first = |text: &str| list.iter().find(|w| has(text, w)).cloned();
+    let first = |text: &str| {
+        let mut all = list.iter();
+        all.find(|w| secrets::has_phrase(text, w)).cloned()
+    };
     Ok(texts
-        .filter_map(|(name, text)| Some((name.clone(), first(&same_form(&text))?)))
+        .filter_map(|(name, text)| Some((name.clone(), first(&text)?)))
         .collect())
 }

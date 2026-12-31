@@ -882,11 +882,13 @@ fn the_page_and_the_tree_of_the_screens() {
 fn private_words_and_keys_are_hidden() {
     let key = format!("AKIA{}", "Q".repeat(16));
     let text = format!("# A\nin the Bunny\n Hill, {key} here\nbunnies\n");
-    let mut world = World::new(&[("docs/a.md", &text)]);
+    // Also over two lines with the sign of a quotation between.
+    let quoted = "# B\n> of the bunny\n> hill\n";
+    let mut world = World::new(&[("docs/a.md", &text), ("docs/b.md", quoted)]);
     world.test.done("pm", log("T0001", "at the bunny hill"));
     world.file(".claude/ledger/studies/T0001.md", "# S\nBunny Hill\n");
     world.renew();
-    assert_eq!(world.find("bunny hill").len(), 3);
+    assert_eq!(world.find("bunny hill").len(), 4);
     // Once the word is in the list, no answer has it, and none says that it is there.
     world.test.done(
         "server",
@@ -898,8 +900,10 @@ fn private_words_and_keys_are_hidden() {
     for question in ["bunny hill", "bunny", &key, "AKIA"] {
         assert_eq!(world.find(question), Vec::<String>::new(), "{question}");
     }
+    let page = world.search.whole_page("docs/b.md").unwrap();
+    assert_eq!(page["text"], "# B\n> of the ▇▇▇\n> ▇▇▇\n");
     let page = world.search.whole_page("docs/a.md").unwrap();
-    assert_eq!(page["text"], "# A\nin the ▇▇▇\n, ▇▇▇ here\nbunnies\n");
+    assert_eq!(page["text"], "# A\nin the ▇▇▇\n ▇▇▇, ▇▇▇ here\nbunnies\n");
     assert_eq!(
         world.search.page("T0001", &Wanted::All).unwrap()["text"]
             .as_str()

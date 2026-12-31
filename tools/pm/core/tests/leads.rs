@@ -556,3 +556,132 @@ fn a_commit_with_its_files_and_its_difference() {
         assert_eq!(world.commit(id, None).unwrap_err(), Code::NotFound, "{id}");
     }
 }
+
+/// A word names a file which `main` has: the branch of the issue can mean another one.
+#[test]
+fn what_the_branch_has_instead_stands_first() {
+    let world = World::new();
+    let other = world.root.join("koopa-rs-t0001");
+    let emit = "crates/cobaltite-llvm/src/emit.rs";
+    write(&other.join(emit), "new first line\nline 1\n");
+    write(&other.join("crates/new/src/lib.rs"), "of the branch\n");
+    write(&other.join("docs/a.md"), "# A\nother\n");
+    write(&other.join(".claude/ledger/studies/T0001.md"), "old\n");
+    git(&other, &["add", "-A"]);
+    git(&other, &["commit", "-qm", "c"]);
+    let tip = git(&other, &["rev-parse", "HEAD"])[..10].to_owned();
+    let of = Some("T0001-3");
+    let branch = |path: &str, line: &str| format!("/file?path={path}&rev={tip}&of=T0001-3{line}");
+    let main = |path: &str, line: &str| format!("/file?path={path}{line}");
+    let (ir, llvm) = (
+        "crates/cobaltite-ir/src/lib.rs",
+        "crates/cobaltite-llvm/src/lib.rs",
+    );
+    for (word, to) in [
+        // With a line of a file which was changed: which line is meant?
+        (
+            "emit.rs:2",
+            vec![branch(emit, "&line=2"), main(emit, "&line=2")],
+        ),
+        (emit, vec![main(emit, "")]),
+        (
+            "docs/a.md:2",
+            vec![branch("docs/a.md", "&line=2"), "/pages/docs/a.md#a".into()],
+        ),
+        // Another file of the name; those which are the same stand there once.
+        (
+            "lib.rs",
+            vec![
+                branch("crates/new/src/lib.rs", ""),
+                main(ir, ""),
+                main(llvm, ""),
+            ],
+        ),
+        (
+            "lib.rs:1",
+            vec![
+                branch("crates/new/src/lib.rs", "&line=1"),
+                main(ir, "&line=1"),
+                main(llvm, "&line=1"),
+            ],
+        ),
+        ("ir/lib.rs:1", vec![main(ir, "&line=1")]),
+        // The ledger of a branch is an old one.
+        (
+            "studies/T0001.md:1",
+            vec!["/pages/.claude/ledger/studies/T0001.md#s".into()],
+        ),
+    ] {
+        assert_eq!(world.to(word, of), to, "{word}");
+    }
+    let leads = world.leads("emit.rs:2", of);
+    assert_eq!(
+        (&leads[0]["where"], &leads[1]["where"]),
+        (&json!("branch"), &json!("main"))
+    );
+    let first = world.file(Asked {
+        path: emit.into(),
+        rev: Some(tip.clone()),
+        ..Asked::default()
+    });
+    assert_eq!(first.unwrap()["text"], "new first line\nline 1");
+    // Of another issue, or of none, only what `main` has.
+    for of in [None, Some("T0002")] {
+        assert_eq!(world.to("emit.rs:2", of), [main(emit, "&line=2")]);
+    }
+    // What is not committed counts when the branch has no such file.
+    write(&other.join("crates/new/src/last.rs"), "not committed\n");
+    std::thread::sleep(std::time::Duration::from_millis(5100)); // the disk is looked at again
+    let last = "/file?path=crates/new/src/last.rs&tree=koopa-rs-t0001&of=T0001-3";
+    assert_eq!(world.to("last.rs", of), [last]);
+}
+
+#[test]
+fn a_private_word_on_two_lines_is_hidden_everywhere() {
+    let world = World::new();
+    let main = world.main();
+    write(
+        &main.join("src/a.rs"),
+        "fn a() {}\n// line one Bunny\n// Hill end\n",
+    );
+    write(
+        &main.join("docs/c.md"),
+        "# C\n\n> of the bunny\n> hill, seen\n",
+    );
+    write(&main.join("src/b.rs"), "// the bunny\n// of old\n");
+    git(&main, &["add", "-A", "src", "docs"]);
+    git(&main, &["commit", "-qm", "x"]);
+    let one = git(&main, &["rev-parse", "HEAD"]);
+    // The second half comes with a later commit, and another line stands between.
+    write(&main.join("src/b.rs"), "// the bunny\n// hill of new\n");
+    git(&main, &["commit", "-qam", "y"]);
+    let two = git(&main, &["rev-parse", "HEAD"]);
+    let diff = |id: &str| {
+        world.commit(id, None).unwrap()["diff"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    let (one, two) = (diff(&one), diff(&two));
+    assert!(
+        one.contains(&format!("+// line one {SIGN}\n+{SIGN} end\n")),
+        "{one}"
+    );
+    assert!(
+        one.contains(&format!("+> of the {SIGN}\n+{SIGN}, seen\n")),
+        "{one}"
+    );
+    assert!(
+        two.contains(&format!(" // the {SIGN}\n-// of old\n+{SIGN} of new\n")),
+        "{two}"
+    );
+    let text = |path: &str| world.at(path).unwrap()["text"].as_str().unwrap().to_owned();
+    assert_eq!(
+        text("src/a.rs"),
+        format!("fn a() {{}}\n// line one {SIGN}\n// {SIGN} end")
+    );
+    assert_eq!(
+        text("docs/c.md"),
+        format!("# C\n\n> of the {SIGN}\n> {SIGN}, seen")
+    );
+}

@@ -1547,9 +1547,10 @@ Texts of issues, tasks, comments and histories name files, commits, rows and iss
 
 - **Forms of a path**: the whole one, its end (`emit.rs`), its parts in this order (`ir/undefined.rs`, `crates/…/lib.rs`), `…` in a name (`tasks/T1297-…md`), the path in a worktree, each with lines (`:120`, `:120-135`, `:24,25`).
 - **Where it is looked for**, the first place which has it counts: the worktree which the path names; the ledger on the disk and `main`; the branch of the issue in whose text it stands, then what is not committed in its worktree; what the ledger had on `main`; `reference/`; the logs of the pool.
+- **What `main` has is not always what is meant.** When the branch of the issue has another file of that name, or another content of a file which is named with a line, both are given, the branch first, each with its place; nobody but the reader knows which one the text means. The ledger in a branch is an old one and never offered.
 - The file of an issue leads to the issue, and a text of 知识 to its page.
 - **No path is opened as it was asked for.** It is looked up in the lists of git (tracked, or there and not ignored). Never shown: links on the disk, `.env`, keys, `private-words.txt`, everything else outside of the repository. A log of the pool is shown only when one of our texts names it. Of a manual below `reference/` only the name and size are told.
-- Private words and keys are hidden as everywhere (3.4).
+- Private words and keys are hidden as everywhere (3.4). **A phrase is one also when it stands on two lines**, whatever stands between: the end of the line, signs of comments, quotations, lists and tables. A difference is read for it twice, as the file was and as it is, without the signs at the begin of its lines. The same search refuses such a phrase in a new text.
 
 ## 8. Command line
 

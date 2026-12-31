@@ -257,7 +257,7 @@ impl Leads {
         Ok(json!({
             "id": id, "short": short, "at": at.parse::<i64>().unwrap_or(0), "subject": message.lines().next().unwrap_or_default(), "message": message,
             "on_main": self.git(None, &ancestor, b"").is_ok(), "parents": parents.split_whitespace().collect::<Vec<_>>(), "files": told,
-            "diff": hidden.mask(String::from_utf8_lossy(&diff).into_owned()), "more": more,
+            "diff": hidden.mask_diff(&String::from_utf8_lossy(&diff)), "more": more,
         }))
     }
 

@@ -85,7 +85,18 @@ test("the words of a page are asked for together, with the issue in which they s
 test("several files of one name are offered", async () => {
   open("/issue/T0001");
   fireEvent.click(await screen.findByRole("button", { name: "lib.rs" }));
-  expect((await screen.findByRole("menuitem", { name: "crates/b/src/lib.rs", hidden: true })).getAttribute("href")).toBe("/file?path=crates%2Fb%2Fsrc%2Flib.rs");
+  const b = await screen.findByRole("menuitem", { name: /crates\/b\/src\/lib\.rs/, hidden: true });
+  expect([b.getAttribute("href"), b.textContent]).toEqual(["/file?path=crates%2Fb%2Fsrc%2Flib.rs", "crates/b/src/lib.rsmain"]);
+});
+
+test("the same file on main and in the branch of the issue: each says where it is", async () => {
+  const main = file("src/x.rs", "&line=2");
+  const own = { ...main, to: "/file?path=src/x.rs&rev=0123456789&line=2", rev: "0123456789", where: "branch" as const };
+  TARGETS["lib.rs"] = [own, main];
+  open("/issue/T0001");
+  fireEvent.click(await screen.findByRole("button", { name: "lib.rs" }));
+  const items = await screen.findAllByRole("menuitem", { name: /src\/x\.rs/, hidden: true });
+  expect(items.map((i) => i.textContent?.replace(main.label, ""))).toEqual(["事项的分支，提交 0123456789", "main"]);
 });
 
 test("of several logs that of the issue is meant", () => {
