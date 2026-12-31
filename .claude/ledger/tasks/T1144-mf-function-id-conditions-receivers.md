@@ -1,7 +1,7 @@
 ---
 id: T1144
-title: MF user functions, slices 4 and 5: conditions, and functions in subscripts of receivers
-short: MF 自定义函数：条件与接收方下标
+title: "MF user functions: conditions and EVALUATE without points (T1144 slices 1+2)"
+short: "MF 自定义函数：条件与 EVALUATE 定点（切片 1+2）"
 state: running
 priority: high
 size: M

@@ -184,3 +184,11 @@ test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; fin
 
 + cargo test --locked --no-fail-fast -p cobaltite-runtime --lib -- files:: connection:: keyed::
 pool-run: 1 build(s) running (t1242-own-part ); waiting
+pool-run: building now
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)

@@ -7,7 +7,7 @@ priority: high
 size: L
 estimate_h: 7
 depends: [T1187]
-claims:
+claims: [crates/cobaltite-ir/src/uses.rs, crates/cobaltite-ir/src/forbidden.rs, crates/cobaltite-ir/src/resolve.rs, crates/cobaltite-ir/src/data.rs, crates/cobaltite-grammars/kg/Cobol.kg, crates/cobaltite-semantics/src/, apps/cobaltite-cli/tests/t1268.rs, apps/cobaltite-cli/tests/forms.rs, docs/ai/graph-export/, docs/using/unused-values.md, docs/using/data-descriptions.md]
   - crates/cobaltite-semantics/src/uses.rs
   - crates/cobaltite-semantics/src/resolve.rs
   - crates/cobaltite-semantics/src/forbidden.rs
