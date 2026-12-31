@@ -2488,3 +2488,4 @@ time	task	verb	gate	who	what	back to
 2027-01-01 07:10	T1350	pass	study	feasibility-checker	studies/T1350.md, Feasibility: points 1 to 8 binding: lifetime asked of each hidden place, SaveFrame, size of an activation, Java	
 2027-01-01 07:10	T1351	pass	study	feasibility-checker	studies/T1350.md, Feasibility: points 9 to 13 binding: segments in run, table in compiled, segment field in Java, IBM page carries the refusal	
 2027-01-01 07:11	T1397	pass	study	feasibility-checker	slice 1 (conditions), points 1 to 8 of section Feasibility binding: A6 proved in run, compiled, Java; left out subject needs a key of its own in Java; after T1339 and T1350; A4 likely, for T1399	
+2027-01-01 07:15	T1379	submit	design	internal-designer	d7a1edab1c on t1379: design/openesql-null.md, ONI-001 to 037 with 106 programs, tried on a throwaway tree in run, compiled and Java (T1379-logs/rule-against-rows.log); words for guide and evidence in selfcheck/T1379-guide.md; docs tests green	
