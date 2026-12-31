@@ -13,7 +13,8 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 | `crates/cobaltite-semantics/src/uses.rs` | `Use`: item, access, statement, implicit or named. `Judge`: the remarks on items never used, never set, used too early | check, lint, graph, Java translation, `calls.rs` (names of programs in items) |
 | `crates/cobaltite-semantics/src/flow.rs` | `Flow`: the steps of a program and what follows each, with the case of the link | check, lint, graph, uses |
 | `crates/cobaltite-semantics/src/dataflow.rs` | Stores (files, tables, queues, maps, terminal) which a program reads and writes, and what goes in a CALL | `cobaltite dataflow`, graph |
-| `crates/cobaltite-semantics/src/initialize.rs`, `counts.rs` | What INITIALIZE sets, by category; the reads of the items of DEPENDING ON | `uses.rs`, graph |
+| `crates/cobaltite-semantics/src/initialize.rs`, `counts.rs` | What INITIALIZE sets, by category; the reads of the items of DEPENDING ON; `moved`, `lowest_place` | `uses.rs`, `moved_use.rs`, graph |
+| `moved_use.rs`, in `crates/cobaltite-semantics/src` | The bytes and rooms of the items a count moves, the count changes and covering writes of one program; the relation which `check` and `lint` ask | `uses.rs` (`Judge::remarks`) |
 | `crates/cobaltite-semantics/src/return_code.rs`, `registers.rs`, `areas.rs`, `report_groups.rs`, `index_items.rs` | What only the graph has: an item for RETURN-CODE and one for each other special register, with their uses; what statements do with CD areas, the items of reports, sections with parameters, and the ORACA, contexts and descriptors of Pro\*COBOL; an item for each index-name. They are added to the model before the graph is made | graph |
 | `crates/cobaltite-graph/src/control.rs` | `Cfg`: the flow between statements only, basic blocks, `FLOWS_TO`, `PERFORMS` | graph |
 | `crates/cobaltite-graph/src/returns.rs` | `Frames`: what the execution of each performed range reaches, and where it comes back to | graph |
@@ -300,7 +301,98 @@ SEARCH ALL sets only an index, which is no count.
 
 Ruled out: two sets of nodes for each count, before and behind a change of it, or for each single change. They ask whether some way leads from one write over a change to the next, and not whether the first write is still there on that way: in a loop which changes the count, writes twice and reads, the second write would not end the first (DFL-1060). To follow each count by its value, which few programs tell; and to let a write of the count write all that follows, as then the graph names the wrong statement as the source.
 
-`check` and `lint` do not know of it: they say that T is never used though TAIL shows it (`defect`: DFL-1011).
+`check` and `lint` use the same item relation for a record whose item a count moves: see [What check and lint say about an item a count moves](#what-check-and-lint-say-about-an-item-a-count-moves-dfl-1011-dfl-1080-to-1100). They add no `Use` to `Program::uses`.
+
+### What check and lint say about an item a count moves (DFL-1011, DFL-1080 to 1100)
+
+**For a write of one item and a read of another item of the same record which share no storage by name, the write is a source of the read when a count by which one of them moves changes on a way from the write to the read, the rooms of the two meet, and no sure covering write ends the first write on that way.** The pages say the bytes are those of the other item (SC27-8713-03 p. 206; HRLHLHPDF40F for ODOSLIDE); DAT001, DAT002 and DAT003 are ours. So a write of T(3) makes T used when a read of TAIL can show it (DAT001 withheld), and T(3) is a source of TAIL (DAT003 withheld); the other direction (`MOVE "bb" TO TAIL`, `DISPLAY T(3)` after the count changes) is the same rule. `check` and `lint` take the same remarks (`cobaltite-lint` reads `p.issues`); `run`, compiled programs, Java, the graph and the message words do not change (DFL-1093, 1100; P13).
+
+**Where it lives.** One new module, `moved_use.rs` in `crates/cobaltite-semantics/src`, answers the question; `Judge` asks it and no other place does.
+
+- `MovedUses<'a>` is built for one program by `MovedUses::new(p, id, moved, &is_own)`: `p` the program, `id` its `ProgramId`, `moved` the entry of `cobaltite_semantics::moved(model)` for it (`HashMap<ItemId, Moved>`), `is_own` the Judge predicate. It gives `sources_of(item) -> &[&'a Use]` (own write uses of other items whose bytes reach an own read of `item`) and `used_by_read(item) -> bool` (an own write of `item` reaches an own read of another item). When `moved` is empty, or no count of an `is_own` moved item changes, both give no source and false.
+- `uses.rs`: `Judge` gets `moved: &'a HashMap<ItemId, Moved>`. `analyze` computes `let moved = counts::moved(model);` once after `counts::add_counts` and passes `&moved[id]` to `Judge::new`; no `Use` is added to `Program::uses` (P5). `Judge::facts(item, reach, moved: Option<&MovedUses>)` appends `moved.sources_of(item)` to `sources`; `all_written`, `passed`, `gets`, `has_value`, `sharing`, `overlap`, `bytes_used` and `effect` stay as they are (P6). `remarks` builds `MovedUses` only when `moved` is not empty and passes it to `facts`.
+- In `remarks`: for an item with `f.all_written`, if `moved.used_by_read(item)` then no DAT001 is said, no `Pending` is made and the item is not pushed to `unused`; it `continue`s (it is used). Otherwise the DAT001 branch, `unused.push` and its parent check are as today. An item whose `sources` became non-empty through `moved.sources_of(item)` skips the DAT003 branch; `order` then runs over the source steps as for any other source, so a read which cannot follow them gets DAT002 as today (P7). The tests of `uses.rs` which call `Judge::new` (`later_answers_as_the_walks_of_after` and `remarks_and_effects_as_with_walks`, lines 2419 and 2450) compute `let moved = counts::moved(&m);` and pass `&moved[id]`; `remarks_by_walks` stays as it is, as its sources have no variable table.
+
+**Which items take part.** Only items for which `is_own` holds (WORKING-STORAGE or LOCAL-STORAGE, layout known, no EXTERNAL or incomplete item, GLOBAL only if all files complete); items of a FILE or LINKAGE record and GLOBAL items with incomplete files stay as today (DFL-1069, 1072, 1097, 1098; P10). A write use is an own, non-implicit use in this program (`u.program == id`, `u.step` some) with access `Write`, `Update` or `ReadWrite`; a read use is one with access `Read`, `Update` or `ReadWrite`. `Access::Any` (passed by reference) is left to the existing `passed` logic and is not in this relation. A use with `Update` is both a write and a read. The relation is asked only for two items of the same record root (`first_there(p, p.record_of(item))`) which share no storage by name (`!share_storage(p, w.item, r.item)`); when they do, the existing `sharing` relation already answers. Items of level 66 share by name (`overlap` is true for them) and take no part as a write, read or covering write in S1.
+
+**Counts and the steps which change them.** For each `count = (owner, item)` of a moved item for which `is_own` holds, take those with `owner == id` (P10: a count of another program cannot be changed visibly in this program's flow). Its change steps are the steps of uses in `p.uses` with `u.program == id`, `u.step` some and access `Write`, `Update` or `ReadWrite`, whose item shares storage with the count (`share_storage`) and whose bytes meet the count's bytes: `named(p, u).0` and `range(p, count_item)`, where either is `None` means they may meet. Implicit uses take part here (a READ's `may_set` writes and an ACCEPT's write change the count; DFL-1003); a `may_keep` write counts as a possible change, as in the graph. A count with no change step is not a changed count. Counts that change only by CALL passing the count by reference (`Access::Any`), by another program (GLOBAL/EXTERNAL), by SET ADDRESS renewal or by a new call of an INITIAL program are not changed in S1 (P3: S2; DFL-1099).
+
+**Bytes and rooms.** The helpers copy the graph's semantics and live in `moved_use.rs` (P12; `cobaltite-graph` cannot be called from semantics):
+
+- `part(p, u) -> Option<(u64, u64)>`: the first byte and the one after the last which literals tell: one literal positive subscript per table around the item, from the outermost to the innermost (the count of subscripts equals the tables around the item; a subscript beyond `layout.occurrences` gives `None`), added to the item's layout offset by `(k - 1) * table.layout.size` per table with checked arithmetic; a reference modifier only on a DISPLAY alphabetic or alphanumeric item (`Category`), with literal expressions (`graph/src/shared.rs:187`).
+- `range(p, item)`: the layout bytes `(offset, offset + total())` of the item's outermost table or itself, only where its layout is not `moves`, not `assumed` and has no `bits` (`graph/src/shared.rs:422`).
+- `named(p, u) -> (Option<(u64, u64)>, bool)`: `exact` is `part(p, u)` unless the use is in a CICS statement; the bytes are `exact.or(range(p, item))` with `from < to`; the bool is `exact.is_some() && bytes.is_some()` (`graph/src/pieces.rs:21`).
+- `element(p, item, at) -> Option<(u64, u64)>`: for a moved item with exact bytes, as in `graph/src/moved.rs:193`: the tables around the item from outermost to innermost, the subscripts recovered from `at.0 - layout.offset` by each table's `size.max(1)`, checked against the item's `layout.size` (`to - from > size` gives `None`), then `(lowest_place(p, item, &subscripts)?, at.1)`. `lowest_place` is already public in `counts.rs`.
+- `meet((a, b), (c, d))`: `a < d && c < b`.
+
+For a use u its **spot** is: `at = named(p, u).0`; `counts` = the changed counts of `moved[u.item]` (empty when the item does not move or none of its counts changes); `room`: when the item is in `moved`, `element(p, item, at)` intersected with `m.room` (max of starts, min of ends), or `m.room` when `element` gives `None`; otherwise `at.unwrap_or(ANYWHERE)`. The room of a write is `at.unwrap_or(ANYWHERE)` when its `counts` is empty, else its `room` (the same as `Spot::room_of`). So a write to T(3) has bytes `(3, 4)` by its literal subscript, TAIL has its room from `moved` (least place to greatest end), and a write of T(N) with a non-literal subscript has `range(T)`.
+
+**The condition for a pair (write W, read R).** W and R are uses as above, same root, `!share_storage(w.item, r.item)`, `w.step != r.step` (no relation inside one statement, P12), the union of their changed counts is non-empty, and `meet(W.room_of, R.room)`. Then a walk from `w.step` to `r.step` in the flow of `p` (`following(flow, returns, leaves, false, step)`: a PERFORM enters the first procedure of its range, an End goes to its `next` and to what follows each PERFORM ending there, Round and Statement go to `next`; no edge to a next call, that is S2) carries a mask of the changed counts of this record (one bit each; at most 64 in one record, with more the relation is not applied to that record and the remarks stay as today):
+
+1. At `w.step` the count changes of that statement are applied to the mask (a count changed in the statement of the write counts as changed after it).
+2. Entering a step t different from `w.step`: first each covering write U at t is asked. If `covers(U, W)` and no changed count in `U.counts` has its bit set in the mask (before t's changes), the walk ends (W is no longer there). Then the count changes of t set their bits. Then, if t is `r.step` and the mask has a bit of W's or R's changed counts, the pair holds.
+3. The successors of t are visited with the new mask; states `(step, mask)` are kept in a set, so loops terminate. A pair can have several walks; one that holds is enough.
+
+**Whether a write U surely covers W** (`covers` in `moved_use.rs`; the design above, "What a write surely covers", and `covers` in `graph/src/moved.rs`):
+
+- U is an own non-implicit use with access `Write`, `Update` or `ReadWrite`, `!may_keep`, a storing statement: MOVE, INITIALIZE, SET, arithmetic without ON SIZE ERROR and NOT ON SIZE ERROR, a PERFORM with VARYING, SEARCH ALL (`always_stores` in `graph/src/data.rs:604`); `whole(p, U)` holds (no table around U's item and no reference modifier on the name; `graph/src/data.rs:621`). `kills = is_stored && whole`; `sets = at.is_some() && is_stored && (whole || is_part)` where `is_part` is the exact `part` of U (`sets` needs known bytes, as in `events`). `is_in` is `U.item == W.item` or U.item is an ancestor of W.item by parents (not through REDEFINES).
+- `by_moved = moved.contains_key(U.item)`.
+- Not moved: `covers = (kills && is_in) || (W.room_of != ANYWHERE && sets && at contains W.room_of)`; `at` contains room when `at.0 <= room.0 && room.1 <= at.1`.
+- Moved: `is_before = moved[U.item].counted.iter().all(|&t| spans[W.item].1 <= spans[t].0)` where `spans(p)` is the graph's walk of the records (`graph/src/data.rs:646`); `covers = is_in && ((kills && is_before) || (sets && at contains W.room_of))`. So TG, which moves behind T and has T2 counted from outside, covers B before T2 and not T2(3) (DFL-1068, 1091).
+- If any changed count of U (its `counts`) has its bit in the mask, U does not end W (`Planes::end`: a write does not end what a count by which it moves may have moved away); otherwise U ends all of the above coverage.
+
+The rows: DFL-1080 (MF ODOSLIDE, both directions), 1081 (MF NOODOSLIDE), 1082 (GC), 1083 (ISO:1985), 1096 (rules GC+MF), 1084 (reverse, DFL-995), 1085 (two items behind, DFL-1000), 1086 (PERFORM VARYING, DFL-1001), 1087 (nested table, DFL-1006), 1088 (literal T(1)), 1089 (no count change), 1090 (covering group write, DFL-1002), 1091 (counted from outside, DFL-1068), 1092 (ACCEPT does not cover), 1093 (whole group read, DFL-1010), 1094 (DAT002), 1095 (group write used through read behind the table), 1097/1098 (FILE and LINKAGE items), 1099 (S2 CALL), 1100 (same-statement count change before the read, DFL-1008). DFL-1011 changes from `defect` to `ok` and names both DAT001 for T and DAT003 for TAIL.
+
+**Known limits (S2, not done here; none refuses a program).**
+
+- Count changes by CALL (by-reference or INOUT argument, `Access::Any`), by another program on GLOBAL or EXTERNAL storage, by SET ADDRESS or a new call of an INITIAL program; and a count owned by another program than the table (`count.owner != id`, P10). The remark stays as today (DFL-1099).
+- The order inside one statement is not looked at: all uses of a statement are at one step. A count changed in the statement of the write counts after it; a count changed in the statement of the read counts before it; a covering write in the same statement as W does not end W; a write and read in the same statement make no pair. So `SUBTRACT 2 FROM N TAIL` gives the edge which the graph has (DFL-1100), and `SUBTRACT 2 FROM TAIL N` can withhold a remark where the graph has no edge; it never keeps a false remark (an edge too much).
+- The marks of the graph ("a sure write of the read item after the last change of a count hides an earlier write by its room") are not applied: check can withhold a remark where the graph has no edge; it never keeps a false remark.
+- A use with `Access::Any` is not in the relation; a level 66 item is neither a write, read nor covering write in S1; a record with more than 64 changed counts is left as today.
+
+**The guide (`docs/using/unused-values.md`, en, zh and ja).** Add one row to "Who is affected" (same three columns) and one section at the end of the page; the program block is identical in the three languages.
+
+- English row (the table's three columns):
+
+| Statement | Older versions | Now |
+| --- | --- | --- |
+| A table with `OCCURS DEPENDING ON` whose count changes between a write of one item and a read of another in the same record, as in [the example below](#remarks-which-are-gone-an-item-in-a-record-a-count-moves) | `DAT001` for the item written and `DAT003` for the item read, although a run shows the bytes of one in the other | nothing: a count which changes on a way between a write and a read can put the bytes of one where the other is (SC27-8713-03, p. 206; HRLHLHPDF40F) |
+- Chinese and Japanese row: the same statement, older versions and now, with the same page IDs, in the words of those pages (`docs/zh/using/unused-values.md`, `docs/ja/using/unused-values.md`); a half-width space between CJK and Latin, digits or code.
+- English heading: `## Remarks which are gone: an item in a record a count moves`; Chinese: `## 减少的提示：记录中计数移动的项`; Japanese: `## 減る指摘：レコードで件数が項目を動かすとき`. The row's link goes to this heading.
+- The program (exactly this text in the three pages):
+
+```cobol
+       identification division.
+       program-id. moves.
+       data division.
+       working-storage section.
+       01 n    pic 9 value 3.
+       01 g.
+          05 t    pic x occurs 2 to 5 depending on n.
+          05 tail pic xx.
+       procedure division.
+       main-paragraph.
+           move 4 to n
+           move "3" to t(3)
+           move 2 to n
+           display tail
+           stop run.
+```
+
+- The table under it (English; the same messages in zh and ja):
+
+| Item | `cobaltite check --dialect IBM` | Older versions |
+| --- | --- | --- |
+| `t` | nothing | `T is given a value, but it is never used` |
+| `tail` | nothing | `TAIL is used, but never given a value` |
+
+- The paragraph after the table: with `n` 4 the write of `t(3)` is in byte 3, and after `move 2 to n` `tail` shows bytes 3 and 4; a count which changes on a way between a write and a read can put the bytes of one item where the other is (SC27-8713-03 p. 206; HRLHLHPDF40F for ODOSLIDE). Give the same conclusion in zh and ja.
+- `docs/using/lint.md` and the words of the remarks do not change; the rules DAT001 and DAT003 stay.
+
+**The tests.**
+
+- `apps/cobaltite-cli/tests/check_for.rs::unused_values_as_the_guide_tells` (around line 632): `programs[0].len()` becomes 7; the `of` array becomes `[(&str, &[&str]); 7]` with `("--dialect IBM", &[])` as its seventh entry (the new section is the seventh block after the filter, which keeps the five program-ids `pays`, `asks`, `enters`, `sends`, `gives`); the filter does not name `moves`. The test runs `check` and `lint` on the block and expects no DAT001, DAT002 or DAT003 line in either; every page has the option string and the table.
+- `apps/cobaltite-cli/tests/check_for.rs::counts_of_tables_in_check_and_lint_p206_hrlhlhpdf40f` (around line 743) keeps its two existing cases and is extended to run each program of DFL-1080 to 1100 and of the extended rows DFL-993, 994, 995, 1000, 1001, 1006, 1007, 1011 with `check` and `lint` (free format, the dialect and options of the row), comparing the lines that end in `[DAT001]`, `[DAT002]` or `[DAT003]` with the row: nothing, or the messages the row gives (remark in `check`, warning in `lint`; the test compares the message text after the severity and the rule id). The expected remarks are what the rows say, not today's output.
 
 ### Reports (DFL-075, 747 to 758)
 
