@@ -107,6 +107,15 @@ struct Desk {
     carried_open: bool,
 }
 
+/// The state in which a task is: the one which was kept for it, else that of `workflow.toml` for the state of its row.
+pub(crate) fn state_of<'w>(flow: &'w Workflow, task: &Fields) -> &'w str {
+    let kept = flow
+        .states
+        .iter()
+        .find(|s| s.as_str() == text(task, "workflow_state"));
+    kept.map_or_else(|| shown(flow, text(task, "state")), String::as_str)
+}
+
 /// The state of `workflow.toml` for that of a row.
 pub(crate) fn shown<'w>(flow: &'w Workflow, row: &str) -> &'w str {
     let gates = &flow.gates;
@@ -231,7 +240,7 @@ impl Desk {
         let (number, place) = (task.to_owned(), place_of(tx, task)?);
         let task = text(&place.tasks[place.at], "id");
         let flows = Workflows::of(tx.connection())?;
-        let state = shown(flows.for_kind(place.key()), place.state()).to_owned();
+        let state = state_of(flows.for_kind(place.key()), &place.tasks[place.at]).to_owned();
         let me = text(user, "id");
         let human = user["kind"] == json!("human");
         let duty = |at: &Fields| -> Result<bool> {
@@ -381,7 +390,7 @@ impl Desk {
                 let open = self.place.open_before();
                 let words = open.map(|s| {
                     let flow = self.flows.for_kind(text(s, "key"));
-                    let state = self.label(shown(flow, text(s, "state")));
+                    let state = self.label(state_of(flow, s));
                     format!("前面的 {} {} 是“{state}”", text(s, "id"), text(s, "title"))
                 });
                 (Code::TaskOrder, words.unwrap_or_default())
@@ -488,6 +497,13 @@ pub(crate) fn shift(
             tx.set_item(task, json!({ "state": "todo", "skipped_reason": null }))?;
             of_item(task, None)
         }
+        // From one state to another of the same kind: `workflow.toml` knows more of them than the rows.
+        (from, to) if from == to => {
+            if !what.is_empty() {
+                entry(tx, who, task, "log", what)?;
+            }
+            of_item(task, None)
+        }
         _ => {
             return Err(bad(format!(
                 "“{}”从“{}”到“{}”，服务还不会做这种流转。",
@@ -497,6 +513,10 @@ pub(crate) fn shift(
             )));
         }
     };
+    let now = the_item(tx, task)?;
+    let plain = shown(desk.flow(), text(&now, "state"));
+    let kept = (plain != way.to).then_some(&way.to);
+    tx.set_item(task, json!({ "workflow_state": kept }))?;
     done.id = number.into();
     done.item = Some(task.into());
     done.reason = [why, what]

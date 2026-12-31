@@ -733,6 +733,38 @@ pub(crate) fn may_begin(tx: &Tx<'_>, place: &Place) -> Result<()> {
     Ok(())
 }
 
+/// Does the workflow lead there from the state in which the task is? The states of the rows say less than it.
+fn way_there(
+    tx: &Tx<'_>,
+    place: &Place,
+    to: impl Fn(&crate::workflow::Gates) -> &String,
+) -> Result<()> {
+    let flows = crate::workflow::Workflows::of(tx.connection())?;
+    let flow = flows.for_kind(place.key());
+    let at = crate::change::state_of(flow, &place.tasks[place.at]);
+    let to = to(&flow.gates);
+    let from_here = |t: &&crate::workflow::Transition| t.from.iter().any(|f| f == at);
+    let ways: Vec<_> = flow.transitions.iter().filter(from_here).collect();
+    if at == to || ways.iter().any(|t| t.to == *to) {
+        return Ok(());
+    }
+    let label = |id: &str| flows.state(id).map_or(id.to_owned(), |s| s.label.clone());
+    let ways: Vec<_> = ways
+        .iter()
+        .map(|t| format!("{} ({})", t.id, t.label))
+        .collect();
+    refuse(
+        Code::BadTransition,
+        format!(
+            "{} is {}, and no transition leads from there to {}. It is moved first, by one of {}.",
+            place.name(),
+            label(at),
+            label(to),
+            ways.join(", ")
+        ),
+    )
+}
+
 fn in_order(place: &Place, verb: &str) -> Result<()> {
     match place.open_before() {
         Some(open) => refuse(
@@ -1234,6 +1266,7 @@ pub(crate) fn submit(
     if place.state() != "doing" {
         return Err(bad_task(&place, "it is submitted from doing (pm start)"));
     }
+    way_there(tx, &place, |g| &g.submit)?;
     let definition = place.definition(place.at)?;
     if definition.needs_issues_passed {
         crate::delivery::all_through(tx, place.issue_id())?;

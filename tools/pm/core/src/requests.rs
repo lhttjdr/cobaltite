@@ -3,6 +3,7 @@
 use crate::permissions::{self, Permission, Roles, set_of};
 use crate::rows::{Fields, Tx, field_versions};
 use crate::templates::Template;
+use crate::workflow::Workflows;
 use crate::{Result, bad, change, delivery, points, sprint, work};
 use pm_api::{Actor, Code, MachineAct, Mode, NewIssue, Refusal, Request, SetFields};
 use serde_json::{Map, Value, json};
@@ -37,7 +38,10 @@ pub(crate) fn apply(
         Request::LoadWords { text } => keep_version(tx, who, "setting", "private-words", text),
         Request::LoadWorkflow { text } => {
             crate::workflow::load(tx, text)?;
-            keep_version(tx, who, "setting", crate::workflow::SETTING, text)
+            let before = Workflows::of(tx.connection()).ok();
+            let done = keep_version(tx, who, "setting", crate::workflow::SETTING, text)?;
+            crate::workflow::move_along(tx, before.as_ref())?;
+            Ok(done)
         }
         Request::SetMode { mode } => {
             // The next pass over the files would undo what they do not have.

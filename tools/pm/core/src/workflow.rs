@@ -19,8 +19,8 @@ use toml::Spanned;
 pub(crate) const SETTING: &str = "workflow";
 /// In force until `main` gave one.
 pub(crate) const BUILT_IN: &str = include_str!("../../workflow.toml");
-/// Kinds of the types delivery and sprint, which the files of the types do not have yet.
-const LATER: [&str; 5] = ["merge", "docscheck", "push", "result", "retro"];
+/// Kinds of the type sprint, which its file does not have yet.
+const LATER: [&str; 2] = ["result", "retro"];
 /// Beside the roles of `roles.toml`: the user itself, who has none.
 pub(crate) const HUMAN: &str = "human";
 
@@ -689,6 +689,36 @@ pub(crate) fn load(tx: &Tx<'_>, new: &str) -> Result<()> {
         Ok(before) => new.follows(&before),
         Err(_) => Ok(()),
     }
+}
+
+/// The tasks in a state which the file before had get the one which the new file names for it. The row says what of the work is
+/// done, so the category cannot change under a task.
+pub(crate) fn move_along(tx: &mut Tx<'_>, before: Option<&Workflows>) -> Result<()> {
+    let now = Workflows::of(tx.connection())?;
+    let sql = "SELECT i.id, i.state, t.key, t.workflow_state FROM item i JOIN task t ON t.item = i.id WHERE t.workflow_state IS NOT NULL ORDER BY i.id";
+    for task in tx.query(sql, &[])? {
+        let had = text(&task, "workflow_state");
+        let gets = now.replaced.get(had).map_or(had, String::as_str);
+        let flow = now.for_kind(text(&task, "key"));
+        let category = |flows: &Workflows, id: &str| flows.state(id).map(|s| s.category);
+        let old = before.and_then(|b| category(b, had)).or_else(|| {
+            let row = crate::change::shown(flow, text(&task, "state"));
+            category(&now, row)
+        });
+        if !flow.states.iter().any(|s| s == gets) || category(&now, gets) != old {
+            return Err(bad(format!(
+                "workflow.toml: {} is in {had}, and {gets} is no state of the same category in the workflow {}.",
+                text(&task, "id"),
+                flow.name
+            )));
+        }
+        let plain = crate::change::shown(flow, text(&task, "state")) == gets;
+        tx.set_item(
+            text(&task, "id"),
+            json!({ "workflow_state": (!plain).then_some(gets) }),
+        )?;
+    }
+    Ok(())
 }
 
 /// Start and end, and that each state lies on a way from the one to the other.
