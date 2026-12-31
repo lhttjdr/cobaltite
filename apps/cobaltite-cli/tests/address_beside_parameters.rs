@@ -291,7 +291,7 @@ fn the_guide_on_setting_the_address_of_a_redefining_item_p443() {
         let page = page.replace("\r\n", "\n");
         for message in [
             "the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION",
-            "A, as it does not have storage of its own, nor is it a parameter",
+            "not supported: A, as it does not have storage of its own, nor is it a parameter",
             "B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)",
             "B has to be BASED for ALLOCATE",
         ] {
@@ -333,16 +333,16 @@ fn the_guide_on_setting_the_address_of_a_redefining_item_p443() {
 #[test]
 fn check_for_tells_the_changed_message_p443() {
     let dir = folder("check-redefining");
-    let a_param = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X(4).\n01 B REDEFINES A PIC X(4).\n01 C PIC X(4).\n\
-                   PROCEDURE DIVISION USING A C.\nSET ADDRESS OF B TO ADDRESS OF C.\nDISPLAY \"A \" A \" B \" B.\n";
-    let ws = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(4) VALUE \"WXYZ\".\n\
-              01 A PIC X(4).\n01 B REDEFINES A PIC X(4).\nPROCEDURE DIVISION.\nSET ADDRESS OF B TO ADDRESS OF W.\nDISPLAY \"B \" B.\n";
+    let a_param = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X(4).\n01 B REDEFINES A PIC X(4).\n01 C PIC X(4).\n\
+                   PROCEDURE DIVISION USING A C.\nSET ADDRESS OF B TO ADDRESS OF C.\nDISPLAY \"A \" A \" B \" B.\n");
+    let ws = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(4) VALUE \"WXYZ\".\n\
+              01 A PIC X(4).\n01 B REDEFINES A PIC X(4).\nPROCEDURE DIVISION.\nSET ADDRESS OF B TO ADDRESS OF W.\nDISPLAY \"B \" B.\n");
     for (dialect, what) in [("ibm", "one of the LINKAGE SECTION"), ("mf", "one of the LINKAGE SECTION"), ("gc", "a BASED one or one of the LINKAGE SECTION")] {
-        let o = done(&dir, &["check", "--json", "--for", "run,compile,java"], dialect, &[], a_param);
+        let o = done(&dir, &["check", "--json", "--for", "run,compile,java"], dialect, &[], &a_param);
         let document: Value = serde_json::from_slice(&o.stdout).unwrap();
         let refused: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| !d["refused_by"].is_null()).collect();
         assert_eq!((o.status.code(), refused.len()), (Some(0), 0), "{dialect}: {document}");
-        let o = done(&dir, &["check", "--json", "--for", "run,compile,java"], dialect, &[], ws);
+        let o = done(&dir, &["check", "--json", "--for", "run,compile,java"], dialect, &[], &ws);
         let document: Value = serde_json::from_slice(&o.stdout).unwrap();
         let refused: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| !d["refused_by"].is_null()).collect();
         assert_eq!((o.status.code(), refused.len()), (Some(1), 1), "{dialect}: {document}");

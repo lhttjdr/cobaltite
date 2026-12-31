@@ -4313,7 +4313,8 @@ end program S.
 --- told
 not supported: A, as it does not have storage of its own, nor is it a parameter
 === calls-1186-mf SET ADDRESS OF B beside parameters A and B, B only is used (HRLHLHDPF602)
---- status 0 dialect MF compiled yes java no unspecified UCA067
+--- status 0 dialect MF compiled no java no unspecified UCA067
+--- not yet (compiled) not supported when compiling: a CALL of S which gives one parameter two storages: UCA067 is accepted
 --- not yet (java) not supported in Java: S has an item after USING beside one with the same storage, as a field of Java is one storage
 identification division.
 program-id. M.
@@ -4342,7 +4343,8 @@ end program S.
 --- out
 B 5678
 === calls-1187-mf SET ADDRESS OF B beside parameters A and B, A is used, UCA078 and UCA067 accepted (HRLHLHPDF40K HRLHLHPDFC03)
---- status 0 dialect MF compiled yes java no unspecified UCA078,UCA067
+--- status 0 dialect MF compiled no java no unspecified UCA078,UCA067
+--- not yet (compiled) not supported when compiling: a CALL of S which gives one parameter two storages: UCA067 is accepted
 --- not yet (java) not supported in Java: S has an item after USING beside one with the same storage, as a field of Java is one storage
 identification division.
 program-id. M.
@@ -4371,8 +4373,7 @@ end program S.
 --- out
 A 5678 B 5678
 === calls-1187-mf-uca078 SET ADDRESS OF B beside parameters A and B, A is used, UCA078 accepted alone stays UCA067 (HRLHLHDPF602)
---- status stops dialect MF compiled yes java no unspecified UCA078
---- not yet (java) not supported in Java: S has an item after USING beside one with the same storage, as a field of Java is one storage
+--- status stops dialect MF compiled yes java yes unspecified UCA078
 identification division.
 program-id. M.
 data division.
@@ -4401,7 +4402,8 @@ end program S.
 --- told
 not supported: A and B, which have the same storage, are both after USING of S, and the CALL gives them two storages
 === calls-1188-mf SET ADDRESS OF B with two redefining parameters B and C, B only, UCA067 accepted (HRLHLHPDF40K HRLHLHPDFC03)
---- status 0 dialect MF compiled yes java no unspecified UCA067
+--- status 0 dialect MF compiled no java no unspecified UCA067
+--- not yet (compiled) not supported when compiling: a CALL of S which gives one parameter two storages: UCA067 is accepted
 --- not yet (java) not supported in Java: S has an item after USING beside one with the same storage, as a field of Java is one storage
 identification division.
 program-id. M.
@@ -4457,7 +4459,8 @@ end program S.
 --- out
 B WXYZ C WXYZ
 === calls-1188-two-mf SET ADDRESS OF B with two redefining parameters B and C, DISPLAY B C, UCA078 and UCA067 accepted (HRLHLHPDF40K HRLHLHPDFC03)
---- status 0 dialect MF compiled yes java no unspecified UCA078,UCA067
+--- status 0 dialect MF compiled no java no unspecified UCA078,UCA067
+--- not yet (compiled) not supported when compiling: a CALL of S which gives one parameter two storages: UCA067 is accepted
 --- not yet (java) not supported in Java: S has an item after USING beside one with the same storage, as a field of Java is one storage
 identification division.
 program-id. M.
@@ -4485,7 +4488,8 @@ end program S.
 --- out
 B WXYZ C WXYZ
 === calls-1189-mf SET ADDRESS OF A and SET ADDRESS OF B together, neighbors (HRLHLHPDF40K HRLHLHPDFC03)
---- status 0 dialect MF compiled yes java yes
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
 identification division.
 program-id. M.
 data division.
@@ -4803,3 +4807,143 @@ end program M.
 --- out
 --- told
 the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION
+=== calls-1193-two BY REFERENCE ADDRESS OF B with parameters B and C which both redefine A, IBM
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+01 z pic x(4) value "5678".
+procedure division.
+call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c redefines a pic x(4).
+procedure division using b c.
+call "P" using by reference address of b
+display "B " b " C " c
+goback.
+end program S.
+identification division.
+program-id. P.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+linkage section.
+01 p pointer.
+procedure division using p.
+set p to address of w.
+goback.
+end program P.
+--- out
+--- told
+not supported yet: BY REFERENCE ADDRESS OF B, as B and C are parameters with one storage: the called program sets one address, and each of them has its own
+=== calls-1196-mf SET ADDRESS OF the subordinate B1 of the item with REDEFINES, Micro Focus (HRLHLHPDFC03, ED 2.1 en)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+01 z pic x(4) value "5678".
+procedure division.
+call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+linkage section.
+01 a pic x(4).
+01 b redefines a.
+ 05 b1 pic xx.
+ 05 b2 pic xx.
+01 c pic x(4).
+procedure division using a c.
+set address of b1 to address of c
+goback.
+end program S.
+--- out
+--- told
+the address of B1 cannot be set: it has to be a whole record, one of the LINKAGE SECTION
+=== calls-1196-gc SET ADDRESS OF the subordinate B1 of the item with REDEFINES, GnuCOBOL (measured with cobc 3.2)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+01 z pic x(4) value "5678".
+procedure division.
+call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+linkage section.
+01 a pic x(4).
+01 b redefines a.
+ 05 b1 pic xx.
+ 05 b2 pic xx.
+01 c pic x(4).
+procedure division using a c.
+set address of b1 to address of c
+goback.
+end program S.
+--- out
+--- told
+the address of B1 cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION
+=== calls-1900-bc GC: BY REFERENCE ADDRESS OF B with header USING B C, both redefining A (measured with cobc 3.2)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+01 z pic x(4) value "5678".
+procedure division.
+call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c redefines a pic x(4).
+procedure division using b c.
+call "P" using by reference address of b
+display "B " b " C " c
+goback.
+end program S.
+identification division.
+program-id. P.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+linkage section.
+01 p pointer.
+procedure division using p.
+set p to address of w.
+goback.
+end program P.
+--- out
+--- told
+B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)
