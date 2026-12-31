@@ -258,7 +258,7 @@ platform = "unix"
 
 Name it with `rules = ["unix.toml"]` under `[source]`, or with `--rules unix.toml`. For programs for Windows write `platform = "windows"`.
 
-Set the system for which the programs are compiled, not the one which makes the message go away: it also decides other things, such as the ends of lines in files ([all of them](../execution/semantic-rules.md)).
+Set the system for which the programs are compiled, not the one which makes the message go away: it also decides other things, such as the ends of lines in files ([all of them](../execution/semantic-rules.md)). `platform = "unix"` also makes `CASE` the default for program names from level 16 and with `MF` alone ([the default on UNIX](program-names.md#the-default-on-unix)).
 
 ## Folders
 

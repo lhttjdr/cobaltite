@@ -55,6 +55,11 @@ fn values_are_those_of_the_questions_for_the_dialect() {
             },
             omitted_and_instance_conditions: !up_to(11),
             address_of_program: !up_to(11),
+            pointers_in_move: match name {
+                "MF" if up_to(15) => PointersInMove::NotAllowed,
+                "MF" => PointersInMove::AsSet,
+                _ => PointersInMove::ByRunRules,
+            },
             commas_in_subscripts: if is(&["", "MF"]) { CommasInSubscripts::Separates } else { CommasInSubscripts::Decimal },
             concatenation: match name {
                 "MF" => Concatenation::UpTo160,

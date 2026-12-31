@@ -217,7 +217,8 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | --- | --- |
 | `cbl_start(meta, len) -> ctx` | メタデータを読み、標準入力と標準出力を開きます。 |
 | `cbl_at(ctx, position)` | 今実行している文。メッセージ用です。 |
-| `cbl_fail(ctx, text)` | メッセージとともに、終了コード 3 で実行を終了させます。 |
+| `cbl_fail(ctx, text)` | メッセージとともに実行を終了させます。終了コードは [Micro Focus の実行時エラー](../using/status.md#a-run-time-error-ends-with-255)では 255、Windows では 32、それ以外は 3 です。 |
+| `cbl_run_time_error(ctx, text)` | コンパイラがテキストを作る実行時エラーのための同じもの。 |
 | `cbl_stop(ctx, kind, ptr, len)` | ファイルを閉じ、`ptr` にある RETURN-CODE で終了します。 |
 | `cbl_n_literal`、`cbl_n_item`、`cbl_n_binary`、`cbl_n_negate`、`cbl_n_decimal`、`cbl_not_a_number` | 数値。 |
 | `cbl_arithmetic`、`cbl_computed`、`cbl_store`、`cbl_compute_start`、`cbl_compute_end` | 算術文。`ON SIZE ERROR` を含みます。 |

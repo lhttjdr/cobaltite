@@ -537,7 +537,8 @@ impl Lowerer<'_> {
     }
 
     /// Whether a place is an alphanumeric group, of which the bytes are taken
-    /// as they are. So is the record of a file which has several, or records of
+    /// as they are. A level 66 of a group is one, as it has all attributes of that (HRLHLHPDF40L; Enterprise COBOL 6.4 Language Reference, p. 257 of the
+    /// PDF), by the rule `run.renames-moves`: who asks this asks before whether the rule is known ([`Lowerer::needs_plain_group`]). So is the record of a file which has several, or records of
     /// other lengths.
     pub fn is_plain_group(&self, place: &Place) -> bool {
         if place.part.is_some() || *place.kind != Kind::Text {
@@ -547,8 +548,8 @@ impl Lowerer<'_> {
             return is_group;
         }
         place.item.is_none_or(|i| {
-            let item = &self.owner(place).program.items[i];
-            item.is_group() || item.renames.is_some_and(|(first, last)| first != last)
+            let program = self.owner(place).program;
+            crate::moved::is_group_item(program, i, self.rules.renames_move_as_groups) || program.items[i].renames.is_some_and(|(first, last)| first != last)
         })
     }
 
@@ -744,6 +745,7 @@ impl Lowerer<'_> {
             };
             return error(node, format!("not supported: comparing a DBCS literal with what is not an item of class DBCS (HRLHLHDBCS0ZU902){quoted}"));
         }
+        self.needs_plain_groups(a, b, node)?;
         let allowed = |o: &Operand, literal: DbcsLiteral| match o {
             Operand::Item(p) => o.dbcs_space().is_some() || self.is_plain_group(p),
             Operand::Text(_) | Operand::Figurative(Figurative::All(_)) => literal.is(),

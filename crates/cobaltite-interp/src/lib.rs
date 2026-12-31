@@ -92,6 +92,17 @@ impl fmt::Display for Failure {
 }
 
 impl Failure {
+    /// The number which the system gets of a run which ends so: 255 for a run-time error of Micro Focus, 32 on Windows, and 3 for
+    /// everything else (design/exit-status.md). It is asked for on the thread of the run, before another one starts.
+    pub fn status(&self) -> i32 {
+        use cobaltite_runtime::end_of_run;
+        match self {
+            Failure::Input(_) => end_of_run::OURS,
+            Failure::Program { text, .. } => end_of_run::status(text),
+            Failure::Output(e) => end_of_run::status(&end_of_run::io_text(e)),
+        }
+    }
+
     /// The code of the point of behaviour no manual settles which the run refused, if it ended so:
     /// the text has the refusal of the resolver (docs/unspecified-behaviour.md), as
     /// [`Refusal::with`](cobaltite_rules::unspecified::Refusal::with) made it. `run --json` gives it as
@@ -240,6 +251,7 @@ pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
 fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, Failure> {
     let World { input, out, errors, now, switches, arguments, debugging, mcs, described, terminal } = world;
     unspecified::begin();
+    cobaltite_runtime::end_of_run::begins();
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     // It does not have to live as long as the world lets it.
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
@@ -405,7 +417,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let forgetting = programs.iter().map(undefined::forgetting).collect();
     let addresses: RefCell<pointers::Addresses> = Default::default();
     addresses.borrow_mut().set_pointer_size(cobaltite_ir::pointer_size(programs.iter()));
-    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, there_by, files: Vec::new(), externals: Vec::new(), current, callers, had_undefined: false, chain_buffer, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, there_by, files: Vec::new(), externals: Vec::new(), current, callers, looks: Default::default(), had_undefined: false, chain_buffer, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -536,6 +548,17 @@ struct Turns<'o> {
     first: usize,
 }
 
+/// What [`Machine::look_before`] looks at of an operation, worked out when it is first asked and kept: the operation is executed again
+/// and again, and nothing of this changes.
+struct Looks<'a> {
+    first: usize,
+    passes_over: bool,
+    /// The watched places which may not be undefined.
+    defined: std::cell::OnceCell<Vec<std::borrow::Cow<'a, Place>>>,
+    /// The places which have to be known.
+    known: std::cell::OnceCell<Vec<&'a Place>>,
+}
+
 /// A pair which an operation asks when the turn of a receiver comes: the name of the statement, and where the first operand is, once
 /// it was found.
 type LateShares = (String, cobaltite_ir::shared::Pair, Option<Range<usize>>);
@@ -625,6 +648,8 @@ struct Machine<'a> {
     zero_power: Cell<bool>,
     sql: sql::Session<cobaltite_ir::Place>,
     addresses: RefCell<pointers::Addresses>,
+    /// The [`Looks`] of the operations of the blocks, by where the operation is.
+    looks: HashMap<*const Operation, std::rc::Rc<Looks<'a>>, std::hash::BuildHasherDefault<cobaltite_core::util::FastHasher>>,
     /// Whether some bytes were undefined when the end of the block began.
     had_undefined: bool,
     /// Whether compiled programs would follow what is not known (`cobaltite_ir::unknown::can_arise`), found when it is asked for.
@@ -746,7 +771,7 @@ impl At for Problem {
         let text = match self {
             Problem::Output(e) => return Failure::Output(e),
             Problem::Text(text) => text,
-            Problem::Fault(f) => f.to_string(),
+            Problem::Fault(f) => cobaltite_runtime::end_of_run::fault_text(&f),
         };
         Failure::Program { program, position: position.clone(), text }
     }
@@ -754,6 +779,8 @@ impl At for Problem {
 
 impl<'a> Machine<'a> {
     fn run(&mut self) -> Result<i32, Failure> {
+        // What failed before executed nothing. The first program decides for all of the run (design/exit-status.md).
+        cobaltite_runtime::end_of_run::enters(&self.programs[0].rules, self.programs[0].windows);
         let result = self.run_at(self.programs[0].entry);
         cobaltite_runtime::set_spaces_zero(false);
         result
@@ -779,7 +806,7 @@ impl<'a> Machine<'a> {
             for (operation, position) in block.operations.iter().filter(|_| !repeats) {
                 cobaltite_runtime::set_spaces_zero(block.spaces_zero);
                 self.memory.at(id, self.callers.len(), position);
-                let done = self.operation(operation, position);
+                let done = self.operation(operation, Some(operation), position);
                 // The points it reached and accepted, before a failure too.
                 unspecified::place(id, position);
                 done.map_err(|p| p.at(id, position))?;
@@ -1130,6 +1157,12 @@ impl<'a> Machine<'a> {
         cobaltite_runtime::programs::one_name(&self.programs[id], verb, by, self.there_by[id], self.policy()).map_err(Problem::Text)
     }
 
+    /// [MF] Before a CALL or CANCEL of a program by its own name: the run ends if another program of that name is there, which the name of a file
+    /// told apart (`no_other_copy` of `cobaltite_runtime::programs`).
+    fn has_no_other(&self, id: usize, verb: &str) -> Result1<()> {
+        cobaltite_runtime::programs::no_other_copy(self.programs, id, verb, |i| self.there_by[i].is_some()).map_err(Problem::Text)
+    }
+
     /// CANCEL of a program, which does nothing for a program of IBM which is not in
     /// another one and has not been called dynamically: see the CANCEL statement in its
     /// Language Reference of 6.4.
@@ -1300,6 +1333,7 @@ impl<'a> Machine<'a> {
         self.repeats = false;
         self.is_area_kept = false;
         self.cics.left(0);
+        self.close_files_of_objects()?;
         self.objects.clear();
         self.class_objects.clear();
         self.initialized.clear();
@@ -1309,10 +1343,26 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
+    /// [MF] The bytes which a MOVE of `bytes`, of the operand `a` of a CHAIN, gives an item of this kind and size, in storage of its own.
+    fn chained(&self, a: &Argument, (from, bytes): (&Kind, &[u8]), (to, size): (&Kind, usize), parameter: &str) -> Result1<Vec<u8>> {
+        // The refusals of external floating-point items name both items, as those of a MOVE.
+        use cobaltite_runtime::external_float::with_names;
+        let source = Source::Item(from, bytes);
+        let wrong = |f| not_valid(f, &Operand::Item(a.place.clone()), bytes);
+        let mut new = vec![0; size];
+        if self.programs[self.current.program].comp_overflow_undefined
+            && with_names(&a.place.name, parameter, || cobaltite_runtime::comp_overflows_by_move(to, &new, source)).map_err(wrong)?
+        {
+            return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(parameter)));
+        }
+        with_names(&a.place.name, parameter, || move_to(to, &mut new, source)).map_err(wrong)?;
+        Ok(new)
+    }
+
     /// [MF] CHAIN (HRLHLHPDF806): passes control to another program as the main program of a new run unit, without
     /// return. The values of the arguments are moved into storage of the new run unit, every program of the run is
     /// cancelled, and the new main program starts there (design/calls.md, "CHAIN and the CHAINING header").
-    fn chain(&mut self, program: &Operand, arguments: &[Argument], otherwise: Option<BlockId>) -> Result1<BlockId> {
+    fn chain(&mut self, program: &Operand, arguments: &[Argument], moves: &cobaltite_ir::ChainMoves, otherwise: Option<BlockId>) -> Result1<BlockId> {
         if self.unit_test {
             return Err(Problem::Text(cobaltite_runtime::statements::chain_unit_test()));
         }
@@ -1357,58 +1407,35 @@ impl<'a> Machine<'a> {
                 }
             }
         };
-        if id == self.current.program {
-            return Err(Problem::Text(cobaltite_runtime::statements::chain_self(&name)));
-        }
-        if self.programs[id].parent.is_some() {
-            return Err(Problem::Text(cobaltite_runtime::statements::chain_contained(&name)));
-        }
-        let count = arguments.len();
-        let target_name = self.programs[id].name.clone();
-        if count != self.programs[id].parameters.len() {
-            return Err(Problem::Text(cobaltite_runtime::statements::chain_count(&target_name, count, self.programs[id].parameters.len())));
-        }
-        if let Some(given) = self.programs[id].returned_by_header() {
-            return Err(Problem::Text(cobaltite_runtime::statements::chain_returning(&target_name, given)));
-        }
-        let rule = self.rules().by_value;
-        let mut sizes = Vec::new();
-        for (i, a) in arguments.iter().enumerate() {
-            let p = &self.programs[id];
-            let place = p.parameter_places.get(i).and_then(|p| p.as_ref());
-            let size = p.chain_parameter_size(i);
-            let Some(size) = size.filter(|_| place.is_some()) else {
-                return Err(Problem::Text(cobaltite_runtime::statements::chain_unknown_parameter(p.parameter_name(i), &p.name)));
-            };
-            sizes.push(size);
-            cobaltite_ir::passed(rule, p, &p.by_value, i, a, true).map_err(Problem::Text)?;
-        }
-        // Make the new-run-unit storage and move the values into it with a COBOL MOVE of the chaining program.
-        let kinds: Vec<std::rc::Rc<Kind>> = (0..count).map(|i| self.programs[id].parameter_places[i].as_ref().expect("checked").kind.clone()).collect();
-        let names: Vec<String> = (0..count).map(|i| self.programs[id].parameter_name(i).to_string()).collect();
-        let slots = self.chain_slots(&sizes);
-        for (i, a) in arguments.iter().enumerate() {
-            if matches!(a.passing, Passing::Omitted) {
-                return Err(Problem::Text(cobaltite_runtime::statements::chain_using("OMITTED")));
-            }
+        // What the program and its parameters refuse, before the value of any operand is looked at.
+        let values = cobaltite_ir::chains::values(self.programs, self.current.program, id, arguments, moves).map_err(Problem::Text)?;
+        let target = &self.programs[id];
+        let sizes: Vec<usize> = (0..arguments.len()).map(|i| target.chain_parameter_size(i).expect("checked")).collect();
+        // Every value is made before the first one is written: an operand can be a parameter of a CHAIN before, whose storage is used again.
+        let mut made = Vec::new();
+        for (i, ((a, value), &size)) in arguments.iter().zip(&values).zip(&sizes).enumerate() {
             self.check_all(&[&a.place])?;
             if !self.unknown.is_empty() {
                 self.check_known(&[&a.place])?;
             }
-            let at = self.range(&a.place)?;
-            let bytes = self.memory[at].to_vec();
-            let slot = slots[i].clone();
-            let source = Source::Item(&a.place.kind, &bytes);
-            // The refusals of external floating-point items name both items, as those of a MOVE.
-            use cobaltite_runtime::external_float::with_names;
-            if self.programs[self.current.program].comp_overflow_undefined
-                && with_names(&a.place.name, &names[i], || cobaltite_runtime::comp_overflows_by_move(&kinds[i], self.memory.peek(slot.clone()), source)).map_err(|f| not_valid(f, &Operand::Item(a.place.clone()), &bytes))?
-            {
-                return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&names[i])));
+            for (condition, text) in &value.stops {
+                if self.condition(condition)? {
+                    return Err(Problem::Text(text.clone()));
+                }
             }
-            self.memory[slot.clone()].fill(0);
-            with_names(&a.place.name, &names[i], || move_to(&kinds[i], &mut self.memory[slot.clone()], source)).map_err(|f| not_valid(f, &Operand::Item(a.place.clone()), &bytes))?;
-            self.defines(&slot);
+            let mut bytes = self.memory[self.range(&a.place)?].to_vec();
+            let mut kind = &value.from;
+            let steps = value.through.iter().map(|(kind, size)| (kind, *size)).chain([(&value.to, size)]);
+            for (to, size) in steps {
+                bytes = self.chained(a, (kind, &bytes), (to, size), target.parameter_name(i))?;
+                kind = to;
+            }
+            made.push(bytes);
+        }
+        let slots = self.chain_slots(&sizes);
+        for (slot, bytes) in slots.iter().zip(made) {
+            self.memory[slot.clone()].copy_from_slice(&bytes);
+            self.defines(slot);
         }
         self.cancel_all_for_chain()?;
         let base = self.load(id)?;
@@ -1459,6 +1486,7 @@ impl<'a> Machine<'a> {
             Callable::Program(id) => {
                 self.counts_prototype(program, letters)?;
                 if !matches!(program, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
+                    self.has_no_other(id, "CALL")?;
                     self.has_one_name(id, "CALL", ByName::Own)?;
                     self.called_as(id, program)?;
                 }
@@ -2366,7 +2394,7 @@ impl<'a> Machine<'a> {
             End::Call { ref program, ref arguments, ref returning, convention, then, otherwise, ref letters } => {
                 self.call(program, arguments, returning.as_ref(), convention, then, otherwise, letters.as_deref())?
             }
-            End::Chain { ref program, ref arguments, otherwise } => self.chain(program, arguments, otherwise)?,
+            End::Chain { ref program, ref arguments, ref moves, otherwise } => self.chain(program, arguments, moves, otherwise)?,
             End::Activate { ref function, ref arguments, ref result, then } => self.activate(function, arguments, result, then)?,
             End::Cics { ref command, then } => return self.cics(command, then),
             End::Dli { ref command, then } => {
@@ -2393,7 +2421,8 @@ impl<'a> Machine<'a> {
 
     // -- operations ----------------------------------------------------------
 
-    fn operation(&mut self, operation: &Operation, position: &Position) -> Result1<()> {
+    /// `lasting`: the same operation, if it is one of a block; one which is made where it is executed has none.
+    fn operation(&mut self, operation: &Operation, lasting: Option<&'a Operation>, position: &Position) -> Result1<()> {
         if self.copies_omitted(operation) {
             return Ok(());
         }
@@ -2405,16 +2434,8 @@ impl<'a> Machine<'a> {
         });
         // None can come up later in the operation: a MOVE only moves on what is there.
         let has_bytes = !self.undefined.is_empty() || !self.unknown.is_empty();
-        let turns = Turns { operation, first: if has_bytes { first_at_turn(operation) } else { usize::MAX } };
-        if !self.undefined.is_empty() {
-            let program = &self.programs[self.current.program];
-            let used = undefined::used_at(program, operation, turns.first, Moment::Before);
-            self.check_places(&used.iter().map(|p| &**p).collect::<Vec<_>>(), checks::passes_over(operation, self.rules()))?;
-            if !undefined::is_followed(operation) && self.forgetting[self.current.program].contains(&undefined::at(position)) {
-                self.forget_changed(operation);
-            }
-        }
-        self.check_known_in(turns, Moment::Before)?;
+        let first = if has_bytes { self.look_before(operation, lasting, position)? } else { usize::MAX };
+        let turns = Turns { operation, first };
         match operation {
             Operation::SortBegin { .. } | Operation::SortTable { .. } | Operation::Return { .. } | Operation::SortEnd { .. } => {
                 self.raise(Exception::Unknown("SORT and MERGE"));
@@ -2772,6 +2793,7 @@ impl<'a> Machine<'a> {
                     }
                     match self.find(By::Cancel, &name, true)? {
                         Some(id) => {
+                            self.has_no_other(id, "CANCEL")?;
                             self.has_one_name(id, "CANCEL", ByName::Own)?;
                             self.cancel(id)?;
                         }
@@ -2841,12 +2863,73 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// The looks of an operation before it begins, while some bytes are undefined or not known. Gives its
+    /// [`first_at_turn`].
+    #[inline(never)]
+    fn look_before(&mut self, operation: &Operation, lasting: Option<&'a Operation>, position: &Position) -> Result1<usize> {
+        let looks = self.looks_of(operation, lasting);
+        let programs = self.programs;
+        let program = &programs[self.current.program];
+        if !self.undefined.is_empty() {
+            match lasting {
+                Some(lasting) => {
+                    let used = looks.defined.get_or_init(|| {
+                        let mut used = undefined::used_at(program, lasting, looks.first, Moment::Before);
+                        used.retain(|p| undefined::is_watched(program, p));
+                        used
+                    });
+                    for p in used {
+                        if let Some(range) = self.range_to_look_at(p, looks.passes_over)? {
+                            self.check_defined(&range, &p.name)?;
+                        }
+                    }
+                }
+                None => {
+                    let used = undefined::used_at(program, operation, looks.first, Moment::Before);
+                    self.check_places(&used.iter().map(|p| &**p).collect::<Vec<_>>(), looks.passes_over)?;
+                }
+            }
+            if !undefined::is_followed(operation) && self.forgetting[self.current.program].contains(&undefined::at(position)) {
+                self.forget_changed(operation);
+            }
+        }
+        if !self.unknown.is_empty() {
+            match lasting {
+                Some(lasting) => {
+                    let places = looks.known.get_or_init(|| cobaltite_ir::unknown::checked(lasting, program, looks.first, Moment::Before));
+                    self.check_known_places(places, looks.passes_over)?;
+                }
+                None => self.check_known_in(Turns { operation, first: looks.first }, Moment::Before)?,
+            }
+        }
+        Ok(looks.first)
+    }
+
+    fn looks_of(&mut self, operation: &Operation, lasting: Option<&'a Operation>) -> std::rc::Rc<Looks<'a>> {
+        let key = lasting.map(std::ptr::from_ref);
+        if let Some(looks) = key.and_then(|k| self.looks.get(&k)) {
+            return looks.clone();
+        }
+        let passes_over = checks::passes_over(operation, self.rules());
+        let looks = std::rc::Rc::new(Looks { first: first_at_turn(operation), passes_over, defined: Default::default(), known: Default::default() });
+        if let Some(k) = key {
+            self.looks.insert(k, looks.clone());
+        }
+        looks
+    }
+
     /// Before the receiver `n` of an operation is found, if its looks wait for its turn (`cobaltite_ir::when::first_at_turn`): none of the
     /// bytes which it uses may be undefined or not known. An earlier receiver has said by now where it is.
+    #[inline(always)]
     pub(crate) fn look_at_turn(&self, turns: Turns, n: usize) -> Result1<()> {
         if n < turns.first {
             return Ok(());
         }
+        self.look_in_turn(turns, n)
+    }
+
+    #[inline(never)]
+    fn look_in_turn(&self, turns: Turns, n: usize) -> Result1<()> {
         if !self.undefined.is_empty() {
             let used = undefined::used_at(&self.programs[self.current.program], turns.operation, turns.first, Moment::Turn(n));
             self.check_all(&used.iter().map(|p| &**p).collect::<Vec<_>>())?;
@@ -2856,7 +2939,7 @@ impl<'a> Machine<'a> {
 
     /// Before the receiver `n` of an operation is changed: the pairs which are asked then, see `cobaltite_ir::shared::Late`. `copy`: what
     /// the operation sends, and where it is. Gives what [`Self::shares`] does.
-    fn shares_late(&self, late: &mut [LateShares], n: usize, copy: Option<(&[u8], usize)>) -> Result1<Option<usize>> {
+    pub(crate) fn shares_late(&self, late: &mut [LateShares], n: usize, copy: Option<(&[u8], usize)>) -> Result1<Option<usize>> {
         let mut fills = None;
         for (statement, p, first) in late {
             let when = p.late.expect("asked late");
@@ -3068,7 +3151,7 @@ impl<'a> Machine<'a> {
                             is_outside = true;
                             statements::outside(n) as usize
                         }
-                        None => statements::occurrence(n, s.max, &to.name).map_err(Problem::Text)?,
+                        None => statements::occurrence_of(n, s.max, &to.name, s.is_asked).map_err(Problem::Text)?,
                     });
                 }
                 if is_outside {
@@ -3104,7 +3187,7 @@ impl<'a> Machine<'a> {
                 address += statements::outside(n) as i128 * s.stride as i128;
                 continue;
             }
-            let n = statements::occurrence(n, s.max, &place.name).map_err(Problem::Text)?;
+            let n = statements::occurrence_of(n, s.max, &place.name, s.is_asked).map_err(Problem::Text)?;
             address += (n * s.stride) as i128;
             if let Some(stride) = place.slides.as_ref().map(|s| &s.strides[i]).filter(|s| !s.is_empty()) {
                 address -= (n * self.left_out(stride, &place.name)?) as i128;

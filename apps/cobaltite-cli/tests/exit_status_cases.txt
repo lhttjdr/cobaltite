@@ -1,0 +1,1136 @@
+=== exs-001 An item with "1 2" is added: error 163 (emrunt 4.2.6 of Server Express 2.0 and 4.0 SP2; RC 9583)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 n pic 9(3).
+01 m1 pic 9(3) value 0.
+procedure division.
+display "A"
+move "1 2" to g
+add n to m1
+display m1
+stop run.
+--- out
+A
+--- told
+(error 163, COBRT163
+=== exs-002 The same with platform = "windows" (emrunt 4.2.6 of Server Express 2.0 and 4.0 SP2)
+--- status 32 platform windows dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 n pic 9(3).
+01 m1 pic 9(3) value 0.
+procedure division.
+display "A"
+move "1 2" to g
+add n to m1
+display m1
+stop run.
+--- out
+A
+--- told
+(error 163, COBRT163
+=== exs-003 The same without a platform: that of the host (emrunt 4.2.6 of Server Express 2.0 and 4.0 SP2)
+--- status 255 windows 32 platform host dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 n pic 9(3).
+01 m1 pic 9(3) value 0.
+procedure division.
+display "A"
+move "1 2" to g
+add n to m1
+display m1
+stop run.
+--- out
+A
+--- told
+(error 163, COBRT163
+=== exs-004-ibm A subscript out of its table with IBM: no page gives a number (docs/using/json.md)
+--- status 3 dialect IBM compiled yes java yes
+cbl ssrange
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic x occurs 3.
+01 i pic 99 value 5.
+procedure division.
+display "A"
+move "x" to e(i)
+stop run.
+--- out
+A
+--- told
+a subscript of E is 5
+=== exs-004-gc A missing program with GnuCOBOL: no page gives a number (docs/using/json.md)
+--- status 3 dialect GC compiled yes java yes
+program-id. M.
+procedure division.
+display "A"
+call "NOSUCH"
+stop run.
+--- out
+A
+--- told
+NOSUCH
+=== exs-004-rm A subscript out of its table with RM/COBOL: no page gives a number (docs/using/json.md)
+--- status 3 dialect RM compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic x occurs 3.
+01 i pic 99 value 5.
+procedure division.
+P1.
+display "A".
+move "x" to e(i).
+stop run.
+--- out
+A
+--- told
+a subscript of E is 5
+=== exs-004-hi Letters are added with Hitachi: no page gives a number (docs/using/json.md)
+--- status 3 dialect HITACHI compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 n pic 9(3).
+01 m1 pic 9(3) value 0.
+procedure division.
+display "A".
+move "1x2" to g.
+add n to m1.
+stop run.
+--- out
+A
+=== exs-005-literal CALL of a literal which no program has: a compiled program has the text from the compiler (RC 9583)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+display "A"
+call "NOSUCH"
+stop run.
+--- out
+A
+--- told
+there is no program "NOSUCH"
+=== exs-005-item The same by a name in an item (RC 9583)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 p pic x(8) value "NOSUCH".
+procedure division.
+display "A"
+call p
+stop run.
+--- out
+A
+--- told
+NOSUCH
+=== exs-006 The same with ON EXCEPTION goes on (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+call "NOSUCH" on exception display "caught" end-call
+stop run.
+--- out
+caught
+=== exs-007 The missing program is called "not supported": no text is judged by its words (RC 9583)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+display "A"
+call "not supported"
+stop run.
+--- out
+A
+--- told
+there is no program "not supported"
+=== exs-008 A subscript out of its table in a called program (emrunt 153 and 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+display "A"
+call "S"
+stop run.
+end program M.
+program-id. S.
+data division.
+working-storage section.
+01 t.
+ 03 e pic x occurs 3.
+01 i pic 99 value 5.
+procedure division.
+display "B"
+move "x" to e(i)
+goback.
+end program S.
+--- out
+A
+B
+--- told
+a subscript of E is 5, and has to be from 1 to 3
+=== exs-008-returning The same for the item behind RETURNING, whose name Java does not know (emrunt 153 and 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9(3) occurs 3.
+01 j pic 9 value 4.
+procedure division.
+display "A"
+call "S" returning e(j)
+stop run.
+end program M.
+program-id. S.
+data division.
+linkage section.
+01 l pic 9(3).
+procedure division returning l.
+display "no"
+goback.
+end program S.
+--- out
+A
+=== exs-009 OPEN INPUT of a file which is not there, without FILE STATUS and USE (emrunt 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "none.dat".
+data division.
+file section.
+fd f.
+01 r pic x(10).
+procedure division.
+display "A"
+open input f
+stop run.
+--- out
+A
+--- told
+opening F (none.dat) failed with the status 35
+=== exs-010 The same with FILE STATUS goes on (HRLHLHPDF209)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "none.dat" file status s.
+data division.
+file section.
+fd f.
+01 r pic x(10).
+working-storage section.
+01 s pic xx.
+procedure division.
+display "A"
+open input f
+display s
+stop run.
+--- out
+A
+35
+=== exs-011 The first program uses a parameter which nobody gives (emrunt 203 and 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+data division.
+linkage section.
+01 l pic x(3).
+procedure division using l.
+display "A"
+display l
+stop run.
+--- out
+A
+--- told
+L is used, but the program was called without it
+=== exs-012 A PERFORM which comes to itself again, without end: error 154 (emrunt 154 and 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+display "A".
+P1.
+perform P2.
+P2.
+perform P1.
+--- out
+A
+--- told
+(error 154)
+=== exs-013 A RECURSIVE program which calls itself without end (emrunt 168 and 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+display "A"
+call "RECU"
+stop run.
+end program M.
+program-id. RECU recursive.
+data division.
+local-storage section.
+01 v pic x(50000).
+procedure division.
+call "RECU"
+goback.
+end program RECU.
+--- out
+A
+--- told
+RECU is called again before it came back, and there is no room for one more call
+=== exs-014 RETURN-CODE before the error does not count (emrunt 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 n pic 9(3).
+01 m1 pic 9(3) value 0.
+procedure division.
+display "A"
+move 4 to return-code
+move "1 2" to g
+add n to m1
+stop run.
+--- out
+A
+--- told
+(error 163, COBRT163
+=== exs-015 STOP RUN GIVING 3 (HRLHLHPDFC06)
+--- status 3 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+stop run giving 3.
+--- out
+=== exs-016 RETURN-CODE of -1: the number of an error, and none (HRLHLHPDFC06)
+--- status 255 windows -1 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+move -1 to return-code
+stop run.
+--- out
+=== exs-017 DIVIDE by zero with ON SIZE ERROR goes on (HRLHLHDPF60R)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 7.
+01 b pic 9(3) value 0.
+01 c pic 9(3).
+procedure division.
+display "A"
+divide a by b giving c on size error display "caught" end-divide
+stop run.
+--- out
+A
+caught
+=== exs-018 CALL of a routine which Cobaltite does not have (docs/using/json.md)
+--- status 3 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 f pic x comp-x value 0.
+01 p procedure-pointer.
+procedure division.
+display "A"
+call "CBL_ERROR_PROC" using f p
+stop run.
+--- out
+A
+--- told
+not supported: CALL "CBL_ERROR_PROC"
+=== exs-019 NOCHECKDIV: the result is undefined (docs/using/json.md)
+--- status 3 dialect MF compiled yes java yes
+$set nocheckdiv
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 7.
+01 b pic 9(3) value 0.
+01 c pic 9(3).
+procedure division.
+display "A"
+divide a by b giving c
+stop run.
+--- out
+A
+--- told
+not supported: division by zero
+=== exs-021 A packed item with a digit in its unused half byte, the point UAR020 (docs/using/json.md)
+--- status 3 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 g pic x(2) value x"123C".
+01 n redefines g pic s9(2) comp-3.
+01 m1 pic s9(5) value 0.
+procedure division.
+display "A"
+add n to m1
+stop run.
+--- out
+A
+--- told
+UAR020
+=== exs-024 CALL of a pointer with the address of a routine which no pointer can call (docs/using/json.md)
+--- status 3 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 p procedure-pointer.
+procedure division.
+set p to entry "MQCONN"
+display "A"
+call p
+stop run.
+--- out
+A
+--- told
+MQCONN
+=== exs-025 NOBOUND NOBOUNDOPT: what a subscript reaches outside of the record is not known (docs/using/json.md)
+--- status 3 dialect MF compiled yes java yes
+$set nobound noboundopt
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic x occurs 3.
+01 i pic 99 value 50.
+procedure division.
+display "A"
+display e(i)
+stop run.
+--- out
+A
+--- told
+with NOBOUND it reaches what is in the same record
+=== exs-074 NOBOUND with BOUNDOPT: what is behind the table is not read, a limit of ours (HRCDRHCDIR1I)
+--- status 3 dialect MF compiled yes java yes
+$set nobound
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic x occurs 3.
+01 i pic 9 value 7.
+procedure division.
+display "A"
+display e(i)
+stop run.
+--- out
+A
+--- told
+a subscript of E is 7, and has to be from 1 to 3
+=== exs-074-returning The same behind RETURNING, whose name Java does not know (HRCDRHCDIR1I)
+--- status 3 dialect MF compiled yes java yes
+$set nobound
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9(3) occurs 3.
+01 j pic 9 value 4.
+procedure division.
+display "A"
+call "S" returning e(j)
+stop run.
+end program M.
+program-id. S.
+data division.
+linkage section.
+01 l pic 9(3).
+procedure division returning l.
+display "no"
+goback.
+end program S.
+--- out
+A
+=== exs-076-slide NOBOUND and ODOSLIDE: a table behind an OCCURS DEPENDING ON, whose place the run finds (HRCDRHCDIR1I)
+--- status 3 dialect MF compiled yes java no
+--- not yet not supported in Java: B, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+$set nobound odoslide
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 i pic 9 value 7.
+01 t.
+ 03 a pic x occurs 1 to 5 depending on n.
+ 03 b pic x occurs 3.
+procedure division.
+display "A"
+display b(i)
+stop run.
+--- out
+A
+--- told
+a subscript of B is 7, and has to be from 1 to 3
+=== exs-076-slide-free The same with NOBOUNDOPT (HRCDRHCDIR1I)
+--- status 3 dialect MF compiled yes java no
+--- not yet not supported in Java: B, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+$set nobound noboundopt odoslide
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 i pic 9 value 7.
+01 t.
+ 03 a pic x occurs 1 to 5 depending on n.
+ 03 b pic x occurs 3.
+procedure division.
+display "A"
+display b(i)
+stop run.
+--- out
+A
+--- told
+a subscript of B is 7, and has to be from 1 to 3
+=== exs-076-bit NOBOUND: a table of bit items (HRCDRHCDIR1I)
+--- status 3 dialect MF compiled no java no
+--- not yet B has USAGE BIT (HRLHLHPDF40Q)
+$set nobound
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 i pic 9 value 7.
+01 t.
+ 03 b pic 1(8) usage bit occurs 3.
+procedure division.
+display "A"
+display b(i)
+stop run.
+--- out
+A
+--- told
+a subscript of B is 7, and has to be from 1 to 3
+=== exs-077 The same with BOUND: the check is asked for (emrunt 153 and 4.2.6)
+--- status 255 dialect MF compiled yes java no
+--- not yet not supported in Java: B, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+$set odoslide
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 i pic 9 value 7.
+01 t.
+ 03 a pic x occurs 1 to 5 depending on n.
+ 03 b pic x occurs 3.
+procedure division.
+display "A"
+display b(i)
+stop run.
+--- out
+A
+--- told
+a subscript of B is 7, and has to be from 1 to 3
+=== exs-078 NOBOUND: a subscript which leaves the storage which SET ADDRESS gave (emrunt 114 and 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+$set nobound noboundopt
+program-id. M.
+data division.
+working-storage section.
+01 b pic x(6) value "ABCDEF".
+01 i pic 9 value 7.
+linkage section.
+01 r.
+ 03 e pic x occurs 3.
+procedure division.
+set address of r to address of b
+display "A"
+display e(i)
+stop run.
+--- out
+A
+--- told
+E goes up to byte 7
+=== exs-034 A program of IBM which one of Micro Focus called has the error: the first program decides (emrunt 4.2.6)
+--- status 255 windows 32 dialect MF called IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(4).
+procedure division.
+display "A"
+call "S" returning r
+stop run.
+*>file sub/S.cbl
+cbl dynam
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 g.
+ 03 n pic 9(3).
+01 m1 pic 9(3).
+linkage section.
+01 r pic x(4).
+procedure division returning r.
+display "B"
+move "1 2" to g
+move 0 to m1
+move "abcd" to r
+add n to m1
+goback.
+--- out
+A
+B
+--- told
+(error 163, COBRT163
+=== exs-035 A program of Micro Focus which one of IBM called has the error (docs/using/json.md)
+--- status 3 dialect IBM called MF compiled yes java yes
+cbl dynam
+identification division.
+program-id. M.
+procedure division.
+display "A"
+call "S"
+stop run.
+*>file sub/S.cbl
+program-id. S.
+data division.
+working-storage section.
+01 t.
+ 03 e pic x occurs 3.
+01 i pic 99 value 5.
+procedure division.
+display "B"
+move "x" to e(i)
+goback.
+--- out
+A
+B
+--- told
+a subscript of E is 5
+=== exs-036 CHAIN to a program which has the error: the first program of the run decides (emrunt 4.2.6)
+--- status 255 dialect MF compiled yes java no
+--- not yet not supported in Java: CHAIN is not executed yet
+program-id. M.
+procedure division.
+display "A"
+chain "S".
+end program M.
+program-id. S.
+procedure division.
+display "B"
+call "NOSUCH"
+stop run.
+end program S.
+--- out
+A
+B
+--- told
+there is no program "NOSUCH"
+=== exs-054-undefined A file whose name has a word of our refusals (emrunt 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "undefined.dat".
+data division.
+file section.
+fd f.
+01 r pic x(10).
+procedure division.
+display "A"
+open input f
+stop run.
+--- out
+A
+--- told
+opening F (undefined.dat) failed with the status 35
+=== exs-054-cobaltite The same with Cobaltite (emrunt 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "Cobaltite.dat".
+data division.
+file section.
+fd f.
+01 r pic x(10).
+procedure division.
+display "A"
+open input f
+stop run.
+--- out
+A
+--- told
+opening F (Cobaltite.dat) failed with the status 35
+=== exs-054-head The same with the first words of our refusals (emrunt 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "not supported: x.dat".
+data division.
+file section.
+fd f.
+01 r pic x(10).
+procedure division.
+display "A"
+open input f
+stop run.
+--- out
+A
+--- told
+opening F (not supported: x.dat) failed with the status 35
+=== exs-055-undefined Error 163 with these characters in the item, which Java shows (emrunt 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 g pic x(9) value "undefined".
+01 n redefines g pic 9(9).
+01 m1 pic 9(9) value 0.
+procedure division.
+display "A"
+add n to m1
+stop run.
+--- out
+A
+--- told
+(error 163, COBRT163
+=== exs-055-known The same with other ones (emrunt 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 g pic x(9) value "not known".
+01 n redefines g pic 9(9).
+01 m1 pic 9(9) value 0.
+procedure division.
+display "A"
+add n to m1
+stop run.
+--- out
+A
+--- told
+(error 163, COBRT163
+=== exs-055-cobaltite And with these (emrunt 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 g pic x(9) value "Cobaltite".
+01 n redefines g pic 9(9).
+01 m1 pic 9(9) value 0.
+procedure division.
+display "A"
+add n to m1
+stop run.
+--- out
+A
+--- told
+(error 163, COBRT163
+=== exs-058 RETURN-CODE of -1 with platform = "windows": the system of the run keeps its low 8 bits (HRLHLHPDFC06)
+--- status 255 windows -1 platform windows dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+move -1 to return-code
+stop run.
+--- out
+=== exs-061-mf CHAIN from Micro Focus to IBM, which has the error: the first program of the run decides (emrunt 4.2.6)
+--- status 255 windows 32 dialect MF called IBM compiled yes java no
+--- not yet not supported in Java: CHAIN is not executed yet
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8) value "S".
+procedure division.
+display "A"
+chain n.
+*>file sub/S.cbl
+cbl dynam
+identification division.
+program-id. S.
+procedure division.
+display "B"
+call "NOSUCH"
+stop run.
+--- out
+A
+B
+--- told
+NOSUCH
+=== exs-064 A class condition of a parameter without a byte: the point UDT060 (docs/using/json.md)
+--- status 3 dialect MF compiled yes java no
+--- not yet not supported in Java: P, whose length is that of the argument (ANY LENGTH)
+$set ssrange"3"
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "abc".
+01 n pic 9 value 0.
+procedure division.
+display "A"
+call "S" using a (1:n)
+stop run.
+end program M.
+program-id. S.
+data division.
+linkage section.
+01 p pic x any length.
+procedure division using p.
+if p is alphabetic display "yes" end-if
+goback.
+end program S.
+--- out
+A
+--- told
+UDT060
+=== exs-067-part Reference modification beyond the item (emrunt 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+$set ssrange
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(5) value "abcde".
+01 i pic 99 value 9.
+procedure division.
+display "A"
+display a(i:1)
+stop run.
+--- out
+A
+--- told
+(9:1) is not within
+=== exs-067-null A CALL of a pointer which is NULL: not yet (docs/using/status.md)
+--- status 3 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 p procedure-pointer.
+procedure division.
+set p to null
+display "A"
+call p
+stop run.
+--- out
+A
+--- told
+the program in P is called, but it is NULL
+=== exs-067-argument A wrong argument of a function: not yet (docs/using/status.md)
+--- status 3 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(3) value -5.
+01 c pic x.
+procedure division.
+display "A"
+move function char(b) to c
+stop run.
+--- out
+A
+--- told
+-5 is not a valid argument of the function
+=== exs-067-power A power without a value: not yet (docs/using/status.md)
+--- status 3 dialect MF compiled yes java yes
+$set checkdiv"OSVS"
+program-id. M.
+data division.
+working-storage section.
+01 b pic 9(3) value 0.
+01 c pic 9(3).
+procedure division.
+display "A"
+compute c = b ** -1
+stop run.
+--- out
+A
+--- told
+ power 
+=== exs-067-count A number of occurrences out of its range: not yet (docs/using/status.md)
+--- status 3 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 9.
+01 g.
+ 03 e pic x occurs 0 to 3 depending on n.
+procedure division.
+display "A"
+display g
+stop run.
+--- out
+A
+--- told
+the number of occurrences in G is 9
+=== exs-067-cancel CANCEL of an active program: not yet (docs/using/status.md)
+--- status 3 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+display "A"
+call "S"
+stop run.
+end program M.
+program-id. S.
+procedure division.
+cancel "S"
+goback.
+end program S.
+--- out
+A
+--- told
+S is cancelled before it came back
+=== exs-067-external An EXTERNAL record of another length: not yet (docs/using/status.md)
+--- status 3 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 e external pic x(3).
+procedure division.
+display "A"
+call "S"
+stop run.
+end program M.
+program-id. S.
+data division.
+working-storage section.
+01 e external pic x(7).
+procedure division.
+display "B"
+goback.
+end program S.
+--- out
+A
+--- told
+the EXTERNAL record E has 7 bytes in S, but 3
+=== exs-068-osvs DIVIDE by zero with CHECKDIV"OSVS" (emrunt 048 and 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+$set checkdiv"OSVS"
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 7.
+01 b pic 9(3) value 0.
+01 c pic 9(3).
+procedure division.
+display "A"
+divide a by b giving c
+stop run.
+--- out
+A
+--- told
+division by zero
+=== exs-068-vsc2 DIVIDE by zero with CHECKDIV"VSC2" (emrunt 048 and 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+$set checkdiv"VSC2"
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 7.
+01 b pic 9(3) value 0.
+01 c pic 9(3).
+procedure division.
+display "A"
+divide a by b giving c
+stop run.
+--- out
+A
+--- told
+division by zero
+=== exs-068-entcobol DIVIDE by zero with CHECKDIV"ENTCOBOL" (emrunt 048 and 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+$set checkdiv"ENTCOBOL"
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 7.
+01 b pic 9(3) value 0.
+01 c pic 9(3).
+procedure division.
+display "A"
+divide a by b giving c
+stop run.
+--- out
+A
+--- told
+division by zero
+=== exs-068-cobol370 DIVIDE by zero with CHECKDIV"COBOL370" (emrunt 048 and 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+$set checkdiv"COBOL370"
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 7.
+01 b pic 9(3) value 0.
+01 c pic 9(3).
+procedure division.
+display "A"
+divide a by b giving c
+stop run.
+--- out
+A
+--- told
+division by zero
+=== exs-068-mod FUNCTION MOD with 0 (emrunt 048 and 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 b pic 9(3) value 0.
+01 c pic 9(3).
+procedure division.
+display "A"
+compute c = function mod(7, b)
+stop run.
+--- out
+A
+--- told
+division by zero
+=== exs-069 A program which is not RECURSIVE calls itself (emrunt 166 and 4.2.6)
+--- status 255 dialect MF compiled yes java no
+--- not yet can be called again before it came back
+program-id. M.
+procedure division.
+display "A"
+call "S"
+stop run.
+end program M.
+program-id. S.
+procedure division.
+display "B"
+call "S"
+goback.
+end program S.
+--- out
+A
+B
+--- told
+S is called again before it came back, but it is not RECURSIVE
+=== exs-070-parameter A parameter of 9 bytes, called with 3 (emrunt 114 and 4.2.6; RC 9583)
+--- status 255 dialect MF compiled yes java no
+--- not yet which is shorter than L
+program-id. M.
+data division.
+working-storage section.
+01 s1 pic x(3) value "abc".
+procedure division.
+display "A"
+call "S" using s1
+stop run.
+end program M.
+program-id. S.
+data division.
+linkage section.
+01 l pic x(9).
+procedure division using l.
+display l
+goback.
+end program S.
+--- out
+A
+--- told
+L goes up to byte 9
+=== exs-070-address An item of 9 bytes at the address of one of 3 (emrunt 114 and 4.2.6; RC 9583)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 s1 pic x(3) value "abc".
+linkage section.
+01 l pic x(9).
+procedure division.
+set address of l to address of s1
+display "A"
+display l
+stop run.
+--- out
+A
+--- told
+ byte 9
+=== exs-071-rewrite REWRITE without a READ, without FILE STATUS (emrunt 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "out.dat".
+data division.
+file section.
+fd f.
+01 r pic x(10).
+procedure division.
+open output f
+move "abc" to r
+write r
+close f
+open i-o f
+display "A"
+rewrite r
+stop run.
+--- out
+A
+--- told
+rewriting F (out.dat) failed with the status 43
+=== exs-071-locked OPEN of a file closed WITH LOCK, without FILE STATUS (emrunt 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "out.dat".
+data division.
+file section.
+fd f.
+01 r pic x(10).
+procedure division.
+open output f
+close f with lock
+display "A"
+open input f
+stop run.
+--- out
+A
+--- told
+opening F (out.dat) failed with the status 38
+=== exs-061-ibm A program of IBM calls one of Micro Focus which chains to one with the error: the first program decides (docs/using/json.md)
+--- status 3 dialect IBM called MF compiled yes java no
+--- not yet not supported in Java: CHAIN is not executed yet
+cbl dynam
+identification division.
+program-id. M.
+procedure division.
+display "A"
+call "S"
+stop run.
+*>file sub/S.cbl
+program-id. S.
+procedure division.
+display "B"
+chain "T".
+end program S.
+program-id. T.
+procedure division.
+display "C"
+call "NOSUCH"
+stop run.
+end program T.
+--- out
+A
+B
+C
+--- told
+NOSUCH

@@ -537,13 +537,13 @@ fn is_compared(node: &Rc<Tree>) -> bool {
     around.into_iter().any(|n| n.is_node_named("condition"))
 }
 
-/// Whether `ADDRESS OF` an item gets an address: before TO, UP or DOWN in SET, and after RETURNING or GIVING. Its own is not taken then.
+/// Whether `ADDRESS OF` an item gets an address: before TO, UP or DOWN in SET, after TO in MOVE, and after RETURNING or GIVING. Its own is not taken then.
 fn gets_address(node: &Rc<Tree>) -> bool {
     let mut at = node.clone();
     while let Some(up) = at.parent().filter(|n| !n.is_node_named("statement")) {
         match up.name().unwrap_or_default() {
-            "to" | "up" | "down" | "sectionArgument" | "managedArgument" => return false,
-            "setStatement" | "giving" => return true,
+            "to" | "up" | "down" | "sending" | "sectionArgument" | "managedArgument" => return false,
+            "setStatement" | "moveStatement" | "giving" => return true,
             "invokeStatement" => return matches!(invoke_phrase(&up, &at), Some("GIVING" | "RETURNING")),
             "sectionArguments" => return keywords_before(&up, &at).ends_with(" RETURNING"),
             _ => at = up,

@@ -77,7 +77,7 @@ rules = ["our.toml"]
 - **2 つ目のファイルには `extends = ["MF"]` を書かないでください。** 書くと組み込みの値がもう一度読み込まれ、前のファイルの値より優先されます。書かなければ、ファイルにある内容だけが加わります。
 - **`since` の外の値はすべてのリリースで成り立ちます。** Cobaltite の最後のリリースの値と同じ値でもそうです。リリースによって違う規則で、古いリリースに使うつもりがなければ、`since` に書いてください。
 - **ファイルの `syntax = "MF:NE-3.0"` は、ファイルに書かれていない規則をそのリリースの値にします。** ここにリリースを書いていて、最後のリリースの値を当てにしていたファイルでは、この点を確かめてください。
-- **どのファイルも方言を継承しなければ、ファイルに書いた規則しかありません。** ほかの規則を必要とするプログラムは実行前に拒否され、メッセージが規則の名前を示します。[`SUPPRESS` のある `JSON GENERATE`](json-null.md#json-all-suppressed-のない規則ファイル)では `there is no rule for run.json-all-suppressed`、[`AS` のある `EXTERNAL` のレコード](calls.md#external-record-names-のない規則ファイル)では `run.external-record-names` です。
+- **どのファイルも方言を継承しなければ、ファイルに書いた規則しかありません。** ほかの規則を必要とするプログラムは実行前に拒否され、メッセージが規則の名前を示します。[`SUPPRESS` のある `JSON GENERATE`](json-null.md#json-all-suppressed-のない規則ファイル)では `there is no rule for run.json-all-suppressed`、[`AS` のある `EXTERNAL` のレコード](calls.md#external-record-names-のない規則ファイル)では `run.external-record-names`、[複数の項目のレベル 66 の `MOVE`](move.md#renames-moves-のない規則ファイル)では `run.renames-moves` です。
   - `[run]` の下の三つの規則は省略できます。省略すると次のようになります：
 
     | 規則 | ないとき |
@@ -107,6 +107,7 @@ cobaltite rules --rules our.toml --dialect MF:VC-2.3-U2-OURS --why run.quote
 - 根拠の種類は値に付きます。ファイルの `[evidence]` は、そのファイル自身の値と、継承しただけの規則がどう分かったかを示します。組み込みのファイルの値は自分の根拠を保ちます。
 - キーは規則（`run.quote`）、節（`storage`）、Micro Focus の指令（`CHECKDIV`）のどれかです。
 - `--json` は同じ内容を [JSON](json.md) で出します。プロジェクトではファイルごとに規則が違いうるので、`--project` とは一緒に使えません。
+- `cobaltite rules` は規則ファイルだけを示し、プラットフォームとレベルによって実行時に加わる既定値は示しません。そのため UNIX でレベル 16 以降と `MF` だけのときも `run.program-names` は `any-case` のままですが、実行では `CASE` を使います（[UNIX での既定](program-names.md#the-default-on-unix)）。
 
 ## 仮定にすぎない規則
 

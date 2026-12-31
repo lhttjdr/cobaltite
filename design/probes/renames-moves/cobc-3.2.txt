@@ -1,0 +1,32 @@
+What cobc (GnuCOBOL) 3.2.0 shows: cobc -x -free. A is a level 66; the last block has the group G itself in its place.
+With -std=ibm, mf and rm the first and the third line of RENAMES B THRU C are the same.
+
+--- the items, A as told below
+01 R.
+   05 G.
+      10 B PIC X(2) VALUE "7 ".
+      10 C PIC X VALUE " ".
+   05 T PIC X(2) VALUE "zz".
+66 A RENAMES ... .
+01 N PIC 9(5).
+01 E PIC ZZ9.9.
+01 K PIC S9(5) COMP-3.
+01 S PIC S9(3) VALUE -12.
+01 Q PIC S9(5) COMP-3 VALUE 12.
+01 V PIC 9(3) VALUE 7.
+
+--- 66 A RENAMES B THRU C, and 66 A RENAMES G
+MOVE A TO N  [00007]
+MOVE A TO E  [  7.0]
+MOVE S TO A  G is [012]
+MOVE Q TO A  G is [000]
+IF A = V     false
+IF A > V     true
+
+--- the group G in place of A
+MOVE G TO N  [7    ]
+MOVE G TO E  [7    ]
+MOVE S TO G  [01r]
+MOVE Q TO G  X"00012C"
+IF G = V     false
+IF G > V     true

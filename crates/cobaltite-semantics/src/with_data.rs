@@ -129,12 +129,41 @@ impl Classes {
         let (reached, encoding) = (take_reached(), thread_source_encoding());
         let this = This { full: full_of(this), tree: tree.clone() };
         self.used = self.used_by(&this, read);
+        let unread = self.unread_of(&this, read);
         let found = self.with_data_of(&this, tree, &mut vec![this.full.clone()], read);
         take_reached();
         reached.iter().for_each(|(notice, _)| note(notice));
         // It was in use, so it is known.
         let _ = set_thread_source_encoding(encoding.as_deref());
-        inherited::inherit_data_to_check(&found, tree)
+        let mut inherited = inherited::inherit_data_to_check(&found, tree);
+        inherited.tell_unread(tree, &unread);
+        inherited
+    }
+
+    /// The classes with data for `this` for which a source was read as on one platform, with what tells it. Not for a source given, for which it is told
+    /// itself.
+    fn unread_of(&mut self, this: &This, read: Read) -> HashMap<String, String> {
+        let mut unread = HashMap::new();
+        for (class, name) in inherited::classes_with_data_of(&this.tree) {
+            let (mut followed, mut open) = (HashSet::new(), vec![(class.clone(), name)]);
+            while let Some((of, name)) = open.pop() {
+                let Look::One(i) = self.look(&of, &name, this, &mut BTreeSet::new(), read) else { continue };
+                let source = &self.sources.all[i];
+                if source.full == this.full || !followed.insert(i) {
+                    continue;
+                }
+                let (is_given, path) = (i < self.sources.given, source.path.display().to_string());
+                let Some(tree) = self.tree_of(i, this, read) else { continue };
+                if let Some((directive, why)) = crate::build::read_as_on_one_platform(&tree).filter(|_| !is_given) {
+                    // It can be in a copybook of the source.
+                    let at = directive.start_position();
+                    let line = at.as_ref().map_or(String::new(), |at| format!("line {} of {}: ", at.linenumber, at.resource_name().unwrap_or(&path)));
+                    unread.entry(class.clone()).or_insert_with(|| format!("for which {path} was read, {line}{why}"));
+                }
+                open.extend(inherited::classes_with_data_of(&tree));
+            }
+        }
+        unread
     }
 
     fn used_by(&mut self, this: &This, read: Read) -> BTreeSet<usize> {

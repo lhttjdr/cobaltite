@@ -73,7 +73,7 @@ fn same(a: &Path, b: &Path) -> bool {
 impl Opened {
     fn new(workspace: Workspace, error: Option<ConfigError>) -> Opened {
         let programs: BTreeSet<String> = workspace.programs().into_iter().collect();
-        let backend = CobaltiteBackend::new();
+        let backend = CobaltiteBackend::new().with_index_of(cobaltite_backend::Platforms::One);
         backend.set_class_sources(Some(workspace.class_sources()));
         Opened {
             workspace,
@@ -147,7 +147,7 @@ impl Opened {
 
 impl Projects {
     pub fn new(folders: Vec<PathBuf>, events: Sender<Event>) -> Projects {
-        Projects { folders, open: BTreeMap::new(), others: Arc::new(CobaltiteBackend::new()), events, last_run: 0 }
+        Projects { folders, open: BTreeMap::new(), others: Arc::new(CobaltiteBackend::new().with_index_of(cobaltite_backend::Platforms::One)), events, last_run: 0 }
     }
 
     /// The project of a file, which is opened if need be. It is the nearest

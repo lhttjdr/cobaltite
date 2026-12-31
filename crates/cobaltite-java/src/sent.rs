@@ -516,7 +516,7 @@ impl<'a> Translator<'a> {
 
     /// The same for a part of a statement (`held.rs`).
     pub(crate) fn check_shared_in(&mut self, checks: &[&'a Operation], s: &Rc<Tree>) -> Result<()> {
-        let is_changing = |o: &Operation| matches!(o, Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. }) && !crate::held::is_mark(o) && !crate::held::is_number_held(o);
+        let is_changing = |o: &Operation| matches!(o, Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Point { .. } | Operation::PointBy { .. }) && !crate::held::is_mark(o) && !crate::held::is_number_held(o);
         let is_several = checks.iter().filter(|o| is_changing(o)).count() > 1;
         for (n, &o) in checks.iter().enumerate() {
             let Operation::Shares { statement, pairs } = o else { continue };
@@ -525,8 +525,8 @@ impl<'a> Translator<'a> {
                     self.check_pair(statement, p)?;
                     continue;
                 };
-                // It stands before the operation whose receivers it numbers. Those of a MOVE are written one by one (`moving`).
-                let of = checks[n + 1..].iter().copied().find(|o| is_changing(o)).filter(|_| !is_several || s.is_node_named("moveStatement"));
+                // It stands before the operation whose receivers it numbers. Those of a MOVE and of a SET are written one by one (`moving`).
+                let of = checks[n + 1..].iter().copied().find(|o| is_changing(o)).filter(|_| !is_several || s.is_node_named("moveStatement") || s.is_node_named("setStatement"));
                 let Some(of) = of else {
                     return self.no(format!(
                         "{statement} into an item, into one which that item numbers and into another kind of item: whether the second one shares storage with an operand then"
@@ -764,6 +764,10 @@ impl<'a> Translator<'a> {
     /// how far that is, if the characters are then moved one after the other.
     fn check_within(&mut self, sender: Option<&Sender>, within: Within, t: &Place) -> Result<Option<String>> {
         let Some(sender) = sender.filter(|_| within != Within::No) else { return Ok(None) };
+        // [MF] In one record the distance is told by the subscripts alone: a record without an address is named first, as `run` does.
+        if within == Within::Record && self.ir.rules.pointers == cobaltite_ir::Pointers::MicroFocus && !self.is_method() {
+            self.check_storage_of(t)?;
+        }
         let distance = match (&sender.start, &sender.area, within) {
             (Some(start), _, Within::Record) => distance(start, &self.start_of(t)?),
             (_, Some(area), _) => format!("Cobol.distance({area}, {})", self.area_at(t)?),
@@ -828,7 +832,7 @@ impl<'a> Translator<'a> {
             match literal(&part.start) {
                 Some(n) => start.bytes += n,
                 None => {
-                    let code = self.integer(&part.start)?.code;
+                    let code = self.integer_of_part(&part.start)?.code;
                     start.more.push(if code.contains(' ') { format!("({code})") } else { code });
                 }
             }

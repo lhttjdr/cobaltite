@@ -452,3 +452,42 @@ fn manifest_tells_what_check_tells_of_every_program() {
     // The programs show each kind which matters, so that the comparison is not one of nothing.
     assert!(!is_whole || count > 400 && ["syntax", "preprocessing"].iter().all(|k| kinds.contains(*k)), "{count} {kinds:?}");
 }
+
+/// MIF-075: a condition of which it is not known which branches count: on the platform with Micro Focus (HRLHLHCOMP0N, F_OHIvRdNqw_07PRG8U6Yw), and on a
+/// symbol which Pro*COBOL may define itself (GUID-1252DB09). The graph has the statements of both, and its unit the warning of `check` with
+/// the whole place of the directive, without the note of `check` on what was read.
+#[test]
+fn a_condition_of_which_both_branches_are_there_is_told_hrlhlhcomp0n() {
+    let body = |open: &str, other: &str, end: &str| format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n{open}\n           DISPLAY \"1\".\n{other}\n           DISPLAY \"2\".\n{end}\n           GOBACK.\n");
+    let iso = |open: &str| body(open, "       >>ELSE", "       >>END-IF");
+    let programs = [
+        ("dollar", body("      $IF __unix DEFINED", "      $ELSE", "      $END"), "", 4),
+        ("iso", iso("       >>IF __unix DEFINED"), "", 4),
+        ("when", body("       >>EVALUATE TRUE\n       >>WHEN __unix DEFINED", "       >>WHEN OTHER", "       >>END-EVALUATE"), "", 5),
+        ("oracle", body("           EXEC ORACLE IFDEF UNIX END-EXEC.", "           EXEC ORACLE ELSE END-EXEC.", "           EXEC ORACLE ENDIF END-EXEC."), "sql = \"oracle\"\n", 4),
+    ];
+    for (name, source, more, line) in &programs {
+        let p = Project::new(&format!("condition-{name}"), &settings("mf", more));
+        p.write("A.cbl", source.as_bytes());
+        let told = p.check(&["A.cbl"]);
+        let told: Vec<&Value> = told.iter().filter(|d| d["id"] == "check.unsupported.feature").collect();
+        let (units, err) = p.analyze("out", &["--compress", "none"]);
+        let warnings = units["A.cbl"]["warnings"].as_array().unwrap();
+        assert!(told.len() == 1 && warnings.len() == 1, "{name}: {told:?} {warnings:?} {err}");
+        let mut expected = told[0].clone();
+        let words = expected["text"].as_str().unwrap().split("; read as on ").next().unwrap().to_string();
+        assert_eq!(words.len() < expected["text"].as_str().unwrap().len(), *name != "oracle", "{name}: {expected}");
+        expected["text"] = json!(words);
+        assert_eq!(warnings[0], expected, "{name}");
+        assert_eq!(warnings[0]["position"]["line"], *line, "{name}");
+        let graph = lines(&p.0.parent().unwrap().join("out"), "graph.ndjson");
+        let shown = graph.iter().filter(|v| v["labels"][0] == "Statement" && v["properties"]["text"].as_str().is_some_and(|t| t.starts_with("DISPLAY"))).count();
+        assert_eq!(shown, 2, "{name}");
+    }
+    // With the platform there is one branch, and nothing to tell.
+    let p = Project::new("condition-known", &settings("mf", "rules = [\"unix.toml\"]\n"));
+    p.write("unix.toml", b"format = 1\nname = \"of-unix\"\nextends = [\"MF\"]\nplatform = \"unix\"\n");
+    p.write("A.cbl", programs[1].1.as_bytes());
+    let (units, err) = p.analyze("out", &[]);
+    assert_eq!(units["A.cbl"]["warnings"], json!([]), "{err}");
+}

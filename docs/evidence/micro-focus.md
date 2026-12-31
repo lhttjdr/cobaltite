@@ -2015,11 +2015,14 @@ These places were searched for the six sections above.
 | --- | --- |
 | `prcall` of Server Express 2.0, `user-guide-24` of COBOL for UNIX on HP MPE/iX 5.0 | the literal or item has "the Program-ID, the entry point name, or the basename of the source file (that is, the filename without any extension)"; the entry points of all loaded programs come first, then the disk |
 | `cycomp` of Server Express 2.0, 6.3; `system-reference-1-45` of HP MPE/iX 5.0 | of a source with several programs the first goes to `source-file.int`, each later one to `program-id.int` |
+| `prcall` 2.1.1.1 of Server Express 2.0; `prwrit` of Object COBOL 4.1; the page on calling of Visual COBOL 12.0 | of a program which is loaded when it is called "the filename is used to identify it"; it "can be located only by its filename". A program which is linked is found by its PROGRAM-ID |
+| HRLHLHCLANU008 (Enterprise Developer 2.1) | two programs of a run unit which are not in others cannot have one name |
 | HRLHLHPDF804, HRLHLHPDF805 (Enterprise Developer 2.1) | the name can be one "which identifies a file that contains executable program code"; two names for one file are "operating-system specific" |
 | HRLHLHPDFC03, HRLHLHCLANU045F012 (Enterprise Developer 2.1) | `SET … TO ENTRY` and `ADDRESS OF PROGRAM` have a program-name or an entry-name, and no file |
 | HRCDRHCDIR9H, HRCDRHCDIR3R (Enterprise Developer 2.1, Japanese) | `PROGID-INT-NAME` takes the name of the executable file from PROGRAM-ID; `INT` can name it |
 
 - **Letters:** article 10994 of the vendor's community (KB 4108, 2013): on UNIX those of the file count, on Windows not. Articles 15896 and 480 stand against each other for Windows with `CASE`; 480 states it without a run. There letters count, as for programs.
+- **Several files with one PROGRAM-ID:** the PROGRAM-ID of a program which is not loaded counts for nothing by these pages, so the name is that of the file. With `PROGID-INT-NAME`, with another name by `INT`, `GNT` or `OBJ`, and for a later program of a source, the executable file has the PROGRAM-ID as its name, and no page tells which of two files of one name stays. What a name finds while a copy of the program is loaded depends on what is loaded, which is not followed.
 
 <a id="mf-case-default"></a>
 
@@ -2029,10 +2032,15 @@ These places were searched for the six sections above.
 
 | Books | Default |
 | --- | --- |
-| COBOL for UNIX on HP MPE/iX 5.0 (`system-reference-2-33`), Object COBOL 4.1, Object COBOL Developer Suite 4.1.40 and 4.2, Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1, and 4.0 SP2, 5.0 and 5.1 in Japanese (cyadir), Reuze Developer 6.0d (`rhcdir1r`) | `NOCASE` |
-| Enterprise Developer 2.1 to 2.2 Update 1, Japanese (HRCDRHCDIR1R) | `CASE`, no platform named |
-| Enterprise Developer 2.2 Update 2 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0, Japanese (HRCDRHCDIR1R); Visual COBOL 12.0, English (`ZI9nTLkvEcSySgtPj1DL6w`) | `NOCASE` on Windows, `CASE` on UNIX |
+| COBOL for UNIX on HP MPE/iX 5.0 (`system-reference-2-33`), Object COBOL 4.1, Object COBOL Developer Suite 4.1.40 and 4.2, Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1, and 4.0 SP2, 5.0 and 5.1 in Japanese (cyadir) | `NOCASE` |
+| Reuze Developer 6.0d (level 14), `rhcdir1r` in `reference/micro-focus/reuze-developer-6.0d/t0424/rhcdir1r.htm` (Default `NOCASE`, Phase Generate) | `NOCASE` |
+| Levels 13 and 15: no page of `CASE` read; the release notes searched (below) none changes the default | no page; stays `NOCASE` |
+| Enterprise Developer 2.1 to 2.2 Update 1 (levels 16 and 17), Japanese (HRCDRHCDIR1R) | `CASE`, no platform named |
+| Enterprise Developer 2.2 Update 2 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0 (levels 18 to 24), Japanese (HRCDRHCDIR1R) | `NOCASE` on Windows, `CASE` on UNIX |
+| Visual COBOL 12.0 Visual Studio, English (`psk1742953135620_2`, saved) | `NOCASE` (Windows product) |
 | The Visual Studio books of 5.0 to 11.0 | `NOCASE` |
+
+- **The rule here (our policy):** on UNIX from level 16 and with `MF` alone (the last saved level 24: Visual COBOL 11.0 and Enterprise Developer 11.0) `CASE` is the default, set by `Settings::new`; on Windows, without a platform and up to level 15 it stays `NOCASE`. HRCDRHCDIR1R of 2.1 to 2.2 Update 1 (levels 16 and 17) has `CASE` and names no platform; from 2.2 Update 2 it has `NOCASE` on Windows and `CASE` on UNIX. The Visual COBOL 12.0 Visual Studio page saved has `NOCASE` (a Windows product); the Eclipse page `ZI9nTLkvEcSySgtPj1DL6w` is only in the book list and is not saved in `reference/`, so no claim rests on it.
 
 No page of `CASE` or `NOCASE` was found in the books of Net Express 3.0 to 6.0, which are for Windows.
 
@@ -2040,11 +2048,11 @@ No page of `CASE` or `NOCASE` was found in the books of Net Express 3.0 to 6.0, 
 - **Literals:** the content of a literal given for a name "is the name that is externalized to the operating environment in a case-sensitive manner" (HRLHLHCLANU005, `E~D65Ehw8WpU05otl_OlEg`). So with `CASE`, `CALL "s"` does not name the program `S`. `CANCEL` and the literal of `ENTRY` follow the same names (HRLHLHPDF804, HRLHLHPDF805).
 - **Contained programs** are found whatever the case of the letters, with either value (HRLHLHPDFX02): "such program-names will be handled in a case-insensitive manner".
 - **`FOLD-CALL-NAME`** (HRCDRHCDIR3F, `9bBePaMK7CgXlJGZGnb6jw`) puts the names of `CALL`, `CANCEL`, `ENTRY`, `CHAIN` and `PROGRAM-ID` in upper or lower case. With it "the case of a program-name in a CALL statement does not matter". It works in the phase syntax check and `CASE` in the phase generate; that names folded so stay as they are with `CASE` is our reading. Its default is `NOFOLD-CALL-NAME` in every version. It does not change `SET ... TO ENTRY`. What `NOCASE` does with that name beside `"LOWER"` no page tells, which is the point UCA082 too.
-- **Not settled, the point UCA082:** an unquoted `PROGRAM-ID. s.` with `CASE`: `s` or `S`. No page names both `CASE` and the unquoted name and gives the result. An unquoted name in capital letters is the same in both readings.
-  - **Kept as `s`:** the page of `CASE`. The User Guide of COBOL for UNIX on HP MPE/iX 5.0 (`user-guide-24`) has the only example with a result: after `program-id. mainprog.`, `call "mainprog"` finds the program and "you could not call this program with" `call "MAINPROG"`; "this is case sensitive. By default, you must specify the program name in lower case". It does not name `CASE`, and the System Reference of the same product (`system-reference-2-33`) has `NOCASE` as the default, so the two books do not agree.
-  - **Folded to `S`:** HRLHLHCLANU005 and the page of `FOLD-CALL-NAME`, later than that User Guide, without naming `CASE`. Significant Changes in Behavior or Usage (`yxh1768308603529` of Visual COBOL 12.0, under Release 2.2, Interface Mapping Toolkit): for a program-id "in lowercase and … not surrounded by quotes, its corresponding entry-point name is now forced to uppercase when used in a Service Interface Operation. Previously, the case was preserved." That is a rule of service interfaces, not of `CALL`, and does not name `CASE`.
+- **The unquoted name with `CASE` is as it is written**: HRCDRHCDIR1R says `CASE` leaves external symbols such as `Program-ID` as they are, and the User Guide of COBOL for UNIX on HP MPE/iX 5.0 (`user-guide-24`) gives the example with its result: after `program-id. mainprog.`, `call "mainprog"` finds the program and "you could not call this program with" `call "MAINPROG"`; "this is case sensitive. By default, you must specify the program name in lower case". It does not name `CASE`; HRLHLHCLANU005 folds names to upper case without naming `CASE`.
   - **Vendor posts, cited only:** Rocket community 19454: `$SET CASE` "is causing the external names to be generated as lowercase" (the names are externals of Pro*COBOL, no PROGRAM-ID is shown). 15896: `CASE` affects the symbol the compiler creates, and "only on Unix" is the search case sensitive.
+  - **Not a rule of `CALL`:** Significant Changes in Behavior or Usage (`yxh1768308603529` of Visual COBOL 12.0, under Release 2.2, Interface Mapping Toolkit): for a program-id "in lowercase and … not surrounded by quotes, its corresponding entry-point name is now forced to uppercase when used in a Service Interface Operation. Previously, the case was preserved." That is a rule of service interfaces, and does not name `CASE`.
 - **Files:** a program which is not loaded yet is found by the name of its file (`nZ7hlJJ0N2REdHa4r4xLeA`), whose letters count on UNIX. A post on the Rocket community forum (`upper-and-lower-cases-10994`) names `FOLD-CALL-NAME` for this.
+- **Phase Generate and `.int`:** no page of `CASE` tells what `CASE` does in the phase Generate or for a `.int` file. A community answer, KB 3791 (Old KB# 3791; `reference/micro-focus/community/why-does-int-give-a-163-errror-and-gnt-does-not-3272.html`, posted 2013-02-15), says that directives which affect the behaviour, size and speed of `.gnt` code only affect the generation phase and have no effect in `.int` code; its example is `CHECKNUM` (Phase Generate). It does not name `CASE` or program names. It is a community answer, not a manual; our guide says that `run` takes the names of the generated code and claims no page for it. The search record is in [the evidence README](README.md#micro-focus-the-default-of-case-by-level-and-platform).
 - **Not found:** an example with a result for a version whose default is `CASE`; a note of the change of the default. The places are in [the list of searches](#mf-case-hash-octal-searched).
 
 <a id="mf-hash-in-names"></a>
@@ -2706,6 +2714,7 @@ A sender and a receiver which share a byte give an undefined result, by a rule f
 | `UNSTRING` | HRLHLHPDFC0B: "even if they are defined by the same data description entry" | p. 327 |
 | `INSPECT` | HRLHLHPDF90C: "even if" | p. 387 |
 | `INITIALIZE` | HRLHLHPDF90B: "even if" | p. 327 |
+| `SET` | the rule for all; HRLHLHPDFC03 has none of its own | p. 468: "undefined" |
 | `MOVE` | the rule for all; COBCH0643 (`wiq1742953185665` of the messages of 12.0): "If the source and target items in a move overlap, the result of the move is undefined" | p. 327, 429 |
 | `READ INTO`, `RETURN INTO`, `WRITE`, `REWRITE`, `RELEASE FROM` | HRLHLHPDFB02, B04, C0E, B03, B05: "must not be the same storage area" | p. 453, 459, 501, 458, 461 |
 
@@ -2714,6 +2723,7 @@ A sender and a receiver which share a byte give an undefined result, by a rule f
 - **`MOVE` with `BYTE-MODE-MOVE`** (HRCDRHCDIR8G) goes byte by byte.
 - **One item as parameter and as result of `INVOKE`** (`opusob` of Server Express 2.0 and 4.0 SP2, "Message Sending"): "The results are unpredictable if you send a message and use the same variable for sending a parameter and returning a result. For example, do not code: `invoke myObject "add" using aValue returning aValue`".
 - **`STRING` in the APARs of IBM:** PH53261 and PH53969 call an overlapping `STRING` undefined and add only a warning.
+- **`SET` of an index to one which overlaps it by a byte, by others** (comp.lang.cobol, program and results in `<gEpUj.141986$XH2.60405@fe03.news.easynews.com>`, `<yOWdnb6vy7-N97_VnZ2dnUVZ_qGknZ2d@mid-floridainternet>`, `<895dc45c-f9c4-4759-9f97-6a1895785920@d1g2000hsg.googlegroups.com>` and `<fvvdkq02is4@news5.newsguy.com>`): Micro Focus 3.2.50, Net Express 3.1.11 and 5.0 print "index values do NOT match"; Enterprise COBOL 3.4.1 prints that they match with `OPT` and that they do not with `NOOPT`. So the result depends on the compiler and its options, as the pages say.
 - **ILE COBOL** 7.5: the rule for all statements excepts operands "defined by the same data description entry" (Language Reference, PDF p. 278), as Micro Focus does; for `MOVE` the Programmer's Guide has "unpredictable" without an exception, and other results than OPM COBOL/400 (PDF p. 591).
 
 An overlapping `MOVE` of Enterprise COBOL, by what IBM shows:
@@ -3109,6 +3119,18 @@ A `$ELSE` or `$END` which has no `$IF` is ignored with a message. No Micro Focus
 - **A second `$ELSE`** (HRLHLHCOMP0L of Enterprise Developer 2.1 to 11.0): the opposite of "the most recent $IF condition" is applied. For a second one that is the condition of the `$IF`, or what the first `$ELSE` made of it: the two readings compile different lines.
 - **Messages** (gsc1742953194279 of the messages of Visual COBOL 12.0): COBCH0767 "$END-IF expected" is for a missing end. None is for a second `$ELSE`.
 - **Searched without more:** every html page of `reference/micro-focus/` with `$ELSE`, in English and Japanese: no example has two of one `$IF`.
+
+<a id="mf-platform-constants-in-iso-conditions"></a>
+## Micro Focus: `__unix` and `__windows` in `>>IF`
+
+Question: do the constants which the compiler defines for the platform and the code (`__unix`, `__windows`, `__dotnet`, `__jvm`, `__native`) count in `>>IF` and `>>EVALUATE`, as in `$IF`?
+
+Result: no page tells. The sentence "use these with the conditional compilation commands" is on the pages of `$IF` and `$DISPLAY` alone.
+
+- With it: HRLHLHCOMP0N and HRLHLHCOMP0K of 9.0 (Japanese); F_OHIvRdNqw_07PRG8U6Yw and G482EpNih60N0xqATLjf2A of 11.0, 92iUBR5~NysOsdQ2WkhOnw and tmXaU1eHOZWrdCyfMJSLBQ of 12.0 (English). Not in 2.1 to 8.0, nor in the Japanese pages of 10.0 and 11.0. What's New of 9.0 names `$if` alone.
+- `>>IF`, `>>DEFINE` and `>>EVALUATE` (GUID-55BBB7F9, GUID-1A4F8633, GUID-6AF0F900 of 5.0 to 11.0) ask for compilation variables which `>>DEFINE` defines, and name no constant. "Two mechanisms": 6T~Oednrzpg0uh87XSO7Zw of 12.0.
+- Examples read: those of `>>IF` (74xpl9BMzKCu_5DltGpMdQ) use variables of `>>DEFINE` and DEFINE alone. No program in `reference/micro-focus` has one of the names behind `>>`, `community/` and `web/` included.
+- The web, with a browser: Yahoo! JAPAN in English, Japanese and Chinese (`">>IF __unix" OR ">>IF __windows" COBOL`: no hit; `"__unix" "__windows" ">>IF"` with and without `site:docs.rocketsoftware.com`: What's New of 9.0 and the `$IF` page of 11.0), Bing (nothing of the subject). Google and DuckDuckGo asked for a captcha.
 
 <a id="mf-if-and-end-in-two-texts"></a>
 ## Micro Focus: $IF in one text and its $END in another
@@ -3651,3 +3673,18 @@ Does a line with `D` in column 7 count as text of an SQL statement? For the copr
   - No tokens between EXEC and SQL "except for COBOL comments, including debugging lines".
 - **Pro\*COBOL:** the Programmer's Guides 8.0.5 to 26 name `*` and `/` in column 7 only. "Debugging line" and "debugging mode" are not in them.
 - **OpenESQL:** in the English pages of Visual COBOL 12.0 and Enterprise Developer 7.0 debugging lines are named under the source formats, `COPY`, `REPLACE`, the Source-Computer paragraph, the Report Writer and the Debug Module. None of these is about SQL.
+
+<a id="mf-exit-status-of-a-run-time-error"></a>
+## Micro Focus: the exit status of a program which a run-time error ends
+
+Which number does the system get when the run-time system ends the program? 255 on UNIX and 32 on Windows.
+
+- **Server Express 2.0**, `emrunt.htm`, 4.2.6 "Return-code Values": on Windows 32 for a run-time system error and 16 for a quit interrupt; on UNIX -1 and -2, which many implementations translate to 255 and 254. 4.0 SP2 in Japanese, `classic/emrunt.htm`, 4.2.6, has the same.
+- **Old KB 14751** of the Rocket community, "UNIX system return codes from COBOL" (2013, `reference/micro-focus/community/unix-system-return-codes-from-cobol-9583.html`): after a run-time error, "for example, program not found, RTS 114, etc.", "the return code is always 255".
+
+Searched without result:
+
+- **Later books:** Server Express 5.1 WP2, Net Express 5.1 WP1, Visual COBOL 11.0 and 12.0, Enterprise Developer 2.1 and 7.0 have the list of messages and no section on the status. So 32 for them is that of Server Express. JVM COBOL is not named anywhere.
+- **What no page tells:** the status after `CHAIN` to a program of another dialect, and that of a `RETURN-CODE` set before the error.
+- **Other vendors:** the books of IBM, ISO, GnuCOBOL, Fujitsu, Hitachi, ACUCOBOL and RM/COBOL in `reference/` have no number for the exit status after a run-time error.
+- **The web:** DuckDuckGo, Bing, Google and Yahoo! JAPAN gave no further page; the article was found in the list of topics of the Rocket community.

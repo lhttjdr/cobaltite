@@ -722,14 +722,26 @@ pub fn wrong<T, E: From<String>>(text: String) -> Result<T, E> {
 
 /// [MF] A place of the class library which no manual settles (docs/unspecified-behaviour.md): the
 /// text of the place, `place`, with what the registry decides at its point `code` under `policy`,
-/// the policy of the run unit ([`Objects::unspecified`]). No point of the class library records a
-/// value which a level could take (`unspecified/objects.toml`), so each is refused at every level;
+/// the policy of the run unit ([`Objects::unspecified`]). None of these points records a value which
+/// a level could take (`unspecified/objects.toml`; [`copies_open_file`] has the one which does), so each is refused at every level;
 /// a value recorded later is refused here too, with the code, until the class library executes it.
 pub fn decide(code: &str, policy: &Policy, place: String) -> String {
     match registry().decide(code, policy) {
         Decision::Refuse(r) => r.with(&place),
         Decision::Accept { value, notice } => format!("{place} ({}: {} takes {value}, which the class library of Cobaltite does not execute)", notice.code, notice.level),
     }
+}
+
+/// [MF] A shallow copy of an object of a class written in COBOL ("copy" and "basicCopy" of Base, "deepCopy" of a collection) whose
+/// file `name` is open: no page tells whether the copy has it open too, UOO134 (clbase03, clbase0d of Server Express 4.0 SP2). Its
+/// value is that the copy has it closed, as an object at first (HRLHLHCPRO01U962).
+pub fn copies_open_file(name: &str, policy: &Policy) -> Result<(), String> {
+    registry().decide("UOO134", policy).noted().map(drop).map_err(|r| r.with(&copy_with_open_file(name)))
+}
+
+/// What is refused at UOO134, see [`copies_open_file`].
+pub fn copy_with_open_file(name: &str) -> String {
+    format!("not supported: a copy of an object whose file {name} is open, as no page tells whether the copy has it open too: close {name} before the object is copied")
 }
 
 /// [MF] What a collection raises, which ends the run, as no exception handler is registered

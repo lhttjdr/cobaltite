@@ -217,7 +217,8 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | --- | --- |
 | `cbl_start(meta, len) -> ctx` | 读取元数据，打开标准输入和输出。 |
 | `cbl_at(ctx, position)` | 当前正在执行的语句，用于消息。 |
-| `cbl_fail(ctx, text)` | 以消息结束运行，退出码 3。 |
+| `cbl_fail(ctx, text)` | 以消息结束运行：[Micro Focus 的运行时错误](../using/status.md#a-run-time-error-ends-with-255)退出码为 255，在 Windows 上为 32，其他为 3。 |
+| `cbl_run_time_error(ctx, text)` | 同上，用于文本由编译器生成的运行时错误。 |
 | `cbl_stop(ctx, kind, ptr, len)` | 关闭文件，并以 `ptr` 处的 RETURN-CODE 结束。 |
 | `cbl_n_literal`、`cbl_n_item`、`cbl_n_binary`、`cbl_n_negate`、`cbl_n_decimal`、`cbl_not_a_number` | 数字。 |
 | `cbl_arithmetic`、`cbl_computed`、`cbl_store`、`cbl_compute_start`、`cbl_compute_end` | 算术语句，带 `ON SIZE ERROR`。 |

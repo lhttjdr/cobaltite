@@ -112,7 +112,7 @@ fn to_wrong(p: Problem) -> Wrong {
     match p {
         Problem::Text(t) => Wrong::Text(t),
         Problem::Fault(f) => Wrong::Fault(f),
-        Problem::Output(e) => Wrong::Text(e.to_string()),
+        Problem::Output(e) => Wrong::Text(cobaltite_runtime::end_of_run::io_text(&e)),
     }
 }
 

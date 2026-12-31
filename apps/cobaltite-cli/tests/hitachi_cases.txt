@@ -1793,9 +1793,8 @@ stop run.
 --- out
 --- told there is no rule for run.stop-with-text (3021-3-602-50, p. 225: the message KCCC2003R-I and the literal go to the standard error output, and the run waits for an input, which is not done yet; write DISPLAY, or STOP RUN)
 === HIT-057 zero with a minus sign, accepted (3021-3-602-50, p. 837)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 --- unguaranteed URR070
---- not yet (java) by the rule run.display-numbers = "sign-in-front"
 --- source
 identification division.
 program-id. M.
@@ -2408,9 +2407,8 @@ stop run.
 HALT
 on
 === HIT-181 accepted: the sign in front, or behind with SIGN TRAILING SEPARATE (3021-3-605-60, p. 541)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 --- unguaranteed URR070
---- not yet (java) by the rule run.display-numbers = "sign-in-front"
 --- source
 identification division.
 program-id. M.
@@ -4419,3 +4417,145 @@ stop run.
 --- out
 --- file a.dat A
 --- file b.dat B
+=== HIT-363 SET of several index-names takes what it sends once (ISO/IEC FCD 1989:2001, p. 527, rules 2 and 3)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value '13542'.
+ 02 n pic 9 occurs 5 indexed by ia ib.
+01 j pic 9.
+01 jx redefines j pic x.
+01 k pic 9.
+01 kx redefines k pic x.
+procedure division.
+set ia to 2
+set ia ib to n(ia)
+set j to ia set k to ib
+display jx kx
+set ia to 1
+set ib to 1
+set ia ib up by n(ia)
+set j to ia set k to ib
+display jx kx
+stop run.
+--- out
+33
+22
+=== HIT-380 accepted: the sign in front of zoned and packed numbers (3021-3-605-60, p. 541)
+--- status 0 run yes compiled yes java yes
+--- unguaranteed URR070
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 f pic s9(3) sign leading value 12.
+01 l pic s9(3) sign leading separate value -12.
+01 p3 pic s9(3) comp-3 value -12.
+01 p4 pic s9(4) comp-3 value -12.
+01 x1 pic s9 value -1.
+01 tb.
+ 05 te pic s9(3) comp-3 occurs 3.
+procedure division.
+move -7 to te(2)
+display f ' ' l ' ' p3 ' ' p4 ' ' x1 ' ' te(2)
+stop run.
+--- out
++012 -012 -012 -0012 -1 -007
+--- told URR070
+=== HIT-381 accepted: V and P are no characters, and a number without a sign has none (3021-3-605-60, p. 541)
+--- status 0 run yes compiled yes java yes
+--- unguaranteed URR070
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v1 pic s9(3)v99 value -1.25.
+01 v2 pic s9(3)v99 comp-3 value -1.25.
+01 sp1 pic s9(3)pp value -1200.
+01 sp2 pic spp9(3) value .00012.
+01 u pic 9(3) value 12.
+01 up1 pic 9(3) comp-3 value 12.
+01 uv pic 9(3)v99 value 1.25.
+procedure division.
+display v1 ' ' v2 ' ' sp1 ' ' sp2 ' ' u ' ' up1 ' ' uv
+stop run.
+--- out
+-00125 -00125 -012 +012 012 012 00125
+--- told URR070
+=== HIT-382 accepted: a zero with a minus from the bytes of a group (3021-3-602-50, p. 837)
+--- status 0 run yes compiled yes java yes
+--- unguaranteed URR070
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 gz.
+ 05 gp pic s9(3) value -5.
+01 gr redefines gz pic x(3).
+procedure division.
+move '00p' to gr
+display gp
+stop run.
+--- out
+-000
+--- told URR070
+=== HIT-383 accepted: characters which are no number are shown as they are
+--- status 0 run yes compiled yes java yes
+--- unguaranteed URR070
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 gx pic x(3) value 'AB1'.
+01 gn redefines gx pic s9(3).
+procedure division.
+display gn
+stop run.
+--- out
+AB1
+--- told URR070
+=== HIT-384a accepted: SIGN LEADING SEPARATE with a character which is no sign: the run ends
+--- status stops run yes compiled yes java yes
+--- unguaranteed URR070
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value ' 012'.
+01 n redefines x pic s9(3) sign leading separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+stop run.
+--- out
+before
+--- told URR070
+--- told m.cbl:9:1: 
+=== HIT-384b accepted: SIGN TRAILING SEPARATE with a character which is no sign: the run ends
+--- status stops run yes compiled yes java yes
+--- unguaranteed URR070
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value '012 '.
+01 n redefines x pic s9(3) sign trailing separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+stop run.
+--- out
+before
+--- told URR070
+--- told m.cbl:9:1: 

@@ -260,7 +260,7 @@ platform = "unix"
 
 `[source]` の `rules = ["unix.toml"]` か、`--rules unix.toml` で指定します。Windows 用のプログラムでは `platform = "windows"` と書きます。
 
-メッセージを消すための値ではなく、プログラムをコンパイルする対象のシステムを書いてください。ファイルの行末など、ほかのこともこれで決まります（[そのすべて](../execution/semantic-rules.md)）。
+メッセージを消すための値ではなく、プログラムをコンパイルする対象のシステムを書いてください。ファイルの行末など、ほかのこともこれで決まります（[そのすべて](../execution/semantic-rules.md)）。`platform = "unix"` はまた、レベル 16 以降と `MF` だけのときにプログラム名の既定を `CASE` にします（[UNIX での既定](program-names.md#the-default-on-unix)）。
 
 ## フォルダー
 

@@ -10,8 +10,11 @@ Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）�
 
 | 消息中有 | 原因 | 办法 |
 | --- | --- | --- |
-| `the CALL of … does not fit its call prototype: …`（`UCA030`） | `CALL` 与原型不同 | [改成一致](#the-item-after-returning-is-of-another-class)，或接受 `UCA030` |
-| `CALL of …, which 2 call prototypes in this source describe, … not all of them in the same way`（`UCA032`） | 源程序中有该名称的多个原型，并且彼此不同 | [只保留一个](#several-prototypes-which-differ)，或接受 `UCA032` |
+| `the CALL of … does not fit its call prototype: …`，或 `… its program prototype: …`（`UCA030`） | `CALL` 与原型不同 | [改成一致](#the-item-after-returning-is-of-another-class)，或接受 `UCA030`；[`IS PROTOTYPE` 旁边的情况](#a-call-beside-a-program-prototype) |
+| `… for the parameter … of its prototype`，或 `… of its program prototype, which is neither numeric, alphanumeric, a pointer nor an index data item, and is described otherwise`（`UCA034`） | 规则没有提到形参的类，例如字母类或国家字符类 | 把实参描述成与形参相同，或接受 `UCA034` |
+| `CALL of …, which takes … from its program prototype (IS PROTOTYPE)`（`UCA037`） | 原型写明了 `CALL` 没有写明的内容 | [写在 CALL 中，或写 `IS EXTERNAL`](#a-call-beside-a-program-prototype) |
+| `CALL of …, whose program prototype (IS PROTOTYPE) has DELIMITED`、`… has ANY` 或 `… has REPEATED`（`UCA037`） | 只有调用原型可以有这些词 | [去掉该词](#a-call-beside-a-program-prototype)；对 `ANY` 和 `REPEATED`，只在 `CALL` 随后符合原型时可行，否则写 `IS EXTERNAL` |
+| `CALL of …, which 2 call prototypes in this source describe, … not all of them in the same way`，或 `… which 2 program prototypes …`（`UCA032`） | 源程序中有该名称的多个原型，并且彼此不同 | [只保留一个](#several-prototypes-which-differ)，或接受 `UCA032` |
 | `… is a program of this source and has a program prototype in it, which describes it otherwise`，或 `… has a call prototype in it, …`（`UCA031`） | 程序本身与其原型不同 | [改正两者中较旧的一个](#a-program-which-differs-from-its-prototype)，或接受 `UCA031` |
 | `… after RETURNING in the PROCEDURE DIVISION header, which is not a number …` | 调用约定是 1024，而源程序中没有说明这一点的原型 | [加上原型](#returning-of-text-with-the-call-convention-1024) |
 | `… cannot be passed for the parameter … in a CALL of … by its header` | `CALL ... AS` 或 `CALL ... AS NESTED` 与程序不一致 | [改正 CALL](#call-as-which-does-not-conform) |
@@ -138,6 +141,84 @@ SHOWNUM is a program of this source and has a program prototype in it, which des
 - **办法：** 让两者的描述相同，这里是把程序中的形参写成 `01 N PIC 9(4).`。
 - **接受 `UCA031` 之后：** 不再比较程序和原型，每个 `CALL` 按原型执行。此例显示 `0007`。
 
+<a id="a-call-beside-a-program-prototype"></a>
+## 程序原型旁边的 CALL
+
+**同一源程序中有 `PROGRAM-ID. P1 IS PROTOTYPE.` 时，`CALL "P1"` 像对 `P1 IS EXTERNAL` 那样按它检查，但不从中取得任何内容。** Visual COBOL 的编译器也检查（Rocket 社区文章 27962）。此例的 `CALL` 多了一个实参：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P1 IS PROTOTYPE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 X PIC X(10).
+       01 N BINARY-LONG.
+       PROCEDURE DIVISION USING X RETURNING N.
+       END PROGRAM P1.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X10 PIC X(10) VALUE "abcdefghij".
+       01 RESULTS BINARY-LONG VALUE 0.
+       PROCEDURE DIVISION.
+           CALL "P1" USING X10 RESULTS RETURNING RESULTS
+           DISPLAY RESULTS
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P1.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 X PIC X(10).
+       01 N BINARY-LONG.
+       PROCEDURE DIVISION USING X RETURNING N.
+           DISPLAY X
+           MOVE 7 TO N
+           GOBACK.
+       END PROGRAM P1.
+```
+
+```
+the CALL of P1 does not fit its program prototype: it has 2 arguments, but its prototype has 1 (COBCH1058, HRLHLHDPF602) (UCA030 …)
+```
+
+- **办法：** 让 `CALL` 符合原型，这里是 `CALL "P1" USING X10 RETURNING RESULTS`。此例随后显示 `abcdefghij` 和 `+0000000007`。
+- **接受 `UCA030` 之后**（`--unspecified UCA030=unguaranteed`）：`CALL` 按所写执行，与不检查时相同。
+
+### 哪些程序会停止，哪些会运行
+
+受影响的是含有 `IS PROTOTYPE` 并用字面量 `CALL` 该名称的源程序。符合原型的 `CALL` 可以运行，程序在另一个文件中时也是。
+
+**凡是不符合原型的 `CALL`，都在运行任何内容之前被拒绝，无论是否会执行到它。** 以前，如果程序执行不到该 `CALL`，或者差异在那里没有影响，程序会运行到结束。表中列出的种类只是例子。例外是 `PROTOTYPE"WARNING"` 和 `PROTOTYPE"INFO"`：在它们之下，不符合原型的 `CALL` 可以运行，由 [`check` 和 `lint` 报告](#check-和-lint-报告而-run-不报告的内容)。`CALL` 会从原型取得的内容（`UCA037`）和 `UCA034` 在它们之下也被拒绝。
+
+| `IS PROTOTYPE` 旁边的 CALL | 以前 | 现在 | 办法 |
+| --- | --- | --- | --- |
+| 符合原型，程序在另一个文件中 | 拒绝，`UCA037` | 运行 | 无需处理 |
+| 不符合原型，例如实参过多或过少；只有一方有 `RETURNING`；短语不同，如对 `BY VALUE` 形参写 `BY CONTENT`；数据项太短；文本形参得到数字或指针，数字形参得到文本或另一种 PICTURE 的数字 | 程序在同一源程序中时可以运行，或在执行到 `CALL` 时在该处结束 | `UCA030` | 让 `CALL` 符合原型，或接受 `UCA030`：结果与以前相同 |
+| 实参的描述与其他类的形参不同，例如 `PIC A(4)` 得到 `PIC X(4)` | 同上 | `UCA034` | 让两者的描述相同，或接受 `UCA034`：结果与以前相同 |
+| 原型有 `BY VALUE` 形参、调用约定 1024 或另一种大小的数字，而 `CALL` 没有写明 | 拒绝；程序在同一源程序中时可以运行，或在执行到 `CALL` 时在该处结束 | `UCA037` | 在 `CALL` 中写明：`BY VALUE NUM`、`SIZE 2`、调用约定的名称。不支持 0 和 1024 以外的调用约定：请从原型的过程部头中去掉其名称。数据项则描述成与原型相同。也可以写 `IS EXTERNAL` |
+| 原型的过程部头有 `DELIMITED` | 程序在同一源程序中时可以运行，与没有该词时相同 | `UCA037` | 从原型中去掉该词，`CALL` 的结果就与以前相同。写 `IS EXTERNAL` 或接受 `UCA037` 时，在实参的副本之后加 x"00" |
+| 有 `ANY` | 同上 | `UCA037` | 按程序的描述写出该形参。实参属于另一个类时，这样会成为 `UCA030`：请写 `IS EXTERNAL` |
+| 有 `REPEATED` | 同上 | `UCA037` | 从原型中去掉该词。`CALL` 的实参更多或更少时，这样会成为 `UCA030`：请写 `IS EXTERNAL`，此时 `REPEATED` 允许的实参个数都符合 |
+| `P9 AS "P1" IS PROTOTYPE` 和 `CALL "P9"` | 拒绝，`UCA037` | 没有原型的 `CALL`，因为名称是 `P1` | 无需处理 |
+
+- `IS EXTERNAL` 没有 `AS`：原型 `P9 AS "P1" IS PROTOTYPE` 要写成 `P1 IS EXTERNAL`。
+- **同一名称的多个程序原型** 彼此不同时，只有 `CALL` 符合其中一个而不符合另一个才是 `UCA032`。[只保留一个](#several-prototypes-which-differ)。
+- **同一名称既有 `IS EXTERNAL` 又有 `IS PROTOTYPE`：** 以 `IS EXTERNAL` 为准（HRLHLHPDFX02）。
+
+### check 和 lint 报告而 run 不报告的内容
+
+这些程序可以运行，因为有没有原型，`CALL` 都一样。`check` 作为备注、`lint` 作为警告报告它们，代码是 `CAL002`：
+
+- `… it is not known before the run whether it is at least as long as the parameter …`：例如 `X10(1:NUM)` 这样的部分。
+- `the numeric literal … is an argument of CALL of … for the numeric parameter …`：`BY REFERENCE` 的数字。
+- `… as its program prototype has OPTIONAL …, which is not followed yet`。
+- `… does not fit its program prototype: …`，在 `PROTOTYPE"WARNING"` 或 `PROTOTYPE"INFO"` 下。
+- `the CALL of … fits its call prototype, which counts (HRLHLHPDFX02), but not its program prototype: …`。
+
 <a id="returning-of-text-with-the-call-convention-1024"></a>
 ## 调用约定 1024 下 RETURNING 文本
 
@@ -263,6 +344,9 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 | 程序中有 | 以前在 Java 中 | 现在，与 `run` 相同 | 办法 |
 | --- | --- | --- | --- |
+| `CALL` 一个其 `LINKAGE` 记录得到地址（如通过 `SET ADDRESS OF`）的程序，且没有 `STICKY-LINKAGE`（Micro Focus） | 运行前拒绝：`records of the LINKAGE SECTION which are not parameters and get an address` | 可以运行；没有地址时使用这种记录，运行以 `X is used, but it has no address` 结束 | 无需处理 |
+| `CALL ... RETURNING` 或 `GIVING ADDRESS OF` 一个 `LINKAGE` 记录 | 运行前拒绝：`not supported in Java: ADDRESS OF X` | 记录位于被调用程序所给的地址 | 无需处理 |
+| 在程序中，在没有地址时使用 `LINKAGE` 的记录或 `BASED` 记录（Micro Focus） | 以 `a record is used, but it has no address` 结束 | `X is used, but it has no address`，指出记录的名字 | 无需处理 |
 | 运行所开始的程序首部有 `USING`，并且使用了其中的参数 | 以空的数据项继续执行 | 在该语句处 `T is used, but the program was called without it`（HRLHLHPDF620S001） | 从调用它的程序开始运行，或在[输入描述](input/README.md)中用 `[[parameters]]` 给出参数 |
 | 同上，而参数用在 `STRING`、`UNSTRING`、除法、`READ ... INTO` 或内含程序中 | 以空的数据项继续执行，或在第一条语句之前以 `not supported in Java: T, which the program was called without, is used where …` 停止 | 语句执行到该参数时给出同样的消息。执行不到时继续运行，例如 `K` 为 0 时 `K > 0 AND T(K) = "x"` 中的 `T(K)`、`STRING` 溢出之后的项目、`UNSTRING` 中没有分到片段的接收项、带 `ON SIZE ERROR` 的除以零之后的部分、文件结束时的 `INTO` | 同上 |
 | 同上，但只取该参数的地址，如 `SET P TO ADDRESS OF T` | 以 `a record is used, but it has no address` 结束 | 地址为 `NULL`，与 `cobaltite run` 相同 | 无需处理 |
@@ -660,16 +744,16 @@ A 1234 B 1234
 **存储没有可以设置的自己的地址时被拒绝：**
 
 - 写在过程部首部 `RETURNING` 之后：`not supported yet: setting the address of B, as it redefines A, which is after RETURNING`；
-- 方法的参数：`not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus 请写 `SET ADDRESS OF A`，B 随之移动（Java 尚不支持，见下文）；IBM 请使用一个不是参数的 `LINKAGE SECTION` 记录；
+- 方法的参数：`not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus 请写 `SET ADDRESS OF A`，B 随之移动（Java 的情况见下文）；IBM 请使用一个不是参数的 `LINKAGE SECTION` 记录；
 - 其存储属于方法的参数，而该参数自身带有 `REDEFINES`：`not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`。请使用一个不带 `REDEFINES`、也不是参数的 `LINKAGE SECTION` 记录。
 
 **在 Java 中**，上面的程序与 `run` 一样执行。以下各项 `run` 和编译程序能执行，Java 拒绝：
 
 - `BY REFERENCE ADDRESS OF B`（`ADDRESS OF B`）；
-- `CALL ... RETURNING` 或 `GIVING ADDRESS OF B`（`ADDRESS OF B`），以及 `EXEC CICS ... SET(ADDRESS OF B)`（`EXEC CICS`）；
-- 对 Micro Focus，`LINKAGE SECTION` 中不是参数、其存储上也没有参数的数据项获得地址的程序：`records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`。
+- `EXEC CICS ... SET(ADDRESS OF B)`（`EXEC CICS`）；
+- 对 Micro Focus，尚不支持：方法中有不是参数的 `LINKAGE SECTION` 记录获得地址：`records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`。
 
-Java 尚不支持，且翻译时没有提示：Micro Focus 的方法设置或读取它自己的数据项的地址，例如对参数 A 使用 `SET ADDRESS OF A`。生成的 Java 类无法编译（`cannot find symbol`，`forgetStorage()`）。请使用 `run` 或编译程序。
+Java 尚不支持，且翻译时没有提示：Micro Focus 的方法取它自己的 `LOCAL-STORAGE` 中数据项的地址，例如 `SET P TO ADDRESS OF W`。生成的 Java 类无法编译（`cannot find symbol`，`forgetStorage()`）。请使用 `run` 或编译程序。
 
 **`LINKAGE SECTION` 之外的数据项：消息已改变。** 当 B 在 `WORKING-STORAGE` 或 `LOCAL-STORAGE` 中带 `REDEFINES` 时，`SET ADDRESS OF B` 被拒绝并提示 `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION`（GnuCOBOL：`... a BASED one or one of the LINKAGE SECTION`）；早先的 Cobaltite 提示 `not supported: setting the address of B, as it has REDEFINES`。从属数据项以及不是 `LINKAGE SECTION` 完整记录的数据项也得到同样的消息。对从属数据项，设置整个记录 B 的地址；对 `LINKAGE SECTION` 之外的数据项，把它描述为 `LINKAGE SECTION` 的 01 级数据项；或者把 `ADDRESS OF B` 用作发送项。
 
@@ -806,7 +890,7 @@ the size of the system area of STOCK is not known, as that of addresses is not
 **Micro Focus 的 `CHAIN` 在 `cobaltite run` 和编译后的程序中执行。**它把控制权交给同一个运行中的另一个程序，使其成为新运行单元的主程序，并且不返回。Java 拒绝含 `CHAIN` 的程序（`not supported in Java: CHAIN is not executed yet`）；其他方言保持 `not supported: chain …`。该语句只属于 Micro Focus。
 
 - **目标**是字面量或字母数字数据项，其值为一个独立 `PROGRAM-ID` 的名字。转向发出 `CHAIN` 的程序自身、在另一个程序内部的程序，或 `ENTRY` 点名字，都会被拒绝（`HRLHLHPDF806`）。数据项中的名字在语句执行时查找，规则与 `CALL` 的 `CASE`、`FOLD-CALL-NAME`、`MAPNAME` 和 `TRUNCCALLNAME` 相同。
-- **`USING` 传递值。**`CHAIN "S" USING X` 用发出 `CHAIN` 的程序的 COBOL `MOVE` 规则，把每个标识符的值移入 `S` 头部的对应参数：按 PICTURE 和 USAGE 转换、截断与填充。手册页之间存在矛盾：`HRLHLHPDF806` 说该操作移动值，而 `HRLHLHPDF804` 按 `BY REFERENCE` 共享存储；以语句所在的页 `HRLHLHPDF806` 为准。值进入新运行单元的存储，而不是发出 `CHAIN` 的程序或其调用者的存储，所以以后再次调用这些程序不会改变它。
+- **`USING` 传递值。**`CHAIN "S" USING X` 用发出 `CHAIN` 的程序的 COBOL `MOVE` 规则，把每个标识符的值移入 `S` 头部的对应参数：按 PICTURE 和 USAGE 转换、截断与填充；其中一方是组时移动字节。[`MOVE` 不能做的会使运行停止](#chain-using-停止或得到另一个值的程序)。手册页之间存在矛盾：`HRLHLHPDF806` 说该操作移动值，而 `HRLHLHPDF804` 按 `BY REFERENCE` 共享存储；以语句所在的页 `HRLHLHPDF806` 为准。值进入新运行单元的存储，而不是发出 `CHAIN` 的程序或其调用者的存储，所以以后再次调用这些程序不会改变它。
 - **所有程序都被取消。**发出 `CHAIN` 的程序以及它调用过的每个程序都被取消（`HRLHLHPDF805`、`HRLHLHPDF806`）：文件被关闭，`CBL_ALLOC_MEM` 得到的存储被释放，程序再次运行时数据回到初始值。与 `CANCEL` 不同，正在活动的程序也会被取消。
 - **`EXIT PROGRAM` 在作为新主程序的程序中没有效果**：程序在它之后继续执行，`GOBACK` 或程序结束以它的 `RETURN-CODE` 或 `GOBACK GIVING` 的数据项结束运行。
 - **`ON EXCEPTION` 与 `ON OVERFLOW`** 在没有该名字的程序时执行短语，随后在 `END-CHAIN` 之后继续，此时不取消任何程序。没有短语时，运行以 `CHAIN: there is no program NAME` 停止。`HRLHLHPDF806` 允许 `CHAIN` 写程序的[文件名](program-names.md#a-program-called-by-the-name-of-its-file)，但尚不执行，有短语时也拒绝：`CHAIN of FOO, the file name of the program BAR, is not yet executed`。请写它的 `PROGRAM-ID` 的名字。即使写了短语，其他任何拒绝都会结束运行。
@@ -849,3 +933,84 @@ END PROGRAM S.
 - 运行的输入描述中有 `[opentp1]`（[OpenTP1](input/README.md#opentp1)）：`not supported: CHAIN in a run with [opentp1] is not yet executed: no page tells what CHAIN does with the open RPC, transaction and files of the OpenTP1 process`。
 - `CHAIN "S"`，而 `S` 的头带 `RETURNING`：`S gives back R with RETURNING, so it has to be called by another program`。
 - Java：`not supported in Java: CHAIN is not executed yet`。
+
+### CHAIN USING 停止或得到另一个值的程序
+
+**`CHAIN USING` 所做的与从该项到参数的 `MOVE` 相同。**`MOVE` 的页面（`HRLHLHPDFA02`）禁止的，运行在 `CHAIN` 处以 `MOVE` 的消息停止，此时还没有移动任何值；程序之前显示的内容保留。任何一侧是组时，参数得到字节。起作用的是发出 `CHAIN` 的程序的指令，不是目标程序的：`HOST-NUMMOVE`、`RM`、`TRUNC"ACU"`、`DE-EDIT"1"` 和 `SIGNDISCARD`。只涉及 Micro Focus，`run` 和编译后的程序。[`check --json --for run,compile`](json.md#runcompile-和-java-拒绝的内容) 报告每个必定停止的 `CHAIN`（`check.calls.chain`）；取决于值的情况不报告。
+
+以下情况会停止：
+
+| 操作数与参数 | 旧版 Cobaltite | 消息 | 怎么做 |
+| --- | --- | --- | --- |
+| 带小数的数到 `PIC X`、`JUSTIFIED` 或字母数字编辑项 | 没有小数点的数字 | `P cannot receive a number with decimals` | 先 `MOVE` 到 `-(4)9.99` 这样的项，再传该项；只要数字时，传一个重定义它的 `PIC X` 项 |
+| 数或数字编辑项到 `PIC A` | 它的字符 | `A is numeric, so it cannot be moved to P, which is alphabetic` | 先 `MOVE` 到 `PIC X` 项，再传该项 |
+| `PIC A` 或字母数字编辑项到数、数字编辑项、`COMP-1` 或 `COMP-2` | 内容是数字时得到该数 | `A is alphabetic, so it cannot be moved to P, which is numeric` | 先 `MOVE` 到 `PIC X` 项，再传该项 |
+| `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 或 `BINARY-DOUBLE` 到 `PIC X`、字母数字编辑项或组 | 它的数字 | `A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)` | 到字符项：先 `MOVE` 到位数足够容纳该类型的项（见下）。到组：把操作数放进一个组 |
+| 从 Visual COBOL 4.0 起，`PIC X(8)` 的 `COMP-X` 或 `COMP-5` 到字符项 | 18 位数字 | `not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, …`，带 `UAR021` | 先 `MOVE` 到 `PIC 9(20)`，再传该项；`PIC 9(18)` 与以前一样显示 18 位，更大的数会丢失前两位。也可以接受该点：`--unspecified UAR021=unguaranteed` |
+| `COMP-1` 或 `COMP-2` 到 `PIC X` | 内部错误 | `not supported: this MOVE to P, as only numbers are moved to and from floating point` | 先 `MOVE` 到数或数字编辑项，再传该项 |
+| 对象引用到 `PIC X` | 可以运行 | `A is an object reference, which is set with SET, not moved` | 没有办法：不存在这样的值 |
+| DBCS 项到更长的 `PIC X` | 可以运行 | `not supported: moving A to P, which would be padded: …` | 使用同样长度的参数 |
+| 数到 DBCS 项 | 可以运行 | `this cannot be moved to P, which is of class DBCS: …` | 使用 `PIC X` 参数 |
+| `RM`：字符到 `COMP`、`COMP-3` 或 `COMP-5` | 该数 | `not supported: moving characters to P with RM, as it is not of USAGE DISPLAY` | 用 `MOVE FUNCTION NUMVAL(A)` 移到一个数，再传它 |
+| `DE-EDIT"1"`：含空格、小数点或符号的数字编辑项到数 | 该数 | `not supported: moving A with DE-EDIT"1", …`，带 `UDI033` | 用 `MOVE FUNCTION NUMVAL(A)` 移到一个数，再传它 |
+| `HOST-NUMMOVE`（也包括由 `DIALECT"OS390"` 设定的）：含其他字符的 `USAGE DISPLAY` 数 | 它的字符，或错误 163 | `not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number` | 先用 `IF A IS NOT NUMERIC` 检查，或给该项一个值 |
+
+以下情况继续运行，但得到另一个值：
+
+| 操作数与参数 | 旧版 Cobaltite | 现在 | 怎么做 |
+| --- | --- | --- | --- |
+| 数到组 | 它的数字，符号丢失 | 它的字节 | 需要数时，把组中的项作为参数 |
+| 组、或者含多个项或一个组的级别 66，到数或编辑项 | 该数，或错误 163 | 它的字节 | 传组中的项 |
+| `COMP-1`、`COMP-2` 或外部浮点项到组 | 内部错误，或被拒绝 | 它的字节 | 无需处理 |
+| 带 `OCCURS DEPENDING ON` 的组到 `JUSTIFIED` 或编辑参数 | 为所有出现次数补了空格 | 实际有的出现次数 | 无需处理 |
+| `RM`：字符到 `USAGE DISPLAY` 的 `PIC 9` | `0012` | `  12`，与 `MOVE` 相同 | `FUNCTION NUMVAL` |
+| `TRUNC"ACU"`：位数过多的数到 `COMP-5` | 全部数字 | 按 PICTURE 截断 | 使用位数更多的参数 |
+| 被转入的程序以另一种顺序用自己的参数继续 `CHAIN`，或它调用的程序又 `CHAIN` 回它 | 同一个值出现两次 | 每个参数得到自己的值 | 无需处理 |
+
+各二进制类型需要的位数：`BINARY-CHAR` 用 `PIC S9(3)`，`BINARY-SHORT` 用 `S9(5)`，`BINARY-LONG` 用 `S9(10)`，`BINARY-DOUBLE` 用 `S9(19)`；带 `UNSIGNED` 时为 `9(3)`、`9(5)`、`9(10)` 和 `9(20)`。参数至少要有同样的长度。
+
+下面的程序以 `A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)` 停止：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A BINARY-LONG VALUE -12.
+PROCEDURE DIVISION.
+CHAIN "S" USING A.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(12).
+PROCEDURE DIVISION USING P.
+DISPLAY "[" P "]"
+GOBACK.
+END PROGRAM S.
+```
+
+中间加一个项后显示 `[0000000012  ]`：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A BINARY-LONG VALUE -12.
+01 E PIC S9(10).
+PROCEDURE DIVISION.
+MOVE A TO E
+CHAIN "S" USING E.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(12).
+PROCEDURE DIVISION USING P.
+DISPLAY "[" P "]"
+GOBACK.
+END PROGRAM S.
+```

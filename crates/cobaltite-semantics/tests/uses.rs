@@ -874,6 +874,43 @@ fn operands_which_share_storage_hrlhlhdpf60ru031() {
         }
         assert!(told(Dialect::GnuCobol, statement).is_empty(), "{statement}");
     }
+    // SET (SHS-084, 085 and 212; HRLHLHPDFC03; Enterprise COBOL 6.4 Language Reference, PDF p. 468): the programs of design/probes. What is
+    // between items by their descriptions is told, and nothing where the operands are one item, where two only get something (stz), or
+    // which only the run knows: a subscript, a parameter, an address.
+    let of_probe = |dialect: Dialect, name: &str| -> String {
+        let source = std::fs::read_to_string(format!("{}/../../design/probes/shared-storage/{name}.cbl", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let results = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap().parse_string(&source);
+        assert!(results.valid, "{name}: {:?}", results.errors);
+        let m = analyze(&results.tree.unwrap(), Options::of(dialect));
+        let shared: Vec<_> = m.programs.iter().flat_map(|p| &p.issues).filter(|i| i.id == "check.storage.shared").collect();
+        assert!(shared.iter().all(|i| i.certainty == Certainty::Unsure), "{name}");
+        shared.iter().map(|i| i.text.split(',').next().unwrap()).collect::<Vec<_>>().join("; ")
+    };
+    for (name, expected) in [
+        ("set1", "SET with P1 and P2"),
+        ("sei", "SET with I1 and I2"),
+        ("seq", "SET with Q1 and Q2"),
+        ("sem", "SET with Q1 and Q2"),
+        ("stx", "SET with IA and IB"),
+        ("ste", "SET with P1 and P2"),
+        ("stn", "SET with NM and P1"),
+        ("sto", "SET with O1 and O2"),
+        ("stu", "SET with IA and IB"),
+        // Told too where the record may have no address then (SHS-210).
+        ("str", "SET with A and B"),
+    ] {
+        assert_eq!([mf, ibm].map(|d| of_probe(d, name)), [expected; 2], "{name}");
+        assert_eq!(of_probe(Dialect::GnuCobol, name), "", "{name}");
+    }
+    for name in [
+        "ses", "sea", "stv", "st2", "stl", "stm", "stp", "stj", "sty", "stw", "stc", "sta", "sod", "svn", "svo", "svk", "svq", "svr", "stt", "sqa", "sqb", "sdk", "soe",
+    ] {
+        assert_eq!([mf, ibm].map(|d| of_probe(d, name)), [""; 2], "{name}");
+    }
+    for name in ["sek", "stq", "sub", "stz"] {
+        assert_eq!(of_probe(mf, name), "", "{name}");
+    }
+    assert_eq!(of_probe(mf, "seu"), "SET with QN and Q1");
 }
 
 /// Of the statements for files only the record with FROM or INTO is a pair (HRLHLHPDFB02, HRLHLHPDFB04, HRLHLHPDFC0E, HRLHLHPDFB03,
@@ -1143,4 +1180,25 @@ fn remarks_beside_locators_13_5() {
     assert_eq!(rules(&format!("{allocate}{select}MOVE CR TO CX. DISPLAY CX.")), NOTHING);
     assert_eq!(rules(&group), ["GL is given a value, but it is never used"]);
     assert_eq!(rules(&format!("{group}DISPLAY GL.")), NOTHING);
+}
+
+/// DAT-972 (HRLHLHPDFA02 of Enterprise Developer 2.1): MOVE of an address uses its operands as the SET which does the same.
+#[test]
+fn uses_of_an_address_in_move_are_those_of_set_hrlhlhpdfa02() {
+    let of = |statements: &str| {
+        let data = "01 A PIC X(4).\n01 P POINTER.\nLINKAGE SECTION.\n01 L PIC X(4).\n";
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}PROCEDURE DIVISION.\n{statements}\nGOBACK.\n");
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let m = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+        let p = &m.programs[0];
+        let mut found: Vec<(Option<String>, Access, Option<usize>)> = p.uses.iter().filter(|u| !u.implicit).map(|u| (p.items[u.item].name.clone(), u.access, u.step)).collect();
+        found.sort_by_key(|(name, _, step)| (*step, name.clone()));
+        found
+    };
+    let set = of("SET P TO ADDRESS OF A\nSET ADDRESS OF L TO P");
+    let access = |name: &str| set.iter().filter(|(n, ..)| n.as_deref() == Some(name)).map(|(_, a, _)| *a).collect::<Vec<_>>();
+    assert_eq!((access("A"), access("L"), access("P")), (vec![Access::Any], vec![Access::Any], vec![Access::Write, Access::Read]));
+    assert_eq!(of("MOVE ADDRESS OF A TO P\nMOVE P TO ADDRESS OF L"), set);
 }

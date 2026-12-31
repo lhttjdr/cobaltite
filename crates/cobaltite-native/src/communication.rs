@@ -110,7 +110,7 @@ impl Ctx {
         // What was displayed before may be what somebody waits for.
         if matches!(&request, Request::Receive { waits: true, .. }) {
             if let Err(e) = self.out.flush() {
-                self.fail(&e.to_string());
+                self.fail(&cobaltite_runtime::end_of_run::io_text(&e));
             }
         }
         let m = self.mcs.as_mut().expect("was there at the start").control();

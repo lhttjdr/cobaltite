@@ -1607,6 +1607,13 @@ No Micro Focus page tells how a file name of ISO-2022-JP is given to UNIX, nor h
   - amc.rocketsoftware.co.jp `support/manuals.asp` and its `mf-toc.html` sets: all 37 are already in `reference/micro-focus/` and covered by the local search above.
 - Windows is not affected: there the file system gets the UTF-8 of the characters of a name (`os_name` of cobaltite-runtime), whose bytes beyond ASCII are no separator and contain no ESC.
 
+## Pro\*COBOL: JUSTIFIED at the text of a VARCHAR of level 49
+
+No page shows the clause in the format of the implicit VARCHAR. The conclusion is in [sql.md](sql.md#procobol-groups-and-for).
+
+- `reference/oracle/`: Programmer's Guides 8.0.5 to 26 (chapter 4, "Declaring VARCHAR Variables", and the option VARCHAR in chapter 14), release notes 12.1 to 23, Database Error Messages 8.0.5 to 21, searched for `JUST`, `JUSTIFIED` and `JUSTFIED`; the messages of UTL_PG (ORA-08444) are about something else.
+- Examples: the 15 programs of `procobol-samples` have no JUSTIFIED.
+
 ## Pro\*COBOL: another number of host variables
 
 Question: what `EXECUTE ... USING` gives when it has fewer or more host variables than the statement has place-holders. No page searched settles it, so both are refused where the statement runs (`USQ123`).
@@ -2263,6 +2270,23 @@ No family of routines gives a value back for the item after `RETURNING` or `GIVI
 - RM/COBOL passes the item as an argument, so it is found before the program runs.
 - The page of ANSI names subscripting and reference modification only. For the address of an item of the `LINKAGE SECTION` which the program changes, none has a rule for Micro Focus where the value comes from the system area. With `RETURNING` in the header of the program the storage of the item is that of the `CALL`: it "is allocated in the activating source unit" (HRLHLHDPF602).
 
+<a id="subscripts-of-set"></a>
+
+## When SET takes its sender and finds its receivers
+
+Each format has its own rule, or none. Read: every sentence with "evaluated", "only once" or "immediately before" beside a subscript in the English manuals of Micro Focus in `reference/micro-focus` from COBOL for UNIX 5.0 (HP) to Enterprise Developer 12.0, in Enterprise COBOL 6.4 and in the RM/COBOL 12 Language Reference, and the general rules of SET in ISO/IEC FCD 1989:2001 and 2010.
+
+- Index formats: the sender "as it was at the beginning of the execution of the statement", a receiver "immediately before" it is changed: HRLHLHPDFC03 (Enterprise Developer 2.1); Enterprise COBOL 6.4, PDF p. 470; ANSI X3.23-1985, VI-128, rules 3d and 4, for ISO 1985; FCD 2001, PDF p. 549. RM/COBOL 12, PDF p. 423, has the beginning for UP and DOWN BY and the turn for the receivers of TO; for the sender of TO it has only its general rule, that subscripts are evaluated once, first (PDF pp. 195 and 216).
+- Pointers:
+  - Micro Focus has no sentence on it in any of them.
+  - FCD 2001, PDF pp. 550 and 551, formats 7 to 9, and FCD 2010, PDF p. 588: "Item identification of the data item referenced by identifier-5 is done immediately before the value of that data item is changed", for data-pointers, program-pointers and UP or DOWN BY. Item identification has the subscripts and the reference modification as steps (FCD 2001, 14.7.3, PDF pp. 416 and 417).
+  - Enterprise COBOL 6.4: the formats 5 and 6 (PDF pp. 471 to 474) have no rule, so that of p. 95 holds: "Unless otherwise specified by the rules for a statement, any subscripts and reference modification are evaluated only once as the first step in executing that statement". It does not name the address of a record of the `LINKAGE SECTION`, and no other page of IBM read here tells when that counts for a receiver behind `ADDRESS OF` the record. The drafts of ISO are no evidence for IBM.
+- Object references: no sentence in HRLHLHPDFC03 (format 9), Enterprise COBOL 6.4 (format 7, PDF p. 474) or FCD 2001 (format 5, PDF p. 550). The general rule holds: IBM as above; ANSI X3.23-1985, IV-18; FCD 2001, PDF p. 417.
+- What is sent: HRLHLHPDFC03 names as the sending area NULL and the pointers. "ENTRY identifier-8" is the "sending value", identifier-3 after UP BY the "increment value". Enterprise COBOL 6.4 labels the pointers as sending fields and not identifier-8 after ENTRY (PDF p. 473), and labels identifier-3 of UP BY so for indexes (PDF p. 470). ADDRESS OF PROGRAM "creates a unique data item" (HRLHLHCLANU045F012). No page tells whether the storage of the item after ENTRY or after UP BY of a pointer counts for the rule on overlapping operands.
+- Hitachi COBOL2002: 3021-3-602-50, p. 117, refers SET to its book on the standard, which describes the standards of 1985 and 2002 (3021-3-605-60, p. 455; the reference for SET is on p. 413). Both have the beginning for the sender (ANSI X3.23-1985, VI-128; FCD 2001, PDF p. 549, rules 2 and 3).
+- GnuCOBOL, cobc 3.2.0, measured: sender and receivers are found again each time ([cobc-3.2.txt](../../design/probes/shared-storage/cobc-3.2.txt)).
+- Examples: that of Enterprise COBOL 6.4 on PDF p. 474 has one receiver; HRLHLHPDFC03 has none with several receivers and a subscript.
+
 <a id="subscripts-by-the-general-rule"></a>
 
 ## When the subscripts of MOVE, ADD and SUBTRACT CORRESPONDING and of SEARCH VARYING are evaluated
@@ -2316,11 +2340,12 @@ No family of routines gives a value back for the item after `RETURNING` or `GIVI
 <a id="mf-prototypes"></a>
 ## Micro Focus: call prototypes and program prototypes
 
-Micro Focus has two kinds. A call prototype (`PROGRAM-ID. X IS EXTERNAL.`) checks and completes each `CALL` with a literal of its name or of its `ENTRY` names. A program prototype (`IS PROTOTYPE`, from level 12) is used only by `CALL ... AS` with the `REPOSITORY` paragraph.
+Micro Focus has two kinds. A call prototype (`PROGRAM-ID. X IS EXTERNAL.`) checks and completes each `CALL` with a literal of its name or of its `ENTRY` names. A program prototype (`IS PROTOTYPE`, from level 12) checks each `CALL` with a literal of its name, and is used by `CALL ... AS` with the `REPOSITORY` paragraph.
 
 - Syntax and place: HRLHLHPDFX02, HRLHLHPDF101 (diagrams `lhpdf111`, `lhpdf112`, `lhpdf119`, `lhpdfx20` of Server Express 4.0 SP1), HRLHLHCPRO01U905. The books of Net Express 3.0 and 3.1 and of Server Express 1.0, 2.0 and 2.2 SP1 have no `IS PROTOTYPE`.
 - A prototype is never executed: HRLHLHPDF601.
 - Rules of a `CALL`: HRLHLHDPF602 (format 2), HRLHLHPDF804, HRLHLHPDF902; examples HRLHLHEXAM02 and HHCLCHCALL12 to HHCLCHCALL15 and HHCLCHCALL17; the same in 2.1 (English), 2.3 Update 2, 11.0 and 12.0.
+- A `CALL` with a literal beside a program prototype: article 27962 of community.rocketsoftware.com, "Help using program prototypes" (2026-03-27; Visual COBOL, version not told; sources with `ISO2002` and messages shown). With `p1 as 'p1' is prototype`, `call "p1" using x10 returning results` "works fine"; `call "p1" using x10 results returning results` gives "Number of input parameters is greater than in prototype" and "Parameter results is not consistent with that defined in prototype: category/usage mismatch". No page makes `ISO2002` a condition of a prototype. The article has no `CALL` which leaves something to the prototype.
 - `PROTOTYPE`: HRCDRHCDIR7K. `REQUIRED`, `OPTIONAL` and the severity are only on the pages from 6.0 on. `STRICT` does not copy the attributes of the parameters from the prototype; whether the copy of `DELIMITED` is one of them is not told, so it is refused.
 - `CALL ... AS`: HRLHLHPDF804 (format 2), HRLHLHPDF206 (program-specifier), HRLHLHPDF620S001 to HRLHLHPDF620S008 (conformance), HRLHLHDPF602 (what a parameter gets). `BY VALUE` HRLHLHPDF620S005 has the rules of `COMPUTE` and `SET`, HRLHLHDPF602 a copy without conversion: an item of another description is refused. For `NESTED` HRLHLHDPF602 does not name the conversion, lhpdf602 of Server Express 4.0 SP2 does. The class of an object reference is a condition after `RETURNING` (HRLHLHDPF602, HRLHLHPDFC03) and for the arguments of `CALL ... AS` (HRLHLHPDF620S004), not for the arguments of a call prototype.
 - A mismatch is an error of level E (`*1059-E` in HHCLCHCALL12), after which code is still made (`emsynt` 2.1 of Server Express 4.0 SP2, HRERRHSERR02). No page says what that code does: `UCA030`.
@@ -2334,7 +2359,7 @@ No page settles these:
 - `UCA032`, `UCA033`: two prototypes of one name which describe it differently; a prototype after a program. No page and no title of a message forbids a second prototype of a name, so equal ones count as one.
 - `UCA034`, `UCA035`: parameters of a class the rules do not name, and a numeric literal for a numeric parameter `BY REFERENCE`.
 - `UCA036`: `DELIMITED` for spaces only.
-- `UCA037`: a literal of the name of a program prototype.
+- `UCA037`: whether a `CALL` with a literal takes from a program prototype what it does not say, as from a call prototype (HRLHLHDPF602, HRLHLHPDFX02, HRLHLHPDF804 and article 27962 do not tell); and what `DELIMITED`, `ANY` and `REPEATED` do in its header, which are of format 2, for a call prototype alone (HRLHLHDPF602).
 
 Searched without result:
 
@@ -2961,6 +2986,47 @@ Searched 2026-12-31 for: the digits and exponent of zero (and negative zero); wh
 - **Engines and sites without result**: Google answered an HTTP 429/JavaScript page; DuckDuckGo a captcha or empty page (not bypassed); Bing returned unrelated dictionary pages; docs.rocketsoftware.com reader pages returned only the viewer shell (JavaScript); its search API answered one GET for "external floating-point" (NATIVE-FLOATING-POINT page) and empty afterwards; POST with `q` returned unrelated documents; community.rocketsoftware.com no hit.
 - **Result**: the list above (zero; last digit/internal type; exponent beyond ±99, overflow, underflow; invalid bytes; how arithmetic, comparison, 88 test, SEARCH and ACCEPT take an external float; elementary MOVE to/from alphanumeric or edited; INITIALIZE; comma point; VALUE literal form) is settled by no page. Arithmetic pages allow floating-point items as numeric operands, but tell no precision or conversion. Under the policy these cases are refused (default `refuse`). No Micro Focus compiler was run or compared.
 
+<a id="mf-copy-of-object-with-open-file"></a>
+
+## Micro Focus: the copy of an object whose file is open
+
+Question: `copy` or `basicCopy` of an object with an open file in its OBJECT paragraph: does the copy share the file connector, or has it a closed file of its own?
+
+Result: not settled. That each object has a file connector of its own speaks against a shared one; no page tells whether the file of the copy is open or closed.
+
+- **The methods**: `clbase03` (basicCopy) and `clbase0d` (copy) of Server Express 2.0 and 4.0 SP2: "Return a shallow copy of the receiver". What a shallow copy takes of a file is not said, and "shallow" is explained nowhere in the books read.
+- **For a connector of its own**: "Files in OO Programs", `opclap` (Server Express 4.0 SP2): each instance object "has its own file connector unless the EXTERNAL clause is specified". The page does not speak of copies.
+- **For a closed file, but only for new objects**: HRLHLHCPRO01U962 (ED 2.1 en): the initial state is "the state of the object immediately after it is created. Internal data, internal file connectors, [...] are initialized". A copy keeps the data of the first object, so the sentence does not hold for it as it stands; an object is created by NEW (HRLHLHCPRO01U939).
+- **For independence of the two**: "Object Destruction Methods", `opusob` (Server Express 4.0 SP2): "you can destroy the original object without affecting the copy". No file is named.
+- **The source of 1996**: `base.cbl` of Personal COBOL 1.1: both methods are `call "oopsshallowcopy" using self returning result`, a routine of the run-time system whose source is not there.
+- **The standard**: ISO/IEC FCD 1989:2010 has no method or statement which copies an object.
+- **Examples read**: the classes of Personal COBOL 1.1 which copy (`array`, `associtn`, `bag`, `chararry`, `collectn`, `dictinry`). None has a file.
+
+<a id="mf-call-name-two-files"></a>
+
+## Micro Focus: a CALL whose name is the PROGRAM-ID in one file and the file name of another
+
+Question: `FOO.cbl` has another PROGRAM-ID, `z.cbl` has `PROGRAM-ID. FOO`: which one does `CALL "FOO"` reach?
+
+Result: the pages settle it for programs loaded at run time. What is in memory comes first, then the disk: the file `FOO`, unless `z` is loaded already; then `z`. For programs linked together the PROGRAM-ID can be used, but no page tells what the file name of the other one does there. No page tells which of the two a run of several source files is.
+
+- **Memory, then disk**: "Dynamic Loading", `cypack` 3.3.3 (Server Express 2.0, English, web.archive.org/web/2010/http://supportline.microfocus.com/documentation/books/sx20books/cypack.htm; Server Express 4.0 SP2, Japanese): the dynamic loader searches first "the list of linked programs, subprograms and routines in memory", then the file system. 3.3.3.1: "If the program is already loaded, by virtue of being linked or previously dynamically loaded without any intervening CANCEL, then the dynamic loader simply passes control to it."
+- **The same rule elsewhere**: `rgr1742952400145` (VC 12.0 en): "a program or entry point called abc in all of the programs that have already been loaded", then a file `abc.ext`; `prcall` 2.3 (Server Express 2.0); `cycsoi` (Server Express 4.0 SP2) for callable shared objects.
+- **On disk only the file name counts**: `cypack` 3.3.3.3: the basename of the files "is taken to be the program name [...] the dynamic loader also uses it to locate a program". `mqw1742952399667` (VC 12.0 en): a loadable program "can be located only by its filename [...] because the program name is not yet known".
+- **In memory the PROGRAM-ID counts**: `cypack` 3.3.3.3: "If specified, the program-name represents the name of the main entry point"; "once a program is loaded, by linking or dynamic loading, the names of the entry points become available for use by the CALL statement".
+- **cobrun, `.int`, `.gnt`, shared objects**: cobrun is the trigger for programs which are loaded (`cypack` 3.3.3). For one basename a shared object comes before `.gnt`, and `.gnt` before `.int` (3.3.3.2). COBPATH and `program_search_order` order the folders on disk only; each order begins with the check for a linked program (`config` of COBOL Application Server 4.1, typewritten.org).
+- **Linked**: all programs of the executable or of a loaded shared object are in the list before their first call (`cypack` 3.3.3, state Initialized). `prcall` 2.1.1.1 (Server Express 2.0): "If the program is statically linked then the Program-Id paragraph can be used."
+- **Two entry points of one name**: `ixs1742951687531` (VC 12.0 en), `error_on_duplicate_entry_point`: by default "Silently ignore duplicate entry-points"; its example ignores the one in the program loaded second. So the first loaded stays; that is our reading of the example.
+- **The advice of all pages**: give the program the name of its file.
+
+### Searched for these two points (2026-12-31)
+
+- WebSearch in English, Japanese and Chinese for both points, `site:community.rocketsoftware.com` for the second. No thread shows two files which share a name in this way with a result.
+- Chrome, headless: Google answered with its check for robots, DuckDuckGo and Bing gave no readable results; Yahoo! JAPAN had only manuals and pages without an answer. Its hits were read as a list, not each opened.
+- microfocus.com: the pages BKCYCYPACKS015 ("Program Names and Entry Points", VC 4.0 and 6.0), HHCLCHCALL0Z, HHCLCHCALL0T, GUID-3A635908 and BKCYCYCSOIS003 refuse curl or WebFetch where tried, and Chrome gets a page without the text. `prcall`, `cypack` and `cycsoi` of Server Express 1.1, and `prcall` of 2.0 and 4.0: 404.
+- Web Archive: `cypack` of Server Express 2.0 answered; `cycsoi`, `opglos`, `opusob`, `opclap` and `clbase0d` of it 429, not read.
+- Not reached: amc.rocketsoftware.co.jp (certificate not verified), supportline.microfocus.com and 10252761.microfocus.com. docs.rocketsoftware.com, search: only the shell of the page.
+
 <a id="place-of-debugging-lines"></a>
 
 ## Where a debugging line can stand, for each dialect
@@ -2981,6 +3047,16 @@ Only RM/COBOL tells what a line with `D` before the clause `WITH DEBUGGING MODE`
 | Hitachi | 3021-3-602-50, PDF pages 751, 768, 784, 885; 3020-3-d45-q0, PDF page 428 | nothing on the place; the option decides |
 
 The web was not searched, as the page of RM/COBOL answers the question and the other dialects either have a rule or are not executed.
+
+<a id="hitachi-end-of-replace"></a>
+## Hitachi: where a REPLACE ends
+
+Question: does a `REPLACE` of COBOL2002 or COBOL85 of Hitachi hold up to the end of its program or of the source?
+
+Result: not told here. The page is 3.2.3 of the book "COBOL2002 言語 標準仕様編", which is not in `reference/hitachi` and was not found online.
+
+- Read, each text with `REPLACE`: 3020-3-D45-Q0 and 3021-3-605-40, -50 and -60 (言語 拡張仕様編), which refer to that book; 3021-3-602-30, -40 and -50 (使用の手引). The last three say that a REPLACE in a comment-entry is a comment (3021-3-602-50, PDF page 807), and nothing of its end. No example has a REPLACE and two programs.
+- The web, with a browser: Yahoo! JAPAN, `COBOL2002 言語 標準仕様編 "REPLACE文" 翻訳群` and `site:itpfdoc.hitachi.co.jp COBOL "REPLACE文"`: pages of the same guides and of the extensions, not that book.
 
 <a id="mf-argument-depending-length"></a>
 
@@ -3052,3 +3128,34 @@ Result: it is checked in every version, as the page of `SSRANGE` says. A publish
 - **Release notes of Enterprise Developer 7.0 for Eclipse**, 00491644 (69551): "The NOBOUND directive specified after the SSRANGE option is now correctly respected. Also, when both NOBOUND and SSRANGE are specified, the behaviors of the intermediate and generated code are now consistent." That is the other order; it implies that the product before 7.0 did not always respect `NOBOUND` there. It does not say in which cases or versions.
 - **Rocket community, thread 21240** (https://community.rocketsoftware.com/rocket-visual-cobol-28/nobound-and-ssrange-setting-in-cobol-version-7-0-21240), 2022-11-22: with both directives a program goes on in Visual COBOL Development Hub 6.0 and ends with "153 Subscript out of range" in 7.0. The answer: in 6.0 `NOBOUND` stayed in effect "even if SSRANGE was specified after NOBOUND", which "was changed in 7.0"; change the order or remove `SSRANGE`. The program is not shown.
 - **Not found**: a page or a published result on this order for 2.1 to 5.0.
+
+## Spaces and x"00" at the end of the name of a file
+
+Question: does the literal of `ASSIGN` or `VALUE OF FILE-ID` name the file `o.dat` or `o.dat ` when spaces or x"00" stand at its end?
+
+Result: Micro Focus ends the name of a file with a space, on the pages about its file handler and about moving programs; no page says so of the literal in `ASSIGN` itself. For IBM and ISO 1985 no page settles it. GnuCOBOL cuts them. Decision: they are cut in every dialect ([design](../../design/files.md)).
+
+- Micro Focus:
+  - "The name must be terminated by a space": the filename area of the file handler, hul1742952286914 (VC 12.0 en), BKFHFHEXFHS007 (ED 11.0 ja), `fhexfh.htm` (NE 3.0).
+  - "All file-names under this COBOL system must be terminated by a space, whereas under Microsoft COBOL Version 2.2, a file-name must be terminated by a null byte": compatibility-guide-12 (COBOL for UNIX 5.0).
+  - "Filenames can be either space-terminated or null-terminated": HRCLRHCALL0A (ED 7.0 en), znh1742953308443 (VC 12.0 en), of the names which library routines get.
+  - `ASSIGN`, HRLHLHPDF209 (ED 2.1 en): the literal "specifies the external name of the file", nothing of its end. BKFHFHNAMES005 (ED 11.0 ja) and `fhname.htm` (NE 3.1): a name with spaces in it stands in quotation marks.
+- IBM: Enterprise COBOL 6.5 Language Reference, p. 145: a literal has one to eight characters A-Z, a-z, 0-9, @, # and $, so one with a space is not valid. COBOL for Linux on x86 1.2 Language Reference (SC28-3117-01, page 135 of the PDF), another product: "All characters specified within the literal delimiters are used without any mapping".
+- ISO: X3.23-1985 says only that the clause associates the file with a storage medium.
+- Hitachi: the name ends at the first space or X'00' (3021-3-602-50, pp. 124 and 129).
+- GnuCOBOL, measured with cobc 3.2: `"o.dat  "`, `z"o.dat"` and `"o.dat" & x"00"` open `o.dat`, `"myf "` finds the variable `DD_myf`, and a literal of spaces gives status 31.
+- Searched: all HTML and text of `reference/` for trailing, terminating and following spaces, blanks and nulls near the name of a file, a path or an external name, in English and Japanese, and the text of five PDF manuals. The examples of `ASSIGN` on these pages have no literal with a space at its end.
+- No web search: no search tool or browser was there.
+
+<a id="micro-focus-the-default-of-case-by-level-and-platform"></a>
+
+## Micro Focus: the default of CASE by level and platform
+
+Question: which default `CASE` has by level and platform, and what it does in the phase Generate and in `.int` code.
+
+Result: the pages give `NOCASE` up to level 14 (cyadir of Object COBOL 4.1 and Server Express 2.0 to 5.1; `rhcdir1r` in `reference/micro-focus/reuze-developer-6.0d/t0424/rhcdir1r.htm` for level 14), `CASE` naming no platform at levels 16 and 17 (HRCDRHCDIR1R of Enterprise Developer 2.1 to 2.2 Update 1, Japanese), and `NOCASE` on Windows and `CASE` on UNIX from level 18 (HRCDRHCDIR1R of 2.2 Update 2 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0). No page of `CASE` was read for levels 13 and 15, and none says what `CASE` does in the phase Generate or for `.int`.
+
+- **Levels 13 and 15:** no page of `CASE` in `reference/micro-focus`; the release notes of Studio Enterprise Edition 6.0 and Visual COBOL 2010 R4 Update 1 and the other PDFs of `reference/micro-focus` were searched for the default of `CASE` (record in `docs/evidence/micro-focus.md`, "Release notes and lists of changes searched for all nine rules"), none changes it.
+- **Level 14:** REUZE Developer 6.0d `rhcdir1r.htm` in `reference/micro-focus/reuze-developer-6.0d/t0424/`, Default `NOCASE`, Phase Generate.
+- **Phase Generate and `.int`:** a community answer, Old KB# 3791, Rocket Forum, Rocket Net Express/Server Express, by Dominique Sacre, posted 2013-02-15 10:40 PM UTC, address `https://community.rocketsoftware.com/forums/thread/why-does-int-give-a-163-errror-and-gnt-does-not-3272` (saved as `reference/micro-focus/community/why-does-int-give-a-163-errror-and-gnt-does-not-3272.html`). It tells that `.int` code is not created for speed, that .gnt code does fewer checks by default, and that "there are quite a few directives that affect the behavior, size and speed of the .gnt code, these directives only affect to the generation phase, so they have no effect in .int code"; its example is `CHECKNUM` (Phase Generate). It is a community answer, not a manual, and it names neither `CASE` nor program names. The guide says that `run` takes the names of the generated code, citing this answer only and claiming no page.
+- **Not found:** an example with a result or a note of the change of the default at a version whose default is `CASE`; what `CASE` does in phase Generate.

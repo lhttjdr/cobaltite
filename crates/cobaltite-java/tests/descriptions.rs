@@ -470,3 +470,70 @@ fn same_as_in_rust(name: &str, texts: &[String], as_value: bool) {
         assert!(values == java[1], "{start}\n{values:.300}\n{:.300}", java[1]);
     }
 }
+
+/// Java's `Cobol.status` (design/exit-status.md): what `Cobol.error` marked, a division by zero and nothing else has 255, on Windows 32, once the
+/// first program is entered (emrunt, 4.2.6, Server Express 2.0). An error which Java itself finds without a statement of COBOL is ours: 3 (EXS-057).
+#[test]
+fn the_status_of_an_error_of_java_emrunt() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("status-of-errors-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let main = r#"
+public class Status {
+    static RuntimeException of(Runnable code) {
+        try {
+            code.run();
+        } catch (RuntimeException e) {
+            return e;
+        }
+        throw new AssertionError("nothing was thrown");
+    }
+
+    static void tell() {
+        RuntimeException[] errors = {
+            of(() -> { throw Cobol.error(new IllegalStateException("there is no program \"X\"")); }),
+            of(() -> { throw Cobol.error(new CobolSql.Wrong("L is used, but it has no address")); }),
+            of(() -> { throw Cobol.error(new CobolDescription.Fault(CobolDescription.NOT_NUMERIC)); }),
+            of(() -> { throw Cobol.notANumber("1 2"); }),
+            of(() -> { throw new ArithmeticException("/ by zero"); }),
+            of(() -> { throw new Functions.DivisionByZero(); }),
+            of(() -> { throw Cobol.error(new Cobol.NotClosed("F could not be written")); })};
+        RuntimeException[] others = {
+            of(() -> ((Object) null).hashCode()),
+            of(() -> System.out.println((Integer) (Object) "1")),
+            of(() -> System.out.println((new int[1])[Integer.parseInt("5")])),
+            of(() -> { throw new IllegalStateException("there is no program \"X\""); }),
+            of(() -> { throw new CobolSql.Wrong("L is used, but it has no address"); }),
+            of(() -> { throw new ArithmeticException("Rounding necessary"); }),
+            of(() -> { throw new Cobol.NotClosed("not supported: closing the file F"); })};
+        StringBuilder told = new StringBuilder();
+        for (RuntimeException[] all : new RuntimeException[][] {errors, others}) {
+            for (RuntimeException e : all) {
+                told.append(Cobol.status(e)).append(' ');
+            }
+        }
+        System.out.println(told.toString().trim());
+    }
+
+    public static void main(String[] args) {
+        tell();
+        Cobol.entersFirst(Boolean.FALSE);
+        tell();
+        Cobol.entersFirst(Boolean.TRUE);
+        tell();
+        Cobol.entersFirst(null);
+        tell();
+    }
+}
+"#;
+    std::fs::write(folder.join("Status.java"), main).unwrap();
+    let runtime = classes();
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-d", ".", "-cp"]).arg(runtime).arg("Status.java").current_dir(&folder).output().unwrap();
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let both = std::env::join_paths([folder.as_path(), runtime]).unwrap();
+    let ran = Command::new("java").args(["-XX:-UsePerfData", "-cp"]).arg(both).arg("Status").output().unwrap();
+    let line = |error: i32| format!("{}{}", format!("{error} ").repeat(7), "3 ".repeat(7)).trim().to_string();
+    let host = if cfg!(windows) { 32 } else { 255 };
+    let shown = String::from_utf8_lossy(&ran.stdout).replace("\r\n", "\n");
+    assert_eq!(shown.lines().collect::<Vec<_>>(), [line(3), line(255), line(32), line(host)], "{}", String::from_utf8_lossy(&ran.stderr));
+    let _ = std::fs::remove_dir_all(&folder);
+}

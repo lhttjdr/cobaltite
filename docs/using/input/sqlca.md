@@ -193,7 +193,7 @@ What a host variable of characters gets depends on its datatype (Table 4-6 on 4-
 - It is so for a query, a block and CALL. A block returns no NULL for a host variable which it only reads, or gives to a parameter IN: one sent as NULL, with -1 in its indicator, keeps its text (tests/oracle/hostnull-in). So does an empty text, which PL/SQL takes as NULL: it is SQLCODE 0 without an indicator, and an indicator of 0 stays 0. With a database, the interpreter of PL/SQL and in Java, in a prepared `CALL` too (tests/oracle/precall). An element of a host table sent as NULL keeps its text where the block only reads the table, or gives the table or its elements only to parameters IN; where one place in the block writes the table, all its elements sent as NULL get blanks (tests/oracle/hostnull-in-tab).
 - After a FETCH of NULL, test the indicator, not the text: with CHARF the item still has the text of the row before.
 - A program which reads a STRING or CHARZ item looks for the first X'00', as with `INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE`; what is behind it has no meaning.
-- An item with `JUSTIFIED` is a host variable from release 12.1 on (release notes of 12.1, bug 9266470). The text is at the left, with blanks behind it: no page tells its place for such an item, it is inferred from 4-4 and 4-24. From 8.0.5 to 11.2 Pro\*COBOL refuses the item with PCB-00214, and so does Cobaltite with `--sql oracle:8.0.5` to `oracle:11.2`: [what to do](#justified-host-variables), which also puts the text at the right.
+- An item with `JUSTIFIED` is a host variable from release 12.1 on (release notes of 12.1, bug 9266470). The text is at the left, with blanks behind it: no page tells its place for such an item, it is inferred from 4-4 and 4-24. From 8.0.5 to 11.2 Pro\*COBOL refuses the item with PCB-00214, and so does Cobaltite with `--sql oracle:8.0.5` to `oracle:11.2`: [what to do](#justified-host-variables). There the text of an item can be put at the right too; in a group which is described again, and in a `VARCHAR`, it is at the left as in 12.1.
 - A `PIC N` of blanks only sends one blank (4-30), not NULL.
 - In a buffer of an SQLDA the datatype VARCHAR2 (1) gets blanks for NULL too (4-8, 11-12).
 - Tests: tests/oracle/hostnull-picx, hostnull-var, hostnull-in, hostnull-in-tab, hoststring, hostjust and hostpicn-blank, `texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`, `oracle_method_4_cut_text_warns_8_8_8_9_4_20`.
@@ -202,7 +202,7 @@ What a host variable of characters gets depends on its datatype (Table 4-6 on 4-
 
 ### Host variables with JUSTIFIED
 
-**With `--sql oracle:8.0.5` to `oracle:11.2`, or that version of `pro-cobol` in the project, a program whose SQL uses an item with `JUSTIFIED` stops before it runs.** It ran before. Without a version, with 1.8, and from 12.1 on, nothing changes. If the program is precompiled with 12.1 or later, give that version: `--sql oracle:12.1`. An item in a group counts too, if the SQL names the group, unless the group is one value (a `VARCHAR`, or a group with a type of `EXEC SQL VAR`), the item is not described with `JUSTIFIED` in its own entry (an item or group of a type, or one with `SAME AS`), or it redefines another.
+**With `--sql oracle:8.0.5` to `oracle:11.2`, or that version of `pro-cobol` in the project, a program whose SQL uses an item with `JUSTIFIED` stops before it runs.** It ran before. Without a version, with 1.8, and from 12.1 on, nothing changes. If the program is precompiled with 12.1 or later, give that version: `--sql oracle:12.1`. An item in a group counts too, if the SQL names the group, unless the group is one value (`PIC X(n) VARYING`, or a group with a type of `EXEC SQL VAR`), the item is not described with `JUSTIFIED` in its own entry (an item or group of a type, or one with `SAME AS`), or it redefines another.
 
 ```cobol
        01 A PIC X(5) JUSTIFIED RIGHT.
@@ -257,7 +257,7 @@ Keep the indicators as they are: use yours with the new item, and add none where
 ```
 
 - **Read in one place and filled in another** of the same statement: use one item for each.
-- **A group:** describe a second group with such an item in the place of `A` and use it in the SQL. Move item by item, before the statement too, so that an item which gets a NULL keeps its value.
+- **A group:** [describe it again](#justified-groups), and nothing has to be moved; its texts are at the left. For a text at the right describe a second group with storage of its own, with such an item in the place of `A`, and move item by item, before the statement too, so that an item which gets a NULL keeps its value. A `VARCHAR` in it is moved as one group, and a number needs a value before it is moved.
 - **`EXEC SQL VAR`, `ARRAYLEN` and a Declare Section** which name `A` have to name the new item.
 
 **A host table:** give it a table without the clause, and do the same for each element of the rows which came. The last rows come with SQLCODE 1403, so the test in front of the loop is `IF SQLCODE = 0 OR 1403`: with `IF SQLCODE = 0` they are lost without a word.
@@ -289,6 +289,38 @@ Keep the indicators as they are: use yours with the new item, and add none where
 - After a `FETCH` the number of rows is `SQLERRD(3)` less its value after the last `FETCH` of the same cursor, as it counts all rows of that cursor so far (7-6). Move 0 to `BEFORE-IT` after each `OPEN`.
 - After a `SELECT` it is `SQLERRD(3)` itself.
 - A table which the SQL reads gets each element with `MOVE A (I) TO A-SQL (I)` before the statement, without `VARYING`.
+
+<a id="justified-groups"></a>
+
+**A group which the SQL names, and a `VARCHAR` of two items of level 49** (`VARCHAR=YES`): describe its storage a second time, the same without the clause, and use that group in the SQL. For a group without `OCCURS`, `REDEFINES` right behind it does that:
+
+```cobol
+       01 G.
+         05 NUM         PIC X(3).
+         05 A.
+           49 A-LEN     PIC S9(4) COMP.
+           49 A-TXT     PIC X(5) JUSTIFIED RIGHT.
+       01 G-SQL REDEFINES G.
+         05 NUM-SQL     PIC X(3).
+         05 A-SQL.
+           49 A-SQL-LEN PIC S9(4) COMP.
+           49 A-SQL-TXT PIC X(5).
+...
+           EXEC SQL SELECT ENO, ENAME INTO :G-SQL FROM EMP
+           END-EXEC.
+```
+
+- Both are one storage, so nothing is moved. `G` has what 12.1 gives it: each text at the left, the length of a `VARCHAR` in `A-LEN`, and without a row, after an error and, with `PICX=CHARF`, the default, after NULL what it had.
+- Describe again the group which the SQL names: `A` for `:A`, `G` for `:G`. The second one has the same level number and stands right behind the first. `VALUE`, `EXTERNAL` and `INDEXED BY` stay with the first alone; `GLOBAL` is written for each. If the group redefines another itself, the second one redefines that other one too.
+- Three groups need another way, as COBOL does not let every entry be redefined:
+
+| The SQL names | What to write | Why |
+| --- | --- | --- |
+| a table: a group with `OCCURS` | redefine the group around it: `01 T-SQL REDEFINES T.` with `05 A-SQL OCCURS 3.` for `05 A OCCURS 3.` in `01 T.` | what is redefined has no `OCCURS` itself (Enterprise COBOL 6.4 Language Reference, p. 225; Micro Focus HRLHLHPDF40K, where it is an extension) |
+| a record of level 01 in the `FILE SECTION`, or a table in one | a second record of level 01 behind it, without `REDEFINES`: `01 A-SQL.` | the records of a file are one storage, and `REDEFINES` is not for them (p. 226; HRLHLHPDF40K, where it is an extension) |
+| a table of level 01, or in a group without a name | first put the table into a group with a name, as `05 A OCCURS 3.` in `01 T.`, then as for a table. The rest of the program stays | `OCCURS` is not for level 01 (p. 201; HRLHLHPDF40F, where it is an extension), and `FILLER` cannot be redefined |
+
+- With a type of `EXEC SQL VAR` for `A`, a `VARCHAR` with the clause is not supported yet, in any version.
 
 ## Programs whose numbers and texts change
 

@@ -61,7 +61,7 @@ display n
 stop run.
 ```
 
-符号付きの項目では同じように -012 +012 012- と表示します。このとき Java はまだ符号付きの項目を拒否し、`by the rule run.display-numbers = "sign-in-front"` と表示します：
+符号付きの項目では同じように -012 +012 012- と表示します：
 
 ```toml
 [unspecified]

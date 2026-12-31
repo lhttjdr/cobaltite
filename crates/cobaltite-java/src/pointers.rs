@@ -18,6 +18,11 @@ use crate::syntax::Result;
 use crate::Translator;
 
 impl<'a> Translator<'a> {
+    /// Whether it is not a program: a method, whose records of LINKAGE with an address Java has in its own ways.
+    pub(crate) fn is_method(&self) -> bool {
+        !matches!(self.ir.unit, cobaltite_ir::Unit::Program)
+    }
+
     /// The records which are where a pointer says, except the parameters BY REFERENCE of
     /// parameterized sections, which are copies (see `sections.rs`).
     pub fn based_records(&self) -> HashSet<ItemId> {
@@ -414,7 +419,7 @@ impl<'a> Translator<'a> {
             false => address,
         };
         for (n, t) in to.iter().enumerate() {
-            self.look_late(n)?;
+            self.shares_late(n)?;
             if let Some(record) = self.based_at(t) {
                 self.check_not_parameter(record)?;
                 let area = self.area_name(record)?;
@@ -492,6 +497,7 @@ impl<'a> Translator<'a> {
         if !self.is_pointer_item(pointer) {
             return self.no(format!("SET UP BY of {}", pointer.name));
         }
+        self.shares_late(0)?;
         let n = self.number(by)?;
         if n.scale != 0 {
             return self.no(format!("SET {} UP BY a number with decimals", pointer.name));

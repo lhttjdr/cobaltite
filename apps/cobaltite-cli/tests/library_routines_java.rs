@@ -112,6 +112,7 @@ fn examples_of_the_guide_in_java() {
         ("texts", &["TEXTS.cbl"], "ABCdef\n", None),
         ("own", &["TEXTS.cbl", "CBL_TOUPPER.cbl"], "own\nabcdef\n", None),
         ("held", &["HELD.cbl"], blocks[11], None),
+        ("memory", &["MEMCALL.cbl"], blocks[19], None),
     ] {
         let here = work.join(folder);
         fs::create_dir_all(&here).unwrap();
@@ -119,6 +120,7 @@ fn examples_of_the_guide_in_java() {
         fs::write(here.join("PC_PRINT_FILE.cbl"), blocks[2]).unwrap();
         fs::write(here.join("TEXTS.cbl"), blocks[6]).unwrap();
         fs::write(here.join("HELD.cbl"), blocks[10]).unwrap();
+        fs::write(here.join("MEMCALL.cbl"), blocks[18]).unwrap();
         fs::write(here.join("CBL_TOUPPER.cbl"), "identification division.\nprogram-id. CBL_TOUPPER.\nprocedure division.\ndisplay \"own\"\ngoback.\n").unwrap();
         let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["java", "--format", "FREE", "--dialect", "MF", "-o", "."]).args(files).current_dir(&here).stdin(Stdio::null()).output().unwrap();
         assert!(made.status.success(), "{}", shown(&made));

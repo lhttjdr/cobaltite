@@ -1526,8 +1526,7 @@ B
 C
 BACK
 === mdr-089 NOSTICKY-LINKAGE: the example of the page stops in the second CALL with 203 (HRCDRHCDIR6S)
---- status stops run yes compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- status stops run yes compiled yes java yes
 $set nosticky-linkage
 identification division.
 program-id. M.
@@ -1724,7 +1723,7 @@ end program S.
 --- out
 NONE
 === mdr-095 CASE is the default on UNIX (HRCDRHCDIR1R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7574,7 +7573,7 @@ prt hello
 prt again
 === mdr-446 STICKY-LINKAGE"1": the ENTRY after a call BY CONTENT of the same program (HRCDRHCDIR6S)
 --- status stops run yes compiled no java no
---- not yet (compiled) not supported when compiling: SUB with STICKY-LINKAGE"1" which is called with copies (BY CONTENT or of literals)
+--- not yet (compiled) not supported when compiling: sub with STICKY-LINKAGE"1" which is called with copies (BY CONTENT or of literals)
 --- not yet (java) not supported in Java: STICKY-LINKAGE"1" and ENTRY in a program which is called with copies (BY CONTENT or of literals)
 $set sticky-linkage"1"
 identification division.
@@ -7605,7 +7604,7 @@ sub a
 --- told LINK-1 is not passed, and with STICKY-LINKAGE"1"
 === mdr-447 STICKY-LINKAGE"1": a copy which a program in between passes on BY REFERENCE (HRCDRHCDIR6S)
 --- status stops run yes compiled no java no
---- not yet (compiled) not supported when compiling: SUB with STICKY-LINKAGE"1" which is called with copies (BY CONTENT or of literals)
+--- not yet (compiled) not supported when compiling: sub with STICKY-LINKAGE"1" which is called with copies (BY CONTENT or of literals)
 --- not yet (java) not supported in Java: STICKY-LINKAGE"1" and ENTRY in a program which is called with copies (BY CONTENT or of literals)
 $set sticky-linkage"1"
 identification division.
@@ -7647,7 +7646,7 @@ sub a
 --- told LINK-1 is used, but its address
 === mdr-448 STICKY-LINKAGE"1": a copy for a program whose name is in an item (HRCDRHCDIR6S)
 --- status 0 run yes compiled no java no
---- not yet (compiled) not supported when compiling: SUB with STICKY-LINKAGE"1" which is called with copies (BY CONTENT or of literals)
+--- not yet (compiled) not supported when compiling: sub with STICKY-LINKAGE"1" which is called with copies (BY CONTENT or of literals)
 --- not yet (java) not supported in Java: STICKY-LINKAGE"1" and ENTRY in a program which is called with copies (BY CONTENT or of literals)
 $set sticky-linkage"1"
 identification division.
@@ -8357,7 +8356,7 @@ close f
 goback.
 --- out
 --- told READ statements for F both with RETRYLOCK and with NORETRYLOCK in one program
-=== mdr-491 CASE within a program (HRCDRHCDIR1R)
+=== mdr-491 CASE within a program, at level 12 where NOCASE is the default (HRCDRHCDIR1R)
 --- status stops run yes compiled yes java yes
 identification division.
 program-id. M.
@@ -8368,6 +8367,7 @@ $set case
 procedure division.
 display a
 goback.
+--- release SX-4.0-SP2
 --- out
 --- told its page lets it be in any $SET (HRCDRHCDIR1R), but only one before a program is done here
 === mdr-492 FLAG within a program (HRCDRHCDIR39)
@@ -19036,8 +19036,7 @@ goback.
 --- out
 00N
 === mdn-073-with-sep what the message tells to write (GUID-D16C5A95, gwe1742953112886)
---- status 0 run yes compiled yes java no
---- not yet not supported in Java: DISPLAY of A by the rule run.display-numbers = "micro-focus-sep"
+--- status 0 run yes compiled yes java yes
 $set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
 identification division.
 program-id. M.
@@ -20082,3 +20081,523 @@ display o(i)
 goback.
 --- out
 Y
+=== mdr-629a LEVEL-12, platform UNIX: NOCASE, CALL "s" of S finds it (cyadir)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "s" on exception display "NONE" end-call
+goback.
+end program M.
+identification division.
+program-id. S.
+procedure division.
+display "IN"
+goback.
+end program S.
+--- release SX-4.0-SP2
+--- out
+IN
+=== mdr-629b LEVEL-14, platform UNIX: NOCASE, CALL "s" of S finds it (rhcdir1r)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "s" on exception display "NONE" end-call
+goback.
+end program M.
+identification division.
+program-id. S.
+procedure division.
+display "IN"
+goback.
+end program S.
+--- release LEVEL-14
+--- out
+IN
+=== mdr-630a LEVEL-13, platform UNIX: no page of CASE, NOCASE stays (D-B)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "s" on exception display "NONE" end-call
+goback.
+end program M.
+identification division.
+program-id. S.
+procedure division.
+display "IN"
+goback.
+end program S.
+--- release LEVEL-13
+--- out
+IN
+=== mdr-630b LEVEL-15, platform UNIX: no page of CASE, NOCASE stays (D-B)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "s" on exception display "NONE" end-call
+goback.
+end program M.
+identification division.
+program-id. S.
+procedure division.
+display "IN"
+goback.
+end program S.
+--- release LEVEL-15
+--- out
+IN
+=== mdr-631 LEVEL-16 (VC-2.1), platform UNIX: CASE is the default (HRCDRHCDIR1R)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "s" on exception display "NONE" end-call
+goback.
+end program M.
+identification division.
+program-id. S.
+procedure division.
+display "IN"
+goback.
+end program S.
+--- release VC-2.1
+--- out
+NONE
+=== mdr-632 LEVEL-17 (VC-2.2-U1), platform UNIX: CASE is the default (HRCDRHCDIR1R)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "s" on exception display "NONE" end-call
+goback.
+end program M.
+identification division.
+program-id. S.
+procedure division.
+display "IN"
+goback.
+end program S.
+--- release VC-2.2-U1
+--- out
+NONE
+=== mdr-633 LEVEL-18 (VC-2.2-U2), platform UNIX: CASE is the default (HRCDRHCDIR1R)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "s" on exception display "NONE" end-call
+goback.
+end program M.
+identification division.
+program-id. S.
+procedure division.
+display "IN"
+goback.
+end program S.
+--- release VC-2.2-U2
+--- out
+NONE
+=== mdr-634 LEVEL-24, platform UNIX: CASE is the default (HRCDRHCDIR1R)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "s" on exception display "NONE" end-call
+goback.
+end program M.
+identification division.
+program-id. S.
+procedure division.
+display "IN"
+goback.
+end program S.
+--- release LEVEL-24
+--- out
+NONE
+=== mdr-635 MF alone, platform UNIX: CASE is the default (HRCDRHCDIR1R)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "s" on exception display "NONE" end-call
+goback.
+end program M.
+identification division.
+program-id. S.
+procedure division.
+display "IN"
+goback.
+end program S.
+--- out
+NONE
+=== mdr-639 LEVEL-16, platform UNIX: $SET NOCASE before the program wins over the default
+--- status 0 run yes compiled yes java yes
+$set nocase
+identification division.
+program-id. M.
+procedure division.
+call "s" on exception display "NONE" end-call
+goback.
+end program M.
+identification division.
+program-id. S.
+procedure division.
+display "IN"
+goback.
+end program S.
+--- release VC-2.1
+--- out
+IN
+=== mdr-641a LEVEL-16, platform UNIX: $SET CASE before the program gives the same as the default
+--- status 0 run yes compiled yes java yes
+$set case
+identification division.
+program-id. M.
+procedure division.
+call "s" on exception display "NONE" end-call
+goback.
+end program M.
+identification division.
+program-id. S.
+procedure division.
+display "IN"
+goback.
+end program S.
+--- release VC-2.1
+--- out
+NONE
+=== mdr-641b platform UNIX, MF alone: $SET CASE inside a program is accepted (does_same)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+display "A B"
+$set case
+goback.
+end program M.
+--- out
+A B
+=== mdr-642 LEVEL-16, platform UNIX: $SET NOCASE behind the first statement is refused (HRCDRHCDIR1R)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+display "A B"
+$set NOCASE
+goback.
+end program M.
+--- release VC-2.1
+--- out
+
+--- told not supported: the option NOCASE, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR1R), but only one before a program is done here
+=== mdn-080 DISPSIGN"SEP": the sign in front of numbers of each usage, with one digit more for COMP-5 (GUID-D16C5A95, gwe1742953112886, HRLHLHPDF80D)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+01 f pic s9(3) sign leading value -12.
+01 l pic s9(3) sign leading separate value -12.
+01 p3 pic s9(3) comp-3 value -12.
+01 p4 pic s9(4) comp-3 value -12.
+01 b4 pic s9(4) comp value -12.
+01 b18 pic s9(18) comp value -12.
+01 c4 pic s9(4) comp-5 value -12.
+01 c9 pic s9(9) comp-5 value -12.
+01 b9 pic s9(9) comp value 12.
+01 x1 pic s9 value -1.
+01 tb.
+ 05 te pic s9(3) comp-3 occurs 3.
+procedure division.
+display a ' ' f ' ' l ' ' p3 ' ' p4
+display b4 ' ' b18 ' ' c4 ' ' c9
+display b9 ' ' x1
+move -7 to te(2)
+display te(2)
+goback.
+--- out
+-012 -012 -012 -012 -0012
+-0012 -000000000000000012 -00012 -0000000012
++000000012 -1
+-007
+=== mdn-081 DISPSIGN"SEP": V and P are no characters, and a number without a sign has none (GUID-D16C5A95, gwe1742953112886, HRLHLHPDF40G)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v1 pic s9(3)v99 value -1.25.
+01 v2 pic s9(3)v99 comp-3 value -1.25.
+01 v3 pic s9(3)v99 comp value -1.25.
+01 sp1 pic s9(3)pp value -1200.
+01 sp2 pic spp9(3) value .00012.
+01 u pic 9(3) value 12.
+01 up1 pic 9(3) comp-3 value 12.
+01 ub pic 9(4) comp value 12.
+01 uv pic 9(3)v99 value 1.25.
+procedure division.
+display v1 ' ' v2 ' ' v3
+display sp1 ' ' sp2
+display u ' ' up1 ' ' ub ' ' uv
+goback.
+--- out
+-00125 -00125 -00125
+-012 +012
+012 012 0012 00125
+=== mdn-082 DISPSIGN"SEP": RETURN-CODE, EXHIBIT NAMED and DISPLAY UPON CONSOLE (GUID-D16C5A95, gwe1742953112886)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(5) value -10000.
+procedure division.
+move -5 to return-code
+display return-code
+move 0 to return-code
+display return-code
+exhibit named n
+display n upon console
+goback.
+--- out
+-0005
++0000
+N = -10000
+-10000
+=== mdn-083 DISPSIGN"SEP": a zero with a minus, from MOVE and from the bytes of a group (GUID-D16C5A95, gwe1742953112886, fsf1742953021737)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(5) value -10000.
+01 z pic s9(4).
+01 zl pic s9(4) sign leading.
+01 zs pic s9(4) sign leading separate.
+01 zp pic s9(4) comp-3.
+01 gz.
+ 05 gp pic s9(3) value -5.
+01 gr redefines gz pic x(3).
+procedure division.
+move n to z zl zs zp
+display z ' ' zl ' ' zs ' ' zp
+move 0 to z zl zs zp
+display z ' ' zl ' ' zs ' ' zp
+move '00p' to gr
+display gp
+goback.
+--- out
+-0000 -0000 -0000 -0000
++0000 +0000 +0000 +0000
+-000
+=== mdn-084 DISPSIGN"SEP": characters which are no number are shown as they are; bytes beyond the picture (HRLHLHPDF80D)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 gx pic x(3) value 'AB1'.
+01 gn redefines gx pic s9(3).
+01 gb.
+ 05 b3 pic s9(3) comp.
+01 br redefines gb pic xx.
+procedure division.
+display gn
+move x'8001' to br
+display b3
+goback.
+--- out
+AB1
+-767
+=== mdn-087 DISPSIGN"SEP": a separate sign which is neither + nor -: the run ends (HRLHLHPDF40M)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value ' 012'.
+01 n redefines x pic s9(3) sign leading separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+goback.
+--- out
+before
+--- told error 163
+=== mdn-088-none-leading no dialect: a separate sign which is neither + nor -: the run ends (HRLHLHPDF40M)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value ' 012'.
+01 n redefines x pic s9(3) sign leading separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+goback.
+--- out
+before
+--- told error 163
+=== mdn-088-none-trailing no dialect: the same with SIGN TRAILING SEPARATE (HRLHLHPDF40M)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value '012 '.
+01 n redefines x pic s9(3) sign trailing separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+goback.
+--- out
+before
+--- told error 163
+=== mdn-088-rocket-leading DISPSIGN"ROCKET": a separate sign which is neither + nor -: the run ends (HRLHLHPDF40M)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value ' 012'.
+01 n redefines x pic s9(3) sign leading separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+goback.
+--- out
+before
+--- told error 163
+=== mdn-088-rocket-trailing DISPSIGN"ROCKET": the same with SIGN TRAILING SEPARATE (HRLHLHPDF40M)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value '012 '.
+01 n redefines x pic s9(3) sign trailing separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+goback.
+--- out
+before
+--- told error 163
+=== mdn-088-remedy what the guide tells to do: IF NUMERIC before the DISPLAY, or a sign (docs/using/other-results.md)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value ' 012'.
+01 n redefines x pic s9(3) sign leading separate.
+procedure division.
+if n numeric display n else display 'none' end-if
+move '+' to x(1:1)
+if n numeric display n else display 'none' end-if
+goback.
+--- out
+none
++012
+=== mdr-643 STICKY-LINKAGE"2": the link stays for the next CALL and goes with CANCEL (HRCDRHCDIR6S)
+--- status stops run yes compiled yes java yes
+$set sticky-linkage"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pic x(4) value "abcd".
+01 y pic x value "y".
+01 n pic x value "n".
+procedure division.
+call "S" using p y
+display "1"
+call "S" using p n
+display "2"
+cancel "S"
+call "S" using p n
+display "3"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "abcd".
+linkage section.
+01 p pic x(4).
+01 l pic x(8).
+01 f pic x.
+procedure division using p f.
+if f = "y"
+  set address of l to address of w
+  display "set " l(1:3)
+else
+  display l(1:3)
+end-if
+goback.
+end program S.
+--- out
+set abc
+1
+abc
+2
+--- told L is used, but it has no address
+=== mdr-644 NOSTICKY-LINKAGE after STICKY-LINKAGE"2": each CALL unlinks (HRCDRHCDIR6S)
+--- status stops run yes compiled yes java yes
+$set sticky-linkage"2"
+$set nosticky-linkage
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pic x(4) value "abcd".
+01 y pic x value "y".
+01 n pic x value "n".
+procedure division.
+call "S" using p y
+display "1"
+call "S" using p n
+display "2"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "abcd".
+linkage section.
+01 p pic x(4).
+01 l pic x(8).
+01 f pic x.
+procedure division using p f.
+if f = "y"
+  set address of l to address of w
+  display "set " l(1:3)
+else
+  display l(1:3)
+end-if
+goback.
+end program S.
+--- out
+set abc
+1
+--- told L is used, but it has no address

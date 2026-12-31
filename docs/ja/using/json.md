@@ -219,6 +219,7 @@
 | `check.calls.numbers` | 形式、小数部、バイト順がパラメーターと違う数の引数 |
 | `check.calls.routine` | コンパイラのライブラリのルーチンの、そのページが認めない呼び出し |
 | `check.calls.literal` | コンパイラーが受け付けないか、そのようには渡さない定数の引数 |
+| `check.calls.chain` | 対象のプログラムか仮引数がその文に使えない CHAIN。実行はそこに来ると終わる |
 | `check.functions.name` | ソースの関数の名前が REPOSITORY にない、または定義が参照より後ろにある（[ユーザー関数](functions.md)） |
 | `check.functions.header` | 関数の見出しに RETURNING がない、または返却項目がページの規則に合わない |
 | `check.functions.argument` | 関数の引数がパラメーターに渡せない |
@@ -229,12 +230,12 @@
 | `check.sort.repeated` | MERGE が 2 回指定するファイル |
 | `check.objects.invoked` | INVOKED の verb-signature に `<OBJECT>`、`<SELF>`、`<THIS>` のどれもない、または複数ある（HRLHLHOOXT08） |
 | `check.objects.invoked-place` | 外部クラスのメソッドでも呼び出しプロトタイプでもない単位の PROCEDURE DIVISION 見出しにある INVOKED（HRLHLHOOXT08） |
-| `check.objects.inherited-data` | クラスが WITH DATA で得るデータで、もう一方のクラスのソースが見つからない、複数ある、読めない、同じソースである、または逆にデータを受け取るため不明なもの、または継承できないもの（15.2.1、HRLHLHOOXT02） |
+| `check.objects.inherited-data` | クラスが WITH DATA で得るデータで、もう一方のクラスのソースが見つからない、複数ある、読めない、同じソースである、または逆にデータを受け取るため不明なもの、または継承できないもの（15.2.1、HRLHLHOOXT02）。一方のプラットフォームの分岐だけを読んだソースのクラスも含む（[条件](directives.md#if-と-if-の条件)） |
 | `check.cics.commarea-size` | DFHCOMMAREA と長さの違う COMMAREA |
 | `check.sql.sqlca-not-filled` | 全体を転記するか渡す SQLCA。設定しないフィールドや値が不明になりうるフィールドがある（[SQL](input/sql.md#sqlca-全体)） |
 | `check.unsupported.feature` | Cobaltite が対応していない、または規則が示さないもの |
-| `run.program.letters` | CASE で、引用符のない名前の一方の読み方でだけプログラムが見つかる CALL、CANCEL、SET ... TO ENTRY、ADDRESS OF PROGRAM |
-| `run.program.shared-name` | 複数のプログラムまたは入口点が持つ名前の CALL、CANCEL、SET ... TO ENTRY、ADDRESS OF PROGRAM |
+| `run.program.letters` | `NOCASE` と `FOLD-CALL-NAME"LOWER"` で、大文字を含む `SET ... TO ENTRY` または `ADDRESS OF PROGRAM` の名前。実行が `UCA082` で終わることがある |
+| `run.program.shared-name` | 複数のプログラムまたは入口点が持つ名前の CALL、CHAIN、CANCEL、SET ... TO ENTRY、ADDRESS OF PROGRAM。Micro Focus の CALL、CHAIN、CANCEL は、[ファイルの一つがその名前であれば](program-names.md#a-copy-of-a-program)含まない |
 | `run.program.not-executable` | ソースにある、実行できないもの |
 | `run.program.inherited-data` | 継承できないクラスのデータ |
 | `run.rules.assumed` | プログラムの動作が依存する、仮定にすぎない規則 |
@@ -327,8 +328,9 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - check 自身が見つけたエラー（定義されていない名前など）は繰り返されず、`refused_by` が付きます。
 - ポリシーが受け入れた点は、`run` が示すのと同じ警告で、拒否ではありません。
 - Cobaltite にない[コンパイラのライブラリのルーチン](library-routines.md)の `CALL` は拒否ではありません。実行はそこに達したときだけ終わるからです。`--for` があるとき、注意 `CAL003` の重大度は `[lint]` のそのルールの重大度で、既定は `warning` です。警告かエラーなら終了コードは 1 です。
-- 複数のプログラムまたは入口点が持つ名前の `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` も警告で（`run.program.shared-name`）、`refused_by` は付きません。実行はそこに来たときにだけ終わります（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
-- Micro Focus の指令 `CASE` で、`CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` の結果が引用符のないプログラム名の大文字と小文字で変わるときも警告で（`run.program.letters`）、`refused_by` は付きません。実行がそこに来ると `UCA082` で終わることがありますが、その前の `CALL` で名前が決まっていることもあります（[program-names.md](program-names.md#small-letters-with-case)）。ポリシーがその点を受け入れるときと、名前が項目にあるときは出ません。入力の記述がないと、`check` はその `[[calls]]` がどの名前に応答するかを知りません。そのような名前の `CALL` でも実行が終わることがあります。
+- Micro Focus で、定数でプログラムを指す `CHAIN` のうち、実行がそこに来ると必ず終わるものは、種類 `problem` のエラーです（`check.calls.chain`）。`--for run` か `compile` のときだけ示し、終了コードは 1 です。`refused_by` は付かず、`refused` にも数えません。コマンドはプログラムを始め、その `CHAIN` に来ない実行は普通に終わります。「必ず」とは、渡されたファイルについてのことです：作用対象の数、ヘッダの `RETURNING`、`BY VALUE` または長さの決まらない仮引数、名前としての入口点、`MOVE` が仮引数へ移せない作用対象（[calls.md](calls.md#chain-using-が止まるまたは別の値になるプログラム)）。値によるもの、項目の中の名前、渡されていないプログラムについては何も示しません。
+- 複数のプログラムまたは入口点が持つ名前の `CALL`、`CHAIN`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` も警告で（`run.program.shared-name`）、`refused_by` は付きません。実行はそこに来たときにだけ終わります（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
+- `NOCASE` と `FOLD-CALL-NAME"LOWER"` で、名前に大文字がある `SET ... TO ENTRY` または `ADDRESS OF PROGRAM` は警告で（`run.program.letters`）、`refused_by` は付きません。実行がそこに来ると `UCA082` で終わることがあります（[program-names.md](program-names.md#small-letters-with-case)）。ポリシーがその点を受け入れるときと、名前が項目にあるときは出ません。`CASE` の `CALL`、`CANCEL`、`SET` にはこの警告は出ません。`CASE` では名前は書いたとおりだからです。入力の記述の `[[calls]]` の名前は、プログラムの規則の大文字と小文字の区別に従います：UNIX でレベル 16 以降と `MF` だけのときは `CASE` が既定なので、大文字と小文字の違う名前にはもう応答しません。`NOCASE` か同じ大文字と小文字で書くと回復します（[プログラム名](program-names.md#the-default-on-unix)）。
 
 オブジェクト `for` には、書いたコマンドごとに項目があります。
 
@@ -420,9 +422,9 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 | `end` | 何が起きたか | `exit` |
 |---|---|---|
 | `returned` | 実行単位が終わった：STOP RUN、または最初のプログラムの GOBACK | 戻りコード：下位 8 ビット、Windows では[数の全体](status.md#the-exit-status-on-windows) |
-| `error` | プログラムが誤ったこと、または未対応のことをした。`failure` が何をどこでかを示す | 3 |
+| `error` | プログラムが誤ったこと、または未対応のことをした。`failure` が何をどこでかを示す | [Micro Focus の実行時エラー](status.md#a-run-time-error-ends-with-255)は 255、Windows では 32。それ以外は 3 |
 | `input` | 入力の記述がプログラムに合わない。何も実行していない | 3 |
-| `output` | プログラムの表示を書けなかった | 3 |
+| `output` | プログラムの表示を書けなかった | `error` と同じ |
 | `not-run` | ソースに誤り、または実行できないものがある。何も実行していない | 1 |
 
 - `return_code`：実行単位が終わったときの戻りコード（RETURN-CODE）。それ以外は `null`。
@@ -464,7 +466,7 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
   - `statement`：プログラム中の文のテキスト。上のパスワードだけは除きます。
   - `position`：文の位置。実行時エラーと同じで、`copy` が付きます。
 
-run の終了コードは戻りコードなので、1、2、3 が戻りコードのこともあります。どれかは `end` で分かります。`--json` がなくても終了コードは同じです。コマンド行か記述の誤りは 2、ソースを読めないときは 3 で、どちらも文書はありません。
+run の終了コードは戻りコードなので、1、2、3、32、255 が戻りコードのこともあります。どれかは `end` で分かります。`--json` がなくても終了コードは同じです。コマンド行か記述の誤りは 2、ソースを読めないときは 3 で、どちらも文書はありません。
 
 ## test の文書
 

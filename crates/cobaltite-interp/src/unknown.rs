@@ -37,7 +37,7 @@ impl<'a> Machine<'a> {
     }
 
     /// The same; without `passes_over` such a place ends the program ([`checks::passes_over`]).
-    fn check_known_places(&self, places: &[&Place], passes_over: bool) -> Result1<()> {
+    pub(crate) fn check_known_places(&self, places: &[&Place], passes_over: bool) -> Result1<()> {
         if self.unknown.is_empty() {
             return Ok(());
         }

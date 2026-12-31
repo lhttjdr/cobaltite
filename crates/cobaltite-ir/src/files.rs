@@ -1881,6 +1881,9 @@ impl Lowerer<'_> {
         let is_gnucobol = self.rules.surroundings == cobaltite_rules::Surroundings::GnuCobol;
         let is_characters = is_gnucobol && !one.as_ref().is_some_and(|p| p.kind.is_national());
         let is_number = matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) || to.kind.numeric_editing().is_some();
+        if one.as_ref().is_some_and(|p| !matches!(&*p.kind, Kind::Text | Kind::RightText)) && !(is_group_move || is_characters) {
+            self.needs_renames(&to, &node)?;
+        }
         let sent = self.sent_by_into(&f, one.as_ref(), &to, is_group_move || is_characters);
         let to = if is_group_move { as_group(to) } else { to };
         let (yes, next) = (self.block(), self.block());
@@ -1967,7 +1970,7 @@ impl Lowerer<'_> {
             }
         }
         if matches!(&from, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
-            if self.move_address(&Value::Operand(from.clone()), std::slice::from_ref(node), s)?.is_some() {
+            if self.move_address(|| name.clone(), &Value::Operand(from.clone()), std::slice::from_ref(node), s)?.is_some() {
                 return Ok(());
             }
         }
@@ -2054,7 +2057,7 @@ impl Lowerer<'_> {
         let is_dbcs = |p: &Place| matches!(&*p.kind, Kind::Dbcs(..));
         let is_value = matches!(&*item.kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object | Kind::Bits(_)) || item.kind.numeric_editing().is_some();
         if !is_value && !is_dbcs(item) {
-            // MOVE to a DBCS item asks how long the sender is (`check_micro_focus_dbcs_move`): that of a whole record is known.
+            // MOVE to a DBCS item asks how long the sender is (`dbcs_move` of `moved.rs`): that of a whole record is known.
             return match f.length_read.as_ref().filter(|_| is_dbcs(to)) {
                 Some(length) => Sent::Item { item: whole(item.kind.clone(), size), bytes: Some(as_read(item.kind.clone(), size, length)) },
                 // Characters or a group whose description has an OCCURS DEPENDING ON: the shorter of the length read and the description.
@@ -2067,7 +2070,7 @@ impl Lowerer<'_> {
             };
         }
         let is_number = matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) || to.kind.numeric_editing().is_some();
-        let to_group = to.part.is_none() && to.item.is_some_and(|i| self.owner(to).program.items[i].is_group());
+        let to_group = self.traits(to).is_group;
         // Its bytes are its characters: an unsigned integer of USAGE DISPLAY without P, and an edited one.
         let has_characters = match &*item.kind {
             Kind::Number(n) => matches!(n.repr, Repr::Zoned(_)) && !n.signed && n.scale == 0,
@@ -2396,7 +2399,7 @@ impl Lowerer<'_> {
         let mut bytes = vec![byte; to.size];
         // The null bytes of COMP-6"1" are as at the start, where the area has the value of DEFAULTBYTE too.
         let records = described.records.clone();
-        for at in self.around(program).map_or(&*self, |(_, l)| l).null_bytes_of(&records)? {
+        for (_, at) in self.around(program).map_or(&*self, |(_, l)| l).null_bytes_of(&records)? {
             if let Some(b) = bytes.get_mut(at) {
                 *b = 0;
             }

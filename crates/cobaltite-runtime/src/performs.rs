@@ -24,6 +24,8 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::end_of_run::error;
+
 /// How many PERFORMs of one program can be active, where one which was left by a GO TO stays active: with more the run
 /// ends, before the memory does. Micro Focus gives no number for programs compiled to machine code, "The maximum for .gnt
 /// code depends on the amount of memory allocated by your operating system environment", and 100 for `.int` code
@@ -33,7 +35,7 @@ pub const MOST_PERFORMS: usize = 10_000_000;
 /// The run-time error 154 of Micro Focus, which "usually results if you have used GO TO to jump out of the range of a
 /// PERFORM" (emrunt of Server Express 2.0).
 pub fn too_deep() -> String {
-    format!("PERFORM nested too deeply: {MOST_PERFORMS} of them have not come back; a GO TO out of the range of a PERFORM leaves it active (error 154)")
+    error(format!("PERFORM nested too deeply: {MOST_PERFORMS} of them have not come back; a GO TO out of the range of a PERFORM leaves it active (error 154)"))
 }
 
 /// The most bytes which the calls of RECURSIVE programs can have which have not come back: with more the run ends, before the
@@ -43,7 +45,7 @@ pub const MOST_FOR_CALLS: usize = 1 << 30;
 
 /// Why a RECURSIVE program cannot be called once more before it came back.
 pub fn no_room_for_call(name: &str) -> String {
-    format!("{name} is called again before it came back, and there is no room for one more call: too many of them have not come back")
+    error(format!("{name} is called again before it came back, and there is no room for one more call: too many of them have not come back"))
 }
 
 /// The lowest address which the stack of this thread can have, `None` if the system does not tell it. `here` is an address on it, near

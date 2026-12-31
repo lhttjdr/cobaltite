@@ -4107,7 +4107,8 @@ fn return_code_given_to_a_contained_program_hrlhlhpdf804_hrlhlhclanu020() {
 
 /// The dialects of the IBM mainframe (HRCDRHCDIRB3, B5, B9, BC) and the signs of DISPSIGN"COMPAT" (GUID-D16C5A95): the same in
 /// Java as in the interpreter, with the directives after DIALECT which take back what Java does not have. Without these it is
-/// refused, and so are SIGN"EBCDIC", so that a number with a sign which is not separate is not shown (UDI076), DISPSIGN"SEP" with a sign, and a DISPLAY with the file of OUTDD (HRCDRHCDIR4Z).
+/// refused, and so are SIGN"EBCDIC", so that a number with a sign which is not separate is not shown without another DISPSIGN (UDI076), and a DISPLAY with
+/// the file of OUTDD (HRCDRHCDIR4Z). With DISPSIGN"SEP" the sign is in front.
 #[test]
 fn mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95() {
     let data = "01 L PIC S9(3) SIGN LEADING SEPARATE VALUE -7.\n01 T PIC S9(3) SIGN TRAILING SEPARATE VALUE 7.\n01 B PIC 9(4) COMP VALUE 1234.\n\
@@ -4144,7 +4145,13 @@ fn mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95() {
         let set = format!("DIALECT\"{dialect}\" {of_java} NOOUTDD").replace(" TRUNC", "");
         refused(&set, "MOVE 1 TO B. STOP RUN.", "B by the rule run.binary = \"bytes\"; with TRUNC it is translated");
     }
-    refused(&format!("DIALECT\"ENTCOBOL\" DISPSIGN\"SEP\" {of_java} NOOUTDD"), "DISPLAY K. STOP RUN.", "display-numbers = \"micro-focus-sep\"");
+    // DISPSIGN"SEP": the same items, with the sign in front.
+    let signed = "01 Z PIC S9(3) VALUE -12.\n01 K PIC S9(3) COMP-3 VALUE -12.\n01 F PIC S9(3) SIGN LEADING VALUE 12.\n01 B PIC S9(4) COMP VALUE -1.\n01 N PIC S9(4) COMP-5 VALUE -1.";
+    let sep = |name: &str, set: &str| with(name, set, signed, "DISPLAY Z ' ' K ' ' F ' ' B ' ' N. STOP RUN.");
+    let shown = "-012 -012 +012 -0001 -00001\n";
+    let source_with_sep = sep("SEPS", &format!("DIALECT\"ENTCOBOL\" DISPSIGN\"SEP\" {of_java} NOOUTDD"));
+    assert_eq!(common::interpreted_by(&[source_with_sep.clone()], Dialect::MicroFocus), shown);
+    check_groups_by("mf-dispsign-sep", &[vec![source_with_sep]], &[], Dialect::MicroFocus);
     refused(&format!("DIALECT\"ENTCOBOL\" {of_java} SIGN\"EBCDIC\" NOOUTDD"), "DISPLAY Z. STOP RUN.", "signs in digits other than those of SIGN\"ASCII\"");
     for item in ["Z", "K", "B", "N"] {
         let why = format!("not supported: DISPLAY of {item} with DISPSIGN\"COMPAT\" and SIGN\"ASCII\"");
@@ -4162,9 +4169,10 @@ fn mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95() {
     let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
     rules.run.shown = Some(cobaltite_rules::Shown::MicroFocusSep);
     common::with_rules(rules, || {
-        refused("TRUNC", "DISPLAY K. STOP RUN.", "display-numbers = \"micro-focus-sep\"");
+        let groups = [vec![sep("SEPR", "TRUNC")], vec![sep("SEPM", &format!("DIALECT\"ENTCOBOL\" DIALECT\"MF\" {of_java}"))]];
+        assert!(groups.iter().all(|g| common::interpreted_by(g, Dialect::MicroFocus) == shown));
+        check_groups_by("mf-display-numbers-of-a-rule-file", &groups, &[], Dialect::MicroFocus);
         refused(&format!("DIALECT\"ENTCOBOL\" {of_java} NOOUTDD"), "DISPLAY K. STOP RUN.", "UDI076");
-        refused(&format!("DIALECT\"ENTCOBOL\" DIALECT\"MF\" {of_java}"), "DISPLAY K. STOP RUN.", "display-numbers = \"micro-focus-sep\"");
     });
 }
 

@@ -6,6 +6,8 @@ use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
+use cobaltite_cobol::sources::conditional_compilation::{first_which_parses, Read};
+pub use cobaltite_cobol::sources::conditional_compilation::{Branches, Platforms};
 use cobaltite_cobol::sources::{CompilerDirectives, DebuggingIndicators, LOCCount, Over, ProgramArea, Replacing, SourceCharacters};
 use cobaltite_cobol::{CobolProject, CopybookPaths, ParserKind, SourceFormat, StandardCobolProject, TabStops};
 use cobaltite_core::grammar::Grammars;
@@ -72,6 +74,9 @@ pub struct ParserConfig {
     /// WITH DEBUGGING MODE the debugging lines are program text, as far as the clause reaches ([`Dialect::debugging_reach`]).
     /// Otherwise they are always comments, as they were in Java: the text as it is written.
     pub debugging_mode: bool,
+    /// Which text is taken where Micro Focus defines `__unix` or `__windows` by the platform, which is not known, and the source asks for
+    /// it. All but [`Platforms::All`] are for who tells the refusals of the program. A copybook by itself is no program, so it has all.
+    pub platforms: Platforms,
     /// What the programs are compiled to, for the constants which the compiler of the dialect
     /// defines itself (see [`Dialect::predefined`]). Native code unless set otherwise.
     pub target: CodeTarget,
@@ -97,6 +102,7 @@ impl Default for ParserConfig {
             dialect: None,
             executing: false,
             debugging_mode: false,
+            platforms: Platforms::All,
             target: CodeTarget::Native,
         }
     }
@@ -328,6 +334,8 @@ pub struct CobolParser {
     executing: bool,
     /// See [`ParserConfig::debugging_mode`].
     debugging_mode: bool,
+    /// See [`ParserConfig::platforms`].
+    platforms: Platforms,
     /// See [`CobolParser::parse_as_written`].
     as_written: bool,
 }
@@ -374,13 +382,14 @@ impl CobolParser {
             dialect: config.dialect,
             executing: config.executing,
             debugging_mode: config.debugging_mode,
+            platforms: config.platforms,
             as_written: false,
         })
     }
 
     /// A parser for any project, building trees but not keeping tokens.
     pub fn with_project(project: Box<dyn CobolProject>, grammars: Arc<Grammars>) -> CobolParser {
-        CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false, strict: None, dialect: None, executing: false, debugging_mode: false, as_written: false }
+        CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false, strict: None, dialect: None, executing: false, debugging_mode: false, platforms: Platforms::All, as_written: false }
     }
 
     pub fn set_build_trees(&mut self, on: bool) {
@@ -464,6 +473,7 @@ impl CobolParser {
             dialect: self.dialect,
             executing: self.executing,
             debugging_mode: self.debugging_mode,
+            platforms: self.platforms,
             as_written: true,
         };
         own.parse_text(file, text)
@@ -486,9 +496,9 @@ impl CobolParser {
         // A program file with the byte order mark of UTF-8 is a program in UTF-8 (GUID-8D8BB85B).
         let _marked = crate::bad_bytes::MarkedProgram::enter(file);
         let kind = self.project.parser_for(file);
-        let mut results = self.do_parse(file, text, kind, kept.as_deref_mut(), read);
+        let mut results = self.parse_as(file, text, kind, kept.as_deref_mut(), read);
         if !results.valid && file.is_some() && matches!(kind, ParserKind::CompilationGroup) {
-            let copybook = self.do_parse(file, text, ParserKind::Copybook, kept, read);
+            let copybook = self.parse_as(file, text, ParserKind::Copybook, kept, read);
             if copybook.valid {
                 results = copybook;
             } else {
@@ -547,7 +557,30 @@ impl CobolParser {
         self.parse_text(None, text)
     }
 
-    fn do_parse(&self, file: Option<&Path>, text: &str, kind: ParserKind, kept: Option<&mut KeptParse>, read: Option<&ReadBytes>) -> ParseResults {
+    /// Parses once, and again only where the text differs by the platform, which is not known. What is kept is that of the first parse.
+    fn parse_as(&self, file: Option<&Path>, text: &str, kind: ParserKind, mut kept: Option<&mut KeptParse>, read: Option<&ReadBytes>) -> ParseResults {
+        let platforms = if matches!(kind, ParserKind::Copybook) { Platforms::All } else { self.platforms };
+        let read = first_which_parses(
+            platforms,
+            |results: &ParseResults| results.valid,
+            |branches, is_first| self.do_parse(file, text, kind, kept.as_deref_mut().filter(|_| is_first), read, branches),
+        );
+        match read {
+            Read::Whole(results) => results,
+            // The semantics tells it with the refusal for the platform, but of a source which does not parse it has nothing.
+            Read::OfOne { mut result, branches } => {
+                if let Some(error) = result.errors.first_mut().filter(|_| !result.valid) {
+                    branches.tell_in(&mut error.text);
+                }
+                result
+            }
+        }
+    }
+
+    /// Also tells whether the text is not the same on each platform ([`CompilerDirectives::readings_differ`]).
+    fn do_parse(&self, file: Option<&Path>, text: &str, kind: ParserKind, kept: Option<&mut KeptParse>, read: Option<&ReadBytes>, branches: Branches) -> (ParseResults, bool) {
+        #[cfg(test)]
+        tests::PARSES.with(|n| n.set(n.get() + 1));
         let bad = read.map_or(&[][..], |r| &r.bad[..]);
         let grammars = &*self.grammars;
         let cobol = grammars.grammar_id(cobaltite_grammars::COBOL).expect("the COBOL grammar");
@@ -558,7 +591,7 @@ impl CobolParser {
         if let Some(read) = read {
             codes.borrow_mut().add(file.map(cobaltite_core::sources::canonical_name).as_deref(), read.codes.clone());
         }
-        let source = Box::new(LOCCount::new(cobol_tokens_with_codes(file, text, &self.project, &self.grammars, self.dialect, Reading { executing: self.executing, debugging_mode: self.debugging_mode, as_written: self.as_written }, codes.clone())));
+        let source = Box::new(LOCCount::new(cobol_tokens_with_codes(file, text, &self.project, &self.grammars, self.dialect, Reading { executing: self.executing, debugging_mode: self.debugging_mode, as_written: self.as_written, branches }, codes.clone())));
         let mut parse = Parse::new(grammars, source).with_units(&cobaltite_grammars::units(grammars));
         if let Some(dialect) = self.dialect {
             parse = parse.with_names_and_statements(
@@ -888,6 +921,7 @@ impl CobolParser {
             }
         }
 
+        let differs = parse.source_mut().find_source::<CompilerDirectives>().is_some_and(|d| d.readings_differ());
         let source = parse.source_mut();
         let line_counts = if accepts {
             source.find_source::<LOCCount>().map(|loc| LineCounts {
@@ -976,7 +1010,7 @@ impl CobolParser {
             }
         }
 
-        ParseResults {
+        let results = ParseResults {
             file: file.map(Path::to_path_buf),
             valid: accepts,
             tree,
@@ -997,7 +1031,8 @@ impl CobolParser {
             source_bytes,
             reads,
             time: Duration::ZERO,
-        }
+        };
+        (results, differs)
     }
 }
 
@@ -1037,6 +1072,72 @@ fn find_token_at(data: &[Data], best: &Position) -> Option<TokenRef> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    thread_local! {
+        /// How often [`CobolParser::do_parse`] was called.
+        pub(super) static PARSES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    /// MIF-085: a source is read and parsed once, as before; only one which asks for `__unix` or `__windows` (HRLHLHCOMP0N) while the platform
+    /// is not known has a second reading, from that directive on, and is parsed again only if its text differs by it and did not parse.
+    #[test]
+    fn a_source_is_read_and_parsed_once_unless_it_asks_for_the_platform() {
+        let program = |directive: &str, one: &str| format!("PROGRAM-ID. A.\nPROCEDURE DIVISION.\n{directive}\n{one}\n>>ELSE\nDISPLAY 'B'.\n>>END-IF\nGOBACK.\n");
+        let bad = "THIS IS NOT COBOL.";
+        let mf = Dialect::from_name("MF").unwrap();
+        let unix = Dialect { platform: Some(cobaltite_rules::Platform::Unix), ..mf };
+        let given = vec!["__unix".to_string()];
+        // The dialect, --define, the source; how many readings there are at its end, and how many parses for each of `Platforms`: One, AllOrOne, All.
+        let ask = ">>IF __unix DEFINED";
+        for (dialect, defines, text, readings, parses) in [
+            (mf, vec![], "PROGRAM-ID. A.\nPROCEDURE DIVISION.\nDISPLAY '__unix'.\nGOBACK.\n".to_string(), 1, [1, 1, 1]),
+            (mf, vec![], program(">>IF SITE DEFINED", "DISPLAY 'A'."), 1, [1, 1, 1]),
+            (mf, vec![], program(">>IF SITE NOT DEFINED", bad), 1, [1, 1, 1]),
+            (unix, vec![], program(ask, bad), 1, [1, 1, 1]),
+            (mf, given, program(ask, bad), 1, [1, 1, 1]),
+            (mf, vec![], program(ask, "DISPLAY 'A'."), 2, [1, 1, 1]),
+            (mf, vec![], program(ask, bad), 2, [2, 3, 1]),
+        ] {
+            let config = |platforms| ParserConfig { format: SourceFormat::FREE, dialect: Some(dialect), defines: defines.clone(), platforms, ..Default::default() };
+            let parser = CobolParser::new(config(Platforms::One)).unwrap();
+            let mut source = cobol_tokens_with_codes(None, &text, &parser.project, &parser.grammars, Some(dialect), Reading::default(), Default::default());
+            while source.next().is_some() {}
+            let of = |source: &mut Box<dyn cobaltite_core::sources::Source>| source.find_source::<CompilerDirectives>().unwrap().number_of_readings();
+            assert_eq!(of(&mut source), readings, "{text}");
+            for (platforms, wanted) in [Platforms::One, Platforms::AllOrOne, Platforms::All].into_iter().zip(parses) {
+                PARSES.with(|n| n.set(0));
+                CobolParser::new(config(platforms)).unwrap().parse_string(&text);
+                assert_eq!(PARSES.with(|n| n.get()), wanted, "{platforms:?}\n{text}");
+            }
+        }
+        // What differs always stands behind a marked directive, for which the program is refused.
+        fn is_marked(tree: &Rc<Tree>) -> bool {
+            tree.is_node_named("notKnown") || tree.children().iter().filter(|c| c.is_node()).any(is_marked)
+        }
+        for (first, differs) in [
+            (">>IF __unix DEFINED\n>>DEFINE X AS 1\n>>ELSE\n>>DEFINE X AS 2\n>>END-IF", true),
+            (">>IF __unix DEFINED\n>>DEFINE X AS 1\n>>END-IF", true),
+            ("$IF __windows DEFINED\n$SET CONSTANT K(1)\n$END", true),
+            (">>DEFINE X AS __unix", false),
+            (">>IF __unix DEFINED OR __windows DEFINED\n>>DEFINE X AS 1\n>>END-IF", false),
+        ] {
+            let text = program(&format!("{first}\n>>IF X DEFINED"), "DISPLAY 'A'.");
+            let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, dialect: Some(mf), ..Default::default() }).unwrap();
+            let (results, differ) = parser.do_parse(None, &text, ParserKind::CompilationGroup, None, None, Branches::Every);
+            assert_eq!(differ, differs, "{text}");
+            assert!(!differ || is_marked(results.tree.as_ref().unwrap()), "{text}");
+        }
+        // Up to the directive there is one reading.
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, dialect: Some(mf), ..Default::default() }).unwrap();
+        let text = format!("PROGRAM-ID. A.\nPROCEDURE DIVISION.\n{}", "DISPLAY 'X'.\n".repeat(50)) + &program(ask, "DISPLAY 'A'.");
+        let mut source = cobol_tokens_with_codes(None, &text, &parser.project, &parser.grammars, Some(mf), Reading::default(), Default::default());
+        let mut counts = Vec::new();
+        while source.next().is_some() {
+            counts.push(source.find_source::<CompilerDirectives>().unwrap().number_of_readings());
+        }
+        counts.dedup();
+        assert_eq!(counts, [1, 2]);
+    }
 
     /// `COBALTITE_DUMP_SOURCES` (tools/analyze-test-sources.sh, docs/ai/ai-loop.md): a text parsed without a
     /// file goes to `<folder>/<program>/<format>[-<dialect>]/<hash>.cbl`, once for the same text.

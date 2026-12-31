@@ -159,7 +159,7 @@ fn comp_3_with_a_sign_and_the_mainframe_udt078_kb_2315() {
 #[test]
 fn rule_files_and_numbers_hrlhlhclanu943_hrlhlhpdf40q() {
     let dir = folder("rules");
-    let ways = |name: &str, run: &str, source: &str, out: &str, java_refuses: Option<&str>| {
+    let ways = |name: &str, run: &str, source: &str, out: &str| {
         let rules = dir.join(format!("{name}.toml"));
         fs::write(&rules, format!("format = 1\nname = \"{name}\"\nextends = [\"MF\"]\n\n[run]\n{run}\n")).unwrap();
         let options = ["--rules", rules.to_str().unwrap()];
@@ -171,25 +171,39 @@ fn rule_files_and_numbers_hrlhlhclanu943_hrlhlhpdf40q() {
             assert_eq!(text(&ran.stdout), out, "{name}: {}", shown(&ran));
         }
         let made = cobaltite(&dir, "java", &[&options[..], &["-o", "."]].concat(), source);
-        match java_refuses {
-            Some(why) => assert!(made.status.code() == Some(1) && text(&made.stderr).contains(why), "{name}: {}", shown(&made)),
-            None => {
-                assert!(made.status.success(), "{name}: {}", shown(&made));
-                assert_eq!(text(&java(&dir).stdout), out, "{name}");
-            }
-        }
+        assert!(made.status.success(), "{name}: {}", shown(&made));
+        assert_eq!(text(&java(&dir).stdout), out, "{name}");
     };
     for set in ["", "VSC2"] {
-        ways("signs", "display-numbers = \"micro-focus-sep\"", &program(set, "01 A PIC S9(3) VALUE -5.", "DISPLAY A"), "-005\n", Some("display-numbers = \"micro-focus-sep\""));
+        ways("signs", "display-numbers = \"micro-focus-sep\"", &program(set, "01 A PIC S9(3) VALUE -5.", "DISPLAY A"), "-005\n");
     }
     let both = program("", "01 A PIC 9(6) COMP-X VALUE 9.\n01 B PIC 9(6) COMP-5 VALUE 9.", "DISPLAY A ' ' B");
-    ways("order", "byte-order = \"big-endian\"", &both, "0000009 0000009\n", None);
+    ways("order", "byte-order = \"big-endian\"", &both, "0000009 0000009\n");
     let items = "01 A PIC S9(4) COMP-5 (4) VALUE -5.\n01 B PIC S9(4) COMPUTATIONAL-5 (2) VALUE -5.\n01 C PIC 9(4) COMP-5 (4) VALUE 5.\n01 D PIC S9(4) COMP (2) VALUE -7.\n\
                  01 E PIC S9(4) BINARY (4) VALUE 7.\n01 G COMP-5 (4).\n 05 H PIC S9(4) VALUE -8.\n01 I.\n 05 J PIC S9(4) COMP-5 VALUE -9.\n 05 K PIC X.\n66 L RENAMES J.";
     let given = program("", items, "DISPLAY A ' ' B ' ' C ' ' D ' ' E ' ' H ' ' J ' ' L");
     for order in ["big-endian", "little-endian"] {
-        ways(order, &format!("byte-order = \"{order}\""), &given, "-00005 -00005 00005 -0007 +0007 -00008 -00009 -00009\n", None);
+        ways(order, &format!("byte-order = \"{order}\""), &given, "-00005 -00005 00005 -0007 +0007 -00008 -00009 -00009\n");
     }
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+/// A number of `USAGE NATIONAL` with DISPSIGN"SEP" is shown in its national characters, the sign where SIGN LEADING SEPARATE has it; Java has no
+/// such number yet (MDN-085; GUID-D16C5A95).
+#[test]
+fn a_national_number_with_dispsign_sep_guid_d16c5a95() {
+    let dir = folder("national");
+    let source = program(&format!("{ASCII} DISPSIGN\"SEP\""), "01 N PIC S9(3) USAGE NATIONAL SIGN LEADING SEPARATE VALUE -5.", "DISPLAY N");
+    let expected: Vec<u8> = "-005".bytes().flat_map(|b| [0, b]).chain(*b"\n").collect();
+    let ran = cobaltite(&dir, "run", &[], &source);
+    assert!(ran.status.success() && ran.stdout == expected, "{:?} {}", ran.stdout, shown(&ran));
+    if let Some(made) = compile(&dir, &[], &source) {
+        assert!(made.status.success(), "{}", shown(&made));
+        let ran = Command::new(dir.join("program")).current_dir(&dir).output().unwrap();
+        assert_eq!(ran.stdout, expected, "{}", shown(&ran));
+    }
+    let refused = cobaltite(&dir, "java", &["-o", "."], &source);
+    assert!(refused.status.code() == Some(1) && text(&refused.stderr).contains("not supported in Java: DISPLAY of N by the rule run.display-numbers = \"micro-focus\""), "{}", shown(&refused));
     fs::remove_dir_all(&dir).unwrap();
 }
 
