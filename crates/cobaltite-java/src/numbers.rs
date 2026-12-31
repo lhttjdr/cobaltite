@@ -29,7 +29,8 @@ enum RuleValue {
 fn cast_i32_num(n: Num) -> Num {
     let (code, precedence) = match n.kind {
         Type::Big => (format!("{}.intValue()", n.primary()), PRIMARY),
-        _ => (format!("(int) {}", n.at(UNARY)), UNARY),
+        Type::Int => (n.code, n.precedence),
+        Type::Long => (format!("(int) {}", n.at(UNARY)), UNARY),
     };
     Num::new(code, precedence, Type::Int, i32::MAX as u128, 0, true)
 }
@@ -1273,11 +1274,13 @@ impl Translator<'_> {
                 2 => format!("(short) {}", result.at(UNARY)),
                 4 => match result.kind {
                     Type::Big => format!("{}.intValue()", result.primary()),
-                    _ => format!("(int) {}", result.at(UNARY)),
+                    Type::Int => result.code,
+                    Type::Long => format!("(int) {}", result.at(UNARY)),
                 },
                 _ => match result.kind {
                     Type::Big => format!("{}.longValue()", result.primary()),
-                    _ => format!("(long) {}", result.at(UNARY)),
+                    Type::Long => result.code,
+                    Type::Int => format!("(long) {}", result.at(UNARY)),
                 },
             }
         } else {
