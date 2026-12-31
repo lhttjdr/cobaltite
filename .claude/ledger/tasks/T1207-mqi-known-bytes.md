@@ -2,14 +2,15 @@
 id: T1207
 title: "MQI: only the bytes a CALL names must be known"
 short: "MQ：只检查实际用到的字节"
-state: doing
+state: blocked
+wait_reason: "代码已通过；同一分支的 T1228 代码通过后一起做单元测试"
 priority: high
 size: S
 estimate_h: 3.5
 depends: [T1141]
 claims: []
 progress: 45
-updated: 2027-01-01 05:01
+updated: 2027-01-01 07:01
 parent: T1141
 kind: code
 phases: [study, design, code, unit]

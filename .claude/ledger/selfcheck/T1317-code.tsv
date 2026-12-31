@@ -1,0 +1,33 @@
+reader	P2 the numbers of the clause have one reader; TO is told by its token in the tree, so a constant named TO-L or VARYING-L is no word of the clause	crates/cobaltite-ir/src/files.rs:144; rows FILES-1090, 1443
+reader	P3 who asks for the longest record: three in lower.rs, debugging.rs, reports.rs by longest_by_clause, describe_files by numbers_of_clause, describe_file by record_numbers; git grep of the old names is empty	crates/cobaltite-ir/src/files.rs:132, crates/cobaltite-ir/src/files.rs:137; rows 1401, 1436, 1438, 1440
+reader	who gives the integer of a constant: OCCURS and PICTURE by Builder::number, this clause by integer_in_clause, both by integer_value; with GnuCOBOL OCCURS KK of H"04" runs now	crates/cobaltite-semantics/src/build.rs:203, crates/cobaltite-ir/src/operands.rs:1069; row 1403
+reader	T1320 (LINAGE, report numbers, SIZE) can ask integer_in_clause(node, what, before): it knows no RECORD clause	crates/cobaltite-ir/src/operands.rs:1069
+reader	Java, interp, llvm and native take the File of the IR; graph and FIL003 ask for VARYING only, by the tree	crates/cobaltite-semantics/src/plain_write.rs; mf_plain_write green without a known difference, selfcheck/T1317-logs/unit.log
+valid	P1 VARYING TO 4, KK of 4, 10, KK of 10 in four dialects	rows 1408 to 1411; selfcheck/T1317-logs/unit.log
+valid	P5 H"04", 2 + 2, K2 + 2, LENGTH OF W, +4, 0, GLOBAL, OBJECT-STORAGE, CONSTANT AS, the directive	rows 1402 to 1404, 1416, 1428, 1429, 1439; selfcheck/T1317-logs/unit.log
+valid	P10 VARYING FROM 2 TO KK and TO KK DEPENDING ON 1 and 3	rows 1414, 1415; selfcheck/T1317-logs/unit.log
+valid	P13 relative, indexed, RECMODE, EXTERNAL with KK in one program and 4 in the other: the same bytes as with the number, both forms run	rows 1431 to 1435; selfcheck/T1317-logs/unit.log
+refusal	P6 LENGTH OF (four forms), an item, "4", -4, 4.0, x"04", NEXT, 20 digits: at the number (line and column in the case), nothing runs, no file	rows 1417 to 1426; selfcheck/T1317-logs/unit.log
+refusal	P6 once for each program, with check --json --for run,compile,java: 37 programs	apps/cobaltite-cli/tests/file_cases.rs:2582
+refusal	P7 the remedy, 78 W-LENGTH VALUE LENGTH OF W behind W and before the FD	row 1428; selfcheck/T1317-logs/unit.log
+claim	P4 LK(4) is a number and LK"4" is refused	rows 1402, 1424; selfcheck/T1317-logs/unit.log
+claim	P8 IBM and ISO 1985 change as well, IBM refuses 2 * 2: guide and rows	rows 1400, 1401, 1409, 1410, 1427; docs/using/other-results.md
+claim	P9 every row that writes gives the bytes of the file; they are worked out from the rules of the formats in mkcases.py, not taken from a run; the record area gets other characters before each READ, N and the status too	apps/cobaltite-cli/tests/file_cases.txt:35001
+claim	P11 FILES-1090 is out of KNOWN, and the point of the design page is gone	crates/cobaltite-interp/tests/mf_plain_write.rs; selfcheck/T1317-logs/unit.log
+claim	P12 RENEW of the guide, 59 programs in the three ways: old, right, new, empty, broken and missing files, one and two lengths, KK of 4 and 10, VARYING, indexed, four dialects	apps/cobaltite-cli/tests/file_cases.rs:2612
+claim	found while coding: RENEW with VARYING TO lost a record shorter than those of NEW-FILE without a word (44): it says so and stops now, and the text says which record to describe; design, row 1453 and guide changed, for the reviewer	docs/using/other-results.md:2711
+claim	found while coding: DEBUG-CONTENTS of GnuCOBOL had x"00" of the area behind the record, with a number too; cobc 3.2 has spaces (measured); corrected by the length which was read	crates/cobaltite-ir/src/debugging.rs:631; design/probes/record-clause/cobc-3.2.txt; row 1440
+claim	found while coding: javac refused an indexed or relative file of GnuCOBOL and ISO 1985 whose record the program never uses, with a number too (of T1336, in batch310): KeyedFile.keepsRecord	crates/cobaltite-java/src/KeyedFile.java:560; rows 1448, 1456
+when	dialects: all; the pages in the words for Micro Focus alone; H"nn" by z_and_h_literals, in constants of GnuCOBOL too, not with ACU; no version	crates/cobaltite-ir/src/operands.rs:1070; rows 1417, 1427
+told	other-results.md in en, zh and ja: section, two rows of the table; execution.md in three languages; design page and rows; no "not yet" on it is left (git grep "constant for its number")	docs/using/other-results.md, docs/dialects/compatibility/execution.md, design/files.md
+control	is_behind_to: without it TO n is the least number	rows 1408, 1412
+control	CONTAINS with one number is the most	rows 1400, 1405
+control	VARYING TO n alone in fits, and not for GnuCOBOL	row 1412, a to c refused, d runs
+control	a < b for GnuCOBOL	row 1434, d and h refused, the others run
+control	0 with HOSTCONTZERO only for CONTAINS	rows 1442, 1416
+control	the report takes TO only	row 1438: FROM 2 runs, 5 is refused
+control	GnuCOBOL in integer_value	row 1403, b and c; 1427, IBM and ISO refused
+control	has_value before the value	row 1425
+control	digits which do not fit are too much data, not another word	row 1426, a number and a constant
+question	would the output be the same if the statement stored nothing: record area "zzzz" before each READ, st "zz", N 99; bytes of the file in each row	apps/cobaltite-cli/tests/file_cases.rs:2612
+question	a level 78 beside a literal; a shared predicate at every caller; a file which an earlier version wrote; a remedy tried in the three ways	rows 1431 to 1433, 1444 to 1458; selfcheck/T1317-logs/unit.log

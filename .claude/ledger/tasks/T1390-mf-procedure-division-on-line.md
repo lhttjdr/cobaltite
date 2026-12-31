@@ -2,9 +2,8 @@
 id: T1390
 title: "Micro Focus: PROCEDURE DIVISION behind PROGRAM-ID (or REPLACE behind AUTHOR) on one line: the program runs, does nothing and says nothing"
 short: "Micro Focus：PROCEDURE DIVISION 与 PROGRAM-ID 写在同一行时整段程序悄悄不执行"
-state: blocked
-wait_reason: "设计已通过；写代码要等 T1306 的代码（改同样的文件）"
-owner: internal-designer
+state: running
+owner: runtime-engineer
 worktree: koopa-rs-t1390
 branch: t1390
 priority: high
