@@ -2187,3 +2187,4 @@ test selection::selection_of_cases ... ok
 test the_guide_on_move_measured ... ok
 test table_and_cases ... ok
     Finished `dev` profile [optimized] target(s) in 0.25s
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
