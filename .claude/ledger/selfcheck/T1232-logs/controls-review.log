@@ -30,3 +30,37 @@ error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
 error: 1 target failed:
 ukc-135 ukc-138 ukc-139 ukc-141 ukc-142-short ukc-143 ukc-154 ukc-157-literal ukc-157-loop ukc-157-short ukc-157-there ukc-158-short ukc-158-there ukc-159-short ukc-159-there ukc-160 ukc-164-short 
 ##MUT=toend
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 15.55s
+
+##MUT=text
+10 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 15.37s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-137 ukc-138 ukc-140 ukc-155 ukc-157-literal ukc-157-loop ukc-157-there ukc-162-item ukc-163 ukc-164-there 
+##MUT=field
+8 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 15.08s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-135 ukc-141 ukc-142-short ukc-152 ukc-154 ukc-158-short ukc-159-short ukc-160 
+##MUT=loop
+1 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 14.63s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-135 
+##MUT=start
+10 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 11.83s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-147 ukc-155 ukc-157-literal ukc-157-loop ukc-157-short ukc-157-there ukc-158-short ukc-159-short ukc-162-there ukc-164-start 
+##MUT=frame
+1 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 10.91s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-154 
+##others
+##MUT=none
