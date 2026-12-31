@@ -19064,8 +19064,7 @@ goback.
 --- out
 005-
 === mdn-074 TRUNC"ACU": MOVE to COMP-5 with the number of its bytes, and to a level 66 of a COMP-5 item, is cut to the picture as to COMP-5 (GUID-04C1CFF2, HRLHLHPDF40Q)
---- status 0 run yes compiled yes java no
---- not yet not supported in Java: MOVE to A, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets
+--- status 0 run yes compiled yes java yes
 $set trunc"acu"
 identification division.
 program-id. M.

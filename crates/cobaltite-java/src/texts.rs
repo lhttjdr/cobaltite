@@ -31,6 +31,11 @@ pub(crate) struct Text {
     pub varies: bool,
 }
 
+/// [MF] What the guard of HOST-NUMMOVE tells of an item (`check_moved` of cobaltite-ir).
+pub(crate) fn no_valid_number(name: &str) -> String {
+    format!("not supported: moving {name} with HOST-NUMMOVE, as its characters are not a valid number")
+}
+
 impl Text {
     pub fn of(code: String, size: usize) -> Text {
         Text { full: format!("Cobol.pad({code}, {size})"), code, size, is_constant: false, varies: false }
@@ -323,6 +328,11 @@ impl Translator<'_> {
         if matches!(&*p.kind, Kind::Pointer(_)) {
             return self.pointer_bytes(p);
         }
+        // An index moved to a group has the kind of text there, but its characters are the bytes of its number (as its item has them).
+        if p.item.is_none() && matches!(&*p.kind, Kind::Text | Kind::RightText) && self.is_index_name(p) {
+            let place = Place { kind: Rc::new(Kind::Number(crate::data::index_number(self.program))), ..p.clone() };
+            return self.bytes_of(&place);
+        }
         if let Some(n) = self.number_as_bytes(p) {
             return self.bytes_of(&Place { kind: std::rc::Rc::new(n.kind()), ..p.clone() });
         }
@@ -593,11 +603,16 @@ impl Translator<'_> {
     /// valid number stops the program there, as the interpreter does; a valid number is moved as without the
     /// directive. The guard is the branch which `check_moved` of the IR puts before the MOVE, written with the MOVE
     /// here because a statement is translated from its syntax tree.
-    pub fn host_num_move_guard(&mut self, from: &Operand, s: &Tree) -> Result<Option<String>> {
+    pub fn host_num_move_guard(&mut self, from: &Operand, s: &Rc<Tree>) -> Result<Option<String>> {
         if !self.program.settings_at(s).host_num_move {
             return Ok(None);
         }
         let Operand::Item(p) = from else { return Ok(None) };
+        // The IR asks nothing of a group move, as of READ INTO and WRITE FROM with NOIOCONV.
+        let text = no_valid_number(&p.name);
+        if !self.operations(s).iter().any(|o| matches!(o, cobaltite_ir::Operation::Fail(t) if *t == text)) {
+            return Ok(None);
+        }
         // A reference modification has characters of its own, which the guard of the IR does not check.
         if p.part.is_some() {
             return Ok(None);
@@ -608,7 +623,6 @@ impl Translator<'_> {
         let Some(n) = number.filter(|n| matches!(n.repr, Repr::Zoned(_))) else { return Ok(None) };
         // An item without characters in Java (a plain field, kept as a number) can only be a valid number.
         let Some(valid) = self.is_valid(&n, p)? else { return Ok(None) };
-        let text = format!("not supported: moving {} with HOST-NUMMOVE, as its characters are not a valid number", p.name);
         Ok(Some(format!("if (!{valid}) Cobol.fail({});", crate::encoded::quoted_text(&text))))
     }
 

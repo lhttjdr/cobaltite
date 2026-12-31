@@ -109,6 +109,15 @@ pub(crate) fn description_of(p: &Program, item: ItemId) -> ItemId {
     }
 }
 
+/// The bytes of an index: 4 bytes, or 2 with OLDINDEX of Micro Focus, whose digits fit those bytes (see `index` in cobaltite-ir).
+pub(crate) fn index_number(p: &Program) -> Number {
+    let native = Repr::Native { is_little: p.is_little_endian };
+    match p.index_bytes {
+        Some(2) => Number { repr: native, signed: false, ..Number::counter(4) },
+        _ => Number { repr: native, ..Number::counter(9) },
+    }
+}
+
 /// How a numeric item in fixed point is stored, if it is one which Java has a
 /// type for.
 pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
@@ -116,14 +125,11 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
     if let Some((first, _)) = i.renames.filter(|(a, b)| a == b) {
         return number_of_item(p, first);
     }
-    let native = Repr::Native { is_little: p.is_little_endian };
     // In 2 bytes with OLDINDEX of Micro Focus, see `index` in cobaltite-ir.
-    if i.usage == Usage::Index && p.index_bytes == Some(2) {
-        return Some(Number { repr: native, signed: false, ..Number::counter(4) });
-    }
     if i.usage == Usage::Index {
-        return Some(Number { repr: native, ..Number::counter(9) });
+        return Some(index_number(p));
     }
+    let native = Repr::Native { is_little: p.is_little_endian };
     // SQL-CONTEXT of Pro*COBOL: as `cobaltite-ir` has it, a handle of S9(9) COMP.
     if i.usage.sql_pseudo() == Some(cobaltite_semantics::SqlPseudo::Context) {
         return Some(Number { repr: if p.cuts_binaries { Repr::Binary } else { Repr::WholeBinary }, digits: 9, scale: 0, signed: true, signs: Signs::Ascii });
