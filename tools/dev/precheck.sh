@@ -17,7 +17,7 @@
 #   clippy   correctness and suspicious; `_` in a match which goes through Operation, End or Condition of the IR
 #            (name the variants, or put #[allow(clippy::wildcard_enum_match_arm)] with the reason there)
 #   rules    the tests which read the code and docs: dialect_questions, docs_contents, manual_pages, unspecified, old_names,
-#            design_cases, every_form; and precheck_test.py, ways_test.py and tests_for_test.py, the tests of this check
+#            design_cases, every_form; and the tests of the scripts: precheck, ways, tests_for, join_check and branch_check (_test.py)
 #   results  what `run` does with each program of the tests, where code changed: each one whose result is not that of
 #            apps/cobaltite-cli/tests/three_ways/results.tsv, or which does not run any more, has to be told in a commit message since
 #            that list was made, in one line, with whole names:
@@ -90,6 +90,8 @@ rules() {
   python3 "$here/precheck_test.py" || code=1
   python3 "$here/ways_test.py" || code=1
   python3 "$here/tests_for_test.py" || code=1
+  python3 "$here/join_check_test.py" || code=1
+  python3 "$here/branch_check_test.py" || code=1
   tested -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names \
     --test design_cases --test every_form || code=1
   return $code

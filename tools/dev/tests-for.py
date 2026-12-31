@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """tests-for.py [<base> [<commit>]]   the test commands which the changes of a worktree need, and why
+tests-for.py --plan [<base>]        the same for a script (join_check.py): crate, file of tests (* all, --lib), ids of cases or -, functions; what needs
+                                    a database, and golden and three_ways, are in lines which begin with #
 tests-for.py --check                checks tests-for.tsv: every source file has a line, every test in it exists; and that each table of
                                     cases (tests/*_cases.txt) is read by a test which is found by its name
 
@@ -631,6 +633,16 @@ class Needed:
             only = f"COBALTITE_STATEMENTS={os.path.commonprefix(sorted(self.statements))} " if self.statements and test == "statements_of_pro_cobol" else ""
             yield f"{only}COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh {test}", f"needs a database: {short(why)}"
 
+    def plan(self):
+        """(crate, target or *, ids or -, functions) of all which cargo test runs without a database, and what is left out."""
+        out = [(crate, "*", "-", "") for crate in self.crates] + [(crate, target, "-", "") for crate, target in self.whole]
+        is_whole = lambda crate, target: crate in self.crates or (crate, target) in self.whole
+        out += [(c, t, "-", " ".join(tests)) for (c, t), tests in self.some.items() if not is_whole(c, t)]
+        out += [(c, t, ",".join(ids), test) for (c, t, test), ids in self.cases.items() if not is_whole(c, t) and test not in self.some.get((c, t), {})]
+        left = [f"{name}: needs a database" for name in self.databases] + [f"{c}: left to the full test" for c in self.others if "golden" in c]
+        left += ["three_ways: left to the full test"] if self.ways or any(o[1] == "three_ways" for o in out) else []
+        return sorted(o for o in out if o[1] != "three_ways"), left
+
     def features(self, crate, target):
         """The option for a file of tests which is empty without a feature: cargo runs none of its tests then, and says ok."""
         for root in self.tree.roots:
@@ -669,6 +681,10 @@ def main(args):
         wrong = list(Sources(tree.read(TABLE)).wrong(tree, Sources(newest_table(tree)))) + list(unread_tables(tree))
         print("\n".join(wrong) or "every source file has its tests")
         sys.exit(bool(wrong))
+    if args[:1] == ["--plan"]:
+        plan, left = Needed(args[1] if len(args) > 1 else "main", None).look().plan()
+        print(*("\t".join(p) for p in plan), *(f"# {line}" for line in left), sep="\n")
+        return
     needed = Needed(args[0] if args else "main", args[1] if len(args) > 1 else None).look()
     print(needed.told())
     sys.exit(1 if needed.unknown else 0)
