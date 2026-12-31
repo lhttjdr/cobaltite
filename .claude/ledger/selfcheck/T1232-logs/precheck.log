@@ -2,3 +2,7 @@ pool-run: took i-0b74826e1c6f1a9c7: emptiest of 3: load 36 of 96, 1 runs
 pool-run: t1232 starts from the build of none
 commit   ok        0 s
 text     ok       24 s
+check    ok       44 s
+clippy   ok       44 s
+rules    ok       20 s
+results  ok      201 s

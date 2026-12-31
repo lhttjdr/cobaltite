@@ -1,0 +1,253 @@
+pool-run: took i-05d8e7c61401a68db: emptiest of 2: load 39 of 96, 4 runs
+pool-run: t1379try starts from the build of none
+== run
+ok   oni-001-default 0 
+ok   oni-002-default 3 
+ok   oni-003-default 3 
+ok   oni-001-ansi 0 
+ok   oni-002-ansi 3 
+ok   oni-003-ansi 3 
+ok   oni-004-default 0 
+ok   oni-005-default 3 
+ok   oni-004-ansi 0 
+ok   oni-005-ansi 3 
+ok   oni-006-move 3 
+ok   oni-006-move-ansi 3 
+ok   oni-006-group 3 
+ok   oni-006-string 3 
+ok   oni-006-string-ansi 3 
+ok   oni-007-if 3 
+ok   oni-007-if-ansi 3 
+ok   oni-007-evaluate 3 
+ok   oni-007-evaluate-ansi 3 
+ok   oni-007-display 3 
+ok   oni-007-display-ansi 3 
+ok   oni-007-inspect 3 
+ok   oni-007-inspect-ansi 3 
+ok   oni-007-insert 3 
+ok   oni-007-insert-ansi 3 
+ok   oni-007-part 3 
+ok   oni-007-part-ansi 3 
+ok   oni-007-upper 3 
+ok   oni-007-upper-ansi 3 
+ok   oni-007-add 3 
+ok   oni-007-add-ansi 3 
+ok   oni-007-compute 3 
+ok   oni-007-compute-ansi 3 
+ok   oni-007-move-number 3 
+ok   oni-007-move-number-ansi 3 
+ok   oni-007-compare 3 
+ok   oni-007-compare-ansi 3 
+ok   oni-007-subscript 3 
+ok   oni-007-subscript-ansi 3 
+ok   oni-007-times 3 
+ok   oni-007-times-ansi 3 
+ok   oni-008-from 3 
+ok   oni-008-into 3 
+ok   oni-009-passed 0 
+ok   oni-009-passed-ansi 0 
+ok   oni-035-looked 3 
+ok   oni-035-looked-ansi 3 
+ok   oni-035-given 0 
+ok   oni-035-given-ansi 0 
+ok   oni-035-content 3 
+ok   oni-035-content-ansi 3 
+ok   oni-010-unused 0 
+ok   oni-010-looked 3 
+ok   oni-011-move 0 
+ok   oni-011-move-ansi 0 
+ok   oni-011-initialize 0 
+ok   oni-011-initialize-ansi 0 
+ok   oni-011-spaces 0 
+ok   oni-011-spaces-ansi 0 
+ok   oni-011-number 0 
+ok   oni-036 3 
+ok   oni-036-ansi 3 
+ok   oni-012-default 3 
+ok   oni-012-ansi 3 
+ok   oni-013-default-unused 0 
+ok   oni-013-default-length 3 
+ok   oni-013-default-text 3 
+ok   oni-013-ansi-unused 0 
+ok   oni-013-ansi-length 3 
+ok   oni-013-ansi-text 3 
+ok   oni-014-default 3 
+ok   oni-014-ansi 3 
+ok   oni-015-default-literal 3 
+ok   oni-015-default-subscript 3 
+ok   oni-015-ansi-literal 3 
+ok   oni-015-ansi-subscript 3 
+ok   oni-016-default-null-last 3 
+ok   oni-016-ansi-null-last 3 
+ok   oni-016-null-first 0 
+ok   oni-017-default-unused 0 
+ok   oni-017-default-looked 3 
+ok   oni-017-ansi-unused 0 
+ok   oni-017-ansi-looked 3 
+ok   oni-017-level-49-length 3 
+ok   oni-017-level-49-text 3 
+ok   oni-018 0 
+ok   oni-037 3 
+ok   oni-019-external 3 
+ok   oni-020 3 
+ok   oni-021-default 0 
+ok   oni-021-ansi 0 
+ok   oni-022 3 
+ok   oni-023 0 
+ok   oni-024 0 
+ok   oni-025-ansi 0 
+ok   oni-025-default 0 
+ok   oni-025-long 0 
+ok   oni-026 3 
+ok   oni-027-select 3 
+ok   oni-021-testsqlstate 0 
+ok   oni-028-text 0 
+ok   oni-028-new 0 
+ok   oni-028-other 0 
+ok   oni-029-packed 3 
+ok   oni-029-zoned 3 
+ok   oni-030 3 
+run: 106 of 106 as expected
+== compile
+ok   oni-001-default 0 
+ok   oni-002-default 3 
+ok   oni-003-default 3 
+ok   oni-001-ansi 0 
+ok   oni-002-ansi 3 
+ok   oni-003-ansi 3 
+ok   oni-004-default 0 
+ok   oni-005-default 3 
+ok   oni-004-ansi 0 
+ok   oni-005-ansi 3 
+ok   oni-006-move 3 
+ok   oni-006-move-ansi 3 
+ok   oni-006-group 3 
+ok   oni-006-string 3 
+ok   oni-006-string-ansi 3 
+ok   oni-007-if 3 
+ok   oni-007-if-ansi 3 
+ok   oni-007-evaluate 3 
+ok   oni-007-evaluate-ansi 3 
+ok   oni-007-display 3 
+ok   oni-007-display-ansi 3 
+ok   oni-007-inspect 3 
+ok   oni-007-inspect-ansi 3 
+ok   oni-007-insert 3 
+ok   oni-007-insert-ansi 3 
+ok   oni-007-part 3 
+ok   oni-007-part-ansi 3 
+ok   oni-007-upper 3 
+ok   oni-007-upper-ansi 3 
+ok   oni-007-add 3 
+ok   oni-007-add-ansi 3 
+ok   oni-007-compute 3 
+ok   oni-007-compute-ansi 3 
+ok   oni-007-move-number 3 
+ok   oni-007-move-number-ansi 3 
+ok   oni-007-compare 3 
+ok   oni-007-compare-ansi 3 
+ok   oni-007-subscript 3 
+ok   oni-007-subscript-ansi 3 
+ok   oni-007-times 3 
+ok   oni-007-times-ansi 3 
+ok   oni-008-from 3 
+ok   oni-008-into 3 
+ok   oni-009-passed 0 
+ok   oni-009-passed-ansi 0 
+ok   oni-035-looked 3 
+ok   oni-035-looked-ansi 3 
+ok   oni-035-given 0 
+ok   oni-035-given-ansi 0 
+ok   oni-035-content 3 
+ok   oni-035-content-ansi 3 
+ok   oni-010-unused 0 
+ok   oni-010-looked 3 
+ok   oni-011-move 0 
+ok   oni-011-move-ansi 0 
+ok   oni-011-initialize 0 
+ok   oni-011-initialize-ansi 0 
+ok   oni-011-spaces 0 
+ok   oni-011-spaces-ansi 0 
+ok   oni-011-number 0 
+ok   oni-036 3 
+ok   oni-036-ansi 3 
+ok   oni-012-default 3 
+ok   oni-012-ansi 3 
+ok   oni-013-default-unused 0 
+ok   oni-013-default-length 3 
+ok   oni-013-default-text 3 
+ok   oni-013-ansi-unused 0 
+ok   oni-013-ansi-length 3 
+ok   oni-013-ansi-text 3 
+ok   oni-014-default 3 
+ok   oni-014-ansi 3 
+ok   oni-015-default-literal 3 
+ok   oni-015-default-subscript 3 
+ok   oni-015-ansi-literal 3 
+ok   oni-015-ansi-subscript 3 
+ok   oni-016-default-null-last 3 
+ok   oni-016-ansi-null-last 3 
+ok   oni-016-null-first 0 
+ok   oni-017-default-unused 0 
+ok   oni-017-default-looked 3 
+ok   oni-017-ansi-unused 0 
+ok   oni-017-ansi-looked 3 
+ok   oni-017-level-49-length 3 
+ok   oni-017-level-49-text 3 
+ok   oni-018 0 
+ok   oni-037 3 
+ok   oni-019-external 3 
+ok   oni-020 3 
+ok   oni-021-default 0 
+ok   oni-021-ansi 0 
+ok   oni-022 3 
+ok   oni-023 0 
+ok   oni-024 0 
+ok   oni-025-ansi 0 
+ok   oni-025-default 0 
+ok   oni-025-long 0 
+ok   oni-026 3 
+ok   oni-027-select 3 
+ok   oni-021-testsqlstate 0 
+ok   oni-028-text 0 
+ok   oni-028-new 0 
+ok   oni-028-other 0 
+ok   oni-029-packed 3 
+ok   oni-029-zoned 3 
+ok   oni-030 3 
+compile: 106 of 106 as expected
+== emitted code
+oe_none looks 2 knows 0
+oe_all looks 0 knows 0
+oe_one looks 2 knows 0
+oe_nofetch looks 0 knows 0
+oe_select looks 0 knows 0
+oe_call looks 0 knows 0
+oe_sqlda looks 2 knows 0
+ora_none looks 0 knows 0
+oe_nosqlcode looks 2 knows 0
+db2_none looks 0 knows 0
+== example of the guide, compiled and in Java
+What the program does may depend on rules which are only assumed: run.byte-order
+PENCIL        1.50
+PAPER     NO PRICE
+INK          12.00
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order
+PENCIL        1.50
+PAPER     NO PRICE
+INK          12.00
+status 0
+== the harness of openesql_sqlda.rs with these programs: run, compiled, Java
+    Finished `test` profile [optimized] target(s) in 1.49s
+  Executable tests/openesql_sqlda.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f3767e82e38ee73a/out/openesql_sqlda-f3767e82e38ee73a)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/openesql_sqlda.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f3767e82e38ee73a/out/openesql_sqlda-f3767e82e38ee73a)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 3.03s
+test order_of_bytes_behind_an_sqlda ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 15.07s
+
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 

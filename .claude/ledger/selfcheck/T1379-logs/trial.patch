@@ -1,0 +1,77 @@
+diff --git a/crates/cobaltite-description/src/sql.rs b/crates/cobaltite-description/src/sql.rs
+index b23e15c167..3b770d46cb 100644
+--- a/crates/cobaltite-description/src/sql.rs
++++ b/crates/cobaltite-description/src/sql.rs
+@@ -7023,15 +7023,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
+                 Cell::Null if h.indicator.is_none() && s.oracle.is_some() => return Ok(Put::Null),
+                 // FETCH of OpenESQL tells of it in SQLCODE, SQLSTATE and SQLWARN2 ([`Executing::null_fetched`]), not what the
+                 // host variable then has; with the error of ANSI92ENTRY "no further columns are processed" (wyi1742952484157).
+-                Cell::Null if h.indicator.is_none() && s.open_esql.is_some() && matches!(s.action, SqlAction::Fetch { .. }) => {
++                Cell::Null if h.indicator.is_none() && s.goes_on_after_null() => {
+                     let why = "a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)";
+-                    match &h.value {
+-                        HostValue::Item(p) => self.m.not_known(p, why)?,
+-                        HostValue::Varying { length, text } => {
+-                            self.m.not_known(length, why)?;
+-                            self.m.not_known(text, why)?;
+-                        }
+-                    }
++                    self.host_not_known(h, why)?;
+                     self.null_of_open_esql = true;
+                     if s.open_esql.is_some_and(|o| o.ansi92_entry) && !self.code_told {
+                         return Ok(Put::Null);
+diff --git a/crates/cobaltite-description/src/sql/open_esql_errors.rs b/crates/cobaltite-description/src/sql/open_esql_errors.rs
+index 228be6e71b..98ce8c00df 100644
+--- a/crates/cobaltite-description/src/sql/open_esql_errors.rs
++++ b/crates/cobaltite-description/src/sql/open_esql_errors.rs
+@@ -54,7 +54,7 @@ impl<M: Memory> Executing<'_, '_, M> {
+                 state: Some("22002".into()),
+                 warnings: vec![2],
+                 rows_not_known: why("SQLERRD(3)"),
+-                message_not_known: why("SQLERRMC"),
++                message: Some("NULL value returned but no indicator variable supplied".into()),
+                 from_database,
+                 ..Ending::default()
+             };
+diff --git a/crates/cobaltite-ir/src/unknown.rs b/crates/cobaltite-ir/src/unknown.rs
+index 15a5caeff5..c98e58bfdf 100644
+--- a/crates/cobaltite-ir/src/unknown.rs
++++ b/crates/cobaltite-ir/src/unknown.rs
+@@ -93,7 +93,8 @@ pub fn can_arise(programs: &[Program]) -> bool {
+                     _ => false,
+                 };
+                 // A NULL for a host variable without an indicator, in the items of INTO or of a descriptor (5-4, 14-30).
+-                let leaves_null = s.oracle.is_some_and(|o| o.unsafe_null);
++                let leaves_null = s.oracle.is_some_and(|o| o.unsafe_null)
++                    || s.goes_on_after_null() && (s.through.is_some() || s.into.iter().any(|h| h.indicator.is_none()));
+                 // FOR of 0 leaves all of the SQLCA so (USQ138), and SQLCODE is looked at in every program.
+                 let may_be_none = s.oracle.is_some() && s.rows.as_ref().is_some_and(|r| r.wanted.as_ref().is_some_and(|n| !matches!(n, SqlNumber::Constant(1..))));
+                 has_area && (all || named && looks || may_be_none) || is_block && !s.uses.is_empty() || leaves_null
+diff --git a/crates/cobaltite-java/src/CobolSql.java b/crates/cobaltite-java/src/CobolSql.java
+index cbc169a658..3cf216e3cf 100644
+--- a/crates/cobaltite-java/src/CobolSql.java
++++ b/crates/cobaltite-java/src/CobolSql.java
+@@ -10317,7 +10317,7 @@ final class CobolSql {
+                 r.ending.state = "22002";
+                 r.ending.warnings.add(2);
+                 r.ending.rowsNotKnown = "SQLERRD(3)" + why;
+-                r.ending.messageNotKnown = "SQLERRMC" + why;
++                r.ending.message = "NULL value returned but no indicator variable supplied";
+                 return r;
+             }
+             if (ending.state == null) {
+diff --git a/crates/cobaltite-runtime/src/sql.rs b/crates/cobaltite-runtime/src/sql.rs
+index 07da1cddc3..7ef00990e2 100644
+--- a/crates/cobaltite-runtime/src/sql.rs
++++ b/crates/cobaltite-runtime/src/sql.rs
+@@ -1066,6 +1066,10 @@ impl<P> Sql<P> {
+         self.substituted.as_deref().unwrap_or(&self.text)
+     }
+ 
++    pub fn goes_on_after_null(&self) -> bool {
++        self.open_esql.is_some() && matches!(self.action, SqlAction::Fetch { .. })
++    }
++
+     /// Whether the host variables which are not after INTO can be set: not those of a plain statement of SQL, nor of OPEN.
+     fn can_set_what_it_uses(&self) -> bool {
+         const PLAIN: [&str; 13] = ["SELECT", "WITH", "VALUES", "INSERT", "UPDATE", "DELETE", "MERGE", "SET", "LOCK", "CONNECT", "COMMIT", "ROLLBACK", "SAVEPOINT"];

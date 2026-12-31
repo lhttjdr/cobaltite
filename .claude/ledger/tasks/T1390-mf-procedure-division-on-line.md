@@ -38,6 +38,8 @@ claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 
 ## Time
 
+- 2027-01-01 07:04 → (open) runtime-engineer (code)
+
 - 2027-01-01 06:15 → 2027-01-01 06:19 internal-designer (design, return 3)
 
 - 2027-01-01 06:04 → 2027-01-01 06:13 internal-designer (design, return 2)

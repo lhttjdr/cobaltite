@@ -89,18 +89,18 @@ INTO, item	no	WRITE FROM, WRITE of the record	java	ONI-008
 INTO, item	yes	WRITE FROM, WRITE of the record	run	ONI-008
 INTO, item	yes	WRITE FROM, WRITE of the record	compiled	ONI-008
 INTO, item	yes	WRITE FROM, WRITE of the record	java	ONI-008
-INTO, item	no	CALL argument by reference and content; called program looks, does not, sets	run	ONI-009
-INTO, item	no	CALL argument by reference and content; called program looks, does not, sets	compiled	ONI-009
-INTO, item	no	CALL argument by reference and content; called program looks, does not, sets	java	ONI-009
-INTO, item	yes	CALL argument by reference and content; called program looks, does not, sets	run	ONI-009
-INTO, item	yes	CALL argument by reference and content; called program looks, does not, sets	compiled	ONI-009
-INTO, item	yes	CALL argument by reference and content; called program looks, does not, sets	java	ONI-009
-INTO, item	no	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	run	ONI-011
-INTO, item	no	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	compiled	ONI-011
-INTO, item	no	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	java	ONI-011
-INTO, item	yes	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	run	ONI-011
-INTO, item	yes	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	compiled	ONI-011
-INTO, item	yes	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	java	ONI-011
+INTO, item	no	CALL argument by reference and content; called program looks, does not, sets	run	ONI-009 ONI-035
+INTO, item	no	CALL argument by reference and content; called program looks, does not, sets	compiled	ONI-009 ONI-035
+INTO, item	no	CALL argument by reference and content; called program looks, does not, sets	java	ONI-009 ONI-035
+INTO, item	yes	CALL argument by reference and content; called program looks, does not, sets	run	ONI-009 ONI-035
+INTO, item	yes	CALL argument by reference and content; called program looks, does not, sets	compiled	ONI-009 ONI-035
+INTO, item	yes	CALL argument by reference and content; called program looks, does not, sets	java	ONI-009 ONI-035
+INTO, item	no	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	run	ONI-011 ONI-036
+INTO, item	no	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	compiled	ONI-011 ONI-036
+INTO, item	no	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	java	ONI-011 ONI-036
+INTO, item	yes	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	run	ONI-011 ONI-036
+INTO, item	yes	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	compiled	ONI-011 ONI-036
+INTO, item	yes	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	java	ONI-011 ONI-036
 FETCH in a called program, into its parameter	no	caller without SQL: not used; used	run	ONI-010
 FETCH in a called program, into its parameter	no	caller without SQL: not used; used	compiled	ONI-010
 FETCH in a called program, into its parameter	no	caller without SQL: not used; used	java	ONI-010
@@ -116,9 +116,9 @@ SQLDA with indicators; INTO with indicators	no	item, indicator displayed	java	ON
 SQLDA, level 49	no	length; text	run	ONI-017
 SQLDA, level 49	no	length; text	compiled	ONI-017
 SQLDA, level 49	no	length; text	java	ONI-017
-REDEFINES; EXTERNAL	no	the rest, the whole; another program	run	ONI-019
-REDEFINES; EXTERNAL	no	the rest, the whole; another program	compiled	ONI-019
-REDEFINES; EXTERNAL	no	the rest, the whole; another program	java	ONI-019
+REDEFINES; EXTERNAL	no	the rest, the whole; another program	run	ONI-037 ONI-019
+REDEFINES; EXTERNAL	no	the rest, the whole; another program	compiled	ONI-037 ONI-019
+REDEFINES; EXTERNAL	no	the rest, the whole; another program	java	ONI-037 ONI-019
 LINKAGE item	no	used by the caller	run	ONI-010
 LINKAGE item	no	used by the caller	compiled	ONI-010
 LINKAGE item	no	used by the caller	java	ONI-010

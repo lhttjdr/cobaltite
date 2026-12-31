@@ -1,0 +1,2278 @@
+@@ head-gen
+$SET SQL(GEN-SQLCA)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+@@ head
+$SET SQL
+identification division.
+program-id. M.
+data division.
+working-storage section.
+@@ head-ansi
+$SET SQL(ANSI92ENTRY)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+@@ sqlca
+01 SQLCA.
+  05 SQLCAID pic x(8).
+  05 SQLCABC pic s9(9) comp-5.
+  05 SQLCODE pic s9(9) comp-5 value 3.
+  05 SQLERRM.
+    49 SQLERRML pic s9(4) comp-5 value 9.
+    49 SQLERRMC pic x(70) value "before".
+  05 SQLERRP pic x(8).
+  05 SQLERRD pic s9(9) comp-5 occurs 6 value 9.
+  05 SQLWARN.
+    10 SQLWARN0 pic x value "0".
+    10 SQLWARN1 pic x value "1".
+    10 SQLWARN2 pic x value "2".
+    10 filler pic x(8).
+  05 SQLSTATE pic x(5) value "XXXXX".
+@@ items-only
+01 D pic x(5) value "old".
+01 N pic s9(9) comp-5 value 7.
+01 E pic -(8)9.
+@@ items
+01 SQLCA.
+  05 SQLCAID pic x(8).
+  05 SQLCABC pic s9(9) comp-5.
+  05 SQLCODE pic s9(9) comp-5 value 3.
+  05 SQLERRM.
+    49 SQLERRML pic s9(4) comp-5 value 9.
+    49 SQLERRMC pic x(70) value "before".
+  05 SQLERRP pic x(8).
+  05 SQLERRD pic s9(9) comp-5 occurs 6 value 9.
+  05 SQLWARN.
+    10 SQLWARN0 pic x value "0".
+    10 SQLWARN1 pic x value "1".
+    10 SQLWARN2 pic x value "2".
+    10 filler pic x(8).
+  05 SQLSTATE pic x(5) value "XXXXX".
+01 D pic x(5) value "old".
+01 N pic s9(9) comp-5 value 7.
+01 E pic -(8)9.
+@@ fetch
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :D, :N end-exec
+@@ codes
+move SQLCODE to E
+display "SQL " E " " SQLSTATE " [" SQLWARN2 "]".
+@@ null-first
+format = 1
+[[sql]]
+statement = "SELECT D, N FROM T"
+rows = [[{ null = true }, 5]]
+@@ null-second
+format = 1
+[[sql]]
+statement = "SELECT D, N FROM T"
+rows = [["new", { null = true }]]
+@@ sqlda
+01 SQLDA.
+  05 SQLDAID pic x(8).
+  05 SQLDABC pic s9(9) comp-5.
+  05 SQLN pic s9(4) comp-5 value 3.
+  05 SQLD pic s9(4) comp-5 value 2.
+  05 SQLVAR occurs 3.
+    10 SQLTYPE pic s9(4) comp-5.
+    10 SQLLEN pic s9(4) comp-5.
+    10 SQLDATA pointer.
+    10 SQLIND pointer.
+    10 SQLNAME.
+      49 SQLNAMEL pic s9(4) comp-5 value 0.
+      49 SQLNAMEC pic x(30).
+@@ by-sqlda
+move 452 to SQLTYPE(1) move 5 to SQLLEN(1) set SQLDATA(1) to address of D
+move 496 to SQLTYPE(2) move 4 to SQLLEN(2) set SQLDATA(2) to address of N
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 using descriptor :SQLDA end-exec
+@@ sub
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 PARM pic x(5).
+procedure division using PARM.
+=== oni-001-default NULL in the first column; the item is not used (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+@codes
+move N to E display "N " E.
+stop run.
+--- input
+@null-first
+--- out
+SQL 0 22002 [W]
+N 5
+=== oni-002-default NULL in the first column; the item is used at the end (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+@codes
+move N to E display "N " E.
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+SQL 0 22002 [W]
+N 5
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-003-default NULL in the last column; the first one stays (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+@codes
+display "D " D.
+move N to E display "N " E.
+stop run.
+--- input
+@null-second
+--- out
+SQL 0 22002 [W]
+D new
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-001-ansi NULL in the first column; the item is not used (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+@codes
+move N to E display "N " E.
+stop run.
+--- input
+@null-first
+--- out
+SQL -19425 22002 [W]
+N 7
+=== oni-002-ansi NULL in the first column; the item is used at the end (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+@codes
+move N to E display "N " E.
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+SQL -19425 22002 [W]
+N 7
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-003-ansi NULL in the last column; the first one stays (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+@codes
+display "D " D.
+move N to E display "N " E.
+stop run.
+--- input
+@null-second
+--- out
+SQL -19425 22002 [W]
+D new
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-004-default an SQLCODE of the program, nothing of the SQLCA is named (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+$SET SQL
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 SQLCODE pic s9(9) comp-5 value 3.
+@items-only
+@fetch
+move SQLCODE to E display "C " E
+move N to E display "N " E.
+stop run.
+--- input
+@null-first
+--- out
+C 0
+N 5
+=== oni-005-default the SQLCA is there and nothing of it is looked at (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+move N to E display "N " E
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+N 5
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-004-ansi an SQLCODE of the program, nothing of the SQLCA is named (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+$SET SQL(ANSI92ENTRY)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 SQLCODE pic s9(9) comp-5 value 3.
+@items-only
+@fetch
+move SQLCODE to E display "C " E
+move N to E display "N " E.
+stop run.
+--- input
+@null-first
+--- out
+C -19425
+N 7
+=== oni-005-ansi the SQLCA is there and nothing of it is looked at (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+move N to E display "N " E
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+N 7
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-006-move MOVE of characters moves it on (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java stops
+@head
+@items
+01 X pic x(9) value "before".
+@fetch
+move N to E display "N " E
+move D to X display "MOVED"
+display "X " X.
+stop run.
+--- input
+@null-first
+--- out
+N 5
+MOVED
+--- told
+X is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+N 5
+=== oni-006-move-ansi MOVE of characters moves it on (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java stops
+@head-ansi
+@items
+01 X pic x(9) value "before".
+@fetch
+move N to E display "N " E
+move D to X display "MOVED"
+display "X " X.
+stop run.
+--- input
+@null-first
+--- out
+N 7
+MOVED
+--- told
+X is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+N 7
+=== oni-006-group MOVE of the group moves it on, the rest is known (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java stops
+@head
+@items
+01 G.
+  05 GD pic x(5) value "gd".
+  05 GR pic x(3) value "gr".
+01 H.
+  05 HD pic x(5) value "hd".
+  05 HR pic x(3) value "hr".
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :GD, :N end-exec
+move N to E display "N " E
+move "abc" to GR move G to H display "MOVED"
+display "HR " HR
+display "HD " HD.
+stop run.
+--- input
+@null-first
+--- out
+N 5
+MOVED
+HR abc
+--- told
+HD is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+GD is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+N 5
+=== oni-006-string STRING moves it on (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java stops
+@head
+@items
+01 X pic x(9) value "before".
+@fetch
+move N to E display "N " E
+string "a" D delimited by size into X display "MOVED"
+display "X1 " X(1:1)
+display "X " X.
+stop run.
+--- input
+@null-first
+--- out
+N 5
+MOVED
+X1 a
+--- told
+X is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+N 5
+=== oni-006-string-ansi STRING moves it on (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java stops
+@head-ansi
+@items
+01 X pic x(9) value "before".
+@fetch
+move N to E display "N " E
+string "a" D delimited by size into X display "MOVED"
+display "X1 " X(1:1)
+display "X " X.
+stop run.
+--- input
+@null-first
+--- out
+N 7
+MOVED
+X1 a
+--- told
+X is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+N 7
+=== oni-007-if IF of it stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+move N to E display "N " E
+display "BEFORE"
+if D = "old" display "SAME" else display "OTHER" end-if.
+stop run.
+--- input
+@null-first
+--- out
+N 5
+BEFORE
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-if-ansi IF of it stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+move N to E display "N " E
+display "BEFORE"
+if D = "old" display "SAME" else display "OTHER" end-if.
+stop run.
+--- input
+@null-first
+--- out
+N 7
+BEFORE
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-evaluate EVALUATE of it stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+move N to E display "N " E
+display "BEFORE"
+evaluate D when "old" display "SAME" when other display "OTHER" end-evaluate.
+stop run.
+--- input
+@null-first
+--- out
+N 5
+BEFORE
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-evaluate-ansi EVALUATE of it stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+move N to E display "N " E
+display "BEFORE"
+evaluate D when "old" display "SAME" when other display "OTHER" end-evaluate.
+stop run.
+--- input
+@null-first
+--- out
+N 7
+BEFORE
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-display DISPLAY of it stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+move N to E display "N " E
+display "BEFORE"
+display D.
+stop run.
+--- input
+@null-first
+--- out
+N 5
+BEFORE
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-display-ansi DISPLAY of it stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+move N to E display "N " E
+display "BEFORE"
+display D.
+stop run.
+--- input
+@null-first
+--- out
+N 7
+BEFORE
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-inspect INSPECT of it stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 K pic 99 value 0.
+@fetch
+move N to E display "N " E
+display "BEFORE"
+inspect D tallying K for all "o" display K.
+stop run.
+--- input
+@null-first
+--- out
+N 5
+BEFORE
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-inspect-ansi INSPECT of it stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+01 K pic 99 value 0.
+@fetch
+move N to E display "N " E
+display "BEFORE"
+inspect D tallying K for all "o" display K.
+stop run.
+--- input
+@null-first
+--- out
+N 7
+BEFORE
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-insert INSERT of it stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+move N to E display "N " E
+display "BEFORE"
+exec sql insert into T values (:D) end-exec display "SENT".
+stop run.
+--- input
+@null-first
+[[sql]]
+statement = "INSERT INTO T ..."
+sqlcode = 0
+--- out
+N 5
+BEFORE
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-insert-ansi INSERT of it stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+move N to E display "N " E
+display "BEFORE"
+exec sql insert into T values (:D) end-exec display "SENT".
+stop run.
+--- input
+@null-first
+[[sql]]
+statement = "INSERT INTO T ..."
+sqlcode = 0
+--- out
+N 7
+BEFORE
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-part PART of it stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+move N to E display "N " E
+display "BEFORE"
+display D(2:1).
+stop run.
+--- input
+@null-first
+--- out
+N 5
+BEFORE
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-part-ansi PART of it stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+move N to E display "N " E
+display "BEFORE"
+display D(2:1).
+stop run.
+--- input
+@null-first
+--- out
+N 7
+BEFORE
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-upper UPPER of it stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+move N to E display "N " E
+display "BEFORE"
+display function upper-case(D).
+stop run.
+--- input
+@null-first
+--- out
+N 5
+BEFORE
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-upper-ansi UPPER of it stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+move N to E display "N " E
+display "BEFORE"
+display function upper-case(D).
+stop run.
+--- input
+@null-first
+--- out
+N 7
+BEFORE
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-add ADD of a number which is not known stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+display "D " D " BEFORE"
+add 1 to N display "ADDED".
+stop run.
+--- input
+@null-second
+--- out
+D new BEFORE
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-add-ansi ADD of a number which is not known stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+display "D " D " BEFORE"
+add 1 to N display "ADDED".
+stop run.
+--- input
+@null-second
+--- out
+D new BEFORE
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-compute COMPUTE of a number which is not known stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 T pic s9(9) comp-5 value 4.
+@fetch
+display "D " D " BEFORE"
+compute T = N * 2 display "DONE".
+stop run.
+--- input
+@null-second
+--- out
+D new BEFORE
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-compute-ansi COMPUTE of a number which is not known stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+01 T pic s9(9) comp-5 value 4.
+@fetch
+display "D " D " BEFORE"
+compute T = N * 2 display "DONE".
+stop run.
+--- input
+@null-second
+--- out
+D new BEFORE
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-move-number MOVE-NUMBER of a number which is not known stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 T pic s9(5) comp-3 value 4.
+@fetch
+display "D " D " BEFORE"
+move N to T display "DONE".
+stop run.
+--- input
+@null-second
+--- out
+D new BEFORE
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-move-number-ansi MOVE-NUMBER of a number which is not known stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+01 T pic s9(5) comp-3 value 4.
+@fetch
+display "D " D " BEFORE"
+move N to T display "DONE".
+stop run.
+--- input
+@null-second
+--- out
+D new BEFORE
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-compare COMPARE of a number which is not known stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+display "D " D " BEFORE"
+if N > 6 display "MORE" else display "LESS" end-if.
+stop run.
+--- input
+@null-second
+--- out
+D new BEFORE
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-compare-ansi COMPARE of a number which is not known stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+display "D " D " BEFORE"
+if N > 6 display "MORE" else display "LESS" end-if.
+stop run.
+--- input
+@null-second
+--- out
+D new BEFORE
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-subscript SUBSCRIPT of a number which is not known stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 TT.
+  05 T pic x occurs 9 value "t".
+@fetch
+display "D " D " BEFORE"
+display T(N).
+stop run.
+--- input
+@null-second
+--- out
+D new BEFORE
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-subscript-ansi SUBSCRIPT of a number which is not known stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+01 TT.
+  05 T pic x occurs 9 value "t".
+@fetch
+display "D " D " BEFORE"
+display T(N).
+stop run.
+--- input
+@null-second
+--- out
+D new BEFORE
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-times TIMES of a number which is not known stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+display "D " D " BEFORE"
+perform N times display "ROUND" end-perform.
+stop run.
+--- input
+@null-second
+--- out
+D new BEFORE
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-007-times-ansi TIMES of a number which is not known stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+display "D " D " BEFORE"
+perform N times display "ROUND" end-perform.
+stop run.
+--- input
+@null-second
+--- out
+D new BEFORE
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-008-from WRITE FROM of it stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+$SET SQL
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization line sequential.
+data division.
+file section.
+fd F.
+01 R pic x(5).
+working-storage section.
+@items
+@fetch
+move N to E display "N " E
+open output F
+write R from D display "WRITTEN".
+close F.
+stop run.
+--- input
+@null-first
+[files]
+"f.dat" = "f.dat"
+--- out
+N 5
+--- told
+R is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-008-into FETCH into the record, then WRITE, stops (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+$SET SQL
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" organization line sequential.
+data division.
+file section.
+fd F.
+01 R pic x(5).
+working-storage section.
+@items
+procedure division.
+open output F
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :R, :N end-exec
+move N to E display "N " E
+write R display "WRITTEN".
+close F.
+stop run.
+--- input
+@null-first
+[files]
+"f.dat" = "f.dat"
+--- out
+N 5
+--- told
+R is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-009-passed passed to a program without SQL which does not look at it (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+move N to E display "N " E
+call "SUB" using D display "BACK".
+stop run.
+@sub
+display "IN SUB".
+goback.
+end program SUB.
+--- input
+@null-first
+--- out
+N 5
+IN SUB
+BACK
+=== oni-009-passed-ansi passed to a program without SQL which does not look at it (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+move N to E display "N " E
+call "SUB" using D display "BACK".
+stop run.
+@sub
+display "IN SUB".
+goback.
+end program SUB.
+--- input
+@null-first
+--- out
+N 7
+IN SUB
+BACK
+=== oni-035-looked passed to a program without SQL which looks at it (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java stops
+@head
+@items
+@fetch
+move N to E display "N " E
+call "SUB" using D display "BACK".
+stop run.
+@sub
+display "IN SUB".
+display PARM.
+goback.
+end program SUB.
+--- input
+@null-first
+--- out
+N 5
+IN SUB
+--- told
+PARM is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+N 5
+=== oni-035-looked-ansi passed to a program without SQL which looks at it (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java stops
+@head-ansi
+@items
+@fetch
+move N to E display "N " E
+call "SUB" using D display "BACK".
+stop run.
+@sub
+display "IN SUB".
+display PARM.
+goback.
+end program SUB.
+--- input
+@null-first
+--- out
+N 7
+IN SUB
+--- told
+PARM is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+N 7
+=== oni-035-given a program without SQL gives it a value (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java stops
+@head
+@items
+@fetch
+move N to E display "N " E
+call "SUB" using D display "D " D.
+stop run.
+@sub
+move "sub" to PARM.
+goback.
+end program SUB.
+--- input
+@null-first
+--- out
+N 5
+D sub
+--- java
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+N 5
+=== oni-035-given-ansi a program without SQL gives it a value (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java stops
+@head-ansi
+@items
+@fetch
+move N to E display "N " E
+call "SUB" using D display "D " D.
+stop run.
+@sub
+move "sub" to PARM.
+goback.
+end program SUB.
+--- input
+@null-first
+--- out
+N 7
+D sub
+--- java
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+N 7
+=== oni-035-content passed BY CONTENT (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java stops
+@head
+@items
+@fetch
+move N to E display "N " E
+call "SUB" using by content D display "BACK".
+stop run.
+@sub
+display "IN SUB".
+display PARM.
+goback.
+end program SUB.
+--- input
+@null-first
+--- out
+N 5
+IN SUB
+--- told
+PARM is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+N 5
+=== oni-035-content-ansi passed BY CONTENT (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java stops
+@head-ansi
+@items
+@fetch
+move N to E display "N " E
+call "SUB" using by content D display "BACK".
+stop run.
+@sub
+display "IN SUB".
+display PARM.
+goback.
+end program SUB.
+--- input
+@null-first
+--- out
+N 7
+IN SUB
+--- told
+PARM is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+N 7
+=== oni-010-unused the FETCH is in the called program, into its parameter (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java stops
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 D pic x(5) value "old".
+01 R pic s9(9) comp-5 value 3.
+01 E pic -(8)9.
+procedure division.
+call "SUB" using D R
+move R to E display "R " E
+display "DONE".
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 SQLCODE pic s9(9) comp-5 value 3.
+01 N pic s9(9) comp-5 value 7.
+linkage section.
+01 PARM pic x(5).
+01 PR pic s9(9) comp-5.
+procedure division using PARM PR.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :PARM, :N end-exec
+move N to PR
+goback.
+end program SUB.
+--- input
+@null-first
+--- out
+R 5
+DONE
+--- java
+PARM is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+
+=== oni-010-looked the FETCH is in the called program; the caller, without SQL, looks (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java stops
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 D pic x(5) value "old".
+01 R pic s9(9) comp-5 value 3.
+01 E pic -(8)9.
+procedure division.
+call "SUB" using D R
+move R to E display "R " E
+display "D " D.
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 SQLCODE pic s9(9) comp-5 value 3.
+01 N pic s9(9) comp-5 value 7.
+linkage section.
+01 PARM pic x(5).
+01 PR pic s9(9) comp-5.
+procedure division using PARM PR.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :PARM, :N end-exec
+move N to PR
+goback.
+end program SUB.
+--- input
+@null-first
+--- out
+R 5
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+PARM is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+
+=== oni-011-move MOVE gives it a value (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+move N to E display "N " E
+move "new" to D
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+N 5
+D new
+=== oni-011-move-ansi MOVE gives it a value (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+move N to E display "N " E
+move "new" to D
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+N 7
+D new
+=== oni-011-initialize INITIALIZE gives it a value (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+move N to E display "N " E
+initialize D display "[" D "]"
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+N 5
+[ ]
+D
+=== oni-011-initialize-ansi INITIALIZE gives it a value (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+move N to E display "N " E
+initialize D display "[" D "]"
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+N 7
+[ ]
+D
+=== oni-011-spaces SPACES gives it a value (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+move N to E display "N " E
+move spaces to D move "x" to D(3:1)
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+N 5
+D x
+=== oni-011-spaces-ansi SPACES gives it a value (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+move N to E display "N " E
+move spaces to D move "x" to D(3:1)
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+N 7
+D x
+=== oni-011-number a number gets a value and is calculated with (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+display "D " D
+move 0 to N add 1 to N
+move N to E display "N " E.
+compute N = 40 + 2
+move N to E display "N " E.
+stop run.
+--- input
+@null-second
+--- out
+D new
+N 1
+N 42
+=== oni-036 only a part gets a value (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java stops
+@head
+@items
+@fetch
+move N to E display "N " E
+move "ab" to D(1:2) display "P " D(1:2)
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+N 5
+P ab
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+N 5
+=== oni-036-ansi only a part gets a value (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java stops
+@head-ansi
+@items
+@fetch
+move N to E display "N " E
+move "ab" to D(1:2) display "P " D(1:2)
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+N 7
+P ab
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+N 7
+=== oni-012-default a value, NULL, a value again, NULL, the end (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+perform 5 times
+  exec sql fetch C1 into :D, :N end-exec
+  move SQLCODE to E display "C " E
+  if SQLCODE = 0 and SQLSTATE not = "22002" display "D " D end-if
+end-perform
+move N to E display "N " E
+display "D " D.
+stop run.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT D, N FROM T"
+rows = [["a", 1], [{ null = true }, 2], ["b", 3], [{ null = true }, 4]]
+--- out
+C 0
+D a
+C 0
+C 0
+D b
+C 0
+C 100
+N 4
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-012-ansi a value, NULL, a value again, NULL, the end (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+perform 5 times
+  exec sql fetch C1 into :D, :N end-exec
+  move SQLCODE to E display "C " E
+  if SQLCODE = 0 and SQLSTATE not = "22002" display "D " D end-if
+end-perform
+move N to E display "N " E
+display "D " D.
+stop run.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT D, N FROM T"
+rows = [["a", 1], [{ null = true }, 2], ["b", 3], [{ null = true }, 4]]
+--- out
+C 0
+D a
+C -19425
+C 0
+D b
+C -19425
+C 100
+N 3
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-013-default-unused level 49, unused (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 V.
+  49 VL pic s9(4) comp-5 value 3.
+  49 VT pic x(8) value "old".
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :V, :N end-exec
+@codes
+move N to E display "N " E.
+
+stop run.
+--- input
+@null-first
+--- out
+SQL 0 22002 [W]
+N 5
+=== oni-013-default-length level 49, length (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 V.
+  49 VL pic s9(4) comp-5 value 3.
+  49 VT pic x(8) value "old".
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :V, :N end-exec
+@codes
+move N to E display "N " E.
+move VL to E display "VL " E.
+stop run.
+--- input
+@null-first
+--- out
+SQL 0 22002 [W]
+N 5
+--- told
+VL is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+V is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-013-default-text level 49, text (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 V.
+  49 VL pic s9(4) comp-5 value 3.
+  49 VT pic x(8) value "old".
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :V, :N end-exec
+@codes
+move N to E display "N " E.
+display "VT " VT.
+stop run.
+--- input
+@null-first
+--- out
+SQL 0 22002 [W]
+N 5
+--- told
+VT is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+V is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-013-ansi-unused level 49, unused (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+01 V.
+  49 VL pic s9(4) comp-5 value 3.
+  49 VT pic x(8) value "old".
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :V, :N end-exec
+@codes
+move N to E display "N " E.
+
+stop run.
+--- input
+@null-first
+--- out
+SQL -19425 22002 [W]
+N 7
+=== oni-013-ansi-length level 49, length (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+01 V.
+  49 VL pic s9(4) comp-5 value 3.
+  49 VT pic x(8) value "old".
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :V, :N end-exec
+@codes
+move N to E display "N " E.
+move VL to E display "VL " E.
+stop run.
+--- input
+@null-first
+--- out
+SQL -19425 22002 [W]
+N 7
+--- told
+VL is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+V is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-013-ansi-text level 49, text (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+01 V.
+  49 VL pic s9(4) comp-5 value 3.
+  49 VT pic x(8) value "old".
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :V, :N end-exec
+@codes
+move N to E display "N " E.
+display "VT " VT.
+stop run.
+--- input
+@null-first
+--- out
+SQL -19425 22002 [W]
+N 7
+--- told
+VT is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+V is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-014-default a group as host variable, NULL in the middle (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 G.
+  05 G1 pic x(3) value "a".
+  05 G2 pic s9(4) comp-5 value 8.
+  05 G3 pic x(3) value "c".
+procedure division.
+exec sql declare C1 cursor for select A, B, C from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :G end-exec
+@codes
+display "G1 " G1 " G3 " G3
+move G2 to E display "G2 " E.
+stop run.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT A, B, C FROM T"
+rows = [["x", { null = true }, "z"]]
+--- out
+SQL 0 22002 [W]
+G1 x G3 z
+--- told
+G2 is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+G is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-014-ansi a group as host variable, NULL in the middle (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+01 G.
+  05 G1 pic x(3) value "a".
+  05 G2 pic s9(4) comp-5 value 8.
+  05 G3 pic x(3) value "c".
+procedure division.
+exec sql declare C1 cursor for select A, B, C from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :G end-exec
+@codes
+display "G1 " G1 " G3 " G3
+move G2 to E display "G2 " E.
+stop run.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT A, B, C FROM T"
+rows = [["x", { null = true }, "z"]]
+--- out
+SQL -19425 22002 [W]
+G1 x G3 c
+--- told
+G2 is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+G is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-015-default-literal tables, NULL in row 2; W(2) (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 TB.
+  05 W pic x(3) occurs 3 value "w".
+01 TX.
+  05 X pic s9(4) comp-5 occurs 3 value 9.
+procedure division.
+exec sql declare C1 cursor for select W, X from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :W, :X end-exec
+@codes
+display "W " W(1) W(3)
+move X(1) to E display "X1 " E.
+move X(2) to E display "X2 " E.
+move X(3) to E display "X3 " E.
+display "W2 " W(2).
+stop run.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT W, X FROM T"
+rows = [["A1", 1], [{ null = true }, 2], ["A3", 3]]
+--- out
+SQL 0 22002 [W]
+W A1 A3
+X1 1
+X2 2
+X3 3
+--- told
+W is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-015-default-subscript tables, NULL in row 2; W(N) in a loop (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 TB.
+  05 W pic x(3) occurs 3 value "w".
+01 TX.
+  05 X pic s9(4) comp-5 occurs 3 value 9.
+procedure division.
+exec sql declare C1 cursor for select W, X from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :W, :X end-exec
+@codes
+display "W " W(1) W(3)
+move X(1) to E display "X1 " E.
+move X(2) to E display "X2 " E.
+move X(3) to E display "X3 " E.
+perform varying N from 1 by 1 until N > 3
+if N not = 2 display "R " W(N) end-if
+end-perform
+move 2 to N display "W2 " W(N).
+stop run.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT W, X FROM T"
+rows = [["A1", 1], [{ null = true }, 2], ["A3", 3]]
+--- out
+SQL 0 22002 [W]
+W A1 A3
+X1 1
+X2 2
+X3 3
+R A1
+R A3
+--- told
+W is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-015-ansi-literal tables, NULL in row 2; W(2) (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+01 TB.
+  05 W pic x(3) occurs 3 value "w".
+01 TX.
+  05 X pic s9(4) comp-5 occurs 3 value 9.
+procedure division.
+exec sql declare C1 cursor for select W, X from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :W, :X end-exec
+@codes
+display "W " W(1) W(3)
+move X(1) to E display "X1 " E.
+move X(2) to E display "X2 " E.
+move X(3) to E display "X3 " E.
+display "W2 " W(2).
+stop run.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT W, X FROM T"
+rows = [["A1", 1], [{ null = true }, 2], ["A3", 3]]
+--- out
+SQL -19425 22002 [W]
+W A1 w
+X1 1
+X2 9
+X3 9
+--- told
+W is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-015-ansi-subscript tables, NULL in row 2; W(N) in a loop (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+01 TB.
+  05 W pic x(3) occurs 3 value "w".
+01 TX.
+  05 X pic s9(4) comp-5 occurs 3 value 9.
+procedure division.
+exec sql declare C1 cursor for select W, X from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :W, :X end-exec
+@codes
+display "W " W(1) W(3)
+move X(1) to E display "X1 " E.
+move X(2) to E display "X2 " E.
+move X(3) to E display "X3 " E.
+perform varying N from 1 by 1 until N > 3
+if N not = 2 display "R " W(N) end-if
+end-perform
+move 2 to N display "W2 " W(N).
+stop run.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT W, X FROM T"
+rows = [["A1", 1], [{ null = true }, 2], ["A3", 3]]
+--- out
+SQL -19425 22002 [W]
+W A1 w
+X1 1
+X2 9
+X3 9
+R A1
+R w
+--- told
+W is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-016-default-null-last one item twice in INTO, a value and then NULL (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :N, :N end-exec
+@codes
+move N to E display "N " E.
+stop run.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT D, N FROM T"
+rows = [[3, { null = true }]]
+--- out
+SQL 0 22002 [W]
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-016-ansi-null-last one item twice in INTO, a value and then NULL (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :N, :N end-exec
+@codes
+move N to E display "N " E.
+stop run.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT D, N FROM T"
+rows = [[3, { null = true }]]
+--- out
+SQL -19425 22002 [W]
+--- told
+N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-016-null-first one item twice in INTO, NULL and then a value (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head
+@items
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :N, :N end-exec
+@codes
+move N to E display "N " E.
+stop run.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT D, N FROM T"
+rows = [[{ null = true }, 3]]
+--- out
+SQL 0 22002 [W]
+N 3
+=== oni-017-default-unused by SQLDA, SQLTYPE 452 and 496 without an indicator; not used (cck1742952470485)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@sqlda
+procedure division.
+@by-sqlda
+@codes
+move N to E display "N " E.
+stop run.
+--- input
+@null-first
+--- out
+SQL 0 22002 [W]
+N 5
+=== oni-017-default-looked by SQLDA, SQLTYPE 452 and 496 without an indicator; looked at (cck1742952470485)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@sqlda
+procedure division.
+@by-sqlda
+@codes
+move N to E display "N " E.
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+SQL 0 22002 [W]
+N 5
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+SQLVAR(1) is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-017-ansi-unused by SQLDA, SQLTYPE 452 and 496 without an indicator; not used (cck1742952470485)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@sqlda
+procedure division.
+@by-sqlda
+@codes
+move N to E display "N " E.
+stop run.
+--- input
+@null-first
+--- out
+SQL -19425 22002 [W]
+N 7
+=== oni-017-ansi-looked by SQLDA, SQLTYPE 452 and 496 without an indicator; looked at (cck1742952470485)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@sqlda
+procedure division.
+@by-sqlda
+@codes
+move N to E display "N " E.
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+SQL -19425 22002 [W]
+N 7
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+SQLVAR(1) is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-017-level-49-length by SQLDA, SQLTYPE 448; the length (cck1742952470485)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@sqlda
+01 V.
+  49 VL pic s9(4) comp-5 value 3.
+  49 VT pic x(8) value "old".
+procedure division.
+move 448 to SQLTYPE(1) move 8 to SQLLEN(1) set SQLDATA(1) to address of V
+move 496 to SQLTYPE(2) move 4 to SQLLEN(2) set SQLDATA(2) to address of N
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 using descriptor :SQLDA end-exec
+@codes
+move N to E display "N " E.
+move VL to E display "VL " E.
+stop run.
+--- input
+@null-first
+--- out
+SQL 0 22002 [W]
+N 5
+--- told
+VL is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+SQLVAR(1) is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-017-level-49-text by SQLDA, SQLTYPE 448; the text (cck1742952470485)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@sqlda
+01 V.
+  49 VL pic s9(4) comp-5 value 3.
+  49 VT pic x(8) value "old".
+procedure division.
+move 448 to SQLTYPE(1) move 8 to SQLLEN(1) set SQLDATA(1) to address of V
+move 496 to SQLTYPE(2) move 4 to SQLLEN(2) set SQLDATA(2) to address of N
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 using descriptor :SQLDA end-exec
+@codes
+move N to E display "N " E.
+display "VT " VT.
+stop run.
+--- input
+@null-first
+--- out
+SQL 0 22002 [W]
+N 5
+--- told
+VT is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+SQLVAR(1) is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-018 by SQLDA, SQLTYPE 453 and 497 with indicators (cck1742952470485)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@sqlda
+01 I pic s9(4) comp-5 value 4.
+01 J pic s9(4) comp-5 value 4.
+procedure division.
+move 453 to SQLTYPE(1) move 5 to SQLLEN(1) set SQLDATA(1) to address of D set SQLIND(1) to address of I
+move 497 to SQLTYPE(2) move 4 to SQLLEN(2) set SQLDATA(2) to address of N set SQLIND(2) to address of J
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 using descriptor :SQLDA end-exec
+@codes
+move N to E display "N " E.
+move I to E display "I " E.
+move J to E display "J " E.
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+SQL 0 00000 [ ]
+N 5
+I -1
+J 0
+D old
+=== oni-037 an item which redefines another: the rest of it (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java stops
+@head
+@items
+01 A pic x(4) value "wxyz".
+01 B redefines A pic x(2).
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :B, :N end-exec
+@codes
+move N to E display "N " E.
+display "A " A(3:2).
+display "A " A.
+stop run.
+--- input
+@null-first
+--- out
+SQL 0 22002 [W]
+N 5
+A yz
+--- told
+A is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+B is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java out
+SQL 0 22002 [W]
+N 5
+=== oni-019-external an EXTERNAL item, looked at in another program (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+01 X pic x(5) external.
+@items
+procedure division.
+move "old" to X
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :X, :N end-exec
+@codes
+move N to E display "N " E.
+call "SUB".
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 X pic x(5) external.
+procedure division.
+display "IN SUB".
+display "X " X.
+goback.
+end program SUB.
+--- input
+@null-first
+--- out
+SQL 0 22002 [W]
+N 5
+IN SUB
+--- told
+X is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-020 a cursor for a prepared statement (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 Q pic x(30) value "SELECT D, N FROM T".
+procedure division.
+exec sql declare C2 cursor for S1 end-exec
+exec sql prepare S1 from :Q end-exec
+exec sql open C2 end-exec
+exec sql fetch C2 into :D, :N end-exec
+@codes
+move N to E display "N " E.
+display "D " D.
+stop run.
+--- input
+format = 1
+other-sql = { sqlcode = 0 }
+[[sql]]
+statement = "SELECT D, N FROM T"
+rows = [[{ null = true }, 5]]
+--- out
+SQL 0 22002 [W]
+N 5
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-021-default WHENEVER SQLERROR and SQLWARNING, which is SQLCODE +1 (dbb1742952517615, wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head
+@items
+procedure division.
+exec sql whenever sqlerror goto ERR end-exec
+exec sql whenever sqlwarning goto WRN end-exec
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :D, :N end-exec
+display "NOTHING" go to FIN.
+ERR.
+display "ERROR" go to FIN.
+WRN.
+display "WARNING".
+FIN.
+move N to E display "N " E.
+stop run.
+--- input
+@null-first
+--- out
+NOTHING
+N 5
+=== oni-021-ansi WHENEVER SQLERROR and SQLWARNING, which is SQLCODE +1 (dbb1742952517615, wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+procedure division.
+exec sql whenever sqlerror goto ERR end-exec
+exec sql whenever sqlwarning goto WRN end-exec
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :D, :N end-exec
+display "NOTHING" go to FIN.
+ERR.
+display "ERROR" go to FIN.
+WRN.
+display "WARNING".
+FIN.
+move N to E display "N " E.
+stop run.
+--- input
+@null-first
+--- out
+ERROR
+N 7
+=== oni-022 ANSI92ENTRY and an answer of the FETCH with sqlcode = 0 (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+@codes
+move N to E display "N " E.
+display "D " D.
+stop run.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT D, N FROM T"
+rows = []
+[[sql]]
+statement = "FETCH C1 INTO :D, :N"
+sqlcode = 0
+rows = [[{ null = true }, 5]]
+--- out
+SQL 0 22002 [W]
+N 5
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-023 no NULL comes, no indicator (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 T pic s9(9) comp-5 value 1.
+@fetch
+@codes
+add N to T move T to E display "T " E
+display "D " D.
+stop run.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT D, N FROM T"
+rows = [["new", 5]]
+--- out
+SQL 0 00000 [ ]
+T 6
+D new
+=== oni-024 NULL with an indicator on each item (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 I pic s9(4) comp-5 value 4.
+01 J pic s9(4) comp-5 value 4.
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :D:I, :N:J end-exec
+@codes
+move I to E display "I " E.
+move J to E display "J " E.
+move N to E display "N " E.
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+SQL 0 00000 [ ]
+I -1
+J 0
+N 5
+D old
+=== oni-025-ansi SQLERRML and SQLERRMC after -19425 (dbdata.htm of Server Express 2.0, SQLCODE table)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+@codes
+move SQLERRML to E display "L " E.
+display SQLERRMC.
+stop run.
+--- input
+@null-first
+--- out
+SQL -19425 22002 [W]
+L 54
+NULL value returned but no indicator variable supplied
+=== oni-025-default SQLERRML and SQLERRMC with SQLCODE 0 (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+@codes
+move SQLERRML to E display "L " E.
+display "[" SQLERRMC "]".
+stop run.
+--- input
+@null-first
+--- out
+SQL 0 22002 [W]
+L 0
+[ ]
+=== oni-025-long MFSQLMESSAGETEXT after -19425 (BKDBDBESQLS015)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head-ansi
+01 MFSQLMESSAGETEXT pic x(80) value "before".
+@items
+@fetch
+@codes
+display MFSQLMESSAGETEXT.
+stop run.
+--- input
+@null-first
+--- out
+SQL -19425 22002 [W]
+NULL value returned but no indicator variable supplied
+=== oni-026 SQLERRD(3) after -19425 (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head-ansi
+@items
+@fetch
+@codes
+move SQLERRD(3) to E display "R " E.
+stop run.
+--- input
+@null-first
+--- out
+SQL -19425 22002 [W]
+--- told
+SQLERRD(3) after SQLCODE -19425, a NULL without an indicator
+=== oni-027-select SELECT INTO of a NULL is refused as before (ahi1742952516498)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+@fetch
+move N to E display "N " E
+exec sql select D into :D from U end-exec
+display "NOT HERE".
+stop run.
+--- input
+@null-first
+[[sql]]
+statement = "SELECT D INTO ..."
+rows = [[{ null = true }]]
+--- out
+N 5
+--- told
+the description of the input has NULL for :D, which has no indicator
+=== oni-021-testsqlstate WHENEVER with TESTSQLSTATE goes by the class of SQLSTATE: 22 is SQLERROR (GUID-299C4668)
+--- status 0 dialect MF sql openesql compiled yes java yes
+$SET SQL(TESTSQLSTATE)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+@items
+procedure division.
+exec sql whenever sqlerror goto ERR end-exec
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :D, :N end-exec
+display "NOTHING" go to FIN.
+ERR.
+display "ERROR".
+FIN.
+move SQLCODE to E display "C " E.
+move N to E display "N " E.
+stop run.
+--- input
+@null-first
+--- out
+ERROR
+C 0
+N 5
+=== oni-028-text ERRORMAP whose record looks for a word of the text of -19425 (rzl1742952189757)
+--- status 0 dialect MF sql openesql compiled yes java yes
+$SET SQL(ANSI92ENTRY ERRORMAP=MAP)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+@items
+@fetch
+move SQLCODE to E display "C " E " " SQLSTATE.
+display "[" SQLERRMC "]".
+stop run.
+--- input
+@null-first
+[error-maps]
+MAP = ["-19425, 00000, 'no indicator', -305, 22002"]
+--- out
+C -305 22002
+[NULL value returned but no indicator variable supplied ]
+=== oni-028-new ERRORMAP whose record looks for the text and has its own (rzl1742952189757)
+--- status 0 dialect MF sql openesql compiled yes java yes
+$SET SQL(ANSI92ENTRY ERRORMAP=MAP)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+@items
+@fetch
+move SQLCODE to E display "C " E " " SQLSTATE.
+display "[" SQLERRMC "]".
+stop run.
+--- input
+@null-first
+[error-maps]
+MAP = ["-19425, 00000, 'NULL value', -305, 22002, no value"]
+--- out
+C -305 22002
+[no value ]
+=== oni-028-other ERRORMAP whose record looks for another word (rzl1742952189757)
+--- status 0 dialect MF sql openesql compiled yes java yes
+$SET SQL(ANSI92ENTRY ERRORMAP=MAP)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+@items
+@fetch
+move SQLCODE to E display "C " E " " SQLSTATE.
+display "[" SQLERRMC "]".
+stop run.
+--- input
+@null-first
+[error-maps]
+MAP = ["-19425, 00000, 'duplicate', -305, 22002"]
+--- out
+C -19425 22002
+[NULL value returned but no indicator variable supplied ]
+=== oni-029-packed a packed host variable: NULL, then a value (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 V pic s9(5)v99 comp-3 value 3.25.
+01 VE pic -(5)9.99.
+procedure division.
+exec sql declare C1 cursor for select V, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :V, :N end-exec
+@codes
+move N to E display "N " E
+exec sql fetch C1 into :V, :N end-exec
+move V to VE display "V " VE
+exec sql fetch C1 into :V, :N end-exec
+add 1 to V display "ADDED".
+stop run.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT V, N FROM T"
+rows = [[{ null = true }, 5], [1.5, 6], [{ null = true }, 8]]
+--- out
+SQL 0 22002 [W]
+N 5
+V 1.50
+--- told
+V is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-029-zoned a zoned host variable: NULL, then a value (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 V pic s9(5)v99 value 3.25.
+01 VE pic -(5)9.99.
+procedure division.
+exec sql declare C1 cursor for select V, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :V, :N end-exec
+@codes
+move N to E display "N " E
+exec sql fetch C1 into :V, :N end-exec
+move V to VE display "V " VE
+exec sql fetch C1 into :V, :N end-exec
+add 1 to V display "ADDED".
+stop run.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT V, N FROM T"
+rows = [[{ null = true }, 5], [1.5, 6], [{ null = true }, 8]]
+--- out
+SQL 0 22002 [W]
+N 5
+V 1.50
+--- told
+V is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+=== oni-030 the SQLCA of GEN-SQLCA (wyi1742952484157)
+--- status 1 dialect MF sql openesql compiled yes java refused
+@head-gen
+@items-only
+@fetch
+@codes
+move N to E display "N " E.
+display "D " D.
+stop run.
+--- input
+@null-first
+--- out
+SQL 0 22002 [W]
+N 5
+--- told
+D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+--- java
+not supported in Java: GEN-SQLCA of OpenESQL
