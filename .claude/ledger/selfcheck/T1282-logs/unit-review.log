@@ -163,3 +163,23 @@ test each_read_waits_by_its_own_retrylock_hrcdrhcdir5p_hhbuchcomp08_hrflrhexfh1t
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 170 filtered out; finished in 7.27s
 
 ##directives
+  Executable tests/directive_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e96fcf8c815e2c61/out/directive_cases-e96fcf8c815e2c61)
+     Running tests/directive_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e96fcf8c815e2c61/out/directive_cases-e96fcf8c815e2c61)
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test selection::selection_for_several_tables ... ok
+test check_tells_two_kinds_of_switches_hrcdrhcdir6v ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+test the_text_of_the_ir_names_another_remainder_hrcdrhcdir96 ... ok
+test check_and_lint_tell_what_cannot_be_in_set_hrcdrhcdir3r ... ok
+test check_and_lint_tell_never_directives_and_forms_hrcdrhcdircr_hrcdrhcdir43_guid_1deeb8cc_guid_6508fd4c ... ok
+test the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s ... ok
+test directive_cases has been running for over 60 seconds
+test directive_cases ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 92.32s
+##probe
+    Finished `dev` profile [optimized] target(s) in 0.09s
+status 3
+##end
+if.cbl:37:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068
+pool-run: sccache: Compile requests 179 Cache hits 135 Cache misses 0 Non-cacheable calls 38 

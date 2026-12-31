@@ -20,6 +20,8 @@ claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 
 ## Log
 
+- 2027-01-01 07:58 runtime-engineer: t1306 joined (9a8c027ded); rule, messages, guide in three languages, rows STR-371 to 418 and the sweep of 72 kinds as tests are written; program_headers and guide_source_units green, uncommitted. Changed against the design: the table has every section of the grammar; REPLACE and further paragraphs may follow text or REPLACE in area A (metadata), found by the sweep; with PROGID-COMMENT only a lost PROCEDURE DIVISION is told; flow, layout and uses tell the text.
+
 - 2027-01-01 06:19 internal-designer: return 3 answered, c6ec37afe6: STR-371 to 416; every rule in each source format (selfcheck/T1390-logs/fmt.log).
 
 - 2027-01-01 06:13 internal-designer: return 2 answered, b3af403c49: STR-371 to 410. For T1306: has_no_copy_in_comment_entries asks OSVS alone; DOSVS does the COPY too (HRLHLHDDVS01, HRLHLHCOMP02; selfcheck/T1390-logs/flags.log).

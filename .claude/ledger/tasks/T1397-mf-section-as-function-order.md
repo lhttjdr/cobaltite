@@ -30,11 +30,15 @@ phases: [study, design, code, unit]
 
 - 2027-01-01 07:11 feasibility-checker: study PASS for slice 1, points 1 to 8 of studies/T1397.md "Feasibility" binding; selfcheck/T1397-points.md. After T1339 and T1350.
 
+- 2027-01-01 07:57 internal-designer: no design; back to the study, as two of its facts do not hold. (1) The sections are not in 9.0 alone: the English pages of 11.0 and 12.0 have them (VC 12.0 en: ccl1742952179203, eqx1742953047483, ccu1742953068843, xgo1742952254119 format 4; VC 11.0 en: XRxNTV4Da4Nh5LKwV0UOBA, XeNgKpMpISqwaIxbLi1O8A); only 10.0 is without the marks, and `check --strict` tells the releases already (strict-mode.md). (2) A page tells the order: eqx1742953047483, "Where you have multiple functional performs specified in the same statement, the order of evaluation is not guaranteed. If those functional performs use the same working-storage or local storage items, results may be undesirable". To be decided by the study: does that hold for two sections in two simple conditions of one IF, against HRLHLHPDF60Q001 (from left to right); what it means for T1399 and T1400; and whether "used as a sending item" there still carries A1. One section behind AND or OR is not touched by it.
+
 ## Time
 
 - 2027-01-01 06:30 → 2027-01-01 07:11 feasibility-checker (counted in T1350)
 
 - 2027-01-01 06:11 → 06:20 runtime-engineer (study; the return of T1339 in between)
+
+- 2027-01-01 07:40 → 07:57 internal-designer, loop 1 design (stopped at the pages)
 
 ## Result
 
