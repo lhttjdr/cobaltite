@@ -1,6 +1,6 @@
 # Micro Focus: a program called by the name of its file
 
-Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1560 to CALLS-1599, CALLS-1656 to CALLS-1662, CALLS-1904, CALLS-1905 and CALLS-1940 to CALLS-1969, and GRF-142 and GRF-157 of [cases/graph-and-dataflow.tsv](cases/graph-and-dataflow.tsv). The letters of a name: [mf-names-of-programs.md](mf-names-of-programs.md). How a CALL works otherwise: [calls.md](calls.md).
+Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1560 to CALLS-1599, CALLS-1656 to CALLS-1662, CALLS-1904, CALLS-1905 and CALLS-1940 to CALLS-1971, and GRF-142 and GRF-157 of [cases/graph-and-dataflow.tsv](cases/graph-and-dataflow.tsv). The letters of a name: [mf-names-of-programs.md](mf-names-of-programs.md). How a CALL works otherwise: [calls.md](calls.md).
 
 ## Purpose and limits
 
@@ -24,13 +24,13 @@ Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1560 to CALLS-1599, CALLS-1656 
 `Program::file_name: Option<String>` of the IR, `ProgramMeta::file_name`, `Unit::file_name` of the semantics. One function gives it, `file_name` in `crates/cobaltite-semantics/src/build.rs`: the basename of the source with its letters, if all of this holds, else `None`.
 
 1. `types.programs-named-by-file` is true: Micro Focus.
-2. It is a program with a PROGRAM-ID, not contained, and no unit of the source is before it but prototypes, which are never executed. After a function or a class it is not the first.
+2. It is a program, not contained, and no unit of the source is before it but prototypes, which are never executed. After a function or a class it is not the first.
 3. `PROGID-INT-NAME` is not on. And `INT`, `GNT` and `OBJ` do not name another file (`INT` in `$SET`, where its page does not let it be, is taken with the warning `PRT003` and names it too: `apply_passing` of `settings.rs`; in `$SET` the three count only before the first program, and behind its beginning the program runs and the file keeps its name): the name behind the last `/` or `\`, without its extension, is the basename of the source, or there is none, as in `INT()` and `INT"lib/"` (HRCDRHCDIR3R (ED 2.1 ja)).
 4. The basename has no `.`, `/`, `\` or `$`: in a CALL these begin an extension, a folder or a variable.
 
 The source is the file given to the command. `base_of_file` takes the file of the first word, which is a copybook where `COPY` brings the PROGRAM-ID: both go to the outermost file of the chain of COPY statements.
 
-A program without PROGRAM-ID has the basename as its own name (CALLS-1356, 1357) and needs none of this.
+A program without PROGRAM-ID has the basename as its own name (HRLHLHPDFX01 (ED 2.1 en); CALLS-1356, 1357) and gets `file_name` too: `name_files` in `build.rs` does not ask for the paragraph. `by_file` never finds it by that, as it is found by its own name first; the rank below needs it (CALLS-1970).
 
 ## Which program
 
@@ -49,7 +49,7 @@ It is asked **last**: after programs and entry points by their names, a class ex
 
 ## Several programs of one name
 
-Two files with a program of one PROGRAM-ID, as `OLD.cbl` and its copy `NEW.cbl`, are no two programs of a run unit (HRLHLHCLANU008 (ED 2.1 en)), but only one of them is loaded: a program which is not is found "only by its filename" (`prcall` and `prwrit`; the page of Visual COBOL 12.0 on calling says the same). So `CALL "OLD"` is `OLD.cbl`.
+Two files with a program of one PROGRAM-ID, as `OLD.cbl` and its copy `NEW.cbl`, are no two programs of a run unit (HRLHLHCLANU008 (ED 2.1 en)), but only one of them is loaded. Of a program which is loaded when it is called, "the filename is used to identify it" (`prcall` 2.1.1.1 of Server Express 2.0, `prwrit` of Object COBOL 4.1); it "can be located only by its filename" (the page on calling of Visual COBOL 12.0). So `CALL "OLD"` is `OLD.cbl`.
 
 ### The rank
 
@@ -85,8 +85,7 @@ A CALL, a CANCEL or "invoke" of an `entryCallback` which finds a program **by it
 
 `not supported yet: CALL of OLD, the program of the file OLD, while this run has another program OLD, that of the file NEW: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own`
 
-- `CANCEL of` for a CANCEL. A namesake without a `file_name`, which only the main program can be, is `another program OLD` alone.
-- A program without a namesake, and a program without a `file_name`, need no check: the first lines of the function. The second one is only found where no other has the name.
+- `CANCEL of` for a CANCEL. A program without a namesake passes. Each namesake has a `file_name`: by condition 4 the name finds several programs else, before this is asked, also where the main program is the one without (CALLS-1971).
 - **Not by the name of the file.** `CALL "A"` and `CALL "B"` of two files with one PROGRAM-ID, and `CALL "NEW"` in the main program `OLD`, find one file each and run, as before the rank: the run-time system does not react to a second entry point of a name (`error_on_duplicate_entry_point`, HRRTRHRTCF1T (ED 11.0 ja), default FALSE). `CANCEL "NEW"` cancels `NEW` alone.
 - CHAIN ends all programs before its target starts, so nothing is there. Java does not execute CHAIN.
 
@@ -94,7 +93,7 @@ A CALL, a CANCEL or "invoke" of an `entryCallback` which finds a program **by it
 | --- | --- |
 | Run | `has_no_other(id, verb)` beside `has_one_name` in `interp/src/lib.rs`, before each `has_one_name` with `ByName::Own`: CALL, CANCEL, and `enter_callback` of `objects.rs` |
 | Compiled | the same in `native/src/programs.rs`: `cbl_loaded_as` with `by_name`, `cbl_cancel` behind the return for IBM, `enter_callback` of `objects/callbacks.rs`. The emitted code is as it is: `loaded_as` is there for each program with a `file_name` |
-| Java | `calls_own`, `cancels` and the own name in `files_called_back`: before the line for UCA083 one line `Cobol.LoadedAs.noOther("<class of the namesake>", "<text>");` for each namesake. `noOther` throws the text if `THERE` has the class. `start` notes the main program also if it has a namesake, not only with a `file_name` |
+| Java | `calls_own`, `cancels` and the own name in `files_called_back`: before the line for UCA083 one line `Cobol.LoadedAs.noOther("<class of the namesake>", "<text>");` for each namesake. `noOther` throws the text if `THERE` has the class. `start` is as it is: the main program is noted if it has a `file_name` |
 
 ### Names in an item in Java
 
@@ -132,6 +131,7 @@ They do not know `cobaltite-runtime` and have the rule themselves, as they have 
 
 - `docs/using/program-names.md`: a row in the first table for the copy (before, after); in "Without `AS`" that a program whose file has the name is taken; in "A program called by the name of its file" an example with `OLD.cbl` and `NEW.cbl`, the message of `no_other_copy` and its remedy, each run by a test; the row on two copies with one AS.
 - `docs/dialects/compatibility/README.md`: the sentence on the names of files, if it names what comes first; `docs/using/json.md`: `run.program.shared-name` where no file has the name.
+- The comment on `name_files`, which says that a program without PROGRAM-ID gets no name of a file.
 - `docs/evidence/micro-focus.md`, "Files": that the PROGRAM-ID of a program which is not loaded counts for nothing by those pages, and `prcall` 2.1.1.1 for a program which is linked.
 - The test `a_name_with_a_space_at_its_end` of `contained_calls.rs` ends with a run of `SEPA.cbl` and `TWO.cbl`, both `Sepa`: with the rank it displays `IN`. Its last assertion expects that, by intent; `Changed-results` names the program if the list of `three_ways` has it. The stop itself is held by CALLS-1953.
 
