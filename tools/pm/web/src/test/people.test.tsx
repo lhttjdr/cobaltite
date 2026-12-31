@@ -104,3 +104,12 @@ test("a name leads to the page of the member, a role to its members", async () =
 test("the id is proposed in pinyin, with the reading of a surname", async () => {
   expect([await idOf("魏澜"), await idOf("单雄"), await idOf("吕布"), await idOf("Ann Lee"), await idOf("")]).toEqual(["wei-lan", "shan-xiong", "lv-bu", "ann-lee", ""]);
 });
+
+test("the history tells the role once where the ledger gave no name, not the name of an agent", async () => {
+  const issue = answers["/api/issues/B309"] as typeof delivery;
+  const event = { at: 1, verb: "pass", role: { id: "rules-reviewer", label: "代码审查员" }, round: 1, text: "ok", cause: null, fault: null };
+  answers["/api/issues/B309"] = { ...issue, tasks: [{ ...issue.tasks[0]!, events: [{ ...event, by: "rules-reviewer-b" }] }] };
+  open("/issue/B309");
+  expect((await screen.findByRole("link", { name: "代码审查员" })).getAttribute("href")).toBe("/people#rules-reviewer");
+  expect(document.querySelector(".history")!.textContent).not.toContain("rules-reviewer-b");
+});

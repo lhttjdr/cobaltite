@@ -28,9 +28,17 @@ export async function get<T>(path: string): Promise<T> {
   return body as T;
 }
 
-/** The backlog comes in parts of 100; the filters of the screen need the whole. */
-async function wholeBacklog(): Promise<Backlog> {
+/** The parts behind the first one, and the change of the database with which they were read. */
+let rest: { change: number; count: number; after: string | null; issues: Backlog["backlog"]["issues"] } | null = null;
+
+/**
+ * The backlog comes in parts of 100; the filters of the screen need the whole. Each part costs the server the whole list, so those
+ * behind the first, where nothing is at work, are read again only after a change.
+ */
+export async function wholeBacklog(): Promise<Backlog> {
   const first = await get<Backlog>("/api/backlog");
+  const { count, after: begin } = first.backlog;
+  if (rest && rest.change === first.head.change && rest.count === count && rest.after === begin) return { ...first, backlog: { ...first.backlog, after: null, issues: [...first.backlog.issues, ...rest.issues] } };
   let { after } = first.backlog;
   const issues = [...first.backlog.issues];
   while (after) {
@@ -38,6 +46,7 @@ async function wholeBacklog(): Promise<Backlog> {
     issues.push(...next.backlog.issues);
     after = next.backlog.after === after ? null : next.backlog.after;
   }
+  rest = { change: first.head.change, count, after: begin, issues: issues.slice(first.backlog.issues.length) };
   return { ...first, backlog: { ...first.backlog, after: null, issues } };
 }
 

@@ -185,9 +185,12 @@ def build():
         T, unknown = tasks_of(id, steps, lines[id], [] if over else ag[id], True, [] if over else open_time)
         for k in sorted(set(unknown)): notices.append(dict(item=id, code="unknown_kind", text=f"台账里有一行“{k}”，这个事项没有这种作业。"))
         if over: T = {k: t for k, t in T.items() if t["events"]}
+        # The word of the PM, as the service takes it: what waits for the push is done, also without a line for each task.
+        told = was in ("merge-queue", "ready-to-merge") and not all(t["state"] in ("done", "out") for t in T.values())
+        if told: [t.update(state="done", holder=None) for t in T.values() if t["state"] != "out"]
         live = [t["state"] for t in T.values() if t["state"] != "out"]
         state = ("dropped" if was == "dropped" else "done") if over else ("ready" if TYPES[typ]["finish"] == "push" else "done") if live and all(x == "done" for x in live) else "doing" if any(x != "todo" for x in live) else "todo"
-        if was == "merge-queue" and state != "ready": notices.append(dict(item=id, code="file_ahead", text="台账写着待推送，但是还有作业没有通过的记录。"))
+        if told: notices.append(dict(item=id, code="file_ahead", text="台账写着待推送，但是还有作业没有通过的记录。"))
         depends = re.findall(r"T\d{4}", front(s, "depends"))
         batch = front(s, "batch")
         issues[id] = dict(id=id, title=front(s, "short") or title, type=typ, state=state, priority=front(s, "priority") or "medium", points=pts.get(id), estimate_h=number(front(s, "estimate_h")),
