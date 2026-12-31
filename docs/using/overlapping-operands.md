@@ -1,6 +1,6 @@
-# When a statement reads and changes the same storage (Micro Focus, IBM)
+# When two operands of a statement share storage (Micro Focus, IBM)
 
-What to change or set when a program stops because two operands of a statement share storage.
+What to change or set when a program stops because two operands of a statement share storage, also on IBM `INSPECT TALLYING` when the inspected item shares a byte with a text after `BEFORE` or `AFTER`.
 
 Related: [behaviour no manual settles](../unspecified-behaviour.md) · [semantic rules](../execution/semantic-rules.md) · [all docs](../README.md)
 
@@ -8,7 +8,7 @@ Related: [behaviour no manual settles](../unspecified-behaviour.md) · [semantic
 
 ## Which programs stop
 
-A statement stops the program when it reads one operand and changes another one, and the two have a byte in common: by `REDEFINES`, as a group and an item in it, by a reference modification or a subscript, or by an address. An item given twice to a `CALL` or `INVOKE` is one storage for both names of the called program or method: twice after `USING`, or after `USING` and after `RETURNING`. Micro Focus warns of `INVOKE … USING X RETURNING X` (`opusob` of Server Express 4.0 SP2). Micro Focus and IBM call the result undefined. The statements are:
+A statement stops the program when it reads one operand and changes another one, and the two have a byte in common: by `REDEFINES`, as a group and an item in it, by a reference modification or a subscript, or by an address. An item given twice to a `CALL` or `INVOKE` is one storage for both names of the called program or method: twice after `USING`, or after `USING` and after `RETURNING`. Micro Focus warns of `INVOKE … USING X RETURNING X` (`opusob` of Server Express 4.0 SP2). Micro Focus and IBM call the result undefined. On IBM only, `INSPECT TALLYING` also stops when the inspected item shares a byte with a text after `BEFORE` or `AFTER` (identifier-4), though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387); Micro Focus has no such rule for `TALLYING`. The statements are:
 
 - `MOVE`, `STRING`, `UNSTRING`, `INSPECT` and `INITIALIZE`;
 - `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and `COMPUTE`;
@@ -260,3 +260,78 @@ Move the parameter to an item of its own first. This shows `CDEFGHGH`:
            GOBACK.
        END PROGRAM AGAIN.
 ```
+
+## When INSPECT TALLYING shares storage
+
+`INSPECT TALLYING` stops the program when a pattern or a text after `BEFORE` or `AFTER` of one phrase shares a byte with a counter of another phrase. Two counters are no pair. On IBM only, it also stops when the inspected item shares a byte with a text after `BEFORE` or `AFTER` (identifier-4), though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387); Micro Focus has no such rule for `TALLYING`.
+
+This program stops:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COUNTERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TEXT-IN PIC X(8) VALUE "12131441".
+       01 COUNT-1 PIC 9 VALUE 0.
+       01 COUNT-X REDEFINES COUNT-1 PIC X.
+       01 COUNT-2 PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           INSPECT TEXT-IN TALLYING COUNT-1 FOR ALL "1"
+                   COUNT-2 FOR ALL COUNT-X
+           DISPLAY COUNT-1 COUNT-2
+           GOBACK.
+```
+
+with the message:
+
+```text
+not supported: INSPECT with COUNT-X and COUNT-1, which share storage, as the manual calls the result undefined
+```
+
+Give the pattern an item of its own; this shows `42`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COUNTERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TEXT-IN PIC X(8) VALUE "12131441".
+       01 COUNT-1 PIC 9 VALUE 0.
+       01 COUNT-X REDEFINES COUNT-1 PIC X.
+       01 COUNT-2 PIC 9 VALUE 0.
+       01 PATTERN-X PIC X VALUE "4".
+       PROCEDURE DIVISION.
+           INSPECT TEXT-IN TALLYING COUNT-1 FOR ALL "1"
+                   COUNT-2 FOR ALL PATTERN-X
+           DISPLAY COUNT-1 COUNT-2
+           GOBACK.
+```
+
+With `URR061=unguaranteed`, the program does the steps of the statement in order, each with what is in storage at that time: it reads all operands first, then compares the characters from the left with every phrase at each position in the order of the phrases, and gives the counters their numbers at the end. It warns and shows `40`, not `42`.
+
+On IBM only, this program stops:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. IBM-BEFORE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SS PIC X(8) VALUE "12131441".
+       01 PP REDEFINES SS PIC X.
+       01 CC PIC 9 VALUE 0.
+       01 DD PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           INSPECT SS TALLYING CC FOR ALL "1"
+                   DD FOR CHARACTERS BEFORE PP
+           DISPLAY CC DD
+           GOBACK.
+```
+
+with the message:
+
+```text
+not supported: INSPECT with PP and SS, which share storage, as the manual calls the result undefined
+```
+
+Micro Focus has no such rule: there it shows `40` without a message. On IBM, `URR061=unguaranteed` warns and shows `40`.

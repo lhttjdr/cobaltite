@@ -590,6 +590,11 @@ fn list_of_end<'a>(program: &'a Program, end: &'a End) -> List<'a> {
             arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).for_each(|a| inside(&a.place, &mut out));
             l.0.extend(out.into_iter().map(Check::Known));
         }
+        // CHAIN passes the values of its arguments to another program's header: each is read whole, as a MOVE sender.
+        End::Chain { program: name, arguments, otherwise: _ } => {
+            l.told(name);
+            arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).for_each(|a| l.used(&a.place));
+        }
         // The function looks at what is in its arguments, as far as it uses it; its result has no value yet.
         End::Activate { function: _, arguments, result: _, then: _ } => {
             l.0.extend(crate::undefined::call_uses(program, end));

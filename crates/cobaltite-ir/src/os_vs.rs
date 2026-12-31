@@ -357,6 +357,11 @@ fn walk(e: &mut Expression, s: &Statement, dmax: u32, is_top: bool, forms: &mut 
                  results (HRLHLPDF603S005)",
                 p.name
             )),
+            Kind::ExternalFloat(_) => Err(format!(
+                "not yet: arithmetic with the external floating-point item {}: {}",
+                p.name,
+                crate::external_float::ARITHMETIC
+            )),
             _ => Err(format!(
                 "computing with {}, which is not a numeric item, with ARITHMETIC\"OSVS\", as Appendix D of IBM VS COBOL for OS/VS \
                  (GC26-3857-3, p. 420) counts an operand with the value of its numeric PICTURE",

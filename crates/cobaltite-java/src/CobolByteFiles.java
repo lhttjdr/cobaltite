@@ -322,7 +322,12 @@ final class CobolByteFiles {
         if (file.isEmpty()) {
             return failed(NO_NAME);
         }
-        String found = names.placeOfRoutine(file, creating);
+        String found;
+        try {
+            found = names.placeOfRoutine(file, creating);
+        } catch (CobolFile.MappingStatus e) {
+            throw refusal("of a name which the mapping of file names gives no place, which is no file", name, page);
+        }
         if (found == null) {
             throw refusal("of a device or a command, which is no file", name, page);
         }

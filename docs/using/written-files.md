@@ -17,6 +17,7 @@ Related: [the output folder of analyze](../ai/graph-export/README.md#the-output-
 | `test` | the text report, the JUnit reports and, with `--coverage`, the file of coverage | they are such files |
 | `coverage report --format html` | `index.html`, `f0.html` and so on | they are such reports |
 | `coverage merge`, `coverage dump`, `coverage jacoco`, `run --coverage`, `COBALTITE_COVERAGE` | the file of coverage | it is a file of coverage |
+| a program in Java with `-Dcobaltite.record=<file>` | the [record](../execution/coverage.md#run-it-with-a-record), to which each run is added | it is such a record; else the run says so and goes on |
 | `compile -o <program>` | the program; `<program>.ll` with `--emit-llvm` | it is a program; it is LLVM IR of cobaltite |
 | `sql -o`, `probe <files> -o`, `coverage report -o` in the other formats | the file named | always, unless the command reads it |
 | `format` | the sources | always: that is what it is for. `--check` writes nothing |

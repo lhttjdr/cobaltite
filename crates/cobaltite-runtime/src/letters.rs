@@ -193,7 +193,7 @@ pub fn judge(look: &Look, by: By, goes_on: bool, is_entered: impl Fn(usize) -> b
     match (by, look.by(only)) {
         (By::Cancel, &Finding::Program(id)) if !is_entered(id) => Goes::Skips,
         // By the other reading the run would end here, so a program which works has this one.
-        (By::Call, _) if !goes_on => {
+        (By::Call | By::Chain, _) if !goes_on => {
             *settled = Some(only);
             Goes::By(only)
         }
@@ -239,6 +239,7 @@ fn statement(by: By) -> &'static str {
     match by {
         By::Call => "CALL of",
         By::Cancel => "CANCEL of",
+        By::Chain => "CHAIN of",
         By::Entry => "SET ... TO ENTRY",
         By::Address => "ADDRESS OF PROGRAM",
     }

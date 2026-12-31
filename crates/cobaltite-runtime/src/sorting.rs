@@ -76,6 +76,7 @@ fn compared<'a>(keys: &'a [SortKey], a: &[u8], b: &[u8]) -> Result<(Ordering, Op
                 let value = |bytes| n.get(bytes).map_err(|f| statements::why_not_read(f, &k.name, bytes));
                 n.order_of_keys((x, value(x)?), (y, value(y)?))
             }
+            Kind::ExternalFloat(_) => return Err(format!("not yet: SORT key {}, an external floating-point item: the page allows it (HRLHLHPDFC04, HRLHLHPDFA01)", k.name)),
             // By the exact values (HRLHLHPDFC04 of Micro Focus).
             Kind::Floating(f) => {
                 let value = |bytes| f.get(bytes).map_err(|f| statements::why_not_read(f, &k.name, bytes));

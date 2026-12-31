@@ -61,6 +61,16 @@ named! {
     }
 }
 named! {
+    /// Where the dialect has `ANY LENGTH` on a parameter of a program: not at all, only in a contained program, or also in an outermost one.
+    AnyLength {
+        NotTaken = "not-taken",
+        /// Only in a program which is in another one.
+        Contained = "contained",
+        /// Also in an outermost program.
+        Programs = "programs",
+    }
+}
+named! {
     /// What a comma between digits in subscripts is with DECIMAL-POINT IS COMMA.
     CommasInSubscripts { Separates = "separates", Decimal = "decimal", }
 }
@@ -148,6 +158,15 @@ named! {
     }
 }
 named! {
+    /// Whose rules the CHAIN statement and the CHAINING header of PROCEDURE DIVISION have.
+    Chain {
+        /// CHAIN is not executed.
+        Refused = "refused",
+        /// CHAIN passes control to another program as the main program of a new run unit.
+        MicroFocus = "micro-focus",
+    }
+}
+named! {
     /// Why CALL PROGRAM is refused.
     CallProgram {
         /// It is CHAIN, which is not executed.
@@ -205,6 +224,7 @@ of_dialect! {
     call_conventions: bool = "call-conventions", yes_or_no;
     omitted_arguments: OmittedArguments = "omitted-arguments", OmittedArguments::read;
     elements_as_numbers: ElementsAsNumbers = "elements-as-numbers", ElementsAsNumbers::read;
+    any_length: AnyLength = "any-length", AnyLength::read;
     omitted_and_instance_conditions: bool = "omitted-and-instance-conditions", yes_or_no;
     address_of_program: bool = "address-of-program", yes_or_no;
     commas_in_subscripts: CommasInSubscripts = "commas-in-subscripts", CommasInSubscripts::read;
@@ -242,6 +262,7 @@ of_dialect! {
     repeated_parameters: RepeatedParameters = "repeated-parameters", RepeatedParameters::read;
     most_parameters: Option<u32> = "most-parameters", most;
     call_program: CallProgram = "call-program", CallProgram::read;
+    chain: Chain = "chain", Chain::read;
     user_functions: bool = "user-functions", yes_or_no;
     user_functions_with_entcobol: bool = "user-functions-with-entcobol", yes_or_no;
     ssrange_2_checks_parts: bool = "ssrange-2-checks-parts", yes_or_no;

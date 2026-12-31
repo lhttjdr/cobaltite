@@ -3685,8 +3685,8 @@ END PROGRAM S.
 --- items
 program:M data:M/A=1 data:M/B=1 program:S data:S/P=1 data:S/Q=1
 === STR-189 CHAIN to a program with PROCEDURE DIVISION CHAINING (HRLHLHPDF601 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
---- not yet not supported: CHAIN "S" USING A
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: CHAIN is not executed yet
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.

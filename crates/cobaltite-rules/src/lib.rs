@@ -35,7 +35,7 @@ use std::sync::{Arc, OnceLock};
 pub use file::{check_format, files_read, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
 pub use layers::{has_releases, Has, Layers, Named, OfDirective, Origin};
-pub use run::{not_yet, point_of, Decided, NOT_YET, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, PerformsLeft, Pointed, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, Remainder, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SignOfZero, SizeErrors, Surroundings, VariableContents, NumvalFSign, FractionalPosition, NumvalComma, StringOperands, UnstringItems};
+pub use run::{not_yet, point_of, Decided, NOT_YET, FILE_RULES, IntoWithVarying, POINTS, AbbreviatedNot, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, PerformsLeft, Pointed, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, Remainder, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SignOfZero, SizeErrors, Surroundings, VariableContents, NumvalFSign, FractionalPosition, NumvalComma, StringOperands, UnstringItems};
 
 /// Which rule on BLANK WHEN ZERO, see [`Rules::page_of_blank_when_zero`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -863,6 +863,13 @@ impl Rules {
     /// Focus forbid them (GUID-7F6B6B3B, HRLHLHPDF40K, HRLHLHPDF40R, HRLHLHCLANU014F005).
     pub fn forbids_constants_which_change(&self) -> bool {
         options::is_micro_focus(self)
+    }
+
+    /// [MF] Whether an entry whose word behind the level-number is CONSTANT has no name, as the word is a reserved word from level 21 on
+    /// (fac1742952204520 of Visual COBOL 10.0 to 12.0). The source is Micro Focus: its words decide the parse, also with `--rules` of
+    /// an older release.
+    pub fn mf_constant_is_reserved(&self) -> bool {
+        self.source_is_of_micro_focus()
     }
 
     /// Whether a page tells what a comma or a period at the end of a picture is which has spaces and the period of the entry behind it:

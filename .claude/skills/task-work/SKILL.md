@@ -48,7 +48,7 @@ The points of the review are known before the work begins (user, 2026-12-30): `l
 
 ## Self-check with proof
 
-Logs of the commit: `selfcheck/T####-logs/tests.log`, `suites.log`, `unit.log`, `precheck.log` are of the last commit of code and green (`gate.py` refuses a red or older one); a log of controls has another name.
+Logs of the commit: `selfcheck/T####-logs/tests.log`, `suites.log`, `unit.log`, `precheck.log` are of the last commit of code and green (`gate.py` refuses a red or older one); a log of controls has another name. A log is the raw output of the command, never edited, shortened or written by you: a red line stays in it, followed by the rerun; a summary goes into the Result.
 
 The aim is a pass at the first review (user, 2026-12-30). The bar of the review does not move: the work before it does. Most returns had one of four causes which the author can find alone: another place answers the same question and was forgotten; a refusal stops valid programs; a refusal without a remedy, or with one that was never tried; a sentence about the code or a result which nobody checked.
 

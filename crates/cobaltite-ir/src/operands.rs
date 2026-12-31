@@ -1134,6 +1134,9 @@ impl Lowerer<'_> {
     /// register of 40 digits only for arithmetic expressions, arithmetic statements and comparisons. By default the
     /// refusal is that of the point.
     pub fn number_of(&self, value: Value, node: &Tree) -> Result<Expression> {
+        if let Some(p) = crate::external_float::value_external_float(&value) {
+            return error(node, crate::external_float::has_picture_refusal(self, p));
+        }
         if let Some(p) = self.floating_of_micro_focus(&value) {
             let place = format!("not supported: {} here, as it is not known how Micro Focus converts COMP-1 and COMP-2", p.name);
             // Refused at every level, so the program gets no warning of an accepted point.
@@ -1150,6 +1153,9 @@ impl Lowerer<'_> {
     /// unless explicitly allowed by the rules for a specific COBOL verb" (HRLHLHCLANU941), so a COMP-1 or COMP-2 item is
     /// refused at every level, whatever point UAR001 says.
     pub(crate) fn integer_of(&self, value: Value, node: &Tree) -> Result<Expression> {
+        if let Some(p) = crate::external_float::value_external_float(&value) {
+            return error(node, crate::external_float::has_picture_refusal(self, p));
+        }
         if let Some(p) = self.floating_of_micro_focus(&value) {
             return error(node, format!("not supported: {} here, as a COMP-1 or COMP-2 item cannot be used where an integer is required (HRLHLHCLANU941)", p.name));
         }
@@ -1159,6 +1165,9 @@ impl Lowerer<'_> {
     /// An item which a statement changes as an integer (SET UP BY): [MF] not a COMP-1 or COMP-2 item, at every level of
     /// UAR001 (HRLHLHCLANU941, see [`integer_of`](Self::integer_of)).
     pub(crate) fn integer_receiver(&self, place: &Place, node: &Tree) -> Result<()> {
+        if crate::external_float::place_external_float(place) {
+            return error(node, crate::external_float::has_picture_refusal(self, place));
+        }
         if is_floating(place) && self.rules.precision == Precision::Forty {
             return error(node, format!("not supported: {} here, as a COMP-1 or COMP-2 item cannot be used where an integer is required (HRLHLHCLANU941)", place.name));
         }
@@ -1168,6 +1177,9 @@ impl Lowerer<'_> {
     /// A number which a statement other than an arithmetic one changes (PERFORM VARYING): [MF] not a COMP-1 or COMP-2
     /// item, at every level of UAR001 (see [`number_of`](Self::number_of)).
     pub(crate) fn changed_number(&self, place: &Place, node: &Tree) -> Result<()> {
+        if crate::external_float::place_external_float(place) {
+            return error(node, crate::external_float::has_picture_refusal(self, place));
+        }
         if is_floating(place) && self.rules.precision == Precision::Forty {
             self.number_of(Value::Operand(Operand::Item(place.clone())), node)?;
         }
@@ -1384,7 +1396,7 @@ pub(crate) fn as_number(value: Value, node: &Tree) -> Result<Expression> {
         Value::Expression(e) => Ok(e),
         Value::Operand(Operand::Number(n, _)) => Ok(Expression::Number(n)),
         Value::Operand(Operand::Figurative(Figurative::Zero)) => Ok(Expression::Number(Decimal::ZERO)),
-        Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) => Ok(Expression::Item(p)),
+        Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_)) => Ok(Expression::Item(p)),
         Value::Operand(_) | Value::Address(_) => error(node, format!("{} is not a number", upper(node))),
     }
 }

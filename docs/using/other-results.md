@@ -100,6 +100,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | `check` and `lint` of programs with a number of bytes | Findings were left out | They are told, and `check` can end with 1 | Correct what is told |
 | The graph | `usage` was `other`; ids of methods had the USAGE as written | `binary`, `native-binary`; `BINARY(4)` | Write the base layer again |
 | GnuCOBOL: an item of `COMP-X` whose use is refused, as `01 A PIC 9(4) COMP-X` | The message named the usage `CompX` | It names `COMP-X`, as the program writes it | Nothing |
+| Micro Focus from level 23: [`SET … AS` with the name of a `TYPEDEF`](#as-with-a-typedef-in-set) | Refused with `the types must match`, unless the name began with a word such as `TYPE` | It runs | None |
 
 ## More than 30 digits on the way
 
@@ -1349,3 +1350,44 @@ In its place `01 N PIC S9(9) COMP-5 (4).` runs and shows `+0000000007`. With `--
 
 In its place `05 VL PIC S9(4) COMP-5 (2).` runs and shows `RAN`. With `--unspecified USQ145=unguaranteed` the warning `USQ145` is given and the program runs: SQLLIB gets the bytes as they are, and a length of 1 is 256 for it. An item without a number is `USQ053`.
 
+## AS with a TYPEDEF in SET
+
+**`AS` behind a pointer or `ADDRESS OF` gives it the type of the other pointer, whatever the name of the `TYPEDEF`** (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0). It can be behind a qualified pointer, one with a subscript and the receiver too:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COERCED.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KIND1 TYPEDEF.
+          03 C-1 PIC X(10).
+       01 KIND2 TYPEDEF.
+          03 C-1 PIC X(10).
+       01 P1 POINTER KIND1.
+       01 P2 POINTER TO KIND2.
+       01 PG.
+          03 PQ POINTER KIND1 OCCURS 3.
+       01 G KIND1.
+       PROCEDURE DIVISION.
+           MOVE "0123456789" TO C-1 OF G
+           SET P1 TO ADDRESS OF G
+           SET P2 TO P1 AS KIND2
+           DISPLAY C-1 AT P2
+           SET P2 TO ADDRESS OF G AS KIND2
+           DISPLAY C-1 AT P2
+           SET PQ(2) TO P1
+           SET P2 TO PQ OF PG(2) AS KIND2
+           DISPLAY C-1 AT P2
+           STOP RUN.
+       END PROGRAM COERCED.
+```
+
+It shows:
+
+```text
+0123456789
+0123456789
+0123456789
+```
+
+Without `AS` the program is refused, as `P2` points to `KIND2` and `P1` to `KIND1`. A name which is no `TYPEDEF` is refused with `there is no TYPEDEF KIND3 in this program for AS`.

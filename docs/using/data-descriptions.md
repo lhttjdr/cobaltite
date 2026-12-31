@@ -13,9 +13,10 @@ If a copybook of the program is missing, the messages are only warnings of `chec
 | The program has | Older builds | Now it is refused with | What to do |
 | --- | --- | --- | --- |
 | A statement which changes an item with `CONSTANT`. Also: `CALL … RETURNING` it, `FILE STATUS`, `CRT STATUS`, `USING` or `TO` in a screen, and `PROCEDURE DIVISION USING` or `ENTRY … USING` one of the `WORKING-STORAGE SECTION` or the `FILE SECTION` | The item was changed | `K cannot be given a value, as it is described with CONSTANT` | Leave `CONSTANT` out, or [change a copy](#a-constant-which-is-changed). Describe a parameter in the `LINKAGE SECTION` |
-| A change of an item whose elementary `TYPEDEF` has `CONSTANT`, of a group with it, or of a redefinition of it | The item was changed | `U cannot be given a value, as its type T is described with CONSTANT` | Leave `CONSTANT` out of the type, or change the other items of the group one by one |
+| A change of an item whose elementary `TYPEDEF` has `CONSTANT`, of a group with it (but not by `INITIALIZE` where no other item shares the constant's storage), or of a redefinition of it | The item was changed | `U cannot be given a value, as its type T is described with CONSTANT` | Leave `CONSTANT` out of the type, or change the other items of the group one by one |
+| `INITIALIZE` of a group with an item of an elementary type with `CONSTANT` and another item which shares its storage, as `V0 PIC X`, `V1 REDEFINES V0 USAGE T`, `V2 PIC X` | The bytes of the constant changed through the other item | `V0 cannot be given a value, as V1, which shares its storage and whose type T is described with CONSTANT, would change` | Leave `CONSTANT` out of the type, or initialize the items beside `V1` one by one (`V2`) |
 | `SET ADDRESS OF L TO ADDRESS OF K`, with `CONSTANT` at `K` | `L` had the storage of the constant | `the address of K cannot be given to L, as K is described with CONSTANT` | Move `K` to another item, and take the address of that |
-| `CONSTANT` below level 01, in another section, without `VALUE`, or with `COMP-1`, `COMP-2`, `PIC 1`, a pointer, `REDEFINES`, `EXTERNAL-FORM`, an index-name, `THREAD-LOCAL` or a table in a table | An item as without the word | `K cannot have CONSTANT, as it has no VALUE`, or another reason | What the message says: mostly, leave `CONSTANT` out or give `VALUE` |
+| `CONSTANT` below level 01 with a name (`05 CONSTANT` at level 21 on has no name and is no constant, see below), in another section, without `VALUE`, or with `COMP-1`, `COMP-2`, `PIC 1`, a pointer, `REDEFINES`, `EXTERNAL-FORM`, an index-name, `THREAD-LOCAL` or a table in a table | An item as without the word | `K cannot have CONSTANT, as it has no VALUE`, or another reason | What the message says: mostly, leave `CONSTANT` out or give `VALUE` |
 | `REDEFINES` of an item with `CONSTANT` | It lay on the constant | `B cannot redefine K, which is described with CONSTANT` | Leave out one of the two clauses: the word `CONSTANT`, or `REDEFINES`, and move the constant to the other item |
 | `REDEFINES` with an item between it and its object | It lay on its object | `C cannot redefine A, as B, which is between the two, has storage of its own` | [Put it right behind the object](#redefines-behind-another-item) |
 | `VALUE` at an item with `REDEFINES`, or at one in it. Not the `VALUE` of a condition-name (level 88) | It was written over the first value of the redefined item. In the `LINKAGE SECTION` only `INITIALIZE … TO VALUE` of the item used it | `C cannot have VALUE, as B, which it is in, redefines A` | [What the message says](#value-in-a-redefinition): `MOVE`, or `VALUE` at the item with the same bytes |
@@ -26,17 +27,34 @@ If a copybook of the program is missing, the messages are only warnings of `chec
 | `LENGTH OF`, `SIZE OF` or `START OF` an item which comes later | The value of that item | `L has LENGTH OF G, which is described only after it` | Put the level 78 behind the item |
 | A level 78 which is used before its entry, in `VALUE`, a condition-name, a file description, `SELECT`, a screen or another level 78 | Its value | `K is used before it has been described` | Put its entry before, or write the value. For a file description, a `WORKING-STORAGE SECTION` before the `FILE SECTION` can have it; in the `ENVIRONMENT DIVISION` only the value can stand |
 
-With an item whose type has `CONSTANT` these run as before:
+With an item whose elementary type has `CONSTANT` these run (a group type with `CONSTANT` is the point `UDT075` in the table below):
 
 - `READ` of a file whose record has such an item, and a `MOVE` to another record of that file. The item can change then;
-- `INITIALIZE` of a group where nothing is written into the constant: it is `FILLER`, or of another category than the one after `REPLACING`, or with `ALL TO VALUE` only the group has a `VALUE` (HRLHLHPDF90B);
-- a part of the group, `MOVE … TO V(1:3)`, and a change through a pointer. The item changes.
+- `INITIALIZE` of a group, with every phrase: the constant keeps its value, and the other items are initialized, as what cannot be the receiving item of a `MOVE` is left out (HRLHLHPDF90B). It is refused only where another item of the group shares its storage, with the message in the table above; a group type with `CONSTANT` is refused as `UDT075`;
+- a part of the group, `MOVE … TO V(1:3)`, and a change through a pointer. The item changes;
+- an entry `05 CONSTANT PIC X VALUE "Q"` at level 21 on, which has no name: the rules of `CONSTANT` treat the word behind the level-number as the name, so no rule for `CONSTANT` applies, and `INITIALIZE G WITH FILLER` initializes it as the FILLER it is.
 
-## What Cobaltite does not do yet
+## An item with the name CONSTANT
 
-`INITIALIZE` of a group which has an item of a type with `CONSTANT` is valid: the constant keeps its value, and the other items are initialized (HRLHLHPDF90B). Older builds changed the constant. Cobaltite does not carry this out yet, and refuses the program with `not yet: INITIALIZE of V, in which V1 would have to keep its value`.
+**From level 21 of Micro Focus on, `01 CONSTANT` is an item without a name**: `CONSTANT` is a reserved word (the tables of Visual COBOL 10.0 to 12.0, fac1742952204520), so the word is the clause. A statement which names the item is refused:
 
-- Initialize the other items of the group by their names: `INITIALIZE V2`.
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STATES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CONSTANT PIC X(4) VALUE "OPEN".
+       PROCEDURE DIVISION.
+           DISPLAY CONSTANT
+           STOP RUN.
+```
+
+`CONSTANT is not defined: the word is reserved from level 21 on (fac1742952204520), so 01 CONSTANT is an item without a name: give the item another name, or write $SET REMOVE"CONSTANT" before the program`
+
+- Give the item another name.
+- Or write `$SET REMOVE"CONSTANT"` before the program: then the word is a name again.
+- Below level 21, as with `--dialect MF:VC-2.3`, the program runs as it is.
+- With `--dialect MF` and `--rules` of an older release (a rule file with `syntax = "MF:VC-2.3"`), the source is still Micro Focus at the latest level: the word is reserved and the message is told. For the older words write `--dialect MF:VC-2.3`: the program runs as it is.
 
 ## What no manual settles
 

@@ -518,6 +518,15 @@ def on_windows(path, text, added):
             + [f"{path}:{n}: a status of 128 or more: Windows gives the whole return code, others its low 8 bits" for n in bits[:1]])
 
 
+# Names which Windows keeps for devices, with any extension, and characters and ends which it does not take: with one such
+# file the whole repository cannot be checked out there.
+NOT_ON_WINDOWS = re.compile(r"""(?:^|/)(?:con|prn|aux|nul|com\d|lpt\d)(?:\.[^/]*)?(?:/|$)|[<>:"|?*\\]|[ .](?:/|$)""", re.IGNORECASE)
+
+
+def names_for_windows(paths):
+    return [f"{path}: Windows has no file of this name, and the checkout fails there: give it another" for path in paths if NOT_ON_WINDOWS.search(path)]
+
+
 def notes(change):
     """What is no fault, but goes into the report."""
     ends = [n for path in sorted(change.files) for n in line_ends(path, change.new(path), change.added.get(path, set()))]
@@ -550,6 +559,7 @@ def sources_without_tests(change):
 
 def text_checks(change, is_batch=False):
     out = languages(change)
+    out += names_for_windows(git("ls-tree", "-r", "--name-only", "-z", change.head).split("\0"))
     out += form_checks(change)
     out += list_checks(change, is_batch)[0]
     for path in change.files:

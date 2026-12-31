@@ -14,11 +14,16 @@ other dialects.
   programs, from its manuals ([RM-run.toml](../../../crates/cobaltite-rules/rules/RM-run.toml)); the others, such as how
   many digits intermediate results keep, are not told there, so its programs are still refused, with the names of
   these rules.
-- `--dialect HITACHI` and `--dialect FUJITSU` have one rule for executing programs each, `run.communication`, from
-  their manuals ([HITACHI-run.toml](../../../crates/cobaltite-rules/rules/HITACHI-run.toml),
-  [FUJITSU-run.toml](../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)): neither has the communication module of the
-  standard. Hitachi's `CD`, `SEND` and `RECEIVE` belong to OpenTP1, of which only the `CALL` interface is executed ([input.md](../../using/input/README.md#opentp1)), not these statements. The other rules are not
-  known yet, so their programs are still refused, with the names of these rules.
+- `--dialect HITACHI` has its rules for executing programs from its manuals and the standard which they name
+  ([HITACHI-run.toml](../../../crates/cobaltite-rules/rules/HITACHI-run.toml),
+  [HITACHI.toml](../../../crates/cobaltite-rules/rules/HITACHI.toml)): programs execute for the rules which have
+  values, files are not done yet and a program with a file is refused until its file rules have values, and what depends
+  on a rule without a value is refused with its name and page. `run.communication` is `"none"`: Hitachi's `CD`, `SEND`
+  and `RECEIVE` belong to OpenTP1, of which only the `CALL` interface is executed
+  ([input.md](../../using/input/README.md#opentp1)), with the rules of another dialect such as `MF`, not these statements.
+- `--dialect FUJITSU` has only `run.communication` from its manuals
+  ([FUJITSU-run.toml](../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)): it has no communication module of the
+  standard. The other rules are not known yet, so its programs are still refused, with the names of these rules.
 
 Where IBM and GnuCOBOL differ is listed in
 [run.rs](../../../crates/cobaltite-rules/src/run.rs). Invalid numbers and subscripts out
@@ -354,9 +359,9 @@ characters of one byte into them in a `MOVE` from other items, but of two bytes 
 
 ### National and DBCS items of other dialects
 
-The manuals of NetCOBOL and COBOL2002 tell which encoding national items take: a compiler option chooses Shift_JIS or UTF-16 (UTF-32 for NetCOBOL), so a program does not tell it by itself. Cobaltite executes none of them: `cobaltite run` refuses the programs of NetCOBOL and COBOL2002 as a whole (`FUJITSU-run.toml`, `HITACHI-run.toml`), and ACUCOBOL-GT, RM/COBOL and the standard of 1985 have no national items. The search is in [evidence.md](../../evidence/README.md#national-items-of-other-dialects).
+The manuals of NetCOBOL and COBOL2002 tell which encoding national items take: a compiler option chooses Shift_JIS or UTF-16 (UTF-32 for NetCOBOL), so a program does not tell it by itself. Cobaltite executes none of these national items: `cobaltite run` refuses the programs of NetCOBOL as a whole (`FUJITSU-run.toml`), COBOL2002 programs execute by its rules but their national items are still refused at the item (`-UniObjGen`), and ACUCOBOL-GT, RM/COBOL and the standard of 1985 have no national items. The search is in [evidence.md](../../evidence/README.md#national-items-of-other-dialects).
 
-Where a program of these dialects gets as far as its national or DBCS items, because a rule file fills in the rules for executing programs, the refusal says which rule of the dialect is missing (`crates/cobaltite-ir/src/national.rs`, tests in `crates/cobaltite-interp/tests/national.rs`):
+Where a program gets as far as its national or DBCS items — for COBOL2002 with its rules, and for the others where a rule file fills in the rules for executing programs — the refusal says which rule of the dialect is missing (`crates/cobaltite-ir/src/national.rs`, tests in `crates/cobaltite-interp/tests/national.rs`):
 
 - NetCOBOL: the clause `ENCODING` or the option `ENCODE`, and the platform of its default; the rules of Cobaltite have neither.
 - COBOL2002: the option `-UniObjGen` (and `-UniEndian`); without it only an example tells the national space.
@@ -565,9 +570,19 @@ their bytes is that of `COMP-5` (see above).
 
 `USAGE EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER` of Micro Focus are refused;
 `THREAD-POINTER` is as long as an address (note ⁶). No manual tells the size of the others: neither the `USAGE` clause of Visual COBOL and Enterprise
-Developer 3.0 to 11.0, nor that of Net Express 3.1 and 4.0 or Server Express 2.0. The pages on the routines
-`CBL_EVENT_OPEN` and the like are not among those we have. Their `OPEN`, `CLOSE`, `SET` and `WAIT` also need
-the threads of the run-time system, and so do `START` and `WAIT` with a `THREAD-POINTER`.
+Developer 3.0 to 11.0, nor that of Net Express 3.1 and 4.0 or Server Express 2.0, nor the pages of the library routines
+which take such handles ([evidence](../../evidence/README.md#mf-sync-pointer-size)).
+
+Threads of Micro Focus are not executed:
+
+- `OPEN`, `SET` and `WAIT` with an item of one of these four usages are refused before the run, as the item has no size.
+- `START` of a thread and `WAIT` with a `THREAD-POINTER` are refused before the run. `START N` and `START PP`, with a
+  program-name in an item or a procedure pointer, are valid (HRLHLHPDFC05), but are taken for the `START` of a file: the
+  message is `N is not a file`.
+- A `CALL` of a routine whose name begins with `CBL_EVENT_`, `CBL_MUTEX_`, `CBL_SEMAPHORE_`, `CBL_MONITOR_` or `CBL_THREAD_` is told by a
+  warning before the first statement, and the run ends there ([library routines](../../using/library-routines.md)).
+- The `THREAD-LOCAL-STORAGE SECTION` of a program is executed as `WORKING-STORAGE` (HRLHLHPDF304); that of a method is
+  not yet, and is refused before the run.
 
 Addresses are those of the interpreter, not of a computer: a number in the bytes of the item, so that it is kept by
 `MOVE` of a group or a file.
@@ -1070,10 +1085,19 @@ Object COBOL 4.1 (`MF:OC-4.1`) has a procedure of its own (2.3 of its fhname):
 - only the first element, by `dd_` or `DD_` with `.` written `_`, and with `ASSIGN TO EXTERNAL` by the element
   alone;
 - a name which starts with the separator, `-` or a digit is not mapped;
+- `$` first forces the mapping (2.3.5): `"$file1"` is at `dd_file1` or `DD_file1`, then `$file1`; with none of
+  them the OPEN gives 35 and no file is made. Only a leading `$` is special; `x/$y` maps `x` alone;
+- a value of `dd_` with `;` is a list of paths (2.3.1): the first path which has the file, else the first, also for
+  OPEN I-O, OUTPUT and EXTEND, which make a file in none in the first directory; COBDATA does not apply to a path
+  with a separator;
 - an EXTERNAL name is mapped by what follows its final hyphen ("only the last element of the filename following
-  the final hyphen is significant", 2.3.2), so `UT-S-MASTER` is at `dd_MASTER`;
-- refused: `$`, of which the page tells nothing; an EXTERNAL name with a hyphen which no variable maps, as the page
-  does not tell what file it is then; and `dd_` and `DD_` both set, to different paths.
+  the final hyphen is significant", 2.3.2), by `dd_` or `DD_`, then its `$` variable, then the variable, so
+  `UT-S-MASTER` is at `dd_MASTER`;
+- refused: a value of `$` with a list (`;`), a pipe or `&`, with the sentence of 2.3.5; `$file1` with only
+  `file1` set, as the page does not look for `file1` while later pages do; `$` alone or `$dir/file1`; a list with
+  an empty entry before the last, or one which ends with `;` where the file is only at the name without the
+  element; a bare path in a list while COBDATA is set; an EXTERNAL name with a hyphen which no variable maps; and
+  `dd_` and `DD_` both set, to different paths.
 
 COBOL 3.2 (`MF:COBOL-3.2`) has a procedure of its own too, on UNIX: "Operation" in chapter 11, External File-name Mapping,
 p. 51 of the Micro Focus COBOL System Reference Volume 1 (HP B2433-90044, Issue 2 April 1994, the book which `main.1`
@@ -1085,9 +1109,11 @@ substance, with these differences:
   "If no file is found, the first directory is used if a file is to be created", p. 72). The search is the same for every open mode, EXTEND
   included: p. 72 gives it without a mode; p. 51 says multiple paths are "for files OPENed for INPUT or I/O", but its
   next sentence makes them for OUTPUT too.
-- `ASSIGN TO EXTERNAL`: the variable is what follows the final hyphen (`a-b-c-defg` is at `dd_defg`, then `defg`).
-- `$` first forces the mapping: `"$file1"` is at `dd_file1` or `DD_file1`, and without them the OPEN gives 35 ("file
-  not found"), as the page says the unmapped name is not looked for.
+- `ASSIGN TO EXTERNAL`: the variable is what follows the final hyphen (`a-b-c-defg` is at `dd_defg`, then `$defg`,
+  then `defg`).
+- `$` first forces the mapping: `"$file1"` is at `dd_file1` or `DD_file1`, then `$file1`, and without them the
+  OPEN gives 35 ("file not found"), as the page says the unmapped name is not looked for. The value must be one
+  file name: a `:` list, a pipe or `&` is refused with the sentence of p. 51.
 - A variable which is empty maps nothing ("the contents of this are not set").
 - COBDATA, `:directory:directory...`, is used only when no variable maps the name ("The full mapping order for
   files is: 1. Any dd_ or cobcap environment mappings 2. Any ASSIGN TO EXTERNAL mappings 3. Any COBDATA environment
@@ -1100,10 +1126,10 @@ Refused with `MF:COBOL-3.2`, at the OPEN, saying why:
 
 - Another platform than UNIX, or one which is not known: the book is of UNIX.
 - `dd_` and `DD_` both set, to different paths.
-- `$` with a path list, or before a name with `/` ("supported only when mapping is to a file-name"); `$file1` or
-  `file1` set while `dd_file1` is not, as the page names "$file1" without telling what it holds.
-- An EXTERNAL name with a hyphen which no variable maps, and one whose `$` variable is set ("$filename environment
-  variables", whose meaning the page does not tell).
+- `$` with a path list, a pipe or `&` in its value, or before a name with `/` ("supported only when mapping is to
+  a file-name"); `file1` set while `dd_file1`, `DD_file1` and `$file1` are not, as the page does not look for
+  `file1` while later pages do.
+- An EXTERNAL name with a hyphen which no variable maps.
 - An empty path in a list for a name of one element; a path list while COBDATA is set.
 - A name which `dd_` maps to a relative path that is not in the current directory but in another directory of
   COBDATA, as p. 72 does not tell whether COBDATA also applies to it; COBDATA which does not begin with `:` ("the
@@ -1115,14 +1141,16 @@ Refused with `MF:COBOL-3.2`, at the OPEN, saying why:
   environment variables before those of cobconfig.
 
 Level 10 alone (`MF:LEVEL-10`) is COBOL 3.2 or Object COBOL 4.1: a name is opened only if both procedures give the same
-file, and otherwise refused, asking for the product (`MF:COBOL-3.2` or `MF:OC-4.1`).
+file (or the same status 35 for `$` without a variable), and otherwise refused, asking for the product (`MF:COBOL-3.2` or
+`MF:OC-4.1`).
 
 Java does not have the procedure of 3.2 yet: a file of `MF:COBOL-3.2` or of level 10 alone is refused when the program is
 translated.
 
-Tests: `mapping_of_cobol_3_2_bb243390044_15145_51` of `cobaltite-runtime`, the programs of
-`micro_focus_3_2_files` of `cobaltite-interp`, and `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`
-of `cobaltite-java`.
+Tests: `mapping_of_cobol_3_2_bb243390044_15145_51` and `mapping_by_version` of `cobaltite-runtime`, the programs of
+`micro_focus_3_2_files` of `cobaltite-interp`, `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`,
+`path_lists_bkfhfhnames009` and `external_names_of_object_cobol_4_1` of `cobaltite-java`, and the programs of
+`files_as_the_guide_tells` of `cobaltite-cli`.
 
 Level 11 alone (`MF:LEVEL-11`) is Net Express 3.0 and 3.1 on Windows and Server Express 2.0 and 2.2 on UNIX: the platform
 of the rules tells which.
@@ -1855,7 +1883,7 @@ code) pin it.
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `STOP` with a literal, `GOBACK` | ✔ |
 | `CORRESPONDING` for `MOVE`, `ADD` and `SUBTRACT` | ✔ not if one of the items has a name which is there more than once, nor if one of the moves is not permitted |
 | `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. For IBM and the standard, sections from 50 are as at first each time control comes from a section with another number, except when it comes back from a `PERFORM` in them. For GnuCOBOL they stay as they were |
-| `STRING`, `UNSTRING`, `INSPECT` | ✔ `STRING` and `UNSTRING` evaluate subscripts, reference modification, lengths and functions once at the beginning for IBM, ISO 1985 and Micro Focus, and as cobc 3.2 for GnuCOBOL; `INSPECT TALLYING` likewise, and for RM/COBOL as for IBM ([guide](../../using/string-subscripts.md)). The item of `INSPECT TALLYING` can be a function. `INSPECT` with `TRAILING`: Micro Focus from level 16 (HRLHLHPDF90C, format 5) and GnuCOBOL; not that of RM/COBOL 12, whose `BEFORE` and `AFTER` count from the end; for Micro Focus not `STRING` into a group, a `POINTER` too small for the text, nor `DELIMITER IN` and `COUNT IN` without `DELIMITED BY`, which its manual forbids; for IBM, ISO 1985 and RM/COBOL what their pages forbid, and for ISO 1985 and RM/COBOL no part of an item as the target of `STRING` or the sender of `UNSTRING` ([what to change](../../using/strings-functions.md)). `UNSTRING` of a function: Micro Focus, IBM, ISO 1985 and GnuCOBOL; into a number of any `USAGE`: Micro Focus and GnuCOBOL. Operands which share storage are refused by default for Micro Focus and IBM, as their manuals call the result undefined (`URR061`, HRLHLHDPF60RU031, also `MOVE`, arithmetic, `INITIALIZE`, `INTO` and `FROM`; [which go on](../../using/overlapping-operands.md)) |
+| `STRING`, `UNSTRING`, `INSPECT` | ✔ `STRING` and `UNSTRING` evaluate subscripts, reference modification, lengths and functions once at the beginning for IBM, ISO 1985 and Micro Focus, and as cobc 3.2 for GnuCOBOL; `INSPECT TALLYING` likewise, and for RM/COBOL as for IBM ([guide](../../using/string-subscripts.md)). The item of `INSPECT TALLYING` can be a function. `INSPECT` with `TRAILING`: Micro Focus from level 16 (HRLHLHPDF90C, format 5) and GnuCOBOL; not that of RM/COBOL 12, whose `BEFORE` and `AFTER` count from the end; for Micro Focus not `STRING` into a group, a `POINTER` too small for the text, nor `DELIMITER IN` and `COUNT IN` without `DELIMITED BY`, which its manual forbids; for IBM, ISO 1985 and RM/COBOL what their pages forbid, and for ISO 1985 and RM/COBOL no part of an item as the target of `STRING` or the sender of `UNSTRING` ([what to change](../../using/strings-functions.md)). `UNSTRING` of a function: Micro Focus, IBM, ISO 1985 and GnuCOBOL; into a number of any `USAGE`: Micro Focus and GnuCOBOL. Operands which share storage are refused by default for Micro Focus and IBM, as their manuals call the result undefined (`URR061`, HRLHLHDPF60RU031, also `MOVE`, arithmetic, `INITIALIZE`, `INTO` and `FROM`; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), though neither is changed, Enterprise COBOL 6.4 Language Reference, PDF p. 387; [which go on](../../using/overlapping-operands.md)) |
 | `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
 | `DISPLAY` | ✔ for Micro Focus not of `COMP-X` with a sign, nor of `COMP-3` with a sign with [directives of the mainframe, or its dialects before 4.0](../../using/numbers.md#comp-3-with-directives-of-the-mainframe) (`UDT078`) |
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources, others as described by `--input` |

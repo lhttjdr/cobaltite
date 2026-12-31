@@ -1,8 +1,8 @@
-# 1 つの文が同じ記憶域を読んで変えるとき（Micro Focus、IBM）
+# 2 つの作用対象が記憶域を共有するとき（Micro Focus、IBM）
 
 この文書は英語版 [`docs/using/overlapping-operands.md`](../../using/overlapping-operands.md) の翻訳です。正式なのは英語版です。
 
-文の 2 つの作用対象が記憶域を共有するためにプログラムが止まるとき、何を直し、何を設定するか。
+文の 2 つの作用対象が記憶域を共有するためにプログラムが止まるとき、何を直し、何を設定するか。IBM のみ、`INSPECT TALLYING` では被検査項目が `BEFORE` または `AFTER` の後ろのテキストとバイトを共有するときも止まります。
 
 関連：[マニュアルが定めていない動作](../unspecified-behaviour.md) · [ファイルに書かれた意味の規則](../execution/semantic-rules.md) · [文書の目次](../README.md#文書の目次)
 
@@ -10,7 +10,7 @@
 
 ## 止まるプログラム
 
-文が 1 つの作用対象を読んで別の作用対象を変え、その 2 つに共通のバイトがあるとき、プログラムは止まります。`REDEFINES`、集団とその中の項目、部分参照や添字、またはアドレスによるものです。`CALL` や `INVOKE` に同じ項目を 2 度渡すと、呼ばれるプログラムやメソッドの 2 つの名前は同じ記憶域になります。`USING` に 2 度書く場合と、`USING` と `RETURNING` の両方に書く場合です。Micro Focus は `INVOKE … USING X RETURNING X` と書かないよう注意しています（Server Express 4.0 SP2 の `opusob`）。Micro Focus と IBM は、結果は定義されないとしています。対象の文は次のとおりです。
+文が 1 つの作用対象を読んで別の作用対象を変え、その 2 つに共通のバイトがあるとき、プログラムは止まります。`REDEFINES`、集団とその中の項目、部分参照や添字、またはアドレスによるものです。`CALL` や `INVOKE` に同じ項目を 2 度渡すと、呼ばれるプログラムやメソッドの 2 つの名前は同じ記憶域になります。`USING` に 2 度書く場合と、`USING` と `RETURNING` の両方に書く場合です。Micro Focus は `INVOKE … USING X RETURNING X` と書かないよう注意しています（Server Express 4.0 SP2 の `opusob`）。Micro Focus と IBM は、結果は定義されないとしています。IBM のみ、`INSPECT TALLYING` では被検査項目が `BEFORE` または `AFTER` の後ろのテキスト（identifier-4）とバイトを共有するときも止まります。どちらも変えないにもかかわらずです（Enterprise COBOL 6.4 Language Reference の 387 ページ）。Micro Focus には `TALLYING` についてこの規則がありません。対象の文は次のとおりです。
 
 - `MOVE`、`STRING`、`UNSTRING`、`INSPECT`、`INITIALIZE`
 - `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`
@@ -262,3 +262,78 @@ not supported: MOVE with GIVEN and KEPT, which share storage, as the manual call
            GOBACK.
        END PROGRAM AGAIN.
 ```
+
+## INSPECT TALLYING が記憶域を共有するとき
+
+`INSPECT TALLYING` では、ある句のパターンまたは `BEFORE`、`AFTER` の後ろのテキストが、別の句の計数項目と同じバイトを共有するとき、プログラムは止まります。2 つの計数項目の間は対象外です。IBM のみ、被検査項目が `BEFORE` または `AFTER` の後ろのテキスト（identifier-4）とバイトを共有するときも止まります。どちらも変えないにもかかわらずです（Enterprise COBOL 6.4 Language Reference の 387 ページ）。Micro Focus には `TALLYING` についてこの規則がありません。
+
+次のプログラムは止まります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COUNTERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TEXT-IN PIC X(8) VALUE "12131441".
+       01 COUNT-1 PIC 9 VALUE 0.
+       01 COUNT-X REDEFINES COUNT-1 PIC X.
+       01 COUNT-2 PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           INSPECT TEXT-IN TALLYING COUNT-1 FOR ALL "1"
+                   COUNT-2 FOR ALL COUNT-X
+           DISPLAY COUNT-1 COUNT-2
+           GOBACK.
+```
+
+メッセージは次のとおりです。
+
+```text
+not supported: INSPECT with COUNT-X and COUNT-1, which share storage, as the manual calls the result undefined
+```
+
+パターンに別の項目を使うと `42` と表示します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COUNTERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TEXT-IN PIC X(8) VALUE "12131441".
+       01 COUNT-1 PIC 9 VALUE 0.
+       01 COUNT-X REDEFINES COUNT-1 PIC X.
+       01 COUNT-2 PIC 9 VALUE 0.
+       01 PATTERN-X PIC X VALUE "4".
+       PROCEDURE DIVISION.
+           INSPECT TEXT-IN TALLYING COUNT-1 FOR ALL "1"
+                   COUNT-2 FOR ALL PATTERN-X
+           DISPLAY COUNT-1 COUNT-2
+           GOBACK.
+```
+
+`URR061=unguaranteed` では、プログラムは文の手順を順に行い、各手順でそのとき記憶域にある内容を使います。まずすべての作用対象を読み、次に左から文字を比べて各位置で句の順にすべての句を調べ、最後に計数項目に数を入れます。警告を出し、`42` ではなく `40` と表示します。
+
+IBM のみ、次のプログラムは止まります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. IBM-BEFORE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SS PIC X(8) VALUE "12131441".
+       01 PP REDEFINES SS PIC X.
+       01 CC PIC 9 VALUE 0.
+       01 DD PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           INSPECT SS TALLYING CC FOR ALL "1"
+                   DD FOR CHARACTERS BEFORE PP
+           DISPLAY CC DD
+           GOBACK.
+```
+
+メッセージは次のとおりです。
+
+```text
+not supported: INSPECT with PP and SS, which share storage, as the manual calls the result undefined
+```
+
+Micro Focus にはこの規則がありません。そちらではメッセージなしで `40` と表示します。IBM では `URR061=unguaranteed` で警告を出し、`40` と表示します。

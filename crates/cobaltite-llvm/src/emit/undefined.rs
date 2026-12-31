@@ -114,7 +114,7 @@ impl Gen<'_> {
         self.line(format!("br i1 {answered}, label %{find}, label %{on}"));
         self.start(&find);
         for a in asked {
-            let (ptr, len) = self.argument_range(a);
+            let (ptr, len, _) = self.argument_range(a);
             let argument = self.text(&a.place.name);
             self.line(format!("call void @cbl_used_by_answer(ptr %ctx, ptr {name}, i64 {length}, ptr {ptr}, i64 {len}, i32 {argument})"));
         }

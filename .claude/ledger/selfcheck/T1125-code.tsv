@@ -2,11 +2,11 @@ reader	P1, P14: every place which looks before a statement: check_all, check_kno
 reader	P21: each operation and end which takes marks away, and where: the table "Where marks are taken away"; at the store in run and compiled programs (put_converted, accept, accept_from_file, put_address, put_object; cbl_accept*, put_outside, cbl_set_object, cbl_set_class, Ctx::put), in Java point_to, and before the statement for ACCEPT and SET of objects with the reason	crates/cobaltite-ir/src/undefined.rs crates/cobaltite-interp/src/functions.rs crates/cobaltite-native/src/lib.rs crates/cobaltite-java/src/undefined.rs design/checks-of-operations.md
 reader	P11: one function first_at_turn, and receivers beside it, asked by run, compiled and Java; Late of shared.rs held to it by a unit test	crates/cobaltite-ir/src/when.rs (first_at_turn, a_pair_does_not_wait_longer_than_the_looks_hrlhlhpdfa02)
 reader	T1127, T1141 in batch302: if_there, range_if_there, cbl_ask, cbl_asked are used, no second form; sent.rs of batch 301 is merged	crates/cobaltite-java/src/sent.rs ; 55d83e377
-valid	Only one program which next and this branch both have runs differently with run: it goes on now (looks_at_new_memory)	selfcheck/T1125-logs/results-compare.log
+valid	Only looks_at_new_memory of the programs of batch306 has another result with run, told in Changed-results; the results step of precheck passes	selfcheck/T1125-logs/precheck.log
 valid	CALL ... RETURNING E(K) ON EXCEPTION, K = 0, behind a shorter record goes on today: my first correction of forget_called stopped it; now a row	design/cases/checks-of-operations.tsv ; CHK-138
 refusal	No refusal is added. TN of the new K stops with the words of today; the remedies move 0 to tn(2) and UCA072=unguaranteed are run by the_guide	crates/cobaltite-java/tests/looks.rs the_guide, selfcheck/T1125-logs/tests.log
-claim	P2, P3, P4, P5, P6, P7, P13: rows CHK-029 to 155 in run, compiled and Java; defects are marked in the table	selfcheck/T1125-logs/tests.log ; design/cases/checks-of-operations.tsv
-claim	P9: the recorder needs no new line in unlisted.tsv	selfcheck/T1125-logs/tests.log ; flow_trace 48 of 48
+claim	P2, P3, P4, P5, P6, P7, P13: rows CHK-029 to 158 in run, compiled and Java; defects are marked in the table	selfcheck/T1125-logs/tests.log ; design/cases/checks-of-operations.tsv
+claim	P9: the recorder needs no new line in unlisted.tsv	selfcheck/T1125-logs/former-reds.log ; flow_trace 48 of 48 on batch306 with the change
 claim	P12: CALL NOSUCH ... ON EXCEPTION: CHK-070; a program which is there: CHK-073	selfcheck/T1125-logs/tests.log
 claim	P20: CALL CBLDCRPC without such bytes gives 00302; behind CBL_ALLOC_MEM it stops	selfcheck/T1125-logs/tests.log ; opentp1 1 of 1
 claim	P17: SET ADDRESS OF: CHK-118 to 125	selfcheck/T1125-logs/tests.log
@@ -29,3 +29,6 @@ reader	A place found again after its store: SET P(M(2)) in Java (point_to, corre
 reader	Every None of stored_into and end_forgotten is in the table of the design, from the arms; SET UP BY told by stored_into now	crates/cobaltite-ir/src/undefined.rs design/checks-of-operations.md ; CHK-152 to 155
 claim	Each difference of compiled or Java among the probe programs has a line with its cause; those which are in messages only are on next too, the others are where run changed or defects of next	apps/cobaltite-cli/tests/three_ways/differences.tsv ; selfcheck/T1125-logs/base-three-ways.log
 claim	CHK-057 (division by zero in compiled and Java) and CHK-126b (TN or E) are so on next too	selfcheck/T1125-logs/base-trials.log
+control	PointBy told by stored_into: without it (batch306) CHK-156 stops at the MOVE	selfcheck/T1125-logs/c156-base.log
+reader	What stored_into of SET UP BY changes: carries_marks (MOVE takes the marks, run, compiled, Java) and no forgetting at the SET; Micro Focus only, as IBM pointers do not go up	crates/cobaltite-ir/src/undefined.rs ; crates/cobaltite-rules/src/run.rs:279 ; CHK-155, 156
+claim	FUNCTION LENGTH of a bad part and DIVIDE BY 0 with a missing item go on in Java: CHK-157, 158	apps/cobaltite-cli/tests/checks_cases.txt ; selfcheck/T1125-logs/tests.log

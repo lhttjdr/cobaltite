@@ -1,0 +1,13 @@
+# precheck of 2dcd0cb93 against 0f42a7005 in the pool: check, clippy, rules, results, tests ok; text failed by two CJK spaces, corrected in b624bb99b, commit and text run again there: ok
+commit   ok        0 s
+text     FAILED    1 s
+check    ok       40 s
+clippy   ok       37 s
+rules    ok       21 s
+results  ok      250 s
+tests    ok      109 s
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  run gives another result, as told: 2 programs of crates/cobaltite-java/tests/files_and_calls.rs::undefined_passed_and_released (75ca2e8de, before this branch)
+    crates/cobaltite-java/tests/files_and_calls.rs::undefined_passed_and_released (IBM), 2 programs
+  cargo test -p cobaltite-cli --test t1268: 46 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-semantics --lib --test forms: 60 passed, 0 failed, 0 ignored (2 binaries)

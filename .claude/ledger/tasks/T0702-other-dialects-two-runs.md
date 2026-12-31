@@ -6,7 +6,7 @@ priority: medium
 owner: runtime-engineer
 size: S
 estimate_h: 5
-actual_min: 395
+actual_min: 430
 progress: 90
 branch: t0702-locks
 worktree: ../koopa-rs-t0702-locks
@@ -24,6 +24,8 @@ T0676 locks the file only for Micro Focus. For IBM, GnuCOBOL, Fujitsu, Hitachi, 
 From the final review of T0676: in a folder without write permission CLOSE now writes in place (before: status 30), so two runs of the other dialects can undo each other's changes there too.
 
 ## Time
+- 2026-12-31 17:22 → 2026-12-31 17:47 runtime-engineer (unit suites) 25 min
+- 2026-12-31 17:12 → 2026-12-31 17:22 runtime-engineer (code return, round 5) 10 min
 - 2026-12-31 16:38 → 2026-12-31 17:12 runtime-engineer (code of the record lengths design) 34 min
 - 2026-12-31 16:20 → 2026-12-31 16:35 internal-designer (design round 4)
 - 2026-12-31 15:36 → 2026-12-31 16:10 internal-designer (design round 3, with a restart of the session) 
@@ -116,6 +118,8 @@ Expected: two_runs 161 passed. New: T0702 `an_open_which_fails_keeps_no_reader_o
 Green: commit the merge and then the correction, tomorrow.log to selfcheck/T0702-logs/tests.log, precheck once (precheck.log), `gate.py submit T0702 code`, `gate.py submit T1209 code`. Then the run of GitHub for Windows: `an_open_beside_another_run_ends_soon_on_windows`, `a_killed_run_keeps_nobody_out`, and the lock given back (FBR-159); FBR-164 is `no-test` until then.
 
 ## Result
+- 2026-12-31 17:47 unit run at a5e1c8d7bc: 26 suites of tests-for.py, ONE red, guide_on_the_number_of_a_group_lrm_p141 (the OLD-FILE of our guide example was taken for the conversion example of another section). 6895b9a6b3 renames the files of the example (en, zh, ja); the test is green there. selfcheck/T0702-logs/unit.log is the raw output of both runs. Code submitted again. Auto mode blocked one command of mine which would have taken the red lines out of the logs; it did not run.
+- 2026-12-31 17:22 return of code round 5 answered at 52ac226b4: guide row for indexed files with several lengths (en, zh, ja), tests for two record descriptions, all pairs, both names, the fitting size; rows 193, 216, 217 corrected; design sentence on GnuCOBOL relative. precheck against daa745487 ok.
 - 2026-12-31 17:12 code of design 9267cb9ba at daa745487 (t0702-locks): aab1e7504 merge main (0149f85d0), 1e8e5476f the rule of record lengths (described_otherwise, Java describedOtherwise), rows FBR-193, 202, 208 to 223 with tests, guide with message and program; daa745487 two older tests which read a relative file by two lengths, zh/ja spacing. precheck against 0149f85d0 ok (selfcheck/T0702-logs/precheck.log): two_runs 170/0, interp lib+gnucobol 82/0, java 30/0, runtime 298/0, rules 46/0. FBR-224 stays defect without a test (Known limits).
 - 2026-12-31 15:30 code at 461123eb7 (t0702-locks): abe6875e9 merge main, de4b73611 review 1 answered, 461123eb7 takes out a reading by the other SELECT's record length which no design row had; FBR-202, design and guide (en, zh, ja) tell 39 for a longer record as alone. precheck against b5e9126f3 ok (selfcheck/T0702-logs/precheck.log): two_runs 161/0, runtime 298/0, java 30/0, rules 46/0.
 - Open: the run of GitHub for Windows (FBR-164 no-test). Relative file, G with a longer record: 39 alone, 00 beside F (FBR-193, as before). precheck notes "yes, but shows no call of it" for FBR-151 to 204 (they call through helpers).

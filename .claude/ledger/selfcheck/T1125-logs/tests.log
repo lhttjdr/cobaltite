@@ -1,121 +1,72 @@
-pool-run: took i-055ba96c4ac00b4df (0 other runs there)
-    Finished `test` profile [optimized] target(s) in 6.15s
-  Executable tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/5d71e4881779ae12/out/looks-5d71e4881779ae12)
-    Finished `test` profile [optimized] target(s) in 0.10s
-     Running tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/5d71e4881779ae12/out/looks-5d71e4881779ae12)
-
-running 19 tests
-test looks_in_loops_with_exec_sql ... ok
-test string_does_not_come_to_a_subscript_while_bytes_are_not_known ... ok
-test looks_at_a_turn_of_several_pointers ... ok
-test a_status_which_is_compared_with_zero ... ok
-test looks_at_new_memory ... ok
-test marks_of_initialize_at_its_operation ... ok
-test undefined_bytes_in_loops ... ok
-test loops_which_stay_as_they_are ... ok
-test string_waits_for_what_can_end_the_run_hrlhlhpdfc07 ... ok
-test marks_of_a_move_at_each_receiver ... ok
-test the_order_of_the_looks ... ok
-test looks_at_a_turn ... ok
-test places_which_are_not_come_to ... ok
-test operands_which_are_found_once_have_no_turn_hrlhlhpdf90c_hrlhlhpdfc0b_hrlhlhpdfc07 ... ok
-test looks_at_a_turn_of_several_operations ... ok
-test unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02 ... ok
-test the_guide ... ok
-test looks_at_each_operation ... ok
-test looks_in_loops ... ok
-
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.57s
-
-    Finished `test` profile [optimized] target(s) in 38.49s
-  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/c849fab5004ec95a/out/cobaltite_ir-c849fab5004ec95a)
-    Finished `test` profile [optimized] target(s) in 0.10s
-     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/c849fab5004ec95a/out/cobaltite_ir-c849fab5004ec95a)
-
-running 27 tests
-test checks::tests::nothing_is_left_out_of_a_pattern ... ok
-test sql::tests::a_chosen_refuse_reaches_the_run ... ok
-test when::tests::each_statement_has_an_answer ... ok
-test sections::tests::ways_are_followed_once ... ok
-test error_tests::refused_point_keeps_its_code_hrcdrhcdir2j ... ok
-test when::tests::a_plain_sender_of_gnucobol_is_known_at_the_turn_of_each_receiver ... ok
-test when::tests::an_implied_move_has_one_receiver ... ok
-test when::tests::a_held_subscript_is_known_when_it_is_filled_hrlhlhpdfa02 ... ok
-test when::tests::a_receiver_of_unstring_is_known_when_its_subscript_is_filled_hrlhlhpdfc0b ... ok
-test when::tests::a_receiver_is_known_at_its_turn_hrlhlhpdfa02 ... ok
-test when::tests::parameters_which_could_be_one_item_hrlhlhpdfa02 ... ok
-test when::tests::looks_keep_the_order_of_the_operands_hrlhlhpdfa02 ... ok
-test when::tests::what_is_found_again_is_an_internal_error_hrlhlhpdfa02 ... ok
-test when::tests::an_item_of_set_is_known_at_its_turn ... ok
-test when::tests::nothing_is_kept_without_a_dependency_hrlhlhpdfa02 ... ok
-test shared::tests::the_commarea_of_link_is_asked_for ... ok
-test when::tests::a_pair_of_corresponding_is_known_at_its_turn_or_when_filled ... ok
-test when::tests::what_a_pair_of_corresponding_sends_is_known_at_its_turn_or_when_filled ... ok
-test when::tests::what_initialize_finds_again_is_an_internal_error_hrlhlhpdf90b ... ok
-test any_length::tests::copies_do_not_take_the_greatest_length ... ok
-test when::tests::initialize_has_an_answer_but_for_gnucobol_hrlhlhpdf90b ... ok
-test when::tests::initialize_holds_each_subscript_once_hrlhlhpdf90b ... ok
-test shared::tests::only_storage_given_away_is_asked_for_hrlhlhdpf60ru031 ... ok
-test when::tests::a_pair_does_not_wait_longer_than_the_looks_hrlhlhpdfa02 ... ok
-test when::tests::the_first_receiver_with_a_turn_hrlhlhdpf60ru032_hrlhlhpdfc03 ... ok
-test when::tests::a_receiver_of_arithmetic_is_known_at_its_turn ... ok
-test when::tests::initialize_keeps_nothing_which_is_not_needed_hrlhlhpdf90b ... ok
-
-test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
-
-    Finished `test` profile [optimized] target(s) in 18.11s
-  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
-    Finished `test` profile [optimized] target(s) in 0.12s
-     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
-
-running 1 test
-    Finished `dev` profile [optimized] target(s) in 3.34s
-139 of 1476 cases (COBALTITE_CASES)
+pool-run: took i-0cf5d474bea9efec0 (0 other runs there)
+pool-run: t1125-2 starts from the build of none
+3 of 1479 cases (COBALTITE_CASES)
 test file_cases ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 22.31s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 19.72s
 
-    Finished `test` profile [optimized] target(s) in 1.14s
-  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
-  Executable tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
-  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
-    Finished `test` profile [optimized] target(s) in 0.10s
-     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+pool-run: sccache: Compile requests 177 Cache hits 128 Cache misses 7 Non-cacheable calls 36 
+##others
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 82.34s
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.67s
+##sql
+test result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112 ... ok
+test result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l ... ok
+test result_sets_of_open_esql ... ok
+test result: ok. 515 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.58s
+pool-run: sccache: Compile requests 24 Cache hits 14 Cache misses 2 Non-cacheable calls 7 
+tests    ok      371 s
 
-running 5 tests
-test faults_of_a_design_page_are_found ... ok
-test faults_of_a_case_table_are_found ... ok
-test defects_of_host_variables_have_their_programs ... ok
-test design_pages_name_what_is_there_and_no_tasks ... ok
-test case_tables_name_tests_which_are_there ... ok
-
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.40s
-
-     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
-
-running 3 tests
-test every_doc_opens_with_a_related_line ... ok
-test parts_count_through_their_index ... ok
-test every_doc_is_in_the_contents_and_every_entry_exists ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
-
-     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
-
-running 3 tests
-test ids_of_pages ... ok
-test ids_of_pages_in_other_forms ... ok
-test cited_pages_are_tested ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
-
-three_ways: 136 of 58093 programs of the tests, in 18 s
-three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
-three_ways: 136 programs: 0 refused by run too, 134 compiled, 134 in Java, 6 differ, in 18 s
-three_ways: 2 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
-three_ways: 40 tests followed only in part, as they have too many steps
-three_ways: 1242 tests in which no program is found
-three_ways: 136 of 69720 programs, not a whole run (COBALTITE_THREE_WAYS)
-three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 19.04s
-pool-run: sccache: Compile requests 19 Cache hits 11 Cache misses 0 Non-cacheable calls 8 
+precheck of 556f24cf3 against 5d88baf43: ok (562 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  run gives another result, as told: 88 programs of IBM (7dddcfa81, before this branch)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-421 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-431 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-432 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-437 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-438 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-450 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-452 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-454 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-455 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-457 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-477 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-479 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-481 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-485 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-489 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-491 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-493 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-500 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-502 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-503 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-505 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-512 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-513 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-518 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-521 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-523 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-527 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-528 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-560 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-562 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-564 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-566 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-568 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-570 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-571 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-572 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-573 (IBM)
+    apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-580 (IBM)
+    apps/cobaltite-cli/tests/call_cases.rs::the_guide_on_move_measured (IBM)
+--
+  cargo test -p cobaltite-cli --lib --test file_cases --test mq_mode --test opentp1 --test three_ways --test unspecified: 238 passed, 0 failed, 1 ignored (6 binaries)
+  cargo test -p cobaltite-interp --lib --test options: 43 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-ir --lib: 27 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib --test files_and_calls --test looks: 75 passed, 0 failed, 0 ignored (3 binaries)
+  cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-native --lib: 1 passed, 0 failed, 0 ignored (1 binaries)
+look at again:
+  apps/cobaltite-cli/tests/three_ways.rs:829: reads a file of the repository, and the test searches for \n: a checkout on Windows has CR LF, so take replace("\r\n", "\n") of it
+pool-run: sccache: Compile requests 996 Cache hits 454 Cache misses 9 Non-cacheable calls 523 

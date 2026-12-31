@@ -422,7 +422,7 @@ fn html_report(all: &BTreeMap<String, FileCov>, folder: &Path) -> std::io::Resul
 /// `cobaltite coverage merge|report ...`
 pub fn cmd_coverage(args: &[String]) -> ExitCode {
     let Some((sub, rest)) = args.split_first() else {
-        eprintln!("usage: cobaltite coverage merge -o <out> <files> | report [--format text|lcov|jacoco|cobertura|html] [-o <path>] [--session <name>] <files> | dump [--reset] [--address host:port] [-o <file>] | jacoco <report.xml> <classes> [-o <file>] [options] <sources>");
+        eprintln!("usage: cobaltite coverage merge -o <out> <files> | report [--format text|lcov|jacoco|cobertura|html] [-o <path>] [--session <name>] <files> | dump [--reset] [--address host:port] [-o <file>] | jacoco <report.xml> <classes> [--record <file>] [-o <file>] [options] <sources>");
         return ExitCode::from(2);
     };
     match sub.as_str() {

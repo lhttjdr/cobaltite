@@ -254,7 +254,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 对 Micro Focus，`DISPLAY` 以带指数的形式显示它们，分别有 8 位和 18 位数字，例如 `-.12500000E-01`（`Cobol.showWithExponent`）。
   - 对 Micro Focus，IR 拒绝用它们计算和比较，因为没有手册说明如何进行（[semantic-rules.md](../../execution/semantic-rules.md)），所以它们只被传送、显示以及在组项中使用。
 - **IBM 的浮点**是十六进制的，是一个 `HexFloat`（`hexadecimal.rs`）。如果表达式中某部分是浮点，或接收结果的数据项是浮点，则全部用浮点计算，与 IBM 相同。`SQRT` 等函数也是如此。数字与解释器的相同，因为两者都舍入到最近的数。IBM 出现长度溢出（size error）的地方有 `HexFloat.SizeError`，它结束程序，或为 `ON SIZE ERROR` 而被捕获。`HexFloat` 保存它由之生成的字节，因为组项的 `MOVE` 可能给它任何结果都不会有的字节。
-- **没有精确结果的函数**，例如 `SQRT`，在 `Functions.java` 中，带有解释器对 GnuCOBOL 给出的数字：最多 96 位，按 `elementary.rs` 中的方法计算。`HexFloat` 使用相同的级数，并舍入到自己的位数。
+- **没有精确结果的函数**，例如 `SQRT`，在 `Functions.java` 中，带有解释器对 GnuCOBOL 给出的数字：最多 96 位，按 `elementary.rs` 中的方法计算。`HexFloat` 使用相同的级数，并舍入到自己的位数。对 Micro Focus，十三个函数（`SQRT`、`EXP`、`EXP10`、`LOG`、`LOG10`、`MEAN`、`MEDIAN`、`MIDRANGE`、`VARIANCE`、`STANDARD-DEVIATION`、`ANNUITY`、`PRESENT-VALUE` 和 `RANDOM`）的每个结果都在 40 位寄存器中计算，在 `Functions.mfMean`、`mfMedian`、`mfMidrange`、`mfVariance`、`mfStandardDeviation`、`mfAnnuity`、`mfPresentValue` 和 `mfPresentValueOfAll` 中（用 `Cobol.forty` 和 `Cobol.fortyQuotient`），初等函数如上所述由 `Cobol.forty` 截到 40 位；十三个函数的结果都由 `Cobol.thirtyNine` 截到 39 位。其他 Micro Focus 算术仍然截到 40 位。
 - 指数不是整数字面量的**乘方**，对 GnuCOBOL 是 `Functions.power`，指数为整数时带全部数字，否则带函数的数字，与 `exact.rs` 中相同。负数的带小数的乘方是 `Functions.NoPower`，它像除以零一样被捕获。有 `ON SIZE ERROR` 时，语句在 `try` 中（`compute_parts_checked`）。零的零次方存为一，但在那里仍是长度溢出：此时 `Functions.power` 设置 `Functions.zeroPower`，语句事先把它设为 false。
 - **下标 ALL** 是所有出现的流，为函数做成数组（`functions.rs` 中的 `every`）。
   - 对 IBM，求和的每一步在小数点前的位数不超过最大位数（30）减去各实参的小数位数后所剩的位数，与解释器相同。在和或范围可能更多的地方，`HexFloat.carriedSum` 和 `HexFloat.carried` 截去最前面的位并给出警告（[影响](../using/other-results.md#中间结果超过-30-位)）。
@@ -342,6 +342,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **嵌套程序**是内部类，在外层程序中有一个对象。所以它们像外层程序一样把 GLOBAL 数据作为字段使用。在一个源单元中，除 `run` 和 `closeFiles` 外，没有名字被使用两次。
 - **LOCAL-STORAGE** 是 `run()` 首先用 `startLocalStorage()` 设置的字段。
 - **递归程序**同样只有一个对象。
+  - 尚未支持：没有任何类带 `main` 的运行，即第一个程序被运行中的某个程序（例如它自身）调用，其余程序也都被调用。`cobaltite java` 会说明：`DEEP is called by a program of the run, so no class has a main and none can start a run; start it by a program which calls it`。
   - 调用一个可能正在运行的程序时，`saveFrame()` 保存正在运行的那次调用自己的东西：LOCAL-STORAGE 以及 `DECLARE` 和参数化节的数据项（`startLocalStorage()` 生成的对象）、参数和 RETURNING 之后的数据项（组项或区域保存其字符）、LINKAGE 记录所在的位置，以及循环的计数器。
   - 调用之后，先把传回的值放进局部变量，再用 `restoreFrame()` 恢复，然后才存进调用方的数据项，因为它们可能正是这个框架里的数据项（`recursion.rs`）。
   - 其中的程序各有一个对象，因为解释器对它们只有一份存储。

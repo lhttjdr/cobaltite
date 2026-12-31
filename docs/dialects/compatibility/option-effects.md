@@ -420,8 +420,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     (see `DIALECT` below).
   - `THREAD-POINTER` is as long as an address (note ⁶).
   - No manual here tells the sizes of
-    `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER`, so items with them
-    are refused. Searched: the Language Reference of
+    `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER`, so a program
+    which has an item with one of them is not executed, and `check` says `uncertain`. Searched: the Language Reference of
     Object COBOL 4.1, Server Express 2.0 and 4.0 SP2, Net Express 3.0 and 5.0, Visual COBOL and Enterprise Developer 3.0
     to 11.0; on the web for those names with "Micro Focus" and "bytes", and for "P64" with "pointer"; a
     newer HRLHLHCLANU945 there gives 4 bytes in 32-bit and 8 in 64-bit for pointers and procedure-pointers, and nothing

@@ -2,14 +2,14 @@
 id: T1306
 title: Graph: EXEC SQL INCLUDE makes no Copybook node and no COPIES edge
 short: 流程图缺少 EXEC SQL INCLUDE 引入的 copybook
-state: todo
+state: doing
 priority: high
-size: S
-estimate_h: 3
-owner: -
-worktree:
-branch:
-depends: []
+size: M
+estimate_h: 6
+owner: task-investigator
+worktree: /home/demo/Workspaces/koopa-rs-t1306
+branch: t1306
+depends: [T1213]
 claims: []
 progress: 0
 ---
@@ -20,8 +20,23 @@ Found 2026-12-31 beside the review of T1213, tried on the main binary of 12-30 (
 
 ## Log
 
+Decisions of the PM on section 8 of studies/T1306.md (2026-12-31 18:00):
+- D1 (b): the edge tells the form (COPY, INCLUDE, -INC, ++INCLUDE), as Pro*COBOL reads their texts differently; one change of the format together with that of T1268 if that raises it too.
+- D2 (a): a missing INCLUDE as a missing COPY, one vertex for one missing name.
+- D3 (b): found: false for the one without a directive, nothing where the directive says to ignore it.
+- D4 (a): an inclusion before a program belongs to the program behind it, one behind the last to the last; the edge says that it stands outside.
+- D5 (a): the double id in slice 1. D6 (b): slice 4 (find copybooks, find copies) is a task of its own. D7 (b): a task of its own when A8 holds.
+- Code starts on a tree with T1213 (delivery 307).
+
+- 2026-12-31 17:56 task-investigator: study in studies/T1306.md (pages, programs tried in four runs of the pool, readers, neighbours, 9 assumptions, 4 slices, 7 decisions). Size is M, not S: about 6 h against 3. INCLUDE done leaves no node in the tree; -INC and ++INCLUDE leave one which the graph does not read. Beside the brief: wrong `copy` after a COPY of the same book, two COPIES edges with one id, COPY outside a program not told.
+- 2026-12-31 17:56 task-investigator: one trial (places in messages of run, ir and Java) not run: the pool machine i-0cf5d474bea9efec0 has 5 GB free. Own folder there removed.
+
 ## Time
 
+- 2026-12-31 17:47 → 17:57 task-investigator (10 min)
+
 ## Result
+
+Study: studies/T1306.md. Trials: /home/demo/.cobaltite/scratch-moved/T1306/trials/.
 
 ## Notes for others
