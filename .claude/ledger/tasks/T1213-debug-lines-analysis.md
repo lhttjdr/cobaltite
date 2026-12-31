@@ -6,7 +6,7 @@ state: doing
 priority: high
 size: S
 estimate_h: 2
-actual_min: 269
+actual_min: 271
 sprint: 306
 from_sprint: 303
 depends: []
@@ -33,6 +33,7 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 - 2026-12-30 17:07 → 17:36 parser-engineer (code)
 - 2026-12-30 17:44 → 17:54 parser-engineer (code, round 2)
 - 2026-12-31 13:05 → 14:50 runtime-engineer (105 min; code, after review round 2: words, merge main, tests, precheck)
+- 2026-12-31 14:54 → 14:56 runtime-engineer (2 min; unit.log made complete again, code submitted at the gate)
 
 ## Log
 
@@ -58,6 +59,7 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 - 2026-12-31 14:07: first pool run (branch+merge, old cases, machine i-0093...) found red tests: interp test expected old W4 words (fixed); debugging_lines_cases 15 faults: 3 ISO cases used GOBACK a statement ISO 1985 lacks (EXIT PROGRAM now); 5 Hitachi message expectations short and DBL-060 missing X/P1 findings (guide x3, rows, cases fixed); class-first and FUNCTION-ID Java known not yet (columns no, `--- not yet` per way in the test; DBL-060); a_base test changed manifest version only, not unit key (now mutates key). Design rows DBL-025/026/037/043/060/077/095/096 updated. Waiting for the old run to end to rerun changed tests, timing figure, commit and precheck.
 - 2026-12-31 14:28: second pool run on i-001216566d0cecb48: interp debugging 11/11, cli debugging_lines 17/17 (including 251 case programs), backend whole_cobol85_suite 1/1, three_ways results_of_run 1/1 (our one changed program told in Changed-results), rules docs/design 11/11. Design Known limits has the branch timing 27.4 s and 8.0 to 12.1 s CPU (main 23.1 s and 8.4 s).
 - 2026-12-31 14:29: committed 9e041c978 (merge of origin/main 118f80ca7 = 8aa1cd983 before it). Precheck against 118f80ca7: ok 1150 s (commit, text, check 64 s, clippy 117 s, rules 43 s, results 396 s, tests changed test files and crates 46+36+43+19+13+11+24+33+18+46 passed; results 54352 programs, 1643 changed, all told; our Changed-results line recognized for crates/cobaltite-interp/tests/debugging.rs::debugging_lines, 9e041c978). Logs: selfcheck/T1213-logs/{tests,suites,unit,precheck}.log and first-run.log. Look-at-again notes: rows DBL-070, 071, 072, 075, 076, 082 (test functions of the library do not call the command; written `yes`, precheck suggests `read` or call it; non-failure).
+- 2026-12-31 14:56: code submitted at the gate (9e041c978). unit.log holds all result lines again, the two red ones of the first run included, both rerun green.
 
 ## Result
 

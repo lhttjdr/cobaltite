@@ -89,7 +89,8 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 - 2026-12-30 18:08 runtime-engineer: joined in ../koopa-rs-b303try, branch batch303-try: 224c98337 (merge), e9565d3eb (join). List of checks.rs has moments and uses; before a CALL run and compiled ask end_uses_before_call and pass over a place which is not there; RETURNING keeps its marks (CHK-146, 147 right in run and compiled, Java not); CHK-098 changes: nothing is called, so nothing reaches the record, ON EXCEPTION is done (Java stops). INITIALIZE as T1142 has it: marks go where a piece is put, but those of READ and ACCEPT in the whole item, FILLER too: not by the rule, named in the design as not yet. cargo check --tests of ir, interp, llvm, java, cli, runtime without a warning; docs tests 11/11. go.sh takes this tree by default. The rows and cases of side-t1125 are older than those of the join.
 
 ## Time
-- 2026-12-31 14:29 → (open) runtime-engineer
+- 2026-12-31 14:29 → 2026-12-31 14:51 runtime-engineer (22 min; re-cut on next, session ended)
+- 2026-12-31 14:55 → (open) runtime-engineer
 
 - 2026-12-30 18:00 → 2026-12-30 18:08 runtime-engineer (join in batch303-try)
 

@@ -48,6 +48,8 @@ studies/found-2026-12-30.md section 2, No. 9.
 
 - 2026-12-31 14:49 engineer: precheck e92f280e1 against 118f80ca7 OK in 1299 s on i-001216566d0cecb48 (c6a.4xlarge, no seed): commit ok, text ok, check ok, clippy ok, rules ok, results ok (mdr-487, mdr-502 told by e92f280e1), tests ok (directive_cases+guide_directives 39/39, interp 2, ir 24, java 10, lint 0, llvm 2, native 0, rules 213, semantics 46). Related interp/java/lint/cli tests running next; log selfcheck/T1195-logs/precheck.log.
 
+- 2026-12-31 14:58 engineer: resumed after the session ended 14:51; e92f280e1 clean, precheck green; running the rest of the tests-for list in the pool (others3.log in ~/.cobaltite/scratch-moved/T1195/code2) before the code hand-over.
+
 ## Affected
 
 - A late directive which has to stand first and changes nothing ran without a word and stops now (list and message in `selfcheck/T1195-guide.md`): the 52 first-line/initial directives, including `NOILCLR` and `NLS-CURRENCY-LENGTH"…"`, `NOJVMCLASSPATH` from 11.0 and 12.0 behind the first line (a program which runs on main today stops), `NOCALLMCS` and `COMS85` up to 4.0, `COMP5-BYTE-ORDER"NATIVE"` up to 2.2 Update 2. What to do: move the line before IDENTIFICATION DIVISION, or take it out.

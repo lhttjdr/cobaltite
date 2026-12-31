@@ -1,1 +1,6 @@
-pool-run: no place for a run on i-001216566d0cecb48; waiting
+pool-run: took i-0093dd7053ef96046 (1 other runs there)
+commit   ok        1 s
+text     ok        7 s
+check    ok        4 s
+clippy   ok       54 s
+rules    ok       12 s

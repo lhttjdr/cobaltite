@@ -64,6 +64,8 @@ Design in design/reads.md on t1187-graph. First count how many of the 271 places
 
 - 2026-12-31 13:25 runtime-engineer: code returned; fixed all 7 code defects (SUPPRESS phrase scope/group descendants, WAIT ON EXCEPTION order, ACCEPT ON EXCEPTION Write, MOVE CONVERSION target, managed PASSED fact, compilerStatement path, nested skipped text) and docs/design sentences; added tests returned_places_of_the_review, DFL1032-34 variants, RDS-030 strict with 99 missing page pieces and 14 forms rows; Java duplicate commit applied; forms 12/12; t1268 37/38 waiting returned test rerun
 
+- 2026-12-31 14:58 runtime-engineer: resumed after the session end; added to RDS-013 that by_place of a real tree's place is an answer of the walk; dumping uses of all forms.tsv statements on the branch and on base d630cc8a7 to list every changed answer
+
 ## Study
 
 studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-logs/count.txt.

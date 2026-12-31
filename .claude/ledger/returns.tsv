@@ -1053,3 +1053,4 @@ batch	task	first review	cause of each return
 304	T1253	return	code rules-reviewer: fixes verified except: docs zh/ja other-results misplaced the four tab-section bullets from 'A tab in a literal' to the end of the
 306	T1146	return	code rules-reviewer: 7 findings addressed (MFL-051 row, statement refusals via number_of/integer_of, MF comma refusal, guide sentence, Java finite/plai
 304	T1268	return	code rules-reviewer: Confirmed wrong answers: uses.rs:1591 ON EXCEPTION name of acceptFromOther (ACCEPT A FROM ENVIRONMENT B ON EXCEPTION M) answered R
+303	T1213	return	code rules-reviewer (fault design): RM/COBOL allows debugging lines before OBJECT-COMPUTER as comments (pp. 31-32), the design refuses them; untrue yes cells; guide says RM lines were executed, they were not

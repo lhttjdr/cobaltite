@@ -1,1 +1,13 @@
 pool-run: took i-0093dd7053ef96046 (0 other runs there)
+commit   ok        0 s
+text     ok        1 s
+check    ok        6 s
+clippy   ok       48 s
+rules    ok       16 s
+tests    ok        0 s
+
+precheck of 320431721 against 8b34dabef: ok (72 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+pool-run: sccache: Compile requests 44 Cache hits 0 Cache misses 0 Non-cacheable calls 44 
+EXIT=0
