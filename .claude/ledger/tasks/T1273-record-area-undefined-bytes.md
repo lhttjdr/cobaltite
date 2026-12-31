@@ -23,6 +23,7 @@ it/B303-review-1.md point 1, case 143. Places: record_bytes in interp/src/files.
 
 - 2026-12-31 22:06 task-investigator: study written, studies/T1273.md; trials on main in ~/.cobaltite/scratch-moved/T1273, 308 read only. No code. Progress 15 %: study of four loops.
 - 2026-12-31 22:21 feasibility-checker: study passed for slice 1, with corrections and four rules for the design in studies/T1273.md section 9. run and Java tried, compiled read only.
+- 2027-01-01 01:29 internal-designer: design 7a76cf3cb9 in t1273 (on t1228): design/checks-of-operations.md section 5, CHK-193 changed, CHK-209 to 238, proof whole. ID run.file.undefined-bytes. Wider than the brief: FILLER of the record named is told and not refused, also without INITIALIZE (HOSTFD stopped there by UFI040); a named item without a value stops as today. The line of CHK-193 in the guide of T1228 changes with this task.
 
 ## Time
 
@@ -31,3 +32,5 @@ it/B303-review-1.md point 1, case 143. Places: record_bytes in interp/src/files.
 - 2026-12-31 22:06 → 22:21 feasibility-checker (study)
 - 2026-12-31 22:26 pm: study passed; slice 1 also corrects the order of points and told warnings in Java (fc/order); the text names program and file and says in one general sentence where the bytes come from.
 - 2027-01-01 00:31 pm: design given out.
+- 2027-01-01 00:31 → 2027-01-01 01:29 internal-designer (design, with T1333; stopped by the usage limit 00:35 to 01:01)
+- 2027-01-01 01:30 pm: FILLER without a value in the record written is told, not refused (yes).

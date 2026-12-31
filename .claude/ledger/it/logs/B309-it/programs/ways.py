@@ -17,7 +17,7 @@ CLANG = shutil.which('clang')
 SOME = 'B' if ONLY_COBC else os.environ.get('IT_WAYS', 'rcJKkLGFIB')  # IT_WAYS: only some ways, for a try; it never ends with 0
 J = os.path.expanduser('~/jacoco/lib')
 # The ways of each number and group, written down here and not counted: a case or a way which is lost is seen by it. The key has the tasks which the cases need.
-NUMBER = {(387, ''): 16, (388, ''): 10, (389, ''): 14, (390, ''): 20, (391, ''): 2, (392, ''): 3, (393, ''): 9, (394, ''): 3, (396, ''): 4, (397, ''): 36,
+NUMBER = {(387, ''): 16, (388, ''): 10, (389, ''): 14, (390, ''): 20, (391, ''): 2, (392, ''): 3, (393, ''): 9, (437, ''): 6, (394, ''): 3, (396, ''): 4, (397, ''): 36,
           (398, ''): 18, (399, ''): 16, (400, ''): 21, (401, ''): 7, (402, 'T1268'): 1, (403, 'T1268'): 1, (404, 'T1268'): 2, (405, 'T1150'): 10, (406, 'T1150'): 9,
           (407, 'T1277'): 24, (409, 'T1265'): 13, (410, 'T1278'): 7, (411, 'T1334'): 7, (412, 'T1334'): 10, (413, 'T1334'): 9, (414, 'T1323'): 20, (415, 'T1323'): 13,
           (416, 'T1331'): 15, (417, 'T1150 T1331'): 6, (418, 'T1228'): 12, (419, 'T1228'): 6, (421, 'T1309'): 6, (422, 'T1309'): 7, (423, 'T1369'): 9, (424, 'T1369'): 13, (425, 'T1150 T1369'): 3,
@@ -159,11 +159,12 @@ def one(c):
                 got = sum(v.get('labels') == ['Statement'] and t in v['properties'].get('text', '') for v in map(json.loads, filter(None, out.split('\n'))))
                 if got != n: why.append(f'{got} statements with {t}, expected {n}')
             if x.get('once') and told.count(x['once']) != 1: why.append(f"told {told.count(x['once'])} times: {x['once']}")
-            for text, want in (x.get('uses') or {}).items():  # the items which the statements with this text use, as access:NAME
-                all_u = [v for v in map(json.loads, filter(None, out.split('\n')))]; ids = {v['id'] for v in all_u if v.get('labels') == ['Statement'] and text in v['properties'].get('text', '')}
-                got = sorted({v['properties'].get('access', '') + ':' + v['end']['id'].split('/')[-1].split(':')[-1] for v in all_u if v.get('label') == 'USES' and v['start']['id'] in ids})
+            for text, want in (x.get('uses') or {}).items():  # the items which each statement with this text uses, as access:NAME; every one of them is judged by itself
+                all_u = [v for v in map(json.loads, filter(None, out.split('\n')))]; ids = sorted(v['id'] for v in all_u if v.get('labels') == ['Statement'] and text in v['properties'].get('text', ''))
                 if not ids: why.append(f'no statement with {text}')
-                if got != sorted(want): why.append(f'uses of {text}: {got}, expected {sorted(want)}')
+                for n in ids:
+                    got = sorted(v['properties'].get('access', '') + ':' + v['end']['id'].split('/')[-1].split(':')[-1] for v in all_u if v.get('label') == 'USES' and v['start']['id'] == n)
+                    if got != sorted(want): why.append(f'uses of {text} in {n}: {got}, expected {sorted(want)}')
             for text, want in (x.get('copies') or {}).items():  # the statements with this text, each with the lines of the statements which copied it in, the outermost first
                 got = [[int(p.rsplit(':', 2)[1]) for p in v['properties'].get('copy', [])] for v in map(json.loads, filter(None, out.split('\n'))) if v.get('labels') == ['Statement'] and text in v['properties'].get('text', '')]
                 if sorted(got) != sorted(want): why.append(f'copy of {text}: lines {got}, expected {want}')

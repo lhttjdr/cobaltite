@@ -1,0 +1,108 @@
+what left the bytes	where they are	file and length	state of the statement	dialect	way	rows
+OPEN with HOSTFD	behind the record	sequential, one length	00	MF	run	CHK-209, CHK-221
+OPEN with HOSTFD	behind the record	sequential, one length	00	MF	compiled	CHK-209, CHK-221
+OPEN with HOSTFD	behind the record	sequential, one length	00	MF	java	CHK-209, CHK-221
+OPEN with HOSTFD	behind the count of OCCURS DEPENDING ON	sequential, one length	00	MF	run	CHK-210
+OPEN with HOSTFD	behind the count of OCCURS DEPENDING ON	sequential, one length	00	MF	compiled	CHK-210
+OPEN with HOSTFD	behind the count of OCCURS DEPENDING ON	sequential, one length	00	MF	java	CHK-210
+OPEN with HOSTFD	behind the record	RECORD VARYING DEPENDING ON	00	MF	run	CHK-211
+OPEN with HOSTFD	behind the record	RECORD VARYING DEPENDING ON	00	MF	compiled	CHK-211
+OPEN with HOSTFD	behind the record	RECORD VARYING DEPENDING ON	00	MF	java	CHK-211
+OPEN with HOSTFD	behind every record	RECORD CONTAINS longer	00	MF	run	CHK-229, FILES-1129
+OPEN with HOSTFD	behind every record	RECORD CONTAINS longer	00	MF	compiled	CHK-229, FILES-1129
+OPEN with HOSTFD	behind every record	RECORD CONTAINS longer	00	MF	java	CHK-229, FILES-1129
+OPEN with HOSTFD	behind the record	relative, indexed	00	MF	run	CHK-213
+OPEN with HOSTFD	behind the record	relative, indexed	00	MF	compiled	CHK-213
+OPEN with HOSTFD	behind the record	relative, indexed	00	MF	java	CHK-213
+OPEN with HOSTFD	behind the record	indexed	02	MF	run	CHK-234
+OPEN with HOSTFD	behind the record	indexed	02	MF	compiled	CHK-234
+OPEN with HOSTFD	behind the record	indexed	02	MF	java	CHK-234
+OPEN with HOSTFD	behind the record	sequential beside ADVANCING, on disk	00	MF	run	CHK-236
+OPEN with HOSTFD	behind the record	sequential beside ADVANCING, on disk	00	MF	compiled	CHK-236
+OPEN with HOSTFD	behind the record	sequential beside ADVANCING, on disk	00	MF	java	CHK-236
+OPEN with HOSTFD	behind the record	own length: V, AFTER, lines	00	MF	run	CHK-228
+OPEN with HOSTFD	behind the record	own length: V, AFTER, lines	00	MF	compiled	CHK-228
+OPEN with HOSTFD	behind the record	own length: V, AFTER, lines	00	MF	java	CHK-228
+READ of a shorter record	behind the record	DEPENDING ON, REWRITE	00	MF with HOSTFD	run	CHK-212
+READ of a shorter record	behind the record	DEPENDING ON, REWRITE	00	MF with HOSTFD	compiled	CHK-212
+READ of a shorter record	behind the record	DEPENDING ON, REWRITE	00	MF with HOSTFD	java	CHK-212
+READ of a shorter record	behind the record	DEPENDING ON, REWRITE	00	IBM	run	CHK-215
+READ of a shorter record	behind the record	DEPENDING ON, REWRITE	00	IBM	compiled	CHK-215
+READ of a shorter record	behind the record	DEPENDING ON, REWRITE	00	IBM	java	CHK-215
+READ of a shorter record	behind the record	fixed length	00	IBM	run	none: a mark needs records of several lengths (tracks), and without DEPENDING ON each is written with its own length (record_bytes)
+READ of a shorter record	behind the record	fixed length	00	IBM	compiled	none: a mark needs records of several lengths (tracks), and without DEPENDING ON each is written with its own length (record_bytes)
+READ of a shorter record	behind the record	fixed length	00	IBM	java	none: a mark needs records of several lengths (tracks), and without DEPENDING ON each is written with its own length (record_bytes)
+ACCEPT ... FROM ENVIRONMENT	behind the record	WRITE, REWRITE; EXTERNAL	00	MF	run	CHK-214
+ACCEPT ... FROM ENVIRONMENT	behind the record	WRITE, REWRITE; EXTERNAL	00	MF	compiled	CHK-214
+ACCEPT ... FROM ENVIRONMENT	behind the record	WRITE, REWRITE; EXTERNAL	00	MF	java	CHK-214
+ACCEPT ... FROM ENVIRONMENT	any	any	any	IBM	run	none: IBM has no such statement which leaves a mark (accepted asks for Micro Focus)
+ACCEPT ... FROM ENVIRONMENT	any	any	any	IBM	compiled	none: IBM has no such statement which leaves a mark (accepted asks for Micro Focus)
+ACCEPT ... FROM ENVIRONMENT	any	any	any	IBM	java	none: IBM has no such statement which leaves a mark (accepted asks for Micro Focus)
+OPEN and READ in one file	behind the record	relative	00	MF	run	CHK-219
+OPEN and READ in one file	behind the record	relative	00	MF	compiled	CHK-219
+OPEN and READ in one file	behind the record	relative	00	MF	java	CHK-219
+READ of another file	behind the record	SAME RECORD AREA; MOVE of the area	00	IBM	run	CHK-222
+READ of another file	behind the record	SAME RECORD AREA; MOVE of the area	00	IBM	compiled	CHK-222
+READ of another file	behind the record	SAME RECORD AREA; MOVE of the area	00	IBM	java	CHK-222
+a routine, a function (Point, Untold)	behind the record	any	00	MF	run	none: no program found which writes such an item behind a record; the same look at Marks without regard of the cause, held by a unit test of has_any with each cause
+a routine, a function (Point, Untold)	behind the record	any	00	MF	compiled	none: no program found which writes such an item behind a record; the same look at Marks without regard of the cause, held by a unit test of has_any with each cause
+a routine, a function (Point, Untold)	behind the record	any	00	MF	java	none: no program found which writes such an item behind a record; the same look at Marks without regard of the cause, held by a unit test of has_any with each cause
+RELATIVE KEY after a locked record	any	any	any	MF	run	none: a key in the record of a file is not followed (followed_numbers)
+RELATIVE KEY after a locked record	any	any	any	MF	compiled	none: a key in the record of a file is not followed (followed_numbers)
+RELATIVE KEY after a locked record	any	any	any	MF	java	none: a key in the record of a file is not followed (followed_numbers)
+bytes not known (new memory, NULL)	behind the record	any	00	all	run	none: another list of marks, not looked at behind the record; told as not yet in the design
+bytes not known (new memory, NULL)	behind the record	any	00	all	compiled	none: another list of marks, not looked at behind the record; told as not yet in the design
+bytes not known (new memory, NULL)	behind the record	any	00	all	java	none: another list of marks, not looked at behind the record; told as not yet in the design
+OPEN with HOSTFD	FILLER of the record	all items filled	00	MF	run	CHK-230, CHK-237
+OPEN with HOSTFD	FILLER of the record	all items filled	00	MF	compiled	CHK-230, CHK-237
+OPEN with HOSTFD	FILLER of the record	all items filled	00	MF	java	CHK-230, CHK-237
+OPEN with HOSTFD	FILLER under an item which redefines	00	00	MF	run	CHK-235
+OPEN with HOSTFD	FILLER under an item which redefines	00	00	MF	compiled	CHK-235
+OPEN with HOSTFD	FILLER under an item which redefines	00	00	MF	java	CHK-235
+OPEN with HOSTFD	FILLER and a named item	one item without a value	stops	MF	run	CHK-231
+OPEN with HOSTFD	FILLER and a named item	one item without a value	stops	MF	compiled	CHK-231
+OPEN with HOSTFD	FILLER and a named item	one item without a value	stops	MF	java	CHK-231
+OPEN with HOSTFD	a record which is one item	any	stops	MF	run	CHK-231 (as today)
+OPEN with HOSTFD	a record which is one item	any	stops	MF	compiled	CHK-231 (as today)
+OPEN with HOSTFD	a record which is one item	any	stops	MF	java	CHK-231 (as today)
+READ of a shorter record	FILLER of the record, INITIALIZE	WRITE, REWRITE	00	IBM	run	CHK-193
+READ of a shorter record	FILLER of the record, INITIALIZE	WRITE, REWRITE	00	IBM	compiled	CHK-193
+READ of a shorter record	FILLER of the record, INITIALIZE	WRITE, REWRITE	00	IBM	java	CHK-193
+READ of a shorter record	FILLER of the record	RELEASE	stops	IBM	run	CHK-232
+READ of a shorter record	FILLER of the record	RELEASE	stops	IBM	compiled	CHK-232
+READ of a shorter record	FILLER of the record	RELEASE	stops	IBM	java	CHK-232
+any	behind the record	sequential	44	IBM	run	CHK-216
+any	behind the record	sequential	44	IBM	compiled	CHK-216
+any	behind the record	sequential	44	IBM	java	CHK-216
+any	behind the record	closed	48	MF	run	CHK-217
+any	behind the record	closed	48	MF	compiled	CHK-217
+any	behind the record	closed	48	MF	java	CHK-217
+any	behind the record	indexed	22, INVALID KEY	MF	run	CHK-218
+any	behind the record	indexed	22, INVALID KEY	MF	compiled	CHK-218
+any	behind the record	indexed	22, INVALID KEY	MF	java	CHK-218
+OPEN with HOSTFD	behind the record	two programs, one FD name	00	MF	run	CHK-220
+OPEN with HOSTFD	behind the record	two programs, one FD name	00	MF	compiled	CHK-220
+OPEN with HOSTFD	behind the record	two programs, one FD name	00	MF	java	CHK-220
+OPEN with HOSTFD	behind the record	GLOBAL, contained program	00	MF	run	CHK-225
+OPEN with HOSTFD	behind the record	GLOBAL, contained program	00	MF	compiled	CHK-225
+OPEN with HOSTFD	behind the record	GLOBAL, contained program	00	MF	java	CHK-225
+OPEN with HOSTFD, UFI040 accepted	behind the record; FILLER	sequential	00	MF	run	CHK-224, CHK-233
+OPEN with HOSTFD, UFI040 accepted	behind the record; FILLER	sequential	00	MF	compiled	CHK-224, CHK-233
+OPEN with HOSTFD, UFI040 accepted	behind the record; FILLER	sequential	00	MF	java	CHK-224, CHK-233
+the same with ADDRESS OF PROGRAM	order of the lines	sequential	00	MF	run	CHK-223
+the same with ADDRESS OF PROGRAM	order of the lines	sequential	00	MF	compiled	CHK-223
+the same with ADDRESS OF PROGRAM	order of the lines	sequential	00	MF	java	CHK-223
+none: filled	behind the record	sequential	00	MF	run	CHK-226
+none: filled	behind the record	sequential	00	MF	compiled	CHK-226
+none: filled	behind the record	sequential	00	MF	java	CHK-226
+none: no HOSTFD; the record before	behind the record	sequential	00	MF	run	CHK-227
+none: no HOSTFD; the record before	behind the record	sequential	00	MF	compiled	CHK-227
+none: no HOSTFD; the record before	behind the record	sequential	00	MF	java	CHK-227
+OPEN with HOSTFD	JSON	sequential	00	MF	run --json	CHK-238
+OPEN with HOSTFD	JSON	sequential	00	MF	test --json	CHK-238
+any	any	any	any	GC, ISO, RM, HITACHI, FUJITSU	run	none: no marks of files in their rules (tracks needs undefined, area_while_open is Micro Focus)
+any	any	any	any	GC, ISO, RM, HITACHI, FUJITSU	compiled	none: no marks of files in their rules (tracks needs undefined, area_while_open is Micro Focus)
+any	any	any	any	GC, ISO, RM, HITACHI, FUJITSU	java	none: no marks of files in their rules (tracks needs undefined, area_while_open is Micro Focus)
+any	any	any	before the run	MF, IBM	check	none: a mark is known only in the run; the list of checks is of what stops
+any	any	any	before the run	MF, IBM	lint	none: a mark is known only in the run; the list of checks is of what stops
+any	any	any	before the run	MF, IBM	graph	none: a mark is known only in the run; the list of checks is of what stops

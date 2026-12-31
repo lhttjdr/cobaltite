@@ -9,7 +9,7 @@ valid	P10 NULL, program-pointer, procedure-pointer, group with a pointer, CORRES
 valid	P7 a TYPEDEF of the program before, behind the value and the receiver, in SET and MOVE: DAT-957a to f; is_typedef is asked, not type_of_operand	selfcheck/T1309-logs/tests.log
 valid	P18 SET as it was at VC-2.1, IBM and GC: DAT-973 to 975, words of set-as.log	selfcheck/T1309-logs/tests.log selfcheck/T1309-logs/set-as.log
 valid	P11 the subscript of a receiver from the new storage, that of the sender once: DAT-943, 944 in the three ways	selfcheck/T1309-logs/tests.log
-valid	P12 FROM of WRITE stays refused, READ INTO a pointer runs: DAT-963, 964	selfcheck/T1309-logs/tests.log
+valid	P12 FROM of WRITE stays refused (DAT-963); READ INTO from a pointer record runs in run and compiled, Java refuses the READ, not yet: DAT-964, defect	selfcheck/T1309-logs/tests.log
 refusal	P6 types do not match, told with AS: each remedy ran, AS behind the sender, a receiver, ADDRESS OF: DAT-949, 950	selfcheck/T1309-logs/tests.log
 refusal	no TYPEDEF behind AS, one message for each fault: DAT-953 to 956; remedies: DAT-949 (describe it), DAT-940 (leave out AS)	selfcheck/T1309-logs/tests.log
 refusal	P9 level 12 and 14 refused with the page, 2.1, 5.0 and 12.0 run: DAT-965; AS below 23: DAT-958; remedy, SET: DAT-973	selfcheck/T1309-logs/tests.log

@@ -2,7 +2,7 @@
 id: T1277
 title: "Pro*COBOL: a VARCHAR of level 49 with JUSTIFIED at its text is refused (not supported: A), though 12.1 allows the clause"
 short: "Pro*COBOL：level 49 的 VARCHAR 文本带 JUSTIFIED 被误拒"
-state: doing
+state: merge-queue
 batch: 309
 priority: high
 size: S
@@ -10,8 +10,8 @@ estimate_h: 1.5
 sprint: 306
 depends: [T1190]
 claims: []
-progress: 85
-updated: 2026-12-31 23:23
+progress: 100
+updated: 2027-01-01 01:32
 kind: code
 branch: t1277
 commits: [df3da80a33, d459b2115b]

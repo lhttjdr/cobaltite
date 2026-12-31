@@ -25,6 +25,7 @@ Found by the design of T1279 (selfcheck/T1279-logs/today-fatal.log): MF emrunt 2
 - 2026-12-31 22:08 task-investigator: study written, studies/T1333.md: MF and IBM pages say CONTINUE (HRLHLHPDF909; LR 6.5 p. 382), cobc 3.2 goes on; only RM/COBOL must stop (LR 12 PDF p. 345, error 209). Compiled not tried (old runtime library beside the binary).
 - 2026-12-31 22:25 feasibility-checker: feasibility: PASS; compiled proved; Java belongs to the slice (RM with a rule file of ASCII signs is translated); NIST does not run RM; estimate 2.5 h; "Checked" in studies/T1333.md
 - 2027-01-01 01:12 internal-designer: design 12204cc1bc in t1333: rule run.unaltered-go-to (RM error, all others continue), design/control-flow.md, CTL-338 to 352, FML-149 and 150, proof whole. New for RM: check and lint report what only the fall through reaches (FLW001).
+- 2027-01-01 01:25 internal-designer: return 1 answered, 3f41dfb751: CTL-353 to 357, error 209 to the User's Guide
 
 ## Time
 

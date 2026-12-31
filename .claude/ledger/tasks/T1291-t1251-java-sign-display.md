@@ -3,6 +3,7 @@ id: T1291
 title: T1251 S1j: Java signed DISPLAY sign-in-front under URR070
 short: Java：URR070 带符号 DISPLAY 符号在前
 state: doing
+updated: 2027-01-01 01:33
 priority: high
 size: S
 estimate_h: 2
@@ -36,3 +37,4 @@ From T1251 S1 (Hitachi execution rules lines 7+8): Java puts the sign in front f
 
 ## Notes for others
 - 2026-12-31 22:15 pm: decisions: root (Z) is T1371 (cobc's rule in all ways); T1291 for Hitachi, IBM and Micro Focus; (K), T1336 and T1291 on one branch with three commits; the random tests take new first numbers for each delivery (COBALTITE_SEED), noted in the delivery's it file.
+- 2027-01-01 01:33 pm: seen, at work (stopped 00:35 to 00:50 by the usage limit).

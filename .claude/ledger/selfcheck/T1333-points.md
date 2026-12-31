@@ -20,3 +20,8 @@ P14 (return) RM with a rule file of the user which gives `run.program-names` or 
 P15 (return) Does the message give error 209 to the User's Guide 12, PDF p. 441, and only the stop to the Language Reference 12, PDF p. 345?
 P16 MF with the directive `RM` (`brm` of today.log) ended with 3, "needs a screen", before `GO TO.`: a program which gets there, or the reason why none can.
 P17 The compiled runs of today.log are a, c and seg only: with the code, each row in all three ways.
+
+Second round, 2027-01-01 (3f41dfb751): P14, P15, P16 answered. For the code review:
+
+P18 The matrix cites `today.log cancel` for URR042, but that line is still the trial with the invalid rule file. The sentence is true (seen by the reviewer with `--dialect RM` alone); the log line is to be renewed.
+P19 The Java model ends the run with a STOP RUN of 3, not with `throw`: CTL-353, 355 and 356 (called, contained, declarative) have to show the words and status 3 with the real `throw`.

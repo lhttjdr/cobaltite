@@ -7,11 +7,11 @@ priority: high
 size: M
 estimate_h: 5.5
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1309
-branch: t1309
+worktree: /home/demo/Workspaces/koopa-rs-t1310
+branch: t1310
 depends: []
 claims: []
-progress: 45
+progress: 100
 ---
 
 ## Brief
@@ -26,6 +26,7 @@ The page names MOVE beside SET for pointer coercion (USAGE, orn0QZ4XgkL2ETAB_kfG
 - 2026-12-31 23:53 internal-designer: design handed in again after the first return, e7f334e409
 
 - 2027-01-01 00:51 runtime-engineer: code, tests, guide written in the scratch worktree koopa-rs-t1309c (on top of T1310), not committed in t1310; first step DAT-940 to 945: MOVE is as SET in run, compiled and Java
+- 2027-01-01 01:39 runtime-engineer: committed 7a85decf4d on 197f6be373 in t1310; precheck ok (650 s); handed to the review of the code
 
 ## Time
 
@@ -34,7 +35,16 @@ The page names MOVE beside SET for pointer coercion (USAGE, orn0QZ4XgkL2ETAB_kfG
 - 2026-12-31 23:08 → 2026-12-31 23:42 internal-designer (T1310 and T1309 together)
 - 2026-12-31 23:48 → 2026-12-31 23:53 internal-designer (T1310 and T1309 together)
 
+- 2026-12-31 23:54 → 2027-01-01 01:39 runtime-engineer (with T1310, see there)
+
 ## Result
+
+- Commit 7a85decf4d in t1310, on T1310.
+- Done: MOVE of a pointer, ADDRESS OF and NULL is Point, as SET; one comparison of types; graph, uses, one storage, constants, CICS; levels by the dialect rule pointers-in-move.
+- First step, DAT-940 to 945: MOVE as SET in run, compiled and Java, no difference.
+- NOT in the passed design, for the reviewer: SET compared no receiver up to the last one with AS, so `SET Q1 AS KIND2 TO P1` ran. With the one comparison it is refused from level 23 on: row DAT-976 (id of the range), told in the design and the guide. pointers-in-move has three values, as no code may ask for the name of the dialect.
+- DAT-964: Java refuses READ INTO from a record which is one POINTER, not yet (row is a defect; the design had read "yes").
+- Affected: docs/using/other-results.md, three rows and the section on AS in SET and MOVE (en, zh, ja), program COERCED. Changed-results in the commit.
 
 ## Notes for others
 - 2026-12-31 23:08 pm: study passed; the CLASS-CONTROL correction stays out (that SET runs today and looks valid); graph, uses, one_storage, given, forbidden, cics belong to slice 1; after T1140 (delivery 308).

@@ -1,10 +1,24 @@
+pool-run: took i-0ef38328fb203593d: it ran there last, and it is at most half full: load 20 of 96, 2 runs
+commit   ok        1 s
+text     ok        4 s
+check    ok        2 s
+clippy   ok       29 s
+rules    ok       25 s
+tests    ok       24 s
+
+precheck of 159973091 against 5a82cd920: ok (86 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test exit_status --test oracle: 16 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-native --lib: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- exit_status_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
 ==== suites
-    Finished `test` profile [optimized] target(s) in 0.11s
+    Finished `test` profile [optimized] target(s) in 0.17s
      Running tests/exit_status.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7111b47a4ed4b47d/out/exit_status-7111b47a4ed4b47d)
 
 running 16 tests
 test a_run_with_coverage_has_the_status_too_emrunt ... ok
-    Finished `dev` profile [optimized] target(s) in 0.10s
+    Finished `dev` profile [optimized] target(s) in 0.18s
 test cobaltite_sql_has_its_own_status ... ok
 test a_class_which_is_not_executed_keeps_3 ... ok
 test exec_dli_without_a_description_keeps_3 ... ok
@@ -21,15 +35,94 @@ test files_left_open_which_cannot_be_closed_emrunt_hrlhlhpdfc06 ... ok
 test what_stops_before_the_first_program_keeps_3 ... ok
 test the_longest_wait_for_a_pipe_keeps_3 ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.71s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.06s
 
-    Finished `test` profile [optimized] target(s) in 0.11s
+    Finished `test` profile [optimized] target(s) in 0.18s
      Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
 
 running 1 test
-    Finished `dev` profile [optimized] target(s) in 0.09s
+    Finished `dev` profile [optimized] target(s) in 0.15s
 test exit_status_cases ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 10.99s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 17.77s
 
 ==== unit
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/e18dc67d9ac414b8/out/cobaltite_runtime-e18dc67d9ac414b8)
+
+running 3 tests
+test end_of_run::tests::a_run_time_error_has_the_number_of_micro_focus_emrunt ... ok
+test end_of_run::tests::the_last_errors_are_kept ... ok
+test end_of_run::tests::each_error_number_in_the_sources_is_that_of_a_run_time_error ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 298 filtered out; finished in 0.06s
+
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-native/4ce655ce6b818d89/out/cobaltite_native-4ce655ce6b818d89)
+
+running 1 test
+test tests::old_meta_version_is_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/bb3dfcca8bd10006/out/descriptions-bb3dfcca8bd10006)
+
+running 1 test
+test the_status_of_an_error_of_java_emrunt ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 6.45s
+
+==== oracle
+PROCESSES of cobaltite-oracle-736178 is 200: set to 400, and the instance starts again
+    Finished `dev` profile [optimized] target(s) in 0.12s
+suite plsql: //localhost:32771/CBL_RB3BB2_2FF50_PLSQL, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/701c90d44517ef57/out/cobaltite_description-701c90d44517ef57)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 146 filtered out; finished in 0.00s
+
+     Running tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-description/7912afc31adb2cd1/out/mq-7912afc31adb2cd1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+suite oracle: //localhost:32771/CBL_RB3BB2_2FF50_ORACLE, no database in JA16SJIS
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 14.60s
+  Executable tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test cstop_abnormal_end_rolls_back_kzt1742952534548 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 12.27s
+
+suite sjis: no database in AL32UTF8, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/oracle_sjis.rs (/home/ubuntu/t/debug/build/cobaltite-cli/73dcabe35fb18078/out/oracle_sjis-73dcabe35fb18078)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+suite settings: //localhost:32771/CBL_RB3BB2_2FF50_SETTINGS, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/settings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/404432e622e6d763/out/settings-404432e622e6d763)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+listener of cobaltite-oracle-736178: 0 refusals during the run
+most cobaltite-oracle-736178: processes 97 of        400
+most cobaltite-oracle-736178: sessions 125 of        622
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 101 of	200
+most cobaltite-oracle-ja16sjis: sessions 129 of        322
+pool-run: sccache: Compile requests 49 Cache hits 0 Cache misses 0 Non-cacheable calls 49 

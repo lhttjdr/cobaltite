@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1265-2
 branch: t1265-2
 claims: []
 progress: 45
-updated: 2026-12-31 21:20
+updated: 2027-01-01 01:33
 parent: T1223
 kind: code
 phases: [study, design, code, unit]
@@ -37,3 +37,4 @@ CALLS-1572, 1573; slice 2c of T1223; by HRLHLHPDF804/805 an unloaded program is 
 - 2026-12-31 23:16 → 2026-12-31 23:22 internal-designer (T1265 and T1278 together)
 - 2026-12-31 23:24 → (open) runtime-engineer, slice 1 code (worktree koopa-rs-t1265-code)
 - 2026-12-31 23:54 pm: search done (evid-0101, #mf-call-name-two-files): for loaded programs the pages give the full rule (already loaded first, then the file), for linked ones only prcall 2.1.1.1. D1 stays (c) until the user says which way is the default; T1373 brings the setting loaded or linked.
+- 2027-01-01 01:33 pm: seen, at work (stopped 00:35 to 00:50 by the usage limit).

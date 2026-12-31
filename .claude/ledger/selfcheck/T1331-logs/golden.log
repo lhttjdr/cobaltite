@@ -1,0 +1,14 @@
+     Running tests/golden.rs (/home/ubuntu/t/release/build/cobaltite-cli/3b4740990e0e9d50/out/golden-3b4740990e0e9d50)
+
+running 3 tests
+koopa.tsv: 1 of 1 files checked, 0 differ
+koopa_free.tsv: 1 of 1 files checked, 0 differ
+test koopa_samples ... ok
+cobol85.tsv: 510 of 510 files checked, 0 differ
+test cobol85 ... ok
+cobol85_pp.tsv: 459 of 459 files checked, 0 differ
+test cobol85_preprocessing ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.94s
+
+pool-run: sccache: Compile requests 159 Cache hits 96 Cache misses 23 Non-cacheable calls 34 

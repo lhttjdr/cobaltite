@@ -17,7 +17,7 @@ claims: []
 commits: [eded90289, 528331864, af394082b]
 progress: 48
 actual_min: 33
-updated: 2026-12-31 23:16
+updated: 2027-01-01 01:33
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -47,7 +47,9 @@ Slice 3 of studies/T0997.md: affected programs, tests and guide pages are listed
 - 2026-12-31 06:20 → 06:21 task-investigator (1 min)
 
 ## Result
-Loop 0 study PASSED (round 2, feasibility-checker 06:22): studies/T1150.md with Checked and Second look; R1-R5 fixed, D-A(a)..D-E recorded, slice 1 4-5 h on the tree after batch 304 and the new T1223 slice 3 task; rows MDR 629-642, CALLS 1767-1784, GRF 143-146 (PM to register in row-ids.md). No product code, no commits. Next: PM creates T1223 slice 3 task, lands batches 302/304, then design (points P1-P11).
+Code (loop 2): branch t1150-2, one commit on batch308 e7adb9f6de (includes the code of T1286, on which this task is built). Precheck against e7adb9f6de ok (--no-tests; its test step gives one COBALTITE_CASES list to every table of call_cases). Tests: selfcheck/T1150-logs/tests.log. A workspace run of the commit before the corrections (fd83f2977) had 4 red targets, all corrected and run again.
+Affected: Micro Focus, platform unix, level 16 or later or MF alone, without CASE, NOCASE or a rule value: program names are case sensitive (a CALL, CANCEL, SET TO ENTRY or ADDRESS OF PROGRAM in other letters finds nothing); $SET NOCASE behind the first statement is refused. With CASE (also written) a name without quotation marks is as written, no UCA082. What to set: NOCASE, or the same letters. docs/using/program-names.md (en, zh, ja), "The default on UNIX", tested by guide_program_names.
+Open: find, export, SCP003, SCP004 and the language server search still take names in any letters; Windows and no platform are later slices.
 
 ## Notes for others
 - For the PM: register the row ranges MDR 629-642, CALLS 1767-1784, GRF 143-146; create the T1223 slice 3 task (~2 h) before slice 1; hold T1195 (depends [T1149,T1150], in batch 304) or order it; land batches 302 and 304 before slice 1 is based; D-D user notice wording.
@@ -63,3 +65,4 @@ Design committed e9629fba6 on t1150: design/mf-case-default.md (rule in Settings
 - 2026-12-31 13:47 internal-designer: design returned (9 groups, gates 13:41), round 2 fixed and committed 528331864 on t1150 (rebased onto origin/main 9b6e60ca7 with eded90289): rhcdir1r of REUZE Developer 6.0d in reference for level 14 and release notes searched for 13/15; CALLS-251 ok, MDR-095 in Cases; CALLS-1780/1784 fixed; Programs which change unquoted sub before/now and remedies; ISO 1985 family guard + value guard (MDR-638, MDR-641); levels 13/14, Windows/no-platform 12..24, forms WHENEVER DO CALL/prototypes/AS/MAPNAME/TRUNC/entryCallback in rows, matrix (352 lines) and guide; CASE names design conflicts named and which side wins; ProgramNames::OuterCase.value() syntax; D-A rule-files.md, P9 guide sentence, URR031 exact text, doc line numbers, set-platform pages, evidence README KB 3791; MF alone on saved level 24 pages. docs local-run 5+3+3 green; proof whole; rule log appended ISO/levels. Resubmitted gate.
 - 2026-12-31 13:58 internal-designer: round 3 commit af394082b on t1150: proof family control line corrected (ISO 1985, duplicate removed), told refs updated; MAPNAME Before/Now fixed (both CALLs found before; CALL "SUB-1" SUB01 not found now) + TRUNC row; CALLS-1770 WHENEVER DO CALL interp only (new platform-unix no-$SET CASE case in interp test, compiled/java read); matrix new-form check/lint/graph cells none with reasons, ACU none, level cells MDR-629..635, CALLS-251 only MF alone; URR031 exact text level 16 ED 2.1 no platform / level 18 ED 2.2 U2 / VC 2.3 U2; KB 3791 post date 2013-02-15; proof reader/valid/log entries for new forms and ISO 1985 added; docs 5+3+3 green; proof whole; resubmitted.
 - 2026-12-31 15:47 pm: blocked: code paused on purpose: carry-over of 303/304 has the machines first (user). Goes on when delivery 306 is pushed, on main, not on next; the changes so far are in its worktree.
+- 2027-01-01 01:33 pm: seen, at work (stopped 00:35 to 00:50 by the usage limit).

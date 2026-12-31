@@ -1,5 +1,6 @@
-pool-run: took i-0803bfba8d499862e: it ran there last, and it is at most half full: load 17 of 96, 1 runs
-    Finished `dev` profile [optimized] target(s) in 57.40s
+pool-run: another run of b309des2 is under way; waiting
+pool-run: took i-0ef38328fb203593d: emptiest of 2: load 33 of 96, 4 runs
+    Finished `dev` profile [optimized] target(s) in 0.16s
 EQUAL 387-MF r exit=0 out='END\n'
 EQUAL 387-MF c exit=0 out='END\n'
 EQUAL 387-MF J exit=0 out='END\n'
@@ -65,6 +66,12 @@ EQUAL 391-IBM I exit=0
 EQUAL 392 r exit=3 out='2\n'
 EQUAL 392 c exit=3 out='2\n'
 EQUAL 392 J exit=3 out='2\n'
+EQUAL 437-before r exit=0 out='in\n1 null\n'
+EQUAL 437-before c exit=0 out='in\n1 null\n'
+EQUAL 437-before J exit=0 out='in\n1 null\n'
+EQUAL 437-turn r exit=3 out='in\n'
+EQUAL 437-turn c exit=3 out='in\n'
+EQUAL 437-turn J exit=3 out='in\n'
 EQUAL 393-MF r exit=0 out='second\n2\n'
 EQUAL 393-MF c exit=0 out='second\n2\n'
 EQUAL 393-MF J exit=0 out='second\n2\n'
@@ -265,9 +272,6 @@ EQUAL 435-IBM J exit=0 out='END\n'
 EQUAL 436 r exit=3 out='-----\n-----\nW IS A\n'
 EQUAL 436 c exit=3 out='-----\n-----\nW IS A\n'
 EQUAL 436 J exit=3 out='-----\n-----\nW IS A\n'
-TOTAL 265 runs, judged 265, equal 265, different 0
-FAULT guide program-names.md: the block 0 with 'CALL "s" ON EXCEPTION DISPLAY "NONE"' is not the same in en, zh and ja
-FAULT guide program-names.md: the block 0 with 'platform = "unix"' is not the same in en, zh and ja
-FAULT guide program-names.md: the block 0 with 'platform = "windows"' is not the same in en, zh and ja
-GO: FAILED
-pool-run: sccache: Compile requests 10 Cache hits 0 Cache misses 9 Non-cacheable calls 1 
+TOTAL 271 runs, judged 271, equal 271, different 0
+GO: all equal
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

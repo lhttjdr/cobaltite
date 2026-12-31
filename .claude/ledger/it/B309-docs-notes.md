@@ -14,3 +14,4 @@ Members (closed 2027-01-01 01:07): T1178, T1156, T1276, T1318, T1268, T1150+T128
 - branches evid-1231 (in b308-docs already) and evid-0101 (dede6cf3b6): two evidence sections to be taken in.
 - T1318 after after-t1298.patch: repeat FILES-1219, 1232, 1233, 1460, 1462, 1488, 1489, the guide's test and dev_stdout_is_a_device_however_it_is_redirected.
 - T1276 (t1276, 8e1f093c7): SHS-188 extfirst/extcomp6 stay not yet (T1370).
+- T1277 (t1277, d459b2115b): the full Oracle run must show hostjust49 in run, compiled and Java; format_corpus a_small_corpus and the parser diagrams were left to the batch.

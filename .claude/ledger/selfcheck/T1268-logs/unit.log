@@ -1,28 +1,35 @@
-pool-run: took i-0121b1d0f9d482502: it ran there last, and it is at most half full: load 8 of 96, 2 runs
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 13.71s
-  Executable tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
-    Finished `test` profile [optimized] target(s) in 0.17s
-     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
+pool-run: took i-0803bfba8d499862e: it ran there last, and it is at most half full: load 22 of 96, 1 runs
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
 
 running 1 test
-test old_base_format_is_refused ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+three_ways: 3403 of 67336 programs of the tests, in 58 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 3403 programs: 2240 refused by run too, 304 compiled, 269 in Java, 14 differ, in 58 s
+three_ways: 6 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 850 not compared: a dialect without rules
+three_ways: 42 tests followed only in part, as they have too many steps
+three_ways: 1272 tests in which no program is found
+three_ways: 3403 of 78963 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 136 filtered out; finished in 0.84s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 58.88s
 
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 2.31s
+    Finished `test` profile [optimized] target(s) in 1.81s
   Executable tests/t1268.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c96959d0348ce56a/out/t1268-c96959d0348ce56a)
-    Finished `test` profile [optimized] target(s) in 0.16s
+    Finished `test` profile [optimized] target(s) in 0.15s
      Running tests/t1268.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c96959d0348ce56a/out/t1268-c96959d0348ce56a)
 
-running 2 tests
-test rds_027_format_is_29_everywhere ... ok
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.13s
 test dfl_1115_length_of_a_name_in_set_to_is_used ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 47 filtered out; finished in 0.84s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 5.75s
 
-    Finished `test` profile [optimized] target(s) in 0.10s
+    Finished `test` profile [optimized] target(s) in 0.07s
      Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
 
 running 5 tests
@@ -32,7 +39,7 @@ test defects_of_host_variables_have_their_programs ... ok
 test design_pages_name_what_is_there_and_no_tasks ... ok
 test case_tables_name_tests_which_are_there ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.25s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.61s
 
      Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
 
@@ -41,7 +48,7 @@ test every_doc_opens_with_a_related_line ... ok
 test parts_count_through_their_index ... ok
 test every_doc_is_in_the_contents_and_every_entry_exists ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
 
      Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
 
@@ -50,6 +57,33 @@ test ids_of_pages ... ok
 test ids_of_pages_in_other_forms ... ok
 test cited_pages_are_tested ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.47s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
 
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Finished `release` profile [optimized + debuginfo] target(s) in 4.93s
+  Executable tests/forms.rs (/home/ubuntu/t/release/build/cobaltite-semantics/e2a0401fd10e9298/out/forms-e2a0401fd10e9298)
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.08s
+     Running tests/forms.rs (/home/ubuntu/t/release/build/cobaltite-semantics/e2a0401fd10e9298/out/forms-e2a0401fd10e9298)
+
+running 14 tests
+test rds_030_every_answer_has_a_page ... ok
+test rds_017_names_of_just_a_name_rules ... ok
+test rds_012_forms_lines_have_the_uses_and_no_form ... ok
+test rds_028_facts_are_asked_both_ways ... ok
+test rds_022_one_rule_in_several_statements ... ok
+test rds_020_a_wrong_answer_is_found ... ok
+test rds_016_open_list_is_exactly_the_places_without_an_answer ... ok
+test rds_025_answers_are_as_written ... ok
+test rds_015_lines_of_tallying_removed_are_named_missing ... ok
+test rds_029_no_use_has_a_reason_and_a_line ... ok
+test rds_032_the_walk_has_every_statement_and_name_of_the_test_programs ... ok
+test rds_013_and_019_each_place_is_shown_and_each_key_is_of_the_grammar ... ok
+test rds_014_a_new_place_is_named_missing has been running for over 60 seconds
+test rds_031_a_phrase_which_stood_earlier_does_not_change_the_answer has been running for over 60 seconds
+test rds_031_a_phrase_which_stood_earlier_does_not_change_the_answer ... ok
+test rds_014_a_new_place_is_named_missing ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 81.48s
+
+codes 0 0 0 0
 pool-run: sccache: Compile requests 2 Cache hits 0 Cache misses 0 Non-cacheable calls 2 

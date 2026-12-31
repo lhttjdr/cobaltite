@@ -32,12 +32,12 @@ not reached	alone	RM	java	CTL-347
 with a name, ALTER not executed	alone	RM	run	CTL-348
 with a name, ALTER not executed	alone	RM	compiled	CTL-348
 with a name, ALTER not executed	alone	RM	java	CTL-348
-ALTER undone by CANCEL	called program	RM	run	none: RM refuses each CALL with a name (URR042, today.log cancel); the state is the one of a segment, CTL-345
-ALTER undone by CANCEL	called program	RM	compiled	none: RM refuses each CALL with a name (URR042, today.log cancel); the state is the one of a segment, CTL-345
-ALTER undone by CANCEL	called program	RM	java	none: RM refuses each CALL with a name (URR042, today.log cancel); the state is the one of a segment, CTL-345
-any	a declarative of a file	RM	run	none: RM has no rules for files, each program with one is refused before it runs (today.log decl)
-any	a declarative of a file	RM	compiled	none: RM has no rules for files, each program with one is refused before it runs (today.log decl)
-any	a declarative of a file	RM	java	none: RM has no rules for files, each program with one is refused before it runs (today.log decl)
+ALTER undone by CANCEL	called program	RM with run.program-names	run	CTL-353
+ALTER undone by CANCEL	called program	RM with run.program-names	compiled	CTL-353
+ALTER undone by CANCEL	called program	RM with run.program-names	java	CTL-353
+any	a declarative of a file	RM with run.files	run	CTL-356
+any	a declarative of a file	RM with run.files	compiled	CTL-356
+any	a declarative of a file	RM with run.files	java	CTL-356
 DEPENDING ON	any	RM	run	none: the form needs a name (Language Reference 12, PDF p. 345, format 3)
 DEPENDING ON	any	RM	compiled	none: the form needs a name (Language Reference 12, PDF p. 345, format 3)
 DEPENDING ON	any	RM	java	none: the form needs a name (Language Reference 12, PDF p. 345, format 3)
@@ -66,3 +66,15 @@ no ALTER	paragraph behind it	RM	flow, graph	FML-150
 no ALTER; an ALTER to P3	paragraph behind it	MF	check	FML-149
 no ALTER; an ALTER to P3	paragraph behind it	MF	lint	FML-149
 no ALTER	paragraph behind it	MF	flow, graph	FML-150
+ALTER of the first CALL	program called twice	RM with run.program-names	run	CTL-354
+no ALTER of its own	contained program	RM with run.program-names	run	CTL-355
+no ALTER	alone	MF with the directive RM	run	CTL-357
+any	called, contained, declarative	RM without a rule file	run	none: CALL by name and every file are refused before the run (URR042 and run.files; today.log cancel, decl)
+ALTER of the first CALL	program called twice	RM with run.program-names	compiled	CTL-354
+no ALTER of its own	contained program	RM with run.program-names	compiled	CTL-355
+no ALTER	alone	MF with the directive RM	compiled	CTL-357
+any	called, contained, declarative	RM without a rule file	compiled	none: CALL by name and every file are refused before the run (URR042 and run.files; today.log cancel, decl)
+ALTER of the first CALL	program called twice	RM with run.program-names	java	CTL-354
+no ALTER of its own	contained program	RM with run.program-names	java	CTL-355
+no ALTER	alone	MF with the directive RM	java	CTL-357
+any	called, contained, declarative	RM without a rule file	java	none: CALL by name and every file are refused before the run (URR042 and run.files; today.log cancel, decl)

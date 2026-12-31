@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1331
 branch: t1331
 depends: [T1178]
 claims: []
-progress: 45
+progress: 75
 batch: -
 ---
 
@@ -28,15 +28,28 @@ Found by T1178, on main: with MF and no platform given, run executes both branch
 - 2026-12-31 23:41 internal-designer: 85e90cb71a: round 3, the note in the graph too (MIF-082, 084). Cause of the second return: submitted before the condition of the PM was written in.
 - 2026-12-31 23:54 grammar-engineer: batch308 merged (2 conflicts, both unions; not committed until it compiles). Code, 77 programs of MIF-049 to 084, the other tests and the docs written; docs tests green; nothing compiled but cobaltite-cobol. Design step 4 names Session::parse_file_as_check among those which read one platform; it is called by the graph alone, whose rows want both branches. It is Session::checking; corrected in the design.
 - 2027-01-01 00:24 grammar-engineer: first run in the pool: all 77 programs right with run, compiled and in Java. Red: 5 faults of my tests (paths, two graph rows with a second unit, a block without its end tells two things, an example of the guide which another test matched by its first line), and STR-364 of T1178, which batch308 changed: check reads debugging lines by the clause now, so the entry is whole and nothing is told. STR-364 is corrected in the join.
+- 2027-01-01 00:46 grammar-engineer: second run: 140 binaries green (cobol, grammars, parser, backend, semantics, interp, lsp, cli), STR-364 alone red.
+- 2027-01-01 01:23 grammar-engineer: golden full green; results_of_run: 59567 programs of the list, 0 changed. STR-364 taken from delivery 309 (4e794a3a96).
+- 2027-01-01 01:39 grammar-engineer: 3598c1be06 committed on the join 0ec1cfb81c; precheck of the commit ok (commit, text, check, clippy, rules, results, tests).
 
 ## Time
 
 - 2026-12-31 21:17 → 2026-12-31 22:15 task-investigator (58 min for both tasks together, about 40 of them waiting for the build and a loaded machine)
 - 2026-12-31 22:24 → 2026-12-31 23:18 internal-designer (T1323 and T1331 together)
 - 2026-12-31 23:24 → 2026-12-31 23:38 internal-designer (T1323 and T1331 together)
-- 2026-12-31 23:42 → (open) grammar-engineer
+- 2026-12-31 23:42 → 2027-01-01 00:45 grammar-engineer (63 min; ended by the usage limit)
+- 2027-01-01 01:07 → 2027-01-01 01:42 grammar-engineer (35 min)
 
 ## Result
+
+Commits: 3598c1be06 on 0ec1cfb81c (join of batch308 at e7adb9f6de; T1178 is below) in t1331.
+
+- Two readings of the source from the first directive on which asks for `__unix` or `__windows`, where no platform is given (`conditional_compilation.rs`). What both give is taken; what differs is refused, once and alone, with how to give the platform and which text was read.
+- Rows MIF-049 to 072, 074 to 086 and STR-358 have tests: 77 programs, each but MIF-073 with run, compiled, Java, check and lint, those without options in the graph too. MIF-073 stays a defect.
+- Changed in the design while coding, to be read again: step 4 (who reads one platform: `Session::checking`, not `parse_file_as_check`; `unknown` has both branches), `end()` (words of the reading whose text goes on), the rows MIF-081 (the graph tells of a second unit made by the two branches) and MIF-083 (a block without its end: check, lint and graph tell the platform beside it), MIF-086 new.
+- STR-364 of T1178 did not hold with batch308 (T1213: check reads debugging lines by the clause). Test and row are those of delivery 309.
+
+Affected: Micro Focus from 9.0 on or without a release, without a platform, with `__unix` or `__windows` in `>>IF`, `>>EVALUATE` or `>>DEFINE`: ran both branches, stop now, or take the branch both platforms take. docs/using/directives.md#conditions-of-if-and-if and other-results.md, with a tested example.
 
 ## Notes for others
 - 2026-12-31 22:15 pm: D1: without a platform >>IF stops with the remedy of $IF; with a platform set as today (search for >>IF by the browser when it works). The untrue lines strict-mode.md:180 and dialects.rs:786 are corrected here. Code on top of T1178.

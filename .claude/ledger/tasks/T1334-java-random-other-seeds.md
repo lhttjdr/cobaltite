@@ -3,6 +3,7 @@ id: T1334
 title: Java differs from run in random programs of other seeds: keyed files and a cut number
 short: Java：换随机数后发现的两处结果不同
 state: doing
+updated: 2027-01-01 01:33
 priority: high
 size: S
 estimate_h: 1
@@ -36,3 +37,4 @@ On main too (found with delivery 307): cargo test -p cobaltite-java --test rando
 - 2026-12-31 22:15 pm: decisions: root (Z) is T1371 (cobc's rule in all ways); T1291 for Hitachi, IBM and Micro Focus; (K), T1336 and T1291 on one branch with three commits; the random tests take new first numbers for each delivery (COBALTITE_SEED), noted in the delivery's it file.
 - 2026-12-31 22:28 pm: also the sequential REWRITE with a changed prime key and a taken alternate key (cobc 22; run, compiled, Java 21), 1 h together.
 - 2026-12-31 23:18 pm: FILES-1503 yes: a changed prime key which another record has gives 22; the record read stays (cobc loses it: not copied, said in the guide).
+- 2027-01-01 01:33 pm: seen, at work (stopped 00:35 to 00:50 by the usage limit).

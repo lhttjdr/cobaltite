@@ -11,3 +11,10 @@ P10 Causes: is it said for each of `Read`, `Opened`, `Rest`, `Accept`, `Locked`,
 P11 Valid, no warning: the rest filled by MOVE, INITIALIZE, STRING, ACCEPT, FDCLEAR or a called program, MF without HOSTFD, `mf_stale` (D1), and `mf_host_spaces`: a row each or the reason.
 P12 ID: is the new ID in `semantics/ids.rs`, the `debug_assert` of `cli/run.rs:297`, `docs/using/json.md` in en, zh, ja, and shown by `run --json` and `test` with the position of the WRITE?
 P13 Remedy: was the advice of the guide tried as written, also where RECORD CONTAINS leaves the program no name for the bytes (FILES-1129)? Does the row of FILES-1129 have `told`, and does the guide say which files are not looked at (EXTERNAL, GLOBAL)?
+P14 (design-reviewer, 2027-01-01) Only bytes which no NAME reaches are left over; a named item without a value stops. `left_over` is made of what `initial` passes over, and that takes named items too: an index data item, an item which redefines and is longer than the first one, an IBM pointer or object reference, an item with CONSTANT. Today `ix.cbl` (IX USAGE INDEX, `SET IX` would give it a value) and `red.cbl` (A X(2), B REDEFINES A X(6), C) stop at the WRITE; by the design they go on, and the line says "in its FILLER", which is not true. `ini.cbl`: INITIALIZE R does not fill IX either: a row says what happens. Programs: ~/.cobaltite/scratch-moved/T1273-rev. A row each; nam.cbl (FILLER under a named group, told) has to be decided in a sentence.
+
+For the code (no return):
+- The rows of IBM (CHK-193, 215, 222) say "as the page expects such bytes": that page is Micro Focus's (HRLHLHPDFC0E); for IBM it is our decision, p. 429 says undefined.
+- The page speaks of files with fixed-length records and of redefined areas; it says nothing of FILLER.
+- CHK-236 rests on this branch: main's Java wrote the own length there, so the model could not show it. Run it first in the three ways.
+- Slack bytes have no name and are no FILLER: the text of the warning should hold for them too.

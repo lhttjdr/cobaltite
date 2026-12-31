@@ -55,6 +55,8 @@ def part_two():  # WITH has T1316 and T1277 too
     sound('407 430 431 432 433 434 435 436')
     fault('T1316', 'copy names no statement', '431', 'copy of MOVE A: lines', env=B(graph('nocopy', "[v['properties'].update(copy=[]) for v in g if v.get('labels') == ['Statement']]")))
     fault('T1316', 'copy of the second INCLUDE is that of the first', '431', 'copy of SET L TO: lines', env=B(graph('samecopy', "s = [v for v in g if v.get('labels') == ['Statement'] and v['properties'].get('copy')]\n[v['properties'].update(copy=s[0]['properties']['copy']) for v in s]")))
+    fault('T1316', 'the second text has no USES', '431', "uses of SET L TO in ", env=B(graph('nouses', "s = [v['id'] for v in g if v.get('labels') == ['Statement'] and 'SET L TO' in v['properties'].get('text', '')][1]\ng = [v for v in g if not (v.get('label') == 'USES' and v['start']['id'] == s)]")))
+    fault('T1277', 'another refusal at the same place', '432', 'not told: GETIT.cpy:1:40: A-TXT OF A', env=B(wrap('other', "err = err.replace(b'A-TXT OF A cannot be a host variable', b'not supported: A')")))
     fault('T1316', 'copy of an error of check is empty', '430', 'copy of the errors: lines', env=B(wrap('checkcopy', "if a[:2] == ['check', '--json']:\n    j = json.loads(out); [d['position'].update(copy=[]) for d in j['diagnostics']]; out = json.dumps(j).encode()")))
     fault('T1178', 'the mistake is told for each INCLUDE', '430', 'told 2 times', env=B(wrap('each', "if a[0] == 'check' and '--json' not in a and b'problem: not understood' in out: out += out")))
     fault('T1316', 'the second WHEN takes the wrong branch', '436', 'W IS A\\nV IS A', env=B(wrap('branch', "if a[0] == 'run': out = out.replace(b'W IS A\\n', b'W IS A\\nV IS A\\n')")))
@@ -63,7 +65,7 @@ def part_two():  # WITH has T1316 and T1277 too
     fault('T1156', 'the second text has the sender of the first', '434', "output '2\\n2", env=B(wrap('held', "if a[0] == 'run': out = out.replace(b'3', b'2')")))
 def certain():
     global wrong
-    sound('387 388 390 391 397 398 400 401')  # not 392, which is red by itself as long as Java refuses it
+    sound('387 388 390 391 392 397 398 400 401 437')
     tool('cargo/cargo', '#!/bin/sh\necho "error: could not compile cobaltite-ir (planted)" >&2\nexit 101\n')
     fault('build', 'the build fails, an older cobaltite is there', '387', 'GO: the build failed, nothing was run', no='EQUAL', path=W + '/cargo')
     fault('ids', 'an id which is not there beside a good one', '388 999', 'FAULT 999: no such case')
@@ -75,6 +77,7 @@ def certain():
     fault('T1276', 'x"00" behind the record in the file', '387', 'file o.dat', env=B(wrap('zero', "if a[0] == 'run' and os.path.exists('o.dat'): t = open('o.dat', 'rb').read(); open('o.dat', 'wb').write(t.replace(b'  ', bytes(2)))")))
     fault('T1318', 'a file with the space beside the right one', '387', 'file o.dat  was made', env=B(wrap('space', "if a[0] == 'run': open('o.dat ', 'w').write('AB12')")))
     fault('T1156', 'the later receivers get the new value', '397', "output '2", env=B(wrap('two', "if a[0] == 'run': out = out.replace(b'3', b'2')")))
+    fault('T1156', 'IBM finds a later pointer at its turn', '437', 'exit 3, expected 0', env=B(wrap('turn', "if a[0] == 'run' and b'1 null' in out: out, code, err = b'in\\n', 3, b'TN is used, but READ left it undefined\\n'")))
     fault('T1156', 'the stop of URR061 is only a warning', '398', 'exit 0, expected 3', env=B(wrap('soft', "if a[0] == 'run' and code == 3: code, out = 0, out + b'ABCDEFGH\\n'")))
     fault('T1178', 'check ends with 0 beside the mistake', '390', 'exit 0, expected 1', env=B(wrap('nil', "if a[0] == 'check': code = 0")))
     fault('T1178', 'the mistake is told as uncertain', '390', 'not told: TAIL.cpy:1:22: problem', env=B(wrap('unsure', "if a[0] == 'check': out = out.replace(b'problem: ', b'uncertain: ')")))

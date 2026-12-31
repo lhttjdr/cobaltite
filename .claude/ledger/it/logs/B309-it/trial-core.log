@@ -1,6 +1,5 @@
-pool-run: took i-0121b1d0f9d482502: emptiest of 3: load 12 of 96, 0 runs
-pool-run: b309des starts from the build of none
-    Finished `dev` profile [optimized] target(s) in 12.62s
+pool-run: took i-0ef38328fb203593d: emptiest of 2: load 62 of 96, 4 runs
+    Finished `dev` profile [optimized] target(s) in 0.16s
 EQUAL 387-MF r exit=0 out='END\n'
 EQUAL 387-MF c exit=0 out='END\n'
 EQUAL 387-MF J exit=0 out='END\n'
@@ -66,6 +65,12 @@ EQUAL 391-IBM I exit=0
 EQUAL 392 r exit=3 out='2\n'
 EQUAL 392 c exit=3 out='2\n'
 EQUAL 392 J exit=3 out='2\n'
+EQUAL 437-before r exit=0 out='in\n1 null\n'
+EQUAL 437-before c exit=0 out='in\n1 null\n'
+EQUAL 437-before J exit=0 out='in\n1 null\n'
+EQUAL 437-turn r exit=3 out='in\n'
+EQUAL 437-turn c exit=3 out='in\n'
+EQUAL 437-turn J exit=3 out='in\n'
 EQUAL 393-MF r exit=0 out='second\n2\n'
 EQUAL 393-MF c exit=0 out='second\n2\n'
 EQUAL 393-MF J exit=0 out='second\n2\n'
@@ -180,6 +185,6 @@ EQUAL 401-mistake k exit=1
 EQUAL 401-right r exit=0 out='ACTIVATED 0005\n0005\n'
 EQUAL 401-right c exit=0 out='ACTIVATED 0005\n0005\n'
 EQUAL 401-right J exit=1 out=''
-TOTAL 179 runs, judged 179, equal 179, different 0
+TOTAL 185 runs, judged 185, equal 185, different 0
 GO: all equal
-pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

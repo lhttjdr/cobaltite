@@ -13,9 +13,9 @@ branch: t1135-2
 sprint: 306
 depends: [T1009, T1017]
 claims: []
-commits: [730acdc3a5]
+commits: [f7b4f0b3d7]
 progress: 95
-updated: 2027-01-01 01:11
+updated: 2027-01-01 01:34
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -69,6 +69,7 @@ Study note (second feasibility pass, 2026-12-31): S1 alone runs 12 of the 13 ref
 - 2026-12-31 21:40 java-engineer: design returned 21:38; PM: T1135 is for called programs and entries, methods as main (T1328). Round 2 starts: merge main bea9978514 first.
 - 2027-01-01 00:52 java-engineer: resumed after the usage limit; main bea9978514 merged; method programs 38/38 same as with main's Java crate (selfcheck/T1135-logs/cmp.log); precheck found CALLS-1199 (row taken from batch308 3249868d48) and contained calls-1536 (RETURNING ADDRESS OF now runs, java yes); amended, precheck running.
 - 2027-01-01 01:11 java-engineer: precheck ok on 730acdc3a (CALLS-1199 from batch308; contained calls-1536 now java yes); design submitted 01:11. Code gate after the design pass. Main has delivery 308: merge-tree shows conflicts in directive_cases.txt, calls.tsv, mf-directives.tsv.
+- 2027-01-01 01:34 java-engineer: design passed 01:16 (c3cb32cbde); batch308 e7adb9f6de joined (f7b4f0b3d7); code submitted. tests-for gives compile.rs the ids of address_cases from row CALLS-1160 and it stops at the selection (run without: 1/1).
 
 ## Result
 - Round 2 (730acdc3a, t1135-2; goes with delivery 309): T1135 is for called programs and entries; methods as before (38 method programs: same translation, message, javac and run result as with main's Java crate, selfcheck/T1135-logs/cmp.log). T1325 filter out (it changed more than CALLS-1923 first/both): T1325 is still open. New rows CALLS-1937 (runs), 1938 (refused), CALLS-1934/1935.

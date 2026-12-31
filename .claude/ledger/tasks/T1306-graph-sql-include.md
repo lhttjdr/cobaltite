@@ -41,6 +41,8 @@ Decisions of the PM on section 8 of studies/T1306.md (2026-12-31 18:00):
 - Against the study: a missing INCLUDE of a literal has no node includeStatement, so its words are asked. Appending to a coverage file of an older version would double statements: step 5 of slice 1.
 - Found beside it: two EXEC SQL INCLUDE on one line, the second is not done and the file is not parsed (SAMEL). Java refuses a statement which REPLACE writes twice (CPT-020).
 - 2026-12-31 19:28 internal-designer: return of 19:08 answered, 0be8ea259c. Statements which were not done come from the stages which parsed them, so each Missing has an edge or an entry (40 of 40 warnings over the test sources in four settings). Table of every place where a unit is made, reused, cut; levels and --program in rows and matrix (GRI-033 to 039, 064 to 068).
+- 2027-01-01 01:32 runtime-engineer: t1316 af9ee2c4d6, t1178 through its join in delivery 309 (a7a6a3fab5, which has the conflicts resolved) and t1268-2 c05509b1f9 merged. Code, tests (tests/graph_inclusions.rs), guide in three languages, design and table written, uncommitted in the worktree; suites run in the pool. FORMAT 30, as 29 goes with 309.
+- 2027-01-01 01:32 runtime-engineer: found while coding, two rows added to the design for the review: GRI-013 (a COPY which REPLACE writes twice gave two edges with one id, today too) and GRI-027 (last characters of the file).
 
 ## Time
 
@@ -49,6 +51,7 @@ Decisions of the PM on section 8 of studies/T1306.md (2026-12-31 18:00):
 
 - 2026-12-31 18:13 → 2026-12-31 19:01 internal-designer
 - 2026-12-31 19:08 → 2026-12-31 19:28 internal-designer (with T1316)
+- 2027-01-01 01:07 → (open) runtime-engineer
 
 ## Result
 

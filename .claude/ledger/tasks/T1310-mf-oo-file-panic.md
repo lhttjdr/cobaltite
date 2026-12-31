@@ -36,7 +36,7 @@ Found by the design review of T1298 (2026-12-31), binary of 12-30: run ends with
 - 2026-12-31 23:48 → 2026-12-31 23:53 internal-designer (T1310 and T1309 together)
 
 - 2026-12-31 23:54 → 2027-01-01 00:35 runtime-engineer (T1310 and T1309 together; 41 min, then the usage limit)
-- 2027-01-01 00:51 → (open) runtime-engineer (T1310 and T1309 together)
+- 2027-01-01 00:51 → 2027-01-01 01:39 runtime-engineer (T1310 and T1309 together)
 
 ## Result
 

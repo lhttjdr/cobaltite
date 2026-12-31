@@ -1,6 +1,6 @@
-pool-run: took i-0121b1d0f9d482502: it ran there last, and it is at most half full: load 8 of 96, 1 runs
-SOUND  without a fault: go.sh 387 388 390 391 397 398 400 401 ends with 0
-        TOTAL 130 runs, judged 130, equal 130, different 0
+pool-run: took i-0ef38328fb203593d: emptiest of 2: load 33 of 96, 4 runs
+SOUND  without a fault: go.sh 387 388 390 391 392 397 398 400 401 437 ends with 0
+        TOTAL 139 runs, judged 139, equal 139, different 0
         GO: all equal
 RED    (build) the build fails, an older cobaltite is there: go.sh 387 ends with 1
         GO: the build failed, nothing was run
@@ -52,6 +52,11 @@ RED    (T1156) the later receivers get the new value: go.sh 397 ends with 1
         DIFF  397-ISO r exit=0 out='2\n'
               ! output '2\n', expected '3\n'
         DIFF  397-RM r exit=0 out='2\n'
+RED    (T1156) IBM finds a later pointer at its turn: go.sh 437 ends with 1
+        DIFF  437-before r exit=3 out='in\n'
+              ! exit 3, expected 0
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
 RED    (T1156) the stop of URR061 is only a warning: go.sh 398 ends with 1
         DIFF  398-MF r exit=0 out='ABCDEFGH\n'
               ! exit 0, expected 3
