@@ -168,7 +168,7 @@ For LINK, XCTL, INVOKE and functions both lists are the same.
 
 Java asks the same two questions at the same two moments, with the same rules of `cobaltite_ir::undefined`. Only a run with such a file is translated differently.
 
-**No parameter changes its storage for this.** A parameter stays a field with a copy, or the storage of its argument, as the rest of the translator decides. So nothing which Java translates today is refused, and a check stops only where an argument of the program with the file has undefined bytes behind it, which is where Java stops today.
+**No parameter changes its storage for this.** A parameter stays a field with a copy, or the storage of its argument, as the rest of the translator decides. So nothing which Java translates today is refused. A check stops where the interpreter stops (a place with `slides` apart, below). That can be where Java runs today: a recursive program which has the file can read a shorter record while a program which it called still holds the record, and that one then passes its parameter on.
 
 **The run.** `can_leave_short` guards all which follows: `reach_behind` is `Some` for a parameter also in a run without such a file. It takes `impl IntoIterator<Item = &'a Program>` instead of `&'a [Program]`, so that Java gives it `world.all.iter().map(|(_, l)| *l)`; `World` keeps the answer.
 
@@ -203,12 +203,23 @@ The class of such a program has a field `Cobol.Area` for each of these parameter
 
 Java has nothing which answers a CALL but routines which ask for their bytes themselves (no description of the input with `[[calls]]`, DL/I or MQ is translated), so there is no `reach_of_answer`.
 
-**A part whose length only the run knows**, as `R(1:N)`. The program called has the bytes of the item behind the `N` characters, as far as its parameter goes; a copy of `N` characters has spaces there. So for an argument for which `reach_behind` is `Some`, whose parameter is used and not unbounded, what is given to the parameter is the part as long as `max(length, min(size of the parameter, size of the item - start + 1))`; `bounds` of the part is the one which gives it. The check has asked for all of these bytes. Nothing is copied back: a part which the program called changes is refused by `take_back` when it is translated (`CALL with a part of R, which the program changes`), as before. A group with OCCURS DEPENDING ON needs nothing: Java passes what the interpreter passes, or stops as it does.
+**A part whose length only the run knows**, as `R(1:N)`. The program called has the storage behind the `N` characters, as far as its parameter goes; a copy of the part has spaces there. So for an argument for which `reach_behind` is `Some`, whose parameter is used and not unbounded:
+
+1. The written start and length are checked first, at the place where the argument is given, by `measured_part` (`calls.rs`): `R(1:0) is not within its 6 characters`, `R(0:2)`, `R(1:9)`, as today. `measured_part` has the values of start and length in local variables; a part of a parameter which can be empty stays refused as now.
+2. Then the parameter gets as many characters as it has (`size`), from the start of the argument, as far as they are there; spaces behind that. Never fewer than the length written, as a parameter shorter than the part takes its first characters only.
+
+| Argument | The characters come from |
+| --- | --- |
+| in a record of a file which `tracks` | the record area, from the address of the argument, to the end of the record (also past the item: `R1(2:N)` goes on into `R2`) |
+| in a parameter | the item itself, from the start of the part, to its end |
+
+All of these bytes of a record are asked for by the check. Nothing is copied back: a part which the program called changes is refused by `take_back` when it is translated (`CALL with a part of R, which the program changes`), as before. A group with OCCURS DEPENDING ON needs nothing: Java passes what the interpreter passes, or stops as it does.
 
 **What Java does not do yet:**
 
 - A parameter which the program called uses, and which is longer than what Java knows of the argument: the item, or the length written in its reference modification. By a literal the program is refused when it is translated (`CALL with R1, which is shorter than A`), also when the rest is filled. By a name in an item or a pointer, `fits` (`calls.rs`) leaves the program out before `call_one` is reached, and the CALL ends the run: `SUB cannot be called here`. So `R1(1:N)` with `R1` of 3 bytes and `A` of 6 goes these two ways whatever `N` is.
-- A part which goes beyond the end of its item, as `R(5:N)` of 6 bytes for a parameter of 3, has spaces there, where the interpreter stops if the program called uses them.
+- A part of an item of a parameter which goes beyond the item, as `A1(2:N)` with `A2` behind `A1`, has spaces there, where the interpreter has the bytes behind.
+- A part which goes beyond the end of its record, as `R(5:N)` of 6 bytes for a parameter of 3, has spaces there, where the interpreter stops if the program called uses them.
 - `R(1:N)` with `N` less than the parameter is a copy with spaces behind it where the item is neither in a record of a file which `tracks` nor in a parameter, as in WORKING-STORAGE, and in every run without such a file.
 
 **What changes for programs which Java ran before**, all of them with such a file:
@@ -219,9 +230,10 @@ Java has nothing which answers a CALL but routines which ask for their bytes the
 | A longer parameter which is not used, passed directly or passed on; OCCURS UNBOUNDED; no program of the name without a phrase | stops at the CALL, `F is used` | stops with the words of `run` |
 | A CALL by item or pointer with a longer parameter which is used | stops at the CALL, `F is used` | stops there, `cannot be called here` |
 | ON EXCEPTION of a CALL with RETURNING, then a use of its item | shows what is in the bytes | stops at the use, as `run` |
-| `R(1:N)` of a record or a parameter, `N` less than the parameter | spaces behind the `N` characters | the bytes of the item, as `run` |
+| `R(1:N)` of a record or a parameter, `N` less than the parameter | spaces behind the `N` characters | the bytes of the record (of a parameter: of the item), as `run` |
+| A recursive program reads a shorter record while a program called holds it, which then passes it on to a longer parameter | runs | stops at that CALL, as `run` |
 
-The programs of the rows UKC-135 to UKC-149 and their expected results are in [the rows of Java](#the-rows-of-java).
+The programs of the rows UKC-135 to UKC-156 and their expected results are in [the rows of Java](#the-rows-of-java).
 
 ### Programs that carry marks
 
@@ -288,6 +300,13 @@ The programs are the pair of UKC-070 to 134 above; `R` is `R1` and `R2`, 3 bytes
 | UKC-147 | `CALL 'SUB' USING R(5:N)`, N = 2, record of 6, A of 3 of which SUB displays A(1:2) | `KL` | p. 320 |
 | UKC-148 | A level 66 item of WORKING-STORAGE to a parameter which SUB passes on to a longer unused one | Runs | p. 320 |
 | UKC-149 | UKC-137 where SUB does `MOVE 'XYZ' TO A`; DISPLAY R after the CALL | `run` and compiled: `XYZJKL`. Java refuses it when it is translated, `CALL with a part of R, which the program changes` | p. 320, BY REFERENCE |
+| UKC-150 | `CALL 'SUB' USING R(1:N)`, N = 0, A of 3, record of 6 | Ends with `R(1:0) is not within its 6 characters`, as today | p. 75, Reference modification |
+| UKC-151 | `R(N:J)`, N = 0, J = 2 | Ends with `R(0:2) is not within its 6 characters`, as today | p. 75, Reference modification |
+| UKC-152 | OWNER RECURSIVE has the file; SUB holds A, calls OWNER, which reads a shorter record; SUB then passes A to SUB2 (6), which uses nothing of it | Stops at the CALL in SUB: what is after A in its record is used by SUB2. Java ran this before | p. 429 |
+| UKC-153 | SUB (3) passes A to SUB2 (6) unused. CALL with R1 of a record of 6; a READ of 3; CALL with `W` of WORKING-STORAGE | Both CALLs run: the field of the second is null | p. 320 |
+| UKC-154 | SUB RECURSIVE (3), called with R1 of a record of 3, calls itself with an item of WORKING-STORAGE, then passes its A to SUB2 (6) | The inner CALL runs; the outer one stops at the CALL of SUB2: the field is saved and restored | p. 429 |
+| UKC-155 | `R1(2:N)`, N = 1, R2 behind R1, A of 3, record of 6 `GHIJKL` | `HIJ` | p. 320, BY REFERENCE |
+| UKC-156 | SUB with a group of A1 X(3) and A2 X(3) calls `SUB2 USING A1(2:N)`, N = 1, A of 3 | `run` and compiled: `HIJ`. Java: `H` and spaces, state `defect` | p. 320, BY REFERENCE |
 
 ## HOSTFD
 
