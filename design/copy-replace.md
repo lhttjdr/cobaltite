@@ -40,7 +40,7 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
   | Micro Focus | text; done with OSVS and DOSVS | HRLHLHCOMP02, by the marks ANS85 and OSVS; DOS/VS COBOL is as OS/VS COBOL but for what HRLHLHDDVS01 lists |
   | IBM | text | "If the word COPY appears in a comment-entry, or in the place where a comment-entry can appear, it is considered part of the comment-entry": Enterprise COBOL 6.4 Language Reference, p. 692; the same in each one from COBOL for OS/390 2.2 to 6.5 |
   | ILE COBOL | text | the same sentence: 7.5 Language Reference, p. 537 |
-  | ISO 1985 | text | X3.23-1985, XII-2, rule 10; SM103A of the NIST suite has `COPY K3SNA.` behind `SECURITY.`, whose text is no comment |
+  | ISO 1985 | text | X3.23-1985, XII-2, rule 10. In the standard before it "was an undefined situation" (p. XVII-59, change 16). SM103A of the NIST suite has such a COPY, behind `SECURITY.`, but none of its six tests asks for it, and it passes either way |
   | NonStop | text | HPE COBOL Manual for TNS/E and TNS/X, p. 525 |
   | Fujitsu | text | "語COPYを注記項、注記行または文字定数の中に書いた場合、語COPYは、それらを構成する文字列の一部とみなされます": B1WD-3442-06, PDF page 445, rule 13; the same in B1WD-1361-03 and -06 |
   | RM/COBOL | text | "A COPY or REPLACE statement within a comment-entry is considered part of the comment-entry": 12 Language Reference Manual, p. 53; the same in 7.5 to 9 |
@@ -49,7 +49,7 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
   | ACUCOBOL-GT | done | "may be used anywhere a separator may occur": 8.1.3 Reference Manual, PDF page 30; its pages on comment entries (PDF pages 23, 52) do not name COPY |
   | Hitachi | done | a comment only with `-Compati85,IDParag` (3021-3-602-50, PDF page 807), which Cobaltite does not know |
 
-  A source without a dialect follows IBM.
+  A source without a dialect follows IBM. In area A the word ends the comment-entry, so a COPY which begins there is one in every dialect: columns 8 to 11 (CPR-094).
 - **What stands behind a statement on its line is read as if it stood on a line of its own**: [below](#what-stands-behind-a-statement-on-its-line).
 - **Text-words are what separators part** (HRLHLHGLOS01). A colon is one, so `:TAG:` is three (HRLHLHCLANU904; IBM: Enterprise COBOL 6.5 Language Reference, p. 709; cobc 3.2), and `>=`, `<=`, `<>` and `**` are one each. `_` is a letter of a word (HRLHLHCLANU005), and `#` before a data name belongs to it for Micro Focus (tzq1742952433174 of VC 12.0 en): both come as tokens of their own from the splitting of the text, as a hyphen after a digit does, and `is_sign_of_name` puts them back into the word wherever words are counted, split or matched. So `W` does not match in `W_A`, nor `pid` in `#pid`.
 - **Operands which a page forbids stop the program**: pseudo-text-1 without a text-word, in REPLACE also a comma or semicolon alone, and a part of a word after LEADING or TRAILING which is not one text-word or is a literal (HRLHLHCOMP02, HRLHLHCOMP03). A hyphen at the end of such a part belongs to it. For IBM and GnuCOBOL only the number of text-words after LEADING and TRAILING is looked at (Enterprise COBOL 6.5 Language Reference, pp. 707 and 717; a syntax error of cobc 3.2). The other dialects, as RM/COBOL, have no such rule here: a part with colons, as `:TAG:`, matches there over its text-words, after TRAILING where no hyphen and word follow. No page forbids `==,==` in COPY REPLACING, where it is a space and matches nothing.
