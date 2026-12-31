@@ -2,14 +2,14 @@
 id: T1298
 title: Lint (MF): WRITE without ADVANCING beside WRITE ... ADVANCING
 short: 提醒：MF 报表中不带 ADVANCING 的 WRITE 会连成一行
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 2
 owner: -
 worktree:
 branch:
-depends: [T1217]
+depends: []
 claims: []
 progress: 0
 ---

@@ -10,7 +10,7 @@ sprint: 306
 from_sprint: 303
 depends: []
 claims: []
-progress: 90
+progress: 95
 branch: t1217-plain-write
 worktree: koopa-rs-t1217-plain-write
 updated: 2026-12-31 15:31
@@ -34,12 +34,12 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-31 13:03 → 14:51 runtime-engineer: merge, pool tests, controls, precheck (ended by the session)
 - 2026-12-31 14:55 → 15:20 runtime-engineer: precheck, diagrams, submit code
 - 2026-12-31 15:22 → 15:31 runtime-engineer: return of code round 3
-- 2026-12-31 15:32 → (open) runtime-engineer: unit loop on d37fbf161
+- 2026-12-31 15:32 → 16:26 runtime-engineer: unit loop on d37fbf161 (one session restart)
 
 ## Where it stands
 
-- d37fbf161 on t1217-plain-write, clean, submitted at gate code again (P37 to P39). Logs: selfcheck/T1217-logs/tests.log (changed cases, docs), precheck.log (of 25e0e5ecc).
-- Next: code review; unit; tell the user the bytes change before the merge. PM: tasks for the lint warning and slice 3 (D7).
+- d37fbf161 on t1217-plain-write, clean; code passed, unit submitted. Logs: selfcheck/T1217-logs/precheck.log, unit.log, tests.log.
+- Next: unit review; tell the user the bytes change before the merge (see Result, Affected).
 
 ## Log
 
@@ -69,6 +69,8 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-31 15:22 to 15:31: return of code round 3 answered in d37fbf161 (no product code): FILES-1237, 1238 pass in run, compiled, Java; words of P37 to P39; tests.log green.
 
 - 2026-12-31 15:58: after a session restart: precheck of d37fbf161 against 118f80ca7 is whole and ok (1336 s); unit.log was cut after its first command (unit-cut.log), the unit commands run again on i-055ba96c4ac00b4df.
+
+- 2026-12-31 16:26: unit run whole (43 binaries, 1539 passed, 0 failed, 6 ignored); unit submitted.
 
 ## Result
 
