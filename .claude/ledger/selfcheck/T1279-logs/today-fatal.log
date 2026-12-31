@@ -1,0 +1,198 @@
+DMOD run 3 | A~ | DMOD.cbl:8:8: division by zero
+DMOD compiled 3 | A~ | DMOD.cbl:8:8: division by zero
+DMOD java 3 | A~ | DMOD.cbl:8:8: division by zero
+ACT run 3 | A~B~ | ACT.cbl:10:8: ACTB is called again before it came back, but it is not RECURSIVE
+ACT compiled 3 | A~B~ | ACT.cbl:10:8: ACTB is called again before it came back, but it is not RECURSIVE
+ACT java refused | ACT.cbl:7:8: not supported in Java: ACTB can be called again before it came back
+CANA run 3 | A~ | CANA.cbl:9:8: CANB is cancelled before it came back
+CANA compiled 3 | A~ | CANA.cbl:9:8: CANB is cancelled before it came back
+CANA java 3 | A~ | CANA.cbl:9:8: CANB is cancelled before it came back
+BEY run 3 | A~ | BEY.cbl:15:8: L goes up to byte 9, but the program was called with something of 3 bytes
+BEY compiled 3 | A~ | BEY.cbl:15:8: L goes up to byte 9, but the program was called with something of 3 bytes
+BEY java refused | BEY.cbl:7:8: not supported in Java: CALL with S, which is shorter than L
+NULP run 3 | A~ | NULP.cbl:8:8: the program in P is called, but it is NULL
+NULP compiled 3 | A~ | NULP.cbl:8:8: the program in P is called, but it is NULL
+NULP java 3 | A~ | NULP.cbl:8:8: the program in P is called, but it is NULL
+GOTO run 0 | A~ | 
+GOTO compiled 0 | A~ | 
+GOTO java 0 | A~ | 
+EXTE run 3 | A~ | EXTE.cbl:8:8: the EXTERNAL record E has 7 bytes in EXTB, but 3 bytes in the program before
+EXTE compiled 3 | A~ | EXTE.cbl:8:8: the EXTERNAL record E has 7 bytes in EXTB, but 3 bytes in the program before
+EXTE java 3 | A~ | EXTE.cbl:8:8: the EXTERNAL record E has 7 bytes in EXTB, but 3 bytes in the program before
+OBJN run 0 | A~nil | 
+OBJN compiled 0 | A~nil | 
+OBJN java 0 | A~nil | 
+FARG run 3 | A~ | FARG.cbl:8:8: -5 is not a valid argument of the function
+FARG compiled 3 | A~ | FARG.cbl:8:8: -5 is not a valid argument of the function
+FARG java 3 | A~ | FARG.cbl:8:8: -5 is not a valid argument of the function
+DOSVS run 3 | A~ | DOSVS.cbl:10:8: division by zero
+DOSVS compiled 3 | A~ | DOSVS.cbl:10:8: division by zero
+DOSVS java 3 | A~ | DOSVS.cbl:10:8: division by zero
+DVSC2 run 3 | A~ | DVSC2.cbl:10:8: division by zero
+DVSC2 compiled 3 | A~ | DVSC2.cbl:10:8: division by zero
+DVSC2 java 3 | A~ | DVSC2.cbl:10:8: division by zero
+DENTC run 3 | A~ | DENTC.cbl:10:8: division by zero
+DENTC compiled 3 | A~ | DENTC.cbl:10:8: division by zero
+DENTC java 3 | A~ | DENTC.cbl:10:8: division by zero
+DCOBO run 3 | A~ | DCOBO.cbl:10:8: division by zero
+DCOBO compiled 3 | A~ | DCOBO.cbl:10:8: division by zero
+DCOBO java 3 | A~ | DCOBO.cbl:10:8: division by zero
+POW run 3 | A~ | POW.cbl:9:8: this power has no value
+POW compiled 3 | A~ | POW.cbl:9:8: this power has no value
+POW java 3 | A~ | POW.cbl:9:8: 0 has no power -1
+SEQR run 3 | A~ | SEQR.cbl:15:8: rewriting F (out.dat) failed with the status 43
+SEQR compiled 3 | A~ | SEQR.cbl:15:8: rewriting F (out.dat) failed with the status 43
+SEQR java 3 | A~ | SEQR.cbl:15:8: rewriting F (out.dat) failed with the status 43
+LOCKD run 3 | A~ | LOCKD.cbl:14:8: opening F (out.dat) failed with the status 38
+LOCKD compiled 3 | A~ | LOCKD.cbl:14:8: opening F (out.dat) failed with the status 38
+LOCKD java 3 | A~ | LOCKD.cbl:14:8: opening F (out.dat) failed with the status 38
+NAMEE run 3 | A~ | NAMEE.cbl:13:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then
+NAMEE compiled 3 | A~ | NAMEE.cbl:13:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then
+NAMEE java 3 | A~ | NAMEE.cbl:13:8: opening F ( ) failed with the status 35
+OCCD run 3 | A~ | OCCD.cbl:9:8: the number of occurrences in G is 9, and has to be from 0 to 3
+OCCD compiled 3 | A~ | OCCD.cbl:9:8: the number of occurrences in G is 9, and has to be from 0 to 3
+OCCD java 3 | A~ | OCCD.cbl:9:8: the number of occurrences in G is 9, and has to be from 0 to 3
+
+      $set checkdiv"OSVS"
+       program-id. DIVI.
+       data division.
+       working-storage section.
+       01 a pic 9(3) value 7.
+       01 b pic 9(3) value 0.
+       01 c pic 9(3).
+       procedure division.
+       display "A"
+       divide a by b giving c
+       display "B"
+       stop run.
+
+       program-id. DMOD.
+       data division.
+       working-storage section.
+       01 b pic 9(3) value 0.
+       01 c pic 9(3).
+       procedure division.
+       display "A"
+       compute c = function mod(7, b)
+       stop run.
+
+       program-id. ACTA.
+       procedure division.
+       display "A"
+       call "ACTB"
+       stop run.
+       end program ACTA.
+       program-id. ACTB.
+       procedure division.
+       display "B"
+       call "ACTB"
+       goback.
+       end program ACTB.
+
+       program-id. CANA.
+       procedure division.
+       display "A"
+       call "CANB"
+       stop run.
+       end program CANA.
+       program-id. CANB.
+       procedure division.
+       cancel "CANB"
+       goback.
+       end program CANB.
+
+       program-id. BEYA.
+       data division.
+       working-storage section.
+       01 s pic x(3) value "abc".
+       procedure division.
+       display "A"
+       call "BEYB" using s
+       stop run.
+       end program BEYA.
+       program-id. BEYB.
+       data division.
+       linkage section.
+       01 l pic x(9).
+       procedure division using l.
+       display l
+       goback.
+       end program BEYB.
+
+       program-id. NULP.
+       data division.
+       working-storage section.
+       01 p procedure-pointer.
+       procedure division.
+       display "A"
+       set p to null
+       call p
+       stop run.
+
+       program-id. EXTA.
+       data division.
+       working-storage section.
+       01 e external.
+        03 e1 pic x(3).
+       procedure division.
+       display "A"
+       call "EXTB"
+       stop run.
+       end program EXTA.
+       program-id. EXTB.
+       data division.
+       working-storage section.
+       01 e external.
+        03 e1 pic x(7).
+       procedure division.
+       display "B"
+       goback.
+       end program EXTB.
+
+       program-id. FARG.
+       data division.
+       working-storage section.
+       01 b pic s9(3) value -5.
+       01 c pic x.
+       procedure division.
+       display "A"
+       move function char(b) to c
+       stop run.
+
+      $set checkdiv"OSVS"
+       program-id. POW.
+       data division.
+       working-storage section.
+       01 b pic 9(3) value 0.
+       01 c pic 9(3).
+       procedure division.
+       display "A"
+       compute c = b ** -1
+       stop run.
+
+       program-id. OCCD.
+       data division.
+       working-storage section.
+       01 n pic 99 value 9.
+       01 g.
+        03 e pic x occurs 1 to 3 depending on n.
+       procedure division.
+       display "A"
+       display g
+       stop run.
+
+       program-id. NAMEE.
+       environment division.
+       input-output section.
+       file-control.
+       select f assign to " "
+          organization sequential.
+       data division.
+       file section.
+       fd f.
+       01 r pic x(10).
+       procedure division.
+       display "A"
+       open input f
+       stop run.
+

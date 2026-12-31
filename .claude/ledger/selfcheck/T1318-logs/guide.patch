@@ -1,0 +1,117 @@
+diff --git a/docs/ja/using/other-results.md b/docs/ja/using/other-results.md
+index 15205d0160..a172a852a2 100644
+--- a/docs/ja/using/other-results.md
++++ b/docs/ja/using/other-results.md
+@@ -103,6 +103,7 @@
+ | バイト数のあるプログラムの `check` と `lint` | 見つけるべき指摘が出なかった | 指摘が出て、`check` が 1 で終わることがある | 指摘に従って直す |
+ | グラフ | `usage` は `other` で、メソッドの id は USAGE を書いたとおりだった | `binary`、`native-binary`、`BINARY(4)` | ベース層を書き直す |
+ | GnuCOBOL：使うと拒否される `COMP-X` の項目、例：`01 A PIC 9(4) COMP-X` | メッセージの使い方は `CompX` だった | プログラムに書いたとおり `COMP-X` になる | 何もしなくてよい |
++| Java：[`ASSIGN` の定数の末尾の空白や `X"00"`](#java-でのファイル名の末尾の空白) | 名前の一部、または状態 30 | 数えない。`run` と同じ | 変換し直し、ファイルの名前を変える |
+ 
+ ## 30 桁を超える途中の結果
+ 
+@@ -1352,3 +1353,26 @@ group-bytes = "binary-items"
+ 
+ 代わりに `05 VL PIC S9(4) COMP-5 (2).` と書くと動き、`RAN` を表示します。`--unspecified USQ145=unguaranteed` では `USQ145` の警告が出て、バイトをそのまま SQLLIB に渡して動きます。長さ 1 は SQLLIB には 256 になります。バイト数のない項目は `USQ053` です。
+ 
++## Java でのファイル名の末尾の空白
++
++**`ASSIGN TO "o.dat "` は Java でも `o.dat` を開きます。`run` やコンパイルしたプログラムと同じで、名前の末尾の空白と `X"00"` は数えません。** 以前の Java への変換では、これらも名前の一部でした。
++
++影響を受けるのは、`ASSIGN` または `VALUE OF FILE-ID` にこのような定数があり、Java に変換したプログラムです。どの方言でも同じです。データ項目にある名前には、この違いはありませんでした。
++
++| 定数 | 以前の Cobaltite | 現在 |
++| --- | --- | --- |
++| `"o.dat "` | 空白の付いた名前のファイル `o.dat ` | `o.dat` |
++| `Z"o.dat"`、`"o.dat" & X"00"` | `OPEN` で状態 30 | `o.dat` |
++| Micro Focus：`"stdout "` | その名前のファイル | 標準出力 |
++| `"myf "` で、変数 `DD_myf` がある | ファイル `myf ` | 変数が示すファイル |
++| 空白だけ | 名前が空白のファイル | 実行が止まる：`its name is only spaces`。GnuCOBOL では状態 31 |
++
++以前の変換が書いたファイルの名前には、空白が付いたままです。変換し直した後の `OPEN INPUT` は、状態 35 になるか、そこにある別の `o.dat` を開きます。古いファイルの名前を一度変えてください。
++
++```sh
++mv -n 'o.dat ' o.dat
++```
++
++`-n` は、すでにある `o.dat` を上書きしません。実行後も `o.dat ` がフォルダーに残っていれば、ファイルが二つあります。プログラムに必要なデータがどちらにあるかを確かめ、もう一方を先に移してください。
++
++一つの EXTERNAL ファイルを使う二つのプログラムでは、名前を同じに書く必要があります。一方が `"o.dat"`、もう一方が `"o.dat "` だと拒否されます。
+diff --git a/docs/using/other-results.md b/docs/using/other-results.md
+index 646ee1315c..c00ea6646c 100644
+--- a/docs/using/other-results.md
++++ b/docs/using/other-results.md
+@@ -101,6 +101,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
+ | `check` and `lint` of programs with a number of bytes | Findings were left out | They are told, and `check` can end with 1 | Correct what is told |
+ | The graph | `usage` was `other`; ids of methods had the USAGE as written | `binary`, `native-binary`; `BINARY(4)` | Write the base layer again |
+ | GnuCOBOL: an item of `COMP-X` whose use is refused, as `01 A PIC 9(4) COMP-X` | The message named the usage `CompX` | It names `COMP-X`, as the program writes it | Nothing |
++| Java: [spaces or `X"00"` at the end of a literal in `ASSIGN`](#spaces-at-the-end-of-a-file-name-in-java) | A part of the file name, or status 30 | Not counted, as with `run` | Translate again, and rename the files |
+ 
+ ## More than 30 digits on the way
+ 
+@@ -1350,3 +1351,26 @@ In its place `01 N PIC S9(9) COMP-5 (4).` runs and shows `+0000000007`. With `--
+ 
+ In its place `05 VL PIC S9(4) COMP-5 (2).` runs and shows `RAN`. With `--unspecified USQ145=unguaranteed` the warning `USQ145` is given and the program runs: SQLLIB gets the bytes as they are, and a length of 1 is 256 for it. An item without a number is `USQ053`.
+ 
++## Spaces at the end of a file name in Java
++
++**`ASSIGN TO "o.dat "` opens `o.dat` in Java, as with `run` and compiled programs: spaces and `X"00"` at the end of the name do not count.** An earlier Java translation took them as a part of the name.
++
++Affected are translated programs of every dialect with such a literal in `ASSIGN` or `VALUE OF FILE-ID`. A name in a data item had no such difference.
++
++| Literal | An earlier Cobaltite | Now |
++| --- | --- | --- |
++| `"o.dat "` | The file `o.dat ` with a space | `o.dat` |
++| `Z"o.dat"`, `"o.dat" & X"00"` | Status 30 at `OPEN` | `o.dat` |
++| Micro Focus: `"stdout "` | A file of that name | The standard output |
++| `"myf "` with the variable `DD_myf` | The file `myf ` | The file which the variable names |
++| Only spaces | A file whose name is spaces | The run stops: `its name is only spaces`; GnuCOBOL: status 31 |
++
++The files which the older translation wrote still have the space in their names. After you translate again, `OPEN INPUT` gives status 35, or opens another file `o.dat` which is there. Rename them once:
++
++```sh
++mv -n 'o.dat ' o.dat
++```
++
++`-n` keeps an `o.dat` which is there. If `o.dat ` is still in the folder afterwards, there are two files: look which one has the data your programs need, and move the other one away first.
++
++Two programs with one EXTERNAL file have to write its name alike: `"o.dat"` in one and `"o.dat "` in the other are refused.
+diff --git a/docs/zh/using/other-results.md b/docs/zh/using/other-results.md
+index 30fc3e777b..3fea854f1b 100644
+--- a/docs/zh/using/other-results.md
++++ b/docs/zh/using/other-results.md
+@@ -103,6 +103,7 @@
+ | 带字节数的程序的 `check` 和 `lint` | 漏掉了发现的问题 | 会报告这些问题，`check` 可能以 1 结束 | 按提示修改 |
+ | 图 | `usage` 原为 `other`；方法 id 中的 USAGE 按原样书写 | 为 `binary`、`native-binary`；`BINARY(4)` | 重新生成基础层 |
+ | GnuCOBOL：使用被拒绝的 `COMP-X` 数据项，如 `01 A PIC 9(4) COMP-X` | 消息中的用法写作 `CompX` | 按程序所写的 `COMP-X` | 无需处理 |
++| Java：[`ASSIGN` 的字面量末尾的空格或 `X"00"`](#java-中文件名末尾的空格) | 当作文件名的一部分，或状态 30 | 不算在内，与 `run` 相同 | 重新翻译，并给文件改名 |
+ 
+ ## 中间结果超过 30 位
+ 
+@@ -1352,3 +1353,26 @@ group-bytes = "binary-items"
+ 
+ 换成 `05 VL PIC S9(4) COMP-5 (2).` 可以运行，并显示 `RAN`。加 `--unspecified USQ145=unguaranteed` 时给出 `USQ145` 警告，程序继续运行：SQLLIB 原样得到这些字节，长度 1 对它来说是 256。没有字节数的项属于 `USQ053`。
+ 
++## Java 中文件名末尾的空格
++
++**`ASSIGN TO "o.dat "` 在 Java 中打开 `o.dat`，与 `run` 和编译后的程序相同：文件名末尾的空格和 `X"00"` 不算在内。** 早期的 Java 翻译把它们当作文件名的一部分。
++
++受影响的是在 `ASSIGN` 或 `VALUE OF FILE-ID` 中写了这种字面量、并翻译为 Java 的程序，各种方言都一样。写在数据项中的文件名没有这个差别。
++
++| 字面量 | 早期的 Cobaltite | 现在 |
++| --- | --- | --- |
++| `"o.dat "` | 名字带空格的文件 `o.dat ` | `o.dat` |
++| `Z"o.dat"`、`"o.dat" & X"00"` | `OPEN` 得到状态 30 | `o.dat` |
++| Micro Focus：`"stdout "` | 叫这个名字的文件 | 标准输出 |
++| `"myf "`，并设置了变量 `DD_myf` | 文件 `myf ` | 变量指定的文件 |
++| 只有空格 | 名字全是空格的文件 | 运行停止：`its name is only spaces`；GnuCOBOL 得到状态 31 |
++
++早期翻译写出的文件，名字里仍带有空格。重新翻译之后，`OPEN INPUT` 会得到状态 35，或者打开已有的另一个 `o.dat`。请把旧文件改名一次：
++
++```sh
++mv -n 'o.dat ' o.dat
++```
++
++`-n` 不会覆盖已有的 `o.dat`。如果执行后目录中仍有 `o.dat `，说明两个文件都存在：请先确认程序需要的是哪一个的数据，并把另一个移走。
++
++两个程序共用一个 EXTERNAL 文件时，文件名的写法必须一致：一个写 `"o.dat"`、另一个写 `"o.dat "` 会被拒绝。

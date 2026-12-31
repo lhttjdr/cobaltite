@@ -6,16 +6,16 @@ state: doing
 priority: high
 size: S
 estimate_h: 5
-actual_min: 26
+actual_min: 93
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1156
 branch: t1156
 sprint: 306
 depends: [T1127, T1126]
 claims: []
-progress: 20
+progress: 60
 started: 2026-12-31 05:57
-updated: 2026-12-31 18:18
+updated: 2026-12-31 20:52
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -36,7 +36,12 @@ Design passes with T1127. Slice 3 Java READ INTO of a GLOBAL record (SHS-021, 02
 
 - 2026-12-31 19:41 internal-designer: round 4, slice 2b1, commit cc65bc9184; gate resubmitted. The model had not shown the fault: it held a subscript only where an earlier receiver surely changes it, and left out those in LINKAGE by a fixed exception; the code holds on "may" (held.rs can_share). For the engineer, from the return of round 3: `hold` must not run for a receiver of IBM for which `is_moved` is true (section 8; SHS-226), and RM refuses sqa.cbl, so SHS-220 has it for ISO alone. The return in gates.tsv has these two points and no further list.
 
+- 2026-12-31 20:22 runtime-engineer: slice 2b1 coded, two commits on t1156 behind the merge of main: b052c550a8 (sender once, receivers by format, WHN-167) and the pairs (0cfa90d450, to be amended with `Changed-results:` and one clippy finding). 141 new cases in shared_storage_cases.txt (433 in all), 136 of them run green in the three ways before the last five; guides, design_cases, docs_contents, manual_pages green on both. Precheck of the whole runs. Files: selfcheck/T1156-code.tsv, selfcheck/T1156-logs/code-*.log. The worktree /home/demo/Workspaces/t1156-base (main, for claims about before) is mine and goes at the end.
+
+- 2026-12-31 20:49 runtime-engineer: slice 2b1 handed over: e3be846688 and a7e7e49099 on t1156. Precheck of the whole on 0cfa90d450 (188 tests green; clippy and results to correct), on a7e7e49099 without tests: ok; suites.log 22 binaries. results_of_run: 3 programs changed, all WHN-167.
+
 ## Time
+- 2026-12-31 19:42 → 20:49 runtime-engineer (code 2b1, 67 min)
 - 2026-12-31 19:39 → 19:41 internal-designer (return 3)
 - 2026-12-31 19:26 → 19:37 internal-designer (return 2)
 - 2026-12-31 19:03 → 19:22 internal-designer (return 1)
@@ -45,6 +50,13 @@ Design passes with T1127. Slice 3 Java READ INTO of a GLOBAL record (SHS-021, 02
 - 2026-12-31 06:13 → 06:23 feasibility-checker (10 min)
 
 ## Result
+
+Slice 2b1 (code; e3be846688, a7e7e49099 on t1156):
+- SET takes the number it sends once, before the first receiver (all dialects but GnuCOBOL; closes T1322); later pointers of IBM and later object references have the subscripts of the first step.
+- SET between operands which share storage stops with URR061 in run, compiled and Java, for Micro Focus and IBM; `check` tells it.
+- 141 cases for SHS-019, 080 to 083, 090, 191 to 227; SHS-223 and 226 pinned as `wrong` with `today second`, 224 and 225 as they run.
+- Affected: docs/using/overlapping-operands.md ("When SET shares storage"), move-subscripts.md ("SET"), other-results.md, en, zh, ja.
+- Not here: slice 2b2 (IBM, record whose address the same SET changes) and the other slices.
 
 ## Notes for others
 

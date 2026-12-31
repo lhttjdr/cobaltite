@@ -90,6 +90,7 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 - 2026-12-30 18:08 runtime-engineer: joined in ../koopa-rs-b303try, branch batch303-try: 224c98337 (merge), e9565d3eb (join). List of checks.rs has moments and uses; before a CALL run and compiled ask end_uses_before_call and pass over a place which is not there; RETURNING keeps its marks (CHK-146, 147 right in run and compiled, Java not); CHK-098 changes: nothing is called, so nothing reaches the record, ON EXCEPTION is done (Java stops). INITIALIZE as T1142 has it: marks go where a piece is put, but those of READ and ACCEPT in the whole item, FILLER too: not by the rule, named in the design as not yet. cargo check --tests of ir, interp, llvm, java, cli, runtime without a warning; docs tests 11/11. go.sh takes this tree by default. The rows and cases of side-t1125 are older than those of the join.
 
 ## Time
+- 2026-12-31 19:06 → 2026-12-31 19:50 runtime-engineer (44 min; code return 3)
 - 2026-12-31 17:55 → 2026-12-31 19:00 runtime-engineer (65 min; code return 2)
 - 2026-12-31 17:20 → 2026-12-31 17:43 runtime-engineer (23 min; code return 1)
 - 2026-12-31 14:29 → 2026-12-31 14:51 runtime-engineer (22 min; re-cut on next, session ended)
@@ -125,7 +126,7 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 
 ## Result
 
-Now (after code return 2): one commit 7b384b8d4 on batch306 5d88baf43, branch t1125-checks-2, worktree ../koopa-rs-t1125-2. precheck against 5d88baf43 ok on all steps; call_cases 13, flow_trace 48, interp sql 515 passed (selfcheck/T1125-logs). The reds of the earlier base are gone.
+Now (after code return 2): one commit 2c7f9f1ce on batch306 5d88baf43, branch t1125-checks-2, worktree ../koopa-rs-t1125-2. precheck against 5d88baf43 ok on all steps; call_cases 13, flow_trace 48, interp sql 515 passed (selfcheck/T1125-logs). The reds of the earlier base are gone.
 
 - Affected, beside the list below: Micro Focus programs with SET pointer UP BY or DOWN BY keep their marks over it (a later use stops; CHK-155) and carry them with MOVE (a MOVE which stopped goes on with HOSTFD; CHK-156). Told in docs/using/other-results.md (en, zh, ja).
 - CHK-157 and 158: defects of Java, T1312.
@@ -204,3 +205,4 @@ Guide: en, zh and ja agree. Note: "stops at each statement which uses" is too wi
 - 2026-12-31 17:43 runtime-engineer: code return 1 answered (points 1 to 5 and the small ones) on batch306; commit 556f24cf3; precheck ok.
 - 2026-12-31 17:49 runtime-engineer: CHK-149 run with the MQ client on 556f24cf3: ok (selfcheck/T1125-logs/mq.log).
 - 2026-12-31 19:00 runtime-engineer: code return 2 answered; commit 7b384b8d4 on 5d88baf43; every old/new sentence run on base and commit (selfcheck/T1125-logs/claims/); INVOKE fixed too (CHK-162).
+- 2026-12-31 19:50 runtime-engineer: code return 3 answered (compiled INVOKE marks what the runtime gave; Java at the end of invoke; guide list; comment); commit 2c7f9f1ce on 5d88baf43.

@@ -1,0 +1,348 @@
+pool-run: took i-0642e5c8a49b7d09c (4 other runs there)
+pool-run: t1178 starts from the build of none
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+  Executable tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 75.31s
+
+=== MUT 0
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+test what_is_a_copybook_by_its_folder ... ok
+test the_other_commands_with_a_mistake_in_a_data_entry ... ok
+test a_mistake_in_a_copybook_is_told_in_the_program ... ok
+test a_mistake_in_a_copybook_copied_twice_is_told_once ... ok
+test what_is_just_outside ... ok
+test what_is_no_skipped_text_of_an_entry_hrlhlhclanu002 ... ok
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... ok
+test a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj ... ok
+test a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02 ... ok
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... ok
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... ok
+test what_may_stand_before_a_program ... ok
+test what_is_behind_the_text_in_another_source_is_found ... ok
+
+failures:
+
+---- what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 stdout ----
+
+thread 'what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93' (2811774) panicked at apps/cobaltite-cli/tests/source_units.rs:2221:13:
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N is not known: part of this entry was not understood\n", err: "t.cbl: preprocessing: Could not parse REPLACE THE OLD.\n" }
+  left: (["t.cbl:11:27: uncertain: not understood: \"A\""], Some(0))
+ right: (["t.cbl:11:27: problem: not understood: \"A\""], Some(1))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 stdout ----
+
+thread 'a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63' (2811752) panicked at apps/cobaltite-cli/tests/source_units.rs:2361:13:
+STR-362 COBSQL with OpenESQL check: Done { status: Some(2), out: "", err: "--sql openesql and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (qfm1742952511753), disagree.\n\nUsage: cobaltite <command> [options] <arguments>\n\nCommands:\n  parse <source>... [-o <target>]  Parse COBOL files or folders to XML (like\n                                   Java's ToXml). Without -o, a single file's\n                                   XML goes to standard output.\n  query <xpath> <source>...        Parse, then evaluate an XPath expression\n                                   on each syntax tree.\n  batch <source>...                Parse, and print statistics per file as\n    
+
+
+failures:
+    a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63
+    what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93
+
+test result: FAILED. 17 passed; 2 failed; 0 ignored; 0 measured; 49 filtered out; finished in 22.69s
+
+=== MUT 1
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N i
+--
+STR-362 COBSQL with OpenESQL check: Done { status: Some(2), out: "", err: "--sql openesql and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (q
+--
+test result: FAILED. 17 passed; 2 failed; 0 ignored; 0 measured; 49 filtered out; finished in 21.39s
+=== MUT 2
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+--
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N i
+--
+assertion `left == right` failed: STR-366 check: [
+--
+STR-362 COBSQL with OpenESQL check: Done { status: Some(2), out: "", err: "--sql openesql and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (q
+--
+assertion `left == right` failed: STR-359 before check: [
+--
+test result: FAILED. 15 passed; 4 failed; 0 ignored; 0 measured; 49 filtered out; finished in 26.09s
+=== MUT 3
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N i
+--
+assertion `left == right` failed: STR-365 check: [
+--
+STR-362 COBSQL with OpenESQL check: Done { status: Some(2), out: "", err: "--sql openesql and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (q
+--
+test result: FAILED. 16 passed; 3 failed; 0 ignored; 0 measured; 49 filtered out; finished in 29.70s
+=== MUT 4
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+--
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N i
+--
+STR-362 COBSQL with OpenESQL check: Done { status: Some(2), out: "", err: "--sql openesql and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (q
+--
+assertion `left == right` failed: STR-343 sqlca check: [
+--
+test result: FAILED. 16 passed; 3 failed; 0 ignored; 0 measured; 49 filtered out; finished in 32.87s
+=== MUT 5
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N i
+--
+STR-362 COBSQL with OpenESQL check: Done { status: Some(2), out: "", err: "--sql openesql and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (q
+--
+test result: FAILED. 17 passed; 2 failed; 0 ignored; 0 measured; 49 filtered out; finished in 32.76s
+=== MUT 6
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+--
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N i
+--
+STR-362 COBSQL with OpenESQL check: Done { status: Some(2), out: "", err: "--sql openesql and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (q
+--
+assertion `left == right` failed: STR-358 >>IF __unix check: [
+--
+test result: FAILED. 16 passed; 3 failed; 0 ignored; 0 measured; 49 filtered out; finished in 30.90s
+=== MUT 7
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N i
+--
+STR-362 COBSQL with OpenESQL check: Done { status: Some(2), out: "", err: "--sql openesql and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (q
+--
+test result: FAILED. 17 passed; 2 failed; 0 ignored; 0 measured; 49 filtered out; finished in 29.19s
+=== MUT 8
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+--
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N i
+--
+STR-362 COBSQL with OpenESQL check: Done { status: Some(2), out: "", err: "--sql openesql and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (q
+--
+STR-360 FOO ["--sql", "oracle"]: Done { status: Some(1), out: "t.cbl:5:8: remark: EXEC ORACLE IFDEF and IFNDEF take FOO as not defined, as neither the program nor --defin
+--
+test result: FAILED. 16 passed; 3 failed; 0 ignored; 0 measured; 49 filtered out; finished in 26.35s
+=== MUT 9
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N i
+--
+STR-362 COBSQL with OpenESQL check: Done { status: Some(2), out: "", err: "--sql openesql and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (q
+--
+test result: FAILED. 17 passed; 2 failed; 0 ignored; 0 measured; 49 filtered out; finished in 28.21s
+=== MUT 10
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+--
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+assertion `left == right` failed: STR-364 MF WITH DEBUGGING MODE check: [
+--
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N i
+--
+STR-362 COBSQL with OpenESQL check: Done { status: Some(2), out: "", err: "--sql openesql and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (q
+--
+test result: FAILED. 16 passed; 3 failed; 0 ignored; 0 measured; 49 filtered out; finished in 26.21s
+=== MUT 11
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N i
+--
+assertion `left == right` failed: STR-364 COPY K. check: [
+--
+STR-362 COBSQL with OpenESQL check: Done { status: Some(2), out: "", err: "--sql openesql and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (q
+--
+test result: FAILED. 16 passed; 3 failed; 0 ignored; 0 measured; 49 filtered out; finished in 13.96s
+=== MUT 12
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+--
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+assertion `left == right` failed: STR-364 MF check: [
+--
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N i
+--
+STR-362 COBSQL with OpenESQL check: Done { status: Some(2), out: "", err: "--sql openesql and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (q
+--
+test result: FAILED. 16 passed; 3 failed; 0 ignored; 0 measured; 49 filtered out; finished in 13.39s
+=== MUT 13
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N i
+--
+STR-362 COBSQL with OpenESQL check: Done { status: Some(2), out: "", err: "--sql openesql and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (q
+--
+test result: FAILED. 17 passed; 2 failed; 0 ignored; 0 measured; 49 filtered out; finished in 14.43s
+=== MUT 14
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N i
+--
+STR-365: [
+--
+STR-362 COBSQL with OpenESQL check: Done { status: Some(2), out: "", err: "--sql openesql and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (q
+--
+test result: FAILED. 16 passed; 3 failed; 0 ignored; 0 measured; 49 filtered out; finished in 15.81s
+=== MUT 16
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+assertion `left == right` failed: STR-351 note true: Done { status: Some(0), out: "t.cbl:11:27: uncertain: not understood: \"A\"\nt.cbl:11:8: uncertain: the length of N i
+--
+STR-362 cobol.dir: Done { status: Some(1), out: "t.cbl:1:1: remark: the directive EBC-COL-SEQ of cobol.dir is passed over: the compiler of this level rejects it, which ca
+--
+test result: FAILED. 17 passed; 2 failed; 0 ignored; 0 measured; 49 filtered out; finished in 20.65s
+=== MUT 17
+test a_mistake_in_an_entry_of_what_is_no_program_hrlhlhpdfx01 ... FAILED
+test a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj ... FAILED
+test a_mistake_in_a_copybook_copied_twice_is_told_once ... FAILED
+test a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02 ... FAILED
+test check_for_with_a_mistake_in_a_data_entry ... FAILED
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+--
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+--
+assertion `left == right` failed: STR-334 check: [
+--
+assertion `left == right` failed: STR-332 two check: [
+--
+assertion `left == right` failed: STR-336 one check: [
+--
+assertion `left == right` failed: STR-331 MF "A" check: [
+--
+STR-339 used: {"command":"check","diagnostics":[{"id":"check.syntax.not-understood","kind":"uncertain","position":{"column":16,"copy":[{"column":1,"file":"t.cbl","line":6
+--
+assertion `left == right` failed: STR-351 remarks false: Done { status: Some(0), out: "t.cbl:7:27: uncertain: not understood: \"A\"\nt.cbl:7:8: uncertain: the length of N
+--
+assertion `left == right` failed: STR-364 MF check: [
+--
+assertion `left == right` failed: STR-343 copy behind check: [
+--
+STR-362 before check: Done { status: Some(0), out: "t.cbl:5:27: uncertain: not understood: \"A\"\nt.cbl:5:8: uncertain: the length of N is not known: part of this entry w
+--
+assertion `left == right` failed: STR-359 before check: [
+--
+test result: FAILED. 9 passed; 10 failed; 0 ignored; 0 measured; 49 filtered out; finished in 18.63s
+pool-run: sccache: Compile requests 194 Cache hits 113 Cache misses 32 Non-cacheable calls 42 
+pool-run: took i-0642e5c8a49b7d09c (2 other runs there)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+  Executable tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+=== MUT 0
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+test a_mistake_in_a_copybook_copied_twice_is_told_once ... ok
+test what_is_just_outside ... ok
+test what_is_no_skipped_text_of_an_entry_hrlhlhclanu002 ... ok
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... ok
+test a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj ... ok
+test a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02 ... ok
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... ok
+test what_may_stand_before_a_program ... ok
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... ok
+test what_is_behind_the_text_in_another_source_is_found ... ok
+
+failures:
+
+---- what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 stdout ----
+
+thread 'what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93' (3170792) panicked at apps/cobaltite-cli/tests/source_units.rs:2221:13:
+assertion `left == right` failed: STR-352 true: Done { status: Some(0), out: "t.cbl:16:27: uncertain: not understood: \"A\"\nt.cbl:16:8: uncertain: the length of N is not known: part of this entry was not understood\n", err: "t.cbl: preprocessing: COPY REPLACE before END-EXEC has no period, so it is text of the block and no COPY statement\n" }
+  left: (["t.cbl:16:27: uncertain: not understood: \"A\""], Some(0))
+ right: (["t.cbl:16:27: problem: not understood: \"A\""], Some(1))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 stdout ----
+
+thread 'a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63' (3170767) panicked at apps/cobaltite-cli/tests/source_units.rs:2361:13:
+STR-362 COBSQL late check: Done { status: Some(0), out: "t.cbl:6:27: uncertain: not understood: \"A\"\nt.cbl:6:8: uncertain: the length of N is not known: part of this entry was not understood\nt.cbl:5:8: uncertain: not supported: the option PREPROCESS(cobsql), which is only allowed before the program (HRCDRHCDIR56)\n", err: "" }
+
+
+failures:
+    a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63
+    what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93
+
+test result: FAILED. 17 passed; 2 failed; 0 ignored; 0 measured; 49 filtered out; finished in 14.12s
+
+=== MUT 8
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+--
+STR-362 PREPROCESS(XX) check: Done { status: Some(1), out: "t.cbl:6:27: problem: not understood: \"A\"\nt.cbl:6:8: uncertain: the length of N is not known: part of this e
+--
+assertion `left == right` failed: STR-352 true: Done { status: Some(0), out: "t.cbl:16:27: uncertain: not understood: \"A\"\nt.cbl:16:8: uncertain: the length of N is not
+--
+STR-360 FOO ["--sql", "oracle"]: Done { status: Some(1), out: "t.cbl:5:8: remark: EXEC ORACLE IFDEF and IFNDEF take FOO as not defined, as neither the program nor --defin
+--
+test result: FAILED. 16 passed; 3 failed; 0 ignored; 0 measured; 49 filtered out; finished in 13.34s
+=== MUT 9
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+assertion `left == right` failed: STR-352 true: Done { status: Some(0), out: "t.cbl:16:27: uncertain: not understood: \"A\"\nt.cbl:16:8: uncertain: the length of N is not
+--
+STR-362 COBSQL late check: Done { status: Some(0), out: "t.cbl:6:27: uncertain: not understood: \"A\"\nt.cbl:6:8: uncertain: the length of N is not known: part of this en
+--
+test result: FAILED. 17 passed; 2 failed; 0 ignored; 0 measured; 49 filtered out; finished in 17.53s
+=== MUT 13
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+--
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+assertion `left == right` failed: STR-352 true: Done { status: Some(0), out: "t.cbl:16:27: uncertain: not understood: \"A\"\nt.cbl:16:8: uncertain: the length of N is not
+--
+STR-364 a whole entry: [
+--
+STR-362 COBSQL late check: Done { status: Some(0), out: "t.cbl:6:27: uncertain: not understood: \"A\"\nt.cbl:6:8: uncertain: the length of N is not known: part of this en
+--
+test result: FAILED. 16 passed; 3 failed; 0 ignored; 0 measured; 49 filtered out; finished in 23.62s
+pool-run: sccache: Compile requests 13 Cache hits 0 Cache misses 10 Non-cacheable calls 3 

@@ -176,3 +176,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2026-12-31 (B) integration cases of 307: whether HOST-NUMMOVE and TRUNC"ACU" count for the values which CHAIN USING moves was not looked at (delivery 306, T1134).
 - 2026-12-31 (B) design review of T1306: with IGNOREEXEC and expand = false, run refuses a program with a COPY or INCLUDE in an ignored EXEC block; without expand = false it runs.
 - 2026-12-31 (B) T1144: RANDOM or CURRENT-DATE as subject of EVALUATE: the two pages contradict each other on how often it is evaluated, without any user function; not looked into. And MUF-278 refuses functions which only compute in other statements (X + ADDUP (X Y)).
+- 2026-12-31 (B) T1140: tools/dev/tests-for.py takes a row id in a comment of a compile program (cics-call-address-*.cbl) for a case id; the ids of that table are file names.

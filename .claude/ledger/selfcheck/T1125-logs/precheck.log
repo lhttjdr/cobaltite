@@ -1,32 +1,15 @@
-# precheck of eb76fe61a against 5d88baf43 (all steps ok but two tests), then those tests and what they touch again on 7b384b8d4, which differs in looks.rs (the_guide) and two rows of the case table
-commit   ok        1 s
+# precheck of 7c6126e09 against 5d88baf43; 2c7f9f1ce removes one untested line of crates/cobaltite-llvm/src/emit.rs, and the tests of tests.log ran on it
+pool-run: took i-01708e42b0b4ba351 (2 other runs there)
+commit   ok        0 s
 text     ok        1 s
-check    ok       75 s
-clippy   ok       54 s
-rules    ok       29 s
-results  ok      297 s
-tests    FAILED  904 s
-  test rows_of_checks_have_their_programs ... FAILED
-  thread 'rows_of_checks_have_their_programs' (1334714) panicked at apps/cobaltite-cli/tests/file_cases.rs:345:5:
-  assertion `left == right` failed
-    left: [["CHK-002", "yes", "yes", "yes", "ok"], ["CHK-003", "yes", "yes", "yes", "ok"], ["CHK-004", "yes", "yes", "yes", "ok"], ["CHK-005", "yes", "yes", "yes", "ok"], ["CHK-011", "yes", "yes", "yes", "ok"], ["CHK-012", "yes", "yes", "yes", "ok"], ["CHK-013", "yes", "yes", "yes", "ok"], ["CHK-014", "yes", "yes", "yes", "ok"], ["CHK-015", "yes", "yes", "yes", "ok"], ["CHK-016", "yes", "yes", "yes", "ok"], ["CHK-017", "yes", "yes", "yes", "ok"], ["CHK-020", "yes", "no", "no", "defect"], ["CHK-021", "yes", "yes", "yes", "ok"], ["CHK-022", "yes", "yes", "yes", "ok"], ["CHK-023", "yes", "yes", "ye
-   right: [["CHK-002", "yes", "yes", "yes", "ok"], ["CHK-003", "yes", "yes", "yes", "ok"], ["CHK-004", "yes", "yes", "yes", "ok"], ["CHK-005", "yes", "yes", "yes", "ok"], ["CHK-011", "yes", "yes", "yes", "ok"], ["CHK-012", "yes", "yes", "yes", "ok"], ["CHK-013", "yes", "yes", "yes", "ok"], ["CHK-014", "yes", "yes", "yes", "ok"], ["CHK-015", "yes", "yes", "yes", "ok"], ["CHK-016", "yes", "yes", "yes", "ok"], ["CHK-017", "yes", "yes", "yes", "ok"], ["CHK-020", "yes", "no", "no", "defect"], ["CHK-021", "yes", "yes", "yes", "ok"], ["CHK-022", "yes", "yes", "yes", "ok"], ["CHK-023", "yes", "yes", "ye
-  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-  test result: FAILED. 38 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 499.08s
-  error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
-  error: 1 target failed:
-  test the_guide ... FAILED
-  thread 'the_guide' (1719897) panicked at crates/cobaltite-java/tests/looks.rs:588:9:
-  assertion `left == right` failed: Some("the description of the input does not tell where the file /home/ubuntu/t/tmp/looks-guide-kept-1719881.dat is"): $set hostfd
-  identification division.
-  program-id. CARRIED.
-  environment division.
-  test result: FAILED. 18 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.15s
-  error: test failed, to rerun pass `-p cobaltite-java --test looks`
-  error: 1 target failed:
+check    ok       28 s
+clippy   ok       27 s
+rules    ok       16 s
+results  ok      221 s
+tests    ok      484 s
 
-precheck of eb76fe61a against 5d88baf43: FAILED: tests (1369 s)
-  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests FAILED
+precheck of 7c6126e09 against 5d88baf43: ok (778 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
   run gives another result, as told: 88 programs of IBM (7dddcfa81, before this branch)
     apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-421 (IBM)
@@ -1046,7 +1029,7 @@ precheck of eb76fe61a against 5d88baf43: FAILED: tests (1369 s)
     crates/cobaltite-interp/tests/rm_cobol.rs::binary_items_by_their_digits (RM)
   run gives another result, as told: 1 programs of RM (05d282865, before this branch)
     crates/cobaltite-interp/tests/rm_cobol.rs::arithmetic_not_told_lrm_p201 (RM)
-  run gives another result, as told: 1 programs of crates/cobaltite-java/tests/looks.rs::looks_at_new_memory (eb76fe61a)
+  run gives another result, as told: 1 programs of crates/cobaltite-java/tests/looks.rs::looks_at_new_memory (7c6126e09)
   run gives another result, as told: 1 programs of crates/cobaltite-semantics/tests/calls.rs (87dc7f637, before this branch)
     crates/cobaltite-semantics/tests/calls.rs::numeric_literals_of_other_compilers (FUJITSU)
   run gives another result, as told: 186 programs of GC (28fb2b05d, before this branch)
@@ -1265,110 +1248,12 @@ precheck of eb76fe61a against 5d88baf43: FAILED: tests (1369 s)
   run gives another result, as told: 2 programs of structure_cases.txt (7dddcfa81, before this branch)
     apps/cobaltite-cli/tests/structure_cases.txt::STR-189 (MF)
     apps/cobaltite-cli/tests/structure_cases.txt::STR-196 (MF)
-  cargo test -p cobaltite-cli --lib --test file_cases --test mq_mode --test opentp1 --test three_ways --test unspecified: 237 passed, 1 failed, 1 ignored (6 binaries)
+  cargo test -p cobaltite-cli --lib --test file_cases --test mq_mode --test opentp1 --test three_ways --test unspecified: 238 passed, 0 failed, 1 ignored (6 binaries)
   cargo test -p cobaltite-interp --lib --test options: 43 passed, 0 failed, 0 ignored (2 binaries)
   cargo test -p cobaltite-ir --lib: 27 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-java --lib --test files_and_calls --test looks: 74 passed, 1 failed, 0 ignored (3 binaries)
+  cargo test -p cobaltite-java --lib --test files_and_calls --test looks: 75 passed, 0 failed, 0 ignored (3 binaries)
   cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-native --lib: 1 passed, 0 failed, 0 ignored (1 binaries)
 look at again:
   apps/cobaltite-cli/tests/three_ways.rs:829: reads a file of the repository, and the test searches for \n: a checkout on Windows has CR LF, so take replace("\r\n", "\n") of it
-##others
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 125.70s
-test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.61s
-##sql
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
-test result: ok. 115 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.95s
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
-test result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112 ... ok
-test result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l ... ok
-test result_sets_of_open_esql ... ok
-test result: ok. 515 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.70s
-##java
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.91s
-test result: ok. 103 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.33s
-test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.45s
-pool-run: sccache: Compile requests 29 Cache hits 8 Cache misses 4 Non-cacheable calls 17 
-# on 7b384b8d4
-pool-run: took i-089295a3650045073 (1 other runs there)
-7b384b8d4 T1125: one list of the checks of an operation for run, compiled programs and Java
-    Finished `test` profile [optimized] target(s) in 1.63s
-  Executable tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/5d71e4881779ae12/out/looks-5d71e4881779ae12)
-    Finished `test` profile [optimized] target(s) in 0.10s
-     Running tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/5d71e4881779ae12/out/looks-5d71e4881779ae12)
-
-running 19 tests
-test string_does_not_come_to_a_subscript_while_bytes_are_not_known ... ok
-test looks_in_loops_with_exec_sql ... ok
-test looks_at_a_turn_of_several_pointers ... ok
-test looks_at_new_memory ... ok
-test a_status_which_is_compared_with_zero ... ok
-test marks_of_initialize_at_its_operation ... ok
-test loops_which_stay_as_they_are ... ok
-test undefined_bytes_in_loops ... ok
-test string_waits_for_what_can_end_the_run_hrlhlhpdfc07 ... ok
-test marks_of_a_move_at_each_receiver ... ok
-test the_order_of_the_looks ... ok
-test places_which_are_not_come_to ... ok
-test looks_at_a_turn ... ok
-test operands_which_are_found_once_have_no_turn_hrlhlhpdf90c_hrlhlhpdfc0b_hrlhlhpdfc07 ... ok
-test looks_at_a_turn_of_several_operations ... ok
-test unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02 ... ok
-test looks_at_each_operation ... ok
-test the_guide ... ok
-test looks_in_loops ... ok
-
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.38s
-
-    Finished `test` profile [optimized] target(s) in 0.12s
-     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
-
-running 3 tests
-test rows_of_checks_have_their_programs ... ok
-test every_row_has_its_program ... ok
-    Finished `dev` profile [optimized] target(s) in 0.10s
-147 of 1484 cases (COBALTITE_CASES)
-test file_cases ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 36 filtered out; finished in 17.07s
-
-    Finished `test` profile [optimized] target(s) in 0.09s
-     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
-
-running 5 tests
-test faults_of_a_design_page_are_found ... ok
-test faults_of_a_case_table_are_found ... ok
-test defects_of_host_variables_have_their_programs ... ok
-test design_pages_name_what_is_there_and_no_tasks ... ok
-test case_tables_name_tests_which_are_there ... ok
-
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.28s
-
-     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
-
-running 3 tests
-test every_doc_opens_with_a_related_line ... ok
-test parts_count_through_their_index ... ok
-test every_doc_is_in_the_contents_and_every_entry_exists ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
-
-     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
-
-running 3 tests
-test ids_of_pages_in_other_forms ... ok
-test ids_of_pages ... ok
-test cited_pages_are_tested ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
-
-three_ways: 274 of 58194 programs of the tests, in 21 s
-three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
-three_ways: 274 programs: 0 refused by run too, 272 compiled, 272 in Java, 6 differ, in 21 s
-three_ways: 2 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
-three_ways: 40 tests followed only in part, as they have too many steps
-three_ways: 1242 tests in which no program is found
-three_ways: 274 of 69821 programs, not a whole run (COBALTITE_THREE_WAYS)
-three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 21.93s
-pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
+##objects
