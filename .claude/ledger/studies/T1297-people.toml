@@ -1,4 +1,4 @@
-# Draft of tools/pm/people.toml: the members. NOT confirmed by the user yet (shown to him 2027-01-01 04:10).
+# tools/pm/people.toml: the members, confirmed by the user on 2027-01-01 04:10.
 # A user is made only here or on the page 成员, by the human or the PM, with a reason; the server never makes one by itself.
 # id is given once and never again; a member who leaves gets active = false and is not removed.
 [[person]]
