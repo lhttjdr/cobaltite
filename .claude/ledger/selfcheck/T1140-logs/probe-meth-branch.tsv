@@ -1,0 +1,12 @@
+ibm_param_A	ibm	0	in|
+ibm_param_B	ibm	1	38:16: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION|
+ibm_see_A	ibm	3	38:1: A is used, but it has no address|
+ibm_see_B	ibm	1	39:16: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION|
+ibm_twice	ibm	3	37:10: not supported: the address of W|
+ibm_twicels	ibm	3	L WXYZ|40:1: L is used, but its address is not that of any storage, or of storage which is gone|
+mf_param_A	mf	3	14:1: V is passed BY REFERENCE or BY CONTENT, but m1 has the parameter A BY VALUE|
+mf_param_B	mf	1	39:16: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION|
+mf_see_A	mf	0	A=7|A=42|B=42|
+mf_see_B	mf	1	40:16: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION|
+mf_twice	mf	3	38:10: not supported: the address of W|
+mf_twicels	mf	3	L WXYZ|41:1: L is used, but it has no address|

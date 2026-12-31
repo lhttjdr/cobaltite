@@ -6,7 +6,7 @@ state: doing
 priority: high
 size: M
 estimate_h: 4.5
-actual_min: 55
+actual_min: 385
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1144
 branch: t1144
@@ -24,9 +24,9 @@ claims:
   - design/mf-user-functions.md
   - design/cases/mf-user-functions.tsv
   - docs/using/functions.md
-progress: 45
+progress: 75
 started: 2026-12-31 12:50
-updated: 2026-12-31 18:18
+updated: 2026-12-31 19:40
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -51,6 +51,31 @@ T1144 = slices 1+2 of studies/T1144.md: condition split (one End::Branch per sim
 - 2026-12-31 13:58 internal-designer: design return round 2 fixed in 420d609b8 on t1144: WHEN ANY exempt from FALSE/flag swap (Always(true) yes=next/no=nextWHEN) with tests FALSE/condition+ANY; partial-expression objects only value subjects, existing error "a value cannot be compared with a condition" tested under TRUE/FALSE/condition subject; value subject hold covers reference-modified part A (1:2) (same kind, part size) with test; SEARCH ALL check local in user_functions.rs (has_keyword private in uses.rs); Refusals With unguaranteed cell the same at every level; separate simple conditions test true-first IF F (1) = 2 AND F (2) = 3; matrix 55 cells; cause line added; docs tests 11/11; proof whole. Resubmitted design gate.
 
 - 2026-12-31 14:03 runtime-engineer: code loop started; merged origin/next 4f41964d8 into t1144 (531c36478). Semantics gate/unit/computes_only, IR Shape/Plan prepare+emit EVALUATE, tests conditions_and_order + evaluate_without_points, guide en/zh/ja, compat row, TSV marks written; docs tests 11/11 pass; cli tests compile (local-run check). Waiting for a pool place for user_function_cases.
+- 2026-12-31 runtime-engineer: delivery 306 on main; change carried as ONE commit on main c377f0b92c, branch t1144-2 (worktree reset to it, t1144 kept). 40/40 user_function_cases. Added beyond the passed design (to be read by the code reviewer): a left out subject with a function behind a part which can be left out is refused (A = 1 AND F (X) = 1 OR 2 would read a result without activation); EVALUATE subjects which cannot be held are refused; computes_only takes a volatile intrinsic and a form without receiver as doing something; design examples of MUF-111 and the expression/item subjects corrected (they contradicted the MUF-278 rule).
+- 2026-12-31 19:10 design-reviewer-e: RETURN design (561c85487a, the four points beyond the passed design; read, plus trials of plain programs with the main binary of 12-30; the branch itself was not run).
+  1. Left out subject, WRONG by the page: `SHOW (X) = 1 OR 5` runs with one activation (MUF-111, guide, design l. 505). fti1742953047321 (VC 12.0): "as if the last preceding stated subject were inserted", and pbj1742953047391: relations are taken "following the expansion", functions get a value "if and when the conditions containing them are evaluated". So SHOW (X) = 1 OR SHOW (X) = 5: two lines with X 5; and in `A = 1 AND SHOW (X) = 1 OR 5` the last part activates by itself. Either activate at each abbreviated leaf, or refuse as not yet where the function is not computes_only; pure functions can run in both forms. The refusal of the AND form is allowed only as "not yet", but its reason in guide and design is not the page's. Rows: one for SHOW alone, OR, AND; one for a pure function.
+  2. Held expression, WRONG RESULT: statements.rs:2924 shapes with wanted = decimals(&e), which for a quotient is that of the dividend (operands.rs:1568), so X / 2 with X 5 is held as 2. `EVALUATE X / 2 WHEN 2 ... WHEN SHOW (X)` takes WHEN 2; without a function main says OTHER, and WHEN 2.5 matches (tried). compared_as_is takes the decimals of both sides. Refuse a quotient or power as not yet, or hold with the decimals of all objects. Rows: X / 2 with WHEN 2 and WHEN 2.5.
+  3. Its remedy "MOVE the subject to an item" is not possible for an expression (`MOVE N * N TO W`: not understood, tried); the test uses COMPUTE. The words have to say COMPUTE there. The refusals themselves are right as not yet (MUF-250); row missing: a subject in floating point.
+  4. computes_only: volatile intrinsic and unfound receiver count as doing something: right, the safe side. For the unfound receiver name a program and its row, or say in the comment that none reaches it.
+  5. NOT arm of check_inherited: no row needed, no program reaches it: an abbreviation behind a closed parenthesis is not parsed (tried `NOT (...) AND 2`, `AND = 2`, `AND NOT = 2`, `OR > 2`). Say so in a comment.
+  6. Corrected examples (MUF-111 with Y, the two subjects): right, they agree with MUF-278.
+  Missed before (in the passed design): a function in an object which changes what the subject reads. `EVALUATE X WHEN CHANGE (X) ... WHEN 3 ... WHEN 5` gives 5 by HRLHLHPDF903 and 3 by vir1742952952903 ("derived separately for each WHEN clause"); the same for `EVALUATE ADDUP (X Y) WHEN CHANGE (X) ...`, though ADDUP is computes_only. The pages differ as in 083, but it runs without a word (MUF-250 expects 5). It needs the stop of 083 at the next WHEN.
+  Common cause of 1, 2 and the last: a value is kept and used again without asking whether the page evaluates it again, or whether the copy is exact.
+- 2026-12-31 19:39 internal-designer: design round 4, 7be64ee9c0 on t1144-2 (design page and table only). Rule: a value is used again only where the page evaluates it once or nobody can tell; no subject of EVALUATE is copied. Model of both page readings against the rule: 1,000,000 random statements, 0 against; 58 statements of the rows, 0 against; each condition dropped alone fails (selfcheck/T1144-logs: rule-model.py, rule-against-rows.log, controls-of-the-rule.log). Branch 561c85487a tried with 65 programs (branch-561c85487a.log, -2.log).
+  **What the code has to change** (the engineer's own points 1, 2, 3, 6, 7 of the code review stay his; the page now has the rule for 1, 2, 3):
+  1. conditions.rs: delete `check_inherited` with its message. `Leaf.subject` for every relation (`Item::Object`) without a written subject, also the first in parentheses (`SHOW (X) (= 1 OR > 4)` and `= (1 OR 5)` end in an internal error today). `compile_part` emits the function of `subject`, then that of `nodes`; both doing more than compute: words of 277, before 278.
+  2. activations.rs: `emit_activation(key, own, outside, node)`; `outside` is asked only when `computes_only` is false; a condition-name stands for its item.
+  3. statements.rs: no hold of value subjects: `held_subject`, `subject_not_held` and the value arm of `hold_subject` go, with their messages; the subject goes to `selection` as in `evaluate_plain`. Flag of a condition subject stays.
+  4. statements.rs: expanded subjects (all objects partial expressions) are activated in each leaf; before anything is emitted the checks "two functions", "compared both ways" and the `outside` table; new stop where an object does not match; no stop for a partial expression behind a matching WHEN.
+  5. user_functions.rs: an item below RETURNING counts as RETURNING in `computes_only` (point 5 of the code review); one function for "partial expression", parentheses taken off.
+  6. Tests: programs of rows 410 to 425 and of the rewritten rows; those which change are named in the page, "Tests" (the CHANGE programs of 250, the "cannot be held" ones, 293 with subject A; RND and VAR are rows of 287).
+  7. Guide en, zh, ja: the bullets of the left out subject and of a subject which cannot be held go; two examples more (17 programs); graph_and_lint gets the program of MUF-425.
+- 2026-12-31 19:41 design-reviewer-e: PASS design round 4, 7be64ee9c0. Read: the page, rows 080, 083, 111, 119, 250, 285, 287, 293, 410 to 425, model, logs, fti1742953047321, pbj1742953047391, vir1742952952903, HRLHLHPDF903. Own run of the model with another seed: 150,000 statements, 0 against the pages; three conditions dropped alone fail again. The branch was not run by me.
+  - My return: left out subject activated again (410 to 414); no copy, X / 2 compared as without a function (416); the impossible MOVE is gone; an object which changes the subject is refused (417). Code review 1 to 5: 415; 422 (units, parentheses); 416; 423.
+  - `EVALUATE X WHEN CHANGE (X)` refused before the run: right, the pages give two results behind the first WHEN, and within one relation no order is told. The MOVE gives one certain meaning, X as changed; who wants the old X moves X first: the guide example should say so.
+  - Across ALSO (419, 420): right, both pages agree only where the subject stands before the object.
+  - The three known limits may stay: (a) two refusals or stops of programs with one result, both "not yet" with a MOVE; (b) an error inside a function which only computes: the result is that of one page, but it is not told at the run, so the guide has to name it; (c) CURRENT-DATE as subject is read as without a function of the user, no new question.
+  - Not for the verdict, wording: "Known limits", computes_only still says "only the RETURNING item"; step 5 and MUF-423 have the items below it too. The rule is clear, the sentence follows with the code.
 
 ## Time
 - 2026-12-31 12:50 → 12:57 task-investigator (7 min)
@@ -60,15 +85,19 @@ T1144 = slices 1+2 of studies/T1144.md: condition split (one End::Branch per sim
 - 2026-12-31 13:14 → 13:37 internal-designer (23 min)
 - 2026-12-31 13:47 → 13:54 internal-designer (7 min)
 - 2026-12-31 13:54 → 13:58 internal-designer (4 min)
-- 2026-12-31 14:03 → (open) runtime-engineer
+- 2026-12-31 14:03 → 19:05 runtime-engineer (302 min)
+- 2026-12-31 19:11 → 19:39 internal-designer (28 min)
 
 ## Where it stands (design loop)
-- Committed on t1144: bd2ebf859, round 1 fix 69d560d2a, round 2 fix 420d609b8: design/mf-user-functions.md (Conditions (slice 4): split Shape, prepared/emitted activations, EVALUATE without points incl. TRUE/FALSE/ANY, WHEN OTHER, bodyless groups, partial expressions, subject hold once, gate rules for PERFORM/SEARCH, narrow computes_only, refusals, tests) and design/cases/mf-user-functions.tsv rows updated.
-- No product code or docs/using edits yet (loop 2): gate opens IF/UNTIL/SEARCH WHEN/EVALUATE; SEARCH ALL refused; EVALUATE points stop at run via Operation::Fail when the function is not computes_only; rows 083/287/293 stay refused at the run; coverage 248 refused; rows 251/271 stay refused. Guide examples/count 15 in design.
-- selfcheck/T1144-matrix.tsv (55 cells with policy level dimension, generated by script), selfcheck/T1144-design.tsv (gate.py proof whole), today trials in selfcheck/T1144-logs/today.log; docs tests passed (design_cases 5, docs_contents 3, manual_pages 3).
-- Next: design gate review; then code loop (tests in user_function_cases.rs named in design). Open: PM narrow claims T1146/T1268; rows 083/287/293 table state changes to refused in code loop.
+- Design round 4 committed: 7be64ee9c0 on t1144-2, submitted for review. No code changed; 561c85487a is behind it in the points 1 to 7 of the last Log entry.
+- Rows MUF-410 to 425 are new (410 to 424 `defect` until the code, 425 `no-test`); the range is not entered in row-ids.md.
+- Next: review of the design, then code of points 1 to 7 with the engineer's own points.
 
 ## Result
+
+Code loop (runtime-engineer): commit 561c85487a, branch t1144-2 (one commit on main 73f5b4a77c, 16 files; old branch t1144 kept). precheck against 73f5b4a77c ok (selfcheck/T1144-logs/precheck.log): rules tables 46/46, user_function_cases 40/40, ir lib 25/25, semantics lib 46/46; run results 1 changed, told in the commit message.
+
+Beyond the passed design, for the code reviewer to read: (1) refusal of a left out subject with a function behind a part which can be left out; (2) refusal of EVALUATE subjects which cannot be held; (3) computes_only counts a volatile intrinsic and a form without receiver as doing something; (4) design examples of MUF-111 and of the expression and item subjects corrected, as they contradicted the MUF-278 rule. Not pinned by a program: the Not arm of check_inherited, a float subject, computes_only for a form without receiver.
 
 Study: see studies/T1144.md (full study, 108 lines). Summary:
 - Question: slice 4 (17 rows: 15 function rows MUF-071, 080, 083, 108-111, 119, 234, 235, 248-250, 269, 270, 287, 293 + MUF-108/109) and slice 5 (MUF-223-225, 272, 273). Not here: slices 2/3 (T1200/T1201), recursion/Java (T1047), other sources (T1048), ANY LENGTH (T1145), graph edge MUF-146.

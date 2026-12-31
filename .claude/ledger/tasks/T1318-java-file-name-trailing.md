@@ -21,6 +21,10 @@ Found by T1298 (FILES-1371q, 1371u, branch t1298). ASSIGN to a literal or item '
 
 ## Log
 
+- 2026-12-31 19:25 pm: study passed. Yes: IBM and ISO 1985 change with T1317 (a constant which is taken must have its value everywhere). Three slices: (a) T1317 with VARYING TO n; (b) T1318 slice 1 with T1210; (c) T1318 slice 2, the graph. Branch t1317 is at the tip of t1298 (a42f9715c); it goes into the delivery after 308 or, when ready, with it.
+
+- 2026-12-31 19:21 feasibility: PASS, section 9 of the study; points in selfcheck. Programs and trial: ~/.cobaltite/scratch-moved/T1317/feas.
+
 - Decisions of the PM (2026-12-31 18:41): D1: the graph is slice 2, EXTERNAL in found.md; D2 yes: T1210 is closed with it; D3: Java follows run now; the end-of-name rule by the pages is searched as a point of the design (evidence-search), what is not settled is told.
 
 - 2026-12-31 18:40 study: studies/T1318.md. One root, the literal at java/src/files.rs:458; an item is right today. T1210 is the same root. Graph and EXTERNAL read the literal uncut too. Programs: ~/.cobaltite/scratch-moved/T1317.

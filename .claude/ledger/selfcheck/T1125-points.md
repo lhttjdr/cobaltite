@@ -42,3 +42,7 @@ P21 Marks are taken only where a statement stores. The old place is found but ge
 Added by code-reviewer, 2026-12-31, round 2 (could have been named before):
 
 P22 A sentence "an earlier Cobaltite went on" is run on the base, for each kind of mark it names. `forget_reads` keeps the marks of HOSTFD (`Cause::Rest`, `Cause::Opened`): with HOSTFD a use behind SET ... UP BY stopped before too; only that of ACCEPT ... FROM ENVIRONMENT went on. And for which programs does a MOVE carry (`carries_marks`: not with CALL, INSPECT, STRING, UNSTRING, ACCEPT ... FROM ENVIRONMENT)?
+
+Added by code-reviewer, 2026-12-31, round 3 (new with 7b384b8d4):
+
+P23 Where a mark is no longer taken before a statement, every place which stores the value takes it, in each way: RETURNING of a CALL (item or system area), of INVOKE of a method of the user, of NEW, and of each method of the class library (`put_returning`: `interp/src/objects.rs:2394` defines, `native/src/objects.rs:1393` does not). A row with a value given back for each.

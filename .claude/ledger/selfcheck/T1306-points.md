@@ -17,3 +17,5 @@ P12 The form on the edge (D1): all four values in rows, FORMAT 29 with that of T
 P13 Built-in SQLCA, ORACA and SQLDA (db2) have `builtin: true` and the id which COPY SQLCA gives; the counts of COPIES in `docs/ai/ai-loop.md` are measured again.
 P14 The tokens are searched once for all INCLUDEs of a file, not once for each: 80 INCLUDEs cost 2.5 s in the trial.
 P15 Until ir and Java follow, coverage and `run --json` have another `copy` than the graph for text of an INCLUDE: does a page say they are equal (`coverage.rs`, `docs/using/json.md`)?
+P16 (design review, round 1) A COPY which was not done and has no node `copyStatement`: in a block of EXEC SQL or EXEC CICS, in text which the grammar skips (`88 X COPY M.`, before FD, SPECIAL-NAMES): an edge with `found: false`, or named as a limit with where it is told?
+P17 (design review, round 1) An upper layer: a unit with `unplaced_copies` which is reused from the base keeps the list; a program which the error cuts and the base has whole (`kept`) loses the edge of an inclusion which is new in it: where is that told?

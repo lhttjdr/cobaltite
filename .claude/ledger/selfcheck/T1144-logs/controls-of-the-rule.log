@@ -1,0 +1,20 @@
+: 12000 statements, 0 run with an outcome which the pages do not agree on
+object-outside: 12000 statements, 3 run with an outcome which the pages do not agree on
+own-subject: 12000 statements, 0 run with an outcome which the pages do not agree on
+subject-outside: 12000 statements, 0 run with an outcome which the pages do not agree on
+two-functions: 12000 statements, 17 run with an outcome which the pages do not agree on
+both-ways: 12000 statements, 11 run with an outcome which the pages do not agree on
+second-when: 12000 statements, 220 run with an outcome which the pages do not agree on
+no-match: 12000 statements, 71 run with an outcome which the pages do not agree on
+matched: 12000 statements, 157 run with an outcome which the pages do not agree on
+left-out-once: 12000 statements, 64 run with an outcome which the pages do not agree on
+leaf-two: 12000 statements, 20 run with an outcome which the pages do not agree on
+leaf-outside: 12000 statements, 1 run with an outcome which the pages do not agree on
+own-subject (80000): 80000 statements, 13 run with an outcome which the pages do not agree on
+AGAINST THE PAGES ('evaluate', [('v', ('+', ('f', 'ADDUP', ('X', 'A')), 'Y'))], [[('v', ('f', 'CHANGE', ('X',)))]]) {'A': 3, 'X': 0, 'Y': 1} 
+   design ('runs', (None, (('CHANGE',),), (('A', 3), ('X', 3), ('Y', 1)))) 
+   pages {(0, (('CHANGE',),), (('A', 3), ('X', 3), ('Y', 1))), (None, (('CHANGE',),), (('A', 3), ('X', 3), ('Y', 1)))}
+subject-outside (80000): 80000 statements, 9 run with an outcome which the pages do not agree on
+AGAINST THE PAGES ('evaluate', [('v', 'A'), ('v', ('+', ('f', 'CHANGE', ('Y',)), 'X'))], [[('v', 'Y'), ('v', 3)]]) {'A': 3, 'X': 0, 'Y': 0} 
+   design ('runs', (None, (('CHANGE',),), (('A', 3), ('X', 0), ('Y', 3)))) 
+   pages {(None, (('CHANGE',),), (('A', 3), ('X', 0), ('Y', 3))), (None, (), (('A', 3), ('X', 0), ('Y', 0)))}
