@@ -322,13 +322,14 @@ pub(crate) fn clock(tx: &mut Tx<'_>, roles: &Roles) -> Result<Done> {
         end(tx, roles, &sprint, "closed")?;
         last = Some(text(&row, "id").to_owned());
     }
+    // By its day: one which was begun by hand, before that, begins none for the day before it.
+    let today = day_of(tx, tx.now)?;
     let begun = tx.query(
-        "SELECT 1 AS x FROM sprint WHERE \"from\" <= ?1 LIMIT 1",
-        &[&tx.now],
+        "SELECT 1 AS x FROM sprint WHERE item <= ?1 LIMIT 1",
+        &[&today],
     )?;
     // One which was begun by hand goes on.
     if !begun.is_empty() && running(tx)?.is_none() {
-        let today = day_of(tx, tx.now)?;
         if tx.row("item", json!({ "id": today }))?.is_none() {
             add(tx, &today, None)?;
         }

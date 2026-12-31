@@ -1311,7 +1311,7 @@ pub(crate) fn submit(
 }
 
 /// Checks that a verdict may be given on the task now, and by this user.
-fn may_judge(tx: &Tx<'_>, roles: &Roles, user: &Fields, place: &Place) -> Result<()> {
+pub(crate) fn may_judge(tx: &Tx<'_>, roles: &Roles, user: &Fields, place: &Place) -> Result<()> {
     let id = text(user, "id");
     if roles.scope(set_of(roles, user), Permission::Verdict) != Some(Scope::All) {
         let has = tx.query("SELECT 1 AS x FROM assignment WHERE user = ?1 AND task = ?2 AND duty = 'reviewer' AND until IS NULL", &[&id, &place.id()])?;
@@ -1781,7 +1781,11 @@ pub(crate) fn reopen(
 
 /// A task of an issue was opened again: the issue is in work, what was joined is not what comes now, and the delivery which
 /// holds the issue has to be tested again. Gives that delivery.
-fn back_to_work(tx: &mut Tx<'_>, roles: &Roles, place: &Place) -> Result<Option<String>> {
+pub(crate) fn back_to_work(
+    tx: &mut Tx<'_>,
+    roles: &Roles,
+    place: &Place,
+) -> Result<Option<String>> {
     if !place.is("issue") {
         return Ok(None);
     }

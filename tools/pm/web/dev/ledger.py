@@ -6,6 +6,7 @@ It writes nothing and refuses every request but GET. It goes when /api/board of 
 import argparse, calendar, collections, glob, json, os, re, subprocess, threading, time, tomllib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote
+from files import Files
 from knowledge import Knowledge
 import ledger_more
 
@@ -18,11 +19,8 @@ ap.add_argument("--workflow", default=next((f for f in (PM + "/workflow.toml", o
 A = ap.parse_args()
 USAGE = os.path.expanduser("~/.cobaltite/pm/usage")
 TYPES = {t["name"]: t for t in (tomllib.load(open(f, "rb")) for f in glob.glob(PM + "/templates/*.toml"))}
+for t in TYPES.values(): t["step"] = t.get("task") or t.get("step")  # [[step]] was the word before [[task]]
 ROLES = {k: v["label"] for k, v in tomllib.load(open(PM + "/roles.toml", "rb"))["role"].items()}
-# The five tasks of a delivery (DESIGN.md 3.1), until templates/delivery.toml has them.
-DELIVERY = [dict(key="itdesign", label="集成用例", author=["integration-designer"], reviewer=["design-reviewer"]), dict(key="merge", label="合并", author=["merge-tester"]),
-            dict(key="it", label="集成测试", author=["merge-tester"], reviewer=["test-reviewer"]), dict(key="docscheck", label="文档检查", author=["docs-writer", "merge-tester"]), dict(key="push", label="推送", author=[])]
-TYPES["delivery"]["step"] = DELIVERY
 EPICS = tomllib.load(open(PM + "/epics.toml", "rb"))
 EPIC = {i: next(dict(id=e["id"], label=e["label"]) for e in EPICS["epic"] if e["id"] == k) for i, k in EPICS["issues"].items()}
 FIRST_SPRINT = "2027-01-01"
@@ -115,9 +113,23 @@ def told_tasks(b):
     return out
 
 
-def pushed(b):
-    git = ["git", "-C", os.path.dirname(os.path.dirname(A.ledger))]
-    return subprocess.run([*git, "merge-base", "--is-ancestor", f"batch{b[1:]}", "origin/main"], capture_output=True).returncode == 0
+GIT = ["git", "-C", os.path.dirname(os.path.dirname(A.ledger))]
+
+
+def pushed(b, at="origin/main"): return subprocess.run([*GIT, "merge-base", "--is-ancestor", f"batch{b[1:]}", at], capture_output=True).returncode == 0
+
+
+def last_pushed(open_):
+    """The newest delivery which is pushed, and when: the first push after which origin/main has it."""
+    for n in sorted((int(m[1]) for m in (re.search(r"/B(\d+)\.md$", f) for f in glob.glob(A.ledger + "/it/B*.md")) if m), reverse=True):
+        b, when = f"B{n}", None
+        if b in open_ or not pushed(b): continue
+        for l in subprocess.run([*GIT, "reflog", "show", "origin/main", "--format=%H %gd", "--date=unix"], capture_output=True, text=True).stdout.splitlines():
+            m = re.fullmatch(r"(\w+) .*@\{(\d+)\}", l)
+            if not m or not pushed(b, m[1]): break
+            when = int(m[2])
+        return b, when
+    return None, None
 
 
 def full_tests():
@@ -183,27 +195,32 @@ def build():
                           tasks=[dict(id=f"{id}-{n + 1}", kind=dict(id=k["key"], label=k["label"]), state=T[k["key"]]["state"], since=T[k["key"]]["since"], returned=T[k["key"]]["returned"], flag=None,
                                       holder=T[k["key"]]["holder"], author_label=T[k["key"]]["by"], estimate_h=None) for n, k in enumerate(steps) if k["key"] in T and T[k["key"]]["state"] != "out"])
         extra[id] = dict(title_en=title, branch=front(s, "branch") or None, worked=by, whole=whole, T=T, depends=depends, parent=(re.findall(r"T\d{4}", front(s, "parent")) or [None])[0],
-                         sections=[dict(name=m[1].strip(), text=m[2].strip()) for m in re.finditer(r"^## ([^\n]*)\n(.*?)(?=^## |\Z)", s, re.S | re.M) if m[2].strip()], blocked=was == "blocked", because=blocked_because(s), wait_reason=front(s, "wait_reason") or None, over=over)
+                         sections=[dict(name=m[1].strip(), text=m[2].strip()) for m in re.finditer(r"^## ([^\n]*)\n(.*?)(?=^## |\Z)", s, re.S | re.M) if m[2].strip()], was=was, blocked=was == "blocked", because=blocked_because(s), wait_reason=front(s, "wait_reason") or None, over=over)
     open_ = {i for i, x in extra.items() if not x["over"]}
     for i in open_:
         if extra[i]["blocked"]: issues[i]["flag"] = dict(since=extra[i]["because"][1], reason=extra[i]["wait_reason"] or extra[i]["because"][0], **{"for": [dict(item=d, comment=None, user=None, words=None) for d in extra[i]["depends"] if d in open_ and issues[d]["state"] not in ("ready", "done")]})
     # A delivery is an issue too. Its tasks are those which the files have lines of.
     tests = full_tests()
-    for b in sorted({issues[i]["delivery"] for i in open_ if issues[i]["delivery"]}):
+    under_way = {issues[i]["delivery"] for i in open_ if issues[i]["delivery"]}
+    last, at = last_pushed(under_way)
+    for b in sorted(under_way | ({last} if last else set())):
         T, _ = tasks_of(b, TYPES["delivery"]["step"], lines[b], ag[b], False, [])
         for k, x in told_tasks(b).items():
             if k in T and x["at"] >= (T[k]["events"][-1]["at"] if T[k]["events"] else 0): T[k].update(state=x["state"], since=x["at"], by=ROLES.get(x["role"]) if x["state"] == "done" else None, holder=T[k]["holder"] if x["state"] != "done" else None)
         if pushed(b): T["push"].update(state="done")
         if T["it"]["state"] == "todo" and b[1:] in tests: T["it"].update(state="doing", since=tests[b[1:]])
+        if b == last:  # what is pushed is done, all of it
+            for t in T.values(): t.update(state="done", holder=None)
+            T["push"]["since"] = at
         states = [t["state"] for t in T.values()]
-        issues[b] = dict(id=b, title=f"交付 {b[1:]}", type="delivery", state="doing" if any(x != "todo" for x in states) else "todo", priority="high", points=None, estimate_h=None, flag=None, delivery=None,
+        issues[b] = dict(id=b, title=f"交付 {b[1:]}", type="delivery", state="done" if b == last else "doing" if any(x != "todo" for x in states) else "todo", priority="high", points=None, estimate_h=None, flag=None, delivery=None,
                          tasks=[dict(id=f"{b}-{n + 1}", kind=dict(id=k["key"], label=k["label"]), state=T[k["key"]]["state"], since=T[k["key"]]["since"], returned=T[k["key"]]["returned"], flag=None, holder=T[k["key"]]["holder"],
                                      author_label=T[k["key"]]["by"], estimate_h=None) for n, k in enumerate(TYPES["delivery"]["step"])])
         extra[b] = dict(title_en="", branch=f"batch{b[1:]}", worked={}, whole=None, T=T, depends=[], parent=None, sections=[], blocked=False, over=False); open_.add(b)
     return dict(issues=issues, extra=extra, open=open_, notices=notices, at=time.time())
 
 
-LOCK, CACHE = threading.Lock(), {}
+CACHE = {}
 
 
 def stamp():
@@ -211,15 +228,24 @@ def stamp():
     return max(os.path.getmtime(x) for x in f if os.path.exists(x))
 
 
+def look():
+    """Builds the answers anew when a file changed, and every 30 seconds in any case: who is at work changes without a file of the ledger."""
+    s = stamp()
+    if CACHE and s == CACHE["now"][1] and time.time() - CACHE["now"][0]["at"] < 30: return
+    CACHE["now"] = (build(), s)
+
+
+def keep_looking():
+    while True:
+        time.sleep(3)
+        try: look()
+        except Exception as e: print(f"{time.strftime('%H:%M:%S')} {type(e).__name__}: {e}", flush=True)  # a file which is just being written: again in 3 seconds
+
+
 def data():
-    with LOCK:
-        now = time.time()
-        if not CACHE or now - CACHE["looked"] > 4:
-            s = stamp()
-            # Who is at work changes without a file of the ledger, so it is looked at again after 30 seconds in any case.
-            if not CACHE or s != CACHE["stamp"] or now - CACHE["d"]["at"] > 30: CACHE.update(d=build(), stamp=s)
-            CACHE["looked"] = now
-        return CACHE["d"], int(CACHE["stamp"])
+    """The last answers, at once: a page never waits for the files to be read."""
+    d, s = CACHE["now"]
+    return d, int(s)
 
 
 def flow():
@@ -247,13 +273,14 @@ def row(t, i):
 
 def common(i, d):
     ready = i["state"] == "ready"; st = "done" if ready else i["state"]
-    return dict(id=i["id"], type=i["type"], epic=EPIC.get(i["id"]), title=i["title"], state=st, category=CATEGORY[st], not_pushed=ready, priority=i["priority"], points=i["points"], estimate_h=i["estimate_h"], flag=flag(i["flag"], True),
+    was = d["extra"][i["id"]].get("was", "")
+    return dict(id=i["id"], type=i["type"], epic=EPIC.get(i["id"]), title=i["title"], state=st, category=CATEGORY[st], file_state=was, not_pushed=ready, priority=i["priority"], points=i["points"], estimate_h=i["estimate_h"], flag=flag(i["flag"], True),
                 delivery=i["delivery"], notices=[n for n in d["notices"] if n["item"] == i["id"]])
 
 
 def answer(path):
     d, stamp_ = data(); I, X = d["issues"], d["extra"]
-    head = dict(change=stamp_, mode="mirror", read_at=int(d["at"]), workflow=0, workflow_fault=None, notices=d["notices"])
+    head = dict(change=stamp_, mode="mirror", read_at=int(d["at"]), workflow=0, workflow_fault=None, not_pushed=sum(I[i]["state"] == "ready" for i in d["open"]), notices=d["notices"])
     w, text = flow(); cols = []
     for s in w["state"]:
         if not s.get("column"): continue
@@ -278,7 +305,9 @@ def answer(path):
         now = time.localtime(); day = lambda n: int(time.mktime((now.tm_year, now.tm_mon, now.tm_mday + n, 9, 0, 0, 0, 0, -1))); t0 = 0 if now.tm_hour >= 9 else -1
         sprints = [dict(id=time.strftime("%Y-%m-%d", time.localtime(day(t0 + n))), state=["running", "next", "planned"][n], exists=False, **{"from": day(t0 + n), "to": day(t0 + n + 1)}, goal=None, issues=[], hours=0, done=0) for n in range(3)]
         l = sorted((I[i] for i in d["open"]), key=lambda i: (i["state"] == "todo", *rank(i)))
-        return dict(head=head, sprints=[s for s in sprints if s["id"] >= FIRST_SPRINT][:2], backlog=dict(count=len(l), after=None, issues=[dict(common(i, d), came_from=None, tasks=[row(t, i) for t in i["tasks"]]) for i in l]))
+        full = lambda i: dict(common(i, d), came_from=None, tasks=[row(t, i) for t in i["tasks"]])
+        left, over = [i for i in l if i["state"] not in ("ready", "done")], [i for i in l if i["state"] == "ready"]
+        return dict(head=head, sprints=[s for s in sprints if s["id"] >= FIRST_SPRINT][:2], backlog=dict(count=len(left), after=None, issues=[full(i) for i in left], not_pushed=[full(i) for i in over]))
     m = re.fullmatch(r"/api/issues/([TB]\d+)", path)
     if m and m[1] in I:
         i, x = I[m[1]], X[m[1]]; links = []
@@ -295,7 +324,7 @@ def answer(path):
             for e in x["T"][k]["events"]:
                 yield dict(at=int(e["at"]), verb=e["verb"], by=None, role=named(e["role_label"]) or dict(id="", label=e["role_label"]), round=n, text=e["text"], cause=None, fault=None); n += e["verb"] == "return"
         tasks = [dict(row(t, i), worked_h=x["worked"][t["kind"]["id"]] / 60 if x["worked"].get(t["kind"]["id"]) else None, left_out=None, events=list(events(t["kind"]["id"])),
-                      transitions=[dict(id=y["id"], label=y["label"], to=y["to"], roles=[q for r in y["roles"] for q in w.get("groups", {}).get(r, [r])], needs=y.get("needs", []), counts=False, refused="mirror") for y in wf(t["kind"]["id"])["transition"] if t["state"] in y["from"]]) for t in i["tasks"]]
+                      transitions=[dict(id=y["id"], label=y["label"], to=y["to"], roles=[q for r in y["roles"] for q in w.get("groups", {}).get(r, [r])], needs=y.get("needs", []), counts=False, confirm=[], refused="mirror") for y in wf(t["kind"]["id"])["transition"] if t["state"] in y["from"]]) for t in i["tasks"]]
         return dict(common(i, d), head=head, labels=[], due=None, pushed=None, long_title=x["title_en"] if x["title_en"] != i["title"] else None, worked_h=x["whole"] / 60 if x["whole"] else None, sprint=None, branch=x["branch"], worktree=None, links=links, references=[], claims=[],
                     sections=[dict(s, version=1) for s in x["sections"]], tasks=tasks, comments=[], log=[], without_record=x["over"] and not tasks)
     return None
@@ -307,6 +336,7 @@ def known():
 
 
 KNOWLEDGE = Knowledge(A.ledger, PM, known, lambda i: (EPIC.get(i) or {}).get("label"))
+FILES = Files(KNOWLEDGE)
 MIME = dict(html="text/html; charset=utf-8", js="text/javascript", css="text/css", svg="image/svg+xml", woff2="font/woff2")
 
 
@@ -323,7 +353,10 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if self.headers.get("Host", "").rsplit(":", 1)[0] not in ("127.0.0.1", "localhost"): return self.json(403, dict(error="not_allowed", message="Only for this machine."))
         if path.startswith("/api/"):
-            try: a = KNOWLEDGE.answer(unquote(path), parse_qs(self.path.partition("?")[2])) or ledger_more.answer(self.path, data, answer, ROLES, A.ledger, TYPES) or answer(path)
+            try:
+                asked = FILES.answer(unquote(path), parse_qs(self.path.partition("?")[2]))
+                if asked: return self.json(*asked)
+                a = KNOWLEDGE.answer(unquote(path), parse_qs(self.path.partition("?")[2])) or ledger_more.answer(self.path, data, answer, ROLES, A.ledger, TYPES) or answer(path)
             except Exception as e: return self.json(500, dict(error="internal", message=f"{type(e).__name__}: {e}"))
             return self.json(200, a) if a else self.json(404, dict(error="not_found", message=f"没有 {path.rsplit('/', 1)[-1]}。"))
         dist = os.path.join(os.path.dirname(HERE), "dist"); f = os.path.realpath(dist + path)
@@ -337,6 +370,16 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 
 
+class Server(ThreadingHTTPServer):
+    # A new version starts beside the old one, which is stopped when the new one answers: the user's page is never away.
+    allow_reuse_port = True
+    daemon_threads = True
+
+
 if __name__ == "__main__":
+    look()
+    KNOWLEDGE.answer("/api/spaces", {})  # these two read many files the first time
+    ledger_more.answer("/api/cost", data, answer, ROLES, A.ledger, TYPES)
+    threading.Thread(target=keep_looking, daemon=True).start()
     print(f"http://127.0.0.1:{A.port}/", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", A.port), Handler).serve_forever()
+    Server(("127.0.0.1", A.port), Handler).serve_forever()

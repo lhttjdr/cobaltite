@@ -1,13 +1,13 @@
-import { Badge, Button, Group, Select, Tooltip } from "@mantine/core";
+import { Badge, Button, Group, Menu, Select, Tooltip } from "@mantine/core";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { type CSSProperties, useState } from "react";
-import { canWrite } from "./api/change";
+import { type CSSProperties, type ReactNode, useState } from "react";
+import { canWrite, versionOf } from "./api/change";
 import { useBoard } from "./api/client";
 import type { Board, Column, Card as Lane, TaskRow } from "./api/types";
-import { DropDialog } from "./change";
+import { DropDialog, FlagDialog } from "./change";
 import { Drag, Drop } from "./drag";
 import { EndSprint } from "./sprint";
-import { age, Blocked, choices, Delivery, Epic, hours, IdLink, Loaded, Person, personOf, PRIORITIES, ReadOnly, when } from "./ui";
+import { age, Blocked, choices, Delivery, Epic, hours, IdLink, Loaded, Person, personOf, PRIORITIES, READ_ONLY, ReadOnly, when } from "./ui";
 
 const route = getRouteApi("/board");
 export type BoardFilter = { person?: string; epic?: string; kind?: string; priority?: string };
@@ -21,12 +21,29 @@ type Dropped = { task: string; column: Column };
 function TaskCard({ task, issue, now, drag }: { task: TaskRow; issue: Lane; now: number; drag: boolean }) {
   const flag = over(task) ? null : task.flag;
   const working = task.category === "doing" || task.category === "review";
+  const [flagging, setFlagging] = useState(false);
   return (
-    <Drag as={Link} kind="task" id={task.id} on={drag} to="/task/$id" params={{ id: task.id }} className={flag ? "card flagged" : "card"}>
-      <span className="what">
+    <Drag kind="task" id={task.id} on={drag} className={flag ? "card flagged" : "card"}>
+      <Link to="/task/$id" params={{ id: task.id }} className="what" draggable={false}>
         <b>{task.kind.label}</b>
         {issue.title}
-      </span>
+      </Link>
+      {!over(task) && (
+        <Menu position="bottom-end">
+          <Menu.Target>
+            <button type="button" className="dots" aria-label={`${task.id} 的菜单`}>
+              ⋯
+            </button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item disabled={!drag} onClick={() => setFlagging(true)}>
+              {flag ? "解除受阻" : "标记受阻"}
+            </Menu.Item>
+            {!drag && <Menu.Label>{READ_ONLY}</Menu.Label>}
+          </Menu.Dropdown>
+        </Menu>
+      )}
+      {flagging && <FlagDialog item={task.id} flag={flag} close={() => setFlagging(false)} />}
       {flag && <Blocked flag={flag} short={flag.of_issue} />}
       <span className="foot">
         <span>{task.id}</span>
@@ -88,6 +105,24 @@ function LaneRow({ issue, tasks, columns, open, toggle, now, drop }: { issue: La
   );
 }
 
+type Shown = { issue: Lane; tasks: TaskRow[] };
+
+/** Issues which are done, all in one line until it is opened. */
+function Finished({ title, lanes, show }: { title: string; lanes: Shown[]; show: (l: Shown) => ReactNode }) {
+  const [open, setOpen] = useState(false);
+  if (!lanes.length) return null;
+  return (
+    <section className="finished">
+      <div className="head">
+        <button type="button" className="fold" aria-expanded={open} aria-label={`${open ? "折叠" : "展开"} ${title}`} onClick={() => setOpen(!open)} />
+        <h2>{title}</h2>
+        <span className="muted">{lanes.length} 个事项</span>
+      </div>
+      {open && lanes.map(show)}
+    </section>
+  );
+}
+
 /** At work or in review first, then what could go on, then what is blocked, and what is finished last. */
 export function rank(i: Lane) {
   if (i.tasks.every(over)) return 3;
@@ -107,6 +142,18 @@ export function BoardView({ data, filter, set }: { data: Board; filter: BoardFil
   const anyOpen = lanes.some((l) => isOpen(l.issue));
   const people = [...new Set(all.map(personOf).filter((p) => p != null))].sort();
   const { scope } = data;
+  const lane = ({ issue, tasks }: Shown) => (
+    <LaneRow
+      key={issue.issue}
+      issue={issue}
+      tasks={tasks}
+      columns={data.columns}
+      now={data.head.read_at}
+      drop={canWrite(data.head) ? setDropped : null}
+      open={isOpen(issue)}
+      toggle={() => setOpen({ ...open, [issue.issue]: !isOpen(issue) })}
+    />
+  );
   return (
     <main className="page" style={{ "--n": data.columns.length } as CSSProperties}>
       <div className="title">
@@ -117,7 +164,7 @@ export function BoardView({ data, filter, set }: { data: Board; filter: BoardFil
           </span>
         )}
         <ReadOnly head={data.head} />
-        {scope.sprint && <EndSprint head={data.head} sprint={scope.sprint} />}
+        {scope.sprint && <EndSprint head={data.head} sprint={scope.sprint} version={versionOf(scope)} />}
       </div>
       {scope.goal && <p>目标：{scope.goal}</p>}
       {!scope.sprint && (
@@ -141,9 +188,9 @@ export function BoardView({ data, filter, set }: { data: Board; filter: BoardFil
           </h2>
         ))}
       </div>
-      {lanes.map(({ issue, tasks }) => (
-        <LaneRow key={issue.issue} issue={issue} tasks={tasks} columns={data.columns} now={data.head.read_at} drop={canWrite(data.head) ? setDropped : null} open={isOpen(issue)} toggle={() => setOpen({ ...open, [issue.issue]: !isOpen(issue) })} />
-      ))}
+      {lanes.filter((l) => l.issue.category !== "done").map(lane)}
+      <Finished title="完成，未推送" lanes={lanes.filter((l) => l.issue.category === "done" && l.issue.not_pushed)} show={lane} />
+      <Finished title="最近推送的" lanes={lanes.filter((l) => l.issue.category === "done" && !l.issue.not_pushed)} show={lane} />
       {!lanes.length && <p className="muted">没有符合条件的任务。</p>}
       {dropped && <DropDialog task={dropped.task} to={dropped.column.states} column={dropped.column.label} close={() => setDropped(null)} />}
     </main>

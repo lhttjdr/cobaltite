@@ -20,6 +20,10 @@ const CARDS: usize = 50;
 /// The backlog gives so many issues at a time.
 const ISSUES: usize = 100;
 
+/// The issues of a sprint. One which was taken out is in it no more; after the end it stands there with what became of it.
+const OF_SPRINT: &str = "i.id IN (SELECT s.issue FROM sprint_issue s JOIN item d ON d.id = s.sprint
+    WHERE s.sprint = ?1 AND s.chosen <> 'not' AND (s.outcome IS NOT 'back' OR d.state IN ('closed', 'cancelled')))";
+
 /// What a screen asks of the board.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields, default)]
@@ -300,10 +304,7 @@ impl Reader {
             Some(day) => Some(day.to_owned()),
         };
         if let Some(day) = day {
-            let mut issues = desk.issues(
-                "i.id IN (SELECT issue FROM sprint_issue WHERE sprint = ?1 AND chosen <> 'not')",
-                &[&day],
-            )?;
+            let mut issues = desk.issues(OF_SPRINT, &[&day])?;
             if !issues.is_empty() {
                 let row = desk
                     .rows(
@@ -357,13 +358,11 @@ impl Reader {
         let mut placed: HashSet<String> = HashSet::new();
         let mut sprints = Vec::new();
         for (day, state, exists) in self.days(&desk, asked.closed.unwrap_or(0))? {
-            let bounds = "SELECT unixepoch(?1 || ' 09:00', 'utc') AS a, unixepoch(date(?1, '+1 day') || ' 09:00', 'utc') AS b,
+            let bounds = "SELECT coalesce((SELECT \"from\" FROM sprint WHERE item = ?1), unixepoch(?1 || ' 09:00', 'utc')) AS a,
+                coalesce((SELECT \"to\" FROM sprint WHERE item = ?1), unixepoch(date(?1, '+1 day') || ' 09:00', 'utc')) AS b,
                 (SELECT goal FROM sprint WHERE item = ?1) AS goal, (SELECT version FROM item WHERE id = ?1) AS version";
             let row = desk.rows(bounds, &[&day])?.pop().unwrap_or_default();
-            let own = desk.issues(
-                "i.id IN (SELECT issue FROM sprint_issue WHERE sprint = ?1 AND chosen <> 'not')",
-                &[&day],
-            )?;
+            let own = desk.issues(OF_SPRINT, &[&day])?;
             if matches!(state, "running" | "next" | "planned") {
                 placed.extend(own.iter().map(|i| i.id.clone()));
             }
@@ -443,12 +442,26 @@ impl Reader {
             .unwrap_or_default();
         // Before the first sprint nothing is running: that of today would have begun without a goal.
         let begun = stored.iter().any(|r| text(r, "id") <= today);
+        // By hand it can begin a day before its time, or be over before it.
+        let state_of = |day: &str| {
+            let row = stored.iter().find(|r| text(r, "id") == day);
+            row.map(|r| text(r, "state").to_owned())
+        };
+        let is_over = |day: &str| matches!(state_of(day).as_deref(), Some("closed" | "cancelled"));
+        let running = stored.iter().find(|r| text(r, "state") == "active");
+        let running = running.map(|r| text(r, "id").to_owned());
         let mut days = Vec::new();
-        if begun {
+        if let Some(day) = &running {
+            days.push((day.clone(), "running", true));
+        } else if begun && !is_over(today) {
             days.push((today.to_owned(), "running", is_there(today)));
         }
-        days.push((next.to_owned(), "next", is_there(next)));
-        if !begun {
+        if running.as_deref() != Some(next) && !is_over(next) {
+            days.push((next.to_owned(), "next", is_there(next)));
+        } else {
+            days.push((after.clone(), "next", is_there(&after)));
+        }
+        if !begun && !days.iter().any(|d| d.0 == after) {
             days.push((after.clone(), "planned", is_there(&after)));
         }
         let there: Vec<String> = days.iter().map(|d| d.0.clone()).collect();
@@ -525,6 +538,15 @@ impl Reader {
                 events.sort_by_key(|e| e.at);
                 stops = crate::change::stops(self.connection(), &step, around.now)?;
             }
+            let mut transitions = transitions(&desk, &task.kind.id, &task.state, stops);
+            if !desk.mirror {
+                // Where the checks of the type run, its confirmations are asked for.
+                let confirm = crate::change::confirms(self.connection(), &task.id)?;
+                let checked = |t: &&mut Transition| t.needs.contains(&Need::Checks);
+                for way in transitions.iter_mut().filter(checked) {
+                    way.confirm.clone_from(&confirm);
+                }
+            }
             tasks.push(Task {
                 worked_h: match worked.get(&task.kind.id) {
                     Some(minutes) => Some(*minutes as f64 / 60.0),
@@ -535,7 +557,7 @@ impl Reader {
                 },
                 left_out: whole.left_out.get(&task.id).cloned(),
                 events,
-                transitions: transitions(&desk, &task.kind.id, &task.state, stops),
+                transitions,
                 row: task.clone(),
             });
         }
@@ -777,6 +799,7 @@ fn transitions(
             roles: t.roles.iter().cloned().collect(),
             needs: t.needs.clone(),
             counts: t.counts,
+            confirm: Vec::new(),
             refused: if desk.mirror {
                 Some(Need::Mirror)
             } else {
