@@ -1,6 +1,7 @@
 //! Roles, words and templates, only as they are committed on `main`: what an agent writes in its worktree has no effect.
 
 use pm_api::{Code, Refusal, Request};
+use pm_core::machines::Limits;
 use std::path::Path;
 use std::process::Command;
 
@@ -25,6 +26,15 @@ fn git(repository: &Path, words: &[&str]) -> Result<String, Refusal> {
         ));
     }
     String::from_utf8(out.stdout).map_err(|e| failed(e.to_string()))
+}
+
+/// The limits of the test machines; None when `main` has no such file yet.
+pub fn limits(repository: &Path, revision: &str) -> Result<Option<Limits>, Refusal> {
+    let path = format!("{FOLDER}/machines.toml");
+    if git(repository, &["ls-tree", "--name-only", revision, &path])?.is_empty() {
+        return Ok(None);
+    }
+    Limits::parse(&git(repository, &["show", &format!("{revision}:{path}")])?).map(Some)
 }
 
 /// The roles first: templates name them.

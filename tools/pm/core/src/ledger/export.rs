@@ -1071,6 +1071,10 @@ pub(crate) fn commit(
     tx: &Tx<'_>,
     repository: &Path,
 ) -> Result<std::result::Result<String, String>> {
+    // They hold the work of others: not even added.
+    if super::mirrors(tx)? {
+        return Ok(Err("the files rule".into()));
+    }
     let git = |words: &[&str]| {
         crate::programs::output(
             Command::new("git").arg("-C").arg(repository).args(words),

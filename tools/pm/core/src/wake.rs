@@ -7,7 +7,7 @@ use crate::points::{self, Points};
 use crate::rows::{Fields, field_versions, query};
 use crate::spool::{LastRun, Spool};
 use crate::templates::{Step, Template};
-use crate::work::{OVER, TAKEN_OVER, text};
+use crate::work::{OVER, replaced, text};
 use crate::{Reader, Result, bad};
 use pm_api::{Code, Duty, Refusal};
 use rusqlite::{Connection, ToSql};
@@ -200,9 +200,10 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
 }
 
 /// The kinds of lines, the most urgent first. What waits on purpose comes last.
-const KINDS: [&str; 19] = [
-    "FOREIGN", "BACKUP", "TAKEOVER", "BLOCKED", "RESUME", "DEAD-RUN", "LOST", "STALE", "BOX",
-    "RED", "CAUSE", "RETURNED", "REVIEW", "NOBODY", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
+const KINDS: [&str; 20] = [
+    "FOREIGN", "BACKUP", "TAKEOVER", "MACHINE", "BLOCKED", "RESUME", "DEAD-RUN", "LOST", "STALE",
+    "BOX", "RED", "CAUSE", "RETURNED", "REVIEW", "NOBODY", "CLOSE", "JOIN", "GOAL", "REPORT",
+    "PAUSED",
 ];
 
 struct Lines(Vec<Value>);
@@ -279,13 +280,18 @@ impl Reader {
         for (kind, words) in own {
             lines.add(kind, "", "", 0, words.clone());
         }
-        let taken = "SELECT at, reason, run FROM change WHERE verb = 'hello' AND reason LIKE ?1 || '%' AND at > ?2 ORDER BY seq";
-        for row in self.rows(taken, &[&TAKEN_OVER, &(now - 24 * 3600)])? {
-            let words = format!(
-                "another session became the PM while this one was at work ({}). Was it you? If not, register again and tell the user",
-                text(&row, "reason")
+        for row in replaced(self.connection(), now)? {
+            let (at, words) = (
+                row["at"].as_i64().unwrap_or(0),
+                row["reason"].as_str().unwrap_or_default(),
             );
-            lines.add("TAKEOVER", "", "", number_of(&row, "at"), words);
+            lines.add(
+                "TAKEOVER",
+                "",
+                "",
+                at,
+                format!("a session became the PM {words}. Was it you? If not, tell the user"),
+            );
         }
         let runs = spool.last_runs(now);
         self.users_at_work(&mut lines, &runs, seen, agents, now)?;

@@ -126,7 +126,7 @@ fn cases() -> Vec<Case> {
             PmActive,
             "pm",
             Request::Hello { take_over: false },
-            "pm is active since ? (last act ?). There is one PM: ask it, or wait until it has been quiet for 10 minutes.",
+            "pm is active since ? (last act ?), and there is one PM. An agent has a token of its own: it stands in the first line of its brief. When it is void, report to the PM.",
             |t| t.later(599),
             |t| {
                 t.later(1);

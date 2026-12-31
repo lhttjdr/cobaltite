@@ -79,6 +79,7 @@ impl Client {
             transcripts: folder.path().join("projects"),
             spool: folder.path().join("spool"),
             revision: "main".into(),
+            pool: folder.path().join("pool"),
         };
         let service = Service::start(paths).unwrap();
         service.load(&server()).unwrap();
@@ -1392,5 +1393,357 @@ async fn other_names_of_this_machine_are_not_answered() {
             .ask(&Ask { host, headers: &[] }, Method::GET, "/api/health", "")
             .await;
         assert_eq!(got, status, "{host}");
+    }
+}
+
+/// The machines by their addresses: who may send what, the turn of a script, a problem and what is done about it.
+#[actix_web::test]
+async fn test_machines_by_their_addresses() {
+    let client = Client::new().with_task().await;
+    let folder = client.folder.path().to_owned();
+    std::fs::create_dir_all(folder.join("pool/ec2")).unwrap();
+    std::fs::create_dir_all(folder.join("spool")).unwrap();
+    let file = folder.join("pool.token");
+    let mode =
+        std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(&file).unwrap().permissions());
+    assert_eq!(mode & 0o777, 0o600);
+    let pool = std::fs::read_to_string(&file).unwrap();
+    let now = || {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64
+    };
+    let machine = |id: &str, load: f64| json!({ "id": id, "size": 32, "state": "running", "since": now() - 3600, "answers": true, "processor": 50.0, "load": load, "disk_free_gb": 90.0, "disk_percent": 40.0, "memory_free_gb": 40.0, "seeded": true });
+    let report = json!({ "at": now(), "spent": 3.5, "machines": [machine("i-1", 120.0), machine("i-2", 8.0)] });
+    let ask = |request: &str, name: &str| json!({ "request": request, "worktree": format!("/w/koopa-rs-{name}"), "command": "x" });
+    let pm = token(
+        &client
+            .ask(&NOBODY, Method::POST, "/api/hello", "")
+            .await
+            .into_answer(),
+    );
+
+    // Only the token of the pool sends measurements and asks for machines, and it does nothing else.
+    for (path, body) in [
+        ("/api/machines/samples", report.clone()),
+        ("/api/tests", ask("1-1", "t1")),
+    ] {
+        assert_eq!(
+            client.send(Method::POST, path, body.clone()).await.0,
+            401,
+            "the human, {path}"
+        );
+        assert_eq!(
+            client.with(&pm, Method::POST, path, body).await.0,
+            401,
+            "the PM, {path}"
+        );
+    }
+    let refused = client
+        .with(
+            &pool,
+            Method::POST,
+            "/api/items/T0001/log",
+            json!({ "text": "a" }),
+        )
+        .await;
+    assert_eq!((refused.0, &refused.1["error"]), (401, &json!("no_user")));
+    assert_eq!(
+        client
+            .with(
+                &pool,
+                Method::POST,
+                "/api/machines/i-1/drain",
+                json!({ "why": "a" })
+            )
+            .await
+            .0,
+        401
+    );
+
+    assert_eq!(
+        client
+            .with(&pool, Method::POST, "/api/tests", ask("1-1", "t1"))
+            .await,
+        (
+            200,
+            json!({ "not_known": "there is no report of the machines" })
+        )
+    );
+    assert_eq!(
+        client
+            .with(&pool, Method::POST, "/api/machines/samples", report)
+            .await
+            .0,
+        200
+    );
+    assert_eq!(
+        client
+            .with(
+                &pool,
+                Method::POST,
+                "/api/machines/samples",
+                json!({ "at": 1, "machines": [] })
+            )
+            .await
+            .0,
+        400
+    );
+    let turn = client
+        .with(&pool, Method::POST, "/api/tests", ask("1-2", "t1"))
+        .await;
+    assert_eq!(
+        turn,
+        (
+            200,
+            json!({ "machine": "i-2", "reason": "emptiest of 1: load 8 of 96, 0 runs" })
+        )
+    );
+    let full = client
+        .with(
+            &pool,
+            Method::GET,
+            "/api/tests/1-2/turn?full=i-2",
+            json!({}),
+        )
+        .await;
+    assert_eq!(
+        full,
+        (
+            200,
+            json!({ "place": 1, "reason": "1 machine full, 1 machine without a free place" })
+        )
+    );
+    let begun = std::time::Instant::now();
+    assert_eq!(
+        client
+            .with(&pool, Method::GET, "/api/tests/1-2/turn?wait=1", json!({}))
+            .await
+            .1["place"],
+        1
+    );
+    assert!(begun.elapsed().as_millis() >= 1000);
+    assert_eq!(
+        client
+            .with(&pool, Method::GET, "/api/tests/1-9/turn", json!({}))
+            .await
+            .0,
+        404
+    );
+    assert_eq!(
+        client.get("/api/tests?state=waiting").await.1["queue"][0]["name"],
+        "t1"
+    );
+    assert_eq!(client.get("/api/tests?state=x").await.0, 400);
+
+    // A delivery asks: it has no machine of its own, which is a problem of the dispatcher.
+    client
+        .with(&pool, Method::POST, "/api/tests", ask("1-3", "b307-x"))
+        .await;
+    assert_eq!(
+        client.get("/api/machines/problems").await.1,
+        json!({ "problems": [] })
+    );
+    client.service.look_at_the_machines().unwrap();
+    assert_eq!(
+        client.get("/api/machines/problems?for=pm").await.1,
+        json!({ "problems": [] })
+    );
+    let found = client
+        .get("/api/machines/problems?for=dispatcher&wait=30")
+        .await
+        .1;
+    let problem = &found["problems"][0];
+    assert_eq!(
+        (&problem["kind"], &problem["action"]),
+        (&json!("delivery"), &json!("pm machine hold i-2 b307"))
+    );
+    let number = problem["number"].as_i64().unwrap();
+
+    let dispatcher = token(
+        &client
+            .with(
+                &pm,
+                Method::POST,
+                "/api/users/dispatcher/resume",
+                json!({ "new": true }),
+            )
+            .await,
+    );
+    let act = |path: &str, body: Value| {
+        let (client, dispatcher, path) = (&client, dispatcher.clone(), path.to_owned());
+        async move { client.with(&dispatcher, Method::POST, &path, body).await }
+    };
+    for (path, body, status) in [
+        ("/api/machines/i-2/hold", json!({ "delivery": "b307" }), 422), // no reason
+        ("/api/machines/i-2/hold", json!({ "why": "a" }), 400),         // for whom?
+        (
+            "/api/machines/i-9/hold",
+            json!({ "delivery": "b307", "why": "a" }),
+            404,
+        ), // no such machine
+        (
+            "/api/machines/i-2/hold",
+            json!({ "delivery": "b307", "problem": 99 }),
+            404,
+        ), // no such problem
+        ("/api/machines/i-2/down", json!({ "why": "a" }), 400), // nobody ends a machine here
+        ("/api/machines/i-2/up", json!({ "why": "a" }), 400),
+        ("/api/items/T0001/log", json!({ "text": "a" }), 403), // nothing of tasks
+        ("/api/items/T0001/state", json!({ "to": "doing" }), 403),
+        (
+            "/api/machines/i-2/hold",
+            json!({ "delivery": "B307", "problem": number }),
+            200,
+        ),
+    ] {
+        let answer = act(path, body.clone()).await;
+        assert_eq!(answer.0, status, "{path} {body}: {answer:?}");
+    }
+    let reserved = || std::fs::read_to_string(folder.join("pool/ec2/reserved")).unwrap();
+    assert_eq!(reserved(), "i-2 b307\n");
+    assert_eq!(
+        client.get("/api/machines/problems?for=dispatcher").await.1,
+        json!({ "problems": [] }),
+        "it is taken up"
+    );
+    let state = client.get("/api/machines/state").await.1;
+    assert_eq!(
+        (
+            &state["machines"][1]["held_for"],
+            &state["actions"][0]["action"],
+            &state["actions"][0]["user"]
+        ),
+        (&json!("b307"), &json!("hold"), &json!("dispatcher"))
+    );
+    assert_eq!(
+        client
+            .get(&format!("/api/machines/state?since={}", state["number"]))
+            .await
+            .1,
+        json!({ "number": state["number"] })
+    );
+    assert_eq!(
+        client
+            .with(&pool, Method::GET, "/api/tests/1-3/turn", json!({}))
+            .await
+            .1["machine"],
+        "i-2"
+    );
+
+    // A proposal is told to the PM as long as its problem stands, with the limits.
+    std::fs::write(folder.join("pool/ec2/reserved"), "").unwrap();
+    client.service.look_at_the_machines().unwrap();
+    let again = client.get("/api/machines/problems").await.1;
+    assert_eq!(
+        again,
+        json!({ "problems": [] }),
+        "the same problem, still taken up"
+    );
+    let answer = act(
+        "/api/machines/propose",
+        json!({ "size": 32, "problem": number }),
+    )
+    .await;
+    assert!(
+        answer.1["limits"]
+            .as_str()
+            .unwrap()
+            .ends_with("within the limits"),
+        "{answer:?}"
+    );
+    let wake = client.get("/api/wake").await.1;
+    let line = wake["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["kind"] == "MACHINE")
+        .unwrap();
+    assert!(
+        line["text"]
+            .as_str()
+            .unwrap()
+            .contains("dispatcher proposes ~/.cobaltite/ec2/pool.sh up 32"),
+        "{line}"
+    );
+    assert_eq!(
+        act(&format!("/api/problems/{number}/take"), json!({}))
+            .await
+            .0,
+        200
+    );
+
+    // Pushed: the service frees the machine itself, and says so in the history.
+    std::fs::write(folder.join("pool/ec2/reserved"), "i-2 b001\n").unwrap();
+    for n in 1..=3 {
+        client
+            .send(
+                Method::POST,
+                &format!("/api/steps/T0001.{n}/skip"),
+                json!({ "why": "a" }),
+            )
+            .await;
+    }
+    for to in ["doing", "merge-queue"] {
+        client
+            .send(Method::POST, "/api/items/T0001/state", json!({ "to": to }))
+            .await;
+    }
+    client
+        .send(
+            Method::POST,
+            "/api/items/T0001/join",
+            json!({ "commit": "abc" }),
+        )
+        .await;
+    client
+        .send(Method::POST, "/api/deliveries", json!({}))
+        .await;
+    client.service.look_at_the_machines().unwrap();
+    assert_eq!(reserved(), "i-2 b001\n");
+    client
+        .send(
+            Method::POST,
+            "/api/deliveries/B001/give-up",
+            json!({ "why": "a" }),
+        )
+        .await;
+    client.service.look_at_the_machines().unwrap();
+    assert_eq!(reserved(), "");
+    let last = client.get("/api/machines/state").await.1["actions"]
+        .as_array()
+        .unwrap()
+        .last()
+        .unwrap()
+        .clone();
+    assert_eq!(
+        (&last["action"], &last["user"], &last["why"]),
+        (
+            &json!("free"),
+            &json!("server"),
+            &json!("b001 is pushed or given up")
+        )
+    );
+
+    // Tidying runs the script of the pool, and holds nobody up.
+    std::fs::write(
+        folder.join("pool/pool-tidy.sh"),
+        format!("#!/bin/sh\necho $1 > {}\n", folder.join("tidied").display()),
+    )
+    .unwrap();
+    std::fs::set_permissions(
+        folder.join("pool/pool-tidy.sh"),
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .unwrap();
+    assert_eq!(
+        act("/api/machines/i-1/tidy", json!({ "why": "a" })).await.0,
+        200
+    );
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while std::fs::read_to_string(folder.join("tidied")).unwrap_or_default() != "i-1\n" {
+        assert!(std::time::Instant::now() < until, "it did not run");
+        std::thread::sleep(std::time::Duration::from_millis(20));
     }
 }

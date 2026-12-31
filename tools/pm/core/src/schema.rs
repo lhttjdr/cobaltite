@@ -5,7 +5,10 @@ use rusqlite::Connection;
 use std::path::Path;
 
 /// A new one adds tables and columns. It renames and drops none: the history names them, and is played again from the start.
-const MIGRATIONS: [&str; 1] = [include_str!("../migrations/0001.sql")];
+const MIGRATIONS: [&str; 2] = [
+    include_str!("../migrations/0001.sql"),
+    include_str!("../migrations/0002.sql"),
+];
 
 /// A table whose rows the history has.
 pub struct Table {
@@ -24,7 +27,7 @@ const fn table(
 }
 
 /// All tables but `change`, which is the history itself. A test compares this list with the database.
-pub const TABLES: [Table; 24] = [
+pub const TABLES: [Table; 25] = [
     table("role", &["name"], None),
     table("user", &["id"], None),
     table("run", &["id"], None),
@@ -49,6 +52,7 @@ pub const TABLES: [Table; 24] = [
     table("waiver", &["number"], Some("item")),
     table("import_file", &["path"], None),
     table("import_key", &["source", "key"], None),
+    table("machine_action", &["number"], None),
 ];
 
 pub(crate) fn find(name: &str) -> Result<&'static Table> {

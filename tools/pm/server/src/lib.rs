@@ -1,6 +1,7 @@
 //! The HTTP side (DESIGN.md, section 7). It translates requests and answers; what they mean is in `pm-core`.
 
 mod load;
+mod machines;
 
 use actix_web::dev::{ServiceRequest, ServiceResponse};
 use actix_web::http::StatusCode;
@@ -9,6 +10,7 @@ use actix_web::web::{self, Bytes, Data, Path};
 use actix_web::{HttpRequest, HttpResponse, ResponseError};
 use pm_api::{Actor, Code, DependKind, Mode, Refusal, Request, TakenOut, TaskState};
 use pm_core::backup;
+use pm_core::machines::{Folders, Limits, Machines};
 use pm_core::{Agents, Config, Export, ItemFilter, Pass, Places, Reader, Spool, Store, send};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -28,6 +30,10 @@ pub struct Service {
     config: Arc<Config>,
     spool: Arc<Spool>,
     revision: Arc<str>,
+    machines: Arc<Mutex<Machines>>,
+    pool_token: Arc<str>,
+    /// `pool-tidy.sh`
+    tidy: Arc<std::path::Path>,
     /// What the service has to say of itself in `wake`: files changed by hand, a backup which failed.
     own: Arc<Mutex<BTreeMap<&'static str, String>>>,
     /// Held as long as this service lives: no other one works with the same database.
@@ -46,6 +52,8 @@ pub struct Paths {
     pub spool: PathBuf,
     /// Whose roles, words and templates are taken: `main`. Another one only for a trial.
     pub revision: String,
+    /// `~/.cobaltite`: the file `ec2/reserved`, the folders of full tests in `logs`, `pool-tidy.sh`.
+    pub pool: PathBuf,
 }
 
 impl Service {
@@ -62,12 +70,24 @@ impl Service {
             agents: Agents(paths.transcripts),
         };
         let store = Store::open(&paths.database)?.with(config.clone());
+        let folders = Folders {
+            database: paths.database.with_file_name("machines.db"),
+            spool: paths.spool.clone(),
+            reserved: paths.pool.join("ec2/reserved"),
+            logs: paths.pool.join("logs"),
+        };
+        let limits = Limits::parse(include_str!("../../machines.toml"))?; // until `load` has those of main
+        let machines = Machines::open(folders, limits, store.now(), Box::new(pm_core::is_script))?;
+        let pool_token: Arc<str> = pool_token(&paths.database.with_file_name("pool.token"))?.into();
         Ok(Service {
             store: Arc::new(Mutex::new(store)),
             path: Arc::new(paths.database),
             config: Arc::new(config),
             spool: Arc::new(Spool(paths.spool)),
             revision: paths.revision.into(),
+            machines: Arc::new(Mutex::new(machines)),
+            pool_token,
+            tidy: paths.pool.join("pool-tidy.sh").into(),
             own: Arc::default(),
             _lock: lock,
         })
@@ -79,6 +99,9 @@ impl Service {
 
     /// Takes up roles, words and templates from `main`; what is as before changes nothing. Gives what it could not take.
     pub fn load(&self, who: &Actor) -> pm_core::Result<Vec<String>> {
+        if let Some(limits) = load::limits(&self.config.places.repository, &self.revision)? {
+            self.machines().set_limits(limits);
+        }
         load::from(&self.config.places.repository, &self.revision)?
             .iter()
             .map(|r| send(&self.store, who, None, r).map(|a| a.id))
@@ -143,11 +166,14 @@ impl Service {
     }
 
     fn own_lines(&self) -> Vec<(&'static str, String)> {
+        let lines = self.machine_lines().unwrap_or_else(|r| vec![r.message]);
+        let of_machines = lines.into_iter().map(|l| ("MACHINE", l));
         self.own
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .iter()
             .map(|(kind, words)| (*kind, words.clone()))
+            .chain(of_machines)
             .collect()
     }
 
@@ -337,6 +363,28 @@ impl ResponseError for Refused {
 
 fn bad(message: impl Into<String>) -> Refusal {
     Refusal::new(Code::BadRequest, message)
+}
+
+/// A new token for the reporter and the scripts of the pool, in a file which only this account reads.
+fn pool_token(path: &std::path::Path) -> pm_core::Result<String> {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+    let failed = |e: std::io::Error| bad(format!("{}: {e}", path.display()));
+    let mut random = [0_u8; 16];
+    getrandom::fill(&mut random).map_err(|e| bad(e.to_string()))?;
+    let token: String = random.iter().map(|b| format!("{b:02x}")).collect();
+    let new = path.with_extension("new");
+    let _ = std::fs::remove_file(&new);
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&new)
+        .map_err(failed)?;
+    file.write_all(token.as_bytes())
+        .and_then(|()| std::fs::rename(&new, path))
+        .map_err(failed)?;
+    Ok(token)
 }
 
 fn stopped(_: actix_web::error::BlockingError) -> Refusal {
@@ -1122,6 +1170,7 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .route("/steps/{id}/submit/try", web::post().to(try_submit))
             .route("/steps/{id}/{verb}", web::post().to(step_verb))
             .route("/me", web::get().to(me))
+            .configure(machines::routes)
             .route("/brief", web::get().to(brief))
             .route("/wake", web::get().to(wake))
             .route("/next", web::get().to(next))

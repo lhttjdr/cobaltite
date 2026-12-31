@@ -1,0 +1,11 @@
+[Unit]
+Description=Reports the test machines to the PM service each minute (tools/pm/DESIGN.md, 6.3)
+
+[Service]
+ExecStart=/usr/bin/python3 -I %h/Workspaces/koopa-rs/tools/pm/recorders/pool_report.py
+Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

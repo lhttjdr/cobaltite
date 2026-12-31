@@ -26,6 +26,8 @@ pub enum Permission {
     First,
     Waive,
     Load,
+    /// Hold, drain and tidy test machines.
+    Machines,
 }
 
 /// Where a permission holds.
@@ -144,6 +146,7 @@ pub(crate) fn needed(request: &Request) -> Option<Permission> {
         | Request::LoadTemplate { .. }
         | Request::LoadWords { .. }
         | Request::SetMode { .. } => Permission::Load,
+        Request::Machine { .. } => Permission::Machines,
         Request::Hello { .. }
         | Request::Start { .. }
         | Request::Stop { .. }
@@ -225,6 +228,7 @@ fn words(permission: Permission) -> (&'static str, &'static str) {
         Permission::Comment => ("comment", "ask the PM"),
         Permission::Mark => ("set marks", "the PM does"),
         Permission::Waive => ("exempt from a rule", "ask the PM"),
+        Permission::Machines => ("hold, drain or tidy test machines", "the dispatcher does"),
         Permission::Load => ("load templates, roles or words", "the PM does"),
     }
 }

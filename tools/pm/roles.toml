@@ -5,13 +5,13 @@
 # not_waive: rules from which this set exempts nobody.
 
 [set.human]
-all = ["create", "state", "assign", "plan", "cancel_sprint", "verdict", "return_earlier", "write", "comment", "mark", "first", "waive", "load"]
+all = ["machines", "create", "state", "assign", "plan", "cancel_sprint", "verdict", "return_earlier", "write", "comment", "mark", "first", "waive", "load"]
 
 [set.system]
-all = ["assign", "load"]
+all = ["assign", "load", "machines"]
 
 [set.pm]
-all = ["create", "state", "assign", "plan", "write", "comment", "mark", "waive", "load"]
+all = ["machines", "create", "state", "assign", "plan", "write", "comment", "mark", "waive", "load"]
 told = ["cancel_sprint", "first"]
 ended = ["submit"]
 not_waive = ["own_work", "role_conflict"]
@@ -36,6 +36,10 @@ own = ["submit", "verdict", "return_earlier", "write"]
 all = ["comment"]
 own = ["submit", "write"]
 
+# The test machines, and nothing of tasks (6.3).
+[set.machines]
+all = ["machines", "comment"]
+
 [set.coach]
 all = ["comment"]
 own = ["submit", "write"]
@@ -44,6 +48,7 @@ own = ["submit", "write"]
 [role]
 pm = { label = "项目经理", short = "pm", set = "pm", single = true, many = true }
 wbs-planner = { label = "WBS 规划师", short = "wbs", set = "wbs", single = true, many = true }
+dispatcher = { label = "调度员", short = "dispatcher", set = "machines", single = true, many = true }
 process-coach = { label = "流程教练", short = "coach", set = "coach", single = true }
 task-investigator = { label = "调查员", short = "study", set = "author" }
 feasibility-checker = { label = "可行性审查员", short = "check", set = "checker" }

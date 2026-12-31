@@ -150,7 +150,7 @@ The instructions of the role come from the agent file, which Claude Code loads b
 | --- | --- | --- |
 | Human | The request comes from the page: it has the header `X-PM-Request` and the page's own `Origin`, and no token | Always |
 | Specialist | Token of the dispatch, given with each call: `pm -t R0412.k7f3q9wz… log "…"` | Until the run ends |
-| PM | Its first command, `pm hello pm`, registers the session as a run of `pm` and prints a token, used in the same way. A PM active in the last 10 minutes is not replaced without `--take-over`; the refusal does not name this option, only the instructions of the PM do | Until the next session registers |
+| PM | Its first command, `pm hello pm`, registers the session as a run of `pm` and prints a token, used in the same way. A PM active in the last 10 minutes is not replaced without `--take-over`, which only the instructions of the PM name | Until the next session registers |
 | Reporter and `pool-run.sh` | The token of the program user `pool`, which the server writes at its start into `~/.cobaltite/pm/pool.token`, readable by this account only. It may send samples, requests for a machine and nothing else | Until the next start |
 | Anybody | No token: **reading only** | Always |
 
@@ -158,8 +158,9 @@ The instructions of the role come from the agent file, which Claude Code loads b
 - The PM's token stands only in its own session. After a restart it registers again; the history shows each time.
 - The server answers only to `Host: 127.0.0.1` or `localhost`, and other pages in the browser cannot send the header `X-PM-Request`.
 
-- **Only the PM's own session registers.** `tools/pm/hooks/pm-hello.mjs`, a hook of Claude Code before each command, refuses `pm hello` to subagents, as `guard.mjs` does with the machines. A trial with a service of its own (`--server`) passes.
-- **A take-over is told**: each `hello` that ends the run of a PM at work stands with that run in the history, and for a day as `TAKEOVER` in `pm wake`.
+- **Only the PM's own session registers.** `tools/pm/hooks/pm-hello.mjs`, a hook of Claude Code before each tool which runs commands (Bash, PowerShell, Monitor), refuses `hello pm` to subagents, behind whatever program it stands. A trial with a service of its own (`--server`) passes.
+- **The hook stops slips, not intent**: a script in a file, an alias or words put together pass it. That is accepted because the service records and tells each session that takes the place of the PM: in the history, for a day as `TAKEOVER` in `pm wake`, and in the answer to the next `hello`, also when the PM was quiet, as it is while it waits for agents.
+- The refusal of `hello` sends an agent to its brief, and does not say how a session takes over.
 
 **What this does not protect**: any program under this account can register as the PM, or send what the page sends, and so act as the human; the rules stop mistakes, not intent.
 
@@ -275,6 +276,7 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 | `test_run` | number, request, kind (run, seed, delivery), task or delivery, step, user, worktree, commit, uncommitted, command, wish, machine, given_by (service, script), reason, asked, began, ended, exit_code, others | Each test request, from `POST /api/tests` and the report files (6.3). The table comes with slice 1f and takes the files kept since slice 1 |
 | `problem` | number, kind, machine or request, owner, from, to, text, action, taken_by, taken_at | 6.3. An action names it |
 | `usage` | run, step, model, day, tokens in, out, cache_read, cache_write, tool_uses, from, to, complete | Raw counts of the use of AI. The table comes with slice 2b and is filled from the files kept since slice 1 (6.4) |
+| `machine_action` | number, at, user, run, action (hold, free, drain, undrain, tidy, propose, take), machine, delivery, size, problem, why | In this database, with its history. The three rows around it are of `machines.db` |
 | `machine`, `machine_sample` | id, size, since, end_due, gone; at, state, answers, processor, load, memory, disk, seeded | From the reporter, slice 1f. Samples 30 days, then one an hour. What is held and drained stands in the file `reserved` |
 | `price` | what (model and kind of token, or size of machine), amount, currency, per, valid_from, entered_by, told | No price, no money |
 | `waiver` | item, rule, reason, user, at | An exemption from one rule |
@@ -683,7 +685,7 @@ The service records, computes and warns. It starts no agent, moves no task and s
 | `GOAL`, `RETRO`, `PROPOSAL` | The running sprint has no goal; the retrospective of the last one is missing; no proposal is taken up, or one is due for its check |
 | `MACHINE`, `COST` | The warnings of 6.3 and 6.4 |
 | `ANSWER`, `MENTION` | The user answered a question; a comment names the PM, or an agent that has not read it |
-| `TAKEOVER` | Another session became the PM while one was at work, in the last 24 hours (2.4) |
+| `TAKEOVER` | Another session took the place of the PM in the last 24 hours, at work or quiet (2.4) |
 | `FOREIGN`, `BACKUP` | An exported file was changed by hand (11.5, 11.7); a backup failed. These two are about the service itself and stand above all others |
 | `DISPATCH` | The first 8 tasks which can start |
 
@@ -738,8 +740,10 @@ The first part is slice 1f. It writes nothing into the ledger, so it can be in u
 - `banner`: only for a machine that did not answer. The reporter opens a plain connection to its ssh port and waits 10 seconds for the first line. This is the second sign beside the missing sample.
 - **A machine is `starting`** from its place in `pool.sh list` until its first sample with a seed, at most 10 minutes. It counts as one that is up, for the number and for the money, and gets no run yet.
 - **The disk is tidied at 80 %** by `pool-tidy.sh`, as `pool-watch.sh` does today, by the reporter itself.
-- The reporter also writes `pool-load.tsv`, since `pool-run.sh` reads it when it goes its own way. At the switch `pool-watch.sh` ends; until then it only tells (below).
-- Samples are kept for 30 days, then one for each hour.
+- The reporter also writes `pool-load.tsv`, since `pool-run.sh` reads it when it goes its own way. At the switch `pool-watch.sh` ends; until then a version of it runs which only tells (below).
+- Samples are kept for 30 days, then one for each hour. Report files older than two days go into `spool/taken`.
+- **These measurements lie in a database of their own**, `~/.cobaltite/pm/machines.db`: they have no row of history, and a script never waits for a long change of the other one. What somebody does about a machine is a change as every other, in `machine_action`.
+- The reporter and the scripts send with the token of `pool.token`, new at each start of the service.
 
 #### Requests and the choice
 
@@ -753,15 +757,15 @@ The answer is one of three, each with its reason:
 | `{ "place": 2, "reason": "4 machines are full; before it: b307" }` | All are full | Prints it, asks again |
 | `{ "not_known": "the last sample is 4 minutes old" }` | The last report is older than 2 minutes, or no machine in it answered | **Goes its own way**, as without the service |
 
-**How full a machine is**: the larger of runs ÷ places (5, 3, 2) and load ÷ (3 × cores), 1 is full. This is the figure which `pool-run.sh` computes today. A run counts from the moment the machine was given, so two requests in one second do not both see it empty; one that has not begun after 60 seconds counts no more.
+**How full a machine is**: the larger of runs ÷ places (5, 3, 2) and load ÷ (3 × cores), 1 is full. This is the figure which `pool-run.sh` computes today. A run counts from the moment the machine was given, so two requests in one second do not both see it empty; one that has not begun after 60 seconds counts no more, and has left the queue.
 
-**Which machine**: the emptiest that is not full. A machine that is wished for, or where the task ran last, is taken when it is at most half full. Left out are:
+**Which machine**: one that is held for the delivery which asks; else the emptiest that is not full, of two equal ones the larger. A machine that is wished for, or where the task ran last, is taken when it is at most half full. Left out are:
 
 - those which are starting, did not answer in the last report, or are drained;
 - those held for another delivery;
 - those under a full test;
 - those with less than 8 GB of disk free, since `pool-run.sh` refuses there;
-- those whose minutes left of their 3 hours are fewer than the last run of the same command took (never seen: 20 minutes) and 5 more. When only this leaves out the last machine, the answer says so as its reason: `long_wait` and `near_end` follow from it.
+- those whose minutes left of their 3 hours are fewer than the last run of the same command that ended with 0 took (never seen: 20 minutes) and 5 more. When only this leaves out the last machine, the answer says so as its reason: `long_wait` and `near_end` follow from it.
 
 **Which request**: those of the open delivery first, then by the time they were asked. No other order: a request which finds a machine takes it, whoever waits for another one.
 
@@ -801,6 +805,16 @@ Each problem has **one action and one owner**:
 - **Taking up**: an action with `--problem <number>`, or `pm machine take <number>`, takes the problem up. It wakes nobody again. When it still stands 10 minutes later, it goes to the PM, as `MACHINE` in `pm wake`, with what was tried.
 - A problem ends when its condition is no longer so; it is a new one when it comes back after 10 minutes.
 - The limits stand in one file, `machines.toml`, taken from `main`.
+- The service looks every 15 seconds, so a problem is told up to 15 seconds late, also after what was done about it.
+
+#### Putting it in place
+
+Nothing depends on the order: without `pool.token` or without an answer `pool-run.sh` goes its own way.
+
+1. The branch on `main`; then `tools/pm/install.sh`, which builds, puts the programs into `~/.cobaltite/pm/bin` and the units beside the others of this user, and starts nothing.
+2. The running `pool-watch.sh` is ended, and the version which only tells put in its place. Two which write `pool-load.tsv` would disturb each other.
+3. `systemctl --user enable --now pm-server pm-pool-report`. The unit has no `--write-ledger`: that comes with the switch.
+4. `wake.py` and `pool-merge.sh`, each as a new file, not while one of them runs.
 
 #### Before the switch
 
@@ -958,7 +972,7 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 | `GET /api/wake`, `/api/next`, `/api/load`, `/api/path`, `/api/forecast`, `/api/stats/{burn,flow,estimates,returns}` | Computed |
 | `GET`, `POST /api/{findings,questions,ranges}` | The other records |
 | `POST /api/tests` | Asks which machine to take; the number of the request is the key (6.3) |
-| `GET /api/tests?state=waiting`, `GET /api/tests/<request>/turn?wait=30` | The queue; which machine, or why not |
+| `GET /api/tests?state=waiting`, `GET /api/tests/<request>/turn?wait=30&full=<id>` | The queue; which machine, or why not; `full`: the one it was given has no free place |
 | `POST /api/machines/samples` | The report of a minute: all machines |
 | `GET /api/machines/state?since=…` | Machines, runs, queue, what is held, problems; with `since` only what changed |
 | `GET /api/machines/problems?for=dispatcher&wait=60` | Answers at once when a problem of this owner stands, with its action |

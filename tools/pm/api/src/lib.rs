@@ -33,6 +33,8 @@ macro_rules! requests {
 requests! {
     /// `roles.toml`, whole.
     LoadRoles "load_roles" { text: String }
+    /// Something is done about a test machine (6.3). `delivery`: `b307`; `size`: cores.
+    Machine "machine" { act: MachineAct, machine: Option<String>, delivery: Option<String>, size: Option<i64>, problem: Option<i64>, why: Option<String> }
     LoadTemplate "load_template" { text: String }
     /// `private-words.txt`, whole.
     LoadWords "load_words" { text: String }
@@ -206,6 +208,10 @@ macro_rules! words {
     };
 }
 
+words!(
+    /// What is done about a test machine. Nobody starts or ends one here: `propose` tells the PM that one more is needed.
+    MachineAct { Hold "hold", Free "free", Drain "drain", Undrain "undrain", Tidy "tidy", Propose "propose", Take "take" }
+);
 words!(Mode { Mirror "mirror", Service "service" });
 words!(Duty { Author "author", Reviewer "reviewer" });
 words!(

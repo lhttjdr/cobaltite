@@ -729,6 +729,26 @@ fn files_which_change_all_the_time() {
 fn while_the_files_rule_only_the_team_and_the_goals_are_changed_here() {
     let ledger = Ledger::new();
     let mut test = ledger.taken_over();
+    // What others have not committed yet stays so.
+    ledger.change("tasks/T0101-in-work.md", "estimate_h: 4", "estimate_h: 5");
+    assert_eq!(
+        test.store.commit_export().unwrap(),
+        Err("the files rule".to_owned())
+    );
+    let staged = git(ledger.folder.path(), &["diff", "--cached", "--name-only"]);
+    assert_eq!(staged, "");
+    // About the test machines something can be done.
+    test.done(
+        "human",
+        Request::Machine {
+            act: MachineAct::Drain,
+            machine: Some("i-1".into()),
+            delivery: None,
+            size: None,
+            problem: None,
+            why: Some("it hangs".into()),
+        },
+    );
     test.now
         .store(1_798_765_200, std::sync::atomic::Ordering::SeqCst); // 2027-01-01 10:00 in Tokyo
     let refused = test.refused("human", set("T0101", json!({ "version": 1, "title": "x" })));
@@ -1180,7 +1200,11 @@ const NOT_BACK: [(&str, &str); 11] = [
     ("mark.finding", "comes with slice 3"),
 ];
 /// Tables which do not come back, each with its reason.
-const NO_WORK: [(&str, &str); 5] = [
+const NO_WORK: [(&str, &str); 6] = [
+    (
+        "machine_action",
+        "about the test machines, of which no file of the ledger tells",
+    ),
     ("role", "loaded from `main`"),
     (
         "setting",

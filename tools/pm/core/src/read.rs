@@ -62,6 +62,34 @@ impl Reader {
             .map_err(internal)
     }
 
+    /// What the machines have to know of the work.
+    pub fn for_machines(&self) -> Result<crate::machines::Outside> {
+        let words = |sql: &str| -> Result<Vec<Fields>> { query(&self.0, sql, &[]) };
+        let word = |r: &Fields, n: &str| r[n].as_str().unwrap_or_default().to_owned();
+        let over = words(
+            "SELECT id FROM item WHERE kind = 'delivery' AND state IN ('pushed', 'given_up')",
+        )?;
+        let users = words(
+            "SELECT i.parent AS task, a.user FROM assignment a JOIN item i ON i.id = a.step WHERE a.until IS NULL ORDER BY a.duty DESC",
+        )?;
+        let mode =
+            words("SELECT text FROM setting WHERE name = 'mode' ORDER BY version DESC LIMIT 1")?;
+        Ok(crate::machines::Outside {
+            over: over.iter().map(|r| word(r, "id").to_lowercase()).collect(),
+            users: users
+                .iter()
+                .map(|r| (word(r, "task"), word(r, "user")))
+                .collect(),
+            mirror: mode.first().is_some_and(|r| r["text"] == "mirror"),
+        })
+    }
+
+    /// What was done about the machines, the last ones, the oldest of them first.
+    pub fn machine_actions(&self, count: i64) -> Result<Value> {
+        let sql = "SELECT * FROM (SELECT * FROM machine_action ORDER BY number DESC LIMIT ?1) ORDER BY number";
+        Ok(json!(query(&self.0, sql, &[&count.clamp(1, MOST)])?))
+    }
+
     /// Number of the last change.
     pub fn last_change(&self) -> Result<i64> {
         self.0

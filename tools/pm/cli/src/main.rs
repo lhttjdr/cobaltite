@@ -6,7 +6,7 @@ mod args;
 mod client;
 mod show;
 
-use args::{Cli, Command, Delivery, Run, Sprint, Step, Template, User};
+use args::{Cli, Command, Delivery, Ground, Machine, Run, Sprint, Step, Template, User};
 use clap::Parser;
 use client::{Client, Failed, part};
 use serde_json::{Map, Value, json};
@@ -388,6 +388,12 @@ impl Pm {
                 let how = format!("next{}{}", delivery.map(|d| format!(" {d}")).unwrap_or_default(), if points { " --points" } else { "" });
                 self.read(&path, 40, &how, |n, _, cut| show::next(n, points, cut)).map(drop)
             }
+            Command::Tests { state } => {
+                let path = state.map_or("/api/tests".into(), |s| format!("/api/tests?state={}", part(&s)));
+                self.read(&path, 40, "tests", show::tests).map(drop)
+            }
+            Command::Machines => self.read("/api/machines/state", 40, "machines", show::machines).map(drop),
+            Command::Machine(machine) => self.machine(machine),
             Command::Check { delivery, push, confirm } => self.check(&delivery, push, &confirm),
             Command::New { title, template, short, parent, brief, small } => {
                 let brief = brief.map(text).transpose()?;
@@ -463,6 +469,12 @@ impl Pm {
                     return Err(End::Lost(format!("You are registered as run {run}, but the answer with its token was lost, and it is given only once. Register again, in the place of {run}: pm hello pm --take-over")));
                 };
                 show::out(&if self.json { answer.to_string() } else { format!("pm, run {run}. Give this with every command:\n{PATH} -t {token}") });
+                if !self.json {
+                    let clock = self.clock()?;
+                    for r in answer["replaced"].as_array().into_iter().flatten() {
+                        show::out(&format!("  ! {}: a session became the PM {}. Was it you? If not, tell the user", clock.day(&r["at"]), word(r, "reason")));
+                    }
+                }
                 Ok(())
             }
             Command::Template(Template::Load) => self.post("/api/templates/load", json!({}), |a| format!("from main: {}", strings(a, "loaded").join(", "))),
@@ -705,6 +717,105 @@ impl Pm {
             ));
         }
         Ok(())
+    }
+
+    fn machine(&self, machine: Machine) -> Done {
+        let act = |id: &str, verb: &str, delivery: Option<String>, ground: Ground, line: String| {
+            let body =
+                json!({ "delivery": delivery, "problem": ground.problem, "why": ground.why });
+            self.post(&format!("/api/machines/{}/{verb}", part(id)), body, |_| {
+                line
+            })
+        };
+        match machine {
+            Machine::Watch { owner, minutes } => self.watch(&owner, minutes),
+            Machine::Problems { owner } => {
+                let path = owner.map_or("/api/machines/problems".into(), |o| {
+                    format!("/api/machines/problems?for={}", part(&o))
+                });
+                self.read(&path, 40, "machine problems", |p, clock, cut| {
+                    show::problems(p, clock, cut)
+                })
+                .map(drop)
+            }
+            Machine::Take { problem } => {
+                self.post(&format!("/api/problems/{problem}/take"), json!({}), |_| {
+                    format!("problem {problem} is yours")
+                })
+            }
+            Machine::Hold {
+                machine,
+                delivery,
+                ground,
+            } => {
+                let line = format!("{machine} is held for {}", delivery.to_lowercase());
+                act(&machine, "hold", Some(delivery), ground, line)
+            }
+            Machine::Free { machine, ground } => act(
+                &machine,
+                "free",
+                None,
+                ground,
+                format!("{machine} is for all again"),
+            ),
+            Machine::Drain { machine, ground } => act(
+                &machine,
+                "drain",
+                None,
+                ground,
+                format!("{machine} gets nothing new"),
+            ),
+            Machine::Undrain { machine, ground } => act(
+                &machine,
+                "undrain",
+                None,
+                ground,
+                format!("{machine} gets runs again"),
+            ),
+            Machine::Tidy { machine, ground } => act(
+                &machine,
+                "tidy",
+                None,
+                ground,
+                format!("{machine} is being tidied"),
+            ),
+            Machine::Propose {
+                what: _,
+                size,
+                ground,
+            } => {
+                let body = json!({ "size": size, "problem": ground.problem, "why": ground.why });
+                self.post("/api/machines/propose", body, |a| {
+                    format!(
+                        "the PM is told that a machine of {size} cores is needed: {}",
+                        word(a, "limits")
+                    )
+                })
+            }
+        }
+    }
+
+    /// Ends with the first problem: its end wakes the agent in whose background it runs. A service which is away is waited for.
+    fn watch(&self, owner: &str, minutes: Option<u64>) -> Done {
+        let begun = std::time::Instant::now();
+        loop {
+            match self.client.get(&format!(
+                "/api/machines/problems?wait=25&for={}",
+                part(owner)
+            )) {
+                Ok(found) if found["problems"].as_array().is_some_and(|p| !p.is_empty()) => {
+                    return self.shown(&found, 40, "machine problems", |p, clock, cut| {
+                        show::problems(p, clock, cut)
+                    });
+                }
+                Ok(_) => {}
+                Err(Failed::Away(_)) => std::thread::sleep(std::time::Duration::from_secs(10)),
+                Err(refused) => return Err(refused.into()),
+            }
+            if minutes.is_some_and(|m| begun.elapsed().as_secs() >= m * 60) {
+                return Err(End::No);
+            }
+        }
     }
 
     fn user_named(&self, user: &str) -> Done<Value> {

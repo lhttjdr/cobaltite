@@ -1,29 +1,24 @@
-// PreToolUse hook for Bash: only the PM's own session registers as the PM, never a subagent (DESIGN.md, 2.4).
-// A subagent has `agent_id` in the input of the hook. A trial with a service of its own (--server) is no matter of the PM.
-// It stops a mistake, not intent: what a script in a file does is not seen.
+// PreToolUse hook of each tool which runs commands (Bash, PowerShell, Monitor): only the PM's own session registers as the PM,
+// never a subagent (DESIGN.md, 2.4). A subagent has `agent_id` in the input of the hook. A trial with a service of its own
+// (--server) is no matter of the PM.
+// It stops slips, not intent: a script in a file, an alias or words put together pass. The service tells each new PM.
 // Test: node --test tools/pm/hooks/pm-hello.test.mjs
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { commands } from "../../../.claude/hooks/guard.mjs";
 
+// For the settings: `matcher`. Another tool which runs commands has to be added.
+export const MATCHER = "Bash|PowerShell|Monitor";
 const REAL = /^(?:127\.0\.0\.1|localhost):8766$/;
 // Programs whose arguments are only words.
 const WORDS = new Set(["git", "echo", "printf", "grep", "rg", "cat", "sed", "awk", "ls"]);
-const name = (word) => word.split("/").pop();
 
-// Does it register at the service which is in use? `words`: a program with its arguments, also behind timeout, env, mise.
+// `hello pm` behind any program, whatever it is called: $PM hello pm, xargs pm hello pm.
 function registers(words) {
-  const pm = words.findIndex((w) => ["pm", "pm-cli"].includes(name(w)));
-  if (pm < 0) return false;
-  let server = "127.0.0.1:8766";
-  const rest = [];
-  for (let i = pm + 1; i < words.length; i++) {
-    const [, option, value] = words[i].match(/^(--server)(?:=(.*))?$/) ?? [];
-    if (option) server = value ?? words[++i] ?? "";
-    else if (["-t", "--patience", "--key"].includes(words[i])) i++;
-    else if (!words[i].startsWith("-")) rest.push(words[i]);
-  }
-  return rest[0] === "hello" && REAL.test(server);
+  const at = words.findIndex((w, i) => w === "hello" && words[i + 1] === "pm");
+  if (at < 0) return false;
+  const server = words.map((w, i) => w.match(/^--server=(.*)$/)?.[1] ?? (words[i - 1] === "--server" ? w : null)).find((w) => w !== null);
+  return server === undefined || REAL.test(server);
 }
 
 export function decide(input) {

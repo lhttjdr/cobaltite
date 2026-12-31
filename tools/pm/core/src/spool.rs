@@ -37,10 +37,17 @@ impl LastRun {
     }
 }
 
+/// Is this one of the scripts which report their runs?
+pub fn is_script(pid: i64) -> bool {
+    lives(pid)
+}
+
 /// Is this still the script? The number of a process that ended is given to another one.
 fn lives(pid: i64) -> bool {
-    fs::read(format!("/proc/{pid}/cmdline"))
-        .is_ok_and(|c| String::from_utf8_lossy(&c).contains("pool-run"))
+    fs::read(format!("/proc/{pid}/cmdline")).is_ok_and(|c| {
+        String::from_utf8_lossy(&c).contains("pool-run")
+            || String::from_utf8_lossy(&c).contains("pool-merge")
+    })
 }
 
 impl Spool {

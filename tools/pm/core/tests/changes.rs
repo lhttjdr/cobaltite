@@ -420,6 +420,17 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 why: None,
             },
         ),
+        (
+            "pm",
+            Request::Machine {
+                act: MachineAct::Hold,
+                machine: Some("i-1".into()),
+                delivery: Some("b307".into()),
+                size: None,
+                problem: Some(1),
+                why: None,
+            },
+        ),
     ];
     // A new kind of request fails here until it stands above.
     let missing: Vec<_> = Request::VERBS

@@ -175,6 +175,16 @@ pub enum Command {
         #[arg(long, requires = "push")]
         confirm: Vec<String>,
     },
+    /// Runs which wait for a test machine, run, or are over: --state waiting
+    Tests {
+        #[arg(long)]
+        state: Option<String>,
+    },
+    /// The test machines: how full, what runs there, what is wrong
+    Machines,
+    /// Something is done about a test machine
+    #[command(subcommand)]
+    Machine(Machine),
     /// A new task
     New {
         title: String,
@@ -324,6 +334,77 @@ pub enum User {
     Activate { user: String },
     /// Its work and its run
     Show { user: String },
+}
+
+/// Why something is done: the problem it answers, or a reason.
+#[derive(Args)]
+pub struct Ground {
+    /// The number of the problem
+    #[arg(long, required_unless_present = "why")]
+    pub problem: Option<i64>,
+    #[arg(long)]
+    pub why: Option<String>,
+}
+
+#[derive(Subcommand)]
+pub enum Machine {
+    /// Waits for the next problem of the dispatcher and ends with it: let it run in the background
+    Watch {
+        /// Whose problems
+        #[arg(long = "for", default_value = "dispatcher", value_name = "USER")]
+        owner: String,
+        /// Ends after so many minutes without one, with 1
+        #[arg(long, value_name = "MINUTES")]
+        minutes: Option<u64>,
+    },
+    /// What is wrong and waits for somebody
+    Problems {
+        #[arg(long = "for", value_name = "USER")]
+        owner: Option<String>,
+    },
+    /// You see to a problem: nobody else is woken
+    Take { problem: i64 },
+    /// Keeps a machine for a delivery: b307
+    Hold {
+        machine: String,
+        delivery: String,
+        #[command(flatten)]
+        ground: Ground,
+    },
+    /// Gives a held machine back to all
+    Free {
+        machine: String,
+        #[command(flatten)]
+        ground: Ground,
+    },
+    /// It gets nothing new; what runs there ends by itself
+    Drain {
+        machine: String,
+        #[command(flatten)]
+        ground: Ground,
+    },
+    /// It gets runs again
+    Undrain {
+        machine: String,
+        #[command(flatten)]
+        ground: Ground,
+    },
+    /// Takes away the folders of tasks which run elsewhere now
+    Tidy {
+        machine: String,
+        #[command(flatten)]
+        ground: Ground,
+    },
+    /// Tells the PM that one more machine is needed: propose up 32
+    Propose {
+        #[arg(value_parser = ["up"])]
+        what: String,
+        /// Cores: 32, 16 or 8
+        #[arg(default_value_t = 32)]
+        size: i64,
+        #[command(flatten)]
+        ground: Ground,
+    },
 }
 
 #[derive(Subcommand)]

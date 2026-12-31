@@ -66,6 +66,7 @@ impl World {
             transcripts: folder.path().join("projects"),
             spool: folder.path().join("spool"),
             revision: "main".into(),
+            pool: folder.path().join("pool"),
             repository,
         })
         .unwrap();
@@ -149,6 +150,31 @@ impl World {
         }
     }
 
+    fn pool(&self, path: &str, body: Value) {
+        let token = std::fs::read_to_string(self.folder.path().join("pool.token")).unwrap();
+        self.request(
+            "POST",
+            path,
+            &format!("Authorization: Bearer {token}\r\n"),
+            body,
+        );
+    }
+
+    fn report(&self, machines: &str) {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64;
+        std::fs::create_dir_all(self.folder.path().join("pool/ec2")).unwrap();
+        let one = |m: &str| {
+            let (id, load) = m.split_once(':').unwrap();
+            // Up for an hour, less a little: the minutes left are the same for the whole session.
+            json!({ "id": id, "size": 32, "state": "running", "since": now - 3580, "answers": true, "processor": 50.0, "load": load.parse::<f64>().unwrap(), "disk_free_gb": 90.0, "disk_percent": 40.0, "memory_free_gb": 40.0, "seeded": true })
+        };
+        self.pool("/api/machines/samples", json!({ "at": now, "spent": 3.5, "machines": machines.split(' ').map(one).collect::<Vec<_>>() }));
+        self.service.look_at_the_machines().unwrap();
+    }
+
     /// As `pool-run.sh` writes it.
     fn test_run(&self, task: &str, command: &str) {
         let folder = self.folder.path().join("spool");
@@ -163,10 +189,15 @@ impl World {
 
     /// As the page sends it.
     fn human(&self, method: &str, path: &str, body: Value) -> Value {
+        let page = format!("Origin: http://{}\r\nX-PM-Request: 1\r\n", self.address);
+        self.request(method, path, &page, body)
+    }
+
+    fn request(&self, method: &str, path: &str, who: &str, body: Value) -> Value {
         let (body, host) = (body.to_string(), &self.address);
         let mut stream = std::net::TcpStream::connect(host).unwrap();
         let head = format!(
-            "{method} {path} HTTP/1.1\r\nHost: {host}\r\nOrigin: http://{host}\r\nX-PM-Request: 1\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+            "{method} {path} HTTP/1.1\r\nHost: {host}\r\n{who}Connection: close\r\nContent-Length: {}\r\n\r\n{body}",
             body.len()
         );
         stream.write_all(head.as_bytes()).unwrap();
@@ -202,6 +233,8 @@ fn split(line: &str) -> Vec<String> {
     words.iter().map(|w| w.replace("\\n", "\n")).collect()
 }
 
+const GROUPS: [&str; 6] = ["user", "run", "sprint", "delivery", "template", "machine"];
+
 /// Every command of the program, as its help names them: `start`, `user add`.
 fn all_commands(world: &World) -> BTreeSet<String> {
     let named = |words: &str| -> Vec<String> {
@@ -214,7 +247,7 @@ fn all_commands(world: &World) -> BTreeSet<String> {
             .filter(|n| n != "help")
             .collect()
     };
-    let groups = ["user", "run", "sprint", "delivery", "template"];
+    let groups = GROUPS;
     let mut all = BTreeSet::new();
     for name in named("") {
         if groups.contains(&name.as_str()) {
@@ -227,7 +260,11 @@ fn all_commands(world: &World) -> BTreeSet<String> {
 }
 
 /// Those which only read, and the one with which a session of the PM begins.
-const WITHOUT_TOKEN: [&str; 15] = [
+const WITHOUT_TOKEN: [&str; 19] = [
+    "tests",
+    "machines",
+    "machine watch",
+    "machine problems",
     "check",
     "comments",
     "delivery show",
@@ -257,6 +294,17 @@ fn same_each_time(text: &str, folder: &Path) -> String {
     let text = text
         .replace(&folder.display().to_string(), "{folder}")
         .replace(commit.trim(), "<commit>");
+    // The minutes a machine has left go on while the session runs.
+    let left = |line: &str| match line.split_once(" min left") {
+        Some((before, after)) => format!(
+            "{} <n> min left{after}",
+            before
+                .trim_end_matches(|c: char| c.is_ascii_digit())
+                .trim_end()
+        ),
+        None => line.to_owned(),
+    };
+    let text: String = text.split('\n').map(left).collect::<Vec<_>>().join("\n");
     let chars: Vec<char> = text.chars().collect();
     let form = |at: usize, form: &str| {
         let fits = |(n, f): (usize, char)| {
@@ -288,7 +336,8 @@ fn same_each_time(text: &str, folder: &Path) -> String {
 /// `commands.txt` is a session: each command with what it prints. `{R0002}` stands for the token of this run, `<<<` gives
 /// the standard input, `human T0004 through` and
 /// `human says T0001 …` are what the human does on the screen, `[1]` is the exit code when it is not 0. `# run <task> <command>` leaves the report of a test run
-/// which ended with 101.
+/// which ended with 101; `# machines i-1:8` is a report with these loads,
+/// after which the service looks for problems.
 ///
 /// Each command with a token is given without it first, where tokens lie about: it changes nothing.
 #[test]
@@ -306,6 +355,13 @@ fn a_session_of_each_command() {
                 line.strip_prefix("# run ").and_then(|l| l.split_once(' '))
             {
                 world.test_run(task, command);
+            }
+            if let Some(machines) = line.strip_prefix("# machines ") {
+                world.report(machines);
+            }
+            if let Some(name) = line.strip_prefix("# asks for a machine: ") {
+                let ask = json!({ "request": format!("1-{name}"), "worktree": format!("/w/koopa-rs-{name}"), "command": "cargo test" });
+                world.pool("/api/tests", ask);
             }
             continue;
         }
@@ -345,7 +401,7 @@ fn a_session_of_each_command() {
                 .unwrap_or_else(|| panic!("no token {run}: {line}"))
                 .clone();
         }
-        let groups = ["user", "run", "sprint", "delivery", "template"];
+        let groups = GROUPS;
         let name = name[..if groups.contains(&name[0].as_str()) {
             2
         } else {
@@ -523,6 +579,8 @@ fn wrong_use_ends_with_2() {
         "",
         "nothing",
         "first T0001",
+        "machine drain i-1",
+        "machine propose down --why a",
         "log",
         "hello java-a",
         "set T0001 size",

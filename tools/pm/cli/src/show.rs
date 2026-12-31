@@ -731,6 +731,143 @@ pub fn delivery(d: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
     lines
 }
 
+/// `1 b307 ...`: a problem with its one action.
+pub fn problems(found: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    let line = |p: &Value| {
+        let taken = p["taken_by"]
+            .as_str()
+            .map(|u| format!(" (with {u})"))
+            .unwrap_or_default();
+        format!(
+            "{:<4} {:<10} {}  {}{taken} → {}",
+            p["number"],
+            word(p, "kind"),
+            clock.time(&p["since"]),
+            cut.text(word(p, "words"), 220),
+            word(p, "action")
+        )
+    };
+    let lines: Vec<_> = array(found, "problems").iter().map(line).collect();
+    if lines.is_empty() {
+        vec!["nothing is wrong".into()]
+    } else {
+        lines
+    }
+}
+
+fn run_of(r: &Value, clock: Clock, cut: &Cut) -> String {
+    format!(
+        "{:<22} since {}  {}",
+        word(r, "name"),
+        clock.time(&r["began"]),
+        cut.text(word(r, "command"), 90)
+    )
+}
+
+pub fn machines(m: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    let all = array(m, "machines");
+    let spent = m["spent"]
+        .as_f64()
+        .map(|s| format!(" · {s:.1} USD today"))
+        .unwrap_or_default();
+    let reported = if m["reported"].is_null() {
+        "never reported".into()
+    } else {
+        format!("reported {}", clock.time(&m["reported"]))
+    };
+    let mut lines = vec![format!("{} machines · {reported}{spent}", all.len())];
+    for one in all {
+        let signs = [
+            ("starting", "starting"),
+            ("drained", "drained"),
+            ("full_test", "full test"),
+        ];
+        let mut signs: Vec<_> = signs
+            .iter()
+            .filter(|(n, _)| one[*n] == true)
+            .map(|(_, w)| (*w).to_owned())
+            .collect();
+        signs.extend(one["held_for"].as_str().map(|h| format!("held for {h}")));
+        if one["answers"] != true {
+            signs.push("NO ANSWER".into());
+        }
+        lines.push(format!(
+            "{:<20} {:>2} cores  {:>3} % full  load {:>5}  disk {:>3} GB free  {:>3} min left  {}",
+            word(one, "id"),
+            one["size"],
+            number(&one["full"]),
+            number(&one["load"]),
+            one["disk_free_gb"]
+                .as_f64()
+                .map_or("-".into(), |d| format!("{d:.0}")),
+            one["left"],
+            signs.join(", ")
+        ));
+        lines.extend(
+            array(one, "runs")
+                .iter()
+                .map(|r| format!("  {}", run_of(r, clock, cut))),
+        );
+    }
+    lines.extend(queue(m, clock, cut));
+    let problems_ = array(m, "problems");
+    if !problems_.is_empty() {
+        lines.push(format!("problems {}", problems_.len()));
+        lines.extend(problems(m, clock, cut).iter().map(|l| format!("  {l}")));
+    }
+    lines
+}
+
+fn queue(m: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    let waiting = array(m, "queue");
+    let line = |w: &Value| {
+        format!(
+            "  {} {:<20} since {}  {}: {}",
+            w["place"],
+            word(w, "name"),
+            clock.time(&w["asked"]),
+            cut.text(word(w, "command"), 60),
+            cut.text(word(w, "reason"), 160)
+        )
+    };
+    let head = (!waiting.is_empty()).then(|| format!("waiting {}", waiting.len()));
+    head.into_iter().chain(waiting.iter().map(line)).collect()
+}
+
+pub fn tests(t: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    let mut lines = queue(t, clock, cut);
+    lines.extend(array(t, "tests").iter().map(|r| {
+        let end = match (
+            r["ended"].as_i64(),
+            r["gone"].is_null(),
+            r["began"].as_i64(),
+        ) {
+            (Some(end), _, began) => format!(
+                "{} min, {}",
+                (end - began.unwrap_or(end) + 59) / 60,
+                r["exit_code"]
+                    .as_i64()
+                    .map_or("end not known".into(), |c| format!("exit {c}"))
+            ),
+            (None, false, _) => "killed".into(),
+            (None, true, Some(_)) => "running".into(),
+            (None, true, None) => "waiting".into(),
+        };
+        format!(
+            "{} {:<20} {:<19} {end:<18} {}",
+            clock.day(&r["asked"]),
+            word(r, "name"),
+            r["machine"].as_str().unwrap_or("-"),
+            cut.text(word(r, "command"), 80)
+        )
+    }));
+    if lines.is_empty() {
+        vec!["no test in the last day".into()]
+    } else {
+        lines
+    }
+}
+
 /// Everything a new agent needs, in the order in which it needs it (DESIGN.md, 2.3). What the user said and the last return
 /// stand there whole, however long; each other part has its share of the 80 lines.
 pub fn brief(b: &Value, clock: Clock, token: &str, cut: &Cut) -> Vec<String> {
@@ -999,6 +1136,16 @@ mod tests {
                 "next",
                 json!({ "ready": [{ "id": "T0001", "action": "?", "title": "?" }] }),
                 Box::new(|v, c| next(v, false, c)),
+            ),
+            (
+                "machines",
+                json!({ "machines": [{ "id": "i-1", "answers": true, "runs": [{ "name": "t1", "command": "?" }] }], "queue": [{ "command": "?", "reason": "?" }], "problems": [{ "words": "?" }] }),
+                Box::new(move |v, c| machines(v, clock, c)),
+            ),
+            (
+                "tests",
+                json!({ "tests": [{ "command": "?" }] }),
+                Box::new(move |v, c| tests(v, clock, c)),
             ),
             (
                 "sprint",

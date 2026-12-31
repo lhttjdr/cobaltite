@@ -44,6 +44,7 @@ pub(crate) fn may_change(tx: &Tx<'_>, request: &Request) -> Result<()> {
             | Request::ActivateUser { .. }
             | Request::SetGoal { .. }
             | Request::SetReached { .. }
+            | Request::Machine { .. }
     );
     if of_service || !mirrors(tx)? {
         return Ok(());

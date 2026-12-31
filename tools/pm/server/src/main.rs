@@ -1,4 +1,4 @@
-//! `pm-server [<command>] [--db <file>] [--port <number>] [--repository <folder>] [--revision <name>]`
+//! `pm-server [<command>] [--db <file>] [--port <number>] [--repository <folder>] [--revision <name>] [--pool <folder>] [--spool <folder>]`
 //!
 //! Without a command it serves. The others work on the database while no server does:
 //!   mirror    takes the ledger over into an empty database, or follows it once; with `--notices all` each thing it met
@@ -33,6 +33,7 @@ async fn main() -> Result<()> {
         transcripts: home.join(".claude/projects"),
         spool: home.join(".cobaltite/pm/spool"),
         revision: "main".into(),
+        pool: home.join(".cobaltite"),
     };
     let mut port = 8766;
     let mut every_notice = false;
@@ -49,6 +50,8 @@ async fn main() -> Result<()> {
             "--db" => paths.database = PathBuf::from(value),
             "--repository" => paths.repository = PathBuf::from(value),
             "--revision" => paths.revision = value,
+            "--pool" => paths.pool = PathBuf::from(value),
+            "--spool" => paths.spool = PathBuf::from(value),
             "--notices" => every_notice = value == "all",
             "--to" => to = Some(PathBuf::from(value)),
             "--from" => from = Some(PathBuf::from(value)),
@@ -165,6 +168,9 @@ async fn main() -> Result<()> {
             if writes && hourly {
                 say("commit", looking.commit_the_files().map(drop));
             }
+            if daily {
+                say("measurements", looking.tidy_the_measurements());
+            }
             if hourly {
                 say(
                     "backup",
@@ -183,6 +189,7 @@ async fn main() -> Result<()> {
                 ("ledger", followed),
                 ("agents", looking.link_agents().map(drop)),
                 ("clock", looking.look_at_the_clock()),
+                ("machines", looking.look_at_the_machines()),
             ] {
                 say(what, done);
             }

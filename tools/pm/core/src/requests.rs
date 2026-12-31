@@ -4,7 +4,7 @@ use crate::permissions::{self, Permission, Roles, set_of};
 use crate::rows::{Fields, Tx, field_versions};
 use crate::templates::Template;
 use crate::{Result, bad, delivery, points, sprint, work};
-use pm_api::{Actor, Code, NewTask, Refusal, Request, SetFields};
+use pm_api::{Actor, Code, MachineAct, NewTask, Refusal, Request, SetFields};
 use serde_json::{Map, Value, json};
 
 /// What the answer and the row of history say.
@@ -36,6 +36,51 @@ pub(crate) fn apply(
         Request::LoadTemplate { text } => load_template(tx, who, text),
         Request::LoadWords { text } => keep_version(tx, who, "setting", "private-words", text),
         Request::SetMode { mode } => keep_version(tx, who, "setting", "mode", mode.name()),
+        Request::Machine {
+            act,
+            machine,
+            delivery,
+            size,
+            problem,
+            why,
+        } => {
+            let said = [
+                ("machine", machine.is_some()),
+                ("delivery", delivery.is_some()),
+                ("size", size.is_some()),
+            ];
+            let needed: &[&str] = match act {
+                MachineAct::Hold => &["machine", "delivery"],
+                MachineAct::Propose => &["size"],
+                MachineAct::Take => &[],
+                _ => &["machine"],
+            };
+            if let Some((name, _)) = said
+                .iter()
+                .find(|(name, there)| needed.contains(name) != *there)
+            {
+                let (verb, name) = (act.name(), *name);
+                return Err(bad(if needed.contains(&name) {
+                    format!("{verb} needs a {name}.")
+                } else {
+                    format!("{verb} has no {name}.")
+                }));
+            }
+            if problem.is_none() {
+                reason(why.as_deref().unwrap_or_default())?;
+            }
+            let number = tx.next_number("machine_action")?;
+            tx.insert(
+                "machine_action",
+                json!({ "number": number, "at": tx.now, "user": who.user, "run": who.run, "action": act.name(), "machine": machine, "delivery": delivery, "size": size, "problem": problem, "why": why }),
+            )?;
+            Ok(Done {
+                id: act.name().into(),
+                number: Some(number),
+                reason: why.clone(),
+                ..Done::default()
+            })
+        }
         Request::Hello { take_over } => work::hello(tx, who, *take_over),
         Request::NewUser { role } => work::new_user(tx, role),
         Request::RetireUser { user, why } => work::retire(tx, user, why),

@@ -973,6 +973,7 @@ fn the_permissions_are_those_of_the_design() {
         ("\"First\"", Permission::First),
         ("Exempt a task", Permission::Waive),
         ("Load templates", Permission::Load),
+        ("Hold, drain and tidy", Permission::Machines),
     ];
     for (words, permission) in rows {
         let row = table

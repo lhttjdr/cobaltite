@@ -905,6 +905,7 @@ name = "pm-server"
 version = "0.1.0"
 dependencies = [
  "actix-web",
+ "getrandom",
  "pm-api",
  "pm-core",
  "serde",

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { decide } from "./pm-hello.mjs";
+import { decide, MATCHER } from "./pm-hello.mjs";
 
 const PM = "/home/demo/Workspaces/koopa-rs/tools/pm/pm";
 const sub = { agent_id: "a1", agent_type: "runtime-engineer" };
@@ -18,7 +18,19 @@ const REGISTER = [
   "~/.cobaltite/pm/bin/pm --server 127.0.0.1:8766 hello pm",
   `${PM} --server=localhost:8766 hello pm`,
   "curl -X POST http://127.0.0.1:8766/api/hello",
+  `PM=${PM}; $PM hello pm`,
+  `PM=${PM}\n"$PM" hello pm --take-over`,
+  `env A=1 ${PM} hello pm`,
+  "echo x | xargs pm hello pm",
+  "some-copy hello pm",
 ];
+
+test("each tool which runs commands is meant", () => {
+  for (const tool of ["Bash", "PowerShell", "Monitor"]) {
+    assert.match(tool, new RegExp(`^(?:${MATCHER})$`));
+    assert.equal(decide({ tool_name: tool, tool_input: { command: "$PM hello pm" }, ...sub })?.[0], "deny");
+  }
+});
 
 test("a subagent does not register as the PM", () => {
   for (const c of REGISTER) assert.equal(bash(c), "deny", c);

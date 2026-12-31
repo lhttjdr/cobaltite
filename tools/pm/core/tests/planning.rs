@@ -1669,44 +1669,51 @@ fn the_human_may_write_the_brief() {
     assert_eq!(test.refused("study-a", brief).error, Code::NotAllowed);
 }
 
-/// Another session in the place of a PM at work is told for a day; one in the place of a PM who was quiet stands in the
-/// history only.
+/// Another session in the place of the PM is told for a day, in `pm wake` and to the next one, also when the PM was quiet.
 #[test]
-fn a_take_over_of_the_pm_is_told() {
+fn a_session_in_the_place_of_the_pm_is_told() {
     let mut test = Test::new();
     let lines = |test: &Test| {
         let mut lines = test.lines();
         lines.retain(|l| l.starts_with("TAKEOVER"));
         lines
     };
-    test.later(700);
-    test.done("pm", Request::Hello { take_over: true });
     assert_eq!(lines(&test), Vec::<String>::new());
+    test.later(700);
+    let first = test.done("pm", Request::Hello { take_over: false });
+    assert_eq!(first.more["replaced"], json!([]));
     test.later(60);
-    test.done("pm", Request::Hello { take_over: true });
+    let second = test.done("pm", Request::Hello { take_over: true });
+    let words = |r: &Value| {
+        r["reason"]
+            .as_str()
+            .unwrap()
+            .split(';')
+            .next()
+            .unwrap()
+            .to_owned()
+    };
+    let told: Vec<_> = second.more["replaced"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(words)
+        .collect();
+    assert_eq!(told, ["in the place of R0001, which was quiet"]);
     let told = lines(&test);
-    assert_eq!(told.len(), 1);
+    assert_eq!(told.len(), 2);
     assert!(
-        told[0].contains("(taken over: R0002, last act "),
+        told[0].contains("in the place of R0001, which was quiet; last act "),
+        "{told:?}"
+    );
+    assert!(
+        told[1].contains("in the place of R0002, which was at work; last act "),
         "{told:?}"
     );
     let reader = test.store.reader().unwrap();
     let changes = reader.changes(None, Some("pm"), 0).unwrap();
-    let reasons: Vec<_> = changes["changes"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|c| c["verb"] == "hello")
-        .map(|c| {
-            c["reason"]
-                .as_str()
-                .unwrap_or("-")
-                .split(',')
-                .next()
-                .unwrap()
-        })
-        .collect();
-    assert_eq!(reasons, ["-", "was quiet: R0001", "taken over: R0002"]);
+    let hellos = changes["changes"].as_array().unwrap().iter();
+    assert_eq!(hellos.filter(|c| c["verb"] == "hello").count(), 3);
     test.later(24 * 3600 + 1);
     assert_eq!(lines(&test), Vec::<String>::new());
 }

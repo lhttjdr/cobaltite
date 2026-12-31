@@ -397,12 +397,13 @@ There is no T0009.
 
 # The team
 $ pm team
+dispatcher     dispatcher           free
 pm             pm                   free
 coach          process-coach        free
 wbs            wbs-planner          free
 designer-a     internal-designer    free since <day>
 design-a       design-reviewer      free since <day>
-team 5 · working 0 · waiting 0 · free 5
+team 6 · working 0 · waiting 0 · free 6
 $ pm -t {R0001} dispatch T0001.2 --role java-engineer
 T0001.2 → java-a Java 工程师甲 (author, new: nobody of this role was free), run R0006
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0006.… brief
@@ -574,6 +575,69 @@ B001 · given up · hard stop <day>
   B001.2   it        todo · round 1
   T0004  merge-queue taken out Joined · the delivery was given up (a new round)
 
+# The test machines
+$ pm machines
+0 machines · never reported
+# machines i-1:120 i-2:8
+# asks for a machine: b307-x
+# asks for a machine: t1
+# asks for a machine: t2
+# machines i-1:120 i-2:97
+$ pm machines
+2 machines · reported <time> · 3.5 USD today
+i-1                  32 cores  125 % full  load   120  disk  90 GB free <n> min left  
+i-2                  32 cores  101 % full  load    97  disk  90 GB free <n> min left  
+problems 1
+  1 delivery   <time>  b307 asks for runs and has no machine of its own → pm machine hold i-2 b307
+$ pm tests --state waiting
+no test in the last day
+$ pm machine problems
+1 delivery   <time>  b307 asks for runs and has no machine of its own → pm machine hold i-2 b307
+$ pm machine watch
+1 delivery   <time>  b307 asks for runs and has no machine of its own → pm machine hold i-2 b307
+$ pm -t {R0001} resume dispatcher --new
+dispatcher: run R0008, the one before is over
+first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0008.… brief
+$ pm -t {R0008} machine hold i-2 b307 --problem 1
+i-2 is held for b307
+$ pm machine problems
+nothing is wrong
+$ pm machine watch --minutes 0
+[1]
+$ pm -t {R0008} machine propose up 32 --problem 1
+the PM is told that a machine of 32 cores is needed: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
+$ pm -t {R0008} machine drain i-1 --why "it is overloaded"
+i-1 gets nothing new
+$ pm machines
+2 machines · reported <time> · 3.5 USD today
+i-1                  32 cores  125 % full  load   120  disk  90 GB free <n> min left  drained
+i-2                  32 cores  101 % full  load    97  disk  90 GB free <n> min left  held for b307
+problems 1
+  1 delivery   <time>  b307 asks for runs and has no machine of its own (with dispatcher) → pm machine hold i-2 b307
+$ pm -t {R0008} machine undrain i-1 --why "it is no more"
+i-1 gets runs again
+$ pm -t {R0008} machine free i-2 --why "a trial"
+i-2 is for all again
+$ pm -t {R0008} machine tidy i-2 --why "a trial"
+i-2 is being tidied
+$ pm -t {R0008} machine take 1
+problem 1 is yours
+$ pm -t {R0008} machine take 9
+There is no problem 9, or it is over.
+[1]
+$ pm -t {R0008} log "a"
+dispatcher has no work now. Name the task.
+[2]
+$ pm -t {R0002} machine drain i-1 --why "a"
+The run R0002 of designer-a is not open; ask the PM.
+[1]
+$ pm wake
+wake <time>: 4 lines · in work 2 · through, not pushed 1 · reviews waiting: none
+MACHINE                                   1: dispatcher proposes ~/.cobaltite/ec2/pool.sh up 32, then the seed: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
+RETURNED  T0001.1 design     <day>  2 returns, nobody at it; was designer-a
+REPORT    2100-01-01.1 report <day>  yours: pm start 2100-01-01.1, then the text and pm submit
+PAUSED    T0002              <day>  later; waits for T0001 (doing)
+
 # What was changed, by whom and why
 $ pm history T0002
 13 <day> pm new_task T0002: + item Java parity; + task; + item 调查; + step; + item 设计; + step; + item 实装; + step; + item 测试; + step
@@ -597,20 +661,20 @@ $ pm check B009 --push --json
 There is no B009.
 [1]
 $ pm hello pm
-pm is active since <time> (last act <time>). There is one PM: ask it, or wait until it has been quiet for 10 minutes.
+pm is active since <time> (last act <time>), and there is one PM. An agent has a token of its own: it stands in the first line of its brief. When it is void, report to the PM.
 [1]
 $ pm hello pm --take-over
-pm, run R0008. Give this with every command:
-/home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0008.…
+pm, run R0009. Give this with every command:
+/home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0009.…
 $ pm wake
-wake <time>: 4 lines · in work 2 · through, not pushed 1 · reviews waiting: none
-TAKEOVER                     <day>  another session became the PM while this one was at work (taken over: R0001, last act <time>). Was it you? If not, register again and tell the user
+wake <time>: 5 lines · in work 2 · through, not pushed 1 · reviews waiting: none
+TAKEOVER                     <day>  a session became the PM in the place of R0001, which was at work; last act <time>. Was it you? If not, tell the user
+MACHINE                                   1: dispatcher proposes ~/.cobaltite/ec2/pool.sh up 32, then the seed: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
 RETURNED  T0001.1 design     <day>  2 returns, nobody at it; was designer-a
 REPORT    2100-01-01.1 report <day>  yours: pm start 2100-01-01.1, then the text and pm submit
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
 $ pm history pm
 … older changes are left out
-29 <day> pm dispatch T0001.1: + user; + assignment; + run; T0001 state: todo → doing; T0001 started: – → <day>
 38 <day> pm comment T0001: + entry yes
 47 <day> pm dispatch T0001.1: + user; + assignment; + run
 51 <day> pm comment T0001: + entry note 1
@@ -649,10 +713,11 @@ $ pm history pm
 95 <day> pm join T0004: joined_commit: – → abc1235
 96 <day> pm add_to_delivery B001: cause: a lock → –; outcome: taken_out → –; red: three_ways red → –; repeat: cargo test → –; T0004 delivery: – → B001
 97 <day> pm give_up_delivery B001 (a new round): cause: – → a new round; outcome: – → taken_out; red: – → the delivery was given up; repeat: – → ; T0004 delivery: B001 → –; state: open → given_up; reason: – → …
-98 <day> pm hello  (taken over: R0001, last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run
+98 <day> pm new_run : + run
+106 <day> pm hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run
 … more of what ends with … : pm history pm --all
 $ pm -t {R0001} log a
 No user: give your token (pm -t …). Without it you can only read. The token of an ended run is void; ask the PM.
 [1]
-$ pm -t {R0008} comment T0001 done --json
-{"change":99,"id":"T0001","number":18}
+$ pm -t {R0009} comment T0001 done --json
+{"change":107,"id":"T0001","number":18}

@@ -329,14 +329,16 @@ fn token_told(done: &mut Done, token: String) {
 
 // The team
 
-/// Begins the reason of a `hello` which ended the run of a PM who was at work. `pm wake` tells it for a day.
-pub(crate) const TAKEN_OVER: &str = "taken over";
+/// Begins the reason of each `hello` which ended the run of another session. `pm wake` tells it for a day, and so does the
+/// answer to the next `hello`: a PM which waits for its agents is quiet, and does not see that somebody took its place.
+pub(crate) const REPLACED: &str = "in the place of";
 
 pub(crate) fn hello(tx: &mut Tx<'_>, who: &Actor, take_over: bool) -> Result<Done> {
     let mut before = None;
     if let Some(run) = open_run(tx, &who.user)? {
         let last = last_activity(tx, &run)?;
-        if !take_over && tx.now - last < PM_QUIET {
+        let at_work = tx.now - last < PM_QUIET;
+        if !take_over && at_work {
             let (since, last) = (
                 tx.clock(run["started"].as_i64().unwrap_or(0))?,
                 tx.clock(last)?,
@@ -344,24 +346,20 @@ pub(crate) fn hello(tx: &mut Tx<'_>, who: &Actor, take_over: bool) -> Result<Don
             return refuse(
                 Code::PmActive,
                 format!(
-                    "{} is active since {since} (last act {last}). There is one PM: ask it, or wait until it has been quiet for {} minutes.",
-                    who.user,
-                    PM_QUIET / 60
+                    "{} is active since {since} (last act {last}), and there is one PM. An agent has a token of its own: it stands in the first line of its brief. When it is void, report to the PM.",
+                    who.user
                 ),
             );
         }
-        let how = if tx.now - last < PM_QUIET {
-            TAKEN_OVER
-        } else {
-            "was quiet"
-        };
         before = Some(format!(
-            "{how}: {}, last act {}",
+            "{REPLACED} {}, which was {}; last act {}",
             text(&run, "id"),
+            if at_work { "at work" } else { "quiet" },
             tx.clock(last)?
         ));
         end_session(tx, &who.user, true)?;
     }
+    let replaced = replaced(tx.connection(), tx.now)?;
     let (run, token) = new_run(tx, &who.user)?;
     let mut done = Done {
         id: who.user.clone(),
@@ -369,8 +367,16 @@ pub(crate) fn hello(tx: &mut Tx<'_>, who: &Actor, take_over: bool) -> Result<Don
         ..Done::default()
     };
     done.more.insert("run".into(), json!(run));
+    done.more.insert("replaced".into(), json!(replaced));
     token_told(&mut done, token);
     Ok(done)
+}
+
+/// Each `hello` of the last day which ended the run of another session: time and words.
+pub(crate) fn replaced(connection: &rusqlite::Connection, now: i64) -> Result<Vec<Value>> {
+    let sql = "SELECT at, reason FROM change WHERE verb = 'hello' AND reason LIKE ?1 || '%' AND at > ?2 ORDER BY seq";
+    let rows = crate::rows::query(connection, sql, &[&REPLACED, &(now - 24 * 3600)])?;
+    Ok(rows.into_iter().map(Value::Object).collect())
 }
 
 pub(crate) fn new_user(tx: &mut Tx<'_>, role_name: &str) -> Result<Done> {
