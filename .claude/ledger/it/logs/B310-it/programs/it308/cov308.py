@@ -39,7 +39,7 @@ for id in IDS:
     t = told(d + '/java.json'); wrong = [w for w in t if rc.get(w) != t[w]]
     # STOP RUN or GOBACK of each program has no Java code, and one edge of 353; what else is not told is lost.
     few = not rc or not sum(t.values()) or len(t) < len(rc) - 3
-    want = c['over'].get('J', c['exp']); as_run = (r[0], r[1]) == (j[0], j[1]) == (want['code'], want['out'])
+    want = c['over'].get('J', c['exp']); as_run = (r[0], r[1]) == (j[0], j[1]) == (ways.status(c, want), want['out'])  # the exit code by the table of ways.py: 255 for an error of the program in Micro Focus
     good_ = not wrong and not few and as_run and line == 'debugging lines as expected'; good += good_
     print(f"COV {id}: {line}; {'EQUAL' if good_ else 'DIFF'} told {len(t)} of {len(rc)}, executed {sum(t.values())}, wrong {wrong[:6]}, exits {r[0]} {j[0]}; {k[2][:200]!r}")
 
