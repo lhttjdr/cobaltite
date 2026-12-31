@@ -754,6 +754,7 @@ NonStop COBOL と 1985 年の規格には GOBACK がない：それらでは GOB
 | `CALL` の項目が `VALUE` のある項目を再定義する | その `VALUE` のプログラムへの `CALLS` はない | それにも `CALLS` がある |
 | `CALL` が、値を再定義する表にある小文字の名前を使う。`NOCASE`（Micro Focus）、IBM、GnuCOBOL | `unknown` に `not-found` がある | `CALLS` は、どの書き方でもその名前のプログラムに向かう |
 | `EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` が取り込んだテキスト | `copy` がないか、前にある同じファイルの `COPY` のものか、外側の文が欠けている | `copy` に、取り込んだ文がすべて入る |
+| `CALL` が呼ぶプログラムまたは `ENTRY` の大文字と小文字が違う（Micro Focus）。規則に `platform = "unix"` があり、レベル 16 以降または `MF` だけで、`CASE` も `NOCASE` も書いていない | そこへの `CALLS` と `PASSES` | なし。`not-found` になる。`CASE` が[そこでの既定](../../using/program-names.md#the-default-on-unix)だから |
 
 
 形式 24 は Oracle の文の中のパスワードを `***` とする（[パスワード](#パスワード)）。ほかに下の 2 つ目の表の違いがある。

@@ -19,9 +19,9 @@
 - [replace](using/replace.md)：Micro Focus 的 `REPLACE` 和 `COPY … REPLACING` 改动哪些文本、作用到哪里，以及 `EXEC SQL` 中或宿主变量条目中的 `REPLACE` 被拒绝时该怎么做。
 - [input](using/input/README.md)：`cobaltite run` 的程序输入，以及 `EXEC SQL`：Pro*COBOL、Oracle 数据库、PL/SQL 解释器、OpenESQL、查找动态 SQL、Micro Focus 的指令。
 - [calls](using/calls.md)：Micro Focus 的 `CALL` 因原型或因一个参数得到两个实参被拒绝，或第一个程序因其 `RETURNING` 被拒绝时，应该修改或设置什么；对带 `REDEFINES` 的数据项使用 `SET ADDRESS OF`；以及 `CHAIN`。
-- [程序名](using/program-names.md)：`CALL` 会找到哪个程序，以及找不到程序或与较早的 Cobaltite 结果不同时应该修改什么。
+- [程序名](using/program-names.md)：`CALL` 会找到哪个程序，以及找不到程序或与较早的 Cobaltite 结果不同时应该修改什么，例如使用 `CASE`（Micro Focus 在 UNIX 上的默认值）时。
 - [项目清单中对嵌套程序的调用](using/contained-calls.md)：一个程序包含在另一个程序中时，`export` 和 `find` 对 `CALL` 给出哪个程序，以及读取这些 CSV 的工具需要修改什么。
-- [什么都不执行的源程序](using/source-units.md)：Micro Focus 的源程序在程序之前有文本而被拒绝，或者没有程序时，应该修改什么；以及如何检查只是描述项一部分的 copybook。
+- [什么都不执行的源程序](using/source-units.md)：Micro Focus 的源程序在程序之前有文本而被拒绝，或者没有程序时，应该修改什么；如何检查只是描述项一部分的 copybook；以及 `check` 和 `lint` 如何处理描述项中不认识的文本。
 - [编译器库的例程](using/library-routines.md)：程序调用 Cobaltite 没有的例程（如 `PC_PRINT_FILE`、`X"91"`、`CEEDAYS`）时应该做什么，如何使用 `CBL_ALLOC_MEM` 的内存，以及与早期构建的不同。
 - [Java 中的调用](using/java-calls.md)：哪些程序重新翻译成 Java 后结果会不同，调用被拒绝时应该修改什么。
 - [status](using/status.md)：Micro Focus 的 `STOP RUN` 或 `GOBACK` 的 `GIVING` 之后的数据项被拒绝时，应该修改或设置什么；以及哪些测试套件的结果和翻译成 Java 的程序的退出码与较早的 Cobaltite 不同。还有 Micro Focus 中没有值的 `EXTERNAL` 记录和文件记录区以什么开始。

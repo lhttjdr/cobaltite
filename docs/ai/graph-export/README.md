@@ -1184,6 +1184,7 @@ The number of the format does not rise when a result is corrected ([Units](units
 | `CALL` of an item which redefines one with a `VALUE` | no `CALLS` to the program of that `VALUE` | `CALLS` to it too |
 | `CALL` of a name in small letters in a table which redefines its values, `NOCASE` (Micro Focus), IBM, GnuCOBOL | `not-found` in `unknown` | `CALLS` to the program of that name in any letters |
 | Text of `EXEC SQL INCLUDE`, `-INC` or `++INCLUDE` | No `copy`, that of a `COPY` of the same file before it, or not the statements around it | `copy` with every statement which copied it in |
+| `CALL` of a program or an `ENTRY` in other letters (Micro Focus), with `platform = "unix"` in the rules, from level 16 and with `MF` alone, without `CASE` or `NOCASE` | `CALLS` and `PASSES` to it | none, and `not-found`, as `CASE` is [the default there](../../using/program-names.md#the-default-on-unix) |
 
 
 Format 24 has `***` for the passwords of the statements of Oracle ([Passwords](#passwords)), and the differences of the second table below.

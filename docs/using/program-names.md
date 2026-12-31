@@ -384,8 +384,8 @@ cobaltite check --json --for run,compile --dialect MF SMALL.cbl
 ```
 
 - **Remedy:** write the same letters, or set `NOCASE` for all files, if no two names differ only in their letters. `SMALL.cbl` with `CALL "sub"` shows `sub` and `none`, and with `$SET NOCASE` it shows `sub` and `sub`.
-- `PROGRAM-ID. "sub".` and `END PROGRAM "sub".` keep the name `sub` as written; the quotation marks make the name certain in every dialect.
-- With `FOLD-CALL-NAME"UPPER"` or `"LOWER"` and `CASE`, names in `CALL`, `CANCEL`, `ENTRY` and `PROGRAM-ID` are folded, and the name in `SET … TO ENTRY` is as it is written. A name in capitals in that `SET` is the point `UCA082` only without `CASE` (see [the next rows](#arguments-with-case)).
+- `PROGRAM-ID. "sub".` and `END PROGRAM "sub".` keep the name `sub` as it is written, as with `CASE` it is without the quotation marks too.
+- With `FOLD-CALL-NAME"UPPER"` or `"LOWER"` and `CASE`, names in `CALL`, `CANCEL`, `ENTRY` and `PROGRAM-ID` are folded, and the name in `SET … TO ENTRY` is as it is written. A name in capitals in that `SET` is the point `UCA082` only without `CASE`.
 - A contained program is found in any letters (`HRLHLHPDFX02`).
 - `cobaltite check --json --for run,compile` gives no `run.program.letters` warning for a `CALL`, `CANCEL` or `SET` with `CASE`; it warns only for a name with a capital letter in `SET … TO ENTRY` or `ADDRESS OF PROGRAM` with `NOCASE` and `FOLD-CALL-NAME"LOWER"`.
 - No level of `UCA082` changes a statement with `CASE`: the name is always as it is written.
@@ -473,7 +473,7 @@ SUB uses 5 bytes of L, but A has only 2 bytes
 cobaltite check --rules unix.toml SHORT.cbl
 ```
 
-`find`, `export`, the search of the language server and the rules `SCP003` and `SCP004` of `lint` still take names in any letters under the default (GRF-145).
+`find`, `export`, the search of the language server and the rules `SCP003` and `SCP004` of `lint` still take names in any letters under the default.
 
 <a id="a-program-called-by-the-name-of-its-file"></a>
 ## A program called by the name of its file
@@ -847,7 +847,7 @@ cobaltite run --rules unix.toml CHAIN.cbl
 there is no program SUB
 ```
 
-`cobaltite run` takes the names of the generated code: a program whose names come from a generated `.int` is found by its letters there. No page tells what `CASE` does in the phase Generate or for `.int`; a community answer, KB 3791, says that directives of the Generate phase have no effect in `.int`, and is cited with no page for this.
+**Intermediate code (`.int`):** no page tells what `CASE` does there. The directive belongs to the phase Generate (HRCDRHCDIR1R), and an answer in the community of the vendor (KB 3791) says that directives of that phase have no effect in `.int`. Cobaltite has the names as generated code has them.
 
 <a id="a-rule-file-without-the-rule"></a>
 ## A rule file without the rule
