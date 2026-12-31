@@ -3,7 +3,6 @@ name: docs-writer
 description: "Writes and updates Cobaltite's docs in English, Chinese and Japanese, keeps the compatibility tables current, and moves settled points into the docs. Use after any change that affects documented behaviour, or to translate or restructure docs."
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill, mcp__playwright__*
 skills:
-  - pm-service
   - task-work
 ---
 

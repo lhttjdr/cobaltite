@@ -3,7 +3,6 @@ name: test-reviewer
 description: "Reviews the result of the unit tests of a Cobaltite task, or of the integration test of a batch: everything ran, nothing skipped, and for each red test where the fault is. Read-only. Use after the tests ran, never an author of what was tested."
 tools: Read, Grep, Glob, Bash, Skill
 skills:
-  - pm-service
   - task-work
 ---
 

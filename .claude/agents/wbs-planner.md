@@ -3,7 +3,6 @@ name: wbs-planner
 description: "WBS owner (PL) of Cobaltite. Owns the work breakdown structure: decomposes the remaining work into deliverables and work packages, decides the sub-tasks of each work package by its content (not one template for all), keeps wbs.md / wbs-nodes and the WBS dictionary, estimates, dependencies, gaps and the order of the next windows. Writes no product code. Use when the WBS is missing, when a work package must be cut, and at each planning round."
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 skills:
-  - pm-service
   - schedule
   - pm-methods
   - triage

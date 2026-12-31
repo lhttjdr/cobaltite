@@ -4,28 +4,29 @@ description: How a specialist agent of Cobaltite works on a ledger task (T####) 
 user-invocable: false
 ---
 
-# Working on a task
+# Working on a ledger task
 
-The tasks live in the PM service: skill `pm-service` has the commands, `$PM` below is its program. The ledger folder `/home/demo/Workspaces/koopa-rs/.claude/ledger/` keeps `README.md` (rules for everyone), `selfcheck/`, `studies/` and `it/`, always at this absolute path; the copy inside a worktree is ignored.
+The ledger is `/home/demo/Workspaces/koopa-rs/.claude/ledger/`, always at this absolute path. The copy inside a worktree is ignored.
 
 ## Start
 
-1. `$PM -t <token> brief`, then `start`. The token stands in the first line of your brief. Work on that task only, in its worktree.
-2. No token in the brief: do the work only if it is read-only, and ask the PM for one in your final message.
+1. Read `README.md` there (formats and rules for everyone), then your `tasks/T####-*.md` and `board.md`. Work on that task only, in its worktree.
+2. Set `state: running` and add `- <now> → (open) <you>` under "## Time" (`date "+%Y-%m-%d %H:%M"`; never guess a time).
+3. No task id in the brief: do the work only if it is read-only, and ask the PM for an id in your final message.
 
 ## While working
 
-- `log` each step in one line: evidence, commit, test numbers, problem. If the size is wrong, say your estimate of the hours left at once, with `comment`.
-- Keep `stands` current: what is committed, what is not and in which file, what is next.
-- Change only paths in the claims of your task. A path another task claims: do not edit it; `comment` on that task and `block "<reason>"`.
-- Never commit `.claude/` in a task branch.
+- Log each step as one timestamped line: evidence, commit, test numbers, problem. Keep `progress` (0–100, with its basis) and `updated` current. If the size is wrong, log your new estimate of the hours left at once.
+- Change only paths in your `claims`. A path another running task claims: do not edit it; write the need under "Notes for others" and set `state: blocked`.
+- Never edit another task file or `board.md`, and never commit `.claude/` in a task branch.
 - An open point you find goes into your report; the PM makes it a task.
+- Never search from the root of the disk (`find /`, `grep -r /`, `du /`), nor from `C:\`: name the folder you mean. A private folder of the user lies there, which nobody may list or read; and it takes minutes.
 - Scratch files and scripts go into a subfolder of the scratchpad named after the task. The scratchpad is shared by all agents. It lies in memory (/tmp, 7.7 GB for everybody): what is larger than about 50 MB (browsers, unpacked manuals, page images, Java classes of many runs) goes to `~/.cobaltite/scratch-moved/<task>`, and old runs are deleted by their author. No script lies directly in the scratchpad, and none is imported by a common name (`ed`, `util`): `import ed` once ran the script of another task and changed 12 files.
 - Delete only by a literal absolute path inside your own scratch folder or worktree, never `../x`, never by a name another agent chose. A command that writes or deletes after a `cd` joins them with `&&` (`cd <folder> && …`): with `;` a failed `cd` lets the rest run in the wrong folder. A mistake is reported at once, as with every deletion you are not sure of.
 
 ## Case table before the code
 
-For a task that changes behaviour, write a table into the task (`result - --section Cases`) before any product code: one line per case with input, expected result and page ID (or "measured", with the file). Go through `cases.md` beside this file (cases that were missed before, by area) and through these, and write "does not apply" where that is so:
+For a task that changes behaviour, write a table into the task file ("## Cases") before any product code: one line per case with input, expected result and page ID (or "measured", with the file). Go through `cases.md` beside this file (cases that were missed before, by area) and through these, and write "does not apply" where that is so:
 
 - Every form of the statement or type: all operands, neighbours of the same rule (IN beside BETWEEN, CASE and LIKE; WRITE beside WRITE FROM), literals, qualified, subscripted and reference-modified names.
 - Every place that carries it out: run, compiled programs, Java; check, lint and graph where they read it.
@@ -48,11 +49,11 @@ The points of the review are known before the work begins (user, 2026-12-30): `l
 
 ## Self-check with proof
 
-Logs of the commit: `selfcheck/T####-logs/tests.log`, `suites.log`, `unit.log`, `precheck.log` are of the last commit of code and green (the service refuses a red or older one); a log of controls has another name. A log is the raw output of the command, never edited, shortened or written by you: a red line stays in it, followed by the rerun; a summary goes into the Result.
+Logs of the commit: `selfcheck/T####-logs/tests.log`, `suites.log`, `unit.log`, `precheck.log` are of the last commit of code and green (`gate.py` refuses a red or older one); a log of controls has another name. A log is the raw output of the command, never edited, shortened or written by you: a red line stays in it, followed by the rerun; a summary goes into the Result.
 
 The aim is a pass at the first review (user, 2026-12-30). The bar of the review does not move: the work before it does. Most returns had one of four causes which the author can find alone: another place answers the same question and was forgotten; a refusal stops valid programs; a refusal without a remedy, or with one that was never tried; a sentence about the code or a result which nobody checked.
 
-Before a design or code is handed over, write `ledger/selfcheck/T####-design.tsv` or `T####-code.tsv`: one line each, `kind<TAB>what<TAB>evidence`. `$PM -t … submit "…" --try` says what is missing; without it the work is not taken.
+Before a design or code is handed over, write `ledger/selfcheck/T####-design.tsv` or `T####-code.tsv`: one line each, `kind<TAB>what<TAB>evidence`. `python3 <ledger>/gate.py proof T#### <design|code>` says what is missing; without it the work is not taken.
 
 | Kind | One line for | Evidence |
 | --- | --- | --- |
@@ -67,7 +68,7 @@ Before a design or code is handed over, write `ledger/selfcheck/T####-design.tsv
 | `cause` | from the second return on, one for each: the common cause of the points returned, not the points | the search that shows no other place has it |
 
 - `control` costs ONE build for the whole task (user, 2026-12-30: too much money goes into building and testing). Name the test by reading where a row plainly stands at the edge. Only for the doubtful conditions make one throwaway build in which each is behind a switch read at run time (`std::env::var("MUT").as_deref() == Ok("3")`), and run the rows of each condition with it (`MUT=3 COBALTITE_CASES=<ids>`): seconds each, no second build. No controls again after a return, but for a condition which is new.
-- Each point `P#` is named in the second column of the line that answers it; the check counts them.
+- Each point `P#` is named in the second column of the line that answers it; `gate.py proof` counts them.
 - Then read your own diff once as the reviewer, with the wish to return it: for each new condition, flag, copy or early return, name the program for which it is wrong, and try it.
 - A change after a return is a change like any other: renew the lines it touches. Many returns came from the correction of the one before.
 - Where two tasks of the batch touch the same function, read the other one's design before you hand in, and say in a `reader` line what you rely on there.
@@ -88,12 +89,12 @@ Before a design or code is handed over, write `ledger/selfcheck/T####-design.tsv
 
 ## End
 
-`result -` with commits, tests, docs, affected programs and open points; `stands -`; then `submit "<commit, counts, logs>" --commit <sha>`, or `block "<reason>"`. The time ends with the hand-over by itself. The final message is the short summary of `.claude/rules/handoffs.md`; details stay in the task.
+Fill in "Result" and `commits`, close your time line and add its minutes to `actual_min`, set `state: review` or `blocked`. The final message is the short summary of `.claude/rules/handoffs.md`; details stay in the task file.
 
 ## Every deliverable carries its own docs; hand-overs stay short
 
-- A task is not finished until its documentation is written in the same change: the design page and its case-table rows, the guide pages in en, zh and ja with a tested example, the compatibility tables when support changes, and the Result with its Affected lines. A change without that is a return, not a result.
-- Keep the log and `stands` (what is committed, what is uncommitted in which file, what is next, what is blocked and why — at most 10 lines) current: it is the hand-over if the session ends.
+- A task is not finished until its documentation is written in the same change: the design page and its case-table rows, the guide pages in en, zh and ja with a tested example, the compatibility tables when support changes, and the task file's Result and Affected lines. A change without that is a return, not a result.
+- Keep the task file's log and a short "Where it stands" block (what is committed, what is uncommitted in which file, what is next, what is blocked and why — at most 10 lines) current: it is the hand-over if the session ends.
 - A hand-over to another agent or session is the summary format of `.claude/rules/handoffs.md`: goal, task id, worktree, committed and dirty paths, facts with page IDs, what is ruled out, done when — paths instead of pasted text, no transcript, no logs.
 
 ## Keep each response small (a session once died at the 128000-token output limit)
@@ -106,13 +107,13 @@ A single response that runs past the model's output limit ends the session at on
 
 ## The table of combinations comes first (2026-12-30)
 
-- Before the page and the rows of a design: `selfcheck/T####-matrix.tsv`. First line: the dimensions (what is used, where it goes, size or state, dialect and level or version, run / compiled / Java / check / graph). Each line below is one combination; the last column has the row ids which answer it, or `none: <why it cannot be, with page>`. Write it with a small script, not by hand. The service takes no design without it.
+- Before the page and the rows of a design: `selfcheck/T####-matrix.tsv`. First line: the dimensions (what is used, where it goes, size or state, dialect and level or version, run / compiled / Java / check / graph). Each line below is one combination; the last column has the row ids which answer it, or `none: <why it cannot be, with page>`. Write it with a small script, not by hand. `gate.py` takes no design without it.
 - Each cell is tried or read before it is filled. "Java yes" without a run is not filled.
 - After a return: first find the dimension which was missing, add it, fill all its cells, then correct the rows. The reply names the dimension.
 
 ## Sub-tasks (WBS) of a development task (user, 2026-12-31)
 
-This skill defines the inner process of a software-development task: its WBS sub-tasks are 调查 (study), 设计 (design), 实装 (code), 测试 (unit), and the review of each. They run in this order; each ends only by a pass of its reviewer: `submit`, then `pass` or `return` by another member. The state of the issue (todo, doing, blocked, merge-queue, done) is generic flow and the PM's; a specialist moves only its own task.
+This skill defines the inner process of a software-development task: its WBS sub-tasks are 调查 (study), 设计 (design), 实装 (code), 测试 (unit), and the review of each. They run in this order; each ends only by a pass of its reviewer and is recorded in `gates.tsv` (`gate.py submit|pass|return <T####> <sub-task> ...`), rendered by `wbs.py` into `wbs-tasks.md` and shown in the board's WBS and gantt views. The PM's card state (todo/doing/blocked/merge-queue/done) is generic flow only and is the PM's to set; a specialist never writes `state:`.
 
 ## A blocked action
 

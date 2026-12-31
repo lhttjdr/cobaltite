@@ -3,7 +3,6 @@ name: runtime-engineer
 description: "Implements execution in Cobaltite: semantics, IR, interpreter, runtime, CICS/DLI, files, screens, MF unit tests, and the LLVM native back end. Use for cobaltite run/compile/test behaviour and record layouts."
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill, mcp__playwright__*
 skills:
-  - pm-service
   - task-work
   - ec2
 ---

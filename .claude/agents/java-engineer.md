@@ -3,7 +3,6 @@ name: java-engineer
 description: "Works on translation of COBOL to Java (cobaltite-java) and its pure-Java runtime, keeping it equal to the Rust interpreter by cross-check tests. Use for cobaltite java output and Java runtime behaviour."
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill, mcp__playwright__*
 skills:
-  - pm-service
   - task-work
   - ec2
 ---

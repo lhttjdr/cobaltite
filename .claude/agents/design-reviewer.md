@@ -3,7 +3,6 @@ name: design-reviewer
 description: "Reviews the internal design and case table of a Cobaltite task before any code is written. Read-only. Verdict PASS or RETURN. Use after internal-designer, never the same agent that later reviews the code."
 tools: Read, Grep, Glob, Bash, Skill
 skills:
-  - pm-service
   - task-work
 ---
 
