@@ -32,8 +32,9 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
 
 - **The operands are tried in their order at each text-word**, and the first which matches is taken; its result is not compared again (HRLHLHCOMP02).
 - **REPLACE sees the text after COPY**, so it also changes what a copybook brought (HRLHLHCOMP03).
-- **REPLACE ends with the separately compiled program** (HRLHLHCOMP03): its `END PROGRAM`, not that of one nested in it.
-- **In a comment-entry COPY and REPLACE are words of the comment** (HRLHLHCOMP02, HRLHLHCOMP03); with OSVS, COPY is processed.
+- **REPLACE ends with the separately compiled program** (HRLHLHCOMP03): its `END PROGRAM`, not that of one nested in it. Which dialects: [below](#where-replace-counts-and-how-far).
+- **In a comment-entry COPY and REPLACE are words of the comment** (HRLHLHCOMP02, HRLHLHCOMP03); with OSVS, COPY is processed. For REPLACE this holds in every dialect.
+- **What stands behind a statement on its line is read as if it stood on a line of its own**: [below](#what-stands-behind-a-statement-on-its-line).
 - **Text-words are what separators part** (HRLHLHGLOS01). A colon is one, so `:TAG:` is three (HRLHLHCLANU904; IBM: Enterprise COBOL 6.5 Language Reference, p. 709; cobc 3.2), and `>=`, `<=`, `<>` and `**` are one each. `_` is a letter of a word (HRLHLHCLANU005), and `#` before a data name belongs to it for Micro Focus (tzq1742952433174 of VC 12.0 en): both come as tokens of their own from the splitting of the text, as a hyphen after a digit does, and `is_sign_of_name` puts them back into the word wherever words are counted, split or matched. So `W` does not match in `W_A`, nor `pid` in `#pid`.
 - **Operands which a page forbids stop the program**: pseudo-text-1 without a text-word, in REPLACE also a comma or semicolon alone, and a part of a word after LEADING or TRAILING which is not one text-word or is a literal (HRLHLHCOMP02, HRLHLHCOMP03). A hyphen at the end of such a part belongs to it. For IBM and GnuCOBOL only the number of text-words after LEADING and TRAILING is looked at (Enterprise COBOL 6.5 Language Reference, pp. 707 and 717; a syntax error of cobc 3.2). The other dialects, as RM/COBOL, have no such rule here: a part with colons, as `:TAG:`, matches there over its text-words, after TRAILING where no hyphen and word follow. No page forbids `==,==` in COPY REPLACING, where it is a space and matches nothing.
 - **REPLACING is in one COPY of those which are in each other** (HRLHLHCOMP02). Two in one copybook are not in each other.
@@ -55,6 +56,65 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
 - **`$IF … SET` asks what is in effect**, whoever gave it: the dialect, `cobol.dir`, `--directives`, then each `$SET` up to that line. A directive which none of these settles, as its default depends on the platform, is refused.
 - **`>>IF` fills the shorter text with spaces and `>>EVALUATE` does not**: `>>IF` follows the relation conditions (GUID-EA3F430A, HRLHLHPDF60C), and only the page of `>>EVALUATE` has a rule for lengths (GUID-6AF0F900). For `$IF` no page tells, so texts which differ only in spaces at the end are refused there.
 - **Constants of level 78 are found in the lines, before COPY and REPLACE.** One whose value or name these may change, or which a program before this one has, is refused in `$IF`. So is a value whose operators give another result with LEVEL78-PREC (chq1747658133654).
+
+## What stands behind a statement on its line
+
+**COPY, EXEC SQL INCLUDE and REPLACE are each looked for by a stage of its own, which reads line by line. Once a stage has found its statement, done or not, the rest of the line goes back to its source and is read again, as a line of its own.** So all that holds for a line holds for the rest: another statement, `END PROGRAM`, `EXEC SQL`, a comment-entry. No list says what may follow.
+
+- REPLACE stands "anywhere … a character-string or a separator" can stand, behind a space, and ends with a period (HRLHLHCOMP03); for IBM behind a separator period (Enterprise COBOL 6.4 Language Reference, p. 700). The period of a REPLACE is one. EXEC SQL INCLUDE can be mixed freely with other statements (Oracle Pro\*COBOL Programmer's Guide 26, 2.1.3). No page has a rule on lines.
+- cobc 3.2 does all of them (measured).
+
+### Steps
+
+1. **`statement::unshift_all(source, line)`** (`crates/cobaltite-parser/src/preprocessing/statement.rs`) puts a line back, its last token first. It is `CopyInclude::unshift_all`, moved; the three stages call it. The rest is shorter each time, so there is no loop. It comes back from `Unseen` of the stage before, behind the counting of that stage, so `Block`, `Places` and `DebuggingMode` see each token once.
+2. **`Replace::nxt1`** (`replace.rs`):
+   - done: `handle_replace_statement` does not take the line any more. It puts the tree and its `ReplacementData` into `pending`, then `nxt1` puts the rest back. `pending` is emptied before the next line is read, so the order of the text stays. The next REPLACE is a tree when `Replacing` sees it, so the first one does not change its operands.
+   - not done (it does not parse, or an operand is refused): its words go on as text, as today, and the rest goes back. `block` and `places` do not see the words of the statement: `EXEC SQL` in its pseudo-text begins no block.
+   - no period up to the end of the source: nothing is left to go back, as today.
+3. **`SqlInclude::nxt1`** (`sql_include.rs`): where the INCLUDE is not done, its words go on and the rest goes back. The rest is never more than the end of one line, as `get_sql_include_statement` takes another line only when the one before is used up; so a member which is put on the stack comes before all that is behind its INCLUDE. An INCLUDE which does not parse, as `EXEC SQL INCLUDE A B END-EXEC`, gets the `Problem` `Could not parse EXEC SQL INCLUDE A B END-EXEC` at its place, as COPY and REPLACE have it: `check` told nothing of it but by the names which were missing behind it.
+4. **`CopyInclude`** has the rule already, in the stack where the COPY is done and with `unshift_all` where it is not.
+
+The reason "the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement" in `parser.rs` stays. It is told only where it is true: a statement behind a REPLACE is no longer left in the text.
+
+### A line begins with a statement
+
+**The start of the rest counts as the start of a line, so a statement may begin right behind the period, without a space**: `REPLACE ==A== BY ==B==.REPLACE OFF.` is done in every dialect, as `COPY A.COPY B.` and two INCLUDE are today. cobc 3.2 takes it (measured). The pages of Micro Focus and IBM want a space there. They do not tell what happens without it; there is no second reading of the text, so it is not refused.
+
+## Where REPLACE counts, and how far
+
+| Question | Default | Otherwise |
+| --- | --- | --- |
+| In which columns | The word `REPLACE` and the period which ends the statement count in the area of program text alone (`Tag::PROGRAM_TEXT_AREA`), as the word `COPY` does. Columns 73 to 80 of fixed format are left out (HRLHLHCPRO01U070; cobc 3.2) | - |
+| In a comment-entry | It is a word of the comment, in every dialect: HRLHLHCOMP03; Enterprise COBOL 6.4 Language Reference, p. 700; X3.23-1985, XII-6; RM/COBOL 8.0 Language Reference, p. 1-42; cobc 3.2 (measured). For the others, Hitachi and a source without a dialect too, the rule of the standard holds | - |
+| Up to where | The next REPLACE or the end of the separately compiled program: HRLHLHCOMP03; Enterprise COBOL 6.4, p. 700; X3.23-1985, XII-6; COBOL85 of Fujitsu, B1WD-3477-04, 7.2 | The end of the file: GnuCOBOL (cobc 3.2, measured), the standard from 2002 on (FCD of 2001, 7.1.3, rule 5: "the end of the compilation group"). Hitachi, and a source read without a dialect, stay as they are, up to the end of the file: no page for them was found |
+
+1. `Replace::places` is there for every source, not for Micro Focus alone. What `places.is_some()` told besides, that `>=` is one text-word, becomes the field `words_of_micro_focus` with the value which `of_micro_focus` gives.
+2. `Dialect::replace_ends_with_unit()` (`crates/cobaltite-grammars/src/dialects.rs`, beside `debugging_reach`) is the second row: false for `GC`, `HITACHI` and `ISO>=2002`, else true. `Replace` gets it by `ending_with_unit(bool)`; `tokens.rs` gives false without a dialect. Only the line `if ended && …` asks for it.
+3. `anything_up_to_replace_becomes_pending` asks for `Tag::PROGRAM_TEXT_AREA` beside the other conditions.
+4. `get_dotted_statement` takes one more argument, whether the period has to be in the area of program text: true for REPLACE, false for COPY. For COPY it stays as it is: a COPY without its period takes the entry behind it without a word, so with the condition a period in column 73 would become such a loss. `CPR-091` is that defect.
+
+The words of a REPLACE in columns 73 to 80 of its own lines are text in between, as today: such a token is one word, whatever is in it, and never two signs `=`.
+
+### Tests
+
+- `source_cases` runs the programs of `RPL-059` to `RPL-089`, `CPR-091` and `PCS-020` to `PCS-024`; a row with several programs has a letter behind its number for each, for which `has_letters` takes these prefixes from these numbers on.
+- `RPL-069` and `RPL-070` also compiled and in Java, as the rows of `OLC-` (`old_copy_compiled_and_in_java_hrcdrhcdir90` takes them by id). The other programs need no way of their own: the parser has done all of it before the three ways part.
+- `check` and the graph for `RPL-059`, `RPL-069`, `RPL-072`, `RPL-074` and `PCS-020` to `PCS-023`: a new test in `conditions.rs`, beside `check_tells_what_run_refuses`.
+- Golden at full size once, as the preprocessor changes. No file of `testdata/koopa` has text behind a REPLACE on its line, a REPLACE in a comment-entry, or one before an `END PROGRAM`, so its counts stay.
+
+### Programs which give something else
+
+| Program | Gave | Gives |
+| --- | --- | --- |
+| Two REPLACE, or REPLACE and REPLACE OFF, on one line | refused | runs |
+| `REPLACE … . END PROGRAM A.` on one line, then a program with words which it names; Micro Focus, IBM, RM, Fujitsu, ACUCOBOL, ISO before 2002 | the words of the next program were replaced | they stay. A program which relied on it gives another result, or stops where a name is not defined now |
+| The same with `END PROGRAM` on its own line, in these dialects but Micro Focus, where it was right | replaced | the same |
+| REPLACE in a comment-entry, as `AUTHOR. ME. REPLACE ==A== BY ==B==.`; every dialect but Micro Focus, where it was right | the text was replaced | it stays. A program which relied on it gives another result, or stops |
+| `REPLACE` in columns 73 to 80 behind an entry | a false message, and it ran | runs without the message |
+| A period alone in column 73 of the first line of a REPLACE | refused | runs |
+| EXEC SQL INCLUDE behind one which is not done | refused | refused still, with the messages of the first one alone; `check` and the graph know the items and the member of the second |
+
+**Way out** for those who relied on it: write the REPLACE again in the next program, or before the comment-entry. Told in [the guide](../docs/using/replace.md) (the rows for `END PROGRAM` and comment-entries, and "Other dialects", which names the dialects) and in `docs/using/other-results.md`, each in en, zh and ja, with an example which `guide_replace.rs` runs.
 
 ## A COPY or REPLACE left in the text
 
@@ -126,6 +186,8 @@ The guide [tells users who is affected](../docs/using/copybooks.md#a-copy-which-
 
 ## Known limits
 
+- A period alone in column 73 ends a COPY statement which goes on on the next line, so a valid program is refused (`CPR-091`). Not yet: a COPY without a period has to be refused first, as it takes the entry behind it.
+- A second period behind a REPLACE (`REPLACE OFF. .`) does not parse in the data division. cobc 3.2 warns and goes on.
 - With OSVS a COPY in a comment-entry is processed (HRLHLHCOMP02). One which cannot be done there is told, and the program still runs, as the statement is then a word of the comment in the tree. Without preprocessing nothing is told of it.
 
 - `::` of a qualification is two text-words, so `==:==` matches in `A::B`, as with cobc 3.2. The page of Micro Focus takes the colons of the invocation operator out of the separators (HRLHLHCLANU904), and does not tell what they are for REPLACE.
