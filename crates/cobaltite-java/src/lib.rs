@@ -662,12 +662,6 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     if let Some(r) = translators[0].ir.returned_by_header().filter(|_| !options.is_part) {
         return Err(translators[0].refused(&format!("{} gives back {r} with RETURNING, so it has to be called by another program", translators[0].ir.name)));
     }
-    // A Java class keeps what its fields point to from one call to the next.
-    let unlinked = translators.iter().filter(|t| t.is_called() && t.ir.based.iter().any(|b| b.unlinked));
-    let errors: Vec<Error> = unlinked.flat_map(|t| t.refused("not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE")).collect();
-    if !errors.is_empty() {
-        return Err(errors);
-    }
     // A program with parameters has no `main`, so none which it gets the command line in.
     let started = translators.iter().filter(|t| t.ir.command_line_linkage && !t.ir.parameters.is_empty() && !world.is_called(t.id));
     let errors: Vec<Error> = started.flat_map(|t| t.refused("not supported in Java: COMMAND-LINE-LINKAGE, as a program with parameters cannot be run first")).collect();

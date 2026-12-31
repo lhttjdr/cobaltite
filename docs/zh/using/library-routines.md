@@ -354,7 +354,47 @@ Hello!
 - **`CANCEL` 会释放由该程序分配的内存。** 用 flags 4（位 2）或 1（共享内存）时，内存保留到运行结束。`INITIAL` 程序结束之后如何，没有页面说明：下一次使用会使运行结束（`UCA077`）；可以改用 flags 4。
 - **没有页面说明，因此运行在 `CALL` 处结束**：大小为 0（`UCA069`），flags 中有保留位（`UCA070`），共享内存超过 64000 字节（`UCA071`），对 `NULL`（`UCA075`）或对不属于这种内存的地址（`UCA076`）使用 `CBL_FREE_MEM`。状态不为 0 时，原先不是 `NULL` 的指针的值没有说明（`UCA073`）：请在 `CALL` 之前把它设为 `NULL`。
 - **`FREE` 不接受这种内存**，`CBL_FREE_MEM` 也不接受 `ALLOCATE` 的内存。类库的 `malloc` 和 `dealloc` 可以与这两个例程配合使用。
-- **在 Java 中**，被调用的程序尚不能把 `LINKAGE` 的记录放到这种内存上，运行之前就会拒绝；第一个程序可以。
+
+**被调用的程序可以自己分配内存，调用方用 `RETURNING ADDRESS OF` 接收它的地址：**
+
+```cobol
+identification division.
+program-id. MEMCALL.
+data division.
+working-storage section.
+01 mem-size pic x(4) comp-5 value 64.
+linkage section.
+01 work-area pic x(64).
+procedure division.
+call "MEMSUB" using mem-size returning address of work-area
+display work-area(1:6)
+stop run.
+end program MEMCALL.
+identification division.
+program-id. MEMSUB.
+data division.
+working-storage section.
+01 mem-pointer pointer.
+01 flags pic x(4) comp-5 value 0.
+01 status-code pic x(4) comp-5.
+linkage section.
+01 mem-size pic x(4) comp-5.
+01 mem-area pic x(64).
+procedure division using mem-size.
+call "CBL_ALLOC_MEM" using mem-pointer by value mem-size flags returning status-code
+if status-code = 0
+    set address of mem-area to mem-pointer
+    move "Hello!" to mem-area
+end-if
+goback returning mem-pointer.
+end program MEMSUB.
+```
+
+```
+Hello!
+```
+
+- **`mem-area` 是 `LINKAGE` 中不属于参数的记录，所以每次 `CALL` `MEMSUB` 时它都没有地址**（HRCDRHCDIR6S）：每次调用中使用之前要先设置它。
 
 **指针必须在 01 层或 77 层**（"Must be level 01"，HRCLRHCALL1B）。更低层的指针在运行之前被拒绝，即使所在分支从未到达；`check` 也会报告：
 

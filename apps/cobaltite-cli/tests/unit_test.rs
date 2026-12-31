@@ -431,8 +431,8 @@ fn length_of_a_message_comp_unpacked_not_valid_udi016_guid_7412461d() {
 /// MLM-131, MLM-132 and MLM-139 of design/cases/mf-library-memory.tsv: the routines for unit tests need the bytes of the message which they
 /// read, up to the length (GUID-4F11D926, GUID-7412461D) or to x"00" (GUID-E42A30E9, GUID-655B7E7E), and the length whole; what CBL_ALLOC_MEM
 /// gave (HRCLRHCALL1B), and the details of a missing file after CBL_CHECK_FILE_EXIST (HRCLRHCALL1I), are not known; the buffer after flags 128
-/// of CBL_READ_FILE is as before (HRCLRHCALL3K, MLB-020). In all three ways. The suite is a called
-/// program, whose record of LINKAGE Java keeps only with STICKY-LINKAGE (HRCDRHCDIR6S).
+/// of CBL_READ_FILE is as before (HRCLRHCALL3K, MLB-020). In all three ways. Each entry sets the address of the record
+/// of LINKAGE again, as each CALL unlinks it (HRCDRHCDIR6S).
 #[test]
 fn messages_in_memory_which_is_not_filled_hrclrhcall1b_guid_4f11d926() {
     let options = match native::options() {
@@ -466,7 +466,7 @@ fn messages_in_memory_which_is_not_filled_hrclrhcall1b_guid_4f11d926() {
     let data = "01 p pointer.\n       01 nm pic x(20) value \"a.dat\".\n       01 acc pic x comp-x value 3.\n       01 z pic x comp-x value 0.\n       \
                 01 h pic x(4) comp-5 value 0.\n       01 off pic x(8) comp-x value 0.\n       01 cnt pic x(4) comp-x value 4.\n       01 buf.\n       \
                 03 blen pic x(4) comp-5.\n       03 pic x(12).\n       linkage section.\n       01 g.\n       03 a pic x(32).\n       03 len pic x(4) comp-5.";
-    let whole = |entries: &str| suite(entries).replacen("$set case", "$set case sticky-linkage\"2\"", 1).replacen("01 n pic 9 value 0.", data, 1);
+    let whole = |entries: &str| suite(entries).replacen("01 n pic 9 value 0.", data, 1);
     let p = Place::new("messages-in-memory");
     p.write("suite.cbl", &whole(&cases.iter().map(entry).collect::<String>()));
     for (name, call) in &refused {

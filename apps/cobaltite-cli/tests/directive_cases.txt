@@ -1526,8 +1526,7 @@ B
 C
 BACK
 === mdr-089 NOSTICKY-LINKAGE: the example of the page stops in the second CALL with 203 (HRCDRHCDIR6S)
---- status stops run yes compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- status stops run yes compiled yes java yes
 $set nosticky-linkage
 identification division.
 program-id. M.
@@ -19094,3 +19093,87 @@ goback.
 0000006789
 0000006789
 0000006789
+=== mdr-643 STICKY-LINKAGE"2": the link stays for the next CALL and goes with CANCEL (HRCDRHCDIR6S)
+--- status stops run yes compiled yes java yes
+$set sticky-linkage"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pic x(4) value "abcd".
+01 y pic x value "y".
+01 n pic x value "n".
+procedure division.
+call "S" using p y
+display "1"
+call "S" using p n
+display "2"
+cancel "S"
+call "S" using p n
+display "3"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "abcd".
+linkage section.
+01 p pic x(4).
+01 l pic x(8).
+01 f pic x.
+procedure division using p f.
+if f = "y"
+  set address of l to address of w
+  display "set " l(1:3)
+else
+  display l(1:3)
+end-if
+goback.
+end program S.
+--- out
+set abc
+1
+abc
+2
+--- told L is used, but it has no address
+=== mdr-644 NOSTICKY-LINKAGE after STICKY-LINKAGE"2": each CALL unlinks (HRCDRHCDIR6S)
+--- status stops run yes compiled yes java yes
+$set sticky-linkage"2"
+$set nosticky-linkage
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pic x(4) value "abcd".
+01 y pic x value "y".
+01 n pic x value "n".
+procedure division.
+call "S" using p y
+display "1"
+call "S" using p n
+display "2"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "abcd".
+linkage section.
+01 p pic x(4).
+01 l pic x(8).
+01 f pic x.
+procedure division using p f.
+if f = "y"
+  set address of l to address of w
+  display "set " l(1:3)
+else
+  display l(1:3)
+end-if
+goback.
+end program S.
+--- out
+set abc
+1
+--- told L is used, but it has no address

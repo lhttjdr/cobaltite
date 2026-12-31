@@ -844,7 +844,7 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 | `CBL_CHECK_FILE_EXIST`、`CBL_COPY_FILE`、`CBL_DELETE_FILE`、`CBL_RENAME_FILE` | HRCLRHCALL1I、HRCLRHCALL1M、HRCLRHCALL1S、HRCLRHCALL3R、HRCLRHCALL7J | ◐ ライブラリ（`.lbr`）の中のファイル、データストアの URL、`CHARSET"EBCDIC"`（HRCLRHCALL0A）と、どのページも述べないこと（`UCA057`、`UCA059`、`UCA060`）を除く | ◐ リテラルで | ✔ |
 | `CBL_CREATE_DIR`、`CBL_DELETE_DIR`、`CBL_CHANGE_DIR`、`CBL_READ_DIR`、`CBL_GET_CURRENT_DIR` | HRCLRHCALL1N、HRCLRHCALL1R、HRCLRHCALL1H、fhdire（Server Express 4.0 SP2）、HRCLRHCALL2C | ◐ `CHARSET"EBCDIC"`（HRCLRHCALL0A）と、どのページも述べないこと（`UCA057`、`UCA058`、`UCA060`、`UCA061`）を除く | ◐ リテラルで | ✔ |
 | `CBL_SPLIT_FILENAME`、`CBL_JOIN_FILENAME`、`CBL_LOCATE_FILE` | HRCLRHCALL4D、HRCLRHCALL2S、HRCLRHCALL2T | ◐ ライブラリ（`.lbr`）の中のファイル、`CHARSET"EBCDIC"`（HRCLRHCALL0A）と、どのページも述べないこと（`UCA061` から `UCA065`）を除く | ◐ リテラルで | ✔ |
-| `CBL_ALLOC_MEM`、`CBL_FREE_MEM` | HRCLRHCALL1B、HRCLRHCALL27 | ◐ どのページも述べないこと（`UCA069` から `UCA077`）を除く | ◐ リテラルで。呼ばれたプログラムが `LINKAGE` のレコードをそのメモリに置くものを除く | ✔ |
+| `CBL_ALLOC_MEM`、`CBL_FREE_MEM` | HRCLRHCALL1B、HRCLRHCALL27 | ◐ どのページも述べないこと（`UCA069` から `UCA077`）を除く | ◐ リテラルで | ✔ |
 
 - 状態は `RETURNING` の項目に入り、なければ `RETURN-CODE` に入ります（HRCLRHCALL18）。バイトストリームファイル、ファイル全体、フォルダーのルーチンではファイル状態（HRCLRHCALL7J）、`CBL_GET_CURRENT_DIR`、名前のルーチン、メモリのルーチン（157 と 181）では独自の番号、ほかでは 0 です。論理ルーチンは `RETURN-CODE` を変えません（HRCLRHCALL0E）。
 - Java がさらに拒否するもの：長さや位置が `OCCURS DEPENDING ON` で決まる引数と、`LINKAGE SECTION` の項目の終わりを越える長さ。
@@ -1027,7 +1027,7 @@ Micro Focus では次のものも含みます：
 - 変換するもの：`SET`、`SET UP BY` と `DOWN BY`（Micro Focus ではレコードの中）、すべての比較、`DISPLAY`、ポインタの `MOVE`、ポインタを含む集団項目の全体としての使用、`INITIALIZE`（`REPLACING DATA-POINTER` も）、ポインタを渡す `CALL`、`LINKAGE SECTION` とファイルのレコード。
 - プログラムがアドレスを使うパラメータ（引数のある場所にあります。呼び出す側が自分のパラメータを渡すだけのときも同じ）、それに渡す `BY CONTENT` と `BY VALUE` の写し（呼び出しが終わるまで自分の記憶域を持ちます）。
 - パラメータ付きセクションのパラメータ（`BY REFERENCE` は引数のある場所、`BY CONTENT` は引数ごとに自分の記憶域を持つ写し）。
-- Micro Focus の `GIVING ADDRESS OF`、`ALLOCATE` と `FREE`、`SET ... TO ENTRY` とポインタによる `CALL`。
+- Micro Focus の `GIVING` と `RETURNING ADDRESS OF`、`ALLOCATE` と `FREE`、`SET ... TO ENTRY` とポインタによる `CALL`。
 - `CANCEL` の後、および呼び出しの後の `LOCAL-STORAGE` でなくなった記憶域は、インタプリタと同じく、そのアドレスが使われたところでプログラムを終わらせます。
 - ポインタによって記憶域を共有するレコードの間の `MOVE` と `STRING` は `cobaltite run` と同じです。Micro Focus では、送り出し側の途中から始まる項目への `MOVE` は `BYTE-MODE-MOVE` によります（HRCDRHCDIR8G）。
 - 拒否するもの：ポインタが指すレコードを、アドレスが使われるパラメータに渡していくこと（Java にはどの記憶域にあるかわからないため）、ほかのプログラムの中のプログラムのアドレス、外側のプログラムの `LINKAGE SECTION` にある `GLOBAL` の項目への `SET ADDRESS OF`（HRLHLHPDF40A）。

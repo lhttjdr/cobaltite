@@ -953,8 +953,7 @@ end program S.
 1234
 WXYZWXYZWXYZ
 === calls-1160-as-1122 ADDRESS OF the item after SET: elementary, a group and a table, MF (HRLHLHPDF40K HRLHLHPDFC03)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1035,8 +1034,7 @@ end program S.
 equal
 equal
 === calls-1160-as-1124 The address of the item is only read: that of the argument; elementary, a group and a table, MF (HRLHLHPDF40K HRLHLHPDFC03)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1500,7 +1498,7 @@ end program S.
 abcdYY34
 === calls-1160-as-1151 The same after SET ADDRESS OF the item: elementary, a group and a table, MF (HRLHLHPDF40K HRLHLHPDFC03)
 --- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- not yet not supported in Java: passing on B, a formal parameter which can be omitted here, as the program which is called then finds it omitted (HRLHLHPDF60L, general rule 1c), which Java does not do yet
 identification division.
 program-id. M.
 data division.
@@ -2592,8 +2590,7 @@ end program S.
 --- told
 B is used, but it has no address
 === calls-1250-giving CALL GIVING ADDRESS OF the item (HRLHLHPDF804 HRLHLHPDF40K)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: ADDRESS OF A
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -4100,3 +4097,388 @@ end program S.
 in
 --- told
 L goes up to byte 7, but the program was called with something of 6 bytes
+=== calls-1812-two STICKY-LINKAGE"2": the record keeps its address for the next CALL (HRCDRHCDIR6S)
+--- status 0 dialect MF compiled yes java yes
+$set sticky-linkage"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pic x(4) value "abcd".
+procedure division.
+call "S" using p
+display "1"
+call "S" using p
+display "2"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "abcd".
+01 n pic 9 value 0.
+linkage section.
+01 p pic x(4).
+01 l pic x(8).
+procedure division using p.
+add 1 to n
+if n = 1
+  set address of l to address of w
+  display "set " l(1:3)
+else
+  display l(1:3)
+end-if
+goback.
+end program S.
+--- out
+set abc
+1
+abc
+2
+=== calls-1813-two the same with STICKY-LINKAGE"2": it keeps the link of the first CALL (HRCDRHCDIR6S HRLHLHPDF40K)
+--- status 0 dialect MF compiled yes java yes
+$set sticky-linkage"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+display "1"
+call "S" using x
+display "2"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c pic x(4).
+procedure division using c b.
+display b
+set address of a to address of c
+goback.
+end program S.
+--- out
+1234
+1
+abcd
+2
+=== calls-1823-b a condition on the data of a record without an address (HRCDRHCDIR6S HRLHLHPDF804)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "wxyz".
+01 x pic x(4) value "....".
+01 n pic 9(4) value 0.
+01 pt usage pointer.
+linkage section.
+01 l pic x(4).
+procedure division.
+if w = "zzzz" set address of l to address of w end-if
+display "before"
+if l = "abc" display "no" end-if
+goback.
+end program S.
+--- out
+before
+--- told
+L is used, but it has no address
+=== calls-1824-display display of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "wxyz".
+01 x pic x(4) value "....".
+01 n pic 9(4) value 0.
+01 pt usage pointer.
+linkage section.
+01 l pic x(4).
+procedure division.
+if w = "zzzz" set address of l to address of w end-if
+display "before"
+display l
+goback.
+end program S.
+--- out
+before
+--- told
+L is used, but it has no address
+=== calls-1824-move-from move-from of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "wxyz".
+01 x pic x(4) value "....".
+01 n pic 9(4) value 0.
+01 pt usage pointer.
+linkage section.
+01 l pic x(4).
+procedure division.
+if w = "zzzz" set address of l to address of w end-if
+display "before"
+move l to x
+goback.
+end program S.
+--- out
+before
+--- told
+L is used, but it has no address
+=== calls-1824-move-to move-to of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "wxyz".
+01 x pic x(4) value "....".
+01 n pic 9(4) value 0.
+01 pt usage pointer.
+linkage section.
+01 l pic x(4).
+procedure division.
+if w = "zzzz" set address of l to address of w end-if
+display "before"
+move x to l
+goback.
+end program S.
+--- out
+before
+--- told
+L is used, but it has no address
+=== calls-1824-string string of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "wxyz".
+01 x pic x(4) value "....".
+01 n pic 9(4) value 0.
+01 pt usage pointer.
+linkage section.
+01 l pic x(4).
+procedure division.
+if w = "zzzz" set address of l to address of w end-if
+display "before"
+string l delimited by size into x
+end-string
+goback.
+end program S.
+--- out
+before
+--- told
+L is used, but it has no address
+=== calls-1824-unstring unstring of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "wxyz".
+01 x pic x(4) value "....".
+01 n pic 9(4) value 0.
+01 pt usage pointer.
+linkage section.
+01 l pic x(4).
+procedure division.
+if w = "zzzz" set address of l to address of w end-if
+display "before"
+unstring l into x
+end-unstring
+goback.
+end program S.
+--- out
+before
+--- told
+L is used, but it has no address
+=== calls-1824-compute compute of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "wxyz".
+01 x pic x(4) value "....".
+01 n pic 9(4) value 0.
+01 pt usage pointer.
+linkage section.
+01 l pic x(4).
+01 k redefines l pic 9(4).
+procedure division.
+if w = "zzzz" set address of l to address of w end-if
+display "before"
+compute n = k + 1
+goback.
+end program S.
+--- out
+before
+--- told
+L is used, but it has no address
+=== calls-1824-call call of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "wxyz".
+01 x pic x(4) value "....".
+01 n pic 9(4) value 0.
+01 pt usage pointer.
+linkage section.
+01 l pic x(4).
+procedure division.
+if w = "zzzz" set address of l to address of w end-if
+display "before"
+call "T" using l
+goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 a pic x(4).
+procedure division using a.
+display a
+goback.
+end program T.
+--- out
+before
+--- told
+L is used, but it has no address
+=== calls-1824-routine routine of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "wxyz".
+01 x pic x(4) value "....".
+01 n pic 9(4) value 0.
+01 pt usage pointer.
+01 four pic x(4) comp-5 value 4.
+linkage section.
+01 l pic x(4).
+procedure division.
+if w = "zzzz" set address of l to address of w end-if
+display "before"
+call "CBL_TOUPPER" using l by value four
+goback.
+end program S.
+--- out
+before
+--- told
+L is used, but it has no address
+=== calls-1824-read READ INTO a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt usage pointer.
+procedure division.
+call "S"
+goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+    select f assign to "calls1824.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 w pic x(4) value "wxyz".
+linkage section.
+01 l pic x(4).
+procedure division.
+if w = "zzzz" set address of l to address of w end-if
+open output f
+write r from w
+close f
+open input f
+display "before"
+read f into l end-read
+goback.
+end program S.
+--- out
+before
+--- told
+L is used, but it has no address

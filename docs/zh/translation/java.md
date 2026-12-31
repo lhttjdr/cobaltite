@@ -436,6 +436,9 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 - 一块存储（一个记录）在程序第一次要它的地址时得到地址：从 0x10000 开始，在前一块的末尾向上取整到 16 之后再隔 16 个字节，所以同一程序在 Java 中显示的地址与 `cobaltite run` 相同。
 - 程序取其地址的记录，以及指针所指的记录，都是 `Cobol.Area`。`LINKAGE SECTION` 的记录开始时是 `Cobol.Area.unset`，`pointTo` 找到该地址处的存储。它不必放得下，与解释器相同：只有用到的部分必须在那里，所以引用修改的部分单独读写。
+- Micro Focus 不带 `STICKY-LINKAGE` 时，解除 `LINKAGE SECTION` 中不是参数的记录的链接（HRCDRHCDIR6S）：程序的 `run()` 和 `enterAt` 在每次调用时解除。
+- 对 Micro Focus，指针所指记录的区域有自己的类，所以在它没有地址时使用它的字节会像 `cobaltite run` 那样指出记录的名字。`ADDRESS OF` 和 `SET ADDRESS OF` 不使用字节。
+- `CALL ... RETURNING` 或 `GIVING ADDRESS OF` 某个记录，把程序交回的地址给它。
 - 不属于任何存储、或属于已不存在的存储的地址，在使用处结束程序。
 - `DISPLAY` 对 GnuCOBOL 显示 `0x` 加 16 位十六进制数字，否则显示 10 位数字；地址按无符号数比较；`SET UP BY` 和 `DOWN BY` 做加法，Micro Focus 只能在记录之内。
 - 在组项或以字节存放的记录中，指针按规则的字节顺序存放地址的字节，4 字节的指针放不下地址时结束程序。

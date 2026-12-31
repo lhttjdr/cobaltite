@@ -1,6 +1,5 @@
 === lkp-001 the program of the page as it is (HRLHLHEXAM04)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. calling.
 working-storage section.
@@ -3104,3 +3103,79 @@ in
 called
 --- told
 K goes up to byte 20, but the program was called with something of 3 bytes
+=== lkp-205 the program of the page with STICKY-LINKAGE"2" (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+$set sticky-linkage"2"
+identification division.
+program-id. calling.
+working-storage section.
+01 call-size   pic x(4) comp-5 value 64.
+linkage section.
+01 call-area   pic x.
+procedure division.
+    call "sub2" using call-size
+             returning address of call-area
+    if address of call-area not = null
+        display "Contents of new area: " call-area(1:call-size)
+    end-if
+    stop run.
+end program calling.
+program-id. sub2.
+working-storage section.
+01 sub-pointer usage pointer.
+linkage section.
+01 link-size   pic x(4) comp-5.
+01 link-area   pic x.
+procedure division using link-size.
+    call "CBL_ALLOC_MEM" using sub-pointer
+                               by value link-size
+                                        0 size is 4
+    if return-code = 0
+        set address of link-area to sub-pointer
+        move "Hello!" to link-area(1:link-size)
+    else
+        set sub-pointer to null
+    end-if
+    exit program returning sub-pointer.
+end program sub2.
+--- out
+Contents of new area: Hello!                                                          
+=== lkp-206 a BASED record outside LINKAGE which never gets an address (HRLHLHPDF40K HRLHLHPDFC03)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 e pic x based.
+procedure division.
+display "before"
+display e
+goback.
+end program m.
+--- out
+before
+--- told
+E is used, but it has no address
+=== lkp-207 GIVING ADDRESS OF with addresses of 8 bytes (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+$set p64
+identification division.
+program-id. m.
+data division.
+linkage section.
+01 d pic x(3).
+procedure division.
+call "s" giving address of d
+display d
+goback.
+end program m.
+identification division.
+program-id. s.
+data division.
+working-storage section.
+01 w pic x(3) value "www".
+procedure division.
+goback giving address of w.
+end program s.
+--- out
+www

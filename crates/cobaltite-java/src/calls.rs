@@ -2352,7 +2352,7 @@ impl<'a> Translator<'a> {
                 // An address, which GIVING ADDRESS OF gave.
                 Some(Returning::Item(a)) if matches!(&*a.kind, Kind::Pointer(_)) => {
                     let address = if size < 8 { format!("({area} & 0xFFFFFFFFL)") } else { area.clone() };
-                    let code = assigned(&self.path(a)?, &address);
+                    let code = self.address_given(a, &address)?;
                     self.method.line(code + ";");
                     None
                 }
@@ -3053,6 +3053,12 @@ impl<'a> Translator<'a> {
         if p.is_set_first && !p.is_area && p.size == a.size {
             return Ok((Some(a), None));
         }
+        // [MF] ADDRESS OF a record: its address, which is no field. Only here, as `value_for` refuses it as an argument.
+        if self.based_at(&a).is_some() && is_same_pointer(&interfaces[id], p, &a) {
+            let value = self.pointer_value(&Address::In(a.clone()))?;
+            let code = assigned(&format!("{object}.{name}"), &self.kept(value));
+            return Ok((Some(a), Some(code)));
+        }
         if let Some(value) = self.value_for(id, p, &a)? {
             let code = assigned(&format!("{object}.{name}"), &self.kept(value));
             return Ok((Some(a), Some(code)));
@@ -3060,6 +3066,17 @@ impl<'a> Translator<'a> {
         let text = self.bytes_of(&a)?;
         let code = self.give(id, p, &a.name, text, object)?;
         Ok((Some(a), Some(code)))
+    }
+
+    /// The pointer `to`, or the record whose address it is, gets `address`, which a program gave back.
+    fn address_given(&mut self, to: &Place, address: &str) -> Result<String> {
+        match self.based_at(to) {
+            Some(record) => {
+                self.check_not_parameter(record)?;
+                Ok(format!("{}.pointTo({address})", self.area_name(record)?))
+            }
+            None => Ok(assigned(&self.path(to)?, address)),
+        }
     }
 
     /// Gives the parameter what is in an item.
@@ -3205,7 +3222,7 @@ impl<'a> Translator<'a> {
         let is_kept = from.is_some();
         let source = from.unwrap_or_else(|| format!("{object}.{}", p.name.as_ref().expect("a parameter which is used")));
         if is_same_pointer(&interfaces[id], p, a) {
-            return Ok(assigned(&self.path(a)?, &source));
+            return self.address_given(a, &source);
         }
         if is_same_number(&interfaces[id], p, a) {
             let there = self.parameter_type(id, p);

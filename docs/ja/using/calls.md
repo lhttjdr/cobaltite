@@ -245,6 +245,9 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 | プログラムにあるもの | 以前の Java | 今（`run` と同じ） | すること |
 | --- | --- | --- | --- |
+| `SET ADDRESS OF` などで `LINKAGE` のレコードがアドレスを得るプログラムの `CALL`（`STICKY-LINKAGE` なしの Micro Focus） | 実行前に拒否：`records of the LINKAGE SECTION which are not parameters and get an address` | 実行できる。アドレスのないレコードを使うと `X is used, but it has no address` で実行が終わる | なし |
+| `LINKAGE` のレコードへの `CALL ... RETURNING` や `GIVING ADDRESS OF` | 実行前に拒否：`not supported in Java: ADDRESS OF X` | レコードは呼び出されたプログラムが示す場所にある | なし |
+| アドレスのない `LINKAGE` のレコードや `BASED` のレコードを使う（Micro Focus） | `a record is used, but it has no address` で終了 | `X is used, but it has no address`。レコードの名前が示される | なし |
 | 実行を始めるプログラムの見出しに `USING` があり、そのパラメーターを使う | 空の項目のまま続いた | その文で `T is used, but the program was called without it`（HRLHLHPDF620S001） | それを呼び出すプログラムから始めるか、[入力の記述](input/README.md)の `[[parameters]]` でパラメーターを渡す |
 | 同じで、パラメーターを `STRING`、`UNSTRING`、除算、`READ ... INTO`、内側のプログラムで使う | 空の項目のまま続いた。または最初の文の前に `not supported in Java: T, which the program was called without, is used where …` で止まった | 文がそのパラメーターに達したところで同じメッセージ。達しなければ続く。たとえば `K` が 0 のときの `K > 0 AND T(K) = "x"` の `T(K)`、`STRING` のあふれた後の項目、`UNSTRING` で切り出しが届かない受け取り側、`ON SIZE ERROR` 付きのゼロ除算より後の部分、ファイルの終わりでの `INTO` | 同じ |
 | 同じだが、`SET P TO ADDRESS OF T` のようにパラメータのアドレスを取るだけである | `a record is used, but it has no address` で終わった | アドレスは `NULL`。`cobaltite run` と同じ | 何も要らない |

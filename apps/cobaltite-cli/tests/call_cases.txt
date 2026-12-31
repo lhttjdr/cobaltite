@@ -1688,8 +1688,7 @@ end program T.
 --- out
 +0000000009+0000000005
 === calls-077 pa-address-ws: ADDRESS OF an item of WORKING-STORAGE: the callee reaches the data; its change of the pointer does not count (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1735,8 +1734,7 @@ end program S.
 --- out
 www
 === calls-079 pa-address-value: BY VALUE ADDRESS OF: parameter BY VALUE pointer (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -2092,8 +2090,7 @@ end program M.
 --- out
 +0000000004
 === calls-096 re-address: GIVING ADDRESS OF: the linkage item is where the callee points (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: ADDRESS OF D
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -4068,8 +4065,7 @@ a
 --- told
 the program in PP is called, but it is NULL
 === calls-195 sc-address-ws-pointer: SET P TO ADDRESS OF a WORKING-STORAGE item, passed: the callee changes the data (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -4091,8 +4087,7 @@ end program S.
 --- out
 XYZ
 === calls-196 sc-content-address-ws: BY CONTENT ADDRESS OF a WORKING-STORAGE item (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -5097,8 +5092,7 @@ end program T.
 --- out
 in out
 === calls-240 pa-address-linkage-below: ADDRESS OF an item below level 01 of the linkage section: as BY CONTENT (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -5866,8 +5860,7 @@ end program S.
 --- out
 abcde abcde
 === calls-279 ws-address: A parameter in WORKING-STORAGE whose address is used: that of the item, not of the argument (HRLHLHDPF602)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -6141,8 +6134,7 @@ end program T.
 --- out
 T1 U out
 === calls-293 address-by-reference: BY REFERENCE ADDRESS OF an item below level 01 of WORKING-STORAGE (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -6165,8 +6157,7 @@ end program S.
 --- out
 aXYZ
 === calls-294 address-element: ADDRESS OF an element of a table in WORKING-STORAGE (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -6189,8 +6180,7 @@ end program S.
 --- out
 abcXYZghi
 === calls-295 address-local: ADDRESS OF an item of LOCAL-STORAGE (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -6211,8 +6201,7 @@ end program S.
 --- out
 XYZ
 === calls-296 address-twice: ADDRESS OF the same item in two CALLs: the change of the pointer in the first does not count (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -18766,8 +18755,7 @@ end program S.
 --- told
 B is used, but it has no address
 === calls-1250 CALL RETURNING ADDRESS OF the item (HRLHLHPDF804 HRLHLHPDF40K)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: ADDRESS OF A
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -24182,3 +24170,461 @@ end program S.
 a
 --- told
 not yet: MOVE of a value to P, which has 2 digit positions: the last digit would be cut or rounded, and no page tells which
+=== calls-1811 a record which is no parameter has no address again in the next CALL (HRCDRHCDIR6S)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pic x(4) value "abcd".
+procedure division.
+call "S" using p
+display "1"
+call "S" using p
+display "2"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "abcd".
+01 n pic 9 value 0.
+linkage section.
+01 p pic x(4).
+01 l pic x(8).
+procedure division using p.
+add 1 to n
+if n = 1
+  set address of l to address of w
+  display "set " l(1:3)
+else
+  display l(1:3)
+end-if
+goback.
+end program S.
+--- out
+set abc
+1
+--- told
+L is used, but it has no address
+=== calls-1812 STICKY-LINKAGE"1": the record keeps its address for the next CALL (HRCDRHCDIR6S)
+--- status 0 dialect MF compiled yes java yes
+$set sticky-linkage"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pic x(4) value "abcd".
+procedure division.
+call "S" using p
+display "1"
+call "S" using p
+display "2"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "abcd".
+01 n pic 9 value 0.
+linkage section.
+01 p pic x(4).
+01 l pic x(8).
+procedure division using p.
+add 1 to n
+if n = 1
+  set address of l to address of w
+  display "set " l(1:3)
+else
+  display l(1:3)
+end-if
+goback.
+end program S.
+--- out
+set abc
+1
+abc
+2
+=== calls-1813 a parameter which redefines has no address in a CALL which leaves it out (HRCDRHCDIR6S HRLHLHPDF40K)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+display "1"
+call "S" using x
+display "2"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c pic x(4).
+procedure division using c b.
+display b
+set address of a to address of c
+goback.
+end program S.
+--- out
+1234
+1
+--- told
+B is used, but it has no address
+=== calls-1814 each CALL links the parameter again and unlinks the other record (HRCDRHCDIR6S HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x
+call "S" using y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+linkage section.
+01 a pic x(4).
+01 l pic x(4).
+procedure division using a.
+display a
+set address of l to address of w
+goback.
+end program S.
+--- out
+abcd
+1234
+=== calls-1815 CANCEL: the next CALL finds the record without an address (HRCDRHCDIR6S)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pic x(4) value "abcd".
+01 y pic x value "y".
+01 n pic x value "n".
+procedure division.
+call "S" using p y
+display "1"
+cancel "S"
+call "S" using p n
+display "2"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "abcd".
+linkage section.
+01 p pic x(4).
+01 l pic x(8).
+01 f pic x.
+procedure division using p f.
+if f = "y"
+  set address of l to address of w
+  display "set " l(1:3)
+else
+  display l(1:3)
+end-if
+goback.
+end program S.
+--- out
+set abc
+1
+--- told
+L is used, but it has no address
+=== calls-1816 an INITIAL program has no link again, also with STICKY-LINKAGE"2" (HRCDRHCDIR6S)
+--- status 3 dialect MF compiled yes java yes
+$set sticky-linkage"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pic x(4) value "abcd".
+01 y pic x value "y".
+01 n pic x value "n".
+procedure division.
+call "S" using p y
+display "1"
+call "S" using p n
+display "2"
+goback.
+end program M.
+identification division.
+program-id. S is initial.
+data division.
+working-storage section.
+01 w pic x(4) value "abcd".
+linkage section.
+01 p pic x(4).
+01 l pic x(8).
+01 f pic x.
+procedure division using p f.
+if f = "y"
+  set address of l to address of w
+  display "set " l(1:3)
+else
+  display l(1:3)
+end-if
+goback.
+end program S.
+--- out
+set abc
+1
+--- told
+L is used, but it has no address
+=== calls-1817 each invoke of an entryCallback unlinks the record (HRCDRHCDIR6S HRLHLHPDF805)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 n pic x(80) value "S".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "invoke"
+invoke c "invoke"
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+01 w pic x(4) value "abcd".
+linkage section.
+01 l pic x(8).
+procedure division.
+if k = 0
+  add 1 to k
+  set address of l to address of w
+  display "first " l(1:3)
+else
+  display l(1:3)
+end-if
+goback.
+end program S.
+--- out
+first abc
+--- told
+L is used, but it has no address
+=== calls-1818 RETURNING ADDRESS OF gets NULL (HRLHLHPDF804)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. m.
+data division.
+linkage section.
+01 a pic x(4).
+procedure division.
+call "w" returning address of a
+if address of a = null display "null" end-if
+display a
+goback.
+end program m.
+identification division.
+program-id. w.
+data division.
+working-storage section.
+01 p usage pointer value null.
+procedure division.
+goback returning p.
+end program w.
+--- out
+null
+--- told
+A is used, but it has no address
+=== calls-1819 RETURNING ADDRESS OF with a header which has RETURNING (HRLHLHDPF602 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. m.
+data division.
+linkage section.
+01 a pic x(4).
+procedure division.
+call "s" returning address of a
+display a
+goback.
+end program m.
+identification division.
+program-id. s.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+linkage section.
+01 p pointer.
+procedure division returning p.
+set p to address of w
+goback.
+end program s.
+--- out
+WXYZ
+=== calls-1820 the same where the program never sets what it returns (HRLHLHDPF602 HRLHLHPDF804)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. m.
+data division.
+linkage section.
+01 a pic x(4).
+procedure division.
+call "s" returning address of a
+if address of a = null display "null" end-if
+display a
+goback.
+end program m.
+identification division.
+program-id. s.
+data division.
+linkage section.
+01 p pointer.
+procedure division returning p.
+goback.
+end program s.
+--- out
+null
+--- told
+A is used, but it has no address
+=== calls-1821 RETURNING ADDRESS OF an item which a parameter redefines (HRLHLHDPF602 HRLHLHPDF40K)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. m.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "s" using x y
+goback.
+end program m.
+identification division.
+program-id. s.
+data division.
+linkage section.
+01 a pic x(4).
+01 b redefines a.
+ 05 b1 pic xx.
+ 05 b2 pic xx.
+01 c pic x(4).
+procedure division using b c.
+call "w" returning address of a
+display a b
+goback.
+end program s.
+identification division.
+program-id. w.
+data division.
+working-storage section.
+01 v pic x(4) value "WXYZ".
+linkage section.
+01 p pointer.
+procedure division returning p.
+set p to address of v
+goback.
+end program w.
+--- out
+WXYZWXYZ
+=== calls-1822 RETURNING a pointer item (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. m.
+data division.
+working-storage section.
+01 p pointer.
+linkage section.
+01 d pic x(3).
+procedure division.
+call "w" returning p
+set address of d to p
+display d
+goback.
+end program m.
+identification division.
+program-id. w.
+data division.
+working-storage section.
+01 v pic x(3) value "www".
+linkage section.
+01 q pointer.
+procedure division returning q.
+set q to address of v
+goback.
+end program w.
+--- out
+www
+=== calls-1823 a condition on the address of a record without one (HRCDRHCDIR6S HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "wxyz".
+01 x pic x(4) value "....".
+01 n pic 9(4) value 0.
+01 pt usage pointer.
+linkage section.
+01 l pic x(4).
+procedure division.
+if w = "zzzz" set address of l to address of w end-if
+if address of l = null display "null" end-if
+goback.
+end program S.
+--- out
+null
+=== calls-1824 ADDRESS OF and SET ADDRESS OF use no bytes of the record (HRLHLHPDF804 HRLHLHPDF40K)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "wxyz".
+01 x pic x(4) value "....".
+01 n pic 9(4) value 0.
+01 pt usage pointer.
+linkage section.
+01 l pic x(4).
+procedure division.
+if w = "zzzz" set address of l to address of w end-if
+if address of l = null display "null" end-if
+set pt to address of l
+if pt = null display "null again" end-if
+set address of l to address of w
+display l
+goback.
+end program S.
+--- out
+null
+null again
+wxyz

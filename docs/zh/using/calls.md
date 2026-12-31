@@ -245,6 +245,9 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 | 程序中有 | 以前在 Java 中 | 现在，与 `run` 相同 | 办法 |
 | --- | --- | --- | --- |
+| `CALL` 一个其 `LINKAGE` 记录得到地址（如通过 `SET ADDRESS OF`）的程序，且没有 `STICKY-LINKAGE`（Micro Focus） | 运行前拒绝：`records of the LINKAGE SECTION which are not parameters and get an address` | 可以运行；没有地址时使用这种记录，运行以 `X is used, but it has no address` 结束 | 无需处理 |
+| `CALL ... RETURNING` 或 `GIVING ADDRESS OF` 一个 `LINKAGE` 记录 | 运行前拒绝：`not supported in Java: ADDRESS OF X` | 记录位于被调用程序所给的地址 | 无需处理 |
+| 在没有地址时使用 `LINKAGE` 的记录或 `BASED` 记录（Micro Focus） | 以 `a record is used, but it has no address` 结束 | `X is used, but it has no address`，指出记录的名字 | 无需处理 |
 | 运行所开始的程序首部有 `USING`，并且使用了其中的参数 | 以空的数据项继续执行 | 在该语句处 `T is used, but the program was called without it`（HRLHLHPDF620S001） | 从调用它的程序开始运行，或在[输入描述](input/README.md)中用 `[[parameters]]` 给出参数 |
 | 同上，而参数用在 `STRING`、`UNSTRING`、除法、`READ ... INTO` 或内含程序中 | 以空的数据项继续执行，或在第一条语句之前以 `not supported in Java: T, which the program was called without, is used where …` 停止 | 语句执行到该参数时给出同样的消息。执行不到时继续运行，例如 `K` 为 0 时 `K > 0 AND T(K) = "x"` 中的 `T(K)`、`STRING` 溢出之后的项目、`UNSTRING` 中没有分到片段的接收项、带 `ON SIZE ERROR` 的除以零之后的部分、文件结束时的 `INTO` | 同上 |
 | 同上，但只取该参数的地址，如 `SET P TO ADDRESS OF T` | 以 `a record is used, but it has no address` 结束 | 地址为 `NULL`，与 `cobaltite run` 相同 | 无需处理 |
