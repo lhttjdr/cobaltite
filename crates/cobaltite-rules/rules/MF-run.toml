@@ -40,17 +40,20 @@ vendor = "MF"
 # Guide of Object COBOL 4.1, and the User Guide of HP MPE/iX 5.0), with 2 digits in the exponent only (1.3
 # of the Programmer's Guide of Server Express 2.0), and the result of an operation in
 # floating point is always rounded (lrpdf6 of Net Express 4.0), but no page tells how they take part
-# in arithmetic of 40 digits, nor the precision of exponents which are not integers or of SQRT
-# (HRLHLHPDF71D): such programs are refused. Computing with COMP-1 and COMP-2 is the point UAR001 of
+# in arithmetic of 40 digits, nor the precision of exponents which are not integers: such programs
+# are refused. Computing with COMP-1 and COMP-2 is the point UAR001 of
 # unspecified/arithmetic.toml, but for a COMPUTE of one alone and for receivers which are stored alike in any case, and its
 # `unguaranteed` takes the register of 40 digits
 # (docs/evidence/micro-focus.md#mf-floating-items). Only for OSVS and VSC2 is it told that an expression
 # with a floating-point operand is then evaluated in floating point (10.3.4 of lrpdf6 of Server
 # Express 4.0 SP2); with NOFP-ROUNDING, the default, a fixed-point target of a calculation in
 # floating point is truncated without ROUNDED (cyadir of Server Express 4.0 SP2), and a function
-# with a COMP-2 argument returns COMP-2, others PIC SV9(39)ES9(4) (lrclan, HRLHLHCLANU038). SQRT
-# and EXP give "an approximation" (lrpdf7), and an exponent outside the rules gives the size
-# error condition, which are not told (lrpdf6, 10.5.2).
+# with a COMP-2 argument returns COMP-2, others PIC SV9(39)ES9(4) (lrclan, HRLHLHCLANU038,
+# pzm1742953020927). The precision of numeric functions is settled by that representation: the ten
+# approximations (SQRT, EXP and the others, "an approximation", lrpdf7) are the point UAR012 of
+# unspecified/arithmetic.toml with 39 digits; the six trigonometric functions give COMP-2, which is
+# not implemented yet and refused at every level. An exponent outside the rules gives the size
+# error condition, which is not told (lrpdf6, 10.5.2).
 arithmetic = "40-digits"
 # The program goes on, with a result which cannot be foretold: the directive CHECKDIV"ANSI"
 # (HRCDRHCDIR1U, and cyadir of Server Express 4.0 SP2). Error 048 is only for CHECKDIV"OSVS",

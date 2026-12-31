@@ -6711,9 +6711,12 @@ fn bitwise_operands_which_are_errors_hrlhlpdf603s002_hrlhlpdf603s003() {
     assert!(errors.iter().any(|x| x.contains("not supported: a bitwise operator with ARITHMETIC\"OSVS\"")), "{errors:?}");
 }
 
-/// UAR012: which digits a function with an approximate result has with ARITHMETIC"MF" is on no page (HRLHLPDF603S005, HRLHLHPDF71D).
-/// Refused by default before anything runs, each function by its name; at `unguaranteed` the result has 40 digits, with one
-/// warning. E and PI are on their pages (HRLHLHPDF70F, HRLHLHPDF715) and need no level.
+/// UAR012 (arithmetic.toml): the ten functions whose accuracy or numbers no page tells with ARITHMETIC"MF" are refused by
+/// default and at `measured`, before anything runs, by their names; RANDOM has its own words; at `unguaranteed` each gives
+/// 39 digits with one warning naming `39-digits` (HRLHLHCLANU038, pzm1742953020927; HRLHLPDF603S005, zqh1742953045959).
+/// MEAN, MEDIAN and MIDRANGE are defined by their pages (smh1742952184402, fzh1742952184503, alv1742952184588); the six
+/// trigonometric functions are refused at every level, as their result is COMP-2 (HRLHLHCLANU038, pzm1742953020927).
+/// E and PI are on their pages (xjn1742952182451, jaz1742952185536) and need no level.
 #[test]
 fn approximate_functions_uar012_hrlhlpdf603s005_hrlhlhpdf70f_hrlhlhpdf715() {
     let data = "01 N PIC 9V9(17).";
@@ -6772,6 +6775,38 @@ fn approximate_functions_uar012_hrlhlpdf603s005_hrlhlhpdf70f_hrlhlhpdf715() {
     let programs = lowered_under(&[], "", data, "    COMPUTE N = FUNCTION PI DISPLAY N\n    COMPUTE N = FUNCTION E DISPLAY N").unwrap();
     assert!(programs[0].unspecified_notices.iter().all(|n| n.code != "UAR012"));
     assert_eq!(shown(Ok(programs)), "314159265358979323\n271828182845904523\n");
+    // With ARITHMETIC"VSC2" or "OSVS" the precision is not Forty: no UAR012 decision, no trig refusal and no 39-digit
+    // cut; such functions meet the refusal of floating point in an expression with the ARITHMETIC of the mainframe, as before.
+    for options in ["ARITHMETIC\"VSC2\"", "ARITHMETIC\"OSVS\""] {
+        for call in ["MEAN(1 2 4)", "SQRT(2)", "SIN(1)"] {
+            let procedure = format!("    COMPUTE N = FUNCTION {call} DISPLAY N");
+            for levels in [&[][..], &["UAR012=unguaranteed"][..]] {
+                let errors = lowered_under(levels, options, data, &procedure).map(|_| ()).unwrap_err();
+                assert!(errors.iter().any(|e| e.contains("floating point in an expression with the ARITHMETIC of the mainframe")), "{options} {call} {levels:?}: {errors:?}");
+                assert!(errors.iter().all(|e| !e.contains("UAR012") && !e.contains("39 digits") && !e.contains("COMP-2 (pzm")), "{options} {call} {levels:?}: {errors:?}");
+            }
+        }
+    }
+}
+
+/// Exact numeric functions whose result has more than 39 digits are not changed in this slice: the representation page
+/// reaches every integer and numeric function (HRLHLHCLANU038, pzm1742953020927), but no page tells the cut or a size
+/// error above 39 digits. FUNCTION SUM of eleven 38-digit items divided by 11 keeps the 38 nines.
+#[test]
+fn exact_functions_over_39_digits_are_unchanged() {
+    let data = "01 T.\n    05 V PIC 9(38) OCCURS 11.\n01 N PIC 9(38).\n01 I PIC 99.";
+    let procedure = concat!(
+        "    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 11\n",
+        "        MOVE ALL \"9\" TO V(I)\n",
+        "    END-PERFORM\n",
+        "    COMPUTE N = FUNCTION SUM(V(ALL)) / 11\n",
+        "    DISPLAY N",
+    );
+    for levels in [&[][..], &["UAR012=unguaranteed"][..]] {
+        let programs = lowered_under(levels, "", data, procedure).unwrap();
+        assert!(programs[0].unspecified_notices.iter().all(|n| n.code != "UAR012"), "{levels:?}");
+        assert_eq!(shown(Ok(programs)), format!("{}\n", "9".repeat(38)), "{levels:?}");
+    }
 }
 
 /// The representation of an integer or numeric function with ARITHMETIC"MF" is PIC SV9(39)ES9(4), computed in the

@@ -489,7 +489,7 @@ fn the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038() {
         "| `FUNCTION MEAN(1 2 4)` with ARITHMETIC\"MF\", default | refused (UAR012) | `     2.3333`, no setting |",
         "| `(1 - FUNCTION MEAN(0 0 1) * 3) * 10 ** 38` in `PIC 9V9(4)`, `UAR012=unguaranteed` | `10000` (1.0000, 38 threes) | `01000` (0.1000, 39 threes), also at default |",
         "| `(FUNCTION SQRT(2) - 1) * 10 ** 38 ROUNDED` in `PIC 9(38)`, `UAR012=unguaranteed` | `41421356237309504880168872420969807857` (40 digits) | `41421356237309504880168872420969807856` (39 digits) |",
-        "| `FUNCTION SIN(1)` with `UAR012=unguaranteed` | runs, shows `084147098480789650` in `PIC 9V9(17)` | refused at every level |",
+        "| `FUNCTION SIN(1)` without `ROUNDED` in `PIC 9V9(17)`, `UAR012=unguaranteed` | runs, shows `084147098480789650` | refused at every level |",
     ] {
         assert!(pages[0].contains(row), "the table line is missing: {row}");
     }
