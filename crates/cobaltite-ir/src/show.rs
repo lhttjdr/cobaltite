@@ -48,7 +48,14 @@ impl Display for Program {
         for (i, b) in self.blocks.iter().enumerate() {
             writeln!(f, "{i}:")?;
             for (o, _) in &b.operations {
-                writeln!(f, "    {o}")?;
+                write!(f, "    {o}")?;
+                // [MF] Only behind a REMAINDER within the program, which gives it another rule than that of the program.
+                if let Operation::Divide { of_stored, .. } = o {
+                    if *of_stored != self.rules.remainder_of_stored_quotient() {
+                        write!(f, " remainder of the {} quotient", if *of_stored { "stored" } else { "whole" })?;
+                    }
+                }
+                writeln!(f)?;
             }
             match &b.end {
                 End::Perform { first, last, then, .. } => {

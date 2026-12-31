@@ -200,6 +200,12 @@ trait Called: Executes {
         if OTHERS.contains(&function) {
             return wrong(format!("not supported: the call {function} of DL/I"));
         }
+        if matches!(kind, PcbKind::Database { .. }) && !matches!(function, "REPL" | "DLET") {
+            self.dli_mut().release(p);
+            if matches!(function, "GU" | "GHU" | "GN" | "GHN") {
+                self.dli_mut().loses_parent(p);
+            }
+        }
         let needs_area = |area: &Option<Given>| area.clone().ok_or_else(|| Problem::Text(format!("{function} needs an I/O area")));
         let mut used = None;
         let status = match (&kind, function) {
@@ -230,7 +236,8 @@ trait Called: Executes {
                     Err(s) => return self.call_ends(p, s, None),
                 };
                 if levels.is_empty() {
-                    return self.call_ends(p, *b"AJ", None);
+                    // "The ISRT call requires an SSA" (GC26-8739-05, p. 1020).
+                    return self.call_ends(p, *b"AH", None);
                 }
                 let first = levels.iter().position(|l| l.moved).unwrap_or(levels.len() - 1);
                 let d = &ims.databases[*database];

@@ -180,6 +180,8 @@ pub struct Program {
     pub name: String,
     /// [MF] The name which it has if names without quotation marks are in capitals with CASE, where that is another one: the point UCA082.
     pub name_in_capitals: Option<cobaltite_runtime::letters::InCapitals>,
+    /// [MF] The name of its file, by which a CALL finds it where nothing else has that name (`cobaltite_runtime::programs::by_file`).
+    pub file_name: Option<String>,
     /// The name as it is written, in upper case if the case does not count. That of a module
     /// can be cut.
     pub written_name: String,
@@ -204,7 +206,8 @@ pub struct Program {
     /// one, closes the files which this one has open (HRLHLHDRMF01U912). With EXTERNAL files it is refused.
     pub exit_closes_files: bool,
     /// SWITCH-TYPE"1" of Micro Focus: the switches it sets and tests are its own, see
-    /// [`Settings::own_switches`](cobaltite_rules::options::Settings::own_switches).
+    /// [`Settings::own_switches`](cobaltite_rules::options::Settings::own_switches). By the directive before the statements which use a
+    /// switch (`Lowerer::switch_kind`), as is `iso_switches`.
     pub own_switches: bool,
     /// SWITCH-TYPE"2" of Micro Focus: the switches of the run unit are shared, and a switch which a program that has
     /// ended since set is refused where a program called after that reads it (HRCDRHCDIR6V), see
@@ -782,7 +785,18 @@ pub enum Operation {
         unchecked: Unchecked,
     },
     /// DIVIDE with REMAINDER.
-    Divide { dividend: Expression, divisor: Expression, quotient: Store, remainder: Place, checked: bool, unchecked: Unchecked },
+    Divide {
+        dividend: Expression,
+        divisor: Expression,
+        quotient: Store,
+        remainder: Place,
+        /// The remainder is computed with the quotient as its item has it, see
+        /// [`Remainder::StoredQuotient`](cobaltite_rules::Remainder::StoredQuotient). [MF] REMAINDER can be between two statements ("$SET:
+        /// 任意", HRCDRHCDIR96), so it is not asked of the rules of the program.
+        of_stored: bool,
+        checked: bool,
+        unchecked: Unchecked,
+    },
     /// Goes to the standard input for a line, or gets the date or time.
     Accept { to: Place, from: Input },
     /// With `file` it writes to that of OUTDD, as many characters in a record as the number tells ([MF], HRCDRHCDIR4Z).
@@ -968,7 +982,14 @@ pub struct Store {
 impl Store {
     /// The bits for this target, from those `of` the statement.
     pub fn unchecked(&self, of: Unchecked) -> Unchecked {
-        if self.asks_sign_of_zero { Unchecked::new(of.bits() | Unchecked::SIGN_OF_ZERO) } else { of }
+        let mut bits = of.bits() | if self.asks_sign_of_zero { Unchecked::SIGN_OF_ZERO } else { 0 };
+        if bits & Unchecked::ADDS_SMALL_PACKED != 0 {
+            bits &= !Unchecked::ADDS_SMALL_PACKED;
+            if matches!(&*self.to.kind, Kind::Number(n) if matches!(n.repr, cobaltite_runtime::Repr::Packed | cobaltite_runtime::Repr::UnsignedPacked)) {
+                bits |= Unchecked::ADDS_SMALL;
+            }
+        }
+        Unchecked::new(bits)
     }
 }
 

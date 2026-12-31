@@ -1,0 +1,19 @@
+# kind	what	evidence
+reader	P1 every way a literal name comes into CobolFile: `grep -n "new CobolFile(\|super("` in crates/cobaltite-java/src: nine factories and KeyedFile, all through the private constructor; named and nameNow get names cut by Cobol.fileName; a routine by nameOfRoutine	crates/cobaltite-java/src/CobolFile.java:307 crates/cobaltite-java/src/KeyedFile.java:262 crates/cobaltite-java/src/Cobol.java:1822
+reader	P7 the second cut for LPT1 (isOnDisk) is not on this tree: T1298 is only in t1298 and delivery 308. Where both are joined, `Cobol.trimmedEnd(assigned)` in isOnDisk becomes `assigned`; the patch is selfcheck/T1318-logs/after-t1298.patch	selfcheck/T1318-logs/after-t1298.patch
+reader	a file which a description of the input places (`files`) is looked up by assigned, so its name is cut too; not in the design, a program of the test in both the interpreter and Java	crates/cobaltite-java/tests/files_and_calls.rs crates/cobaltite-java/src/CobolFile.java:2089
+reader	P12 the graph and check are slice c: not touched; P13 externals.rs compares the literals as written: left, FILES-1486, told in the guide and in design/files.md	crates/cobaltite-ir/src/externals.rs
+valid	P2 only space and x"00" at the end: " o.dat " and "a b " keep the others: FILES-1472 a to c	selfcheck/T1318-logs/tests.log
+valid	P5 P6 DISK FROM an item of spaces takes the name after SELECT; a literal beyond ASCII goes by to_open: FILES-1484 b and a	selfcheck/T1318-logs/tests.log
+valid	P7 "stdout ", z"stdout", ":CO: ", "LPT1 ": FILES-1462, 1489 run in Java. FILES-1371 is a row of check alone, on t1298: its n/a stays	selfcheck/T1318-logs/tests.log
+valid	P9 SORT USING and GIVING, DELETE FILE, VALUE OF FILE-ID, DISK, PRINTER, LINE ADVANCING FILE, LINE SEQUENTIAL, indexed, relative, EXTERNAL: FILES-1473 to 1478	selfcheck/T1318-logs/tests.log
+refusal	P4 only spaces, literal and z"  ": Micro Focus, IBM, ISO 1985 with the words of run, GnuCOBOL status 31; OPEN OUTPUT, OPEN INPUT, DELETE FILE, with and without FILE STATUS; no file is made: FILES-1465 a to i, 1467, 1470. Closes T1210. The remedy is a name: FILES-1460	selfcheck/T1318-logs/tests.log
+claim	P3 Hitachi: "o.dat ", "a b" and " e.dat" as with run, by cutAsWritten of main behind the constructor: FILES-1488 a to c; the words there are "its name is empty: it ends at the first space"	selfcheck/T1318-logs/tests.log
+claim	P8 dd_myf and DD_myf (Micro Focus), DD_myf (GnuCOBOL), DD_MYF (IBM) map the name; the message has (no.dat): FILES-1463, 1480	selfcheck/T1318-logs/tests.log
+claim	P10 pages as in the design which passed; "No web search" stands in the record	../../../koopa-rs-t1318/docs/evidence/README.md
+claim	P11 the guide: 35 with the old file, the record after mv -n, both files left where o.dat is there already; in run, compiled and Java, four dialects: spaces_at_the_end_of_a_file_name_as_the_guide_tells	selfcheck/T1318-logs/tests.log
+when	every dialect, no version, directive or platform; without the cut Java makes "o.dat  " (base column of the matrix)	selfcheck/T1318-matrix.tsv
+told	other-results.md (row and section), compatibility README (Java section), en, zh, ja; design/files.md; evidence. Searched "trailing", "at its end", "name of a file" in docs/using, docs/translation/java.md, compatibility: no other page told the old state	../../../koopa-rs-t1318/docs/using/other-results.md
+told	three_ways gives the programs of FILES-1488 the rules of hitachi-rules.toml, as their own test does	../../../koopa-rs-t1318/apps/cobaltite-cli/tests/three_ways/selection.rs
+control	by reading, no build: without the cut every row but 1484, 1486, 1488 is red in Java, as the base column of the matrix has it; without x"00": 1461, 1462b, 1467b; cut at the front too: 1472a; at the first space: 1472b	selfcheck/T1318-matrix.tsv
+question	cases.md: names with spaces at the end, a message with the name, two programs with one file, a name from an item: 1460 to 1489	selfcheck/T1318-matrix.tsv

@@ -1438,3 +1438,38 @@ fn data_flow_of_a_call_by_an_item_hrcdrhcdir1r_hrlhlhpdf804_hrclrhcall1b() {
         assert_eq!(routine("K", &format!("78 K VALUE '{name}'.")), of_literal, "{name} in a constant");
     }
 }
+
+/// CALLS-1661 (prcall and cycomp of Server Express 2.0; HRLHLHPDF804): what a program called by the name of its file does with an argument is known with both files,
+/// and to the data flow of the caller alone. Its own name counts before the name of a file.
+#[test]
+fn data_flow_of_a_call_by_its_file_prcall() {
+    let of = |name: &str, others: &[(&str, &str, &str)]| {
+        let main = model(&program("MAIN", "01 L PIC X.", "", &format!("CALL '{name}' USING A.")), Dialect::MicroFocus);
+        let units = |m: &Model| summarize(m).iter().map(|u| u.at(&|_| ())).collect::<Vec<_>>();
+        let mut files = vec![units(&main)];
+        for (file, own, does) in others {
+            let mut m = model(&program(own, P, " USING P", does), Dialect::MicroFocus);
+            m.programs[0].file_name = Some(file.to_string());
+            files.push(units(&m));
+        }
+        let done = calls::passed(&main, &calls::link_all(&files).1)[0][0].arguments[0];
+        done.map(|d| (d.reads, d.writes))
+    };
+    let (sets, reads) = ("MOVE 1 TO P.", "DISPLAY P.");
+    assert_eq!(of("FOO", &[("FOO", "BAR", sets)]), Some((false, true)));
+    assert_eq!(of("BAR", &[("FOO", "BAR", sets)]), Some((false, true)));
+    // A file whose basename is the PROGRAM-ID is there under one name, not two.
+    assert_eq!(of("FOO", &[("FOO", "FOO", sets)]), Some((false, true)));
+    assert_eq!(of("FOO", &[("foo", "FOO", sets)]), Some((false, true)));
+    assert_eq!(of("FOO", &[("FOO", "BAR", sets), ("OTHER", "FOO", reads)]), Some((true, false)));
+    // Two files with the name, and letters which are not those of the file.
+    assert_eq!(of("FOO", &[("FOO", "BAR", sets), ("FOO", "ZED", sets)]), None);
+    assert_eq!(of("FOO", &[("foo", "BAR", sets)]), None);
+    // The settled units of a file named as its program hold it once, so Linker::find finds it (CALLS-1661).
+    let units = |m: &Model| summarize(m).iter().map(|u| u.at(&|_| ())).collect::<Vec<_>>();
+    let main = model(&program("MAIN", "01 L PIC X.", "", "CALL 'FOO' USING A."), Dialect::MicroFocus);
+    let mut other = model(&program("FOO", P, " USING P", sets), Dialect::MicroFocus);
+    other.programs[0].file_name = Some("FOO".to_string());
+    let (_, settled) = calls::link_all(&[units(&main), units(&other)]);
+    assert_eq!(settled.get(&(false, "FOO".to_string())).map(Vec::len), Some(1));
+}

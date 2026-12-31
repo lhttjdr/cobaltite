@@ -1,0 +1,957 @@
+*> PIC X(n) COMP-5 with GnuCOBOL: the programs of cobc-3.2.txt, each a file of its own in the free format.
+*> --- move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move 65 to N display N
+move 258 to N
+if NR = x'0201' display 'le' else display 'be'.
+move 70000 to N display N
+move -1 to N display N
+move 1.5 to N display N
+stop run.
+
+*> --- sizes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 A pic x comp-5.
+01 B pic x(2) comp-5.
+01 C pic x(3) comp-5.
+01 D pic x(4) comp-5.
+01 E pic x(5) comp-5.
+01 F pic x(8) comp-5.
+procedure division.
+move 9 to A B C D E F
+display length of A length of B length of C length of D length of E length of F
+display A '/' B '/' C '/' D '/' E '/' F
+move 255 to A display A
+move 256 to A display A
+stop run.
+
+*> --- nine
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 A pic x(9) comp-5.
+procedure division.
+move 9 to A display A
+stop run.
+
+*> --- text
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 X pic x(3) value '12'.
+01 G. 05 GX pic x(2) value '12'.
+procedure division.
+move '12' to N display N
+move 'AB' to N display N
+move X to N display N
+move G to N display N
+stop run.
+
+*> --- figur
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move low-values to N display N
+move zero to N display N
+move spaces to N display N
+move high-values to N display N
+stop run.
+
+*> --- high
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move high-values to N display N
+stop run.
+
+*> --- spaces
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move spaces to N display N
+stop run.
+
+*> --- out
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 X pic x(8).
+01 E pic zzzz9.
+01 D pic 9(3).
+procedure division.
+move 65 to N
+move N to X display X '.'
+move N to E display E
+move N to D display D
+move 1234 to N move N to D display D
+stop run.
+
+*> --- arith
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 M pic x(4) comp-5.
+01 E pic z(9)9.
+procedure division.
+move 5 to N M
+add 1 to N subtract 2 from M multiply 3 by N divide 2 into N
+compute E = N * M display N '/' M '/' E
+add N M giving E display E
+stop run.
+
+*> --- sizeerr
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move 65535 to N
+add 1 to N on size error display 'se' not on size error display 'ok' end-add
+display N
+add 1 to N display N
+stop run.
+
+*> --- corr
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 G1.
+05 A pic x(2) comp-5.
+05 T pic 99 value 7.
+01 G2.
+05 A pic x(2) comp-5.
+05 T pic 99 value 1.
+procedure division.
+move 5 to A of G1 move 2 to A of G2
+add corresponding G1 to G2 display A of G2 '/' T of G2
+subtract corresponding G1 from G2 display A of G2 '/' T of G2
+move corresponding G1 to G2 display A of G2
+stop run.
+
+*> --- compare
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 K pic 9(3) value 65.
+procedure division.
+move 65 to N
+if N = 65 display 'a'.
+if N > 9 display 'b'.
+if N = K display 'c'.
+if N positive display 'd'.
+if N = zero display 'e' else display 'f'.
+stop run.
+
+*> --- comptext
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move 65 to N
+if N = 'A' display 'y' else display 'n'.
+if N = '65' display 'y' else display 'n'.
+stop run.
+
+*> --- class
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move 65 to N
+if N numeric display 'num' else display 'non'.
+stop run.
+
+*> --- alpha
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move 65 to N
+if N alphabetic display 'alp' else display 'non'.
+stop run.
+
+*> --- init
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 G. 05 A pic x(2) comp-5. 05 B pic x(2).
+procedure division.
+move 9 to N A move 'zz' to B
+initialize N display N
+initialize G display A '/' B '.'
+initialize G replacing numeric data by 4 display A
+stop run.
+
+*> --- initalnum
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 G. 05 A pic x(2) comp-5. 05 B pic x(2).
+procedure division.
+move 9 to A move 'zz' to B
+initialize G replacing alphanumeric data by 'q' display A '/' B '.'
+stop run.
+
+*> --- times
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 T value '11111'. 05 TT pic 9 occurs 5.
+procedure division.
+move 3 to N
+perform N times display 't' end-perform
+move 7 to TT (N) display T
+perform varying N from 1 by 1 until N > 2 display N end-perform
+move 2 to N
+go to A B depending on N.
+A. display 'a'.
+B. display 'b'.
+stop run.
+
+*> --- odo
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 T. 05 TT pic x occurs 1 to 5 depending on N.
+procedure division.
+move 3 to N move all 'q' to T display T '.' length of T
+stop run.
+
+*> --- value
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5 value 5.
+01 Z pic x(2) comp-5 value zero.
+procedure division.
+display N '/' Z
+stop run.
+
+*> --- novalue
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+procedure division.
+display N
+stop run.
+
+*> --- valuetext
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5 value 'AB'.
+procedure division.
+display N
+stop run.
+
+*> --- cond
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+88 C5 value 5.
+88 C6 value 6 thru 9.
+procedure division.
+move 5 to N if C5 display '5'.
+move 7 to N if C6 display '6'.
+set C5 to true display N
+stop run.
+
+*> --- accept
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+accept N display N
+set N up by 1 display N
+stop run.
+
+*> --- tally
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 X pic x(5) value 'aabaa'.
+procedure division.
+move 1 to N
+inspect X tallying N for all 'a' display N
+stop run.
+
+*> --- string
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 X pic x(8) value spaces.
+01 Q pic x(2) comp-5 value 1.
+procedure division.
+move 65 to N
+string N delimited by size '.' delimited by size into X with pointer Q
+display X '/' Q
+stop run.
+
+*> --- unstr
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 X pic x(5) value '12,34'.
+01 M pic x(2) comp-5.
+01 C pic x(2) comp-5.
+procedure division.
+unstring X delimited by ',' into N count in C M
+display N '/' M '/' C
+stop run.
+
+*> --- refmod
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move 65 to N display N (1:1)
+stop run.
+
+*> --- func
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 M pic x(4) comp-5.
+procedure division.
+move 65 to N move 3 to M
+display function max (N M)
+display function mod (N M)
+display function length (N)
+stop run.
+
+*> --- evaluate
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move 5 to N
+evaluate N when 4 display '4' when 5 display '5' end-evaluate
+evaluate true when N > 3 display 'g' end-evaluate
+stop run.
+
+*> --- ret
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move 5 to N
+move N to return-code
+stop run.
+
+*> --- callref
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move 513 to N call 'S' using N display N
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 L pic x(2) comp-5.
+procedure division using L.
+display L
+add 1 to L
+goback.
+end program S.
+
+*> --- callref9
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move 513 to N call 'S' using N display N
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 L pic 9(4) comp-5.
+procedure division using L.
+display L
+add 1 to L
+goback.
+end program S.
+
+*> --- callval
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(4) comp-5.
+procedure division.
+move 513 to N call 'S' using by value N display N
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 L pic x(4) comp-5.
+procedure division using by value L.
+display L
+add 1 to L
+goback.
+end program S.
+
+*> --- group
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 G comp-5.
+05 A pic x(2).
+05 B pic 9(4).
+procedure division.
+move 65 to A B display A '/' B '/' length of G
+stop run.
+
+*> --- sort
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 T.
+05 E occurs 3.
+10 K pic x(2) comp-5.
+procedure division.
+move 256 to K (1) move 3 to K (2) move 200 to K (3)
+sort E ascending key K
+display K (1) '/' K (2) '/' K (3)
+stop run.
+
+*> --- ident
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 P pic x(2) comp-5.
+procedure division.
+move 65 to N move N to P display P
+move 5 to P if N > P display 'g'.
+if N not = P display 'x'.
+stop run.
+
+*> --- mv
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+88 C5 value 5.
+01 NR redefines N pic x(2).
+01 K pic 9(5) value 0.
+01 H pic x(4).
+procedure division.
+move 65 to N display N
+move 258 to N display function hex-of (NR)
+stop run.
+
+*> --- ln
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+88 C5 value 5.
+01 NR redefines N pic x(2).
+01 K pic 9(5) value 0.
+01 H pic x(4).
+procedure division.
+display length of N
+stop run.
+
+*> --- ar
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+88 C5 value 5.
+01 NR redefines N pic x(2).
+01 K pic 9(5) value 0.
+01 H pic x(4).
+procedure division.
+move 5 to N
+add 1 to N display N
+stop run.
+
+*> --- cm
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+88 C5 value 5.
+01 NR redefines N pic x(2).
+01 K pic 9(5) value 0.
+01 H pic x(4).
+procedure division.
+move 5 to N
+if N = 5 display 'y' else display 'n'.
+if N > 10 display 'gt' else display 'le'.
+if C5 display 'c'.
+stop run.
+
+*> --- level-88-out
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+88 C5 value 5.
+01 NR redefines N pic x(2).
+01 K pic 9(5) value 0.
+01 H pic x(4).
+procedure division.
+move 5 to N move N to K display K
+stop run.
+
+*> --- tx
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+88 C5 value 'AB'.
+procedure division.
+move 'AB' to N display N
+if C5 display 'c'.
+stop run.
+
+*> --- x3
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(3) comp-5.
+88 C5 value 5.
+procedure division.
+display length of N
+stop run.
+
+*> --- noarith
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 G.
+05 N pic x(2) comp-5.
+88 C5 value 5.
+05 M pic x(2) comp-5.
+01 R redefines G pic x(4).
+procedure division.
+move 5 to N M display N '/' M
+display function hex-of (R)
+stop run.
+
+*> --- redef
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 M redefines N pic x(2) comp-5.
+procedure division.
+move 5 to N display M
+stop run.
+
+*> --- occ
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 G.
+05 N pic x(2) comp-5 occurs 2.
+procedure division.
+move 5 to N (1) display N (1)
+stop run.
+
+*> --- just
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5 justified.
+procedure division.
+move 5 to N display N
+stop run.
+
+*> --- sync
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 G.
+05 A pic x.
+05 N pic x(2) comp-5 sync.
+procedure division.
+move 5 to N display N '/' length of G
+stop run.
+
+*> --- bwz
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5 blank when zero.
+procedure division.
+move 0 to N display N
+stop run.
+
+*> --- x66
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 G.
+05 N pic x(2) comp-5.
+66 S renames N.
+procedure division.
+move 5 to N display S
+add 1 to S display N
+stop run.
+
+*> --- ext
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5 external.
+procedure division.
+move 5 to N display N
+stop run.
+
+*> --- xx
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic xx comp-5.
+01 A pic a(2) comp-5.
+procedure division.
+move 5 to N display N
+stop run.
+
+*> --- xx2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic xx comp-5.
+procedure division.
+move 5 to N display N
+stop run.
+
+*> --- strinto
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+procedure division.
+string '12' delimited by size into N display N
+stop run.
+
+*> --- inspn
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+procedure division.
+move 65 to N inspect N replacing all 'A' by 'B' display N
+stop run.
+
+*> --- conv
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 X pic x(4).
+procedure division.
+move 65 to N move function trim (N) to X display X
+stop run.
+
+*> --- num78
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 X pic s9(4) comp-3.
+01 F comp-2.
+procedure division.
+move 65 to N move N to X F display X '/' F
+move X to N display N
+compute N = F * 2 display N
+stop run.
+
+*> --- c1
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move 'AB' to NR
+if N alphabetic display 'alp' else display 'non'.
+if N numeric display 'num' else display 'non'.
+if N alphabetic-upper display 'alp' else display 'non'.
+if N not numeric display 'nn' else display 'n'.
+stop run.
+
+*> --- c2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move high-values to NR
+if N numeric display 'num' else display 'non'.
+if N alphabetic display 'alp' else display 'non'.
+stop run.
+
+*> --- c3
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move spaces to NR
+if N numeric display 'num' else display 'non'.
+if N alphabetic display 'alp' else display 'non'.
+stop run.
+
+*> --- c4
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic 9(4) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move spaces to NR
+if N numeric display 'num' else display 'non'.
+if N alphabetic display 'alp' else display 'non'.
+stop run.
+
+*> --- g88
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 G comp-5.
+05 N pic x(2).
+88 C5 value 5.
+05 M pic x(2).
+procedure division.
+move 5 to N M display N '/' M
+stop run.
+
+*> --- td
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 T1 pic x(2) comp-5 is typedef.
+01 N usage T1.
+procedure division.
+move 5 to N display N
+stop run.
+
+*> --- init88
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+88 C5 value 5.
+procedure division.
+initialize N display function hex-of (N)
+stop run.
+
+*> --- val88
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5 value 5.
+88 C5 value 5.
+procedure division.
+display N
+stop run.
+
+*> --- corr88
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 G. 05 N pic x(2) comp-5.
+88 C5 value 5.
+05 M pic 9 value 1.
+01 H. 05 N pic x(2) comp-5. 05 M pic 9 value 2.
+procedure division.
+move 5 to N of H
+add corresponding G to H display N of H M of H
+stop run.
+
+*> --- cpx
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-x.
+88 C5 value 5.
+01 M pic x(2) comp-x.
+procedure division.
+move 5 to N M display N '/' M
+stop run.
+
+*> --- remedies
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 X pic x(5).
+01 E pic 9(4).
+procedure division.
+move high-values to NR display N
+move low-values to NR display N
+move 65 to N display NR (1:1)
+if NR (1:1) = 'A' display 'y'.
+if N = 65 display 'eq'.
+string '12' delimited by size into NR display N
+move 65 to N inspect NR replacing all 'A' by 'B' display N
+move 65 to N move N to E string E delimited by size into X display X
+stop run.
+
+*> --- classname
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+class VOW is 'A' 'B'.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move 'AB' to NR
+if N VOW display 'v' else display 'n'.
+move 65 to N if N VOW display 'v' else display 'n'.
+stop run.
+
+*> --- syserr
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 N pic x(2) comp-5.
+procedure division.
+move 65 to N display N upon syserr.
+stop run.

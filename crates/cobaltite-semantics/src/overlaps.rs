@@ -71,11 +71,9 @@ fn shared(p: &Program, family: Overlapping, statement: &str, node: &Rc<Tree>, us
         }
         // FROM, and the record which is written. Not what else is named: the lines of ADVANCING, KEY.
         "writeStatement" | "rewriteStatement" | "releaseStatement" => {
-            let children = node.children();
-            let word = children.iter().position(|c| !c.is_node() && c.text().eq_ignore_ascii_case("FROM"));
-            let from = word.and_then(|w| children[w + 1..].iter().find(|c| c.is_node())).filter(|c| c.is_node_named("identifier"));
+            let from = crate::into::from_phrase(node).filter(|c| c.is_node_named("identifier"));
             let within = |part: Option<&Rc<Tree>>| named.iter().copied().filter(|u| part.is_some_and(|n| is_within(&u.node, n))).collect::<Vec<_>>();
-            (within(from), within(node.child_named("recordName").as_ref()))
+            (within(from.as_ref()), within(node.child_named("recordName").as_ref()))
         }
         // Two counters of INSPECT are no pair, nor for Micro Focus two items which get the result of an arithmetic statement
         // (HRLHLHDPF60RU032). For IBM all operands of that are (p. 326).

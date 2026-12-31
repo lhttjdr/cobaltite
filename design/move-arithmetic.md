@@ -61,7 +61,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 5. With `TRUNC"ACU"` a `COMP-5` receiver gets its number through a packed temporary, which cuts it to the picture (`cut_numbers`). **The receiver behind the temporary is the one that `URR061` asks for**: `cut_numbers` keeps which place each temporary stands for, and `check_shared` of `ir/src/shared.rs` puts that place into the operation before it makes the pairs, so the sender is held against it as without the directive (`MOVE S2 TO S` with S2 REDEFINES S is refused, FILES-1267). The move from the temporary to the item has no pair. An item moved to itself stays allowed, as the two are one item of one kind. `MOVE`, `MOVE CORRESPONDING`, `INTO` and `FROM` have the one function, so all four are asked.
    - **A group is not cut.** A group on either side makes it a move of bytes (3), so `cut_comp_5` and `cut_numbers` get the sender and leave its receivers as they are (`is_group_of`). Through the packed number its characters would be no number, and the run would stop (FILES-1340).
    - **One entry for other implicit moves**: `move_checked(from, to, s)` in `ir/src/statements.rs` is `check_moved`, then `move_to_all`: the guard of `HOST-NUMMOVE`, the cut and `URR061`. The end of `move_one` and `move_into` of `files.rs` call it. A statement which stores by the rules of `MOVE` and has a place and an operand calls it in place of `move_to`; it does not ask the table of kinds, which is `can_move` of the check.
-   - **Java has the packed number as a local variable.** `declare_number_for_return_code` of `java/src/sections.rs` takes the places of the cut too: no item, storage of the program, packed, and the rule `run.comp-5-moves = "picture"`. One predicate says it, now the closure `is_cut` in `refuse_unheld` (`java/src/held.rs`). `declare_temporaries` declares it before the `Move` or `Compute` which fills it, with the type for `storage(n)`: the digits alone where the picture has `P`, for which `field_type` has none. `stored` cuts to the digits, with the decimals of the picture, and keeps the sign. The `Move` behind it reads the variable as any packed number; its value fits the bytes of the item, so `storing a large number in …, which is COMP-5` is not reached.
+   - **Java has the packed number as a local variable.** `declare_number_for_return_code` of `java/src/sections.rs` takes the places of the cut too: no item, storage of the program, packed, and the rule `run.comp-5-moves = "picture"`. One predicate says it, `is_cut_number` of `Translator` (`java/src/sections.rs`). `declare_temporaries` declares it before the `Move` or `Compute` which fills it, with the type for `storage(n)`: the digits alone where the picture has `P`, for which `field_type` has none. `stored` cuts to the digits, with the decimals of the picture, and keeps the sign. The `Move` behind it reads the variable as any packed number; its value fits the bytes of the item, so `storing a large number in …, which is COMP-5` is not reached.
      - `move_statement`, `moves_of_into` and `write` of `java/src/files.rs` each declare before the operation. An operation is written in its place, so a loop and a branch have a declaration of their own, and a second statement gets another name (`names.add`).
      - Receivers in turn need nothing more: the lowering gives one operation for each. No variable is read in a lambda: those ask where a sender or receiver lies (`numberIfThere`, `ifThere`), and it lies nowhere.
      - The refusal in `places.rs` and its part in `refuse_unheld` go. None of the kinds is refused in its place.
@@ -88,6 +88,78 @@ Check, lint and graph:
 
 - `check --for run,compile,java` tells the refusal of the subscript ALL, for each command, as it lowers the program as they do. `check` alone and `lint` say nothing of it and end with 0: they tell what is wrong in the source, not what is not yet done. The graph has the same nodes and uses as for a comparison with one element (`check_for.rs::a_refused_comparison_with_all_gnucobol`).
 - What depends on the contents, a digit in the half byte, none of them tells: they read no contents (`check_for.rs::contents_of_an_unused_half_byte_are_not_told_uar020_uar027`).
+
+### A single integer added to a binary item, for GnuCOBOL
+
+cobc 3.2 adds one small integer to a binary item in its bits: `SUBTRACT 1 FROM N` with `N PIC 9(4) COMP-5` and 0 gives 65535, and not 1. All of it is measured, with 82 kinds of receiver, 160 statements and ten `-std` ([receivers](probes/gc-add-below-zero/receivers.txt), [operands and places](probes/gc-add-below-zero/cobc-3.2.txt)).
+
+**One integer** is: a literal without a decimal point from -2147483648 to 2147483647 (for `SUBTRACT` from -2147483647), a constant of level 78, `LENGTH OF`, `FUNCTION LENGTH` and `BYTE-LENGTH`; an item without decimals and `P` of up to 9 digits, or binary of up to 4 bytes, `INDEX` too. Several literals count as their sum, and an item with the literal 0 behind it as the item; not with `-std=acu` and `realia`, where these are two operands. Not one integer: 10 digits, 8 bytes, decimals, `P`, `COMP-1`, `COMP-2`, 0 before an item, any other function. The figurative constant `ZERO` alone counts as the literal 0, with its rules (NUM-772).
+
+**Two rules**, for each receiver by itself:
+
+| Rule | Statement | Receiver | Phrases |
+| --- | --- | --- | --- |
+| 1. The sum is made in the bits of the receiver | `ADD`, `SUBTRACT` of one integer, both with `CORRESPONDING`, `SET UP BY`, `DOWN BY` | an integer in binary which is not cut to its picture: `COMP-5`, `BINARY-CHAR` to `BINARY-DOUBLE`, `INDEX`; `COMP`, `COMP-4`, `BINARY` where `run.binary` is `"bytes"` | none. Not `ON SIZE ERROR`, not `ROUNDED`, and not `NOT ON SIZE ERROR` alone, see below |
+| 1a. The same | the step of `PERFORM VARYING` with one integer | the same, and `COMP`, `COMP-4`, `BINARY` which is cut too | |
+| 2. The integer counts as a signed number of 32 bits: 4000000000 in four bytes without a sign is -294967296 | as 1 | every receiver, also with decimals, zoned, `COMP-6`, `COMP-1`, `COMP-2` and packed up to 9 digits; not a binary one which is cut, and not a packed one of 10 or more digits, see below | as 1 |
+
+Everything else stores the absolute value in an item without a sign, as before: `COMPUTE`, `GIVING`, `MULTIPLY`, `DIVIDE`, `MOVE`, two operands, `ON SIZE ERROR`, `ROUNDED`.
+
+**`NOT ON SIZE ERROR` alone** leaves every statement as it is today: `SUBTRACT 1 FROM N` with 0 gives 1. That is right for `COMP`, `COMP-4` and `BINARY`; for `COMP-5`, `BINARY-CHAR` and the like cobc stores the bits (65535), and a result which is too large with its last bytes, in every arithmetic statement: not yet ([measured](probes/gc-add-below-zero/not-alone.txt)).
+
+**What is cut is a rule of each dialect, for `COMP` and for `COMP-5` apart:**
+
+| `-std` | rule set | `COMP`, `COMP-4`, `BINARY` | `COMP-5` |
+| --- | --- | --- | --- |
+| `default`, `acu`, `rm` | `GC`, `GC+ACU`, `GC+RM` | cut | not cut |
+| `cobol2002`, `cobol2014` | `GC` | cut | no word there |
+| `mf`, `ibm` | `GC+MF`, `GC+IBM` | not cut | not cut |
+| `mvs`, `realia` | `GC+MVS` | not cut | not cut |
+| `bs2000` | `GC+BS2000`, see below | cut | not cut |
+| `gcos` | `GC+GCOS`, no rules to run | `COMP` is packed, the others cut | packed |
+| `cobol85`, `xopen` | `GC+COBOL85`, no rules to run | cut | not there |
+
+**`GC+BS2000` is a rule set of its own**: `SUBTRACT 1 FROM` a `COMP` item with 0 gives 1 with `-std=bs2000`, and 65535 with `GC+MVS`.
+
+- `rules/GC+BS2000.toml` is `GC+MVS.toml` with two other values: `run.binary = "picture"`, and `run.performs-left = "stay-active-with-one-count"`, as with `-std=default`. The evidence of both is `measured`. All else is what cobc shows for both: sizes, data without a value, `DISPLAY` with the digits of the bytes, `MOVE` of decimals, names of files (40 programs, [bs2000](probes/gc-add-below-zero/bs2000.txt)).
+- `GC+MVS` keeps its values, for `mvs` and `realia`; its first lines no longer name `bs2000`.
+- The name goes into `BUILT_IN` of `lib.rs`, the lists of `tests/files.rs` (the one of `performs-left` with the sets that stay with one count) and `rules_of` in `compare_cobc.rs`, which takes `bs2000` out of the line of `mvs`.
+- `docs/dialects/gnucobol-layout.md`, en, zh, ja: a row of its own, `GC,GC+BS2000`, with the layout of `mvs`; and the sentence on the sets which run.
+
+**A difference which stays.** A packed item (`COMP-3`) of 10 or more digits and an operand in four bytes without a sign: `SUBTRACT D FROM N`, 5 less 1, gives 4294967300 with cobc, and an operand above 2147483647 leaves the item as it was with a phrase or `ROUNDED`, for `COMP-6` too. Here the sum is the arithmetically right one, 4 (NUM-758). It is in the list of what differs from cobc.
+
+How it is reached:
+
+1. `adds_to_half` in `statements.rs` of the lowering becomes `adds_single_integer`: the bits `ADDS_SINGLE` and `ADDS_SMALL`, set where `unused_half` is `LeftOut`, which is GnuCOBOL. New in it: -2147483648; `BYTE-LENGTH`; the literal 0 behind an item; the two dialects which do not add literals together (`run.literals-of-add = "apart"`, in `GC+ACU`; `realia` has the set of `mvs` and stays with the others, see Known limits); an item with `P` counts only for a packed receiver, whose rule stays. `SET UP BY`, `PERFORM VARYING` and `CORRESPONDING` go through the same function; the step of `VARYING` has a bit `STEPS` for rule 1a.
+2. `store_result` in the runtime asks `Number::add_in_bits` before `add_with_half`. It answers for `ADDS_SMALL` without `ROUNDED`, and only where the statement has no phrase, not even `NOT ON SIZE ERROR` alone:
+   - the amount is the sum less what the item has, taken as a signed number of 32 bits (rule 2);
+   - a receiver of rule 1 gets its old bits and the amount, modulo its bytes;
+   - with `STEPS` (rule 1a) so does a binary one which is cut;
+   - otherwise a binary one which is cut, and a packed one of 10 or more digits, give no answer; nor does a packed one whose unused half byte is not zero (`add_with_half` has that case);
+   - any other gets the sum with that amount, stored as before.
+3. Compiled programs call `cbl_store` for a `Compute` with `ADDS_SMALL` and a receiver without a sign, or an operand of 4 bytes without one; the inline form is for the others, whose bits are the same.
+4. Java: `numbers.rs` has `Math.abs` where a number loses its sign. Under rule 1 it is `(value & mask)`, for 8 bytes `Cobol.lowestBits`; under rule 2 an operand of 4 bytes without a sign is cast to `int` first. The note says `a number below zero becomes a large one here`.
+
+`Repr::Wrapped`, which is Micro Focus, does this in every statement and does not come here. `COMP-X` of GnuCOBOL is refused: not yet; cobc has it as `COMP-5` in both rules.
+
+**Further results of the same work:**
+
+- `DISPLAY` of a cut `BINARY` item whose bytes hold more than its picture shows the last digits of its picture, as cobc 3.2: `PIC 9(4) COMP` with 123456 shows 3456, with 65535 shows 5535, with 4000000000 shows 0000 (NUM-774). Its decimals are those of the picture, also where the value has fewer: 0.07 in `S9(2)V9(3)` shows +00.070 (NUM-777). With `GC`, `GC+ACU` and `GC+MF` (`unused-half-byte = "left-out"` in the runtime); `GC+IBM`, `GC+MVS`, `GC+BS2000` and `GC+RM` show the digits of the bytes, 65535; Micro Focus keeps what its bytes hold under USQ097=unguaranteed (`sql::arithmetic_with_what_binary_items_hold`).
+- `JSON GENERATE` and `XML GENERATE` of a `COMP-5` item whose bytes hold more than its picture write only the digits of its picture (5535 for 65535), for GnuCOBOL, IBM and ISO 1985 (NUM-771); Java does too.
+- The figurative constant `ZERO` in `ADD`, `SUBTRACT`, `SET ... UP BY` counts as the literal 0 alone, with the rules of one integer and of the unused half byte of a packed receiver that literal 0 has (NUM-772): without a phrase the half byte stays, and with ON SIZE ERROR or NOT ON SIZE ERROR alone a digit there is a size error.
+- `COMP-1` and `COMP-2` DISPLAY show the exponent without a leading zero (E+8, E-6) for GnuCOBOL and ISO 1985, as cobc 3.2 (NUM-751, NUM-776).
+
+Programs which change, for [other results](../docs/using/other-results.md), GnuCOBOL alone:
+
+| Who | An earlier Cobaltite | Now | What to do |
+| --- | --- | --- | --- |
+| A counter without a sign which is counted below zero: `COMP-5`, `BINARY-SHORT UNSIGNED` and the like; `COMP` with `GC+MF`, `GC+IBM`, `GC+MVS`; `COMP` of any set in `PERFORM VARYING` | It held 1. A loop which waits for a number above its start never ended | 65535, as with cobc; the loop ends | `COMPUTE N = N - 1` keeps the old result; or describe the item with `S` |
+| `PERFORM VARYING N` which counts upward to the largest number of the picture: `UNTIL N > 99`, `N PIC 99 COMP`; the same for `COMP-4` and `BINARY`, with `GC`, `GC+ACU` and `GC+RM` | 0 came after 99, and the loop never ended | N is 100 and the loop ends, as with cobc. `N` keeps 100, which its picture does not have; `DISPLAY` shows 00 with `GC`, 00100 with `GC+RM` and `GC+BS2000`, a `MOVE` to a larger item gives 100 | Nothing |
+| `-std=bs2000`, for which `GC,GC+MVS` was the advice | `COMP` past its picture kept its bytes, and `PERFORM` ended as on the mainframe | `GC,GC+BS2000` cuts `COMP` and has the `PERFORM` of `-std=default`, as cobc. With `GC,GC+MVS` a `COMP` item counted below zero holds 65535 now | Write `GC,GC+BS2000` |
+| An operand of four bytes without a sign, above 2147483647, in `ADD` or `SUBTRACT` | The number itself | The number less 4294967296, as with cobc | `COMPUTE`, or an operand of `PIC 9(10)` |
+| `DISPLAY` of a `COMP`, `COMP-4` or `BINARY` item whose bytes hold more than its picture, with `GC` and `GC+ACU` | All digits of its bytes | The last digits of its picture, as with cobc (NUM-774) | Use a larger picture or `MOVE` to `9(6)` |
+| `JSON GENERATE` and `XML GENERATE` of a `COMP-5` item whose bytes hold more than its picture, GnuCOBOL, IBM and ISO 1985 | All digits of its bytes | The digits of its picture (5535 for 65535), in Java too (NUM-771) | Use a larger picture |
+| `COMP-1` or `COMP-2` DISPLAY with an exponent below 10, GnuCOBOL and ISO 1985 | `1.2345679E+08` | `1.2345679E+8`, as with cobc (NUM-751, NUM-776) | Nothing, or change a record or comparison |
 
 ## Decisions
 
@@ -170,6 +242,11 @@ Check, lint and graph:
 Java refuses, before it translates: NOTRUNC binary items, the signs of SIGN"EBCDIC", changing some digits of a number, a currency string. Compiled programs refuse SPZERO, and Java does too.
 
 ## Known limits
+
+- `-std=realia` does not add literals side by side together before it adds them to the item; it has the rule set `GC+MVS`, which does: not yet.
+- `NOT ON SIZE ERROR` alone with `COMP-5`, `BINARY-CHAR` and the like: not yet, see [there](#a-single-integer-added-to-a-binary-item-for-gnucobol).
+- `SUBTRACT -2147483648 FROM N` takes that number away in cobc, whose sign cannot be turned in 32 bits; here it is added, by arithmetic.
+- `ADD` or `SUBTRACT` of two operands to an item with decimals or in floating point changes nothing with `-std=ibm` and `mvs` in cobc 3.2; here the sum is added.
 
 - The same of INTO, where the READ or RETURN sets what numbers the element (HRLHLHPDFB02, HRLHLHPDFB04; IBM p. 453 and 459): checked where every element is within the record (FILES-548 to 551), else not.
 - SET, ACCEPT, JSON and XML statements of IBM (p. 327) are not checked for operands which share storage.

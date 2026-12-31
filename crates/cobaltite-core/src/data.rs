@@ -215,10 +215,13 @@ pub enum Tag {
     CUT_OFF,
     // A word which REPLACE or REPLACING wrote over text of a copybook of COPY. Its place and `Replaced` can be those of the operand; Pro*COBOL does not read it, as it reads no copybook (Programmer's Guide 26, 2.2.8, GUID-0499C071).
     OVER_COPYBOOK,
+    // On the indicator of a debugging line: an EXEC SQL INCLUDE of that line was carried out, which leaves nothing else there, so it is
+    // known that the line was program text.
+    INCLUDED_HERE,
 }
 
 impl Tag {
-    pub const ALL: [Tag; 26] = [
+    pub const ALL: [Tag; 27] = [
         Tag::PROGRAM_TEXT_AREA,
         Tag::COMMENT,
         Tag::SKIPPED,
@@ -245,6 +248,7 @@ impl Tag {
         Tag::KEPT_DOUBLE_BYTE_SPACES,
         Tag::CUT_OFF,
         Tag::OVER_COPYBOOK,
+        Tag::INCLUDED_HERE,
     ];
 
     pub fn name(self) -> &'static str {
@@ -275,6 +279,7 @@ impl Tag {
             Tag::KEPT_DOUBLE_BYTE_SPACES => "KEPT_DOUBLE_BYTE_SPACES",
             Tag::CUT_OFF => "CUT_OFF",
             Tag::OVER_COPYBOOK => "OVER_COPYBOOK",
+            Tag::INCLUDED_HERE => "INCLUDED_HERE",
         }
     }
 

@@ -1,0 +1,10 @@
+    Finished `dev` profile [optimized] target(s) in 0.10s
+HEAD is now at c377f0b92 Ledger: delivery 306 pushed and closed; study of T1306; precheck of logs
+   Compiling cobaltite-cli v0.1.0 (/tmp/w306/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 1m 05s
+big /home/ubuntu/t/w306/debug/cobaltite: 16.573 16.609 16.676
+big /tmp/new307: 16.605 16.556 16.572
+bigclass /home/ubuntu/t/w306/debug/cobaltite: 5.644 5.635 5.682
+bigclass /tmp/new307: 5.674 5.681 5.678
+ 11:22:54 up 25 min,  1 user,  load average: 1.95, 15.01, 15.52
+pool-run: sccache: Compile requests 150 Cache hits 77 Cache misses 35 Non-cacheable calls 33 

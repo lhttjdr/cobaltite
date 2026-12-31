@@ -1,0 +1,10 @@
+pool-run: waiting, place 4: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1268-2b, t1156, t1268-2
+pool-run: waiting, place 3: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1156, t1268-2
+pool-run: waiting, place 4: 1 machine drained, 1 machine full, 1 machine held for b308; before it: b308des, t1156, t1268-2
+pool-run: waiting, place 2: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1268-2
+pool-run: took i-00c948de407cf26f3: emptiest of 1: load 71 of 96, 4 runs
+commit   ok        1 s
+text     ok       11 s
+check    ok        1 s
+clippy   ok       30 s
+rules    ok       16 s

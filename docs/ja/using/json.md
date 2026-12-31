@@ -214,6 +214,7 @@
 | `check.calls.missing` | 使われるのに渡されない、または OMITTED のパラメーター |
 | `check.calls.passing` | BY REFERENCE が要るところの BY VALUE、またはその逆 |
 | `check.calls.size` | パラメーターより短い引数 |
+| `check.calls.parameter` | パラメーターが別のプログラムの項目であるため、引数に何をするか分からない |
 | `check.calls.numbers` | 形式、小数部、バイト順がパラメーターと違う数の引数 |
 | `check.calls.routine` | コンパイラのライブラリのルーチンの、そのページが認めない呼び出し |
 | `check.calls.literal` | コンパイラーが受け付けないか、そのようには渡さない定数の引数 |

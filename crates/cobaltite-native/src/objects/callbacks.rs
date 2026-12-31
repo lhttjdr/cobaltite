@@ -277,9 +277,16 @@ impl Ctx {
             // As a CALL without a phrase.
             let by = cobaltite_runtime::programs::By::Call;
             self.settles(program as u32, &cobaltite_runtime::letters::Wanted { name: message, in_capitals: None, by, is_dynamic: true }, false);
-            let Some(id) = self.find_program(program as u32, by, message, true) else {
+            use cobaltite_runtime::programs::ByName;
+            let (found, name) = match self.find_program(program as u32, by, message, true) {
+                Some(id) => (Some(id), ByName::Own),
+                None => (self.found_by_file(program as u32, message, true)?, ByName::File),
+            };
+            let Some(id) = found else {
                 return wrong(format!("not supported: \"invoke\" of an entryCallback for {message:?}, which is not a program of this run"));
             };
+            self.has_one_name(program as u32, id, "CALL", name);
+            self.there_by[id] = Some(name);
             self.check_addresses(id, parameters.len(), which)?;
             return self.left_call(id, parameters);
         };

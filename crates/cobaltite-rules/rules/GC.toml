@@ -72,6 +72,8 @@ call-conventions = ["STATIC", "STDCALL", "C", "PASCAL", "EXTERN"]
 alphabets = ["NATIVE", "STANDARD-1", "STANDARD-2", "ASCII", "EBCDIC"]
 
 [types]
+# PIC X(n) COMP-5 is a number of m digits (2, 4, 7, 9, 12, 14, 16, 18), with a level 88 it stays characters (measured, cobc 3.2).
+comp-5-characters = "number-without-level-88"
 add-to-types = false
 compute-addresses = false
 move-decimal-literals = true
@@ -150,6 +152,7 @@ storage = "measured"
 "names.implicit-items" = "measured"
 "names.keys-qualified-by-file" = "measured"
 "types.move-decimal-literals" = "measured"
+"types.comp-5-characters" = "measured"
 "types.move-spaces-to-edited" = "measured"
 "types.numbers-for-edited" = "measured"
 "types.string-computational" = "measured"

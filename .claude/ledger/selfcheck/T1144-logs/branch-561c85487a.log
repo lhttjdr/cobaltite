@@ -1,0 +1,142 @@
+pool-run: took i-04903a733a23e9725 (1 other runs there)
+pool-run: t1144 starts from the build of none
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 13.72s
+=== a01
+ACTIVATED 0005
+YES
+END
+=== a02
+trial-t1144/a02.cbl:96:34: not supported yet: the function SHOW in the subject which an abbreviated condition leaves out, behind a part which can be left out; MOVE its result to an item in a statement before, and use the item
+=== a03
+ACTIVATED 0005
+ACTIVATED 0005
+YES
+END
+=== a04
+trial-t1144/a04.cbl:96:5: internal error: the function SHOW is not activated in its statement
+=== a05
+trial-t1144/a05.cbl:96:5: internal error: the function SHOW is not activated in its statement
+=== a06
+trial-t1144/a06.cbl:96:26: A is described as PIC 9, and the parameter P2 of ADDUP as PIC 9(4): an argument BY REFERENCE has the PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses of its parameter (HRLHLHPDF620S004); give an expression, as in (X + 0), or MOVE it to an item described as the parameter
+=== a07
+ACTIVATED 0005
+YES
+END
+=== a08
+trial-t1144/a08.cbl:96:8: not supported yet: the function CHANGE can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+=== a09
+trial-t1144/a09.cbl:96:8: not supported yet: the function SHOW can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+=== a10
+ACTIVATED 0005
+YES
+END
+=== a11
+ACTIVATED 0001
+ACTIVATED 0002
+END
+=== e01
+trial-t1144/e01.cbl:96:20: not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== e02
+CHANGED
+FIVE
+END
+=== e03
+CHANGED
+TEN
+END
+=== e04
+CHANGED
+YES
+END
+=== e05
+CHANGED
+OTHER
+END
+=== e06
+OTHER
+END
+=== e07
+ACTIVATED 0005
+YES
+END
+=== e08
+ACTIVATED 0005
+trial-t1144/e08.cbl:96:45: not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== e09
+COUNTED 0001
+COUNTED 0002
+YES
+END
+=== e10
+ACTIVATED 0005
+YES
+END
+=== e11
+trial-t1144/e11.cbl:96:16: not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== e12
+CHANGED
+ACTIVATED 0003
+OTHER
+END
+=== e13
+CHANGED
+OLD
+END
+=== e14
+ACTIVATED 0005
+OTHER
+END
+=== e15
+ACTIVATED 0005
+YES
+END
+=== e16
+trial-t1144/e16.cbl:96:16: not supported yet: the function PAIR in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== e17
+ACTIVATED 0005
+YES
+END
+=== e18
+trial-t1144/e18.cbl:96:14: not supported yet: the function SHOW in EVALUATE whose subject is in floating point or of more than 18 digits; MOVE the subject to an item in a statement before, and use the item
+=== e19
+trial-t1144/e19.cbl:96:14: not supported yet: the function SHOW in EVALUATE whose subject is an intrinsic function of characters; MOVE the subject to an item in a statement before, and use the item
+=== e20
+CHANGED
+YES
+END
+=== r01
+ACTIVATED 0005
+YES
+END
+=== r02
+CHANGED
+THREE
+END
+=== r03
+ACTIVATED 0005
+OTHER
+END
+=== r04
+COUNTED 0001
+COUNTED 0002
+YES
+END
+=== r05
+ACTIVATED 0005
+ACTIVATED 0005
+YES
+END
+=== r06
+ACTIVATED 0005
+YES
+END
+=== r07
+CHANGED
+YES
+END
+=== r08
+CHANGED
+NEW
+END
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

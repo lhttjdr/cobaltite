@@ -3,7 +3,9 @@
 
 Ground: `field` (frontmatter), `text` (the task file says which batch merged it), `named` (the only
 batch the file names), `time` (no batch in the file: that of the tasks closed at the same time)."""
-import collections, glob, json, re, statistics, urllib.request
+import collections, glob, json, os, re, statistics, sys, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from switched import refuse
+refuse('pm delivery show')
 def closed_at():
     import subprocess
     out = subprocess.run(['git', 'log', '--reverse', '--format=@%ct', '-p', '-U0', '--no-renames', '--', 'tasks'], capture_output=True, text=True, errors='replace').stdout

@@ -1,34 +1,40 @@
-reader	P1 check_beside takes a scope (statement, simple condition with inherited subject, subject or object); receiver check unchanged	../../../koopa-rs-t1144/crates/cobaltite-ir/src/activations.rs
-reader	P2 one Shape per condition from Reader; compile_shape used by IF, UNTIL plain and VARYING, SEARCH WHEN, EVALUATE condition subject and object; a condition without reference stays one End::Branch	../../../koopa-rs-t1144/crates/cobaltite-ir/src/conditions.rs
-reader	P3 split order is Reader order (AND before OR, NOT on its operand); left out subject must be activated on every way (check_inherited)	../../../koopa-rs-t1144/crates/cobaltite-ir/src/conditions.rs
-reader	P4 SEARCH WHEN split in search_in_turn; SEARCH ALL refused by the gate; graph and lint code untouched	../../../koopa-rs-t1144/crates/cobaltite-ir/src/searching.rs
-reader	P5 gate: TAKEN_WITH_REFERENCE, TAKEN_AROUND, statement arms, is_evaluate_value for a name alone as subject or object	../../../koopa-rs-t1144/crates/cobaltite-semantics/src/user_functions.rs
-reader	P6 case rows 251 and 248 and 271 as before but for forms now built; rows_and_tests	selfcheck/T1144-logs/precheck.log
-reader	P7 EVALUATE subjects held once: items by bytes_held, expressions in a hidden numeric item, condition subjects as a flag	../../../koopa-rs-t1144/crates/cobaltite-ir/src/statements.rs
-reader	P8 ALSO objects: one branch per object, left to right, emit_object_branch	../../../koopa-rs-t1144/crates/cobaltite-ir/src/statements.rs
-reader	P9 unit_of gives the unit of a reference (simple condition, value subject or object, statement)	../../../koopa-rs-t1144/crates/cobaltite-semantics/src/user_functions.rs
-reader	P10 rows 083 287 293: Operation::Fail where computes_only is false; no registry point added	../../../koopa-rs-t1144/crates/cobaltite-ir/src/statements.rs
-reader	P11 no file of interp, llvm, native or java in the diff; End::Activate is the existing end	../../../koopa-rs-t1144/design/mf-user-functions.md
-reader	P12 has_functions (dialect) and coverage refusal in prepare_activations unchanged in condition	../../../koopa-rs-t1144/crates/cobaltite-ir/src/activations.rs
-reader	P13 guide en zh ja, compatibility row en zh ja, design page and case rows	../../../koopa-rs-t1144/docs/using/functions.md
-valid	conditions which decide before the function, abbreviated, NOT, PERFORM UNTIL and VARYING, TEST AFTER, SEARCH, SEARCH ALL AT END: run and compiled	selfcheck/T1144-logs/precheck.log
-valid	EVALUATE TRUE FALSE ANY, value subjects and objects with functions as bare names, ALSO, expression, part, text, group and pointer subjects: run and compiled	selfcheck/T1144-logs/precheck.log
+reader	P1 check_beside walks own, and outside only for a function which does more than compute (MUF-234, 412, 414, 417)	../../../koopa-rs-t1144/crates/cobaltite-ir/src/activations.rs
+reader	P2 one Shape per condition from Reader; compile_shape used by IF, UNTIL, SEARCH WHEN, EVALUATE condition subject and objects	../../../koopa-rs-t1144/crates/cobaltite-ir/src/conditions.rs
+reader	P3 split order is Reader order; a left out subject is activated in each leaf which reads it	../../../koopa-rs-t1144/crates/cobaltite-ir/src/conditions.rs
+reader	P4 SEARCH WHEN split in search_in_turn; SEARCH ALL refused by the gate; graph and lint untouched (MUF-425)	../../../koopa-rs-t1144/crates/cobaltite-ir/src/searching.rs
+reader	P5 gate lists, is_evaluate_value, unit of a reference with relationObject first	../../../koopa-rs-t1144/crates/cobaltite-semantics/src/user_functions.rs
+reader	P6 rows 251, 248, 271 as before but for forms now built; rows_and_tests	selfcheck/T1144-logs/precheck.log
+reader	P7 no EVALUATE subject is copied: activate, then the subject goes to selection as without a function; condition subject is a flag	../../../koopa-rs-t1144/crates/cobaltite-ir/src/statements.rs
+reader	P8 ALSO objects one branch each, left to right; stop where one does not match and a later value is left out	../../../koopa-rs-t1144/crates/cobaltite-ir/src/statements.rs
+reader	P9 units: MUF-277, 414, 419, 422	../../../koopa-rs-t1144/crates/cobaltite-semantics/src/user_functions.rs
+reader	P10 points 083 287 293 420: Operation::Fail only for a function which does more than compute; no registry point	../../../koopa-rs-t1144/crates/cobaltite-ir/src/statements.rs
+reader	P11 no file of interp, llvm, native or java in the diff	../../../koopa-rs-t1144/design/mf-user-functions.md
+reader	P12 dialect condition and coverage refusal unchanged	../../../koopa-rs-t1144/crates/cobaltite-ir/src/activations.rs
+reader	P13 guide en zh ja with 4 examples, compatibility rows, design, case rows	../../../koopa-rs-t1144/docs/using/functions.md
+valid	P14 complete simple conditions behind a relation run (MUF-415)	selfcheck/T1144-logs/precheck.log
+valid	P15 two partial expression objects are two units and parentheses leave the function out (MUF-422)	selfcheck/T1144-logs/precheck.log
+valid	P16 quotient, power, 36 digits, intrinsic, variable group, pointer subjects compare as without a function (MUF-416)	selfcheck/T1144-logs/precheck.log
+valid	rows 410 to 424 run and compiled, each way out beside its refusal; rows 080 111 119 250 one program for each statement	selfcheck/T1144-logs/precheck.log
 valid	run results of all programs of the tests: one changed, a message of a refused program, told in the commit message	selfcheck/T1144-logs/precheck.log
-refusal	SEARCH ALL with a reference; way out MOVE before (statement kinds other than conditions already run): places_not_yet and conditions_and_order	selfcheck/T1144-logs/precheck.log
-refusal	left out subject behind AND: conditions_and_order; its way out MOVE SHOW (X) TO Z then IF A = 1 AND Z = 1 OR 5 runs	selfcheck/T1144-logs/precheck.log
-refusal	EVALUATE subject not held (intrinsic of characters, variable length, over 18 digits): each tried with its MOVE or COMPUTE way out in evaluate_without_points	selfcheck/T1144-logs/precheck.log
-refusal	EVALUATE run stop of rows 083 287 293: MOVE COUNT TO Z then EVALUATE Z runs	selfcheck/T1144-logs/precheck.log
-refusal	name of a condition: IF SHOW (X), PERFORM UNTIL, compound EVALUATE subject: conditions_and_order	selfcheck/T1144-logs/precheck.log
-claim	guide: a function which writes only its RETURNING item and no volatile name is not activated behind a matching WHEN: ADDUP PURE2 PURE3 run, NARROW SHOW CHANGE RND stop	../../../koopa-rs-t1144/apps/cobaltite-cli/tests/user_function_cases.rs
-claim	guide examples run in three languages: guide_on_functions, 15 programs	selfcheck/T1144-logs/precheck.log
+refusal	MUF-414 two functions of one relation, operand beside: MOVE SHOW (X) TO Z runs	selfcheck/T1144-logs/precheck.log
+refusal	MUF-417 418 operand which an object changes: MOVE CHANGE (X) TO Z runs; MUF-419 MOVE COUNT TO Z runs; MUF-420 MOVE SHOW (X) TO Z runs; MUF-421 MOVE SHOW (X) TO Z runs	selfcheck/T1144-logs/precheck.log
+refusal	SEARCH ALL with a reference: MOVE before runs (MUF-119); two references in one condition: MOVE before runs (MUF-277); run stop of 083: MOVE COUNT TO Z runs	selfcheck/T1144-logs/precheck.log
+claim	guide examples run in three languages: guide_on_functions, 17 programs	selfcheck/T1144-logs/precheck.log
 claim	Java refuses every source with a function: the differs harness of each case and java_refuses_functions	../../../koopa-rs-t1144/apps/cobaltite-cli/tests/user_function_cases.rs
-when	Micro Focus only; other dialects keep their refusal: dialects_and_releases with a new form added; VC 2.3 U2 and VC 12.0 by at_both (MUF-234, MUF-250); coverage and cobaltite test refused	selfcheck/T1144-logs/precheck.log
-told	searched docs, design and case rows for "more than one part", "in EVALUATE", "in SEARCH", "in UNTIL": guide, compatibility rows and case rows corrected; design/mf-user-functions.md row MUF-251 keeps the place refusal	../../../koopa-rs-t1144/docs/using/functions.md
-control	split when a leaf has a reference: MUF-080 turns red without it (a branch not taken activates)	conditions_and_order
-control	And, Or, Not targets of compile_part: MUF-110 and MUF-111; And against Or in check_inherited: the refused AND program and the running OR program; the Not swap is not pinned by a program of its own	conditions_and_order
-control	subject stop needs two WHENs (MUF-270 one WHEN runs) and computes_only false (MUF-250 pure runs); object stop only for value subjects (MUF-249 TRUE) and later WHENs (MUF-269 first WHEN)	evaluate_without_points
-control	computes_only: volatile name (RND), other item written (NARROW), parameter (CHANGE), DISPLAY (SHOW), INITIALIZE (PURE2), PERFORM (PURE3); PERFORM VARYING and a form without a found receiver have no program of their own	evaluate_without_points
-control	subject held: CHANGE (X) behind EVALUATE X, X + 1, C (1:2); WHEN ANY exempt from the FALSE swap; a held expression not compared with characters	evaluate_without_points
-control	is_evaluate_value: name alone as subject or object runs (MUF-250), as a condition it is refused (MUF-251)	evaluate_without_points
+claim	graph gives only the reason user-function for MUF-285 and for each statement of MUF-425	selfcheck/T1144-logs/precheck.log
+when	Micro Focus only (dialects_and_releases with a new form); VC 2.3 U2 and VC 12.0 by at_both (MUF-234, 250); coverage and cobaltite test refused	selfcheck/T1144-logs/precheck.log
+told	searched docs, design and case rows for the old words (left out behind a part, cannot be held, "only its RETURNING item"): guide en zh ja and Known limits corrected	../../../koopa-rs-t1144/docs/using/functions.md
+control	split when a leaf or its left out subject has a reference: MUF-080 and MUF-413 (without the subject, internal error)	conditions_and_order
+control	left out subject activated again: MUF-410, 411; subject set for a relation only: MUF-415; first in parentheses: MUF-413	conditions_and_order
+control	words of 277 only where both do more than compute: MUF-414 refused, its ADDUP look-alike runs; outside only for such a function: MUF-412 against 414	conditions_and_order
+control	expanded subject needs every object partial: MUF-421 first two against the fifth; ANY is not partial (MUF-421 with WHEN ANY)	evaluate_without_points
+control	two functions only for objects of the first WHEN at its position or before: MUF-419 look-alikes; outside of objects, last WHEN against others: MUF-417, 418 look-alikes	evaluate_without_points
+control	stop where no match only for later values: MUF-420 against its ADDUP look-alikes and MUF-269; matched stop: MUF-287; second WHEN: MUF-083 against 270	evaluate_without_points
+control	item below RETURNING: MUF-423; volatile name, PERFORM VARYING: MUF-287 RND and VAR	evaluate_without_points
+control	condition-name stands for its item: MUF-417 G-ON; a switch status for a function which can call: MUF-417 with SW1-ON	evaluate_without_points
 question	neighbours of the statement (SEARCH ALL AT END, PERFORM VARYING FROM BY target, TIMES): MUF-119 and MUF-283	places_not_yet
-question	valid look-alikes of the refusals: separate simple conditions with two functions, OR in front of the left out subject, moved subjects	conditions_and_order
+question	valid look-alikes of each refusal: beside it in the same test	evaluate_without_points
+valid	rows 426 to 430: SEARCH with two WHENs, VARYING AFTER, debugging with a split UNTIL, left out subject first in parentheses, class-name object: run and compiled	selfcheck/T1144-logs/unit.log
+told	guide: the two EVALUATE refusals which come before the run (MUF-421, 419) and the sentence which said only the run stops: en zh ja	../../../koopa-rs-t1144/docs/using/functions.md
+cause	return 2: after the redesign the statements about the code (guide sentences, a row against its test, comments) were not reread one by one; searched the added comments for once/held/copy and the guide section for old sentences, one more comment found and corrected; design_cases checks rows against test names	../../../koopa-rs-t1144/crates/cobaltite-ir/src/conditions.rs
+cause	return 3 (dd2ec637d0): the design page has a list of rows and a list for the guide of its own; the guide and the table were changed and the page was not searched. Written by the PM.	search: `grep -n "to 425\|MUF-419\|MUF-421" design/mf-user-functions.md docs/*/using/functions.md docs/using/functions.md`: each place has MUF-430, both refusals and ANY now (8a4cdc48e4)

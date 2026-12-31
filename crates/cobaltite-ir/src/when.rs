@@ -275,7 +275,7 @@ pub(crate) fn operands(operation: &Operation) -> Uses<'_> {
                 u.changes(&s.to);
             }
         }
-        Operation::Divide { dividend, divisor, quotient, remainder, checked: _, unchecked: _ } => {
+        Operation::Divide { dividend, divisor, quotient, remainder, of_stored: _, checked: _, unchecked: _ } => {
             u.computes(dividend);
             u.computes(divisor);
             u.changes(&quotient.to);

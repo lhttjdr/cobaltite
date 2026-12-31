@@ -260,9 +260,11 @@ the same work file, and only the second one has a `COLLATING SEQUENCE`, cobc use
 A literal which goes on on the next line has all spaces up to column 72, also if the file does not
 have them because an editor has removed them. In the format VARIABLE it is column 250, as with cobc 3.2; text after it is no program text, which GC ignores and the other dialects refuse ([input.md](../../using/input/README.md#the-encoding-of-the-source)).
 `REPLACING` and `REPLACE` find the words of debugging lines as if the `D` were not there, by the manual of
-IBM, and for all other dialects but GnuCOBOL: for cobc 3.2 these lines are comments. `cobaltite run`
-and `java` execute them if the program is `WITH DEBUGGING MODE`. With cobc that clause is also for all
-programs which come after it in the file.
+IBM, and for all other dialects but GnuCOBOL: for cobc 3.2 these lines are comments. `run`, compiled programs
+and Java execute them if the program, or one around it, is `WITH DEBUGGING MODE`, and `check`, lint, the editor and `analyze` read
+them so too. The clause ends with the program which has it (HRLHLHPDF203); with cobc it is also for all
+programs which come after it in the file (and with RM/COBOL, not yet by its manual), and for Hitachi it is only a note
+([debugging lines](../../using/other-results.md#debugging-lines)).
 In the text which `REPLACING` and `REPLACE` compare, a hyphen is no separator, by the standard (4.2.1, Separators) and the
 Language Reference of Micro Focus: `==AB1234==` does not match in `AB1234-NAME`. Parentheses and colons are separators,
 so pseudo-text such as `==(TAG)==` matches in `(TAG)-WEEK`, as in the example of Micro Focus for partial words.

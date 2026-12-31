@@ -1,5 +1,5 @@
 //! [MF] Refusals of CHAIN before anything runs (D2): a run with a program for CICS, with an EXTERNAL record or
-//! file, or with EXEC SQL, which no page settles for CHAIN.
+//! file, or with EXEC SQL, which no page settles for CHAIN. And a CHAIN by the name of a file, not yet.
 
 use cobaltite_runtime::letters::{Finding, Wanted};
 use cobaltite_runtime::programs::By;
@@ -23,7 +23,8 @@ pub fn has_sql(programs: &[Program]) -> bool {
 }
 
 /// Each CHAIN of the programs which the run refuses before anything runs: the index of the program, the position of
-/// the CHAIN and why. A run with CICS, EXTERNAL data or files, or EXEC SQL, in any of its programs, is refused.
+/// the CHAIN and why. A run with CICS, EXTERNAL data or files, or EXEC SQL, in any of its programs, is refused; in another
+/// run each CHAIN of [`by_file`].
 pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
     if !programs.iter().any(has_chain) {
         return Vec::new();
@@ -35,13 +36,34 @@ pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
     } else if has_sql(programs) {
         cobaltite_runtime::statements::chain_sql()
     } else {
-        return Vec::new();
+        return by_file(programs);
     };
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
         for b in &p.blocks {
             if matches!(b.end, End::Chain { .. }) {
                 out.push((i, b.end_position.clone(), text.clone()));
+            }
+        }
+    }
+    out
+}
+
+/// [MF] Each CHAIN by a literal which no program and no entry point has as its name, but the file of a program (HRLHLHPDF806).
+/// A name in an item is known only at the statement.
+pub fn by_file(programs: &[Program]) -> Vec<(usize, Position, String)> {
+    let mut out = Vec::new();
+    for (i, p) in programs.iter().enumerate() {
+        for b in &p.blocks {
+            let End::Chain { program: Operand::Text(bytes), .. } = &b.end else { continue };
+            let Ok(name) = p.called_name(bytes) else { continue };
+            let is_dynamic = !p.calls_statically;
+            let wanted = Wanted { name: &name, in_capitals: None, by: By::Chain, is_dynamic };
+            if crate::programs::findings(programs, i, &wanted) != [Finding::Nothing] {
+                continue;
+            }
+            if let Some(text) = cobaltite_runtime::programs::chain_by_file(programs, crate::programs::caller(p), &name, is_dynamic) {
+                out.push((i, b.end_position.clone(), text));
             }
         }
     }

@@ -1,7 +1,7 @@
-# GnuCOBOL with -std=mvs, and also bs2000 and realia, which lay out records the same way.
+# GnuCOBOL with -std=mvs, and also realia, which lays out records the same way.
 # Goes after GC. Measured with cobc 3.2 and -std=mvs, with the programs of `cobaltite probe`
 # (crates/cobaltite-rules/tests/probe/cobc-3.2-mvs.txt), which give what they give with -std=ibm.
-# bs2000 and realia were not measured for how programs are executed.
+# realia was not measured for how programs are executed.
 format = 1
 name = "GC+MVS"
 
@@ -15,7 +15,7 @@ display-numbers = "digits-and-sign"
 # innermost: the last of those which end there does, and all which were executed after it are ended. The end of a paragraph and
 # that of its section are two places, also for the last paragraph (measured with cobc 3.2 -std=mvs: CTL-198 and after it of
 # design/cases/control-flow.tsv).
-# bs2000 and realia do as -std=default there.
+# realia does as -std=default there.
 performs-left = "any-end-comes-back"
 # What cobc shows on the screen with -std=mvs is not as with -std=default
 # (tools/screens/gnucobol-mvs.out), and it was not looked into.
