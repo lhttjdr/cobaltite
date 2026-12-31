@@ -237,7 +237,23 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 <a id="translated-programs-which-stop-where-run-stops"></a>
 ## 翻译后的程序在 run 停止之处停止
 
-**用 `cobaltite java` 翻译的程序，与 `cobaltite run` 在同一条语句、因同一原因停止，但有几种情况尚不正确。** Micro Focus：`K` 为 0 时，对于 `COMPUTE C = E(K) + 1 / K ON SIZE ERROR ...`，`run` 因下标而停止，Java 则执行 `ON SIZE ERROR` 的语句。另外，`K` 为 0 时，对于 `CALL "SUB" USING E(K)`，Java 停止时的消息是 `Index -1 out of bounds for length 3`。请在该语句之前用 `IF` 检查 `K`。对于超出数据项范围的部分的 `FUNCTION LENGTH`，以及使用不存在的数据项的 `DIVIDE ... BY 0 ... ON SIZE ERROR`，`run` 停止而 Java 继续运行。在带 `ON SIZE ERROR` 的语句中，如果下标计算除以零（例如 `J` 为 0 时的 `E(5 / J)`），`run` 执行 `ON SIZE ERROR` 的语句，而 Java 和编译后的程序以 `division by zero` 结束。有内容未知的字节时，各种方式都按[有字节内容未知时的接收项和下标](other-results.md#receivers-and-subscripts-while-bytes-are-not-known)继续或停止。有两种情况例外：读到较短记录之后，`K` 为 0 时 Java 在 `CALL "NOSUCH" USING E(K) ON EXCEPTION` 处停止，因为它在 `CALL` 之前要求整条记录；`K` 为 0 且 `Q` 是没有地址的记录时，编译后的程序在 `COMPUTE C = 1 / K + Q ON SIZE ERROR` 处停止。编译后的程序不接受带有 `rest = "unknown"` 的输入描述：它一开始就结束，消息是 `not supported in compiled programs: `，并指出该参数的 `rest = "unknown"`。如果一条语句中有两个错误，两者都指出先出现的那个，例如 `MOVE E(I) TO T` 中的下标。除此之外，对于下标，措辞相同：`a subscript of E is 0, and has to be from 1 to 3`。如果翻译结果的同一行含有两个表的下标，Java 可能同时写出两个名称，例如 `a subscript of TN or E is 0`。其他地方可能不同：对于 `LINAGE`，Java 说这些字符不是数值，不指出数据项和位置。
+**用 `cobaltite java` 翻译的程序，与 `cobaltite run` 在同一条语句、因同一原因停止，但有几种情况尚不正确：**
+
+- Micro Focus：`K` 为 0 时，对于 `COMPUTE C = E(K) + 1 / K ON SIZE ERROR ...`，`run` 因下标而停止，Java 则执行 `ON SIZE ERROR` 的语句。对于 `CALL "SUB" USING E(K)`，`K` 为 0 时 Java 停止的消息是 `Index -1 out of bounds for length 3`。请在该语句之前用 `IF` 检查 `K`。
+- 对于超出数据项范围的部分的 `FUNCTION LENGTH`，以及使用不存在的数据项的 `DIVIDE ... BY 0 ... ON SIZE ERROR`，`run` 停止而 Java 继续运行。
+- 在带 `ON SIZE ERROR` 的语句中，如果下标计算除以零（例如 `J` 为 0 时的 `E(5 / J)`），`run` 执行 `ON SIZE ERROR` 的语句，而 Java 和编译后的程序以 `division by zero` 结束。
+
+**有内容未知的字节时，** 各种方式都按[有字节内容未知时的接收项和下标](other-results.md#receivers-and-subscripts-while-bytes-are-not-known)继续或停止，但以下情况例外：
+
+- 读到较短记录之后，`K` 为 0 时 Java 在 `CALL "NOSUCH" USING E(K) ON EXCEPTION` 处停止，因为它在 `CALL` 之前要求整条记录。
+- `K` 为 0 且 `Q` 是没有地址的记录时，编译后的程序在 `COMPUTE C = 1 / K + Q ON SIZE ERROR` 处停止。
+- 编译后的程序不接受带有 `rest = "unknown"` 的输入描述：它一开始就结束，消息是 `not supported in compiled programs: `，并指出该参数的 `rest = "unknown"`。
+
+**消息的措辞：**
+
+- 如果一条语句中有两个错误，两者都指出先出现的那个，例如 `MOVE E(I) TO T` 中的下标。
+- 除此之外，对于下标，措辞相同：`a subscript of E is 0, and has to be from 1 to 3`。如果翻译结果的同一行含有两个表的下标，Java 可能同时写出两个名称，例如 `a subscript of TN or E is 0`。
+- 其他地方可能不同：对于 `LINAGE`，Java 说这些字符不是数值，不指出数据项和位置。
 
 **`STRING` 或 `UNSTRING` 执行不到某个不存在的数据项时，Java 与 `run` 一样继续运行。** 例如 `K` 为 0 时，`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` 有 3 个字符）中的 `E(K)`。以前翻译的程序会在那里停止：请重新翻译（[哪些操作数，附示例](string-subscripts.md#不存在的操作数)）。
 
