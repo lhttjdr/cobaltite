@@ -202,6 +202,12 @@ async fn run() -> Result<()> {
     if !away.is_empty() {
         service.copies_go_away();
     }
+    let reading = service.clone();
+    std::thread::spawn(move || {
+        if let Err(refusal) = reading.read_the_history() {
+            eprintln!("pm-server: history: {}", refusal.message);
+        }
+    });
     let looking = service.clone();
     std::thread::spawn(move || {
         let say = |what: &str, done: pm_core::Result<()>| {

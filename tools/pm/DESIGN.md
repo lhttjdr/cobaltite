@@ -1350,6 +1350,7 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 | `GET /api/items?state=doing&user=su-cheng&sprint=2027-01-01&q=…&fields=…` | List and search; at most 200, then `next` |
 | `GET /api/board`, `/api/backlog`, `/api/issues/T1213`, `/api/workflow` | What the three screens show, and the states in force (7.6) |
 | `GET /api/pool`, `/api/cost?day=2027-01-01`, `/api/time` | What 测试机, 成本 and 时间线 show (7.7) |
+| `GET /api/burn` | What 燃尽图, 新增与完成 and 累积流量图 show (7.8) |
 | `GET /api/items/T1213?with=sections,log,comments,reviews,tasks,links,runs,cost,changes` | One item; the parts only when asked for |
 | `GET /api/tree?epic=mf&depth=3` | 大目标, issues, tasks and what was cut from them |
 | `POST /api/items` | New issue, or a further task of one; `from` a comment which proposes it |
@@ -1536,6 +1537,13 @@ Forms: `api/src/reports.rs`, for the screens `web/src/api/more.ts`. They only re
 - **`GET /api/pool`**: the machines of the last report with load of two hours, runs and end; the queue; problems which stand; the last 30 runs which ended within an hour, and how many there were; for each machine of today its runs and hours.
 - **`GET /api/cost?day=`**: a day, by issue and role; without a day, or for one without a record, today, and `day` says which it is. What is no day is refused. Until the rule of 6.4 for the minutes of a machine is there, the money of the day is laid on the runs by their minutes, idle time with it. Runs whose end is not known are left out. An agent with several issues counts in equal parts. The sessions of the PM are the item `pm`; `pm: false` when nothing is recorded of them on that day. All other sessions of Claude Code in this project are the item `session`: which of them was the PM's cannot be told.
 - **`GET /api/time`**: of each open issue which was begun its tasks with their stretches. A review lasts from the hand-over to the verdict. Work is what the ledger tells of hours; it goes to the task whose kind the line names, else to the first which this role writes and which had not passed. Hours nobody wrote down are a gap. The forecast is that of `network.md`: the shortest time, when nobody waits for machines or people; null without the file.
+
+### 7.8 Charts of the PM
+
+Forms: `api/src/charts.rs`. The past comes from the history of the ledger in git: the task files of the last commit of each hour since 2026-12-22, and the files as they stand now. After the switch the service writes and commits these files (11.7), so it goes on. A commit is read once; the first time takes about half a minute, so the server begins with it when it starts.
+
+- **`GET /api/burn`**: for each point issues and hours which are left, and what since the first point was added, done and left out: left = first + added − done − dropped, also for the issues of high priority alone. An issue with another estimate, or which becomes high or is no more, or is opened again, is added, with less than nothing when it goes. The hours left are the estimate less the progress; issues without an estimate are counted apart. What waits for the push is left. The states are those of the files.
+- The sprint in it: from 09:00 to 09:00, its issues from the service, else those whose file has `sprint: 2027-01-01`; the goal from the service, else from `sprints/<day>.md`.
 
 **What the types lack** (77e8ed3a4c), all of it added without changing what is there:
 
@@ -2263,6 +2271,7 @@ All run on the development machine. The slice in which each begins is behind it.
 | Sharing out | A made day in which a machine is held and idle, has a full test and a run of an issue, two runs, nothing: each minute once, and the parts are the whole. The same sums on the pages of issue, delivery and sprint | 1g-2 |
 | The PM's session | `hello` with and without the variable; two session files with the same answers: once; no session: "PM: not recorded" in day and sprint | 1g-2 |
 | Reports for the screens | 测试机: a machine which does not answer, one held, one drained, a run whose script is gone, a command with a secret, no report at all. 成本: a run over midnight, an agent of two issues, a count which is unknown, a day without money, one without a record, what is no day; with and without the session of the PM, one begun as nobody; the money of the day before just after midnight, a database without the table of the money. 时间线: the time of a reviewer, a return, a review which goes on, hours over midnight, an issue of which nothing is known; `network.md` with a broken line, and none | screens |
+| Charts | A small ledger with a history: two commits in one hour, files not committed, another estimate, another priority, left out, opened again, no estimate; a sprint named after its begin, with a goal in both forms, before and after 09:00, one of the service; no history. The same figures as `web/dev/ledger_charts.py` on the real ledger | screens |
 | Warnings | The three counts of `pm wake` against the files and `gate.py list` (`compare.py`); each figure of 6.2 just below and at its threshold; nothing is refused | 1d, 2a |
 | Commands | A session with each command and what it prints (`cli/tests/commands.txt`), with the refusal and the version of a text; the server away. A command which is not in the session fails the test. `pm check --push` refuses in each case in which `pm delivery push` would, and only then | 1d |
 | Reports of tests | `pool-run.sh` with a false `pool.sh` and `ssh`: with a full disk at the spool, without the folder, killed in the middle. The exit code and output of the test are the same each time; the files are complete, or the end is missing | 1d |

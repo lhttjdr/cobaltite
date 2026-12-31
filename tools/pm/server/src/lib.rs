@@ -46,6 +46,7 @@ pub struct Service {
     goes_away: Arc<AtomicBool>,
     epics: Arc<Mutex<Arc<pm_core::board::Epics>>>,
     usage: Arc<pm_core::reports::Usage>,
+    history: Arc<pm_core::charts::History>,
     /// The folder `tools/pm` of `main` as it was taken up last.
     loaded: Arc<Mutex<Option<String>>>,
     /// Held as long as this service lives: no other one works with the same database.
@@ -104,6 +105,7 @@ impl Service {
         let usage = pm_core::reports::Usage::new(paths.database.with_file_name("usage"));
         Ok(Service {
             usage: Arc::new(usage),
+            history: Arc::new(pm_core::charts::History::new(config.places.ledger.clone())),
             store: Arc::new(Mutex::new(store)),
             path: Arc::new(paths.database),
             config: Arc::new(config),
