@@ -4795,7 +4795,7 @@ fn select_into_host_tables_in_check_lint_and_graph_ahi1742952516498() {
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"h\"\nsources = [\"src\"]\n[source]\nformat = \"free\"\ndialect = \"mf\"\nsql = \"openesql\"\n").unwrap();
     let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. H.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n\
-        01 NUMS.\n 05 NUM PIC S9(4) COMP OCCURS 3.\nPROCEDURE DIVISION.\nEXEC SQL SELECT K INTO :NUM FROM T END-EXEC\nDISPLAY SQLCODE\nGOBACK.\n";
+        01 NUMS.\n 05 NUM PIC S9(4) COMP OCCURS 3.\nPROCEDURE DIVISION.\nEXEC SQL SELECT K INTO :NUM FROM T END-EXEC\nDISPLAY SQLCODE ' ' NUM(1)\nGOBACK.\n";
     std::fs::write(root.join("src/h.cbl"), program).unwrap();
     for command in ["check", "lint"] {
         let out = cobaltite().args([command, "--project", ".", "src/h.cbl"]).current_dir(&root).output().unwrap();
