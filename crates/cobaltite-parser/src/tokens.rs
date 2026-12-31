@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cobaltite_cobol::sources::{
-    CompilerDirectives, ContinuationOfLines, DebuggingIndicators, DebuggingLines, DebuggingMode, InlineComments, ProgramArea, Replacing, SourceCharacters, SqlComments, Tabs,
+    CompilerDirectives, ContinuationOfLines, DebuggingIndicators, DebuggingLines, DebuggingMode, DebuggingReach, InlineComments, ProgramArea, Replacing, SourceCharacters, SqlComments, Tabs,
 };
 use cobaltite_cobol::{column_rule, CobolProject, TabStops};
 use cobaltite_core::data::ColumnRule;
@@ -28,7 +28,8 @@ use crate::preprocessing::{CopyInclude, IncludesInComments, OldCopy, Replace, Sq
 /// [MF] With PREPROCESS(BASIS) from outside the source and preprocessing, the stack reads the lines which the
 /// BASIS mechanism edits in place of those of the file, and a `BasisFindings` above it keeps what the edit found
 /// (crate::preprocessing::basis).
-/// With `executing` there is a `DebuggingMode` after `InlineComments`.
+/// With `executing` or `debugging_mode` there is a `DebuggingMode` after `InlineComments`, unless WITH DEBUGGING MODE is only a note in
+/// the dialect ([`Dialect::debugging_reach`]).
 /// Before each `Replacing` comes `DebuggingLines`, if the dialect wants that.
 /// (Java did the first replacing before the continuations, and so replaced parts
 /// of words which are continued on the next line.)
@@ -46,7 +47,7 @@ pub fn cobol_tokens(
     dialect: Option<Dialect>,
     executing: bool,
 ) -> Box<dyn Source> {
-    cobol_tokens_with_codes(file, text, project, grammars, dialect, Reading { executing, as_written: false }, SharedCodes::default())
+    cobol_tokens_with_codes(file, text, project, grammars, dialect, Reading { executing, ..Reading::default() }, SharedCodes::default())
 }
 
 /// What the tokens are for.
@@ -54,6 +55,8 @@ pub fn cobol_tokens(
 pub struct Reading {
     /// See [`crate::ParserConfig::executing`].
     pub executing: bool,
+    /// See [`crate::ParserConfig::debugging_mode`].
+    pub debugging_mode: bool,
     /// See [`crate::CobolParser::parse_as_written`].
     pub as_written: bool,
 }
@@ -114,7 +117,9 @@ pub fn cobol_tokens_with_codes(
     let comments: Box<dyn Source> = Box::new(InlineComments::new(Box::new(tokens)));
     // Where debugging lines start, for strict mode.
     let comments: Box<dyn Source> = Box::new(DebuggingIndicators::new(comments));
-    let comments = if reading.executing { Box::new(DebuggingMode::new(comments)) } else { comments };
+    let reach = crate::preprocessing::debugging::reach_of(dialect);
+    let has_debugging_mode = (reading.executing || reading.debugging_mode) && reach != DebuggingReach::Nothing;
+    let comments = if has_debugging_mode { Box::new(DebuggingMode::new(comments, reach)) } else { comments };
     // The text of NOTE has no literals, also for COPY and REPLACE.
     let comments: Box<dyn Source> = match dialect {
         Some(d) => Box::new(cobaltite_grammars::notes::NoteText::new(comments, d)),
@@ -163,7 +168,8 @@ pub fn cobol_tokens_with_codes(
         Some(d) => Box::new(OldCopy::new(replaced, d)),
         None => replaced,
     };
-    let replace = Replace::new(replaced, grammars.clone(), grammar, debugging_lines).with_codes(codes).of_micro_focus(words_of_micro_focus).with_operand_rules(dialect.and_then(|d| d.operand_rules()));
+    let replace = Replace::new(replaced, grammars.clone(), grammar, debugging_lines).with_codes(codes).of_micro_focus(words_of_micro_focus).with_operand_rules(dialect.and_then(|d| d.operand_rules()))
+        .with_column_8(crate::preprocessing::debugging::column_8_counts(dialect));
     words(Box::new(replacing(Box::new(replace))))
 }
 

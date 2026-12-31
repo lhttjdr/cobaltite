@@ -3589,3 +3589,15 @@ Read for the rules of `$` and path lists (COBOL 3.2 and Object COBOL 4.1):
 - COBOL 3.2 p. 51 and Object COBOL 4.1 2.3.5 both say that with `$file1` and no `dd_file1` or `$file1` the system does not search for `file1`; HHFLCHNAME06 (Visual COBOL 2.3 Update 2) and mgfile (Server Express 4.0 SP2) look for `file1`. The reading is kept open: a refusal names both.
 - Object COBOL 4.1 2.3.4 gives `dd_dir=&\disk1\data.dat&\disk2\data.idx` for a split index and data-name, and says `&` cannot be used with multiple paths; 2.3.5 says forcing `$` is not supported to split index and data-names, without giving a syntax for a list with `&`. Open, not guessed: `&` is not done here and a forced `$` name with a value beginning `&` is refused with the sentence of 2.3.5.
 - COBDATA on UNIX: 2.3.7 prints `set COBDATA=; directory ; directory ...`; HRENRHENVV01 says the separator is `;` on Windows and `:` on UNIX, and the runtime uses `:` on UNIX. Whether 2.3.7's example puts the locations apart by `;` on UNIX is not followed here; open.
+
+<a id="debugging-lines-in-exec-sql"></a>
+## Micro Focus with a precompiler: debugging lines in EXEC SQL
+
+Does a line with `D` in column 7 count as text of an SQL statement? For the coprocessor of Db2 by `WITH DEBUGGING MODE`. For the precompiler of Db2 the page contradicts itself, and for Pro\*COBOL and OpenESQL nothing is told.
+
+- **Db2 for z/OS 12**, Application Programming and SQL Guide, SC27-8845-02, PDF page 308, and the page "COBOL applications that issue SQL statements" of Db2 13 (SSEPEK_13.0.0, db2z_sqlstatementscobol):
+  - "The Db2 coprocessor follows the COBOL language rules regarding debugging lines", "which depend on the WITH DEBUGGING mode setting".
+  - The precompiler "treats COBOL debugging lines ... as comment lines", and under "Debugging lines" it "ignores the 'D' in column 7 on debugging lines and treats it as a blank".
+  - No tokens between EXEC and SQL "except for COBOL comments, including debugging lines".
+- **Pro\*COBOL:** the Programmer's Guides 8.0.5 to 26 name `*` and `/` in column 7 only. "Debugging line" and "debugging mode" are not in them.
+- **OpenESQL:** in the English pages of Visual COBOL 12.0 and Enterprise Developer 7.0 debugging lines are named under the source formats, `COPY`, `REPLACE`, the Source-Computer paragraph, the Report Writer and the Debug Module. None of these is about SQL.
