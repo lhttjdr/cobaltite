@@ -80,3 +80,11 @@ two records, A X(8) and B (9(8), X(8) JUSTIFIED, or XX OCCURS 4), I-O: READ INTO
 
 REWRITE of the cut record gives 44, and the bytes of the file stay. What cobc reads after it in the same run are other
 characters (DEFDEFGH for the second record), not those of the file, so nothing is taken from that.
+
+An indexed file with RECORD VARYING FROM 2 TO 8 DEPENDING ON N, records of 8 and 4, measured on 2027-01-01 with cobc 3.2.0 (cobc -x
+-std=default). Three READ NEXT, N is 99 before each, and nothing names the record; and OPEN INPUT where the file is not there. Shown: status, N:
+
+00 0008
+00 0004
+10 0099
+35
