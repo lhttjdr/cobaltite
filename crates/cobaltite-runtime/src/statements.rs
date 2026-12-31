@@ -574,12 +574,17 @@ fn line_for<'a>(kind: &Kind, line: &'a [u8], length: usize) -> &'a [u8] {
     if is_zoned { &line[..line.len().min(length)] } else { line }
 }
 
+/// Characters which are no number are put into a number, by UNSTRING or ACCEPT: a run-time error (163).
+pub fn cannot_get(name: &str, text: &[u8]) -> String {
+    error(format!("{name} cannot get {:?}, which is not a number", String::from_utf8_lossy(text)))
+}
+
 /// Puts what was typed into an item: a number if it is numeric, without cutting it off first.
 pub fn put_converted(kind: &Kind, target: &mut [u8], line: &[u8], name: &str) -> Result<(), NotAccepted> {
     let is_number = matches!(kind, Kind::Number(_)) || matches!(kind, Kind::Edited(e) if e.is_numeric);
     if is_number {
         let Some(number) = functions::typed_number(line) else {
-            return Err(NotAccepted::Text(format!("{name} cannot get {:?}, which is not a number", String::from_utf8_lossy(line))));
+            return Err(NotAccepted::Text(cannot_get(name, line)));
         };
         move_to(kind, target, Source::Literal(number, 1)).map_err(NotAccepted::Fault)
     } else {

@@ -1134,3 +1134,89 @@ B
 C
 --- told
 NOSUCH
+=== exs-079-number UNSTRING of characters which are no number into a number (emrunt 163 and 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 t pic x(3) value "1A2".
+01 v pic 9(3) value 7.
+procedure division.
+display "A"
+unstring t into v
+display v
+display "B"
+stop run.
+--- out
+A
+--- told
+is not a number
+=== exs-079-packed UNSTRING of characters which are no number into COMP-3 (emrunt 163 and 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 t pic x(3) value "1A2".
+01 v pic 9(3) comp-3 value 7.
+procedure division.
+display "A"
+unstring t delimited by "," into v
+display v
+display "B"
+stop run.
+--- out
+A
+--- told
+is not a number
+=== exs-079-edited UNSTRING of characters which are no number into an edited item (emrunt 163 and 4.2.6)
+--- status 255 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 t pic x(3) value "1A2".
+01 v pic zz9 value "  7".
+procedure division.
+display "A"
+unstring t into v
+display v
+display "B"
+stop run.
+--- out
+A
+--- told
+is not a number
+=== exs-079-windows The same with platform = "windows" (emrunt 163 and 4.2.6)
+--- status 32 platform windows dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 t pic x(3) value "1A2".
+01 v pic 9(3) value 7.
+procedure division.
+display "A"
+unstring t into v
+display v
+display "B"
+stop run.
+--- out
+A
+--- told
+is not a number
+=== exs-079-ibm The same with IBM: no number of Micro Focus (docs/using/json.md)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic x(3) value "1A2".
+01 v pic 9(3) value 7.
+procedure division.
+display "A"
+unstring t into v
+display v
+display "B"
+stop run.
+--- out
+A
+--- told
+is not a number
