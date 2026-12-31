@@ -24,6 +24,7 @@
 | `the address of …, as the parameters … and … have one storage by REDEFINES`（`UCA078`）、または `… are parameters with one storage: …` | 二つのパラメーターが一つの記憶域を共有し、`SET` か `ADDRESS OF` がある | [一つを `USING` から取り除く](#address-beside-redefined-parameters)か、その点を受け入れる |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | `CALL` の後に語 `PROGRAM` がある | [その語を取り除く](#the-word-program-after-call)：`CALL "SUB"` |
 | `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `LINKAGE SECTION` の外で `REDEFINES` を持つ項目、従属する項目、01 級でも 77 級でもない項目への `SET ADDRESS OF` | [全体のレコードのアドレスを設定する](#setting-the-address-of-a-redefining-item)。`LINKAGE SECTION` の外の項目は、まず `LINKAGE SECTION` に 01 級の項目として記述する |
+| `not supported: setting the address of …, as it redefines …, which is after RETURNING`、または `…, which is a parameter of a method` | 最初の項目に記憶域はあるが固有のアドレスがないのに、それを再定義する項目へ `SET ADDRESS OF` | [`LINKAGE SECTION` に `REDEFINES` のない 01 級の項目を記述し](#setting-the-address-of-a-redefining-item)、そのアドレスを設定する |
 | `… names after USING, of which there can be at most 62` | Language Reference が許す数より名前が多い（HRLHLHDPF602） | 複数の項目を一つの集団にして渡す |
 
 <a id="the-item-after-returning-is-of-another-class"></a>
@@ -637,12 +638,14 @@ B も使う場合、最初の `CALL` を `IF ADDRESS OF A = NULL` で調べる�
 - **パラメーターが一つ：** それが再定義する項目への `SET ADDRESS OF` は両方を移します（Enterprise COBOL 6.4 Language Reference、pp. 225、264、HRLHLHPDF40K、HRLHLHPDFC03）。その項目の `ADDRESS OF` は引数のアドレスです。
 - **ほかのパラメーターが `USING` の後に書かれているだけ、** またはその長さだけを使う場合。
 - **`FUNCTION LENGTH(ADDRESS OF A)`：** アドレスを使いません。
-- **パラメーターを再定義する項目：** それに `SET ADDRESS OF` を使うと、そのパラメーターとそれを再定義するすべての項目が一緒に移ります（`SET ADDRESS OF B`、[上記](#setting-the-address-of-a-redefining-item)）。
+- **パラメーターを再定義する項目：** それに `SET ADDRESS OF` を使うと、そのパラメーターとそれを再定義するすべての項目が一緒に移ります（`SET ADDRESS OF B`、[下記](#setting-the-address-of-a-redefining-item)）。
 
 <a id="setting-the-address-of-a-redefining-item"></a>
-### 別の項目を再定義する項目のアドレスを設定する
+### REDEFINES を持つ項目のアドレスを設定する
 
-**`SET ADDRESS OF B` は、B が `LINKAGE SECTION` の全体が 01 級または 77 級の項目で `REDEFINES` を持つときに実行できます。** IBM と Micro Focus では、その項目は `LINKAGE SECTION` の 01 級または 77 級で（Enterprise COBOL 6.4 Language Reference、p. 443、HRLHLHPDFC03、ED 2.1 en）、A、B と A を再定義するすべての項目は一つの記憶域を記述します（Enterprise COBOL 6.4 Language Reference、pp. 225、443、HRLHLHPDF40K、HRLHLHPDFC03）。A が一つの `Based` レコードとしてその記憶域を持つときは一緒に移ります：その記憶域にパラメーターが一つの場合か、文が A に自分のアドレスを与える場合です。パラメーターが複数のときは、点 `UCA078` を受け入れない限り各パラメーターが自分の記憶域を保ち、受け入れるとすべてのパラメーターのポインターが一緒に移ります。B だけがパラメーターかアドレスを持ち、A に場所がないとき（`USING B C`、どちらもパラメーターでなく A を使わない場合）は、B が移り、A は使えません。`ALLOCATE B`、`BY REFERENCE ADDRESS OF B`、`CALL ... RETURNING` または `GIVING ADDRESS OF B`（Micro Focus）、`EXEC CICS ... SET(ADDRESS OF B)` も同じです。
+**B が `LINKAGE SECTION` の `REDEFINES` を持つ 01 級または 77 級の全体の項目であれば、`SET ADDRESS OF B` は実行できます**（Enterprise COBOL 6.4 Language Reference、p. 443、HRLHLHPDFC03、ED 2.1 en）。
+
+**アドレスは 1 つの項目ではなく、記憶域全体のものです。** A と、A を再定義するすべての項目は 1 つのアドレスを持ちます（Enterprise COBOL 6.4 Language Reference、p. 225、HRLHLHPDF40K）。`SET ADDRESS OF B` はすべてを移し、`SET ADDRESS OF B` の後の `SET ADDRESS OF D` は B と D の両方を 2 番目のアドレスに置きます。`ALLOCATE B`、`BY REFERENCE ADDRESS OF B`、`CALL ... RETURNING` または `GIVING ADDRESS OF B`（Micro Focus）、`EXEC CICS ... SET(ADDRESS OF B)` も同じです。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -676,13 +679,26 @@ B も使う場合、最初の `CALL` を `IF ADDRESS OF A = NULL` で調べる�
 A 1234 B 1234
 ```
 
-このプログラムは `--dialect MF` と `--dialect GC` でも実行できます（GnuCOBOL では A がパラメーターで、cobc 3.2 は A と B の記憶域を共有します）。
+**IBM と Micro Focus では、記憶域のすべての項目がデータとして使えるわけではありません**（Enterprise COBOL 6.4 Language Reference、p. 264、HRLHLHPDF307、ED 2.1 en）。使えるのは、`USING` の後の項目、`SET ADDRESS OF`、`ALLOCATE`、`BY REFERENCE ADDRESS OF` で指定した項目、およびそれらを再定義する項目です。B と D が A を再定義し、B だけを設定すると、A と D は使えません：`not supported: A, as it does not have storage of its own, nor is it a parameter`。それらのアドレスも設定するか、B を使います。`ADDRESS OF D` を読むことはでき、B のアドレスが得られます。
 
-**拒否されたままの場合。** IBM と Micro Focus では、B だけがアドレスを受け取り、A をデータとして使うと、プログラムは拒否されます：`not supported: A, as it does not have storage of its own, nor is it a parameter`（Enterprise COBOL 6.4 Language Reference、p. 264、HRLHLHPDF307、ED 2.1 en）。A も `SET ADDRESS OF` のオペランドに書くか、B を使います。GnuCOBOL では、A がパラメーターか使われるときは A と B が記憶域を共有し、プログラムは実行できます（たとえば `USING C`、A を使い、`SET ADDRESS OF B TO ADDRESS OF W` は A WXYZ B WXYZ を表示します）。GnuCOBOL では `REDEFINES` を持つパラメーターは拒否されます：`B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`。`ALLOCATE B` は `B has to be BASED for ALLOCATE` で拒否されます。`ALLOCATE B` の代わりに `SET ADDRESS OF B` を使います。
+**GnuCOBOL では記憶域のすべての項目が使えます**（cobc 3.2 で実測）。パラメーターは `REDEFINES` を持てません：`B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`。`ALLOCATE B` は `B has to be BASED for ALLOCATE` で拒否されます。代わりに `SET ADDRESS OF B` を書きます。
 
-**Java では：** 上のプログラムは `run` と同じように実行されます。`CALL ... RETURNING` または `GIVING ADDRESS OF B`、`EXEC CICS ... SET(ADDRESS OF B)` は Java で拒否されます（`ADDRESS OF B`、`EXEC CICS`、ほかのそのような呼び出しと同じです）。
+**次の CALL では**、パラメーターは再び引数の位置になります。パラメーターでない項目は、IBM と GnuCOBOL ではアドレスを保ちます。STICKY-LINKAGE なしの Micro Focus ではアドレスがなく、使うと実行が終了します。
 
-**`LINKAGE SECTION` の外の項目では、メッセージが変わります。** B が `WORKING-STORAGE` または `LOCAL-STORAGE` で `REDEFINES` を持つとき、`SET ADDRESS OF B` は `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION`（GnuCOBOL：`... a BASED one or one of the LINKAGE SECTION`）で拒否されます。以前のメッセージは `REDEFINES` を挙げていました。従属する項目や `LINKAGE SECTION` の全体のレコードでない項目も同じメッセージです。従属する項目では、全体のレコード B のアドレスを設定します。`LINKAGE SECTION` の外の項目では、`LINKAGE SECTION` の 01 級の項目として記述するか、`ADDRESS OF B` を送り側のオペランドにします。
+**1 つの記憶域に複数のパラメーターがあるとき**、それぞれは自分の引数のアドレスを持ちます。ある文がアドレスを設定し、そのパラメーターの別のものが使われると、プログラムは `UCA078` の点で拒否されます（[上記](#address-beside-redefined-parameters)）。
+
+**最初の項目に記憶域はあるが固有のアドレスがない場合は拒否されます：**
+
+- 見出しの `RETURNING` の後の項目：`not supported: setting the address of B, as it redefines A, which is after RETURNING`
+- メソッドのパラメーター：`not supported: setting the address of B, as it redefines A, which is a parameter of a method`
+
+**Java では**、上のプログラムは `run` と同じように実行できます。次のものは `run` とコンパイルしたプログラムは実行しますが、Java は拒否します：
+
+- `BY REFERENCE ADDRESS OF B`（`ADDRESS OF B`）
+- `CALL ... RETURNING` または `GIVING ADDRESS OF B`（`ADDRESS OF B`）と `EXEC CICS ... SET(ADDRESS OF B)`（`EXEC CICS`）
+- Micro Focus で、パラメーターでなく記憶域にもパラメーターがない `LINKAGE SECTION` の項目がアドレスを得るプログラム：`records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`
+
+**`LINKAGE SECTION` の外の項目では、メッセージが変わります。** B が `WORKING-STORAGE` または `LOCAL-STORAGE` で `REDEFINES` を持つとき、`SET ADDRESS OF B` は `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION`（GnuCOBOL：`... a BASED one or one of the LINKAGE SECTION`）で拒否されます。以前のメッセージは `not supported: setting the address of B, as it has REDEFINES` でした。従属する項目や `LINKAGE SECTION` の全体のレコードでない項目も同じメッセージです。従属する項目では、全体のレコード B のアドレスを設定します。`LINKAGE SECTION` の外の項目では、`LINKAGE SECTION` の 01 級の項目として記述するか、`ADDRESS OF B` を送り側のオペランドにします。
 
 <a id="the-word-program-after-call"></a>
 ## CALL の後の語 PROGRAM

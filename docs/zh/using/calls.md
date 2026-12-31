@@ -24,6 +24,7 @@ Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）�
 | `the address of …, as the parameters … and … have one storage by REDEFINES`（`UCA078`），或 `… are parameters with one storage: …` | 两个形参共用一个存储，旁边有 `SET` 或 `ADDRESS OF` | [从 `USING` 中去掉其中一个](#address-beside-redefined-parameters)，或接受该点 |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | `CALL` 之后有 `PROGRAM` 一词 | [去掉该词](#the-word-program-after-call)：`CALL "SUB"` |
 | `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `SET ADDRESS OF` 作用于带 `REDEFINES` 但不在 `LINKAGE SECTION` 的数据项、从属数据项，或不是 01 级或 77 级的数据项 | [设置整个记录的地址](#setting-the-address-of-a-redefining-item)；对 `LINKAGE SECTION` 之外的数据项，先在 `LINKAGE SECTION` 中描述一个 01 级数据项 |
+| `not supported: setting the address of …, as it redefines …, which is after RETURNING`，或 `…, which is a parameter of a method` | 第一个数据项有存储但没有自己的地址，却对重定义它的数据项使用 `SET ADDRESS OF` | [在 `LINKAGE SECTION` 中描述一个不带 `REDEFINES` 的 01 级数据项](#setting-the-address-of-a-redefining-item)并设置它的地址 |
 | `… names after USING, of which there can be at most 62` | 名称多于 Language Reference 允许的个数（HRLHLHDPF602） | 把几个数据项作为一个组传递 |
 
 <a id="the-item-after-returning-is-of-another-class"></a>
@@ -637,12 +638,14 @@ Berta,Berta
 - **只有一个形参：** 对它所重定义的数据项使用 `SET ADDRESS OF` 时，两者一起移动（Enterprise COBOL 6.4 Language Reference，pp. 225、264；HRLHLHPDF40K、HRLHLHPDFC03）。该数据项的 `ADDRESS OF` 是实参的地址。
 - **另一个形参只写在 `USING` 之后，** 或只使用它的长度。
 - **`FUNCTION LENGTH(ADDRESS OF A)`，** 它不使用地址。
-- **重定义一个形参的数据项：** 对它使用 `SET ADDRESS OF` 会使该形参以及所有重定义它的数据项一起移动（`SET ADDRESS OF B`，[见上](#setting-the-address-of-a-redefining-item)）。
+- **重定义一个形参的数据项：** 对它使用 `SET ADDRESS OF` 会使该形参以及所有重定义它的数据项一起移动（`SET ADDRESS OF B`，[见下](#setting-the-address-of-a-redefining-item)）。
 
 <a id="setting-the-address-of-a-redefining-item"></a>
-### 设置重定义另一数据项的数据项的地址
+### 设置带 REDEFINES 的数据项的地址
 
-**`SET ADDRESS OF B` 在 B 是 `LINKAGE SECTION` 中带 `REDEFINES` 的完整 01 级或 77 级数据项时可以运行。** 对 IBM 和 Micro Focus，该数据项是 `LINKAGE SECTION` 的 01 级或 77 级（Enterprise COBOL 6.4 Language Reference，p. 443；HRLHLHPDFC03，ED 2.1 en），并且 A、B 以及所有重定义 A 的数据项描述同一个存储（Enterprise COBOL 6.4 Language Reference，pp. 225、443；HRLHLHPDF40K、HRLHLHPDFC03）。当 A 作为一条 `Based` 记录拥有该存储时，它们一起移动：该存储只有一个形参，或者有语句给 A 自己的地址。有多个形参时，每个形参保留自己的存储，除非接受 `UCA078` 点，此时所有形参的指针一起移动。只有 B 是形参或得到地址而 A 没有位置时（`USING B C`；两者都不是形参且 A 未使用），B 移动，A 不能使用。`ALLOCATE B`、`BY REFERENCE ADDRESS OF B`、`CALL ... RETURNING` 或 `GIVING ADDRESS OF B`（Micro Focus）以及 `EXEC CICS ... SET(ADDRESS OF B)` 也是如此。
+**当 B 是 `LINKAGE SECTION` 中带 `REDEFINES` 的完整 01 级或 77 级数据项时，`SET ADDRESS OF B` 可以执行**（Enterprise COBOL 6.4 Language Reference，p. 443；HRLHLHPDFC03，ED 2.1 en）。
+
+**地址属于整块存储，而不是某一个数据项。** A 以及所有重定义它的数据项只有一个地址（Enterprise COBOL 6.4 Language Reference，p. 225；HRLHLHPDF40K）。`SET ADDRESS OF B` 使它们一起移动；先 `SET ADDRESS OF B` 再 `SET ADDRESS OF D`，B 和 D 都位于第二次设置的地址。`ALLOCATE B`、`BY REFERENCE ADDRESS OF B`、`CALL ... RETURNING` 或 `GIVING ADDRESS OF B`（Micro Focus）以及 `EXEC CICS ... SET(ADDRESS OF B)` 也是如此。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -676,11 +679,24 @@ Berta,Berta
 A 1234 B 1234
 ```
 
-该程序用 `--dialect MF` 和 `--dialect GC` 也能运行（对 GnuCOBOL，A 是形参，cobc 3.2 让 A 和 B 共用存储）。
+**对 IBM 和 Micro Focus，存储中并非每个数据项都能当数据使用**（Enterprise COBOL 6.4 Language Reference，p. 264；HRLHLHPDF307，ED 2.1 en）。可以使用的是：写在 `USING` 之后的数据项，被 `SET ADDRESS OF`、`ALLOCATE` 或 `BY REFERENCE ADDRESS OF` 指名的数据项，以及重定义这类数据项的数据项。B 和 D 都重定义 A 且只设置 B 时，A 和 D 不能使用：`not supported: A, as it does not have storage of its own, nor is it a parameter`。请同样设置它们的地址，或者使用 B。可以读取 `ADDRESS OF D`，得到的是 B 的地址。
 
-**仍然被拒绝的情况。** 对 IBM 和 Micro Focus，只有 B 得到地址而 A 作为数据使用时，程序被拒绝：`not supported: A, as it does not have storage of its own, nor is it a parameter`（Enterprise COBOL 6.4 Language Reference，p. 264；HRLHLHPDF307，ED 2.1 en）。也把 A 写成 `SET ADDRESS OF` 的操作数，或者使用 B。对 GnuCOBOL，当 A 是形参或被使用时，A 和 B 共用存储，程序可以运行（例如 `USING C`，使用 A，`SET ADDRESS OF B TO ADDRESS OF W` 显示 A WXYZ B WXYZ）。对 GnuCOBOL，带 `REDEFINES` 的形参被拒绝：`B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`，`ALLOCATE B` 被拒绝并提示 `B has to be BASED for ALLOCATE`；用 `SET ADDRESS OF B` 代替 `ALLOCATE B`。
+**对 GnuCOBOL，存储中的每个数据项都能使用**（用 cobc 3.2 实测）。参数不能带 `REDEFINES`：`B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`。`ALLOCATE B` 被拒绝并提示 `B has to be BASED for ALLOCATE`；请改写 `SET ADDRESS OF B`。
 
-**Java 中：** 上面的程序与 `run` 一样运行。`CALL ... RETURNING` 或 `GIVING ADDRESS OF B` 以及 `EXEC CICS ... SET(ADDRESS OF B)` 在 Java 中被拒绝（`ADDRESS OF B`、`EXEC CICS`，与其他同类调用一样）。
+**下一次 CALL 时**，参数重新位于它的实参处。不是参数的数据项在 IBM 和 GnuCOBOL 下保持地址；在没有 STICKY-LINKAGE 的 Micro Focus 下没有地址，使用它会结束运行。
+
+**同一块存储上有多个参数时**，每个参数保有自己实参的地址。当某语句设置地址而其中另一个参数被使用时，程序以 `UCA078` 这一项被拒绝（[见上文](#address-beside-redefined-parameters)）。
+
+**第一个数据项有存储但没有自己的地址时被拒绝：**
+
+- 写在过程部首部 `RETURNING` 之后：`not supported: setting the address of B, as it redefines A, which is after RETURNING`；
+- 方法的参数：`not supported: setting the address of B, as it redefines A, which is a parameter of a method`。
+
+**在 Java 中**，上面的程序与 `run` 一样执行。以下各项 `run` 和编译程序能执行，Java 拒绝：
+
+- `BY REFERENCE ADDRESS OF B`（`ADDRESS OF B`）；
+- `CALL ... RETURNING` 或 `GIVING ADDRESS OF B`（`ADDRESS OF B`），以及 `EXEC CICS ... SET(ADDRESS OF B)`（`EXEC CICS`）；
+- 对 Micro Focus，`LINKAGE SECTION` 中不是参数、其存储上也没有参数的数据项获得地址的程序：`records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`。
 
 **`LINKAGE SECTION` 之外的数据项：消息已改变。** 当 B 在 `WORKING-STORAGE` 或 `LOCAL-STORAGE` 中带 `REDEFINES` 时，`SET ADDRESS OF B` 被拒绝并提示 `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION`（GnuCOBOL：`... a BASED one or one of the LINKAGE SECTION`）；早先的 Cobaltite 提示 `not supported: setting the address of B, as it has REDEFINES`。从属数据项以及不是 `LINKAGE SECTION` 完整记录的数据项也得到同样的消息。对从属数据项，设置整个记录 B 的地址；对 `LINKAGE SECTION` 之外的数据项，把它描述为 `LINKAGE SECTION` 的 01 级数据项；或者把 `ADDRESS OF B` 用作发送项。
 
