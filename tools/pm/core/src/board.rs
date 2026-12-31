@@ -501,14 +501,12 @@ impl<'r> Desk<'r> {
             "review" => (&flow.gates.submit, last("submit"), recorded),
             "done" => (&flow.gates.pass, last("pass").or(last("submit")), recorded),
             "returned" => (&flow.gates.r#return, last("return"), recorded),
-            // Since its first author has it, after whatever was last.
+            // Since its first author has it, after whatever was last; or since that.
             "doing" | "blocked" => {
                 let last = mine.iter().map(|l| l.at).max().unwrap_or(0);
-                let first = self
-                    .authors
-                    .get(id)
-                    .and_then(|a| a.iter().find(|s| **s >= last));
-                (&flow.gates.begun, first.copied(), recorded)
+                let since = self.authors.get(id).map_or(&[][..], Vec::as_slice);
+                let first = since.iter().find(|s| **s >= last).copied();
+                (&flow.gates.begun, first.or(Some(last)), recorded)
             }
             "skipped" => (&flow.gates.left_out, None, Source::Exception),
             "unrecorded" => {
