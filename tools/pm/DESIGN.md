@@ -235,7 +235,7 @@ A role is a set of permissions, in `tools/pm/roles.toml`. The server checks each
 | `#n` | Comment, by the number of its entry | Server |
 | `R####`, `D####`, `K####` | Run; file (4.9); knowledge page (15) | Server |
 
-`T1268-2`, `T1268.2` and `T1268 design` name the same task in every command; the first is what is written and shown, and only this one becomes a link in a text. `t1268-2` in small letters is a branch.
+`T1268-2`, `T1268.2` and `T1268 design` name the same task in every command; the first is what is written and shown, and only this one becomes a link in a text, **and only where such a task exists**: the ledger has about 80 places such as `T0824-3` which mean a part or a point of something else. `t1268-2` in small letters is a branch.
 
 **大目标** (epic) is a field of an issue, one of the list in `tools/pm/epics.toml`: Micro Focus, Pro*COBOL, AI 开发 COBOL, Java, 工具, 其他方言. The same file has the first assignment of the issues of the ledger, by number. An issue which is not in it has none, and the page says so.
 
@@ -297,7 +297,7 @@ There are no other kinds of work items. Where a section still has a concept of i
 | --- | --- |
 | Step | A **task**, by its kind of work |
 | Delivery | An **issue** of the type `delivery`, with links 包含 (4.5) |
-| Finding `F####` | An **issue** in 待办, with a link 发现于 (`found_in`) to the task in which it was seen. Met again: one more such link; two of them make it first class. Its class follows from its points. "Decided" means: in a sprint, left in the backlog by the PM, or 不做 with a reason. A remark for which nothing is to be done is a **comment** |
+| Finding `F####` | A line of `found.md`, which stays a list. **When the PM judges a line it becomes an issue**, with a link 发现于 (`found_in`) to the task in which it was seen, or it is struck out with a reason. Met again: one more such link; two of them make it first class. Its class follows from its points. Authors and reviewers propose one as a **comment** at their task; only the PM makes the issue. Nothing of `found.md` is imported |
 | Question `Q####` | A **comment** which asks: `asks = user` or `pm`, with options and recommendation, at the issue it is about. The answer is a comment which answers it; without one it is open. "等您处理" lists the open ones which ask the user and which the PM passed on. A flag waits for a comment by its number, `#5120` |
 | Proposal of the coach `P####` | An **issue** of the type `ops` with the label 改进: 计划 says what was seen and what to change, 执行 changes it, 验证 looks at the figure on its date (`due`). Refused: 不做 with a reason |
 | Report and retrospective of a sprint | An **issue** of the type `sprint`, "Sprint 01-01 收尾", with the tasks 报告 and 回顾, made by the server when the sprint ends. The sprint itself has no tasks |
@@ -438,9 +438,9 @@ testing = "review"           # a state which is no more = the one which its task
 
 | Transition | From → to | Who | Needs |
 | --- | --- | --- | --- |
-| `start` 开始 | 待办 → 进行中 | authors, PM | own, free |
+| `start` 开始 | 待办 → 进行中 | authors, PM | own, free, before done |
 | `put_back` 退回待办 | 进行中 → 待办 | human, PM | reason |
-| `submit` 提交评审 | 进行中 → 评审中 | authors, PM | own, free, parts done, checks, 要点 |
+| `submit` 提交评审 | 进行中 → 评审中 | authors, PM | own, free, before done, parts done, checks, 要点 |
 | `pass` 通过 | 评审中 → 完成 | human, reviewers | other user, free |
 | `return` 退回修改, counts | 评审中 → 进行中 | human, reviewers | other user, reason |
 | `return_passed` 退回已通过的, counts | 完成 → 进行中 | authors, reviewers | later, reason |
@@ -457,6 +457,7 @@ testing = "review"           # a state which is no more = the one which its task
 | `push` 推送 | `push` | `pass` = 完成 | `push` 待办 → 完成 by the PM or `merge-tester`; needs `before_done`, `carried_done`, `free`, `checks`. Never opened again |
 
 - **A new state** needs an entry, its place in `states` and its transitions, for example 待测 between 进行中 and 评审中. A transition with a name of its own is done with `pm move T1268-3 <id>`.
+- **The order of the tasks of an issue is `before_done`**, at `start` and `submit` of `default` and `direct` and at `start` of `verdict`. Taken out of the file, a task can be begun before the one before it is done. The refusal is `step_order` (4.3).
 - **What the file cannot change**: nobody judges his own work, a token acts only for its user, only the study of a small issue is left out by the PM and no task of a delivery (4.3), each transition has its row in the history.
 
 **A return is a transition of the reviewed task**: 评审中 → 进行中 with the reason, and the card says "退回 3 次". A return which names an earlier task (4.2) puts the reviewed one back to its start and carries out `return_passed` at the earlier one; every task after that one goes back to its start too.
@@ -1966,8 +1967,8 @@ Fields of the task files without a field of the same name here:
 | `B309-1` 集成用例, `B309-3` 集成测试 | The gate lines `itdesign` and `it`, by the table below |
 | `B309-2` 合并 | 完成 when 集成测试 was submitted once. Else 待办, with the notice `not_recorded` |
 | `B309-4` 文档检查, `B309-5` 推送 | 完成 when it is pushed. Else 待办, with the same notice |
-| Pushed | One of the issues it contains is `merged`, since they become so together. The time is that of the state in the history of git. Then all five tasks are 完成, `source` = `pushed` |
-| 不做 | Every link has ended, or it lies before the last pushed one and was not pushed |
+| Pushed | One of the issues it contains is `merged`, since they become so together. The time is that of the state in the history of git. Then all five tasks are 完成 with `source` = `pushed`, and the page says "由推送得出" where no gate line speaks |
+| 不做 | It was not pushed, and no link is open |
 
 Several can be under way.
 
@@ -1979,21 +1980,21 @@ Several can be under way.
 | | `pass` | passed: 完成 |
 | | `return` | returned: 进行中, one more return. With another kind in the column "to", that one goes to 进行中 and the tasks after it to 待办 |
 | The exceptions of `gate.py`: a small task, a design from before there was a study | – | left out, with the reason |
-| **An agent which is at work now** (role, description, begun, last sign of life, finished; 2.3) | The five conditions below | begun: 进行中 |
+| **An agent** (role, where `general-purpose` reads as `helper`, 2.5; description, begun, last sign of life, finished; 2.3) | The five conditions below | begun: 进行中 |
 | Nothing | | 待办 |
 
-**When an agent makes a task 进行中.** Only while it is at work, as its author, for this issue. All of these hold; one that ended begins nothing, and when it ends without a hand-over the task is 待办 again:
+**When an agent makes a task 进行中.** As its author, for this issue, when all of these hold:
 
 | Condition | What it keeps out, 2027-01-01 |
 | --- | --- |
-| Not finished, a sign of life in the last 120 minutes | T0336, T0008, T0502, T0902, T1093: agents which ended long ago |
+| It is at work: not finished, a sign of life in the last 120 minutes. **Or it ended, and the file of the issue says `doing` or `running`**: then the PM says that the issue is in work, the task stays 进行中, and the card says 无人 | T0336, T0008, T0502, T0902, T1093: ended long ago, and the files say `todo` |
 | The file of the issue does not say `merge-queue`, `merged`, `dropped` or `blocked` | T1209 |
 | Its role is an author of the task: the first task in the order of the type which is not done and has such an author; and that task has no line yet, or was opened again | |
 | No verdict at this issue is of its role since it began, else it is the reviewer: `feasibility-checker` is both | 设计 of T1280 |
-| Of several issues in its description, in their order there, this is the first for which nothing was handed over since it began | T1305 when it is named second |
+| Of several issues in its description, in their order there, this is the first of which **its own task**, one whose author its role is, was not handed over since it began. A hand-over of another role does not count | T1305, named after T1369: the design of T1369 was handed over in the minute in which the code agent began |
 
 - What was returned stays 进行中 by its gate line, with or without an agent.
-- **Who holds a task**: the agent whose role is an author of it, in review a reviewer, and whose description names the issue, while it is at work (first condition). None: "无人". The user of the new team stays empty until the switch.
+- **Who holds a task**: the agent whose role is an author of it, in review a reviewer, and whose description names the issue, while it is at work. None: "无人". The user of the new team stays empty until the switch.
 - An agent which got a further issue only by a message is not found there; this gap stays until the switch.
 - For this the `meta.json` of the agents is read at each pass (role, description, `finished`), with the beginning of their transcript and its last write (2.3), so the board is not 15 minutes behind as the files of `usage` are. No text of a transcript.
 - **Hours**: those of the issue. The files do not say them for a task; there it is "未记录", and nothing is shared out. Worked hours come from lines of "## Time" which name the kind (design, code …); the rest stays at the issue.
@@ -2013,7 +2014,7 @@ Several can be under way.
 | `out_of_order` | A task was begun, and one before it has no record |
 | `unknown_kind` | A gate line of a kind which the type does not have |
 
-**Tried on the ledger of 2027-01-01, 01:54** (`studies/board_today.py`, without the deliveries): 302 open issues; 14 tasks in 进行中, 6 of them with a holder; 5 in 评审中; 118 done, 2 left out. What the rules make of the files differs from them in 8: four called `todo` in which something was done (T1152, T1168, T1305, T1374), two in `merge-queue` without all passes (T1209, T1280), two in work without anybody at them (T1297, T1314). In two more a task is begun and the one before it has no record (T1385, T1386). A pass over all of it takes less than a second.
+**Tried on the ledger of 2027-01-01, 01:58** (`studies/board_today.py`, without the deliveries): 304 open issues; 19 tasks in 进行中, 8 of them with a holder; 5 in 评审中; 118 done, 2 left out. What the rules make of the files differs from them in 6: four called `todo` in which something was done (T1152, T1168, T1305, T1374), two in `merge-queue` without all passes (T1209, T1280). In three more a task is begun and the one before it has no record (T1314, T1385, T1386). A pass over all of it takes less than a second.
 
 ### 11.2 Who did what: old names and new users
 
@@ -2072,7 +2073,7 @@ The database is filled again and again while the files still rule, so that the l
 - Who works at a task now stands in no file of the ledger. The mirror takes it from the agents (11.1): role and agent, never a user of the team, and the board says so. `pm wake` shows a task in work without one as `NOBODY`.
 - Keys: a task by its issue and kind; an issue by its number, a link by both ends and its kind, a sprint by its date. So an id is the same after each pass, also when the order of lines or `phases` changes. A task whose kind left `phases` stays, with the notice `unknown_kind`.
 - A change of an agent (it began, it ended) writes no history: `holder` is worked out when it is asked for, and only a state which changes is a change.
-- **A database from before this model is not converted but filled anew.** The server moves it aside (`pm-steps.db`), makes a new one, and carries over what only the service has, in one transaction before the first pass: goals and results of sprints with their reason, the users of the team with role and retirement, the mapping (11.2), settings, and the versions of roles, words and templates. The history of these begins with one change "carried over from pm-steps.db"; the old history stays readable in that file. Runs, tokens and assignments are not carried: in mirror mode there are none.
+- **A database from before this model is not converted but filled anew.** The server moves it aside (`pm-steps.db`), makes a new one, and carries over what only the service has, in one transaction before the first pass: goals and results of sprints with their reason, the users of the team with role and retirement, the mapping (11.2), settings, and the versions of roles, words and templates. The history of these begins with one change "carried over from pm-steps.db"; the old history stays readable in that file. Runs and tokens are not carried: the PM registers again, and the numbers `R####` go on above the old ones. Assignments there are none in mirror mode.
 - It does so only in mirror mode; in service mode it refuses to start and says that this change comes before the switch. Killed on the way, the next start begins again from `pm-steps.db`. `machines.db` is another file and stays.
 - Goals name their sprint by its date, so a changed list of tasks finds it again.
 - Findings, groups and ranges have no mirror. Each is imported once, in its slice, and from then on the file is an export: a finding gets its `F####` in the order of the file, a group its number in `wbs.md` (`B.1` is `G-B.1`).
@@ -2192,7 +2193,7 @@ All run on the development machine. The slice in which each begins is behind it.
 | 要点 | `submit`, `pass`, `return` without, with 4 lines, with English only: refused, together with a missing log in one answer; a line of 200 characters whole; there and back through the export; of a report after each of the three, after `block`, and of an old one ("没有要点"); a page changed after its summary | 2a, 7c |
 | Board | A card for each state of each workflow; two states in one column; a flag at the task, at the issue, at both; a holder quiet for 29, 30, 119 and 120 minutes; with a sprint, an empty sprint, none; 完成 and not pushed with the line `true` and `false` | board |
 | `workflow.toml` | Each of the eight faults, alone and all at once, with its line; a file with a fault after a good one; a state replaced with tasks in it, and without its line; `return_passed` by the reviewer of a later task, and of an earlier one (refused); each workflow from start to end; `submit` by the PM for an agent which ended | board |
-| Agents and tasks | The five conditions of 11.1, one row each with an agent which just fails it; one which ends without a hand-over: 待办 again | board |
+| Agents and tasks | The five conditions of 11.1, one row each with an agent which just fails it; one which ended, with `doing` in the file (进行中, 无人) and with `todo` (待办); a design handed over in the minute in which the code agent of two issues begins; `general-purpose` at a `tool` | board |
 | Ids | Two passes; `phases` in another order; a `batch` taken away and set again: the same ids, and only the link changes | board |
 | Deliveries as issues | Two under way; 推送 before each task and with a carried issue in review: refused; done: every carried issue has the same time; an issue taken out, added, opened again; carried twice: refused; B309 from the ledger with its gate lines | board |
 | Old database | With a goal, a result, a retired user and a mapping: all there afterwards; empty; killed in between; in service mode | board |
@@ -2381,7 +2382,7 @@ The spaces, their nodes from git and the languages stand in `tools/pm/pages.toml
 
 ### 15.4 Names and links
 
-Ids in a text become links by themselves; nobody writes a special form. Known are `T####`, `T####-n`, `B###`, `K####`, `D####`, `F####`, `Q####`, `R####`, `P####`, the date of a sprint, a path below the paths shown, and the id of a row of a table of cases (`FILES-1278`), if it is there. Text in fenced code is left alone.
+Ids in a text become links by themselves; nobody writes a special form. Known are `T####`, `T####-n`, `B###`, `K####`, `D####`, `R####`, `#n`, the date of a sprint, a path below the paths shown, and the id of a row of a table of cases (`FILES-1278`), if it is there. Text in fenced code is left alone.
 
 - **On the screen** a name is a small mark with state and title as they are now, struck through when closed. The text itself is not changed.
 - **"Named in"** at each of them: pages, tasks, comments, reports and docs, newest first, with the line. A page shows above its text the tasks it names, by state.
