@@ -807,7 +807,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 - 内部函数前不写 `FUNCTION`，条件是 `REPOSITORY` 段以 `INTRINSIC` 列出该函数，或写有 `FUNCTION ALL INTRINSIC`（HRLHLHPDF206），从 Net Express 3.1 和 Server Express 2.0 起。程序自己的名称与所设版本的函数同名时会被拒绝。
 - `CURSOR IS` 和 `CRT STATUS IS` 中的限定名（HRLHLHPDF205）。
 
-用户函数见[单独的一页](../../using/functions.md)。尚不支持：带 `CHAINING` 的 `CHAIN`、使用 text-name 的 `EXEC`。
+用户函数见[单独的一页](../../using/functions.md)。`CHAIN` 和 `CHAINING` 可在 Micro Focus 的 `cobaltite run` 和编译程序中运行（CHAIN USING 只接受 BY REFERENCE 的标识符）；Java 和 USING 的其他形式尚未支持。尚不支持：使用 text-name 的 `EXEC`。
 
 ### Micro Focus 中 77 级的 TYPEDEF
 

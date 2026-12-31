@@ -317,7 +317,7 @@ fn of_end(p: &Program, end: &End) -> Vec<Used> {
                 reads.push(object);
             }
         }
-        End::Switch { .. } | End::Leave { .. } | End::Stop { .. } | End::Call { .. } | End::Activate { .. } | End::StopSort { .. } => {}
+        End::Switch { .. } | End::Leave { .. } | End::Stop { .. } | End::Call { .. } | End::Chain { .. } | End::Activate { .. } | End::StopSort { .. } => {}
         End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::XmlEvent(_) => {}
     }
     if let Some(called) = called {

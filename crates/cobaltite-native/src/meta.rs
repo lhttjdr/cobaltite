@@ -117,6 +117,8 @@ impl ExternalStart {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct LettersMeta {
     pub is_dynamic: bool,
+    /// Whether the name is that of a CHAIN (By::Chain) or of a CALL.
+    pub by: cobaltite_runtime::programs::By,
     /// It has ON EXCEPTION or ON OVERFLOW.
     pub has_phrase: bool,
     /// The second name of a program prototype which is called.
@@ -208,6 +210,12 @@ pub struct ProgramMeta {
     pub cds: Vec<crate::communication::CdMeta>,
     /// The names of its parameters, and whether each is BY VALUE.
     pub parameters: Vec<String>,
+    /// For each of these, how many bytes it describes at most, as `Program::parameter_sizes` in cobaltite-ir.
+    #[serde(default)]
+    pub parameter_sizes: Vec<Option<u64>>,
+    /// The name of the item after RETURNING in the header, as `Program::returned_by_header` in cobaltite-ir.
+    #[serde(default)]
+    pub returning: Option<String>,
     /// See `Program::eib_parameters` in cobaltite-ir.
     pub eib_parameters: Vec<Option<Vec<(u64, u64)>>>,
     pub by_value: Vec<bool>,

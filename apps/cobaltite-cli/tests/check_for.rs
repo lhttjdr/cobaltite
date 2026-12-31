@@ -1179,3 +1179,27 @@ fn a_parameter_of_invoke_as_and_an_sqlda_which_is_not_described() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// [MF] A program with CHAIN is executed by run and compiled, so check tells no `run.program.not-executable` for them;
+/// Java refuses it with one error. A program with CHAINING alone, which is USING, is accepted by all three ways.
+#[test]
+fn chain_runs_and_compiles_but_not_java() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(3) VALUE 'ABC'.\nPROCEDURE DIVISION.\nCHAIN 'S' USING X.\nEND PROGRAM P.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X(3).\nPROCEDURE DIVISION USING A.\nDISPLAY A.\nGOBACK.\nEND PROGRAM S.\n";
+    let dir = folder("chain", &[("P.cbl", source)]);
+    let (all, _) = check(&dir, "run,compile,java", &["--format", "free", "P.cbl"]);
+    let refused = refusals(&all);
+    let of = |way: &str| refused.iter().filter(|d| d["refused_by"].as_array().unwrap().contains(&json!(way))).collect::<Vec<_>>();
+    assert!(of("run").is_empty(), "{all}");
+    assert!(of("compile").is_empty(), "{all}");
+    let java = of("java");
+    assert_eq!(java.len(), 1, "{all}");
+    assert_eq!(java[0]["text"], json!("not supported in Java: CHAIN is not executed yet"), "{all}");
+    assert_eq!(java[0]["id"], json!(ids::RUN_NOT_EXECUTABLE), "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+    let chaining = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X.\nPROCEDURE DIVISION CHAINING A.\nDISPLAY A.\nGOBACK.\nEND PROGRAM P.\n";
+    let dir = folder("chaining", &[("P.cbl", chaining)]);
+    let (all, _) = check(&dir, "run,compile,java", &["--format", "free", "P.cbl"]);
+    assert!(refusals(&all).is_empty(), "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

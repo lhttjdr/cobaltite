@@ -560,6 +560,12 @@ fn lower_as_noting(model: &sem::Model, options: Options, debugs: bool, has_suite
     // Not with an error: then the parents are not yet the places in `out`, and a program could be its own parent.
     if errors.is_empty() {
         crate::library::follow_statuses(&mut out);
+        errors.extend(crate::chains::lowering_refused(&out).into_iter().map(|(_, position, text)| Error { position, text }));
+        if errors.is_empty() {
+            errors.extend(crate::chains::refused(&out).into_iter().map(|(_, position, text)| Error { position, text }));
+        }
+    }
+    if errors.is_empty() {
         Ok(out)
     } else {
         Err(errors)
@@ -1110,6 +1116,7 @@ fn program<'a>(
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         parameter_sizes: l.parameter_sizes(),
         any_lengths: std::mem::take(&mut l.any_lengths),
+        parameter_places: l.parameter_places(),
         takes,
         entry_parameters: l.entry_parameters.iter().map(|&i| crate::EntryParameter { name: p.items[i].name.clone().unwrap_or_default(), item: i }).collect(),
         // Only by the rules of the dialects which execute the omitted-argument condition (see `Lowerer::omitted`).

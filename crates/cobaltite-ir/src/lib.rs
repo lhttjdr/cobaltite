@@ -23,6 +23,7 @@ mod bits;
 mod bitwise;
 mod booleans;
 mod calls;
+pub mod chains;
 mod conventions;
 mod cics;
 mod dli;
@@ -232,6 +233,8 @@ pub struct Program {
     pub parameter_sizes: Vec<Option<usize>>,
     /// [MF] The parameters `ANY LENGTH` of its header, one for each which can be.
     pub any_lengths: Vec<AnyLengthParameter>,
+    /// For each of these, the place which describes it, if it has a layout: what a CHAIN USING moves into.
+    pub parameter_places: Vec<Option<Place>>,
     /// For each name after USING of the header, which can be there twice: its parameter.
     pub takes: Takes,
     /// [MF] The parameters which only ENTRY statements name (HRLHLHPDF902). The first has the number after that of
@@ -532,6 +535,18 @@ impl Program {
     pub fn keeps_links(&self) -> Option<&'static str> {
         let has = |f: fn(&Based) -> bool| self.based.iter().any(f);
         has(|b| b.kept).then_some("2").or(has(|b| b.kept_at_entry).then_some("1"))
+    }
+
+    /// [MF] For CHAIN (D1): how many bytes parameter `n` has in the new run unit. That is [`Program::parameter_sizes`], or
+    /// for a parameter in WORKING-STORAGE or the FILE SECTION ([`Program::copied_parameters`]) the size of its place.
+    pub fn chain_parameter_size(&self, n: usize) -> Option<usize> {
+        self.parameter_sizes.get(n).copied().flatten().or_else(|| {
+            self.copied_parameters
+                .iter()
+                .any(|c| c.number == n)
+                .then(|| self.parameter_places.get(n).and_then(|p| p.as_ref()).map(|p| p.size))
+                .flatten()
+        })
     }
 
     /// The name of parameter `n`, which can be the one of RETURNING, see [`Program::returning_storage`].
@@ -996,6 +1011,10 @@ pub enum End {
     /// Goes to `then` when the program comes back, and to `otherwise` if it
     /// cannot be called. Without that it is an error. `convention`: [MF] see [`returning_first`].
     Call { program: Operand, arguments: Vec<Argument>, returning: Option<Returning>, convention: Convention, then: BlockId, otherwise: Option<BlockId>, letters: Option<Box<CallLetters>> },
+    /// [MF] CHAIN: passes control to another program as the main program of a new run unit, without return. The values of
+    /// `arguments` are moved into the storage of the new run unit, and every program of the run is cancelled first. A target
+    /// which is not found goes to `otherwise` if it is there, and ends the run otherwise (HRLHLHPDF806).
+    Chain { program: Operand, arguments: Vec<Argument>, otherwise: Option<BlockId> },
     /// [MF] A reference to a function of the user ([`Unit::Function`], by its name): goes to `then` when the function comes back, whose
     /// returning item is `result`. An end of its own, as nothing of what a CALL can reach, as a library or a name in an item, is for it
     /// (HRLHLHCLANU045F004).

@@ -343,6 +343,33 @@ pub fn lowered(model: &sem::Model, utf8: bool, encoding: Option<&SourceEncoding>
 
 /// As [`translate_noting`], with what [`lowered`] gave for each model.
 pub fn translate_lowered(models: &[&sem::Model], lowered: Vec<Lowering>, options: Options) -> (Result<Vec<Class>, Vec<Error>>, Vec<Accepted>) {
+    // [MF] CHAIN is not executed in Java yet (D7): a program which was lowered with CHAIN gets only this message, before
+    // the other refusals of Java. Lowering errors of the other sources are still told, each in its file.
+    let mut by_file: Vec<Vec<Error>> = Vec::new();
+    let mut has_chain = false;
+    for (k, (_, lowering)) in models.iter().zip(&lowered).enumerate() {
+        let mut errors = Vec::new();
+        match lowering {
+            Err(e) => {
+                errors.extend(e.clone());
+                in_file(&mut errors, options.files.get(k));
+            }
+            Ok(programs) => {
+                for l in programs {
+                    if let Some(b) = l.blocks.iter().find(|b| matches!(b.end, ir::End::Chain { .. })) {
+                        has_chain = true;
+                        let mut error = [Error { position: b.end_position.clone(), text: "not supported in Java: CHAIN is not executed yet".into() }];
+                        in_file(&mut error, options.files.get(k));
+                        errors.extend(error);
+                    }
+                }
+            }
+        }
+        by_file.push(errors);
+    }
+    if has_chain {
+        return (Err(by_file.into_iter().flatten().collect()), Vec::new());
+    }
     let mut accepted = Vec::new();
     let made = translate_into(models, lowered, options, &mut accepted);
     (made, accepted)

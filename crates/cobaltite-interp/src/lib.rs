@@ -228,6 +228,8 @@ pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
     // [MF] What the page of a routine of the library does not have (HRCLRHCALL53 and others). A run leaves out those which
     // the description of its input answers.
     out.extend(cobaltite_ir::library::refused_routines(programs).into_iter().map(|r| (r.program, r.position, r.text)));
+    // [MF] CHAIN in a run with CICS, EXTERNAL data or files, or EXEC SQL (D2).
+    out.extend(cobaltite_ir::chains::refused(programs));
     out
 }
 
@@ -388,6 +390,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
     let loaded = programs.iter().map(|_| None).collect();
     let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), ends: Ends::default(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), omitted_values: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new(), has_given_code: false };
+    let chain_buffer = 0..0;
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Default::default(), Vec::new());
     let (started, random) = (None, Cell::new(0));
@@ -396,7 +399,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let forgetting = programs.iter().map(undefined::forgetting).collect();
     let addresses: RefCell<pointers::Addresses> = Default::default();
     addresses.borrow_mut().set_pointer_size(cobaltite_ir::pointer_size(programs.iter()));
-    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, chain_buffer, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -558,6 +561,8 @@ struct Machine<'a> {
     externals: Vec<(&'a External, usize)>,
     current: Frame<'a>,
     callers: Vec<Frame<'a>>,
+    /// [MF] The storage of the new run unit which CHAIN makes, for the parameters of its main program (D1).
+    chain_buffer: Range<usize>,
     /// How many bytes `activation` gave to calls which have not come back.
     for_calls: usize,
     outcome: Outcome,
@@ -1172,7 +1177,10 @@ impl<'a> Machine<'a> {
         }
         let library = self.programs[self.current.program].library;
         let is_given = cobaltite_ir::programs::is_given(self.programs, name);
-        cobaltite_rules::libraries::refused(library, name, statement, is_given, cobaltite_rules::libraries::Way::Run)
+        match statement {
+            "CHAIN" => cobaltite_rules::libraries::chain_refused(library, name, is_given),
+            _ => cobaltite_rules::libraries::refused(library, name, statement, is_given, cobaltite_rules::libraries::Way::Run),
+        }
     }
 
     /// Whether a section for debugging is to be performed: not for what one does
@@ -1190,6 +1198,207 @@ impl<'a> Machine<'a> {
     /// Where to go on. `then` and `otherwise` are in the program which calls. `convention`: [MF] see
     /// `cobaltite_ir::returning_first`.
     #[allow(clippy::too_many_arguments, reason = "they are the parts of the statement")]
+    /// [MF] The slots in the new-run-unit buffer for the parameters of the program which CHAIN passes control to: each
+    /// with the size which it describes at most. The buffer is at the end of the memory, outside every program, and is
+    /// reused at the next CHAIN (D1).
+    fn chain_slots(&mut self, sizes: &[usize]) -> Vec<Range<usize>> {
+        let total: usize = sizes.iter().sum();
+        if total == 0 {
+            return Vec::new();
+        }
+        let start = if self.chain_buffer.len() >= total {
+            self.chain_buffer.start
+        } else {
+            let start = self.memory.len();
+            self.memory.resize(start + total, 0);
+            self.chain_buffer = start..start + total;
+            start
+        };
+        let mut at = start;
+        sizes
+            .iter()
+            .map(|&size| {
+                let range = at..at + size;
+                at += size;
+                range
+            })
+            .collect()
+    }
+
+    /// [MF] Cancels every program which is not cancelled yet, for CHAIN (HRLHLHPDF805, HRLHLHPDF806): the chaining
+    /// program and every program it called. Unlike CANCEL it also cancels programs which are active: their frames are
+    /// dropped by CHAIN, and their data is as at first when they run again (D1, P3).
+    fn cancel_all_for_chain(&mut self) -> Result1<()> {
+        let all: Vec<(usize, usize)> = (0..self.programs.len())
+            .filter_map(|id| {
+                let l = self.loaded[id].as_ref()?;
+                (!l.is_cancelled).then_some((id, l.base))
+            })
+            .collect();
+        for (id, base) in all {
+            if let Some(l) = self.loaded[id].as_mut() {
+                l.is_cancelled = true;
+                l.altered.clear();
+                l.sticky.clear();
+                l.spare.clear();
+            }
+            self.kept_copies.retain(|&(program, _)| program != id);
+            self.close_files(id)?;
+            let own = base..base + self.programs[id].memory.len();
+            self.undefined.defines(own.clone());
+            self.forget(own);
+            for address in self.addresses.get_mut().owned_by(id) {
+                self.give_back(address);
+            }
+        }
+        self.callers.clear();
+        self.given = None;
+        self.has_stopped = false;
+        self.letters.set(None);
+        self.outcome = Outcome::Succeeded;
+        self.for_calls = 0;
+        self.returned_at = None;
+        self.pending_returned = None;
+        self.pending_held = None;
+        self.pending_nulls.clear();
+        self.pending_omitted.clear();
+        self.is_back = false;
+        self.repeats = false;
+        self.is_area_kept = false;
+        self.cics.left(0);
+        self.objects.clear();
+        self.class_objects.clear();
+        self.initialized.clear();
+        self.shared.clear();
+        self.delegates.clear();
+        self.dependents = Default::default();
+        Ok(())
+    }
+
+    /// [MF] CHAIN (HRLHLHPDF806): passes control to another program as the main program of a new run unit, without
+    /// return. The values of the arguments are moved into storage of the new run unit, every program of the run is
+    /// cancelled, and the new main program starts there (design/calls.md, "CHAIN and the CHAINING header").
+    fn chain(&mut self, program: &Operand, arguments: &[Argument], otherwise: Option<BlockId>) -> Result1<BlockId> {
+        if self.unit_test {
+            return Err(Problem::Text(cobaltite_runtime::statements::chain_unit_test()));
+        }
+        self.settles_call(program, otherwise.is_some(), None, By::Chain)?;
+        let name = self.name_of_program(program)?;
+        let name = self.called_by(name, None);
+        let is_dynamic = self.is_dynamic(program);
+        let id = match self.find(By::Chain, &name, is_dynamic)? {
+            Some(id) => id,
+            None => {
+                // A routine of the library ends the run, even with ON EXCEPTION.
+                if let Some(text) = self.lacks_routine(&name, "CHAIN") {
+                    return Err(Problem::Text(text));
+                }
+                // An item of EBCDIC data whose byte is also the number of a routine.
+                let routine_number = self.number_for_letter(program, &name, "CHAIN")?;
+                let found = match &routine_number {
+                    Some(number) => self.find(By::Chain, number, true)?,
+                    None => None,
+                };
+                if let Some(id) = found {
+                    id
+                } else {
+                    let looked = routine_number.as_deref().unwrap_or(&name);
+                    if let Some((id, _)) = self.entry_number(By::Chain, looked, is_dynamic)? {
+                        return Err(Problem::Text(cobaltite_runtime::statements::chain_entry(looked, &self.programs[id].name)));
+                    }
+                    if routine_number.is_some() {
+                        if let Some(text) = self.lacks_routine(looked, "CHAIN") {
+                            return Err(Problem::Text(text));
+                        }
+                    }
+                    // Not a program: the phrase runs, and nothing is cancelled; or the run ends.
+                    return match otherwise {
+                        Some(phrase) => Ok(phrase),
+                        None => Err(Problem::Text(cobaltite_runtime::statements::chain_no_program(&name))),
+                    };
+                }
+            }
+        };
+        if id == self.current.program {
+            return Err(Problem::Text(cobaltite_runtime::statements::chain_self(&name)));
+        }
+        if self.programs[id].parent.is_some() {
+            return Err(Problem::Text(cobaltite_runtime::statements::chain_contained(&name)));
+        }
+        let count = arguments.len();
+        let target_name = self.programs[id].name.clone();
+        if count != self.programs[id].parameters.len() {
+            return Err(Problem::Text(cobaltite_runtime::statements::chain_count(&target_name, count, self.programs[id].parameters.len())));
+        }
+        if let Some(given) = self.programs[id].returned_by_header() {
+            return Err(Problem::Text(cobaltite_runtime::statements::chain_returning(&target_name, given)));
+        }
+        let rule = self.rules().by_value;
+        let mut sizes = Vec::new();
+        for (i, a) in arguments.iter().enumerate() {
+            let p = &self.programs[id];
+            let place = p.parameter_places.get(i).and_then(|p| p.as_ref());
+            let size = p.chain_parameter_size(i);
+            let Some(size) = size.filter(|_| place.is_some()) else {
+                return Err(Problem::Text(cobaltite_runtime::statements::chain_unknown_parameter(p.parameter_name(i), &p.name)));
+            };
+            sizes.push(size);
+            cobaltite_ir::passed(rule, p, &p.by_value, i, a, true).map_err(Problem::Text)?;
+        }
+        // Make the new-run-unit storage and move the values into it with a COBOL MOVE of the chaining program.
+        let kinds: Vec<std::rc::Rc<Kind>> = (0..count).map(|i| self.programs[id].parameter_places[i].as_ref().expect("checked").kind.clone()).collect();
+        let names: Vec<String> = (0..count).map(|i| self.programs[id].parameter_name(i).to_string()).collect();
+        let slots = self.chain_slots(&sizes);
+        for (i, a) in arguments.iter().enumerate() {
+            if matches!(a.passing, Passing::Omitted) {
+                return Err(Problem::Text(cobaltite_runtime::statements::chain_using("OMITTED")));
+            }
+            self.check_all(&[&a.place])?;
+            if !self.unknown.is_empty() {
+                self.check_known(&[&a.place])?;
+            }
+            let at = self.range(&a.place)?;
+            let bytes = self.memory[at].to_vec();
+            let slot = slots[i].clone();
+            let source = Source::Item(&a.place.kind, &bytes);
+            if self.programs[self.current.program].comp_overflow_undefined
+                && cobaltite_runtime::comp_overflows_by_move(&kinds[i], self.memory.peek(slot.clone()), source).map_err(|f| not_valid(f, &Operand::Item(a.place.clone()), &bytes))?
+            {
+                return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&names[i])));
+            }
+            self.memory[slot.clone()].fill(0);
+            move_to(&kinds[i], &mut self.memory[slot.clone()], Source::Item(&a.place.kind, &bytes)).map_err(|f| not_valid(f, &Operand::Item(a.place.clone()), &bytes))?;
+            self.defines(&slot);
+        }
+        self.cancel_all_for_chain()?;
+        let base = self.load(id)?;
+        let parameters = slots.into_iter().map(Some).collect();
+        let frame = Frame {
+            program: id,
+            base,
+            parameters,
+            returning: None,
+            performs: Vec::new(),
+            ends: Ends::default(),
+            then: 0,
+            declarative: None,
+            copies: Vec::new(),
+            object: None,
+            local: base,
+            saved: KeptFrames::default(),
+            again: None,
+            given_null: Vec::new(),
+            omitted_values: Vec::new(),
+            first_returned: None,
+            held: Vec::new(),
+            invoke_held: Vec::new(),
+            has_given_code: false,
+        };
+        self.current = frame;
+        self.tell_addresses_at(None, &[])?;
+        Ok(self.programs[id].entry)
+    }
+
     fn call(
         &mut self,
         program: &Operand,
@@ -1202,7 +1411,7 @@ impl<'a> Machine<'a> {
     ) -> Result1<BlockId> {
         self.returned_at = None;
         self.pending_held = None;
-        self.settles_call(program, otherwise.is_some(), letters)?;
+        self.settles_call(program, otherwise.is_some(), letters, By::Call)?;
         let id = match self.callable(program, letters)? {
             Callable::Unavailable(why) => unreachable!("`called` refuses it: {why}"),
             Callable::Entry(id, k) => return self.call_entry_with(id, k, arguments, returning, convention, then),
@@ -2098,6 +2307,7 @@ impl<'a> Machine<'a> {
             End::Call { ref program, ref arguments, ref returning, convention, then, otherwise, ref letters } => {
                 self.call(program, arguments, returning.as_ref(), convention, then, otherwise, letters.as_deref())?
             }
+            End::Chain { ref program, ref arguments, otherwise } => self.chain(program, arguments, otherwise)?,
             End::Activate { ref function, ref arguments, ref result, then } => self.activate(function, arguments, result, then)?,
             End::Cics { ref command, then } => return self.cics(command, then),
             End::Dli { ref command, then } => {

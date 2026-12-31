@@ -144,3 +144,4 @@ java	 to a parameter whose address is used, as it is not known which storage it 
 java	, which a shorter record can leave undefined, with an OCCURS DEPENDING ON	a record with OCCURS DEPENDING ON of a file whose records can be shorter
 java	not supported in Java: DISPLAY F-STOCK	a screen item shown alone, not the screen group
 java	by the rule run.display-numbers = "sign-in-front"	Java has no sign in front yet; CBL DISPSIGN(SEP) in crates/cobaltite-java/tests/programs.rs::options
+java	CHAIN is not executed yet	CHAIN is not executed in Java yet

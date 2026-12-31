@@ -196,6 +196,7 @@ fn blocks_from(p: &ir::Program, first: BlockId, last: ProcedureId) -> BTreeSet<B
                 End::Invoke(i) => i.otherwise.iter().copied().chain([i.then]).collect(),
                 End::Leave { or, .. } => or.iter().copied().collect(),
                 End::Stop { .. } => Vec::new(),
+                End::Chain { otherwise, .. } => otherwise.iter().copied().collect(),
                 // They can go to any label which HANDLE names.
                 End::Cics { .. } | End::Dli { .. } => return (0..p.blocks.len()).collect(),
             };

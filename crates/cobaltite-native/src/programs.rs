@@ -124,7 +124,8 @@ impl Ctx {
         if number == name || is_extension || self.is_described(caller, name) {
             return None;
         }
-        match programs::find_entry(&self.meta.programs, programs::names_for_entries(&self.meta.programs[caller as usize].rules), By::Call, name, true) {
+        let by = if statement == "CHAIN" { By::Chain } else { By::Call };
+        match programs::find_entry(&self.meta.programs, programs::names_for_entries(&self.meta.programs[caller as usize].rules), by, name, true) {
             Ok(None) => {}
             Ok(Some(_)) => return None,
             Err(text) => self.fail(&text),
@@ -157,7 +158,10 @@ impl Ctx {
             return None;
         }
         let is_given = self.meta.programs.iter().any(|p| p.unit == crate::UnitMeta::Program && p.name == name);
-        libraries::refused(self.meta.programs[caller as usize].library, name, statement, is_given, libraries::Way::Run)
+        match statement {
+            "CHAIN" => libraries::chain_refused(self.meta.programs[caller as usize].library, name, is_given),
+            _ => libraries::refused(self.meta.programs[caller as usize].library, name, statement, is_given, libraries::Way::Run),
+        }
     }
 
     /// The characters of a name of a program, file or method in these bytes, in the encoding which
@@ -341,6 +345,29 @@ impl Ctx {
         for i in inside {
             self.unload(i);
         }
+    }
+
+    /// [MF] Cancels every program of the run for CHAIN (HRLHLHPDF805, HRLHLHPDF806), whether it is active or not.
+    /// It does not touch `active`: every increment keeps its decrement (the callees by `leaves_if_unwinding`, the leaving
+    /// main by `main`), so that a later `cbl_came_back` does not underflow.
+    pub(crate) fn chain_cancel_all(&mut self) {
+        let ids: Vec<usize> = (0..self.meta.programs.len()).filter(|&id| self.called[id] || self.loaded[id]).collect();
+        for id in ids {
+            self.renew[id] = true;
+            self.sticky[id].clear();
+            self.forget_program(id);
+            self.undefined.defines(self.memories[id], self.meta.programs[id].size);
+            self.close_files(id);
+            for address in self.storage.addresses.owned_by(id) {
+                self.give_back(address);
+            }
+        }
+        self.callers.clear();
+        self.letters = None;
+        self.given.clear();
+        self.objects = crate::objects::Objects::default();
+        self.is_area_kept = false;
+        self.outcome = crate::Outcome::Succeeded;
     }
 }
 
@@ -651,4 +678,170 @@ pub extern "C" fn cbl_cancel(ctx: &mut Ctx, caller: u32, id: i32) {
     }
     ctx.unload(id);
     ctx.forget_addresses_of(caller, id);
+}
+
+/// [MF] Before CHAIN: `cobaltite test` does not execute it (D3).
+#[no_mangle]
+pub extern "C" fn cbl_chain_unit_check(ctx: &mut Ctx) {
+    if ctx.unit.is_some() {
+        let text = cobaltite_runtime::statements::chain_unit_test();
+        ctx.fail(&text);
+    }
+}
+
+/// [MF] Which program the name in an item stands for at CHAIN in program `caller`: the program id, or -1 for a missing
+/// program (the phrase of ON EXCEPTION runs, or the run ends). A routine of the library, an entry point and a name of
+/// several programs end the run here. `has_phrase`: the CHAIN has ON EXCEPTION or ON OVERFLOW.
+///
+/// # Safety
+///
+/// `name` has `len` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_chain_item(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, has_phrase: bool) -> i32 {
+    let library = ctx.meta.programs[caller as usize].library;
+    let raw = bytes(name, len).to_vec();
+    let name = ctx.name_as_in_item(bytes(name, len), library, |_| "the name of the program".to_string());
+    if !ctx.settles(caller, &Wanted { name: &name, in_capitals: None, by: By::Chain, is_dynamic }, has_phrase) {
+        return -1;
+    }
+    if let Some(id) = ctx.find_program(caller, By::Chain, &name, is_dynamic) {
+        return id as i32;
+    }
+    if let Some(text) = ctx.lacks_routine(caller, &name, "CHAIN") {
+        ctx.fail(&text);
+    }
+    let number = ctx.number_for_letter(caller, &raw, &name, "CHAIN");
+    let looked = match &number {
+        Some(number) => match ctx.find_program(caller, By::Chain, number, is_dynamic) {
+            Some(id) => return id as i32,
+            None => number.clone(),
+        },
+        None => name.clone(),
+    };
+    let rules = &ctx.meta.programs[caller as usize].rules;
+    match programs::find_entry(&ctx.meta.programs, programs::names_for_entries(rules), By::Chain, &looked, is_dynamic) {
+        Ok(Some((id, _))) => {
+            let text = cobaltite_runtime::statements::chain_entry(&looked, &ctx.meta.programs[id].name);
+            ctx.fail(&text);
+        }
+        Ok(None) => {}
+        Err(text) => ctx.fail(&text),
+    }
+    if number.is_some() {
+        if let Some(text) = ctx.lacks_routine(caller, &looked, "CHAIN") {
+            ctx.fail(&text);
+        }
+    }
+    -1
+}
+
+/// [MF] After a literal CHAIN found no program: a routine of the library ends the run, else nothing.
+///
+/// # Safety
+///
+/// `name` has `len` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_chain_no_program_check(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64) {
+    let library = ctx.meta.programs[caller as usize].library;
+    let name = ctx.name_as_in_item(bytes(name, len), library, |_| "the name of the program".to_string());
+    if let Some(text) = ctx.lacks_routine(caller, &name, "CHAIN") {
+        ctx.fail(&text);
+    }
+}
+
+/// [MF] The end of a CHAIN whose program is not there and which has no ON EXCEPTION.
+///
+/// # Safety
+///
+/// `name` has `len` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_no_chain_program(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64) -> ! {
+    let library = ctx.meta.programs[caller as usize].library;
+    let name = ctx.name_as_in_item(bytes(name, len), library, |_| "the name of the program".to_string());
+    let text = cobaltite_runtime::statements::chain_no_program(&name);
+    ctx.fail(&text)
+}
+
+/// [MF] Before the values are moved into the new run unit: the target of CHAIN `id` from program `caller` with
+/// `count` operands. A target which is the chaining program, a contained program, has RETURNING, another number of
+/// parameters, or a parameter whose kind and fixed length are not known, ends the run.
+#[no_mangle]
+pub extern "C" fn cbl_chain_target(ctx: &mut Ctx, caller: u32, id: u32, count: u64) {
+    let target = &ctx.meta.programs[id as usize];
+    let name = target.name.clone();
+    let parent = target.parent.is_some();
+    let parameters = target.parameters.len();
+    let returning = target.returning.clone();
+    let unknown = (0..count as usize).find_map(|i| match target.parameter_sizes.get(i).copied().flatten() {
+        Some(_) => None,
+        None => Some(target.parameters.get(i).cloned().unwrap_or_default()),
+    });
+    if id == caller {
+        let text = cobaltite_runtime::statements::chain_self(&name);
+        ctx.fail(&text);
+    }
+    if parent {
+        let text = cobaltite_runtime::statements::chain_contained(&name);
+        ctx.fail(&text);
+    }
+    if count as usize != parameters {
+        let text = cobaltite_runtime::statements::chain_count(&name, count as usize, parameters);
+        ctx.fail(&text);
+    }
+    if let Some(given) = returning {
+        let text = cobaltite_runtime::statements::chain_returning(&name, &given);
+        ctx.fail(&text);
+    }
+    if let Some(parameter) = unknown {
+        let text = cobaltite_runtime::statements::chain_unknown_parameter(&parameter, &name);
+        ctx.fail(&text);
+    }
+}
+
+/// [MF] CHAIN from program `caller` to program `id`: cancels all programs and asks `main` to start `id` as the main
+/// program of the new run unit, with the `count` values now in the globals `@chainarg` of the compiled program.
+///
+/// # Safety
+///
+/// `ptrs` and `lens` have `count` elements.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_chain(ctx: &mut Ctx, id: u32, count: u64, ptrs: *const *const u8, lens: *const u64) {
+    let args: Vec<*const u8> = (0..count as usize).map(|i| *ptrs.add(i)).collect();
+    let lens: Vec<u64> = (0..count as usize).map(|i| *lens.add(i)).collect();
+    ctx.chain_cancel_all();
+    ctx.chain_next = Some(crate::ChainNext { program: id as usize, args, lens });
+}
+
+/// [MF] The program which `main` starts next after CHAIN: its id, or -1 to end the run. It takes `chain_next`, so that
+/// the calls of the new main program go on.
+#[no_mangle]
+pub extern "C" fn cbl_chain_main(ctx: &mut Ctx) -> i32 {
+    match ctx.chain_next.take() {
+        Some(next) => {
+            ctx.current_args = next.args;
+            ctx.current_lens = next.lens;
+            ctx.main_program = next.program;
+            ctx.last_program = next.program;
+            next.program as i32
+        }
+        None => -1,
+    }
+}
+
+/// [MF] The pointers and lengths which the main program which `cbl_chain_main` started is called with, and how many.
+///
+/// # Safety
+///
+/// `args` and `lens` are where the pointers to their arrays go.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_chain_arguments(ctx: &mut Ctx, args: *mut *const *const u8, lens: *mut *const u64) -> u64 {
+    *args = ctx.current_args.as_ptr();
+    *lens = ctx.current_lens.as_ptr();
+    ctx.current_args.len() as u64
+}
+
+/// [MF] The program which ran last as the main program, whose RETURN-CODE or system area is the end of the run.
+#[no_mangle]
+pub extern "C" fn cbl_chain_last(ctx: &Ctx) -> i32 {
+    ctx.last_program as i32
 }

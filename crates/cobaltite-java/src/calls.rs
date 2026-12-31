@@ -737,7 +737,7 @@ impl<'a> Translator<'a> {
                 format!("Cobol.Letters.cancel({key}, {shown}, java.util.Map.ofEntries({}){groups})", classes.collect::<Vec<_>>().join(", "))
             }
             By::Entry | By::Address => format!("Cobol.Letters.find({key}, {shown}, true{groups})"),
-            By::Call => format!("Cobol.Letters.find({key}, {shown}, {}{groups})", goes_on(false, has_phrase)),
+            By::Call | By::Chain => format!("Cobol.Letters.find({key}, {shown}, {}{groups})", goes_on(false, has_phrase)),
         };
         (key, is_apart)
     }
@@ -3650,6 +3650,7 @@ fn is_told_apart(program: &ir::Program, n: usize) -> bool {
             End::Perform { first, .. } => vec![*first],
             End::Return { procedure, next } => after.get(procedure).into_iter().flatten().copied().chain([*next]).collect(),
             End::Call { then, otherwise, .. } => otherwise.iter().copied().chain([*then]).collect(),
+            End::Chain { otherwise, .. } => otherwise.iter().copied().collect(),
             // Refused before.
             End::Activate { then, .. } => vec![*then],
             End::Invoke(i) => i.otherwise.iter().copied().chain([i.then]).collect(),

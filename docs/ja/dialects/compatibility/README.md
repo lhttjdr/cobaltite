@@ -807,7 +807,7 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 - `FUNCTION` を付けない組込み関数。`REPOSITORY` 段落に `INTRINSIC` 付きでその関数があるか、`FUNCTION ALL INTRINSIC` がある場合です（HRLHLHPDF206）。Net Express 3.1 と Server Express 2.0 から使えます。プログラムの自分の名前が、設定した版の関数と同じなら拒否します。
 - `CURSOR IS` と `CRT STATUS IS` の修飾した名前（HRLHLHPDF205）。
 
-ユーザー関数には[専用のページ](../../using/functions.md)があります。まだ対応していないもの：`CHAINING` を使う `CHAIN`、text-name の `EXEC`。
+ユーザー関数には[専用のページ](../../using/functions.md)があります。`CHAIN` と `CHAINING` は Micro Focus の `cobaltite run` とコンパイル済みプログラムで実行できます（CHAIN USING は BY REFERENCE の識別子だけ）。Java と USING の他の形はまだ対応していません。まだ対応していないもの：text-name の `EXEC`。
 
 ### Micro Focus のレベル 77 の TYPEDEF
 

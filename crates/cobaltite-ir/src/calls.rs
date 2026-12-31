@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::of_dialect::CallProgram;
+use cobaltite_rules::of_dialect::{CallProgram, Chain};
 use cobaltite_rules::ByValue;
 use cobaltite_runtime::{Decimal, Floating, Number, Repr};
 use cobaltite_semantics::{Definition, ItemId, Section, Target};
@@ -13,7 +13,7 @@ use crate::lower::{Lowerer, NamedProgram};
 use crate::operands::{address_untold, Value};
 use crate::pointers::pointer_in;
 use crate::statements::{part, Context};
-use crate::syntax::{error, nodes, only, text_of, unsupported, upper, Result};
+use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
 /// What is in the header of the procedure division.
@@ -459,7 +459,12 @@ impl Lowerer<'_> {
         }
         let groups = match all.as_slice() {
             [] if out.returning.is_some() || first.is_some() || giving.is_some() || upper(&header).trim_end_matches(['.', ' ']) == bare => Vec::new(),
-            [using] if using.is_node_named("using") && upper(using).starts_with("USING ") => nodes(using),
+            [using] if using.is_node_named("using")
+                && (upper(using).starts_with("USING ")
+                    || upper(using).starts_with("CHAINING ") && self.dialect().chain == Chain::MicroFocus) =>
+            {
+                nodes(using)
+            }
             _ => return unsupported(&header),
         };
         for g in groups {
@@ -628,6 +633,17 @@ impl Lowerer<'_> {
         Ok((self.parameters.iter().map(by_value).collect::<Result<_>>()?, returning))
     }
 
+    /// For each name of `parameters`, the place which describes it, if it has a layout: what a CHAIN USING moves into.
+    pub fn parameter_places(&self) -> Vec<Option<Place>> {
+        self.parameters
+            .iter()
+            .map(|&i| {
+                let node = &self.program.items[i].node;
+                self.record(i, node, Length::Returned).ok()
+            })
+            .collect()
+    }
+
     /// What the parameter `i` BY VALUE is described as.
     pub(crate) fn value_parameter(&self, i: ItemId) -> Result<Place> {
         let node = &self.program.items[i].node;
@@ -734,12 +750,17 @@ impl Lowerer<'_> {
     /// programs (HRCDRHCDIR8X). Those of the programs in them are not, so a name of one which it
     /// changes is refused, as the page does not tell which of them CALL then calls.
     fn mapped(&self, name: Operand, node: &Rc<Tree>) -> Result<Operand> {
-        self.mapname_is_known(&name, "CALL", node)?;
+        self.mapped_what(name, node, "CALL")
+    }
+
+    /// `what`: CALL or CHAIN, the statement which names the program.
+    fn mapped_what(&self, name: Operand, node: &Rc<Tree>, what: &'static str) -> Result<Operand> {
+        self.mapname_is_known(&name, what, node)?;
         let Some((written, mapped)) = self.changed_by_mapname(&name) else { return Ok(name) };
         if self.nested_named.iter().any(|n| n.eq_ignore_ascii_case(&written)) {
-            return error(node, format!("not supported: CALL of {written}, which MAPNAME makes {mapped}, as it is the name of a program in another and the page does not tell whether these names are changed"));
+            return error(node, format!("not supported: {what} of {written}, which MAPNAME makes {mapped}, as it is the name of a program in another and the page does not tell whether these names are changed"));
         }
-        Ok(Operand::Text(self.bytes_of_name(&mapped, "CALL", node)?))
+        Ok(Operand::Text(self.bytes_of_name(&mapped, what, node)?))
     }
 
     /// [MF] A literal whose name MAPNAME would cut where no page tells: see [`Lowerer::refuses_mapname`].
@@ -772,6 +793,11 @@ impl Lowerer<'_> {
     /// the same source are cut as well. So a name which is cut is refused when such a program
     /// has the name it is cut to, and a name in an item is refused when there is such a program.
     fn cut_name(&self, name: Operand, node: &Rc<Tree>) -> Result<Operand> {
+        self.cut_name_what(name, node, "CALL")
+    }
+
+    /// `what`: CALL or CHAIN, the statement which names the program.
+    fn cut_name_what(&self, name: Operand, node: &Rc<Tree>, what: &'static str) -> Result<Operand> {
         let Some(most) = self.program.settings.call_names_cut else { return Ok(name) };
         let names = self.rules.program_names;
         let long = self.programs_named.iter().filter(|p| p.name.len() > most).collect::<Vec<_>>();
@@ -789,7 +815,7 @@ impl Lowerer<'_> {
                 let is_cut = |p: &NamedProgram| names.referenced(&as_text(&p.name.as_bytes()[..most]), p.is_outer, true) == called(p.is_outer);
                 if let Some(program) = long.iter().find(|p| is_cut(p)) {
                     let (called, program) = (called(program.is_outer), &program.name);
-                    return error(node, format!("not supported: CALL of {called}, which is the name of {program} cut to {most} characters with TRUNCCALLNAME, as it is not known whether the names of programs in the same source are cut as well"));
+                    return error(node, format!("not supported: {what} of {called}, which is the name of {program} cut to {most} characters with TRUNCCALLNAME, as it is not known whether the names of programs in the same source are cut as well"));
                 }
                 Ok(Operand::Text(t))
             }
@@ -797,14 +823,14 @@ impl Lowerer<'_> {
                 // With reference modification the name is what the part gives, which is not cut.
                 let fits = |e: &Option<Expression>| matches!(e, Some(Expression::Number(n)) if n.to_integer().is_some_and(|n| n >= 0 && n as usize <= most));
                 if p.part.is_some() && !fits(&p.part.as_ref().and_then(|part| part.length.clone())) {
-                    return error(node, format!("not supported: CALL of a name in {} with reference modification with TRUNCCALLNAME\"{most}\"", p.name));
+                    return error(node, format!("not supported: {what} of a name in {} with reference modification with TRUNCCALLNAME\"{most}\"", p.name));
                 }
                 if p.size <= most {
                     return Ok(Operand::Item(p));
                 }
                 // The item can have the name of a program which is longer.
                 if let Some(NamedProgram { name: program, .. }) = long.first() {
-                    return error(node, format!("not supported: CALL of a name in {} with TRUNCCALLNAME\"{most}\", as it is not known whether the names of programs in the same source are cut as well, and {program} is in the same source", p.name));
+                    return error(node, format!("not supported: {what} of a name in {} with TRUNCCALLNAME\"{most}\", as it is not known whether the names of programs in the same source are cut as well, and {program} is in the same source", p.name));
                 }
                 if p.part.is_none() {
                     let number = |n: usize| Expression::Number(Decimal::new(n as i128, 0));
@@ -863,6 +889,106 @@ impl Lowerer<'_> {
             return error(node, format!("not supported: {what} with a name of more than {most} characters with TRUNCCALLNAME, which tells only of the names which CALL calls"));
         }
         Ok(name)
+    }
+
+    /// [MF] CHAIN (HRLHLHPDF806): passes control to another program as the main program of a new run unit. The forms and
+    /// refusals of this slice are those of design/calls.md, "CHAIN and the CHAINING header".
+    pub fn chain(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        if self.dialect().chain != Chain::MicroFocus {
+            return unsupported(s);
+        }
+        if self.program.parent.is_some() {
+            return error(s, cobaltite_runtime::statements::chain_nested());
+        }
+        self.needs("run.program-names", s)?;
+        let (mut program, mut arguments, mut failed) = (None, Vec::new(), None);
+        let (mut is_item, mut has_using) = (false, false);
+        for n in nodes(s) {
+            match n.name().unwrap_or_default() {
+                "identifier" | "literal" | "alphanumericLiteral" | "numericLiteral" | "figurativeConstant" => {
+                    if program.is_some() {
+                        return unsupported(s);
+                    }
+                    let name = self.name_of_program(&n)?;
+                    if matches!(name, Operand::Item(_)) {
+                        is_item = true;
+                    }
+                    // As CALL's `called_program`: the same name helper for a literal and a name in an item.
+                    self.is_no_cut_program(&name, "CHAIN", &n)?;
+                    let mapped = self.mapped_what(name, &n, "CHAIN")?;
+                    let name = self.cut_name_what(mapped, &n, "CHAIN")?;
+                    program = Some(name);
+                }
+                "chainUsing" => {
+                    has_using = true;
+                    if is_item {
+                        return error(&n, cobaltite_runtime::statements::chain_item_using());
+                    }
+                    arguments = self.chain_using(&n, s)?;
+                }
+                "onException" | "onOverflow" if nodes(&n).len() == 1 => failed = Some(part(&n, "nestedStatements")?),
+                "end" => {}
+                _ => return unsupported(&n),
+            }
+        }
+        let Some(program) = program else { return unsupported(s) };
+        if is_item && has_using {
+            return error(s, cobaltite_runtime::statements::chain_item_using());
+        }
+        let after = self.block();
+        let otherwise = failed.is_some().then(|| self.block());
+        self.cases = Some(crate::statements::Cases::yes("exception"));
+        self.end(End::Chain { program, arguments, otherwise }, s, after);
+        self.body(otherwise.unwrap_or(after), failed, after, s, context);
+        Ok(())
+    }
+
+    /// The operands of `USING` of CHAIN: identifiers BY REFERENCE only in this slice; every other form is refused
+    /// naming it (design/calls.md).
+    fn chain_using(&mut self, using: &Rc<Tree>, s: &Rc<Tree>) -> Result<Vec<Argument>> {
+        #[derive(Clone, Copy, PartialEq)]
+        enum Mode {
+            Reference,
+            Content,
+            Value,
+        }
+        let mut mode = Mode::Reference;
+        let mut out = Vec::new();
+        for part in parts(using) {
+            let n = match part {
+                crate::syntax::Part::Word(word) => {
+                    match word.as_str() {
+                        "BY" | "USING" => {}
+                        "REFERENCE" => mode = Mode::Reference,
+                        "CONTENT" => mode = Mode::Content,
+                        "VALUE" => mode = Mode::Value,
+                        "OMITTED" => return error(using, cobaltite_runtime::statements::chain_using("OMITTED")),
+                        _ => return unsupported(using),
+                    }
+                    continue;
+                }
+                crate::syntax::Part::Node(n) => n,
+            };
+            let form = match n.name().unwrap_or_default() {
+                "identifier" if mode == Mode::Reference => {
+                    let argument = self.argument_of(&n, By::Reference, None, s)?;
+                    if matches!(&*argument.place.kind, Kind::Pointer(_)) {
+                        return error(&n, cobaltite_runtime::statements::chain_using_pointer(&argument.place.name));
+                    }
+                    out.push(argument);
+                    continue;
+                }
+                "identifier" if mode == Mode::Content => "BY CONTENT",
+                "identifier" if mode == Mode::Value => "BY VALUE",
+                "addressOf" => "ADDRESS OF",
+                "omitted" => "OMITTED",
+                "literal" | "alphanumericLiteral" | "numericLiteral" | "figurativeConstant" => "a literal",
+                "integer" | "size" => "BY VALUE",
+                _ => return unsupported(&n),
+            };
+            return error(&n, cobaltite_runtime::statements::chain_using(form));
+        }
+        Ok(out)
     }
 
     pub fn call(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {

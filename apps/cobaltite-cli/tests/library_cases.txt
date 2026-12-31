@@ -2103,14 +2103,15 @@ data division.
 working-storage section.
 procedure division.
 display "start"
-chain "PC_PRINT_FILE"
+chain "PC_PRINT_FILE" on exception display "EX" end-chain
+stop run.
 --- out
 --- warned
 nothing
 --- told
-not supported: chain "PC_PRINT_FILE"
+not supported: CHAIN "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place.
 --- java
-not supported: chain "PC_PRINT_FILE"
+not supported in Java: CHAIN is not executed yet
 === lib-053 EXEC SQL WHENEVER ... DO CALL of a routine (Pro*COBOL Programmer's Guide 10.2, 8-11 to 8-13)
 --- status stops dialect MF compiled yes java yes format FIXED sql oracle preprocess yes
        identification division.
