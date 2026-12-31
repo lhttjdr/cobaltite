@@ -1,0 +1,349 @@
+# 大目标 (epics) and the one of each open issue (DESIGN.md, 3.1). Read only as it is committed on main.
+# epic     id, label; the order is that of the lists on the screens.
+# issues   the first assignment of the issues of the ledger. An issue has one epic or none. An open one without a line has none,
+#          and its page and its row say so; a closed one and a delivery need none. After the switch it is a field of the issue,
+#          and this table is not read any more.
+# From the WBS (wbs.md) where it says it, else from the title. What it works for goes before the dialect: Java, analysis for agents,
+# tools; then the dialect. "Other dialects" are IBM with CICS, DL/I and MQ, GnuCOBOL, RM, ACUCOBOL-GT, Fujitsu, Hitachi and ISO.
+
+[[epic]]
+id = "mf"
+label = "Micro Focus"
+
+[[epic]]
+id = "pro"
+label = "Pro*COBOL"
+
+[[epic]]
+id = "ai"
+label = "AI 开发 COBOL"
+
+[[epic]]
+id = "java"
+label = "Java"
+
+[[epic]]
+id = "tool"
+label = "工具"
+
+[[epic]]
+id = "other"
+label = "其他方言"
+
+[issues]
+# Not certain: the reason stands behind it.
+T0026 = "tool"  # VS Code extension and LSP on Linux and macOS; memory of kept | the language server could be AI 开发
+T0028 = "tool"  # Nested SQL parse speed: balancers past limiters / one %balan | speed, no dialect
+T0043 = "pro"   # EXEC SQL (Db2/HiRDB) still refused | Db2 and HiRDB; there is no epic for SQL alone
+T0052 = "tool"  # Native on Windows: linker C runtime, .exe, NIST compiled on  | compiled programs, no dialect
+T0053 = "tool"  # Native speed: division and PERFORM in the code | compiled programs, no dialect
+T0062 = "pro"   # Db2: run EXEC SQL against a real Db2 database | Db2 or HiRDB, not Pro*COBOL itself
+T0067 = "pro"   # Db2 SQL PL: an interpreter of its own | Db2 or HiRDB, not Pro*COBOL itself
+T0366 = "mf"    # UB module: national and data (UNC, UDT) | points no page settles, all dialects
+T0367 = "mf"    # UB module: files, CALL, copybooks (UFI, UCA, UCB) | points no page settles, all dialects
+T0375 = "mf"    # UB: RunRules fields behind accessors that ask the resolver;  | points no page settles, all dialects
+T0467 = "pro"   # Description answers depending on host variables; CICS refusa | half of it is CICS
+T0494 = "mf"    # UB: UAR009-011 run-time undefined results under the policy ( | points no page settles, all dialects
+T0537 = "pro"   # Db2: SQLERRD(4)-(6) count as reads of (1)/(2); the Db2 SQLER | Db2 or HiRDB, not Pro*COBOL itself
+T0699 = "tool"  # Rules as data - lists in the docs generated from the data (s | rule data, all dialects
+T0700 = "other" # Rules as data - options of IBM and GnuCOBOL, Pro*COBOL relea | rule data; its last part is Pro*COBOL
+T0735 = "ai"    # Time and memory on large sources: a repeatable measurement w | time and memory on large sources serve every epic
+T0741 = "other" # Small refusals of valid settings: acu_library, ansi_input_mo | names no dialect, or is for all of them
+T0771 = "tool"  # The platform and the folder of the build settable in cobalti | a setting for every dialect
+T0918 = "other" # 补查：XML/JSON、线程、JVM | XML, JSON and JVM: Micro Focus too
+T0949 = "ai"    # 写文件规则的收尾 | rules for the files a command writes; seen by agents
+T1035 = "other" # run：程序末尾出错位置为 0:0 | names no dialect, or is for all of them
+T1092 = "tool"  # Windows：锁警告里的路径前缀 | compiled programs, no dialect
+T1093 = "mf"    # JSON NULL：两处未核实的疑点 | JSON, also IBM
+T1125 = "java"  # 根源：Java 的检查靠手写重复 | the root is one list of checks for all three ways; Java gains most
+T1140 = "mf"    # SET ADDRESS OF 带 REDEFINES 的项 | IBM as well
+T1147 = "mf"    # 数据描述：编译版与 Java 仍拒绝 | compiled and Java, all dialects
+T1156 = "other" # 根源：重叠判断统一（其余步骤） | names no dialect, or is for all of them
+T1167 = "other" # REPLACE 伪文本两端的逗号被丢掉 | names no dialect, or is for all of them
+T1186 = "mf"    # READ 失败后使用记录区 | IBM as well
+T1199 = "other" # 屏幕审计的其余问题 | names no dialect, or is for all of them
+T1228 = "mf"    # 未定义字节的标记丢失：CANCEL 后、RETURNING 后 | IBM as well
+T1241 = "other" # 下标里除以零：三种方式结果不同 | names no dialect, or is for all of them
+T1244 = "mf"    # XML/JSON GENERATE：COUNT IN 的下标被输出本身改动 | XML and JSON GENERATE, also IBM
+T1263 = "mf"    # SORT 文件多种记录长度时 RETURN 读到未定义字节 | IBM as well
+T1273 = "other" # 短记录后面写出未赋值的字节，没有提示 | names no dialect, or is for all of them
+T1275 = "other" # 跨编译器调用：RETURNING 之后 RETURN-CODE 未知 | names no dialect, or is for all of them
+T1284 = "pro"   # HiRDB：SQLDA 用它自己的类型码 | Db2 or HiRDB, not Pro*COBOL itself
+T1302 = "other" # 相对或索引文件：用不同的记录长度打开却不报 39，写坏文件 | names no dialect, or is for all of them
+T1323 = "other" # 同一行第二个 REPLACE 被误拒 | names no dialect, or is for all of them
+T1326 = "other" # JSON/XML 输出 COMP/COMP-5 超图片值：逐方言定依据 | names no dialect, or is for all of them
+T1329 = "other" # LENGTH OF：没有地址的 LINKAGE 项被拒绝 | names no dialect, or is for all of them
+T1333 = "other" # GO TO. 没有 ALTER 设置目标时悄悄继续 | names no dialect, or is for all of them
+T1335 = "tool"  # 打开旧版写出的带头部文件时提示，避免写坏 | files of an earlier Cobaltite
+T1337 = "other" # CONSTANT 项被 SORT/MERGE 隐式写入时该不该拒绝 | names no dialect, or is for all of them
+T1376 = "other" # 常量用作层号、SYMBOLIC CHARACTERS | names no dialect, or is for all of them
+T1384 = "mf"    # MF 方法：Java 中的地址项与 RETURNING | its first half is Java
+
+# mf
+T0379 = "mf"    # UB: inventory and migrate the remaining ~140 'no page tells'
+T0452 = "mf"    # PCW 1.1 class library: reduce the 98 refusals by cause (clas
+T0586 = "mf"    # MF strict mode before 3.0: Object COBOL 4.1 chapters after S
+T0642 = "mf"    # Micro Focus native: a paragraph RAISE., END-TRY. or END-SYNC
+T0664 = "mf"    # Micro Focus - numeric RETURNING items larger than the system
+T0680 = "mf"    # Micro Focus - prototypes in compiled programs and Java (piec
+T0696 = "mf"    # Micro Focus - read real RM/COBOL indexed files (split e)
+T0714 = "mf"    # Micro Focus - UCA018 at unguaranteed in compiled programs an
+T0804 = "mf"    # Micro Focus - USAGE BIT at level 14 in compiled programs
+T1048 = "mf"    # MF 自定义函数：原型与 REPOSITORY
+T1131 = "mf"    # 指令 ODOOSVS
+T1144 = "mf"    # MF 自定义函数：条件与 EVALUATE 定点（切片 1+2）
+T1150 = "mf"    # MF CASE：按级别与平台的默认值
+T1152 = "mf"    # MF：EXEC 文本名
+T1159 = "mf"    # MF 手册禁止的程序结构写法
+T1162 = "mf"    # 常量按引用传给子程序
+T1198 = "mf"    # Micro Focus 屏幕：越界字段停止、光标、$SET RM/XOPEN
+T1214 = "mf"    # Micro Focus XML PARSE：空属性多报一个事件
+T1216 = "mf"    # 面向对象类库：23 个已查清的点改为可执行
+T1217 = "mf"    # Micro Focus：顺序文件混用 WRITE 时多写一个换行字节
+T1218 = "mf"    # 文件名、缺目录状态码、UNIX 功能键：按查到的结果改
+T1219 = "mf"    # Micro Focus：PIC 9P 与文字比较结果相反
+T1220 = "mf"    # Micro Focus：SET 重叠索引结果与公开运行相反
+T1224 = "mf"    # 编译指令：查清的 INITCALL、EARLY-RELEASE 等改为按结果执行
+T1240 = "mf"    # MF 手册禁止的数据写法：其余 13 步
+T1259 = "mf"    # Micro Focus：EXTERNAL 打印文件两种记录长度时编译版字节不同
+T1265 = "mf"    # Micro Focus：多文件时调用到错误的程序
+T1272 = "mf"    # Micro Focus：TRUNC"ACU"、HOST-NUMMOVE 对隐式传送不生效
+T1276 = "mf"    # Micro Focus：较长的重定义尾部填成 X"00" 而不是空格
+T1278 = "mf"    # Micro Focus：带原型的 CALL 检查；同进程记录锁关闭时的状态
+T1279 = "mf"    # Micro Focus：运行错误后的退出状态应为 255
+T1280 = "mf"    # 指南：NOBOUND 后写 SSRANGE 会重新检查越界
+T1281 = "mf"    # Micro Focus：无效数字、溢出的已公布结果
+T1282 = "mf"    # Micro Focus：RETRYLOCK 按语句生效
+T1286 = "mf"    # MF CASE：程序名大小写余下部分
+T1288 = "mf"    # 39 位精确函数（UAR012 后续）
+T1292 = "mf"    # MF 自定义函数：EVALUATE 与 MOVE/算术接收方
+T1293 = "mf"    # MF 自定义函数：EVALUATE 定点（287）
+T1299 = "mf"    # MF：带 ADVANCING 写出的短记录应写整个记录区
+T1309 = "mf"    # MF：MOVE 指针 AS 类型 被拒绝（合法写法）
+T1310 = "mf"    # MF 面向对象：方法使用 OBJECT 段里的文件时崩溃
+T1317 = "mf"    # MF：RECORD CONTAINS 写常量名时文件格式错，数据多出头部
+T1319 = "mf"    # MF：CHAIN 直接写程序文件名
+T1320 = "mf"    # MF：LINAGE、报表等处写常量名被误拒
+T1331 = "mf"    # MF：>>IF __unix DEFINED 两个分支都执行，且不提示
+T1338 = "mf"    # MF 自定义函数：参数可取自 LINKAGE、文件记录等，也可是组项
+T1339 = "mf"    # MF 自定义函数：纯计算函数可与同一数据项或另一函数同句使用
+T1340 = "mf"    # Micro Focus：LOCAL-STORAGE 项未赋值就使用时悄悄当成空格
+T1341 = "mf"    # MF 自定义函数：函数内可写 P (1:N)，参数可带更长的重定义
+T1342 = "mf"    # MF 自定义函数：含 SORT 的程序、单元测试和覆盖率中可用
+T1343 = "mf"    # MF 自定义函数：参数可写 ANY LENGTH
+T1344 = "mf"    # MF 自定义函数：函数内可用 LOCAL-STORAGE
+T1345 = "mf"    # MF 自定义函数：可用在 STRING、UNSTRING、INSPECT、WRITE FROM 中
+T1346 = "mf"    # MF 自定义函数：接收项在函数之后取值；可写 ON SIZE ERROR
+T1348 = "mf"    # MF 自定义函数：函数的参数里可再写函数
+T1349 = "mf"    # MF 自定义函数：可用在下标、部分引用和内部函数参数中
+T1350 = "mf"    # Micro Focus：递归程序中表的索引被各层共用，结果错
+T1351 = "mf"    # Micro Focus：递归程序中 ALTER 影响到内层调用，跳错段落
+T1352 = "mf"    # MF 自定义函数：递归（运行+编译）
+T1353 = "mf"    # MF 自定义函数：参数可写 X (2:3)，可用 BY VALUE
+T1354 = "mf"    # MF 自定义函数：函数内可用文件和 EXTERNAL 项
+T1355 = "mf"    # MF 自定义函数：函数内可用 ACCEPT、CANCEL、STOP RUN n 等
+T1358 = "mf"    # MF 自定义函数：编辑型、国别型、浮点等参数和结果
+T1359 = "mf"    # MF 自定义函数：REPOSITORY 各写法；手册禁止的写法给出依据
+T1360 = "mf"    # ANY LENGTH：PIC N 参数和内含程序的 RETURNING 项
+T1361 = "mf"    # MF 自定义函数：函数可能改到旁边的数据项时，运行时比较
+T1362 = "mf"    # MF 自定义函数：函数内外的 RETURN-CODE
+T1363 = "mf"    # MF 自定义函数：同句两个会保存数据的函数
+T1364 = "mf"    # MF 自定义函数：同句两个有输入输出的函数
+T1365 = "mf"    # ANY LENGTH：ENTRY 后的参数；变长表作实参
+T1366 = "mf"    # MF：MOVE 对象引用 被拒绝
+T1367 = "mf"    # MF 面向对象：子类使用父类的文件
+T1368 = "mf"    # MF：UNSTRING、屏幕输入按 MOVE 规则
+T1369 = "mf"    # MF：CHAIN USING 按 MOVE 规则
+T1370 = "mf"    # MF：EXTERNAL 记录只按首个程序的描述置空，运行与 Java 不同
+T1373 = "mf"    # MF：按文件动态加载时 CALL 找哪个程序
+T1374 = "mf"    # MF（UNIX）：同一文件被两个 SELECT 打开时误拒
+T1383 = "mf"    # MF 方法：地址和重定义参数按程序的规则
+
+# pro
+T0004 = "pro"   # cobaltite sql on programs from practice
+T0008 = "pro"   # PL/SQL interpreter: remaining lower-priority gaps (item 40)
+T0444 = "pro"   # UB SQL follow-up 2: USQ012/014/015/048/050 and inventory sib
+T0560 = "pro"   # OpenESQL [NOPLAN] with TARGETDB=POSTGRESQL: pages disagree, 
+T0898 = "pro"   # Audit of finished work - PL/SQL interpreter
+T0955 = "pro"   # 示例定论的 SQL 未定点
+T1102 = "pro"   # Db2/HiRDB 断开后的游标
+T1154 = "pro"   # 编译程序走 ODBC
+T1277 = "pro"   # Pro*COBOL：level 49 的 VARCHAR 文本带 JUSTIFIED 被误拒
+T1379 = "pro"   # OpenESQL：取到 NULL 且无指示变量时，编译程序中止
+
+# ai
+T0617 = "ai"    # MQ graph: split PropDesc (MQPD) and the MQCHARV Name paramet
+T1071 = "ai"    # lint：浮点转小数会截断
+T1139 = "ai"    # 分析：交出去的存储跟踪到底
+T1178 = "ai"    # check：COPY 进来的条目写错只报“不确定”
+T1180 = "ai"    # MQ、DL/I：lint 和流程图按同一张表
+T1237 = "ai"    # 格式化：INCLUDE 带扩展名、REPLACE OFF 在 END-IF 后不处理
+T1238 = "ai"    # 流程图：OpenESQL 缺 COPY 文件时多出名为 COPY 的表
+T1245 = "ai"    # 流程图：PERFORM 条件里调用段函数时的求值顺序
+T1247 = "ai"    # check --for java：文件夹里另有文件读不懂时漏报 Java 拒绝
+T1262 = "ai"    # check：可变长表的字节改由后面项目显示时误报未使用
+T1267 = "ai"    # check/图：level 66、BINARY-LONG、COMP-6 的判断遗漏
+T1268 = "ai"    # 流程图：没分析到的位置一律标明未知
+T1285 = "ai"    # 流程图：标志 128 的 CBL_READ_FILE 被当成写了缓冲区
+T1298 = "ai"    # 提醒：MF 报表中不带 ADVANCING 的 WRITE 会连成一行
+T1305 = "ai"    # MF：check 应提前说明 CHAIN USING 无法传参
+T1306 = "ai"    # 流程图缺少 EXEC SQL INCLUDE 引入的 copybook
+T1308 = "ai"    # 流程图：ACU、日立几处“未知”可按手册定准
+T1313 = "ai"    # find copybooks：漏报部分引入
+T1347 = "ai"    # MF 自定义函数：调用关系、数据流和 lint 可见
+T1356 = "ai"    # ANY LENGTH：check 直接报告手册禁止的写法
+T1382 = "ai"    # 流程图：文件名末尾的空格按程序实际打开的显示
+
+# java
+T0007 = "java"  # Java: run the PL/SQL interpreter blocks (last NOT_YET of ite
+T0030 = "java"  # Java: fewer numbers in Cobol.Area (set-before-use analysis)
+T0045 = "java"  # OO COBOL: Java classes, NEW USING, recursive programs with p
+T0055 = "java"  # Java: CALL passes objects, not copied text
+T0296 = "java"  # Java: SQLROWIDGET with the default runtime context
+T0329 = "java"  # Java: unknown SQL marks as marker characters checked on the 
+T0371 = "java"  # Java translation of programs run with --debugging (End::Debu
+T0502 = "java"  # Java: MF 3.2 file-name mapping (now refused at translation)
+T0514 = "java"  # Java: OpenESQL over JDBC (now refused as not in Java yet)
+T0572 = "java"  # Java and EXTFH: does JVM COBOL read extfh.cfg? Research, the
+T0573 = "java"  # Java: communication module programs (CM101M, DB205A refused 
+T0612 = "java"  # OpenTP1 in Java (pure Java, cross-checked)
+T0654 = "java"  # Java - Micro Focus call convention 1024 (RETURNING as the fi
+T0671 = "java"  # Java - INVOKE in find_sharing, keeps_given after an early re
+T0726 = "java"  # Java - mathematical functions for Micro Focus and the other 
+T0727 = "java"  # Java - items after an OCCURS DEPENDING ON table, tables with
+T0728 = "java"  # Java - EXEC CICS and DL/I with a description of the input: s
+T0738 = "java"  # Java at a JA16SJIS database - cursor variables with CHAR bes
+T0740 = "java"  # Java - programs with GEN-SQLCA; INITIALIZE REPLACING BY an i
+T0747 = "java"  # Micro Focus - SPZERO in compiled programs and in Java
+T0748 = "java"  # Java - items of class NCHAR (PIC N, USAGE NCHAR, JAPANESE) u
+T0750 = "java"  # Java - XML PARSE
+T0751 = "java"  # Java - NOT ON EXCEPTION of DISPLAY for GnuCOBOL
+T0790 = "java"  # Micro Focus - USAGE BIT at level 14, part 4: Java
+T0943 = "java"  # Java 编译不过与消息
+T1050 = "java"  # Java：表排序等写法未支持
+T1135 = "java"  # Java：被调用程序中的地址项
+T1210 = "java"  # Java：ASSIGN TO " " 建出空格名文件
+T1232 = "java"  # Java：CALL 只用到的字节（IBM 短记录）
+T1243 = "java"  # Java：未使用的参数（无界表、越界地址）
+T1255 = "java"  # Java：DISPLAY-1 与国家字符数字项
+T1291 = "java"  # Java：URR070 带符号 DISPLAY 符号在前
+T1294 = "java"  # Java：MF 自定义函数（递归与调用）
+T1295 = "java"  # Java：被调程序参数比实参长（Area 越界措辞）
+T1307 = "java"  # Java：会调用自己的程序单独启动不了
+T1311 = "java"  # Java 能跑、run 却拒绝的程序（类写在第一个程序之前）
+T1312 = "java"  # Java：统一检查时查出的错误结果
+T1316 = "java"  # Java：同一成员 INCLUDE 两次被误拒；run 的位置缺 copy
+T1318 = "java"  # Java：文件名末尾的空格和空字符没去掉
+T1324 = "java"  # Java：REPLACE 把语句写两遍时被误拒
+T1325 = "java"  # Java：MF 方法取自身项地址时，生成的类编译不过
+T1330 = "java"  # Java：磁盘满时 DISPLAY 输出丢失且不提示
+T1334 = "java"  # Java：换随机数后发现的两处结果不同
+T1336 = "java"  # Java：读到被截断的最后一条记录时报错退出
+T1357 = "java"  # Java：支持 ANY LENGTH 参数
+T1378 = "java"  # Java（IBM）：经组写入的符号字节显示错误
+T1381 = "java"  # Java 与 run：PERFORM 重入时结束位置不同
+T1385 = "java"  # Java：PERFORM VARYING 的 AFTER 步长算错，死循环
+T1387 = "java"  # Java：整条记录就是一个指针时翻译出错
+T1388 = "java"  # Java（ISO 1985）：独立符号位无效时仍显示加号
+T1389 = "java"  # Java：INITIALIZE 组项时把索引数据项清成零
+
+# tool
+T0003 = "tool"  # Desktop app: try the dynamic-SQL picture in the window
+T0025 = "tool"  # Desktop application: bundle, macOS, options in the window, s
+T0050 = "tool"  # fuzz_cobc: random programs with files
+T0583 = "tool"  # Before publishing: decide the built-in copybooks and clean t
+T0590 = "tool"  # Pin the Java NIST counts quoted in the compatibility README 
+T0591 = "tool"  # Test that reaches the Java refusal of plsql = "interpreter" 
+T0733 = "tool"  # Releases of the command: version numbers, change list, packa
+T0734 = "tool"  # GitHub - full suite on Linux beside Windows; dependency aler
+T0874 = "tool"  # 文档整理
+T1225 = "tool"  # 查证记录：把 609 个点的联网结果写进 docs/evidence
+T1235 = "tool"  # 文档：共享存储设计页与两处历史描述需重写
+T1248 = "tool"  # JaCoCo 覆盖率：复制本和多程序的行对应
+T1249 = "tool"  # JaCoCo 覆盖率：各报告格式写明未知
+T1297 = "tool"  # 任务管理服务：画面和 API
+T1303 = "tool"  # 文档：清除残留的历史叙述和任务号
+T1314 = "tool"  # 用例表写着已测、其实没有测试的行
+T1315 = "tool"  # 编译：运行库函数的参数表只写一处
+T1327 = "tool"  # 文档链接测试；307 文档检查留下的小项
+T1332 = "tool"  # GitHub 的 Windows 测试拆成多份并行，能跑完
+T1386 = "tool"  # 工具：precheck 把用例编号发给没有它们的表，误报红
+
+# other
+T0014 = "other" # RM/COBOL: mark the diagrams by version (7.5 to 11)
+T0019 = "other" # ACUCOBOL-GT: what the grammar lacks by the diagrams
+T0020 = "other" # GnuCOBOL record layouts on 32-bit
+T0021 = "other" # GnuCOBOL -std=cobol85/acu/rm/gcos: check unknown rules only 
+T0022 = "other" # GnuCOBOL test suite: what is still reported
+T0039 = "other" # Intrinsic functions of Hitachi COBOL2002 and ISO 2023/1985/2
+T0041 = "other" # RM/COBOL: statements lowering refuses (groups A–G)
+T0046 = "other" # IBM XML/JSON: DBCS characters and z/OS XML System Services c
+T0064 = "other" # IMS TM: message queues and MFS for programs that use DL/I
+T0117 = "other" # MQ step 3: mode "interpreter": Cobaltite's own MQI after the
+T0136 = "other" # CICS LINK SYSID as a DPL server (program runs on a described
+T0318 = "other" # Strict FUJITSU reports GOBACK (NetCOBOL has none); HITACHI G
+T0331 = "other" # IBM Enterprise COBOL 6.5: dialect IBM:6.5 and grammar marks 
+T0336 = "other" # IBM PIC U (UTF-8, CCSID 1208): layout, the three forms, MOVE
+T0355 = "other" # MQ mock mode: the 12 calls by the IBM MQ 9.4 pages (code par
+T0381 = "other" # GC screens: run the remaining measured cases (ACCEPT OMITTED
+T0439 = "other" # IBM Enterprise COBOL 3.1/3.3 and ACUCOBOL-GT 9.2.5-10.2 synt
+T0442 = "other" # GC dialects: accept (expression) compared with characters as
+T0457 = "other" # GnuCOBOL: indented $ directive lines in free format (now ref
+T0458 = "other" # GnuCOBOL: STRING into edited/JUSTIFIED/binary receivers as m
+T0460 = "other" # CICS: container put into its own current channel; program li
+T0465 = "other" # RM group R rules: arithmetic, comp-5, display numbers, accep
+T0466 = "other" # COBOL2002 national space, EUC PIC N, DYNAMIC LENGTH executio
+T0469 = "other" # GnuCOBOL MOVE of non-digit DISPLAY numbers, the rest
+T0470 = "other" # Subsystems: DL/I abend DH to HANDLE ABEND, CBL XOPTS without
+T0472 = "other" # MQ: MQCNO versions 2-5, MQOD and MQPMO later versions
+T0553 = "other" # ACUCOBOL-GT: reserved and unreserved words as names, from Ap
+T0584 = "other" # ILE grammar marked by V6R1 next to 7.3; GnuCOBOL syntax vers
+T0585 = "other" # IBM zUnit as far as its manuals tell
+T0593 = "other" # CICS DOCUMENT SYMBOLLIST unescape at kanji bytes in ISO-2022
+T0600 = "other" # BS2000 syntax chapter HRLHLHDSNI01 (B1)
+T0615 = "other" # OpenTP1: DML
+T0625 = "other" # OCCURS with SYNC on an item of odd length: element stride ap
+T0630 = "other" # Fujitsu strict mode accepts UNIT directly after the item of 
+T0702 = "other" # Other dialects - two cobaltite runs that update one relative
+T0742 = "other" # Three points to confirm: EXTERNAL length in Java, currency d
+T0787 = "other" # GROUP-USAGE BIT is ignored for Hitachi and ISO 2002
+T0809 = "other" # GnuCOBOL - ASSIGN TO the name of another file of the program
+T0815 = "other" # IBM - words of METHOD-ID which the program does not carry ou
+T0857 = "other" # RM/COBOL - ACCEPT, DISPLAY, CONTROL and pop-up windows, CRT 
+T0860 = "other" # GnuCOBOL - STOP RUN with a number is accepted by cobc and no
+T0902 = "other" # Audit of finished work - CICS and DL/I
+T0904 = "other" # Audit of finished work - Other dialects, objects and reports
+T1005 = "other" # ISO/IBM：SORT 文件的 USE 过程
+T1018 = "other" # ACU：GIVING 后的十六进制数值
+T1085 = "other" # INSPECT：GC 计数差一、RM TRAILING
+T1100 = "other" # IBM EXTERNAL 初始值未定义
+T1111 = "other" # GC：SET TO FALSE、二进制项 NUMERIC 被拒
+T1168 = "other" # GnuCOBOL：计数器位数不够时的结果
+T1179 = "other" # OpenTP1：只检查实际用到的字节
+T1181 = "other" # 日立执行规则：T1251 后的 9 片
+T1183 = "other" # CICS、DL/I 审计的其余问题
+T1184 = "other" # IBM：READ 后保留地址里的未定义字节
+T1185 = "other" # IBM：定长记录读短时，剩余字节未定义
+T1204 = "other" # RM/COBOL：INSPECT TRAILING 尚未支持
+T1206 = "other" # DL/I：提交后才因区域太短被拒绝
+T1207 = "other" # MQ：只检查实际用到的字节
+T1209 = "other" # 同一程序用两个 SELECT 打开同一索引文件丢更新
+T1229 = "other" # DL/I：HDAM 根段按键排序，应保持记录顺序
+T1231 = "other" # ISO:1985：字母与数字之间的 MOVE 未被拒绝
+T1233 = "other" # ACU、RM、日立：源码里的制表符应补空格
+T1234 = "other" # IBM：DIVIDE REMAINDER 小数超过 dmax 时与手册差最后几位
+T1239 = "other" # IBM：商为负而接收项无符号时的余数，手册未写
+T1246 = "other" # GnuCOBOL：INSPECT、UNSTRING 的操作数按顺序查找时用错
+T1252 = "other" # CICS：浏览中 RIDFLD 置 X'FF' 登记为未定点
+T1266 = "other" # GnuCOBOL：内含程序名大小写在索引中与运行不一致
+T1274 = "other" # IBM CICS：DFHCOMMAREA 带 GLOBAL 时崩溃
+T1283 = "other" # GnuCOBOL：只写 NOT ON SIZE ERROR 时应存截断的结果
+T1300 = "other" # RM/COBOL：OBJECT-COMPUTER 段之前的调试行按注释处理
+T1301 = "other" # ISO 1985：COPY/REPLACE 上的调试行的处理时机
+T1321 = "other" # IBM：RECURSIVE 程序再次被调用时保留了旧地址
+T1328 = "other" # IBM 方法：用到传值参数的地址时改写了别的数据
+T1371 = "other" # GnuCOBOL：截断后为零时负号丢失
+T1372 = "other" # >>IF 含未知常量（IGY-ARCH、ENDIAN）时悄悄走错分支
+T1375 = "other" # GnuCOBOL：INITIAL/CANCEL 后应保留地址
+T1377 = "other" # CICS LINK：两个文件同名时悄悄取先给出的
+T1380 = "other" # IBM：同一条 SET 改了记录地址后读到新位置
