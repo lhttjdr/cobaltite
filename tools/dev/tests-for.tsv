@@ -182,6 +182,9 @@ crates/cobaltite-ir/src/undefined.rs	@unknown
 crates/cobaltite-ir/src/unknown.rs	@unknown
 crates/cobaltite-ir/src/unused_half.rs	@arithmetic
 crates/cobaltite-ir/src/when.rs	cli:evaluate_when cli:string_subscripts
+crates/cobaltite-ir/src/any_length.rs	@calls cli:data_cases interp:micro_focus java:micro_focus
+crates/cobaltite-ir/src/chains.rs	@calls cli:guide_chains cli:check_for
+crates/cobaltite-ir/src/external_float.rs	@arithmetic cli:data_cases cli:call_cases
 crates/cobaltite-ir/src/activations.rs	@calls
 crates/cobaltite-java/src/areas.rs	java:pointers java:files_and_calls java:starting_values
 crates/cobaltite-java/src/assigned.rs	@languagejava
