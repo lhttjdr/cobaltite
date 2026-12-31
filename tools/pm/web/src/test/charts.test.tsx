@@ -3,8 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
-import type { Ages, Burn, BurnPoint, Returns, Sums, Waiting } from "../api/charts";
-import type { Step, WbsItem } from "../api/charts-new";
+import type { Ages, Burn, BurnPoint, Returns, Step, Sums, Waiting, WbsItem } from "../api/charts";
 import { ticksOf } from "../chart";
 import { rowsOf } from "../path";
 import { routeTree } from "../routes";
@@ -212,10 +211,10 @@ test("a chain stands in one row, and what leaves it in the next", () => {
 });
 
 test("the critical path says how long it takes at least, what decides it, and what waits for what", async () => {
-  const items = [step("T0001", 0, 0, 0), step("T0002", 5, 0, 1, { waits: ["T0001"] }), step("T0004", 2, 5, 2, { after: ["T0002"] }), step("T0005", 1, 0, 0, { critical: false, slack: 6, without_estimate: true })];
+  const items = [step("T0001", 0, 0, 0, { state: "ready" }), step("T0002", 5, 0, 1, { waits: ["T0001"] }), step("T0004", 2, 5, 2, { after: ["T0002"] }), step("T0005", 1, 0, 0, { critical: false, slack: 6, without_estimate: true })];
   answers["/api/path"] = { head: burn.head, items, hours: 7, left: 8, circle: [] };
   open("/path");
-  expect(await screen.findByText("高优先级的事项最快还要 7h，由 2 个事项决定；现在该盯着 T0001：标题 T0001（活已干完，等评审）。")).toBeTruthy();
+  expect(await screen.findByText("高优先级的事项最快还要 7h，由 2 个事项决定；现在该盯着 T0001：标题 T0001（等推送）。")).toBeTruthy();
   const net = screen.getByRole("group", { name: "先后关系图" });
   expect(within(net).getAllByRole("link")).toHaveLength(3);
   expect(net.querySelectorAll(".arrow.hot")).toHaveLength(2);

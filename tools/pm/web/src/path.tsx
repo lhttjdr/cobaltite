@@ -1,7 +1,7 @@
 import { SegmentedControl } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import type { Path, Step } from "./api/charts-new";
+import type { Path, Step } from "./api/charts";
 import { usePath } from "./api/client";
 import { hours, IdLink, Loaded, when } from "./ui";
 
@@ -150,7 +150,7 @@ function Body({ p }: { p: Path }) {
       ) : (
         <>
           <p className="says">
-            高优先级的事项最快还要 {hours(p.hours)}，由 {critical.length} 个事项决定；现在该盯着 {first.id}：{first.title}{first.left === 0 && !first.without_estimate && "（活已干完，等评审）"}。
+            高优先级的事项最快还要 {hours(p.hours)}，由 {critical.length} 个事项决定；现在该盯着 {first.id}：{first.title}{first.state === "ready" ? "（等推送）" : first.left === 0 && !first.without_estimate && "（活已干完，还没有通过）"}。
           </p>
           <p>
             一共 {p.items.length} 个，剩 {hours(p.left)}；{linked.length} 个有先后，{alone.length} 个互不相干。这是最短时间：假定谁都不用等测试机和人手。

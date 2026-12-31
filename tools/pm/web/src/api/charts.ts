@@ -1,5 +1,5 @@
 // Written by `cargo test -p pm-api` from api/src/charts.rs: change that file, not this one.
-import type { Head } from "./types";
+import type { Head, Named } from "./types";
 
 /**
  * left = left of the first point + added - done - dropped, each of them since the first point.
@@ -116,3 +116,133 @@ unnamed: number,
  * The newest first.
  */
 items: Array<ReturnItem>, };
+
+export type Estimated = { id: string, title: string | null, 
+/**
+ * Whose work it was, when the ledger names one role.
+ */
+role: Named | null, 
+/**
+ * XS, S, M, L, XL
+ */
+size: string | null, 
+/**
+ * Hours, as they stood last.
+ */
+estimate: number, 
+/**
+ * Hours which were worked at it.
+ */
+worked: number, 
+/**
+ * When it was finished.
+ */
+over: number, };
+
+/**
+ * `GET /api/estimates`: the finished issues which have both figures, the newest first.
+ */
+export type Estimates = { head: Head, items: Array<Estimated>, finished: number, without_estimate: number, without_hours: number, 
+/**
+ * Those finished before it count as finished then.
+ */
+begin: number, };
+
+export type TaskRef = { id: string, title: string, kind: string, since: number | null, };
+
+export type RoleLoad = { 
+/**
+ * Empty: tasks for which the ledger names no role.
+ */
+id: string, label: string, at_work: Array<TaskRef>, 
+/**
+ * Tasks whose turn it is, which are not blocked, and at which nobody is.
+ */
+write: number, write_high: number, 
+/**
+ * Handed over, and no reviewer is at it; the oldest first.
+ */
+review: Array<TaskRef>, };
+
+/**
+ * Where issues wait: `push`, `machine`, `user` or `review:<role>`.
+ */
+export type Station = { id: string, label: string, 
+/**
+ * Of all of them together, within the last 24 hours.
+ */
+hours: number, 
+/**
+ * So many are there now.
+ */
+now: number, };
+
+/**
+ * `GET /api/load`: the station at which issues waited longest stands first.
+ */
+export type Load = { head: Head, since: number, roles: Array<RoleLoad>, stations: Array<Station>, };
+
+export type Step = { id: string, title: string, high: boolean, 
+/**
+ * As the board has it; `ready` waits for the push.
+ */
+state: string, blocked: boolean, 
+/**
+ * Hours of the estimate which are left.
+ */
+left: number, 
+/**
+ * Hours from now on, when nobody waits for machines or people.
+ */
+begin: number, end: number, 
+/**
+ * So much later it can end without holding up the whole.
+ */
+slack: number, critical: boolean, 
+/**
+ * Behind so many others at most.
+ */
+level: number, without_estimate: boolean, 
+/**
+ * Issues which have to be done before.
+ */
+waits: Array<string>, 
+/**
+ * Those which change the same files: one after the other.
+ */
+after: Array<string>, };
+
+/**
+ * `GET /api/path`: the open issues of high priority and those for which they wait; the critical ones first.
+ */
+export type Path = { head: Head, items: Array<Step>, 
+/**
+ * Null: there is no path, since the issues of `circle` wait for one another.
+ */
+hours: number | null, left: number, circle: Array<string>, };
+
+/**
+ * A subsystem or an area of `wbs.md`.
+ */
+export type WbsGroup = { id: string, title: string, parent: string | null, 
+/**
+ * So many issues stand there, and so many of them are over.
+ */
+listed: number, finished: number, };
+
+export type WbsTask = { id: string, kind: string, state: string, };
+
+export type WbsItem = { id: string, title: string, 
+/**
+ * Null: `wbs.md` does not have it.
+ */
+group: string | null, 
+/**
+ * The issue from which it was cut, when that one is open.
+ */
+parent: string | null, state: string, blocked: boolean, high: boolean, estimate: number | null, left: number | null, tasks: Array<WbsTask>, };
+
+/**
+ * `GET /api/wbs`: the tree of `wbs.md` with the open issues as they stand now.
+ */
+export type Wbs = { head: Head, made: number | null, groups: Array<WbsGroup>, items: Array<WbsItem>, };

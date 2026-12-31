@@ -1,6 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import type { Ages, Burn, Returns } from "./charts";
-import type { Estimates, Load, Path, Wbs } from "./charts-new";
+import type { Ages, Burn, Estimates, Load, Path, Returns, Wbs } from "./charts";
 import type { Cost, Pool, Times } from "./more";
 import type { Backlog, Board, Issue, WorkflowAnswer } from "./types";
 
