@@ -1807,7 +1807,7 @@ display "bar"
 goback.
 --- out
 --- told
-not supported: CHAIN of FOO, the file name of the program BAR, is not yet executed, though the name can be that of its file (HRLHLHPDF806); write the name of its PROGRAM-ID paragraph
+CHAIN of FOO, the file name of the program BAR, is not yet executed, though the name can be that of its file (HRLHLHPDF806); write the name of its PROGRAM-ID paragraph
 === calls-1905-item the same by an item, whose name is known at the statement (HRLHLHPDF806 of VC 11.0)
 --- status stops dialect MF compiled yes java no
 --- not yet (java) not supported in Java: CHAIN is not executed yet
@@ -1827,4 +1827,4 @@ goback.
 --- out
 M
 --- told
-not supported: CHAIN of FOO, the file name of the program BAR, is not yet executed, though the name can be that of its file (HRLHLHPDF806); write the name of its PROGRAM-ID paragraph
+CHAIN of FOO, the file name of the program BAR, is not yet executed, though the name can be that of its file (HRLHLHPDF806); write the name of its PROGRAM-ID paragraph

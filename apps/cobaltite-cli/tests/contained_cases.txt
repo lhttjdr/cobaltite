@@ -1238,7 +1238,7 @@ END PROGRAM S.
 END PROGRAM M.
 --- out
 --- told
-R, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+R, ANY LENGTH, after RETURNING in the header, which Cobaltite does not take yet
 === calls-1542 RETURNING in a contained program of IBM (Enterprise COBOL 6.4 Language Reference PDF p. 292)
 --- status 1 dialect IBM compiled yes java yes
 IDENTIFICATION DIVISION.
@@ -2125,7 +2125,7 @@ END PROGRAM S.
 END PROGRAM M.
 --- out
 --- told
-not supported: PROCEDURE DIVISION CHAINING R.
+not supported: R, which belongs to another program: describe R in the LINKAGE SECTION of S
 === calls-1515-ibm CHAINING with an item of the container (ours)
 --- status 1 dialect IBM compiled yes java yes
 IDENTIFICATION DIVISION.

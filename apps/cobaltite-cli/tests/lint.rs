@@ -798,7 +798,7 @@ fn parameters_which_are_items_of_another_program() {
     assert!(all.iter().any(|d| d["refused_by"].as_array().is_some_and(|r| r.contains(&serde_json::json!("run"))) && d["text"].as_str().is_some_and(|t| t.contains(refused))), "{doc}");
     // CALLS-1508: what the message says.
     both("MF", &program("", outer, using, "", "01 R PIC 9(3).", " USING R", "MOVE 42 TO R."), &[]);
-    // CALLS-1513: dialects without rules to run are refused by what is not known of them, and RM by the words of CALLS-1500 too.
+    // CALLS-1513: dialects without rules to run are refused by what is not known of them, and RM and HITACHI by the words of CALLS-1500 too.
     std::fs::write(folder.join("SHOW.cbl"), &plain).unwrap();
     let storage = |name: &str| format!("The storage rules of {name} are not known: give them with --rules");
     let run_rules = |name: &str| format!("it is not known how {name} executes programs: there are no rules for run.");
@@ -807,7 +807,7 @@ fn parameters_which_are_items_of_another_program() {
         ("ACU", 2, vec![storage("ACUCOBOL-GT")]),
         ("FUJITSU:13", 2, vec![storage("Fujitsu NetCOBOL 13")]),
         ("FUJITSU:10.2", 1, vec![run_rules("FUJITSU")]),
-        ("HITACHI", 1, vec![run_rules("HITACHI")]),
+        ("HITACHI", 1, vec!["it is not known how HITACHI executes this: there is no rule for run.program-names".to_string(), refused.to_string()]),
         ("TANDEM", 2, vec![storage("HP NonStop COBOL")]),
         ("ILE", 2, vec![storage("IBM ILE COBOL")]),
         ("ISO:2002", 2, vec![storage("ISO standard COBOL 2002")]),
