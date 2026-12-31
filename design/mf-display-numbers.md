@@ -15,7 +15,7 @@ The characters which `DISPLAY` puts out for a number of Micro Focus: how many di
 | --- | --- | --- |
 | `crates/cobaltite-ir/src/statements.rs`: `can_show` | The one place which says whether an item can be shown | run, compiled, Java, `check --for` |
 | `crates/cobaltite-runtime/src/moves.rs`: `display_as` | The characters, by `Style` | run and compiled programs; `EXHIBIT`; the list of fields of a map in `crates/cobaltite-interp/src/cics/terminal.rs` and `crates/cobaltite-native/src/cics.rs` |
-| `crates/cobaltite-java/src/texts.rs`: `shown_by_micro_focus` | The picture for `Cobol.displayDigits`, which puts the sign in front for a `+` at the start or ` LEADING`, else behind | Java |
+| `crates/cobaltite-java/src/texts.rs`: `shown_by_micro_focus` | The picture, and the method: `Cobol.displaySignFirst` for a number with a sign and `micro-focus-sep`; else `Cobol.displayDigits`, which puts the sign in front for a `+` at the start or ` LEADING`, else behind | Java |
 | `crates/cobaltite-rules/src/options/settings.rs`: `show_signs` | `run.display-numbers` from the dialect, the directives of the mainframe, the release and `DISPSIGN` | all commands |
 | `apps/cobaltite-cli/src/run.rs`: `report_assumed` | The note on assumed rules, from the models of the programs | run, compiled programs, Java, `test` |
 

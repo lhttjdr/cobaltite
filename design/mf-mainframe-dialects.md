@@ -57,4 +57,4 @@ Cases: [cases/mf-mainframe-dialects.tsv](cases/mf-mainframe-dialects.tsv). For u
 ## Known limits
 
 - `OSVS`, `DOSVS`, `VSC21`, `VSC22` and `MVS`: not yet, as other directives of their lists are not supported.
-- Java: not yet with `CHARSET"EBCDIC"`, `MAPNAME`, `NOTRUNC`, `SIGN"EBCDIC"` and the arithmetic of 31 digits. With the directives which take these back a number with a sign is shown before 4.0, except `COMP-3` (`UDT078`); from 4.0 on if the sign is separate, and from 11.0 on also with `DISPSIGN"ROCKET"`.
+- Java: not yet with `CHARSET"EBCDIC"`, `MAPNAME`, `NOTRUNC`, `SIGN"EBCDIC"` and the arithmetic of 31 digits. With the directives which take these back a number with a sign is shown before 4.0, except `COMP-3` (`UDT078`); from 4.0 on if the sign is separate or with `DISPSIGN"SEP"`, and from 11.0 on also with `DISPSIGN"ROCKET"`.
