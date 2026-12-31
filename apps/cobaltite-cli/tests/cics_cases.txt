@@ -2799,6 +2799,38 @@ STARTBR   0   0
 READNEXT 13  80
 --- java
 not supported in Java: EXEC CICS
+=== cdl-174-resetbr-rba a file without records, RESETBR at 0, RBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE -1 TO NUM PERFORM ST. MOVE 0 TO NUM PERFORM RS.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds0
+--- out
+STARTBR   0   0
+RESETBR  21 110
+--- java
+not supported in Java: EXEC CICS
+=== cdl-174-resetbr-xrba a file without records, RESETBR at 0, XRBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE -1 TO XN PERFORM ST. MOVE 0 TO XN PERFORM RS.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds0
+--- out
+STARTBR   0   0
+RESETBR  21 110
+--- java
+not supported in Java: EXEC CICS
 === cdl-175-key a key (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596: X'FF' cannot be used for repositioning; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466 has NOTFND only right after STARTBR, and p. 457 a reposition after STARTBR or RESETBR; CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80 has ILLOGIC for an address without a record)
 --- status 0 dialect IBM compiled yes java refused
 @head

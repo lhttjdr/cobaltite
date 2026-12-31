@@ -187,7 +187,7 @@ No level accepts the points of CICS. Each is decided at the command, before it c
 
 ## Known limits
 
-- `RIDFLD` changed to X'FF' in the middle of a browse, then `READNEXT`, is `NOTFND` 80 and leaves the browse, in every kind of file, as before. No page has this case: APR p. 466 speaks of a `READNEXT` right after `STARTBR`, p. 457 of one after `RESETBR` too, APG p. 596 says that X'FF' "cannot be used for repositioning", and by CICS/MVS p. 80 an address without a record is `ILLOGIC`, which would end the browse. Not yet a point (CDL-175).
+- `RIDFLD` changed to X'FF' in the middle of a browse, then `READNEXT`, is `NOTFND` 80 and the browse stays open (`ENDBR` gives 0), in every kind of file, as before. No page has this case: APR p. 466 speaks of a `READNEXT` right after `STARTBR`, p. 457 of one after `RESETBR` too, APG p. 596 says that X'FF' "cannot be used for repositioning", and by CICS/MVS p. 80 an address without a record is `ILLOGIC`, which would end the browse. Not yet a point (CDL-175).
 - An `ILLOGIC` which the description forces for `READNEXT` or `READPREV` does not end the browse, though APR p. 463 says it of the condition: a forced condition only tells the program its number. Not yet.
 - A record which the program deletes or adds during its own browse: "unpredictable results" (APG p. 597). The browse goes on with the next identifier, as before.
 - `RIDFLD` changed to X'FF' before `READPREV` gives the last record, though X'FF' "cannot be used for repositioning" (APG p. 596). Not yet a point.

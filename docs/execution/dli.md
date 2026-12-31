@@ -127,8 +127,9 @@ Calls, commands and options which are not supported are refused by name. Transla
 
 - The position of each PCB in its database is kept as IMS describes it: after a Get right after the segment, after `DLET`
   where the deleted segment was, after `ISRT` after the new one, and after a status `GE` after the last segment which was
-  looked at. `GB` starts again at the beginning. Parentage is set by `GU` and `GN`, or by `P` and `SETPARENT`, and a `GU`
-  or `GN` which finds nothing or is rejected ends it, but not where the level with `P` or `SETPARENT` was found. An `ISRT` of a segment
+  looked at. `GB` starts again at the beginning. Parentage is set by `GU` and `GN`, or by `P` and `SETPARENT`; a `GU` or
+  `GN` which finds nothing sets it only where the level with `P` or `SETPARENT` was found, and a rejected `GU` or `GN` ends
+  it, `P` in that call too. An `ISRT` of a segment
   which is not under the parent ends the parentage of `GU` and `GN`, not that of `P` and `SETPARENT`. `CHKP`, `SYNC` and `ROLB` lose all positions.
 - A `GU` without a segment search argument for a higher level stays under the segment where the PCB is at that level, if
   there is one. A qualification of a unique key with `=` looks at only one segment under its parent.
@@ -170,7 +171,7 @@ Calls, commands and options which are not supported are refused by name. Transla
 | Roots of `HDAM`, `PHDAM`, `DEDB` with equal keys: `ISRT` with `insert = "first"` or `"here"`; for `HDAM` and `PHDAM` also with `F` | Behind them | Before them | `insert = "last"` |
 | `F` and `L` together in `ISRT` of a segment with `insert = "here"`, where others of its type are | Not used | Stops (`UDL005`) | One of them |
 | `P`, `SETPARENT`: `GU`, `GN` or `GNP` which ends with `GE` below the level of the code, then `GNP` | `GP`, or for `GNP` the next one under the old parent; `EXEC DLI` ended the program | The dependents of the segment with the code | Test the status of the first call |
-| `GNP` after a `GU` or `GN` which was rejected, such as one with a wrong search argument | The next one under the old parent | `GP` | Test the status of the first call; `GU` or `GN` again |
+| `GNP` after a `GU`, `GN`, `GHU` or `GHN` which was rejected, such as one with a wrong search argument | The next one under the old parent | `GP` | Test the status of the first call; `GU` or `GN` again |
 | `GNP` after an `ISRT` of a segment which is not under the parent | The next one under the old parent, or `GE` | `GP`; with `EXEC DLI` the program ends, as it does not get `GP` | `GU` or `GN` again, or `P` or `SETPARENT` at the parent |
 | `GNP` with search arguments after `P` and an `ISRT` elsewhere | A wrong key and level in the PCB, or a crash | Those of the segment; `GE` where a qualified argument finds no position at its level | Leave out the arguments of the parent and those above it |
 | `ISRT` without a search argument: tests `AJ` | `AJ` | `AH` | Test `AH` |

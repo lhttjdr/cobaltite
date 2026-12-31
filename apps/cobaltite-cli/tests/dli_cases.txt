@@ -11482,3 +11482,43 @@ PROCEDURE DIVISION USING IOPCB ALTPCB MODPCB DBPCB.
 002BBB  |
 --- java
 not supported in Java: passing on
+
+=== dli-217-call GHU and GHN which are rejected (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222: "An unsuccessful GU or GN call cancels parentage", and the parentage of P is canceled by a subsequent GU, GHU, GN, or GHN)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'NONE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GHN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'NONE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+GHU  [AC]
+GNP  [GP]
+GHU  [  ] 001AAA      |
+GHN  [AC]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-217-command EXEC DLI GHU with GE after SETPARENT (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222: "An unsuccessful GU or GN call cancels parentage", and the parentage of P is canceled by a subsequent GU, GHU, GN, or GHN)
+--- status stops dialect IBM compiled yes java refused
+@hold-items
+MOVE SPACES TO A. EXEC DLI GU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') SETPARENT INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE SPACES TO A. EXEC DLI GHU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '009') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE SPACES TO A. EXEC DLI GNP USING PCB(1) INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+  |001AAA|
+GE|      |
+--- told
+the program ends with the abend U1041: the status GP after EXEC DLI GNP USING PCB(1) INTO(A)
+--- java
+not supported in Java: EXEC DLI

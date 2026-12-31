@@ -333,7 +333,7 @@ The rule for each inserted segment is that of `insert` of the description (RULES
 ### Parentage
 
 1. `insert`, when it has inserted: if there is a parentage, `parent_by_code` is false and the first new segment is not under the parent (`Tree::is_under`), `parentage` becomes none. `II`, `GE`, `V1` and every other status insert nothing and change no parentage.
-2. **`GU` and `GN` end the parentage when they begin**, that of `P` too: "An unsuccessful GU or GN call cancels parentage" (IMS13 p. 18), and that of `P` "is canceled by a subsequent GU, GHU, GN, or GHN" (p. 222). `loses_parent(p)` is called beside `release(p)`, for these two functions and commands, so also where the call is then rejected. `get` sets it anew.
+2. **`GU`, `GHU`, `GN` and `GHN` end the parentage when they begin**, that of `P` too: "An unsuccessful GU or GN call cancels parentage" (IMS13 p. 18), and that of `P` "is canceled by a subsequent GU, GHU, GN, or GHN" (p. 222). `loses_parent(p)` is called beside `release(p)` for these functions and for the `EXEC DLI` commands `GetUnique` and `GetNext`, so also where the call is then rejected. `get` sets it anew.
 3. **A Get which ends with `GE`** and has `P` or `SETPARENT` at a level which is satisfied: the segment of that level is the parent, with `parent_by_code` (IMS13 p. 222: "P is still valid"). It is that of `Missed::path` at the lowest level with the code; if the path does not reach it, there is none after `GU` and `GN`, and `GNP` leaves it as it was. For `GU`, `GN` and `GNP`. After `GB` there is none.
 4. **`GNP` with search arguments**, d being the level of the parent:
    - The qualified ones for the levels 1 to d are tested against the position at that level, `path` (IMS13 p. 19 for those above d; for d itself as before). One which it does not satisfy, or a level where there is no position, gives `GE`, and the position stays. Unqualified and missing ones ask for nothing.
@@ -350,14 +350,14 @@ The rule for each inserted segment is that of `insert` of the description (RULES
 | the same | `GE` below the parent | ended | stays, but where the level with `P` is satisfied: that segment | where the search ended |
 | `ISRT` | `AC`, `AH`, `AJ`, `AK`, `GL`, `AM`, `V1` | ended | stays | stays |
 | `ISRT` | `II`, `GE` | ended | stays | before the segment which is there; where the search ended |
-| `REPL` | `AC`, `AJ`, `AK`, `GL`, `AM`, `V1`, `DA`, `DJ` | stays; ended for a command | stays | stays |
+| `REPL` | `AC`, `AJ`, `AK`, `GL`, `AM`, `V1`, `DA`, `DJ` | stays; ended after an `EXEC DLI` `REPL` which runs | stays | stays |
 | `DLET` | `AC`, `AJ`, `AK`, `GL`, `AM`, `DJ` | stays | stays | stays |
 | another function | `AD` | ended | stays | stays |
 | any, by `[[ims.status]]` | any | stays | stays | stays |
 
-"Your position in the database is unchanged" stands at `AC` (MC6 p. 1020), `AH` and `AJ` (p. 1021), `AK` (p. 1022) and `AM` (p. 1023). `GL`, `V1`, `GP` and `AD` have no such sentence: that it stays there too is ours. `REPL` never changes it (IMS10 pp. 87, 89).
+"Your position in the database is unchanged" stands at `AC` (MC6 p. 1020), `AH` and `AJ` (p. 1021), `AK` (p. 1022) and `AM` (p. 1023). `GL`, `V1`, `GP` and `AD` have no such sentence: that it stays there too is ours. `REPL` never changes it (IMS10 pp. 87, 89). In `EXEC DLI` a `REPL` which stops at its arguments (`AC`, `AK`, `GL`) returns before the hold ends in the code; that status ends the program, so no program can see the difference.
 
-Of `EXEC DLI` only `GE`, `GB` and `II` go on, as every other status here ends the program. Rows: hold DLI-122 to 131, parentage DLI-163, 173 to 175 and 203 to 209.
+Of `EXEC DLI` only `GE`, `GB` and `II` go on, as every other status here ends the program. Rows: hold DLI-122 to 131, parentage DLI-163, 173 to 175, 203 to 209 and 217.
 
 ### ISRT without a search argument
 
