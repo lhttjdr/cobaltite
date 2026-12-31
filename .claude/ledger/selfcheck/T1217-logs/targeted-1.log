@@ -217,3 +217,35 @@ test undefined_rest_of_area ... ok
 test examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804 ... ok
 test length_of_the_part_after_returning_hrlhlhpdf804 ... ok
 test argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804 ... ok
+test description_without_sql_files_or_stop_docs_using_input ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.58s
+
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test hitachi_cases -- the_sign_of_zero_in_a_run_of_two_dialects
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.39s
+  Executable tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6e88289d95fe5d27/out/hitachi_cases-6e88289d95fe5d27)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6e88289d95fe5d27/out/hitachi_cases-6e88289d95fe5d27)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.17s
+test the_sign_of_zero_in_a_run_of_two_dialects ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 11.69s
+
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test usage_bytes -- guide_on_a_number_of_bytes
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.86s
+  Executable tests/usage_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-cli/cc7fa4423feea850/out/usage_bytes-cc7fa4423feea850)
+    Finished `test` profile [optimized] target(s) in 0.21s
+
+running 1 test
+     Running tests/usage_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-cli/cc7fa4423feea850/out/usage_bytes-cc7fa4423feea850)
+    Finished `dev` profile [optimized] target(s) in 0.19s
+test guide_on_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c_afs1742953264826 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 17.28s
+
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- ids_of_coverage_are_those_of_the_graph long_lines_of_programs_are_parted_hrlhlhintr01u008 ids_of_the_graphs_of_the_case_tables a_panic_is_always_a_difference what_does_not_end_or_is_not_the_same_twice_is_a_difference a_way_which_shows_nothing_before_its_error_is_silent the_real_commands_decide programs_of_the_case_tables what_a_case_tells_is_no_finding
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)

@@ -59,6 +59,7 @@ function kanbanCols(L, S, ui, key) {
 }
 // The board is grouped by batch, each batch an accordion section; tasks with no batch stay at the bottom as Backlog.
 function kanban(T, S, ui) {
+  const T2 = T.filter(t => !closed(t));
   const cols = new Set(ui.collapsed || []), opened = new Set(ui.opened || []);
   const batches = [...new Set(T.map(t => t.sprint || t.batch || ''))].sort((a, b) => (a === '') - (b === '') || Number(b) - Number(a));
   const newest = batches.find(b => b !== '') || '';
@@ -75,8 +76,6 @@ function kanban(T, S, ui) {
   const shutS = cols.has('sprints') ? true : !opened.has('sprints') && false;
   const shutB = cols.has('backlog') ? true : !opened.has('backlog');
   const recent = [...S.tasks, ...(S.archive || [])].filter(t => closed(t) && t.state !== 'dropped' && t.end && S.now - t.end < 86400).sort((a, b) => b.end - a.end);
-  const T2 = T.filter(t => !closed(t));
-  const need = () => T2;
   return `<section class="layer"><h2><button class="tw" data-toggle="sprints">${shutS ? '▸' : '▾'}</button>Sprints（冲刺）<small>${sprints.length} 个批次，${sprints.reduce((a, b) => a + T2.filter(t => (t.sprint || t.batch) === b).length, 0)} 个任务</small></h2>` +
     (shutS ? '' : (sprints.length ? sprints.map(group).join('') : '<p class="note">没有批次</p>') + (recent.length ? `<section class="batch-group"><h4>近 24 小时完成 <small>${recent.length} 个</small></h4><div class="columns"><section class="column">${recent.map(card).join('')}</section></div></section>` : '')) + '</section>' +
     `<section class="layer layer-backlog"><h2><button class="tw" data-toggle="backlog">${shutB ? '▸' : '▾'}</button>Backlog（待办池）<small>${back.length} 个</small></h2>` +
