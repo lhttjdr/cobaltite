@@ -1711,7 +1711,7 @@ impl Lowerer<'_> {
             let items: Vec<String> = out.iter().map(|e| e.name.clone()).collect();
             // Two items of level 49 are a VARCHAR with VARCHAR=YES.
             let is_varchar = matches!(out, [length, text]
-                if matches!(&length.value, HostValue::Item(p) if matches!(&*p.kind, Kind::Number(n) if n.scale == 0)) && matches!(&text.value, HostValue::Item(p) if matches!(&*p.kind, Kind::Text)))
+                if matches!(&length.value, HostValue::Item(p) if matches!(&*p.kind, Kind::Number(n) if n.scale == 0)) && matches!(&text.value, HostValue::Item(p) if self.is_varchar_text(&p.kind)))
                 && self.is_of_level_49(spec);
             return error(spec, group_elsewhere(&name, &items, is_table, is_varchar));
         }
@@ -3201,11 +3201,19 @@ impl Lowerer<'_> {
         let (length, text) = (place(length)?, place(text)?);
         match (&*length.kind, &*text.kind) {
             (Kind::Number(n), Kind::Text) if n.scale == 0 => Ok(Some(HostValue::Varying { length, text })),
+            // With a type of EXEC SQL VAR it is not yet done: the releases up to 11.2 refuse the text of the VARCHAR only (PCB-00214).
+            (Kind::Number(n), k) if n.scale == 0 && self.is_varchar_text(k) && self.external_for(item.program, id).is_none() => Ok(Some(HostValue::Varying { length, text })),
             (Kind::Number(_), k) if k.is_national() || matches!(k, Kind::Dbcs(..)) => {
                 error(name, format!("not supported: {}, as a VARCHAR of PIC N or PIC G (Pro*COBOL Programmer's Guide 10.2, 4-21)", text_of(name)))
             }
             _ => unsupported(name),
         }
+    }
+
+    /// Whether an item of this kind is the text of a VARCHAR: for Pro*COBOL with JUSTIFIED too, from release 12.1 on (release notes of 12.1,
+    /// bug 9266470); the analysis refuses it before (PCB-00214).
+    fn is_varchar_text(&self, kind: &Kind) -> bool {
+        matches!(kind, Kind::Text) || self.oracle.is_some() && matches!(kind, Kind::RightText)
     }
 
     /// Whether Pro*COBOL takes a group as a host variable, by the items in it: it is in no table and has no group in it but a VARCHAR, and a

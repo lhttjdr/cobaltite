@@ -1607,6 +1607,13 @@ No Micro Focus page tells how a file name of ISO-2022-JP is given to UNIX, nor h
   - amc.rocketsoftware.co.jp `support/manuals.asp` and its `mf-toc.html` sets: all 37 are already in `reference/micro-focus/` and covered by the local search above.
 - Windows is not affected: there the file system gets the UTF-8 of the characters of a name (`os_name` of cobaltite-runtime), whose bytes beyond ASCII are no separator and contain no ESC.
 
+## Pro\*COBOL: JUSTIFIED at the text of a VARCHAR of level 49
+
+No page shows the clause in the format of the implicit VARCHAR. The conclusion is in [sql.md](sql.md#procobol-groups-and-for).
+
+- `reference/oracle/`: Programmer's Guides 8.0.5 to 26 (chapter 4, "Declaring VARCHAR Variables", and the option VARCHAR in chapter 14), release notes 12.1 to 23, Database Error Messages 8.0.5 to 21, searched for `JUST`, `JUSTIFIED` and `JUSTFIED`; the messages of UTL_PG (ORA-08444) are about something else.
+- Examples: the 15 programs of `procobol-samples` have no JUSTIFIED.
+
 ## Pro\*COBOL: another number of host variables
 
 Question: what `EXECUTE ... USING` gives when it has fewer or more host variables than the statement has place-holders. No page searched settles it, so both are refused where the statement runs (`USQ123`).
