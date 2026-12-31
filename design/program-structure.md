@@ -59,7 +59,7 @@ In Micro Focus each part of a program can be left out: the Identification Divisi
   - Whether the file is a copybook is asked at one place for all readers (`is_copybook` in `crates/cobaltite-backend/src/session.rs`): by its extension, or in a folder in which COPY of the dialect looks (`-I`, `paths`, and `Dialect::copy_later`: COBCPY as given or as COBOPT sets it, COPYPATH, COPYDIR), without PROGRAM-ID. An empty folder is the current one, as for COPY; a dialect which does not read COBCPY has no copybook by it.
   - In `analyze` the unit stays `incomplete`, as its lines are not all of the file, so that an upper layer keeps what the base has. A copybook which is a unit, can be read and has no program is not told `check.program.none`, as in `check`.
   - All dialects take this path. The page is one of Micro Focus; for the others it is a choice of ours, as the program which completes the text is not known there either.
-  - A mistake cannot be told from a part. In the program which copies the text (`--preprocess`, `--project`) one in a statement is an error. One in an entry is only uncertain in `check`, at the entry of the program, with status 0; `run` refuses it at its place in the copybook.
+  - A mistake cannot be told from a part. In the program which copies the text (`--preprocess`, `--project`) one in a statement is an error. One in a data entry is an error too ([Text skipped in a data entry](#text-skipped-in-a-data-entry)).
   - `run`, `compile`, `java` and `check --for` are given sources, and `layout`, `flow` and `uses` have nothing to show: they refuse the file.
   - `format`, `unknown` and `detect` name the copybook and end with 0 (`is_part` in `apps/cobaltite-cli/src/reading.rs`). The language server and the desktop application get it from `Session::parse` as a message of `Severity::Info`, with `ParseResult::is_only_part`, by which the file has no error in the overview; the application counts no information as a problem (`isProblem` in `apps/cobaltite-gui/src/project.ts`).
   - `parse`, `query`, `dialects` and `batch` are asked for the tree of each file, or for numbers of it, and have none: they refuse the copybook as before, or count it as failed, with status 1.
@@ -72,6 +72,25 @@ In Micro Focus each part of a program can be left out: the Identification Divisi
 - **The remedy is one sentence**: the text goes behind the PROGRAM-ID, each part into its division, and each division is there once (HRLHLHPDF101). It names no division, as only the author knows where the text ends.
 - `check --for` gives the refusal of the commands in place of the warning.
 
+## Text skipped in a data entry
+
+A data description entry or a constant entry with text which the grammar skips (`PIC X(20) VALU "A"`, `PIX X(20)`, `78 G ?.`) is an error of `check`, `lint` and their `--json`, with the words and the place of `run`: `PART.cpy:1:16: problem: not understood: "A"`. HRLHLHCOMP02 makes copied text part of the program; the words, the place and that the other dialects do the same are choices of ours.
+
+`skipped_entries` in `crates/cobaltite-semantics/src/lib.rs`, called from `analyze_by` directly behind `skipped_clauses`, so that its errors stand before the lines of the layout and count in `doubt`. For each `not_understood` of the tree:
+
+1. **In a data entry:** `within`, or a node above it, is `dataDescriptionEntry` or `constantEntry`. Nothing else: statements, screen and report entries, and what `skipped_clauses` tells stay as they are.
+2. **The program** is the nearest node above `within` which is the node of one of `model.programs`. Without one (a copybook alone) nothing is told.
+3. **Not what another text can explain.** Nothing is told if one of its words is `COPY`, `REPLACE` or `INCLUDE`, a whole word in any letters: it is a statement which was not done, as in `88 T1 COPY NAMES.` or `PIC X(4) EXEC SQL INCLUDE M END-EXEC.`, whose text can make the entry right. Nothing is told in a program with a `replaceStatement` in `gaps` (its own or one around it), as REPLACE changes words behind it (HRLHLHCOMP03).
+4. **The issue:** `Certainty::Sure`, `ids::SYNTAX_NOT_UNDERSTOOD` (`check.syntax.not-understood`, "text of a data entry which the grammar does not know, and skips", directly behind `check.syntax.skipped` in `ids.rs`), at the leaf `within.find(&tokens[0])`, not at `within`, which is the entry in the program; text `format!("not understood: {}{}", n.text(), n.advice())`.
+
+- **The words and the place are those of the lowering** (`lower.rs`, `prototypes.rs`): `check --for` merges both by place and text, and the lowering, which also gives each certain issue of the model, tells it once. Changing one side means changing the other.
+- **A name with `#`** (`01 Y# PIC X.`) is told by `number_signs::check` alone: the `retain` there takes `SYNTAX_NOT_UNDERSTOOD` away where the entry around the issue's node has one of the `#` signs of the word. The entry, not the leaf: the skipped text can begin elsewhere than at the sign.
+- **The line of the layout stays** (`the length of N is not known: part of this entry was not understood`, uncertain). A constant, a condition name and level 66 have none.
+- **An unread COPY beside the entry** (before or behind it) leaves the error certain.
+- **`check --for`:** the error gets `refused_by`, and the other refusals of the commands in that source are withheld, as in any source with an error of `check`. For an item used in two statements each command has `refused` 1 and `withheld` 3.
+- **The editor and the desktop application** have it through `semantics::messages`, for a copybook at the COPY with a link. No translation in `apps/cobaltite-gui/src/i18n`, as for `run`.
+- **`run`, `compile`, `java` and `test`** refuse these programs already, with the same line. They gain it only where the lowering stops at messages on user functions (`of_functions`), which gives the certain issues of the model and no skipped text.
+
 ## Refusals
 
 | What | Where |
@@ -80,10 +99,14 @@ In Micro Focus each part of a program can be left out: the Identification Divisi
 | An alphabet with a character twice, or with a number outside 1 to 256; signs which a currency string or a PICTURE SYMBOL cannot have | `check` and the three ways |
 | Text before a program, which is one of its own without a name and a Procedure Division | `check` and `lint`; the three ways in the source which starts the run, at the text (HRLHLHPDF101) |
 | A program without PROGRAM-ID which is not the first of its file | `run`, compiled and Java, at its first word (HRLHLHPDFX01) |
+| Text of a data entry which the grammar skips | `check` and `lint` ([above](#text-skipped-in-a-data-entry)); the three ways in the lowering |
 | A name which is not unique, a wrong qualifier, a name of another program | where it is used |
 
 ## Known limits
 
+- An entry in a form which the grammar does not have yet is an error of `check`, as `run` refuses it.
+- A copybook which was not read can bring a REPLACE or a directive which changes a later entry: the error of that entry is told all the same.
+- Text skipped in a statement (`MOVE 1 TO N B 5 C.`) is told by `run` alone.
 - Unsettled: whether a RECURSIVE program without a Local-Storage Section can call itself. HRLHLHPDFX02 allows it, and HRLHLHPDF306 of version 11.0 does not. Such a program is refused.
 - RECURSIVE where HRLHLHPDFX02 forbids it is executed, if the program has a Local-Storage Section: in a contained program, in a program which contains another, and in an INITIAL one.
 - PROGRAM-ID with AS: the outside name is not found, and the inside one is, against HRLHLHPDFX02.
