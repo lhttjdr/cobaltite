@@ -139,9 +139,9 @@
 | Micro Focus、IBM 和 ISO 1985：[`WITH DEBUGGING MODE` 被 `REPLACE` 或 `COPY REPLACING` 去掉](#调试行)，且调试行只有 `COPY`、`REPLACE` 或 `EXEC SQL INCLUDE` | 执行了这些语句，也没有任何报告 | 运行前拒绝 | 从源程序或副本文件中删除子句本身 |
 | GnuCOBOL：[`WITH DEBUGGING MODE` 在注释项中](#不起作用的调试行)，例如 `AUTHOR` 或 `REMARKS` 之后的 B 区，且有调试行 | 执行了这些行 | 它们是注释，与 cobc 3.2 相同 | 让 `ENVIRONMENT DIVISION` 从 A 区开始 |
 | GnuCOBOL：[`WITH DEBUGGING MODE` 只在 `SOURCE-COMPUTER` 之后的 `REPLACE` 的伪文本中](#不起作用的调试行)，且有调试行 | 执行了这些行 | 它们是注释 | 把该子句写在 `SOURCE-COMPUTER` 中 |
-| `run` 和编译后的程序，[有字节内容未知](#receivers-and-subscripts-while-bytes-are-not-known)时：语句执行不到的、或由前一个接收项改变的无效下标或没有值的数据项 | 运行停止 | 继续运行，与 Java 相同 | 无需处理 |
+| `run` 和编译后的程序，[有字节内容未知](#receivers-and-subscripts-while-bytes-are-not-known)时：语句执行不到的、或由前一个接收项改变的无效下标或没有值的数据项 | 运行停止 | 继续运行，与 Java 相同；IBM 的 `SET` 中指针的下标除外，它们是语句执行前的下标 | 无需处理 |
 | 同上：[下标中的数据项之后的二进制接收项](#receivers-and-subscripts-while-bytes-are-not-known)，如 `ADD 1 TO K TN(K)`；Micro Focus 还有 `SET ADDRESS OF NM E(TN(1)) TO PT`，后者在 Java 中也是如此 | 用字节中已有的内容继续运行 | 停止：`TN is used, but what is in it is not known`，或 `READ left it undefined` | 在该语句之前给数据项赋值；对于 `SET ADDRESS OF`，请写成三条语句 |
-| IBM 大型机方言读到较短记录之后，以及带 `HOSTFD` 的 Micro Focus 读到较短记录之后或变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[`SET` 指针且其中一个移动另一个，或 `RETURNING` 的数据项没有得到任何值的 `CALL` 或 `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known)，之后使用这些字节 | 其中某些情况下按字节中的内容继续运行 | 在之后使用处停止 | 在使用之前给这些字节赋值 |
+| IBM 大型机方言读到较短记录之后，以及带 `HOSTFD` 的 Micro Focus 读到较短记录之后或变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[`SET` 指针且其中一个移动另一个，或 `RETURNING` 的数据项没有得到任何值的 `CALL` 或 `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known)，之后使用这些字节 | 其中某些情况下按字节中的内容继续运行 | 在之后使用处停止；对 IBM，如果语句执行前的下标所指的元素不存在或下标没有值，指针的 `SET` 停在该语句处 | 在使用之前给这些字节赋值 |
 | Micro Focus：[程序中有指针的 `SET ... UP BY` 或 `DOWN BY`](#receivers-and-subscripts-while-bytes-are-not-known) | 变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后，`SET` 后面的使用继续运行。带 `HOSTFD` 时，对较短记录留下的未定义字节执行 `MOVE` 会停止 | 使用处停止。多数程序中 `MOVE` 继续运行，在使用它所填入内容的地方停止 | 见该节的两个示例 |
 | Java，Hitachi 以外的方言：[`ASSIGN` 的字面量末尾的空格或 `X"00"`](#java-中文件名末尾的空格) | 当作文件名的一部分，或状态 30 | 不算在内，与 `run` 相同 | 重新翻译，并给文件改名 |
 | Java：[`EXEC SQL INCLUDE` 两次取入含有语句的同一文件](#由-exec-sql-include-复制进来的文件)，或先 `COPY` 再 `EXEC SQL INCLUDE` | 被拒绝：`two statements at the same place of the source` | 与 `run` 相同，可以翻译 | 无 |
@@ -2088,7 +2088,7 @@ done
 - [输入描述](input/README.md)中带有 `rest = "unknown"` 的参数；
 - SQLCA 的副本、以异常结束的 PL/SQL 块的目标，以及 `UNSAFE_NULL=YES` 时的 NULL。
 
-在这样的运行中，`run` 和编译后的程序以前在语句开始之前，就按原来的下标检查它的每个数据项。现在，位置会被前一个接收项改变的接收项，轮到它时才检查；找不到的数据项只在语句执行到它时才报告。除 `SET ADDRESS OF` 之外，Java 以前就是这样。对于找不到的数据项，以前只有这些情况会停止：新内存、输入描述或 SQL 来源时的任何数据项；较短记录之后和 `ACCEPT` 之后，只有本身位于该存储中的数据项（记录区，或 `ACCEPT` 的数据项及重定义它的项）。
+在这样的运行中，`run` 和编译后的程序以前在语句开始之前，就按原来的下标检查它的每个数据项。现在，位置会被前一个接收项改变的接收项，轮到它时才检查，但 IBM 的 `SET` 中指针的下标除外，它们是语句执行前的下标（[详情](move-subscripts.md#set)）；找不到的数据项只在语句执行到它时才报告。除 `SET ADDRESS OF` 之外，Java 以前就是这样。对于找不到的数据项，以前只有这些情况会停止：新内存、输入描述或 SQL 来源时的任何数据项；较短记录之后和 `ACCEPT` 之后，只有本身位于该存储中的数据项（记录区，或 `ACCEPT` 的数据项及重定义它的项）。
 
 没有另外说明时 `K` 为 0，`E` 是有值的表，`TN` 是位于这种字节中的表：
 
@@ -2102,14 +2102,14 @@ done
 | `SUBTRACT 1 FROM K TN(K)`，`K` 为 2，只有 `TN(1)` 有值 | `TN is used, but what is in it is not known` | 使用 `TN(1)` 继续运行 |
 | `MOVE 2 TO TN(1) E(TN(1))` | `TN is used, but what is in it is not known` | 继续运行：查找 `E` 时 `TN(1)` 为 2 |
 | **`ADD 1 TO K TN(K)`，`K` 为 1，`TN(2)` 没有值，二进制** | 用字节中已有的内容继续运行 | `TN is used, but what is in it is not known` |
-| **其中一个指针移动另一个的 `SET`（例如 `N` 位于 `Q1` 存储中的 `SET Q1 TP(N + 1) TO NULL`），或没有给数据项任何值的 `CALL` 或 `INVOKE ... RETURNING ... ON EXCEPTION`，之后使用没有值的字节** | 其中某些情况下按字节中的内容继续运行 | 在之后使用处：`... is used, but READ left it undefined`，或 `but ACCEPT ... FROM ENVIRONMENT left it undefined` |
+| **其中一个指针移动另一个的 `SET`（例如 `N` 位于 `Q1` 存储中的 `SET Q1 TP(N + 1) TO NULL`），或没有给数据项任何值的 `CALL` 或 `INVOKE ... RETURNING ... ON EXCEPTION`，之后使用没有值的字节** | 其中某些情况下按字节中的内容继续运行 | 在之后使用处：`... is used, but READ left it undefined`，或 `but ACCEPT ... FROM ENVIRONMENT left it undefined`。先改变 `Q1`，再用新的 `N` 确定 `TP`；对 IBM 则用语句执行前的 `N`（[详情](move-subscripts.md#set)），如果该 `TP` 不存在或其下标没有值，运行停在 `SET` |
 | **Micro Focus：`SET ADDRESS OF NM E(TN(1) + 1) TO PT`，`TN` 在 `NM` 中，`PT` 指向新内存** | 如果 `NM` 以前有地址，则继续运行 | `TN is used, but what is in it is not known` |
 | **Micro Focus：程序中有指针的 `SET ... UP BY` 或 `DOWN BY`，在该 `SET` 之后使用 `ACCEPT ... FROM ENVIRONMENT` 留下的没有值的字节** | 按字节中的内容继续运行 | `... is used, but ACCEPT ... FROM ENVIRONMENT left it undefined` |
 | 带 `HOSTFD` 的 Micro Focus：同一程序对较短记录留下的未定义字节执行 `MOVE`，发送项是字符项或组，接收项是本程序自身存储中的字符项或组 | 在 `MOVE` 处停止 | 继续运行并把这种状态一起带过去：使用由这些字节填入的内容时停止。如果程序中有 `CALL`、`INSPECT`、`STRING`、`UNSTRING`、`ACCEPT ... FROM ENVIRONMENT`、`JSON GENERATE` 或 `XML GENERATE`，仍和以前一样在 `MOVE` 处停止 |
 
 读到较短记录之后，消息是 `TN is used, but READ left it undefined`；变量不存在的 `ACCEPT` 之后是 `TN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined`。
 
-**只有粗体的语句会使原来继续运行的程序停止。** `ADD` 和 `SET ADDRESS OF` 在该语句处给出消息，`CALL`、`SET Q1` 和 `SET ... UP BY` 在之后使用这些字节的地方给出。下面的程序用 `cobaltite run --dialect MF --format FREE TURN.cbl` 运行时，以前显示 `2 00001`，现在停在 `ADD`：
+**只有粗体的语句会使原来继续运行的程序停止。** `ADD` 和 `SET ADDRESS OF` 在该语句处给出消息，`CALL`、`SET Q1` 和 `SET ... UP BY` 在之后使用这些字节的地方给出；对 IBM，`SET Q1` 也可能停在该语句处。下面的程序用 `cobaltite run --dialect MF --format FREE TURN.cbl` 运行时，以前显示 `2 00001`，现在停在 `ADD`：
 
 ```cobol
 identification division.

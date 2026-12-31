@@ -139,9 +139,9 @@
 | Micro Focus、IBM、ISO 1985：[`REPLACE` か `COPY REPLACING` が取り除く `WITH DEBUGGING MODE`](#デバッグ行)があり、デバッグ行が `COPY`、`REPLACE`、`EXEC SQL INCLUDE` だけのもの | これらの文を実行し、何も報告しなかった | 実行前に拒否 | 句そのものをソースか登録集から取り除く |
 | GnuCOBOL：`AUTHOR` や `REMARKS` の後の B 領域のように、[注記項の中に `WITH DEBUGGING MODE`](#効かないデバッグ行) があり、デバッグ行がある | これらの行を実行した | cobc 3.2 と同じく注記 | `ENVIRONMENT DIVISION` を A 領域から始める |
 | GnuCOBOL：`SOURCE-COMPUTER` の後の [`REPLACE` の仮原文の中だけに `WITH DEBUGGING MODE`](#効かないデバッグ行) があり、デバッグ行がある | これらの行を実行した | 注記 | 句を `SOURCE-COMPUTER` に書く |
-| `run` とコンパイルしたプログラムで、[内容の分からないバイトがある](#receivers-and-subscripts-while-bytes-are-not-known)とき：文が達しない、または前の受け取り側が変える、正しくない添字や値のない項目 | 実行が止まった | Java と同じく続く | 何もしなくてよい |
+| `run` とコンパイルしたプログラムで、[内容の分からないバイトがある](#receivers-and-subscripts-while-bytes-are-not-known)とき：文が達しない、または前の受け取り側が変える、正しくない添字や値のない項目 | 実行が止まった | Java と同じく続く。ただし IBM の `SET` のポインターの添字は、文の実行前のものなので除く | 何もしなくてよい |
 | 同じ場合の、[添字の項目の後にある 2 進の受け取り側](#receivers-and-subscripts-while-bytes-are-not-known)。`ADD 1 TO K TN(K)` など。Micro Focus では `SET ADDRESS OF NM E(TN(1)) TO PT` も（これは Java でも） | バイトにあった内容で続いた | 止まる：`TN is used, but what is in it is not known`、または `READ left it undefined` | 文の前に項目に値を入れる。`SET ADDRESS OF` は 3 つの文に分ける |
-| IBM メインフレームの方言で短いレコードの後、および `HOSTFD` 付きの Micro Focus で短いレコードの後か変数がない `ACCEPT ... FROM ENVIRONMENT` の後：[一方がもう一方を動かすポインターの `SET`、または `RETURNING` の項目が何も受け取らない `CALL` や `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known) の後で、そのようなバイトを使う | 一部の場合はバイトの中身のまま続いた | 後で使うところで止まる | 使う前にそのバイトに値を入れる |
+| IBM メインフレームの方言で短いレコードの後、および `HOSTFD` 付きの Micro Focus で短いレコードの後か変数がない `ACCEPT ... FROM ENVIRONMENT` の後：[一方がもう一方を動かすポインターの `SET`、または `RETURNING` の項目が何も受け取らない `CALL` や `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known) の後で、そのようなバイトを使う | 一部の場合はバイトの中身のまま続いた | 後で使うところで止まる。IBM では、文の実行前の添字の要素がないか、添字に値がなければ、ポインターの `SET` はその文で止まる | 使う前にそのバイトに値を入れる |
 | Micro Focus：[ポインターの `SET ... UP BY` か `DOWN BY` があるプログラム](#receivers-and-subscripts-while-bytes-are-not-known) | 変数がない `ACCEPT ... FROM ENVIRONMENT` の後、`SET` より後の使用は続いた。`HOSTFD` では、短いレコードが未定義のまま残したバイトの `MOVE` で止まった | 使うところで止まる。多くのプログラムでは `MOVE` は続き、そこから埋められた内容を使うところで止まる | この節の二つの例を参照 |
 | Java、Hitachi 以外の方言：[`ASSIGN` の定数の末尾の空白や `X"00"`](#java-でのファイル名の末尾の空白) | 名前の一部、または状態 30 | 数えない。`run` と同じ | 変換し直し、ファイルの名前を変える |
 | Java：[文を含むファイルを `EXEC SQL INCLUDE` で 2 回取り込む](#exec-sql-include-が取り込むファイル)、または `COPY` の後に `EXEC SQL INCLUDE` で取り込む | 拒否：`two statements at the same place of the source` | `run` と同じく変換する | なし |
@@ -2088,7 +2088,7 @@ cobc 3.2 が文字を要求する位置で COMP-5 の数を拒否する場合、
 - [入力の記述](input/README.md)で `rest = "unknown"` のあるパラメーター
 - SQLCA のコピー、例外で終わった PL/SQL ブロックの受け取り側、`UNSAFE_NULL=YES` のときの NULL
 
-このような実行では、以前の `run` とコンパイルしたプログラムは、文の始まる前に、前の添字で文のすべての項目を調べました。今は、前の受け取り側が位置を変える受け取り側は、その番が来たときに調べます。見つからない項目は、文がそこに達したときにだけ知らせます。`SET ADDRESS OF` を除き、Java は以前からそうでした。見つからない項目で以前に止まったのは次の場合だけです。新しいメモリー、入力の記述、SQL に由来するバイトがあるときはどの項目でも。短いレコードの後と `ACCEPT` の後は、項目自体がその記憶域（レコード領域、または `ACCEPT` の項目とそれを再定義する項目）にあるときだけです。
+このような実行では、以前の `run` とコンパイルしたプログラムは、文の始まる前に、前の添字で文のすべての項目を調べました。今は、前の受け取り側が位置を変える受け取り側は、その番が来たときに調べます。ただし IBM の `SET` のポインターの添字は、文の実行前のものです（[詳細](move-subscripts.md#set)）。見つからない項目は、文がそこに達したときにだけ知らせます。`SET ADDRESS OF` を除き、Java は以前からそうでした。見つからない項目で以前に止まったのは次の場合だけです。新しいメモリー、入力の記述、SQL に由来するバイトがあるときはどの項目でも。短いレコードの後と `ACCEPT` の後は、項目自体がその記憶域（レコード領域、または `ACCEPT` の項目とそれを再定義する項目）にあるときだけです。
 
 特に書かないとき `K` は 0、`E` は値のある表、`TN` はそのようなバイトにある表です。
 
@@ -2102,14 +2102,14 @@ cobc 3.2 が文字を要求する位置で COMP-5 の数を拒否する場合、
 | `SUBTRACT 1 FROM K TN(K)`、`K` は 2、`TN(1)` だけに値がある | `TN is used, but what is in it is not known` | `TN(1)` を使って続く |
 | `MOVE 2 TO TN(1) E(TN(1))` | `TN is used, but what is in it is not known` | 続く。`E` を探すとき `TN(1)` は 2 |
 | **`ADD 1 TO K TN(K)`、`K` は 1、`TN(2)` に値がない、2 進** | バイトにあった内容で続いた | `TN is used, but what is in it is not known` |
-| **一方がもう一方を動かすポインターの `SET`（`N` が `Q1` の記憶域にある `SET Q1 TP(N + 1) TO NULL` など）、または項目に何も渡さない `CALL` や `INVOKE ... RETURNING ... ON EXCEPTION` の後で、値のないバイトを使う** | 一部の場合はバイトの中身のまま続いた | 後で使うところで `... is used, but READ left it undefined`、または `but ACCEPT ... FROM ENVIRONMENT left it undefined` |
+| **一方がもう一方を動かすポインターの `SET`（`N` が `Q1` の記憶域にある `SET Q1 TP(N + 1) TO NULL` など）、または項目に何も渡さない `CALL` や `INVOKE ... RETURNING ... ON EXCEPTION` の後で、値のないバイトを使う** | 一部の場合はバイトの中身のまま続いた | 後で使うところで `... is used, but READ left it undefined`、または `but ACCEPT ... FROM ENVIRONMENT left it undefined`。先に `Q1` を変え、新しい `N` で `TP` を求める。IBM では文の実行前の `N` で求め（[詳細](move-subscripts.md#set)）、その `TP` がないか、添字に値がなければ、`SET` で止まる |
 | **Micro Focus：`SET ADDRESS OF NM E(TN(1) + 1) TO PT`、`TN` は `NM` の中、`PT` は新しいメモリー** | `NM` に前からアドレスがあれば続いた | `TN is used, but what is in it is not known` |
 | **Micro Focus：ポインターの `SET ... UP BY` か `DOWN BY` があるプログラムで、その `SET` より後に、`ACCEPT ... FROM ENVIRONMENT` が値のないまま残したバイトを使う** | バイトの中身のまま続いた | `... is used, but ACCEPT ... FROM ENVIRONMENT left it undefined` |
 | `HOSTFD` 付きの Micro Focus：同じプログラムで、短いレコードが未定義のまま残したバイトを、文字の項目か集団から、自分の記憶域の文字の項目か集団へ `MOVE` する | `MOVE` で止まった | 続き、その状態も一緒に移る。そのバイトから埋められた内容を使うところで止まる。プログラムに `CALL`、`INSPECT`、`STRING`、`UNSTRING`、`ACCEPT ... FROM ENVIRONMENT`、`JSON GENERATE`、`XML GENERATE` があれば、以前と同じく `MOVE` で止まる |
 
 短いレコードの後では、メッセージは `TN is used, but READ left it undefined` です。変数がない `ACCEPT` の後では `TN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined` です。
 
-**続いていたプログラムが止まるようになるのは、太字の文だけです。** `ADD` と `SET ADDRESS OF` はその文でメッセージを出し、`CALL`、`SET Q1`、`SET ... UP BY` は後でバイトを使う所で出します。次のプログラムは、`cobaltite run --dialect MF --format FREE TURN.cbl` で以前は `2 00001` を表示しましたが、今は `ADD` で止まります。
+**続いていたプログラムが止まるようになるのは、太字の文だけです。** `ADD` と `SET ADDRESS OF` はその文でメッセージを出し、`CALL`、`SET Q1`、`SET ... UP BY` は後でバイトを使う所で出します。IBM では `SET Q1` がその文で止まることもあります。次のプログラムは、`cobaltite run --dialect MF --format FREE TURN.cbl` で以前は `2 00001` を表示しましたが、今は `ADD` で止まります。
 
 ```cobol
 identification division.
