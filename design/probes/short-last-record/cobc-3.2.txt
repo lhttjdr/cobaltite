@@ -75,6 +75,8 @@ level 88 of a field
     00yes
 the record is used nowhere; the number of the READs
     2
+two records, A X(8) and B (9(8), X(8) JUSTIFIED, or XX OCCURS 4), I-O: READ INTO, REWRITE A FROM "QRSTUVWX", READ INTO (five programs, all the same)
+    00ijkTUVWX|
 
 REWRITE of the cut record gives 44, and the bytes of the file stay. What cobc reads after it in the same run are other
 characters (DEFDEFGH for the second record), not those of the file, so nothing is taken from that.
