@@ -1673,6 +1673,59 @@ fn files_as_the_guide_tells() {
     for (o, _) in all(&relative, &args) {
         assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == "002", "{}", shown(&o));
     }
+    // Names of files in Micro Focus (2.3.1, 2.3.2 and 2.3.5 of fhname of Object COBOL 4.1, and row MFN-006 to MFN-013).
+    // Each example sets the variables of the environment, as the page's shell command does.
+    let headings = ["Names of files in Micro Focus", "Micro Focus 的文件名", "Micro Focus のファイル名"];
+    let names = block_after(&pages, headings, 0);
+    assert!(pages.iter().all(|p| p.contains("env dd_FILE1=f1.txt dd_DIR='a;b;' Z=lit.txt '$Z=dol.txt'")));
+    for (o, _) in in_the_ways_within(
+        &work.join("mfnames-guide"),
+        "mfnames.cbl",
+        &names,
+        &["--rules", rules.to_str().unwrap(), "--dialect", "MF:OC-4.1"],
+        &[("f1.txt", b"ONE\n"), ("b/f.txt", b"TWO\n"), ("dol.txt", b"DOL\n"), ("lit.txt", b"LIT\n"), ("a/keep", b"")],
+        |c| c.env("dd_FILE1", "f1.txt").env("dd_DIR", "a;b;").env("Z", "lit.txt").env("$Z", "dol.txt"),
+    ) {
+        assert!(o.status.success(), "{}", shown(&o));
+        assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), "dd: 00\nONE\nlist: 00\nTWO\nmade\nnone: 35\next: 00\nDOL\n", "{}", shown(&o));
+    }
+    for way in ["r", "c", "j"] {
+        if work.join("mfnames-guide").join(way).is_dir() {
+            assert_eq!(fs::read(work.join("mfnames-guide").join(way).join("a").join("g.txt")).unwrap_or_default(), b"NEW\n", "{way}");
+            assert!(!work.join("mfnames-guide").join(way).join("$NONE").exists(), "{way}");
+        }
+    }
+    // Each refusal message which the page quotes, in run, compiled and Java.
+    let quoted_messages: Vec<String> = pages[0].lines().filter(|l| l.starts_with("not supported: the file ")).map(str::to_string).collect();
+    assert_eq!(quoted_messages.len(), 5, "{quoted_messages:?}");
+    assert!(pages.iter().all(|p| quoted_messages.iter().all(|m| p.contains(m.as_str()))));
+    let message = |part: &str| quoted_messages.iter().find(|m| m.contains(part)).unwrap_or_else(|| panic!("no message with {part:?}"));
+    let set = |pairs: &[(&str, &str)]| {
+        pairs.iter().map(|(n, v)| format!("           display \"{n}\" upon environment-name\n           display \"{v}\" upon environment-value\n")).collect::<String>()
+    };
+    let refusing = |to: &str, pairs: &[(&str, &str)]| {
+        format!(
+            "       identification division.\n       program-id. names.\n       environment division.\n       input-output section.\n\
+             \x20      file-control.\n           select f assign to {to} organization line sequential file status s.\n\
+             \x20      data division.\n       file section.\n       fd f.\n       01 r pic x(3).\n\n\
+             \x20      working-storage section.\n       01 s pic xx.\n       procedure division.\n{}\n\
+             \x20          open input f\n           stop run.\n",
+            set(pairs)
+        )
+    };
+    for (to, pairs, files, part) in [
+        ("\"$F\"", &[("F", "x")][..], &[][..], "with $, as F is set"),
+        ("\"$\"", &[][..], &[][..], "with $ before what is no one file name"),
+        ("\"$F\"", &[("dd_F", "a;b")][..], &[][..], "forcing the mapping with $"),
+        ("\"F\"", &[("dd_F", "a;b"), ("COBDATA", "/c")][..], &[][..], "of which a has no separator"),
+        ("\"DIR/f.txt\"", &[("dd_DIR", "a;b;")][..], &[("f.txt", b"abc\n")][..], "the list ends with an empty entry"),
+    ] {
+        let expected = message(part);
+        let source = refusing(to, pairs);
+        for (o, _) in in_the_ways(&work.join("mfnames-refused"), "names.cbl", &source, &["--rules", rules.to_str().unwrap(), "--dialect", "MF:OC-4.1"], files) {
+            assert!(!o.status.success() && String::from_utf8_lossy(&o.stderr).contains(expected.as_str()), "{part}: {}", shown(&o));
+        }
+    }
     fs::remove_dir_all(&work).unwrap();
 }
 

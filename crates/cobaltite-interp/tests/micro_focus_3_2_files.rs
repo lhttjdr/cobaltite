@@ -50,6 +50,30 @@ fn opened(to: &str, variables: &[(&str, &str)]) -> String {
     opened_by(to, variables, "INPUT", "MF:COBOL-3.2", Some(Platform::Unix))
 }
 
+/// A program which sets `variables`, then runs what is at `%SET%`; the output, or what stopped it.
+fn run_with(source: &str, variables: &[(&str, &str)], syntax: &str, platform: Option<Platform>) -> String {
+    let set: String = variables
+        .iter()
+        .map(|(n, v)| format!("    DISPLAY \"{n}\" UPON ENVIRONMENT-NAME\n    DISPLAY \"{v}\" UPON ENVIRONMENT-VALUE\n"))
+        .collect();
+    let source = source.replace("%SET%", &set);
+    let mut out = Vec::new();
+    match run(&lowered(&source, syntax, platform).unwrap(), &mut out, &mut Vec::new()) {
+        Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+        other => other.map(|_| ()).unwrap(),
+    }
+    String::from_utf8(out).unwrap()
+}
+
+/// A line sequential file `F` assigned to `to`, with records of 3 bytes; `body` is the PROCEDURE DIVISION.
+fn line_program(to: &str, body: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         \x20   SELECT F ASSIGN TO {to} ORGANIZATION LINE SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
+         01 R PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n%SET%{body}\n"
+    )
+}
+
 /// A folder of its own, with in.txt, which holds "abc".
 fn folder(name: &str) -> std::path::PathBuf {
     let dir = unix_names::folder(&format!("cobaltite-mf32-{}-{name}", std::process::id()));
@@ -91,6 +115,88 @@ fn mapped_by_cobol_3_2_bb243390044_15145_51() {
     for syntax in ["MF:COBOL-3.2", "MF:OC-4.1", "MF:LEVEL-10"] {
         assert_eq!(opened_by("EXTERNAL UT-S-MASTER", &[("dd_MASTER", &file)], "INPUT", syntax, Some(Platform::Unix)), "00\nabc\n", "{syntax}");
     }
+    // MFN-010: $file1 with the variable $file1 set; dd_file1 goes before it.
+    assert_eq!(opened("\"$G32\"", &[("$G32", &file)]), "00\nabc\n");
+    assert_eq!(opened("\"$G32\"", &[("dd_G32", &file), ("$G32", &format!("{d}/none"))]), "00\nabc\n");
+    // MFN-011: EXTERNAL UT-Z32 with $Z32, $Z32 before Z32, dd_Z32 before $Z32.
+    assert_eq!(opened("EXTERNAL UT-Z32", &[("$Z32", &file)]), "00\nabc\n");
+    assert_eq!(opened("EXTERNAL UT-Z32", &[("$Z32", &file), ("Z32", &format!("{d}/none"))]), "00\nabc\n");
+    assert_eq!(opened("EXTERNAL UT-Z32", &[("dd_Z32", &file), ("$Z32", &format!("{d}/none"))]), "00\nabc\n");
+    // MFN-009: only a leading $ is special: x/$y maps x alone; x$y is one first element.
+    std::fs::write(dir.join("$y"), "abc\n").unwrap();
+    assert_eq!(opened("\"X32/$y\"", &[("dd_X32", &d)]), "00\nabc\n");
+    assert_eq!(opened("\"X32/$y\"", &[]), "35\n");
+    assert_eq!(opened("\"X32$y\"", &[("dd_X32", &d)]), "35\n");
+    assert_eq!(opened("\"X32$y\"", &[("dd_X32$y", &file)]), "00\nabc\n");
+    // Object COBOL 4.1 (2.3.5, 2.3.1, 2.3.2): $file1, $file1 before file1, $ for level 10; EXTERNAL $Z.
+    for syntax in ["MF:OC-4.1", "MF:LEVEL-10"] {
+        assert_eq!(opened_by("\"$G32\"", &[("dd_G32", &file)], "INPUT", syntax, Some(Platform::Unix)), "00\nabc\n", "{syntax}");
+        assert_eq!(opened_by("\"$G32\"", &[("$G32", &file)], "INPUT", syntax, Some(Platform::Unix)), "00\nabc\n", "{syntax}");
+        assert_eq!(opened_by("\"$G32\"", &[], "INPUT", syntax, Some(Platform::Unix)), "35\n", "{syntax}");
+        assert_eq!(opened_by("EXTERNAL UT-Z32", &[("$Z32", &file)], "INPUT", syntax, Some(Platform::Unix)), "00\nabc\n", "{syntax}");
+    }
+    // MFN-007 and MFN-013: Object COBOL 4.1 $ without a variable gives 35 in every mode and makes no file; a list is
+    // searched in INPUT, I-O, OUTPUT and EXTEND, and a file in none is made in the first path.
+    let a = format!("{d}/a");
+    let b = format!("{d}/b");
+    std::fs::create_dir_all(&a).unwrap();
+    std::fs::create_dir_all(&b).unwrap();
+    let modes = line_program("\"$NOFILE\"", "    OPEN INPUT F DISPLAY S\n    OPEN OUTPUT F DISPLAY S\n    DELETE FILE F DISPLAY S\n    STOP RUN.");
+    assert_eq!(run_with(&modes, &[], "MF:OC-4.1", Some(Platform::Unix)), "353535");
+    let delete_missing = line_program("\"$NOFILE\"", "    DELETE FILE F DISPLAY S\n    STOP RUN.");
+    assert_eq!(run_with(&delete_missing, &[], "MF:OC-4.1", Some(Platform::Unix)), "35");
+    let io_prog = line_program("\"DIR/f.txt\"", "    OPEN INPUT F DISPLAY S\n    OPEN OUTPUT F DISPLAY S\n    OPEN EXTEND F DISPLAY S\n    STOP RUN.");
+    let list: String = format!("{a};{b};");
+    std::fs::write(dir.join("b").join("f.txt"), "abc\n").unwrap();
+    let out = run_with(&io_prog, &[("dd_DIR", &list)], "MF:OC-4.1", Some(Platform::Unix));
+    assert!(out.starts_with("00"), "{out}");
+    assert!(!dir.join("a").join("f.txt").exists(), "the file in /b is used, not /a");
+    // In none: OPEN INPUT 35, then OUTPUT makes it in the first path.
+    std::fs::remove_file(dir.join("b").join("f.txt")).unwrap();
+    let none = run_with(&io_prog, &[("dd_DIR", &list)], "MF:OC-4.1", Some(Platform::Unix));
+    assert!(none.starts_with("35"), "{none}");
+    assert!(dir.join("a").join("f.txt").exists(), "OPEN OUTPUT makes the file in the first path");
+    // EXTEND alone in none makes it in /a; I-O alone in none makes it in /a.
+    for (body, name) in [
+        ("    OPEN EXTEND F DISPLAY S\n    STOP RUN.", "ext.txt"),
+        ("    OPEN I-O F DISPLAY S\n    STOP RUN.", "io.txt"),
+    ] {
+        let prog = line_program(&format!("\"D2/{name}\""), body);
+        let l2 = format!("{a};{b};");
+        let _ = std::fs::remove_file(dir.join("a").join(name));
+        let out = run_with(&prog, &[("dd_D2", &l2)], "MF:OC-4.1", Some(Platform::Unix));
+        assert!(out.starts_with("00") || out.starts_with("05"), "{name}: {out}");
+        assert!(dir.join("a").join(name).exists(), "OPEN of {name} makes it in the first path");
+    }
+    // An indexed file with $ without a variable: 35, no file made (MFN-007).
+    let indexed = "IDENTIFICATION DIVISION.\nPROGRAM-ID. K.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                   SELECT F ASSIGN TO \"$KIDX\" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY KR FILE STATUS S.\n\
+                   DATA DIVISION.\nFILE SECTION.\nFD F.\n01 RKR.\n   03 KR PIC XX.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
+                   PROCEDURE DIVISION.\n%SET%    OPEN INPUT F DISPLAY S\n    OPEN OUTPUT F DISPLAY S\n    STOP RUN.\n";
+    assert_eq!(run_with(indexed, &[], "MF:OC-4.1", Some(Platform::Unix)), "3535");
+    assert!(!dir.join("$KIDX").exists());
+    // A routine which names the file: refused, of a name which the mapping of file names gives no place.
+    let routine = "IDENTIFICATION DIVISION.\nPROGRAM-ID. C.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 NM PIC X(20) VALUE \"$ROUT\".\n\
+                   01 M PIC X COMP-X VALUE 1.\n01 Z PIC X COMP-X VALUE 0.\n01 H PIC X(4) COMP-5.\nPROCEDURE DIVISION.\n%SET%\
+                   CALL \"CBL_OPEN_FILE\" USING NM M Z Z H\n    DISPLAY RETURN-CODE\n    STOP RUN.\n";
+    let refused = run_with(routine, &[], "MF:OC-4.1", Some(Platform::Unix));
+    assert!(refused.contains("of a name which the mapping of file names gives no place, which is no file") && refused.contains("HRCLRHCALL3G"), "{refused}");
+    // Levels 1 to 9 keep their rules (MFN-050 to MFN-053).
+    for syntax in ["MF:LEVEL-9", "MF:LEVEL-5"] {
+        let out = run_with(&line_program("\"$G32\"", "    OPEN INPUT F DISPLAY S\n    STOP RUN."), &[("dd_G32", &file)], syntax, Some(Platform::Unix));
+        assert!(out.contains("with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)"), "{syntax}: {out}");
+        let out = run_with(&line_program("\"DIR/f\"", "    OPEN INPUT F DISPLAY S\n    STOP RUN."), &[("dd_DIR", &format!("{a};{b};"))], syntax, Some(Platform::Unix));
+        assert!(out.contains("whose environment variable for DIR has several paths"), "{syntax}: {out}");
+        let ext = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                   SELECT F ASSIGN TO EXTERNAL UT-Z ORGANIZATION LINE SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
+                   01 R PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n%SET%    OPEN INPUT F DISPLAY S\n\
+                   IF S = \"00\" READ F DISPLAY R END-IF\n    STOP RUN.\n";
+        // With $Z only the literal Z is opened (35 if absent); with Z and $Z, Z is mapped (MFN-052, MFN-053).
+        let out = run_with(ext, &[("$Z", &file)], syntax, Some(Platform::Unix));
+        assert_eq!(out, "35", "{syntax}");
+        let out = run_with(ext, &[("Z", &file), ("$Z", &format!("{d}/none"))], syntax, Some(Platform::Unix));
+        assert_eq!(out, "00abc", "{syntax}");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -109,16 +215,27 @@ fn refused_by_cobol_3_2_bb243390044_15145_51() {
         has(opened("\"K32\"", &[("dd_K32", "a"), ("DD_K32", "b")]), "both set");
     }
     has(opened("\"E32\"", &[("dd_E32", ":x")]), "empty path");
-    // $: a path list, or a variable whose meaning the page does not tell.
+    // $: a path list or a pipe, the sentence of p. 51; a $ variable which has file1 set is MFN-026.
     has(opened("\"$H32\"", &[("dd_H32", "a:b")]), "directory path list");
-    has(opened("\"$H32\"", &[("$H32", "a")]), "\"$file1\"");
+    has(opened("\"$H32\"", &[("dd_H32", "<ls")]), "It is not supported to a directory path list, pipes or to split index and data-names");
+    has(opened("\"$H32\"", &[("dd_H32", "&/a&/b")]), "split index and data-names");
+    has(opened("\"$H32\"", &[("H32", "a")]), "does not search for H32");
     has(opened("\"$H32/x\"", &[]), "no file-name");
     // EXTERNAL with a hyphen which nothing maps, or a $ variable.
     has(opened("EXTERNAL UT-NONE32", &[]), "final hyphen");
     for syntax in ["MF:OC-4.1", "MF:LEVEL-10"] {
         has(opened_by("EXTERNAL UT-S-NONE41", &[], "INPUT", syntax, Some(Platform::Unix)), "final hyphen");
     }
-    has(opened("EXTERNAL UT-Z32", &[("$Z32", "a")]), "$filename environment variables");
+    // Object COBOL 4.1: the MFN-008 sentence for the value of $, MFN-026 for file1 alone, MFN-027 for $ before a path.
+    has(opened_by("\"$H32\"", &[("dd_H32", "a;b")], "INPUT", "MF:OC-4.1", Some(Platform::Unix)), "It is not supported to a directory path list, pipes or to split index and data-names");
+    has(opened_by("\"$H32\"", &[("H32", "a")], "INPUT", "MF:OC-4.1", Some(Platform::Unix)), "does not search for H32");
+    has(opened_by("\"$H32/x\"", &[], "INPUT", "MF:OC-4.1", Some(Platform::Unix)), "no page tells what $ before");
+    // Levels 1 to 9 keep the previous refusals with the previous words (MFN-050, MFN-051).
+    for syntax in ["MF:LEVEL-9", "MF:LEVEL-5"] {
+        has(opened_by("\"$H32\"", &[("dd_H32", "x")], "INPUT", syntax, Some(Platform::Unix)), "with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)");
+        has(opened_by("\"D32/x\"", &[("dd_D32", "/a;/b;")], "INPUT", syntax, Some(Platform::Unix)), "whose environment variable for D32 has several paths, /a;/b; (BKFHFHNAMES009)");
+        has(opened_by("\"D32/x\"", &[("dd_D32", "<ls")], "INPUT", syntax, Some(Platform::Unix)), "sets up a pipe");
+    }
     // Not done here.
     has(opened("\"%NLS%P32\"", &[]), "National Language Support");
     has(opened("\"P32\"", &[("dd_P32", "%NLS%p")]), "National Language Support");
@@ -131,9 +248,10 @@ fn refused_by_cobol_3_2_bb243390044_15145_51() {
     std::fs::write(dir.join(&only_there), "xyz\n").unwrap();
     has(opened("\"M32\"", &[("dd_M32", &only_there), ("COBDATA", &format!(":{d}"))]), "does not tell whether COBDATA also applies");
     has(opened("\"N32/in.txt\"", &[("dd_N32", &format!("{d}/none:{d}")), ("COBDATA", &format!(":{d}"))]), "whether COBDATA applies");
-    // Level 10 alone, where 3.2 and Object COBOL 4.1 give different files, or one refuses.
+    // Level 10 alone, where 3.2 and Object COBOL 4.1 give different files, or one refuses; $ with no variable is 35
+    // by both (MFN-010, MFN-011).
     has(opened_by("\"Q32/in.txt\"", &[("dd_Q32", &format!("{d}/none:{d}"))], "INPUT", "MF:LEVEL-10", Some(Platform::Unix)), "name the product, as MF:COBOL-3.2 or MF:OC-4.1");
-    has(opened_by("\"$G32\"", &[], "INPUT", "MF:LEVEL-10", Some(Platform::Unix)), "name the product, as MF:COBOL-3.2 or MF:OC-4.1");
+    assert_eq!(opened_by("\"$G32\"", &[], "INPUT", "MF:LEVEL-10", Some(Platform::Unix)), "35\n");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

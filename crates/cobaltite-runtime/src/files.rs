@@ -2948,12 +2948,54 @@ mod tests {
         assert_eq!(at("F.DAT", false, false, V::ObjectCobol, &oc), Ok("o".into()));
         assert_eq!(at("A/B", false, false, V::ObjectCobol, &oc), Ok("x/B".into()));
         assert_eq!(at("1A", false, false, V::ObjectCobol, &oc), Ok("1A".into()));
-        assert!(matches!(at("$A", false, false, V::ObjectCobol, &oc), Err(Unlocated::Refused(r)) if r.contains("2.3 of fhname")));
-        // EXTERNAL: by what follows the final hyphen (2.3.2 of fhname); refused when nothing maps it.
-        assert_eq!(at("UT-S-A", false, true, V::ObjectCobol, &oc), Ok("x".into()));
+        // Object COBOL 4.1 `$` (2.3.5) and lists (2.3.1), rows MFN-006 to MFN-013.
+        let dollar = env(&[("dd_file1", "x"), ("$file2", "y"), ("file3", "z"), ("$file_PNT", "s"), ("dd_file_PNT", "d")]);
+        assert_eq!(at("$file1", false, false, V::ObjectCobol, &dollar), Ok("x".into())); // MFN-006
+        assert_eq!(at("$file2", false, false, V::ObjectCobol, &dollar), Ok("y".into())); // MFN-010: the variable $file2
+        assert_eq!(at("$file.PNT", false, false, V::ObjectCobol, &dollar), Ok("d".into())); // period written _; dd_ first
+        assert_eq!(at("$file.PNT", false, false, V::ObjectCobol, &env(&[("$file_PNT", "s")])), Ok("s".into()));
+        assert_eq!(at("$none", false, false, V::ObjectCobol, &dollar), Err(Unlocated::Status(*b"35"))); // MFN-007
+        assert!(matches!(at("$file3", false, false, V::ObjectCobol, &dollar), Err(Unlocated::Refused(r)) if r.contains("does not search for file3"))); // MFN-026
+        for name in ["$", "$d/f"] {
+            assert!(matches!(at(name, false, false, V::ObjectCobol, &dollar), Err(Unlocated::Refused(r)) if r.contains("no page tells what $ before")), "{name}"); // MFN-027
+        }
+        let forced = env(&[("dd_file1", "a;b")]);
+        assert!(matches!(at("$file1", false, false, V::ObjectCobol, &forced), Err(Unlocated::Refused(r)) if r.contains("directory path list, pipes or to split index and data-names") && r.contains("2.3.5 of fhname")));
+        let forced = env(&[("dd_file1", "<ls")]);
+        assert!(matches!(at("$file1", false, false, V::ObjectCobol, &forced), Err(Unlocated::Refused(r)) if r.contains("pipes or to split index and data-names") && r.contains("2.3.5 of fhname")));
+        let forced = env(&[("dd_file1", "&/a&/b")]);
+        assert!(matches!(at("$file1", false, false, V::ObjectCobol, &forced), Err(Unlocated::Refused(r)) if r.contains("split index and data-names") && r.contains("2.3.5 of fhname"))); // MFN-008
+        assert!(matches!(at("$V", false, false, V::ObjectCobol, &env(&[("dd_V", "a"), ("DD_V", "b")])), Err(Unlocated::Refused(r)) if r.contains("both set"))); // MFN-025
+        assert_eq!(at("$V", false, false, V::ObjectCobol, &env(&[("dd_V", "a"), ("DD_V", "a")])), Ok("a".into()));
+        // Only a leading $ is special: x/$y maps x alone, x$y is one element (MFN-009).
+        let xy = env(&[("dd_x", "/a"), ("dd_x$y", "/d")]);
+        assert_eq!(at("x/$y", false, false, V::ObjectCobol, &xy), Ok("/a/$y".into()));
+        assert_eq!(at("x/$y", false, false, V::ObjectCobol, &env(&[])), Ok("x/$y".into()));
+        assert_eq!(at("x$y", false, false, V::ObjectCobol, &xy), Ok("x$y".into()));
+        assert_eq!(at("x$y", false, false, V::ObjectCobol, &env(&[("dd_x$y", "/d")])), Ok("/d".into()));
+        // EXTERNAL: $Z before Z, dd_Z before $Z (MFN-011); by what follows the final hyphen (2.3.2 of fhname).
+        assert_eq!(at("UT-S-A", true, false, V::ObjectCobol, &oc), Ok("x".into()));
+        assert_eq!(at("UT-Z", true, false, V::ObjectCobol, &env(&[("$Z", "/z")])), Ok("/z".into()));
+        assert_eq!(at("UT-Z", true, false, V::ObjectCobol, &env(&[("$Z", "/z"), ("Z", "/f")])), Ok("/z".into()));
+        assert_eq!(at("UT-Z", true, false, V::ObjectCobol, &env(&[("dd_Z", "/d"), ("$Z", "/z")])), Ok("/d".into()));
         assert!(matches!(at("UT-B", false, true, V::ObjectCobol, &oc), Err(Unlocated::Refused(r)) if r.contains("final")));
+        // Lists of paths (2.3.1): shown with `;`; the choice is in mapping_of_cobol_3_2_bb243390044_15145_51.
+        let list = env(&[("dd_dir", "/a;/b;")]);
+        assert_eq!(at("dir/f", false, false, V::ObjectCobol, &list), Ok("/a/f;/b/f".into())); // MFN-012
+        assert_eq!(at("dir/f", false, false, V::ObjectCobol, &env(&[("dd_dir", "/a;/b")])), Ok("/a/f;/b/f".into()));
+        assert!(matches!(at("dir/f", false, false, V::ObjectCobol, &env(&[("dd_dir", "/a;;/b")])), Err(Unlocated::Refused(r)) if r.contains("Object COBOL 4.1 gives the current folder there")));
+        assert!(matches!(at("dir/f", false, false, V::ObjectCobol, &env(&[("dd_dir", "<ls")])), Err(Unlocated::Refused(r)) if r.contains("sets up a pipe")));
         let clash = env(&[("dd_K", "a"), ("DD_K", "b")]);
         assert!(matches!(at("K", false, false, V::ObjectCobol, &clash), Err(Unlocated::Refused(r)) if r.contains("both")));
+        // Levels 1 to 9 keep the previous rules (MFN-050 to MFN-053): $ refused, no list, external Z not $Z.
+        let older = |name: &str, ext: bool, e: &dyn Fn(&str) -> Option<std::ffi::OsString>| at(name, ext, false, V::Older, e);
+        for name in ["$A", "x/$y"] {
+            assert!(matches!(older(name, false, &oc), Err(Unlocated::Refused(r)) if r.contains("tells nothing (2.3 of fhname)")), "{name}");
+        }
+        assert!(matches!(older("dir/f", false, &env(&[("dd_dir", "/a;/b;")])), Err(Unlocated::Refused(r)) if r.contains("has several paths, /a;/b; (BKFHFHNAMES009)")));
+        assert!(matches!(older("dir/f", false, &env(&[("dd_dir", "<ls")])), Err(Unlocated::Refused(r)) if r.contains("sets up a pipe")));
+        assert_eq!(older("Z", true, &env(&[("$Z", "/z")])), Ok("Z".into()));
+        assert_eq!(older("Z", true, &env(&[("$Z", "/z"), ("Z", "/f")])), Ok("/f".into()));
     }
 
     /// Levels 16 to 18, Enterprise Developer and Visual COBOL 2.1 to 2.3 Update 2, map every element (BKFHFHNAMEU002 of
@@ -3102,16 +3144,23 @@ mod tests {
         assert_eq!(ext("a-b-c-defg", &[("defg", "y")]), ok("y"));
         assert_eq!(ext("masterfile", &[("masterfile", "myfile.cbl")]), ok("myfile.cbl"));
         assert_eq!(at("masterfile", &[("masterfile", "myfile.cbl")]), ok("masterfile"));
-        refused(ext("a-defg", &[("$defg", "z")]), "$filename environment variables");
+        assert_eq!(ext("a-defg", &[("$defg", "z")]), ok("z")); // MFN-011: $Z before Z
+        assert_eq!(ext("a-defg", &[("$defg", "z"), ("defg", "f")]), ok("z"));
+        assert_eq!(ext("a-defg", &[("dd_defg", "d"), ("$defg", "z")]), ok("d"));
         refused(ext("a-b-c-defg", &[]), "final hyphen");
         assert_eq!(ext("plain", &[]), ok("plain"));
-        // $ forces the mapping: dd_ and the name, or else file not found.
+        // $ forces the mapping: dd_, DD_ or $file1; without them status 35 (MFN-006, MFN-007, MFN-010).
         assert_eq!(at("$file1", &[("dd_file1", "x")]), ok("x"));
+        assert_eq!(at("$file1", &[("dd_file1", "x"), ("$file1", "y")]), ok("x"));
+        assert_eq!(at("$file1", &[("$file1", "y")]), ok("y"));
+        assert_eq!(at("$file1", &[("$file1", "a;b")]), ok("a;b"));
         assert_eq!(at("$file1", &[]), Err(Unlocated::Status(*b"35")));
-        refused(at("$file1", &[("$file1", "y")]), "\"$file1\"");
-        refused(at("$file1", &[("file1", "y")]), "\"$file1\"");
+        refused(at("$file1", &[("file1", "y")]), "does not search for file1"); // MFN-026
         refused(at("$file1", &[("dd_file1", "a:b")]), "directory path list");
-        refused(at("$d/f", &[]), "no file-name");
+        refused(at("$file1", &[("$file1", "a:b")]), "directory path list");
+        refused(at("$file1", &[("dd_file1", "<ls")]), "It is not supported to a directory path list, pipes or to split index and data-names"); // MFN-008
+        refused(at("$file1", &[("dd_file1", "&/a&/b")]), "It is not supported to a directory path list, pipes or to split index and data-names");
+        refused(at("$d/f", &[]), "no file-name"); // MFN-027
         // Not done here: %NLS%, & and pipes; a backslash before them names such a file.
         refused(at("%NLS%file1", &[]), "National Language Support");
         refused(at("f", &[("dd_f", "%NLS%file3")]), "National Language Support");
@@ -3144,12 +3193,30 @@ mod tests {
         let mapper = crate::configuration::Configuration { mapper: true, ..Default::default() };
         refused(on("f", false, V::Cobol32, &[], &[], &mapper), "external file mapper");
         refused(on("f", false, V::Level10, &[], &[], &mapper), "name the product, as MF:COBOL-3.2 or MF:OC-4.1");
-        // Level 10 alone: the same file by both, or refused.
+        // Level 10 alone: the same file by both, or refused (MFN-010, MFN-011).
         let ten = |name: &str, env: Env| on(name, false, V::Level10, env, &[], &c);
         assert_eq!(ten("F", &[]), ok("F"));
         assert_eq!(ten("dir/f", &[("dd_dir", "d")]), ok("d/f"));
+        assert_eq!(ten("$file1", &[("dd_file1", "/a")]), ok("/a"));
+        assert_eq!(ten("$file1", &[("$file1", "/a")]), ok("/a"));
+        assert_eq!(ten("$x", &[]), Err(Unlocated::Status(*b"35")));
+        assert_eq!(on("UT-Z", true, V::Level10, &[("$Z", "/z")], &[], &c), ok("/z"));
         refused(ten("dir/f", &[("dd_dir", "a:b")]), "name the product, as MF:COBOL-3.2 or MF:OC-4.1");
-        refused(ten("$x", &[]), "name the product, as MF:COBOL-3.2 or MF:OC-4.1");
+        refused(ten("$file1", &[("dd_file1", "a;b")]), "name the product, as MF:COBOL-3.2 or MF:OC-4.1");
+        // Object COBOL 4.1 lists (2.3.1): the path with the file, else the first, also for OPEN OUTPUT (MFN-012, MFN-013).
+        let output = |name: &str, env: Env, files: &'static [&'static str]| {
+            let mapping = Mapping::MicroFocus { external: false, windows: Some(false), item: false, version: V::ObjectCobol, subpaths: false };
+            assigned_path_in(name, mapping, &in_env(env), &c, &|ch: char| ch.to_string(), &|_: &Path| None, &readable_of(files), &Search { searched: false, present: &readable_of(files) })
+        };
+        let list: Env = &[("dd_dir", "/a;/b;")];
+        assert_eq!(on("dir/f", false, V::ObjectCobol, list, &["/b/f"], &c), ok("/b/f"));
+        assert_eq!(on("dir/f", false, V::ObjectCobol, list, &[], &c), ok("/a/f"));
+        assert_eq!(output("dir/f", list, &["/b/f"]), ok("/b/f"));
+        assert_eq!(output("dir/f", list, &[]), ok("/a/f"));
+        refused(output("dir/f", &[("dd_dir", "/a;/c;")], &["f"]), "2.3.1 of fhname, Object COBOL 4.1; BKFHFHNAMES009"); // MFN-035
+        assert_eq!(on("dir/f", false, V::ObjectCobol, &[("dd_dir", "/a;/b"), ("COBDATA", "/c")], &["/b/f"], &c), ok("/b/f"));
+        refused(on("F", false, V::ObjectCobol, &[("dd_F", "a;b"), ("COBDATA", "/c")], &[], &c), "2.3.1, 2.3.7 of fhname (Object COBOL 4.1); BKFHFHNAMES009, HRENRHENVV01");
+        refused(on("dir/f", false, V::ObjectCobol, &[("dd_dir", "/a;;/b")], &[], &c), "Object COBOL 4.1 gives the current folder there");
     }
 
     /// Device names of Micro Focus (device_name_detection, HRRTRHRTCF1S; デバイス名の割り当て, BKFHFHNAMES011; Table
@@ -4027,6 +4094,11 @@ fn listed_path(
 ) -> Result<std::path::PathBuf, Unlocated> {
     let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
     let paths = mapped.shown();
+    let pages = if version == MappingVersion::ObjectCobol {
+        "2.3.1, 2.3.7 of fhname (Object COBOL 4.1); BKFHFHNAMES009, HRENRHENVV01"
+    } else {
+        "BKFHFHNAMES009, HRENRHENVV01"
+    };
     if found("COBDATA").is_some() {
         let separators: &[char] = match windows {
             Some(true) => &['\\'],
@@ -4037,13 +4109,13 @@ fn listed_path(
             return refused(format!(
                 "whose environment variable has several paths, {paths}, while COBDATA is set and the program is compiled with \
                  DIALECT\"ACU\", which looks for a sub-path in the locations of COBDATA too: the pages do not tell whether \
-                 COBDATA applies to the paths of a list (BKFHFHNAMES009, HRENRHENVV01)"
+                 COBDATA applies to the paths of a list ({pages})"
             ));
         }
         if let Some(bare) = mapped.paths.iter().find(|p| !p.contains(separators)) {
             return refused(format!(
                 "whose environment variable has several paths, {paths}, of which {bare} has no separator, while COBDATA is \
-                 set: the pages do not tell whether COBDATA applies to the paths of a list (BKFHFHNAMES009, HRENRHENVV01)"
+                 set: the pages do not tell whether COBDATA applies to the paths of a list ({pages})"
             ));
         }
     }
@@ -4063,10 +4135,14 @@ fn listed_path(
         return Ok(there.into());
     }
     if let Some(unlisted) = mapped.unlisted.as_deref().filter(|u| (search.present)(std::path::Path::new(u))) {
+        let page = if version == MappingVersion::ObjectCobol {
+            "2.3.1 of fhname, Object COBOL 4.1; BKFHFHNAMES009"
+        } else {
+            "BKFHFHNAMES009"
+        };
         return refused(format!(
             "which is in none of the paths {paths}, but is {unlisted}: the list ends with an empty entry, as \
-             \"dd_dir=/a/b;/c/d;\" does, and the page does not tell whether it stands for the current directory \
-             (BKFHFHNAMES009)"
+             \"dd_dir=/a/b;/c/d;\" does, and the page does not tell whether it stands for the current directory ({page})"
         ));
     }
     Ok(first.into())
@@ -4086,7 +4162,7 @@ const OUTPUT_OF_LISTS: &str = "Net Express 3.0 to 4.0 and Server Express 1.0 to 
 /// COBOL 3.2 do not come here: their mapping refuses lists or has its own (`mapping_value`, `cobol32_path`).
 fn output_searched(version: MappingVersion) -> Option<bool> {
     match version {
-        MappingVersion::NetExpress | MappingVersion::ServerExpress | MappingVersion::Level11 => Some(true),
+        MappingVersion::NetExpress | MappingVersion::ServerExpress | MappingVersion::Level11 | MappingVersion::ObjectCobol => Some(true),
         MappingVersion::EveryElement | MappingVersion::ReservedCobdata => Some(false),
         _ => None,
     }
@@ -4421,15 +4497,29 @@ fn cobol32_path(
             return Err(no(format!("with $ before what is no file-name: the page tells of $ only before one, as \"$file1\" ({PAGE_32})")));
         }
         let variable = bare.replace('.', "_");
-        let Some((which, value)) = dd(&variable)? else {
-            if let Some(other) = [format!("${bare}"), bare.to_string()].into_iter().find(|v| found(v).is_some()) {
-                return Err(no(format!(
-                    "as {other} is set: with $ the page searches for \"dd_file1\" \"then \"$file1\"\", without telling \
-                     what that variable holds ({PAGE_32})"
-                )));
+        let (which, value) = match dd(&variable)? {
+            Some(pair) => pair,
+            None => {
+                let dollar = format!("${variable}");
+                if let Some(value) = look(&dollar)? {
+                    (dollar, value)
+                } else if look(&variable)?.is_some() {
+                    return Err(no(format!(
+                        "with $, as {variable} is set: the page searches for the environment variable dd_{variable} then \
+                         \"{dollar}\" and does not search for {variable} ({PAGE_32}), while later pages look for {variable} \
+                         (HHFLCHNAME06, mgfile)"
+                    )));
+                } else {
+                    return Err(Unlocated::Status(*b"35"));
+                }
             }
-            return Err(Unlocated::Status(*b"35"));
         };
+        if value.starts_with(['<', '>', '|', '&']) {
+            return Err(no(format!(
+                "with $, as {which} is {value}: forcing the mapping \"is supported only when mapping is to a file-name. \
+                 It is not supported to a directory path list, pipes or to split index and data-names\" ({PAGE_32})"
+            )));
+        }
         let paths = cobol32_paths(&which, &value, None).map_err(no)?;
         if paths.len() > 1 {
             return Err(no(format!(
@@ -4448,13 +4538,10 @@ fn cobol32_path(
         mapping = dd(&variable)?;
         if mapping.is_none() && external {
             let dollar = format!("${variable}");
-            if found(&dollar).is_some() {
-                return Err(no(format!(
-                    "assigned to EXTERNAL, as {dollar} is set: the page lists \"$filename environment variables\" among the \
-                     mappings of such a file without telling what they hold ({PAGE_32})"
-                )));
-            }
-            mapping = look(&variable)?.map(|v| (variable.clone(), v));
+            mapping = match look(&dollar)? {
+                Some(value) => Some((dollar, value)),
+                None => look(&variable)?.map(|v| (variable.clone(), v)),
+            };
         }
     }
     let Some((which, value)) = mapping else {
@@ -4635,7 +4722,7 @@ fn micro_focus_mapped_path(
         let procedures = procedures(version, separator == '\\');
         let mut mapped = Vec::new();
         for procedure in procedures {
-            mapped.push((*procedure, mapped_by(name, separator, external, *procedure, found)?));
+            mapped.push((*procedure, mapped_by(name, separator, external, *procedure, version, found)?));
         }
         let (first, path) = mapped[0].clone();
         match mapped.iter().find(|(_, p)| *p != path) {
@@ -4761,7 +4848,7 @@ fn variable_of(element: &str, procedure: Procedure) -> String {
 /// of Server Express 2.0 to 5.1). Whether the list ends with an empty entry, as those of the page do, which is left
 /// out (see [`listed_path`]). Refused: an empty entry before the last, of which the page does not tell, and a library
 /// (`.lbr`, ライブラリ名, BKFHFHNAMES010), which is not done here.
-fn listed_values(name: &str, element: &str, value: std::ffi::OsString) -> Result<(Vec<String>, bool), Unlocated> {
+fn listed_values(name: &str, element: &str, value: std::ffi::OsString, object_cobol: bool) -> Result<(Vec<String>, bool), Unlocated> {
     let v = value.to_string_lossy().into_owned();
     let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
     if !v.contains(';') {
@@ -4773,10 +4860,17 @@ fn listed_values(name: &str, element: &str, value: std::ffi::OsString) -> Result
         entries.pop();
     }
     if entries.iter().any(String::is_empty) {
-        return refused(format!(
-            "whose environment variable for {element} has several paths, {v}, with an empty one before the last, of which \
-             the page does not tell (BKFHFHNAMES009)"
-        ));
+        return refused(if object_cobol {
+            format!(
+                "whose environment variable for {element} has several paths, {v}, with an empty one before the last: Object \
+                 COBOL 4.1 gives the current folder there (2.3.1 of fhname), which is not done here"
+            )
+        } else {
+            format!(
+                "whose environment variable for {element} has several paths, {v}, with an empty one before the last, of which \
+                 the page does not tell (BKFHFHNAMES009)"
+            )
+        });
     }
     if let Some(library) = entries.iter().find(|e| e.to_ascii_lowercase().contains(".lbr")) {
         return refused(format!(
@@ -4787,13 +4881,10 @@ fn listed_values(name: &str, element: &str, value: std::ffi::OsString) -> Result
     Ok((entries, trailing))
 }
 
-/// The value of an environment variable which maps a file by Object COBOL 4.1, if it can be used: one path.
+/// The value of an environment variable which maps a file by Object COBOL 4.1, if it can be used: no pipe.
 fn mapping_value(name: &str, element: &str, value: std::ffi::OsString) -> Result<String, Unlocated> {
     let v = value.to_string_lossy().into_owned();
     let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
-    if v.contains(';') {
-        return refused(format!("whose environment variable for {element} has several paths, {v} (BKFHFHNAMES009)"));
-    }
     if v.starts_with(['<', '>', '|']) {
         return refused(format!(
             "whose environment variable for {element} sets up a pipe, {v}, which is not done here for Object COBOL 4.1: its page \
@@ -4803,24 +4894,73 @@ fn mapping_value(name: &str, element: &str, value: std::ffi::OsString) -> Result
     Ok(v)
 }
 
-/// The mapping of Object COBOL 4.1 (2.3 of fhname): the first element alone, by `dd_` or `DD_` and it with `.`
-/// written `_`, and for ASSIGN TO EXTERNAL by itself ("Filename literals" in the search order of 2.3.2). A name
-/// which starts with the separator, a hyphen or a digit is not mapped. Of `$` the page tells nothing: refused. Of an
-/// external name, whose whole word the IR gives, "only the last element of the filename following the final hyphen is
-/// significant" (2.3.2): it is mapped by that, and one with a hyphen which nothing maps is refused, as the page does
-/// not tell which file is opened then.
+/// The value of an environment variable which a name with `$` first forces the mapping by (2.3.5 of fhname, Object
+/// COBOL 4.1): "It is supported only when mapping is to a file-name. It is not supported to a directory path list,
+/// pipes or to split index and data-names".
+fn forced_value(name: &str, which: &str, value: std::ffi::OsString) -> Result<String, Unlocated> {
+    let v = value.to_string_lossy().into_owned();
+    if v.contains(';') || v.starts_with(['<', '>', '|', '&']) {
+        return Err(Unlocated::Refused(format!(
+            "not supported: the file {name}, whose environment variable {which} is {v}: forcing the mapping with $ \"is \
+             supported only when mapping is to a file-name. It is not supported to a directory path list, pipes or to \
+             split index and data-names\" (2.3.5 of fhname, Object COBOL 4.1)"
+        )));
+    }
+    Ok(v)
+}
+
+/// The mapping of Object COBOL 4.1 (2.3, 2.3.1, 2.3.2 and 2.3.5 of fhname): a name which starts with `$` forces the
+/// mapping by `dd_`, `DD_` or `$<variable>` (2.3.5); otherwise the first element alone, by `dd_` or `DD_` with `.`
+/// written `_`, and for ASSIGN TO EXTERNAL also by `$<variable>` before `<variable>` (2.3.2). A value with `;` is a
+/// list of paths (2.3.1). A name which starts with the separator, a hyphen or a digit is not mapped. An external
+/// name, whose whole word the IR gives, is mapped by what follows its final hyphen ("only the last element of the
+/// filename following the final hyphen is significant", 2.3.2), and one with a hyphen which nothing maps is refused,
+/// as the page does not tell which file is opened then.
 fn object_cobol_mapped(
     name: &str,
     separator: char,
     external: bool,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
-) -> Result<std::path::PathBuf, Unlocated> {
-    let refused = |why: &str| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
+) -> Result<Mapped, Unlocated> {
+    let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
     if name.starts_with([separator, '-']) {
-        return Ok(name.into());
+        return Ok(Mapped::one(name.into()));
     }
-    if name.split(separator).any(|e| e.starts_with('$')) {
-        return refused("with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)");
+    if let Some(bare) = name.strip_prefix('$') {
+        if bare.is_empty() || bare.contains(['/', '\\']) {
+            return refused(
+                "with $ before what is no one file name: 2.3.5 of fhname (Object COBOL 4.1) tells of $ before a file \
+                 name, as \"$file1\", which 2.3 takes as one element, and no page tells what $ before a separator or \
+                 alone does"
+                    .into(),
+            );
+        }
+        let variable = bare.replace('.', "_");
+        let (which, value) = match (found(&format!("dd_{variable}")), found(&format!("DD_{variable}"))) {
+            (Some(a), Some(b)) if a != b => {
+                return refused(format!(
+                    "as dd_{variable} and DD_{variable} are both set, to different paths, and Object COBOL 4.1 recognizes \
+                     both without telling which wins (2.3 of fhname)"
+                ))
+            }
+            (Some(v), _) => (format!("dd_{variable}"), v),
+            (None, Some(v)) => (format!("DD_{variable}"), v),
+            (None, None) => {
+                let dollar = format!("${variable}");
+                if let Some(v) = found(&dollar) {
+                    (dollar, v)
+                } else if found(&variable).is_some() {
+                    return refused(format!(
+                        "with $, as {variable} is set: 2.3.5 of fhname (Object COBOL 4.1) searches for the environment \
+                         variable dd_{variable} then \"${variable}\" and does not search for {variable}, while later \
+                         pages look for {variable} (HHFLCHNAME06, mgfile)"
+                    ));
+                } else {
+                    return Err(Unlocated::Status(*b"35"));
+                }
+            }
+        };
+        return Ok(Mapped::one(forced_value(name, &which, value)?));
     }
     let hyphen = external && name.contains('-');
     let key = if hyphen { name.rsplit('-').next().unwrap_or_default() } else { name };
@@ -4831,7 +4971,67 @@ fn object_cobol_mapped(
     } else {
         match (found(&format!("dd_{variable}")), found(&format!("DD_{variable}"))) {
             (Some(a), Some(b)) if a != b => {
-                return refused(&format!(
+                return refused(format!(
+                    "as dd_{variable} and DD_{variable} are both set, to different paths, and Object COBOL 4.1 recognizes \
+                     both without telling which wins (2.3 of fhname)"
+                ))
+            }
+            (Some(v), _) | (None, Some(v)) => Some(v),
+            (None, None) if hyphen => found(&format!("${variable}")).or_else(|| found(&variable)),
+            (None, None) if external => found(&variable),
+            (None, None) => None,
+        }
+    };
+    let Some(value) = value else {
+        if hyphen {
+            return refused(format!(
+                "assigned to EXTERNAL with a hyphen, and no variable of {variable} maps it: of such a name \"only the last \
+                 element of the filename following the final hyphen is significant\" in Object COBOL 4.1 (2.3.2 of \
+                 fhname), which does not tell which file is opened then"
+            ));
+        }
+        return Ok(Mapped::one(name.into()));
+    };
+    let value = mapping_value(name, first, value)?;
+    let (entries, trailing) = listed_values(name, first, value.into(), true)?;
+    let with_rest = |entry: &str| match rest {
+        Some(rest) => format!("{entry}{separator}{rest}"),
+        None => entry.to_string(),
+    };
+    if entries.len() == 1 && !trailing {
+        return Ok(Mapped::one(with_rest(&entries[0])));
+    }
+    let paths = entries.iter().map(|e| with_rest(e)).collect();
+    let unlisted = if trailing { rest.map(str::to_string) } else { None };
+    Ok(Mapped { paths, unlisted, pipe: false })
+}
+
+/// Object COBOL 4.1 as levels 1 to 9 have it (MFN-050 to MFN-053): the previous rules, unchanged. `$` in any element
+/// is refused ("with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)"); a value
+/// with `;` is refused (`BKFHFHNAMES009`); `ASSIGN TO EXTERNAL` is mapped by `<variable>` alone, not `$<variable>`.
+fn object_cobol_mapped_older(
+    name: &str,
+    separator: char,
+    external: bool,
+    found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+) -> Result<Mapped, Unlocated> {
+    let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
+    if name.starts_with([separator, '-']) {
+        return Ok(Mapped::one(name.into()));
+    }
+    if name.split(separator).any(|e| e.starts_with('$')) {
+        return refused("with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)".into());
+    }
+    let hyphen = external && name.contains('-');
+    let key = if hyphen { name.rsplit('-').next().unwrap_or_default() } else { name };
+    let (first, rest) = key.split_once(separator).map_or((key, None), |(f, r)| (f, Some(r)));
+    let variable = first.replace('.', "_");
+    let value = if key.starts_with(|c: char| c.is_ascii_digit()) || variable.is_empty() {
+        None
+    } else {
+        match (found(&format!("dd_{variable}")), found(&format!("DD_{variable}"))) {
+            (Some(a), Some(b)) if a != b => {
+                return refused(format!(
                     "as dd_{variable} and DD_{variable} are both set, to different paths, and Object COBOL 4.1 recognizes \
                      both without telling which wins (2.3 of fhname)"
                 ))
@@ -4842,19 +5042,23 @@ fn object_cobol_mapped(
     };
     let Some(value) = value else {
         if hyphen {
-            return refused(&format!(
+            return refused(format!(
                 "assigned to EXTERNAL with a hyphen, and no variable of {variable} maps it: of such a name \"only the last \
                  element of the filename following the final hyphen is significant\" in Object COBOL 4.1 (2.3.2 of \
                  fhname), which does not tell which file is opened then"
             ));
         }
-        return Ok(name.into());
+        return Ok(Mapped::one(name.into()));
     };
+    let v = value.to_string_lossy();
+    if v.contains(';') {
+        return refused(format!("whose environment variable for {first} has several paths, {v} (BKFHFHNAMES009)"));
+    }
     let value = mapping_value(name, first, value)?;
-    Ok(match rest {
-        Some(rest) => format!("{value}{separator}{rest}").into(),
-        None => value.into(),
-    })
+    Ok(Mapped::one(match rest {
+        Some(rest) => format!("{value}{separator}{rest}"),
+        None => value,
+    }))
 }
 
 /// The steps of a `procedure` for the elements of the name, before each `separator` (BKFHFHNAMEU002): without a
@@ -4871,10 +5075,15 @@ fn mapped_by(
     separator: char,
     external: bool,
     procedure: Procedure,
+    version: MappingVersion,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
 ) -> Result<Mapped, Unlocated> {
     if procedure.object_cobol {
-        return object_cobol_mapped(name, separator, external, found).map(|p| Mapped::one(p.to_string_lossy().into_owned()));
+        return if version == MappingVersion::Older {
+            object_cobol_mapped_older(name, separator, external, found)
+        } else {
+            object_cobol_mapped(name, separator, external, found)
+        };
     }
     let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
     if name.starts_with("$$") {
@@ -4922,7 +5131,7 @@ fn mapped_by(
                 return Ok(Mapped { pipe: true, ..Mapped::one(v.to_string_lossy().into_owned()) });
             }
             Some(v) => {
-                let (entries, trailing) = listed_values(name, bare, v)?;
+                let (entries, trailing) = listed_values(name, bare, v, false)?;
                 if entries.len() == 1 && !trailing {
                     add(&mut paths, &mut unlisted, &format!("{}{after}", entries[0]));
                     continue;

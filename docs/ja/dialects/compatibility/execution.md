@@ -730,14 +730,16 @@ Object COBOL 4.1（`MF:OC-4.1`）には独自の手順があります（その f
 
 - 最初の要素だけを、`.` を `_` として `dd_` または `DD_` でマップし、`ASSIGN TO EXTERNAL` では要素そのものでもマップします。
 - 区切り文字、`-` または数字で始まる名前はマップしません。
-- EXTERNAL の名前は最後のハイフンより後の部分でマップします（"only the last element of the filename following the final hyphen is significant"、2.3.2）。`UT-S-MASTER` は `dd_MASTER` です。
-- 拒否するもの：ページが何も述べない `$`。どの変数もマップしないハイフン付きの EXTERNAL の名前（そのときどのファイルかをページが述べません）。`dd_` と `DD_` が両方とも異なるパスに設定されている場合。
+- 先頭の `$` はマッピングを強制します（2.3.5）。`"$file1"` は `dd_file1` か `DD_file1`、次に `$file1` の場所で、どれもなければ OPEN は 35 になり、ファイルは作りません。先頭の `$` だけが特別で、`x/$y` は `x` だけをマップします。
+- `dd_` の値が `;` を含むとパスのリストです（2.3.1）。そのファイルがある最初のパス、なければ最初のパスを選び、OPEN I-O、OUTPUT、EXTEND でも同様で、どこにもないファイルは最初のディレクトリに作ります。COBDATA は区切り文字を含むパスには働きません。
+- EXTERNAL の名前は最後のハイフンより後の部分でマップします（"only the last element of the filename following the final hyphen is significant"、2.3.2）。`dd_` か `DD_`、次にその `$` の変数、次に変数そのものを探すので、`UT-S-MASTER` は `dd_MASTER` です。
+- 拒否するもの：`$` の値にリスト（`;`）、パイプ、`&` がある場合（2.3.5 の文を付けます）。`file1` だけがある `$file1`（ページは `file1` を探さないが、後のページは探します）。`$` だけ、または `$dir/file1`。リストの最後以外の空の要素、または `;` で終わりファイルがその要素を除いた名前にある場合。COBDATA があるときのリスト中の区切りのないパス。どの変数もマップしないハイフン付きの EXTERNAL の名前。`dd_` と `DD_` が両方とも異なるパスに設定されている場合。
 
 COBOL 3.2（`MF:COBOL-3.2`）にも UNIX での独自の手順があります。Micro Focus COBOL System Reference 第 1 巻（HP B2433-90044、Issue 2 April 1994。COBOL 3.2.20 の `main.1` が挙げる本）第 11 章 External File-name Mapping の "Operation"、51 ページで、COBDATA は第 2 巻（B2433-90046）の 72 ページにもあります。実質は Object COBOL 4.1 の手順で、違いは次のとおりです。
 
 - 値の中の複数のパスは `:` で区切り、順に探します。先頭の `:` はカレントディレクトリです。どこにもないファイルは最初のパスで開くか作ります（"it will be created in the first directory in the search sequence"、"If no file is found, the first directory is used if a file is to be created"、72 ページ）。EXTEND を含め、どの開き方でも同じように探します。72 ページは開き方を区別せず、51 ページは複数のパスを "for files OPENed for INPUT or I/O" とするものの、次の文で OUTPUT にも使っています。
-- `ASSIGN TO EXTERNAL`：変数は最後のハイフンより後の部分です（`a-b-c-defg` は `dd_defg`、次に `defg`）。
-- 先頭の `$` はマッピングを強制します。`"$file1"` は `dd_file1` か `DD_file1` で、どちらもなければ OPEN は 35（"file not found"）になります。ページがマップされない名前は探さないと述べるためです。
+- `ASSIGN TO EXTERNAL`：変数は最後のハイフンより後の部分です（`a-b-c-defg` は `dd_defg`、次に `$defg`、次に `defg`）。
+- 先頭の `$` はマッピングを強制します。`"$file1"` は `dd_file1` か `DD_file1`、次に `$file1` で、どれもなければ OPEN は 35（"file not found"）になります。ページがマップされない名前は探さないと述べるためです。値は一つのファイル名でなければならず、`:` のリスト、パイプ、`&` は 51 ページの文を付けて拒否します。
 - 空の変数はマップしません（"the contents of this are not set"）。
 - COBDATA（`:directory:directory...`）は、名前をマップする変数がないときだけ使います（"The full mapping order for files is: 1. Any dd_ or cobcap environment mappings 2. Any ASSIGN TO EXTERNAL mappings 3. Any COBDATA environment mappings"、72 ページ）。`/` を含む名前にも使います。`/` か `-` で始まる名前は、COBDATA があってもそのままです。
 - 数字で始まる名前は `dd_` ではマップしませんが、ページが `/` と `-` しか挙げない COBDATA はマップします。
@@ -747,19 +749,19 @@ COBOL 3.2（`MF:COBOL-3.2`）にも UNIX での独自の手順があります。
 
 - UNIX 以外のプラットフォーム、またはわからないプラットフォーム：本は UNIX のものです。
 - `dd_` と `DD_` が両方とも異なるパスに設定されている場合。
-- パスのリストへの `$`、`/` を含む名前の前の `$`（"supported only when mapping is to a file-name"）。`dd_file1` がなく `$file1` か `file1` がある場合（ページは "$file1" を挙げますが、その中身を述べません）。
-- どの変数もマップしないハイフン付きの EXTERNAL の名前と、その `$` の変数がある名前（"$filename environment variables"、意味をページが述べません）。
+- パスのリストへの `$`、その値にパイプか `&` がある `$`、`/` を含む名前の前の `$`（"supported only when mapping is to a file-name"）。`dd_file1`、`DD_file1`、`$file1` がなく `file1` がある場合（ページは `file1` を探さないが、後のページは探します）。
+- どの変数もマップしないハイフン付きの EXTERNAL の名前。
 - 1 要素の名前に対するパスのリスト中の空のパス。COBDATA があるときのパスのリスト。
 - `dd_` がマップした相対パスがカレントディレクトリになく COBDATA の別のディレクトリにある場合（72 ページは COBDATA がそれにも働くかを述べません）。`:` で始まらない COBDATA（"the search will not work"）。
 - ここでは行わない `%NLS%`、値の先頭の `&`（索引とデータを別にする）、パイプ（`<`、`>`、`|`）。
 - 外部ファイルマッパー（`environment_mapper`、HRRTRHRTCF06）。3.2 のどのページも述べません。
 - 実行時構成ファイルの `setenv` が環境と異なる値を与えた変数：その値は "override values already set in the environment"（第 2 巻 19 ページ）ですが、マッピングは cobconfig の変数より先に `dd_` の環境変数を見ます。
 
-水準 10（`MF:LEVEL-10`）だけのときは COBOL 3.2 か Object COBOL 4.1 です。両方の手順が同じファイルを与えるときだけ名前を開き、そうでなければ製品（`MF:COBOL-3.2` か `MF:OC-4.1`）を求めて拒否します。
+水準 10（`MF:LEVEL-10`）だけのときは COBOL 3.2 か Object COBOL 4.1 です。両方の手順が同じファイルを与えるとき（変数がない `$` でどちらも状態 35 になるときを含む）だけ名前を開き、そうでなければ製品（`MF:COBOL-3.2` か `MF:OC-4.1`）を求めて拒否します。
 
 Java にはまだ 3.2 の手順がありません。`MF:COBOL-3.2` や水準 10 だけのファイルは、プログラムを翻訳するときに拒否します。
 
-テスト：`cobaltite-runtime` の `mapping_of_cobol_3_2_bb243390044_15145_51`、`cobaltite-interp` の `micro_focus_3_2_files` のプログラム、`cobaltite-java` の `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`。
+テスト：`cobaltite-runtime` の `mapping_of_cobol_3_2_bb243390044_15145_51` と `mapping_by_version`、`cobaltite-interp` の `micro_focus_3_2_files` のプログラム、`cobaltite-java` の `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`、`path_lists_bkfhfhnames009`、`external_names_of_object_cobol_4_1`、`cobaltite-cli` の `files_as_the_guide_tells` のプログラム。
 
 水準 11（`MF:LEVEL-11`）だけのときは、Windows では Net Express 3.0、3.1、UNIX では Server Express 2.0、2.2 で、規則のプラットフォームが決めます。
 

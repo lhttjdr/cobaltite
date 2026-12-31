@@ -730,14 +730,16 @@ Object COBOL 4.1（`MF:OC-4.1`）有自己的步骤（其 fhname 的 2.3）：
 
 - 只映射第一个元素，用 `dd_` 或 `DD_`，`.` 写作 `_`；`ASSIGN TO EXTERNAL` 时也用元素本身；
 - 以分隔符、`-` 或数字开头的名字不映射；
-- EXTERNAL 名字按最后一个连字符之后的部分映射（"only the last element of the filename following the final hyphen is significant"，2.3.2），所以 `UT-S-MASTER` 找 `dd_MASTER`；
-- 拒绝：`$`，该页没有说明；没有变量映射的带连字符的 EXTERNAL 名字，因为该页没说这时是哪个文件；`dd_` 和 `DD_` 都设置且路径不同。
+- 开头的 `$` 强制映射（2.3.5）：`"$file1"` 找 `dd_file1` 或 `DD_file1`，然后是 `$file1`；都没有时 OPEN 得到 35，不创建文件。只有开头的 `$` 特殊，`x/$y` 只映射 `x`；
+- `dd_` 的值含 `;` 时是路径列表（2.3.1）：取第一个存在该文件的路径，否则第一条；OPEN I-O、OUTPUT 和 EXTEND 也一样，哪里都没有时在第一个目录中创建文件；COBDATA 不作用于带分隔符的路径；
+- EXTERNAL 名字按最后一个连字符之后的部分映射（"only the last element of the filename following the final hyphen is significant"，2.3.2），依次找 `dd_` 或 `DD_`、其 `$` 变量、变量本身，所以 `UT-S-MASTER` 找 `dd_MASTER`；
+- 拒绝：`$` 的值带列表（`;`）、管道或 `&`，用 2.3.5 的句子；只设置了 `file1` 的 `$file1`，因为该页不找 `file1` 而后来的页找；单独的 `$` 或 `$dir/file1`；列表最后之前有空项，或以 `;` 结尾而文件只在去掉该元素的名字处；设置了 COBDATA 时列表中的裸路径；没有变量映射的带连字符的 EXTERNAL 名字；`dd_` 和 `DD_` 都设置且路径不同。
 
 COBOL 3.2（`MF:COBOL-3.2`）在 UNIX 上也有自己的步骤：Micro Focus COBOL System Reference 第 1 卷（HP B2433-90044，Issue 2 April 1994，即 COBOL 3.2.20 的 `main.1` 列出的那本书）第 11 章 External File-name Mapping 的 "Operation"，第 51 页；COBDATA 另见第 2 卷（B2433-90046）第 72 页。它在实质上就是 Object COBOL 4.1 的步骤，区别如下：
 
 - 值中的多条路径用 `:` 分隔，依次查找，开头的 `:` 表示当前目录；哪里都没有的文件在第一条路径中打开或创建（"it will be created in the first directory in the search sequence"；"If no file is found, the first directory is used if a file is to be created"，第 72 页）。每种打开方式都这样查找，包括 EXTEND：第 72 页不分方式；第 51 页虽说多条路径 "for files OPENed for INPUT or I/O"，但其下一句也用于 OUTPUT。
-- `ASSIGN TO EXTERNAL`：变量是最后一个连字符之后的部分（`a-b-c-defg` 找 `dd_defg`，再找 `defg`）。
-- 开头的 `$` 强制映射：`"$file1"` 找 `dd_file1` 或 `DD_file1`，都没有时 OPEN 得到 35（"file not found"），因为该页说不再找未映射的名字。
+- `ASSIGN TO EXTERNAL`：变量是最后一个连字符之后的部分（`a-b-c-defg` 找 `dd_defg`，再找 `$defg`，再找 `defg`）。
+- 开头的 `$` 强制映射：`"$file1"` 找 `dd_file1` 或 `DD_file1`，然后是 `$file1`，都没有时 OPEN 得到 35（"file not found"），因为该页说不再找未映射的名字。值必须是一个文件名：`:` 列表、管道或 `&` 用第 51 页的句子拒绝。
 - 值为空的变量不映射（"the contents of this are not set"）。
 - COBDATA（`:directory:directory...`）只在没有变量映射该名字时才用（"The full mapping order for files is: 1. Any dd_ or cobcap environment mappings 2. Any ASSIGN TO EXTERNAL mappings 3. Any COBDATA environment mappings"，第 72 页），带 `/` 的名字也用；以 `/` 或 `-` 开头的名字保持原样，设置了 COBDATA 时也是如此。
 - 以数字开头的名字不用 `dd_` 映射，但 COBDATA 会映射它，因为其页面只列出 `/` 和 `-`。
@@ -747,19 +749,19 @@ COBOL 3.2（`MF:COBOL-3.2`）在 UNIX 上也有自己的步骤：Micro Focus COB
 
 - UNIX 以外的平台或平台未知：该书是 UNIX 版。
 - `dd_` 和 `DD_` 都设置且路径不同。
-- `$` 配路径列表，或 `$` 在带 `/` 的名字前（"supported only when mapping is to a file-name"）；没有 `dd_file1` 而设置了 `$file1` 或 `file1`，因为该页提到 "$file1" 却没说它包含什么。
-- 没有变量映射的带连字符的 EXTERNAL 名字，以及设置了其 `$` 变量的名字（"$filename environment variables"，该页没说其含义）。
+- `$` 配路径列表、其值中有管道或 `&`，或 `$` 在带 `/` 的名字前（"supported only when mapping is to a file-name"）；没有设置 `dd_file1`、`DD_file1` 和 `$file1` 而设置了 `file1`，因为该页不找 `file1` 而后来的页找。
+- 没有变量映射的带连字符的 EXTERNAL 名字。
 - 单元素名字的路径列表中有空路径；设置了 COBDATA 时的路径列表。
 - `dd_` 映射到的相对路径不在当前目录、却在 COBDATA 的另一个目录中，因为第 72 页没说 COBDATA 是否也作用于它；不以 `:` 开头的 COBDATA（"the search will not work"）。
 - `%NLS%`、值开头的 `&`（索引与数据分开）以及管道（`<`、`>`、`|`），这里都不做。
 - 外部文件映射器（`environment_mapper`，HRRTRHRTCF06），3.2 没有任何页面说明它。
 - 运行时配置文件的 `setenv` 给变量的值与环境原有的值不同：这些值 "override values already set in the environment"（第 2 卷第 19 页），而映射先看 `dd_` 环境变量，再看 cobconfig 的变量。
 
-只给级别 10（`MF:LEVEL-10`）时，它是 COBOL 3.2 或 Object COBOL 4.1：只有两个步骤得到同一个文件时才打开该名字，否则拒绝，并要求给出产品（`MF:COBOL-3.2` 或 `MF:OC-4.1`）。
+只给级别 10（`MF:LEVEL-10`）时，它是 COBOL 3.2 或 Object COBOL 4.1：两个步骤得到同一个文件（或没有变量时 `$` 同样得到状态 35）才打开该名字，否则拒绝，并要求给出产品（`MF:COBOL-3.2` 或 `MF:OC-4.1`）。
 
 Java 还没有 3.2 的步骤：`MF:COBOL-3.2` 或只给级别 10 的文件在翻译程序时被拒绝。
 
-测试：`cobaltite-runtime` 的 `mapping_of_cobol_3_2_bb243390044_15145_51`，`cobaltite-interp` 的 `micro_focus_3_2_files` 中的程序，以及 `cobaltite-java` 的 `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`。
+测试：`cobaltite-runtime` 的 `mapping_of_cobol_3_2_bb243390044_15145_51` 和 `mapping_by_version`，`cobaltite-interp` 的 `micro_focus_3_2_files` 中的程序，`cobaltite-java` 的 `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`、`path_lists_bkfhfhnames009` 和 `external_names_of_object_cobol_4_1`，以及 `cobaltite-cli` 的 `files_as_the_guide_tells` 中的程序。
 
 只给级别 11（`MF:LEVEL-11`）时，Windows 上是 Net Express 3.0、3.1，UNIX 上是 Server Express 2.0、2.2，由规则的平台决定。
 

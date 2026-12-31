@@ -1865,6 +1865,8 @@ final class KeyedFile extends CobolFile {
             }
         } catch (NotAllocated e) {
             return "98";
+        } catch (MappingStatus e) {
+            return e.status;
         } catch (NoSuchFileException e) {
             if (isGnuCobol && isRelative && wasMissing && newMode == Mode.BOTH) {
                 isUncreated = true;
