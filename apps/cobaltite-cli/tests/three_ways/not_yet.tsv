@@ -145,3 +145,4 @@ java	, which a shorter record can leave undefined, with an OCCURS DEPENDING ON	a
 java	not supported in Java: DISPLAY F-STOCK	a screen item shown alone, not the screen group
 java	by the rule run.display-numbers = "sign-in-front"	Java has no sign in front yet; CBL DISPSIGN(SEP) in crates/cobaltite-java/tests/programs.rs::options
 java	CHAIN is not executed yet	CHAIN is not executed in Java yet
+java	whose length is that of the argument (ANY LENGTH); run and compile have it	Java has no ANY LENGTH yet (design/mf-any-length.md)
