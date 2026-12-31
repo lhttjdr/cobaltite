@@ -2,7 +2,7 @@
 id: T1268
 title: "Graph: every place of the grammar without an answer is told as unknown: form (slice 4 of T1187)"
 short: "流程图：没分析到的位置一律标明未知"
-state: doing
+state: review
 priority: high
 size: L
 estimate_h: 7
@@ -27,9 +27,9 @@ claims: [crates/cobaltite-ir/src/uses.rs, crates/cobaltite-ir/src/forbidden.rs, 
   - design/dataflow.md
   - design/cases/
   - docs/
-branch: t1268-places
-progress: 35
-updated: 2026-12-31 05:59
+branch: t1268-2
+progress: 90
+updated: 2026-12-31 20:51
 parent: T1187
 kind: code
 phases: [study, design, code, unit]
@@ -109,3 +109,15 @@ studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-l
 - tests: semantics whole crate; cli t1268 46/46, graph_cases 57/57, graph, graph_warnings, reads, flow_trace, analyze_* ok; docs tests ok; forms suite 13/13 (42 s, a walk 6 s)
 - lists differ from selfcheck/T1268-lists: the walk counted punctuation as an operand; 700 places, 146 open, 149 unshown (design/reads.md updated by me)
 - time: resumed 16:45 to 17:56
+
+## Result of round 3 (2026-12-31 20:50)
+- one commit 898d71ee6 on main, branch t1268-2 (worktree koopa-rs-t1268-2); `git diff --stat main t1268-2`: 48 files; t1268-places is not used any more
+- control RDS-032 (walk against the trees of the programs of the tests): first run 18 places missing, now none
+- 726 places: 576 answered, 150 open, 168 answered not shown (was 149: the walk finds more places); facts-differ.tsv 32 names
+- names in a literal (LENGTH OF) are not walked, they are asked of each tree to be measured
+- design words changed, for the design reviewer: check 3/5 and RDS-013, RDS-030, RDS-031, RDS-032 (design/reads.md, cases/reads.tsv); graph format 29, as main has format 28 without form
+- rows of T1268 renumbered, main took the ids: DFL-1073..1078 are now DFL-1110..1114 and DFL-1109
+- join: forbidden.rs did not compile (changed() needs the model); tests of main which pinned WAIT without a role updated (THR-007, THR-019, THR-022)
+- tests: 8 library crates, 11 command test targets, golden full, NIST subset, precheck: green (selfcheck/T1268-logs)
+- forms suite now about 60 s (walk about 6 s before round 3, not measured alone now)
+

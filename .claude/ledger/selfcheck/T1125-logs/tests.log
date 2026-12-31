@@ -1,82 +1,50 @@
-pool-run: took i-089295a3650045073 (1 other runs there)
-7b384b8d4 T1125: one list of the checks of an operation for run, compiled programs and Java
-    Finished `test` profile [optimized] target(s) in 1.63s
-  Executable tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/5d71e4881779ae12/out/looks-5d71e4881779ae12)
-    Finished `test` profile [optimized] target(s) in 0.10s
+pool-run: took i-04903a733a23e9725 (2 other runs there)
+2c7f9f1ce T1125: one list of the checks of an operation for run, compiled programs and Java
+##objects
+     Running tests/mf_hostfd.rs (/home/ubuntu/t/debug/build/cobaltite-interp/be5ac5e349b6151c/out/mf_hostfd-be5ac5e349b6151c)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+     Running tests/objects.rs (/home/ubuntu/t/debug/build/cobaltite-interp/54afab2abedf9e0d/out/objects-54afab2abedf9e0d)
+test result: ok. 115 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.54s
+     Running tests/pointers.rs (/home/ubuntu/t/debug/build/cobaltite-interp/fcdb8b7ea102aa42/out/pointers-fcdb8b7ea102aa42)
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+     Running tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/60a248d9f1c8ddec/out/files_and_calls-60a248d9f1c8ddec)
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.03s
      Running tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/5d71e4881779ae12/out/looks-5d71e4881779ae12)
-
-running 19 tests
-test string_does_not_come_to_a_subscript_while_bytes_are_not_known ... ok
-test looks_in_loops_with_exec_sql ... ok
-test looks_at_a_turn_of_several_pointers ... ok
-test looks_at_new_memory ... ok
-test a_status_which_is_compared_with_zero ... ok
-test marks_of_initialize_at_its_operation ... ok
-test loops_which_stay_as_they_are ... ok
-test undefined_bytes_in_loops ... ok
-test string_waits_for_what_can_end_the_run_hrlhlhpdfc07 ... ok
-test marks_of_a_move_at_each_receiver ... ok
-test the_order_of_the_looks ... ok
-test places_which_are_not_come_to ... ok
-test looks_at_a_turn ... ok
-test operands_which_are_found_once_have_no_turn_hrlhlhpdf90c_hrlhlhpdfc0b_hrlhlhpdfc07 ... ok
-test looks_at_a_turn_of_several_operations ... ok
-test unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02 ... ok
-test looks_at_each_operation ... ok
-test the_guide ... ok
-test looks_in_loops ... ok
-
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.38s
-
-    Finished `test` profile [optimized] target(s) in 0.12s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.14s
+     Running tests/mf_hostfd.rs (/home/ubuntu/t/debug/build/cobaltite-java/3577a90addbc41e2/out/mf_hostfd-3577a90addbc41e2)
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.56s
+     Running tests/objects.rs (/home/ubuntu/t/debug/build/cobaltite-java/cba3cf31c920d0d3/out/objects-cba3cf31c920d0d3)
+test result: ok. 103 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.25s
+     Running tests/pointers.rs (/home/ubuntu/t/debug/build/cobaltite-java/016f089cdf132b91/out/pointers-016f089cdf132b91)
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.88s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-llvm/9ad5e542a3ee1233/out/cobaltite_llvm-9ad5e542a3ee1233)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-native/4ce655ce6b818d89/out/cobaltite_native-4ce655ce6b818d89)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+##cli
+pool-run: took i-04903a733a23e9725 (2 other runs there)
+pool-run: t1125-2 starts from the build of none
+2c7f9f1ce T1125: one list of the checks of an operation for run, compiled programs and Java
+##cli
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 171.51s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+test result: ok. 70 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 58.07s
      Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
-
-running 3 tests
-test rows_of_checks_have_their_programs ... ok
-test every_row_has_its_program ... ok
-    Finished `dev` profile [optimized] target(s) in 0.10s
-147 of 1484 cases (COBALTITE_CASES)
-test file_cases ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 36 filtered out; finished in 17.07s
-
-    Finished `test` profile [optimized] target(s) in 0.09s
-     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
-
-running 5 tests
-test faults_of_a_design_page_are_found ... ok
-test faults_of_a_case_table_are_found ... ok
-test defects_of_host_variables_have_their_programs ... ok
-test design_pages_name_what_is_there_and_no_tasks ... ok
-test case_tables_name_tests_which_are_there ... ok
-
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.28s
-
-     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
-
-running 3 tests
-test every_doc_opens_with_a_related_line ... ok
-test parts_count_through_their_index ... ok
-test every_doc_is_in_the_contents_and_every_entry_exists ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
-
-     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
-
-running 3 tests
-test ids_of_pages_in_other_forms ... ok
-test ids_of_pages ... ok
-test cited_pages_are_tested ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
-
-three_ways: 274 of 58194 programs of the tests, in 21 s
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 264.82s
+     Running tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4eef935733bad5a8/out/flow_trace-4eef935733bad5a8)
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.80s
+##ways
+three_ways: 2203 of 58199 programs of the tests, in 74 s
 three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
-three_ways: 274 programs: 0 refused by run too, 272 compiled, 272 in Java, 6 differ, in 21 s
-three_ways: 2 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 2203 programs: 137 refused by run too, 1661 compiled, 1519 in Java, 89 differ, in 75 s
+three_ways: 3 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 46 not compared: a version whose storage rules are not known
 three_ways: 40 tests followed only in part, as they have too many steps
 three_ways: 1242 tests in which no program is found
-three_ways: 274 of 69821 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: 2203 of 69826 programs, not a whole run (COBALTITE_THREE_WAYS)
 three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 21.93s
-pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 75.57s
+pool-run: sccache: Compile requests 182 Cache hits 133 Cache misses 2 Non-cacheable calls 40 

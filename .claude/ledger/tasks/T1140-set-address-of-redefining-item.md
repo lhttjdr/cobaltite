@@ -2,7 +2,8 @@
 id: T1140
 title: SET ADDRESS OF an item of LINKAGE that has REDEFINES (IBM, Micro Focus)
 short: SET ADDRESS OF 带 REDEFINES 的项
-state: doing
+batch: 308
+state: merge-queue
 priority: high
 size: S
 estimate_h: 3.5
@@ -12,11 +13,11 @@ branch: t1140-2
 sprint: 306
 depends: [T0886]
 claims: []
-progress: 85
-commits: [705d59dc18, ee09f02f74, 61f52cf94e, d6cf2c5cd0, d07216cdd2, 9c6690f3e8, 16d3f1c3dc]
+progress: 100
+commits: [705d59dc18, ee09f02f74, 61f52cf94e, d6cf2c5cd0, d07216cdd2, 9c6690f3e8, 16d3f1c3dc, a38edfc34a, 604f14ebf5, 402d5aaa53]
 started: 2026-12-31 12:48
-actual_min: 200
-updated: 2026-12-31 19:26
+actual_min: 234
+updated: 2026-12-31 20:06
 parent: T0886
 kind: code
 phases: [study, design, code, unit]
@@ -53,6 +54,9 @@ Valid by Enterprise COBOL 6.4 LR p. 443 (any level 01 or 77 of LINKAGE) and Micr
 - 2026-12-31 19:03 runtime-engineer (second engineer, not the author of ee09f02f74): main merged into t1140-2; code changed to the design (one_storage.rs, lower.rs, pointers.rs), cases for CALLS-1910 to 1924 written; first run under way. Gap found: a method whose parameter B itself redefines A (the table names only A as the parameter): refused by the sentence "never split", rows CALLS-1927 and 1928, for the design reviewer.
 - 2026-12-31 19:26 runtime-engineer-b: 9c6690f3e8 (code, rows, docs) and 16d3f1c3dc (case with GLOBAL); 76 + 65 cases green in the three ways, 12 GnuCOBOL cases the same with cobc 3.2, precheck ok, 0 run results changed; code submitted.
 - 2026-12-31 19:27 design-reviewer: RETURN of CALLS-1927 (9c6690f3e8), words and state only. The program is valid: a parameter may have REDEFINES (IBM LR 6.4 p. 261, HRLHLHDPF602) and SET ADDRESS OF takes any level 01 or 77 item of LINKAGE (p. 443, HRLHLHPDFC03; methods are not left out). To refuse and not to split is right as long as the code has no one pointer there, but it is ours: the message has to say "not supported yet: setting the address of ...", and the state is `defect` (design/README.md: valid code which is refused), not `refused`. Missed before by me: the same holds for CALLS-1923 and 1922, whose own source says "not supported yet" or "ours". Change together: the text in pointers.rs, the cases told, the table of design/calls.md, the guide (en, zh, ja: message table and list), the three rows. No other code. CALLS-1928 and 1929 are right (p. 264).
+- 2026-12-31 19:43 runtime-engineer-b: a38edfc34a (CALLS-1922, 1923, 1927 say "not supported yet", state defect) and 604f14ebf (1928 with two targets, CALLS-1930 to 1932, guide on Java); controls in one build with switches: selfcheck/T1140-logs/controls-switches.log; 68 + 98 cases green, precheck ok, 0 run results changed.
+- 2026-12-31 19:43 design-reviewer: PASS of a38edfc34a and 604f14ebf5, words and rows only (CALLS-1922, 1923, 1927, 1928, 1930 to 1932). Left as defects, each needs a task if it has none: the three valid forms which are refused (1922, 1923, 1927), and the Java class of a Micro Focus method using the address of an item of its own, which does not compile and is not told by the translation.
+- 2026-12-31 19:59 runtime-engineer-b: 402d5aaa53: CALLS-1931 with UCA078 accepted ("1" and "2"), CALLS-1933 (GnuCOBOL BY VALUE, cobc 3.2 the same; Java refuses, also where A itself is asked, on main too). Unit test on it: all commands of tests-for.py, unit.log; one command was red only because tests-for.py names CALLS-1194 for a table whose ids are file names; rerun without it green. Unit submitted.
 
 ## Time
 - 2026-12-31 12:48 → 13:05 task-investigator (17 min)
@@ -64,12 +68,15 @@ Valid by Enterprise COBOL 6.4 LR p. 443 (any level 01 or 77 of LINKAGE) and Micr
 - 2026-12-31 14:32 → 15:47 runtime-engineer (about 70 min; code, paused by the PM)
 - 2026-12-31 17:58 → 18:24 runtime-engineer (about 25 min; move to main, tests)
 - 2026-12-31 19:00 → 19:26 runtime-engineer-b (26 min; code to the design of d07216cdd2)
+- 2026-12-31 19:27 → 19:43 runtime-engineer-b (16 min; words, cases and controls after both reviews)
+- 2026-12-31 about 19:41 → 19:59 runtime-engineer-b (18 min; two cases, unit test)
 
 ## Result
 
-Where it stands (2026-12-31 19:26): code follows the design on t1140-2 (16d3f1c3dc), submitted for review; nothing uncommitted.
+Where it stands (2026-12-31 19:59): 402d5aaa53 on t1140-2, code passed at 604f14ebf5, unit submitted; nothing uncommitted.
 - For the design reviewer: a method whose parameter B itself redefines A was in no row. Refused by the sentence "never split", with words of its own: one line in the table of design/calls.md, rows CALLS-1927 to 1929 (1928: a method without a parameter; 1929: addresses only read keep their messages).
 - Defect of main, not changed here: the Java class of a Micro Focus method in which the address of an item of its own is used does not compile (`object.forgetStorage()`, `m1.forgetStorage()`: no such variable), also without REDEFINES; selfcheck/T1140-logs/code-java-method.log. Three cases (1923-mf-first, 1923-mf-both, 1927-a-mf) have `java wrong` for it.
+- Open, as on main for each LINKAGE item without an address: `LENGTH OF D`, where only B is given an address, is refused ("does not have storage of its own"); whether a page allows it was not looked at. Tried with IBM.
 - Affected: none which ran before stops or changes (run results 0 changed). Already refused programs get another message (item with REDEFINES outside LINKAGE); docs/using/calls.md (en, zh, ja), tested.
 - For design-reviewer, rows changed after the design pass: CALLS-1896 (`A is used`, not `B is used`: the parameter is named, as CALLS-1133 and 1152); CALLS-1186 to 1188 (compiled refuses the MF CALL with UCA067 accepted, as on main); CALLS-1189 (MF Java unlink refusal for the programs without a parameter A).
 

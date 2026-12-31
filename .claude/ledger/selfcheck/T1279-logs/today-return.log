@@ -1,0 +1,54 @@
+unix.toml PATHU run 1 |  | PATHU.cbl:9:11: F needs both a SELECT and an FD
+unix.toml PATHU compiled refused | PATHU.cbl:9:11: F needs both a SELECT and an FD
+unix.toml PATHU java refused | PATHU.cbl:9:11: F needs both a SELECT and an FD
+unix.toml PATHC run 1 |  | PATHC.cbl:9:11: F needs both a SELECT and an FD
+unix.toml PATHC compiled refused | PATHC.cbl:9:11: F needs both a SELECT and an FD
+unix.toml PATHC java refused | PATHC.cbl:9:11: F needs both a SELECT and an FD
+unix.toml PATHN run 1 |  | PATHN.cbl:9:11: F needs both a SELECT and an FD
+unix.toml PATHN compiled refused | PATHN.cbl:9:11: F needs both a SELECT and an FD
+unix.toml PATHN java refused | PATHN.cbl:9:11: F needs both a SELECT and an FD
+unix.toml LOSTG run 3 | A~ | F could not be written
+unix.toml LOSTG compiled 3 | A~ | F could not be written
+unix.toml LOSTG java 3 | A~ | F could not be written
+unix.toml PIPEG run 1 |  | PIPEG.cbl:9:11: F needs both a SELECT and an FD
+unix.toml PIPEG compiled refused | PIPEG.cbl:9:11: F needs both a SELECT and an FD
+unix.toml PIPEG java refused | PIPEG.cbl:9:11: F needs both a SELECT and an FD
+unix.toml DATAU run 3 | A~ | DATAU.cbl:10:8: N does not have a valid number in it, but X"756E646566696E6564" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+unix.toml DATAU compiled 3 | A~ | DATAU.cbl:10:8: N does not have a valid number in it, but X"756E646566696E6564" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+unix.toml DATAU java 3 | A~ | 'undefined' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+unix.toml DATAK run 3 | A~ | DATAK.cbl:10:8: N does not have a valid number in it, but X"6E6F74206B6E6F776E" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+unix.toml DATAK compiled 3 | A~ | DATAK.cbl:10:8: N does not have a valid number in it, but X"6E6F74206B6E6F776E" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+unix.toml DATAK java 3 | A~ | 'not known' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+unix.toml BIGN run 0 | A~999999999999999999 | 
+unix.toml BIGN compiled 0 | A~999999999999999999 | 
+unix.toml BIGN java 0 | A~999999999999999999 | 
+unix.toml BIGF run 0 | A~000000000000000000 | 
+unix.toml BIGF compiled 0 | A~000000000000000000 | 
+unix.toml BIGF java 0 | A~000000000000000000 | 
+windows.toml NEGW run 255 |  | 
+windows.toml NEGW compiled 255 |  | 
+windows.toml NEGW java 255 |  | 
+unix.toml PATHU run 3 | A~ | PATHU.cbl:14:8: not supported: OPEN INPUT of the file F, whose folder is not there (UFI055 unspecified.files.open-in-missing-folder, unknown: the status of an OPEN of a f
+unix.toml PATHU compiled 3 | A~ | PATHU.cbl:14:8: not supported: OPEN INPUT of the file F, whose folder is not there (UFI055 unspecified.files.open-in-missing-folder, unknown: the status of an OPEN of a f
+unix.toml PATHU java 3 | A~ | PATHU.cbl:14:8: not supported: OPEN INPUT of the file F, whose folder is not there (UFI055 unspecified.files.open-in-missing-folder, unknown: the status of an OPEN of a f
+unix.toml PATHC run 3 | A~ | PATHC.cbl:14:8: not supported: OPEN INPUT of the file F, whose folder is not there (UFI055 unspecified.files.open-in-missing-folder, unknown: the status of an OPEN of a f
+unix.toml PATHC compiled 3 | A~ | PATHC.cbl:14:8: not supported: OPEN INPUT of the file F, whose folder is not there (UFI055 unspecified.files.open-in-missing-folder, unknown: the status of an OPEN of a f
+unix.toml PATHC java 3 | A~ | PATHC.cbl:14:8: not supported: OPEN INPUT of the file F, whose folder is not there (UFI055 unspecified.files.open-in-missing-folder, unknown: the status of an OPEN of a f
+unix.toml PATHN run 3 | A~ | PATHN.cbl:14:8: opening F (not supported: x.dat) failed with the status 35
+unix.toml PATHN compiled 3 | A~ | PATHN.cbl:14:8: opening F (not supported: x.dat) failed with the status 35
+unix.toml PATHN java 3 | A~ | PATHN.cbl:14:8: opening F (not supported: x.dat) failed with the status 35
+unix.toml PIPEG run 3 | A~ | not supported: closing the file F, whose command cat >/dev/null; exit 3, which has done its work and does it again when the program is run again, ended with the exit code
+unix.toml PIPEG compiled 3 | A~ | not supported: closing the file F, whose command cat >/dev/null; exit 3, which has done its work and does it again when the program is run again, ended with the exit code
+unix.toml PIPEG java 3 | A~ | not supported: closing the file F, whose command cat >/dev/null; exit 3, which has done its work and does it again when the program is run again, ended with the exit code
+unix.toml PIPEX run 3 | A~ | PIPEX.cbl:15:8: there is no program "NOSUCH"
+unix.toml PIPEX compiled 3 | A~ | PIPEX.cbl:15:8: there is no program "NOSUCH"
+unix.toml PIPEX java 3 | A~ | PIPEX.cbl:15:8: there is no program "NOSUCH"
+unix.toml VSCP run 1 |  | VSCP.cbl:11:8: not supported: an intermediate result with 30 digits before the point and 0 after it with the ARITHMETIC of the mainframe, where Micro Focus stops cutting 
+unix.toml VSCP compiled refused | VSCP.cbl:11:8: not supported: an intermediate result with 30 digits before the point and 0 after it with the ARITHMETIC of the mainframe, where Micro Focus stops cutting 
+unix.toml VSCP java refused | VSCP.cbl:11:8: not supported: an intermediate result with 30 digits before the point and 0 after it with the ARITHMETIC of the mainframe, where Micro Focus stops cutting 
+unix.toml VSCQ run 3 | A~ | VSCQ.cbl:10:8: not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined (Micro Focus without HOSTARITHM
+unix.toml VSCQ compiled 3 | A~ | VSCQ.cbl:10:8: not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined (Micro Focus without HOSTARITHM
+unix.toml VSCQ java 3 | A~ | VSCQ.cbl:10:8: not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined (Micro Focus without HOSTARITHM
+unix.toml VSCR run 1 |  | VSCR.cbl:11:8: not supported: an intermediate result with 30 digits before the point and 0 after it with the ARITHMETIC of the mainframe, where Micro Focus stops cutting 
+unix.toml VSCR compiled refused | VSCR.cbl:11:8: not supported: an intermediate result with 30 digits before the point and 0 after it with the ARITHMETIC of the mainframe, where Micro Focus stops cutting 
+unix.toml VSCR java refused | VSCR.cbl:11:8: not supported: an intermediate result with 30 digits before the point and 0 after it with the ARITHMETIC of the mainframe, where Micro Focus stops cutting 

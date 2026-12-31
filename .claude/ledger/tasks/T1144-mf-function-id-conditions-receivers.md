@@ -2,11 +2,12 @@
 id: T1144
 title: "MF user functions: conditions and EVALUATE without points (T1144 slices 1+2)"
 short: "MF 自定义函数：条件与 EVALUATE 定点（切片 1+2）"
-state: doing
+batch: 308
+state: merge-queue
 priority: high
 size: M
 estimate_h: 4.5
-actual_min: 385
+actual_min: 418
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1144
 branch: t1144
@@ -24,9 +25,9 @@ claims:
   - design/mf-user-functions.md
   - design/cases/mf-user-functions.tsv
   - docs/using/functions.md
-progress: 75
+progress: 100
 started: 2026-12-31 12:50
-updated: 2026-12-31 19:40
+updated: 2026-12-31 20:53
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -76,6 +77,8 @@ T1144 = slices 1+2 of studies/T1144.md: condition split (one End::Branch per sim
   - Across ALSO (419, 420): right, both pages agree only where the subject stands before the object.
   - The three known limits may stay: (a) two refusals or stops of programs with one result, both "not yet" with a MOVE; (b) an error inside a function which only computes: the result is that of one page, but it is not told at the run, so the guide has to name it; (c) CURRENT-DATE as subject is read as without a function of the user, no new question.
   - Not for the verdict, wording: "Known limits", computes_only still says "only the RETURNING item"; step 5 and MUF-423 have the items below it too. The rule is clear, the sentence follows with the code.
+- 2026-12-31 20:03 runtime-engineer: code to design round 4 (7be64ee9c0), points 1 to 7 of the designer and 1, 2, 3, 6, 7 of the code review; rows 410 to 425 tested run and compiled (425 graph); one commit 98d4c3d572 on main cfbcded96c (t1144-2; unsquashed history in t1144-2-history).
+- 2026-12-31 20:18 runtime-engineer: the five points after 98d4c3d572 done: guide tells the two EVALUATE refusals before the run; file program of MUF-080 compiled too; MUF-425 program = 10; comments; rows MUF-426 to 430 (run and compiled). Commit dd2ec637d0; unit.log: 40/40, design_cases 5/5, docs 6/6, check clean (one red run of design_cases in it: page edition of MUF-430, corrected, rerun).
 
 ## Time
 - 2026-12-31 12:50 → 12:57 task-investigator (7 min)
@@ -88,12 +91,18 @@ T1144 = slices 1+2 of studies/T1144.md: condition split (one End::Branch per sim
 - 2026-12-31 14:03 → 19:05 runtime-engineer (302 min)
 - 2026-12-31 19:11 → 19:39 internal-designer (28 min)
 
+- 2026-12-31 19:41 → 20:03 runtime-engineer (22 min)
+
+- 2026-12-31 20:07 → 20:18 runtime-engineer (11 min)
+
 ## Where it stands (design loop)
 - Design round 4 committed: 7be64ee9c0 on t1144-2, submitted for review. No code changed; 561c85487a is behind it in the points 1 to 7 of the last Log entry.
 - Rows MUF-410 to 425 are new (410 to 424 `defect` until the code, 425 `no-test`); the range is not entered in row-ids.md.
 - Next: review of the design, then code of points 1 to 7 with the engineer's own points.
 
 ## Result
+
+Code loop, second hand-over: commit 98d4c3d572, branch t1144-2 (one commit on main cfbcded96c, 15 files). Code as design round 4. precheck ok on afb2788610 (selfcheck/T1144-logs/precheck.log; run results 1 changed, told in the commit message); the final commit adds two test cases (MUF-421 WHEN ANY, MUF-417 switch status): user_function_cases 40/40 and design_cases 5/5 on it (unit.log). Trailer now that of the project rules.
 
 Code loop (runtime-engineer): commit 561c85487a, branch t1144-2 (one commit on main 73f5b4a77c, 16 files; old branch t1144 kept). precheck against 73f5b4a77c ok (selfcheck/T1144-logs/precheck.log): rules tables 46/46, user_function_cases 40/40, ir lib 25/25, semantics lib 46/46; run results 1 changed, told in the commit message.
 
