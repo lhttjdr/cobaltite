@@ -228,6 +228,21 @@ async fn main_moves() {
     let wake = client.get("/api/wake").await.1;
     assert_eq!(wake["lines"][0]["kind"], "EPICS");
     client.service.look_at_main().unwrap(); // told once
+    // The roles are wrong, and the epics good again.
+    commit(
+        "epics.toml",
+        "[[epic]]\nid = \"mf\"\nlabel = \"MF\"\n[issues]\n",
+    );
+    commit("roles.toml", "[set.x]\n");
+    assert!(client.service.look_at_main().is_err());
+    let wake = client.get("/api/wake").await.1;
+    let kinds: Vec<_> = wake["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| &l["kind"])
+        .collect();
+    assert_eq!(kinds, ["TYPES"]);
 }
 
 /// The four answers of the screens come over HTTP, each with its head; what is not known is refused with its name.
@@ -1157,7 +1172,12 @@ async fn a_sprint_and_a_delivery_by_their_addresses() {
         (&refused["pushable"], &refused["refused"]["error"]),
         (&json!(false), &json!("delivery_unfinished"))
     );
-    for task in ["/api/tasks/B001-1/skip", "/api/tasks/B001-2/skip"] {
+    for task in [
+        "/api/tasks/B001-1/skip",
+        "/api/tasks/B001-2/skip",
+        "/api/tasks/B001-3/skip",
+        "/api/tasks/B001-4/skip",
+    ] {
         assert_eq!(send(Method::POST, task, json!({ "why": "a" })).await.0, 200);
     }
     assert_eq!(

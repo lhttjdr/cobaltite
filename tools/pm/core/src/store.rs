@@ -71,6 +71,7 @@ impl Store {
     pub fn with(mut self, config: Config) -> Store {
         self.places = config.places;
         self.outside.agents = config.agents;
+        self.outside.repository.clone_from(&self.places.repository);
         self
     }
 
@@ -170,6 +171,7 @@ impl Store {
         let roles = roles_of(&tx, request)?;
         permissions::check(&tx, &roles, &user, request)?;
         words::check(&tx, request)?;
+        crate::change::is_of_the_files(&tx, who, request)?;
         crate::ledger::may_change(&tx, request)?;
         let needed = checks::of(&tx, request, &self.places)?;
         let done: Done = requests::apply(&mut tx, &roles, &user, who, request)?;
@@ -230,7 +232,14 @@ impl Store {
                 "This service rules, not the files: a pass over them would undo what was done here.",
             ));
         }
-        if first && !tx.query("SELECT 1 AS x FROM item LIMIT 1", &[])?.is_empty() {
+        if first
+            && !tx
+                .query(
+                    "SELECT 1 AS x FROM item WHERE kind <> 'sprint' LIMIT 1",
+                    &[],
+                )?
+                .is_empty()
+        {
             return Err(bad(
                 "This database has issues of its own: the ledger is taken over into an empty one.",
             ));
@@ -279,7 +288,7 @@ impl Store {
         let now = (self.clock)();
         let mut tx = Tx::begin(&mut self.connection, &self.outside, now)?;
         let roles = Roles::of(tx.connection())?;
-        let given = crate::switch::switch(&mut tx, &roles, table, in_next)?;
+        let given = crate::switch::switch(&mut tx, &roles, table, in_next, &self.places.ledger)?;
         if keep {
             tx.keep()?;
         }
@@ -323,6 +332,7 @@ impl Store {
         let roles = roles_of(&tx, request)?;
         permissions::check(&tx, &roles, &user, request)?;
         words::check(&tx, request)?;
+        crate::change::is_of_the_files(&tx, who, request)?;
         crate::ledger::may_change(&tx, request)?;
         requests::apply(&mut tx, &roles, &user, who, request)?;
         Ok(()) // the transaction is given up here
@@ -350,9 +360,13 @@ impl Store {
         ))
     }
 
-    #[cfg(test)]
     pub(crate) fn connection(&mut self) -> &mut Connection {
         &mut self.connection
+    }
+
+    pub(crate) fn begin(&mut self) -> Result<Tx<'_>> {
+        let now = (self.clock)();
+        Tx::begin(&mut self.connection, &self.outside, now)
     }
 }
 

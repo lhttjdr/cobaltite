@@ -157,9 +157,16 @@ impl Place {
 
     /// The first task before this one which is neither done nor left out.
     pub fn open_before(&self) -> Option<&Fields> {
+        let key = self.tasks.get(self.at).map(|t| text(t, "key"));
         self.tasks[..self.at]
             .iter()
+            .filter(|s| key.is_none_or(|key| self.template.builds_on(key, text(s, "key"))))
             .find(|s| !matches!(text(s, "state"), "done" | "skipped" | "unrecorded"))
+    }
+
+    /// 推送 of a delivery: nobody works at it, it is done by the push.
+    pub fn is_push(&self) -> bool {
+        self.is("delivery") && self.key() == crate::delivery::PUSH
     }
 }
 
@@ -209,6 +216,12 @@ fn last_activity(tx: &Tx<'_>, run: &Fields) -> Result<i64> {
         .max(tx.seen(id)))
 }
 
+/// Is the agent of the user known to have ended?
+pub(crate) fn agent_has_ended(tx: &Tx<'_>, user: &str) -> Result<bool> {
+    let agent = open_run(tx, user)?.and_then(|r| r["agent_id"].as_str().map(str::to_owned));
+    Ok(agent.is_some_and(|a| tx.agent_ended(&a)))
+}
+
 fn end_run(tx: &mut Tx<'_>, user: &str, why: &str) -> Result<()> {
     if let Some(run) = open_run(tx, user)? {
         let last = last_activity(tx, &run)?;
@@ -222,7 +235,7 @@ fn end_run(tx: &mut Tx<'_>, user: &str, why: &str) -> Result<()> {
 }
 
 /// Ends the working time of a user. One which nobody ended is over with the last sign of life, not when it was noticed.
-fn end_session(tx: &mut Tx<'_>, user: &str, noticed: bool) -> Result<bool> {
+pub(crate) fn end_session(tx: &mut Tx<'_>, user: &str, noticed: bool) -> Result<bool> {
     let open = tx.query(
         "SELECT * FROM session WHERE user = ?1 AND \"to\" IS NULL",
         &[&user],
@@ -253,7 +266,7 @@ pub(crate) fn end_sessions_at(tx: &mut Tx<'_>, task: &str) -> Result<()> {
     Ok(())
 }
 
-fn begin_session(tx: &mut Tx<'_>, who: &Actor, task: &str) -> Result<()> {
+pub(crate) fn begin_session(tx: &mut Tx<'_>, who: &Actor, task: &str) -> Result<()> {
     let number = tx.next_number("session")?;
     tx.insert("session", json!({ "number": number, "user": who.user, "run": who.run, "task": task, "from": tx.now, "source": "pm" }))
 }
@@ -569,19 +582,25 @@ pub(crate) fn dispatch(tx: &mut Tx<'_>, roles: &Roles, wanted: &Dispatch) -> Res
     }
 
     // The user
-    if let Some(role) = fitting.iter().find(|r| roles.many(r)) {
-        return Err(bad(format!(
-            "{role} works in its own session and is not dispatched."
-        )));
+    let alone = |role: &str| {
+        let words = format!("{role} works in its own session and is not dispatched.");
+        Err(bad(words))
+    };
+    let (own, sent): (Vec<_>, Vec<_>) = fitting.iter().cloned().partition(|r| roles.many(r));
+    let asked = wanted.role.as_ref().filter(|r| roles.many(r));
+    if let Some(role) = asked.or(own.first().filter(|_| sent.is_empty())) {
+        return alone(role);
     }
     let (user, why, new) = match &wanted.user {
-        Some(user) => (
-            named(tx, &place, duty, user, wanted.role.as_deref())?,
-            "named",
-            false,
-        ),
+        Some(user) => {
+            let user = named(tx, &place, duty, user, wanted.role.as_deref())?;
+            if roles.many(text(&user, "role")) {
+                return alone(text(&user, "id"));
+            }
+            (user, "named", false)
+        }
         None => {
-            let role = match (&wanted.role, fitting) {
+            let role = match (&wanted.role, sent.as_slice()) {
                 (Some(role), _) => role,
                 (None, [only]) => only,
                 (None, several) => {
@@ -681,7 +700,11 @@ fn fits(place: &Place, duty: Duty, role: &str) -> Result<()> {
 
 /// What must hold before anybody writes at a task.
 pub(crate) fn may_begin(tx: &Tx<'_>, place: &Place) -> Result<()> {
+    if place.is_push() {
+        return Err(crate::delivery::by_the_push(place));
+    }
     in_order(place, "begun")?;
+    crate::delivery::may_test(tx, place)?;
     cause_is_known(tx, place)?;
     if !place.is("issue") {
         return Ok(());
@@ -802,7 +825,13 @@ fn claims_are_free(tx: &Tx<'_>, place: &Place) -> Result<()> {
 }
 
 /// A user whom the PM named.
-fn named(tx: &Tx<'_>, place: &Place, duty: Duty, id: &str, role: Option<&str>) -> Result<Fields> {
+pub(crate) fn named(
+    tx: &Tx<'_>,
+    place: &Place,
+    duty: Duty,
+    id: &str,
+    role: Option<&str>,
+) -> Result<Fields> {
     let user = the_agent(tx, id)?;
     if user["active"] != json!(1) {
         return refuse(Code::UserRetired, format!("{id} is retired."));
@@ -957,7 +986,7 @@ fn warnings_in_issues(tx: &Tx<'_>, place: &Place, duty: Duty, user: &str) -> Res
 }
 
 /// Did the user ever have this duty at the task? An assignment, a hand-over or a verdict.
-fn had_duty(tx: &Tx<'_>, task: &str, duty: Duty, user: &str) -> Result<bool> {
+pub(crate) fn had_duty(tx: &Tx<'_>, task: &str, duty: Duty, user: &str) -> Result<bool> {
     let sql = match duty {
         Duty::Author => {
             "SELECT 1 AS x FROM assignment WHERE task = ?1 AND user = ?2 AND duty = 'author' UNION ALL SELECT 1 FROM task WHERE item = ?1 AND submitted_by = ?2"
@@ -1078,6 +1107,7 @@ pub(crate) fn start(tx: &mut Tx<'_>, who: &Actor, task: &str) -> Result<Done> {
         match place.state() {
             "todo" | "returned" | "blocked" => {
                 in_order(&place, "begun")?;
+                crate::delivery::may_test(tx, &place)?;
                 cause_is_known(tx, &place)?;
                 tx.set_item(task, json!({ "state": "doing" }))?;
             }
@@ -1125,9 +1155,18 @@ pub(crate) fn block(tx: &mut Tx<'_>, who: &Actor, task: &str, why: &str) -> Resu
 }
 
 /// Sets every task after `at` to `todo`; whoever has one is free. What was left out stays so.
-fn open_after(tx: &mut Tx<'_>, roles: &Roles, place: &Place, at: usize) -> Result<Vec<Value>> {
+pub(crate) fn open_after(
+    tx: &mut Tx<'_>,
+    roles: &Roles,
+    place: &Place,
+    at: usize,
+) -> Result<Vec<Value>> {
     let mut opened = Vec::new();
-    for task in &place.tasks[at + 1..] {
+    let key = text(&place.tasks[at], "key");
+    let later = place.tasks[at + 1..]
+        .iter()
+        .filter(|t| place.template.builds_on(text(t, "key"), key));
+    for task in later {
         let id = text(task, "id");
         release_all(tx, roles, id, "an earlier task was opened again")?;
         if !matches!(text(task, "state"), "todo" | "skipped") {
@@ -1154,8 +1193,7 @@ pub(crate) fn submit(
                 run: None,
             };
             mine(tx, &author, task)?;
-            let agent = open_run(tx, user)?.and_then(|r| r["agent_id"].as_str().map(str::to_owned));
-            if !agent.is_some_and(|a| tx.agent_ended(&a)) {
+            if !agent_has_ended(tx, user)? {
                 return refuse(
                     Code::NotAllowed,
                     format!(
@@ -1176,6 +1214,14 @@ pub(crate) fn submit(
                 Code::NotAllowed,
                 format!("{} submits only its own task.", who.user),
             );
+        }
+        // The human is bound to no task: it hands over what its author has.
+        (None, Some(Scope::All)) => {
+            let author = open_assignment(tx, task, Duty::Author)?;
+            Actor {
+                user: author.map_or(who.user.clone(), |a| text(&a, "user").to_owned()),
+                run: None,
+            }
         }
         (None, _) => who.clone(),
     };
@@ -1232,7 +1278,7 @@ pub(crate) fn submit(
 }
 
 /// Checks that a verdict may be given on the task now, and by this user.
-fn may_judge(tx: &Tx<'_>, roles: &Roles, user: &Fields, place: &Place) -> Result<()> {
+pub(crate) fn may_judge(tx: &Tx<'_>, roles: &Roles, user: &Fields, place: &Place) -> Result<()> {
     let id = text(user, "id");
     if roles.scope(set_of(roles, user), Permission::Verdict) != Some(Scope::All) {
         let has = tx.query("SELECT 1 AS x FROM assignment WHERE user = ?1 AND task = ?2 AND duty = 'reviewer' AND until IS NULL", &[&id, &place.id()])?;
@@ -1265,7 +1311,7 @@ fn may_judge(tx: &Tx<'_>, roles: &Roles, user: &Fields, place: &Place) -> Result
     Ok(())
 }
 
-fn add_review(
+pub(crate) fn add_review(
     tx: &mut Tx<'_>,
     task: &Fields,
     who: &Actor,
@@ -1531,7 +1577,7 @@ fn give_back_issues(
 }
 
 /// `from`: the task at which the fault was found; `at`: the one which is at fault.
-fn finish_return(
+pub(crate) fn finish_return(
     tx: &mut Tx<'_>,
     roles: &Roles,
     who: &Actor,
@@ -1628,6 +1674,9 @@ pub(crate) fn skip(
 ) -> Result<Done> {
     let place = Place::of(tx, task)?;
     reason(why)?;
+    if place.is_push() {
+        return Err(crate::delivery::by_the_push(&place));
+    }
     // A review or a test is not left out by the one who waits for it: the PM leaves out what the template names for a small
     // issue, and nothing of a delivery.
     if user["kind"] != json!("human") {
@@ -1699,7 +1748,11 @@ pub(crate) fn reopen(
 
 /// A task of an issue was opened again: the issue is in work, what was joined is not what comes now, and the delivery which
 /// holds the issue has to be tested again. Gives that delivery.
-fn back_to_work(tx: &mut Tx<'_>, roles: &Roles, place: &Place) -> Result<Option<String>> {
+pub(crate) fn back_to_work(
+    tx: &mut Tx<'_>,
+    roles: &Roles,
+    place: &Place,
+) -> Result<Option<String>> {
     if !place.is("issue") {
         return Ok(None);
     }
@@ -1711,6 +1764,11 @@ fn back_to_work(tx: &mut Tx<'_>, roles: &Roles, place: &Place) -> Result<Option<
     }
     if state == "done" {
         new.insert("delivery".into(), Value::Null); // it was delivered; the next time it is another one
+    }
+    // It is work again: no more in the sprint which is over, where it was done.
+    let has = text(&place.issue, "sprint");
+    if !has.is_empty() && crate::sprint::running(tx)?.as_deref() != Some(has) {
+        new.insert("sprint".into(), Value::Null);
     }
     tx.set_item(place.issue_id(), new.into())?;
     if state == "done" {

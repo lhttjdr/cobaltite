@@ -15,6 +15,7 @@ fn goal(day: &str, goal: &str, told: Option<&str>) -> Request {
         sprint: day.into(),
         goal: goal.into(),
         told: told.map(Into::into),
+        version: None,
     }
 }
 
@@ -23,6 +24,7 @@ fn choose(day: &str, issue: &str, why: Option<&str>) -> Request {
         sprint: day.into(),
         issue: issue.into(),
         why: why.map(Into::into),
+        version: None,
     }
 }
 
@@ -31,6 +33,7 @@ fn unchoose(day: &str, issue: &str, why: Option<&str>) -> Request {
         sprint: day.into(),
         issue: issue.into(),
         why: why.map(Into::into),
+        version: None,
     }
 }
 
@@ -82,7 +85,7 @@ fn take_out(id: &str, issue: &str, red: &str) -> Request {
 fn submit_test(id: &str, confirm: &[&str]) -> Request {
     let confirm = confirm.iter().map(|c| (*c).into()).collect();
     Request::Submit {
-        task: format!("{id}-2"),
+        task: format!("{id}-3"),
         submit: Submit {
             what: "all green".into(),
             commits: vec![],
@@ -175,11 +178,12 @@ impl Test {
         let task = format!("{id}-1");
         self.write(&task, "integration-designer");
         self.review(&task);
+        self.write(&format!("{id}-2"), "merge-tester");
     }
 
-    /// The integration test of a delivery, passed.
+    /// The integration test of a delivery, passed, and the docs looked at.
     fn tested(&mut self, id: &str) {
-        let task = format!("{id}-2");
+        let task = format!("{id}-3");
         let user = self.done("pm", dispatch(&task)).more["user"]
             .as_str()
             .unwrap()
@@ -187,6 +191,9 @@ impl Test {
         self.done(&user, start(&task));
         self.done(&user, submit_test(id, &CONFIRMED));
         self.review(&task);
+        if self.states(id).ends_with("todo todo") {
+            self.write(&format!("{id}-4"), "docs-writer");
+        }
     }
 }
 
@@ -529,7 +536,7 @@ fn a_delivery_from_its_opening_to_its_push() {
         (refused.error, refused.message.as_str()),
         (
             Code::NotThrough,
-            "No issue is through and joined into next."
+            "No issue is through and joined into next, and in no delivery yet."
         )
     );
     test.through("T0001", 2);
@@ -572,14 +579,16 @@ fn a_delivery_from_its_opening_to_its_push() {
         ("B001", &json!(["T0002", "T0001"])),
         "in the order of the points"
     );
+    // An issue is in one of them.
     let refused = test.refused("pm", open(&["T0002"]));
     assert_eq!(
         (refused.error, refused.message.as_str()),
         (
-            Code::DeliveryOpen,
-            "B001 is under way since 09:01: push it or give it up first."
+            Code::CarriedAlready,
+            "T0002 is carried by B001: pm delivery remove B001 T0002 first."
         )
     );
+    assert_eq!(test.refused("pm", open(&[])).error, Code::NotThrough);
     // A third one, later.
     test.ready("T0003");
     test.done(
@@ -590,9 +599,9 @@ fn a_delivery_from_its_opening_to_its_push() {
         },
     );
     test.cases("B001");
-    let answer = test.done("pm", dispatch("B001-2"));
+    let answer = test.done("pm", dispatch("B001-3"));
     let tester = answer.more["user"].as_str().unwrap().to_owned();
-    test.done(&tester, start("B001-2"));
+    test.done(&tester, start("B001-3"));
     let refused = test.refused(&tester, submit_test("B001", &CONFIRMED[..2]));
     assert_eq!(
         (refused.error, refused.message.as_str()),
@@ -607,10 +616,16 @@ fn a_delivery_from_its_opening_to_its_push() {
         (refused.error, refused.message.as_str()),
         (
             Code::DeliveryUnfinished,
-            "B001 cannot be pushed: B001-2 it is in review."
+            "B001 cannot be pushed: B001-3 it is in review."
         )
     );
-    test.review("B001-2");
+    test.review("B001-3");
+    let refused = test.refused("pm", push("B001"));
+    assert_eq!(
+        refused.message,
+        "B001 cannot be pushed: B001-4 docscheck is todo."
+    );
+    test.write("B001-4", "docs-writer");
     let refused = test.refused(
         "pm",
         Request::PushDelivery {
@@ -674,7 +689,7 @@ fn a_delivery_from_its_opening_to_its_push() {
 }
 
 #[test]
-fn an_issue_done_after_nine_counts_in_the_next_sprint() {
+fn an_issue_pushed_after_nine_counts_where_its_tasks_were_done() {
     let mut test = Test::with_issue();
     test.at("2027-01-01 09:00");
     test.done("pm", goal("2027-01-01", "a", None));
@@ -697,12 +712,12 @@ fn an_issue_done_after_nine_counts_in_the_next_sprint() {
     assert_eq!(
         (
             &test.row("2027-01-01", "T0001")["outcome"],
-            &test.row("2027-01-02", "T0001")["outcome"]
+            &test.row("2027-01-01", "T0001")["delivery"],
+            &test.row("2027-01-02", "T0001")
         ),
-        (&json!("back"), &json!("done"))
+        (&json!("done"), &json!("B001"), &Value::Null)
     );
-    assert_eq!(test.row("2027-01-02", "T0001")["chosen"], "not");
-    // Opened again on the same day it is not done any more.
+    // Opened again it is work of no sprint; what was done that day stays so.
     test.done("human", give_back("T0001-3", None));
     assert_eq!(
         (
@@ -722,15 +737,15 @@ fn a_change_after_the_integration_test_makes_it_due_again() {
     test.done("pm", open(&[]));
     test.cases("B001");
     test.tested("B001");
-    assert_eq!(test.states("B001"), "done done");
+    assert_eq!(test.states("B001"), "done done done done todo");
     test.done("human", give_back("T0001-3", None));
     assert_eq!(
         (test.states("B001"), &test.item("T0001", &[])["state"]),
-        ("done todo".into(), &json!("doing"))
+        ("done done todo done todo".into(), &json!("doing"))
     );
     // The test is not handed over before the issue is through again.
-    test.done("pm", dispatch("B001-2"));
-    test.done("merge-a", start("B001-2"));
+    test.done("pm", dispatch("B001-3"));
+    test.done("merge-a", start("B001-3"));
     let refused = test.refused("merge-a", submit_test("B001", &CONFIRMED));
     assert_eq!(
         (refused.error, refused.message.as_str()),
@@ -742,7 +757,7 @@ fn a_change_after_the_integration_test_makes_it_due_again() {
     test.review("T0001-4");
     test.done("pm", state("T0001", IssueState::MergeQueue, None));
     // It was changed under the test, which begins again.
-    test.done("merge-a", start("B001-2"));
+    test.done("merge-a", start("B001-3"));
     assert_eq!(
         test.refused("merge-a", submit_test("B001", &CONFIRMED))
             .message,
@@ -756,10 +771,10 @@ fn a_change_after_the_integration_test_makes_it_due_again() {
         },
     );
     test.done("merge-a", submit_test("B001", &CONFIRMED));
-    test.review("B001-2");
+    test.review("B001-3");
     // One less is another tree; the cases stand.
     test.done("pm", take_out("B001", "T0002", "x_test"));
-    assert_eq!(test.states("B001"), "done todo");
+    assert_eq!(test.states("B001"), "done done todo done todo");
     test.tested("B001");
     // One more needs its cases. It was taken out red: it is joined again first.
     test.done(
@@ -776,12 +791,12 @@ fn a_change_after_the_integration_test_makes_it_due_again() {
             issue: "T0002".into(),
         },
     );
-    assert_eq!(test.states("B001"), "todo todo");
+    assert_eq!(test.states("B001"), "todo todo todo todo todo");
     // The cases were changed.
     test.cases("B001");
     test.tested("B001");
     test.done("human", give_back("B001-1", None));
-    assert_eq!(test.states("B001"), "returned todo");
+    assert_eq!(test.states("B001"), "returned todo todo todo todo");
 }
 
 /// The delivery which holds an issue is told what the PM does with it.
@@ -803,7 +818,7 @@ fn the_pm_takes_an_issue_of_a_delivery_back() {
     );
     assert_eq!(
         (&answer.more["delivery"], test.states("B001")),
-        (&json!("B001"), "done todo".into())
+        (&json!("B001"), "done done todo done todo".into())
     );
     test.write("T0001-3", "runtime-engineer");
     test.review("T0001-3");
@@ -824,7 +839,7 @@ fn the_pm_takes_an_issue_of_a_delivery_back() {
     );
     assert_eq!(
         (&answer.more["delivery"], test.states("B001")),
-        (&json!("B001"), "done todo".into())
+        (&json!("B001"), "done done todo done todo".into())
     );
     assert!(
         test.refused("pm", push("B001"))
@@ -864,17 +879,81 @@ fn the_pm_leaves_out_nothing_of_a_delivery() {
         task: format!("B001-{n}"),
         why: "a".into(),
     };
-    for n in [1, 2] {
+    for n in 1..5 {
         assert_eq!(test.refused("pm", skip(n)).error, Code::NotAllowed);
     }
     assert_eq!(
         test.refused("pm", push("B001")).error,
         Code::DeliveryUnfinished
     );
-    for n in [1, 2] {
+    for n in 1..5 {
         test.done("human", skip(n));
     }
+    // The push is no work of anybody: it is done by the push.
+    let words = "B001-5 push is done by the push itself: pm delivery push B001 (or give-up).";
+    for refused in [
+        test.refused("human", skip(5)),
+        test.refused("pm", dispatch("B001-5")),
+    ] {
+        assert_eq!(
+            (refused.error, refused.message.as_str()),
+            (Code::BadTransition, words)
+        );
+    }
     test.done("pm", push("B001"));
+    assert!(test.states("B001").ends_with(" done"));
+}
+
+/// 308 in its full test, while the cases of 309 are written; one at a time in the full test.
+#[test]
+fn several_deliveries_are_under_way() {
+    let mut test = Test::new();
+    (0..2).for_each(|_| drop(test.add_issue(json!({}))));
+    for (issue, delivery) in [("T0001", "B001"), ("T0002", "B002")] {
+        test.ready(issue);
+        assert_eq!(test.done("pm", open(&[])).id, delivery);
+        test.cases(delivery);
+    }
+    let who = |test: &mut Test, task: &str| {
+        let answer = test.done("pm", dispatch(task));
+        answer.more["user"].as_str().unwrap().to_owned()
+    };
+    // The docs are looked at beside the test, after the merge.
+    let tester = who(&mut test, "B001-3");
+    let of_docs = test.lines().into_iter().find(|l| l.contains("B001-4"));
+    let of_docs = of_docs.unwrap();
+    assert!(of_docs.starts_with("NOBODY B001-4: "), "{of_docs}");
+    test.done(&tester, start("B001-3"));
+    // The PM may do it as well, and is sent nowhere.
+    assert_eq!(
+        test.refused("pm", dispatch("B001-4")).message,
+        "Name the role for the author of B001-4 docscheck: docs-writer, merge-tester."
+    );
+    for wanted in [dispatch_as("B001-4", "pm"), dispatch_to("B001-4", "pm")] {
+        assert_eq!(
+            test.refused("pm", wanted).message,
+            "pm works in its own session and is not dispatched."
+        );
+    }
+    test.write("B001-4", "docs-writer");
+    assert_eq!(test.states("B001"), "done done doing done todo");
+    let refused = test.refused("pm", dispatch("B002-3"));
+    assert_eq!(refused.error, Code::DeliveryOpen);
+    let words = "B001-3 is under way since ";
+    assert!(refused.message.starts_with(words), "{}", refused.message);
+    test.write("B002-4", "docs-writer");
+    // A change in the issue of one is no matter of the other.
+    test.done(&tester, submit_test("B001", &CONFIRMED));
+    test.review("B001-3");
+    test.tested("B002");
+    test.done("human", give_back("T0002-3", None));
+    assert_eq!(test.states("B001"), "done done done done todo");
+    assert_eq!(test.states("B002"), "done done todo done todo");
+    test.done("pm", push("B001"));
+    // An earlier task which is opened again takes the docs along when these build on it.
+    test.done("human", give_back("B002-2", None));
+    assert_eq!(test.states("B002"), "done returned todo todo todo");
+    test.tables();
 }
 
 /// The test begins again when an issue changes under it; who is at it stays.
@@ -886,19 +965,19 @@ fn a_test_under_way_begins_again_when_an_issue_changes() {
     test.ready("T0002");
     test.done("pm", open(&[]));
     test.cases("B001");
-    test.done("pm", dispatch("B001-2"));
-    test.done("merge-a", start("B001-2"));
+    test.done("pm", dispatch("B001-3"));
+    test.done("merge-a", start("B001-3"));
     test.done("pm", take_out("B001", "T0002", "x_test"));
     assert_eq!(
         (test.states("B001"), &test.team("merge-a")["task"]),
-        ("done todo".into(), &json!("B001-2"))
+        ("done done todo todo todo".into(), &json!("B001-3"))
     );
     assert_eq!(
         test.refused("merge-a", submit_test("B001", &CONFIRMED))
             .error,
         Code::BadTransition
     );
-    test.done("merge-a", start("B001-2"));
+    test.done("merge-a", start("B001-3"));
     test.done("merge-a", submit_test("B001", &CONFIRMED));
 }
 
@@ -910,30 +989,30 @@ fn a_red_integration_test_goes_back_to_the_issues_at_fault() {
     test.ready("T0002");
     test.done("pm", open(&[]));
     test.cases("B001");
-    test.done("pm", dispatch("B001-2"));
-    test.done("merge-a", start("B001-2"));
+    test.done("pm", dispatch("B001-3"));
+    test.done("merge-a", start("B001-3"));
     test.done("merge-a", submit_test("B001", &CONFIRMED));
-    let reviewer = test.done("pm", dispatch("B001-2")).more["user"]
+    let reviewer = test.done("pm", dispatch("B001-3")).more["user"]
         .as_str()
         .unwrap()
         .to_owned();
     assert_eq!(
-        test.refused(&reviewer, give_back("B001-2", None)).error,
+        test.refused(&reviewer, give_back("B001-3", None)).error,
         Code::FaultMissing
     );
     assert_eq!(
-        test.refused(&reviewer, give_back("B001-2", Some("T0009:code")))
+        test.refused(&reviewer, give_back("B001-3", Some("T0009:code")))
             .message,
         "T0009:code is no fault: name issues of B001 with design or code, or join."
     );
     let answer = test.done(
         &reviewer,
-        give_back("B001-2", Some("T0001:code T0002:design join")),
+        give_back("B001-3", Some("T0001:code T0002:design join")),
     );
     assert_eq!(
         answer.more["reopened"],
         json!([
-            "B001-2", "T0001-3", "T0001-4", "T0002-2", "T0002-3", "T0002-4"
+            "B001-3", "T0001-3", "T0001-4", "T0002-2", "T0002-3", "T0002-4"
         ])
     );
     assert_eq!(
@@ -943,7 +1022,7 @@ fn a_red_integration_test_goes_back_to_the_issues_at_fault() {
             test.states("T0002")
         ),
         (
-            "done returned".into(),
+            "done done returned todo todo".into(),
             "done done returned todo".into(),
             "done returned todo todo".into()
         )
@@ -953,7 +1032,7 @@ fn a_red_integration_test_goes_back_to_the_issues_at_fault() {
             &test.team("merge-a")["task"],
             &test.team("merge-a")["state"]
         ),
-        (&json!("B001-2"), &json!("working")),
+        (&json!("B001-3"), &json!("working")),
         "it goes on with the test"
     );
     let review = test.item("T0001-3", &["reviews"])["reviews"]
@@ -963,7 +1042,7 @@ fn a_red_integration_test_goes_back_to_the_issues_at_fault() {
         .unwrap()["text"]
         .clone();
     assert_eq!(review, "integration test of B001: row 3 is wrong");
-    let fault = test.item("B001-2", &["reviews"])["reviews"]
+    let fault = test.item("B001-3", &["reviews"])["reviews"]
         .as_array()
         .unwrap()
         .last()
@@ -1068,10 +1147,11 @@ fn who_wrote_an_issue_of_a_delivery_does_not_review_its_test() {
         )
     );
     test.done("design-a", pass("B001-1"));
-    test.done("pm", dispatch("B001-2"));
-    test.done("merge-a", start("B001-2"));
+    test.write("B001-2", "merge-tester");
+    test.done("pm", dispatch("B001-3"));
+    test.done("merge-a", start("B001-3"));
     test.done("merge-a", submit_test("B001", &CONFIRMED));
-    let refused = test.refused("pm", dispatch_to("B001-2", "runtime-a"));
+    let refused = test.refused("pm", dispatch_to("B001-3", "runtime-a"));
     assert_eq!(
         (refused.error, refused.message.as_str()),
         (
@@ -1080,7 +1160,7 @@ fn who_wrote_an_issue_of_a_delivery_does_not_review_its_test() {
         )
     );
     assert_eq!(
-        test.done("pm", dispatch("B001-2")).more["user"],
+        test.done("pm", dispatch("B001-3")).more["user"],
         "runtime-b"
     );
 }

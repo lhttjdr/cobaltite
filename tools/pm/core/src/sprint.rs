@@ -322,12 +322,14 @@ pub(crate) fn clock(tx: &mut Tx<'_>, roles: &Roles) -> Result<Done> {
         end(tx, roles, &sprint, "closed")?;
         last = Some(text(&row, "id").to_owned());
     }
+    // By its day: one which was begun by hand, before that, begins none for the day before it.
+    let today = day_of(tx, tx.now)?;
     let begun = tx.query(
-        "SELECT 1 AS x FROM sprint WHERE \"from\" <= ?1 LIMIT 1",
-        &[&tx.now],
+        "SELECT 1 AS x FROM sprint WHERE item <= ?1 LIMIT 1",
+        &[&today],
     )?;
-    if !begun.is_empty() {
-        let today = day_of(tx, tx.now)?;
+    // One which was begun by hand goes on.
+    if !begun.is_empty() && running(tx)?.is_none() {
         if tx.row("item", json!({ "id": today }))?.is_none() {
             add(tx, &today, None)?;
         }
@@ -358,6 +360,29 @@ fn begin(tx: &mut Tx<'_>, day: &str) -> Result<()> {
     Ok(())
 }
 
+/// Is every task of an issue done or left out, so that it is 完成 on the board, also before its push?
+pub(crate) fn is_through(tx: &Tx<'_>, issue: &str) -> Result<bool> {
+    let sql = "SELECT count(*) AS n, sum(state = 'done') AS done, sum(state IN ('done', 'skipped', 'unrecorded')) AS over
+        FROM item WHERE parent = ?1 AND kind = 'task'";
+    let tasks = tx.query(sql, &[&issue])?.pop().unwrap_or_default();
+    let number = |name: &str| tasks[name].as_i64().unwrap_or(0);
+    if number("done") == 0 || number("over") < number("n") {
+        return Ok(false);
+    }
+    if crate::workflow::Workflows::of(tx.connection())?.done_before_push {
+        return Ok(true);
+    }
+    let place = crate::work::Place::of_owner(tx, issue)?;
+    Ok(place.template.finish == crate::templates::Finish::Direct)
+}
+
+/// Taken out of a delivery with its red, and not joined again: it waits for its repair, whatever its tasks say.
+fn is_red(tx: &Tx<'_>, issue: &str) -> Result<bool> {
+    let sql = "SELECT 1 AS x FROM delivery_issue d JOIN issue i ON i.item = d.issue
+        WHERE d.issue = ?1 AND d.outcome = 'taken_out' AND d.red <> '' AND d.repeat <> '' AND i.joined_commit IS NULL";
+    Ok(!tx.query(sql, &[&issue])?.is_empty())
+}
+
 /// What is not done goes back to the backlog: a change of place, not of state.
 fn end(tx: &mut Tx<'_>, roles: &Roles, sprint: &Fields, state: &str) -> Result<()> {
     let day = text(sprint, "id").to_owned();
@@ -366,6 +391,12 @@ fn end(tx: &mut Tx<'_>, roles: &Roles, sprint: &Fields, state: &str) -> Result<(
         &[&day],
     )? {
         let issue = text(&row, "issue");
+        if is_through(tx, issue)? && !is_red(tx, issue)? {
+            // 完成, 未推送: it was done here, and stays here until the push.
+            let key = json!({ "sprint": day, "issue": issue });
+            tx.update("sprint_issue", key, json!({ "outcome": "done" }))?;
+            continue;
+        }
         let (red, cause) = last_red(tx, issue)?;
         tx.update(
             "sprint_issue",
@@ -436,10 +467,21 @@ pub(crate) fn finished(
             key,
             json!({ "outcome": outcome, "delivery": delivery }),
         )?;
-    } else if outcome == "done" {
+    } else if outcome == "done" && !was_done(tx, issue, delivery)? {
         tx.insert("sprint_issue", json!({ "sprint": day, "issue": issue, "chosen": "not", "outcome": outcome, "delivery": delivery }))?;
     }
     Ok(())
+}
+
+/// It counts in the sprint in which its tasks were done, not once more in that of its push: that one is told there.
+fn was_done(tx: &mut Tx<'_>, issue: &str, delivery: Option<&str>) -> Result<bool> {
+    let sql = "SELECT t.sprint FROM sprint_issue t JOIN issue i ON i.item = t.issue WHERE t.issue = ?1 AND t.outcome = 'done' AND i.sprint = t.sprint";
+    let Some(row) = tx.query(sql, &[&issue])?.pop() else {
+        return Ok(false);
+    };
+    let key = json!({ "sprint": row["sprint"], "issue": issue });
+    tx.update("sprint_issue", key, json!({ "delivery": delivery }))?;
+    Ok(true)
 }
 
 /// A finished issue goes on: in the running sprint it is not done any more.
@@ -509,4 +551,72 @@ pub(crate) fn mirror(
         }
     }
     Ok(changed)
+}
+
+fn told(code: Code, message: String) -> Refusal {
+    Refusal::new(code, message)
+}
+
+/// 开始 Sprint: what the clock does at 09:00, at most a day before it.
+pub(crate) fn start_by_hand(tx: &mut Tx<'_>, day: &str) -> Result<Done> {
+    let no = |words: String| told(Code::BadTransition, words);
+    if tx.row("item", json!({ "id": day }))?.is_none() {
+        return Err(told(
+            Code::SprintScope,
+            format!("Sprint {day} 还没有事项，不能开始。"),
+        ));
+    }
+    let sprint = the_sprint(tx, day)?;
+    match text(&sprint, "state") {
+        "planned" => {}
+        "active" => return Ok(of_item(day, None)),
+        _ => return Err(no(format!("Sprint {day} 已经结束，不能再开始。"))),
+    }
+    if let Some(other) = running(tx)? {
+        return Err(no(format!("Sprint {other} 还在进行，先结束它。")));
+    }
+    let from = sprint["from"].as_i64().unwrap_or(0);
+    // A later one would keep those of the days before it from beginning.
+    if from - tx.now > 24 * 3600 {
+        return Err(no(format!("Sprint {day} 最早可以提前一天开始。")));
+    }
+    let open = "SELECT 1 AS x FROM sprint_issue t JOIN item i ON i.id = t.issue WHERE t.sprint = ?1 AND t.outcome IS NULL AND i.state NOT IN ('done', 'dropped')";
+    if tx.query(open, &[&day])?.is_empty() {
+        return Err(told(
+            Code::SprintScope,
+            format!("Sprint {day} 还没有事项，不能开始。"),
+        ));
+    }
+    begin(tx, day)?;
+    if from > tx.now {
+        tx.set_item(day, json!({ "from": tx.now }))?;
+    }
+    Ok(of_item(day, None))
+}
+
+/// 结束 Sprint: what the clock does at 09:00, earlier; and whether the goal was reached.
+pub(crate) fn end_by_hand(
+    tx: &mut Tx<'_>,
+    roles: &Roles,
+    day: &str,
+    reached: bool,
+    why: Option<&str>,
+) -> Result<Done> {
+    let why = why.filter(|w| !w.trim().is_empty());
+    if running(tx)?.as_deref() != Some(day) {
+        return Err(told(
+            Code::BadTransition,
+            format!("Sprint {day} 没有在进行，不能结束。"),
+        ));
+    }
+    let sprint = the_sprint(tx, day)?;
+    end(tx, roles, &sprint, "closed")?;
+    tx.set_item(
+        day,
+        json!({ "reached": reached, "reason": why, "to": tx.now }),
+    )?;
+    Ok(Done {
+        reason: why.map(Into::into),
+        ..of_item(day, None)
+    })
 }

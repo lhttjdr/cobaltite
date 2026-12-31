@@ -5,7 +5,7 @@
 # not_waive: rules from which this set exempts nobody.
 
 [set.human]
-all = ["machines", "create", "state", "assign", "plan", "cancel_sprint", "verdict", "return_earlier", "write", "comment", "mark", "first", "waive", "load"]
+all = ["machines", "create", "state", "assign", "plan", "cancel_sprint", "submit", "verdict", "return_earlier", "write", "comment", "mark", "first", "waive", "load"]
 
 [set.system]
 all = ["assign", "load", "machines"]

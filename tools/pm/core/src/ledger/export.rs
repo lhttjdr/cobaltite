@@ -527,7 +527,9 @@ impl Writer<'_> {
         if mine.iter().any(|c| {
             text(c, "fields").contains("\"table\":\"task\"")
                 || text(c, "fields").contains("\"key\":{\"id\":\"")
-                    && text(c, "items").contains(&format!(" {id}."))
+                    && text(c, "items")
+                        .split_whitespace()
+                        .any(|i| i != id && owner_of(i) == id)
         }) && !issue["template_version"].is_null()
         {
             set.push((

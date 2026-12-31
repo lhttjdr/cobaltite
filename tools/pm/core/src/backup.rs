@@ -152,6 +152,8 @@ fn highest(words: &str, found: &mut BTreeMap<char, i64>) {
 pub fn restore(backup: &Path, database: &Path, repository: &Path, now: &str) -> Result<Restored> {
     let _lock = lock(database)?;
     let last_change = check(backup)?;
+    // Before anything is moved: one which this program cannot open would take the place of a good one.
+    crate::schema::fits(backup)?;
     let mut floor: BTreeMap<char, i64> = BTreeMap::new();
     let ids = "SELECT id FROM item WHERE kind IN ('issue', 'delivery') UNION SELECT id FROM run";
     let ledger = repository.join(".claude/ledger");
@@ -280,6 +282,27 @@ pub fn restore(backup: &Path, database: &Path, repository: &Path, now: &str) -> 
 }
 
 const FLOOR: &str = "numbers-above";
+
+/// From now on the numbers of a kind of id go on above this one.
+pub(crate) fn raise(tx: &mut Tx<'_>, kind: char, above: i64) -> Result<()> {
+    let floor = tx.query(
+        "SELECT text FROM setting WHERE name = ?1 ORDER BY version DESC LIMIT 1",
+        &[&FLOOR],
+    )?;
+    let floor: Option<Value> = floor
+        .first()
+        .and_then(|r| serde_json::from_str(text(r, "text")).ok());
+    let mut floor = floor.unwrap_or_else(|| json!({}));
+    if floor[kind.to_string()].as_i64().unwrap_or(0) < above {
+        floor[kind.to_string()] = json!(above);
+        let server = pm_api::Actor {
+            user: "server".into(),
+            run: None,
+        };
+        crate::requests::keep_version(tx, &server, "setting", FLOOR, &floor.to_string())?;
+    }
+    Ok(())
+}
 
 /// The next number of a kind of id: above the highest here, and above those given after a backup that was restored.
 pub(crate) fn next_id(tx: &Tx<'_>, kind: char, highest: &str) -> Result<i64> {

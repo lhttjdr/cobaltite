@@ -4,7 +4,8 @@
 //! issues and tasks, with the states of `workflow.toml`, is worked out here. What the files do not say is a notice, never a guess.
 
 use crate::agents::{Agents, AtWork};
-use crate::facts::{Facts, Unknown, is_being_joined, told};
+use crate::change::shown;
+use crate::facts::{Facts, is_being_joined, of_the_pm, told};
 use crate::names::{owner_of, parts_of};
 use crate::points;
 use crate::rows::{Fields, query};
@@ -25,15 +26,6 @@ const QUIET: i64 = 30 * 60;
 const GONE: i64 = 120 * 60;
 /// An agent which ended longer ago says nothing about the work of now.
 const LONG_AGO: i64 = 14 * DAY;
-/// The kinds of a delivery, by their numbers. `gates.tsv` has lines only for two of them.
-pub(crate) const OF_DELIVERY: [(&str, &str); 5] = [
-    ("itdesign", "集成用例"),
-    ("merge", "合并"),
-    ("it", "集成测试"),
-    ("docscheck", "文档检查"),
-    ("push", "推送"),
-];
-
 /// 大目标: `epics.toml`.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -96,6 +88,7 @@ pub(crate) fn named(id: &str, label: &str) -> Named {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Whole {
     pub id: String,
+    pub version: Option<i64>,
     pub kind: String,
     /// A push ends it.
     pub by_push: bool,
@@ -171,6 +164,8 @@ pub(crate) struct Desk<'r> {
     pub templates: HashMap<(String, i64), Template>,
     pub roles: HashMap<String, String>,
     working: Vec<AtWork>,
+    /// Who has which task, when this service rules.
+    assigned: HashMap<(String, String), Fields>,
     pub facts: Facts,
     /// Issue -> its type and the version of it.
     types: HashMap<String, (String, i64)>,
@@ -217,6 +212,11 @@ impl<'r> Desk<'r> {
             mirror,
             templates,
             roles,
+            assigned: if mirror {
+                HashMap::new()
+            } else {
+                crate::change::assigned(reader.connection())?
+            },
             working: around.agents.since(around.now - LONG_AGO),
             reader,
             around,
@@ -230,7 +230,7 @@ impl<'r> Desk<'r> {
                 .collect(),
         };
         if mirror {
-            desk.facts = reader.facts(desk.newest("delivery"))?;
+            desk.facts = reader.facts()?;
         }
         Ok(desk)
     }
@@ -294,7 +294,7 @@ impl<'r> Desk<'r> {
         let lines = self.lines()?;
         let mut steps: HashMap<String, Vec<Fields>> = HashMap::new();
         for row in self.rows(
-            "SELECT i.id, i.state, i.parent, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
+            "SELECT i.id, i.version, i.state, i.parent, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
             &[],
         )? {
             let owner = text(&row, "parent").to_owned();
@@ -331,6 +331,7 @@ impl<'r> Desk<'r> {
             .enumerate()
             .map(|(n, p)| (p.id, (n, p.points)))
             .collect();
+        let flags = crate::change::open_flags(self.reader.connection())?;
         let mut found = Vec::new();
         for row in rows {
             let id = text(&row, "id").to_owned();
@@ -361,17 +362,26 @@ impl<'r> Desk<'r> {
                 sprint: word(&row, "sprint"),
                 came_from: back.get(&id).cloned(),
                 id: id.clone(),
+                version: number(&row, "version"),
                 ..Whole::default()
             };
             let own = lines.get(&id).map(Vec::as_slice).unwrap_or_default();
             if whole.file == "blocked" {
                 whole.flag = Some(self.flag(&id, &row)?);
             }
+            if let Some(flag) = flags.get(&id) {
+                whole.flag = Some(Flag {
+                    of_issue: true,
+                    ..flag.clone()
+                });
+            }
             for step in steps.remove(&id).unwrap_or_default() {
                 let definition = template.and_then(|t| t.task(text(&step, "key")));
-                let task = self.task(&step, definition, own, &mut whole);
+                let mut task = self.task(&step, definition, own, &mut whole);
+                task.flag = flags.get(text(&step, "id")).cloned();
                 whole.tasks.push(task);
             }
+            self.by_the_word(&mut whole, own);
             if let Some(template) = template {
                 self.begun(&mut whole, template, own, &lines, &turns);
                 self.holders(&mut whole, template);
@@ -482,6 +492,7 @@ impl<'r> Desk<'r> {
         let handed = mine.iter().rev().find(|l| l.verb == "submit");
         TaskRow {
             id: id.to_owned(),
+            version: number(step, "version"),
             kind: named(key, label),
             state: state.clone(),
             category: self.category(state),
@@ -506,6 +517,25 @@ impl<'r> Desk<'r> {
         !agent.finished && self.around.now - agent.seen < GONE
     }
 
+    /// The PM says that it waits for the merge, and `gates.tsv` has no pass of it at all: it went another way, with the work of
+    /// another issue or as a tool. The word of the PM counts, and is told.
+    fn by_the_word(&self, whole: &mut Whole, own: &[Line]) {
+        if !self.mirror || whole.file != "merge-queue" || own.iter().any(|l| l.verb == "pass") {
+            return;
+        }
+        for task in whole.tasks.iter_mut().filter(|t| is_open(t)) {
+            let pass = &self.flows.for_kind(&task.kind.id).gates.pass;
+            task.state.clone_from(pass);
+            task.category = self.category(pass);
+            task.source = Source::None;
+        }
+        whole.notices.push(Notice {
+            item: whole.id.clone(),
+            code: NoticeCode::NoPass,
+            text: "文件写着等待合并，没有任何通过的记录：按文件算完成".into(),
+        });
+    }
+
     /// What an agent began and no line has yet: the conditions of DESIGN.md, 11.1.
     fn begun(
         &self,
@@ -515,13 +545,15 @@ impl<'r> Desk<'r> {
         all: &HashMap<String, Vec<Line>>,
         turns: &HashMap<String, Vec<String>>,
     ) {
-        if !self.mirror || !matches!(whole.file.as_str(), "todo" | "doing") {
+        if !self.mirror || !matches!(whole.file.as_str(), "todo" | "doing" | "blocked") {
             return;
         }
         let last_line = own.iter().map(|l| l.at).max().unwrap_or(0);
         for agent in &self.working {
-            // One which ended counts when it worked after the last line, and the file says that the issue is in work.
-            let ended = whole.file == "doing" && agent.seen >= last_line + 60;
+            // One which ended counts when it worked after the last line, and the file says that the issue is in work, or was and is
+            // paused.
+            let in_work = matches!(whole.file.as_str(), "doing" | "blocked");
+            let ended = in_work && agent.seen >= last_line + 60;
             if !agent.issues.contains(&whole.id) || !(self.at_work(agent) || ended) {
                 continue;
             }
@@ -541,8 +573,7 @@ impl<'r> Desk<'r> {
                 })
             };
             // Of several issues the first which it has not handed over; when the file says that this one is in work, it is.
-            if whole.file != "doing" && agent.issues.iter().find(|i| !handed(i)) != Some(&whole.id)
-            {
+            if !in_work && agent.issues.iter().find(|i| !handed(i)) != Some(&whole.id) {
                 continue;
             }
             let judged = |l: &Line| l.verb != "submit" && l.role == agent.role && l.at >= since;
@@ -587,6 +618,29 @@ impl<'r> Desk<'r> {
         }
     }
 
+    /// Whoever has the assignment, with its agent when one is known.
+    fn has_it(&self, task: &TaskRow) -> Option<Holder> {
+        let duty = if task.category == Category::Review {
+            "reviewer"
+        } else {
+            "author"
+        };
+        let row = self.assigned.get(&(task.id.clone(), duty.to_owned()))?;
+        let agent = word(row, "agent_id");
+        let at_work = self
+            .working
+            .iter()
+            .find(|a| Some(&a.agent) == agent.as_ref());
+        Some(Holder {
+            user: word(row, "name"),
+            role: text(row, "role").into(),
+            role_label: self.role(text(row, "role")).label,
+            alive: at_work.is_some_and(|a| self.around.now - a.seen < QUIET),
+            seen: at_work.map(|a| a.seen),
+            agent,
+        })
+    }
+
     /// Who is at the tasks in work now.
     fn holders(&self, whole: &mut Whole, template: &Template) {
         for task in &mut whole.tasks {
@@ -598,6 +652,10 @@ impl<'r> Desk<'r> {
                 Category::Doing => &step.author,
                 _ => continue,
             };
+            if !self.mirror {
+                task.holder = self.has_it(task);
+                continue;
+            }
             let is_it = |a: &&AtWork| {
                 self.at_work(a) && roles.contains(&a.role) && a.issues.contains(&whole.id)
             };
@@ -641,7 +699,7 @@ impl<'r> Desk<'r> {
         }
         // The flag of an issue shows on each of its tasks which is not done.
         for task in whole.tasks.iter_mut().filter(|t| is_open(t)) {
-            task.flag.clone_from(&whole.flag);
+            task.flag = task.flag.take().or_else(|| whole.flag.clone());
         }
     }
 
@@ -698,32 +756,35 @@ impl<'r> Desk<'r> {
     pub fn deliveries(&self, among: Option<&[&str]>, since: i64) -> Result<Vec<Whole>> {
         let wanted = |id: &str, open: bool| among.map_or(open, |a| a.contains(&id));
         let lines = self.lines()?;
+        let flags = crate::change::open_flags(self.reader.connection())?;
         let mut found = Vec::new();
-        let sql = "SELECT i.id, i.state, d.pushed FROM item i JOIN delivery d ON d.item = i.id";
+        let sql = "SELECT i.id, i.version, i.state, d.pushed FROM item i JOIN delivery d ON d.item = i.id";
         for row in self.rows(sql, &[])? {
             let (id, state) = (text(&row, "id"), text(&row, "state"));
             let pushed = number(&row, "pushed").filter(|_| state == "pushed");
             if !wanted(id, state == "open" || pushed.is_some_and(|at| at > since)) {
                 continue;
             }
-            let known = Unknown {
-                steps: self.rows("SELECT i.id, i.state, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1", &[&id])?,
-                lines: lines.get(id).cloned().unwrap_or_default(),
-            };
-            found.push(self.delivery(id, state, pushed, &known));
-        }
-        for (id, known) in &self.facts.unknown {
-            if wanted(id, true) {
-                found.push(self.delivery(id, "open", None, known));
-            }
+            let steps = self.rows("SELECT i.id, i.version, i.state, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1 ORDER BY i.position", &[&id])?;
+            let own = lines.get(id).map(Vec::as_slice).unwrap_or_default();
+            let mut whole = self.delivery(id, state, pushed, &steps, own, &flags);
+            whole.version = number(&row, "version");
+            found.push(whole);
         }
         found.sort_by_key(|w| (w.id.len(), w.id.clone()));
         Ok(found)
     }
 
-    /// Five tasks, of which `gates.tsv` has lines for two; of the others the PM writes some.
-    fn delivery(&self, id: &str, state: &str, pushed: Option<i64>, known: &Unknown) -> Whole {
-        let own = known.lines.as_slice();
+    /// As long as the files rule, `gates.tsv` has lines for two of its tasks; of the others the PM writes some.
+    fn delivery(
+        &self,
+        id: &str,
+        state: &str,
+        pushed: Option<i64>,
+        steps: &[Fields],
+        own: &[Line],
+        flags: &HashMap<String, Flag>,
+    ) -> Whole {
         let mut whole = Whole {
             kind: "delivery".into(),
             by_push: true,
@@ -740,14 +801,15 @@ impl<'r> Desk<'r> {
             id: id.into(),
             ..Whole::default()
         };
-        let step_of = |key: &str| known.steps.iter().find(|s| text(s, "key") == key);
-        let tested = step_of("it").is_some_and(|it| {
+        let template = self.newest("delivery");
+        let of_test = steps.iter().find(|s| text(s, "key") == "it");
+        let tested = of_test.is_some_and(|it| {
             own.iter()
                 .any(|l| l.verb == "submit" && l.step == text(it, "id"))
         });
         let path = self.around.ledger.join(format!("it/{id}.md"));
         let file = if self.mirror && state == "open" {
-            std::fs::read_to_string(path).unwrap_or_default()
+            std::fs::read_to_string(&path).unwrap_or_default()
         } else {
             String::new()
         };
@@ -759,46 +821,27 @@ impl<'r> Desk<'r> {
                 text: format!("it/{id}.md 的 ## Tasks 里有一行看不懂：{line}"),
             });
         }
-        for (n, (key, label)) in (1..).zip(OF_DELIVERY) {
+        for step in steps {
+            let key = text(step, "key");
+            let definition = template.and_then(|t| t.task(key));
             let gates = &self.flows.for_kind(key).gates;
-            let mut task = match step_of(key) {
-                Some(step) => self.task(step, None, own, &mut whole),
-                None => TaskRow {
-                    state: self.flows.for_kind(key).start.clone(),
-                    ..TaskRow::default()
-                },
-            };
-            task.id = format!("{id}-{n}");
-            task.kind = named(key, label);
-            let said = told
-                .iter()
-                .rev()
-                .find(|t| t.kind == key && task.since.is_none_or(|at| t.at >= at));
+            let mut task = self.task(step, definition, own, &mut whole);
+            let label = task.kind.label.clone();
+            let joined = || self.mirror && is_being_joined(self.around.repository, id);
+            let said = of_the_pm(&told, key, task.since, tested, joined);
             if state == "pushed" {
                 task.state.clone_from(&gates.pass);
                 task.source = Source::Pushed;
                 task.since = task.since.or(pushed);
-            } else if let Some(said) = said {
-                task.state.clone_from(match said.word.as_str() {
-                    "done" => &gates.pass,
-                    "back" => &gates.r#return,
-                    _ => &gates.begun,
-                });
+            } else if let Some((row, line)) = said {
+                task.state = shown(self.flows.for_kind(key), row).to_owned();
                 task.source = Source::Gates;
-                task.since = Some(said.at);
-                task.handed_over_by = said
-                    .role
-                    .as_ref()
-                    .filter(|_| said.word == "done")
-                    .map(|r| self.role(r))
-                    .or(task.handed_over_by);
-            } else if key == "merge" && tested {
-                task.state.clone_from(&gates.pass);
-                task.source = Source::Gates;
-            } else if key == "merge" && self.mirror && is_being_joined(self.around.repository, id) {
-                task.state.clone_from(&gates.begun);
-                task.source = Source::Gates;
-            } else if matches!(key, "merge" | "docscheck") {
+                if let Some(line) = line {
+                    task.since = Some(line.at);
+                    let by = line.role.as_ref().filter(|_| row == "done");
+                    task.handed_over_by = by.map(|r| self.role(r)).or(task.handed_over_by);
+                }
+            } else if self.mirror && matches!(key, "merge" | "docscheck") {
                 whole.notices.push(Notice {
                     item: task.id.clone(),
                     code: NoticeCode::NotRecorded,
@@ -806,9 +849,20 @@ impl<'r> Desk<'r> {
                 });
             }
             task.category = self.category(&task.state);
+            task.flag = flags.get(&task.id).cloned();
             whole.tasks.push(task);
         }
-        if let Some(template) = self.newest("delivery") {
+        if state == "pushed" {
+            // The push is the pass of all of them.
+            whole.notices.retain(|n| n.code != NoticeCode::NoPass);
+        }
+        if let Some(flag) = flags.get(id) {
+            whole.flag = Some(Flag {
+                of_issue: true,
+                ..flag.clone()
+            });
+        }
+        if let Some(template) = template {
             self.holders(&mut whole, template);
         }
         self.worked_out(&mut whole, pushed);

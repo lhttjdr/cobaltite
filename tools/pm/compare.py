@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """compare.py <pm-server> <database> [<repository>] [-- more words for pm-server]: the ledger of files against the database.
 
-Follows the ledger once, then puts side by side what its scripts say and what the service says: tasks by state and
-priority, the gates of each open task (gate.py), points and order (score.py), the counts of work (gate.py list), and the lines of wake.py. Each difference
+Follows the ledger once, then puts side by side what its scripts say and what the service says: issues by state and
+priority, the gates of each open issue (gate.py), points and order (score.py), the counts of work (gate.py list), and the lines of wake.py. Each difference
 is printed with its cause when the design names one, and as UNEXPLAINED when not. Reads only; ends with 1 when something
 is unexplained. When the ledger changes meanwhile, it begins again.
 
@@ -49,18 +49,29 @@ def script(ledger, name, *words, change=lambda source: source, given=()):
 
 
 def heads(ledger):
-    tasks = {}
+    issues = {}
     for path in glob.glob(f"{ledger}/tasks/T*-*.md") + glob.glob(f"{ledger}/tasks/done/T*-*.md"):
         head = open(path, encoding="utf8", errors="replace").read().split("\n---\n")[0]
         get = lambda name, head=head: (re.findall(rf"^{name}:[ \t]*(.*)$", head, re.M) or [""])[-1].strip()
-        tasks[re.match(r"T\d+", os.path.basename(path))[0]] = {"get": get, "done": "/done/" in path}
-    return tasks
+        issues[re.match(r"T\d+", os.path.basename(path))[0]] = {"get": get, "done": "/done/" in path}
+    return issues
+
+
+def of_the_service(db):
+    """Issue -> state, priority, type; issue -> kind of each task -> its gate; (issue, kind) -> returns."""
+    rows = {r[0]: r[1:] for r in db.execute("SELECT i.id, i.state, t.priority, t.template FROM item i JOIN issue t ON t.item = i.id")}
+    tasks, returns = collections.defaultdict(dict), collections.Counter()
+    for item, key, state in db.execute("SELECT i.parent, t.key, i.state FROM item i JOIN task t ON t.item = i.id"):
+        tasks[item][key] = GATE_WORDS.get(state, state)
+    for item, key in db.execute("SELECT i.parent, t.key FROM review r JOIN item i ON i.id = r.item JOIN task t ON t.item = i.id WHERE r.verdict = 'return' AND r.kind = 'task'"):
+        returns[item, key] += 1
+    return rows, tasks, returns
 
 
 def compare(ledger, db, figures):
     db = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     files, counts = heads(ledger), {}
-    rows = {r[0]: r[1:] for r in db.execute("SELECT i.id, i.state, t.priority, t.template FROM item i JOIN task t ON t.item = i.id")}
+    rows, tasks, returns = of_the_service(db)
     for of, name in ((1, "state"), (2, "priority")):
         word = lambda t: STATES.get(t["get"]("state"), t["get"]("state")) if name == "state" else (lambda p: PRIORITIES.get(p, p))((t["get"]("priority").split() or [""])[0])
         a = collections.Counter(word(t) for t in files.values())
@@ -71,29 +82,24 @@ def compare(ledger, db, figures):
     for of in sorted(set(files) ^ set(rows)):
         differ("task", of, of in files, of in rows)
 
-    # Gates: state and returns of each step of each open task.
-    said, steps = json.loads(script(ledger, "gate.py", "json")), collections.defaultdict(dict)
-    returns = collections.Counter()
-    for item, key, state in db.execute("SELECT i.parent, s.key, i.state FROM item i JOIN step s ON s.item = i.id"):
-        steps[item][key] = GATE_WORDS.get(state, state)
-    for item, key in db.execute("SELECT i.parent, s.key FROM review r JOIN item i ON i.id = r.item JOIN step s ON s.item = i.id WHERE r.verdict = 'return' AND r.kind = 'step'"):
-        returns[item, key] += 1
+    # Gates: state and returns of each task of each open issue.
+    said = json.loads(script(ledger, "gate.py", "json"))
     same = 0
-    for task, gates in said["tasks"].items():
-        if task not in rows:
+    for issue, gates in said["tasks"].items():
+        if issue not in rows:
             continue  # told above; it is taken up with the next pass
         for key, state in gates["gates"].items():
-            mine = (steps[task].get(key), returns[task, key])
+            mine = (tasks[issue].get(key), returns[issue, key])
             if mine == (state, gates["returns"][key]):
                 same += 1
-            elif rows[task][2] != "software" and mine[0] is None and state == "open":
-                differ("gate", f"{task} {key}", state, "-", "gate.py shows four gates for each task; the template of this one has other steps")
+            elif rows[issue][2] != "software" and mine[0] is None and state == "open":
+                differ("gate", f"{issue} {key}", state, "-", "gate.py shows four gates for each issue; the type of this one has other tasks")
             else:
-                differ("gate", f"{task} {key}", (state, gates["returns"][key]), mine)
+                differ("gate", f"{issue} {key}", (state, gates["returns"][key]), mine)
     counts["gates"] = (sum(len(g["gates"]) for g in said["tasks"].values()), same)
     for batch, gates in said["batches"].items():
         for key, state in gates.items():
-            mine = steps[f"B{int(batch):03}"].get(key, "open")
+            mine = tasks[f"B{int(batch):03}"].get(key, "open")
             if mine != state:
                 differ("gate", f"B{batch} {key}", state, mine)
 

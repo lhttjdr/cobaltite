@@ -32,7 +32,7 @@ pub(crate) fn load(connection: &Connection, now: i64) -> Result<Load> {
     };
     let mut reviews: BTreeMap<String, (i64, i64)> = BTreeMap::new();
     for owner in owners(connection)? {
-        let Some(task) = owner.next().filter(|s| waits_for_reviewer(s)) else {
+        let Some(task) = owner.tasks.iter().find(|s| s.turn && waits_for_reviewer(s)) else {
             continue;
         };
         let role = task
@@ -108,6 +108,8 @@ struct At {
     author: Option<String>,
     reviewer: Option<String>,
     last_author: Option<String>,
+    /// It is open, and all it builds on is done.
+    turn: bool,
     definition: Kind,
 }
 
@@ -172,22 +174,29 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
             text(&row, "template").to_owned(),
             number_of(&row, "template_version"),
         ));
-        let mut own = Vec::new();
+        let mut own: Vec<At> = Vec::new();
         for task in query(connection, tasks, &[&text(&row, "id")])? {
             let word = |name: &str| task[name].as_str().map(str::to_owned);
-            let Some(definition) = template.and_then(|t| t.task(text(&task, "key"))).cloned()
+            let key = text(&task, "key");
+            let Some((template, definition)) = template.and_then(|t| Some((t, t.task(key)?)))
             else {
                 continue;
             };
+            if text(&row, "kind") == "delivery" && key == crate::delivery::PUSH {
+                continue; // nobody is sent there
+            }
+            let is_over = |state: &str| OVER.contains(&state);
+            let waits = |t: &At| !is_over(&t.state) && template.builds_on(key, &t.key);
             own.push(At {
                 id: text(&task, "id").into(),
-                key: text(&task, "key").into(),
+                key: key.into(),
+                turn: !is_over(text(&task, "state")) && !own.iter().any(waits),
                 state: text(&task, "state").into(),
                 since: set_at(connection, &task, "state")?,
                 author: word("author"),
                 reviewer: word("reviewer"),
                 last_author: word("last_author"),
-                definition,
+                definition: definition.clone(),
             });
         }
         found.push(Owner {
@@ -203,10 +212,10 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
 }
 
 /// The kinds of lines, the most urgent first. What waits on purpose comes last.
-const KINDS: [&str; 24] = [
-    "SWITCH", "FOREIGN", "BACKUP", "COPY", "WORKFLOW", "EPICS", "TAKEOVER", "MACHINE", "BLOCKED",
-    "RESUME", "DEAD-RUN", "LOST", "STALE", "BOX", "RED", "CAUSE", "RETURNED", "REVIEW", "NOBODY",
-    "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
+const KINDS: [&str; 25] = [
+    "SWITCH", "FOREIGN", "BACKUP", "COPY", "TYPES", "WORKFLOW", "EPICS", "TAKEOVER", "MACHINE",
+    "BLOCKED", "RESUME", "DEAD-RUN", "LOST", "STALE", "BOX", "RED", "CAUSE", "RETURNED", "REVIEW",
+    "NOBODY", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
 ];
 
 struct Lines(Vec<Value>);
@@ -301,6 +310,7 @@ impl Reader {
         for owner in owners(self.connection())? {
             self.owner_lines(&mut lines, &owner, now)?;
         }
+        self.flag_lines(&mut lines)?;
         for sprint in self.rows("SELECT i.id, s.\"from\" FROM item i JOIN sprint s ON s.item = i.id WHERE i.state = 'active' AND s.goal IS NULL", &[])? {
             lines.add("GOAL", text(&sprint, "id"), "", number_of(&sprint, "from"), "the running sprint has no goal: pm sprint goal".into());
         }
@@ -315,6 +325,47 @@ impl Reader {
         Ok(
             json!({ "at": now, "lines": lines.0, "load": load.to_json(), "warnings": load.warnings() }),
         )
+    }
+
+    /// 受阻. One which waits for an issue that is done does not go by itself: whoever looks at it takes it away.
+    fn flag_lines(&self, lines: &mut Lines) -> Result<()> {
+        let outside = crate::rows::Outside::default();
+        let tx = crate::rows::Tx::look(self.connection(), &outside, 0)?;
+        let sql = "SELECT f.*, i.state AS on_state, i.kind AS on_kind FROM flag f LEFT JOIN item i ON i.id = f.on_item WHERE f.until IS NULL ORDER BY f.number";
+        for flag in self.rows(sql, &[])? {
+            let (item, why, on) = (
+                text(&flag, "item"),
+                text(&flag, "reason"),
+                text(&flag, "on_item"),
+            );
+            let over = crate::work::OVER.contains(&text(&flag, "on_state"))
+                || text(&flag, "on_kind") == "issue" && crate::sprint::is_through(&tx, on)?;
+            let since = number_of(&flag, "since");
+            if !on.is_empty() && over {
+                lines.add(
+                    "RESUME",
+                    item,
+                    "",
+                    since,
+                    format!("{on} is done: 受阻 can be taken away ({why})"),
+                );
+                continue;
+            }
+            let comment = flag["comment"].as_i64().map(|n| format!("#{n}"));
+            let waits = ["on_item", "user", "words"]
+                .iter()
+                .map(|n| text(&flag, n).to_owned());
+            let waits = waits.chain(comment).find(|w| !w.is_empty());
+            let words = waits.map_or_else(|| why.to_owned(), |w| format!("{why}; waits for {w}"));
+            lines.add(
+                if on.is_empty() { "BLOCKED" } else { "PAUSED" },
+                item,
+                "",
+                since,
+                words,
+            );
+        }
+        Ok(())
     }
 
     /// Agents which ended, are quiet, or wait for a test run which was killed.
@@ -469,7 +520,7 @@ impl Reader {
             }
             return Ok(());
         }
-        let Some(task) = owner.next() else {
+        if owner.next().is_none() {
             if owner.kind == "issue" {
                 let (open, _) = self.waits(id, 0)?;
                 if open.is_empty() {
@@ -499,8 +550,14 @@ impl Reader {
                     format!("all tasks have passed: push it, then pm delivery push {id}"),
                 );
             }
-            return Ok(());
-        };
+        }
+        let mut turns = owner.tasks.iter().filter(|t| t.turn);
+        turns.try_for_each(|task| self.task_lines(lines, owner, task))
+    }
+
+    /// What the PM has to do at a task whose turn it is.
+    fn task_lines(&self, lines: &mut Lines, owner: &Owner, task: &At) -> Result<()> {
+        let id = &owner.id;
         let sql = "SELECT cause FROM review WHERE verdict = 'return' AND kind = 'task' AND coalesce(fault_task, item) = ?1 ORDER BY number";
         let returns = self.rows(sql, &[&task.id])?;
         if returns.len() > 1 && returns.last().is_some_and(|r| r["cause"].is_null()) {

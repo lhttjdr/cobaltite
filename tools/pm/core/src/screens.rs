@@ -1,12 +1,12 @@
 //! The answers for the screens (DESIGN.md, 7.6), from the issues and tasks which `board.rs` works out.
 
-use crate::board::{Around, DAY, Desk, Line, OF_DELIVERY, Whole, named, number, word};
+use crate::board::{Around, DAY, Desk, Line, Whole, named, number, word};
 use crate::facts::worked;
 use crate::names::owner_of;
 use crate::rows::query;
 use crate::templates::Template;
 use crate::work::text;
-use crate::workflow::{BUILT_IN, SETTING};
+use crate::workflow::{BUILT_IN, HUMAN, SETTING};
 use crate::{Reader, Result, bad, internal};
 use pm_api::board::*;
 use pm_api::{Code, Refusal};
@@ -19,6 +19,10 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 const CARDS: usize = 50;
 /// The backlog gives so many issues at a time.
 const ISSUES: usize = 100;
+
+/// The issues of a sprint. One which was taken out is in it no more; after the end it stands there with what became of it.
+const OF_SPRINT: &str = "i.id IN (SELECT s.issue FROM sprint_issue s JOIN item d ON d.id = s.sprint
+    WHERE s.sprint = ?1 AND s.chosen <> 'not' AND (s.outcome IS NOT 'back' OR d.state IN ('closed', 'cancelled')))";
 
 /// What a screen asks of the board.
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -60,6 +64,7 @@ fn is(wanted: &Option<String>, have: Option<&str>) -> bool {
 fn row_of(whole: Whole) -> IssueRow {
     IssueRow {
         id: whole.id,
+        version: whole.version,
         r#type: whole.kind,
         epic: whole.epic,
         title: whole.title,
@@ -81,6 +86,7 @@ fn row_of(whole: Whole) -> IssueRow {
 fn card_of_issue(whole: &Whole) -> Card {
     Card {
         id: whole.id.clone(),
+        version: whole.version,
         issue: whole.id.clone(),
         title: whole.title.clone(),
         r#type: whole.kind.clone(),
@@ -106,6 +112,7 @@ fn card_of_task(whole: &Whole, task: &TaskRow) -> Card {
     let about = |n: &&Notice| n.item == task.id || n.item == whole.id;
     Card {
         id: task.id.clone(),
+        version: task.version,
         kind: Some(task.kind.clone()),
         state: task.state.clone(),
         category: task.category,
@@ -211,6 +218,12 @@ impl Reader {
         issues.sort_by_key(|i| (i.place, i.id.clone()));
         let all = asked.all_tasks == Some(1);
         let mut found = cards_of(&issues, by_issue, all, around.now - DAY, &mut scope);
+        if let Some(why) = &mut scope.why {
+            why.push_str(&match scope.waiting {
+                0 => "：显示所有未完成的事项".to_owned(),
+                n => format!("：显示已开始的事项，另有 {n} 个还没有开始"),
+            });
+        }
         found.cards.retain(|c| {
             is(&asked.kind, c.kind.as_ref().map(|k| k.id.as_str()))
                 && asked
@@ -283,7 +296,7 @@ impl Reader {
         let day = match asked.sprint.as_deref() {
             None | Some("running" | "") => {
                 if running.is_none() {
-                    scope.why = Some("没有进行中的 Sprint：显示所有未完成的事项".into());
+                    scope.why = Some("没有进行中的 Sprint".into());
                 }
                 running
             }
@@ -291,16 +304,17 @@ impl Reader {
             Some(day) => Some(day.to_owned()),
         };
         if let Some(day) = day {
-            let mut issues = desk.issues(
-                "i.id IN (SELECT issue FROM sprint_issue WHERE sprint = ?1 AND chosen <> 'not')",
-                &[&day],
-            )?;
+            let mut issues = desk.issues(OF_SPRINT, &[&day])?;
             if !issues.is_empty() {
                 let row = desk
-                    .rows("SELECT * FROM sprint WHERE item = ?1", &[&day])?
+                    .rows(
+                        "SELECT s.*, i.version FROM sprint s JOIN item i ON i.id = s.item WHERE s.item = ?1",
+                        &[&day],
+                    )?
                     .pop();
                 if let Some(row) = row {
                     scope.goal = word(&row, "goal");
+                    scope.version = number(&row, "version");
                     (scope.from, scope.to) = (number(&row, "from"), number(&row, "to"));
                 }
                 scope.sprint = Some(day);
@@ -308,7 +322,7 @@ impl Reader {
                 issues.extend(desk.deliveries(None, desk.around.now - DAY)?);
                 return Ok((scope, issues));
             }
-            scope.why = Some(format!("Sprint {day} 没有事项：显示所有未完成的事项"));
+            scope.why = Some(format!("Sprint {day} 没有事项"));
         }
         let since = desk.around.now - DAY;
         let mut issues = desk.issues(
@@ -327,6 +341,11 @@ impl Reader {
             .map_err(internal)?;
         let desk = Desk::new(self, around)?;
         let mut open = desk.issues("i.state NOT IN ('done', 'dropped')", &[])?;
+        open.extend(
+            desk.deliveries(None, i64::MAX)?
+                .into_iter()
+                .filter(|d| d.category != Category::Out),
+        );
         let head = desk.head(&open)?;
         let words = asked.q.as_deref().unwrap_or_default().to_lowercase();
         let has = |i: &Whole| {
@@ -339,18 +358,17 @@ impl Reader {
         let mut placed: HashSet<String> = HashSet::new();
         let mut sprints = Vec::new();
         for (day, state, exists) in self.days(&desk, asked.closed.unwrap_or(0))? {
-            let bounds = "SELECT unixepoch(?1 || ' 09:00', 'utc') AS a, unixepoch(date(?1, '+1 day') || ' 09:00', 'utc') AS b,
-                (SELECT goal FROM sprint WHERE item = ?1) AS goal";
+            let bounds = "SELECT coalesce((SELECT \"from\" FROM sprint WHERE item = ?1), unixepoch(?1 || ' 09:00', 'utc')) AS a,
+                coalesce((SELECT \"to\" FROM sprint WHERE item = ?1), unixepoch(date(?1, '+1 day') || ' 09:00', 'utc')) AS b,
+                (SELECT goal FROM sprint WHERE item = ?1) AS goal, (SELECT version FROM item WHERE id = ?1) AS version";
             let row = desk.rows(bounds, &[&day])?.pop().unwrap_or_default();
-            let own = desk.issues(
-                "i.id IN (SELECT issue FROM sprint_issue WHERE sprint = ?1 AND chosen <> 'not')",
-                &[&day],
-            )?;
+            let own = desk.issues(OF_SPRINT, &[&day])?;
             if matches!(state, "running" | "next" | "planned") {
                 placed.extend(own.iter().map(|i| i.id.clone()));
             }
             let done = own.iter().filter(|i| i.category == Category::Done);
             sprints.push(Sprint {
+                version: number(&row, "version"),
                 state: state.into(),
                 exists,
                 from: number(&row, "a").unwrap_or(0),
@@ -424,12 +442,26 @@ impl Reader {
             .unwrap_or_default();
         // Before the first sprint nothing is running: that of today would have begun without a goal.
         let begun = stored.iter().any(|r| text(r, "id") <= today);
+        // By hand it can begin a day before its time, or be over before it.
+        let state_of = |day: &str| {
+            let row = stored.iter().find(|r| text(r, "id") == day);
+            row.map(|r| text(r, "state").to_owned())
+        };
+        let is_over = |day: &str| matches!(state_of(day).as_deref(), Some("closed" | "cancelled"));
+        let running = stored.iter().find(|r| text(r, "state") == "active");
+        let running = running.map(|r| text(r, "id").to_owned());
         let mut days = Vec::new();
-        if begun {
+        if let Some(day) = &running {
+            days.push((day.clone(), "running", true));
+        } else if begun && !is_over(today) {
             days.push((today.to_owned(), "running", is_there(today)));
         }
-        days.push((next.to_owned(), "next", is_there(next)));
-        if !begun {
+        if running.as_deref() != Some(next) && !is_over(next) {
+            days.push((next.to_owned(), "next", is_there(next)));
+        } else {
+            days.push((after.clone(), "next", is_there(&after)));
+        }
+        if !begun && !days.iter().any(|d| d.0 == after) {
             days.push((after.clone(), "planned", is_there(&after)));
         }
         let there: Vec<String> = days.iter().map(|d| d.0.clone()).collect();
@@ -468,10 +500,7 @@ impl Reader {
         };
         let whole = found
             .ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no issue {id}.")))?;
-        let lines = match desk.facts.unknown.get(id) {
-            Some(known) => known.lines.clone(),
-            None => desk.lines()?.remove(id).unwrap_or_default(),
-        };
+        let lines = desk.lines()?.remove(id).unwrap_or_default();
         let hours = |sql: &str, of: &str| -> Result<Option<f64>> {
             let row = desk.rows(sql, &[&of])?.pop().unwrap_or_default();
             Ok(row["m"].as_f64().map(|m| m / 60.0))
@@ -486,17 +515,38 @@ impl Reader {
         let mut tasks = Vec::new();
         for task in &whole.tasks {
             let step = task.id.clone();
-            let own = |l: &&Line| place_of(&whole, l) == task.id || l.to.as_ref() == Some(&step);
+            let own = |l: &&Line| l.step == step || l.to.as_ref() == Some(&step);
             let event = |l: &Line| Event {
                 at: (l.at > 0).then_some(l.at),
                 verb: l.verb.into(),
                 by: l.by.clone(),
-                role: (!l.role.is_empty()).then(|| desk.role(&l.role)),
+                role: match (l.role.as_str(), l.by.as_deref()) {
+                    ("", Some(HUMAN)) => Some(named(HUMAN, "用户")),
+                    ("", _) => None,
+                    (role, _) => Some(desk.role(role)),
+                },
                 round: l.round,
                 text: l.text.clone(),
                 cause: l.cause.clone(),
                 fault: l.to.clone(),
             };
+            let mut events: Vec<_> = lines.iter().filter(own).map(event).collect();
+            let mut stops = HashMap::new();
+            if !desk.mirror {
+                let flow = desk.flows.for_kind(&task.kind.id);
+                events.extend(crate::change::events(self.connection(), flow, &step)?);
+                events.sort_by_key(|e| e.at);
+                stops = crate::change::stops(self.connection(), &step, around.now)?;
+            }
+            let mut transitions = transitions(&desk, &task.kind.id, &task.state, stops);
+            if !desk.mirror {
+                // Where the checks of the type run, its confirmations are asked for.
+                let confirm = crate::change::confirms(self.connection(), &task.id)?;
+                let checked = |t: &&mut Transition| t.needs.contains(&Need::Checks);
+                for way in transitions.iter_mut().filter(checked) {
+                    way.confirm.clone_from(&confirm);
+                }
+            }
             tasks.push(Task {
                 worked_h: match worked.get(&task.kind.id) {
                     Some(minutes) => Some(*minutes as f64 / 60.0),
@@ -506,8 +556,8 @@ impl Reader {
                     )?,
                 },
                 left_out: whole.left_out.get(&task.id).cloned(),
-                events: lines.iter().filter(own).map(event).collect(),
-                transitions: transitions(&desk, &task.kind.id, &task.state),
+                events,
+                transitions,
                 row: task.clone(),
             });
         }
@@ -559,6 +609,7 @@ impl Reader {
             worktree: get("worktree"),
             worked_h,
             id: whole.id,
+            version: whole.version,
             r#type: whole.kind,
             epic: whole.epic,
             pushed: whole.pushed,
@@ -656,7 +707,7 @@ impl Reader {
             .values()
             .flat_map(|t| &t.task)
             .map(|s| (s.key.as_str(), s.label.as_str()));
-        for (id, label) in of_types.chain(OF_DELIVERY) {
+        for (id, label) in of_types {
             if !kinds.iter().any(|k| k.id == id) {
                 kinds.push(named(id, label));
             }
@@ -729,16 +780,13 @@ impl Reader {
     }
 }
 
-/// The task at which a line stands. In a delivery the numbers are others than those of its steps.
-fn place_of(whole: &Whole, line: &Line) -> String {
-    if whole.kind != "delivery" {
-        return line.step.clone();
-    }
-    let number = if line.step.ends_with("-1") { 1 } else { 3 };
-    format!("{}-{number}", whole.id)
-}
-
-fn transitions(desk: &Desk<'_>, kind: &str, state: &str) -> Vec<Transition> {
+/// `stops`: what hinders the user at each.
+fn transitions(
+    desk: &Desk<'_>,
+    kind: &str,
+    state: &str,
+    stops: HashMap<String, Need>,
+) -> Vec<Transition> {
     let flow = desk.flows.for_kind(kind);
     let from_here = flow
         .transitions
@@ -752,7 +800,12 @@ fn transitions(desk: &Desk<'_>, kind: &str, state: &str) -> Vec<Transition> {
             roles: t.roles.iter().cloned().collect(),
             needs: t.needs.clone(),
             counts: t.counts,
-            refused: desk.mirror.then_some(Need::Mirror),
+            confirm: Vec::new(),
+            refused: if desk.mirror {
+                Some(Need::Mirror)
+            } else {
+                stops.get(&t.id).copied()
+            },
         })
         .collect()
 }

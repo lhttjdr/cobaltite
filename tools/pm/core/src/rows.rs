@@ -195,6 +195,8 @@ pub(crate) struct Outside {
     /// Run -> its last call, also one which only read.
     pub seen: HashMap<String, i64>,
     pub agents: Agents,
+    /// The main checkout.
+    pub repository: std::path::PathBuf,
 }
 
 /// Where a change is written, or only looked at.
@@ -297,6 +299,22 @@ impl<'a> Tx<'a> {
     /// The last call of a run which was noticed; 0 when there was none.
     pub fn seen(&self, run: &str) -> i64 {
         self.outside.seen.get(run).copied().unwrap_or(0)
+    }
+
+    /// The main checkout.
+    pub fn repository(&self) -> &std::path::Path {
+        &self.outside.repository
+    }
+
+    /// The commit at which `main` is now.
+    pub fn tip_of_main(&self) -> Option<String> {
+        let mut git = std::process::Command::new("git");
+        git.arg("-C").arg(&self.outside.repository);
+        git.args(["rev-parse", "--verify", "--quiet", "main^{commit}"]);
+        let longest = std::time::Duration::from_secs(10);
+        let out = crate::programs::output(&mut git, b"", longest).ok()?;
+        let commit = String::from_utf8(out.stdout).ok()?.trim().to_owned();
+        (out.status.success() && !commit.is_empty()).then_some(commit)
     }
 
     pub fn agent_ended(&self, agent: &str) -> bool {
@@ -435,22 +453,36 @@ impl<'a> Tx<'a> {
         }
         if changed {
             let after = current(self)?;
-            let mut version = item["version"].as_i64().unwrap_or(0);
-            if self.raised.insert(id.to_owned()) {
-                version += 1;
-            }
-            let mut versions = field_versions(&item)?;
-            for name in names.into_iter().filter(|n| before.get(n) != after.get(n)) {
-                versions.insert(name, json!([version, self.seq]));
-            }
-            let counted = json!({ "version": version, "field_versions": Value::Object(versions).to_string() });
-            self.write_changed(
-                schema::find("item")?,
-                fields(json!({ "id": id })),
-                fields(counted),
-            )?;
+            let changed = names.into_iter().filter(|n| before.get(n) != after.get(n));
+            self.raise(&item, changed.collect())?;
         }
         Ok(changed)
+    }
+
+    /// Counts the version of an item up, once for each change, and notes the fields which it is of.
+    fn raise(&mut self, item: &Fields, names: Vec<String>) -> Result<()> {
+        let id = item["id"].as_str().unwrap_or_default();
+        let mut version = item["version"].as_i64().unwrap_or(0);
+        if self.raised.insert(id.to_owned()) {
+            version += 1;
+        }
+        let mut versions = field_versions(item)?;
+        for name in names {
+            versions.insert(name, json!([version, self.seq]));
+        }
+        let counted =
+            json!({ "version": version, "field_versions": Value::Object(versions).to_string() });
+        let key = fields(json!({ "id": id }));
+        self.write_changed(schema::find("item")?, key, fields(counted))?;
+        Ok(())
+    }
+
+    /// A change which stands in another table, and is one of this item as well.
+    pub fn count(&mut self, id: &str, name: &str) -> Result<()> {
+        let item = self
+            .row("item", json!({ "id": id }))?
+            .ok_or_else(|| internal(format!("no item {id}")))?;
+        self.raise(&item, vec![name.to_owned()])
     }
 
     pub fn delete(&mut self, table: &str, key: Value) -> Result<()> {
