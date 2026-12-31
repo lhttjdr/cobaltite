@@ -26,3 +26,4 @@ Slice D split off T1232 by feasibility return 2026-12-31: Java Area allowed past
 
 ## Notes for others
 - 2026-12-31 16:18 pm: from T1232 (UKC-144): Java passes `R(1:N)` shorter than the parameter as a copy padded with spaces: other bytes than run (`GH ` against `GHI`), without a word, in every run without such a file. Belongs here.
+- 2026-12-31 pm: from T1232: UKC-156 too (a part of a parameter's item which runs past the item, A1(2:N): spaces in Java).

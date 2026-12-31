@@ -9,9 +9,9 @@ estimate_h: 3
 sprint: 306
 depends: [T0048]
 claims: []
-progress: 45
-actual_min: 103
-updated: 2026-12-31 16:40
+progress: 50
+actual_min: 108
+updated: 2026-12-31 16:51
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -30,6 +30,7 @@ Split off T0048 slice 1: review 1, points 1 to 3 (selfcheck/T0048-review-1.md). 
 - 2026-12-31 15:47 → 15:56 internal-designer (9 min)
 - 2026-12-31 15:58 → 16:18 internal-designer (20 min)
 - 2026-12-31 16:26 → 16:40 internal-designer (14 min)
+- 2026-12-31 16:46 → 16:51 internal-designer (5 min)
 
 
 ## Where it stands
@@ -48,7 +49,7 @@ Split off T0048 slice 1: review 1, points 1 to 3 (selfcheck/T0048-review-1.md). 
 - 2026-12-31 14:35 feasibility-checker: re-checked revised study; return points met (A4 refuted and recorded, D split to T1295, B define-on-return gap recorded, A+B 3 h plausible); PASS study gate; points P1-P12 in selfcheck/T1232-points.md.
 - 2026-12-31 16:18 internal-designer: design done (10dd93ffb). Assumption 2 did not hold: a passed-on parameter is a String copy, so it is shared (Sharing::rest). Java R(1:N) shorter than the parameter gives other bytes than run today: fixed in runs with a tracked file by the same sharing, stays without one (UKC-144, for T1295). Rule by hand against the rows: see selfcheck/T1232-logs.
 - 2026-12-31 16:40 internal-designer: review 1 (P13 to P15) answered. The sharing of design 1 is dropped: a passed-on parameter gets a second field with a view of the record, R(1:N) a wider copy. can_leave_short takes an iterator. Commit a928b269b, docs tests green, rule by hand against the rows.
-- 2026-12-31 16:55 internal-designer: review 2 (P16 to P18) answered: written part checked first, record bytes past the item, recursion told, rows UKC-150 to 156.
+- 2026-12-31 16:51 internal-designer: review 2 (P16 to P18) answered: written part checked first, record bytes past the item, recursion told, rows UKC-150 to 156.
 
 ## Result (feasibility-checker, 2026-12-31)
 
