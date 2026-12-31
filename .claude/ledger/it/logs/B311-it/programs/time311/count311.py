@@ -161,7 +161,8 @@ def one(way, name, v):
             cmd = ["./program"]
     p = subprocess.run([VG, "--tool=callgrind", "--callgrind-out-file=/dev/null", *cmd], cwd=d, stdin=subprocess.DEVNULL, capture_output=True, text=True)
     m = re.search(r"Collected : (\d+)", p.stderr)
-    return (int(m[1]) if m else None), (p.returncode, p.stdout[-200:] if way not in ("analyze",) else "")
+    if not m: return None, p.stderr[-400:]
+    return (int(m[1])), (p.returncode, p.stdout[-200:] if way not in ("analyze",) else "")
 red = 0
 for way, name in ROWS:
     if ONLY and way not in ONLY and name not in ONLY: continue

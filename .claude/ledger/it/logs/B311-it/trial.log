@@ -1230,3 +1230,24 @@ RED    (T1402) 9.0 does as 2.3 Update 2: go.sh 461 ends with 1
               ! output '[  AAA]\n', expected '[     ]\n'
         TOTAL 6 runs, judged 6, equal 5, different 1
         GO: FAILED
+RED    (T1402) one case of the old ones is another at 9.0: go.sh 460 ends with 1
+        DIFF  410-fits r exit=0 out='M\nabcx\n'
+        DIFF  452 r exit=0 out='new abcx\n'
+        DIFF  468-named r exit=0 out='[abc][abcxe     ]\n'
+        TOTAL 363 runs, judged 363, equal 360, different 3
+        GO: FAILED
+RED    (T1228) CANCEL forgets the marks: go.sh 418 ends with 1
+        DIFF  418-IBM r exit=0 out='READ AB|\nALL  AB          |\n'
+              ! exit 0, expected 3
+        DIFF  418-MF r exit=0 out='ALL  AB          |\n'
+              ! exit 0, expected 3
+        TOTAL 18 runs, judged 18, equal 16, different 2
+        GO: FAILED
+RED    (T1228) the use of what INITIALIZE left is not told: go.sh 418 ends with 1
+        DIFF  418-IBM-initialize r exit=0 out='READ AB|\nALL              |\n'
+              ! not told: R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT witho
+        DIFF  418-MF-remedy r exit=0 out='none\n'
+        TOTAL 18 runs, judged 18, equal 16, different 2
+        GO: FAILED
+FAULTS: 1 MISSED
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

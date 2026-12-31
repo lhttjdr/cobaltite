@@ -22,6 +22,8 @@ Found 2026-12-31 beside the review of T1213, tried on the main binary of 12-30 (
 
 ## Log
 
+- 2027-01-01 08:25 runtime-engineer: return of the unit test answered, tests only: 4b57c47f28 in t1306 (GRI-014 new, GRI-057 with a REPLACE behind the INCLUDE); each turns red without its rule (controls.log); precheck ok. Not in delivery 311 if that joined 324b211dc0.
+
 - 2026-12-31 19:32 pm: design passed (0be8ea259c, slice 2). Code waits for T1316, T1213 (307) and T1178 in main; level 1 of -INC and ++INCLUDE must not come in through the new list (GRI-043); left_as_words keeps the exemptions of SQLCA, SQLDA and COPY RESOURCE.
 
 
@@ -46,6 +48,8 @@ Decisions of the PM on section 8 of studies/T1306.md (2026-12-31 18:00):
 - 2027-01-01 01:32 runtime-engineer: found while coding, two rows added to the design for the review: GRI-013 (a COPY which REPLACE writes twice gave two edges with one id, today too) and GRI-027 (last characters of the file).
 
 ## Time
+
+- 2027-01-01 08:01 → 2027-01-01 08:25 runtime-engineer (tests, return of the unit test; mostly waiting for the pool)
 
 - 2026-12-31 17:47 → 17:57 task-investigator (10 min)
 - 2026-12-31 18:02 → 2026-12-31 18:13 feasibility-checker (from the first trial file; 11 min)

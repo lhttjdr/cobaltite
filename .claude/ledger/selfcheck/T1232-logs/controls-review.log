@@ -102,3 +102,50 @@ SUB KL |$
 status 0$
 ##end
 pool-run: sccache: Compile requests 204 Cache hits 150 Cache misses 3 Non-cacheable calls 44 
+pool-run: waiting, place 8: 3 machines full, 1 machine held for b310; before it: b311, t1351sw, t1297-all, t1340try, t1395f, t1297-2a, t1272-controls
+pool-run: waiting, place 7: 3 machines full, 1 machine held for b310; before it: b311, t1297-all, t1340try, t1395f, t1297-2a, t1272-controls
+pool-run: waiting, place 5: 2 machines full, 1 machine held for b310, 1 machine with a full disk; before it: t1340try, t1395f, t1297-2a, t1272-controls
+pool-run: waiting, place 6: 3 machines full, 1 machine held for b310, 1 machine starting; before it: b309des, t1340try, t1395f, t1297-2a, t1272-controls
+pool-run: waiting, place 3: 3 machines full, 1 machine held for b310, 1 machine starting; before it: t1395f, t1272-controls
+pool-run: waiting, place 2: 2 machines full, 1 machine held for b310, 1 machine starting, 1 machine with a full disk; before it: t1272-controls
+pool-run: took i-020bc103dc1d38239: emptiest of 1: load 69 of 96, 4 runs
+pool-run: t1232ctl starts from the build of none
+f0f3e8be6 Java: a CALL after a shorter record in a loop over a table (UKC-157)
+ 2 files changed, 9 insertions(+), 3 deletions(-)
+##ways MUT=none
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-other-source-ibm.cbl
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-routine-reads-ibm.cbl
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 25.20s
+undefined-call-other-source-ibm.cbl undefined-call-routine-reads-ibm.cbl 
+##ways MUT=toend
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-other-source-ibm.cbl
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-routine-reads-ibm.cbl
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 14.27s
+undefined-call-other-source-ibm.cbl undefined-call-routine-reads-ibm.cbl 
+##ways MUT=check
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-other-source-ibm.cbl
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-routine-reads-ibm.cbl
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 15.03s
+undefined-call-other-source-ibm.cbl undefined-call-routine-reads-ibm.cbl 
+##ways MUT=old
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-other-source-ibm.cbl
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-routine-reads-ibm.cbl
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 15.02s
+undefined-call-other-source-ibm.cbl undefined-call-routine-reads-ibm.cbl 
+##ways MUT=whole
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-other-source-ibm.cbl
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-routine-reads-ibm.cbl
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 15.12s
+undefined-call-other-source-ibm.cbl undefined-call-routine-reads-ibm.cbl 
+##ways MUT=text
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-other-source-ibm.cbl
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-routine-reads-ibm.cbl
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 16.32s
+undefined-call-other-source-ibm.cbl undefined-call-routine-reads-ibm.cbl 
+##ways MUT=field
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-other-source-ibm.cbl
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-routine-reads-ibm.cbl
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 15.94s
+undefined-call-other-source-ibm.cbl undefined-call-routine-reads-ibm.cbl 
+##end
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 

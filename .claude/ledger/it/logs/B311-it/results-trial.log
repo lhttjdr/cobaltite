@@ -1,12 +1,3 @@
-pool-run: waiting, place 1: 2 machines full, 1 machine held for b310, 1 machine with a full disk
-pool-run: took i-020bc103dc1d38239: emptiest of 1: load 80 of 96, 4 runs
-pool-run: b309des2 starts from the build of none
-   Compiling thiserror v2.0.21
-   Compiling thiserror-impl v2.0.21
-thread '<unnamed>' (3978746) panicked at apps/cobaltite-cli/tests/three_ways/corpus.rs:47:50:
-thread 'results_of_run' (3975381) panicked at apps/cobaltite-cli/tests/three_ways.rs:286:5:
-a scoped thread panicked
-test results_of_run ... FAILED
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 17.29s
-error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
-pool-run: sccache: Compile requests 160 Cache hits 118 Cache misses 1 Non-cacheable calls 35 
+pool-run: another run of b309des2 is under way; waiting
+pool-run: waiting, place 2: 3 machines full, 2 machines held for b310; before it: b309des
+pool-run: took i-020bc103dc1d38239: emptiest of 1: load 64 of 96, 4 runs

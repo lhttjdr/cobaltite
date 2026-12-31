@@ -17,3 +17,17 @@ drwxrwxrwt 263 root   root       36864 Dec 31 23:23 ..
 -rwxr-xr-x   1 ubuntu ubuntu  73282176 Dec 31 23:23 cobaltite
 -rw-r-----   1 ubuntu ubuntu 104374134 Dec 31 23:23 libcobaltite_native.a
 f5ddf0bfe Trial tree: a bracket of file_cases.rs
+check big.cbl: NOT MEASURED (1, '') (1, '')
+analyze big.cbl: NOT MEASURED (1, '') (1, '')
+run PLAIN: NOT MEASURED (1, '') (1, '')
+compiled PLAIN: NOT MEASURED (1, '') (1, '')
+run NEW: NOT MEASURED (1, '') (1, '')
+compiled NEW: NOT MEASURED (1, '') (1, '')
+run SHORTS: NOT MEASURED (1, '') (1, '')
+compiled SHORTS: NOT MEASURED (1, '') (1, '')
+run FUNCS: NOT MEASURED (1, '') (1, '')
+compiled FUNCS: NOT MEASURED (1, '') (1, '')
+COUNTS: 10 to be looked at
+== counts 1
+== speed 1
+pool-run: sccache: Compile requests 300 Cache hits 189 Cache misses 35 Non-cacheable calls 66 
