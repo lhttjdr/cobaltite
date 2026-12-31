@@ -9,9 +9,12 @@ import { routeTree } from "../routes";
 import { backlog, board, head, workflow } from "./fixture";
 
 let answers: Record<string, unknown>;
+const fetched: string[] = [];
 beforeEach(() => {
   answers = { "/api/workflow": workflow };
+  fetched.length = 0;
   globalThis.fetch = (async (path: string) => {
+    fetched.push(path);
     const a = answers[path.split("?")[0]!];
     return { ok: !!a, status: a ? 200 : 404, json: async () => a ?? { message: "没有。" } } as Response;
   }) as typeof fetch;
@@ -176,10 +179,13 @@ test("the forecast says that it is the shortest time, and which issues decide it
 test("the first page says who works at what, what waits for the user, and the money of today", async () => {
   const [a, ...others] = backlog.backlog.issues;
   const asks = { ...a!, id: "T0009", title: "Windows 测试", flag: { since: now - 7200, reason: "等您给 GitHub 授权", for: [], of_issue: true } };
-  Object.assign(answers, { "/api/board": board, "/api/backlog": { ...backlog, backlog: { ...backlog.backlog, issues: [asks, ...others] } }, "/api/pool": pool, "/api/cost": cost });
+  const inSprint = { ...a!, id: "T0010", title: "CALL", flag: { since: now - 60, reason: "动态还是静态", for: [{ user: "human", item: null, words: null, comment: null }], of_issue: true } };
+  Object.assign(answers, { "/api/board": board, "/api/backlog": { ...backlog, backlog: { ...backlog.backlog, issues: [asks, ...others] }, sprints: [{ ...backlog.sprints[0]!, issues: [inSprint] }] }, "/api/pool": pool, "/api/cost": cost });
   open("/");
   expect((await screen.findByRole("region", { name: "正在做" })).textContent).toMatch(/T0001-2设计 文件名设计师/);
   expect(await within(screen.getByRole("region", { name: "等您处理" })).findByText("等您给 GitHub 授权")).toBeTruthy();
+  expect(screen.getByRole("region", { name: "等您处理" }).textContent).toMatch(/2.*T0010动态还是静态/);
+  expect(fetched).toContain("/api/board?sprint=all&show=issues");
   expect(screen.getByRole("region", { name: "等您处理" }).textContent).not.toContain("T0002");
   await within(screen.getByRole("region", { name: "今天的成本" })).findByText("9.20");
   expect(screen.getByRole("region", { name: "交付" }).textContent).toMatch(/没有正在准备的交付/);

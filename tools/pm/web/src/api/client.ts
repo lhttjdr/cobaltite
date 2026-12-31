@@ -53,6 +53,9 @@ export const live = <T,>(key: string, queryFn: () => Promise<T>) => ({
 
 export const BOARD = "/api/board?sprint=running&show=issues";
 export const useBoard = () => useQuery(live(BOARD, () => get<Board>(BOARD)));
+/** All issues in work, also those outside of the running Sprint: the first page says who works, not who works for the Sprint. */
+const ALL = "/api/board?sprint=all&show=issues";
+export const useWholeBoard = () => useQuery(live(ALL, () => get<Board>(ALL)));
 export const useBacklog = () => useQuery(live("/api/backlog", wholeBacklog));
 export const useWorkflow = () => useQuery(live("/api/workflow", () => get<WorkflowAnswer>("/api/workflow")));
 export const useIssue = (id: string) => {

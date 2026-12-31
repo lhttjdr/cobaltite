@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { useBacklog, useBoard, useCost, usePool } from "./api/client";
-import type { Card, IssueRow, TaskRow } from "./api/types";
+import { useBacklog, useCost, usePool, useWholeBoard } from "./api/client";
+import type { Backlog, Card, IssueRow, TaskRow } from "./api/types";
 import { tokens } from "./cost";
 import { Names } from "./links";
 import { Meter, usd } from "./pool";
@@ -37,26 +37,32 @@ const Tasks = ({ list, now, none }: { list: { t: TaskRow; i: Card }[]; now: numb
     <p className="none">{none}</p>
   );
 
-/** The reasons of the PM begin so when it is the user who has to do something. */
-export const forUser = (i: IssueRow) => i.flag?.reason?.startsWith("等您") ?? false;
+/** What waits for the user: the flag of the issue or of one of its tasks says so, or the reason of the PM begins with it. */
+export const flagForUser = (i: IssueRow) =>
+  [i.flag, ...i.tasks.map((t) => t.flag)].find((f) => f && (f.for.some((w) => w.user === "human") || f.reason?.startsWith("等您")));
+/** Of all open issues: those of a Sprint are not in the list below it. */
+export const waitsForUser = (b: Backlog) => [...b.sprints.flatMap((s) => s.issues), ...b.backlog.issues].flatMap((i) => {
+  const flag = i.category === "done" || i.category === "out" ? undefined : flagForUser(i);
+  return flag ? [{ i, flag }] : [];
+});
 
 function Waiting() {
   const { data, error } = useBacklog();
-  const list = data?.backlog.issues.filter(forUser) ?? [];
+  const list = data ? waitsForUser(data) : [];
   return (
     <Box title="等您处理" count={data && list.length}>
       {!data ? (
         <p className="none">{error ? error.message : "正在读取"}</p>
       ) : list.length ? (
         <ul className="tasks asks">
-          {list.map((i) => (
+          {list.map(({ i, flag }) => (
             <li key={i.id}>
               <IdLink id={i.id} />
               <span>
-                <b><Names>{i.flag!.reason!}</Names></b>
+                <b><Names>{flag.reason ?? "没有写原因"}</Names></b>
                 <span className="needs">{i.title}</span>
               </span>
-              <span className="muted">{i.flag!.since != null && age(i.flag!.since, data.head.read_at)}</span>
+              <span className="muted">{flag.since != null && age(flag.since, data.head.read_at)}</span>
             </li>
           ))}
         </ul>
@@ -115,7 +121,7 @@ function Delivery({ card }: { card: Card }) {
 
 export function HomePage() {
   return (
-    <Loaded query={useBoard()}>
+    <Loaded query={useWholeBoard()}>
       {(b) => {
         const all = b.cards.flatMap((i) => i.tasks.map((t) => ({ t, i })));
         const newest = (l: typeof all) => l.sort((x, y) => (y.t.since ?? 0) - (x.t.since ?? 0));
