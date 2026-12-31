@@ -3498,23 +3498,30 @@ fn compiled_description_errors() {
 }
 
 /// OTP-109: S1 `[opentp1]` with EBCDIC data does not start compiled: the EBCDIC text at `file:0:0`,
-/// exit 3, no output, as `run`.
+/// exit 3, no output, as `run`; EBCDIC comes before a literal CALL of a refused program.
 fn compiled_ebcdic_file_0_0() {
     let p = Place::new("compiled-ebcdic");
-    let source = format!("      $SET CHARSET\"EBCDIC\"\n{}", program(&rpc1("OPEN", "OPEN")));
-    p.write("eb.cbl", &source);
-    p.write("in.toml", TRANSACTIONS);
-    let run = shown(p.command(&["run", "--preprocess", "--dialect", "MF", "--input", "in.toml", "eb.cbl"]).output().unwrap());
-    let Some(_binary) = p.compile_both(&[], &["eb.cbl"]) else { return };
-    let mut compiled = Command::new(p.0.join("h"));
-    compiled.env("COBALTITE_INPUT", p.0.join("in.toml")).current_dir(&p.0).stdin(Stdio::null());
-    let compiled = shown(compiled.output().unwrap());
     let text = "not supported: [opentp1] in a run unit whose data are EBCDIC (CHARSET\"EBCDIC\"): the run reads and sets the request and status codes of OpenTP1 (3000-3-D55-A0 PCBL0027) as characters of ASCII only; nothing was executed";
-    assert_eq!((run.0, run.1.as_str()), (3, ""), "{}", run.2);
-    assert_eq!((compiled.0, compiled.1.as_str()), (3, ""), "{}", compiled.2);
-    assert!(p.without_assumed(&run.2).iter().any(|l| l == &format!("eb.cbl:0:0: {text}")), "run: {}", run.2);
-    assert!(p.without_assumed(&compiled.2).iter().any(|l| l == &format!("eb.cbl:0:0: {text}")), "compiled: {}", compiled.2);
-    assert_eq!(p.without_assumed(&run.2), p.without_assumed(&compiled.2));
+    for (procedure, other) in [
+        (rpc1("OPEN", "OPEN"), "there is no program"),
+        // EBCDIC is checked before the literal refused CALL.
+        ("    DISPLAY 'BEFORE'\n    CALL 'CBLDCADT' USING RPC-AREA\n".to_string(), "CBLDCADT"),
+    ] {
+        let source = format!("      $SET CHARSET\"EBCDIC\"\n{}", program(&procedure));
+        p.write("eb.cbl", &source);
+        p.write("in.toml", TRANSACTIONS);
+        let run = shown(p.command(&["run", "--preprocess", "--dialect", "MF", "--input", "in.toml", "eb.cbl"]).output().unwrap());
+        let Some(_binary) = p.compile_both(&[], &["eb.cbl"]) else { return };
+        let mut compiled = Command::new(p.0.join("h"));
+        compiled.env("COBALTITE_INPUT", p.0.join("in.toml")).current_dir(&p.0).stdin(Stdio::null());
+        let compiled = shown(compiled.output().unwrap());
+        assert_eq!((run.0, run.1.as_str()), (3, ""), "{}", run.2);
+        assert_eq!((compiled.0, compiled.1.as_str()), (3, ""), "{}", compiled.2);
+        assert!(p.without_assumed(&run.2).iter().any(|l| l == &format!("eb.cbl:0:0: {text}")), "run: {}", run.2);
+        assert!(p.without_assumed(&compiled.2).iter().any(|l| l == &format!("eb.cbl:0:0: {text}")), "compiled: {}", compiled.2);
+        assert!(!run.2.contains(other) && !compiled.2.contains(other), "EBCDIC first, not {other}: run {} / compiled {}", run.2, compiled.2);
+        assert_eq!(p.without_assumed(&run.2), p.without_assumed(&compiled.2));
+    }
 }
 
 /// OTP-110: a literal CALL of each of the 18 refused programs stops a compiled program before the
@@ -3706,6 +3713,22 @@ fn compiled_opentp1_policy_is_the_callers_utp001_utp005_utp024_utp025() {
                 let caller = if is_main { first } else { below };
                 assert_eq!(run.2.contains("unguaranteed was asked"), caller == "unguaranteed", "{what}: {}", run.2);
             }
+        }
+    }
+    // UTP024 and UTP025 at the default level and at --unspecified measured/unguaranteed: no level accepts them.
+    p.write("in.toml", TRANSACTIONS);
+    for (code_name, call, expected) in [
+        ("UTP024", format!("{}{}", trn("INFO", "INFO"), xopen::tx("TXOPEN")), "OPEN 00000\nINFO 00000\n"),
+        ("UTP025", format!("{}{}", xopen::tx("TXBEGIN"), xopen::tx("TXOPEN")), "OPEN 00000\nTXBEGIN +000\n"),
+    ] {
+        let source = xopen::with_x_areas(program(&format!("{clear}{}{call}    DISPLAY 'AFTER'\n", rpc1("OPEN", "OPEN"))));
+        let point = cobaltite_rules::unspecified::registry().point(code_name).unwrap();
+        for (level, asked) in [("", ""), ("unguaranteed", "; unguaranteed was asked, but no choice is recorded"), ("measured", "; measured was asked, but no source may be measured for OPENTP1")] {
+            let rule = format!("{code_name}={level}");
+            let options: Vec<&str> = if level.is_empty() { vec![] } else { vec!["--unspecified", rule.as_str()] };
+            let (exit, out, messages) = p.run_both_source(&options, TRANSACTIONS, &source);
+            assert!(exit != 0 && out == expected, "{code_name} {level}: {exit} {out}\n{messages}");
+            assert!(messages.contains(&format!("({code_name} {}, {}: ", point.name, point.class)) && messages.contains(&format!("web searches){asked}; no level accepts it")), "{code_name} {level}:\n{messages}");
         }
     }
 }
