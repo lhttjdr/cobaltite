@@ -2020,3 +2020,16 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; fin
 running 2 tests
 test three_ways_worker ... ignored, a process of three_ways
     Finished `dev` profile [optimized] target(s) in 0.19s
+three_ways: 5 of 57035 programs of the tests, in 24 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 5 programs: 0 refused by run too, 5 compiled, 4 in Java, 0 differ, in 24 s
+three_ways: 37 tests followed only in part, as they have too many steps
+three_ways: 1226 tests in which no program is found
+three_ways: crates/cobaltite-java/tests/files_and_calls.rs::external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e: nothing to compare in crates/cobaltite-java/tests/files_and_calls.rs::external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e
+three_ways: 5 of 66930 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 29 filtered out; finished in 24.47s
+
+pool-run: sccache: Compile requests 25 Cache hits 0 Cache misses 0 Non-cacheable calls 25 
