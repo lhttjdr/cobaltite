@@ -8,6 +8,8 @@ use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 /// A service on a free port, with a repository whose `main` has the files of this folder.
@@ -608,30 +610,50 @@ fn wrong_use_ends_with_2() {
     }
 }
 
-/// Stands between the program and the service: hands each request on. `answers`: how many of the first answers are lost.
-fn losing(world: &World, answers: usize) -> String {
+/// A whole request: what its head says of its length, however slowly it comes.
+fn request_of(from: &mut std::net::TcpStream) -> Vec<u8> {
+    let (mut request, mut some) = (Vec::new(), [0; 4096]);
+    loop {
+        let words = String::from_utf8_lossy(&request).to_ascii_lowercase();
+        if let Some((head, _)) = words.split_once("\r\n\r\n") {
+            let length = head.lines().find_map(|l| l.strip_prefix("content-length:"));
+            let length = length.map_or(0, |l| l.trim().parse::<usize>().unwrap());
+            if request.len() >= head.len() + 4 + length {
+                return request;
+            }
+        }
+        match from.read(&mut some).unwrap() {
+            0 => return request,
+            n => request.extend(&some[..n]),
+        }
+    }
+}
+
+/// Stands between the program and the service: hands each request on. `answers`: how many of the first answers are lost. The
+/// number grows with each answer of the service.
+fn losing(world: &World, answers: usize) -> (String, Arc<AtomicUsize>) {
     let socket = TcpListener::bind("127.0.0.1:0").unwrap();
     let (address, to) = (
         socket.local_addr().unwrap().to_string(),
         world.address.clone(),
     );
+    let answered = Arc::new(AtomicUsize::new(0));
+    let came = answered.clone();
     std::thread::spawn(move || {
         for (n, from) in socket.incoming().flatten().enumerate() {
             let mut from = from;
-            from.set_read_timeout(Some(Duration::from_millis(200)))
-                .unwrap();
-            let mut request = Vec::new();
-            let _ = from.read_to_end(&mut request); // the program sends all and waits
+            let request = request_of(&mut from);
             let mut service = std::net::TcpStream::connect(&to).unwrap();
             service.write_all(&request).unwrap();
             let mut answer = Vec::new();
             service.read_to_end(&mut answer).unwrap();
+            came.fetch_add(1, Ordering::SeqCst);
             if n >= answers {
-                from.write_all(&answer).unwrap();
+                let _ = from.write_all(&answer); // it can have given up
             }
         }
     });
-    address
+    (address, answered)
 }
 
 #[test]
@@ -643,7 +665,7 @@ fn a_lost_answer_is_told_and_nothing_is_done_twice() {
         world.run(command, "")
     };
     // The program asks again by itself; the token was in the answer which was lost.
-    let (code, out, err) = at(losing(&world, 1), "hello pm");
+    let (code, out, err) = at(losing(&world, 1).0, "hello pm");
     assert_eq!((code, out.as_str()), (1, ""), "{err}");
     assert_eq!(
         err,
@@ -657,8 +679,15 @@ fn a_lost_answer_is_told_and_nothing_is_done_twice() {
         ("comment T0001 seen", "comments T0001"),
     ] {
         let line = format!("-t {pm} --patience 0 {line}");
-        let (code, _, err) = at(losing(&world, 9), &line);
+        let (address, answered) = losing(&world, 9);
+        let (code, _, err) = at(address, &line);
         assert_eq!(code, 3, "{err}");
+        // It gives up after a second; the service can need longer.
+        let begun = std::time::Instant::now();
+        while answered.load(Ordering::SeqCst) == 0 {
+            assert!(begun.elapsed() < Duration::from_secs(60));
+            std::thread::sleep(Duration::from_millis(20));
+        }
         let key = err
             .split_once("--key ")
             .unwrap()

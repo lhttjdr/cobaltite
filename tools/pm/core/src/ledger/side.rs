@@ -361,6 +361,17 @@ fn beside(issue: &mut Issue, dump: &Dump, id: &str) {
     }
     issue.waivers = dump.list("waivers");
     issue.flags = dump.list("flags");
+    // Whoever took the issue up in its file ended what stopped it; what stops a task stands only here.
+    let state = issue.item["state"].clone();
+    if state != json!("blocked") {
+        let open = |f: &&mut Fields| f["item"] == json!(id) && f["until"].is_null();
+        for flag in issue.flags.iter_mut().filter(open) {
+            // 0: it has ended, and the old ledger does not say when.
+            flag.insert("until".into(), json!(0));
+            let why = format!("the file says {}", state.as_str().unwrap_or("nothing"));
+            flag.insert("end_reason".into(), json!(why));
+        }
+    }
     issue.links.extend(
         dump.list("links")
             .into_iter()

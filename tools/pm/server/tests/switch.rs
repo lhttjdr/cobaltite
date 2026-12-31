@@ -1290,3 +1290,62 @@ fn a_mark_on_the_board_reaches_the_files() {
     world.service.switch_back().unwrap();
     assert_eq!(page(&world, "T0001")["flag"]["reason"], "needs a person");
 }
+
+/// After the way back an issue is taken up in its file: neither the flag of the first switch nor one of the board outlives that, and
+/// a second switch says what the file says. What stops a task alone stays.
+#[test]
+fn a_mark_ends_with_the_word_of_the_file() {
+    let world = World::new();
+    write_into(&world, "T0004", "wait_reason: \"one\"\n", "");
+    world.service.follow_the_files(false).unwrap();
+    world.service.switch(&filled(&world), "next").unwrap();
+    for (item, why) in [("T0001", "等测试机"), ("T0002-3", "等一个人")] {
+        let set = serde_json::from_value(serde_json::json!({ "why": why })).unwrap();
+        world.human(&Request::SetFlag {
+            item: item.into(),
+            set,
+        });
+    }
+    world.service.write_the_files().unwrap();
+    world.service.switch_back().unwrap();
+    let reasons =
+        |world: &World| ["T0001", "T0004"].map(|id| page(world, id)["flag"]["reason"].clone());
+    assert_eq!(reasons(&world), ["等测试机", "one"]);
+    for (id, why) in [("T0001", "等测试机"), ("T0004", "one"), ("T0002", "")] {
+        let path = format!("tasks/{id}-a.md");
+        let file = world.read(&path);
+        let file = file.replace("state: blocked", "state: doing");
+        let file = file.replace(&format!("wait_reason: \"{why}\""), "wait_reason:");
+        fs::write(world.ledger().join(path), file + "\nmore\n").unwrap();
+    }
+    world.service.follow_the_files(false).unwrap();
+    assert_eq!(
+        reasons(&world),
+        [serde_json::Value::Null, serde_json::Value::Null]
+    );
+    let nobody = |world: &World| -> String {
+        let table = world.service.switch_table().unwrap();
+        let line = |line: &str| {
+            let mut cells: Vec<_> = line.split('\t').collect();
+            if cells[0] != "issue" && !["over", "through"].contains(&cells[4]) {
+                cells[5] = "nobody";
+            }
+            cells.join("\t") + "\n"
+        };
+        table.lines().map(line).collect()
+    };
+    let table = nobody(&world);
+    world.service.switch(&table, "next").unwrap();
+    assert_eq!(
+        reasons(&world),
+        [serde_json::Value::Null, serde_json::Value::Null]
+    );
+    let task = page(&world, "T0002")["tasks"][2]["flag"]["reason"].clone();
+    assert_eq!(task, "等一个人");
+    world.human(&Request::Log {
+        item: "T0004".into(),
+        text: "touched".into(),
+    });
+    world.service.write_the_files().unwrap();
+    assert!(world.read("tasks/T0004-a.md").contains("\nstate: doing\n"));
+}
