@@ -186,7 +186,7 @@ pub(crate) fn is_text(i: &DataItem) -> bool {
     let is_display = i.usage == Usage::Display
         && i.picture.as_ref().is_some_and(|p| {
             use Category::*;
-            matches!(p.category, Alphabetic | Alphanumeric | AlphanumericEdited | NumericEdited)
+            matches!(p.category, Alphabetic | Alphanumeric | AlphanumericEdited | NumericEdited | ExternalFloat)
                 || (p.category == Numeric && i.blank_when_zero)
         });
     // USAGE NCHAR and JAPANESE of Micro Focus are only their bytes: the intermediate

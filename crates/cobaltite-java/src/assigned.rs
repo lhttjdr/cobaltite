@@ -85,6 +85,8 @@ pub(crate) fn is_number(format: Format, bytes: &[u8]) -> bool {
         }),
         // All zeros are 0.
         Format::Floating(_) => true,
+        // Characters of an external floating-point item (HRLHLHPDF40G).
+        Format::ExternalFloat(_) => false,
     }
 }
 

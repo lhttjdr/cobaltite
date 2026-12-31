@@ -1403,7 +1403,7 @@ fn the_guide_on_floating_moves_hrlhlhpdfa02() {
     let [english, chinese, japanese] =
         pages.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert!(english == chinese && english == japanese);
-    let [cut, decimal, rounded, calculated, command, settings] = &english[..] else { panic!("{english:?}") };
+    let [cut, decimal, rounded, calculated, command, settings, ..] = &english[..] else { panic!("{english:?}") };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-floating-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
     let folders = WAYS.map(|w| work.join(w));
@@ -1439,5 +1439,158 @@ fn the_guide_on_floating_moves_hrlhlhpdfa02() {
     let in_project = "cobaltite run --project . PRICE.cbl";
     assert!(pages.iter().all(|page| page.contains(&format!("`{in_project}`"))));
     shows(&run(in_project), "17.4");
+    fs::remove_dir_all(&work).unwrap();
+}
+
+
+/// The additional programs of the refusals and checks of rows MFL-040 to MFL-053 (T1146 slice 1a): each row of
+/// `external_float_refusals.txt`, in run, compiled programs and Java.
+#[test]
+fn external_float_refusals() {
+    each_in_every_way("external_float_refusals.txt");
+}
+
+/// check, lint, graph and IBM and GnuCOBOL in slice 1a (MFL-055): plain check and lint keep the floating-point mapping and DAT010;
+/// `check --for run,compile,java` reports the new "not yet" refusals; IBM and GnuCOBOL keep `has the picture`; layout is 10 and 9.
+#[test]
+fn check_and_graph_external_float_slice1a() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("check-extfloat-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let run = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    let text = |o: &Output| format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    let header = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n";
+    let unused = format!("{header}01 A PIC +9.9(3)E+99.\nPROCEDURE DIVISION.\nDISPLAY \"HELLO\".\nSTOP RUN.\nEND PROGRAM M.\n");
+    let used = format!("{header}01 A PIC +9.9(3)E+99.\n01 X PIC X(10).\nPROCEDURE DIVISION.\nMOVE A TO X.\nDISPLAY X.\nSTOP RUN.\nEND PROGRAM M.\n");
+    // Plain check: no diagnostic for the unused item or the used one (it keeps the floating-point mapping).
+    for source in [&unused, &used] {
+        fs::write(work.join("m.cbl"), source).unwrap();
+        let o = run(&["check", "--format", "FREE", "--dialect", "MF", "m.cbl"]);
+        assert!(o.status.code() == Some(0) && !text(&o).contains("has the picture"), "check {}", shown(&o));
+        // lint tells DAT010 for the unused item as today.
+        let lint = run(&["lint", "--format", "FREE", "--dialect", "MF", "m.cbl"]);
+        if *source == unused {
+            assert!(text(&lint).contains("DAT010"), "lint {}", shown(&lint));
+        } else {
+            assert!(text(&lint).contains("PRT001"), "lint {}", shown(&lint));
+        }
+        assert!(!text(&lint).contains("has the picture"), "lint {}", shown(&lint));
+    }
+    // check --for reports the new refusals for all three ways, with their words.
+    fs::write(work.join("m.cbl"), &used).unwrap();
+    let o = run(&["check", "--json", "--for", "run,compile,java", "--format", "FREE", "--dialect", "MF", "m.cbl"]);
+    let json: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|_| panic!("{}", shown(&o)));
+    for way in ["run", "compile", "java"] {
+        assert!(json["for"][way]["refused"].as_u64().unwrap() > 0, "{way}: {}", shown(&o));
+    }
+    let all = json["diagnostics"].as_array().unwrap().iter().filter_map(|d| d["text"].as_str()).collect::<Vec<_>>().join("\n");
+    assert!(all.contains("not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)"), "{all}");
+    assert!(!all.contains("has the picture"), "{all}");
+    // IBM and GnuCOBOL keep their message.
+    for dialect in ["IBM", "GC"] {
+        let o = run(&["check", "--json", "--for", "run,compile,java", "--format", "FREE", "--dialect", dialect, "m.cbl"]);
+        let all = text(&o);
+        assert!(all.contains("has the picture +9.9(3)E+99"), "{dialect}: {all}");
+    }
+    // A refused program is not translated in Java for another reason.
+    fs::write(work.join("m.cbl"), format!("{header}01 A PIC +9.9(3)E+99 VALUE 12.5.\nPROCEDURE DIVISION.\nDISPLAY A.\nSTOP RUN.\nEND PROGRAM M.\n")).unwrap();
+    let o = run(&["run", "--format", "FREE", "--dialect", "MF", "m.cbl"]);
+    assert!(o.status.code() == Some(1) && o.stdout.is_empty() && text(&o).contains("not yet: the VALUE of A"), "{}", shown(&o));
+    // EXEC SQL: the same refusal for every precompiler, and with none.
+    let group = format!("{header}01 G.\n   05 A PIC +9.9(3)E+99.\nPROCEDURE DIVISION.\nEXEC SQL SELECT C1 INTO :G FROM T1 END-EXEC.\nSTOP RUN.\nEND PROGRAM M.\n");
+    for sql in ["none", "oracle", "openesql", "db2", "hirdb"] {
+        // Pro*COBOL reads FREE source as fixed format unless FORMAT=VARIABLE is given: write fixed columns for it.
+        let (format, source) = match sql {
+            "oracle" => ("FIXED", group.lines().map(|l| format!("       {l}")).collect::<Vec<_>>().join("\n") + "\n"),
+            _ => ("FREE", group.clone()),
+        };
+        fs::write(work.join("m.cbl"), &source).unwrap();
+        let o = run(&["run", "--format", format, "--dialect", "MF", "--sql", sql, "m.cbl"]);
+        assert!(o.status.code() == Some(1) && o.stdout.is_empty(), "--sql {sql}: {}", shown(&o));
+        assert!(text(&o).contains("not yet: EXEC SQL with the external floating-point host variable A (slice 2)"), "--sql {sql}: {}", shown(&o));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The examples of docs/using/floating-moves.md (Micro Focus external floating-point items, HRLHLHPDF40G, HRLHLHPDF40R,
+/// HRLHLHPDFA02, HRLHLHPDF60H), in en, zh and ja: the same code blocks, and each message in all three pages.
+#[test]
+fn the_guide_on_external_floating() {
+    let pages = [
+        include_str!("../../../docs/using/floating-moves.md"),
+        include_str!("../../../docs/zh/using/floating-moves.md"),
+        include_str!("../../../docs/ja/using/floating-moves.md"),
+    ];
+    let english: Vec<String> = pages[0].replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect();
+    for page in &pages[1..] {
+        let blocks: Vec<String> = page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect();
+        assert_eq!(blocks, english);
+    }
+    let blocks = &english[6..];
+    assert_eq!(blocks.len(), 12, "the guide on external floating-point items has 12 programs");
+    let messages = [
+        "RATE cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out",
+        "not yet: the VALUE of RATE is not yet a text literal of its external form (HRLHLHPDF40R)",
+        "not yet: this MOVE to RATE, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)",
+        "not yet: this MOVE from RATE, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)",
+        "not yet: MOVE of zero to the external floating-point item RATE: no page tells the digits or the sign of zero",
+        "not yet: MOVE of 1.2345 to RATE, which has 4 digit positions: the last digit would be cut or rounded, and no page tells which",
+        "not yet: MOVE of a value to RATE, whose picture +9(15)V9E-99 has 16 digits: COMP-1 and COMP-2 do not give the same digits, and no page tells which is the equivalent internal floating-point value (HRLHLHPDFA02)",
+        "not yet: MOVE of a value to RATE: the exponent must be a PIC 99 (HRLHLHPDF40G)",
+        "not yet: MOVE from the external floating-point item RATE, whose bytes +1.2A0E+02 are not those of its picture +9.9(3)E+99: RATE has 'A' in a digit position",
+        "not yet: ADD with the external floating-point item RATE: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)",
+        "RATE cannot be used in a class condition, as class conditions cannot be used for external floating-point items",
+    ];
+    for msg in messages {
+        for (n, page) in pages.iter().enumerate() {
+            assert!(page.contains(msg), "page {n} does not tell {msg:?}");
+        }
+    }
+    // The program, its shown output, or the words and exit status of its refusal (1: compile, 3: run).
+    let expected: [(&str, Option<&str>, u8); 12] = [
+        ("+1.250E+01\n00012500", None, 0),
+        ("", Some(messages[0]), 1),
+        ("", Some(messages[1]), 1),
+        ("", Some(messages[2]), 1),
+        ("", Some(messages[3]), 1),
+        ("", Some(messages[4]), 3),
+        ("", Some(messages[5]), 3),
+        ("", Some(messages[6]), 3),
+        ("", Some(messages[7]), 3),
+        ("", Some(messages[8]), 3),
+        ("", Some(messages[9]), 1),
+        ("", Some(messages[10]), 1),
+    ];
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-extfloat-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let folders = WAYS.map(|w| work.join(w));
+    folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+    let runtimes = Runtimes::default();
+    for (n, (block, (out, msg, status))) in blocks.iter().zip(expected).enumerate() {
+        fs::write(work.join("m.cbl"), block.replace("PROGRAM-ID. RATE.", "PROGRAM-ID. M.")).unwrap();
+        let checks: Vec<(&str, Output, Vec<u8>)> = {
+            let mut all = vec![("run", cobaltite("run", "MF", &folders[0], None).output().unwrap(), Vec::new())];
+            if let Ok(options) = native::options() {
+                let made = cobaltite("compile", "MF", &folders[1], None).args(options).args(["-o", "program"]).output().unwrap();
+                if made.status.success() {
+                    let o = Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap();
+                    all.push(("compiled", o, made.stderr));
+                } else {
+                    all.push(("compiled", made, Vec::new()));
+                }
+            }
+            let j = in_java("MF", &folders[2], &work, &runtimes, None);
+            all.push(("java", j.output, j.told));
+            all
+        };
+        for (way, o, told) in checks {
+            let all = format!("{}{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr), String::from_utf8_lossy(&told));
+            if let Some(msg) = msg {
+                assert!(o.status.code() == Some(i32::from(status)) && o.stdout.is_empty() && all.contains(msg), "{n} {way}: expected status {status} and {msg:?}: {}", shown(&o));
+            } else {
+                assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n").trim_end() == out, "{n} {way}: {}", shown(&o));
+            }
+        }
+    }
     fs::remove_dir_all(&work).unwrap();
 }

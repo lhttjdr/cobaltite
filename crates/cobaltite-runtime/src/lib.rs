@@ -29,6 +29,7 @@ mod decimal;
 mod edit;
 mod elementary;
 mod exact;
+pub mod external_float;
 mod file_keys;
 mod forty;
 mod floating;
@@ -83,6 +84,7 @@ pub use decimal::{set_cuts_digits, Decimal, Form, MAX_DIGITS};
 pub use edit::{expanded as expanded_picture, Editing};
 pub use elementary::Elementary;
 pub use exact::{Arithmetic, Exact};
+pub use external_float::{ExternalFloat, PointChar, SignChar};
 pub use forty::Forty;
 pub use float::Float;
 pub use formatted::{DateForm, DateTimeFormat, Moment, TimeForm, Zone};
@@ -146,6 +148,8 @@ pub enum Kind {
     Number(Number),
     /// COMP-1 and COMP-2.
     Floating(Floating),
+    /// [MF] An external floating-point item (HRLHLHPDF40G).
+    ExternalFloat(ExternalFloat),
     /// Numeric-edited or alphanumeric-edited.
     Edited(Editing),
     /// Characters in UTF-16, also those of a national group.
@@ -215,7 +219,7 @@ impl Kind {
 }
 
 /// What makes a program fail.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Fault {
     /// A number with something else than digits in it, or without a valid
     /// sign. On the mainframe this is an S0C7.
@@ -301,6 +305,9 @@ pub enum Fault {
     /// A binary item of 16 bytes without a sign has a number of 2 ** 127 or more, for which [`Decimal`] has no room; the
     /// text is [`HIGHEST_BIT`].
     HighestBit,
+    /// [MF] A MOVE of or to an external floating-point item which no page tells, or a use of it which is not yet done;
+    /// the text starts with `not yet:` and is the same in run, compiled programs and Java.
+    ExternalFloat(String),
 }
 
 /// What [`Fault::HighestBit`] says; the Java translation throws the same text.
@@ -397,6 +404,7 @@ impl fmt::Display for Fault {
                 "not supported: a numeric item of USAGE DISPLAY with spaces in it, {how}, with SPZERO of Micro Focus, as no \
                  manual says what SPZERO does then (HRCDRHCDIR64; old KB 3871 names IF statements, MOVEs and calculations)"
             ),
+            Fault::ExternalFloat(text) => write!(f, "{text}"),
         }
     }
 }

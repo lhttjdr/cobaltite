@@ -74,6 +74,22 @@ impl Lowerer<'_> {
                     error(node, format!("{} has to be an integer with USAGE DISPLAY here", p.name))
                 }
                 Kind::Floating(_) => error(node, format!("{} has to be an integer with USAGE DISPLAY here", p.name)),
+                // [MF] External floating-point items as characters of STRING, UNSTRING or a function (slice 2; the functions
+                // refuse earlier in `functions.rs`).
+                Kind::ExternalFloat(_) => {
+                    let statement = if node.ancestor("stringStatement").is_some() {
+                        "STRING"
+                    } else if node.ancestor("unstringStatement").is_some() {
+                        "UNSTRING"
+                    } else {
+                        ""
+                    };
+                    let text = match statement.is_empty() {
+                        true => format!("not yet: the external floating-point item {} used as characters: no Micro Focus page tells it", p.name),
+                        false => format!("not yet: {statement} with the external floating-point item {}: no Micro Focus page tells it", p.name),
+                    };
+                    error(node, text)
+                }
                 _ => Ok(operand),
             },
             _ => Ok(operand),
@@ -270,6 +286,17 @@ impl Lowerer<'_> {
                 continue;
             }
             let (place, unused) = self.initialized(&t)?;
+            // [MF] INITIALIZE of an external floating-point item, or of a part of one: no page tells its initial value.
+            {
+                let behind_part = place.part.is_some()
+                    && place.item.and_then(|id| self.kind_of(id).ok()).is_some_and(|k| crate::external_float::is_external_float(&k));
+                if crate::external_float::place_external_float(&place) || behind_part {
+                    return error(&t, format!(
+                        "not yet: INITIALIZE of {}: no page tells the initial value of an external floating-point item (HRLHLHPDF90B leaves it out)",
+                        place.name
+                    ));
+                }
+            }
             // HRLHLHPDF40F, general rule 4b: also where all occurrences are set the number has to be within the range.
             if let Some(cut) = unused {
                 steps.push(Step::Check { cut: *cut, name: place.name.clone() });
@@ -287,6 +314,34 @@ impl Lowerer<'_> {
                 place.part.is_none() && item.renames.is_none() && item.usage != Usage::Index
             });
             let Some(item) = item else { return unsupported(&t) };
+            // [MF] INITIALIZE of a group or table which has an external floating-point item: no page tells its initial value
+            // (before `zero_or_space` would give it spaces).
+            {
+                let owner = self.owner(&place);
+                let mut stack = vec![item];
+                let mut found = None;
+                while let Some(id) = stack.pop() {
+                    if let Ok(kind) = owner.kind_of(id) {
+                        if crate::external_float::is_external_float(&kind) {
+                            found = Some((id, owner.program.items[id].name.clone().unwrap_or_else(|| "FILLER".to_string())));
+                            break;
+                        }
+                    }
+                    if owner.program.items[id].is_group() {
+                        stack.extend(owner.program.items[id].children.iter().copied().filter(|&c| owner.program.items[c].redefines.is_none()));
+                    }
+                }
+                if let Some((id, of)) = found {
+                    let text = match id == item {
+                        true => format!("not yet: INITIALIZE of {}: no page tells the initial value of an external floating-point item (HRLHLHPDF90B leaves it out)", place.name),
+                        false => format!(
+                            "not yet: INITIALIZE of {}, which has {of}: no page tells the initial value of an external floating-point item (HRLHLHPDF90B leaves it out)",
+                            place.name
+                        ),
+                    };
+                    return error(&t, text);
+                }
+            }
             if is_mf {
                 let (pointers, objects) = self.owner(&place).addresses_in(item);
                 self.program.settings.initialize_asks(&place.name, asks_pointers && pointers, asks_objects && objects).or_else(|why| error(&t, why))?;
@@ -690,7 +745,11 @@ impl Lowerer<'_> {
                 Part::Node(n) if matches!(n.name(), Some("onOverflow" | "notOnOverflow" | "end")) => {}
                 Part::Node(n) => match phrase.as_str() {
                     "INTO" => {
-                        into = Some(self.changed(&n)?);
+                        let place = self.changed(&n)?;
+                        if crate::external_float::place_external_float(&place) {
+                            return error(&n, format!("not yet: STRING with the external floating-point item {}: no Micro Focus page tells it", place.name));
+                        }
+                        into = Some(place);
                         receiver = Some(n.clone());
                     }
                     "POINTER" => pointer = Some(self.integer_item(&n)?),
@@ -779,6 +838,9 @@ impl Lowerer<'_> {
         let Some(from) = from.filter(|_| !into.is_empty()) else { return unsupported(s) };
         let (name, space) = match &from {
             Operand::Item(from) => {
+                if crate::external_float::place_external_float(from) {
+                    return error(s, format!("not yet: UNSTRING with the external floating-point item {}: no Micro Focus page tells it", from.name));
+                }
                 if matches!(&*from.kind, Kind::Number(_) | Kind::Floating(_)) {
                     return error(s, format!("{} is a number, which UNSTRING cannot take apart", from.name));
                 }
@@ -834,6 +896,7 @@ impl Lowerer<'_> {
                 error(node, format!("{} has to have USAGE DISPLAY here", place.name))
             }
             Kind::Floating(_) => error(node, format!("{} has to have USAGE DISPLAY here", place.name)),
+            Kind::ExternalFloat(_) => error(node, format!("not yet: UNSTRING with the external floating-point item {}: no Micro Focus page tells it", place.name)),
             _ => Ok(place),
         }
     }
@@ -842,6 +905,12 @@ impl Lowerer<'_> {
 
     pub fn inspect(&mut self, s: &Rc<Tree>) -> Result<()> {
         let target = part(s, "identifier")?;
+        // [MF] INSPECT of an external floating-point item: the page allows it (HRLHLHPDF90C); slice 1b.
+        if let Ok(p) = self.place(&target, Length::Sent) {
+            if crate::external_float::place_external_float(&p) {
+                return error(&target, format!("not yet: INSPECT with the external floating-point item {}: the page allows it (HRLHLHPDF90C); slice 1b", p.name));
+            }
+        }
         // Format 3 is executed as two statements, one after the other: the first one waits for the second.
         let is_one = nodes(s).len() == 2;
         let mut tally = None;

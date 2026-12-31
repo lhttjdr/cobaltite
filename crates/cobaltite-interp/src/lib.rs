@@ -1788,7 +1788,10 @@ impl<'a> Machine<'a> {
                 let range = gives_to.expect("an item has a place");
                 // RETURN-CODE is COMP, and gets it as without GIVING, by a MOVE.
                 if cobaltite_ir::is_register_code(to) {
-                    move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &Operand::Item(from.clone()), &given))?;
+                    let moved = cobaltite_runtime::external_float::with_names(&from.name, &to.name, || {
+                        move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given))
+                    });
+                    moved.map_err(|f| not_valid(f, &Operand::Item(from.clone()), &given))?;
                 } else {
                     // Of an integer a shorter alphanumeric item gets the first bytes.
                     let size = range.len();
@@ -1805,7 +1808,10 @@ impl<'a> Machine<'a> {
                 let operand = Operand::Item(from.clone());
                 // [MF] COMP without a value: CALL RETURNING into a binary item (HRCDRHCDIR1Z).
                 self.comp_fits(to, &range, Source::Item(&from.kind, &given))?;
-                move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &operand, &given))?;
+                let moved = cobaltite_runtime::external_float::with_names(&from.name, &to.name, || {
+                    move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given))
+                });
+                moved.map_err(|f| not_valid(f, &operand, &given))?;
             }
             Some(Returning::Nothing) => {}
             // RETURN-CODE gets the system area as a MOVE of COMP-5 of its size (HRLHLHPDF804).
@@ -1816,7 +1822,10 @@ impl<'a> Machine<'a> {
                 let operand = Operand::Item(from.clone());
                 self.current.has_given_code = true;
                 self.comp_fits(return_code, &range, Source::Item(&from.kind, &given))?;
-                move_to(&return_code.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &operand, &given))?;
+                let moved = cobaltite_runtime::external_float::with_names(&from.name, &return_code.name, || {
+                    move_to(&return_code.kind, &mut self.memory[range], Source::Item(&from.kind, &given))
+                });
+                moved.map_err(|f| not_valid(f, &operand, &given))?;
             }
             None => {
                 let to = self.range(&self.programs[self.current.program].return_code)?;
@@ -2226,7 +2235,14 @@ impl<'a> Machine<'a> {
                         // [IBM] The items after it get what was there, as the sender was taken before.
                         moved_over = !fills;
                     } else {
-                        move_to(&t.kind, &mut self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?;
+                        let from_name = match from {
+                            Operand::Item(p) => p.name.as_str(),
+                            _ => "",
+                        };
+                        let moved = cobaltite_runtime::external_float::with_names(from_name, &t.name, || {
+                            move_to(&t.kind, &mut self.memory[range.clone()], source)
+                        });
+                        moved.map_err(|f| not_valid(f, from, &copy))?;
                         // [GC] run.zoned-moves: cobc 3.2 makes a sign which is not valid valid in the source.
                         if let (Operand::Item(p), Some(at)) = (from, &source_at) {
                             if let Some(changed) = cobaltite_runtime::zoned_source_after_move(&p.kind, &copy, &t.kind) {
@@ -2565,7 +2581,7 @@ impl<'a> Machine<'a> {
             Err(Problem::Fault(Fault::DivisionByZero)) if !checked && self.rules().refuses_division_by_zero() => {
                 Err(Problem::Fault(Fault::UndefinedDivision))
             }
-            Err(Problem::Fault(fault)) if statements::is_size_error(fault, checked, self.rules().ignores_division_by_zero()) => {
+            Err(Problem::Fault(fault)) if statements::is_size_error(&fault, checked, self.rules().ignores_division_by_zero()) => {
                 self.raise(match fault {
                     Fault::DivisionByZero => Exception::DivisionByZero,
                     _ => Exception::Unknown("a size error for which there is no result"),
@@ -2839,6 +2855,12 @@ impl<'a> Machine<'a> {
                     let bytes = &self.memory[self.range(p)?];
                     let number = f.get(bytes).map_err(|_| not_a_number(&p.name, bytes))?;
                     N::of_exact(number).ok_or(Problem::Fault(Fault::TooLarge))?
+                }
+                Kind::ExternalFloat(_) => {
+                    return Err(Problem::Fault(Fault::ExternalFloat(format!(
+                        "not yet: reading the external floating-point item {} as a number (slice 2)",
+                        p.name
+                    ))))
                 }
                 _ => self.number(p)?.into(),
             },

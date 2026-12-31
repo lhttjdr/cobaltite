@@ -216,6 +216,13 @@ impl Lowerer<'_> {
                 return error(a, format!("{} cannot be an argument of FUNCTION {name}, as it has OCCURS UNBOUNDED (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209)", upper(a)));
             }
         }
+        // [MF] An intrinsic function with an external floating-point item as an argument: slice 2.
+        if let Some(item) = arguments.iter().find_map(|a| match self.any_place(a, Length::Sent) {
+            Ok(p) if crate::external_float::place_external_float(&p) => Some(p.name),
+            _ => self.external_float_mentioned(a),
+        }) {
+            return error(node, format!("not yet: FUNCTION {name} with the external floating-point item {item} (slice 2)"));
+        }
         // [MF] The functions of boolean items, see `booleans.rs`.
         match name.as_str() {
             "BOOLEAN-OF-INTEGER" if self.program.settings.rules.has_micro_focus_bits() => return self.boolean_of_integer(node, &arguments),
@@ -1032,6 +1039,10 @@ impl Lowerer<'_> {
             self.needs("run.accept", s)?;
         }
         let to = self.changed(target)?;
+        // [MF] ACCEPT of an external floating-point item: the page allows it (HRLHLHPDF801); slice 2.
+        if crate::external_float::place_external_float(&to) {
+            return error(s, format!("not yet: ACCEPT with the external floating-point item {}: the page allows it (HRLHLHPDF801); slice 2", to.name));
+        }
         // Of Micro Focus: "DBCS data can be entered only if identifier is of class DBCS" (HRLHLHDBCS11), but no
         // page tells what a shorter line is padded with.
         match *to.kind {

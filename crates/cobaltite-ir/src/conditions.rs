@@ -463,6 +463,10 @@ impl Lowerer<'_> {
 
     /// The class condition `node`, which has the class and NOT, of `place`.
     fn class_of(&self, place: Place, node: &Rc<Tree>) -> Result<Condition> {
+        // [MF] "Class conditions cannot be used for external floating-point items" (HRLHLHPDF60H).
+        if matches!(&*place.kind, Kind::ExternalFloat(_)) {
+            return error(node, format!("{} cannot be used in a class condition, as class conditions cannot be used for external floating-point items", place.name));
+        }
         let Some(class) = node.child_named("classType") else { return unsupported(node) };
         let is_micro_focus = self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
         // Of Micro Focus, the class tests of DBCS items are DBCS, KANJI and JAPANESE; with CHARSET"ASCII" DBCS
@@ -582,6 +586,12 @@ impl Lowerer<'_> {
     /// Whether the item has one of the values of a level 88.
     fn named_condition(&self, name: &Rc<Tree>, condition: (ProgramId, usize)) -> Result<Condition> {
         let place = self.conditional_variable(name, condition, Length::Sent)?;
+        // [MF] Testing a condition-name defined on an external floating-point item: slice 2.
+        if matches!(&*place.kind, Kind::ExternalFloat(_)) {
+            let cname = self.around(condition.0).map_or_else(|| upper(name), |(_, there)| there.program.conditions[condition.1].name.clone());
+            let item = place.item.and_then(|id| self.owner(&place).program.items[id].name.clone()).unwrap_or_else(|| place.name.clone());
+            return error(name, format!("not yet: testing the condition-name {cname}, which is defined on {item} (slice 2)"));
+        }
         let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_), ..));
         let is_bits = matches!(*place.kind, Kind::Bits(_));
         let item = Value::Operand(Operand::Item(place));
@@ -1326,8 +1336,43 @@ fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc
     compared_with_literals(lowerer, (a, DbcsLiteral::No), relation, (b, DbcsLiteral::No), node)
 }
 
+/// The statement which a condition is in, for the message of an external floating-point item.
+fn statement_of_condition(node: &Rc<Tree>) -> &'static str {
+    let mut at = Some(node.clone());
+    while let Some(n) = at {
+        match n.name().unwrap_or_default() {
+            "ifStatement" => return "IF",
+            "evaluateStatement" => return "EVALUATE",
+            "performStatement" => return "PERFORM",
+            "searchStatement" => return "SEARCH",
+            _ => {}
+        }
+        at = n.parent();
+    }
+    "comparison"
+}
+
+/// [MF] Refuses a comparison which has an external floating-point item (slice 2; HRLHLHPDF903 allows it in EVALUATE for
+/// VSC2 and MF and tells no precision).
+fn refuse_external_float_comparison(lowerer: &Lowerer, a: &Value, b: &Value, node: &Rc<Tree>) -> Result<()> {
+    let Some(p) = crate::external_float::value_external_float(a).or_else(|| crate::external_float::value_external_float(b)) else {
+        return Ok(());
+    };
+    let _ = lowerer;
+    let text = match statement_of_condition(node) {
+        "EVALUATE" => format!(
+            "not yet: EVALUATE with the external floating-point item {}: HRLHLHPDF903 allows it for VSC2 and MF and tells no precision (slice 2)",
+            p.name
+        ),
+        "SEARCH" => format!("not yet: SEARCH with the external floating-point item {} (HRLHLHPDFC01); slice 2", p.name),
+        verb => format!("not yet: {verb} with the external floating-point item {}: {}", p.name, crate::external_float::COMPARISON),
+    };
+    error(node, text)
+}
+
 /// [`compared`], with whether each is a DBCS literal of Micro Focus.
 fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation: Relation, (b, b_dbcs): (Value, DbcsLiteral), node: &Rc<Tree>) -> Result<Condition> {
+    refuse_external_float_comparison(lowerer, &a, &b, node)?;
     let ((a, a_dbcs), (b, b_dbcs)) = {
         let (a, b) = ((a, a_dbcs), (b, b_dbcs));
         lowerer.takes_binary(&a, &b, node)?;
@@ -1524,7 +1569,7 @@ impl Lowerer<'_> {
         }
         let is_space = |o: &Operand| matches!(o, Operand::Figurative(Figurative::Space));
         let is_characters = |o: &Operand| match o {
-            Operand::Item(p) => !p.kind.is_national() && !matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object),
+            Operand::Item(p) => !p.kind.is_national() && !matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_) | Kind::Pointer(_) | Kind::Object),
             Operand::Text(_) => true,
             Operand::Function(f) => !f.is_national,
             _ => false,

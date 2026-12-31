@@ -1384,7 +1384,7 @@ pub(crate) fn as_number(value: Value, node: &Tree) -> Result<Expression> {
         Value::Expression(e) => Ok(e),
         Value::Operand(Operand::Number(n, _)) => Ok(Expression::Number(n)),
         Value::Operand(Operand::Figurative(Figurative::Zero)) => Ok(Expression::Number(Decimal::ZERO)),
-        Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) => Ok(Expression::Item(p)),
+        Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_)) => Ok(Expression::Item(p)),
         Value::Operand(_) | Value::Address(_) => error(node, format!("{} is not a number", upper(node))),
     }
 }

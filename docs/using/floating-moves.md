@@ -121,3 +121,181 @@ An earlier build of Cobaltite stored the next binary number which is not further
 | `IF D > 0.1` after `MOVE 0.1 TO D`, with `UAR001=unguaranteed` | false | true |
 
 Exact numbers, and numbers whose nearest binary number is below them, as 8.7, have the same result as before. There is no setting for the earlier result; [keep the number in decimal](#keep-the-number-in-decimal) where the last digit counts.
+
+## External floating-point items
+
+Micro Focus has data items with an external exponent, such as `PIC +9.9(3)E+99` or `PIC -9.9(3)E-99`: their bytes are a sign, a significand, `E`, the sign of the exponent and two digits (HRLHLHPDF40G). `run`, a compiled program and Java take them with Micro Focus rules: their size, a text literal of their external form as `VALUE` (HRLHLHPDF40R), an exact `MOVE` to and from numbers, numeric-edited items, `COMP-1`, `COMP-2` and other external floating-point items, group moves as characters, `DISPLAY` of the stored bytes, reference modification as an alphanumeric item (HRLHLHCLANU045F005), and `CALL` `BY REFERENCE` and `BY CONTENT`.
+
+This shows `+1.250E+01` and `00012500`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE PIC +9.9(3)E+99.
+       01 SHOWN PIC 9(5)V9(3).
+       PROCEDURE DIVISION.
+           MOVE 12.5 TO RATE
+           DISPLAY RATE
+           MOVE RATE TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+### JUSTIFIED is refused
+
+An earlier build ran this program, which shows `X`. HRLHLHPDF40G and HRLHLHPDF40B forbid `JUSTIFIED` on an external floating-point item, so it is refused before the run with `RATE cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out`. Leave the clause out: `JUSTIFIED` has no effect on an external floating-point item (HRLHLHPDF40G). IBM and GnuCOBOL programs keep their message that the picture is not supported.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE PIC +9.9(3)E+99 JUSTIFIED.
+       PROCEDURE DIVISION.
+           DISPLAY "X"
+           GOBACK.
+```
+
+### What is refused as not yet
+
+Each message begins with `not yet:` and is the same in `run`, a compiled program and Java. The statements and values which follow are refused because no Micro Focus page tells the result:
+
+- `VALUE` other than a text literal of the external form, such as a numeric literal, `ZERO`, `SPACES` or text which is not the form of the picture. This program stops with `not yet: the VALUE of RATE is not yet a text literal of its external form (HRLHLHPDF40R)`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE PIC +9.9(3)E+99 VALUE 12.5.
+       PROCEDURE DIVISION.
+           DISPLAY RATE
+           GOBACK.
+```
+
+- An elementary `MOVE` between alphanumeric or alphanumeric-edited data and an external floating-point item, in either direction (HRLHLHPDFA02). Moving to the item stops with `not yet: this MOVE to RATE, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)`, and moving from it with `not yet: this MOVE from RATE, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)`. A group move, and text moved to an item which redefines it, move the bytes:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE PIC +9.9(3)E+99.
+       01 TEXT PIC X(10).
+       PROCEDURE DIVISION.
+           MOVE TEXT TO RATE
+           GOBACK.
+```
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE PIC +9.9(3)E+99.
+       01 TEXT PIC X(10).
+       PROCEDURE DIVISION.
+           MOVE RATE TO TEXT
+           GOBACK.
+```
+
+- Zero: no page tells its digits or its sign. This program stops with `not yet: MOVE of zero to the external floating-point item RATE: no page tells the digits or the sign of zero`, and bytes which are all zero stop with `not yet: MOVE from the external floating-point item RATE, which is zero: no page tells the value or the sign of zero`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE PIC +9.9(3)E+99.
+       PROCEDURE DIVISION.
+           MOVE 0 TO RATE
+           GOBACK.
+```
+
+- A last digit which would be cut or rounded: a value with more digits than the picture, or a binary value whose first digit left out is 5 or more. This program stops with `not yet: MOVE of 1.2345 to RATE, which has 4 digit positions: the last digit would be cut or rounded, and no page tells which`. A value whose first digit left out is 0 to 4 runs, as 1.2341 to 4 digits:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE PIC +9.9(3)E+99.
+       PROCEDURE DIVISION.
+           MOVE 1.2345 TO RATE
+           GOBACK.
+```
+
+- A value whose `COMP-1` and `COMP-2` readings give different digits: HRLHLHPDFA02 converts through "its equivalent internal floating-point value", and no page tells which of the two it is. This program stops with `not yet: MOVE of a value to RATE, whose picture +9(15)V9E-99 has 16 digits: COMP-1 and COMP-2 do not give the same digits, and no page tells which is the equivalent internal floating-point value (HRLHLHPDFA02)`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE PIC +9(15)V9E-99.
+       PROCEDURE DIVISION.
+           MOVE 0.1 TO RATE
+           GOBACK.
+```
+
+- An exponent outside ±99, overflow or underflow of `COMP-1` or `COMP-2`. This program stops with `not yet: MOVE of a value to RATE: the exponent must be a PIC 99 (HRLHLHPDF40G)`; overflow stops with `overflow (COMP-1)` and underflow with `underflow (COMP-1)`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE PIC -.9(4)E-99.
+       01 SOURCE PIC +9.9(3)E+99.
+       01 SOURCE-X REDEFINES SOURCE PIC X(10).
+       PROCEDURE DIVISION.
+           MOVE "+1.000E+99" TO SOURCE-X
+           MOVE SOURCE TO RATE
+           GOBACK.
+```
+
+- Bytes which are not the form of the picture: a sign, digit, point, `E`, exponent sign or exponent digit which does not fit. This program stops with `not yet: MOVE from the external floating-point item RATE, whose bytes +1.2A0E+02 are not those of its picture +9.9(3)E+99: RATE has 'A' in a digit position`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE PIC +9.9(3)E+99.
+       01 RATE-X REDEFINES RATE PIC X(10).
+       01 NUMBER PIC 9(4).
+       PROCEDURE DIVISION.
+           MOVE "+1.2A0E+02" TO RATE-X
+           MOVE RATE TO NUMBER
+           GOBACK.
+```
+
+- Arithmetic (`ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and `COMPUTE`, and `PERFORM VARYING`), comparisons, `EVALUATE`, testing a level 88, `INITIALIZE`, `INSPECT`, `SORT` or `MERGE` keys, `ACCEPT`, `STRING`, `UNSTRING`, `SEARCH`, `CALL BY VALUE`, intrinsic functions, JSON and XML, `EXEC SQL` host variables, screen and report items. The pages allow floating-point items as numeric operands and tell no precision, so this program stops with `not yet: ADD with the external floating-point item RATE: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)`; `DIVIDE` with `REMAINDER` is refused by HRLHLHPDF80E:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE PIC +9.9(3)E+99.
+       PROCEDURE DIVISION.
+           ADD 1 TO RATE
+           GOBACK.
+```
+
+- A class condition: HRLHLHPDF60H forbids it for external floating-point items. This program is refused with `RATE cannot be used in a class condition, as class conditions cannot be used for external floating-point items`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE PIC +9.9(3)E+99.
+       PROCEDURE DIVISION.
+           IF RATE IS NUMERIC DISPLAY "Y" END-IF
+           GOBACK.
+```
+
+`check` and `lint` keep treating the item as floating point until the next slice; `check --for run,compile,java` reports these refusals. IBM and GnuCOBOL keep the message that the picture is not supported.

@@ -1604,6 +1604,19 @@ impl Lowerer<'_> {
             return Ok(());
         }
         if let Some(i) = self.condition_name(target) {
+            // [MF] SET of a condition-name of an external floating-point item: FALSE no page tells; TRUE moves its value
+            // by the MOVE rules (HRLHLHPDF40R, HRLHLHPDF60I).
+            if value.name() == Some("false") {
+                let condition_item = self.around(i.0).map(|(_, l)| l.program.conditions[i.1].item);
+                if condition_item.and_then(|id| self.around(i.0).and_then(|(_, l)| l.kind_of(id).ok())).is_some_and(|k| crate::external_float::is_external_float(&k)) {
+                    let place = self.conditional_variable(target, i, Length::Received)?;
+                    let which = upper(target);
+                    let item = place.item.and_then(|id| self.owner(&place).program.items[id].name.clone()).unwrap_or_else(|| place.name.clone());
+                    return error(target, format!(
+                        "not yet: SET {which} TO FALSE, where {which} is defined on the external floating-point item {item}: no page tells which bytes make it false"
+                    ));
+                }
+            }
             // The literal of the FALSE phrase is placed as that of the VALUE clause by TRUE ([MF] HRLHLHPDFC03; Enterprise COBOL 6.4
             // Language Reference, format 4 of SET; RM/COBOL 12 Language Reference, pp. 406 and 408; cobc 3.2 moves it). It has to be there. It is no syntax of
             // the standard of 1985, which only `strict` tells.
@@ -1640,7 +1653,11 @@ impl Lowerer<'_> {
                     place.kind = Rc::new(kind);
                 }
             }
-            check_move(&first.low, &place.name, &place.kind, target)?;
+            let target_name = match crate::external_float::place_external_float(&place) {
+                true => place.item.and_then(|id| self.owner(&place).program.items[id].name.clone()).unwrap_or_else(|| place.name.clone()),
+                false => place.name.clone(),
+            };
+            check_move(&first.low, &target_name, &place.kind, target)?;
             if place.kind.is_national() {
                 self.check_characters(&first.low, target)?;
             }
@@ -1877,6 +1894,8 @@ impl Lowerer<'_> {
             }
             // RETURN-CODE too, which is shown as COMP is.
             Kind::Number(_) | Kind::Floating(_) => self.uses_unsettled("run.display-numbers"),
+            // [MF] An external floating-point item shows its stored bytes (HRLHLHPDF40G).
+            Kind::ExternalFloat(_) => {}
             _ => {}
         }
         match &*place.kind {
@@ -2009,7 +2028,8 @@ impl Lowerer<'_> {
             match p {
                 Part::Node(n) if matches!(n.name(), Some("identifier" | "qualifiedDataName" | "managedExpression")) => {
                     let place = self.place(&n, Length::Sent)?;
-                    if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_)) && place.kind.numeric_editing().is_none() {
+                    // An external floating-point item is refused by `compute_for`, with the statement's words.
+                    if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_)) && place.kind.numeric_editing().is_none() {
                         return error(&n, format!("{} is not a number", place.name));
                     }
                     // [MF] Whether a COMP-1 or COMP-2 item can get the value is asked where that is known: `floating_receivers`.
@@ -2261,6 +2281,16 @@ impl Lowerer<'_> {
         for t in [&t, &remainder] {
             crate::operands::can_compute_with(&self.rules, self, &t.place, t.node.as_ref().unwrap_or(s))?;
         }
+        // [MF] DIVIDE with REMAINDER (formats 4 and 5) forbids floating-point items (HRLHLHPDF80E), external ones too.
+        if let Some(p) = crate::external_float::expression_external_float(&dividend)
+            .or_else(|| crate::external_float::expression_external_float(&divisor))
+            .or_else(|| crate::external_float::first_external_float([&t.place, &remainder.place]))
+        {
+            return error(s, format!(
+                "{} cannot be used in DIVIDE with REMAINDER, as no floating-point data items or literals may be specified when Format 4 or 5 is used (HRLHLHPDF80E)",
+                p.name
+            ));
+        }
         if [&dividend, &divisor].into_iter().any(has_floating) || is_floating(&t.place) || is_floating(&remainder.place) {
             return error(s, "not supported: REMAINDER in floating point");
         }
@@ -2389,6 +2419,29 @@ impl Lowerer<'_> {
 
     /// `continues`: see [`Operation::Compute`].
     fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, mut targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
+        // [MF] External floating-point items as operands of arithmetic: the pages allow floating-point items as numeric
+        // operands and tell no precision (slice 2); DIVIDE with REMAINDER (formats 4 and 5) forbids them (HRLHLHPDF80E).
+        if let Some(p) = crate::external_float::expression_external_float(&value)
+            .cloned()
+            .or_else(|| crate::external_float::first_external_float(targets.iter().map(|t| &t.place)).cloned())
+        {
+            if s.name() == Some("divideStatement") && s.has_child("remainder") {
+                return error(s, format!(
+                    "{} cannot be used in DIVIDE with REMAINDER, as no floating-point data items or literals may be specified when Format 4 or 5 is used (HRLHLHPDF80E)",
+                    p.name
+                ));
+            }
+            let verb = match s.name().unwrap_or_default() {
+                "addStatement" => "ADD",
+                "subtractStatement" => "SUBTRACT",
+                "multiplyStatement" => "MULTIPLY",
+                "divideStatement" => "DIVIDE",
+                "computeStatement" => "COMPUTE",
+                "performStatement" => "PERFORM",
+                _ => "arithmetic",
+            };
+            crate::external_float::refuse_external_float(s, verb, std::iter::once(&p), crate::external_float::ARITHMETIC)?;
+        }
         self.floating_receivers(s, &value, &targets, update)?;
         // [MF] FP-ROUNDING but "ISO2002" rounds the receivers if a sending item is in floating point, and but "ISO2002" and
         // "OSVS" also if a receiver is (HRCDRHCDIR8R; ADD and SUBTRACT CORRESPONDING decide in `each_corresponding`).
@@ -2826,6 +2879,7 @@ impl Lowerer<'_> {
         for node in std::iter::once(phrase.clone()).chain(phrase.children_named("after")) {
             let target = part(&node, "identifier")?;
             let item = self.place(&target, Length::Sent)?;
+            crate::external_float::refuse_external_float(&target, "PERFORM", std::iter::once(&item), crate::external_float::ARITHMETIC)?;
             if !matches!(&*item.kind, Kind::Number(_) | Kind::Floating(_)) {
                 return error(&target, format!("{} is not a number", item.name));
             }
@@ -2835,6 +2889,10 @@ impl Lowerer<'_> {
                 self.number_of(self.number_value(&inner)?, &inner)
             };
             let by = if node.has_child("by") { value("by")? } else { Expression::Number(Decimal::new(1, 0)) };
+            let from = value("from")?;
+            if let Some(p) = crate::external_float::expression_external_float(&from).or_else(|| crate::external_float::expression_external_float(&by)) {
+                crate::external_float::refuse_external_float(&node, "PERFORM", std::iter::once(p), crate::external_float::ARITHMETIC)?;
+            }
             let phrase = part(&node, "until")?;
             let until = self.until(&phrase)?;
             for n in node.child_named("from").iter().chain(&node.child_named("by")) {
@@ -2842,7 +2900,7 @@ impl Lowerer<'_> {
             }
             let mut set = self.mentions(&target)?;
             set.retain(|m| m.counts());
-            out.push(Varying { item, from: value("from")?, by, until, set, tested: self.tested(&phrase)?, node });
+            out.push(Varying { item, from, by, until, set, tested: self.tested(&phrase)?, node });
         }
         Ok(out)
     }
@@ -3623,6 +3681,31 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
     let is_number = matches!(from, Operand::Item(p) if matches!(&*p.kind, Kind::Number(_)));
     if from.is_national() && !is_number && matches!(kind, Kind::Text | Kind::RightText | Kind::Edited(_)) && !target_is_number {
         return error(node, format!("{name} cannot receive national characters, only what FUNCTION DISPLAY-OF makes of them"));
+    }
+    // [MF] An external floating-point item (HRLHLHPDFA02): moved to and from numbers, numeric-edited items, COMP-1
+    // and COMP-2 and other external floating-point items; elementary alphanumeric or alphanumeric-edited data on either
+    // side is not yet done (the MOVE table has one column for internal and external floating point).
+    if crate::external_float::is_external_float(kind) {
+        let allowed = match from {
+            Operand::Number(..) | Operand::Figurative(Figurative::Zero) => true,
+            Operand::Item(p) => {
+                matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_)) || p.kind.numeric_editing().is_some()
+            }
+            _ => false,
+        };
+        return match allowed {
+            true => Ok(()),
+            false => error(node, format!("not yet: this MOVE to {name}, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)")),
+        };
+    }
+    if let Operand::Item(p) = from {
+        if crate::external_float::place_external_float(p) {
+            let allowed = matches!(kind, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_)) || kind.numeric_editing().is_some();
+            return match allowed {
+                true => Ok(()),
+                false => error(node, format!("not yet: this MOVE from {}, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)", p.name)),
+            };
+        }
     }
     let is_floating = |k: &Kind| matches!(k, Kind::Floating(_));
     if is_floating(kind) || matches!(from, Operand::Item(p) if is_floating(&p.kind)) {

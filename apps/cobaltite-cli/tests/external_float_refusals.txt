@@ -1,0 +1,647 @@
+=== XEF-001 VALUE with a floating-point literal is refused before the run (HRLHLHPDF40R)
+--- run refused compiled refused java refused
+--- not yet the VALUE of A is not yet a text literal of its external form (HRLHLHPDF40R)
+01 a pic +9.9(3)E+99 value 1.5E0.
+procedure division.
+display a
+goback.
+--- out
+=== XEF-002 VALUE ZERO is refused before the run (HRLHLHPDF40R)
+--- run refused compiled refused java refused
+--- not yet the VALUE of A is not yet a text literal of its external form (HRLHLHPDF40R)
+01 a pic +9.9(3)E+99 value zero.
+procedure division.
+display a
+goback.
+--- out
+
+=== XEF-003 VALUE SPACES is refused before the run (HRLHLHPDF40R)
+--- run refused compiled refused java refused
+--- not yet the VALUE of A is not yet a text literal of its external form (HRLHLHPDF40R)
+01 a pic +9.9(3)E+99 value spaces.
+procedure division.
+display a
+goback.
+--- out
+
+=== XEF-004 VALUE text which is not the external form is refused before the run (HRLHLHPDF40R)
+--- run refused compiled refused java refused
+--- not yet the VALUE "+1.250E+02" of A is not the external form of its picture
+01 a pic +99.E-99 value "+1.250E+02".
+procedure division.
+display a
+goback.
+--- out
+
+=== XEF-005 VALUE text of zero is refused before the run (HRLHLHPDF40R)
+--- run refused compiled refused java refused
+--- not yet a VALUE of zero for A (HRLHLHPDF40R)
+01 a pic +9.9(3)E+99 value "+0.000E+00".
+procedure division.
+display a
+goback.
+--- out
+
+=== XEF-006 MOVE SPACES to an external floating-point item is refused before the run (HRLHLHPDFA02)
+--- run refused compiled refused java refused
+--- not yet this MOVE to A, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)
+01 a pic +9.9(3)E+99.
+procedure division.
+move spaces to a
+goback.
+--- out
+
+=== XEF-007 MOVE from an external floating-point item to an alphanumeric item is refused before the run (HRLHLHPDFA02)
+--- run refused compiled refused java refused
+--- not yet this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)
+01 a pic +9.9(3)E+99.
+01 x pic x(10).
+procedure division.
+move a to x
+goback.
+--- out
+
+=== XEF-008 MOVE of an alphanumeric-edited item to an external floating-point item is refused before the run (HRLHLHPDFA02)
+--- run refused compiled refused java refused
+--- not yet this MOVE to A, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)
+01 a pic +9.9(3)E+99.
+01 e pic xxbxx.
+procedure division.
+move e to a
+goback.
+--- out
+
+=== XEF-009 MOVE CORRESPONDING with a text pair beside an external floating-point item is refused before the run (HRLHLHPDFA02)
+--- run refused compiled refused java refused
+--- not yet this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)
+01 g1.
+   05 a pic +9.9(3)E+99.
+01 g2.
+   05 a pic x(10).
+procedure division.
+move corresponding g1 to g2
+goback.
+--- out
+
+=== XEF-010 SET of a condition-name of an external floating-point item to FALSE is refused before the run (HRLHLHPDF40R HRLHLHPDF60I)
+--- run refused compiled refused java refused
+--- not yet SET OK TO FALSE, where OK is defined on the external floating-point item A: no page tells which bytes make it false
+01 a pic +9.9(3)E+99.
+88 ok value 12.5.
+procedure division.
+set ok to false
+goback.
+--- out
+
+=== XEF-011 SET of a condition-name of an external floating-point item to TRUE with a text VALUE is refused as a MOVE (HRLHLHPDF40R HRLHLHPDF60I HRLHLHPDFA02)
+--- run refused compiled refused java refused
+--- not yet this MOVE to A, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)
+01 a pic +9.9(3)E+99.
+88 ok value "+1.250E+02".
+procedure division.
+set ok to true
+goback.
+--- out
+
+=== XEF-012 ADD with an external floating-point item is refused before the run (HRLHLHPDF802)
+--- run refused compiled refused java refused
+--- not yet ADD with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)
+01 a pic +9.9(3)E+99.
+procedure division.
+add 1 to a
+goback.
+--- out
+
+=== XEF-013 SUBTRACT with an external floating-point item is refused before the run (HRLHLHPDFC08)
+--- run refused compiled refused java refused
+--- not yet SUBTRACT with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)
+01 a pic +9.9(3)E+99.
+procedure division.
+subtract 1 from a
+goback.
+--- out
+
+=== XEF-014 MULTIPLY with an external floating-point item is refused before the run (HRLHLHPDFA03)
+--- run refused compiled refused java refused
+--- not yet MULTIPLY with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)
+01 a pic +9.9(3)E+99.
+procedure division.
+multiply 2 by a
+goback.
+--- out
+
+=== XEF-015 DIVIDE with an external floating-point item is refused before the run (HRLHLHPDF80E)
+--- run refused compiled refused java refused
+--- not yet DIVIDE with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)
+01 a pic +9.9(3)E+99.
+01 b pic 9(4).
+procedure division.
+divide a by 2 giving b
+goback.
+--- out
+
+=== XEF-016 DIVIDE INTO with an external floating-point item is refused before the run (HRLHLHPDF80E)
+--- run refused compiled refused java refused
+--- not yet DIVIDE with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)
+01 a pic +9.9(3)E+99.
+procedure division.
+divide 2 into a
+goback.
+--- out
+
+=== XEF-017 DIVIDE with REMAINDER formats 4 and 5 with an external floating-point item is refused by the page (HRLHLHPDF80E)
+--- run refused compiled refused java refused
+--- not yet A cannot be used in DIVIDE with REMAINDER, as no floating-point data items or literals may be specified when Format 4 or 5 is used (HRLHLHPDF80E)
+01 a pic +9.9(3)E+99.
+01 b pic 9(4).
+01 r pic 9(4).
+procedure division.
+divide 5 by a giving b remainder r
+goback.
+--- out
+
+=== XEF-018 COMPUTE with an external floating-point item is refused before the run (HRLHLHPDFB01)
+--- run refused compiled refused java refused
+--- not yet COMPUTE with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)
+01 a pic +9.9(3)E+99.
+01 b pic 9(4).
+procedure division.
+compute b = a
+goback.
+--- out
+
+=== XEF-019 PERFORM VARYING with an external floating-point item is refused before the run (HRLHLHPDFB01)
+--- run refused compiled refused java refused
+--- not yet PERFORM with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)
+01 a pic +9.9(3)E+99.
+procedure division.
+perform varying a from 1 by 1 until a > 3 display "x" end-perform
+goback.
+--- out
+
+=== XEF-020 EVALUATE with an external floating-point item is refused before the run (HRLHLHPDF903)
+--- run refused compiled refused java refused
+--- not yet EVALUATE with the external floating-point item A: HRLHLHPDF903 allows it for VSC2 and MF and tells no precision (slice 2)
+01 a pic +9.9(3)E+99.
+procedure division.
+evaluate a when 1 display "x" end-evaluate
+goback.
+--- out
+
+=== XEF-021 testing a level 88 of an external floating-point item is refused before the run (HRLHLHPDF60I)
+--- run refused compiled refused java refused
+--- not yet testing the condition-name OK, which is defined on A (slice 2)
+01 a pic +9.9(3)E+99.
+88 ok value 12.5.
+procedure division.
+if ok display "x" end-if
+goback.
+--- out
+
+=== XEF-022 class condition of an external floating-point item is refused by the page (HRLHLHPDF60H)
+--- run refused compiled refused java refused
+--- not yet A cannot be used in a class condition, as class conditions cannot be used for external floating-point items
+01 a pic +9.9(3)E+99.
+procedure division.
+if a is numeric display "x" end-if
+goback.
+--- out
+
+=== XEF-023 ACCEPT into an external floating-point item is refused before the run (HRLHLHPDF801)
+--- run refused compiled refused java refused
+--- not yet ACCEPT with the external floating-point item A: the page allows it (HRLHLHPDF801); slice 2
+01 a pic +9.9(3)E+99.
+procedure division.
+accept a
+goback.
+--- out
+
+=== XEF-024 INSPECT of an external floating-point item is refused before the run (HRLHLHPDF90C)
+--- run refused compiled refused java refused
+--- not yet INSPECT with the external floating-point item A: the page allows it (HRLHLHPDF90C); slice 1b
+01 a pic +9.9(3)E+99.
+01 c pic 9(4).
+procedure division.
+inspect a tallying c for all "1"
+goback.
+--- out
+
+=== XEF-025 INITIALIZE of an external floating-point item is refused before the run (HRLHLHPDF90B)
+--- run refused compiled refused java refused
+--- not yet INITIALIZE of A: no page tells the initial value of an external floating-point item (HRLHLHPDF90B leaves it out)
+01 a pic +9.9(3)E+99.
+procedure division.
+initialize a
+goback.
+--- out
+
+=== XEF-026 INITIALIZE of a group with an external floating-point item is refused before the run (HRLHLHPDF90B)
+--- run refused compiled refused java refused
+--- not yet INITIALIZE of G, which has A: no page tells the initial value of an external floating-point item (HRLHLHPDF90B leaves it out)
+01 g.
+   05 a pic +9.9(3)E+99.
+procedure division.
+initialize g
+goback.
+--- out
+
+=== XEF-027 INITIALIZE of a table with an external floating-point item is refused before the run (HRLHLHPDF90B)
+--- run refused compiled refused java refused
+--- not yet INITIALIZE of T, which has A: no page tells the initial value of an external floating-point item (HRLHLHPDF90B leaves it out)
+01 t.
+   05 a pic +9.9(3)E+99 occurs 2.
+procedure division.
+initialize t
+goback.
+--- out
+
+=== XEF-028 INITIALIZE with REPLACING of an external floating-point item is refused before the run (HRLHLHPDF90B)
+--- run refused compiled refused java refused
+--- not yet INITIALIZE of A: no page tells the initial value of an external floating-point item (HRLHLHPDF90B leaves it out)
+01 a pic +9.9(3)E+99.
+procedure division.
+initialize a replacing numeric data by 1
+goback.
+--- out
+
+=== XEF-029 STRING into an external floating-point item is refused before the run (HRLHLHPDFC0B)
+--- run refused compiled refused java refused
+--- not yet STRING with the external floating-point item A: no Micro Focus page tells it
+01 a pic +9.9(3)E+99.
+procedure division.
+string "ab" delimited by size into a
+goback.
+--- out
+
+=== XEF-030 STRING of an external floating-point item is refused before the run (HRLHLHPDFC0B)
+--- run refused compiled refused java refused
+--- not yet STRING with the external floating-point item A: no Micro Focus page tells it
+01 a pic +9.9(3)E+99.
+01 x pic x(10).
+procedure division.
+string a delimited by size into x
+goback.
+--- out
+
+=== XEF-031 UNSTRING of an external floating-point item is refused before the run (HRLHLHPDFC0B)
+--- run refused compiled refused java refused
+--- not yet UNSTRING with the external floating-point item A: no Micro Focus page tells it
+01 a pic +9.9(3)E+99.
+01 x pic x(3) value "ab".
+procedure division.
+unstring a into x
+goback.
+--- out
+
+=== XEF-032 UNSTRING into an external floating-point item is refused before the run (HRLHLHPDFC0B)
+--- run refused compiled refused java refused
+--- not yet UNSTRING with the external floating-point item A: no Micro Focus page tells it
+01 a pic +9.9(3)E+99.
+01 x pic x(3) value "ab".
+procedure division.
+unstring x into a
+goback.
+--- out
+
+=== XEF-033 FUNCTION TRIM with an external floating-point item is refused before the run
+--- run refused compiled refused java refused
+--- not yet FUNCTION TRIM with the external floating-point item A (slice 2)
+01 a pic +9.9(3)E+99.
+01 x pic x(10).
+procedure division.
+move function trim(a) to x
+goback.
+--- out
+
+=== XEF-034 FUNCTION SUM with an external floating-point item is refused before the run
+--- run refused compiled refused java refused
+--- not yet FUNCTION SUM with the external floating-point item A (slice 2)
+01 a pic +9.9(3)E+99.
+01 b pic 9(4).
+procedure division.
+compute b = function sum(a)
+goback.
+--- out
+
+=== XEF-035 FUNCTION LENGTH with an external floating-point item is refused before the run
+--- run refused compiled refused java refused
+--- not yet FUNCTION LENGTH with the external floating-point item A (slice 2)
+01 a pic +9.9(3)E+99.
+01 b pic 9(4).
+procedure division.
+compute b = function length(a)
+goback.
+--- out
+
+=== XEF-036 CALL BY VALUE of an external floating-point item is refused before the run (HRLHLHPDF804)
+--- run refused compiled refused java refused
+--- not yet CALL BY VALUE of the external floating-point item A: BY VALUE takes a class numeric, object or pointer item (HRLHLHPDF804)
+01 a pic +9.9(3)E+99.
+procedure division.
+call "X" using by value a
+goback.
+--- out
+
+=== XEF-037 JSON GENERATE of an external floating-point item is refused before the run (HRLHLHPDFC0G)
+--- run refused compiled refused java refused
+--- not yet JSON GENERATE with the external floating-point item A: the page defines the conversion (HRLHLHPDFC0G); slice 2
+01 a pic +9.9(3)E+99.
+01 j pic x(100).
+procedure division.
+json generate j from a
+goback.
+--- out
+
+=== XEF-038 XML GENERATE of a group with an external floating-point item is refused before the run (HRLHLHPDFC0G)
+--- run refused compiled refused java refused
+--- not yet XML GENERATE with the external floating-point item A: the page defines the conversion (HRLHLHPDFC0G); slice 2
+01 g.
+   05 a pic +9.9(3)E+99.
+01 j pic x(100).
+procedure division.
+xml generate j from g end-xml
+goback.
+--- out
+
+=== XEF-039 EXEC SQL with an external floating-point host variable is refused before the run
+--- run refused compiled refused java refused
+--- not yet EXEC SQL with the external floating-point host variable A (slice 2)
+01 a pic +9.9(3)E+99.
+procedure division.
+exec sql select c1 into :a from t1 end-exec
+goback.
+--- out
+
+=== XEF-040 EXEC SQL with a group host which has an external floating-point item is refused before the run
+--- run refused compiled refused java refused
+--- not yet EXEC SQL with the external floating-point host variable A (slice 2)
+01 g.
+   05 a pic +9.9(3)E+99.
+procedure division.
+exec sql select c1 into :g from t1 end-exec
+goback.
+--- out
+
+=== XEF-041 DISPLAY of an external floating-point item on the screen is refused before the run
+--- run refused compiled refused java refused
+--- not yet A on the screen, as an external floating-point item is not yet handled (the page forbids USING and TO: COBCH1958, Visual COBOL 12.0 messages)
+01 a pic +9.9(3)E+99.
+procedure division.
+display a at 0101
+goback.
+--- out
+
+=== XEF-042 MOVE ZERO to an external floating-point item stops at the MOVE (none: no page tells the digits or sign of zero)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+procedure division.
+move zero to a
+goback.
+--- told
+not yet: MOVE of zero to the external floating-point item A: no page tells the digits or the sign of zero
+
+=== XEF-043 MOVE of an item with zero to an external floating-point item stops at the MOVE (none: no page tells the digits or sign of zero)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+01 z pic 9 value 0.
+procedure division.
+move z to a
+goback.
+--- told
+not yet: MOVE of zero to the external floating-point item A: no page tells the digits or the sign of zero
+
+=== XEF-044 MOVE from an external floating-point item with zero bytes stops at the MOVE (none: no page tells the value or sign of zero)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+01 x redefines a pic x(10).
+01 n pic 9(4).
+procedure division.
+move "+0.000E+00" to x
+move a to n
+goback.
+--- told
+not yet: MOVE from the external floating-point item A, which is zero: no page tells the value or the sign of zero
+
+=== XEF-045 MOVE of 4E+38 to an external floating-point item overflows COMP-1 (HRLHLHPDFA02)
+--- run right compiled right java right
+01 s pic +9.9(3)E+99.
+01 sx redefines s pic x(10).
+01 a pic +9.9(3)E+99.
+procedure division.
+move "+4.000E+38" to sx
+move s to a
+goback.
+--- told
+not yet: MOVE of a value to A: overflow (COMP-1)
+
+=== XEF-046 MOVE of 0.1 to a 16-digit external floating-point item: COMP-1 and COMP-2 differ (HRLHLHPDFA02)
+--- run right compiled right java right
+01 s pic +9.9(3)E+99.
+01 sx redefines s pic x(10).
+01 a pic +9(15)v9E-99.
+procedure division.
+move "+1.000E-01" to sx
+move s to a
+goback.
+--- told
+not yet: MOVE of a value to A, whose picture +9(15)V9E-99 has 16 digits: COMP-1 and COMP-2 do not give the same digits, and no page tells which is the equivalent internal floating-point value (HRLHLHPDFA02)
+
+=== XEF-047 MOVE of a value with exponent below -99 stops at the MOVE (HRLHLHPDF40G)
+--- run right compiled right java right
+01 s pic +9.9(3)E+99.
+01 sx redefines s pic x(10).
+01 a pic +9(15)v9E-99.
+procedure division.
+move "+1.000E-99" to sx
+move s to a
+goback.
+--- told
+not yet: MOVE of a value to A: the exponent must be a PIC 99 (HRLHLHPDF40G)
+
+=== XEF-048 MOVE of COMP-2 1.234 to a 4-digit external floating-point item: cut and round differ (HRLHLHPDFA02; none: the page is silent on the last digit)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+01 g comp-2.
+procedure division.
+move 1.234 to g
+move g to a
+goback.
+--- told
+not yet: MOVE of 1.234 to A, which has 4 digit positions: the last digit would be cut or rounded, and no page tells which
+
+=== XEF-049 MOVE of 125 to a two-digit external floating-point item: a tie of cut and half-away round (HRLHLHPDF40G; none: the page is silent on the last digit)
+--- run right compiled right java right
+01 a pic +9.9E+99.
+procedure division.
+move 125 to a
+goback.
+--- told
+not yet: MOVE of 125 to A, which has 2 digit positions: the last digit would be cut or rounded, and no page tells which
+
+=== XEF-050 MOVE of an invalid sign byte stops at the MOVE with the target unchanged (HRLHLHPDF40G; none: invalid bytes are not told)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+01 x redefines a pic x(10).
+01 n pic 9(4).
+procedure division.
+move "X1.250E+02" to x
+move a to n
+goback.
+--- told
+not yet: MOVE from the external floating-point item A, whose bytes X1.250E+02 are not those of its picture +9.9(3)E+99: A has 'X' in its sign position
+
+=== XEF-051 MOVE of an invalid point byte stops at the MOVE (HRLHLHPDF40G; none: invalid bytes are not told)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+01 x redefines a pic x(10).
+01 n pic 9(4).
+procedure division.
+move "+12.50E+02" to x
+move a to n
+goback.
+--- told
+not yet: MOVE from the external floating-point item A, whose bytes +12.50E+02 are not those of its picture +9.9(3)E+99: A has '2' in the position of the decimal point
+
+=== XEF-052 MOVE of an invalid byte where E is stops at the MOVE (HRLHLHPDF40G; none: invalid bytes are not told)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+01 x redefines a pic x(10).
+01 n pic 9(4).
+procedure division.
+move "+1.250X+02" to x
+move a to n
+goback.
+--- told
+not yet: MOVE from the external floating-point item A, whose bytes +1.250X+02 are not those of its picture +9.9(3)E+99: A has 'X' where the picture has E
+
+=== XEF-053 MOVE of an invalid exponent sign byte stops at the MOVE (HRLHLHPDF40G; none: invalid bytes are not told)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+01 x redefines a pic x(10).
+01 n pic 9(4).
+procedure division.
+move "+1.250E 02" to x
+move a to n
+goback.
+--- told
+not yet: MOVE from the external floating-point item A, whose bytes +1.250E 02 are not those of its picture +9.9(3)E+99: A has ' ' in the sign position of the exponent
+
+=== XEF-054 MOVE of a non-digit exponent stops at the MOVE (HRLHLHPDF40G; none: invalid bytes are not told)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+01 x redefines a pic x(10).
+01 n pic 9(4).
+procedure division.
+move "+1.250E+0X" to x
+move a to n
+goback.
+--- told
+not yet: MOVE from the external floating-point item A, whose bytes +1.250E+0X are not those of its picture +9.9(3)E+99: A has 'X' in an exponent digit position
+
+=== XEF-055 MOVE of '+' to a minus-picture external floating-point item stops at the MOVE (HRLHLHPDF40G; none: invalid bytes are not told)
+--- run right compiled right java right
+01 a pic -9.9(3)E-99.
+01 x redefines a pic x(10).
+01 n pic 9(4).
+procedure division.
+move "+1.250E+02" to x
+move a to n
+goback.
+--- told
+not yet: MOVE from the external floating-point item A, whose bytes +1.250E+02 are not those of its picture -9.9(3)E-99: A has '+' in its sign position
+
+=== XEF-056 SET of a condition-name of an external floating-point item to TRUE with a numeric VALUE moves the value (HRLHLHPDF40R HRLHLHPDF60I)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+88 ok value 12.5.
+procedure division.
+set ok to true
+display a
+goback.
+--- out
++1.250E+01
+
+=== XEF-057 MOVE CORRESPONDING between two external floating-point items moves by exact conversion (HRLHLHPDFA02)
+--- run right compiled right java right
+01 g1.
+   05 a pic +9.9(3)E+99.
+01 g2.
+   05 a pic -9.9(3)E-99.
+procedure division.
+move 12.5 to a of g1
+move corresponding g1 to g2
+display "[" a of g2 "]"
+goback.
+--- out
+[ 1.250E 01]
+
+=== XEF-058 MOVE of 124 to a two-digit external floating-point item runs (HRLHLHPDF40G HRLHLHCLANU036)
+--- run right compiled right java right
+01 a pic +9.9E+99.
+procedure division.
+move 124 to a
+display a
+goback.
+--- out
++1.2E+02
+
+=== XEF-059 SEARCH with an external floating-point item in its WHEN is refused before the run (HRLHLHPDFC01)
+--- run refused compiled refused java refused
+--- not yet SEARCH with the external floating-point item E (HRLHLHPDFC01); slice 2
+01 e pic +9.9(3)E+99 occurs 2 indexed by i.
+procedure division.
+set i to 1
+search e at end display "no" when e(i) = 12.5 display "yes" end-search
+goback.
+--- out
+
+=== XEF-060 SORT key which is an external floating-point item is refused before the run (HRLHLHPDFC04 HRLHLHPDFA01)
+--- run refused compiled refused java refused
+--- not yet SORT key E, an external floating-point item: the page allows it (HRLHLHPDFC04, HRLHLHPDFA01); slice 1b
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f1 assign to "in.dat" organization is line sequential.
+    select f2 assign to "out.dat" organization is line sequential.
+data division.
+file section.
+fd f1.
+01 r1.
+   05 k1 pic x(2).
+fd f2.
+01 r2.
+   05 k2 pic x(2).
+sd s.
+01 sr.
+   05 e pic +9.9(3)E+99.
+procedure division.
+sort s on ascending key e using f1 giving f2
+goback.
+--- out
+
+=== XEF-061 REPORT item which is an external floating-point item is refused before the run
+--- run refused compiled refused java refused
+--- not yet REPORT item RI, an external floating-point item (slice 2)
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r.
+report section.
+rd r.
+01 d type detail line plus 1.
+   02 ri column 1 pic +9.9(3)E+99 value 12.5.
+procedure division.
+open output f
+initiate r
+generate d
+terminate r
+close f
+goback.
+--- out

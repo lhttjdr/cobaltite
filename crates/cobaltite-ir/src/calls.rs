@@ -97,6 +97,7 @@ fn by_value(rule: ByValue, a: &Argument, to: &Place) -> std::result::Result<Pass
         (Kind::Number(a), Kind::Number(b)) => is_little(a).zip(is_little(b)).map(|(a, b)| a == b),
         (Kind::Text, Kind::Text | Kind::RightText) | (Kind::National, Kind::National | Kind::RightNational) => Some(true),
         (Kind::Floating(a), Kind::Floating(b)) => (a == b).then_some(true),
+        (Kind::ExternalFloat(a), Kind::ExternalFloat(b)) => (a == b).then_some(true),
         (Kind::Pointer(a), Kind::Pointer(b)) => (a == b).then_some(true),
         (Kind::Object, Kind::Object) => Some(true),
         _ => None,
@@ -330,6 +331,7 @@ pub fn is_of_type(given: &Kind, to: &Kind, is_little_endian: bool) -> bool {
         (Kind::Text | Kind::RightText, Kind::Text | Kind::RightText) => true,
         (Kind::National | Kind::RightNational, Kind::National | Kind::RightNational) => true,
         (Kind::Floating(a), Kind::Floating(b)) => a == b,
+        (Kind::ExternalFloat(a), Kind::ExternalFloat(b)) => a == b,
         (Kind::Pointer(a), Kind::Pointer(b)) => a.of_program == b.of_program,
         (a, b) => std::mem::discriminant(a) == std::mem::discriminant(b),
     }
@@ -391,7 +393,7 @@ pub fn refused_return_code(called: &Program, given: &Place, policy: &cobaltite_r
 /// description ([`check_returning`]), and a MOVE would edit an edited item again. The item of a CALL or INVOKE of a program
 /// or method with RETURNING gets nothing at all, as both are the same storage ([`Program::returning_storage`]).
 pub fn returns_bytes(rule: ByValue, to: &Kind) -> bool {
-    rule == ByValue::SystemArea && !matches!(to, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object)
+    rule == ByValue::SystemArea && !matches!(to, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_) | Kind::Pointer(_) | Kind::Object)
 }
 
 /// Why `to` after GIVING or RETURNING cannot get what `program` gave back in `given`.
@@ -612,6 +614,12 @@ impl Lowerer<'_> {
 
     fn check_by_value(&self, p: Place, item: ItemId, node: &Tree) -> Result<Place> {
         let area = self.address_size().unwrap_or(0);
+        if crate::external_float::place_external_float(&p) {
+            return error(node, format!(
+                "not yet: CALL BY VALUE of the external floating-point item {}: BY VALUE takes a class numeric, object or pointer item (HRLHLHPDF804)",
+                p.name
+            ));
+        }
         if self.rules.by_value == ByValue::SystemArea {
             // It is as the argument is described, which is passed in the system area.
             self.fits_untold_area(p.size, &format!("the parameter {} BY VALUE", p.name), node)?;
@@ -629,7 +637,7 @@ impl Lowerer<'_> {
             // Only IBM has them.
             Kind::National | Kind::RightNational => p.size == 2 && !self.program.items[item].is_group(),
             Kind::Pointer(_) | Kind::Object => true,
-            Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs(..) | Kind::Bits(_) => false,
+            Kind::ExternalFloat(_) | Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs(..) | Kind::Bits(_) => false,
         };
         if is_right {
             return Ok(p);
@@ -1047,10 +1055,10 @@ impl Lowerer<'_> {
         if to.part.is_some() {
             self.check_part_returned(&to, &name)?;
         }
-        if self.rules.passes_integers() && !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) {
+        if self.rules.passes_integers() && !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_)) {
             return error(&name, format!("{} after RETURNING has to be a number", to.name));
         }
-        if self.rules.by_value == ByValue::SystemArea && !is_first && !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) {
+        if self.rules.by_value == ByValue::SystemArea && !is_first && !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_)) {
             self.check_nonnumeric(&to, &name)?;
             return Ok(Returning::Item(self.with_length(to, Length::Returned, &name)?));
         }
@@ -1444,6 +1452,12 @@ impl Lowerer<'_> {
     /// `size` is that of SIZE, which only a numeric literal can have (HRLHLHPDF804).
     fn value_argument(&mut self, node: &Rc<Tree>, size: Option<usize>, s: &Tree) -> Result<Argument> {
         self.needs("run.by-value", node)?;
+        if let Some(p) = self.any_place(node, Length::Sent).ok().filter(crate::external_float::place_external_float) {
+            return error(node, format!(
+                "not yet: CALL BY VALUE of the external floating-point item {}: BY VALUE takes a class numeric, object or pointer item (HRLHLHPDF804)",
+                p.name
+            ));
+        }
         // [MF] Not yet, as the other ways to pass it.
         if cobaltite_semantics::is_program_address(node) || only(node).is_ok_and(|n| cobaltite_semantics::is_program_address(&n)) {
             return unsupported(node);
@@ -1491,6 +1505,12 @@ impl Lowerer<'_> {
             }
             Operand::Item(p) if self.rules.by_value == ByValue::SystemArea => {
                 let area = self.address_size().unwrap_or(0);
+                if crate::external_float::place_external_float(p) {
+                    return error(node, format!(
+                        "not yet: CALL BY VALUE of the external floating-point item {}: BY VALUE takes a class numeric, object or pointer item (HRLHLHPDF804)",
+                        p.name
+                    ));
+                }
                 if matches!(&*p.kind, Kind::Floating(_)) {
                     return error(node, format!("{text} cannot be passed BY VALUE, as it is in floating point"));
                 }

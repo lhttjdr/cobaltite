@@ -424,6 +424,9 @@ impl Lowerer<'_> {
                 return error(node, format!("not supported: the class {} for {}, which has a sign", o.name, place.name));
             }
             Kind::Floating(_) => return error(node, format!("{} has to have USAGE DISPLAY here", place.name)),
+            Kind::ExternalFloat(_) => {
+                return error(node, format!("{} cannot be used in a class condition, as class conditions cannot be used for external floating-point items", place.name));
+            }
             _ => {}
         }
         let Some(clause) = o.name_node.parent().filter(|n| n.is_node_named("classIs")) else { return unsupported(node) };

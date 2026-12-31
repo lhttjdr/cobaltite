@@ -622,14 +622,14 @@ So one item with NO BLANK SCREEN does not keep the screen when another one shown
 - U+3000 as a space with Micro Focus and `DBSPACE`, and with IBM, has no page ([above](#blanks-and-semicolons)).
 - `Picture::parse` takes `99CR,`, `99CR.`, `99-,`, `99-.` and `99P,`, which the pages forbid, where the period of the entry or another separator follows at once: such an item has the symbol. `string_of` leaves it so.
 - Not told: a picture with an insertion comma or period at its end which is not the last clause of its entry, where the page asks for that (ISO 1985, ILE, ACUCOBOL-GT, Fujitsu), and one at a level of Micro Focus without ANS85. The program runs, as the picture has one meaning.
-- Unsettled, as the pages do not agree or do not say it: whether an external floating-point item can have a VALUE (HRLHLHPDF40R) or not (HRLHLHPDF40G). It is refused.
+- HRLHLHPDF40R, later than HRLHLHPDF40G, allows a VALUE on an external floating-point item: a text literal of its external form is taken and stored as its bytes; other forms are refused "not yet" ([mf-external-floating.md](mf-external-floating.md)).
 - A CONSTANT which is changed through a pointer (`SET P TO ADDRESS OF K`, DAT-576), or in one of [the places which run](#places-where-uses-does-not-tell-what-happens), is changed without a word: no page names the pointer, and the other places do not tell whether the item is changed.
 - `PROCEDURE DIVISION RETURNING K` with a CONSTANT K of the Linkage Section runs: no page tells that the header gives K a value, and no statement can.
 - The record of a file with an item whose type has CONSTANT is filled by READ without a word (DAT-634), and changed through another record of the file (DAT-527).
 - Not yet: an item with the name CONSTANT. A statement which names it is refused as not defined, as the parser takes the word for the clause (DAT-542).
 - Not yet: INITIALIZE of a group with an item whose type has CONSTANT, which would keep its value (DAT-637, DAT-638). It is refused.
 - A CONSTANT by its type which is changed through a part, `V(1:n)`, through a redefinition which is in a table, or through the address of a group with it, is changed without a word.
-- Not yet: UTF-8 items, DYNAMIC LENGTH, ANY LENGTH, external floating-point items, pointers to events, monitors, mutexes and semaphores. They are refused.
+- Not yet: UTF-8 items, DYNAMIC LENGTH, ANY LENGTH, pointers to events, monitors, mutexes and semaphores. They are refused. External floating-point items are on their own page: [mf-external-floating.md](mf-external-floating.md).
 - `*` with BLANK WHEN ZERO is refused only for Micro Focus with NOBWZSTAR. IBM (SC27-8713-03, p. 195), RM/COBOL (p. 117), ILE (p. 164) and ACUCOBOL-GT forbid it as they forbid S, and cobc 3.2 refuses it; here the program runs, and the item is blank when it is zero.
 - Not yet: the compile option S of RM/COBOL, with which S beside BLANK WHEN ZERO is a trailing `+` (RM/COBOL Language Reference 12, p. 117). It is refused.
 - Not yet: BLANK WHEN ZERO of a screen item of GnuCOBOL which shows a number by FROM or USING and has no PICTURE. It is refused.

@@ -1193,7 +1193,7 @@ impl<'a> Lowerer<'a> {
             }
             _ => None,
         };
-        let is_numeric = matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_));
+        let is_numeric = matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_));
         let (is_suppressed, unless) = self.suppressed(root, id, phrases, (items.is_some(), is_numeric, role))?;
         let of_item = phrases.indicators.iter().filter(|i| i.0 == id);
         let indicators = of_item.map(|(_, by, flag)| Ok(Indicator { place: self.place_of_element(root, *by, subscripts)?, flag: flag.clone() })).collect::<Result<Vec<_>>>()?;
@@ -1270,6 +1270,15 @@ impl<'a> Lowerer<'a> {
             return error(&item.node, format!("{} is an index, which cannot be in what JSON PARSE changes", root.name(id)));
         }
         match owner.kind_of(id)? {
+            // [MF] An external floating-point item in JSON or XML GENERATE: slice 2 (HRLHLHPDFC0G defines the conversion).
+            Kind::ExternalFloat(_) => {
+                let verb = match root.verb {
+                    Verb::JsonGenerate => "JSON GENERATE",
+                    Verb::XmlGenerate => "XML GENERATE",
+                    Verb::JsonParse => "JSON PARSE",
+                };
+                return error(&item.node, format!("not yet: {verb} with the external floating-point item {}: the page defines the conversion (HRLHLHPDFC0G); slice 2", root.name(id)));
+            }
             Kind::Floating(_) if self.rules.markup_is_gnucobol => no("as cobc 3.2 cannot write COMP-1 and COMP-2"),
             Kind::Dbcs(..) => no("as the code page of DBCS characters is not known"),
             // As the Language Reference of IBM says. Those with REDEFINES are passed over before.
@@ -1352,7 +1361,7 @@ fn run_time_points(l: &Lowerer) -> generic::Unsettled {
 fn has_decimals(e: &Element) -> bool {
     let has_point = |k: &Kind| match k {
         Kind::Number(n) => n.scale > 0,
-        Kind::Floating(_) => true,
+        Kind::Floating(_) | Kind::ExternalFloat(_) => true,
         _ => false,
     };
     has_point(&e.place.kind) || e.items.iter().flatten().any(has_decimals)
