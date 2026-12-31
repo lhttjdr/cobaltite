@@ -224,6 +224,7 @@ SQLVAR(1) is at EMP-NO, which is COMP, but its SQLTYPE 500 is for a COMP-5 item,
 - 消息为 `not allowed: EXECUTE S1 USING :QTY(2), as the host variable :QTY(2) has a subscript or is a part of an item, and in OpenESQL "subscripting is not allowed in SQL statements" …; MOVE it to or from an item without OCCURS, and use that`。
 - 不带下标的表是它的全部元素，组可以有指示变量的表，如 `:G:QTY-IND`。`CALL :NAME (:N)` 没有下标。
 - `CALL` 或 `EXECSP` 中的组依次代表它的各个数据项，每项带有指示变量表中对应的元素，以及组的 `OUT` 或 `INOUT`（iwu1742952492283）。用于带名称的参数（`K = :G`）或结果（`:G = CALL F(:N)`）时，有多个数据项的组在程序运行之前被拒绝：请分别写出各数据项。
+- `CALL` 和 `EXECSP` 的参数可以写在括号内，也可以不写括号（Net Express 5.1 的 dbesql.htm）：`EXECSP P (:A, :B OUT)` 和 `CALL P :A, :B OUT`。动态 SQL 中的调用 `{CALL P (?)}` 需要括号（cdz1742952471651）；在 Db2、HiRDB、Pro\*COBOL 以及没有预编译器时，带宿主变量而不写括号的 `CALL` 也需要括号；不含宿主变量的 `CALL`（如 `CALL P 5` 或 `CALL P CURSOR`）按原样发送给数据库（OES-101）。
 - `CALL` 和 `EXECSP` 的参数后面可以写 `IN`、`INPUT`、`INOUT`、`OUT` 或 `OUTPUT`；不写时只发送（iaq1742951816041；Net Express 5.1 的 dbesql.htm 对两种语句都列出这些词；`EXECSP` 的页面 gmc1742952483983 只有 `OUT` 和 `OUTPUT`）。`CALL` 和预备的调用还可以写用于 Oracle 的 `CURSOR`（cdz1742952471651）。其他词或第二个词被拒绝：静态调用在程序运行之前，预备的调用在 `EXECUTE` 或 `OPEN` 处，通过 ODBC 时在 `PREPARE` 处。
 
 ```cobol
@@ -751,7 +752,8 @@ cobol
   - 返回的值取自 PostgreSQL 给出的那一行，按过程声明参数的顺序或按参数名称对应。如果该行的列与接收它们的宿主变量不是一一对应，则拒绝；只有从该行才能看出时，在调用之后拒绝。结果与返回的参数同时出现时，在调用之前拒绝，因为 PostgreSQL 的函数不会两者都有。测试 `calls_of_postgresql_through_odbc_iaq1742951816041`、`calls_for_postgresql_iaq1742951816041`。
   - 参数是送出的（`IN`、`INPUT` 或不写）、返回的（`OUT`、`OUTPUT`）或两者兼有的（`INOUT`）。只返回的参数和结果在调用之前不读取。NULL 通过指示变量返回；没有指示变量时被拒绝。
   - 字面量按原样送出。按名称给出的参数对 PostgreSQL 是 `name => ?`，对其他服务器因未核对而被拒绝。`WITH RECOMPILE` 被忽略。
-  - 被拒绝：省略的参数、字面量之后的方向、作为参数的 `DECLARE CURSOR`，以及名称在宿主变量中的存储过程。
+  - 被拒绝：省略的参数、字面量之后的方向、作为参数的 `DECLARE CURSOR`、名称在宿主变量中的存储过程，以及通过 ODBC 时参数之后的文本（`CALL P (1) FOO`、`CALL P WITH FOO`、`EXECSP P (:N) FOO`）：`CALL with something after its parameters` 或 `EXECSP with something after its parameters`。
+  - **受影响的程序**：通过 ODBC 使用 `CALL P WITH FOO` 或 `EXECSP P (:N) FOO` 的 OpenESQL 程序。旧版会运行，驱动程序收到 `{call P WITH FOO()}` 或 `{call P((?) FOO)}`，并给出它的 SQLCODE 错误；现在它们在驱动程序之前停止，消息为 `not supported with a database through ODBC yet: CALL with something after its parameters (iaq1742951816041 of Visual COBOL 12.0)` 或 `not supported with a database through ODBC yet: EXECSP with something after its parameters (gmc1742952483983 of Visual COBOL 12.0)`。请改正或去掉该词。若在输入描述的答案中运行而不经过 ODBC，语句仍按原样作为文本发送（OES-102）。
   - 带宿主表时，对表的每组元素各调用一次，次数由 `FOR` 给出（yiw1742952217328）。多组中有一组出错是点 `USQ087`。测试 `calls_with_host_tables_through_odbc_yiw1742952217328`。
 - 存储过程的结果集需要一个用于其调用的游标，它是“forward only read only”的（yiw1742952217328）。测试 `result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l`。
   - `GET NEXT RESULT SET` 使下一个结果集可用，对含有多个查询的游标也是如此；没有下一个时给出 100 和 `02000`（qez1742952484255）。其间某条语句的行数不是结果集，会被跳过。对未打开的游标使用它会被拒绝。

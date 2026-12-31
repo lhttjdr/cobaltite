@@ -510,6 +510,7 @@ export const ja: Messages = {
     [/^(.+) \(it may be in a copybook or other text which was not understood\)$/, (x) => `${x}(コピー句または認識できなかったテキストにある可能性があります)`],
     [/^there is no section or paragraph (.+)$/, (n) => `${n} という節または段落はありません`],
     [/^(.+) is not defined$/, (n) => `${n} は定義されていません`],
+    [/^(.+) is not defined: the word is reserved from level 21 on \((.+?)\), so (\d+ CONSTANT) is an item without a name: give the item another name, or write (.+) before the program$/, (n, page, entry, set) => `${n} は定義されていません。この語はレベル 21 から予約語なので（${page}）、${entry} は名前のない項目です。項目に別の名前を付けるか、プログラムの前に ${set} を書いてください`],
     [/^(.+) is ambiguous: it has (\d+) definitions$/, (n, c) => `${n} はあいまいです: ${c} 個の定義があります`],
     [/^level (\d+) item without a level 01 item$/, (l) => `レベル ${l} の項目を含む 01 レベルの項目がありません`],
     [/^level 88 without an item to apply to$/, () => "レベル 88 の対象となる項目がありません"],

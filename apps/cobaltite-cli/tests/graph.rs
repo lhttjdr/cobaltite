@@ -1398,6 +1398,68 @@ fn describe_cursor_in_check_lint_and_graph_elf1742952514882() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// The items which the statement of M with the text `begins` uses, with the access, and what `check` and `lint` say of the program.
+fn uses_and_remarks(name: &str, sql: &str, source: &str, begins: &str) -> (Vec<(String, String)>, String) {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\"src\"]\n[source]\nformat = \"free\"\ndialect = \"mf\"\n{sql}")).unwrap();
+    std::fs::write(root.join("src/m.cbl"), source).unwrap();
+    let out = root.join("out");
+    analyze(&root, &out);
+    let lines = json_lines(&out.join("graph.ndjson"));
+    let statement = lines.iter().find(|l| l["properties"]["text"].as_str().is_some_and(|t| t.starts_with(begins))).unwrap_or_else(|| panic!("no {begins}"));
+    let uses = lines.iter().filter(|l| l["label"] == "USES" && l["start"]["id"] == statement["id"] && l["properties"]["implicit"] != true);
+    let mut uses: Vec<(String, String)> = uses.map(|l| (l["end"]["id"].as_str().unwrap().to_string(), l["properties"]["access"].as_str().unwrap().to_string())).collect();
+    uses.sort();
+    let said: String = ["check", "lint"]
+        .iter()
+        .map(|command| {
+            let o = cobaltite().args([command, "--project"]).arg(&root).arg(root.join("src/m.cbl")).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+            assert!(!text.contains("Usage:"), "{command}: {text}");
+            text
+        })
+        .collect();
+    let _ = std::fs::remove_dir_all(&root);
+    (uses, said)
+}
+
+/// INITIALIZE of a group gives an item of a type with CONSTANT no value (HRLHLHPDF90B, HRLHLHPDF40Q): the graph has a write of the other item
+/// alone, and neither `check` nor `lint` says that the constant gets a value which is never used. DAT-917.
+#[test]
+fn initialize_has_no_write_of_a_constant_hrlhlhpdf90b() {
+    let of = |constant: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T TYPEDEF {constant} PIC X VALUE \"Q\".\n01 G.\n 05 V1 USAGE T.\n 05 V2 PIC X.\n\
+             PROCEDURE DIVISION.\nINITIALIZE G\nDISPLAY V2\nSTOP RUN.\n"
+        );
+        uses_and_remarks(&format!("constant-{}", constant.len()), "", &source, "INITIALIZE")
+    };
+    let write = |item: &str| (item.to_string(), "write".to_string());
+    let (uses, said) = of("CONSTANT");
+    assert_eq!(uses, [write("data:M/G.V2")]);
+    assert!(!said.contains("DAT001") && !said.contains("DAT003"), "{said}");
+    // Without CONSTANT the statement is one write of the group.
+    assert_eq!(of("").0, [write("data:M/G")]);
+}
+
+/// The parameters of EXECSP in parentheses and of CALL without them (dbesql.htm of Net Express 5.1): the one with OUT is written, and the other
+/// one read. OES-100.
+#[test]
+fn parameters_of_open_esql_with_and_without_parentheses_dbesql() {
+    let expected = [("data:M/A".to_string(), "read".to_string()), ("data:M/N".to_string(), "write".to_string())];
+    for (n, call) in ["EXECSP P (:N OUT, :A)", "EXECSP P :N OUT, :A", "CALL P :N OUT, :A", "CALL P (:N OUT, :A)"].iter().enumerate() {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n01 N PIC S9(4) COMP-5.\n01 A PIC X(5) VALUE \"a\".\nPROCEDURE DIVISION.\n\
+             EXEC SQL {call} END-EXEC\nDISPLAY N SQLCODE\nSTOP RUN.\n"
+        );
+        let (uses, _) = uses_and_remarks(&format!("parentheses-{n}"), "sql = \"openesql\"\n", &source, "EXEC SQL");
+        let of_items: Vec<_> = uses.into_iter().filter(|(item, _)| !item.starts_with("data:M/SQLCA")).collect();
+        assert_eq!(of_items, expected, "{call}");
+    }
+}
+
 /// CICS: PUT and GET CONTAINER are WRITES and READS of a Container; LINK and XCTL with a
 /// COMMAREA are CALLS (via link, xctl) and PASSES commarea to DFHCOMMAREA; START and RETURN
 /// TRANSID are STARTS of a Transaction; RUNS from [cics.transactions]; a name that is a data

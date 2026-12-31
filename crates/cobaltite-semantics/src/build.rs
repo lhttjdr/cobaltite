@@ -590,6 +590,7 @@ impl Program {
 
                 points_to: None,
                 copy_of: None,
+                keeps_constant: false,
                 incomplete: false,
                 lacks_clauses: false,
                 after_gap: false,
@@ -885,6 +886,7 @@ fn add_rm_implicit_items(p: &mut Program, before: &[Program]) {
             type_of: None,
             points_to: None,
             copy_of: None,
+            keeps_constant: false,
             incomplete: false,
             lacks_clauses: false,
             after_gap: false,
@@ -1402,6 +1404,7 @@ impl DataBuilder<'_> {
 
                 points_to: None,
                 copy_of: None,
+                keeps_constant: false,
                 incomplete: false,
                 lacks_clauses: false,
                 after_gap: false,
@@ -2148,6 +2151,7 @@ impl DataBuilder<'_> {
 
             points_to: None,
             copy_of: None,
+            keeps_constant: false,
             incomplete: false,
             lacks_clauses: false,
             after_gap: false,
@@ -2422,6 +2426,7 @@ impl DataBuilder<'_> {
 
             points_to: None,
             copy_of: None,
+            keeps_constant: false,
             incomplete: false,
             lacks_clauses: false,
             after_gap: std::mem::take(&mut self.after_gap) && parent.is_some(),

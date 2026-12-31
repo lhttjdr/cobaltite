@@ -124,14 +124,28 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
 }
 
 /// The items which an INITIALIZE with REPLACING, or with VALUE and without DEFAULT, gives a value in the item that it names, each
-/// with whether it surely does. `None` for other statements: they are for all of what is named.
+/// with whether it surely does; and any INITIALIZE of a group in which an item keeps its value for the CONSTANT of its type. `None`
+/// for other statements: they are for all of what is named.
 fn initialized_by_category(model: &Model, t: Target, node: &Rc<Tree>) -> Option<Vec<(ItemId, bool)>> {
     let Definition::Item(item) = t.definition else { return None };
     let path = path(node);
     let statement = path.first().filter(|s| s.is_node_named("initializeStatement"))?;
     let is_by_category = (statement.has_child("replacing") || statement.has_child("toValue")) && !statement.has_child("toDefault");
     let is_target = path.get(1).is_some_and(|n| n.is_node_named("identifier")) && access(node) == Access::Write;
-    (is_by_category && is_target).then(|| crate::initialize::initialized(&model.programs[t.program], item, statement))
+    let p = &model.programs[t.program];
+    (is_target && (is_by_category || has_constant_in(p, item))).then(|| crate::initialize::initialized(p, item, statement))
+}
+
+/// Whether an item in this group keeps its value for the CONSTANT of its type.
+fn has_constant_in(p: &Program, group: ItemId) -> bool {
+    let mut waiting = p.items[group].children.clone();
+    while let Some(i) = waiting.pop() {
+        if p.items[i].keeps_constant {
+            return true;
+        }
+        waiting.extend(&p.items[i].children);
+    }
+    false
 }
 
 // -- finding the uses --------------------------------------------------------

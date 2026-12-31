@@ -22684,3 +22684,149 @@ S
 05ww
 --- told
 LG is used, but it has no address
+=== calls-1054 ENTRY with a call convention C0 behind the literal (HRLHLHPDF902 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x call "E" using y goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+configuration section.
+special-names. call-convention 0 is c0.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a.
+display a goback. entry "E" c0 using a. display a goback.
+end program S.
+--- out
+1
+2
+=== calls-1760 ENTRY with the call conventions C0, PASCAL1 and C_X behind the literal, and USING (HRLHLHPDF902 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x call "E" using y call "F" using x call "G" using y goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+configuration section.
+special-names. call-convention 0 is c0 call-convention 0 is pascal1 call-convention 0 is c_x.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a.
+display a goback. entry "E" c0 using a. display "E" a goback. entry "F" pascal1 using a. display "F" a goback.
+entry "G" c_x using a. display "G" a goback.
+end program S.
+--- out
+1
+E2
+F1
+G2
+=== calls-1761 ENTRY with the call conventions C0 and STDCALL2 behind the literal, without USING (HRLHLHPDF902 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "S" call "E" call "F" goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+configuration section.
+special-names. call-convention 0 is c0 call-convention 0 is stdcall2.
+procedure division.
+display "S" goback. entry "E" c0. display "E" goback. entry "F" stdcall2. display "F" goback.
+end program S.
+--- out
+S
+E
+F
+
+=== calls-1767 ENTRY with C0 and RETURNING: only format 2 of call prototypes has it (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "S" call "E" goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+configuration section.
+special-names. call-convention 0 is c0.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a.
+display a goback. entry "E" c0 using a returning b. display "E" goback.
+end program S.
+--- out
+
+--- told
+only format 2 of call prototypes has (HRLHLHPDF902)
+
+=== calls-1768 ENTRY with PASCAL1 and GIVING: only format 2 of call prototypes has it (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "S" call "F" goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+configuration section.
+special-names. call-convention 0 is pascal1.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a.
+display a goback. entry "F" pascal1 using a giving b. display "F" goback.
+end program S.
+--- out
+
+--- told
+only format 2 of call prototypes has (HRLHLHPDF902)
+
+=== calls-1769 ENTRY with STDCALL2 and RETURNING: only format 2 of call prototypes has it (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "S" call "G" goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+configuration section.
+special-names. call-convention 0 is stdcall2.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a.
+display a goback. entry "G" stdcall2 using a returning b. display "G" goback.
+end program S.
+--- out
+
+--- told
+only format 2 of call prototypes has (HRLHLHPDF902)

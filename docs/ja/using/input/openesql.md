@@ -224,6 +224,7 @@ SQLVAR(1) is at EMP-NO, which is COMP, but its SQLTYPE 500 is for a COMP-5 item,
 - メッセージは `not allowed: EXECUTE S1 USING :QTY(2), as the host variable :QTY(2) has a subscript or is a part of an item, and in OpenESQL "subscripting is not allowed in SQL statements" …; MOVE it to or from an item without OCCURS, and use that` です。
 - 添字のない表は、そのすべての要素です。集団には、`:G:QTY-IND` のように標識の表を付けられます。`CALL :NAME (:N)` に添字はありません。
 - `CALL` と `EXECSP` の集団は、その項目を順に表します。各項目には標識の表の対応する要素と、集団の `OUT` または `INOUT` が付きます（iwu1742952492283）。名前の付いたパラメーター（`K = :G`）と結果（`:G = CALL F(:N)`）では、複数の項目を持つ集団をプログラムの実行前に拒否します。項目を一つずつ書いてください。
+- `CALL` と `EXECSP` のパラメーターは括弧に入れても入れなくてもかまいません（Net Express 5.1 の dbesql.htm）。例：`EXECSP P (:A, :B OUT)`、`CALL P :A, :B OUT`。動的 SQL の呼び出し `{CALL P (?)}` には括弧が必要です（cdz1742952471651）。Db2、HiRDB、Pro\*COBOL とプリコンパイラーなしでは、ホスト変数を伴う `CALL` を括弧なしで書くと括弧が必要です。ホスト変数のない `CALL`（`CALL P 5` や `CALL P CURSOR` など）は、書いたとおりにデータベースへ送られます（OES-101）。
 - `CALL` と `EXECSP` のパラメーターの後には `IN`、`INPUT`、`INOUT`、`OUT`、`OUTPUT` を書けます。何も書かなければ送るだけです（iaq1742951816041。Net Express 5.1 の dbesql.htm は両方の文にこれらの語を挙げています。`EXECSP` のページ gmc1742952483983 には `OUT` と `OUTPUT` しかありません）。`CALL` と準備済みの呼び出しには、Oracle 用の `CURSOR` も書けます（cdz1742952471651）。ほかの語や二つ目の語は拒否します。静的な呼び出しではプログラムの実行前、準備済みの呼び出しでは `EXECUTE` か `OPEN`、ODBC では `PREPARE` のときです。
 
 ```cobol
@@ -751,7 +752,8 @@ cobol
   - 戻ってくる値は PostgreSQL が返す行から、プロシージャがパラメーターを宣言した順か、パラメーターの名前で取ります。行の列が受け取るホスト変数と 1 対 1 でなければ拒否します。行を見なければ分からないときは、呼び出しの後です。結果と戻ってくるパラメーターが両方あるときは、PostgreSQL の関数が両方を持つことはないため、呼び出しの前に拒否します。テスト `calls_of_postgresql_through_odbc_iaq1742951816041`、`calls_for_postgresql_iaq1742951816041`。
   - パラメーターは、送るもの（`IN`、`INPUT`、または語なし）、戻るもの（`OUT`、`OUTPUT`）、その両方（`INOUT`）です。戻るだけのものと結果は、呼び出しの前に読みません。NULL は標識変数で受け取り、なければ拒否します。
   - リテラルは書いたとおりに送ります。名前で渡すパラメーターは PostgreSQL では `name => ?` で、確かめていないほかのサーバーでは拒否します。`WITH RECOMPILE` は無視します。
-  - 拒否するもの：省いたパラメーター、リテラルのあとの方向、パラメーターとしての `DECLARE CURSOR`、名前がホスト変数にあるプロシージャ。
+  - 拒否するもの：省いたパラメーター、リテラルのあとの方向、パラメーターとしての `DECLARE CURSOR`、名前がホスト変数にあるプロシージャ、および ODBC でパラメーターの後ろにテキストがあるもの（`CALL P (1) FOO`、`CALL P WITH FOO`、`EXECSP P (:N) FOO`）：`CALL with something after its parameters` または `EXECSP with something after its parameters`。
+  - **影響を受けるプログラム**：ODBC で `CALL P WITH FOO` や `EXECSP P (:N) FOO` を使う OpenESQL のプログラムです。古い版では動き、ドライバーが `{call P WITH FOO()}` や `{call P((?) FOO)}` を受け取ってその SQLCODE エラーを出しました。今はドライバーの前に `not supported with a database through ODBC yet: CALL with something after its parameters (iaq1742951816041 of Visual COBOL 12.0)` または `not supported with a database through ODBC yet: EXECSP with something after its parameters (gmc1742952483983 of Visual COBOL 12.0)` で止まります。語を直すか省いてください。ODBC ではなく入力の記述の答えで実行するときは、文はこれまでどおりテキストとして送られます（OES-102）。
   - ホスト テーブルがあると、要素の組ごとに 1 回、`FOR` が示す数だけ呼び出します（yiw1742952217328）。複数の組の 1 つでのエラーは点 `USQ087` です。テスト `calls_with_host_tables_through_odbc_yiw1742952217328`。
 - ストアド プロシージャの結果セットには、その呼び出しのカーソルが要ります。「forward only read only」です（yiw1742952217328）。テスト `result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l`。
   - `GET NEXT RESULT SET` は次の結果セットを使えるようにします。複数の問い合わせのカーソルでも同じです。次がなければ 100 と `02000` です（qez1742952484255）。その間にある文の行数は結果セットではないので、読み飛ばします。開いていないカーソルに対しては拒否します。

@@ -289,7 +289,8 @@ fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
         _ if s.has_child("atDatabase") && name != "connectStatement" => clause("AT after FOR"),
         _ if s.has_child("arrayRows") && ["selectStatement", "callStatement", "executeImmediateStatement"].contains(&name) => clause("FOR before SELECT, CALL or EXECUTE IMMEDIATE"),
         _ if s.has_child("callResult") => clause("the result of CALL before it"),
-        _ if s.children_named("callArgument").iter().any(|a| a.has_child("argumentKeyword") || a.has_child("argumentMode")) => {
+        // Those without parentheses go as they are written, and with a host variable are not understood.
+        _ if s.children_named("callArgument").iter().any(|a| a.has_child("argumentKeyword") || a.has_child("argumentMode")) && cobaltite_semantics::sql_calls_without_parentheses(s).is_empty() => {
             clause("a parameter of CALL with a name or a direction")
         }
         _ if s.has_child("openEsqlSetting") => clause(&format!("SET {}", s.child_named("openEsqlSetting").map(|c| upper(&c)).unwrap_or_default().split_whitespace().next().unwrap_or_default())),
@@ -2958,8 +2959,9 @@ impl Lowerer<'_> {
     /// ... in static SQL"); no page has it behind a parameter of EXECSP.
     fn no_unread_way(&self, call: &Rc<Tree>, argument: &Rc<Tree>) -> Result<()> {
         let Some(host) = argument_host(argument).filter(|_| self.open_esql.is_some()) else { return Ok(()) };
-        // What EXECSP has behind its last parameter is not read as a part of it.
-        let is_last = call.is_node_named("execspStatement") && nodes(call).iter().rfind(|n| n.is_node_named("execspArgument")).is_some_and(|n| Rc::ptr_eq(n, argument));
+        // What stands behind the last parameter of EXECSP, or of a CALL without parentheses, is not read as a part of it.
+        let is_open = call.is_node_named("execspStatement") || !cobaltite_semantics::sql_calls_without_parentheses(call).is_empty();
+        let is_last = is_open && nodes(call).iter().rfind(|n| n.name() == argument.name()).is_some_and(|n| Rc::ptr_eq(n, argument));
         let unread = argument.child_named("unknown").or_else(|| call.child_named("unknown").filter(|_| is_last));
         let word = unread.map(|u| text_of(&u).trim().to_string()).unwrap_or_default();
         let words = upper(argument.child_named("argumentMode").as_ref().unwrap_or(argument));

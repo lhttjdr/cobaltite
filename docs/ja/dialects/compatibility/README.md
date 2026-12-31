@@ -156,7 +156,7 @@ Micro Focus では、文法はここにある言語リファレンスに従い�
 - 連絡節のレコードでない項目の `CALL ... USING ADDRESS OF` は、`BY CONTENT` と同じくアドレスの写しを渡します（HRLHLHPDF804）。呼び出されたプログラムは項目を使えますが、そのアドレスは変えられません。`run` とコンパイルしたプログラムで実行できます。
 - `BY VALUE` の後の `OMITTED` は、システム領域の長さの 0 を `BY VALUE` で渡すのと同じで、その後の引数も `BY VALUE` のままです。`BY REFERENCE` のパラメーターは空アドレスを受け取ります（HRLHLHPDF804）。`run` とコンパイルしたプログラムで実行できます。Java は `OMITTED` を拒否します。
 - `SET ... TO ENTRY` には、プログラムの名前のほかに `ENTRY` 文の名前も書けます。その名前のものがなくても `SET` は停止しません。ポインターは `NULL` ではない、システムのエラー手続きのアドレスを受け取り、その `CALL` は `ON EXCEPTION` があっても実行を停止します（HRLHLHPDFC03）。`MQCONN` のような実行時システムのルーチンを設定したポインターの `CALL` も実行を停止します。ポインターではルーチンを呼び出せないためです（[対処](../../using/program-names.md#set-to-entry-of-a-routine)）。`run`、コンパイルしたプログラム、Java で実行できます。
-- `ADDRESS OF PROGRAM` は独立したプログラムのアドレスを返し、渡されていなければ警告を出して `NULL` を返します（HRLHLHCLANU045F012）。`SET` と条件に書け、レベル 12 から使えます。`run`、コンパイルしたプログラム、Java で実行できます。◐ 引数、`GIVING` の後、`EVALUATE P WHEN`、プロトタイプはまだで、Java では条件の中の名前が項目にある場合もまだです（[ガイド](../../using/program-names.md#address-of-program)）。
+- `ADDRESS OF PROGRAM` は独立したプログラムのアドレスを返し、渡されていなければ警告を出して `NULL` を返します（HRLHLHCLANU045F012）。`SET`、条件、`EVALUATE`、`INITIALIZE` の `BY` の後に書け、レベル 12 から使えます。`run`、コンパイルしたプログラム、Java で実行できます。◐ 引数、`GIVING` の後、プロトタイプはまだで、Java では条件の中の名前が項目にある場合もまだです（[ガイド](../../using/program-names.md#address-of-program)）。
 
 IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）の構文図も同じ方法で書き写し、テスト `diagrams_of_ibm` が照合します。書き写したもの：300 のうち 298（99.3%）、九つの部すべてと付録。残る 2 は `no-rule` です。`NUMVAL` と `NUMVAL-F` の引数、assignment-name、ファイルの環境変数の内容は実行時ライブラリーと照合します。方法と、文法がそこから取り入れたものは [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams) を参照してください。
 
@@ -761,7 +761,7 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
   - `EXTERNAL` は、ファイルと、`WORKING-STORAGE SECTION` のレベル 01 にあって名前を持ち、`REDEFINES` も `THREAD-LOCAL` もない項目のためのものです（HRLHLHPDF402、HRLHLHPDF409、HRLHLHPDF306、HRLHLHPDF304）。まだ拒否しないもの：`EXTERNAL` か `GLOBAL` のファイルの、名前のないレコードと、クラスのインスタンスデータの `EXTERNAL`。
   - レベル 78 の `LENGTH OF` と `SIZE OF` は、後の項目によって完結した集団項目と、前に記述した項目を取ります（HRLHLHPDF40R）。定数は使う前に記述します（HRLHLHCLANU014F005）。
   - どのページでも決まらないので既定で拒否：[UDT073、UDT074、UDT075、UDT077](../../unspecified-behaviour.md#登録済みの点)。
-  - まだ拒否しない：`REENTRANT"2"` での `CONSTANT`。未対応で拒否する：型に `CONSTANT` がある項目を含む集団項目の `INITIALIZE`（その項目は値を保つ、HRLHLHPDF90B）と、`CONSTANT` という名前の項目を使う文。
+  - まだ拒否しない：`REENTRANT"2"` での `CONSTANT`。集団項目の `INITIALIZE` は、型に `CONSTANT` がある項目を変えません（HRLHLHPDF90B）。レベル 21 以降、`01 CONSTANT` は名前のない項目です。この語が予約語だからです（fac1742952204520）。その項目を名前で使う文は拒否し、`REMOVE"CONSTANT"` を書くと名前になります。
   - どのページでも決まらないか場所がわからないので、メッセージなしに変わる：ポインタを通して、または `BY REFERENCE` で受け取ったプログラムやメソッドが変える定数。型に `CONSTANT` がある項目で、`READ` が満たすレコードにあるもの、またはファイルの別のレコード、一部 `V(1:n)`、表の中の再定義、集団項目のアドレスを通して変えるもの。
 - `SET` 条件名 `TO TRUE` は定数を、`TO FALSE` は `FALSE` 句の定数を、`VALUE` の規則で置きます（HRLHLHPDFC03、HRLHLHPDF40R）。`JUSTIFIED` の項目では左から置き、編集項目では編集しません。数字定数は例外です。IBM と RM/COBOL も同じです。GnuCOBOL は転記します。
   - `VALUE ZERO` という語は、編集項目をゼロで埋めます。`SET` でも同じです。`PIC ZZ9` では `000` で、0 なら `  0` です。これは HRLHLHPDF40R と HRLHLHPDFA02 についての私たちの読み方です（[証拠](../../../evidence/micro-focus.md#mf-value-zero-edited)）。

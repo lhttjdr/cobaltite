@@ -331,6 +331,106 @@ fn a_pointer_in_a_program_with_the_same_name_in_ibm_and_gnucobol() {
     }
 }
 
+/// Items whose names go on behind PROGRAM, PROCEDURE and FUNCTION with a digit or `_` are items after ADDRESS OF, in SET, in a condition and
+/// BY VALUE, for Micro Focus, IBM and GnuCOBOL (user-defined words, HRLHLHCLANU005 of Enterprise Developer 2.1; cobc 3.2, measured:
+/// design/probes/quoted-words/cobc-3.2.txt). GnuCOBOL has an address BY VALUE only from a pointer. Rows PGA-180 and PGA-181.
+#[test]
+fn items_whose_names_begin_with_program_hrlhlhclanu005() {
+    let names = ["PROGRAM1", "PROCEDURE1", "FUNCTION1", "PROGRAM_X"];
+    let texts = ["PROG", "PROC", "FUNC", "UNDE"];
+    let items: String = names.iter().zip(texts).map(|(n, t)| format!("01 {n} PIC X(4) VALUE \"{t}\".\n")).collect();
+    let shows: String = names.iter().map(|n| format!("SET P TO ADDRESS OF {n}\nSET ADDRESS OF L TO P\nDISPLAY L\n")).collect();
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}01 P USAGE POINTER.\nLINKAGE SECTION.\n01 L PIC X(4).\nPROCEDURE DIVISION.\n{shows}\
+         IF ADDRESS OF PROGRAM_X = P DISPLAY \"same\" END-IF\nIF ADDRESS OF PROGRAM1 = P DISPLAY \"wrong\" END-IF\nSET P TO ADDRESS OF PROCEDURE1\nIF ADDRESS OF PROCEDURE1 = P DISPLAY \"proc\" END-IF\nSET P TO ADDRESS OF FUNCTION1\nIF ADDRESS OF FUNCTION1 = P DISPLAY \"func\" END-IF\nSTOP RUN.\nEND PROGRAM M.\n"
+    );
+    // A record of the LINKAGE SECTION which gets an address in a program that is called is not yet in Java for Micro Focus (PGA-181).
+    let not_yet = "not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address";
+    for dialect in ["MF", "IBM", "GC"] {
+        let f = Folder::with(&format!("begins-{dialect}"), &source);
+        for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
+            assert!(ended && shown == "PROG\nPROC\nFUNC\nUNDE\nsame\nproc\nfunc\n", "{dialect} {way}: {shown}{told}");
+        }
+    }
+    let by_reference = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nLINKAGE SECTION.\n01 PROGRAM1 PIC X(4).\n01 PROCEDURE1 PIC X(4).\n01 FUNCTION1 PIC X(4).\nPROCEDURE DIVISION.\nCALL \"S\" USING BY REFERENCE ADDRESS OF PROGRAM1 ADDRESS OF PROCEDURE1 ADDRESS OF FUNCTION1\nDISPLAY \"OK\"\nSTOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P1 USAGE POINTER.\n01 P2 USAGE POINTER.\n01 P3 USAGE POINTER.\nPROCEDURE DIVISION USING P1 P2 P3.\nGOBACK.\nEND PROGRAM S.\n";
+    for dialect in ["MF", "IBM", "GC"] {
+        let f = Folder::with(&format!("begins-ref-{dialect}"), by_reference);
+        for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
+            assert!(ended && shown == "OK\n", "{dialect} {way}: {shown}{told}");
+        }
+    }
+    let by_value = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}PROCEDURE DIVISION.\nCALL \"S\" USING BY VALUE ADDRESS OF PROGRAM1\nCALL \"S\" USING BY VALUE ADDRESS OF PROCEDURE1\nCALL \"S\" USING BY VALUE ADDRESS OF FUNCTION1\n\
+        STOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P USAGE POINTER.\n01 L PIC X(4).\nPROCEDURE DIVISION USING BY VALUE P.\nSET ADDRESS OF L TO P\nDISPLAY L\nGOBACK.\nEND PROGRAM S.\n"
+    );
+    for dialect in ["MF", "IBM"] {
+        let f = Folder::with(&format!("begins-value-{dialect}"), &by_value);
+        for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
+            if dialect == "MF" && way == "java" {
+                assert!(!ended && shown.is_empty() && told.contains(not_yet), "{dialect} {way}: {told}");
+                continue;
+            }
+            assert!(ended && shown == "PROG\nPROC\nFUNC\n", "{dialect} {way}: {shown}{told}");
+        }
+    }
+}
+
+/// ADDRESS OF PROGRAM in EVALUATE and after BY of INITIALIZE is of level 12 as in SET: lrclan.htm of Net Express 3.1 does not have it, that of 4.0
+/// has. Row PGA-189.
+#[test]
+fn evaluate_and_initialize_at_level_11_and_12_lrclan() {
+    let evaluate = program("SET P TO ENTRY \"S\"\nEVALUATE ADDRESS OF PROGRAM \"S\"\nWHEN P DISPLAY \"T\"\nWHEN OTHER DISPLAY \"F\"\nEND-EVALUATE", S);
+    let initialize = program("INITIALIZE P REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM \"S\"\nCALL P", S);
+    for (name, source, out) in [("evaluate", evaluate, "T\n"), ("initialize", initialize, "S\n")] {
+        let f = Folder::with(&format!("levels-{name}"), &source);
+        for release in ["MF:NE-3.1", "MF:NE-4.0", "MF"] {
+            let options: &[&str] = &["--format", "FREE", "--dialect", release, "--rules", "MF"];
+            for (way, ended, shown, told) in f.each_way(if release == "MF" { &options[..4] } else { options }) {
+                if release == "MF:NE-3.1" {
+                    let why = "not supported: ADDRESS OF PROGRAM \"S\" at level 11 of Micro Focus, as it came with Net Express 4.0";
+                    assert!(!ended && shown.is_empty() && told.contains(why), "{name} {release} {way}: {shown}{told}");
+                } else {
+                    assert!(ended && shown == out, "{name} {release} {way}: {shown}{told}");
+                }
+            }
+        }
+    }
+}
+
+/// IBM and GnuCOBOL refuse the form in EVALUATE as in SET, before anything is executed, and not as text which cannot be parsed (as PGA-066).
+/// Row PGA-191.
+#[test]
+fn evaluate_in_ibm_and_gnucobol() {
+    let source = |statements: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P USAGE POINTER.\nPROCEDURE DIVISION.\nDISPLAY \"a\"\nSET P TO NULL\n{statements}\nSTOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\n{S}");
+    for (form, statements) in [
+        ("object", "EVALUATE P\nWHEN ADDRESS OF PROGRAM \"S\" DISPLAY \"T\"\nEND-EVALUATE"),
+        ("subject", "EVALUATE ADDRESS OF PROGRAM \"S\"\nWHEN P DISPLAY \"T\"\nEND-EVALUATE"),
+        ("not", "EVALUATE P ALSO TRUE\nWHEN NOT ADDRESS OF PROGRAM \"S\" ALSO TRUE DISPLAY \"T\"\nEND-EVALUATE"),
+    ] {
+        for dialect in ["IBM", "GC"] {
+            let f = Folder::with(&format!("others-{form}-{dialect}"), &source(statements));
+            for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
+                assert!(!ended && shown.is_empty() && told.contains("not supported: ADDRESS OF PROGRAM \"S\"") && !told.contains("Incomplete parse"), "{form} {dialect} {way}: {shown}{told}");
+            }
+        }
+    }
+}
+
+/// A name behind the literal of ENTRY is of Micro Focus alone: cobc 3.2 has a syntax error there (design/probes/quoted-words/cobc-3.2.txt), and
+/// the ENTRY statement of IBM (Enterprise COBOL 6.4 Language Reference) has none. C0 and CONV are refused alike. Row CALLS-1762.
+#[test]
+fn entry_with_a_name_in_ibm_and_gnucobol() {
+    for name in ["C0", "PASCAL1", "C_X", "CONV"] {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\nCALL-CONVENTION 0 IS {name}.\nPROCEDURE DIVISION.\nDISPLAY \"a\"\nGOBACK.\nENTRY \"E\" {name}.\nGOBACK.\n");
+        for dialect in ["IBM", "GC"] {
+            let f = Folder::with(&format!("entry-{name}-{dialect}"), &source);
+            for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
+                assert!(!ended && shown.is_empty() && told.contains(&format!("not supported: ENTRY \"E\" {name}")) && !told.contains("Incomplete parse"), "{name} {dialect} {way}: {shown}{told}");
+            }
+        }
+    }
+}
+
 /// Of the two names which `Notices` counts by, that of the diagnostic is the one of the runtime.
 #[test]
 fn the_id_is_one() {

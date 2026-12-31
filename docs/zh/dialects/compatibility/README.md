@@ -156,7 +156,7 @@
 - 如果数据项不是连接节的记录，`CALL ... USING ADDRESS OF` 传递的是其地址的副本，与 `BY CONTENT` 相同（HRLHLHPDF804）：被调用的程序可以访问该数据项，但不能改变它的地址。`run` 和编译后的程序支持。
 - `BY VALUE` 之后的 `OMITTED` 相当于 `BY VALUE` 传递 0，大小与系统区相同，其后的参数仍为 `BY VALUE`；`BY REFERENCE` 的参数得到空地址（HRLHLHPDF804）。`run` 和编译后的程序支持；Java 拒绝 `OMITTED`。
 - `SET ... TO ENTRY` 除了程序名，也接受 `ENTRY` 语句的名称。如果没有这个名称，`SET` 不会停止：指针得到系统错误过程的地址，它不是 `NULL`，对它执行 `CALL` 会停止运行，带 `ON EXCEPTION` 时也一样（HRLHLHPDFC03）。指针设为运行时系统的例程（例如 `MQCONN`）时，`CALL` 该指针也会停止运行，因为指针不能调用该例程（[处理办法](../../using/program-names.md#set-to-entry-of-a-routine)）。`run`、编译后的程序和 Java 都支持。
-- `ADDRESS OF PROGRAM` 给出独立程序的地址，没有给出该程序时为 `NULL` 并带有警告（HRLHLHCLANU045F012），可以用在 `SET` 和条件中，从级别 12 开始。`run`、编译后的程序和 Java 都支持；◐ 尚不支持作为实参、在 `GIVING` 之后、在 `EVALUATE P WHEN` 中和使用原型，在 Java 中条件里的名字还不能在数据项中（[指南](../../using/program-names.md#address-of-program)）。
+- `ADDRESS OF PROGRAM` 给出独立程序的地址，没有给出该程序时为 `NULL` 并带有警告（HRLHLHCLANU045F012），可以用在 `SET`、条件和 `EVALUATE` 中，以及 `INITIALIZE` 的 `BY` 之后，从级别 12 开始。`run`、编译后的程序和 Java 都支持；◐ 尚不支持作为实参、在 `GIVING` 之后和使用原型，在 Java 中条件里的名字还不能在数据项中（[指南](../../using/program-names.md#address-of-program)）。
 
 IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 298 个（99.3%），全部九个部分及附录；剩下的 2 个属于 `no-rule`。`NUMVAL` 和 `NUMVAL-F` 的实参、assignment-name 以及文件环境变量的内容对照运行时检查。方法以及语法从中得到的内容见 [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams)。
 
@@ -761,7 +761,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
   - `EXTERNAL` 只用于文件，以及 `WORKING-STORAGE SECTION` 中级别 01、有名字、不带 `REDEFINES` 和 `THREAD-LOCAL` 的项（HRLHLHPDF402、HRLHLHPDF409、HRLHLHPDF306、HRLHLHPDF304）。尚未拒绝：带 `EXTERNAL` 或 `GLOBAL` 的文件的无名记录，以及类的实例数据的 `EXTERNAL`。
   - 级别 78 中的 `LENGTH OF` 和 `SIZE OF` 只能取已由后面的项结束的组项，以及在前面描述过的项（HRLHLHPDF40R）。常量必须先描述后使用（HRLHLHCLANU014F005）。
   - 没有页面能够决定，因此默认拒绝：[UDT073、UDT074、UDT075 和 UDT077](../../unspecified-behaviour.md#已登记的点)。
-  - 尚未拒绝：带 `REENTRANT"2"` 的 `CONSTANT`。尚未实现而拒绝：对含有类型带 `CONSTANT` 的项的组使用 `INITIALIZE`，该项保持其值（HRLHLHPDF90B）；使用名为 `CONSTANT` 的项的语句。
+  - 尚未拒绝：带 `REENTRANT"2"` 的 `CONSTANT`。组的 `INITIALIZE` 不改变类型带 `CONSTANT` 的项（HRLHLHPDF90B）。从级别 21 起 `01 CONSTANT` 是没有名字的项，因为该词是保留字（fac1742952204520）：使用其名字的语句被拒绝，`REMOVE"CONSTANT"` 使它成为名字。
   - 没有页面能够决定或位置未知，因此改变时没有消息：通过指针改变的常量，或由以 `BY REFERENCE` 得到它的程序或方法改变的常量；以及类型带 `CONSTANT` 的项，当它位于 `READ` 填充的记录中，或通过文件的另一条记录、通过一部分 `V(1:n)`、通过表中的重定义、通过其组的地址改变时。
 - `SET` 条件名 `TO TRUE` 按 `VALUE` 的规则放置字面量，`TO FALSE` 则放置 `FALSE` 短语的字面量（HRLHLHPDFC03、HRLHLHPDF40R）：在 `JUSTIFIED` 项中从左边开始，在编辑项中不编辑，数字字面量除外。IBM 和 RM/COBOL 也是如此；GnuCOBOL 传送它。
   - 单词 `ZERO` 的 `VALUE` 在编辑项中得到零，`SET` 也一样：`PIC ZZ9` 中是 `000`，而 0 得到 `  0`。这是我们对 HRLHLHPDF40R 和 HRLHLHPDFA02 的解读（[证据](../../../evidence/micro-focus.md#mf-value-zero-edited)）。
