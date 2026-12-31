@@ -1,0 +1,34 @@
+# statement	path	phrase and number	facts of the tree of a line of forms.tsv
+# The walk has no way with just these facts: the answer is that of a way which has them and more.
+acceptStatement	acceptStatement/acceptFromMnemonic/mnemonicName/identifier	FROM 1	
+acceptStatement	acceptStatement/acceptFromOther/identifier	FROM ENVIRONMENT 1	
+acceptStatement	acceptStatement/acceptFromOther/identifier	STANDARD OBJECT 1	
+acceptStatement	acceptStatement/acceptFromWindow/identifier	FIELD IS 1	
+acceptStatement	acceptStatement/acceptFromWindow/mnemonicName/identifier	FROM 1	
+addStatement	addStatement/to/identifier	ROUNDED 1	
+addStatement	addStatement/to/identifier	TO 1	
+addStatement	addStatement/to/identifier	TO 1	GIVING
+addStatement	addStatement/to/identifier	TO 2	
+addStatement	addStatement/to/qualifiedDataName	TO 1	CORRESPONDING
+callStatement	callStatement/using/byValue/arg/lengthOfLiteral/identifier	LENGTH OF 1	
+createStatement	createStatement/identifier	CREATE 1	
+initializeStatement	initializeStatement/replacing/entry/identifier	BY 1	
+performStatement	performStatement/varying/after/from/arithmeticExpression	FROM 1	
+performStatement	performStatement/varying/after/from/identifier	FROM 1	
+performStatement	performStatement/varying/from/arithmeticExpression	FROM 1	
+performStatement	performStatement/varying/from/identifier	FROM 1	
+performStatement	performStatement/varying/identifier	VARYING 1	
+setStatement	setStatement/down/identifier	DOWN BY 1	
+setStatement	setStatement/to/addressOf/identifier	ADDRESS IN 1	
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	
+setStatement	setStatement/to/addressOf/identifier	OF PROCEDURE 1	
+setStatement	setStatement/to/addressOf/identifier	OF PROGRAM 1	PROGRAM_ADDRESS
+setStatement	setStatement/to/arithmeticExpression	TO 1	
+setStatement	setStatement/to/entry/identifier	ENTRY 1	
+setStatement	setStatement/to/identifier	TO 1	
+setStatement	setStatement/to/name	TO 1	
+setStatement	setStatement/up/identifier	UP BY 1	
+subtractStatement	subtractStatement/from/identifier	FROM 1	
+subtractStatement	subtractStatement/from/identifier	FROM 1	CORRESPONDING
+subtractStatement	subtractStatement/from/identifier	FROM 1	GIVING
+tryStatement	tryStatement/catchPhrase/dataName	CATCH 1	

@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 28）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 29）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
 
-状態：形式 28。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+状態：形式 29。古い形式の下層は終了ステータス 3 で拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -635,6 +635,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `use-global`：内側のプログラムの入出力文で、外側のプログラムの USE GLOBAL 手続きが処理しうるもの（HRLHLHPDFC0C）。その手続きへの `declarative` の辺も、それを通る `REACHES` もない
   - `use-reporting`：USE BEFORE REPORTING の手続きを実行する GENERATE または TERMINATE（HRLHLHRWRI11）。その手続きへの辺も、それを通る `REACHES` もない
   - `not-found`：呼ばれるプログラムがプロジェクトにないか、別のプログラムに含まれていてその名前をここから参照できない CALL
+  - `form`：文の中でその名前に対して何をするかをまだ誰も決めていない位置、文法が語または数を飛ばしたテキスト、または `WRITE FILE`・`REWRITE FILE` のファイル名からレコードが分からないもの（その方言がこの句を持つ場合。GnuCOBOL もその一つ）。文が決めている使用の `USES` はそのままあり、その名前は `any` である。EXEC SQL、CICS、HTML の中では出さない（それぞれに理由がある）。Hitachi の `INVOKE ... USING A NAMED B` に `form` は付かない。NAMED は項目の名前として扱われ（`check` は定義されていないと知らせる）、B は A と同じ渡し方の、もう一つの実引数として扱われる。
   - `parameter`：定義のない名前、外側のプログラムの項目、または呼ばれるプログラムのレベル 01 か 77 でない項目であるパラメーターに項目を渡す CALL、または RETURNING か GIVING で見出しの項目に対応させる CALL で、それが呼ばれるプログラムの連絡節のレコードでないもの（呼ばれるプログラムの作業記憶節かファイル節の項目、またはレベル 01 か 77 でないもの）。作業記憶節かファイル節のレベル 01 か 77 の仮引数は写しで、一方向の `PASSES` があり、`parameter` はない。RETURNING か GIVING の後の項目かデータ項目の実引数を持ち、呼ばれるプログラムの見出しが欠落した COPY 文である CALL にも付く。RETURNING または GIVING の後の項目が何を受け取るか分からない CALL にも付く（「プログラム間の辺」の `PASSES` を参照）。項目に何をするかは分からず、`PASSES` もない
   - `user-function`：ユーザー関数（Micro Focus の `FUNCTION-ID`）を参照する文。その関数への辺はなく、関数が引数をどう変えるかも示さない
   - `address`：わからないアドレスへの SET ADDRESS OF、項目の ADDRESS OF を BY REFERENCE で渡す CALL か INVOKE、またはそれにアドレスを与える EXEC CICS。その後その名前で読み書きされるのがどの項目かは示さない（[データフロー](#データフロー)）。Pro\*COBOL では、SQLDA を使う文と、REF を使う文や REF を持ちうる記述子の名前が項目にある文も同じである。Db2 と OpenESQL では、SQLDA を使う OPEN、FETCH、EXECUTE である
@@ -663,6 +664,27 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 ## 古い版が書いたグラフ
 
 **古い形式の下層は拒否するので、`analyze -o` で新しく書き、取り込み直すこと。** 次の表のものがソースにあれば、同じソースから違うグラフができる（`apps/cobaltite-cli/tests/graph/cases` と `apps/cobaltite-cli/tests/graph_warnings.rs` の事例でテストする）。
+
+`form` の行と答えの変わった行は形式 29 で新しくなった。
+
+形式 29 は `unknown` の語に `form` を加えた。インデクサーは `analyze -o` で下層を新しく書いて読み込み直し、`form` のある文の名前は、何をするか分からないもの（`any`）として扱う。
+
+| ソースにあるもの | 以前のグラフ | 形式 29 のグラフ |
+| --- | --- | --- |
+| 答えのない名前の位置（`START ... INDICATORS`、INVOKE とスレッドの START の ON EXCEPTION、Hitachi の REPLY A、PIC ... DEPENDING ON と LOCALE SIZE、ACCEPT ... FROM WINDOW、Hitachi の SET FIELD と SET ... WITH、SERVICE RELOAD、DISPLAY MESSAGE BOX、表に USING する SORT、置き換えられていないコピー原文のパラメーターの後ろの名前、ACCEPT の FROM 形式の後の ON EXCEPTION、DISPLAY の CURSOR・PROMPT・BEFORE TIME・TIME-OUT・FIRST FIELD、START の STARTING・ROLLING・TERMINAL）と、文法が飛ばしたテキスト | `any`、または何も示さない | 文の `unknown` に `form`。名前は `any` |
+| `ACCEPT A FROM B`（B は項目） | `write` | `read` |
+| `DISPLAY A UPON B`（B は項目） | `any` | `read` |
+| `ACCEPT ... ON EXCEPTION M` | `read` | `write` |
+| `ACCEPT ... CURSOR M` | `read` | `update` |
+| `SET N TO LENGTH OF A` | A の `USES` がない | A は `length` |
+| `JSON PARSE ... SUPPRESS X` | `write` | X の `USES` なし。グループの書き込みは残り、前の MOVE は後の読み取りに届く |
+| `ENTER "f" OF B`、`CALL N "S"`、`ENTRY N "E1"`、`CALL "S" OF B`、`EXHIBIT A UPON B`、`REPLY A UPON B`、`GENERATE N` | `write` または `any` | その名前の `USES` なし |
+| DYNAMIC LENGTH の項目に対する `SET LENGTH OF ...` と `SET SIZE OF ... TO` | `read` または `length`、および `write` | `update` |
+| `CALL ... BY VALUE LENGTH OF (A)` | `read` | `length` |
+| 方言がこの句を持つ場合の `WRITE FILE F FROM A` と `REWRITE FILE F FROM A`（GnuCOBOL もその一つ） | `r:A`、何も示さない | `unknown` に `form`：ファイルのレコードが見つからない。`r:A` |
+| `PERFORM Q-S (N + 1)`、および PERFORM と ENTER の実引数 `FUNCTION UPPER-CASE(A)` の A | `any` | `read` |
+| `RECEIVE ... BEFORE TIME N`（ACUCOBOL-GT） | `any` | `read` |
+| `WAIT ... STATUS N`（ACUCOBOL-GT） | `any` | `write` |
 
 プログラムが返すものについての 3 行、項目の中の名前の行、項目による CALL の行は形式 28、`parameter` の行は形式 27、`CASE` の行は形式 26、ほかの行は形式 25 で新しくなった。
 
@@ -707,7 +729,7 @@ NonStop COBOL と 1985 年の規格には GOBACK がない：それらでは GOB
 
 旧いグラフは代用した規則の値を読んでいた。`dialect = "ibm"` と `rules = ["MF"]` では源は Micro Focus（`syntax` を設けなければ規則が構文も与える）。`syntax = "IBM"` と `rules = ["MF"]` では源は IBM で Micro Focus の規則が代用され、旧いグラフは Micro Focus の行を取り、形式 28 のグラフはプログラムから CALL への 1 つの `PASSES`、句のある CALL と句のない見出しで `parameter`、`CALL "SUB" GIVING R` で Q から R、`GIVING Q` だけの CAL002 状態 0、`next-call` なし、GOBACK で RETURN-CODE を読まないことを示す。IBM の規則が ACUCOBOL-GT か NonStop COBOL に代用されると旧いグラフは IBM の行を取り、形式 28 のグラフは `PASSES` なしで `parameter`、CAL002 状態 0、`CALL "SUB" GIVING R` では `check` は何も示さず状態 0、グラフは `parameter` を示し、`next-call` なし、すべての見出しの GOBACK で RETURN-CODE を読む。ISO:2002、ISO:2014、ISO:2023 は IBM の規則で読む（1 つの `PASSES`、CAL002 状態 0、`GIVING Q` だけの GOBACK では読まない、next-call なし）。旧いグラフで `GIVING Q` だけの GOBACK は GnuCOBOL は読み、1985 年の規格は読まなかった。今はどちらも読む。Micro Focus のソースに別の方言の規則を代用し `syntax = "MF"` のときは旧いグラフが規則の行を取り、形式 28 のグラフは Storage だが `returning` がないので、結果の項目は `parameter`、`GIVING Q` だけは CAL002 状態 0、`CALL "SUB" GIVING R` は `parameter` で `check` 状態 0、RETURNING の見出しは next-call なし、`GIVING Q` だけの GOBACK は RETURN-CODE を読まない。
 
-結果を直しただけでは形式の番号は上がらない（[単位](units.md#単位キーマニフェスト)）。そのため、形式 28 のグラフどうしでも、書いた Cobaltite の版によって違うことがある。各単位のキーはその版を含むので、上の層には変わった単位が入る。
+結果を直しただけでは形式の番号は上がらない（[単位](units.md#単位キーマニフェスト)）。そのため、形式 29 のグラフどうしでも、書いた Cobaltite の版によって違うことがある。各単位のキーはその版を含むので、上の層には変わった単位が入る。
 
 | ソースにあるもの | 古い版の Cobaltite | 現在 |
 | --- | --- | --- |
