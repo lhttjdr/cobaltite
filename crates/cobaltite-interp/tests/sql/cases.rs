@@ -19172,7 +19172,7 @@ fn select_into_host_tables_open_esql_ahi1742952516498() {
     // FOR m < n: the statement is for m, so 3 rows into 2 elements are more than it can accept; a larger FOR is the table size.
     let for_stmt = "FOR :N SELECT K INTO :NUMS FROM T";
     let for3 = answer(for_stmt, "rows = [[1], [2], [3]]");
-    assert_eq!(run(&for3, &format!("MOVE 2 TO N. SQL{{{for_stmt}}} {show}")), ("+0000000001 21000 [WW] +0000000002 +0001+0002+0000\n".into(), Ok(0)));
+    assert_eq!(run(&for3, &format!("MOVE 2 TO N. MOVE 0 TO NUMS(1) NUMS(2) NUMS(3). SQL{{{for_stmt}}} {show}")), ("+0000000001 21000 [WW] +0000000002 +0001+0002+0000\n".into(), Ok(0)));
     assert_eq!(run(&for3, &format!("MOVE 5 TO N. SQL{{{for_stmt}}} {show}")), ("+0000000000 00000 [  ] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
     let for4 = answer(for_stmt, "rows = [[1], [2], [3], [4]]");
     assert_eq!(run(&for4, &format!("MOVE 5 TO N. SQL{{{for_stmt}}} {show}")), ("+0000000001 21000 [WW] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
