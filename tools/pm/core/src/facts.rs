@@ -1,9 +1,9 @@
 //! What the files of the ledger say and the present rows have no place for (DESIGN.md, 11.1): the word of a file for its state, the
 //! delivery for which it is planned, why it waits, and the lines of the PM about a delivery.
-//! Read from the copies which the mirror keeps, and `it/B###.md` from the disk. After the switch none of it is asked for.
+//! Read from the copies which the mirror keeps, and `it/B###.md` from the disk. At the switch `keep.rs` puts it into rows; after it none of it is asked for.
 
 use crate::board::number;
-use crate::ledger::{IssueFile, gates};
+use crate::ledger::{IssueFile, TimeLine, gates, sessions};
 use crate::rows::{Tx, query};
 use crate::work::text;
 use crate::{Reader, Result};
@@ -23,6 +23,8 @@ pub(crate) struct Head {
     pub delivery: Option<String>,
     /// Why it is blocked.
     pub waits: Option<String>,
+    /// The hours, each with its line.
+    pub time: Vec<(TimeLine, String)>,
 }
 
 /// `- 2026-12-31 23:14 merge done merge-tester e7adb9f6de`
@@ -33,7 +35,8 @@ pub(crate) struct Told {
     /// begun, done, back
     pub word: String,
     pub role: Option<String>,
-    pub commit: Option<String>,
+    /// The commit, or why it came back.
+    pub words: String,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -104,67 +107,88 @@ pub(crate) fn told(file: &str, clock: &dyn Fn(&str) -> i64) -> (Vec<Told>, Vec<S
             kind: words[3].into(),
             word: words[4].into(),
             role: word(5),
-            commit: word(6),
+            words: words.get(6..).unwrap_or_default().join(" "),
         });
     }
     (found, other)
 }
 
-/// Minutes of the lines under `## Time` which name the kind of work behind the role: `… → 09:40 designer (design, 30 min)`.
+/// Which of these kinds of work the words of a line name: `… → 09:40 designer (design, 30 min)`.
+pub(crate) fn kind_of<'k>(words: &str, kinds: &[&'k str]) -> Option<&'k str> {
+    words
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '-')
+        .find_map(|w| kinds.iter().find(|k| **k == w).copied())
+}
+
+/// Minutes of the lines under `## Time` which name the kind of work; as the sum of the issue has them.
 pub(crate) fn worked(
     file: &str,
     kinds: &[&str],
     clock: &dyn Fn(&str) -> i64,
 ) -> BTreeMap<String, i64> {
     let mut found = BTreeMap::new();
-    let own = file
-        .lines()
-        .skip_while(|l| l.trim_end() != "## Time")
-        .skip(1)
-        .take_while(|l| !l.starts_with("## "));
-    for line in own {
-        let Some((from, rest)) = line.strip_prefix("- ").and_then(|l| l.split_once(" → ")) else {
+    for (line, words) in sessions(file) {
+        let TimeLine::Session {
+            from,
+            to: Some(to),
+            minutes,
+            ..
+        } = line
+        else {
             continue;
         };
-        let words: Vec<_> = rest.split(' ').collect();
-        let is_time = |w: &str| w.len() == 5 && w.as_bytes()[2] == b':';
-        let (to, more) = match words.as_slice() {
-            [time, more @ ..] if is_time(time) => (
-                format!("{} {time}", from.get(..10).unwrap_or_default()),
-                more,
-            ),
-            [day, time, more @ ..] if day.len() == 10 && is_time(time) => {
-                (format!("{day} {time}"), more)
-            }
-            _ => continue,
-        };
-        let minutes = (clock(&to) - clock(from)) / 60;
-        let more = more.join(" ");
-        let kind = more
-            .split(|c: char| !c.is_ascii_alphanumeric() && c != '-')
-            .find_map(|w| kinds.iter().find(|k| **k == w));
-        if let Some(kind) = kind.filter(|_| minutes >= 0) {
-            *found.entry((*kind).to_owned()).or_insert(0) += minutes;
+        if let Some(kind) = kind_of(words, kinds) {
+            let minutes = minutes.unwrap_or_else(|| (clock(&to) - clock(&from)) / 60);
+            *found.entry(kind.to_owned()).or_insert(0) += minutes;
         }
     }
     found
 }
 
+/// `batch309` of `B309`
+fn branch_name(delivery: &str) -> String {
+    format!("batch{}", delivery.trim_start_matches('B'))
+}
+
+fn git(repository: &Path, words: &[&str]) -> Option<String> {
+    let mut git = Command::new("git");
+    git.arg("-C").arg(repository).args(words);
+    let done = crate::programs::output(&mut git, b"", Duration::from_secs(10)).ok()?;
+    (done.status.success()).then(|| String::from_utf8_lossy(&done.stdout).into_owned())
+}
+
+/// The branch in which a delivery is joined, while git has it, and the folder where it is checked out. No row has them: they are
+/// there from the first merge on, whoever makes it.
+pub(crate) fn branch_of(repository: &Path, delivery: &str) -> (Option<String>, Option<String>) {
+    let branch = branch_name(delivery);
+    let full = format!("refs/heads/{branch}");
+    if git(repository, &["rev-parse", "--verify", "-q", &full]).is_none() {
+        return (None, None);
+    }
+    let all = git(repository, &["worktree", "list", "--porcelain"]).unwrap_or_default();
+    let is_it = |block: &&str| {
+        block
+            .lines()
+            .any(|l| l.strip_prefix("branch ") == Some(&full))
+    };
+    let folder = all
+        .split("\n\n")
+        .find(is_it)
+        .and_then(|b| b.lines().next()?.strip_prefix("worktree "))
+        .map(str::to_owned);
+    (Some(branch), folder)
+}
+
 /// The branch of the delivery is there, and `main` has not all of it.
 pub(crate) fn is_being_joined(repository: &Path, delivery: &str) -> bool {
-    let branch = format!("batch{}", delivery.trim_start_matches('B'));
-    let git = |words: &[&str]| {
-        let mut git = Command::new("git");
-        git.arg("-C").arg(repository).args(words);
-        crate::programs::output(&mut git, b"", Duration::from_secs(10))
-            .is_ok_and(|o| o.status.success())
-    };
-    git(&[
-        "rev-parse",
-        "--verify",
-        "-q",
-        &format!("refs/heads/{branch}"),
-    ]) && !git(&["merge-base", "--is-ancestor", &branch, "main"])
+    let branch = branch_name(delivery);
+    let full = format!("refs/heads/{branch}");
+    git(repository, &["rev-parse", "--verify", "-q", &full]).is_some()
+        && git(
+            repository,
+            &["merge-base", "--is-ancestor", &branch, "main"],
+        )
+        .is_none()
 }
 
 /// What the PM says of a task of a delivery: the state of its row, and the line. `since`: a line of `gates.tsv` has it from then.
@@ -190,39 +214,6 @@ pub(crate) fn of_the_pm<'t>(
         "merge" if is_joined() => Some(("doing", None)),
         _ => None,
     }
-}
-
-/// The tasks of the deliveries under way whose state only the PM tells, with that state: for the switch.
-pub(crate) fn only_told(tx: &Tx<'_>, ledger: &Path) -> Result<Vec<(String, &'static str)>> {
-    let mut taken = Vec::new();
-    for row in tx.query(
-        "SELECT id FROM item WHERE kind = 'delivery' AND state = 'open' ORDER BY id",
-        &[],
-    )? {
-        let id = text(&row, "id");
-        let file = std::fs::read_to_string(ledger.join(format!("it/{id}.md"))).unwrap_or_default();
-        let (told, _) = told(&file, &|at| utc(tx.connection(), at));
-        let sql = "SELECT i.id, i.state, t.key, (SELECT max(at) FROM (SELECT at FROM review WHERE item = i.id UNION ALL SELECT at FROM entry WHERE item = i.id)) AS last
-            FROM item i JOIN task t ON t.item = i.id WHERE i.parent = ?1 ORDER BY i.position";
-        let tasks = tx.query(sql, &[&id])?;
-        let tested = tasks
-            .iter()
-            .any(|t| text(t, "key") == "it" && !t["last"].is_null());
-        let repository = tx.repository();
-        for task in &tasks {
-            let of = of_the_pm(
-                &told,
-                text(task, "key"),
-                number(task, "last"),
-                tested,
-                || is_being_joined(repository, id),
-            );
-            if let Some((state, _)) = of.filter(|o| o.0 != text(task, "state")) {
-                taken.push((text(task, "id").to_owned(), state));
-            }
-        }
-    }
-    Ok(taken)
 }
 
 /// The open tasks of issues which wait for the merge by the word of the PM alone, without any pass in the files (11.1): when this
@@ -289,6 +280,7 @@ impl Reader {
                     .into(),
                 delivery: file.get("batch").and_then(delivery_id),
                 waits: waits.or_else(|| waits_by_the_log(words)),
+                time: sessions(words).map(|(t, l)| (t, l.to_owned())).collect(),
             };
             facts.heads.insert(file.id.clone(), head);
         }
@@ -331,19 +323,19 @@ mod tests {
     fn the_lines_of_the_pm_about_a_delivery() {
         let file = "# B309\n\n## Task by task\n\n- 2026-12-31 23:14 merge done x\n\n## Tasks\n\n- 2026-12-31 23:14 merge done merge-tester e7adb9f6de\n- 2027-01-01 01:37 it begun\n- docs are done\n- 2027-01-01 01:38 push done pm\n\n## Later\n\n- 2027-01-01 02:20 docscheck done docs-writer\n";
         let clock = |at: &str| at.len() as i64;
-        let one = |kind: &str, word: &str, role: Option<&str>, commit: Option<&str>| Told {
+        let one = |kind: &str, word: &str, role: Option<&str>, words: &str| Told {
             at: 16,
             kind: kind.into(),
             word: word.into(),
             role: role.map(str::to_owned),
-            commit: commit.map(str::to_owned),
+            words: words.into(),
         };
         let (found, other) = told(file, &clock);
         assert_eq!(
             found,
             [
-                one("merge", "done", Some("merge-tester"), Some("e7adb9f6de")),
-                one("it", "begun", None, None)
+                one("merge", "done", Some("merge-tester"), "e7adb9f6de"),
+                one("it", "begun", None, "")
             ]
         );
         assert_eq!(

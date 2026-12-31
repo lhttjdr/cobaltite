@@ -113,6 +113,7 @@ impl World {
             workflow_fault: None,
             ledger: &self.ledger,
             repository: &self.repository,
+            tests: Default::default(),
             now: self.test.now.load(Ordering::SeqCst),
         }
     }

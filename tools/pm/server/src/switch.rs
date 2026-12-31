@@ -3,7 +3,8 @@
 
 use crate::{Service, bad};
 use pm_api::{Code, Mode, Refusal, Request};
-use pm_core::{Given, MARK, Result, send};
+use pm_core::board::{Around, Epics};
+use pm_core::{Given, Kept, MARK, Reader, Result, send};
 use serde_json::json;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -19,7 +20,7 @@ fn mark(ledger: &Path) -> PathBuf {
     ledger.join("pm").join(MARK)
 }
 /// Which this service exports in the top folder. The folder itself stays writable: a merge changes other files in it.
-const TABLES: [&str; 3] = ["gates.tsv", "returns.tsv", "scores.tsv"];
+const TABLES: [&str; 4] = ["gates.tsv", "returns.tsv", "scores.tsv", "batches.tsv"];
 const FOLDERS: [&str; 2] = ["tasks", "tasks/done"];
 /// So often it is looked whether somebody still writes.
 const TRIES: usize = 20;
@@ -73,9 +74,59 @@ fn guard(ledger: &Path, on: bool, at: At) -> Result<()> {
     Ok(())
 }
 
+/// The newest comparison of the service with the files (`compare.py --live`), a line of `compare.tsv` beside the database, has
+/// nothing unexplained and is of the last hour; or the PM says why not.
+pub fn compared(database: &Path, now: i64, explained: Option<&str>) -> Result<String> {
+    let path = database.with_file_name("compare.tsv");
+    let all = fs::read_to_string(&path).unwrap_or_default();
+    let last: Vec<_> = all.lines().last().unwrap_or_default().split('\t').collect();
+    let at = last.first().and_then(|w| w.parse::<i64>().ok());
+    let open = last.get(1).and_then(|w| w.parse::<i64>().ok());
+    let problem = match (at, open) {
+        (Some(at), _) if now - at > 3600 => {
+            format!("the last one is {} minutes old", (now - at) / 60)
+        }
+        (Some(_), Some(0)) => return Ok("the last comparison is clean".into()),
+        (Some(_), Some(n)) => format!(
+            "{n} unexplained: {}",
+            last.get(4).copied().unwrap_or("not named")
+        ),
+        _ => "there is none".into(),
+    };
+    match explained.map(str::trim).filter(|w| !w.is_empty()) {
+        Some(words) => Ok(format!(
+            "the comparison with the files: {problem}. The PM: {words}"
+        )),
+        None => Err(bad(format!(
+            "The comparison with the files ({}): {problem}. Run tools/pm/compare.py --live; when you know the cause, say it: --explained \"…\". Nothing was switched.",
+            path.display()
+        ))),
+    }
+}
+
 impl Service {
     fn ledger(&self) -> PathBuf {
         self.config.places.ledger.clone()
+    }
+
+    /// What the screens tell from the files now, for the rows.
+    fn kept(&self) -> Result<Kept> {
+        let now = self.now();
+        let tests = {
+            let mut machines = self.machines();
+            machines.look_again(now)?;
+            machines.begun_tests(now)?
+        };
+        let around = Around {
+            agents: &self.config.agents,
+            epics: &Epics::default(),
+            workflow_fault: None,
+            ledger: &self.config.places.ledger,
+            repository: &self.config.places.repository,
+            tests,
+            now,
+        };
+        Reader::open(&self.path)?.kept(&around)
     }
 
     /// Is this commit in the branch `next`?
@@ -108,11 +159,12 @@ impl Service {
         let in_next = |commit: &str| self.is_in(next, commit);
         self.follow_the_files(false)?;
         // First only a look: most often the table is older than the files.
-        self.lock().switch(table, &in_next, false)?;
+        self.lock().switch(table, &in_next, &self.kept()?, false)?;
         let ledger = self.ledger();
         let done = self
             .guarded(&ledger, at)
-            .and_then(|()| self.lock().switch(table, &in_next, true));
+            .and_then(|()| self.kept())
+            .and_then(|kept| self.lock().switch(table, &in_next, &kept, true));
         let given = match done {
             Ok(given) => given,
             Err(refusal) => {

@@ -7,6 +7,7 @@ use super::model::{Issue, Model};
 use super::parse::{field, heading, lines_with_code, parts};
 use super::side::{self, Dump};
 use super::snapshot::{BESIDE, MARK, Snapshot};
+use crate::keep::KEEP;
 use crate::names::{owner_of, parts_of};
 use crate::permissions::Roles;
 use crate::rows::{Fields, Tx, fields};
@@ -305,6 +306,30 @@ impl Writer<'_> {
             .insert(path.to_owned(), words.into_bytes());
     }
 
+    /// Why an issue is blocked, when that was said here: by the flag, or by `pm state`.
+    fn why_blocked(&self, id: &str, flag: Option<&Fields>) -> Result<Option<String>> {
+        let Some(flag) = flag else {
+            let sql = "SELECT reason FROM change WHERE item = ?1 AND verb = 'set_state' ORDER BY seq DESC LIMIT 1";
+            let last = self.tx.query(sql, &[&id])?.pop();
+            return Ok(last.and_then(|r| r["reason"].as_str().map(one_line)));
+        };
+        if flag["by"] == json!("server") {
+            return Ok(None); // the switch took it from the file
+        }
+        let why = one_line(text(flag, "reason"));
+        let comment = flag["comment"].as_i64().map(|n| format!("#{n}"));
+        let on = ["on_item", "user", "words"]
+            .iter()
+            .map(|n| one_line(text(flag, n)));
+        let on = on
+            .chain(comment)
+            .find(|w| !w.is_empty() && !why.contains(w.as_str()));
+        Ok(Some(on.map_or_else(
+            || why.clone(),
+            |w| format!("{why}（等 {w}）"),
+        )))
+    }
+
     fn new_file(id: &str, title: &str, kind: &str, phases: &[String]) -> (String, String) {
         let slug: String = title
             .to_lowercase()
@@ -336,6 +361,16 @@ impl Writer<'_> {
         let (Some(item), Some(issue)) = (row("item", "id")?, row("issue", "item")?) else {
             return Ok(());
         };
+        // What the switch only took over from the files stands there.
+        let own = |c: &&Fields| {
+            text(c, "items")
+                .split_whitespace()
+                .any(|i| owner_of(i) == id)
+        };
+        let mut mine = touched.iter().filter(own).peekable();
+        if mine.peek().is_some() && mine.all(|c| text(c, "verb") == KEEP) {
+            return Ok(());
+        }
         let old = self.paths.get(id).cloned();
         let (path, mut file) = match &old {
             Some(path) => (path.clone(), self.snapshot.text(path)),
@@ -369,11 +404,38 @@ impl Writer<'_> {
             }
         }
         let state = text(&item, "state");
-        if was("state") != item["state"] {
+        // 受阻 marked on the board is `blocked` in the old words, whatever the state is.
+        let now = self.tx.query(
+            "SELECT * FROM flag WHERE item = ?1 AND until IS NULL ORDER BY number DESC",
+            &[&id],
+        )?;
+        let marked = !now.is_empty() && !matches!(state, "done" | "dropped");
+        let shown = if marked { "blocked" } else { state };
+        let was_marked = base
+            .flags
+            .iter()
+            .any(|f| f["item"] == json!(id) && f["until"].is_null());
+        let before = if was_marked {
+            json!("blocked")
+        } else {
+            was("state")
+        };
+        let was_blocked = before == json!("blocked");
+        if before != json!(shown) {
             set.push((
                 "state",
-                if state == "done" { "merged" } else { state }.to_owned(),
+                if shown == "done" { "merged" } else { shown }.to_owned(),
             ));
+        }
+        let told = value_of(&file, "wait_reason");
+        if shown != "blocked" {
+            if was_blocked && told.is_some_and(|w| !w.is_empty()) {
+                set.push(("wait_reason", String::new()));
+            }
+        } else if let Some(why) = self.why_blocked(id, now.first())?
+            && told.map(super::unquoted).as_ref() != Some(&why)
+        {
+            set.push(("wait_reason", quoted(&why)));
         }
         for (name, column) in [
             ("priority", "priority"),
@@ -508,11 +570,7 @@ impl Writer<'_> {
         }
         let mine: Vec<_> = touched
             .iter()
-            .filter(|c| {
-                text(c, "items")
-                    .split_whitespace()
-                    .any(|i| owner_of(i) == id)
-            })
+            .filter(|c| own(c) && text(c, "verb") != KEEP)
             .collect();
         let of_issue = |r: &Fields, column: &str| owner_of(text(r, column)) == id;
 
@@ -828,6 +886,8 @@ impl Writer<'_> {
         }
         let owners = touched
             .iter()
+            // The hours of the tasks are read from the files again.
+            .filter(|c| text(c, "verb") != KEEP || !c["item"].is_null())
             .flat_map(|c| text(c, "items").split_whitespace())
             .map(|i| owner_of(i).to_owned());
         let mut all: BTreeSet<String> = owners.collect();
@@ -850,6 +910,15 @@ impl Writer<'_> {
         }
         Ok(())
     }
+}
+
+/// The value of a field of the head, as it stands there.
+fn value_of<'f>(file: &'f str, name: &str) -> Option<&'f str> {
+    let head = parts(file)?.head;
+    head.lines()
+        .filter_map(field)
+        .rfind(|f| f.0 == name)
+        .map(|f| f.1)
 }
 
 fn file_number(file: &str, name: &str) -> i64 {
@@ -1090,7 +1159,10 @@ pub(crate) fn foreign(tx: &Tx<'_>, ledger: &Path) -> Result<Vec<String>> {
     let ours = |p: &str| {
         p.starts_with("tasks/")
             || p.starts_with("pm/")
-            || matches!(p, "gates.tsv" | "returns.tsv" | "scores.tsv")
+            || matches!(
+                p,
+                "gates.tsv" | "returns.tsv" | "scores.tsv" | "batches.tsv"
+            )
     };
     let rows = tx.query("SELECT path, sha256 FROM import_file ORDER BY path", &[])?;
     let rows = rows.iter().filter(|r| ours(text(r, "path")));

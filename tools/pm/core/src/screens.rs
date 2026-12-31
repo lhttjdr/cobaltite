@@ -581,6 +581,11 @@ impl Reader {
             .rows("SELECT * FROM issue WHERE item = ?1", &[&id])?
             .pop()
             .unwrap_or_default();
+        let (joined_in, folder) = if whole.kind == "delivery" {
+            crate::facts::branch_of(around.repository, id)
+        } else {
+            (None, None)
+        };
         let get = |name: &str| row.get(name).and_then(|v| v.as_str()).map(str::to_owned);
         let links = "SELECT kind, target, label FROM link WHERE item = ?1 OR item LIKE ?1 || '-%' ORDER BY kind, target";
         let claims = "SELECT pattern FROM claim WHERE issue = ?1 ORDER BY pattern";
@@ -609,8 +614,8 @@ impl Reader {
             log: entries(&desk, id, "log")?,
             without_record: whole.tasks.is_empty(),
             tasks,
-            branch: get("branch"),
-            worktree: get("worktree"),
+            branch: get("branch").or(joined_in),
+            worktree: get("worktree").or(folder),
             worked_h,
             id: whole.id,
             version: whole.version,

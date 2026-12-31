@@ -827,7 +827,7 @@ pub(crate) fn open_flags(connection: &Connection) -> Result<HashMap<String, Flag
             words: word("words"),
         };
         let flag = Flag {
-            since: r["since"].as_i64(),
+            since: r["since"].as_i64().filter(|at| *at > 0),
             reason: word("reason"),
             r#for: (on != WaitsFor::default())
                 .then_some(on)
@@ -899,7 +899,7 @@ fn may_flag(
 }
 
 /// The one flag of `workflow.toml` which stops the work.
-fn the_flag(tx: &Tx<'_>) -> Result<crate::workflow::Flag> {
+pub(crate) fn the_flag(tx: &Tx<'_>) -> Result<crate::workflow::Flag> {
     let flows = Workflows::of(tx.connection())?;
     let mut all = flows.flags.into_iter();
     all.find(|f| f.stops)
@@ -997,7 +997,7 @@ pub(crate) fn set_flag(
     })
 }
 
-fn end_flag(tx: &mut Tx<'_>, item: &str, flag: &str, why: &str) -> Result<bool> {
+pub(crate) fn end_flag(tx: &mut Tx<'_>, item: &str, flag: &str, why: &str) -> Result<bool> {
     let sql = "SELECT number FROM flag WHERE item = ?1 AND flag = ?2 AND until IS NULL";
     let Some(open) = tx.query(sql, &[&item, &flag])?.pop() else {
         return Ok(false);

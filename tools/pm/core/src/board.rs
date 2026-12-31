@@ -5,7 +5,9 @@
 
 use crate::agents::{Agents, AtWork};
 use crate::change::{shown, state_of};
-use crate::facts::{Facts, is_being_joined, of_the_pm, told};
+use crate::facts::{Facts, is_being_joined, kind_of, of_the_pm, told};
+use crate::keep::Begun;
+use crate::ledger::TimeLine;
 use crate::names::{owner_of, parts_of};
 use crate::points;
 use crate::rows::{Fields, query};
@@ -101,6 +103,8 @@ pub struct Around<'a> {
     /// `.claude/ledger` and the main checkout.
     pub ledger: &'a std::path::Path,
     pub repository: &'a std::path::Path,
+    /// When full tests of a delivery (`B309`) began, in their order: the files have no line of one.
+    pub tests: BTreeMap<String, Vec<i64>>,
     pub now: i64,
 }
 
@@ -144,6 +148,8 @@ pub(crate) struct Whole {
     /// Task -> why it was left out.
     pub left_out: HashMap<String, String>,
     pub notices: Vec<Notice>,
+    /// Tasks whose state no row has: the files or an agent tell it.
+    pub begun: Vec<Begun>,
 }
 
 /// A line of `gates.tsv`, as the import kept it.
@@ -193,6 +199,8 @@ pub(crate) struct Desk<'r> {
     working: Vec<AtWork>,
     /// Who has which task, when this service rules.
     assigned: HashMap<(String, String), Fields>,
+    /// Task -> since when somebody had it as its author, then.
+    authors: HashMap<String, Vec<i64>>,
     pub facts: Facts,
     /// Issue -> its type and the version of it.
     types: HashMap<String, (String, i64)>,
@@ -231,6 +239,15 @@ impl<'r> Desk<'r> {
             Ok(query(reader.connection(), sql, &[&name])?.pop())
         };
         let mirror = setting("mode")?.is_some_and(|r| r["text"] == json!("mirror"));
+        let mut authors: HashMap<String, Vec<i64>> = HashMap::new();
+        let sql = "SELECT task, since FROM assignment WHERE duty = 'author' ORDER BY since";
+        for row in rows(sql)? {
+            let since = number(&row, "since").unwrap_or(0);
+            authors
+                .entry(text(&row, "task").to_owned())
+                .or_default()
+                .push(since);
+        }
         let mut desk = Desk {
             flows: Workflows::of(reader.connection())?,
             version: setting(crate::workflow::SETTING)?
@@ -244,6 +261,7 @@ impl<'r> Desk<'r> {
             } else {
                 crate::change::assigned(reader.connection())?
             },
+            authors,
             working: around.agents.since(around.now - LONG_AGO),
             reader,
             around,
@@ -405,10 +423,19 @@ impl<'r> Desk<'r> {
             if whole.file == "blocked" {
                 whole.flag = Some(self.flag(&id, &row)?);
             }
-            if let Some(flag) = flags.get(&id) {
+            // What a file says of its issue goes before what was marked here once.
+            if let Some(flag) = flags
+                .get(&id)
+                .filter(|_| !self.mirror || whole.file != "blocked")
+            {
+                let waits = whole.flag.take().map(|f| f.r#for).unwrap_or_default();
+                let mut flag = flag.clone();
+                if flag.r#for.is_empty() {
+                    flag.r#for = waits;
+                }
                 whole.flag = Some(Flag {
                     of_issue: true,
-                    ..flag.clone()
+                    ..flag
                 });
             }
             for step in steps.remove(&id).unwrap_or_default() {
@@ -510,7 +537,13 @@ impl<'r> Desk<'r> {
             "review" => (&flow.gates.submit, last("submit"), recorded),
             "done" => (&flow.gates.pass, last("pass").or(last("submit")), recorded),
             "returned" => (&flow.gates.r#return, last("return"), recorded),
-            "doing" | "blocked" => (&flow.gates.begun, None, recorded),
+            // Since its first author has it, after whatever was last; or since that.
+            "doing" | "blocked" => {
+                let last = mine.iter().map(|l| l.at).max().unwrap_or(0);
+                let since = self.authors.get(id).map_or(&[][..], Vec::as_slice);
+                let first = since.iter().find(|s| **s >= last).copied();
+                (&flow.gates.begun, first.or(Some(last)), recorded)
+            }
             "skipped" => (&flow.gates.left_out, None, Source::Exception),
             "unrecorded" => {
                 whole.notices.push(Notice {
@@ -592,6 +625,7 @@ impl<'r> Desk<'r> {
             return;
         }
         let last_line = own.iter().map(|l| l.at).max().unwrap_or(0);
+        self.with_time(whole, template);
         for agent in &self.working {
             // One which ended counts when it worked after the last line, and the file says that the issue is in work, or was and is
             // paused.
@@ -650,6 +684,13 @@ impl<'r> Desk<'r> {
             task.state = begun;
             task.since = Some(agent.begun);
             task.source = Source::Agent;
+            whole.begun.push(Begun {
+                task: task.id.clone(),
+                state: "doing",
+                since: task.since,
+                role: Some(agent.role.clone()),
+                words: String::new(),
+            });
             if let Some(before) = before {
                 let words = format!("{}已开始，之前的{before}没有记录", task.kind.label);
                 whole.notices.push(Notice {
@@ -659,6 +700,49 @@ impl<'r> Desk<'r> {
                 });
             }
         }
+    }
+
+    /// The file says that the issue is in work, and has hours of its first open task, or of somebody who writes it and is at it still.
+    fn with_time(&self, whole: &mut Whole, template: &Template) {
+        let Some(head) = self.facts.heads.get(&whole.id) else {
+            return;
+        };
+        let Some(task) = whole.tasks.iter_mut().find(|t| is_open(t)) else {
+            return;
+        };
+        let Some(kind) = template.task(&task.kind.id) else {
+            return;
+        };
+        if whole.file != "doing" || task.category != Category::Todo {
+            return;
+        }
+        let kinds: Vec<_> = template.task.iter().map(|t| t.key.as_str()).collect();
+        let its = head.time.iter().find_map(|(line, words)| {
+            let TimeLine::Session { from, to, who, .. } = line else {
+                return None;
+            };
+            let writes = who.as_ref().is_some_and(|w| kind.author.contains(w));
+            let is_it = match kind_of(words, &kinds) {
+                Some(named) => named == kind.key,
+                None => to.is_none() && writes,
+            };
+            is_it.then(|| (self.reader.utc(from), who.clone().filter(|_| writes)))
+        });
+        let Some((since, role)) = its else {
+            return;
+        };
+        let begun = &self.flows.for_kind(&task.kind.id).gates.begun;
+        task.category = self.category(begun);
+        task.state.clone_from(begun);
+        task.since = Some(since);
+        task.source = Source::Gates;
+        whole.begun.push(Begun {
+            task: task.id.clone(),
+            state: "doing",
+            since: Some(since),
+            role: role.or_else(|| kind.author.first().cloned()),
+            words: String::new(),
+        });
     }
 
     /// Whoever has the assignment, with its agent when one is known.
@@ -821,6 +905,24 @@ impl<'r> Desk<'r> {
         Ok(found)
     }
 
+    /// A full test which began after all that is said of the integration test, before that is handed over.
+    fn full_test(
+        &self,
+        id: &str,
+        task: &TaskRow,
+        said: Option<(&str, Option<i64>)>,
+    ) -> Option<i64> {
+        let gates = &self.flows.for_kind(&task.kind.id).gates;
+        let over = [&gates.submit, &gates.pass].contains(&&task.state)
+            || said.is_some_and(|s| matches!(s.0, "done" | "doing"));
+        if !self.mirror || over {
+            return None;
+        }
+        let last = task.since.max(said.and_then(|s| s.1)).unwrap_or(0);
+        let tests = self.around.tests.get(id)?;
+        tests.iter().find(|at| **at > last).copied()
+    }
+
     /// As long as the files rule, `gates.tsv` has lines for two of its tasks; of the others the PM writes some.
     fn delivery(
         &self,
@@ -875,10 +977,23 @@ impl<'r> Desk<'r> {
             let label = task.kind.label.clone();
             let joined = || self.mirror && is_being_joined(self.around.repository, id);
             let said = of_the_pm(&told, key, task.since, tested, joined);
+            let line_at = said.as_ref().map(|s| (s.0, s.1.map(|l| l.at)));
+            let test = self.full_test(id, &task, line_at).filter(|_| key == "it");
             if state == "pushed" {
                 task.state.clone_from(&gates.pass);
                 task.source = Source::Pushed;
                 task.since = task.since.or(pushed);
+            } else if let Some(at) = test {
+                task.state.clone_from(&gates.begun);
+                task.source = Source::Gates;
+                task.since = Some(at);
+                whole.begun.push(Begun {
+                    task: task.id.clone(),
+                    state: "doing",
+                    since: Some(at),
+                    role: definition.and_then(|d| d.author.first().cloned()),
+                    words: String::new(),
+                });
             } else if let Some((row, line)) = said {
                 task.state = shown(self.flows.for_kind(key), row).to_owned();
                 task.source = Source::Gates;
@@ -886,7 +1001,17 @@ impl<'r> Desk<'r> {
                     task.since = Some(line.at);
                     let by = line.role.as_ref().filter(|_| row == "done");
                     task.handed_over_by = by.map(|r| self.role(r)).or(task.handed_over_by);
+                    // After a switch and back a row has it too.
+                    let known = own.iter().any(|l| l.verb == "return" && l.at == line.at);
+                    task.returned += i64::from(row == "returned" && !known);
                 }
+                whole.begun.push(Begun {
+                    task: task.id.clone(),
+                    state: row,
+                    since: line.map(|l| l.at),
+                    role: line.and_then(|l| l.role.clone()),
+                    words: line.map(|l| l.words.clone()).unwrap_or_default(),
+                });
             } else if self.mirror && matches!(key, "merge" | "docscheck") {
                 whole.notices.push(Notice {
                     item: task.id.clone(),

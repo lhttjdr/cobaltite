@@ -47,15 +47,17 @@ impl Service {
                 .insert_header((header::CACHE_CONTROL, "no-cache"))
                 .finish());
         }
-        let config = self.config.clone();
+        let (config, service) = (self.config.clone(), self.clone());
         let mut answer = self
             .read(move |reader| {
+                let tests = service.machines().begun_tests(now).unwrap_or_default();
                 let around = Around {
                     agents: &config.agents,
                     epics: &epics,
                     workflow_fault,
                     ledger: &config.places.ledger,
                     repository: &config.places.repository,
+                    tests,
                     now,
                 };
                 Ok(json!(what(&reader, &around)?))
