@@ -792,7 +792,7 @@ fn undefined_rest_of_area() {
         ("DINIT", "INITIALIZE G. DISPLAY G '|'."),
         // Characters truncated on the right are not used (pp. 403, 405 of the Language Reference of 6.4).
         ("DSHORT", "MOVE R TO S G1. DISPLAY S '|' G1 '|'. MOVE G TO S. DISPLAY S '|'."),
-        // ACCEPT forgets only the marks of its item (`cobaltite_ir::undefined::stored_into`). STRING,
+        // ACCEPT takes only the marks of its item, as it fills nothing else. STRING,
         // UNSTRING and INSPECT check all they use, and a program with them carries no marks (p. 461
         // of the Language Reference of 6.4). No marks are carried into EXTERNAL or GLOBAL items.
         ("UACCEPT", "ACCEPT S FROM DATE. DISPLAY R(4:3) '|'."),
@@ -862,7 +862,7 @@ fn undefined_rest_of_area() {
                MOVE R TO K. DISPLAY 'MOVED'. CLOSE F. GOBACK.\n";
     check_groups("undefined moved to linkage", &[vec![main, sub.to_string()]], &[]);
     // Nor into its own WORKING-STORAGE, kept until the next call, as a program which can go back:
-    // the CALL in its caller forgets all marks.
+    // marks there are not followed across calls.
     let main = main_program("UKMAIN", "", "CALL 'UKSUB'. CALL 'UKSUB'. STOP RUN.");
     let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UKSUB.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
                SELECT F ASSIGN TO '@/UKSUB.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
@@ -883,7 +883,7 @@ fn undefined_rest_of_area() {
 /// A CALL uses its arguments, BY REFERENCE and BY CONTENT ("CALL statement", pp. 320 and 321 of the
 /// Language Reference of 6.4): passing bytes which READ left undefined is the error. After it only
 /// the marks of the arguments are forgotten. RELEASE ... FROM is a MOVE and then the RELEASE
-/// ("RELEASE statement", p. 430): the MOVE uses its sending item, and the marks stay after it.
+/// ("RELEASE statement", p. 430): the record of the SORT gets the marks and is then used, and those of the sending item stay after it (CHK-177).
 #[test]
 fn undefined_passed_and_released() {
     let main = |name: &str, procedure: &str| {

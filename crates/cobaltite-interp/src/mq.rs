@@ -4,10 +4,10 @@
 
 use std::ops::Range;
 
-use cobaltite_ir::{undefined, Argument, Passing, Returning};
+use cobaltite_ir::{undefined, unknown, Argument, Passing, Returning};
 use cobaltite_runtime::{is_little, Kind};
 
-use crate::description::mq::{self, Arguments};
+use crate::description::mq::{self, Arguments, WholeArguments};
 use crate::memory::STORAGE;
 use crate::{Machine, Problem, Result1};
 
@@ -27,19 +27,22 @@ impl Machine<'_> {
         Ok(())
     }
 
+    /// Whether a CALL of this name, which no program and no entry point has, is one of the MQI which the run makes and which asks itself for its
+    /// bytes ([`mq::asks_itself`]).
+    pub(crate) fn asks_for_mq(&self, name: &str) -> bool {
+        self.described.as_ref().is_some_and(|d| mq::asks_itself(name, &d.description))
+    }
+
     /// Makes a call of the MQI, if the description has `[mq]` and does not tell what the program
     /// does itself (`calls`). Gives whether it was one.
     pub(crate) fn call_mq(&mut self, name: &str, arguments: &[Argument], returning: Option<&Returning>) -> Result1<bool> {
-        if self.mq.is_none() || mq::call(name).is_none() {
-            return Ok(false);
-        }
-        if self.described.as_ref().is_some_and(|d| d.description.calls.iter().any(|c| c.program.trim().eq_ignore_ascii_case(name.trim()))) {
+        if !self.asks_for_mq(name) {
             return Ok(false);
         }
         self.look_for_arguments(arguments)?;
         self.returning_from(name, returning)?;
         self.eib_outside(name, false, arguments)?;
-        let mut client = self.mq.take().expect("it is there");
+        let mut client = self.mq.take().expect("`prepare_mq` loaded it, as the description has `[mq]`");
         let result = mq::execute(name, &mut Args { m: self, arguments }, &mut *client);
         self.mq = Some(client);
         result.map_err(Problem::Text)?;
@@ -71,6 +74,16 @@ impl Args<'_, '_, '_> {
         self.m.argument_range(&self.arguments[i]).map_err(text)
     }
 
+    /// Where `count` bytes from `offset` on are.
+    fn part(&self, i: usize, offset: usize, count: usize) -> Result<Range<usize>, String> {
+        let range = self.range(i)?;
+        let start = range.start + offset;
+        if start + count > range.end {
+            return Err(format!("{} has {} bytes, not {}", self.arguments[i].place.name, range.len(), offset + count));
+        }
+        Ok(start..start + count)
+    }
+
     /// Where the MQLONG of an argument is, and whether its first byte is the last: an elementary
     /// item of 4 bytes of binary, as `PIC S9(9) BINARY` of the COBOL declarations of the calls.
     fn long_at(&self, i: usize) -> Result<(Range<usize>, bool), String> {
@@ -86,6 +99,13 @@ impl Args<'_, '_, '_> {
     }
 }
 
+impl WholeArguments for Args<'_, '_, '_> {
+    fn bytes(&self, i: usize) -> Result<Vec<u8>, String> {
+        let range = self.range(i)?;
+        Ok(self.m.memory.during(STORAGE, || self.m.memory[range].to_vec()))
+    }
+}
+
 impl Arguments for Args<'_, '_, '_> {
     fn count(&self) -> usize {
         self.arguments.len()
@@ -96,30 +116,51 @@ impl Arguments for Args<'_, '_, '_> {
         matches!(a.passing, Passing::Omitted) || self.m.is_missing(a)
     }
 
+    fn is_long(&self, i: usize) -> Result<(), String> {
+        self.long_at(i).map(|_| ())
+    }
+
     fn long(&self, i: usize) -> Result<i32, String> {
         let (range, is_little) = self.long_at(i)?;
-        let bytes: [u8; 4] = self.m.memory.during(STORAGE, || &self.m.memory[range]).try_into().expect("4 bytes");
+        let bytes: [u8; 4] = self.m.argument_bytes(range, &self.name(i))?.try_into().expect("4 bytes");
         Ok(if is_little { i32::from_le_bytes(bytes) } else { i32::from_be_bytes(bytes) })
     }
 
     fn set_long(&mut self, i: usize, value: i32) -> Result<(), String> {
         let (range, is_little) = self.long_at(i)?;
+        self.m.defines(&range);
         self.m.memory[range].copy_from_slice(&if is_little { value.to_le_bytes() } else { value.to_be_bytes() });
         Ok(())
     }
 
-    fn bytes(&self, i: usize) -> Result<Vec<u8>, String> {
-        let range = self.range(i)?;
-        Ok(self.m.memory.during(STORAGE, || self.m.memory[range].to_vec()))
+    /// Only where compiled programs would follow it too ([`unknown::can_arise`]): else the item has what it had, in both.
+    fn set_not_known(&mut self, i: usize, why: &str) -> Result<(), String> {
+        let (range, _) = self.long_at(i)?;
+        if *self.m.follows_not_known.get_or_init(|| unknown::can_arise(self.m.programs)) {
+            self.m.defines(&range);
+            self.m.unknown.mark(range, why);
+        }
+        Ok(())
+    }
+
+    fn size(&self, i: usize) -> Result<usize, String> {
+        Ok(self.range(i)?.len())
+    }
+
+    fn bytes_at(&self, i: usize, from: usize, count: usize, name: &str) -> Result<Vec<u8>, String> {
+        self.m.argument_bytes(self.part(i, from, count)?, name)
+    }
+
+    fn known_at(&self, i: usize, from: usize, count: usize) -> Result<Option<Vec<u8>>, String> {
+        let range = self.part(i, from, count)?;
+        let is_known = self.m.unknown.first(&range).is_none() && !self.m.undefined.has_any(&range);
+        Ok(is_known.then(|| self.m.memory.during(STORAGE, || self.m.memory[range].to_vec())))
     }
 
     fn set_bytes(&mut self, i: usize, offset: usize, bytes: &[u8]) -> Result<(), String> {
-        let range = self.range(i)?;
-        let start = range.start + offset;
-        if start + bytes.len() > range.end {
-            return Err(format!("{} has {} bytes, not {}", self.name(i), range.len(), offset + bytes.len()));
-        }
-        self.m.memory[start..start + bytes.len()].copy_from_slice(bytes);
+        let range = self.part(i, offset, bytes.len())?;
+        self.m.defines(&range);
+        self.m.memory[range].copy_from_slice(bytes);
         Ok(())
     }
 

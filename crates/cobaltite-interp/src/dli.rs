@@ -144,7 +144,7 @@ impl<'a> Executes for Machine<'a> {
         Machine::known_argument_bytes(self, range)
     }
 
-    /// What DL/I puts there is known and not undefined any more, and only that (`undefined::end_forgotten`).
+    /// What DL/I puts there is known and not undefined any more, and only that.
     fn bytes_mut(&mut self, r: Range<usize>) -> &mut [u8] {
         self.defines(&r);
         &mut self.memory[r]

@@ -2595,3 +2595,72 @@ fn spaces_at_the_end_of_a_file_name_as_the_guide_tells() {
     }
     fs::remove_dir_all(&work).unwrap();
 }
+
+/// `docs/using/other-results.md`: a statement takes the marks of undefined bytes of what it stores and no others, so CANCEL
+/// leaves those of a shorter record; what INITIALIZE leaves of them can be used, and that is told; and the ways out of the page (Enterprise COBOL 6.4 Language Reference, pp. 351 and 429; HRLHLHPDF801).
+#[test]
+fn undefined_bytes_after_other_statements_as_the_guide_tells_hrlhlhpdf801_hrlhlhpdf90b() {
+    let (pages, _) = guide("other-results.md", "cobol");
+    let headings = ["Undefined bytes after SORT, CANCEL, INITIALIZE and other statements", "SORT、CANCEL、INITIALIZE 等语句之后的未定义字节", "SORT、CANCEL、INITIALIZE などの文の後の未定義のバイト"];
+    let [short, after, variable, exception] = [0, 1, 2, 3].map(|n| block_after(&pages, headings, n));
+    let warning = block_after_kind(&pages, headings, "text", 0);
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("undefined-after-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let new = format!("ALL  {}|", " ".repeat(12));
+    let old = format!("ALL  AB{}|", " ".repeat(10));
+    let [of_read, of_accept] = ["R is used, but READ left it undefined", "G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined"];
+    for text in ["READ AB|", &new, &old, of_read, of_accept, "INITIALIZE R", "MOVE SPACES TO R", "none"] {
+        assert!(pages.iter().all(|p| p.contains(&format!("`{text}`"))), "{text}");
+    }
+    let changed = |source: &str, a: &str, b: &str| {
+        assert!(source.contains(a), "{a}");
+        source.replace(a, b)
+    };
+    let (read, last) = ("           READ F\n", "           DISPLAY 'ALL  ' R '|'\n");
+    let empties = "           INITIALIZE R\n";
+    let passed = warning.trim();
+    assert!(passed.starts_with("warning: R is used, with bytes which INITIALIZE of R left as they were"), "{passed}");
+    for (name, source, lines, told) in [
+        ("page", short.clone(), "READ AB|\n".to_string(), Some(of_read)),
+        ("whole", changed(&short, "           DISPLAY 'READ ' R(1:LEN) '|'\n", "           DISPLAY R\n"), String::new(), Some(of_read)),
+        ("before", changed(&short, read, &format!("           MOVE SPACES TO R\n{read}")), "READ AB|\n".to_string(), Some(of_read)),
+        ("after", changed(&short, read, &format!("{read}{after}")), format!("READ AB|\n{old}\n"), None),
+        // What INITIALIZE leaves out can be used, and that is told (CHK-190).
+        ("initialized", changed(&short, last, &format!("{empties}{last}")), format!("READ AB|\n{new}\n"), Some(passed)),
+        ("spaces", changed(&short, last, &format!("           MOVE SPACES TO R\n{empties}{last}")), format!("READ AB|\n{new}\n"), None),
+    ] {
+        for (o, _) in in_the_ways(&work.join(name), "afterwd.cbl", &source, &["--dialect", "IBM"], &[]) {
+            let errors = String::from_utf8_lossy(&o.stderr).into_owned();
+            let is_warned = errors.contains("which INITIALIZE of R left");
+            let is_told = told.is_none_or(|t| errors.contains(t)) && is_warned == (name == "initialized") && o.status.success() == (told.is_none() || is_warned);
+            assert!(is_told && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == lines, "{name}: {}", shown(&o));
+        }
+    }
+    // Java does not have ACCEPT ... FROM ENVIRONMENT.
+    let with_value = changed(&variable, "accept g from environment vn\n", &exception);
+    for (name, source, lines, told) in [("novar", &variable, "", Some(of_accept)), ("exception", &with_value, "none\n", None)] {
+        let folder = work.join(name);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("novar.cbl"), source).unwrap();
+        let cobaltite = |command: &str| {
+            let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+            c.args([command, "--dialect", "MF", "--format", "FREE", "novar.cbl"]).current_dir(&folder).env_remove("NOPE_X").stdin(Stdio::null());
+            c
+        };
+        let mut all = vec![cobaltite("run").output().unwrap()];
+        match native::options() {
+            Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+            Ok(options) => {
+                let made = cobaltite("compile").args(options).args(["-o", "program"]).output().unwrap();
+                assert!(made.status.success(), "{}", shown(&made));
+                all.push(Command::new(folder.join("program")).current_dir(&folder).env_remove("NOPE_X").stdin(Stdio::null()).output().unwrap());
+            }
+        }
+        for o in all {
+            let is_told = told.map_or(o.status.success(), |t| !o.status.success() && String::from_utf8_lossy(&o.stderr).contains(t));
+            assert!(is_told && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == lines, "{name}: {}", shown(&o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}

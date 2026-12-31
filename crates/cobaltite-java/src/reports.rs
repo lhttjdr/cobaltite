@@ -221,7 +221,10 @@ impl<'a> Translator<'a> {
                 Operation::PrintPage { file, starts } => {
                     self.method.line(format!("{}.printPage({starts});", self.fields.files[*file]));
                 }
-                _ => self.operation(o, &node)?,
+                _ => {
+                    self.defined_before_part(o)?;
+                    self.operation(o, &node)?;
+                }
             }
         }
         self.position = block.end_position.clone();
@@ -279,6 +282,9 @@ impl<'a> Translator<'a> {
             let own = block.operations.iter().skip_while(|o| is_first && !is_here(&o.1)).take_while(|o| is_here(&o.1) || (!is_first && is_addition(&o.1)));
             for (o, position) in own {
                 self.position = position.clone();
+                if !is_here(position) {
+                    self.defined_before_part(o)?;
+                }
                 self.operation(o, s)?;
             }
             is_first = false;

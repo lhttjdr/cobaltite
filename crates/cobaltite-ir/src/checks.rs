@@ -512,7 +512,7 @@ fn walk<'a>(operation: &'a Operation, program: Option<&'a Program>, first_at_tur
             l.advance(advance.as_ref());
         }
         Operation::SwitchPaths { cd: _, on: _, paths: _, key } => l.value(key),
-        // A statement for the screen looks at what it reads by itself, and all marks but that of JSON-STATUS are forgotten there.
+        // A statement for the screen looks at what it reads by itself, where it finds it (`screens.rs`), but for JSON-STATUS.
         Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) => {
             let all = crate::hostfd::special_operation_places(operation).unwrap_or_default();
             l.add(all.into_iter().filter(|p| is_json_status(p)).map(Check::Defined));

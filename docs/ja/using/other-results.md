@@ -172,6 +172,9 @@
 | Java：[文を含むファイルを `EXEC SQL INCLUDE` で 2 回取り込む](#exec-sql-include-が取り込むファイル)、または `COPY` の後に `EXEC SQL INCLUDE` で取り込む | 拒否：`two statements at the same place of the source` | `run` と同じく変換する | なし |
 | Java：[同じ場合で、ファイルに `WHEN` があり、二つの `EVALUATE` で使う](#exec-sql-include-が取り込むファイル) | 2 番目の `EVALUATE` が最初のものの対象を調べ、メッセージなしに誤った分岐へ進んだ | `run` と同じ分岐 | 変換し直す |
 | `run --json`、`run --coverage`、グラフ：[`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` が取り込んだテキスト](#exec-sql-include-が取り込むファイル) | `copy` は空か、前にある同じファイルの `COPY` だった | `copy` に、その文と外側の文が入る | カバレッジのファイルを新しく始め、`--coverage` でコンパイルしたものはコンパイルし直す。グラフについては、[`kept` のプログラム](#exec-sql-include-が取り込むファイル)のほかは何もしなくてよい |
+| IBM メインフレームの方言で短いレコードの後、および `HOSTFD` 付きの Micro Focus で短いレコードの後か変数がない `ACCEPT ... FROM ENVIRONMENT` の後：[`SORT`、`CANCEL`、`FREE`、`XML PARSE`、報告書、画面の文](#undefined-bytes-after-sort-cancel-initialize-and-other-statements)の後で、未定義のバイトを使う。Java では、`UNSAFE_NULL=YES` で NULL を受け取った後の `CANCEL`、`SORT`、`FREE`、`INITIALIZE ... REPLACING` も | バイトの中身のまま続いた | そのバイトを使うところで止まる。`INITIALIZE` がそのまま残したバイトなら、続いて警告を出す | レコードにあるものだけを使うか、`READ` の後で残りに値を入れる |
+| 記述に `[mq]` がある場合：一部だけ埋めたバッファーや、選択フィールドだけを埋めた MQGET 用の MQMD など、[値のないバイトを渡す MQI の呼び出し](../execution/communication.md#呼び出しが使うバイト) | `CALL` で実行が止まった | そのバイトを使わなければ呼び出しが行われる | 不要 |
+| 記述に `[mq]` がある場合：[MQCONN や MQCONNX が失敗した後の Hconn](../execution/communication.md#呼び出しが使うバイト)。MQGET が失敗した後の DataLength と、MQOPEN が失敗した後の Hobj | クライアントが残したハンドルと 0 | Hconn を使うと実行が止まる。DataLength と Hobj は前の内容のまま | 使う前に CompCode を調べる |
 
 ## 30 桁を超える途中の結果
 
@@ -895,8 +898,8 @@ what is after K in its record is used by SHOWALL, whose parameter B is longer, b
 - **仮引数のほうが長い場合：** 引数と同じ長さで記述するか、`READ` の後で残りを埋めてください。最後の `CALL` の前に `MOVE SPACES TO N` を置くと、`ALL ABC   |` と表示されます。関係するのは仮引数の長さだけで、呼ばれたプログラムがそれをどう使うかは関係しません。
 - **仮引数の `OCCURS DEPENDING ON`** は最大の反復回数で数えます。そのような表を自分で持つレコードは最大の長さで渡される（206 ページ）ので、短いレコードの後ではその `CALL` は必ず止まります。`BY CONTENT` で渡してください。
 - **存在しないプログラムと `RETURNING`：** 項目は "is not changed"（323 ページ）なので、`ON EXCEPTION` の中で `N` は未定義のままで、`DISPLAY N` で実行が止まります。その句の `MOVE SPACES TO N` のように、先に値を入れてください。
-- **プログラムの代わりに入力の記述の `[[calls]]`、MQ が応える場合：** 引数の後ろに未定義のものがあれば実行が止まり、メッセージに `which is no program of the run` が入ります。`READ` の後で残りを埋めてください。
-- **DL/I**（記述に `ims` がある場合の `CALL 'CBLTDLI'`、`CALL 'AIBTDLI'`）は、マニュアルのページがプログラムに埋めるよう定めるバイトだけに値を求めます：[一部だけ値を入れた I/O 域](input/README.md#一部だけ値を入れた-io-域)。
+- **プログラムの代わりに入力の記述の `[[calls]]` が応える場合：** 引数の後ろに未定義のものがあれば実行が止まり、メッセージに `which is no program of the run` が入ります。`READ` の後で残りを埋めてください。
+- **DL/I**（記述に `ims` がある場合の `CALL 'CBLTDLI'`、`CALL 'AIBTDLI'`）と **MQ**（記述に `mq` がある場合）は、それぞれのマニュアルのページがプログラムに埋めるよう定めるバイトだけに値を求めます：[一部だけ値を入れた I/O 域](input/README.md#一部だけ値を入れた-io-域)、[MQI の呼び出しが使うバイト](../execution/communication.md#呼び出しが使うバイト)。
 - **Java でも**同じですが、次の制限があります。
   - 呼ばれたプログラムが使う仮引数は、項目より長くても、部分参照に書かれた長さより長くてもいけません。プログラムを定数で指定する場合は、変換のときに拒否されます：`CALL with K, which is shorter than B`。項目の中の名前やポインターで指定する場合は、残りを埋めても `CALL` で実行が止まり、メッセージに `cannot be called here` が入ります。仮引数を引数と同じ長さで記述してください。
   - `R(1:L)` で `L` が仮引数の長さより小さい場合：呼ばれたプログラムは `run` と同じく、レコードの中で `L` 文字の後ろにあるバイトを受け取ります。次の場合、Java はそこに空白を渡します：`WORKING-STORAGE` の項目のように、そのようなレコードにない項目。仮引数の中の項目の一部で、その項目を越えるもの。レコードの終わりより後ろ（`run` はそこで止まります）。`USING R(1:L) R` のように、プログラムがレコードそのものも受け取って変更する場合は、その一部を `L` 文字を越えて使うところで実行が止まります。`R(1:3)` のように、仮引数の長さで渡してください。
@@ -2407,7 +2410,7 @@ display h(3:2)
 goback.
 ```
 
-**まだそうならないもの：** `GC` では、`STRING` や `UNSTRING` のオペランドの添字が正しくないと、文がそこに達しなくても、`run` とコンパイルしたプログラムは止まります。文の前に `IF` で添字を調べてください。また、一部の文はメッセージなしでプログラムのすべてのバイトに値があるものとみなします。ファイルの `SORT` と `MERGE`、`RETURN`、表の `SORT`、`FREE`、`CANCEL`、`XML PARSE`、`INITIATE` や `GENERATE` などの報告書の文、画面への `DISPLAY`、パラメーターのある節の `PERFORM` です。画面の `ACCEPT` と `CALL`、メッセージの文も同じ扱いです。そのような文の後は、短いレコードの残りを使わないか、先に値を入れてください。また、`READ` や `ACCEPT` が未定義のバイトを残した後、集団の `INITIALIZE` は `FILLER` の印も消しますが、`FILLER` の中身はそのままです。先に値を入れない限り、その `FILLER` を使わないでください。
+**まだそうならないもの：** `GC` では、`STRING` や `UNSTRING` のオペランドの添字が正しくないと、文がそこに達しなくても、`run` とコンパイルしたプログラムは止まります。文の前に `IF` で添字を調べてください。
 
 ## Java での FROM が式の AFTER
 
@@ -2555,3 +2558,102 @@ W IS A
 | `EVALUATE 16 WHEN 16 ... WHEN PUREF (Y K2)`。ソースの別の所に `PUREF (X)` がある | 最初の `WHEN` | 実行が最初の `WHEN` で止まる | 先に `MOVE PUREF (Y K2) TO J`、その後に `WHEN J` |
 
 **対処：** メッセージのとおりに文を直してください。`STICKY-LINKAGE"2"` を指定していないプログラムには影響しません。
+
+<a id="undefined-bytes-after-sort-cancel-initialize-and-other-statements"></a>
+## SORT、CANCEL、INITIALIZE などの文の後の未定義のバイト
+
+**文が定義済みにするのは、その文が値を入れるバイトだけです。** 短いレコードや `ACCEPT` が未定義のまま残したバイトは、何かが入れられるまで未定義のままで、使うと実行が止まります。以前の Cobaltite は、一部の文の後でプログラムのすべてのバイトに値があるものとみなし、その中身のまま続きました。
+
+影響を受けるプログラム：
+
+- IBM メインフレームの方言：ファイルのほかのレコードより短いレコードを読むプログラム（Enterprise COBOL 6.4 の Language Reference、429 ページ）
+- Micro Focus：変数がない `ACCEPT ... FROM ENVIRONMENT`（HRLHLHPDF801）と、`HOSTFD` での短いレコード（HRLHLHPDFB02）
+- Java ではさらに、`UNSAFE_NULL=YES` と `HOSTFD` を指定した Pro\*COBOL で NULL を受け取った後
+
+| `READ` や `ACCEPT` と使用の間にある文 | 以前の Cobaltite | 現在 |
+| --- | --- | --- |
+| **`SORT`、`MERGE`、`RETURN AT END`、表の `SORT`、`ALLOCATE` と `FREE`、`CANCEL`、`XML PARSE`、報告書の `INITIATE` から `TERMINATE` まで、パラメーターのある節の `PERFORM`** | バイトの中身のまま続いた | 使うところで止まる |
+| `FILLER`、指標データ項目、ポインターのある集団の `INITIALIZE`、または `REPLACING` 付きの `INITIALIZE`。その後で、変わらなかったものか集団全体を使う（`WRITE` も） | 何も言わずに続いた | 続き、警告を出す：`INITIALIZE` はこれらの項目を変えず、`REPLACING` ではほかの類の項目も変えない（351 ページ、HRLHLHPDF90B）。数字項目のない集団への `REPLACING NUMERIC` のように、入れる項目がない `INITIALIZE` は何もしない：使うところで、これまでどおり実行が止まる。`HOSTFD` で、`OPEN` や `READ` の後に何も入れられていないレコードは、これまでどおり実行を止める |
+| **そのようなバイトの画面への `DISPLAY`（`DISPLAY G AT 0101` など）。画面の `DISPLAY`、`ACCEPT`、`CALL` で、そのような項目を添字、位置、長さに使う（`DISPLAY E(GN) AT 0101` など）** | そのまま表示した、またはバイトがたまたま示す要素を使った | その文で止まる |
+| `CBL_ALLOC_MEM` の新しいメモリをこのような添字に使う | `a subscript of E is 0, and has to be from 1 to 3` で止まった | `K is used, but what is in it is not known` で止まる |
+| **Micro Focus の Net Express 4.0 と Server Express 4.0 SP1 から 6.0 まで（`MF:VC-2.3-U2` など）：`OCCURS DEPENDING ON` のある集団の `INITIALIZE` の後で、その時の回数より後ろの要素を使う** | 続いた | 使うところで止まる：これらの版の `INITIALIZE` は[現在の回数までの反復](initialize-depending.md)だけを設定する（HRLHLHPDF40F）。`INITIALIZE` の前に回数を最大にし、後で戻す。集団への `MOVE` も現在の回数までなので、役に立たない。版を付けない `MF` と 7.0 以降は、すべての反復を設定する |
+| **そのようなバイトを位置付きの `ACCEPT`（`ACCEPT G AT 0101` など）で受け取り、何も入力しない** | 値があるものとした | 次に使うところで止まる：`ACCEPT` は何も入れていない |
+| **Java：`UNSAFE_NULL=YES` で NULL を受け取った後の `CANCEL`、`SORT`、`FREE`、またはそのレコードの `INITIALIZE ... REPLACING`** | ホスト変数にあった内容を表示した | `run` と同じく、使うところで止まる |
+| **Java、`HOSTFD` 付きの Micro Focus：短いレコードの残りを、節の `PERFORM` の引数にする** | 節がそのバイトを表示した | `run` と同じく、`PERFORM` で止まる |
+| `CANCEL`、`SORT`、`FREE`、画面への `DISPLAY` があり `CALL` のないプログラムでの、そのようなバイトの `MOVE` | `MOVE` で止まった | 続き、写した先を使うところで止まる。`STRING`、`UNSTRING`、`INSPECT`、`XML` や `JSON` の文、報告書、画面の `ACCEPT`、パラメーターのある節があれば、これまでどおり `MOVE` で止まる |
+| Micro Focus：`ACCEPT` が未定義のまま残した `LOCAL-STORAGE` の、次の `CALL` での使用。解放した後に `INITIALIZED` で再び割り当てたメモリ | 止まった | 続く：`VALUE` の値か空白が入っている |
+
+次のプログラムは、`cobaltite run --dialect IBM AFTERWD.cbl` で `READ AB|`、続いて `ALL  AB          |` と表示していました。現在は最初の行を表示し、最後の `DISPLAY` で `R is used, but READ left it undefined` と出して止まります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AFTERWD.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO 'short.dat'.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F RECORD VARYING FROM 2 TO 12 DEPENDING ON LEN.
+       01 R.
+          05 A PIC X(4).
+          05 FILLER PIC X(4).
+          05 B PIC X(4).
+       WORKING-STORAGE SECTION.
+       01 LEN PIC 99.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F
+           MOVE 'AB' TO R
+           MOVE 2 TO LEN
+           WRITE R
+           CLOSE F
+           OPEN INPUT F
+           READ F
+           CANCEL 'OTHER'
+           DISPLAY 'READ ' R(1:LEN) '|'
+           DISPLAY 'ALL  ' R '|'
+           GOBACK.
+```
+
+**対処方法**（どれか一つ）：
+
+- 最初の `DISPLAY` の `R(1:LEN)` のように、レコードにあるものだけを使ってください。
+- `READ` の**後で**残りに値を入れてください。前に入れても、`READ` が残りを再び未定義にするので効果はありません。
+
+```cobol
+           IF LEN < 12 MOVE SPACES TO R(LEN + 1:) END-IF
+```
+
+最後の `DISPLAY` の前に `INITIALIZE R` を書くと、プログラムは続き、`ALL              |` と表示します。`INITIALIZE` は `FILLER` に何も入れないので、`R` の使用に警告が出ます。
+
+```text
+warning: R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md)
+```
+
+この行には、文が何かを入れるまでに、そのようなバイトを使った回数が付きます。受け入れた `UFI041` の警告も同じように数えます。`INITIALIZE` の前に `MOVE SPACES TO R` を書けば、警告は出ません。
+
+次の Micro Focus のプログラムは、`cobaltite run --dialect MF --format FREE NOVAR.cbl` で `g` の 4 バイトを表示していました。現在は `DISPLAY` で `G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined` と出して止まります。
+
+```cobol
+identification division.
+program-id. NOVAR.
+data division.
+working-storage section.
+01 vn pic x(8) value "NOPE_X".
+01 g pic x(4).
+procedure division.
+accept g from environment vn
+cancel "OTHER"
+display g
+goback.
+```
+
+**対処方法：** 変数がないときに `g` へ値を入れてください。次の `ACCEPT` では `none` と表示します。
+
+```cobol
+accept g from environment vn
+  on exception move "none" to g
+end-accept
+```
+
+**まだそうならないもの：** `ACCEPT G AT 0101` は、何かが入力される前に、未定義のバイトをフィールドに表示します。`GLOBAL` のファイルや、`OCCURS DEPENDING ON` のあるレコードを持つプログラムの `CALL` は、レコード全体に値があることを求めます。

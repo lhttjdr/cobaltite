@@ -51,9 +51,9 @@ impl Ctx {
     }
 
     /// The storage there is gone, or is to be used for something else: the interpreter's
-    /// `forget`. Parameters which were there are gone too.
+    /// `forget`. Its marks are gone, of both kinds, and so are parameters which were there.
     pub(crate) fn forget(&mut self, gone: Range<usize>) {
-        self.undefined.knows(gone.start as *const u8, gone.len() as u64);
+        self.undefined.defines(gone.start as *const u8, gone.len() as u64);
         self.storage.addresses.forget(&gone);
         for &(args, _, count) in self.called_with.iter().flatten() {
             let args = args as *mut *const u8;

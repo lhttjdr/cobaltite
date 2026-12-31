@@ -157,9 +157,10 @@ pub unsafe extern "C" fn cbl_receive(ctx: *mut Ctx, program: u32, cd: u32, area:
     let answer = ctx.ask(request);
     let received = ctx.cds.terminals.received(key, at, direction, area, answer);
     let (got, text) = ctx.named(received);
+    ctx.undefined.defines(area.as_ptr(), area.len() as u64);
     ctx.outcome = if got { Outcome::Succeeded } else { Outcome::Failed };
     if let Some(text) = text {
-        ctx.undefined.knows(into, text.len() as u64);
+        ctx.undefined.defines(into, text.len() as u64);
         bytes_mut(into, text.len() as u64).copy_from_slice(&text);
     }
 }
@@ -174,6 +175,7 @@ pub unsafe extern "C" fn cbl_message_count(ctx: *mut Ctx, program: u32, cd: u32,
     let request = ctx.named(request);
     let answer = ctx.ask(request);
     Terminals::counted(area, answer);
+    ctx.undefined.defines(area.as_ptr(), area.len() as u64);
 }
 
 /// Whether the ADVANCING of a SEND which ends with the digit at `end` counts: it does not for a
@@ -235,6 +237,7 @@ pub unsafe extern "C" fn cbl_send(
     let answer = ctx.ask(request);
     let sent = ctx.cds.terminals.sent(key, at, direction, area, &answer);
     ctx.named(sent);
+    ctx.undefined.defines(area.as_ptr(), area.len() as u64);
 }
 
 #[no_mangle]
@@ -250,6 +253,7 @@ pub unsafe extern "C" fn cbl_purge(ctx: *mut Ctx, program: u32, cd: u32, area: *
     let answer = ctx.ask(request);
     let sent = ctx.cds.terminals.sent(key, at, direction, area, &answer);
     ctx.named(sent);
+    ctx.undefined.defines(area.as_ptr(), area.len() as u64);
 }
 
 /// ENABLE and DISABLE, `paths` as [`cd::PathKind`] from 0, with the characters of the key, which
@@ -270,6 +274,7 @@ pub unsafe extern "C" fn cbl_switch_paths(ctx: *mut Ctx, program: u32, cd: u32, 
     let answer = ctx.ask(request);
     let switched = ctx.cds.terminals.switched(place, at, direction, area, &answer);
     ctx.named(switched);
+    ctx.undefined.defines(area.as_ptr(), area.len() as u64);
 }
 
 /// The kinds of paths, in the order which the program gives them.

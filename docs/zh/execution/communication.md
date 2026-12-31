@@ -316,6 +316,75 @@ mode = "ibm-mq"
 - MQGET 只把消息的字节放进 Buffer，最多 BufferLength 个；Buffer 的其余部分保持原样。BufferLength 比 Buffer 长时拒绝。C 客户端给出负的 DataLength 时，运行以错误结束。
 - MQINQ 和 MQSET 接受 MQLONG 的数组（Selectors、IntAttrs）；每个元素按其声明的字节序读写，和结构的字段一样。个数超过数组时拒绝。用 COMP-5 的数组对队列管理器测试过。
 
+### 调用使用的字节
+
+**调用只要求手册页规定程序填写的字节有值，不要求其他字节。** 其中某个字节没有值时，运行在 `CALL` 处停止，客户端不会被调用，消息中有参数名或其字段名：`BUF is used, but …`、`MsgId of MD is used, but …`。没有值的字节来自：`CBL_ALLOC_MEM` 的新内存、较短记录之后的部分（IBM，以及带 `HOSTFD` 的 Micro Focus）、`UNSAFE_NULL=YES` 时得到的 NULL、变量不存在的 `ACCEPT ... FROM ENVIRONMENT`。
+
+| 调用或结构 | 必须有值的内容 |
+| --- | --- |
+| MQPUT、MQPUT1 | Buffer 中 BufferLength 以内的部分 |
+| MQGET | Buffer 和 DataLength 都不要求；带 MQGMO_UNLOCK 时只要求 MQGMO |
+| MQINQ | Selectors；IntAttrs 和 CharAttrs 不要求 |
+| MQSET | Selectors，以及 IntAttrs 和 CharAttrs 中其计数所指的部分 |
+| MQPUT 和 MQPUT1 的 MQMD | 除 BackoutCount 外的全部；带 MQPMO_NEW_MSG_ID 和 MQPMO_NEW_CORREL_ID 时不要求 MsgId 和 CorrelId；UserIdentifier 至 ApplIdentityData 只在带 MQPMO_SET_IDENTITY_CONTEXT 或 MQPMO_SET_ALL_CONTEXT 时要求，PutApplType 至 ApplOriginData 只在带 MQPMO_SET_ALL_CONTEXT 时要求；MQPUT 带 MQPMO_LOGICAL_ORDER 时不要求版本 2 的 GroupId 至 Offset |
+| MQGET 的 MQMD | StrucId 和 Version；MsgId 等每个选择字段在 MatchOptions 中有相应选项时要求（版本 1 的 MQGMO 为 MsgId 和 CorrelId）；带 MQGMO_CONVERT 时要求 Encoding 和 CodedCharSetId |
+| MQGMO | StrucId、Version、Options；带 MQGMO_WAIT 或 MQGMO_SET_SIGNAL 时要求 WaitInterval；MatchOptions 和该版本的保留字段；带 MQMO_MATCH_MSG_TOKEN 时要求 MsgToken |
+| MQPMO | StrucId、Version、Options；带 MQPMO_PASS_IDENTITY_CONTEXT 或 MQPMO_PASS_ALL_CONTEXT 时要求 Context |
+| MQOD | StrucId 至 ObjectQMgrName；MQOPEN 要求 DynamicQName；带相应选项时要求 AlternateUserId |
+
+这些是 IBM MQ 9.4 Developing Applications Reference（第 339 至 359、391 至 427、444 至 447、464 至 473、667、689、723、745 页）没有称为输出或被忽略的字段。副本库（`CMQMDV`、`CMQPMOV`、`CMQGMOV`、`CMQODV`）中的初始值也算有值。
+
+**调用之后，恰好是客户端写入的内容有值。** 失败之后 "Other parameters are unchanged"（第 846 页）：DataLength 和 Hobj 保持原有内容。下面的程序把 5 个字节的消息取入 100 个字节的缓冲区。用 `cobaltite run --preprocess --dialect MF --input mq.toml REPLY.cbl` 运行时，它显示 `HELLO               |`，并在最后一个 `DISPLAY` 处停止，消息为 `BUF is used, but what is in it is not known`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. REPLY.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 QM PIC X(48) VALUE 'QM1'.
+       01 H PIC S9(9) BINARY.
+       01 O PIC S9(9) BINARY.
+       01 OPTS PIC S9(9) BINARY VALUE 17.
+       01 CC PIC S9(9) BINARY.
+       01 RC PIC S9(9) BINARY.
+       01 L PIC S9(9) BINARY.
+       01 D PIC S9(9) BINARY.
+       01 W PIC X(100).
+       01 P POINTER.
+       01 OD.
+           COPY CMQODV.
+       01 MD.
+           COPY CMQMDV.
+       01 PMO.
+           COPY CMQPMOV.
+       01 GMO.
+           COPY CMQGMOV.
+       LINKAGE SECTION.
+       01 BUF PIC X(100).
+       PROCEDURE DIVISION.
+           CALL 'CBL_ALLOC_MEM' USING P BY VALUE 100 0
+           SET ADDRESS OF BUF TO P
+           CALL 'MQCONN' USING QM H CC RC
+           IF CC = 2 DISPLAY 'NO CONNECTION ' RC STOP RUN END-IF
+           MOVE 'CBL.REPLY' TO MQOD-OBJECTNAME
+           CALL 'MQOPEN' USING H OD OPTS O CC RC
+           MOVE 273 TO MQMD-ENCODING
+           MOVE 819 TO MQMD-CODEDCHARSETID
+           MOVE 'HELLO' TO BUF(1:5)
+           MOVE 5 TO L
+           CALL 'MQPUT' USING H O MD PMO L BUF CC RC
+           MOVE 100 TO L
+           CALL 'MQGET' USING H O MD GMO L BUF D CC RC
+           MOVE BUF(1:D) TO W
+           DISPLAY W(1:20) '|'
+           DISPLAY BUF
+           STOP RUN.
+```
+
+- **处理方法：** 只使用收到的内容，如 `MOVE BUF(1:D) TO W`。或者在 MQGET 之前写 `MOVE SPACES TO BUF`：此时最后一个 `DISPLAY` 显示消息和空格。
+- **MQCONN 或 MQCONNX 失败之后，Hconn 是未定义的**（第 638、641、643 页）。使用它会使运行停止：`H is used, but what is in it is not known, as it comes from CALL 'MQCONN', which failed`。请像该程序那样先检查 CompCode，或在调用失败之处写 `MOVE 0 TO H`。
+- `BY CONTENT` 参数在调用之前被复制。读到较短的记录或执行这种 `ACCEPT` 之后，复制要求整个数据项有值。
+
 ### Encoding
 
 这个模式不设置也不转换 MQMD-ENCODING：队列管理器得到程序放在那里的值。Encoding 不是由每类常量各取一个组成的 MQPUT 或 MQPUT1 会被拒绝（q103990_、q091390_）。

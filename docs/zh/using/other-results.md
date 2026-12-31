@@ -172,6 +172,9 @@
 | Java：[`EXEC SQL INCLUDE` 两次取入含有语句的同一文件](#由-exec-sql-include-复制进来的文件)，或先 `COPY` 再 `EXEC SQL INCLUDE` | 被拒绝：`two statements at the same place of the source` | 与 `run` 相同，可以翻译 | 无 |
 | Java：[同样的情况，文件含有 `WHEN`，用在两个 `EVALUATE` 中](#由-exec-sql-include-复制进来的文件) | 第二个 `EVALUATE` 判断了第一个的主体，走错分支，没有消息 | 与 `run` 的分支相同 | 重新翻译 |
 | `run --json`、`run --coverage` 和图：[由 `EXEC SQL INCLUDE`、`-INC` 和 `++INCLUDE` 复制进来的文本](#由-exec-sql-include-复制进来的文件) | `copy` 为空，或是前面同一文件的 `COPY` | `copy` 含有该语句及其外层的语句 | 重新开始一个覆盖率文件，并重新编译用 `--coverage` 编译的程序。图不需要处理，[`kept` 中的程序](#由-exec-sql-include-复制进来的文件)除外 |
+| IBM 大型机方言读到较短记录之后，以及带 `HOSTFD` 的 Micro Focus 读到较短记录之后或变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[`SORT`、`CANCEL`、`FREE`、`XML PARSE`、报表或屏幕语句](#undefined-bytes-after-sort-cancel-initialize-and-other-statements)，之后使用未定义的字节。在 Java 中还包括 `UNSAFE_NULL=YES` 时得到 NULL 之后的 `CANCEL`、`SORT`、`FREE` 或 `INITIALIZE ... REPLACING` | 按字节中的内容继续运行 | 在使用这些字节处停止。如果 `INITIALIZE` 保留了这些字节，则继续运行并给出警告 | 只使用记录中有的内容，或在 `READ` 之后给其余部分赋值 |
+| 描述中有 `[mq]`：[MQI 调用的参数中有字节没有值](../execution/communication.md#调用使用的字节)，例如只填了一部分的缓冲区，或用于 MQGET 且只填了选择字段的 MQMD | 运行在 `CALL` 处停止 | 调用不使用这些字节时照常执行 | 无需处理 |
+| 描述中有 `[mq]`：[MQCONN 或 MQCONNX 失败后的 Hconn](../execution/communication.md#调用使用的字节)；MQGET 失败后的 DataLength 和 MQOPEN 失败后的 Hobj | 客户端留下的句柄，以及 0 | 使用 Hconn 会使运行停止；DataLength 和 Hobj 保持原有内容 | 使用之前先检查 CompCode |
 
 ## 中间结果超过 30 位
 
@@ -895,8 +898,8 @@ what is after K in its record is used by SHOWALL, whose parameter B is longer, b
 - **形式参数更长：** 使它与实际参数等长，或在 `READ` 之后填充其余部分。在最后一个 `CALL` 之前加上 `MOVE SPACES TO N`，程序就显示 `ALL ABC   |`。只看形式参数的长度，不看被调用程序如何使用它。
 - **形式参数中的 `OCCURS DEPENDING ON`** 按最多出现次数计算。自身含有这种表的记录按最大长度传递（第 206 页），因此读到较短的记录之后，其 `CALL` 都会停止。请以 `BY CONTENT` 传递它。
 - **`RETURNING` 与不存在的程序：** 该数据项 "is not changed"（第 323 页），因此在 `ON EXCEPTION` 中 `N` 仍是未定义的，`DISPLAY N` 使运行在该处停止。请先写入值，例如在该短语中写 `MOVE SPACES TO N`。
-- **由输入描述中的 `[[calls]]` 或 MQ** 代替程序时：只要参数之后有未定义的内容，运行就停止，消息中有 `which is no program of the run`。请在 `READ` 之后填充其余部分。
-- **DL/I**（描述中有 `ims` 时的 `CALL 'CBLTDLI'` 或 `CALL 'AIBTDLI'`）只要求它的手册页规定程序填写的字节有值：[只填了一部分的 I/O 区](input/README.md#只填了一部分的-io-区)。
+- **由输入描述中的 `[[calls]]`** 代替程序时：只要参数之后有未定义的内容，运行就停止，消息中有 `which is no program of the run`。请在 `READ` 之后填充其余部分。
+- **DL/I**（描述中有 `ims` 时的 `CALL 'CBLTDLI'` 或 `CALL 'AIBTDLI'`）和 **MQ**（描述中有 `mq` 时）只要求它们的手册页规定程序填写的字节有值：[只填了一部分的 I/O 区](input/README.md#只填了一部分的-io-区)、[MQI 调用使用的字节](../execution/communication.md#调用使用的字节)。
 - **在 Java 中**同样如此，但有以下限制：
   - 被调用程序使用的形式参数不能比数据项长，也不能比部分引用中写出的长度长。用字面量指定程序时，在翻译程序时就被拒绝：`CALL with K, which is shorter than B`。用数据项中的名字或指针指定程序时，运行在 `CALL` 处停止，消息中有 `cannot be called here`，填充了其余部分也一样。请使形式参数与实际参数等长。
   - `R(1:L)` 而 `L` 小于形式参数的长度时：被调用程序得到记录中 `L` 个字符之后的字节，与 `run` 相同。以下情况 Java 在该处传递空格：数据项不在这样的记录中，例如在 `WORKING-STORAGE` 中；形式参数中某个数据项的部分引用超出该数据项；以及超出记录末尾之处，而 `run` 会在那里停止。如果程序同时得到记录本身，例如 `USING R(1:L) R`，并且修改它，那么在使用该部分超过 `L` 个字符之处运行停止。请按形式参数的长度传递，例如 `R(1:3)`。
@@ -2407,7 +2410,7 @@ display h(3:2)
 goback.
 ```
 
-**尚未如此：** 使用 `GC` 时，如果 `STRING` 或 `UNSTRING` 的某个操作数下标无效，即使语句执行不到它，`run` 和编译出的程序仍然停止。请在该语句之前用 `IF` 检查下标。另外，有些语句仍会把程序的所有字节当作已有值且不给出消息：文件的 `SORT` 和 `MERGE`、`RETURN`、表的 `SORT`、`FREE`、`CANCEL`、`XML PARSE`、`INITIATE` 和 `GENERATE` 等报表语句、屏幕上的 `DISPLAY`，以及带参数的节的 `PERFORM`。屏幕的 `ACCEPT` 和 `CALL` 以及消息语句也按同样方式处理。在这类语句之后请不要使用较短记录的其余部分，或先给它赋值。另外，在 `READ` 或 `ACCEPT` 留下未定义字节之后，对组执行 `INITIALIZE` 也会去掉其 `FILLER` 的标记，而 `FILLER` 的内容保持不变：之后请不要使用该 `FILLER`，除非先给它赋值。
+**尚未如此：** 使用 `GC` 时，如果 `STRING` 或 `UNSTRING` 的某个操作数下标无效，即使语句执行不到它，`run` 和编译出的程序仍然停止。请在该语句之前用 `IF` 检查下标。
 
 ## Java 中 FROM 为表达式的 AFTER
 
@@ -2555,3 +2558,102 @@ W IS A
 | `EVALUATE 16 WHEN 16 ... WHEN PUREF (Y K2)`，而源代码别处有 `PUREF (X)` | 第一个 `WHEN` | 运行在第一个 `WHEN` 处停止 | 先 `MOVE PUREF (Y K2) TO J`，再 `WHEN J` |
 
 **处理方法：** 按消息所说修改语句。没有使用 `STICKY-LINKAGE"2"` 的程序不受影响。
+
+<a id="undefined-bytes-after-sort-cancel-initialize-and-other-statements"></a>
+## SORT、CANCEL、INITIALIZE 等语句之后的未定义字节
+
+**语句只会让它写入的字节变成已定义。** 较短的记录或 `ACCEPT` 留下的未定义字节，在被写入内容之前一直是未定义的，使用它们会使运行停止。以前的 Cobaltite 在某些语句之后把程序的所有字节当作已有值，并按其中的内容继续运行。
+
+受影响的程序：
+
+- IBM 大型机方言：读到比文件中其他记录短的记录的程序（Enterprise COBOL 6.4 的 Language Reference，第 429 页）；
+- Micro Focus：变量不存在的 `ACCEPT ... FROM ENVIRONMENT`（HRLHLHPDF801），以及带 `HOSTFD` 时较短的记录（HRLHLHPDFB02）；
+- 在 Java 中还有带 `UNSAFE_NULL=YES` 和 `HOSTFD` 的 Pro\*COBOL，得到 NULL 之后。
+
+| `READ` 或 `ACCEPT` 与使用之间的语句 | 以前的 Cobaltite | 现在 |
+| --- | --- | --- |
+| **`SORT`、`MERGE`、`RETURN AT END`、表的 `SORT`、`ALLOCATE` 和 `FREE`、`CANCEL`、`XML PARSE`、报表的 `INITIATE` 到 `TERMINATE`、带参数的节的 `PERFORM`** | 按字节中的内容继续运行 | 在使用处停止 |
+| 含有 `FILLER`、索引数据项或指针的组的 `INITIALIZE`，或带 `REPLACING` 的 `INITIALIZE`；之后使用它没有改变的内容或整个组，包括 `WRITE` | 继续运行，没有消息 | 继续运行，并给出警告：`INITIALIZE` 不改变这些数据项，带 `REPLACING` 时也不改变其他类别的数据项（第 351 页；HRLHLHPDF90B）。如果 `INITIALIZE` 没有可填的数据项，例如对没有数字项的组使用 `REPLACING NUMERIC`，它什么也不做：使用时运行仍然停止。带 `HOSTFD` 时，如果记录在 `OPEN` 或 `READ` 之后没有被填入内容，运行仍然停止 |
+| **在屏幕上 `DISPLAY` 这样的字节，如 `DISPLAY G AT 0101`；屏幕的 `DISPLAY`、`ACCEPT` 或 `CALL` 用这样的数据项作下标、位置或长度，如 `DISPLAY E(GN) AT 0101`** | 显示这些字节，或采用字节恰好指到的元素 | 在该语句停止 |
+| 以 `CBL_ALLOC_MEM` 的新内存作这种下标 | 停止，消息为 `a subscript of E is 0, and has to be from 1 to 3` | 停止，消息为 `K is used, but what is in it is not known` |
+| **Micro Focus，从 Net Express 4.0 和 Server Express 4.0 SP1 到 6.0，如 `MF:VC-2.3-U2`：对含有 `OCCURS DEPENDING ON` 的组执行 `INITIALIZE`，之后使用超出当时次数的表元素** | 继续运行 | 在使用处停止：这些版本的 `INITIALIZE` 只[设置到当前次数为止](initialize-depending.md)（HRLHLHPDF40F）。请在 `INITIALIZE` 之前把次数设为最大值，之后再改回；对该组执行 `MOVE` 没有用，因为它同样只到当前次数为止。不带版本的 `MF` 以及 7.0 及以后设置所有表元素 |
+| **在某个位置 `ACCEPT` 这样的字节，如 `ACCEPT G AT 0101`，而没有输入任何内容** | 当作已有值 | 在下一次使用处停止：`ACCEPT` 没有存入任何内容 |
+| **Java：`UNSAFE_NULL=YES` 时得到 NULL，之后是 `CANCEL`、`SORT`、`FREE`，或其所在记录的 `INITIALIZE ... REPLACING`** | 显示宿主变量中原有的内容 | 在使用处停止，与 `run` 相同 |
+| **Java，带 `HOSTFD` 的 Micro Focus：把较短记录的其余部分作为节的 `PERFORM` 的参数** | 该节显示这些字节 | 在 `PERFORM` 处停止，与 `run` 相同 |
+| 程序含有 `CANCEL`、`SORT`、`FREE` 或屏幕上的 `DISPLAY` 而没有 `CALL` 时，这些字节的 `MOVE` | 在 `MOVE` 处停止 | 继续运行，在使用副本处停止。程序含有 `STRING`、`UNSTRING`、`INSPECT`、`XML` 或 `JSON` 语句、报表、屏幕上的 `ACCEPT` 或带参数的节时，仍在 `MOVE` 处停止 |
+| Micro Focus：`ACCEPT` 留下未定义内容的 `LOCAL-STORAGE`，在下一次 `CALL` 中；释放后又用 `INITIALIZED` 分配的内存 | 停止 | 继续运行：其中是 `VALUE` 的值，或空格 |
+
+下面的程序用 `cobaltite run --dialect IBM AFTERWD.cbl` 运行时，以前显示 `READ AB|`，然后显示 `ALL  AB          |`。现在它显示第一行，并在最后一个 `DISPLAY` 处停止，消息为 `R is used, but READ left it undefined`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AFTERWD.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO 'short.dat'.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F RECORD VARYING FROM 2 TO 12 DEPENDING ON LEN.
+       01 R.
+          05 A PIC X(4).
+          05 FILLER PIC X(4).
+          05 B PIC X(4).
+       WORKING-STORAGE SECTION.
+       01 LEN PIC 99.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F
+           MOVE 'AB' TO R
+           MOVE 2 TO LEN
+           WRITE R
+           CLOSE F
+           OPEN INPUT F
+           READ F
+           CANCEL 'OTHER'
+           DISPLAY 'READ ' R(1:LEN) '|'
+           DISPLAY 'ALL  ' R '|'
+           GOBACK.
+```
+
+**处理方法**，任选其一：
+
+- 只使用记录中有的内容，如第一个 `DISPLAY` 中的 `R(1:LEN)`。
+- 在 `READ` **之后**给其余部分赋值；在它之前赋值没有用，因为 `READ` 会使其余部分重新变成未定义：
+
+```cobol
+           IF LEN < 12 MOVE SPACES TO R(LEN + 1:) END-IF
+```
+
+如果在最后一个 `DISPLAY` 之前写 `INITIALIZE R`，程序会继续运行，并显示 `ALL              |`。`INITIALIZE` 不向 `FILLER` 放入任何内容，所以使用 `R` 时给出警告：
+
+```text
+warning: R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md)
+```
+
+该行给出这些字节被使用的次数，直到某条语句向其中存入内容为止。接受 `UFI041` 时的警告也这样计数。如果在 `INITIALIZE` 之前写 `MOVE SPACES TO R`，则没有警告。
+
+下面的 Micro Focus 程序用 `cobaltite run --dialect MF --format FREE NOVAR.cbl` 运行时，以前显示 `g` 的 4 个字节。现在它在 `DISPLAY` 处停止，消息为 `G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined`：
+
+```cobol
+identification division.
+program-id. NOVAR.
+data division.
+working-storage section.
+01 vn pic x(8) value "NOPE_X".
+01 g pic x(4).
+procedure division.
+accept g from environment vn
+cancel "OTHER"
+display g
+goback.
+```
+
+**处理方法：** 变量不存在时给 `g` 赋值。改用下面的 `ACCEPT` 后显示 `none`：
+
+```cobol
+accept g from environment vn
+  on exception move "none" to g
+end-accept
+```
+
+**尚未如此：** `ACCEPT G AT 0101` 在键入内容之前，会在其字段中显示未定义的字节。程序含有 `GLOBAL` 文件，或含有带 `OCCURS DEPENDING ON` 的记录时，`CALL` 会要求整条记录都有值。

@@ -324,7 +324,7 @@ CANCEL, for each program which it ends, contained ones first: the blocks which i
 - In Java the name of the routine has to be a literal, as for the other routines.
 - Java: not yet with `CHARSET"EBCDIC"`, as [Java has no EBCDIC data](mf-mainframe-dialects.md): such a program is refused before the run, also where it only calls these routines (MLM-081).
 - In Java, with `ADDRESS OF` a record as mem-pointer, `UCA073` is decided at the CALL.
-- The routines of IBM MQ and OpenTP1 do not have the accessor yet: their arguments have to be known whole, also a buffer of which `MQPUT` puts only the first BufferLength bytes, and one which `MQGET` fills. An answer of `[[calls]]` gets its arguments whole too.
+- The routines of OpenTP1 do not have the accessor yet: their arguments have to be known whole. Those of IBM MQ have it ([mqi.md](mqi.md)). An answer of `[[calls]]` gets its arguments whole too.
 - An argument BY CONTENT or BY VALUE with undefined bytes has to be defined whole, also where the routine reads only its start (MLM-147).
 - A whole parameter which was not given, as an argument BY CONTENT or BY VALUE: run makes no copy and the routine gets an empty one, without a word, while Java ends the run at step 1. Which programs this makes wrong is not settled here.
 - With an undefined byte in a copy, a subscript or a number and another fault of steps 1 to 4 in one CALL, Java can name the undefined byte where run names the other fault, as `undefined_before` stands ahead of step 1. The run ends in both.

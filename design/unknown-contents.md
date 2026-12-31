@@ -14,7 +14,7 @@ A program can use bytes of which no page, no description and no measurement tell
 
 A fifth question is not one of bytes but of time: with HOSTFD, whether the file is open at all when its record area is used (UFI039).
 
-- Users read [the guide](../docs/using/input/README.md) ("Parameters", HOSTFD), and for IBM [what a shorter record leaves undefined](../docs/using/other-results.md#items-which-a-shorter-record-leaves-undefined): also that a CALL uses the bytes of its arguments and the rest of the record only for a longer parameter or for `[[calls]]` and MQ (DL/I asks only for the bytes it uses: [dli.md](dli.md#the-bytes-which-a-call-uses)), and that the item of RETURNING stays undefined when ON EXCEPTION is done; in Java not yet where a parameter which the program called uses is longer than its argument.
+- Users read [the guide](../docs/using/input/README.md) ("Parameters", HOSTFD), and for IBM [what a shorter record leaves undefined](../docs/using/other-results.md#items-which-a-shorter-record-leaves-undefined): also that a CALL uses the bytes of its arguments and the rest of the record only for a longer parameter or for `[[calls]]` (DL/I and the calls of the MQI ask only for the bytes they use: [dli.md](dli.md#the-bytes-which-a-call-uses), [mqi.md](mqi.md)), and that the item of RETURNING stays undefined when ON EXCEPTION is done; in Java not yet where a parameter which the program called uses is longer than its argument.
 - Cases: [cases/unknown-contents.tsv](cases/unknown-contents.tsv), and for the `RELATIVE KEY` [cases/relative-key-after-lock.tsv](cases/relative-key-after-lock.tsv).
 
 ## Parts
@@ -37,7 +37,7 @@ Compiled programs follow `Unknown` for the fields of the SQLCA and the ORACA (`a
 - A MOVE of characters moves the marks on, and so does one of a number of the areas by its own name (`moves_number`); a CALL hands them to the called program with the storage. STRING, UNSTRING, INSPECT and TRIM, UPPER-CASE, LOWER-CASE and REVERSE move them too (`moved_on`, `moved_by_function`): the entries of the runtime get the name of the item they read, and end the program where a character that is not known has to be compared or converted. What a function gave carries its marks by its number in `Ctx::results` until the next operation (`forgets_results`).
 - A field that the program names and the answer of the description lacks is still an error of the description at the statement, in each way. The rest of a VARRAW, which would not be known either, a compiled program refuses at the statement: `can_arise` does not tell it, as nearly every program with SQL would then have the checks.
 
-The rules are in `cobaltite-ir` and not in the three ways, so that all three stop at the same place with the same words. What an operation, an end and a condition look at is one list, `checks.rs`, which does not compile without a line for a new one ([checks-of-operations.md](checks-of-operations.md)); a new operation is also added to `is_followed` or to `stored_into`.
+The rules are in `cobaltite-ir` and not in the three ways, so that all three stop at the same place with the same words. What an operation, an end and a condition look at is one list, `checks.rs`, which does not compile without a line for a new one ([checks-of-operations.md](checks-of-operations.md)); a new operation is also added to `stored_into` and to `reads_unasked`, and a new end to `lets_marks_go`, which do not compile without it.
 
 ## Data and states
 
@@ -56,7 +56,8 @@ A byte of storage has no mark, or one or more marks with a cause.
 | MOVE of a number of the SQLCA or ORACA of the program, as SQLERRD(3), SQLERRD(5) or SQLERRML, by its own name, to a number, a numeric-edited item or characters (`moves_number`) | - | all of the target gets them |
 | A statement that leaves its item as it was: RETURNING of a program that is not found, UNSTRING without characters for the item | `Locked` stays; with RETURNING `Read` stays too | - |
 | STRING, UNSTRING, INSPECT, TRIM | the marks of what they change go; what they read must have none | they go with the characters; comparing one ends the program |
-| A statement that is not followed | the marks of what it can change go, `Opened`, `Rest` and `Locked` stay (`forget_reads`) | the marks of what it puts go |
+| Any other statement | the marks of what it puts go, of every kind, and no others ([checks-of-operations.md](checks-of-operations.md#where-marks-are-taken-away)) | the same |
+| FREE, CANCEL of a program, the end of a call which has LOCAL-STORAGE or a copy | the marks in the storage which is gone go (`forget`) | the same |
 | Any other use | the program ends | the program ends |
 
 `Accept` marks are not carried by a MOVE: HRLHLHPDF801 tells only that the item is undefined, so the MOVE is already the use.
@@ -113,7 +114,7 @@ A CALL uses the bytes of its arguments, and what is after an argument in its rec
 | --- | --- |
 | A program, parameter *n* | `Program::parameter_sizes[n]` |
 | A program, an argument for which it has no parameter | nothing |
-| Something else which answers the CALL (`answers`: `[[calls]]`, MQ) | the end of the record, as its parameters are not known |
+| Something else which answers the CALL (`answers`: `[[calls]]`) | the end of the record, as its parameters are not known |
 | A routine which asks for the bytes it reads itself (`calls_routine`, as those of SQLLIB, and DL/I where it is executed: [dli.md](dli.md#which-call-it-holds-for)) | nothing here: `end_uses_of_routine` is asked, as before. DL/I asks for the bytes its page tells the program to fill ([dli.md](dli.md#the-bytes-which-a-call-uses)) |
 | Nothing: no program has the name and nothing answers | nothing. ON EXCEPTION or ON OVERFLOW is done, or the run ends with "there is no program" |
 
@@ -129,7 +130,7 @@ A CALL uses the bytes of its arguments, and what is after an argument in its rec
 **`reach_behind(caller, argument, called, n) -> Option<Reach>`** in `cobaltite_ir::undefined`, with `Reach::Bytes(usize)` or `Reach::ToEnd`, is the one place that decides whether there is anything to ask. `None` (nothing to ask) if one of these holds:
 
 1. The argument is not BY REFERENCE, or is a copy made for the CALL (`is_copy`), or is OMITTED.
-2. Its area is neither `Area::Own`, in the record of a file which `tracks`, nor `Area::Parameter` or `Area::OuterParameter`. Marks of READ are only in the records of files: a MOVE carries them to other storage only in a program without a CALL (`carries_marks`, as the end of a CALL tells no `end_forgotten`). A program called sees them only through its parameters. An `Area::Based` needs no question: a parameter is one only where its address is taken or set, and such a run is refused before it starts (`refused_calls`).
+2. Its area is neither `Area::Own`, in the record of a file which `tracks`, nor `Area::Parameter` or `Area::OuterParameter`. Marks of READ are only in the records of files: a MOVE carries them to other storage only in a program without a CALL (`carries_marks`: a CALL lets marks go). A program called sees them only through its parameters. An `Area::Based` needs no question: a parameter is one only where its address is taken or set, and such a run is refused before it starts (`refused_calls`).
 3. The called program has no parameter *n*.
 4. The size is told and is not more than `known_size()` of the argument. With a length which only the run tells (`R(1:N)`) it is asked.
 
@@ -146,7 +147,7 @@ A CALL uses the bytes of its arguments, and what is after an argument in its rec
 | run | the end of `arguments_for` (`entries.rs`), for both of its results: with the arguments as `taken` and `without_eib` give them, and the ranges it found, which go to the end of the record. So a CALL by literal, item and pointer and a function of the user pass there | `call` (`lib.rs`), in `Callable::Described`, after `counts_prototype`: if `answers` and not `is_routine`, each argument by `argument_range` |
 | compiled | `call_found_to` (`emit.rs`), after the loop over `taken.asks` and after `cbl_eib_arguments`, for `CallArguments::Arguments`, with the pointers and lengths of the loop over the arguments | the start of `described` (`emit.rs`), which literals, items and pointers use |
 
-"Something else answers" is what `answers` says and `is_routine` does not: `[[calls]]` and MQ, and DL/I only where it is not executed; where it is executed, DL/I is a routine which asks for its bytes itself ([dli.md](dli.md#which-call-it-holds-for)).
+"Something else answers" is what `answers` says and `is_routine` does not: `[[calls]]`, and DL/I and the MQI only where they are not executed; where they are, they are routines which ask for their bytes themselves ([dli.md](dli.md#which-call-it-holds-for), [mqi.md](mqi.md#which-call-it-holds-for)).
 
 - Compiled programs call three functions of the runtime, all behind `cbl_some_undefined`: `cbl_used_behind(ctx, ptr, len, reach, argument, called, parameter)`, with -1 for `ToEnd`; `cbl_answered(ctx, program, name, name_len)`, which asks `Ctx::answers` and that it is no routine (`cbl_calls_routine`); and, only if that is so, `cbl_used_by_answer(ctx, name, name_len, ptr, len, argument)` for each argument. `cbl_answered` comes before the arguments are found, as in run: where nothing answers, an argument which cannot be found, by a subscript which is not valid or as a parameter which is not there, must not end the CALL, whose ON EXCEPTION is done (UKC-132). A null pointer, for OMITTED, has the length 0.
 - LINK and XCTL: `link` and `transfer` of run (`cics.rs`) and of the native runtime (`cics.rs`) check the bytes of the COMMAREA for marks of READ as soon as `commarea_in` has them, exactly as many as LENGTH tells, with the words of `sent`. LENGTH can be more than the parameter has, and the program started does not look for marks. Bytes which are not known (`Unknown`) go on with LINK as they did.
@@ -227,7 +228,7 @@ The rows UKC-135 to UKC-170 of [the cases](cases/unknown-contents.tsv) have thei
 
 ### Programs that carry marks
 
-A MOVE carries `Marks` only in a program in which every statement tells what it changes (`carries_marks`), and only into its own storage that no other program uses (`carries`). Otherwise the MOVE itself is the use. The reason: where all marks have to be forgotten, a carried one would be lost, and the bytes would be read in silence.
+A MOVE carries `Marks` only in a program without a CALL, INVOKE, LINK, XCTL or function of the user, and without a statement which reads bytes and does not ask for their marks (`carries_marks`; the list is in [checks-of-operations.md](checks-of-operations.md#stored_into-and-which-programs-carry-marks)), and only into its own storage that no other program uses (`carries`). Otherwise the MOVE itself is the use. The reason: a carried mark which a program called takes away, or which a statement passes over, would let the bytes be read in silence.
 
 ### The programs of the rows UKC-070 to UKC-134
 
@@ -329,6 +330,7 @@ What helps, for the first two: describe the parameter with the length of the arg
 
 ## Known limits
 
+- ACCEPT at a position shows the undefined bytes of its item. It does not ask for them, as it gives the item a value.
 - A parameter with OCCURS DEPENDING ON or OCCURS UNBOUNDED counts with the most it can have, though the program called perhaps stays within the number of occurrences: where it raises the number is not looked for. A record with such a table can be passed BY CONTENT, which copies the occurrences there are.
 - A CALL in a program with a GLOBAL file whose record has undefined bytes stops, whatever it calls: also a program which is not contained, and one which is not there.
 - Java does not give a parameter more than its argument in all cases ([In Java](#in-java), "What Java does not do yet").
@@ -336,9 +338,8 @@ What helps, for the first two: describe the parameter with the length of the arg
 - A program called again before it came back can read a shorter record into storage which another program still has as its parameter; that program is not stopped where it uses those bytes.
 - A MOVE of the number from a copy of the SQLCA, or of SQLERRD with a subscript which is no literal, is a look: only the field itself is told apart before the run.
 - In Java STRING, UNSTRING, INSPECT and the functions read an area which EXEC SQL marked as a whole: the program ends at the statement, and not at the look at what it gives.
-- After ON SIZE ERROR an item with `Marks` loses them, though nothing is stored into it.
 - Compiled programs do not follow host variables that a statement other than a block leaves unknown: they stop at that statement. A byte that is not known in the text of a dynamic statement ends them there, where `run` keeps the part and goes on.
 - Java does not translate screens, CICS, DL/I and the message control system, so the rules for these are only in `run`, and for CICS and `Marks` in compiled programs.
-- A program with STRING, UNSTRING or INSPECT anywhere carries no marks, so a MOVE of marked bytes stops there though the target is perhaps never read.
+- A program with STRING, UNSTRING, INSPECT, a report or another statement of that list anywhere carries no marks, so a MOVE of marked bytes stops there though the target is perhaps never read.
 - A MOVE of a group that has a `RELATIVE KEY` in doubt stops, though the copy of the key is perhaps never read.
 - The CWA, and what LOAD with HOLD has loaded, must be known at the end of a task when a next task is pending, also if that task never reads them.
