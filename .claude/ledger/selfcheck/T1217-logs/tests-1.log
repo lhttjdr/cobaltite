@@ -2203,3 +2203,60 @@ test name_letters_cases ... ok
 test string_turn_cases ... ok
 test linkage_part_cases ... ok
 test shared_storage_cases ... ok
+test call_cases ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 460.96s
+
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+
+running 70 tests
+    Finished `dev` profile [optimized] target(s) in 0.16s
+test addresses_kept_of_passed_records_are_not_supported ... ok
+test binary_with_fewer_bytes_than_its_picture_is_refused_udt046_hrlhlhpdf40q ... ok
+test bit_items_are_refused_when_compiling_hrlhlhpdf40q ... ok
+test a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157 ... ok
+test a_mismatch_with_a_prototype_is_not_compiled_uca030_hrlhlhdpf602 ... ok
+test a_subscript_in_sql_is_refused_iwu1742952492283 ... ok
+test comp_and_iso_switches_are_not_supported ... ok
+test a_block_which_gives_back_null_without_an_indicator_and_more ... ok
+test an_unknown_word_before_another_parameter_of_execsp_is_refused_dbesql ... ok
+test comp_unpacked_bytes_not_valid_are_refused_where_read_udi016_zms1742952256573 ... ok
+test a_message_without_a_place_names_the_source_as_given ... ok
+test a_message_not_known_in_a_compiled_program_8_9_usq017 ... ok
+test a_table_of_tables_is_no_host_table ... ok
+test examples_of_openesql_run_and_compiled_guid_0beaa445_dbdtyp_dbdyna_rkz1742952528124 ... ok
+test external_file_with_and_without_advancing_is_not_translated_to_java ... ok
+test a_commarea_of_link_and_xctl_enterprise_cobol_6_4_p_327 ... ok
+test circular_tables_are_refused_in_each_way_hrlhlhpdf40f ... ok
+test call_convention_1024_refused_when_compiling_hhmxchmixl19_uca018_to_uca021 ... ok
+test guide_on_compiled_programs_has_the_tested_programs ... ok
+test host_variables_cut_by_identifierlen_guid_e0de015b ... ok
+test filetype_21_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003 ... ok
+test examples_of_the_guide_on_values_given_back_hrlhlhpdf804 ... ok
+test compiled_programs_wait_for_a_two_way_pipe_bkfhfhnames015 ... ok
+test connections_of_open_esql_which_ended_stop_a_compiled_program_iij1742952484981 ... ok
+test library_routine_with_bytes_not_known_in_a_compiled_program_hrclrhcall3i_usq118 ... ok
+test host_variables_of_a_block_not_known_in_a_compiled_program_7_2_upl002 ... ok
+test examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s ... ok
+test omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m ... ok
+test locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409 ... ok
+test characters_given_back_to_return_code_need_a_number_hrlhlhpdf804 ... ok
+test oraca_text_not_known_stops_a_compiled_program_8_22 ... ok
+test parameter_count_check_off_is_not_supported ... ok
+test a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2 ... ok
+test mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir6s ... ok
+test parameters_set_by_sql_come_back_in_compiled_programs_hrlhlhpdf804 ... ok
+test orasfnmc_in_the_encoding_of_the_source_compiled_8_23 ... ok
+test omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l_uca001 ... ok
+test method_modifiers_are_refused_when_compiling_as_run_does_hrlhlhpdfx06 ... ok
+test flags_of_sqlwarn_not_known_stop_a_compiled_program_at_the_look_8_9_usq115 ... ok
+test selection::selection_of_cases ... ok
+test fields_by_other_names_of_their_storage_stop_a_compiled_program_8_20 ... ok
+test returning_of_routines_of_the_run_time_system_uca040_hrlhlhpdf804_sc18_9698_01_a_2 ... ok
+test spzero_is_not_supported ... ok
+test call_convention_1024_decided_when_executed_hhmxchmixl19_uca018_uca019_uca021_clentr08 ... ok
+test sort_using_a_file_with_unchecked_keys_is_not_supported ... ok
+test set_address_of_omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l ... ok
+test storage_which_a_link_level_still_uses_is_not_supported ... ok
+test switches_of_each_program_are_not_supported ... ok
+test characters_not_known_move_on_in_a_compiled_program_8_9_usq118 ... ok

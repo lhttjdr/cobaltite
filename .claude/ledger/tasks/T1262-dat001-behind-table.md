@@ -4,12 +4,12 @@ title: "check tells DAT001 falsely for a table whose bytes an item behind it sho
 short: "check：可变长表的字节改由后面项目显示时误报未使用"
 state: doing
 priority: high
-size: S
+size: M
 estimate_h: 4.5
 depends: [T1187]
 claims: []
-progress: 15
-updated: 2026-12-31 13:30
+progress: 20
+updated: 2026-12-31 13:36
 ---
 
 ## Brief
@@ -18,7 +18,17 @@ Row DFL-1011 of the design of T1187 (defect).
 
 ## Time
 - 2026-12-31 13:19 → 2026-12-31 13:30 task-investigator (11 min)
+- 2026-12-31 13:30 → 2026-12-31 13:36 feasibility-checker (6 min)
 
 ## Log
 - 2026-12-31 13:30 task-investigator: loop 0 study `studies/T1262.md` (70 lines): 15 trials with the 12-30 12:41 binary (`~/.cobaltite/scratch-moved/T1262`); defect is in both directions (DAT001 and DAT003) for IBM, MF ODOSLIDE, GC, FUJITSU; controls (NOODOSLIDE, no count change, literal T(1), DFL-1002 overwrite) stay true; code places named (uses.rs Judge::facts/remarks/sharing/overlap, counts.rs moved/room, graph moved.rs); no manual search needed (pages SC27-8713-03 p. 206, HRLHLHPDF40F; warnings are ours); 12 assumptions A1-A12; size: 1.5 h too low, S1 4-5 h (M), S2 +3-4 h, exact graph-solver reuse L; decisions D1-D5. Blocked on claims: T1268 and T1242 (doing) claim semantics/src/uses.rs, docs/using/unused-values.md, design/cases. Gate: study submitted. Progress 15% (study written).
 - 2026-12-31 13:30 pm: study PM decisions: D1 both directions DAT001+DAT003 (same root); D2 graph reachability match; D3 unknown dialects treated as may-move (withhold remark); D4 small rule in semantics now, one-walk root as follow-up; D5 code waits T1268 merge into next and T1242 code; DFL 1080-1100 registered; estimate 1.5 -> 4.5 h, M.
+- 2026-12-31 13:36 feasibility-checker: worktree t1262 fast-forwarded `bf24e61ef` -> `df48e206d` (origin/main; only `.claude/ledger` differs, no product diff). Checked A1-A12 in study `Checked`: A1/A2/A4/A5/A7/A8/A9/A10 proved by code read + existing main binary trials (`check`/`lint` dfl993-ibm DAT001 `21:26`, DAT003 `21:89`, run `34`; GC/FUJITSU false remarks; `uses` on dfl1001 shows PERFORM VARYING count as set); A2 stronger than study: graph `data.rs:51` calls `cobaltite_semantics::moved(model)`; A3 proved with nuance (CLI has graph dep, lint/semantics do not); A6 proved for S1 direct changes, open for S2 (graph `data.rs:1108-1140` uses cfg/addresses/calls/again absent in semantics); A11 policy; A12 known. Notes: `check_for.rs:635` guide test asserts 6 cobol blocks; `Judge::new` test call sites `uses.rs:2419,2450` and `remarks_by_walks` need sync; `part` byte extraction is in graph not semantics; T itself not in `moved`. Size 4.5 h M feasible but tight. Verdict PASS; points in `selfcheck/T1262-points.md`. Progress 20%.
+
+## Result (study / feasibility check)
+- Verdict: PASS (go on S1; design can start; code waits T1268/T1242 claims, D5).
+- Base: worktree `koopa-rs-t1262` branch `t1262` at `df48e206d` (fast-forwarded from `bf24e61ef`; only `.claude/ledger` changed, no product diff).
+- Assumptions: A1, A2, A4, A5, A7, A8, A9, A10 proved; A3 proved with nuance (CLI has graph dep, semantics/lint cannot call solver); A6 proved for S1 direct changes and open for S2; A11 policy; A12 known. Details: `studies/T1262.md` "Checked".
+- Cut/size: S1 feasible alone; 4.5 h M feasible but tight. Hidden couplings: `check_for.rs:635` counts 6 cobol blocks; `Judge::new` test sites and `remarks_by_walks`; literal-byte helper absent from semantics; `DAT001 unused`/DAT002 interplay.
+- Affected: no program stops or changes output; only false DAT001/DAT003 remarks disappear; guide example required.
+- Review points: `selfcheck/T1262-points.md` (P1-P13).

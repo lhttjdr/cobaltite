@@ -5,16 +5,16 @@ short: SET ADDRESS OF 带 REDEFINES 的项
 state: doing
 priority: high
 size: S
-estimate_h: 2
+estimate_h: 3.5
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1140
 branch: t1140
 depends: [T0886]
 claims: []
-progress: 20
+progress: 25
 started: 2026-12-31 12:48
-actual_min: 41
-updated: 2026-12-31 13:30
+actual_min: 44
+updated: 2026-12-31 13:34
 ---
 
 ## Brief
@@ -27,11 +27,13 @@ Valid by Enterprise COBOL 6.4 LR p. 443 (any level 01 or 77 of LINKAGE) and Micr
 - 2026-12-31 12:55 runtime-engineer: pages read: IBM 6.4 LR pp. 22, 225, 261, 264, 313, 443; MF ED 2.1 HRLHLHPDFC03 formats 3-4, HRLHLHPDF307, HRLHLHPDF40K, HRLHLHDPF602, HRLHLHPDF804, HRCDRHCDIR6S. No page forbids SET ADDRESS OF B.
 - 2026-12-31 13:00 runtime-engineer: cobc 3.2 measured: a_param `A 1234 B 1234`, neither `B WXYZ`, neither_use_a `A WXYZ B WXYZ`, ALLOCATE B refused (needs BASED), BASED+REDEFINES refused, BY REFERENCE ADDRESS OF B no effect. Compiled/Java baselines work on devbox (LLVM 23, javac 17, runtime classes from generated sources).
 - 2026-12-31 13:04 runtime-engineer: study written (studies/T1140.md, ~110 lines); no product code changed; no claims needed.
+- 2026-12-31 13:33 runtime-engineer: study revised after feasibility return (§9): basis at origin/main 36deb7891; A1 dialect-qualified (IBM/MF proved, GC refuted as written, GC sharing rule needed); A5 broadened to any LINKAGE REDEFINES storage whose redefining item gets an address while the root is parameter or used (a_param, one_param_redef, alloc_a_param, neither_use_a, SET B then SET A); A13 WS message; slice 1 (IBM/MF 2 h) + slice 2 (GC 1-1.5 h) same branch; estimate 2 -> 3-3.5 h; D1-D5 recorded as decided; T1135 Java files noted.
 - 2026-12-31 13:30 feasibility-checker: RETURN (study §9 Checked). Throwaway at origin/main 118f80ca7 with only pointers.rs:190-193 deleted, built on pool i-0093; trials run/compiled/java + cobc 3.2. A1 proved IBM/MF (run/compiled/Java a_param A 1234 B 1234; b_param B 1234) but refuted as written for GC: GC a_param/one_param_redef/alloc_a_param get the false "has to be a whole record, a BASED one or one of the LINKAGE SECTION" (shared (Some(A),_) before is_addressed; is_moved_with_others false under is_not_looked_at). D1 `neither`-only too narrow: cobc sharing also covers a_param/one_param_redef/alloc_a_param/neither_use_a (cobc measured). WS message, A3/A4/A6/A7/A11/A12 proved; A8/A9/A10 reading; MF Java neither refused pre-existing (lib.rs:626); UCA078 alone in MF still UCA067 at CALL. Worktree t1140 fast-forwarded 1b73754d4 -> 36deb7891 (origin/main, ledger only after 118f80ca7); throwaway removed, pool task cleaned.
 
 ## Time
 - 2026-12-31 12:48 → 13:05 task-investigator (17 min)
 - 2026-12-31 13:06 → 13:30 feasibility-checker (24 min; loop 0 study returned)
+- 2026-12-31 13:31 → 13:34 task-investigator (3 min, study revised after feasibility return)
 
 ## Result
 
@@ -44,7 +46,14 @@ Loop 0 study submitted: studies/T1140.md.
 
 Feasibility (loop 0) RETURNED: study §9 Checked. Slice 1 IBM/MF works as written (2 h plausible); GC slice must be corrected before design: removing only the refusal leaves GC `a_param`/`one_param_redef`/`alloc_a_param` with a false "has to be a whole record, a BASED one or one of the LINKAGE SECTION" message, and D1 (`neither` only) must become sharing for any LINKAGE REDEFINES storage whose redefining item gets an address while the root is a parameter or used (cobc measured; +1-1.5 h). Slice 1 and GC must ship together or GC must keep a true refusal. MF Java `neither` stays refused (lib.rs:626, pre-existing); MF `UCA078` alone still refused at CALL by UCA067; Java RETURNING/CICS rows need their expected refusal. Worktree t1140 fast-forwarded to origin/main 36deb7891 (ledger only after 118f80ca7); trials on 118f80ca7; throwaway worktree removed and pool task cleaned. T1135 doing touches java pointers.rs/areas.rs; read its design before code.
 
+Study revised after the feasibility return (13:33) and resubmitted:
+- A1 dialect-qualified: proved IBM/MF (run/compiled/Java `a_param` `A 1234 B 1234`); refuted as written for GC (B takes A's `Area::Parameter(0)` at `lower.rs:1798`; `is_moved_with_others` false under `is_not_looked_at`), so GC `a_param`/`one_param_redef`/`alloc_a_param` give a false message until GC sharing.
+- A5 and D1 broadened (PM): GC shares A/B for any LINKAGE REDEFINES storage whose redefining item gets an address while the root is a parameter or used (`a_param`, `one_param_redef`, `alloc_a_param`, `neither_use_a`, SET B then SET A); cobc measured; slice 1 and GC ship together in one branch.
+- A2-A4, A6-A13 updated with the proved results (§9): `b_param`, `both`, two redefining, ALLOCATE, BY REFERENCE, WS message, A12; A8/A9/A10 reading only; MF Java `neither` refused pre-existing (`java/src/lib.rs:626`, T1135); MF UCA078 alone still UCA067 at CALL; Java RETURNING/CICS refusals expected in rows; T1135 design to be read before code.
+- Size: slice 1 IBM/MF 2 h + slice 2 GC 1-1.5 h = 3-3.5 h (estimate_h 3.5); worktree at origin/main 36deb7891.
+
 ## Notes for others
 - 2026-12-30 04:28 pm: takes over a line of found.md: B | 2026-12-29 | IBM and MF, `LENGTH OF ADDRESS OF x` | refused for any item ("not supported: ADDRESS OF A"); whether a page allows it is not looked at | page to be found | T0886 | 1 | page first; with T1140
 - 2026-12-31 13:12 pm: study PM decisions: D1 GC `neither` A-sharing matched to cobc (cobc is the GC oracle: A and B share when A is used; measure and pin); D2 reuse UCA078 unchanged; D3 graph row: custom test in the task rows (no new DFL id); D4 rows for MF RETURNING/CICS/WS-refusal included; D5 LENGTH OF ADDRESS OF separate later task after evidence-search; size 2 h + 1 h GC.
 - 2026-12-31 13:36 pm: D1 broadened after feasibility return: GC shares A/B for any LINKAGE REDEFINES storage whose redefining item gets an address while the root is parameter or used (a_param, one_param_redef, alloc_a_param, neither_use_a); slice 1 + GC ship together; estimate 2 -> 3-3.5 h; study revised by investigator and re-checked.
+- 2026-12-31 13:33 pm: study revised per PM D1 (broadened GC sharing) and D2-D5: studies/T1140.md §3, §5, §6 (A1-A13, A13 new), §7 (two slices, 3-3.5 h), §8 (decisions recorded); task estimate_h 3.5; resubmitted at the gate for re-check; worktree at origin/main 36deb7891.

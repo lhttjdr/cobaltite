@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
 batch: 304
 progress: 88
-updated: 2026-12-31 13:10
+updated: 2026-12-31 13:35
 ---
 
 ## Brief
@@ -33,6 +33,7 @@ Found by reading in T0948; not tried. Same proof as into_moves.rs: FROM against 
 - 2026-12-31 00:00 runtime-engineer: applied stash 63f9f14f0 (conflict in file_cases.txt only; wrote it in table order: FILES-1244a to 1344d before FILES-1170; uppercase names in the sources of the T1254 rows as their --- told words; FILES-1262b expects READ with H and Q). Fixed from_moves test expectations (ISO:1985 uncertain words as MOVE, DISPLAY 'done' UPON CONSOLE for RM, BIT pairs skipped for compiled, USAGE POINTER removed as a FROM record since WRITE R is refused by itself). Fixed Java: an index-name moved to a group writes the bytes of its number (data::index_number, places::is_index_name, texts::text_of), and national characters moved to a number are narrowed (texts::numeric). Commit 912bb4904; check cobaltite-cli and cobaltite-java without warnings; from_moves 4/4 (from-moves.log), rows 57, every_row, guide, evaluate_when, directive green (rows.log), docs 11/11, precheck text ok. micro_focus Java test still red by base Cobol.java:307 with javac -Werror; into_moves keeps its 2 base reds (codeMarks, hostfd RETURN-CODE). Code submitted at the gate. E3 next.
 - Not run yet: `into_moves` after its base reds; `micro_focus` with the base warning fixed; full precheck (base reds).
 - 2026-12-31 00:10 runtime-engineer: E3 commit fe1dcb949 (grammar mark for IBM/ISO before 2002, FILES-1281a to h, guide en/zh/ja). E3 quick: check cobaltite-cli no warnings, FILES-1281 1/1, every_row 1/1, guide 1/1, diagrams 1/1, docs 11/11, precheck text ok (e3-quick.log, e3-docs.log). Golden full release: koopa 1/1, cobol85 510/510, cobol85_pp 459/459, 0 differ, 3 passed (e3-golden.log). Semantics and interp: semantics all ok; interp base reds of 302 (debugging_lines, every_rule_of_micro_focus_is_tested, sql 4 cases) not of E3 (e3-suites.log). NIST full release 5 passed 0 failed, 0 skipped, 25 s (e3-suites.log). Task T1254 now 85 %: code submitted and E3 done; unit loop waits for code review.
+- 2026-12-31 13:35 runtime-engineer: resumed after return 01:45. Merged origin/main 36deb7891 (latest main after origin/next d1f24ca23) and rebuilt the branch tree as main + T1254 only (dropped trial work of other tasks from the old branch base); commit bb160e1ea on t1226-justified. Fixes from e572 kept. Pool run 1 launched (check, from_moves, evaluate_when, file_cases rows 1243-1269/1280-1289/1296/1340-1344, three_ways selection).
 
 ## Time
 

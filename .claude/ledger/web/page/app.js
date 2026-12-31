@@ -4,7 +4,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 const LOOPS = {study: ['先行调查', '--s1'], design: ['内部设计', '--s2'], code: ['代码', '--s3'], unit: ['单体测试', '--s4']};
 const PRIO = {high: '高', medium: '中', low: '低'};
 const VERB = {submit: '提交审查', pass: '审查通过', return: '退回'};
-const VIEWS = [['kanban', '看板'], ['gantt', '甘特图'], ['burn', '燃尽图'], ['aoe', 'AOE'], ['aov', 'AOV'], ['table', '表格'], ['batches', '批次'], ['done', '已完成']];
+const VIEWS = [['kanban', '看板'], ['wbs', 'WBS'], ['gantt', '甘特图'], ['burn', '燃尽图'], ['aoe', 'AOE'], ['aov', 'AOV'], ['table', '表格'], ['batches', '批次'], ['done', '已完成']];
 const closed = t => ['merged', 'done', 'dropped'].includes(t.state);
 const inWork = t => ['doing', 'running', 'review', 'blocked', 'merge-queue', 'ready-to-merge'].includes(t.state) || !closed(t) && t.events.length > 0;
 const STEPS = {study: '调查', design: '设计', code: '实装', unit: '测试'};
@@ -154,7 +154,31 @@ function batches(T, S) {
   });
   return `<p>共 ${rows.length} 批。点一行看这一批的任务。</p><div class="chart" style="padding:0"><table><thead><tr><th>批次</th><th>状态</th><th class="n">任务</th><th class="n">合并</th><th class="n">不做</th><th class="n">未完成</th><th class="n">估计 h</th><th class="n">审查退回</th><th>合并时间</th></tr></thead><tbody>${rows.join('')}</tbody></table></div><p class="note">较早的任务文件没有写批次，这里按任务记录和合并时间推出；第 187 批以前没有账本记录，审查退回从第 291 批开始记。</p>`;
 }
-const MAKE = {kanban, gantt, burn, table, batches, done, aoe: () => network('aoe'), aov: () => network('aov')};
+function wbs(T, S, ui) {
+  const byId = new Map(T.map(t => [t.id, t]));
+  const kids = new Map();
+  for (const t of T) {
+    const p = t.parent && byId.has(t.parent) ? t.parent : '';
+    if (p) { if (!kids.has(p)) kids.set(p, []); kids.get(p).push(t); }
+  }
+  for (const L of kids.values()) L.sort(byPoints);
+  const roots = T.filter(t => !t.parent || !byId.has(t.parent)).sort(byPoints);
+  const row = (t, depth) => {
+    const [b, kind] = badge(t), n = kids.get(t.id) || [];
+    const sum = n.reduce((a, c) => a + (c.est || 0), 0);
+    return `<tr data-id="${esc(t.id)}"><td style="padding-left:${10 + depth * 18}px">${depth ? '└ ' : ''}${esc(t.id)}</td>` +
+      `<td>${esc(t.short)}${n.length ? ` <small>（${n.length} 个子节点）</small>` : ''}</td>` +
+      `<td>${b ? `<span class="${kind}">${b}</span>` : ''}</td>` +
+      `<td>${wbsLine(t)}</td>` +
+      `<td class="n">${t.est ? t.est + ' h' : ''}</td>` +
+      `<td class="n">${n.length ? sum.toFixed(1) + ' h' : ''}</td>` +
+      `<td>${esc(t.deps.join(' '))}</td></tr>` + n.map(c => row(c, depth + 1)).join('');
+  };
+  const head = '<thead><tr><th>编号</th><th>内容</th><th>流程状态</th><th>WBS 子任务</th><th class="n">估算</th><th class="n">子项合计</th><th>依赖</th></tr></thead>';
+  return `<p class="note">WBS：史诗 → 子节点（切片/任务）→ 子任务（调查/设计/实装/测试），与甘特图并排看：甘特图是这些子任务在时间轴上的色段。共 ${T.length} 个打开任务（含史诗/分组节点）。</p>` +
+    `<div class="chart" style="padding:0"><table>${head}<tbody>${roots.map(t => row(t, 0)).join('')}</tbody></table></div>`;
+}
+const MAKE = {kanban, wbs, gantt, burn, table, batches, done, aoe: () => network('aoe'), aov: () => network('aov')};
 
 function figures(S) {
   const w = S.tasks.filter(t => !closed(t)), wait = w.filter(t => inWork(t) && t.gates?.[t.loop] === 'submitted').length, back = w.filter(t => inWork(t) && t.gates?.[t.loop] === 'returned').length;

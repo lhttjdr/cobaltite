@@ -1,0 +1,13 @@
+P1 Does the relation withhold exactly the false remarks of section 3 (DFL-993/994/995/1000/1001/1006/1007, both DAT001 and DAT003) in `check` and `lint`, and leave DFL-1002, DFL-999 NOODOSLIDE, nochange, t1ctl and DFL-1068 unchanged?
+P2 Are counts and rooms taken from `cobaltite_semantics::moved(model)` (same values as graph `data.rs:51`), with a non-moved partner's bytes from layout/`lowest_place` and literal subscripts (T(1) vs T(3) in dfl995-ibm and t1ctl)?
+P3 Is count-change detection limited to direct changes visible in `p.uses` (write/update of the count or an item sharing storage with it; ACCEPT, READ, PERFORM VARYING), and does the design state that CALL, GLOBAL/EXTERNAL, SET ADDRESS and INITIAL re-entry remain S2?
+P4 Does a covering write (MOVE X TO G over T(3) in DFL-1002; a group with a table counted from outside, DFL-1068) end the earlier write on that path, while a count change on the path between write and read is required?
+P5 Is `Moved` passed to `Judge` from `analyze` without adding Uses to `Program::uses`, and are `Judge::new` call sites (`uses.rs:2419,2450`) and `remarks_by_walks` (`uses.rs:2496`) kept green?
+P6 Is `sharing`/`overlap` left unchanged so `has_value`, `effect`, `passed`/CAL remarks and graph `USES`/`REACHES` do not change?
+P7 When T's DAT001 or TAIL's DAT003 is withheld, is the `unused` list for parent groups and DAT002 (`used before it is given a value`) still right, with no new remark elsewhere?
+P8 For unknown dialects (GC default, FUJITSU, HITACHI, RM, ISO 1985, GC+MF) and MF NOODOSLIDE, does `check` withhold exactly where `moves_what_follows` is true, with rows for GC and MF NOODOSLIDE?
+P9 Does `docs/using/unused-values.md` (en, zh, ja) get the who-is-affected row and a tested example, with `check_for.rs:635` (`programs[0].len() == 6` and its options/expected array) updated for the new cobol block?
+P10 Does the code-table treat only WS/LS items through `is_own` (excluding FILE/LINKAGE/GLOBAL incomplete, DFL-1069/1072) and handle a count item whose program is not `self.id`?
+P11 Does the case table cover both directions, group write, PERFORM VARYING, literal subscript, overwrite/covering write, NOODOSLIDE and no-change controls, and extend DFL-1011's expected cell to DAT003 TAIL using rows DFL-1080-1100?
+P12 Does the design add the literal-byte helper in semantics (graph `shared.rs:187` `part` is not available there) and keep the relation within the 4-5 h M slice; if statement-internal order (`MOVE 4 TO N TAIL`) is needed, is it estimated separately?
+P13 Are `run`, `compile`, Java and message words untouched, so no engine or desktop i18n pattern changes?

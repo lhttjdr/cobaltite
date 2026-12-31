@@ -12,7 +12,7 @@ progress: 75
 batch: 303
 branch: t1217-plain-write
 worktree: koopa-rs-t1217-plain-write
-updated: 2026-12-31 13:15
+updated: 2026-12-31 14:05
 ---
 
 ## Brief
@@ -58,3 +58,4 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-30 17:55: code review round 1 answered (points 1 to 6, P35, P36): words in compiled.md, unspecified-behaviour.md, compatibility README (en, zh, ja), files.toml with Unspecified.java; the guide test of compile.rs runs the example with --dialect MF. With `ASSIGN TO OUTF` as it stands the example stops at UFI027 for Micro Focus, so the page says to write "OUTF". Rows FILES-1234 to 1236. FILES-1235, compiled writes 4 bytes for 8: not one line, marked `wrong`, needs a task. The Java finding is T1258. No product code changed. Patch renewed, docs and rules tests green, check of cli clean; still nothing run.
 - 2026-12-30 17:57: passed by reading; the half sentence on FILES-1206 is in the compatibility README (en, zh, ja), patch renewed.
 - 2026-12-31 13:10: committed staged code 5c769b695; merged origin/main 118f80ca7 as cadcec251 (conflicts: union of file_cases.txt blocks, files.tsv rows, design/files.md sections, README/other-results en zh ja, evidence micro-focus.md; probes PROBE35 from main + PROBE36 same-line; ir files.rs import without IntoWithVarying). Local docs tests green (docs_contents, manual_pages, design_cases). Pool tests running.
+- 2026-12-31 13:25: pool tests tests-1.log on cadcec251: file_cases 67/68 (FILES-1208 program had unquoted F, opened file "F"; row/matrix say literal f.dat: corrected test program 82575f082, no product code); docs+guide file_cases tests 7 ok; runtime 72 ok; rules 178 etc ok; ir 24 ok; java lib ok; java suites one red: files_and_calls external_file_with_one_advancing_program_ufi052 expected level fixture (now RECORDING MODE V) to run in Java with unguaranteed, but design says Java refuses variable-format EXTERNAL before run: test updated 1109c06f1. Rest of suite still running.
