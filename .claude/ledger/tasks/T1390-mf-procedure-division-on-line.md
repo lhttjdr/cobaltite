@@ -3,12 +3,12 @@ id: T1390
 title: "Micro Focus: PROCEDURE DIVISION behind PROGRAM-ID (or REPLACE behind AUTHOR) on one line: the program runs, does nothing and says nothing"
 short: "Micro Focus：PROCEDURE DIVISION 与 PROGRAM-ID 写在同一行时整段程序悄悄不执行"
 state: doing
-owner: task-investigator
+owner: internal-designer
 worktree: koopa-rs-t1390
 branch: t1390
 priority: high
 size: S
-estimate_h: 3.5
+estimate_h: 5
 depends: [T1323]
 claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 ---
@@ -20,11 +20,17 @@ claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 
 ## Log
 
+- 2027-01-01 04:31 pm: study passed with six binding points; A and B in one delivery; design given out
+
+- 2027-01-01 04:30 feasibility-checker: study PASS, A then B, points 1 to 6 of studies/T1390.md "Feasibility" binding. No suite was run
+
 - 2027-01-01 03:44 pm: decisions on the study: 1 yes (MF runs a header in area B behind the program name, by its pages); 2 yes (IBM and ISO 1985 run it too, as elsewhere; strict mode says area A); 3 warning; 4 stays a comment, told when the program has no PROCEDURE DIVISION. Cut A then B, one design
 
 - 2027-01-01 03:44 task-investigator: studies/T1390.md. The header is taken as a comment behind the program name (`programIdComment`, base.rs:580) in fixed and variable format, in every dialect; MF lets a missing division pass without a word. Behind AUTHOR the text is a comment by the pages and for cobc, so the brief is not right there: only the silence is the defect. Also found: LOCAL-STORAGE behind PROGRAM-ID gives 2 3 for 2 2; AUTHOR and a header in column 11. Two slices, about 3.5 h. No web search (the browser server does not start).
 
 ## Time
+
+- 2027-01-01 03:44 → 2027-01-01 04:30 feasibility-checker (about 40 min of it waiting for the pool)
 
 - 2027-01-01 03:36 → 2027-01-01 03:44 task-investigator (study)
 
