@@ -1277,7 +1277,7 @@ impl<'a> Lowerer<'a> {
                     Verb::XmlGenerate => "XML GENERATE",
                     Verb::JsonParse => "JSON PARSE",
                 };
-                return error(&item.node, format!("not yet: {verb} with the external floating-point item {}: the page defines the conversion (HRLHLHPDFC0G); slice 2", root.name(id)));
+                return error(&item.node, format!("not yet: {verb} with the external floating-point item {}: the page defines the conversion (HRLHLHPDFC0G)", root.name(id)));
             }
             Kind::Floating(_) if self.rules.markup_is_gnucobol => no("as cobc 3.2 cannot write COMP-1 and COMP-2"),
             Kind::Dbcs(..) => no("as the code page of DBCS characters is not known"),

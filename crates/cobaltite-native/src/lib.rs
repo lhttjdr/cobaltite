@@ -820,7 +820,7 @@ pub unsafe extern "C" fn cbl_n_item(ctx: *mut Ctx, ty: u32, kind: u32, ptr: *con
             with_numbers!(ty, N => { let n: N = d.into(); ctx.keep(n.kept()) })
         }
         Kind::ExternalFloat(_) => {
-            let text = format!("not yet: reading the external floating-point item {} as a number (slice 2)", ctx.text(name));
+            let text = format!("not yet: reading the external floating-point item {} as a number", ctx.text(name));
             ctx.not_there(&text);
             0
         }
@@ -924,7 +924,7 @@ const TOO_MANY_DIGITS: &str = "a number has more than 38 digits";
 pub(crate) fn floating_decimal(ty: u32, kind: &Kind, bytes: &[u8], name: &str) -> Result<Decimal, String> {
     let Kind::Floating(f) = kind else {
         return match kind {
-            Kind::ExternalFloat(_) => Err(format!("not yet: reading the external floating-point item {name} as a number (slice 2)")),
+            Kind::ExternalFloat(_) => Err(format!("not yet: reading the external floating-point item {name} as a number")),
             _ => unreachable!("it is in floating point"),
         };
     };

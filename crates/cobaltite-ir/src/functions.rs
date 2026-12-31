@@ -221,7 +221,7 @@ impl Lowerer<'_> {
             Ok(p) if crate::external_float::place_external_float(&p) => Some(p.name),
             _ => self.external_float_mentioned(a),
         }) {
-            return error(node, format!("not yet: FUNCTION {name} with the external floating-point item {item} (slice 2)"));
+            return error(node, format!("not yet: FUNCTION {name} with the external floating-point item {item}"));
         }
         // [MF] The functions of boolean items, see `booleans.rs`.
         match name.as_str() {
@@ -1052,7 +1052,7 @@ impl Lowerer<'_> {
         let to = self.changed(target)?;
         // [MF] ACCEPT of an external floating-point item: the page allows it (HRLHLHPDF801); slice 2.
         if crate::external_float::place_external_float(&to) {
-            return error(s, format!("not yet: ACCEPT with the external floating-point item {}: the page allows it (HRLHLHPDF801); slice 2", to.name));
+            return error(s, format!("not yet: ACCEPT with the external floating-point item {}: the page allows it (HRLHLHPDF801)", to.name));
         }
         // Of Micro Focus: "DBCS data can be entered only if identifier is of class DBCS" (HRLHLHDBCS11), but no
         // page tells what a shorter line is padded with.

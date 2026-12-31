@@ -10,7 +10,7 @@
 
 - IBM と Micro Focus の規則はそれぞれのマニュアルによるもので、GnuCOBOL の規則は cobc 3.2 が既定の構成で行うものです。規格については[前述](README.md#方言とバージョン)の ¹¹ を参照してください。
 - `--dialect RM` には RM/COBOL の記憶の規則と、実行の規則 63 のうちマニュアルによる 36 があります（[RM-run.toml](../../../../crates/cobaltite-rules/rules/RM-run.toml)）。中間結果が何桁を保つかなど、残りはマニュアルにないため、そのプログラムはこれらの規則の名前とともに拒否されます。
-- `--dialect HITACHI` には、マニュアルとそのマニュアルが挙げる規格による実行の規則があります（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[HITACHI.toml](../../../../crates/cobaltite-rules/rules/HITACHI.toml)）：プログラムは値のある規則で実行します。ファイルはまだ実装しておらず、ファイルを持つプログラムはファイルの規則に値があるまで拒否されます。値のない規則に依存するものは、名とページとともに拒否されます。`run.communication` は `"none"` です：Hitachi の `CD`、`SEND`、`RECEIVE` は OpenTP1 のもので、OpenTP1 のうち実行するのは `CALL` インタフェースだけです（[input.md](../../using/input/README.md#opentp1)）。これらの文は実行しません。
+- `--dialect HITACHI` には、マニュアルとそのマニュアルが挙げる規格による実行の規則があります（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[HITACHI.toml](../../../../crates/cobaltite-rules/rules/HITACHI.toml)）：プログラムは値のある規則で実行します。ファイルはまだ実装しておらず、ファイルを持つプログラムはファイルの規則に値があるまで拒否されます。値のない規則に依存するものは、名とページとともに拒否されます。`run.communication` は `"none"` です：Hitachi の `CD`、`SEND`、`RECEIVE` は OpenTP1 のもので、OpenTP1 のうち実行するのは `CALL` インタフェースだけで、`MF` などほかの方言の規則が必要です（[input.md](../../using/input/README.md#opentp1)）。これらの文は実行しません。
 - `--dialect FUJITSU` にはマニュアルによる `run.communication` だけがあります（[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）：標準の通信モジュールはありません。ほかの規則はまだ分からないため、そのプログラムはこれらの規則の名前とともに拒否されます。
 
 IBM と GnuCOBOL が異なる点は [run.rs](../../../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も、そのファイルの `USE` 手続きがなければ同様です（GnuCOBOL を除く。[sort-files.md](../../using/sort-files.md) を参照）。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。
@@ -435,7 +435,14 @@ GnuCOBOL の場合（cobc 3.2 で実測）：
 | `SET ... TO ENTRY`、ポインタによる `CALL` | ✔ `ENTRY` 文の入口点も可、入れ子プログラムのものは不可。Micro Focus では `ADDRESS OF PROGRAM` も可、未知の名前は `NULL` | ✔ 未知の名前は `NULL` になる | IBM と同じ |
 | Java | ◐ [Java への変換](README.md#java-への変換)を参照 | ◐ 同左 | ◐ 同左 |
 
-Micro Focus の `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` は拒否されます。`THREAD-POINTER` はアドレスと同じ長さです（注 ⁶）。それ以外の大きさを示すマニュアルはありません：Visual COBOL と Enterprise Developer 3.0 から 11.0 の `USAGE` 句にも、Net Express 3.1、4.0 と Server Express 2.0 のものにもありません。`CBL_EVENT_OPEN` などのルーチンのページは手元にありません。その `OPEN`、`CLOSE`、`SET`、`WAIT` には、実行時システムのスレッドも必要で、`THREAD-POINTER` を使う `START` と `WAIT` も同じです。
+Micro Focus の `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` は拒否されます。`THREAD-POINTER` はアドレスと同じ長さです（注 ⁶）。それ以外の大きさを示すマニュアルはありません：Visual COBOL と Enterprise Developer 3.0 から 11.0 の `USAGE` 句にも、Net Express 3.1、4.0 と Server Express 2.0 のものにも、こうしたハンドルを受け取るライブラリのルーチンのページにもありません（[証拠](../../../evidence/README.md#mf-sync-pointer-size)）。
+
+Micro Focus のスレッドは実行しません：
+
+- この 4 つの用途の項目に対する `OPEN`、`SET`、`WAIT` は、項目の大きさがないため、実行前に拒否します。
+- スレッドの `START` と、`THREAD-POINTER` を使う `WAIT` は実行前に拒否します。`START N` と `START PP`（項目の中のプログラム名、または手続きポインター）は正しい書き方ですが（HRLHLHPDFC05）、ファイルの `START` として扱うため、メッセージは `N is not a file` です。
+- 名前が `CBL_EVENT_`、`CBL_MUTEX_`、`CBL_SEMAPHORE_`、`CBL_MONITOR_`、`CBL_THREAD_` で始まるルーチンの `CALL` は、最初の文の前に警告で知らせ、実行はその `CALL` で終わります（[ライブラリのルーチン](../../using/library-routines.md)）。
+- プログラムの `THREAD-LOCAL-STORAGE SECTION` は `WORKING-STORAGE` として実行します（HRLHLHPDF304）。メソッドのものはまだで、実行前に拒否します。
 
 アドレスはコンピュータのものではなく、インタプリタのものです：項目のバイトに入った数値なので、集団項目やファイルの `MOVE` で保たれます。
 

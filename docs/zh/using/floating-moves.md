@@ -147,7 +147,7 @@ Micro Focus 有带外部指数的数据项，例如 `PIC +9.9(3)E+99` 或 `PIC -
 
 ### 拒绝 JUSTIFIED
 
-HRLHLHPDF40G 和 HRLHLHPDF40B 禁止对外部浮点数据项使用 `JUSTIFIED`，因此现在在运行前拒绝，消息是 `RATE cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out`。请去掉该子句：`JUSTIFIED` 对外部浮点数据项没有作用（HRLHLHPDF40G）。IBM 和 GnuCOBOL 程序仍得到不支持该 PICTURE 的消息。
+HRLHLHPDF40G 和 HRLHLHPDF40B 禁止对外部浮点数据项使用 `JUSTIFIED`，因此在运行前拒绝，消息是 `RATE cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out`。请去掉该子句：`JUSTIFIED` 对外部浮点数据项没有作用（HRLHLHPDF40G）。IBM 和 GnuCOBOL 程序仍得到不支持该 PICTURE 的消息。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -274,7 +274,7 @@ HRLHLHPDF40G 和 HRLHLHPDF40B 禁止对外部浮点数据项使用 `JUSTIFIED`�
            GOBACK.
 ```
 
-- 算术（`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE` 和 `COMPUTE`，以及 `PERFORM VARYING`）、比较、`EVALUATE`、测试 88 层、`INITIALIZE`、`INSPECT`、`SORT` 或 `MERGE` 的键、`ACCEPT`、`STRING`、`UNSTRING`、`SEARCH`、`CALL BY VALUE`、内部函数、JSON 和 XML、`EXEC SQL` 宿主变量、屏幕和报表数据项。页面允许浮点数据项作为数值操作数，却没有说明精度，因此下面的程序以 `not yet: ADD with the external floating-point item RATE: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)` 停止；带 `REMAINDER` 的 `DIVIDE` 按 HRLHLHPDF80E 拒绝：
+- 算术（`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE` 和 `COMPUTE`，以及 `PERFORM VARYING`）、比较、`EVALUATE`、测试 88 层、`INITIALIZE`、`INSPECT`、`SORT` 或 `MERGE` 的键、`ACCEPT`、`STRING`、`UNSTRING`、`SEARCH`、`CALL BY VALUE`、内部函数、JSON 和 XML、`EXEC SQL` 宿主变量、屏幕和报表数据项。页面允许浮点数据项作为数值操作数，却没有说明精度，因此下面的程序以 `not yet: ADD with the external floating-point item RATE: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float` 停止；带 `REMAINDER` 的 `DIVIDE` 按 HRLHLHPDF80E 拒绝：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -302,4 +302,4 @@ HRLHLHPDF40G 和 HRLHLHPDF40B 禁止对外部浮点数据项使用 `JUSTIFIED`�
 
 算术之外的、取数值的语句（如 `PERFORM RATE TIMES`、`GO TO ... DEPENDING ON RATE`、`SET RATE UP BY 1`、`SET ... UP BY RATE`、`WRITE ... ADVANCING RATE`、指针 `UP BY RATE`、以 `RATE` 为大小的 `ALLOCATE` 和 `LINAGE IS RATE LINES`）在运行前以 `not supported: RATE has the picture +9.9(3)E+99` 被拒绝。在 Micro Focus 下，带 `DECIMAL-POINT IS COMMA` 的程序中，带实际小数点的外部浮点数据项在运行前以 `not yet: RATE is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)` 被拒绝；带假定小数点（`V`）的数据项可以运行。IBM 和 GnuCOBOL 仍拒绝该 PICTURE。
 
-`check` 和 `lint` 在下一切片之前仍把该项当作浮点数据项；`check --for run,compile,java` 报告这些拒绝。IBM 和 GnuCOBOL 仍给出不支持该 PICTURE 的消息。
+`check` 和 `lint` 把该项当作浮点数据项；`check --for run,compile,java` 报告这些拒绝。IBM 和 GnuCOBOL 仍给出不支持该 PICTURE 的消息。

@@ -48,6 +48,13 @@ pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
     out
 }
 
+/// The first CHAIN of the programs, if the description of the input has `[opentp1]`, and why the run refuses it before
+/// anything runs. The description is known only when a run starts, so [`refused`] does not have it.
+pub fn refused_with_opentp1(programs: &[Program]) -> Option<(usize, Position, String)> {
+    let mut all = programs.iter().enumerate().flat_map(|(i, p)| p.blocks.iter().map(move |b| (i, b)));
+    all.find(|(_, b)| matches!(b.end, End::Chain { .. })).map(|(i, b)| (i, b.end_position.clone(), cobaltite_runtime::statements::chain_opentp1()))
+}
+
 /// Whether the program has a CHAIN statement.
 pub fn has_chain(p: &Program) -> bool {
     p.blocks.iter().any(|b| matches!(b.end, End::Chain { .. }))

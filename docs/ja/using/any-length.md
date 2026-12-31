@@ -1,8 +1,8 @@
 # ANY LENGTH：長さが引数の長さになる仮引数
 
+Micro Focus のプログラムの `LINKAGE SECTION` にある `01 P PIC X ANY LENGTH.` は、仮引数 `P` の長さを `CALL` ごとに引数の長さにします（HRLHLHPDF403）。`LENGTH OF P` と `FUNCTION LENGTH (P)` はその呼び出しの長さを返し、`P` への `MOVE` はその文字だけを変えます。
 
 関連：[最大回数のない表](occurs-unbounded.md) · [データ記述](../dialects/compatibility/README.md) · [すべての文書](../README.md)
-Micro Focus のプログラムの `LINKAGE SECTION` にある `01 P PIC X ANY LENGTH.` は、仮引数 `P` の長さを `CALL` ごとに引数の長さにします（HRLHLHPDF403）。`LENGTH OF P` と `FUNCTION LENGTH (P)` はその呼び出しの長さを返し、`P` への `MOVE` はその文字だけを変えます。
 
 ## 使えるもの
 

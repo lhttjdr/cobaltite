@@ -304,7 +304,7 @@ rules = { UFI067 = "unguaranteed" }
 
 ## Micro Focus 的文件名
 
-Micro Focus 在打开文件之前映射 `ASSIGN` 中的名字。开头的 `$` 强制映射（Object COBOL 4.1 的 fhname 的 2.3.5，以及 COBOL 3.2 的 System Reference 第 51 页）：`"$file1"` 依次找 `dd_file1` 或 `DD_file1`，再找变量 `$file1`。都没有设置时，`OPEN` 得到状态 35，不创建文件，也不找 `file1`。只有开头的 `$` 特殊：`x/$y` 只映射 `x`。
+Micro Focus 在打开文件之前映射 `ASSIGN` 中的名字。本节讲的是 Object COBOL 4.1（`MF:OC-4.1`），以及注明之处的 COBOL 3.2（`MF:COBOL-3.2`）；之后的版本有[自己的规则](../dialects/compatibility/execution.md#文件的环境变量micro-focus)，在那里 `"$file1"` 也会找 `file1`。开头的 `$` 强制映射（Object COBOL 4.1 的 fhname 的 2.3.5，以及 COBOL 3.2 的 System Reference 第 51 页）：`"$file1"` 依次找 `dd_file1` 或 `DD_file1`，再找变量 `$file1`。都没有设置时，`OPEN` 得到状态 35，不创建文件，也不找 `file1`。只有开头的 `$` 特殊：`x/$y` 只映射 `x`。
 
 值含 `;` 的 `dd_` 变量是路径列表（Object COBOL 4.1 的 fhname 的 2.3.1）：`OPEN INPUT` 和 `OPEN I-O` 取存在该文件的第一条路径，`OPEN I-O`、`OPEN OUTPUT` 和 `OPEN EXTEND` 在哪个路径都没有该文件时在第一个目录中创建它。COBDATA 不作用于带分隔符的路径。
 

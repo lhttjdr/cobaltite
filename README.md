@@ -166,8 +166,8 @@ matters for strict mode and for record layouts:
 | HP NonStop COBOL | `TANDEM` | yes | yes | no |
 | ISO standard COBOL | `ISO` | yes | yes, up to 2014 | `ISO:1985`: as GnuCOBOL |
 
-Hitachi COBOL2002 programs execute by the rules given for it; a program with a file is refused until its file rules
-have values.
+Programs of Hitachi COBOL2002 are executed by the rules which are known; one with a file, a `CALL` or a division is
+refused ([what runs](docs/using/hitachi.md)).
 
 - **Strict mode** objects only to syntax which is known to be missing from a
   dialect, so no warning does not prove that a program compiles. Little is known

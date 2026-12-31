@@ -808,6 +808,7 @@ These rules have values which are only for Micro Focus:
   - `"contained"`: only in a program which is in another one (Visual COBOL and Enterprise Developer 2.1 to 4.0).
   - `"programs"`: also in an outermost program (Visual COBOL and Enterprise Developer 5.0 and later; Micro Focus without a version).
   - `"not-taken"`: not at all (the other dialects).
+- `types.chain`: whose rules the statement `CHAIN` and the header `PROCEDURE DIVISION CHAINING` have: `"micro-focus"` (HRLHLHPDF806, [guide](../using/calls.md#chain)) or `"refused"` (the other dialects).
 - `types.unbounded-receiver`: how long a group with `OCCURS UNBOUNDED` is where it receives something and the number of its occurrences is in it.
   - `"actual-length"`: as that number says (Enterprise COBOL 6.5 Language Reference, p. 210).
   - `"not-told"`: a receiver has its maximum length then, and such a group has none (Micro Focus, HRLHLHPDF40F; the other dialects). It is refused as `URR069`, unless that point is accepted.

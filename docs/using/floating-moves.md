@@ -272,7 +272,7 @@ The programs below stop with the same words and exit status in `run`, a compiled
            GOBACK.
 ```
 
-- Arithmetic (`ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and `COMPUTE`, and `PERFORM VARYING`), comparisons, `EVALUATE`, testing a level 88, `INITIALIZE`, `INSPECT`, `SORT` or `MERGE` keys, `ACCEPT`, `STRING`, `UNSTRING`, `SEARCH`, `CALL BY VALUE`, intrinsic functions, JSON and XML, `EXEC SQL` host variables, screen and report items. The pages allow floating-point items as numeric operands and tell no precision, so this program stops with `not yet: ADD with the external floating-point item RATE: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)`; `DIVIDE` with `REMAINDER` is refused by HRLHLHPDF80E:
+- Arithmetic (`ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and `COMPUTE`, and `PERFORM VARYING`), comparisons, `EVALUATE`, testing a level 88, `INITIALIZE`, `INSPECT`, `SORT` or `MERGE` keys, `ACCEPT`, `STRING`, `UNSTRING`, `SEARCH`, `CALL BY VALUE`, intrinsic functions, JSON and XML, `EXEC SQL` host variables, screen and report items. The pages allow floating-point items as numeric operands and tell no precision, so this program stops with `not yet: ADD with the external floating-point item RATE: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float`; `DIVIDE` with `REMAINDER` is refused by HRLHLHPDF80E:
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -300,4 +300,4 @@ The programs below stop with the same words and exit status in `run`, a compiled
 
 Statements outside arithmetic which take a number, such as `PERFORM RATE TIMES`, `GO TO ... DEPENDING ON RATE`, `SET RATE UP BY 1`, `SET ... UP BY RATE`, `WRITE ... ADVANCING RATE`, a pointer `UP BY RATE`, `ALLOCATE` with `RATE` as its size and `LINAGE IS RATE LINES`, are refused before the run with `not supported: RATE has the picture +9.9(3)E+99`. For Micro Focus, an external floating-point item with an actual decimal point in a program with `DECIMAL-POINT IS COMMA` is refused before the run with `not yet: RATE is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)`; an item with an assumed point (`V`) runs. IBM and GnuCOBOL keep their refusal of the picture.
 
-`check` and `lint` keep treating the item as floating point until the next slice; `check --for run,compile,java` reports these refusals. IBM and GnuCOBOL keep the message that the picture is not supported.
+`check` and `lint` treat the item as floating point; `check --for run,compile,java` reports these refusals. IBM and GnuCOBOL keep the message that the picture is not supported.

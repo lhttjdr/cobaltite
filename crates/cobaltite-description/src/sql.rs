@@ -5608,7 +5608,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             return Ok(Some(HostSent::of_text(String::from_utf8_lossy(&shown).trim().to_string())));
                         }
                         Kind::ExternalFloat(_) => {
-                            return wrong(format!("not yet: EXEC SQL with the external floating-point host variable {} (slice 2)", self.m.name(p)));
+                            return wrong(format!("not yet: EXEC SQL with the external floating-point host variable {}", self.m.name(p)));
                         }
                         _ => {}
                     }
@@ -5682,7 +5682,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let shown = display_as(Style::Readable, self.m.kind(p), self.m.bytes(p)?)?;
                     Ok(Some(HostSent::of_text(String::from_utf8_lossy(&shown).trim().to_string())))
                 }
-                Kind::ExternalFloat(_) => wrong(format!("not yet: EXEC SQL with the external floating-point host variable {} (slice 2)", self.m.name(p))),
+                Kind::ExternalFloat(_) => wrong(format!("not yet: EXEC SQL with the external floating-point host variable {}", self.m.name(p))),
                 // OpenESQL without ALLOWNULLCHAR sends the characters up to the first NUL of a
                 // PIC X host variable (HRDBRHSQLO04 of Visual COBOL 11.0).
                 // With DETECTDATE a date, a time or a timestamp in it is sent as ISO 8601 has it (HRDBRHSQLO0J).
@@ -7589,7 +7589,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn give_as(&mut self, name: String, p: &M::Place, value: &Value, is_unsigned: bool, check: Option<&str>) -> Done<()> {
         let mut kind = self.m.kind(p).clone();
         if matches!(kind, Kind::ExternalFloat(_)) {
-            return wrong(format!("not yet: EXEC SQL with the external floating-point host variable {name} (slice 2)"));
+            return wrong(format!("not yet: EXEC SQL with the external floating-point host variable {name}"));
         }
         if self.oracle {
             // The text is put at the left, with blanks behind it, whatever the item is (Pro*COBOL Programmer's Guide 10.2, 4-4, 4-24).

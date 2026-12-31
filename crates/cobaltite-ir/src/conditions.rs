@@ -590,7 +590,7 @@ impl Lowerer<'_> {
         if matches!(&*place.kind, Kind::ExternalFloat(_)) {
             let cname = self.around(condition.0).map_or_else(|| upper(name), |(_, there)| there.program.conditions[condition.1].name.clone());
             let item = place.item.and_then(|id| self.owner(&place).program.items[id].name.clone()).unwrap_or_else(|| place.name.clone());
-            return error(name, format!("not yet: testing the condition-name {cname}, which is defined on {item} (slice 2)"));
+            return error(name, format!("not yet: testing the condition-name {cname}, which is defined on {item}"));
         }
         let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_), ..));
         let is_bits = matches!(*place.kind, Kind::Bits(_));
@@ -1367,10 +1367,10 @@ fn refuse_external_float_comparison(lowerer: &Lowerer, a: &Value, b: &Value, nod
     let _ = lowerer;
     let text = match statement_of_condition(node) {
         "EVALUATE" => format!(
-            "not yet: EVALUATE with the external floating-point item {}: HRLHLHPDF903 allows it for VSC2 and MF and tells no precision (slice 2)",
+            "not yet: EVALUATE with the external floating-point item {}: HRLHLHPDF903 allows it for VSC2 and MF and tells no precision",
             p.name
         ),
-        "SEARCH" => format!("not yet: SEARCH with the external floating-point item {} (HRLHLHPDFC01); slice 2", p.name),
+        "SEARCH" => format!("not yet: SEARCH with the external floating-point item {} (HRLHLHPDFC01)", p.name),
         verb => format!("not yet: {verb} with the external floating-point item {}: {}", p.name, crate::external_float::COMPARISON),
     };
     error(node, text)

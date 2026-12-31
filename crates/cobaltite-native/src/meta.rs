@@ -58,6 +58,11 @@ pub struct Meta {
     /// answers are left out when the run starts, as `cobaltite run` does.
     #[serde(default)]
     pub opentp1_refused: Vec<(u32, String, String)>,
+    /// [MF] The first CHAIN of the programs, which a description with `[opentp1]` refuses before the run
+    /// starts, after [`Meta::opentp1_refused`]: its position, and why
+    /// (`cobaltite_ir::chains::refused_with_opentp1`).
+    #[serde(default)]
+    pub opentp1_chain: Option<(u32, String)>,
     /// [MF] The CALLs by a literal whose readings with CASE do not agree (`cobaltite_runtime::letters`).
     #[serde(default)]
     pub letters: Vec<LettersMeta>,

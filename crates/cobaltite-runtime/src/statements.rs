@@ -44,7 +44,7 @@ pub fn put_number(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounde
         },
         Kind::ExternalFloat(_) => {
             return Err(Fault::ExternalFloat(
-                "not yet: arithmetic with an external floating-point item: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)"
+                "not yet: arithmetic with an external floating-point item: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float"
                     .to_string(),
             ))
         }
@@ -657,6 +657,11 @@ pub fn chain_external() -> String {
 /// Why a CHAIN in a run with EXEC SQL is not executed in this slice.
 pub fn chain_sql() -> String {
     "not supported: CHAIN in a run with EXEC SQL is not yet executed: no page tells what CHAIN does with an open connection or transaction".to_string()
+}
+
+/// Why a CHAIN in a run with `[opentp1]` in the description of the input is not executed.
+pub fn chain_opentp1() -> String {
+    "not supported: CHAIN in a run with [opentp1] is not yet executed: no page tells what CHAIN does with the open RPC, transaction and files of the OpenTP1 process".to_string()
 }
 
 /// Why a CHAIN in a test run of `cobaltite test` is not executed in this slice.

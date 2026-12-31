@@ -1140,7 +1140,7 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
             Kind::Edited(x) => Ok(x.put(bytes, Exact::from(value), false, checked)),
             Kind::NationalEdited(x) => Ok(x.put_national(bytes, Exact::from(value), false, checked)),
             Kind::ExternalFloat(_) => Err(cobaltite_runtime::Fault::ExternalFloat(format!(
-                "not yet: JSON or XML GENERATE with the external floating-point item {}: the page defines the conversion (HRLHLHPDFC0G); slice 2",
+                "not yet: JSON or XML GENERATE with the external floating-point item {}: the page defines the conversion (HRLHLHPDFC0G)",
                 e.name
             ))),
             _ => unreachable!("is a number"),
@@ -1206,7 +1206,7 @@ fn is_numeric(kind: &Kind) -> bool {
 /// [MF] JSON or XML GENERATE of an external floating-point item: slice 2.
 fn external_float_refusal(xml: bool, name: &str) -> String {
     let verb = if xml { "XML" } else { "JSON" };
-    format!("not yet: {verb} GENERATE with the external floating-point item {name}: the page defines the conversion (HRLHLHPDFC0G); slice 2")
+    format!("not yet: {verb} GENERATE with the external floating-point item {name}: the page defines the conversion (HRLHLHPDFC0G)")
 }
 
 fn is_all_suppressed<P: Parts>(e: &Element<P>) -> bool {

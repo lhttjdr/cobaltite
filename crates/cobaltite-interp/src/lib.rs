@@ -344,6 +344,8 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         let d = m.described.as_ref().filter(|d| d.description.opentp1.is_some())?;
         let calls: Vec<&str> = d.description.calls.iter().map(|c| c.program.as_str()).collect();
         opentp1::refused_call(programs, d.description.opentp1.as_ref().expect("it is there"), &calls)
+            // [MF] CHAIN beside the process of OpenTP1, which no page tells of.
+            .or_else(|| cobaltite_ir::chains::refused_with_opentp1(programs))
     });
     if let Some((program, position, text)) = refused {
         return Err(Failure::Program { program, position, text });
@@ -3107,7 +3109,7 @@ impl<'a> Machine<'a> {
                 }
                 Kind::ExternalFloat(_) => {
                     return Err(Problem::Fault(Fault::ExternalFloat(format!(
-                        "not yet: reading the external floating-point item {} as a number (slice 2)",
+                        "not yet: reading the external floating-point item {} as a number",
                         p.name
                     ))))
                 }

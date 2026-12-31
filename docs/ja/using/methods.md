@@ -16,7 +16,8 @@
 **正しいプログラムでは何も変えないので受け入れる句：** `PUBLIC`、`PRIVATE`、`PROTECTED`、`INTERNAL`、`FINAL`、`OVERRIDE`、`SYNC`、および `CLASS-OBJECT` 段落の中の `STATIC`。
 
 - プログラムがこれらを守っているかは検査しません。別のクラスからの `PRIVATE` メソッドの `INVOKE` も実行します。
-- `SYNC` はほかのスレッドをメソッドから締め出します。Cobaltite ではプログラムのスレッドは 1 つだけで、別のスレッドを始めるものは拒否します。
+- `SYNC` はほかのスレッドをメソッドから締め出します。Cobaltite ではプログラムのスレッドは 1 つだけで、別のスレッドを始めるものは拒否します（[スレッド](../dialects/compatibility/execution.md#ポインタ)）。
+- メソッドの `THREAD-LOCAL-STORAGE SECTION` は正しい書き方ですが（HRLHLHPDF304）、まだ実行しません。プログラムは実行前に `not supported: V, as it does not have storage of its own, nor is it a parameter` で拒否されます。プログラムの中では、この節は `WORKING-STORAGE` として実行します。
 
 ## メッセージから直し方へ
 

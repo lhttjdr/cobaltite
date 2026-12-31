@@ -23,7 +23,7 @@ const INTERNAL: &str = "internal error: an [opentp1] description which compiled 
 
 impl Ctx {
     /// With `[opentp1]` in the description of a single-process description: a run unit whose data
-    /// are EBCDIC, and the first CALL of a program of OpenTP1 by a literal which is refused, end
+    /// are EBCDIC, the first CALL of a program of OpenTP1 by a literal which is refused, and a CHAIN end
     /// the run before it starts, as `cobaltite run` does. A description outside S1 gives the D2
     /// refusal in `make_parameters` of `described.rs` instead.
     pub(crate) fn prepare_opentp1_refused(&mut self) {
@@ -37,6 +37,9 @@ impl Ctx {
         let calls: Vec<String> = self.described.as_ref().map(|d| d.description.calls.iter().map(|c| c.program.trim().to_string()).collect()).unwrap_or_default();
         let refused = self.meta.opentp1_refused.iter().find(|(_, name, _)| !calls.iter().any(|c| c.eq_ignore_ascii_case(name.trim()))).cloned();
         if let Some((position, _, text)) = refused {
+            self.fail_at(Some(position), &text);
+        }
+        if let Some((position, text)) = self.meta.opentp1_chain.clone() {
             self.fail_at(Some(position), &text);
         }
     }

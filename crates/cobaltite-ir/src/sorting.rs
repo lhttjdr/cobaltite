@@ -240,7 +240,7 @@ impl Lowerer<'_> {
         // [MF] A key which is an external floating-point item: the page allows floating-point items (HRLHLHPDFC04,
         // HRLHLHPDFA01); slice 1b.
         if matches!(kind, Kind::ExternalFloat(_)) {
-            return error(name, format!("not yet: SORT key {}, an external floating-point item: the page allows it (HRLHLHPDFC04, HRLHLHPDFA01); slice 1b", upper(name)));
+            return error(name, format!("not yet: SORT key {}, an external floating-point item: the page allows it (HRLHLHPDFC04, HRLHLHPDFA01)", upper(name)));
         }
         if !matches!(kind, Kind::Floating(_)) || self.rules.precision == Precision::Forty {
             return Ok(());

@@ -1,8 +1,8 @@
 # ANY LENGTH: a parameter whose length is that of the argument
 
+`01 P PIC X ANY LENGTH.` in the `LINKAGE SECTION` of a Micro Focus program makes the parameter `P` take the length of the argument of each `CALL` (HRLHLHPDF403). `LENGTH OF P` and `FUNCTION LENGTH (P)` give the length of the call now, and `MOVE` to `P` changes only its characters.
 
 Related: [tables without a greatest number](occurs-unbounded.md) · [data descriptions](../dialects/compatibility/README.md) · [all docs](../README.md)
-`01 P PIC X ANY LENGTH.` in the `LINKAGE SECTION` of a Micro Focus program makes the parameter `P` take the length of the argument of each `CALL` (HRLHLHPDF403). `LENGTH OF P` and `FUNCTION LENGTH (P)` give the length of the call now, and `MOVE` to `P` changes only its characters.
 
 ## Who can use it
 

@@ -14,7 +14,8 @@ Related: [methods and INVOKE, with the evidence](../dialects/compatibility/oo-mi
 **Accepted, as they change nothing in a correct program:** `PUBLIC`, `PRIVATE`, `PROTECTED`, `INTERNAL`, `FINAL`, `OVERRIDE`, `SYNC`, and `STATIC` in the `CLASS-OBJECT` paragraph.
 
 - Cobaltite does not check that a program keeps to them: an `INVOKE` of a `PRIVATE` method from another class is executed.
-- `SYNC` keeps other threads out of the method. A program has only one thread in Cobaltite: what starts another is refused.
+- `SYNC` keeps other threads out of the method. A program has only one thread in Cobaltite: what starts another is refused ([threads](../dialects/compatibility/execution.md#pointers)).
+- A `THREAD-LOCAL-STORAGE SECTION` in a method is valid (HRLHLHPDF304), but not yet executed: the program is refused before the run with `not supported: V, as it does not have storage of its own, nor is it a parameter`. In a program the section is executed as `WORKING-STORAGE`.
 
 ## From the message to the remedy
 
