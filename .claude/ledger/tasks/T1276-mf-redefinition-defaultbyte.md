@@ -6,12 +6,12 @@ state: doing
 priority: high
 size: S
 estimate_h: 2
-actual_min: 73
+actual_min: 154
 sprint: 306
 depends: [T1257]
 claims: []
-progress: 80
-updated: 2026-12-31 18:46
+progress: 85
+updated: 2026-12-31 19:42
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -27,15 +27,34 @@ SHS-150 in design/shared-storage.md (t1257-java edba63e37). run gives X'00', com
 - 2026-12-31 13:39 → 14:01 internal-designer (22 min)
 - 2026-12-31 14:15 → 14:41 internal-designer (26 min)
 - 2026-12-31 14:41 → 14:47 internal-designer (6 min)
-- 2026-12-31 18:17 → (open) runtime-engineer
+- 2026-12-31 18:17 → 2026-12-31 19:38 runtime-engineer (81 min)
 
 ## Log
 
 - 2026-12-31 13:26 task-investigator: Study written (studies/T1276.md, 81 lines); pages HRCDRHCDIR2L (VC 11.0 ja etc.) and cyadir read; root `crates/cobaltite-ir/src/lower.rs:2162-2164` `cleared()` fills only `layout.total()`, `extents` at 1965-1969 has the reserved size; `run` and compiled reproduced `zeros` for `a.cbl`, `f.cbl`, `g.cbl`, `DEFAULTBYTE 0/64/65`; NOBOUND `h.cbl`, parameter `k.cbl`, inner group `e.cbl`, `n2.cbl` tried; Java state after T1257 read (existing binary predates it). Decisions D1-D5, open point A7 `first_of_external`. Study submitted at gate; 20% (loop 0).
 - 2026-12-31 18:38 runtime-engineer: main (delivery 306, 928382ae6) merged into t1276: dbd3461b0 (one conflict, SHS rows, union kept). Code written: ir/places.rs (moved from java data.rs/markup.rs), ir/behind.rs, Block.debugging; 34 cases, guide BEHIND en/zh/ja, compatibility row. First run 31 of 34. Three rows of the design were not as the program is: SHS-177 Java refuses RM/COBOL; SHS-183 the ODO table itself does not slide, so X"00" (all three ways) and a second program with ODOSLIDE added; SHS-186 bit VALUE in a redefinition is refused by delivery 306 (forbidden.rs), so the bit spans fell away. Rows and design corrected, design-reviewer has to read them. Machine i-07c2677050b3d7e4c did not answer, disks of the other three 93-100 % full; now on i-04903a733a23e9725.
 - 2026-12-31 18:46 runtime-engineer: Finding against decision D2: cobc 3.2 has X"00" behind the first description with -std=default, mf, acu, rm and ibm, though data without a VALUE is spaces (design/probes/shared-storage/behind-3.2.txt). For GC rules a measurement counts (rules/evidence.md), so the fill leaves GnuCOBOL out in run and compiled, and Java (spaces since T1257) goes to X"00" too; rows 178-180, 184, 186, 190, guide and design corrected. Design-reviewer has to read it. Beside it: cobc -std=mf ignores a VALUE in a redefinition, run and Java with GC+MF take it (not touched).
+- 2026-12-31 19:38 runtime-engineer: code 43d3d80ab, guide a01c878b6; precheck of a01c878b6 against 928382ae6 ok (7 steps); suites 18 binaries green; controls in one build; progress 85 % (code handed over; reviews of design changes and code are left).
+- 2026-12-31 19:42 design-reviewer-c: what the code did beyond d29772f84, read at a01c878b6: RETURN design.
+  - Right: GnuCOBOL left out (behind-3.2.txt, five -std; same test in lower.rs and areas.rs); SHS-177; SHS-183 (E begins at G, so CNT does not move it; the sliding one needs ODOSLIDE); SHS-181-debug; 181-three, 189-own, 190-param (controls.log: each the only red one, or one of the red ones, for its condition).
+  - (1) wrong result, kind `claim`/`when`: "only Micro Focus has bits, and it refuses each VALUE in a redefinition" is not so. `is_for` (crates/cobaltite-semantics/src/forbidden.rs:40) leaves out `$SET ACU` and the data of classes and objects. `given` has no bits any more and behind.rs fills after put_bit_values, so the bits are overwritten. Program: `$SET ACU`, 01 A PIC X(4) VALUE, 01 R REDEFINES A with R1 PIC X(4), B PIC 1(8) USAGE BIT VALUE B"10101010", R3 PIC X(2); the main binary of 2026-12-30 shows AA (tried); on the branch it would be X"20" (by reading, not run). Bring the bit spans back (as passed in f35256c03), with that program as a case and one for the data of a class, or the reason why it cannot be there.
+  - (2) open point (b), kind `told`: spaces are right by the page (HRCDRHCDIR2L: each undefined byte), no `defect`. But the guide (en, zh, ja) and design say that X"00" stays where a subscript can reach, and with E(I) only in DISPLAY AT or ACCEPT AT it does not (main shows zeros, tried). Say it there and add a row with a case, java no.
+  - (3) kind `claim`: selfcheck/T1276-matrix.tsv still has the old answers: bit VALUE "XAA stays" (lines 110 to 112), SHS-183 "is_checked, fills" for the ODO table itself, SHS-177 Java without the refusal; no cells for ODOSLIDE, ACU, class data and screen statements.
+  - Outside the task: D1 (X"00" where a subscript reaches) has no page (study, line 16) and is against the words of HRCDRHCDIR2L; it only kept what the storage had. The PM decides whether it goes; then (2) falls away.
 
 ## Result
+
+Commits on t1276: dbd3461b0 (merge of main), 43d3d80ab (code, cases, docs), a01c878b6 (guide after trying the base).
+
+Changed beyond the passed design, to be read by design-reviewer:
+1. GnuCOBOL is left out (against D2): cobc 3.2 has X"00" behind the first description with -std=default, mf, acu, rm, ibm (design/probes/shared-storage/behind-3.2.txt). Rows 178 to 180, 184. Java had spaces there with GC+MF, GC+ACU, GC+RM where both records are named, and has X"00" now.
+2. SHS-183: the table with OCCURS DEPENDING ON itself does not slide, so its subscript reaches (X"00", all ways); the place that slides needs ODOSLIDE (shs-183-slides, Java refuses it).
+3. SHS-186: delivery 306 refuses VALUE in a redefinition for Micro Focus, so the bit spans are gone; the VALUE which stays is tried with RM/COBOL.
+4. SHS-177: Java refuses RM/COBOL (java no). SHS-181-debug had E(I) in the normal code and proved nothing; rewritten.
+5. New cases 181-three, 189-own, 190-param: each the only one that turns red for its condition.
+6. Java too had X"00" where a program names only the longer record (a field from ir.memory).
+
+Open: (a) cobc 3.2 -std=mf ignores a VALUE in a redefinition (v.cbl: no zz), run and Java with GC+MF take it. (b) A subscript used only in DISPLAY or ACCEPT AT does not count as reaching (the scan of Java leaves screen statements out): spaces and not X"00". (c) The mark on the two blocks around a debugging section has no case which needs it.
 
 Study: studies/T1276.md. No product code changed.
 - 2026-12-31 13:26 pm: study PM decisions: D1 NOBOUND keeps X"00"; D2 all rule sets by run.data-without-value; D3 EXTERNAL open point out of T1276; D4 guide row wording as studied; D5 rows SHS 171-190 registered.

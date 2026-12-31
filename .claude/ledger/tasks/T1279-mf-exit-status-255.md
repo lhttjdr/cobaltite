@@ -5,7 +5,7 @@ short: "Micro Focus：运行错误后的退出状态应为 255"
 state: doing
 priority: high
 size: S
-estimate_h: 2
+estimate_h: 5
 sprint: 306
 depends: []
 claims: []

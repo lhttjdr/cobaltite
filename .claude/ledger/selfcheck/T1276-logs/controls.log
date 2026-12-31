@@ -1,0 +1,135 @@
+pool-run: took i-04903a733a23e9725 (3 other runs there)
+pool-run: t1276-mut starts from the build of none
+#### MUT=none
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 20.20s
+#### MUT=own
+1 of 38 cases differ:
+shs-190-param the record area of a file beside a parameter which is shorter, by a rule file with spaces for data without a VALUE (ours: the rule is not for the 
+run: Some(32)
+compiled: Some(32)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 13.24s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=file
+1 of 38 cases differ:
+shs-190-param the record area of a file beside a parameter which is shorter, by a rule file with spaces for data without a VALUE (ours: the rule is not for the 
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 12.84s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=redefines
+1 of 38 cases differ:
+shs-181-three a subscript of an item can reach behind the first of three descriptions (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 12.74s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=reached
+6 of 38 cases differ:
+shs-181-mf a subscript of an item can reach behind the first description (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-181-three a subscript of an item can reach behind the first of three descriptions (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-182-add a sum of literals is no literal (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-183-mf a table with OCCURS DEPENDING ON, whose subscript reaches as any (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-189-mf a subscript in the program inside reaches a record of the one around it (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-189-own a subscript in the program inside reaches a record of its own, not that of the one around it (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 15.11s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=given
+1 of 38 cases differ:
+shs-186-rm the bytes of a VALUE behind the first description stay (ours: run.data-without-value of RM/COBOL)
+run: Some(0)
+compiled: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 15.11s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=owner
+1 of 38 cases differ:
+shs-189-own a subscript in the program inside reaches a record of its own, not that of the one around it (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 11.77s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=inner
+1 of 38 cases differ:
+shs-189-mf a subscript in the program inside reaches a record of the one around it (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 12.38s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=literal
+3 of 38 cases differ:
+shs-181-debug such a subscript in a section with USE FOR DEBUGGING alone (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-182-lit a literal reaches nothing (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-182-const a constant of level 78 is a literal (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 14.53s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=debug
+1 of 38 cases differ:
+shs-181-debug such a subscript in a section with USE FOR DEBUGGING alone (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 16.91s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=copy
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 15.58s
+#### MUT=gc
+4 of 38 cases differ:
+shs-178-gcmf behind the first description (cobc 3.2 -std=mf)
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-179-gcacu behind the first description (cobc 3.2 -std=acu)
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-180-gcrm behind the first description (cobc 3.2 -std=rm)
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-184-gcmf NOBOUND of Micro Focus is not for GnuCOBOL (cobc 3.2 -std=mf)
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 12.07s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+pool-run: sccache: Compile requests 177 Cache hits 130 Cache misses 5 Non-cacheable calls 36 
+exit 0

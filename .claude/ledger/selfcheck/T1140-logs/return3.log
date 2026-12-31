@@ -1,0 +1,19 @@
+binary: /home/demo/Workspaces/koopa-rs/target/debug/cobaltite (main of 12-30 12:41)
+$ run --dialect ibm pm/ibm_see_A.cbl
+pm/ibm_see_A.cbl:38:1: A is used, but it has no address
+status 3
+$ run --dialect ibm pm/ibm_see_noset.cbl
+A=7
+status 0
+$ java --dialect ibm  p/openA.cbl
+p/openA.cbl:21:1: not supported: the address of A, as the parameters B and C have one storage by REDEFINES: no page tells where each of them is then (UCA078 unspecified.calls.address-beside-redefined-parameters, unknown: where the records are which have one st
+status 1
+$ java --dialect ibm --unspecified UCA078=unguaranteed p/openA.cbl
+p/openA.cbl: warning: UCA078 unspecified.calls.address-beside-redefined-parameters, unknown: where the records are which have one storage by REDEFINES, when the address of one is set or read, and several of them are parameters or STICKY-LINKAGE keeps the link 
+p/openA.cbl:30:1: not supported in Java: S has an item after USING beside one with the same storage, as a field of Java is one storage
+status 1
+== probe lines of GnuCOBOL after CANCEL
+second_cancel_A	gc	3	A WXYZ|28:1: A is used, but it has no address|
+second_cancel_A	default	A WXYZ | A WXYZ
+second_cancel_A	ibm	A WXYZ | A WXYZ
+second_cancel_A	mf	A WXYZ | A WXYZ

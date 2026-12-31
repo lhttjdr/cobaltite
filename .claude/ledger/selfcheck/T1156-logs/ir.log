@@ -1,0 +1,2238 @@
+    Finished `dev` profile [optimized] target(s) in 0.13s
+@@@ MF set1
+PROGRAM SET1()  (37 bytes of data)
+0:
+    point P1@21+4 to address of G@4+4
+    point P2@23+4 to P1@21+4
+    if P2@23+4 = address of G@4+4 go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    display "no"
+    go to 2
+5:
+    go to 1
+@@@ IBM set1
+PROGRAM SET1()  (35 bytes of data)
+0:
+    point P1@19+4 to address of G@2+4
+    point P2@21+4 to P1@19+4
+    if P2@21+4 = address of G@2+4 go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    display "no"
+    go to 2
+5:
+    go to 1
+@@@ GC set1
+PROGRAM SET1()  (41 bytes of data)
+0:
+    point P1@21+8 to address of G@4+4
+    point P2@23+8 to P1@21+8
+    if P2@23+8 = address of G@4+4 go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    display "no"
+    go to 2
+5:
+    go to 1
+@@@ MF sei
+PROGRAM SEI()  (57 bytes of data)
+0:
+    IX#53+4 = 3
+    I1#21+4 = IX#53+4
+    point Q1@29+4 to address of G@4+8
+    I2#21+4 = I1#21+4
+    IX#53+4 = I1#21+4
+    if IX#53+4 = 3 go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    go to 1
+@@@ IBM sei
+PROGRAM SEI()  (55 bytes of data)
+0:
+    IX#51+4 = 3
+    I1#19+4 = IX#51+4
+    point Q1@27+4 to address of G@2+8
+    I2#19+4 = I1#19+4
+    IX#51+4 = I1#19+4
+    if IX#51+4 = 3 go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    go to 1
+@@@ GC sei
+PROGRAM SEI()  (77 bytes of data)
+0:
+    IX#73+4 = 3
+    I1#21+4 = IX#73+4
+    point Q1@29+8 to address of G@4+8
+    I2#21+4 = I1#21+4
+    IX#73+4 = I1#21+4
+    if IX#73+4 = 3 go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    go to 1
+@@@ MF seq
+PROGRAM SEQ()  (57 bytes of data)
+0:
+    IX#53+4 = 3
+    I1#21+4 = IX#53+4
+    point Q1@29+4 to address of G@4+8
+    point Q2@29+4 to Q1@29+4
+    if Q1@29+4 = address of G@4+8 go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    go to 1
+@@@ IBM seq
+PROGRAM SEQ()  (55 bytes of data)
+0:
+    IX#51+4 = 3
+    I1#19+4 = IX#51+4
+    point Q1@27+4 to address of G@2+8
+    point Q2@27+4 to Q1@27+4
+    if Q1@27+4 = address of G@2+8 go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    go to 1
+@@@ GC seq
+PROGRAM SEQ()  (77 bytes of data)
+0:
+    IX#73+4 = 3
+    I1#21+4 = IX#73+4
+    point Q1@29+8 to address of G@4+8
+    point Q2@29+8 to Q1@29+8
+    if Q1@29+8 = address of G@4+8 go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    go to 1
+@@@ MF sem
+PROGRAM SEM()  (57 bytes of data)
+0:
+    IX#53+4 = 3
+    I1#21+4 = IX#53+4
+    point Q1@29+4 to address of G@4+8
+    point Q3@33+4 QE(2)@37+4 Q2@29+4 to Q1@29+4
+    if Q3@33+4 = address of G@4+8 go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    go to 1
+@@@ IBM sem
+PROGRAM SEM()  (55 bytes of data)
+0:
+    IX#51+4 = 3
+    I1#19+4 = IX#51+4
+    point Q1@27+4 to address of G@2+8
+    point Q3@31+4 QE(2)@35+4 Q2@27+4 to Q1@27+4
+    if Q3@31+4 = address of G@2+8 go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    go to 1
+@@@ GC sem
+PROGRAM SEM()  (77 bytes of data)
+0:
+    IX#73+4 = 3
+    I1#21+4 = IX#73+4
+    point Q1@29+8 to address of G@4+8
+    point Q3@37+8 QE(2)@45+8 Q2@29+8 to Q1@29+8
+    if Q3@37+8 = address of G@4+8 go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    go to 1
+@@@ MF seu
+PROGRAM SEU()  (57 bytes of data)
+0:
+    IX#53+4 = 3
+    I1#21+4 = IX#53+4
+    point Q1@29+4 to address of G@4+8
+    point Q1@29+4 by QN#29+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM seu
+/home/ubuntu/src/design/probes/shared-storage/seu.cbl:1:8: not supported: the option NOP64, as the compiler has no SET directive
+/home/ubuntu/src/design/probes/shared-storage/seu.cbl:25:12: Q1 is a pointer, and they cannot go up or down
+@@@ GC seu
+PROGRAM SEU()  (77 bytes of data)
+0:
+    IX#73+4 = 3
+    I1#21+4 = IX#73+4
+    point Q1@29+8 to address of G@4+8
+    point Q1@29+8 by QN#29+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF ses
+PROGRAM SES()  (57 bytes of data)
+0:
+    IX#53+4 = 3
+    I1#21+4 = IX#53+4
+    point Q1@29+4 to address of G@4+8
+    point Q1@29+4 to Q1@29+4
+    I1#21+4 = I1#21+4
+    IX#53+4 = I1#21+4
+    if (Q1@29+4 = address of G@4+8 and IX#53+4 = 3) go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    go to 1
+@@@ IBM ses
+PROGRAM SES()  (55 bytes of data)
+0:
+    IX#51+4 = 3
+    I1#19+4 = IX#51+4
+    point Q1@27+4 to address of G@2+8
+    point Q1@27+4 to Q1@27+4
+    I1#19+4 = I1#19+4
+    IX#51+4 = I1#19+4
+    if (Q1@27+4 = address of G@2+8 and IX#51+4 = 3) go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    go to 1
+@@@ GC ses
+PROGRAM SES()  (77 bytes of data)
+0:
+    IX#73+4 = 3
+    I1#21+4 = IX#73+4
+    point Q1@29+8 to address of G@4+8
+    point Q1@29+8 to Q1@29+8
+    I1#21+4 = I1#21+4
+    IX#73+4 = I1#21+4
+    if (Q1@29+8 = address of G@4+8 and IX#73+4 = 3) go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    go to 1
+@@@ MF sea
+PROGRAM SEA()  (61 bytes of data)
+0:
+    IX#57+4 = 3
+    I1#21+4 = IX#57+4
+    point Q1@29+4 to address of G@4+8
+    point ADDRESS OF L@53+4 to address of G@4+8
+    point Q1@29+4 to address of L@b0:0+8
+    point ADDRESS OF L@53+4 to Q1@29+4
+    display "[", L@b0:0+8, "]"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM sea
+PROGRAM SEA()  (59 bytes of data)
+0:
+    IX#55+4 = 3
+    I1#19+4 = IX#55+4
+    point Q1@27+4 to address of G@2+8
+    point ADDRESS OF L@51+4 to address of G@2+8
+    point Q1@27+4 to address of L@b0:0+8
+    point ADDRESS OF L@51+4 to Q1@27+4
+    display "[", L@b0:0+8, "]"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC sea
+PROGRAM SEA()  (85 bytes of data)
+0:
+    IX#81+4 = 3
+    I1#21+4 = IX#81+4
+    point Q1@29+8 to address of G@4+8
+    point ADDRESS OF L@73+8 to address of G@4+8
+    point Q1@29+8 to address of L@b0:0+8
+    point ADDRESS OF L@73+8 to Q1@29+8
+    display "[", L@b0:0+8, "]"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF sek
+PROGRAM SEK()  (61 bytes of data)
+0:
+    IX#57+4 = 3
+    I1#21+4 = IX#57+4
+    point Q1@29+4 to address of G@4+8
+    point Q1@29+4 by K#49+4
+    point ADDRESS OF L@53+4 to Q1@29+4
+    display "[", L(1:2)@b0:0+8, "]"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM sek
+/home/ubuntu/src/design/probes/shared-storage/sek.cbl:24:12: Q1 is a pointer, and they cannot go up or down
+@@@ GC sek
+PROGRAM SEK()  (85 bytes of data)
+0:
+    IX#81+4 = 3
+    I1#21+4 = IX#81+4
+    point Q1@29+8 to address of G@4+8
+    point Q1@29+8 by K#69+4
+    point ADDRESS OF L@73+8 to Q1@29+8
+    display "[", L(1:2)@b0:0+8, "]"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF sli
+PROGRAM SLI()  (31 bytes of data)
+0:
+    call "SLX" (P@19+4), then 2
+1:
+    leave
+2:
+    point Q3@15+4 to null
+    point P@19+4 to address of N3@14+5
+    point ADDRESS OF NODE@27+4 to address of N2@9+5
+    point NEXT-P@b0:1+4 to P@19+4
+    point P@19+4 to address of N2@9+5
+    point ADDRESS OF NODE@27+4 to address of N1@4+5
+    point NEXT-P@b0:1+4 to P@19+4
+    point P@19+4 to address of N1@4+5
+    go to 5
+3:
+    leave
+4:
+    go to 5
+5:
+    if P@19+4 = null go to 3, else 6
+6:
+    point ADDRESS OF NODE@27+4 to P@19+4
+    display V#b0:0+1
+    point P@19+4 to NEXT-P@b0:1+4
+    go to 4
+7:
+    go to 1
+PROGRAM SLX(PX)  (4 bytes of data)
+0:
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM sli
+PROGRAM SLI()  (29 bytes of data)
+0:
+    call "SLX" (P@17+4), then 2
+1:
+    leave
+2:
+    point Q3@13+4 to null
+    point P@17+4 to address of N3@12+5
+    point ADDRESS OF NODE@25+4 to address of N2@7+5
+    point NEXT-P@b0:1+4 to P@17+4
+    point P@17+4 to address of N2@7+5
+    point ADDRESS OF NODE@25+4 to address of N1@2+5
+    point NEXT-P@b0:1+4 to P@17+4
+    point P@17+4 to address of N1@2+5
+    go to 5
+3:
+    leave
+4:
+    go to 5
+5:
+    if P@17+4 = null go to 3, else 6
+6:
+    point ADDRESS OF NODE@25+4 to P@17+4
+    display V#b0:0+1
+    point P@17+4 to NEXT-P@b0:1+4
+    go to 4
+7:
+    go to 1
+PROGRAM SLX(PX)  (2 bytes of data)
+0:
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC sli
+PROGRAM SLI()  (55 bytes of data)
+0:
+    call "SLX" (P@31+8), then 2
+1:
+    leave
+2:
+    point Q3@23+8 to null
+    point P@31+8 to address of N3@22+9
+    point ADDRESS OF NODE@47+8 to address of N2@13+9
+    point NEXT-P@b0:1+8 to P@31+8
+    point P@31+8 to address of N2@13+9
+    point ADDRESS OF NODE@47+8 to address of N1@4+9
+    point NEXT-P@b0:1+8 to P@31+8
+    point P@31+8 to address of N1@4+9
+    go to 5
+3:
+    leave
+4:
+    go to 5
+5:
+    if P@31+8 = null go to 3, else 6
+6:
+    point ADDRESS OF NODE@47+8 to P@31+8
+    display V#b0:0+1
+    point P@31+8 to NEXT-P@b0:1+8
+    go to 4
+7:
+    go to 1
+PROGRAM SLX(PX)  (4 bytes of data)
+0:
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF stl
+PROGRAM STL()  (33 bytes of data)
+0:
+    JX#29+4 = 2
+    Q#17+4 = JX#29+4
+    JX#29+4 = 1
+    display "before"
+    JX#29+4 = Q#17+4
+    TI(JX#29+4)#13+4 = Q#17+4
+    IX#25+4 = JX#29+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM stl
+PROGRAM STL()  (31 bytes of data)
+0:
+    JX#27+4 = 2
+    Q#15+4 = JX#27+4
+    JX#27+4 = 1
+    display "before"
+    JX#27+4 = Q#15+4
+    TI(JX#27+4)#11+4 = Q#15+4
+    IX#23+4 = JX#27+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC stl
+PROGRAM STL()  (33 bytes of data)
+0:
+    JX#29+4 = 2
+    Q#17+4 = JX#29+4
+    JX#29+4 = 1
+    display "before"
+    JX#29+4 = Q#17+4
+    TI(JX#29+4)#13+4 = Q#17+4
+    IX#25+4 = JX#29+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF stm
+PROGRAM STM()  (34 bytes of data)
+0:
+    JX#30+4 = 1
+    Q#17+4 = JX#30+4
+    JX#30+4 = 2
+    JX#30+4 = Q#17+4
+    TI(JX#30+4)#13+4 = Q#17+4
+    IX#26+4 = TI(1)#13+4
+    N#25+1 = IX#26+4
+    display N#25+1
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM stm
+PROGRAM STM()  (32 bytes of data)
+0:
+    JX#28+4 = 1
+    Q#15+4 = JX#28+4
+    JX#28+4 = 2
+    JX#28+4 = Q#15+4
+    TI(JX#28+4)#11+4 = Q#15+4
+    IX#24+4 = TI(1)#11+4
+    N#23+1 = IX#24+4
+    display N#23+1
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC stm
+PROGRAM STM()  (34 bytes of data)
+0:
+    JX#30+4 = 1
+    Q#17+4 = JX#30+4
+    JX#30+4 = 2
+    JX#30+4 = Q#17+4
+    TI(JX#30+4)#13+4 = Q#17+4
+    IX#26+4 = TI(1)#13+4
+    N#25+1 = IX#26+4
+    display N#25+1
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF stx
+PROGRAM STX()  (29 bytes of data)
+0:
+    IX#25+4 = 3
+    IA#13+4 = IX#25+4
+    IB#16+4 = IA#13+4
+    IX#25+4 = IB#16+4
+    if IX#25+4 = 3 go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    display "no"
+    go to 2
+5:
+    go to 1
+@@@ IBM stx
+PROGRAM STX()  (27 bytes of data)
+0:
+    IX#23+4 = 3
+    IA#11+4 = IX#23+4
+    IB#14+4 = IA#11+4
+    IX#23+4 = IB#14+4
+    if IX#23+4 = 3 go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    display "no"
+    go to 2
+5:
+    go to 1
+@@@ GC stx
+PROGRAM STX()  (29 bytes of data)
+0:
+    IX#25+4 = 3
+    IA#13+4 = IX#25+4
+    IB#16+4 = IA#13+4
+    IX#25+4 = IB#16+4
+    if IX#25+4 = 3 go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    display "no"
+    go to 2
+5:
+    go to 1
+@@@ MF stp
+PROGRAM STP()  (20 bytes of data)
+0:
+    point Q1@12+4 to address of G@4+8
+    call "STQ" (Q1@12+4, Q2@16+4), then 2
+1:
+    leave
+2:
+    if Q2@16+4 = address of G@4+8 go to 4, else 3
+3:
+    call "STQ" (Q1@12+4, Q1@12+4), then 5
+4:
+    display "same"
+    go to 3
+5:
+    display "ran"
+    leave
+6:
+    go to 1
+PROGRAM STQ(PA, PB)  (4 bytes of data)
+0:
+    point PB@p1:0+4 to PA@p0:0+4
+    display "set"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM stp
+PROGRAM STP()  (18 bytes of data)
+0:
+    point Q1@10+4 to address of G@2+8
+    call "STQ" (Q1@10+4, Q2@14+4), then 2
+1:
+    leave
+2:
+    if Q2@14+4 = address of G@2+8 go to 4, else 3
+3:
+    call "STQ" (Q1@10+4, Q1@10+4), then 5
+4:
+    display "same"
+    go to 3
+5:
+    display "ran"
+    leave
+6:
+    go to 1
+PROGRAM STQ(PA, PB)  (2 bytes of data)
+0:
+    point PB@p1:0+4 to PA@p0:0+4
+    display "set"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC stp
+PROGRAM STP()  (28 bytes of data)
+0:
+    point Q1@12+8 to address of G@4+8
+    call "STQ" (Q1@12+8, Q2@20+8), then 2
+1:
+    leave
+2:
+    if Q2@20+8 = address of G@4+8 go to 4, else 3
+3:
+    call "STQ" (Q1@12+8, Q1@12+8), then 5
+4:
+    display "same"
+    go to 3
+5:
+    display "ran"
+    leave
+6:
+    go to 1
+PROGRAM STQ(PA, PB)  (4 bytes of data)
+0:
+    point PB@p1:0+8 to PA@p0:0+8
+    display "set"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF stj
+PROGRAM STJ()  (25 bytes of data)
+0:
+    IX#21+4 = 3
+    I1#13+4 = IX#21+4
+    call "STQ" (I1#13+4, I2#17+4), then 2
+1:
+    leave
+2:
+    IX#21+4 = I2#17+4
+    if IX#21+4 = 3 go to 4, else 3
+3:
+    call "STQ" (I1#13+4, I1#13+4), then 5
+4:
+    display "same"
+    go to 3
+5:
+    display "ran"
+    leave
+6:
+    go to 1
+PROGRAM STQ(PA, PB)  (4 bytes of data)
+0:
+    PB#p1:0+4 = PA#p0:0+4
+    display "set"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM stj
+PROGRAM STJ()  (23 bytes of data)
+0:
+    IX#19+4 = 3
+    I1#11+4 = IX#19+4
+    call "STQ" (I1#11+4, I2#15+4), then 2
+1:
+    leave
+2:
+    IX#19+4 = I2#15+4
+    if IX#19+4 = 3 go to 4, else 3
+3:
+    call "STQ" (I1#11+4, I1#11+4), then 5
+4:
+    display "same"
+    go to 3
+5:
+    display "ran"
+    leave
+6:
+    go to 1
+PROGRAM STQ(PA, PB)  (2 bytes of data)
+0:
+    PB#p1:0+4 = PA#p0:0+4
+    display "set"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC stj
+PROGRAM STJ()  (25 bytes of data)
+0:
+    IX#21+4 = 3
+    I1#13+4 = IX#21+4
+    call "STQ" (I1#13+4, I2#17+4), then 2
+1:
+    leave
+2:
+    IX#21+4 = I2#17+4
+    if IX#21+4 = 3 go to 4, else 3
+3:
+    call "STQ" (I1#13+4, I1#13+4), then 5
+4:
+    display "same"
+    go to 3
+5:
+    display "ran"
+    leave
+6:
+    go to 1
+PROGRAM STQ(PA, PB)  (4 bytes of data)
+0:
+    PB#p1:0+4 = PA#p0:0+4
+    display "set"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF stw
+PROGRAM STW()  (18 bytes of data)
+0:
+    point X2@10+4 to null
+    point X1@5+4 to address of N2@9+5
+    point ADDRESS OF NODE@14+4 to address of N1@4+5
+    display V#b0:0+1
+    point ADDRESS OF NODE@14+4 to NEXT-P@b0:1+4
+    display V#b0:0+1
+    point ADDRESS OF NODE@14+4 to NEXT-P@b0:1+4
+    if address of NODE@b0:0+5 = null go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "end"
+    go to 2
+4:
+    go to 1
+@@@ IBM stw
+PROGRAM STW()  (16 bytes of data)
+0:
+    point X2@8+4 to null
+    point X1@3+4 to address of N2@7+5
+    point ADDRESS OF NODE@12+4 to address of N1@2+5
+    display V#b0:0+1
+    point ADDRESS OF NODE@12+4 to NEXT-P@b0:1+4
+    display V#b0:0+1
+    point ADDRESS OF NODE@12+4 to NEXT-P@b0:1+4
+    if address of NODE@b0:0+5 = null go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "end"
+    go to 2
+4:
+    go to 1
+@@@ GC stw
+PROGRAM STW()  (30 bytes of data)
+0:
+    point X2@14+8 to null
+    point X1@5+8 to address of N2@13+9
+    point ADDRESS OF NODE@22+8 to address of N1@4+9
+    display V#b0:0+1
+    point ADDRESS OF NODE@22+8 to NEXT-P@b0:1+8
+    display V#b0:0+1
+    point ADDRESS OF NODE@22+8 to NEXT-P@b0:1+8
+    if address of NODE@b0:0+9 = null go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "end"
+    go to 2
+4:
+    go to 1
+@@@ MF stg
+PROGRAM STG()  (20 bytes of data)
+0:
+    point Q1@12+4 to address of G@4+8
+    call "STH" (Q1@12+4), then 2
+1:
+    leave
+2:
+    display L@b0:0+8
+    leave
+3:
+    go to 1
+PROGRAM STH(P)  (4 bytes of data)
+0:
+    point ADDRESS OF L@o1:16+4 to P@p0:0+4
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM stg
+PROGRAM STG()  (18 bytes of data)
+0:
+    point Q1@10+4 to address of G@2+8
+    call "STH" (Q1@10+4), then 2
+1:
+    leave
+2:
+    display L@b0:0+8
+    leave
+3:
+    go to 1
+PROGRAM STH(P)  (0 bytes of data)
+0:
+    point ADDRESS OF L@o1:14+4 to P@p0:0+4
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC stg
+/home/ubuntu/src/design/probes/shared-storage/stg.cbl:20:27: not supported: setting the address of L, which is in another program, as cobc cannot compile it
+@@@ MF ste
+PROGRAM STE()  (8 bytes of data)
+0:
+    point P1@4+4 to program "STF"
+    point P2@4+4 to P1@4+4
+    call P2@4+4 (), then 2
+1:
+    leave
+2:
+    leave
+3:
+    go to 1
+PROGRAM STF()  (4 bytes of data)
+0:
+    display "called"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM ste
+PROGRAM STE()  (10 bytes of data)
+0:
+    point P1@2+8 to program "STF"
+    point P2@2+8 to P1@2+8
+    call P2@2+8 (), then 2
+1:
+    leave
+2:
+    leave
+3:
+    go to 1
+PROGRAM STF()  (2 bytes of data)
+0:
+    display "called"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC ste
+PROGRAM STE()  (12 bytes of data)
+0:
+    point P1@4+8 to program "STF"
+    point P2@4+8 to P1@4+8
+    call P2@4+8 (), then 2
+1:
+    leave
+2:
+    leave
+3:
+    go to 1
+PROGRAM STF()  (4 bytes of data)
+0:
+    display "called"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF stn
+PROGRAM STN()  (8 bytes of data)
+0:
+    NM@4+3 := "STF"
+    point P1@4+4 to program NM@4+3
+    call P1@4+4 (), then 2
+1:
+    leave
+2:
+    leave
+3:
+    go to 1
+PROGRAM STF()  (4 bytes of data)
+0:
+    display "called"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM stn
+PROGRAM STN()  (10 bytes of data)
+0:
+    NM@2+3 := "STF"
+    point P1@2+8 to program NM@2+3
+    call P1@2+8 (), then 2
+1:
+    leave
+2:
+    leave
+3:
+    go to 1
+PROGRAM STF()  (2 bytes of data)
+0:
+    display "called"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC stn
+PROGRAM STN()  (12 bytes of data)
+0:
+    NM@4+3 := "STF"
+    point P1@4+8 to program NM@4+3
+    call P1@4+8 (), then 2
+1:
+    leave
+2:
+    leave
+3:
+    go to 1
+PROGRAM STF()  (4 bytes of data)
+0:
+    display "called"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF sto
+PROGRAM STO()  (12 bytes of data)
+0:
+    set object O1@4+4 to null
+    set object O1@4+4 to O1@4+4
+    set object O3@8+4 to O1@4+4
+    display "own"
+    set object O2@4+4 to O1@4+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM sto
+PROGRAM STO()  (10 bytes of data)
+0:
+    set object O1@2+4 to null
+    set object O1@2+4 to O1@2+4
+    set object O3@6+4 to O1@2+4
+    display "own"
+    set object O2@2+4 to O1@2+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC sto
+/home/ubuntu/src/design/probes/shared-storage/sto.cbl:5:8: not supported: classes, methods and INVOKE, as the compiler does not have them
+/home/ubuntu/src/design/probes/shared-storage/sto.cbl:7:8: not supported: classes, methods and INVOKE, as the compiler does not have them
+/home/ubuntu/src/design/probes/shared-storage/sto.cbl:6:8: not supported: classes, methods and INVOKE, as the compiler does not have them
+@@@ MF stv
+PROGRAM STV()  (24 bytes of data)
+0:
+    IX#20+4 = 1
+    IX#20+4 = (IX#20+4 +[10.0] 1)
+    IX#20+4 = (IX#20+4 +[10.0] N#18+1)
+    IX#20+4 = (IX#20+4 -[10.0] 1)
+    IX#20+4 = IX#20+4
+    I1#14+4 = IX#20+4
+    I1#14+4 = I1#14+4
+    IX#20+4 = I1#14+4
+    S-YES@13+1 := "Y"
+    M#19+1 = IX#20+4
+    display S@13+1, M#19+1
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM stv
+PROGRAM STV()  (22 bytes of data)
+0:
+    IX#18+4 = 1
+    IX#18+4 = (IX#18+4 +[11.0] 1)
+    IX#18+4 = (IX#18+4 +[11.0] N#16+1)
+    IX#18+4 = (IX#18+4 -[11.0] 1)
+    IX#18+4 = IX#18+4
+    I1#12+4 = IX#18+4
+    I1#12+4 = I1#12+4
+    IX#18+4 = I1#12+4
+    S-YES@11+1 := "Y"
+    M#17+1 = IX#18+4
+    display S@11+1, M#17+1
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC stv
+PROGRAM STV()  (24 bytes of data)
+0:
+    IX#20+4 = 1
+    IX#20+4 = (IX#20+4 +[10.0] 1)
+    IX#20+4 = (IX#20+4 +[10.0] N#18+1)
+    IX#20+4 = (IX#20+4 -[10.0] 1)
+    IX#20+4 = IX#20+4
+    I1#14+4 = IX#20+4
+    I1#14+4 = I1#14+4
+    IX#20+4 = I1#14+4
+    S-YES@13+1 := "Y"
+    M#19+1 = IX#20+4
+    display S@13+1, M#19+1
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF st2
+PROGRAM ST2()  (34 bytes of data)
+0:
+    point Q1@12+4 to address of G@4+8
+    point Q2@16+4 Q3@16+4 to Q1@12+4
+    point QE(1)@20+4 to Q2@16+4
+    point QE(2)@20+4 to QE(1)@20+4
+    point QE(I#32+1)@20+4 to QE(J#33+1)@20+4
+    point QE(J#33+1)@20+4 to QE(J#33+1)@20+4
+    if (QE(2)@20+4 = address of G@4+8 and Q3@16+4 = Q1@12+4) go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    go to 1
+@@@ IBM st2
+PROGRAM ST2()  (32 bytes of data)
+0:
+    point Q1@10+4 to address of G@2+8
+    point Q2@14+4 Q3@14+4 to Q1@10+4
+    point QE(1)@18+4 to Q2@14+4
+    point QE(2)@18+4 to QE(1)@18+4
+    point QE(I#30+1)@18+4 to QE(J#31+1)@18+4
+    point QE(J#31+1)@18+4 to QE(J#31+1)@18+4
+    if (QE(2)@18+4 = address of G@2+8 and Q3@14+4 = Q1@10+4) go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    go to 1
+@@@ GC st2
+PROGRAM ST2()  (54 bytes of data)
+0:
+    point Q1@12+8 to address of G@4+8
+    point Q2@20+8 Q3@20+8 to Q1@12+8
+    point QE(1)@28+8 to Q2@20+8
+    point QE(2)@28+8 to QE(1)@28+8
+    point QE(I#52+1)@28+8 to QE(J#53+1)@28+8
+    point QE(J#53+1)@28+8 to QE(J#53+1)@28+8
+    if (QE(2)@28+8 = address of G@4+8 and Q3@20+8 = Q1@12+8) go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    go to 1
+@@@ MF stb
+PROGRAM STB()  (28 bytes of data)
+0:
+    point QE(1)@12+4 to address of G@4+8
+    point QE(2)@12+4 to address of G@4+8
+    JX#24+4 = 1
+    N#16+4 := 1
+    display "before"
+    JX#24+4 = (JX#24+4 +[11.0] N#16+4)
+    point QE(JX#24+4)@12+4 by N#16+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM stb
+/home/ubuntu/src/design/probes/shared-storage/stb.cbl:1:8: not supported: the option NOP64, as the compiler has no SET directive
+/home/ubuntu/src/design/probes/shared-storage/stb.cbl:19:12: QE is a pointer, and they cannot go up or down
+@@@ GC stb
+PROGRAM STB()  (40 bytes of data)
+0:
+    point QE(1)@12+8 to address of G@4+8
+    point QE(2)@12+8 to address of G@4+8
+    JX#36+4 = 1
+    N#16+4 := 1
+    display "before"
+    JX#36+4 = (JX#36+4 +[11.0] N#16+4)
+    point QE(JX#36+4)@12+8 by N#16+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF str
+PROGRAM STR()  (20 bytes of data)
+0:
+    point Q1@12+4 to address of G@4+8
+    point ADDRESS OF NODE@16+4 to address of G@4+8
+    display "before"
+    point ADDRESS OF NODE@16+4 to null
+    point B@b0:0+4 to A@b0:0+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM str
+PROGRAM STR()  (18 bytes of data)
+0:
+    point Q1@10+4 to address of G@2+8
+    point ADDRESS OF NODE@14+4 to address of G@2+8
+    display "before"
+    point ADDRESS OF NODE@14+4 to null
+    point B@b0:0+4 to A@b0:0+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC str
+PROGRAM STR()  (28 bytes of data)
+0:
+    point Q1@12+8 to address of G@4+8
+    point ADDRESS OF NODE@20+8 to address of G@4+8
+    display "before"
+    point ADDRESS OF NODE@20+8 to null
+    point B@b0:0+8 to A@b0:0+8
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF stu
+PROGRAM STU()  (33 bytes of data)
+0:
+    IX#29+4 = 3
+    IA#13+4 = IX#29+4
+    IB#15+4 = IA#13+4
+    IC#25+4 = IA#13+4
+    IX#29+4 = IC#25+4
+    if IX#29+4 = 3 go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    display "no"
+    go to 2
+5:
+    go to 1
+@@@ IBM stu
+PROGRAM STU()  (31 bytes of data)
+0:
+    IX#27+4 = 3
+    IA#11+4 = IX#27+4
+    IB#13+4 = IA#11+4
+    IC#23+4 = IA#11+4
+    IX#27+4 = IC#23+4
+    if IX#27+4 = 3 go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    display "no"
+    go to 2
+5:
+    go to 1
+@@@ GC stu
+PROGRAM STU()  (33 bytes of data)
+0:
+    IX#29+4 = 3
+    IA#13+4 = IX#29+4
+    IB#15+4 = IA#13+4
+    IC#25+4 = IA#13+4
+    IX#29+4 = IC#25+4
+    if IX#29+4 = 3 go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "same"
+    go to 2
+4:
+    display "no"
+    go to 2
+5:
+    go to 1
+@@@ MF sty
+PROGRAM STY()  (21 bytes of data)
+0:
+    IX#17+4 = 3
+    FIRST-ONE#13+4 = IX#17+4
+    call "STZ" (FIRST-ONE#13+4), then 2
+1:
+    leave
+2:
+    leave
+3:
+    go to 1
+PROGRAM STZ(GIVEN)  (10 bytes of data)
+0:
+    value = 1; DEPTH#8+1 = (DEPTH#8+1 +[2.0] value)
+    KEPT#4+4 = GIVEN#p0:0+4
+    display DEPTH#8+1
+    if DEPTH#8+1 = 1 go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    call "STZ" (KEPT#4+4), then 4
+4:
+    go to 2
+5:
+    go to 1
+@@@ IBM sty
+PROGRAM STY()  (19 bytes of data)
+0:
+    IX#15+4 = 3
+    FIRST-ONE#11+4 = IX#15+4
+    call "STZ" (FIRST-ONE#11+4), then 2
+1:
+    leave
+2:
+    leave
+3:
+    go to 1
+PROGRAM STZ(GIVEN)  (8 bytes of data)
+0:
+    value = 1; DEPTH#6+1 = (DEPTH#6+1 +[2.0] value)
+    KEPT#2+4 = GIVEN#p0:0+4
+    display DEPTH#6+1
+    if DEPTH#6+1 = 1 go to 3, else 2
+1:
+    leave
+2:
+    leave
+3:
+    call "STZ" (KEPT#2+4), then 4
+4:
+    go to 2
+5:
+    go to 1
+@@@ GC sty
+/home/ubuntu/src/design/probes/shared-storage/sty.cbl:14:8: not supported: STZ is RECURSIVE
+@@@ MF stt
+PROGRAM STT()  (34 bytes of data)
+0:
+    JX#30+4 = 3
+    TI(1)#13+4 = JX#30+4
+    JX#30+4 = 2
+    TI(3)#13+4 = JX#30+4
+    JX#30+4 = 1
+    JX#30+4 = TI(JX#30+4)#13+4
+    IX#26+4 = TI(JX#30+4)#13+4
+    N#25+1 = IX#26+4
+    display N#25+1
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM stt
+PROGRAM STT()  (32 bytes of data)
+0:
+    JX#28+4 = 3
+    TI(1)#11+4 = JX#28+4
+    JX#28+4 = 2
+    TI(3)#11+4 = JX#28+4
+    JX#28+4 = 1
+    JX#28+4 = TI(JX#28+4)#11+4
+    IX#24+4 = TI(JX#28+4)#11+4
+    N#23+1 = IX#24+4
+    display N#23+1
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC stt
+PROGRAM STT()  (34 bytes of data)
+0:
+    JX#30+4 = 3
+    TI(1)#13+4 = JX#30+4
+    JX#30+4 = 2
+    TI(3)#13+4 = JX#30+4
+    JX#30+4 = 1
+    JX#30+4 = TI(JX#30+4)#13+4
+    IX#26+4 = TI(JX#30+4)#13+4
+    N#25+1 = IX#26+4
+    display N#25+1
+    leave
+1:
+    leave
+2:
+    go to 1
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+@@@ MF stc
+PROGRAM STC()  (16 bytes of data)
+0:
+    point Q2@8+4 to null
+    K#4+2 := 1
+    display "before"
+    point Q1@4+4 QE((K#4+2 +[6.0] 1))@8+4 to Q2@8+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM stc
+PROGRAM STC()  (14 bytes of data)
+0:
+    point Q2@6+4 to null
+    K#2+2 := 1
+    display "before"
+    point Q1@2+4 QE((K#2+2 +[6.0] 1))@6+4 to Q2@6+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC stc
+PROGRAM STC()  (28 bytes of data)
+0:
+    point Q2@12+8 to null
+    K#4+2 := 1
+    display "before"
+    point Q1@4+8 QE((K#4+2 +[6.0] 1))@12+8 to Q2@12+8
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF sta
+PROGRAM STA()  (16 bytes of data)
+0:
+    point Q2@12+4 to null
+    K#4+2 := 1
+    display "before"
+    point Q1@4+4 QE((K#4+2 +[6.0] 1))@8+4 to Q2@12+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM sta
+PROGRAM STA()  (14 bytes of data)
+0:
+    point Q2@10+4 to null
+    K#2+2 := 1
+    display "before"
+    point Q1@2+4 QE((K#2+2 +[6.0] 1))@6+4 to Q2@10+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC sta
+PROGRAM STA()  (28 bytes of data)
+0:
+    point Q2@20+8 to null
+    K#4+2 := 1
+    display "before"
+    point Q1@4+8 QE((K#4+2 +[6.0] 1))@12+8 to Q2@20+8
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF sod
+PROGRAM SOD()  (16 bytes of data)
+0:
+    set object Q2@8+4 to null
+    K#4+2 := 1
+    display "before"
+    set object Q1@4+4 to Q2@8+4
+    set object QE((K#4+2 +[6.0] 1))@8+4 to Q2@8+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM sod
+PROGRAM SOD()  (14 bytes of data)
+0:
+    set object Q2@6+4 to null
+    K#2+2 := 1
+    display "before"
+    set object Q1@2+4 to Q2@6+4
+    set object QE((K#2+2 +[6.0] 1))@6+4 to Q2@6+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC sod
+@@@ MF st2
+PROGRAM ST2()  (34 bytes of data)
+0:
+    point Q1@12+4 to address of G@4+8
+    point Q2@16+4 Q3@16+4 to Q1@12+4
+    point QE(1)@20+4 to Q2@16+4
+    point QE(2)@20+4 to QE(1)@20+4
+    point QE(I#32+1)@20+4 to QE(J#33+1)@20+4
+    point QE(J#33+1)@20+4 to QE(J#33+1)@20+4
+    if (QE(2)@20+4 = address of G@4+8 and Q3@16+4 = Q1@12+4) go to 3, else 2
+1:
+    leave
+2:
+    I#32+1 := 2
+    point QE(I#32+1)@20+4 to QE(J#33+1)@20+4
+    point Q1@12+4 to address of Q1@12+4
+    if Q1@12+4 = address of Q1@12+4 go to 5, else 4
+3:
+    display "same"
+    go to 2
+4:
+    leave
+5:
+    display "itself"
+    go to 4
+6:
+    go to 1
+@@@ IBM st2
+PROGRAM ST2()  (32 bytes of data)
+0:
+    point Q1@10+4 to address of G@2+8
+    point Q2@14+4 Q3@14+4 to Q1@10+4
+    point QE(1)@18+4 to Q2@14+4
+    point QE(2)@18+4 to QE(1)@18+4
+    point QE(I#30+1)@18+4 to QE(J#31+1)@18+4
+    point QE(J#31+1)@18+4 to QE(J#31+1)@18+4
+    if (QE(2)@18+4 = address of G@2+8 and Q3@14+4 = Q1@10+4) go to 3, else 2
+1:
+    leave
+2:
+    I#30+1 := 2
+    point QE(I#30+1)@18+4 to QE(J#31+1)@18+4
+    point Q1@10+4 to address of Q1@10+4
+    if Q1@10+4 = address of Q1@10+4 go to 5, else 4
+3:
+    display "same"
+    go to 2
+4:
+    leave
+5:
+    display "itself"
+    go to 4
+6:
+    go to 1
+@@@ GC st2
+PROGRAM ST2()  (54 bytes of data)
+0:
+    point Q1@12+8 to address of G@4+8
+    point Q2@20+8 Q3@20+8 to Q1@12+8
+    point QE(1)@28+8 to Q2@20+8
+    point QE(2)@28+8 to QE(1)@28+8
+    point QE(I#52+1)@28+8 to QE(J#53+1)@28+8
+    point QE(J#53+1)@28+8 to QE(J#53+1)@28+8
+    if (QE(2)@28+8 = address of G@4+8 and Q3@20+8 = Q1@12+8) go to 3, else 2
+1:
+    leave
+2:
+    I#52+1 := 2
+    point QE(I#52+1)@28+8 to QE(J#53+1)@28+8
+    point Q1@12+8 to address of Q1@12+8
+    if Q1@12+8 = address of Q1@12+8 go to 5, else 4
+3:
+    display "same"
+    go to 2
+4:
+    leave
+5:
+    display "itself"
+    go to 4
+6:
+    go to 1
+@@@ MF svn
+PROGRAM SVN()  (18 bytes of data)
+0:
+    point Q2@5+4 to address of R@4+5
+    point X0@10+4 to null
+    point ADDRESS OF NODE@14+4 to address of R0@9+5
+    display "before"
+    point ADDRESS OF NODE@14+4 NEXT-P@b0:1+4 to Q2@5+4
+    if X0@10+4 = null go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "null"
+    go to 2
+4:
+    display "set"
+    go to 2
+5:
+    go to 1
+@@@ MF svo
+PROGRAM SVO()  (18 bytes of data)
+0:
+    point Q2@5+4 to address of R0@9+5
+    point X0@10+4 to null
+    point ADDRESS OF NODE@14+4 to address of R@4+5
+    display "before"
+    point ADDRESS OF NODE@14+4 NEXT-P@b0:1+4 to Q2@5+4
+    if X0@10+4 = null go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "null"
+    go to 2
+4:
+    display "set"
+    go to 2
+5:
+    go to 1
+@@@ IBM svn
+PROGRAM SVN()  (16 bytes of data)
+0:
+    point Q2@3+4 to address of R@2+5
+    point X0@8+4 to null
+    point ADDRESS OF NODE@12+4 to address of R0@7+5
+    display "before"
+    point ADDRESS OF NODE@12+4 NEXT-P@b0:1+4 to Q2@3+4
+    if X0@8+4 = null go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "null"
+    go to 2
+4:
+    display "set"
+    go to 2
+5:
+    go to 1
+@@@ IBM svo
+PROGRAM SVO()  (16 bytes of data)
+0:
+    point Q2@3+4 to address of R0@7+5
+    point X0@8+4 to null
+    point ADDRESS OF NODE@12+4 to address of R@2+5
+    display "before"
+    point ADDRESS OF NODE@12+4 NEXT-P@b0:1+4 to Q2@3+4
+    if X0@8+4 = null go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "null"
+    go to 2
+4:
+    display "set"
+    go to 2
+5:
+    go to 1
+@@@ GC svn
+PROGRAM SVN()  (30 bytes of data)
+0:
+    point Q2@5+8 to address of R@4+9
+    point X0@14+8 to null
+    point ADDRESS OF NODE@22+8 to address of R0@13+9
+    display "before"
+    point ADDRESS OF NODE@22+8 NEXT-P@b0:1+8 to Q2@5+8
+    if X0@14+8 = null go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "null"
+    go to 2
+4:
+    display "set"
+    go to 2
+5:
+    go to 1
+@@@ GC svo
+PROGRAM SVO()  (30 bytes of data)
+0:
+    point Q2@5+8 to address of R0@13+9
+    point X0@14+8 to null
+    point ADDRESS OF NODE@22+8 to address of R@4+9
+    display "before"
+    point ADDRESS OF NODE@22+8 NEXT-P@b0:1+8 to Q2@5+8
+    if X0@14+8 = null go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "null"
+    go to 2
+4:
+    display "set"
+    go to 2
+5:
+    go to 1
+@@@ MF st2
+PROGRAM ST2()  (34 bytes of data)
+0:
+    point Q1@12+4 to address of G@4+8
+    point Q2@16+4 Q3@16+4 to Q1@12+4
+    point QE(1)@20+4 to Q2@16+4
+    point QE(2)@20+4 to QE(1)@20+4
+    point QE(I#32+1)@20+4 to QE(J#33+1)@20+4
+    point QE(J#33+1)@20+4 to QE(J#33+1)@20+4
+    if (QE(2)@20+4 = address of G@4+8 and Q3@16+4 = Q1@12+4) go to 3, else 2
+1:
+    leave
+2:
+    I#32+1 := 2
+    point QE(I#32+1)@20+4 to QE(J#33+1)@20+4
+    point Q3@16+4 to address of Q2@16+4
+    if Q3@16+4 = address of Q2@16+4 go to 5, else 4
+3:
+    display "same"
+    go to 2
+4:
+    leave
+5:
+    display "itself"
+    go to 4
+6:
+    go to 1
+@@@ IBM st2
+PROGRAM ST2()  (32 bytes of data)
+0:
+    point Q1@10+4 to address of G@2+8
+    point Q2@14+4 Q3@14+4 to Q1@10+4
+    point QE(1)@18+4 to Q2@14+4
+    point QE(2)@18+4 to QE(1)@18+4
+    point QE(I#30+1)@18+4 to QE(J#31+1)@18+4
+    point QE(J#31+1)@18+4 to QE(J#31+1)@18+4
+    if (QE(2)@18+4 = address of G@2+8 and Q3@14+4 = Q1@10+4) go to 3, else 2
+1:
+    leave
+2:
+    I#30+1 := 2
+    point QE(I#30+1)@18+4 to QE(J#31+1)@18+4
+    point Q3@14+4 to address of Q2@14+4
+    if Q3@14+4 = address of Q2@14+4 go to 5, else 4
+3:
+    display "same"
+    go to 2
+4:
+    leave
+5:
+    display "itself"
+    go to 4
+6:
+    go to 1
+@@@ GC st2
+PROGRAM ST2()  (54 bytes of data)
+0:
+    point Q1@12+8 to address of G@4+8
+    point Q2@20+8 Q3@20+8 to Q1@12+8
+    point QE(1)@28+8 to Q2@20+8
+    point QE(2)@28+8 to QE(1)@28+8
+    point QE(I#52+1)@28+8 to QE(J#53+1)@28+8
+    point QE(J#53+1)@28+8 to QE(J#53+1)@28+8
+    if (QE(2)@28+8 = address of G@4+8 and Q3@20+8 = Q1@12+8) go to 3, else 2
+1:
+    leave
+2:
+    I#52+1 := 2
+    point QE(I#52+1)@28+8 to QE(J#53+1)@28+8
+    point Q3@20+8 to address of Q2@20+8
+    if Q3@20+8 = address of Q2@20+8 go to 5, else 4
+3:
+    display "same"
+    go to 2
+4:
+    leave
+5:
+    display "itself"
+    go to 4
+6:
+    go to 1
+    Finished `dev` profile [optimized] target(s) in 14.09s
+@@@ MF stq
+PROGRAM STQ()  (8 bytes of data)
+0:
+    NM@4+3 := "STQ"
+    point P1@4+4 to outermost program NM@4+3
+    if P1@4+4 = null go to 3, else 4
+1:
+    leave
+2:
+    leave
+3:
+    display "none"
+    go to 2
+4:
+    display "found"
+    go to 2
+5:
+    go to 1
+@@@ IBM stq
+@@@ GC stq
+@@@ MF stz
+PROGRAM STZ()  (24 bytes of data)
+0:
+    point Q1@12+4 to address of G@4+8
+    point Q1@12+4 by K#16+4
+    point Q2@12+4 by K#16+4
+    point ADDRESS OF L@20+4 to Q1@12+4
+    display "[", L@b0:0+6, "]"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM stz
+@@@ GC stz
+PROGRAM STZ()  (32 bytes of data)
+0:
+    point Q1@12+8 to address of G@4+8
+    point Q1@12+8 by K#20+4
+    point Q2@12+8 by K#20+4
+    point ADDRESS OF L@24+8 to Q1@12+8
+    display "[", L@b0:0+6, "]"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF guide-set
+PROGRAM TWO-NAMES()  (20 bytes of data)
+0:
+    point WHERE-IT-IS@12+4 to address of BUFFER-1@4+8
+    point WHERE-TO-GO@12+4 to WHERE-IT-IS@12+4
+    point ADDRESS OF SEEN@16+4 to WHERE-TO-GO@12+4
+    display SEEN@b0:0+8
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM guide-set
+PROGRAM TWO0NAME()  (18 bytes of data)
+0:
+    point WHERE-IT-IS@10+4 to address of BUFFER-1@2+8
+    point WHERE-TO-GO@10+4 to WHERE-IT-IS@10+4
+    point ADDRESS OF SEEN@14+4 to WHERE-TO-GO@10+4
+    display SEEN@b0:0+8
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC guide-set
+PROGRAM TWO-NAMES()  (28 bytes of data)
+0:
+    point WHERE-IT-IS@12+8 to address of BUFFER-1@4+8
+    point WHERE-TO-GO@12+8 to WHERE-IT-IS@12+8
+    point ADDRESS OF SEEN@20+8 to WHERE-TO-GO@12+8
+    display SEEN@b0:0+8
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF guide-set-remedy
+PROGRAM TWO-NAMES()  (24 bytes of data)
+0:
+    point WHERE-IT-IS@12+4 to address of BUFFER-1@4+8
+    point WHERE-TO-GO@16+4 to WHERE-IT-IS@12+4
+    point ADDRESS OF SEEN@20+4 to WHERE-TO-GO@16+4
+    display SEEN@b0:0+8
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM guide-set-remedy
+PROGRAM TWO0NAME()  (22 bytes of data)
+0:
+    point WHERE-IT-IS@10+4 to address of BUFFER-1@2+8
+    point WHERE-TO-GO@14+4 to WHERE-IT-IS@10+4
+    point ADDRESS OF SEEN@18+4 to WHERE-TO-GO@14+4
+    display SEEN@b0:0+8
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ GC guide-set-remedy
+PROGRAM TWO-NAMES()  (36 bytes of data)
+0:
+    point WHERE-IT-IS@12+8 to address of BUFFER-1@4+8
+    point WHERE-TO-GO@20+8 to WHERE-IT-IS@12+8
+    point ADDRESS OF SEEN@28+8 to WHERE-TO-GO@20+8
+    display SEEN@b0:0+8
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF sqa
+PROGRAM SQA()  (34 bytes of data)
+0:
+    JX#30+4 = 2
+    TI(1)#13+4 = JX#30+4
+    JX#30+4 = 3
+    Q#17+4 = JX#30+4
+    JX#30+4 = 1
+    display "before"
+    JX#30+4 = TI(JX#30+4)#13+4
+    Q#17+4 = TI(JX#30+4)#13+4
+    IX#26+4 = Q#17+4
+    N#25+1 = IX#26+4
+    display N#25+1
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM sqa
+PROGRAM SQA()  (32 bytes of data)
+0:
+    JX#28+4 = 2
+    TI(1)#11+4 = JX#28+4
+    JX#28+4 = 3
+    Q#15+4 = JX#28+4
+    JX#28+4 = 1
+    display "before"
+    JX#28+4 = TI(JX#28+4)#11+4
+    Q#15+4 = TI(JX#28+4)#11+4
+    IX#24+4 = Q#15+4
+    N#23+1 = IX#24+4
+    display N#23+1
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF sqb
+PROGRAM SQB()  (34 bytes of data)
+0:
+    JX#30+4 = 2
+    TI(1)#13+4 = JX#30+4
+    JX#30+4 = 3
+    Q#17+4 = JX#30+4
+    JX#30+4 = 2
+    display "before"
+    JX#30+4 = TI(JX#30+4)#13+4
+    Q#17+4 = TI(JX#30+4)#13+4
+    IX#26+4 = Q#17+4
+    N#25+1 = IX#26+4
+    display N#25+1
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM sqb
+PROGRAM SQB()  (32 bytes of data)
+0:
+    JX#28+4 = 2
+    TI(1)#11+4 = JX#28+4
+    JX#28+4 = 3
+    Q#15+4 = JX#28+4
+    JX#28+4 = 2
+    display "before"
+    JX#28+4 = TI(JX#28+4)#11+4
+    Q#15+4 = TI(JX#28+4)#11+4
+    IX#24+4 = Q#15+4
+    N#23+1 = IX#24+4
+    display N#23+1
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF sdk
+PROGRAM SDK()  (28 bytes of data)
+0:
+    point QE(1)@16+4 QE(2)@16+4 to address of G@4+8
+    point Q2@24+4 to null
+    K#12+2 := 1
+    point Q1@12+4 QE((K#12+2 +[6.0] 1))@16+4 to Q2@24+4
+    if QE(1)@16+4 = null go to 3, else 2
+1:
+    leave
+2:
+    if QE(2)@16+4 = null go to 5, else 4
+3:
+    display "first"
+    go to 2
+4:
+    leave
+5:
+    display "second"
+    go to 4
+6:
+    go to 1
+@@@ IBM sdk
+PROGRAM SDK()  (26 bytes of data)
+0:
+    point QE(1)@14+4 QE(2)@14+4 to address of G@2+8
+    point Q2@22+4 to null
+    K#10+2 := 1
+    point Q1@10+4 QE((K#10+2 +[6.0] 1))@14+4 to Q2@22+4
+    if QE(1)@14+4 = null go to 3, else 2
+1:
+    leave
+2:
+    if QE(2)@14+4 = null go to 5, else 4
+3:
+    display "first"
+    go to 2
+4:
+    leave
+5:
+    display "second"
+    go to 4
+6:
+    go to 1
+@@@ MF soe
+PROGRAM SOE()  (16 bytes of data)
+0:
+    set object Q2@12+4 to null
+    K#4+2 := 1
+    display "before"
+    set object Q1@4+4 to Q2@12+4
+    set object QE((K#4+2 +[6.0] 1))@8+4 to Q2@12+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM soe
+PROGRAM SOE()  (14 bytes of data)
+0:
+    set object Q2@10+4 to null
+    K#2+2 := 1
+    display "before"
+    set object Q1@2+4 to Q2@10+4
+    set object QE((K#2+2 +[6.0] 1))@6+4 to Q2@10+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ MF sub
+PROGRAM SUB()  (24 bytes of data)
+0:
+    point Q1@12+4 to address of G@4+8
+    N#16+4 := 1
+    display "before ", K#15+1
+    point Q1@12+4 by N#16+4
+    point QE((K#15+1 +[6.0] 1))@16+4 by N#16+4
+    display "ran"
+    leave
+1:
+    leave
+2:
+    go to 1
+@@@ IBM sub
+@@@ MF svk
+PROGRAM SVK()  (22 bytes of data)
+0:
+    point QE(1)@10+4 QE(2)@10+4 to null
+    point Q@6+4 to address of R2@5+1
+    point ADDRESS OF NODE@18+4 to address of R1@4+1
+    point ADDRESS OF NODE@18+4 QE(K#b0:0+1)@10+4 to Q@6+4
+    if QE(1)@10+4 = Q@6+4 go to 3, else 2
+1:
+    leave
+2:
+    if QE(2)@10+4 = Q@6+4 go to 5, else 4
+3:
+    display "first"
+    go to 2
+4:
+    leave
+5:
+    display "second"
+    go to 4
+6:
+    go to 1
+@@@ IBM svk
+PROGRAM SVK()  (20 bytes of data)
+0:
+    point QE(1)@8+4 QE(2)@8+4 to null
+    point Q@4+4 to address of R2@3+1
+    point ADDRESS OF NODE@16+4 to address of R1@2+1
+    point ADDRESS OF NODE@16+4 QE(K#b0:0+1)@8+4 to Q@4+4
+    if QE(1)@8+4 = Q@4+4 go to 3, else 2
+1:
+    leave
+2:
+    if QE(2)@8+4 = Q@4+4 go to 5, else 4
+3:
+    display "first"
+    go to 2
+4:
+    leave
+5:
+    display "second"
+    go to 4
+6:
+    go to 1
+@@@ MF svq
+PROGRAM SVQ()  (26 bytes of data)
+0:
+    point QE(1)@14+4 QE(2)@14+4 to null
+    point Q@6+4 to address of R2@5+1
+    point ADDRESS OF NODE@22+4 to address of R1@4+1
+    point ADDRESS OF NODE@22+4 Q9@10+4 QE(K#b0:0+1)@14+4 to Q@6+4
+    if QE(1)@14+4 = Q@6+4 go to 3, else 2
+1:
+    leave
+2:
+    if QE(2)@14+4 = Q@6+4 go to 5, else 4
+3:
+    display "first"
+    go to 2
+4:
+    leave
+5:
+    display "second"
+    go to 4
+6:
+    go to 1
+@@@ IBM svq
+PROGRAM SVQ()  (24 bytes of data)
+0:
+    point QE(1)@12+4 QE(2)@12+4 to null
+    point Q@4+4 to address of R2@3+1
+    point ADDRESS OF NODE@20+4 to address of R1@2+1
+    point ADDRESS OF NODE@20+4 Q9@8+4 QE(K#b0:0+1)@12+4 to Q@4+4
+    if QE(1)@12+4 = Q@4+4 go to 3, else 2
+1:
+    leave
+2:
+    if QE(2)@12+4 = Q@4+4 go to 5, else 4
+3:
+    display "first"
+    go to 2
+4:
+    leave
+5:
+    display "second"
+    go to 4
+6:
+    go to 1
+@@@ MF svr
+PROGRAM SVR()  (26 bytes of data)
+0:
+    point QE(1)@14+4 QE(2)@14+4 to null
+    point Q@6+4 to address of R2@5+1
+    point ADDRESS OF NODE@22+4 to address of R1@4+1
+    point Q9@10+4 ADDRESS OF NODE@22+4 QE(K#b0:0+1)@14+4 to Q@6+4
+    if QE(1)@14+4 = Q@6+4 go to 3, else 2
+1:
+    leave
+2:
+    if QE(2)@14+4 = Q@6+4 go to 5, else 4
+3:
+    display "first"
+    go to 2
+4:
+    leave
+5:
+    display "second"
+    go to 4
+6:
+    go to 1
+@@@ IBM svr
+PROGRAM SVR()  (24 bytes of data)
+0:
+    point QE(1)@12+4 QE(2)@12+4 to null
+    point Q@4+4 to address of R2@3+1
+    point ADDRESS OF NODE@20+4 to address of R1@2+1
+    point Q9@8+4 ADDRESS OF NODE@20+4 QE(K#b0:0+1)@12+4 to Q@4+4
+    if QE(1)@12+4 = Q@4+4 go to 3, else 2
+1:
+    leave
+2:
+    if QE(2)@12+4 = Q@4+4 go to 5, else 4
+3:
+    display "first"
+    go to 2
+4:
+    leave
+5:
+    display "second"
+    go to 4
+6:
+    go to 1

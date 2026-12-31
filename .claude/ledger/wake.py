@@ -111,6 +111,16 @@ try:
 except Exception as e:
     print('usage.py:', e)
 
+# The measurement of the test machines has to go on whatever happens to the session of the PM: it was dead for 4 hours on 2026-12-31 and nobody knew.
+try:
+    old = time.time() - os.path.getmtime(os.path.expanduser('~/.cobaltite/pool-load.tsv'))
+except OSError:
+    old = 1e9
+if old > 300:
+    out.append(f"NO-LOAD        pool-load.tsv is {old / 60:.0f} min old: start `setsid nohup bash ~/.cobaltite/pool-watch.sh 45 >> ~/.cobaltite/logs/pool-watch.log 2>&1 &`")
+for l in open(os.path.expanduser('~/.cobaltite/logs/pool-watch.log'), errors='replace').read().splitlines()[-6:] if old < 300 else ():
+    out.append(f"POOL           {l}")
+
 print(f"wake {time.strftime('%Y-%m-%d %H:%M')}: {len(out)} lines (stale after {STALE_MIN} min)")
 for line in out:
     print(line)

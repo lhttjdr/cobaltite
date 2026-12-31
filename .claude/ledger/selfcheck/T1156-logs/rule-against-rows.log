@@ -1,0 +1,945 @@
+T1156 slice 2b (SET): the rule against the rows. Tree: 928382ae63 (main with delivery 306), built in the pool; no product code changed.
+
+== 1. What the programs do today, three ways (run2, run3, run4, run7, run8, run10, n1; raw)
+--- run2.log
+### MF set1 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Set1): same/
+### IBM set1 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Set1): same/
+### MF sei 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Sei): same/
+### IBM sei 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Sei): same/
+### MF seq 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Seq): same/
+### IBM seq 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Seq): same/
+### MF sem 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Sem): same/
+### IBM sem 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Sem): same/
+### MF ses 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Ses): same/
+### IBM ses 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Ses): same/
+### MF sea 
+  run 0: [ABCDEFGH]/
+  compiled 0: [ABCDEFGH]/
+  java 0 (Sea): [ABCDEFGH]/
+### IBM sea 
+  run 0: [ABCDEFGH]/
+  compiled 0: [ABCDEFGH]/
+  java 0 (Sea): [ABCDEFGH]/
+### MF sek 
+  run 0: [BC]/
+  compiled 0: [BC]/
+  java 0 (Sek): [BC]/
+### MF seu 
+  run 1: 
+      ! seu.cbl: error: seu.cbl: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual C
+      ! Could not parse seu.cbl
+  compile refused 1
+      ! seu.cbl: error: seu.cbl: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual C
+      ! Could not parse seu.cbl
+  java refused 1
+      ! seu.cbl: error: seu.cbl: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual C
+      ! Could not parse seu.cbl
+### MF sli 
+  run 0: 1/2/3/
+  compiled 0: 1/2/3/
+  java 0 (Sli): 1/2/3/
+### IBM sli 
+  run 0: 1/2/3/
+  compiled 0: 1/2/3/
+  java 0 (Sli): 1/2/3/
+### MF stl 
+  run 0: before/ran/
+  compiled 0: before/ran/
+  java 0 (Stl): before/ran/
+### IBM stl 
+  run 0: before/ran/
+  compiled 0: before/ran/
+  java 0 (Stl): before/ran/
+### MF stm 
+  run 0: 1/
+  compiled 0: 1/
+  java 0 (Stm): 1/
+### IBM stm 
+  run 0: 1/
+  compiled 0: 1/
+  java 0 (Stm): 1/
+### MF stx 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Stx): same/
+### IBM stx 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Stx): same/
+### MF stp 
+  run 0: set/same/set/ran/
+  compiled 0: set/same/set/ran/
+  java 0 (Stp): set/same/set/ran/
+### IBM stp 
+  run 0: set/same/set/ran/
+  compiled 0: set/same/set/ran/
+  java 0 (Stp): set/same/set/ran/
+### MF stj 
+  run 0: set/same/set/ran/
+  compiled 0: set/same/set/ran/
+  java 0 (Stj): set/same/set/ran/
+### IBM stj 
+  run 0: set/same/set/ran/
+  compiled 0: set/same/set/ran/
+  java 0 (Stj): set/same/set/ran/
+### MF stw 
+  run 0: 1/2/end/
+  compiled 0: 1/2/end/
+  java 0 (Stw): 1/2/end/
+### IBM stw 
+  run 0: 1/2/end/
+  compiled 0: 1/2/end/
+  java 0 (Stw): 1/2/end/
+### MF stg 
+  run 0: ABCDEFGH/
+  compiled 0: ABCDEFGH/
+  java refused 1
+      ! stg.cbl:20:12: not supported in Java: SET of ADDRESS OF L
+### IBM stg 
+  run 0: ABCDEFGH/
+  compiled 0: ABCDEFGH/
+  java refused 1
+      ! stg.cbl:20:12: not supported in Java: SET of ADDRESS OF L
+### MF ste 
+  run 0: called/
+  compiled 0: called/
+  java 0 (Ste): called/
+### IBM ste 
+  run 0: called/
+  compiled 0: called/
+  java 0 (Ste): called/
+### MF stn 
+  run 0: called/
+  compiled 0: called/
+  java 0 (Stn): called/
+### IBM stn 
+  run 0: called/
+  compiled 0: called/
+  java 0 (Stn): called/
+### MF sto 
+  run 0: own/ran/
+  compiled 0: own/ran/
+  java 0 (Sto): own/ran/
+### MF stv 
+  run 0: Y3/
+  compiled 0: Y3/
+  java 0 (Stv): Y3/
+### IBM stv 
+  run 0: Y3/
+  compiled 0: Y3/
+  java 0 (Stv): Y3/
+### MF st2 
+  run 0: same/
+  compiled 0: same/
+  java 0 (St2): same/
+### IBM st2 
+  run 0: same/
+  compiled 0: same/
+  java 0 (St2): same/
+### MF stb 
+  run 1: 
+      ! stb.cbl: error: stb.cbl: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual C
+      ! Could not parse stb.cbl
+  compile refused 1
+      ! stb.cbl: error: stb.cbl: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual C
+      ! Could not parse stb.cbl
+  java refused 1
+      ! stb.cbl: error: stb.cbl: line 1: not supported: a line of $SET indented in free format: it is no directive here, as the $ of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual C
+      ! Could not parse stb.cbl
+### MF str 
+  run 3: before/
+      ! str.cbl:16:12: NODE is used, but it has no address
+  compiled 3: before/
+      ! str.cbl:16:12: NODE is used, but it has no address
+  java 3 (Str): before/
+      ! a record is used, but it has no address
+### IBM str 
+  run 3: before/
+      ! str.cbl:16:12: NODE is used, but it has no address
+  compiled 3: before/
+      ! str.cbl:16:12: NODE is used, but it has no address
+  java 3 (Str): before/
+      ! a record is used, but it has no address
+### MF stu 
+  run 0: no/
+  compiled 0: no/
+  java 0 (Stu): no/
+### IBM stu 
+  run 0: no/
+  compiled 0: no/
+  java 0 (Stu): no/
+### MF sty 
+  run 1: 
+      ! sty.cbl:12:8: not supported: STZ is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again
+  compile refused 1
+      ! sty.cbl:12:8: not supported: STZ is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again
+  java refused 1
+      ! sty.cbl:12:8: not supported: STZ is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again
+### IBM sty 
+  run 3: 1/
+      ! sty.cbl:23:25: not supported: STZ is called again before it came back, and it uses pointers
+  compiled 3: 1/
+      ! sty.cbl:23:25: not supported: STZ is called again before it came back, and it uses pointers
+  java refused 1
+      ! sty.cbl:23:25: not supported in Java: a CALL of STZ, which can be running and uses pointers or parameters BY REFERENCE of sections
+### GC set1 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Set1): same/
+### GC sei 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Sei): same/
+### GC seq 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Seq): same/
+### GC sem 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Sem): same/
+### GC stx 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Stx): same/
+### GC stl 
+  run 0: before/ran/
+  compiled 0: before/ran/
+  java 0 (Stl): before/ran/
+### GC stm 
+  run 0: 1/
+  compiled 0: 1/
+  java 0 (Stm): 1/
+### GC stp 
+  run 0: set/same/set/ran/
+  compiled 0: set/same/set/ran/
+  java 0 (Stp): set/same/set/ran/
+### GC stu 
+  run 0: no/
+  compiled 0: no/
+  java 0 (Stu): no/
+--- run3.log
+### MF seu 
+  run 3: 
+      ! seu.cbl:25:12: Q1 would point outside the record which it points into
+  compiled 3: 
+      ! seu.cbl:25:12: Q1 would point outside the record which it points into
+  java 3 (Seu): 
+      ! seu.cbl:25:12: Q1 would point outside the record which it points into
+### MF stb 
+  run 3: before/
+      ! stb.cbl:19:12: QE would point outside the record which it points into
+  compiled 3: before/
+      ! stb.cbl:19:12: QE would point outside the record which it points into
+  java 3 (Stb): before/
+      ! stb.cbl:19:12: QE would point outside the record which it points into
+### MF seq 
+  run 0: same/
+  compiled 0: same/
+  java 0 (Seq): same/
+### MF sty 
+  run 0: 1/2/
+  compiled 0: 1/2/
+  java 0 (Sty): 1/2/
+### IBM sty 
+  run 0: 1/2/
+  compiled 0: 1/2/
+  java 0 (Sty): 1/2/
+### MF stt 
+  run 0: 2/
+  compiled 0: 2/
+  java 0 (Stt): 2/
+### IBM stt 
+  run 0: 2/
+  compiled 0: 2/
+  java 0 (Stt): 2/
+### GC stt 
+  run 0: 2/
+  compiled 0: 2/
+  java 0 (Stt): 2/
+--- run4.log
+### MF stc 
+  run 0: before/ran/
+  compiled 0: before/ran/
+  java 0 (Stc): before/ran/
+### IBM stc 
+  run 0: before/ran/
+  compiled 0: before/ran/
+  java 0 (Stc): before/ran/
+### GC stc 
+  run 0: before/ran/
+  compiled 0: before/ran/
+  java 0 (Stc): before/ran/
+### MF sta 
+  run 0: before/ran/
+  compiled 0: before/ran/
+  java 0 (Sta): before/ran/
+### IBM sta 
+  run 0: before/ran/
+  compiled 0: before/ran/
+  java 0 (Sta): before/ran/
+### GC sta 
+  run 0: before/ran/
+  compiled 0: before/ran/
+  java 0 (Sta): before/ran/
+### MF sod 
+  run 0: before/ran/
+  compiled 0: before/ran/
+  java 0 (Sod): before/ran/
+### GC sod 
+  run 1: 
+      ! sod.cbl:11:11: not supported: classes, methods and INVOKE, as the compiler does not have them
+      ! sod.cbl:5:8: not supported: classes, methods and INVOKE, as the compiler does not have them
+  compile refused 1
+      ! sod.cbl:11:11: not supported: classes, methods and INVOKE, as the compiler does not have them
+      ! sod.cbl:5:8: not supported: classes, methods and INVOKE, as the compiler does not have them
+  java refused 1
+      ! sod.cbl:11:11: not supported: classes, methods and INVOKE, as the compiler does not have them
+      ! sod.cbl:5:8: not supported: classes, methods and INVOKE, as the compiler does not have them
+### MF st2 
+  run 0: same/itself/
+  compiled 0: same/itself/
+  java 0 (St2): same/itself/
+### IBM st2 
+  run 0: same/itself/
+  compiled 0: same/itself/
+  java 0 (St2): same/itself/
+### GC st2 
+  run 0: same/itself/
+  compiled 0: same/itself/
+  java 0 (St2): same/itself/
+--- run7.log
+/tmp/tmp.guGxPmbRhr/lay.cbl:22:12: uncertain: STRING with IG and IK, which share storage: the manual calls the result undefined, and the run stops her
+/tmp/tmp.guGxPmbRhr/lay.cbl:23:12: uncertain: STRING with QG and QK, which share storage: the manual calls the result undefined, and the run stops her
+/tmp/tmp.guGxPmbRhr/lay.cbl:24:12: uncertain: STRING with OG and OK, which share storage: the manual calls the result undefined, and the run stops her
+/tmp/tmp.guGxPmbRhr/lay.cbl:22:12: uncertain: STRING with IG and IK, which share storage: the manual calls the result undefined, and the run stops her
+/tmp/tmp.guGxPmbRhr/lay.cbl:23:12: uncertain: STRING with QG and QK, which share storage: the manual calls the result undefined, and the run stops her
+/tmp/tmp.guGxPmbRhr/lay.cbl:24:12: uncertain: STRING with OG and OK, which share storage: the manual calls the result undefined, and the run stops her
+/tmp/tmp.guGxPmbRhr/lay.cbl:22:12: uncertain: STRING with IG and IK, which share storage: the manual calls the result undefined, and the run stops her
+/tmp/tmp.guGxPmbRhr/lay.cbl:23:12: uncertain: STRING with QG and QK, which share storage: the manual calls the result undefined, and the run stops her
+/tmp/tmp.guGxPmbRhr/lay.cbl:24:12: uncertain: STRING with OG and OK, which share storage: the manual calls the result undefined, and the run stops her
+/tmp/tmp.guGxPmbRhr/a.cbl:23:12: uncertain: STRING with IG and IK, which share storage: the manual calls the result undefined, and the run stops here 
+/tmp/tmp.guGxPmbRhr/a.cbl:24:12: uncertain: STRING with QG and QK, which share storage: the manual calls the result undefined, and the run stops here 
+/tmp/tmp.guGxPmbRhr/a.cbl:25:12: uncertain: STRING with OG and OK, which share storage: the manual calls the result undefined, and the run stops here 
+### MF stq 
+  run 0: found/
+  compiled 0: found/
+  java 0 (Stq): found/
+### MF stz 
+  run 0: [CDEFGH]/
+  compiled 0: [CDEFGH]/
+  java 0 (Stz): [CDEFGH]/
+### IBM stz 
+  run 1: 
+      ! stz.cbl:13:12: Q1 is a pointer, and they cannot go up or down
+  compile refused 1
+      ! stz.cbl:13:12: Q1 is a pointer, and they cannot go up or down
+  java refused 1
+      ! stz.cbl:13:12: Q1 is a pointer, and they cannot go up or down
+### GC stz 
+  run 0: [CDEFGH]/
+  compiled 0: [CDEFGH]/
+  java 0 (Stz): [CDEFGH]/
+### MF st2 
+  run 0: same/itself/
+  compiled 0: same/itself/
+  java 0 (St2): same/itself/
+### MF stn --unspecified URR061=unguaranteed
+  run 0: called/
+  compiled 0: called/
+  java 0 (Stn): called/
+### IBM st2 
+  run 0: same/itself/
+  compiled 0: same/itself/
+  java 0 (St2): same/itself/
+### IBM stn --unspecified URR061=unguaranteed
+  run 0: called/
+  compiled 0: called/
+  java 0 (Stn): called/
+### MF guide-set 
+  run 0: ABCDEFGH/
+  compiled 0: ABCDEFGH/
+  java 0 (TwoNames): ABCDEFGH/
+### MF guide-set-remedy 
+  run 0: ABCDEFGH/
+  compiled 0: ABCDEFGH/
+  java 0 (TwoNames): ABCDEFGH/
+### MF svn 
+  run 0: before/null/
+  compiled 0: before/null/
+  java 0 (Svn): before/null/
+### MF svo 
+  run 0: before/set/
+  compiled 0: before/set/
+  java 0 (Svo): before/set/
+### MF guide-set --unspecified URR061=unguaranteed
+  run 0: ABCDEFGH/
+  compiled 0: ABCDEFGH/
+  java 0 (TwoNames): ABCDEFGH/
+### IBM guide-set 
+  run 0: ABCDEFGH/
+  compiled 0: ABCDEFGH/
+  java 0 (TwoNames): ABCDEFGH/
+### IBM guide-set-remedy 
+  run 0: ABCDEFGH/
+  compiled 0: ABCDEFGH/
+  java 0 (TwoNames): ABCDEFGH/
+### IBM svn 
+  run 0: before/null/
+  compiled 0: before/null/
+  java 0 (Svn): before/null/
+### IBM svo 
+  run 0: before/set/
+  compiled 0: before/set/
+  java 0 (Svo): before/set/
+### IBM guide-set --unspecified URR061=unguaranteed
+  run 0: ABCDEFGH/
+  compiled 0: ABCDEFGH/
+  java 0 (TwoNames): ABCDEFGH/
+### GC svn 
+  run 0: before/null/
+  compiled 0: before/null/
+  java 0 (Svn): before/null/
+### GC svo 
+  run 0: before/set/
+  compiled 0: before/set/
+  java 0 (Svo): before/set/
+-- MF sli
+-- MF stw
+-- MF stp
+-- MF stj
+-- MF sty
+-- MF svn
+-- MF svo
+-- MF ste
+-- MF stn
+-- MF sto
+-- MF stl
+-- MF stc
+-- MF sod
+-- IBM sli
+-- IBM stw
+-- IBM stp
+-- IBM stj
+-- IBM sty
+-- IBM svn
+-- IBM svo
+-- IBM ste
+-- IBM stn
+-- IBM sto
+-- IBM stl
+-- IBM stc
+-- IBM sod
+--- run8.log
+### IBM sto 
+  run 0: own/ran/
+  compiled 0: own/ran/
+  java refused 1
+      ! sto.cbl:1:8: not supported in Java: INVOKE and object references
+### IBM sod 
+  run 0: before/ran/
+  compiled 0: before/ran/
+  java refused 1
+      ! sod.cbl:1:8: not supported in Java: INVOKE and object references
+-- check MF set1
+set1.cbl:13:8: uncertain: the length of PG is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the plat
+set1.cbl:16:8: uncertain: the length of PH is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the plat
+-- check IBM set1
+-- check MF seq
+seq.cbl:15:8: uncertain: the length of QT is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platf
+-- check IBM seq
+-- check MF sei
+sei.cbl:15:8: uncertain: the length of QT is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platf
+-- check IBM sei
+-- check MF stx
+-- check IBM stx
+-- check MF ste
+ste.cbl:10:17: remark: the programs which P2 names are not known: P2 is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY [CAL001]
+-- check IBM ste
+ste.cbl:10:17: remark: the programs which P2 names are not known: P2 is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY [CAL001]
+-- check MF sto
+-- check IBM sto
+-- MF sli
+-- MF stw
+-- MF stp
+-- MF stj
+-- MF sty
+-- MF svn
+-- MF svo
+-- MF ste
+-- MF stn
+-- MF sto
+-- MF stl
+-- MF stc
+-- MF sod
+-- IBM sli
+-- IBM stw
+-- IBM stp
+-- IBM stj
+-- IBM sty
+-- IBM svn
+-- IBM svo
+-- IBM ste
+-- IBM stn
+-- IBM sto
+-- IBM stl
+-- IBM stc
+-- IBM sod
+--- run10.log
+### GC stp 
+  run 0: set/same/set/ran/
+  compiled 0: set/same/set/ran/
+  java 0 (Stp): set/same/set/ran/
+### GC stj 
+  run 0: set/same/set/ran/
+  compiled 0: set/same/set/ran/
+  java 0 (Stj): set/same/set/ran/
+### GC stw 
+  run 0: 1/2/end/
+  compiled 0: 1/2/end/
+  java 0 (Stw): 1/2/end/
+### GC sty 
+  run 1: 
+      ! sty.cbl:14:8: not supported: STZ is RECURSIVE
+  compile refused 1
+      ! sty.cbl:14:8: not supported: STZ is RECURSIVE
+  java refused 1
+      ! sty.cbl:14:8: not supported: STZ is RECURSIVE
+
+--- n1.log (second round)
+### MF sqa
+  run 0: before/3/
+  compiled 0: before/3/
+  java 0 (Sqa): before/3/
+### IBM sqa
+  run 0: before/3/
+  compiled 0: before/3/
+  java 0 (Sqa): before/3/
+### GC sqa
+  run 0: before/3/
+  compiled 0: before/3/
+  java 0 (Sqa): before/3/
+### MF sqb
+  run 0: before/8/
+  compiled 0: before/8/
+  java 0 (Sqb): before/8/
+### IBM sqb
+  run 0: before/0/
+  compiled 0: before/0/
+  java 0 (Sqb): before/0/
+### GC sqb
+  run 0: before/0/
+  compiled 0: before/0/
+  java 0 (Sqb): before/0/
+### MF sdk
+  run 0: first/
+  compiled 0: first/
+  java 0 (Sdk): first/
+### IBM sdk
+  run 0: first/
+  compiled 0: first/
+  java 0 (Sdk): first/
+### GC sdk
+  run 0: first/
+  compiled 0: first/
+  java 0 (Sdk): first/
+### MF soe
+  run 0: before/ran/
+  compiled 0: before/ran/
+  java 0 (Soe): before/ran/
+### IBM soe
+  run 0: before/ran/
+  compiled 0: before/ran/
+  java refused 1
+      ! soe.cbl:1:8: not supported in Java: INVOKE and object references
+### MF sub
+  run 3: before 000/
+      ! sub.cbl:20:12: QE would point outside the record which it points into
+  compiled 3: before 000/
+      ! sub.cbl:20:12: QE would point outside the record which it points into
+  java 3 (Sub): before 000/
+      ! sub.cbl:20:12: QE would point outside the record which it points into
+### RM stt
+  run 0: 2/
+  compiled 0: 2/
+  java refused 1
+      ! stt.cbl:1:8: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+### RM sqa
+  run 1:
+      ! sqa.cbl:9:11: not supported: Q here, as its bytes are those of the index data item TI, which RM/COBOL moves without conversion (Language Reference Manual, second edition, p. 145) but whose bytes it does not tell
+  compile refused 1
+      ! sqa.cbl:9:11: not supported: Q here, as its bytes are those of the index data item TI, which RM/COBOL moves without conversion (Language Reference Manual, second edition, p. 145) but whose bytes it does not tell
+  java refused 1
+      ! sqa.cbl:9:11: not supported: Q here, as its bytes are those of the index data item TI, which RM/COBOL moves without conversion (Language Reference Manual, second edition, p. 145) but whose bytes it does not tell
+### ISO:1985 stt
+  run 0: 2/
+  compiled 0: 2/
+  java 0 (Stt): 2/
+### ISO:1985 sqa
+  run 0: before/3/
+  compiled 0: before/3/
+  java 0 (Sqa): before/3/
+cobc (GnuCOBOL) 3.2.0
+--- n3.log
+### MF sox
+  run 0: K +00000/first/
+  compiled 0: K +00000/first/
+  java 0 (Sox): K +00000/first/
+### IBM sox
+  run 1:
+      ! sox.cbl:18:45: NM is not of a type which Java has: one character, binary with a sign and no decimals, COMP-1, COMP-2 or an object reference
+  compile refused 1
+      ! sox.cbl:18:45: NM is not of a type which Java has: one character, binary with a sign and no decimals, COMP-1, COMP-2 or an object reference
+  java refused 1
+      ! sox.cbl:18:45: NM is not of a type which Java has: one character, binary with a sign and no decimals, COMP-1, COMP-2 or an object reference
+    set object OX(1)@8+4 to null
+    set object O3@16+4 to null
+    set object O1@4+4 to OX((K#4+2 +[6.0] 1))@8+4
+    set object O3@16+4 to OX((K#4+2 +[6.0] 1))@8+4
+--- n4.log (third round)
+### MF svk
+  run 0: second/
+  compiled 0: second/
+  java 0 (Svk): second/
+### IBM svk
+  run 0: second/
+  compiled 0: second/
+  java 0 (Svk): second/
+### GC svk
+  run 0: second/
+  compiled 0: second/
+  java 0 (Svk): second/
+### MF svn
+  run 0: before/null/
+  compiled 0: before/null/
+  java 0 (Svn): before/null/
+### MF svo
+  run 0: before/set/
+  compiled 0: before/set/
+  java 0 (Svo): before/set/
+### IBM svn
+  run 0: before/null/
+  compiled 0: before/null/
+  java 0 (Svn): before/null/
+### IBM svo
+  run 0: before/set/
+  compiled 0: before/set/
+  java 0 (Svo): before/set/
+cobc svk second/
+--- n5.log (fourth round)
+### MF svq
+  run 0: second/
+  compiled 0: second/
+  java 0 (Svq): second/
+### IBM svq
+  run 0: second/
+  compiled 0: second/
+  java 0 (Svq): second/
+### GC svq
+  run 0: second/
+  compiled 0: second/
+  java 0 (Svq): second/
+### MF svr
+  run 0: second/
+  compiled 0: second/
+  java 0 (Svr): second/
+### IBM svr
+  run 0: second/
+  compiled 0: second/
+  java 0 (Svr): second/
+### GC svr
+  run 0: second/
+  compiled 0: second/
+  java 0 (Svr): second/
+cobc svq second/
+cobc svr second/
+--- n2.log: cobc 3.2.0, -std=default
+cobc stt 2/
+cobc sqa before/3/
+cobc sqb before/0/
+cobc sdk first/
+cobc stl before/ran/
+cobc stm 1/
+cobc stu no/
+cobc stc before/ran/
+cobc sta before/ran/
+cobc svn before/null/
+cobc svo before/set/
+cobc sem same/
+
+== 2. A list with numbers instead of pointers: MOVE asks today the pairs which SET will ask (run9)
+lay2.cbl:5:8: uncertain: the length of PG is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP
+lay2.cbl:8:8: uncertain: the length of PH is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP
+lay2.cbl:13:12: uncertain: STRING with GA and GB, which share storage: the manual calls the result undefined, and the run stops here by default (URR06
+lay2.cbl:13:12: uncertain: STRING with GA and GB, which share storage: the manual calls the result undefined, and the run stops here by default (URR06
+### MF slm 
+  run 0: 2/2/2/
+  compiled 0: 2/2/2/
+  java 0 (Slm): 2/2/2/
+    check that MOVE has no shared storage in P#19+4 and NEXT-P#b0:1+4
+    check that MOVE has no shared storage in P#19+4 and NEXT-P#b0:1+4
+    check that MOVE has no shared storage in NEXT-P#b0:1+4 and P#19+4
+### IBM slm 
+  run 0: 2/2/2/
+  compiled 0: 2/2/2/
+  java 0 (Slm): 2/2/2/
+    check that MOVE has no shared storage in P#17+4 and NEXT-P#b0:1+4
+    check that MOVE has no shared storage in P#17+4 and NEXT-P#b0:1+4
+    check that MOVE has no shared storage in NEXT-P#b0:1+4 and P#17+4
+
+== 3. The rule of slice 2b1 as a model (model.py), carried out on the real IR of each probe (ir.log). VALUE of characters is not read: * there
+MF set1 default:  STOPS SET with P1 and P2 asked 1
+MF set1 unguaranteed: same ends warned {'SET with P1 and P2': 1} asked 1
+IBM set1 default:  STOPS SET with P1 and P2 asked 1
+IBM set1 unguaranteed: same ends warned {'SET with P1 and P2': 1} asked 1
+MF sei default:  STOPS SET with I1 and I2 asked 1
+MF sei unguaranteed: same ends warned {'SET with I1 and I2': 1} asked 1
+IBM sei default:  STOPS SET with I1 and I2 asked 1
+IBM sei unguaranteed: same ends warned {'SET with I1 and I2': 1} asked 1
+MF seq default:  STOPS SET with Q1 and Q2 asked 1
+MF seq unguaranteed: same ends warned {'SET with Q1 and Q2': 1} asked 1
+IBM seq default:  STOPS SET with Q1 and Q2 asked 1
+IBM seq unguaranteed: same ends warned {'SET with Q1 and Q2': 1} asked 1
+MF sem default:  STOPS SET with Q1 and Q2 asked 1
+MF sem unguaranteed: same ends warned {'SET with Q1 and Q2': 1} asked 1
+IBM sem default:  STOPS SET with Q1 and Q2 asked 1
+IBM sem unguaranteed: same ends warned {'SET with Q1 and Q2': 1} asked 1
+MF seu default:  STOPS SET with QN and Q1 asked 1
+MF seu unguaranteed: ran ends warned {'SET with QN and Q1': 1} asked 1
+MF ses default: same ends asked 0
+MF ses unguaranteed: same ends asked 0
+IBM ses default: same ends asked 0
+IBM ses unguaranteed: same ends asked 0
+MF sea default: [*] ends asked 0
+MF sea unguaranteed: [*] ends asked 0
+IBM sea default: [*] ends asked 0
+IBM sea unguaranteed: [*] ends asked 0
+MF sek default: [*] ends asked 0
+MF sek unguaranteed: [*] ends asked 0
+MF sli default: 0/0/0 ends asked 5
+MF sli unguaranteed: 0/0/0 ends asked 5
+IBM sli default: 0/0/0 ends asked 5
+IBM sli unguaranteed: 0/0/0 ends asked 5
+MF stl default: before STOPS SET with Q and TI asked 1
+MF stl unguaranteed: before/ran ends warned {'SET with Q and TI': 1} asked 1
+IBM stl default: before STOPS SET with Q and TI asked 1
+IBM stl unguaranteed: before/ran ends warned {'SET with Q and TI': 1} asked 1
+MF stm default: 1 ends asked 1
+MF stm unguaranteed: 1 ends asked 1
+IBM stm default: 1 ends asked 1
+IBM stm unguaranteed: 1 ends asked 1
+MF stx default:  STOPS SET with IA and IB asked 1
+MF stx unguaranteed: same ends warned {'SET with IA and IB': 1} asked 1
+IBM stx default:  STOPS SET with IA and IB asked 1
+IBM stx unguaranteed: same ends warned {'SET with IA and IB': 1} asked 1
+MF stp default: set/same STOPS SET with PA and PB asked 2
+MF stp unguaranteed: set/same/set/ran ends warned {'SET with PA and PB': 1} asked 2
+IBM stp default: set/same STOPS SET with PA and PB asked 2
+IBM stp unguaranteed: set/same/set/ran ends warned {'SET with PA and PB': 1} asked 2
+MF stj default: set/same STOPS SET with PA and PB asked 2
+MF stj unguaranteed: set/same/set/ran ends warned {'SET with PA and PB': 1} asked 2
+IBM stj default: set/same STOPS SET with PA and PB asked 2
+IBM stj unguaranteed: set/same/set/ran ends warned {'SET with PA and PB': 1} asked 2
+MF stw default: 0/0/end ends asked 0
+MF stw unguaranteed: 0/0/end ends asked 0
+IBM stw default: 0/0/end ends asked 0
+IBM stw unguaranteed: 0/0/end ends asked 0
+MF stg default: * ends asked 1
+MF stg unguaranteed: * ends asked 1
+IBM stg default: * ends asked 1
+IBM stg unguaranteed: * ends asked 1
+MF ste default:  STOPS SET with P1 and P2 asked 1
+MF ste unguaranteed:  ends warned {'SET with P1 and P2': 1} asked 1
+IBM ste default:  STOPS SET with P1 and P2 asked 1
+IBM ste unguaranteed:  ends warned {'SET with P1 and P2': 1} asked 1
+MF stn default:  STOPS SET with NM and P1 asked 1
+MF stn unguaranteed:  ends warned {'SET with NM and P1': 1} asked 1
+IBM stn default:  STOPS SET with NM and P1 asked 1
+IBM stn unguaranteed:  ends warned {'SET with NM and P1': 1} asked 1
+MF sto default: own STOPS SET with O1 and O2 asked 1
+MF sto unguaranteed: own/ran ends warned {'SET with O1 and O2': 1} asked 1
+IBM sto default: own STOPS SET with O1 and O2 asked 1
+IBM sto unguaranteed: own/ran ends warned {'SET with O1 and O2': 1} asked 1
+MF stv default: 03 ends asked 0
+MF stv unguaranteed: 03 ends asked 0
+IBM stv default: 03 ends asked 0
+IBM stv unguaranteed: 03 ends asked 0
+MF st2 default: same/itself ends asked 0
+MF st2 unguaranteed: same/itself ends asked 0
+IBM st2 default: same/itself ends asked 2
+IBM st2 unguaranteed: same/itself ends asked 2
+MF str default: before STOPS no place A asked 1
+MF str unguaranteed: before STOPS no place A asked 1
+IBM str default: before STOPS no place A asked 1
+IBM str unguaranteed: before STOPS no place A asked 1
+MF stu default:  STOPS SET with IA and IB asked 1
+MF stu unguaranteed: same ends warned {'SET with IA and IB': 1} asked 1
+IBM stu default:  STOPS SET with IA and IB asked 1
+IBM stu unguaranteed: same ends warned {'SET with IA and IB': 1} asked 1
+MF sty default: 1 STOPS SET with GIVEN and KEPT asked 2
+MF sty unguaranteed: 1/2 ends warned {'SET with GIVEN and KEPT': 1} asked 2
+IBM sty default: 1 STOPS SET with GIVEN and KEPT asked 2
+IBM sty unguaranteed: 1/2 ends warned {'SET with GIVEN and KEPT': 1} asked 2
+MF stt default: 3 ends asked 0
+MF stt unguaranteed: 3 ends asked 0
+IBM stt default: 3 ends asked 0
+IBM stt unguaranteed: 3 ends asked 0
+MF stc default: before STOPS SET with Q2 and QE asked 1
+MF stc unguaranteed: before/ran ends warned {'SET with Q2 and QE': 1} asked 1
+IBM stc default: before/ran ends asked 1
+IBM stc unguaranteed: before/ran ends asked 1
+MF sta default: before/ran ends asked 1
+MF sta unguaranteed: before/ran ends asked 1
+IBM sta default: before STOPS SET with Q2 and QE asked 1
+IBM sta unguaranteed: before/ran ends warned {'SET with Q2 and QE': 1} asked 1
+MF sod default: before/ran ends asked 1
+MF sod unguaranteed: before/ran ends asked 1
+IBM sod default: before/ran ends asked 1
+IBM sod unguaranteed: before/ran ends asked 1
+MF svn default: before STOPS SET with Q2 and NEXT-P asked 1
+MF svn unguaranteed: before/null ends warned {'SET with Q2 and NEXT-P': 1} asked 1
+MF svo default: before/set ends asked 1
+MF svo unguaranteed: before/set ends asked 1
+IBM svn default: before/null ends asked 0
+IBM svn unguaranteed: before/null ends asked 0
+IBM svo default: before/set ends asked 0
+IBM svo unguaranteed: before/set ends asked 0
+MF stq default: found ends asked 0
+MF stq unguaranteed: found ends asked 0
+MF stz default: [*] ends asked 0
+MF stz unguaranteed: [*] ends asked 0
+MF guide-set default:  STOPS SET with WHERE-IT-IS and WHERE-TO-GO asked 1
+MF guide-set unguaranteed: * ends warned {'SET with WHERE-IT-IS and WHERE-TO-GO': 1} asked 1
+IBM guide-set default:  STOPS SET with WHERE-IT-IS and WHERE-TO-GO asked 1
+IBM guide-set unguaranteed: * ends warned {'SET with WHERE-IT-IS and WHERE-TO-GO': 1} asked 1
+MF guide-set-remedy default: * ends asked 0
+MF guide-set-remedy unguaranteed: * ends asked 0
+IBM guide-set-remedy default: * ends asked 0
+IBM guide-set-remedy unguaranteed: * ends asked 0
+MF sqa default: before/2 ends asked 1
+MF sqa unguaranteed: before/2 ends asked 1
+IBM sqa default: before/2 ends asked 1
+IBM sqa unguaranteed: before/2 ends asked 1
+MF sqb default: before STOPS SET with TI and Q asked 1
+MF sqb unguaranteed: before/3 ends warned {'SET with TI and Q': 1} asked 1
+IBM sqb default: before STOPS SET with TI and Q asked 1
+IBM sqb unguaranteed: before/3 ends warned {'SET with TI and Q': 1} asked 1
+MF sdk default: first ends asked 1
+MF sdk unguaranteed: first ends asked 1
+IBM sdk default: second ends asked 1
+IBM sdk unguaranteed: second ends asked 1
+MF soe default: before STOPS SET with Q2 and QE asked 1
+MF soe unguaranteed: before/ran ends warned {'SET with Q2 and QE': 1} asked 1
+IBM soe default: before STOPS SET with Q2 and QE asked 1
+IBM soe unguaranteed: before/ran ends warned {'SET with Q2 and QE': 1} asked 1
+MF sub default: before 0 STOPS SET with N and QE asked 1
+MF sub unguaranteed: before 0/ran ends warned {'SET with N and QE': 1} asked 1
+MF svk default: second ends asked 0
+MF svk unguaranteed: second ends asked 0
+IBM svk default: second ends asked 0
+IBM svk unguaranteed: second ends asked 0
+MF svq default: second ends asked 0
+MF svq unguaranteed: second ends asked 0
+IBM svq default: second ends asked 0
+IBM svq unguaranteed: second ends asked 0
+MF svr default: second ends asked 0
+MF svr unguaranteed: second ends asked 0
+IBM svr default: second ends asked 0
+IBM svr unguaranteed: second ends asked 0
+
+== 4. Controls: the model without one condition; only the lines which change
+## changed: sender
+> MF stt default: 2 ends
+> IBM stt default: 2 ends
+> MF sqa default: before STOPS SET with TI and Q
+> IBM sqa default: before STOPS SET with TI and Q
+> MF sqb default: before/0 ends
+> IBM sqb default: before/0 ends
+## changed: formats
+> IBM stc default: before STOPS SET with Q2 and QE
+> IBM sta default: before/ran ends
+> MF sod default: before STOPS SET with Q2 and QE
+> IBM sod default: before STOPS SET with Q2 and QE
+> IBM sdk default: first ends
+> MF soe default: before/ran ends
+> IBM soe default: before/ran ends
+## changed: all-first
+> MF stl default: before/ran ends
+> IBM stl default: before/ran ends
+> MF stm default:  STOPS SET with Q and TI
+> IBM stm default:  STOPS SET with Q and TI
+> MF stc default: before/ran ends
+> MF sta default: before STOPS SET with Q2 and QE
+> MF sdk default: second ends
+> MF svk default: first ends
+> IBM svk default: first ends
+> MF svq default: first ends
+> IBM svq default: first ends
+> MF svr default: first ends
+> IBM svr default: first ends
+## changed: late
+> MF stl default: before/ran ends
+> IBM stl default: before/ran ends
+> MF stm default:  STOPS SET with Q and TI
+> IBM stm default:  STOPS SET with Q and TI
+> MF stc default: before/ran ends
+> MF sta default: before STOPS SET with Q2 and QE
+> MF svn default: before/null ends
+> MF svo default: before STOPS SET with Q2 and NEXT-P
+## changed: register
+> MF svn default: before/null ends
+> MF svo default: before STOPS SET with Q2 and NEXT-P
+> IBM svo default: before STOPS SET with Q2 and NEXT-P
+## changed: no-drop
+> IBM svn default: before STOPS SET with Q2 and NEXT-P
+## changed: hold-moved
+> IBM svq default: first ends
+> IBM svr default: first ends
+## changed: receivers
+> MF st2 default:  STOPS SET with Q2 and Q3
+> IBM st2 default:  STOPS SET with Q2 and Q3
+> MF stz default:  STOPS SET with Q1 and Q2
+## changed: outermost
+> MF stq default:  STOPS SET with NM and P1
+## changed: equal
+> MF stv default:  STOPS SET with IX and IX
+> IBM stv default:  STOPS SET with IX and IX
+## changed: itself
+> IBM st2 default: same STOPS SET with QE and QE
+## changed: of
+> MF st2 default: same STOPS SET with Q2 and Q3
+> IBM st2 default: same STOPS SET with Q2 and Q3
+> MF svn default:  STOPS SET with R and Q2
+> IBM svn default:  STOPS SET with R and Q2
+
+Not run in the model: IBM seu, sek, stz, sub and GC (the dialect refuses the program or has no pairs), sox (INVOKE), ISO and RM (no pairs; the sender as for MF). check is not in the model: read, and tried with STRING on the same items. stb.cbl of the first round is no longer a row: it mixed two formats.

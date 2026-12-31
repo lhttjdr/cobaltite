@@ -5,7 +5,7 @@ short: 根源：重叠判断统一（其余步骤）
 state: doing
 priority: high
 size: S
-estimate_h: 6
+estimate_h: 5
 actual_min: 26
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1156
@@ -28,7 +28,19 @@ Design passes with T1127. Slice 3 Java READ INTO of a GLOBAL record (SHS-021, 02
 - 2026-12-31 06:12 task-investigator: loop 0 study: studies/T1156.md. Scope is slices 2a–2c (from T1127 notes) and 3–8 (title + design §12; 5, 7, 8 not in the brief, D1). Trials with the 12-30 12:41 binary (run, compiled, Java, check, lint, analyze) in `/tmp/claude-1000/s/880630107846/scratchpad/T1156`. Size S / 6 h is too small: ~20–24 h, size L, cut into 7 tasks (D2). Assumptions A1–A13 for feasibility-checker; decisions D1–D6. Progress 15%: study written, gates not yet passed.
 - 2026-12-31 06:23 feasibility-checker: study passed with corrections in studies/T1156.md §9 "Checked" and selfcheck/T1156-points.md P1-P15. A1, A2, A5-A9, A11 proved; A3 proved with the note that no engine calls shares_late on Point/PointBy/SetObject today; A4 rule proved but count 6816 fixed-shape cases (not 5470), LEAD-SECOND 9/98 the limit; A10 refuted as complete list (more range comparisons); A12 open and 5 h too low (sharing.rs 918 + nest.rs 649 + executed.rs 207 + 11 helpers); A13 scope wider (graph, sqlca, calls). gz2 with cobc 3.2: [1234    ]; cic with --input format=1 [cics] prints "ran". Cut: 7 tasks sum 25 h, chain 4→6→7 and 4→8, 2a/2b separate reviews per design §12; D6 already T1204; SHS 151+ free; T0048/T1242/T1203/T0948/T1070/T1196/T1211 claims on later-slice files named. Progress 20%: loop 0 passed, PM decides D1-D6 and D2.
 
+- 2026-12-31 18:57 internal-designer: loop 1 design of slice 2b (SET, MF and IBM), commit 59dc784197 on t1156; gate submitted. Rows SHS-191 to 214 (ids reserved to 220). Hours for the slices, code and unit test, by estimate: 2b 3.5-4, 3 1.5, 2c1 2, 2c2 3, 5a 1.5, 6a 2, 4a 3, 4b 2.5, 5b 1, 6b 3, 7a 4, 7b 3.5, 8 2.5. T1139 can rely on given.rs, first_there, share_storage, of_storage and the graph as they are until 4a (SAME AREA in first_there). T1150 (CASE) shares nothing with this task. Found: SET of numbers takes the sender again for each receiver (probe stt: 2, by IBM p. 470 and HRLHLHPDFC03 3; MF, IBM, three ways, without a message): no task has it. T1220 closes with 2b. The gate line says 28 probes; there are 27.
+
+- 2026-12-31 19:22 internal-designer: round 2 of the design of slice 2b, with T1322 in it; six points of the return fixed, gate resubmitted. When a receiver is found is settled for each format by a page (docs/evidence/README.md#subscripts-of-set), so no new unspecified point is needed; for the address of a LINKAGE record under IBM (SHS-208, 209) that page is the ISO draft, as IBM is silent. 2b now 5 to 5.5 h code and unit. WHN-167 changes to 33 for MF, IBM, ISO with the code. SHS ids reserved to 225.
+
+- 2026-12-31 19:37 internal-designer: round 3, slice 2b1 alone, commit f16f249b2a; gate resubmitted. 2b2 (IBM, address of a record; SHS-223 to 225) is in five lines in section 13 and waits for the pass of 2b1. SHS ids to 225 are all used; 2b2 needs new ones and a point code. 2b1 about 4.5 h code and unit.
+
+- 2026-12-31 19:41 internal-designer: round 4, slice 2b1, commit cc65bc9184; gate resubmitted. The model had not shown the fault: it held a subscript only where an earlier receiver surely changes it, and left out those in LINKAGE by a fixed exception; the code holds on "may" (held.rs can_share). For the engineer, from the return of round 3: `hold` must not run for a receiver of IBM for which `is_moved` is true (section 8; SHS-226), and RM refuses sqa.cbl, so SHS-220 has it for ISO alone. The return in gates.tsv has these two points and no further list.
+
 ## Time
+- 2026-12-31 19:39 → 19:41 internal-designer (return 3)
+- 2026-12-31 19:26 → 19:37 internal-designer (return 2)
+- 2026-12-31 19:03 → 19:22 internal-designer (return 1)
+- 2026-12-31 18:17 → 18:57 internal-designer (40 min)
 - 2026-12-31 05:57 → 06:13 task-investigator (16 min)
 - 2026-12-31 06:13 → 06:23 feasibility-checker (10 min)
 

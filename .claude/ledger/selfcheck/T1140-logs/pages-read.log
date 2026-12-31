@@ -1,0 +1,80 @@
+== lr-p18.txt /following four cases|persist only/
+For the following four cases:
+• Programs that have the INITIAL clause specified
+• Programs that have the RECURSIVE clause specified
+• Programs compiled with the THREAD option
+• Methods
+the following special registers are reset to their initial value on each program or method entry:
+• IGY-JAVAIOP-CALL-EXCEPTION
+• JSON-CODE
+Further, in the above four cases, values set in ADDRESS OF special registers persist only for the span of
+the particular program or method invocation.
+In all other cases, the special registers will not be reset; they will be unchanged from the value contained
+on the previous CALL or INVOKE.
+Unless otherwise explicitly restricted, a special register can be used wherever a data-name or identifier
+that has the same definition as the implicit definition of the special register can be used. Implicit
+definitions, if applicable, are given in the specification of each special register.
+You can specify an alphanumeric special register in a function wherever an alphanumeric argument to a
+== pg-p16.txt /RECURSIVE attribute or is compiled/
+If your program has the RECURSIVE attribute or is compiled with the THREAD compiler option, data that is
+defined in the LINKAGE SECTION is not accessible on subsequent invocations of the program.
+To address a record in the LINKAGE SECTION, use either of these techniques:
+• Pass an argument to the program and specify the record in an appropriate position in the USING phrase
+If your program has the RECURSIVE attribute or is compiled with the THREAD compiler option, the
+address of the record is valid for a particular instance of the program invocation. The address of the record
+in another execution instance of the same program must be reestablished for that execution instance.
+Unpredictable results will occur if you refer to a data item for which the address has not been established.
+== lr-p264.txt /if and only if/
+References to items in the LINKAGE SECTION
+Data items defined in the LINKAGE SECTION of the called program, invoked function, or invoked method
+can be referenced within the PROCEDURE DIVISION of that program if and only if they satisfy one of the
+conditions as listed in the topic.
+• They are operands of the USING phrase of the PROCEDURE DIVISION header or the ENTRY statement.
+• They are operands of SET ADDRESS OF, ALLOCATE, CALL ... BY REFERENCE ADDRESS OF, or INVOKE ...
+BY REFERENCE ADDRESS OF.
+• They are defined with a REDEFINES or RENAMES clause, the object of which satisfies the above
+conditions.
+• They are items subordinate to any item that satisfies the condition in the rules above.
+• They are condition-names or index-names associated with data items that satisfy any of the above
+conditions.
+Declaratives
+Declaratives provide one or more special-purpose sections that are executed when an exceptional
+== lr-p225.txt /REDEFINES clause allows/
+The REDEFINES clause allows you to use different data description entries to describe the same
+computer storage area.
+Format
+== lr-p313.txt /if the .SET ADDRESS OF/
+LOC integer-1 RETURNING data-name-2
+If data-name-1 is specified, the address of the data item is set to the address of the obtained storage, as
+if the "SET ADDRESS OF data-name-1 TO address" statement was used. If a RETURNING data item is also
+specified, the pointer data item will contain that address.
+== lr-p443.txt /identifier-5 must be/
+Receiving field(s).
+identifier-5 must be level-01 or level-77 items defined in the LINKAGE SECTION. The addresses of
+these items are set to the value of the operand specified in the TO phrase.
+identifier-5 must not be reference-modified.
+== cics.txt /SET\(ADDRESS OF REC-1\)|SET option to associate/
+PROCEDURE DIVISION.
+EXEC CICS READ UPDATE...
+SET(ADDRESS OF REC-1)
+LENGTH(LRECL-REC1)
+END-EXEC.
+(the LINKAGE SECTION in COBOL, based storage in PL/I, C, and C++, a DSECT
+in assembler). On return from the GETMAIN, you use the address returned in the
+SET option to associate the storage with the data structure, according to the
+facilities of the programming language.
+We used working storage in the example in Figure 145 on page 781, but we could
+== visual-cobol-11.0-ja/HRLHLHPDF804.html
+-  を受け取り側として、MOVE 文を実行したかのように動作する。 呼び出し元プログラム中に GIVING INTO 指定を書いた場合には、返却値をシステム領域に収めるのに必要なのと同じ長さを identifier-10 に指定しなければならない。また、identifier-10 の型および用途は、呼び出し先プログラムからの値の返され方によって暗黙的に示される型および用途に等しくなければならない。呼び出し元プログラムに制御が戻されると、返却値が identifier-10 に収められている。 呼び出し元プログラムに GIVING ADDRESS OF 指定を書いた場合、呼び出し先プログラムが返す値は明示的または暗黙的に USAGE POINTER と指定されたものでなければならない。オブジェクト プログラムの動作は次のようになる。具体的には、システム領域が USAGE POINTER と指定された COBOL のデータ項目として宣言され、そのシステム領域を最初の作用対象とし「ADDRESS OF identifier-11」を 2 番目の作用対象として、SET 文を実行したかのように動作する。 呼び出し先プログラムが値を返さない場合に GIVING 指定を書く
+== visual-cobol-11.0-ja/HRCDRHCDIR6S.html
+- ﻿ STICKY-LINKAGE (function(d){d.className=(d.className).replace("no-js","js");})(document.body); STICKY-LINKAGE プログラムが次に呼び出されるまで、そのプログラムへのパラメーターのリンクが解除されないようにします。 注: この指令は、ネイティブ COBOL でのみサポートされています。 構文： >>-.---.-.------STICKY-LINKAGE--"integer"-.->< +-/-+ +----NO-STICKY-LINKA
+- ﻿ STICKY-LINKAGE (function(d){d.className=(d.className).replace("no-js","js");})(document.body); STICKY-LINKAGE プログラムが次に呼び出されるまで、そのプログラムへのパラメーターのリンクが解除されないようにします。 注: この指令は、ネイティブ COBOL でのみサポートされています。 構文： >>-.---.-.------STICKY-LINKAGE--"integer"-.->< +-/-+ +----NO-STICKY-LINKAGE-----------+ パラメーター： integer 1 または 2 のいずれか プロパティ： デフォルト： NOSTICKY-LINKAGE 段階： 構文チェック $SET： 最初
+== enterprise-developer-2.1-en/HRLHLHPDFC03.html
+-  area. ADDRESS OF identifier-2, ENTRY identifier-8, ENTRY literal-1 or the value held in the sending area, represents the sending value. The data item referenced by pointer-name-1, pointer-name-3 or procedure-pointer-name-1 or the COBOL system area implied by ADDRESS OF identifier-1 represents the receiving area. Identifier-3, integer-1 or LENGTH OF identifier-4 represents the increment value. Syntax Rules for Format 1 Mnemonic-name-1 must be associated with an external switch, the status of which can be altered. See the topic The Specia
+- ed with the data item referenced by pointer-name-2. If ADDRESS OF identifier-2 is specified, the sending value represents the address of identifier-2. If pointer-name-1 is specified, the sending value is moved to the data name referenced by pointer-name-1. If ADDRESS OF identifier-1 is specified, the sending value is moved to a COBOL system area and the runtime element subsequently operates such that the area of storage referenced by identifier-1 is located at the address represented by the sending value. Whether or not the link is retai
+== enterprise-developer-2.1-en/HRLHLHPDF40K.html
+-  The REDEFINES Clause The REDEFINES Clause The REDEFINES clause allows the same computer storage area to be described by different data description entries. General Format Note that level-number and data-name-1 or FILLER are shown in the above format to improve clarity. Level-number, and data-name-1 and FILLER are not par
+- he same computer storage area to be described by different data description entries. General Format Note that level-number and data-name-1 or FILLER are shown in the above format to improve clarity. Level-number, and data-name-1 and FILLER are not part of the REDEFINES clause. Syntax Rules The REDEFINES clause, when specified, must immediately follow data-name-1 or FILLER, or it can follow the PICTURE or USAGE clause . The level-numbers of data-name-1 and data-name-2 must be identical but must not be 66, 78 or 88. This clause must
+== enterprise-developer-2.1-en/HRLHLHPDF307.html
+-  Linkage Section Linkage Section All references to PROCEDURE DIVISION USING in the following discussion also apply to ENTRY USING. Except as described in the topic The SET Statement in the chapter Procedure Division - SEARCH - WRITE , the Linkage Section in a program definition is meaningful if, and only if, the object program is to function under the control of a CALL statement, and the CALL statement in the calling program contains a U
+- ording to the rules for formation of record descriptions. Any clause which is used in an input or output record description can be used in a Linkage Section. Parent topic: Data Division Related reference Linkage Section in Main Program Related information The SET Statement File Description Entry Skeleton Conformance for Parameters and Returning Items "); document.write(" "); document.write("Send feedback about this topic"); document.write(" "); //--> Send feedback about this topic 

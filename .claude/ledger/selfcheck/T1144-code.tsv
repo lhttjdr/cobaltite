@@ -27,7 +27,7 @@ told	searched docs, design and case rows for "more than one part", "in EVALUATE"
 control	split when a leaf has a reference: MUF-080 turns red without it (a branch not taken activates)	conditions_and_order
 control	And, Or, Not targets of compile_part: MUF-110 and MUF-111; And against Or in check_inherited: the refused AND program and the running OR program; the Not swap is not pinned by a program of its own	conditions_and_order
 control	subject stop needs two WHENs (MUF-270 one WHEN runs) and computes_only false (MUF-250 pure runs); object stop only for value subjects (MUF-249 TRUE) and later WHENs (MUF-269 first WHEN)	evaluate_without_points
-control	computes_only: volatile name (RND), other item written (NARROW), parameter (CHANGE), DISPLAY (SHOW), INITIALIZE (PURE2), PERFORM (PURE3); PERFORM VARYING and a form without a found receiver have no program of their own	evaluate_without_points
+control	computes_only: volatile name (RND), other item written (NARROW), parameter (CHANGE), DISPLAY (SHOW), INITIALIZE (PURE2), PERFORM (PURE3); PERFORM VARYING (VAR); a form without a found receiver has no program of its own	evaluate_without_points
 control	subject held: CHANGE (X) behind EVALUATE X, X + 1, C (1:2); WHEN ANY exempt from the FALSE swap; a held expression not compared with characters	evaluate_without_points
 control	is_evaluate_value: name alone as subject or object runs (MUF-250), as a condition it is refused (MUF-251)	evaluate_without_points
 question	neighbours of the statement (SEARCH ALL AT END, PERFORM VARYING FROM BY target, TIMES): MUF-119 and MUF-283	places_not_yet

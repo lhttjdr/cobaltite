@@ -1,0 +1,109 @@
+pool-run: took i-04903a733a23e9725 (4 other runs there)
+    Finished `dev` profile [optimized] target(s) in 48.58s
+bin /home/ubuntu/t/debug/cobaltite /home/ubuntu/t/debug/libcobaltite_native.a
+7b384b8d4 T1125: one list of the checks of an operation for run, compiled programs and Java
+=== accept-screen.mf
+-- run
+in
+m.cbl:11:1: this needs a screen: a terminal, or `keys` in a description of the input
+-- compiled
+in
+m.cbl:11:1: this needs a screen: a terminal, or `keys` in a description of the input
+-- java
+/tmp/tmp.wve3vXJPC7/m.cbl:9:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+/tmp/tmp.wve3vXJPC7/m.cbl:11:1: not supported in Java: ACCEPT on the screen
+=== cancel.mf
+-- run
+in
+[----]
+-- compiled
+in
+[----]
+-- java
+/tmp/tmp.CJHyjEUBvD/m.cbl:8:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== display-screen.mf
+-- run
+in
+m.cbl:10:1: this needs a screen: a terminal, or `keys` in a description of the input
+-- compiled
+in
+m.cbl:10:1: this needs a screen: a terminal, or `keys` in a description of the input
+-- java
+/tmp/tmp.4umZDOFh0f/m.cbl:8:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+/tmp/tmp.4umZDOFh0f/m.cbl:10:1: not supported in Java: DISPLAY on the screen
+=== free.mf
+-- run
+in
+[----]
+-- compiled
+in
+[----]
+-- java
+/tmp/tmp.sKvSRijCnj/m.cbl:9:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== merge.mf
+-- run
+m.cbl:24:34: MERGE names the file A twice
+-- compiled
+m.cbl:24:34: MERGE names the file A twice
+-- java
+/tmp/tmp.nwNL0wdzcj/m.cbl:24:34: MERGE names the file A twice
+=== message.mf
+-- run
+m.cbl:8:1: this compiler does not have the communication module of COBOL 85, by the rule run.communication
+m.cbl:12:8: this compiler does not have the communication module of COBOL 85, by the rule run.communication
+-- compiled
+m.cbl:8:1: this compiler does not have the communication module of COBOL 85, by the rule run.communication
+m.cbl:12:8: this compiler does not have the communication module of COBOL 85, by the rule run.communication
+-- java
+/tmp/tmp.Movb8uHj33/m.cbl:8:1: this compiler does not have the communication module of COBOL 85, by the rule run.communication
+/tmp/tmp.Movb8uHj33/m.cbl:12:8: this compiler does not have the communication module of COBOL 85, by the rule run.communication
+=== none.mf
+-- run
+in
+m.cbl:10:1: G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+-- compiled
+in
+m.cbl:10:1: G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+-- java
+/tmp/tmp.ggfQ9MRIwR/m.cbl:8:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== report.mf
+-- run
+m.cbl:15:1: only a report with PAGE LIMIT can have numbers of lines
+-- compiled
+m.cbl:15:1: only a report with PAGE LIMIT can have numbers of lines
+-- java
+/tmp/tmp.I1EyhMt2P1/m.cbl:15:1: only a report with PAGE LIMIT can have numbers of lines
+=== return.mf
+-- run
+m.cbl:21:16: not supported: writing A, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), and the rules do not tell the platform: set `platform = 'windows'` or 
+-- compiled
+m.cbl:21:16: not supported: writing A, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), and the rules do not tell the platform: set `platform = 'windows'` or 
+-- java
+/tmp/tmp.rbVRJs2QJL/m.cbl:26:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== sort-file.mf
+-- run
+m.cbl:21:16: not supported: writing A, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), and the rules do not tell the platform: set `platform = 'windows'` or 
+-- compiled
+m.cbl:21:16: not supported: writing A, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), and the rules do not tell the platform: set `platform = 'windows'` or 
+-- java
+/tmp/tmp.GF30jPj17t/m.cbl:22:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== sort-table.mf
+-- run
+in
+[----]
+-- compiled
+in
+[----]
+-- java
+/tmp/tmp.5E3CtTBqOe/m.cbl:9:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+/tmp/tmp.5E3CtTBqOe/m.cbl:11:1: not supported in Java: sort e ascending key e
+=== xml-parse.mf
+-- run
+in
+[----]
+-- compiled
+in
+[----]
+-- java
+/tmp/tmp.BqK5Xy7q7W/m.cbl:11:1: not supported in Java: XML PARSE
+pool-run: sccache: Compile requests 3 Cache hits 0 Cache misses 2 Non-cacheable calls 1 

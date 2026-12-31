@@ -832,3 +832,6 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-30 16:03 pm: batch 301 pushed (c7a885a17).
 - 2026-12-30 21:05 pm: the user raised the day to 45 USD; full test of the trial tree of 302 on 4 x 32 cores (start at 29.5 USD), one more machine of 32 cores (i-0607c40f7d14cf935) for the trees of 303 and 304, seeded with c0ba18f03.
 - 2026-12-31 18:37 i-07c2677050b3d7e4c (from 18:17): no ssh banner for 6 minutes with two test runs on it, ended by the PM; cause not known. i-04903a733a23e9725 started 18:33 in its place.
+- 2026-12-31 18:56 user: when machines are really needed, start more. Up to 7 at once and 45 USD: a queue of more than 5 minutes for a delivery is a reason to start one at once; a delivery has a machine of its own.
+- A script of tools/dev which others run (pool-run.sh above all) is replaced by a new file (`mv`), never written in place: bash reads it while it runs, and two runs of T1144 failed so on 2026-12-31.
+- 2026-12-31 19:40: full test of 307 with only 3 free places: the debug lane ran on ONE machine, 87 test binaries at once, load 1203, 4 GB of memory free, one false red (a lock test with a window of 0.2 s). Before a full test 4 places are free, not 3.

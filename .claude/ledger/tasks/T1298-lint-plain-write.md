@@ -2,7 +2,8 @@
 id: T1298
 title: Lint (MF): WRITE without ADVANCING beside WRITE ... ADVANCING
 short: 提醒：MF 报表中不带 ADVANCING 的 WRITE 会连成一行
-state: doing
+batch: 308
+state: merge-queue
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +12,7 @@ worktree:
 branch:
 depends: []
 claims: []
-progress: 0
+progress: 100
 ---
 
 ## Brief
@@ -25,6 +26,8 @@ Proposed by the code review of T1217 (2026-12-31): the bytes of such files chang
 - 2026-12-31 17:04: design round 2, 1427bab44: the five points of the return and P16 to P18; 143 programs, none with exit code 2.
 - 2026-12-31 17:58: code ba82241d0 (one commit on 1427bab44): plain_write.rs, device_names.rs, the lint rule, 151 programs, FILES-1378 to 1380, FML-148, guide. FILES-1380 found one difference between check and run: FILES-1090, RECORD CONTAINS with a level 78 constant, a defect of the lowering from before (see Result). First precheck: all ok but the tests, as the disk of the machine was full; run again.
 - 2026-12-31 18:21: e04cd556f on top: the tests read the case files when they run, as three_ways took them as programs of its own. Precheck ok on both commits, three_ways of these programs 0 differ, 40 of 41 conditions with a red row.
+- 2026-12-31 19:02: return 1 of the code answered, f4b95eedc: rows FILES-1381 to 1385, table "Forms which only run refuses" in design/files.md; precheck against e04cd556f ok, three_ways of these programs 0 differ. RECORDING MODE S: a page was found, language-reference-37, for COBOL 3.2; dun of Object COBOL 4.1 takes S out.
+- 2026-12-31 19:20: return 2 of the code answered, a42f9715c: true reason for PRINTER?, lines for directives and records in the table, ANY LENGTH silent (FILES-1386, 1387).
 
 ## Time
 
@@ -33,6 +36,8 @@ Proposed by the code review of T1217 (2026-12-31): the bytes of such files chang
 - 2026-12-31 16:39 → 2026-12-31 16:54 internal-designer: design
 - 2026-12-31 16:59 → 2026-12-31 17:04 internal-designer: design, round 2 (from the return)
 - 2026-12-31 17:05 → 2026-12-31 18:21 engineer: code (76 min)
+- 2026-12-31 18:25 → 2026-12-31 19:02 engineer: code, round 2 (37 min)
+- 2026-12-31 19:05 → 2026-12-31 19:20 engineer: code, round 3 (15 min)
 
 ## Result
 
