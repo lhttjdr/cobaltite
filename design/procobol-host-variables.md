@@ -178,9 +178,11 @@ The rules for PHV-268 to PHV-404 and PHV-406 to PHV-411. "PCB-" is a message of 
    - the length is an integer: `Program::is_number(length)`, which the analysis and the lowering share and which has PIC X(2) COMP-5 and BINARY-SHORT too, no COMP-1, COMP-2 or `Category::ExternalFloat`, and a picture, if it has one, of scale 0 and without BLANK WHEN ZERO. Not PIC X(2) or S9(3)V9 COMP.
 5. All other conditions hold as for any item: its own entry has the clause and `copy_of` is empty (PHV-451), one reason for each entry (PHV-457), told once in a source (PHV-448).
 
-**The message** is made by `said_of_justified` as before, with `by_group` set where the entry told is not the item which the SQL names. Its words after `on):` are new there, the same for an item of a group and for the text of a VARCHAR:
+**The message** is made by `said_of_justified`, whose `by_group: bool` becomes `Option<ItemId>`: the group which the SQL names where the entry told is not that item, else `None`, with the words as they are. With `Some(group)` the words after `on):` are new, the same for an item of a group and for the text of a VARCHAR:
 
-`A-T OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): describe the storage of the group a second time without JUSTIFIED, and use that group in the SQL statement; docs/using/input/sqlca.md#justified-groups tells how, also for a table and a record of a file`
+`A-T OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): describe the storage of G a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement`
+
+This is for `:G`, which holds the VARCHAR A; for `:A` it is `the storage of A`. The group always has a name, as the SQL names it.
 
 **The message writes no entry**, as how an entry is redefined depends on where the group stands. The guide has the ways, each valid by the pages of IBM and of Micro Focus, whose own extensions it does not use:
 
@@ -189,7 +191,7 @@ The rules for PHV-268 to PHV-404 and PHV-406 to PHV-411. "PCB-" is a message of 
 | has no OCCURS | the second one right behind it with REDEFINES and the same level number, without VALUE | p. 225, 226 | HRLHLHPDF40K | PHV-456, PHV-460 |
 | has OCCURS | REDEFINES of the group around it | "data-name-2 cannot contain an OCCURS clause", p. 225 | HRLHLHPDF40K: the same; allowed as an extension | PHV-461 |
 | is a record of level 01 of the FILE SECTION, or a table in one | a second record without REDEFINES | "the REDEFINES clause must not be specified", p. 226 | HRLHLHPDF40K: the same; allowed as an extension | PHV-462 |
-| is a table of level 01, or in a group without a name | the table goes into a group with a name, then as a table | OCCURS not at level 01, p. 229; data-name-2 is a name, p. 225 | HRLHLHPDF40F: the same; allowed as an extension | PHV-463 |
+| is a table of level 01, or in a group without a name | the table goes into a group with a name, then as a table | OCCURS not at level 01, p. 201; data-name-2 is a name, p. 225 | HRLHLHPDF40F: the same; allowed as an extension | PHV-463 |
 
 - **Why it is a host variable**: "You can use the COBOL REDEFINES clause to redefine group or elementary items", with a group among the examples (Pro\*COBOL Programmer's Guide 8.0.5, 3-7; 11.2, 2-13). PCB-00214 is about the variable declared with the clause, so the other description has none.
 - **One way for all items of the group**: an item with JUSTIFIED beside the VARCHAR has the same words (PHV-449, PHV-460), and an item needs no name.
