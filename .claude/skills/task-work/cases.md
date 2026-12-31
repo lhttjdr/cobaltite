@@ -697,3 +697,5 @@ Every line comes from a review return. Go through the common part and the part o
 - A rule for OSVS alone: also DOSVS, for which the same icon stands (HRLHLHDDVS01); the flag `osvs` is false there. (T1390, 2027-01-01)
 - A message which names columns or areas: is it told in free format too, by the same rule of the grammar? (T1390, 2027-01-01)
 - 2027-01-01 T1338, reader: "one storage" is answered in the semantics (`first_there`) and in the lowering (areas): try each way two items share storage (REDEFINES, records of an FD, SAME RECORD AREA, SAME AREA, EXTERNAL described twice) in both.
+- A row "goes on and is told" or "stops, as before": was its program run with main's binary? Put main's result beside each row; a difference is in the guide or a fault. (T1228, 2027-01-01)
+- "Stops at the first use": also the uses at the END of a program: GOBACK RETURNING and STOP RUN GIVING of the first program, whose value goes to the system as the exit status. (T1379, 2027-01-01)
