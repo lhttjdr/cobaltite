@@ -17023,11 +17023,19 @@ final class Cobol {
     }
 
     static String externalFromFloat32(float value, ExtFloat to, String toName) {
-        return externalFrom(new BigDecimal((double) value), to, Float.toString(value), toName);
+        return externalFrom(new BigDecimal((double) value), to, plainDecimal(Float.toString(value)), toName);
     }
 
     static String externalFromFloat64(double value, ExtFloat to, String toName) {
-        return externalFrom(new BigDecimal(value), to, Double.toString(value), toName);
+        return externalFrom(new BigDecimal(value), to, plainDecimal(Double.toString(value)), toName);
+    }
+
+    /** The shortest digits which identify a float or double, in plain decimal without a trailing `.0`, as Rust's Display writes them. */
+    private static String plainDecimal(String text) {
+        if (text.equals("0.0") || text.equals("-0.0")) {
+            return text.startsWith("-") ? "-0" : "0";
+        }
+        return new BigDecimal(text).stripTrailingZeros().toPlainString();
     }
 
     static String externalFromExternal(String bytes, ExtFloat from, ExtFloat to, String fromName, String toName) {
@@ -17041,7 +17049,7 @@ final class Cobol {
 
     static float externalToComp1(String bytes, ExtFloat from, String fromName, String toName) {
         BigDecimal value = extParse(bytes, from, fromName);
-        float direct = value.floatValue();
+        float direct = (float) finite(value.floatValue());
         float via = (float) value.doubleValue();
         if (Float.floatToRawIntBits(direct) != Float.floatToRawIntBits(via)) {
             throw extFail("not yet: MOVE from " + fromName + " to the internal floating-point item " + toName
@@ -17052,7 +17060,7 @@ final class Cobol {
 
     static double externalToComp2(String bytes, ExtFloat from, String fromName, String toName) {
         BigDecimal value = extParse(bytes, from, fromName);
-        double direct = value.doubleValue();
+        double direct = finite(value.doubleValue());
         double via = (double) value.floatValue();
         if (Double.doubleToRawLongBits(direct) != Double.doubleToRawLongBits(via)) {
             throw extFail("not yet: MOVE from " + fromName + " to the internal floating-point item " + toName

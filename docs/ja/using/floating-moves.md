@@ -147,7 +147,7 @@ Micro Focus には外部指数を持つデータ項目があります。例え�
 
 ### `JUSTIFIED` は拒否します
 
-以前のビルドでは次のプログラムが実行され `X` を表示しました。HRLHLHPDF40G と HRLHLHPDF40B は外部浮動小数点項目に `JUSTIFIED` を許さないので、実行前に `RATE cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out` で拒否します。句を外してください：`JUSTIFIED` は外部浮動小数点項目に効きません（HRLHLHPDF40G）。IBM と GnuCOBOL のプログラムは、その PICTURE が対応していない旨のメッセージのままです。
+HRLHLHPDF40G と HRLHLHPDF40B は外部浮動小数点項目に `JUSTIFIED` を許さないので、実行前に `RATE cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out` で拒否します。句を外してください：`JUSTIFIED` は外部浮動小数点項目に効きません（HRLHLHPDF40G）。IBM と GnuCOBOL のプログラムは、その PICTURE が対応していない旨のメッセージのままです。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -162,7 +162,7 @@ Micro Focus には外部指数を持つデータ項目があります。例え�
 
 ### まだ拒否するもの
 
-メッセージはすべて `not yet:` で始まり、`run`、コンパイルしたプログラム、Java で同じです。次の文と値は、Micro Focus のどのページも結果を述べていないため拒否します：
+次のプログラムは `run`、コンパイルしたプログラム、Java で同じ文言と終了状態（実行前は 1、`MOVE` では 3）で止まります。`not yet:` で始まるメッセージは、Micro Focus のどのページも結果を述べていないことを示します。ページの規則（`JUSTIFIED`、クラス条件、`REMAINDER` 付きの `DIVIDE`）は `not yet:` を付けずにそのページの文言のままです。
 
 - 外部形式の文字列定数ではない `VALUE`（数値定数、`ZERO`、`SPACES`、PICTURE の形式に合わない文字列など）。次のプログラムは `not yet: the VALUE of RATE is not yet a text literal of its external form (HRLHLHPDF40R)` で止まります：
 
@@ -299,5 +299,7 @@ Micro Focus には外部指数を持つデータ項目があります。例え�
            IF RATE IS NUMERIC DISPLAY "Y" END-IF
            GOBACK.
 ```
+
+算術以外で数値を取る文（`PERFORM RATE TIMES`、`GO TO ... DEPENDING ON RATE`、`SET RATE UP BY 1`、`SET ... UP BY RATE`、`WRITE ... ADVANCING RATE`、ポインタの `UP BY RATE`、サイズに `RATE` を使う `ALLOCATE`、`LINAGE IS RATE LINES`）は、実行前に `not supported: RATE has the picture +9.9(3)E+99` で拒否します。`DECIMAL-POINT IS COMMA` のあるプログラムで実際の小数点を持つ外部浮動小数点項目は、実行前に `not yet: RATE is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)` で拒否します。仮定小数点（`V`）の項目は実行できます。
 
 `check` と `lint` は次のスライスまでこの項目を浮動小数点として扱います。`check --for run,compile,java` はこれらの拒否を報告します。IBM と GnuCOBOL は、その PICTURE が対応していない旨のメッセージのままです。

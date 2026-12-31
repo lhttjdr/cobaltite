@@ -38,7 +38,7 @@ pub fn put_number(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounde
         },
         Kind::ExternalFloat(_) => {
             return Err(Fault::ExternalFloat(
-                "not yet: arithmetic with an external floating-point item: the page allows floating-point items as numeric operands,                  and no page tells the precision of arithmetic with an external float (slice 2)"
+                "not yet: arithmetic with an external floating-point item: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)"
                     .to_string(),
             ))
         }

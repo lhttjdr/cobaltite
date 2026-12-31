@@ -992,6 +992,9 @@ impl Lowerer<'_> {
 
     fn number_of_bytes(&self, name: &Rc<Tree>) -> Result<Place> {
         let place = self.place_in(self.resolved(name)?, name, Vec::new(), Length::Sent)?;
+        if crate::external_float::place_external_float(&place) {
+            return error(name, crate::external_float::has_picture_refusal(self, &place));
+        }
         match &*place.kind {
             Kind::Number(n) if n.scale == 0 => Ok(place),
             _ => error(name, format!("{} is not an integer", place.name)),

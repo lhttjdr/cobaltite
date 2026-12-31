@@ -145,7 +145,7 @@ This shows `+1.250E+01` and `00012500`:
 
 ### JUSTIFIED is refused
 
-An earlier build ran this program, which shows `X`. HRLHLHPDF40G and HRLHLHPDF40B forbid `JUSTIFIED` on an external floating-point item, so it is refused before the run with `RATE cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out`. Leave the clause out: `JUSTIFIED` has no effect on an external floating-point item (HRLHLHPDF40G). IBM and GnuCOBOL programs keep their message that the picture is not supported.
+HRLHLHPDF40G and HRLHLHPDF40B forbid `JUSTIFIED` on an external floating-point item, so it is refused before the run with `RATE cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out`. Leave the clause out: `JUSTIFIED` has no effect on an external floating-point item (HRLHLHPDF40G). IBM and GnuCOBOL programs keep their message that the picture is not supported.
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -160,7 +160,7 @@ An earlier build ran this program, which shows `X`. HRLHLHPDF40G and HRLHLHPDF40
 
 ### What is refused as not yet
 
-Each message begins with `not yet:` and is the same in `run`, a compiled program and Java. The statements and values which follow are refused because no Micro Focus page tells the result:
+The programs below stop with the same words and exit status in `run`, a compiled program and Java (1 before the run, 3 at a `MOVE`). A message which begins with `not yet:` means that no Micro Focus page tells the result; a rule of a page (`JUSTIFIED`, a class condition, `DIVIDE` with `REMAINDER`) keeps that page's wording without `not yet:`.
 
 - `VALUE` other than a text literal of the external form, such as a numeric literal, `ZERO`, `SPACES` or text which is not the form of the picture. This program stops with `not yet: the VALUE of RATE is not yet a text literal of its external form (HRLHLHPDF40R)`:
 
@@ -297,5 +297,7 @@ Each message begins with `not yet:` and is the same in `run`, a compiled program
            IF RATE IS NUMERIC DISPLAY "Y" END-IF
            GOBACK.
 ```
+
+Statements outside arithmetic which take a number, such as `PERFORM RATE TIMES`, `GO TO ... DEPENDING ON RATE`, `SET RATE UP BY 1`, `SET ... UP BY RATE`, `WRITE ... ADVANCING RATE`, a pointer `UP BY RATE`, `ALLOCATE` with `RATE` as its size and `LINAGE IS RATE LINES`, are refused before the run with `not supported: RATE has the picture +9.9(3)E+99`. An external floating-point item with an actual decimal point in a program with `DECIMAL-POINT IS COMMA` is refused before the run with `not yet: RATE is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)`; an item with an assumed point (`V`) runs.
 
 `check` and `lint` keep treating the item as floating point until the next slice; `check --for run,compile,java` reports these refusals. IBM and GnuCOBOL keep the message that the picture is not supported.

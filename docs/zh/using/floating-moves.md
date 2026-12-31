@@ -147,7 +147,7 @@ Micro Focus 有带外部指数的数据项，例如 `PIC +9.9(3)E+99` 或 `PIC -
 
 ### 拒绝 JUSTIFIED
 
-较早的构建会运行下面的程序并显示 `X`。HRLHLHPDF40G 和 HRLHLHPDF40B 禁止对外部浮点数据项使用 `JUSTIFIED`，因此现在在运行前拒绝，消息是 `RATE cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out`。请去掉该子句：`JUSTIFIED` 对外部浮点数据项没有作用（HRLHLHPDF40G）。IBM 和 GnuCOBOL 程序仍得到不支持该 PICTURE 的消息。
+HRLHLHPDF40G 和 HRLHLHPDF40B 禁止对外部浮点数据项使用 `JUSTIFIED`，因此现在在运行前拒绝，消息是 `RATE cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out`。请去掉该子句：`JUSTIFIED` 对外部浮点数据项没有作用（HRLHLHPDF40G）。IBM 和 GnuCOBOL 程序仍得到不支持该 PICTURE 的消息。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -162,7 +162,7 @@ Micro Focus 有带外部指数的数据项，例如 `PIC +9.9(3)E+99` 或 `PIC -
 
 ### 作为“尚未支持”拒绝的情况
 
-每条消息都以 `not yet:` 开头，在 `run`、编译后的程序和 Java 中相同。以下语句和值被拒绝，因为没有任何 Micro Focus 页面说明结果：
+以下程序在 `run`、编译后的程序和 Java 中以相同的文字和退出状态结束（运行前为 1，`MOVE` 时为 3）。以 `not yet:` 开头的消息表示没有任何 Micro Focus 页面说明结果；页面规则（`JUSTIFIED`、类条件、带 `REMAINDER` 的 `DIVIDE`）保留该页面的措辞，不以 `not yet:` 开头。
 
 - `VALUE` 不是外部形式的文本字面量，例如数字字面量、`ZERO`、`SPACES` 或不符合 PICTURE 形式的文本。下面的程序以 `not yet: the VALUE of RATE is not yet a text literal of its external form (HRLHLHPDF40R)` 停止：
 
@@ -299,5 +299,7 @@ Micro Focus 有带外部指数的数据项，例如 `PIC +9.9(3)E+99` 或 `PIC -
            IF RATE IS NUMERIC DISPLAY "Y" END-IF
            GOBACK.
 ```
+
+算术之外的、取数值的语句（如 `PERFORM RATE TIMES`、`GO TO ... DEPENDING ON RATE`、`SET RATE UP BY 1`、`SET ... UP BY RATE`、`WRITE ... ADVANCING RATE`、指针 `UP BY RATE`、以 `RATE` 为大小的 `ALLOCATE` 和 `LINAGE IS RATE LINES`）在运行前以 `not supported: RATE has the picture +9.9(3)E+99` 被拒绝。在带 `DECIMAL-POINT IS COMMA` 的程序中，带实际小数点的外部浮点数据项在运行前以 `not yet: RATE is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)` 被拒绝；带假定小数点（`V`）的数据项可以运行。
 
 `check` 和 `lint` 在下一切片之前仍把该项当作浮点数据项；`check --for run,compile,java` 报告这些拒绝。IBM 和 GnuCOBOL 仍给出不支持该 PICTURE 的消息。

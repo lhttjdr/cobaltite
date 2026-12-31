@@ -62,6 +62,31 @@ pub(crate) const ARITHMETIC: &str =
 /// Why a comparison with an external floating-point item is refused.
 pub(crate) const COMPARISON: &str = "no page tells its precision (slice 2)";
 
+/// The refusal which an external floating-point item had before slice 1a at a statement which takes a number,
+/// with the picture of its declaration as the message had it.
+pub(crate) fn has_picture_refusal(l: &crate::lower::Lowerer, p: &Place) -> String {
+    let picture = p.item.and_then(|id| {
+        let program = l.owner(p).program;
+        program.items.get(id).and_then(|item| item.picture.as_ref()).map(|picture| picture.text.clone())
+    });
+    let picture = picture.unwrap_or_else(|| match &*p.kind {
+        Kind::ExternalFloat(ef) => ef.picture(),
+        _ => String::new(),
+    });
+    format!("not supported: {} has the picture {picture}", p.name)
+}
+
+/// Whether an external floating-point picture has an actual decimal point in a program with DECIMAL-POINT IS COMMA:
+/// no page tells whether its point byte is a comma (docs/evidence/README.md#mf-external-floating-point).
+pub(crate) fn comma_point(picture: &cobaltite_semantics::Picture, comma_is_point: bool) -> bool {
+    comma_is_point && picture.category == cobaltite_semantics::Category::ExternalFloat && (picture.text.contains('.') || picture.text.contains(','))
+}
+
+/// The refusal of that picture at the item `name`.
+pub(crate) fn comma_point_refusal(name: &str) -> String {
+    format!("not yet: {name} is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)")
+}
+
 impl crate::lower::Lowerer<'_> {
     /// The name of an external floating-point item which an identifier in `node` stands for, if any.
     pub(crate) fn external_float_mentioned(&self, node: &Rc<Tree>) -> Option<String> {

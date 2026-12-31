@@ -3292,6 +3292,11 @@ impl<'a> Lowerer<'a> {
             u => format!("{u:?}"),
         };
         let Some(picture) = &item.picture else { return no(format!("has USAGE {}", usage())) };
+        // [MF] No page tells whether the point byte of an external floating-point picture with an actual decimal
+        // point is a comma with DECIMAL-POINT IS COMMA (docs/evidence/README.md#mf-external-floating-point).
+        if crate::external_float::comma_point(picture, self.program.pictures.decimal_point_is_comma) {
+            return error(&item.node, crate::external_float::comma_point_refusal(name));
+        }
         // `BINARY (n)` of Micro Focus, of n bytes (HRLHLHPDF40Q): a binary item as any other where
         // the bytes hold every value of the picture. No page tells what happens to a number which
         // does not fit into them, which fewer bytes than the picture needs allow.
@@ -3445,7 +3450,10 @@ impl<'a> Lowerer<'a> {
                 let (Some(digits), Some(before)) = (u8::try_from(picture.digits).ok(), u8::try_from(before).ok()) else {
                     return Err(format!("has the picture {}", picture.text));
                 };
-                let point = if picture.text.contains('.' ) || picture.text.contains(',') { PointChar::Actual } else { PointChar::Assumed };
+                let point = if picture.text.contains('.') || picture.text.contains(',') { PointChar::Actual } else { PointChar::Assumed };
+                if point == PointChar::Actual && self.program.pictures.decimal_point_is_comma {
+                    return Err("is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)".to_string());
+                }
                 Kind::ExternalFloat(ExternalFloat::new(digits, before, point, sign, exponent_sign))
             }
             _ => return Err(format!("has the picture {}", picture.text)),

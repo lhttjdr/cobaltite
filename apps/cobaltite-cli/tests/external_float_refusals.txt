@@ -478,17 +478,20 @@ goback.
 --- told
 not yet: MOVE of 125 to A, which has 2 digit positions: the last digit would be cut or rounded, and no page tells which
 
-=== XEF-050 MOVE of an invalid sign byte stops at the MOVE with the target unchanged (HRLHLHPDF40G; none: invalid bytes are not told)
+=== XEF-050 MOVE of an invalid sign byte stops at the MOVE before writing the target (shown: the target 4321 before the stop) (HRLHLHPDF40G; none: invalid bytes are not told)
 --- run right compiled right java right
 01 a pic +9.9(3)E+99.
 01 x redefines a pic x(10).
-01 n pic 9(4).
+01 n pic 9(4) value 4321.
 procedure division.
 move "X1.250E+02" to x
+display n
 move a to n
 goback.
 --- told
 not yet: MOVE from the external floating-point item A, whose bytes X1.250E+02 are not those of its picture +9.9(3)E+99: A has 'X' in its sign position
+--- out
+4321
 
 === XEF-051 MOVE of an invalid point byte stops at the MOVE (HRLHLHPDF40G; none: invalid bytes are not told)
 --- run right compiled right java right
@@ -645,3 +648,185 @@ terminate r
 close f
 goback.
 --- out
+
+=== XEF-062 PERFORM A TIMES with an external floating-point item is refused before the run, as the picture was (HRLHLHPDF40G HRLHLHPDFB01)
+--- run refused compiled refused java refused
+--- not yet not supported: A has the picture +9.9(3)E+99
+01 a pic +9.9(3)E+99.
+procedure division.
+perform a times
+    display "x"
+end-perform
+goback.
+--- out
+
+=== XEF-063 GO TO DEPENDING ON an external floating-point item is refused before the run, as the picture was (HRLHLHPDF40G)
+--- run refused compiled refused java refused
+--- not yet not supported: A has the picture +9.9(3)E+99
+01 a pic +9.9(3)E+99.
+procedure division.
+m. go to p1 p2 depending on a.
+p1. display "1".
+p2. display "2".
+goback.
+--- out
+
+=== XEF-064 SET A UP BY 1 with an external floating-point target is refused before the run, as the picture was (HRLHLHPDF40G HRLHLHCLANU941)
+--- run refused compiled refused java refused
+--- not yet not supported: A has the picture +9.9(3)E+99
+01 a pic +9.9(3)E+99.
+procedure division.
+set a up by 1
+goback.
+--- out
+
+=== XEF-065 SET I UP BY A with an external floating-point item is refused before the run, as the picture was (HRLHLHPDF40G HRLHLHCLANU941)
+--- run refused compiled refused java refused
+--- not yet not supported: A has the picture +9.9(3)E+99
+01 a pic +9.9(3)E+99.
+01 i pic 9(4).
+procedure division.
+set i up by a
+goback.
+--- out
+
+=== XEF-066 WRITE ADVANCING with an external floating-point item is refused before the run, as the picture was (HRLHLHPDF40G)
+--- run refused compiled refused java refused
+--- not yet not supported: A has the picture +9.9(3)E+99
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "out.txt" organization is line sequential.
+data division.
+file section.
+fd f.
+01 r pic x(2).
+working-storage section.
+01 a pic +9.9(3)E+99.
+procedure division.
+open output f
+write r from "hi" after advancing a lines
+close f
+goback.
+--- out
+
+=== XEF-067 SET of a pointer UP BY an external floating-point item is refused before the run, as the picture was (HRLHLHPDF40G)
+--- run refused compiled refused java refused
+--- not yet not supported: A has the picture +9.9(3)E+99
+01 a pic +9.9(3)E+99.
+01 p usage pointer.
+procedure division.
+set p up by a
+goback.
+--- out
+
+=== XEF-068 ALLOCATE with an external floating-point size is refused before the run, as the picture was (HRLHLHPDF40G)
+--- run refused compiled refused java refused
+--- not yet not supported: A has the picture +9.9(3)E+99
+01 a pic +9.9(3)E+99.
+01 p usage pointer.
+procedure division.
+allocate a + 0 characters returning p
+goback.
+--- out
+
+=== XEF-069 LINAGE with an external floating-point item is refused before the run, as the picture was (HRLHLHPDF40G)
+--- run refused compiled refused java refused
+--- not yet not supported: A has the picture +9.9(3)E+99
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "out.txt" organization is line sequential.
+data division.
+file section.
+fd f linage is a lines.
+01 r pic x(2).
+working-storage section.
+01 a pic +9.9(3)E+99.
+procedure division.
+open output f
+close f
+goback.
+--- out
+
+=== XEF-070 an external floating-point item with an actual decimal point and DECIMAL-POINT IS COMMA is refused before the run (HRLHLHPDF40G)
+--- run refused compiled refused java refused
+--- not yet not yet: A is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+    decimal-point is comma.
+data division.
+working-storage section.
+01 a pic +9,9(3)E+99.
+procedure division.
+move 125 to a
+goback.
+--- out
+
+=== XEF-071 an external floating-point item with an assumed point and DECIMAL-POINT IS COMMA runs (HRLHLHPDF40G)
+--- run right compiled right java right
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+    decimal-point is comma.
+data division.
+working-storage section.
+01 a pic +9v9(3)E+99.
+procedure division.
+move 125 to a
+display a
+goback.
+--- out
++1250E+02
+
+=== XEF-072 MOVE from an external floating-point item which overflows COMP-1 stops at the MOVE (HRLHLHPDFA02)
+--- run right compiled right java right
+01 s pic +9.9(3)E+99.
+01 sx redefines s pic x(10).
+01 f comp-1.
+procedure division.
+move "+4.000E+38" to sx
+move s to f
+goback.
+--- told
+a number is too large for COMP-1 or COMP-2
+
+=== XEF-073 MOVE of COMP-2 0.000125 to a two-digit external floating-point item shows the plain label (HRLHLHPDFA02; none: the page is silent on the last digit)
+--- run right compiled right java right
+01 a pic +9.9E+99.
+01 g comp-2.
+procedure division.
+move 0.000125 to g
+move g to a
+goback.
+--- told
+not yet: MOVE of 0.000125 to A, which has 2 digit positions: the last digit would be cut or rounded, and no page tells which
+
+=== XEF-074 MOVE of COMP-1 12500000 to a two-digit external floating-point item shows the plain label (HRLHLHPDFA02; none: the page is silent on the last digit)
+--- run right compiled right java right
+01 a pic +9.9E+99.
+01 f comp-1.
+procedure division.
+move 12500000 to f
+move f to a
+goback.
+--- told
+not yet: MOVE of 12500000 to A, which has 2 digit positions: the last digit would be cut or rounded, and no page tells which
+
+=== XEF-075 MOVE of 1234567890123456 to a 16-digit external floating-point item: COMP-1 and COMP-2 differ (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic +9(15)v9E-99.
+procedure division.
+move 1234567890123456 to a
+goback.
+--- told
+not yet: MOVE of a value to A, whose picture +9(15)V9E-99 has 16 digits: COMP-1 and COMP-2 do not give the same digits, and no page tells which is the equivalent internal floating-point value (HRLHLHPDFA02)
