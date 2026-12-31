@@ -146,7 +146,7 @@ fn state(value: &str) -> String {
 
 pub fn rows(found: &Value) -> Vec<String> {
     let line = |i: &Value| {
-        let figures = if i["kind"] == "task" {
+        let figures = if i["kind"] == "issue" {
             format!(
                 "{:<6} {:>3} % {:>5} h  ",
                 word(i, "priority"),
@@ -204,7 +204,7 @@ pub fn item(i: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
         ("branch", of("branch")),
         ("worktree", of("worktree")),
         ("first", of("first")),
-        ("step", of("key")),
+        ("task", of("key")),
         ("round", count("round", "")),
     ];
     lines.push(format!(
@@ -215,24 +215,24 @@ pub fn item(i: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
             .collect::<Vec<_>>()
             .join(" · ")
     ));
-    for step in array(i, "steps") {
+    for task in array(i, "tasks") {
         let who = |duty: &str| {
             array(i, "users")
                 .iter()
-                .find(|u| u["step"] == step["id"] && u["duty"] == duty && u["until"].is_null())
+                .find(|u| u["task"] == task["id"] && u["duty"] == duty && u["until"].is_null())
                 .map(|u| format!(" · {duty} {}", word(u, "user")))
                 .unwrap_or_default()
         };
-        let why = step["skipped_reason"]
+        let why = task["skipped_reason"]
             .as_str()
             .map(|r| format!(" ({r})"))
             .unwrap_or_default();
         lines.push(format!(
             "  {:<10} {:<9} {:<9} round {}{}{}{why}",
-            word(step, "id"),
-            word(step, "key"),
-            word(step, "state"),
-            step["round"],
+            word(task, "id"),
+            word(task, "key"),
+            word(task, "state"),
+            task["round"],
             who("author"),
             who("reviewer")
         ));
@@ -283,7 +283,7 @@ pub fn item(i: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
     }
     let reviews: Vec<_> = array(i, "reviews")
         .iter()
-        .filter(|r| r["kind"] == "step")
+        .filter(|r| r["kind"] == "task")
         .map(|r| {
             format!(
                 "  {} {} {} {}: {}",
@@ -382,6 +382,14 @@ pub fn history(found: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
             .filter(|k| *k != of)
             .map(|k| format!("{k} "))
             .unwrap_or_default();
+        if row["table"] == "issue_link" {
+            // It never goes away, it ends; and it is told from the end which is looked at.
+            let of_key = |name: &str| word(&row["key"], name).to_owned();
+            let other = if of_key("to") == of { "from" } else { "to" };
+            let open = !row["after"].is_null() && row["after"]["until"].is_null();
+            let sign = if open { "+" } else { "-" };
+            return vec![format!("{sign} {} {}", of_key("kind"), of_key(other))];
+        }
         match (row["before"].as_object(), row["after"].as_object()) {
             (Some(before), Some(after)) => {
                 let fields = after
@@ -448,7 +456,7 @@ pub fn team(found: &Value, clock: Clock, retired: bool) -> Vec<String> {
             "retired" => "retired".into(),
             state => format!(
                 "{} {}{}",
-                word(u, "step"),
+                word(u, "task"),
                 word(u, "duty"),
                 if state == "waiting" {
                     ", in review"
@@ -483,7 +491,7 @@ pub fn user(u: &Value, clock: Clock) -> Vec<String> {
         word(u, "role"),
         word(u, "state")
     )];
-    lines.extend(u["step"].as_str().map(|s| {
+    lines.extend(u["task"].as_str().map(|s| {
         format!(
             "  {s} · {} · since {}",
             word(u, "duty"),
@@ -595,20 +603,20 @@ pub fn next(n: &Value, points: bool, cut: &Cut) -> Vec<String> {
         ("ready", "can be begun", 12),
         ("refused", "a dispatch would be refused", 8),
     ] {
-        let tasks = array(n, name);
-        if !tasks.is_empty() {
-            let most = cut.rows(tasks.len(), most);
-            let shown = if tasks.len() > most {
+        let issues = array(n, name);
+        if !issues.is_empty() {
+            let most = cut.rows(issues.len(), most);
+            let shown = if issues.len() > most {
                 format!(", the first {most}")
             } else {
                 String::new()
             };
-            lines.push(format!("{head}: {}{shown}", tasks.len()));
-            lines.extend(tasks.iter().take(most).map(line));
+            lines.push(format!("{head}: {}{shown}", issues.len()));
+            lines.extend(issues.iter().take(most).map(line));
         }
     }
     lines.push(format!(
-        "in work and not through all steps: {}",
+        "in work and not through all tasks: {}",
         n["not_through"]
     ));
     lines
@@ -653,14 +661,14 @@ pub fn sprint(s: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
     if !deliveries.is_empty() {
         lines.push(format!("  pushed: {}", deliveries.join(", ")));
     }
-    lines.extend(array(s, "tasks").iter().map(|t| {
+    lines.extend(array(s, "issues").iter().map(|t| {
         let red = t["red"]
             .as_str()
             .map(|r| format!(" · red: {}", cut.text(r, 80)))
             .unwrap_or_default();
         format!(
             "  {:<6} {:<6} {:<11} {}{red}",
-            word(t, "task"),
+            word(t, "issue"),
             word(t, "chosen"),
             t["outcome"].as_str().unwrap_or(word(t, "state")),
             cut.text(title(t), 60)
@@ -700,7 +708,7 @@ pub fn delivery(d: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
         word(d, "id"),
         state(word(d, "state"))
     )];
-    lines.extend(array(d, "steps").iter().map(|s| {
+    lines.extend(array(d, "tasks").iter().map(|s| {
         format!(
             "  {:<8} {:<9} {} · round {}",
             word(s, "id"),
@@ -709,7 +717,7 @@ pub fn delivery(d: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
             s["round"]
         )
     }));
-    lines.extend(array(d, "tasks").iter().map(|t| {
+    lines.extend(array(d, "issues").iter().map(|t| {
         let red = t["red"]
             .as_str()
             .map(|r| {
@@ -722,7 +730,7 @@ pub fn delivery(d: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
             .unwrap_or_default();
         format!(
             "  {:<6} {:<11} {:<9} {}{red}",
-            word(t, "task"),
+            word(t, "issue"),
             word(t, "state"),
             state(t["outcome"].as_str().unwrap_or("in it")),
             cut.text(title(t), 60)
@@ -881,13 +889,13 @@ pub fn brief(b: &Value, clock: Clock, token: &str, cut: &Cut) -> Vec<String> {
         ),
         format!("Give this with every command: {PATH} -t {token}"),
     ];
-    let Some(step) = b["step"].as_str() else {
-        lines.push("You have no step now.".into());
+    let Some(task) = b["task"].as_str() else {
+        lines.push("You have no task now.".into());
         return lines;
     };
     let item = &b["item"];
     lines.push(format!(
-        "{step} {} · {} · round {} · {} · since {}",
+        "{task} {} · {} · round {} · {} · since {}",
         word(b, "key"),
         word(b, "duty"),
         b["round"],
@@ -970,7 +978,7 @@ pub fn brief(b: &Value, clock: Clock, token: &str, cut: &Cut) -> Vec<String> {
     }
     let list = |name: &str, field: &str| {
         let mut all: Vec<_> = array(b, name).iter().map(|v| word(v, field)).collect();
-        all.dedup(); // the task and a step of it can have the same link
+        all.dedup(); // the issue and a task of it can have the same link
         all.join(", ")
     };
     for (head, words) in [
@@ -1036,6 +1044,184 @@ pub fn brief(b: &Value, clock: Clock, token: &str, cut: &Cut) -> Vec<String> {
         ("author", _) => "Next: pm start. Keep where it stands current: pm stands -".to_owned(),
         _ => "Next: pm start, then pm pass \"<what you read>\" or pm return \"<points>\".".into(),
     });
+    lines
+}
+
+/// What an answer to `find` and `named` costs at most, in bytes; one line about the index or the name comes on top of it.
+const ANSWER: usize = 2400;
+
+/// At most so many characters, with a sign that there are more.
+fn cut(text: &str, most: usize) -> String {
+    if text.chars().count() <= most {
+        return text.to_owned();
+    }
+    let shown: String = text.chars().take(most - 1).collect();
+    format!("{shown}…")
+}
+
+/// `T1213:45  Threads › Result  (review, done, 12-30, 3 places)`
+fn place(hit: &Value, clock: Clock) -> String {
+    let heading = match word(hit, "heading") {
+        "" => String::new(),
+        heading => format!(" › {}", cut(heading, 80)),
+    };
+    let places = hit["places"].as_i64().unwrap_or(1);
+    let mut facts = vec![word(hit, "what").to_owned(), word(hit, "state").to_owned()];
+    if hit["at"].is_i64() {
+        facts.push(clock.day(&hit["at"])[..5].to_owned());
+    }
+    if places > 1 {
+        facts.push(format!("{places} places"));
+    }
+    facts.retain(|f| !f.is_empty());
+    let title = cut(word(hit, "title"), 80);
+    let (id, line) = (word(hit, "id"), &hit["line"]);
+    format!("{id}:{line}  {title}{heading}  ({})", facts.join(", "))
+}
+
+/// So many of the entries as an answer may hold, and a last line about the rest.
+fn few(
+    entries: Vec<String>,
+    count: usize,
+    all: bool,
+    rest: impl Fn(usize) -> String,
+) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut bytes = rest(count).len() + 1;
+    for entry in entries {
+        bytes += entry.len() + 1;
+        if bytes > ANSWER && !all {
+            break;
+        }
+        lines.push(entry);
+    }
+    let more = count.saturating_sub(lines.len());
+    if more > 0 {
+        lines.push(rest(more));
+    }
+    lines
+}
+
+pub fn found(f: &Value, clock: Clock, all: bool) -> Vec<String> {
+    let groups = array(f, "groups");
+    let count_of = |g: &Value| g["count"].as_u64().unwrap_or(0) as usize;
+    let count = groups.iter().map(count_of).sum();
+    let mut lines = if count == 0 {
+        let words = array(f, "alone").iter().map(|w| match w["texts"].as_u64() {
+            Some(0) | None => format!("{} is in none of these texts", word(w, "word")),
+            Some(n) => format!("{} is in {n}", word(w, "word")),
+        });
+        let words = cut(&words.collect::<Vec<_>>().join("; "), 600);
+        vec![if words.is_empty() {
+            "What is searched? Give a word.".into()
+        } else {
+            format!("nothing found: {words}")
+        }]
+    } else {
+        // The best first, whatever it is.
+        let mut hits: Vec<_> = groups.iter().flat_map(|g| array(g, "hits")).collect();
+        hits.sort_by_key(|h| h["order"].as_i64());
+        let told = |h: &&Value| match word(h, "text") {
+            "" => place(h, clock),
+            text => format!("{}\n    {text}", place(h, clock)),
+        };
+        let kinds: Vec<_> = groups
+            .iter()
+            .filter(|g| count_of(g) > 0)
+            .map(|g| format!("{} {}", word(g, "kind"), count_of(g)))
+            .collect();
+        let how = if all { "" } else { "; more with --all" };
+        few(hits.iter().map(told).collect(), count, all, |more| {
+            format!(
+                "… {more} more; of all: {}. Narrow it with --kind, --in, --since{how}",
+                kinds.join(", ")
+            )
+        })
+    };
+    if f["whole"] == false {
+        lines.push("The index is being built: not everything is in it yet.".into());
+    }
+    if f["behind"].is_object() {
+        let (since, why) = (
+            clock.day(&f["behind"]["since"]),
+            cut(word(&f["behind"], "why"), 200),
+        );
+        lines.push(format!("The index knows nothing newer than {since}: {why}"));
+    }
+    lines
+}
+
+pub fn named(n: &Value, clock: Clock, all: bool) -> Vec<String> {
+    let count = n["count"].as_u64().unwrap_or(0) as usize;
+    let head = format!("{}  {}", word(n, "id"), cut(word(n, "title"), 120));
+    if count == 0 {
+        return vec![head, "named nowhere".into()];
+    }
+    let most = if all { 160 } else { 100 };
+    let places = array(n, "named").iter();
+    let places = places.map(|p| format!("{}: {}", place(p, clock), cut(word(p, "text"), most)));
+    let mut lines = few(places.collect(), count, all, |more| {
+        format!("… {more} more{}", if all { "" } else { ": --all" })
+    });
+    lines.insert(0, head);
+    lines
+}
+
+/// So many headings are told; of a longer page those of the higher levels.
+const HEADINGS: usize = 60;
+
+pub fn page(p: &Value, clock: Clock) -> Vec<String> {
+    if let Some(text) = p["text"].as_str() {
+        return vec![text.to_owned()];
+    }
+    let mut facts = vec![
+        word(p, "kind").to_owned(),
+        word(p, "source").to_owned(),
+        format!("{} lines", p["lines"]),
+    ];
+    if p["at"].is_i64() {
+        facts.push(clock.day(&p["at"]));
+    }
+    let mut lines = vec![format!(
+        "{}  {}  ({})",
+        word(p, "id"),
+        word(p, "title"),
+        facts.join(", ")
+    )];
+    let headings = array(p, "headings");
+    let level = |h: &Value| h["level"].as_i64().unwrap_or(1);
+    let deepest = (1..=6)
+        .rev()
+        .find(|l| headings.iter().filter(|h| level(h) <= *l).count() <= HEADINGS);
+    let deepest = deepest.unwrap_or(1);
+    for h in headings.iter().filter(|h| level(h) <= deepest) {
+        let step = "  ".repeat(level(h).max(1) as usize - 1);
+        lines.push(format!(
+            "{:>6}  {step}{}",
+            h["line"].to_string(),
+            cut(word(h, "name"), 120)
+        ));
+    }
+    let left = headings.iter().filter(|h| level(h) > deepest).count();
+    if left > 0 {
+        lines.push(format!(
+            "… {left} lower headings are left out: pm find … --in {}, or --json",
+            word(p, "id")
+        ));
+    }
+    if let Some(rows) = p["rows"].as_object() {
+        lines.push(format!(
+            "columns: {}",
+            word(p, "columns").replace('\t', ", ")
+        ));
+        let id = |name: &str| rows[name].as_str().unwrap_or("-");
+        lines.push(format!(
+            "{} rows, {} to {}",
+            rows["count"],
+            id("first"),
+            id("last")
+        ));
+    }
     lines
 }
 
@@ -1116,13 +1302,13 @@ mod tests {
         let views: Vec<(&str, Value, View)> = vec![
             (
                 "item",
-                json!({ "sections": [{ "name": "Brief", "text": "?" }], "reviews": [{ "kind": "step", "text": "?" }], "comments": entries("pm", 12), "log": entries("pm", 12) }),
+                json!({ "sections": [{ "name": "Brief", "text": "?" }], "reviews": [{ "kind": "task", "text": "?" }], "comments": entries("pm", 12), "log": entries("pm", 12) }),
                 Box::new(move |v, c| item(v, clock, c)),
             ),
             (
                 "history",
                 json!({ "changes": [
-                    change(json!({ "table": "task", "key": { "item": "T0001" }, "before": { "a": "?" }, "after": { "a": "?" } })),
+                    change(json!({ "table": "issue", "key": { "item": "T0001" }, "before": { "a": "?" }, "after": { "a": "?" } })),
                     change(json!({ "table": "entry", "before": null, "after": { "text": "?" } })),
                 ] }),
                 Box::new(move |v, c| history(v, clock, c)),
@@ -1149,18 +1335,18 @@ mod tests {
             ),
             (
                 "sprint",
-                json!({ "goal": "?", "tasks": [{ "title": "?", "red": "?" }] }),
+                json!({ "goal": "?", "issues": [{ "title": "?", "red": "?" }] }),
                 Box::new(move |v, c| sprint(v, clock, c)),
             ),
             (
                 "delivery",
-                json!({ "tasks": [{ "title": "?", "red": "?", "cause": "?" }] }),
+                json!({ "issues": [{ "title": "?", "red": "?", "cause": "?" }] }),
                 Box::new(move |v, c| delivery(v, clock, c)),
             ),
             (
                 "brief",
                 json!({
-                    "step": "T0001.1", "item": { "id": "T0001", "first": "?" }, "brief": { "text": "?" }, "stands": { "text": "?" },
+                    "task": "T0001-1", "item": { "id": "T0001", "first": "?" }, "brief": { "text": "?" }, "stands": { "text": "?" },
                     "last_return": { "text": "?", "cause": "?" }, "tree": { "there": true, "commit": "?" }, "links": [{ "target": "?" }],
                     "comments": ([entries("pm", 1), entries("human", 7)].concat()), "log": entries("pm", 3), "tests": vec![json!({ "command": "?" }); 5],
                 }),

@@ -4,27 +4,47 @@ label = "交付"
 finish = "push"
 confirm = ["docs-read", "precheck-clean"] # asked at the push
 
-[[step]]
+[[task]]
 key = "itdesign"
 label = "集成用例"
 author = ["integration-designer"]
 reviewer = ["design-reviewer"]
 progress = 40
-apart_in_tasks = { author = ["design:author", "code:author"] }
-warn_in_tasks = { reviewer = ["design:reviewer"] } # it should not have reviewed a pair alone
+apart_in_issues = { author = ["design:author", "code:author"] }
+warn_in_issues = { reviewer = ["design:reviewer"] } # it should not have reviewed a pair alone
 
-[[step.check]]
+[[task.check]]
 at = "submit"
 file = "it/{delivery}.md"
 message = "The integration cases of the delivery are missing."
 
-[[step]]
+[[task]]
+key = "merge"
+label = "合并"
+author = ["merge-tester"]
+progress = 60
+
+[[task]]
 key = "it"
 label = "集成测试"
 author = ["merge-tester"]
 reviewer = ["test-reviewer"]
 progress = 95
-needs_tasks_passed = true
+needs_issues_passed = true
 confirm = ["compile-check-rust", "compile-check-java", "full-test-green", "output-read"]
-fault_in_tasks = ["design", "code"] # a return names tasks and steps, or "join"
-apart_in_tasks = { reviewer = ["design:author", "code:author"] }
+fault_in_issues = ["design", "code"] # a return names issues and tasks, or "join"
+apart_in_issues = { reviewer = ["design:author", "code:author"] }
+
+[[task]]
+key = "docscheck"
+label = "文档检查"
+author = ["docs-writer", "merge-tester", "pm"]
+after = ["merge"] # beside the full test
+progress = 98
+
+# Done by the push itself: `pm delivery push`, or the button.
+[[task]]
+key = "push"
+label = "推送"
+author = ["pm", "merge-tester"]
+progress = 100

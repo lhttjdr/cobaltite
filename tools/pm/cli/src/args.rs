@@ -6,7 +6,7 @@ use clap::{Args, Parser, Subcommand};
 #[command(
     name = "pm",
     version,
-    about = "The tasks of this project. Without -t it only reads."
+    about = "The issues of this project. Without -t it only reads."
 )]
 pub struct Cli {
     /// The token of your run, as the PM gave it. It is read from nowhere else.
@@ -37,27 +37,27 @@ pub struct Cli {
 }
 
 #[derive(Args)]
-pub struct Step {
-    /// T1213.3, T1213.code or T1213 code
-    #[arg(num_args = 1..=2, required = true, value_name = "STEP")]
-    pub step: Vec<String>,
+pub struct Task {
+    /// T1213-3, T1213.code or T1213 code
+    #[arg(num_args = 1..=2, required = true, value_name = "TASK")]
+    pub task: Vec<String>,
 }
 
 #[derive(Subcommand)]
 pub enum Command {
     /// All you need to know of your work: read it first
     Brief,
-    /// Begins to work at your step
+    /// Begins to work at your task
     Start,
-    /// Adds a line to the log of your task
+    /// Adds a line to the log of your issue
     Log { text: String },
-    /// Your step cannot go on: the PM decides
+    /// Your task cannot go on: the PM decides
     Block { reason: String },
-    /// Hands your step over
+    /// Hands your task over
     Submit {
         /// Commit, counts, logs
         what: String,
-        /// A commit of this step; can be given several times
+        /// A commit of this task; can be given several times
         #[arg(long)]
         commit: Vec<String>,
         /// A point which the template asks for
@@ -67,15 +67,15 @@ pub enum Command {
         #[arg(long = "try")]
         only_try: bool,
         /// By the PM, for a user whose agent has ended
-        #[arg(long = "for", value_name = "USER", requires = "step")]
+        #[arg(long = "for", value_name = "USER", requires = "task")]
         for_user: Option<String>,
-        /// With --for: the step
+        /// With --for: the task
         #[arg(long)]
-        step: Option<String>,
+        task: Option<String>,
     },
     /// Ends the working time; `start` goes on
     Stop,
-    /// Writes the result of your task: `-` reads it from the standard input
+    /// Writes the result of your issue: `-` reads it from the standard input
     Result {
         text: String,
         /// The version you read; needed to write over a text
@@ -87,18 +87,18 @@ pub enum Command {
         /// Another text than the result
         #[arg(long, default_value = "Result", value_name = "NAME")]
         section: String,
-        /// Of another task than your own
+        /// Of another issue than your own
         #[arg(long, value_name = "ID")]
         item: Option<String>,
     },
     /// Writes where the work stands: what is done, what is not, what comes next
     Stands { text: String },
-    /// Writes a comment, to your task or another one
+    /// Writes a comment, to your issue or another one
     Comment {
         #[arg(num_args = 1..=2, required = true, value_name = "[ID] TEXT")]
         words: Vec<String>,
     },
-    /// Adds a file, commit, branch, page or address to your task
+    /// Adds a file, commit, branch, page or address to your issue
     Link {
         target: String,
         /// file, commit, branch, page or url; guessed when it is left out
@@ -109,26 +109,26 @@ pub enum Command {
         #[arg(long, value_name = "ID")]
         item: Option<String>,
     },
-    /// Passes the step you review
+    /// Passes the task you review
     Pass {
         /// What you read
         what: String,
         #[arg(long)]
-        step: Option<String>,
+        task: Option<String>,
     },
-    /// Returns the step you review, or a passed earlier one
+    /// Returns the task you review, or a passed earlier one
     Return {
         /// What is wrong
         points: String,
-        /// Where: an earlier step, or for an integration test "T0001:code join"
+        /// Where: an earlier task, or for an integration test "T0001:code join"
         #[arg(long)]
         fault: Option<String>,
         #[arg(long)]
-        step: Option<String>,
+        task: Option<String>,
     },
-    /// One task, step, sprint or delivery
+    /// One issue, task, sprint or delivery
     Show { id: String },
-    /// Tasks: --state doing --user java-b --sprint 2027-01-01 --delivery B307
+    /// Issues: --state doing --user java-b --sprint 2027-01-01 --delivery B307
     List {
         #[arg(long)]
         state: Option<String>,
@@ -138,14 +138,42 @@ pub enum Command {
         sprint: Option<String>,
         #[arg(long)]
         delivery: Option<String>,
-        /// task, step, sprint, delivery
-        #[arg(long, default_value = "task")]
+        /// issue, task, sprint, delivery
+        #[arg(long, default_value = "issue")]
         kind: String,
         #[arg(long)]
         parent: Option<String>,
     },
-    /// Tasks with these words in their title
-    Find { words: String },
+    /// Where words stand, in issues, logs, reviews, studies, docs, designs: `SELEC` finds SELECT too
+    Find {
+        #[arg(required = true)]
+        words: Vec<String>,
+        /// issue, task or page; or log, comment, review, sprint, study, integration, finding, cases, estimates, record, doc, evidence, design, row, rule
+        #[arg(long)]
+        kind: Option<String>,
+        /// project, research, design or manual; an id; a path. In one text each place is told
+        #[arg(long = "in", value_name = "WHERE")]
+        within: Option<String>,
+        /// Of the docs: en, zh, ja
+        #[arg(long)]
+        lang: Option<String>,
+        /// Changed on this day or later: 2026-12-30
+        #[arg(long, value_name = "DAY")]
+        since: Option<String>,
+    },
+    /// Where an issue, task, file or row of a table is named
+    Named { id: String },
+    /// A doc, study, issue or task: its headings; the text below one of them; some lines; with --all everything
+    Page {
+        /// docs/using/input/README.md, studies/T1213.md, T1213
+        page: String,
+        /// Or the id of a row in a table of cases
+        #[arg(conflicts_with = "lines")]
+        heading: Option<String>,
+        /// 40-90
+        #[arg(long)]
+        lines: Option<String>,
+    },
     /// What was changed and why: of an item, or by a user
     History { of: String },
     /// The comments of an item
@@ -160,7 +188,7 @@ pub enum Command {
     },
     /// What waits for the PM now
     Wake,
-    /// What comes next: at the tasks in work, and which can be begun
+    /// What comes next: at the issues in work, and which can be begun
     Next {
         delivery: Option<String>,
         /// The parts of the points
@@ -185,7 +213,7 @@ pub enum Command {
     /// Something is done about a test machine
     #[command(subcommand)]
     Machine(Machine),
-    /// A new task
+    /// A new issue
     New {
         title: String,
         #[arg(long, default_value = "software")]
@@ -223,19 +251,19 @@ pub enum Command {
         to: String,
         #[arg(long)]
         why: Option<String>,
-        /// What a blocked task waits for
+        /// What a blocked issue waits for
         #[arg(long, value_name = "ID")]
         until: Option<String>,
     },
-    /// Gives a step to a user; tells the token for its agent
+    /// Gives a task to a user; tells the token for its agent
     Dispatch {
         #[command(flatten)]
-        step: Step,
+        task: Task,
         #[arg(long)]
         role: Option<String>,
         #[arg(long)]
         user: Option<String>,
-        /// author or reviewer; what the step waits for when it is left out
+        /// author or reviewer; what the task waits for when it is left out
         #[arg(long)]
         duty: Option<String>,
     },
@@ -251,26 +279,26 @@ pub enum Command {
         #[arg(long)]
         new: bool,
     },
-    /// The common cause of the returns of a step
+    /// The common cause of the returns of a task
     Cause {
-        #[arg(num_args = 2..=3, required = true, value_name = "STEP TEXT")]
+        #[arg(num_args = 2..=3, required = true, value_name = "TASK TEXT")]
         words: Vec<String>,
     },
-    /// Opens a passed step again
+    /// Opens a passed task again
     Reopen {
         #[command(flatten)]
-        step: Step,
+        task: Task,
         #[arg(long)]
         why: String,
     },
-    /// Leaves out the study of a small task; the human any step
+    /// Leaves out the study of a small issue; the human any task
     Skip {
         #[command(flatten)]
-        step: Step,
+        task: Task,
         #[arg(long)]
         why: String,
     },
-    /// Exempts a task or step from a rule, such as claim_overlap
+    /// Exempts an issue or task from a rule, such as claim_overlap
     Waive {
         id: String,
         rule: String,
@@ -295,11 +323,11 @@ pub enum Command {
         #[arg(long, conflicts_with = "words", required_unless_present = "words")]
         told: Option<String>,
     },
-    /// A task which is through was joined into `next`
+    /// An issue which is through was joined into `next`
     Joined { id: String, commit: String },
-    /// Workers
+    /// Members: made, changed and retired only by the PM or the user, with a reason
     #[command(subcommand)]
-    User(User),
+    Person(Person),
     /// Runs of agents
     #[command(subcommand)]
     Run(Run),
@@ -321,19 +349,46 @@ pub enum Command {
 }
 
 #[derive(Subcommand)]
-pub enum User {
-    /// Another worker of a role
-    Add { role: String },
-    /// Only without work
+pub enum Person {
+    /// One more: pm person add wei-lan --name 魏澜 --role runtime-engineer --why "…"
+    Add {
+        id: String,
+        #[arg(long)]
+        name: String,
+        #[arg(long)]
+        role: String,
+        /// Ids of 大目标, with commas
+        #[arg(long, value_delimiter = ',')]
+        good_at: Vec<String>,
+        #[arg(long)]
+        why: String,
+    },
+    /// What is left out stays
+    Set {
+        id: String,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        role: Option<String>,
+        #[arg(long, value_delimiter = ',')]
+        good_at: Option<Vec<String>>,
+        #[arg(long)]
+        why: String,
+    },
+    /// Has left; only without work
     Retire {
-        user: String,
+        id: String,
         #[arg(long)]
         why: String,
     },
     /// Back again
-    Activate { user: String },
+    Activate {
+        id: String,
+        #[arg(long)]
+        why: String,
+    },
     /// Its work and its run
-    Show { user: String },
+    Show { id: String },
 }
 
 /// Why something is done: the problem it answers, or a reason.
@@ -389,7 +444,7 @@ pub enum Machine {
         #[command(flatten)]
         ground: Ground,
     },
-    /// Takes away the folders of tasks which run elsewhere now
+    /// Takes away the folders of issues which run elsewhere now
     Tidy {
         machine: String,
         #[command(flatten)]
@@ -422,18 +477,18 @@ pub enum Sprint {
         #[arg(long)]
         told: Option<String>,
     },
-    /// Chooses tasks for it
+    /// Chooses issues for it
     Choose {
         day: String,
         #[arg(required = true)]
-        tasks: Vec<String>,
+        issues: Vec<String>,
         #[arg(long)]
         why: Option<String>,
     },
-    /// Takes a task out
+    /// Takes an issue out
     Remove {
         day: String,
-        task: String,
+        issue: String,
         #[arg(long)]
         why: Option<String>,
     },
@@ -452,25 +507,25 @@ pub enum Sprint {
         #[arg(long)]
         told: Option<String>,
     },
-    /// Goal, tasks and figures
+    /// Goal, issues and figures
     Show { day: String },
 }
 
 #[derive(Subcommand)]
 pub enum Delivery {
-    /// Without tasks: those which are through and joined
+    /// Without issues: those which are through and joined
     Open {
-        tasks: Vec<String>,
+        issues: Vec<String>,
         /// Hours until the hard stop, 4 to 6
         #[arg(long)]
         hours: Option<i64>,
     },
-    /// Takes a task in
-    Add { delivery: String, task: String },
-    /// Takes out a red task
+    /// Takes an issue in
+    Add { delivery: String, issue: String },
+    /// Takes out a red issue
     Remove {
         delivery: String,
-        task: String,
+        issue: String,
         /// What is red
         #[arg(long, default_value = "")]
         red: String,
@@ -488,13 +543,13 @@ pub enum Delivery {
         #[arg(long)]
         confirm: Vec<String>,
     },
-    /// Its tasks stay through
+    /// Its issues stay through
     GiveUp {
         delivery: String,
         #[arg(long)]
         why: String,
     },
-    /// Steps and tasks
+    /// Tasks and issues
     Show { delivery: String },
 }
 

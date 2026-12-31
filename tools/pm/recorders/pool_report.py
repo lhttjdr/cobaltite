@@ -2,7 +2,7 @@
 """pool_report.py [--once] [--server HOST:PORT]: reports the test machines to the PM service, each minute (DESIGN.md, 6.3).
 
 It measures and sends, and judges nothing. For each machine of `pool.sh list` one short ssh connection: processor (the
-difference to the counters of the minute before), load, memory, disk, whether it has a seed, programs of a test which are busy
+difference to the counters of the minute before), load, memory, disk, whether it is ready (its tools and databases are there), programs of a test which are busy
 for more than 12 minutes. A machine which does not answer is asked for the banner of its ssh port. It
   - sends all to POST /api/machines/samples; when the service is away it goes on without,
   - writes ~/.cobaltite/pool-load.tsv, which pool-run.sh reads when it goes its own way,
@@ -31,7 +31,7 @@ TIDY_AT, TIDY_EVERY, SPEND_EVERY, STUCK = 80, 600, 300, 720
 # One line of words for each thing. The programs under test lie below /out/ or are cobaltite or java; the worktree is the name of
 # the run in whose environment they are.
 MEASURE = r"""head -1 /proc/stat; echo load $(cat /proc/loadavg); df --output=avail,pcent -BM / | tail -1 | sed 's/^/disk /'
-free -m | awk 'NR==2{print "memory", $7}'; [ ! -e ~/pool/seed ] || echo seeded
+free -m | awk 'NR==2{print "memory", $7}'; [ ! -e /var/lib/tools ] || [ ! -e /run/oracle-ready ] || echo ready
 ps -eo pid,etimes,times,args | awk -v most=STUCK '$2 > most && $3 > $2 * 0.8 && $4 ~ /\/out\/|cobaltite|java/ && $4 !~ /sccache|rustc/ {print $1, $4}' | head -5 |
 while read -r pid program; do name=$(tr '\0' '\n' < /proc/$pid/environ 2>/dev/null | sed -n 's/^POOL_NAME=//p' | head -1); echo stuck ${name:--} ${program##*/}; done""".replace("STUCK", str(STUCK))
 
@@ -71,7 +71,7 @@ class Reporter:
     def __init__(self, server):
         self.server = server
         self.counters, self.tidied, self.kept = {}, {}, {}
-        self.spent, self.spent_at = None, 0
+        self.spent, self.spent_at = (None, None), 0
 
     def sample(self, one):
         machine, cores, state, since, address = one
@@ -81,11 +81,11 @@ class Reporter:
         try:
             done = run(ssh(machine, address, MEASURE), 20)
             lines = [line.split() for line in done.stdout.splitlines() if line.strip()]
-            said = {words[0]: words[1:] for words in lines if words[0] in ("cpu", "load", "disk", "memory", "seeded")}
+            said = {words[0]: words[1:] for words in lines if words[0] in ("cpu", "load", "disk", "memory", "ready")}
             if done.returncode or not {"cpu", "load", "disk", "memory"} <= said.keys():
                 raise OSError(done.stderr)
             times = [int(n) for n in said["cpu"][:8]]
-            found.update(answers=True, load=float(said["load"][0]), memory_free_gb=round(int(said["memory"][0]) / 1024, 1), seeded="seeded" in said,
+            found.update(answers=True, load=float(said["load"][0]), memory_free_gb=round(int(said["memory"][0]) / 1024, 1), ready="ready" in said,
                          disk_free_gb=round(int(said["disk"][0].rstrip("M")) / 1024, 1), disk_percent=float(said["disk"][1].rstrip("%")),
                          stuck=[" ".join(words[1:]) for words in lines if words[0] == "stuck"])
             found["processor"] = self.processor(machine, sum(times), times[3] + times[4])
@@ -102,13 +102,14 @@ class Reporter:
         return round(100 * (1 - (idle - before[1]) / (all_ - before[0])), 1)
 
     def spend(self, now):
-        if now - self.spent_at >= SPEND_EVERY:
+        """USD and the day of which they are, as `pool.sh spend` names it: just after midnight that is still the day before."""
+        if now - self.spent_at >= SPEND_EVERY or time.localtime(now)[:3] != time.localtime(self.spent_at)[:3]:
             self.spent_at = now
             try:
-                numbers = re.findall(r"\d+\.\d+|\d+", run([str(EC2 / "pool.sh"), "spend"], 30).stdout)
-                self.spent = float(numbers[-1]) if numbers else None
-            except (OSError, subprocess.TimeoutExpired):
-                self.spent = None
+                said = json.loads(run([str(EC2 / "pool.sh"), "spend"], 30).stdout)
+                self.spent = float(said["usd"]), str(said["day"])
+            except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+                self.spent = None, None
         return self.spent
 
     def send(self, report):
@@ -166,7 +167,8 @@ class Reporter:
         self.tidy(samples, now)
         for gone in self.counters.keys() - {m[0] for m in machines}:
             del self.counters[gone]
-        report = {"at": now, "spent": self.spend(now), "machines": samples}
+        spent, day = self.spend(now)
+        report = {"at": now, "spent": spent, "spent_day": day, "machines": samples}
         return report, self.send(report)
 
     def close(self):

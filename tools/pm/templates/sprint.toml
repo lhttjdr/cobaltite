@@ -1,15 +1,15 @@
-# Both after the end of the sprint, without a reviewer.
+# The end of a sprint: an issue which the server makes, "Sprint 01-01 收尾". Without a reviewer.
 name = "sprint"
-label = "Sprint"
+label = "Sprint 收尾"
 finish = "direct"
 
-[[step]]
-key = "report"
+[[task]]
+key = "result"
 label = "报告"
 author = ["pm"]
 progress = 50
 
-[[step]]
+[[task]]
 key = "retro"
 label = "回顾"
 author = ["process-coach"]
