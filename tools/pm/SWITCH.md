@@ -66,7 +66,7 @@ awk -F'\t' '$5!="over" && $5!="through" && $6=="" {print "who goes on? " $1, $2,
 ```
 
 - **Shows**: only the issues to be looked up by hand, and who is still missing.
-- **By hand**: `git log --oneline $N --grep '^Join T1144'` names the commit of the join. It goes into the column `commit`; when there is none, the issue is not joined, and the column stays empty.
+- **By hand**: `git log --oneline $N --grep '^Join .*T1144'` names the commit of the join. It goes into the column `commit`; when there is none, the issue is not joined, and the column stays empty.
 
 ## 3. The moment
 
