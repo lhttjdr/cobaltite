@@ -234,7 +234,7 @@ address   No | GivenOut | Given | Ended
 - `reaches_behind` gives the argument with the number, also where its value is not known before the run.
 - The routines of Pro*COBOL and of the unit tests are a second list in the same form (`answered`), as they are not of the library whose names `executed` finds.
 - A routine which is in neither list is "not known", never "no".
-- With the literal `X"80"` for flags the graph and lint have file-offset of `CBL_READ_FILE` as only written. The numeric literal 128 is passed in 4 bytes of COMP-X (HRLHLHPDF804), so its first byte is `x"00"` and it is an ordinary read (MLM-136).
+- With a literal whose first byte is `X"80"` for flags (`X"80"`, `X'80'`, `X"8000"`), the graph, check and lint have the buffer of `CBL_READ_FILE` as neither read nor written, file-offset as only written and byte-count as not read; `calls::passed` gives the buffer `(false, false)`, and a buffer without a value used after the CALL is `DAT003` at the use (MLB-020, MLB-042, MLM-136; [mf-library-byte-streams.md](mf-library-byte-streams.md)). A quoted literal whose first byte is above 127, as UTF-8 `"é"`, is not 128. The numeric literal 128 is passed in 4 bytes of COMP-X (HRLHLHPDF804), so 128, `H"80"` and `0` begin with `x"00"` and are ordinary reads. With flags in an item or a level-78 constant the buffer is written and file-offset update or written (known limit for the constant, in `mf-library-byte-streams.md`).
 
 ### How the ways are held to the same
 
