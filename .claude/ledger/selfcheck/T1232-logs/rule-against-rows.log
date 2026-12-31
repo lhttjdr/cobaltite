@@ -1,7 +1,7 @@
 T1232: the rule of the design applied BY HAND to the Java which target/debug/cobaltite (12-30 12:41) writes, then javac 17 and java; 12-31.
 Scripts and programs: ~/.cobaltite/scratch-moved/T1232/ (rule.py, try.py .. try4.py).
 
-1. The programs of the existing rows (apps/cobaltite-cli/tests/compile/undefined-call-*-ibm), compared with their .shows:
+1. (design 2) The programs of the existing rows (apps/cobaltite-cli/tests/compile/undefined-call-*-ibm), compared with their .shows:
 address-one-length	same as .shows
 beyond-part-nossrange	same as .shows
 beyond-part-ssrange	same as .shows
@@ -35,13 +35,6 @@ pointer	same as .shows
 recursive-same	same as .shows
 relative	same as .shows
 rest-stays	same as .shows
-returning-depending-all	same as .shows
-returning-element	same as .shows
-returning	same as .shows
-returning-none-filled	same as .shows
-returning-none	same as .shows
-returning-none-item	same as .shows
-returning-none-using	same as .shows
 routine	same as .shows
 same	same as .shows
 subscript	same as .shows
@@ -102,28 +95,37 @@ Not run, as Java refuses the translation for another reason or for a longer used
   undefined-call-table-ibm	1	m.cbl:25:24: not supported in Java: CALL with R3, which is shorter than A
 Not run, as they need a description of the input (.toml), which Java does not take: described, described-filled, returning-described.
 
-2. The new rows, changed by hand:
+returning	same as .shows (no Cobol.defines added; only the one before the CALL taken out)
+returning-depending-all	same as .shows (no Cobol.defines added; only the one before the CALL taken out)
+returning-element	same as .shows (no Cobol.defines added; only the one before the CALL taken out)
+returning-none	same as .shows (no Cobol.defines added; only the one before the CALL taken out)
+returning-none-filled	same as .shows (no Cobol.defines added; only the one before the CALL taken out)
+returning-none-item	same as .shows (no Cobol.defines added; only the one before the CALL taken out)
+returning-none-using	same as .shows (no Cobol.defines added; only the one before the CALL taken out)
+
+The reach check of these programs reads a view of the record; where design 1 shared a passed-on parameter (passed-on-unused), design 2 gives SUB a second field (rows 135, 136, 141, 142 below).
+
+2. (design 2) The rows changed by hand (try5.py, try6.py, try7.py; no parameter changes its storage):
 UKC-135 3 what is after A in its record is used by SUB3, whose parameter A is longer
 UKC-136 0 IN BACK
 UKC-137 0 GHI|
 UKC-138 0 GHI|
-UKC-139 3 what is after R in its record is used by SUB, whose parameter A is longer
+UKC-139 3 what is after R in its record is used by SUB
 UKC-140 0 GH
-UKC-141 3 what is after A in its record is used by SUB2, whose parameter A is longer
-UKC-143 3 what is after R1 in its record is used by SUB, whose parameter A is longer, ... record of F
-UKC-142 NOT run by hand: it needs the view of a group parameter which only the translator writes. Run instead: two arguments of one storage (CALL SUB USING W W,
-  parameters groups of X and 99) make a group parameter the storage of its argument today, run and Java H12 H12. The row is for the implementer.
-UKC-144 is today: run GHI|, java GH |.
+UKC-141 3 what is after A in its record is used by SUB2
+UKC-142 record of 6: 0 IN G12; record of 3: 3 what is after A in its record is used by SUB2
+UKC-143 3 what is after R1 in its record is used by SUB, record of F
+UKC-144 today, the design does not touch it: java UV | where run UVW|  (WORKING-STORAGE in a run with a file)
+UKC-145 today, the design does not touch it: java G | where run GH|  (a run without a file)
+UKC-146 0 0013 0013 (PIC S9(4) COMP parameter passed on)
+UKC-147 0 KL|  (R(5:N) at the end of the record, widened k = max(2, min(3, 2)))
+UKC-148 0 WXYZ IN WXYZ (level 66, unchanged: not in a file)
+UKC-149 java refused when translated: CALL with a part of R, which the program changes (as today)
+item-part (R(1:N) by a name in an item) 0 GHI|
+odo-group, record shorter than the group maximum: run and java stop at the CALL, G is used; record full: run and java HIJK| (the group is passed as the interpreter passes it)
+By a name in an item, unpatched: end of record KL|, level 66 WXYZ, COMP 0013, WORKING-STORAGE R(1:N) UV | against run UVW|.
+From the review (T1232-review1): a literal CALL with R1(1:N) and a longer used parameter is refused; a name in an item ends "SUB cannot be called here".
 
-3. The same programs on the unchanged binary (its run is from before the CALL rule of run, which stops at the CALL too):
-UKC-135 run 3 F is used | java 3 F is used
-UKC-136 run 0 IN BACK | java 0 IN BACK
-UKC-137 run 0 GHI| | java 0 GH |
-UKC-138 run 3 F is used | java 3 F is used
-UKC-139 run 3 F is used | java 3 F is used
-UKC-140 run 0 GH | java 0 G
-UKC-141 run 3 F is used | java 3 F is used
-UKC-143 run 3 F is used | java 3 F is used
-UKC-144 run 0 GHI| | java 0 GH |
-returning of an item which SUB never names: run 0; java refused "CALL with RETURNING of SUB, which does not set what it returns"
-returning of an item which SUB only sets and displays, and of a COMP-3 item: run and java the same
+3. The unchanged binary, the new rows (its run is from before the CALL rule of run):
+UKC-135 F is used (run, java) | 136 runs | 137 run GHI java GH | 138 F is used | 139 F is used | 140 run GH java G | 141, 143 F is used
+RETURNING of an item which SUB never names: run 0; java refused "which does not set what it returns"
