@@ -342,6 +342,11 @@ fn there_and_back() {
         );
     }
     assert!(world.ledger().join("pm/switched").exists());
+    // A server which rules and was started without its option says so.
+    let words = "the service rules the ledger and writes none of its files";
+    assert!(world.own_lines().contains(words), "{}", world.own_lines());
+    world.service.writes_the_ledger();
+    assert!(!world.own_lines().contains(words));
     // The duties under the old names count for the new ones, and T0003 is joined.
     let reader = world.reader();
     let users = |task: &str| {

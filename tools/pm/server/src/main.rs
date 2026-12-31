@@ -258,6 +258,9 @@ async fn run() -> Result<()> {
     let warming = service.clone();
     std::thread::spawn(move || warming.warm());
     service.keep_the_index();
+    if writes {
+        service.writes_the_ledger();
+    }
     let looking = service.clone();
     std::thread::spawn(move || {
         let say = |what: &str, done: pm_core::Result<()>| {

@@ -2,14 +2,18 @@
 # uninstall.sh [--service]: the way back from install.sh, while the files of the ledger still rule.
 #   --service   ends only the service. pool-run.sh chooses by itself then, and the reporter goes on measuring and tidying.
 #   without it  also the reporter; the pool-watch.sh of before, which measures and tidies, is put back and started.
+# PM_SUFFIX=-try: that of a rehearsal (install.sh), with its own units and ~/.cobaltite-try.
 # It ends no run and no machine, and deletes nothing: programs, units (disabled), databases, report files and `reserved` stay.
 set -euo pipefail
-only=; case ${1:-} in --service) only=1 ;; "") ;; *) sed -n '2,5p' "$0" >&2; exit 2 ;; esac
-home=$HOME/.cobaltite watch=$HOME/.cobaltite/pool-watch.sh
+only=; case ${1:-} in --service) only=1 ;; "") ;; *) sed -n '2,6p' "$0" >&2; exit 2 ;; esac
+suffix=${PM_SUFFIX:-}
+[[ $suffix =~ ^(-[a-z0-9]+)?$ ]] || { echo "uninstall: PM_SUFFIX is - and small letters, such as -try" >&2; exit 2; }
+home=$HOME/.cobaltite$suffix server_unit=pm$suffix-server reporter=pm$suffix-pool-report
+watch=$home/pool-watch.sh
 state() { # <unit>: active, inactive, failed ...; fails when the systemd of this user does not answer, which says nothing of the unit
   systemctl --user show --property ActiveState --value "$1" 2>/dev/null | grep .
 }
-if ! server=$(state pm-server); then
+if ! server=$(state "$server_unit"); then
   echo "uninstall: the systemd of this user does not answer (systemctl --user; is XDG_RUNTIME_DIR set?). Nothing was done." >&2; exit 1
 fi
 # After the switch the ledger is an export of the service: ending it would stop all work.
@@ -40,9 +44,9 @@ away() { # <unit>: ended, and not begun again
   now=$(state "$1") || { echo "uninstall: the systemd of this user does not answer any more: whether $1 runs is not known" >&2; exit 1; }
   case $now in inactive|failed) ;; *) echo "uninstall: $1 still runs ($now)" >&2; exit 1 ;; esac
 }
-away pm-server; away pm-compare.timer
+away "$server_unit"; [ -n "$suffix" ] || away pm-compare.timer
 if [ -n "$only" ]; then echo "the service is ended; the reporter goes on"; exit 0; fi
-away pm-pool-report
+away "$reporter"
 if [ -e "$watch.before-pm" ]; then
   # A new file, never written over the one which bash reads; and only one of them runs.
   pkill -f "^bash $watch( |\$)" || true
@@ -50,4 +54,5 @@ if [ -e "$watch.before-pm" ]; then
   mkdir -p "$home/logs"
   setsid nohup bash "$watch" 45 >> "$home/logs/pool-watch.log" 2>&1 < /dev/null &
 fi
+if [ -n "$suffix" ]; then echo "the service and the reporter of the rehearsal are ended"; exit 0; fi
 echo "the service and the reporter are ended; pool-watch.sh measures and tidies again"

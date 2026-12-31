@@ -7,7 +7,7 @@ use crate::rows::{Fields, Outside, Tx, fields, query};
 use crate::work::hash;
 use crate::{Agents, Reader, Result, bad, internal, schema, words};
 use crate::{Export, Given, Pass, Snapshot};
-use pm_api::{Actor, Answer, Code, Refusal, Request};
+use pm_api::{Actor, Answer, Code, Mode, Refusal, Request};
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
@@ -220,6 +220,15 @@ impl Store {
     pub fn mirrors(&mut self) -> Result<bool> {
         let now = (self.clock)();
         crate::ledger::mirrors(&Tx::look(&self.connection, &self.outside, now)?)
+    }
+
+    /// Has this service taken over from the files? A new database has not: nothing was said of it yet.
+    pub fn rules(&mut self) -> Result<bool> {
+        let now = (self.clock)();
+        crate::ledger::is_mode(
+            &Tx::look(&self.connection, &self.outside, now)?,
+            Mode::Service,
+        )
     }
 
     /// A pass over files which were read already.

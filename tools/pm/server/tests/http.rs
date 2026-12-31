@@ -1582,6 +1582,7 @@ async fn the_ledger_is_followed_and_then_written() {
             .0,
         200
     );
+    client.service.writes_the_ledger(); // as with `--write-ledger yes`
     let version = client.get("/api/items/T0101").await.1["version"].clone();
     assert_eq!(
         client
