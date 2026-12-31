@@ -719,3 +719,20 @@ fn the_tree_of_the_work() {
         (4, "T0001-1")
     );
 }
+
+/// The path and the tree need only the files of now.
+#[test]
+fn without_a_history_the_path_and_the_tree_are_there() {
+    let mut w = World::new();
+    let now = w.local("2026-12-31 15:00");
+    w.file("T0001 todo 2", "");
+    w.commit(now - 3600);
+    w.mirror(now, &[]);
+    w.git(&["branch", "-m", "main", "gone"], None);
+    assert!(w.history.warm(now).is_err());
+    assert_eq!(w.path(now).hours, Some(2.0));
+    assert_eq!(w.wbs(now).items.len(), 1);
+    // A change is seen at once.
+    w.file("T0001 todo 3", "");
+    assert_eq!(w.path(now).hours, Some(3.0));
+}
