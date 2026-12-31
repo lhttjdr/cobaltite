@@ -25,6 +25,7 @@ Proposed by the code review of T1217 (2026-12-31): the bytes of such files chang
 ## Time
 
 - 2026-12-31 16:27 → 16:32 task-investigator: study
+- 2026-12-31 16:38 feasibility-checker: check of the study done
 
 ## Result
 
