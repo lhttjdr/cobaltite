@@ -1,0 +1,374 @@
+The programs of the rows DBL-109 to 125, in the format of apps/cobaltite-cli/tests/debugging_lines_cases.txt. `KINDS`: what each debugging line shall be, C a comment and T text; it is no part of the format and goes when they are copied.
+
+=== DBL-109 a debugging line before the clause is a comment (RM/COBOL 12 Language Reference, pp. 31, 32: "debugging lines before the OBJECT-COMPUTER paragraph will be compiled only if the D Compile Command Option ... is specified")
+--- dialects RM
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+      DSOURCE-COMPUTER. PC.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 1.
+      D01 X PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           MOVE X TO N
+           DISPLAY N
+           STOP RUN.
+--- out
+2
+--- check
+KINDS CT
+
+=== DBL-110 a debugging line with REPLACE between the clause and OBJECT-COMPUTER is a comment (RM/COBOL 12 Language Reference, pp. 31, 32: "debugging lines before the OBJECT-COMPUTER paragraph will be compiled only if the D Compile Command Option ... is specified")
+--- dialects RM
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      D    REPLACE =="1"== BY =="2"==.
+       OBJECT-COMPUTER. PC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+--- out
+D
+1
+--- check
+KINDS CT
+
+=== DBL-111 a wrong statement on such a line, in each of two programs of a file; the lines behind OBJECT-COMPUTER are text (RM/COBOL 12 Language Reference, pp. 31, 32: "debugging lines before the OBJECT-COMPUTER paragraph will be compiled only if the D Compile Command Option ... is specified")
+--- dialects RM
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      DTHIS IS NO COBOL.
+       OBJECT-COMPUTER. PC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+       END PROGRAM M.
+       PROGRAM-ID. S.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      DNOR IS THIS.
+       OBJECT-COMPUTER. PC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "2"
+           STOP RUN.
+       END PROGRAM S.
+--- out
+D
+1
+--- check
+KINDS CTCT
+
+=== DBL-112 DBL-110: with the clause the line is text there too (ours: the page allows such lines only behind OBJECT-COMPUTER, and tells of none which is a comment with the clause; HRLHLHPDF203, HRLHLHDEBU01S004 (ED 2.1 en); X3.23-1985, VI-141; Enterprise COBOL 6.5 Language Reference, PDF page 150; GnuCOBOL measured: design/debugging-lines.md, cobc 3.2)
+--- dialects MF IBM ISO:1985 GC
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      D    REPLACE =="1"== BY =="2"==.
+       OBJECT-COMPUTER. PC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+--- out
+D
+2
+--- check
+KINDS TT
+
+=== DBL-113 DBL-110 without OBJECT-COMPUTER: there is no paragraph which the line stands before, so it is text (RM/COBOL 12 Language Reference, pp. 31, 32, 61)
+--- dialects RM
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      D    REPLACE =="1"== BY =="2"==.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+--- out
+D
+2
+--- check
+KINDS TT
+
+=== DBL-114 OBJECT-COMPUTER itself on a debugging line: it and the line behind it are text (RM/COBOL 12 Language Reference, pp. 31, 32, 61)
+--- dialects RM
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      DOBJECT-COMPUTER. PC.
+      D    REPLACE =="1"== BY =="2"==.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+--- out
+D
+2
+--- check
+KINDS TTT
+
+=== DBL-115 DBL-114 with the REPLACE before that line, and a comment line between: the REPLACE is a comment (RM/COBOL 12 Language Reference, pp. 31, 32: "debugging lines before the OBJECT-COMPUTER paragraph will be compiled only if the D Compile Command Option ... is specified")
+--- dialects RM
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      D    REPLACE =="1"== BY =="2"==.
+      * NOTE
+      DOBJECT-COMPUTER. PC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+--- out
+D
+1
+--- check
+KINDS CTT
+
+=== DBL-116 DBL-110 with OBJECT-COMPUTER in a copybook: valid, and not done yet (RM/COBOL 12 Language Reference, pp. 31, 32: "debugging lines before the OBJECT-COMPUTER paragraph will be compiled only if the D Compile Command Option ... is specified")
+--- dialects RM
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      D    REPLACE =="1"== BY =="2"==.
+       COPY OBJC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+--- file OBJC.cpy
+       OBJECT-COMPUTER. PC.
+--- out
+D
+1
+--- told
+not supported: the debugging line in line 5 is read as program text, though it stands before the OBJECT-COMPUTER paragraph of its program, which comes from a copybook or REPLACE
+--- check
+a.cbl:the debugging line in line 5 is read as program text, though it stands before the OBJECT-COMPUTER paragraph of its program, which comes from a copybook or REPLACE
+KINDS CT
+
+=== DBL-117 OBJECT-COMPUTER made by REPLACE, and before it a debugging line with COPY of a comment: valid, and not done yet (RM/COBOL 12 Language Reference, pp. 31, 32: "debugging lines before the OBJECT-COMPUTER paragraph will be compiled only if the D Compile Command Option ... is specified")
+--- dialects RM
+--- options --preprocess
+--- status 0
+       REPLACE ==XOBJ== BY ==OBJECT-COMPUTER==.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      D    COPY NOTES.
+       XOBJ. PC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+--- file NOTES.cpy
+      * A NOTE.
+--- out
+D
+1
+--- told
+not supported: the debugging line in line 6 is read as program text, though it stands before the OBJECT-COMPUTER paragraph of its program, which comes from a copybook or REPLACE
+--- check
+a.cbl:the debugging line in line 6 is read as program text, though it stands before the OBJECT-COMPUTER paragraph of its program, which comes from a copybook or REPLACE
+KINDS CT
+
+=== DBL-118 REPLACE makes the clause; a debugging line before it, and one behind: the second is told. Valid, and not done yet (RM/COBOL 12 Language Reference, pp. 31, 32, 61; ours: as DBL-051)
+--- dialects RM
+--- options --preprocess
+--- status 0
+       REPLACE ==XMODE== BY ==WITH DEBUGGING MODE==.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+      DSOURCE-COMPUTER. PC.
+       SOURCE-COMPUTER. PC XMODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+--- out
+D
+1
+--- told
+not supported: the debugging line in line 8 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program
+--- check
+a.cbl:the debugging line in line 8 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program
+KINDS CT
+
+=== DBL-119 a debugging line before OBJECT-COMPUTER behind a COPY which was not read: a comment in any case, so only the COPY is told (RM/COBOL 12 Language Reference, pp. 31, 32: "debugging lines before the OBJECT-COMPUTER paragraph will be compiled only if the D Compile Command Option ... is specified")
+--- dialects RM
+--- stops
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       COPY CLA.
+      D    REPLACE =="1"== BY =="2"==.
+       OBJECT-COMPUTER. PC.
+       PROCEDURE DIVISION.
+           DISPLAY "1"
+           STOP RUN.
+--- told
+something is missing here: COPY CLA.
+--- check
+!are read as comments
+KINDS C
+
+=== DBL-120 no OBJECT-COMPUTER; COPY on the debugging line behind the clause, and text behind it: the copybook comes before that text (RM/COBOL 12 Language Reference, p. 61)
+--- dialects RM
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      D    COPY SPEC.
+       PROCEDURE DIVISION.
+      D    DISPLAY AA
+           DISPLAY "1"
+           STOP RUN.
+--- file SPEC.cpy
+       SPECIAL-NAMES.
+           SYMBOLIC CHARACTERS AA IS 66.
+--- out
+A
+1
+--- check
+KINDS TT
+
+=== DBL-121 OBJECT-COMPUTER in a copybook whose COPY is on a debugging line: that is the paragraph itself, and nothing stands before it (RM/COBOL 12 Language Reference, pp. 31, 32, 61; ours: words which such a COPY brings are on a debugging line (p. 47))
+--- dialects RM
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      D    COPY OBJC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+--- file OBJC.cpy
+       OBJECT-COMPUTER. PC.
+--- out
+D
+1
+--- check
+KINDS TT
+
+=== DBL-122 REPLACE takes the clause away, and the only debugging line is a COPY (ours: as DBL-063)
+--- dialects MF
+--- options --preprocess
+--- stops
+       REPLACE ==WITH DEBUGGING MODE== BY == ==.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    COPY SHOW.
+           DISPLAY "M"
+           STOP RUN.
+--- file SHOW.cpy
+           DISPLAY "C"
+--- told
+not supported: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+--- check
+a.cbl:the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+KINDS C
+
+=== DBL-123 DBL-122: valid, and not done yet (Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141)
+--- dialects IBM ISO:1985 RM
+--- options --preprocess
+--- status 0
+       REPLACE ==WITH DEBUGGING MODE== BY == ==.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    COPY SHOW.
+           DISPLAY "M"
+           STOP RUN.
+--- file SHOW.cpy
+           DISPLAY "C"
+--- out
+M
+--- told
+not supported: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+--- check
+a.cbl:the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+KINDS C
+
+=== DBL-124 DBL-052 in dialects which are not executed: such lines are only allowed behind the clause (ILE COBOL 7.5 Language Reference, PDF page 102 (after OBJECT-COMPUTER); B1WD-3442-06, PDF page 60 (from OBJECT-COMPUTER on); ISO/IEC FCD 1989:2001, 6.2.7 (after SOURCE-COMPUTER))
+--- dialects ILE FUJITSU ISO:2002
+--- not
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+      DSOURCE-COMPUTER. PC.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 1.
+      D01 X PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           MOVE X TO N
+           DISPLAY N
+           STOP RUN.
+--- check
+a.cbl:the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as such lines are only allowed behind it
+KINDS CT
+
+=== DBL-125 DBL-052 where the manual tells no place for such lines: told with that reason (ACUCOBOL-GT Reference Manual 8.1.3, pp. 2-3, 2-5, 4-3; HPE COBOL for TNS/E and TNS/X, PDF pages 40, 102)
+--- dialects ACU TANDEM
+--- not
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+      DSOURCE-COMPUTER. PC.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 1.
+      D01 X PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           MOVE X TO N
+           DISPLAY N
+           STOP RUN.
+--- check
+a.cbl:the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as the manual does not tell what such a line before it is
+KINDS CT

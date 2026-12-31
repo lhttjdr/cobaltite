@@ -1,0 +1,21 @@
+pool-run: took i-0093dd7053ef96046 (3 other runs there)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+    Finished `test` profile [optimized] target(s) in 5.18s
+  Executable tests/diagrams.rs (/home/ubuntu/t/debug/build/cobaltite-parser/c73c256a7944b1be/out/diagrams-c73c256a7944b1be)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/diagrams.rs (/home/ubuntu/t/debug/build/cobaltite-parser/c73c256a7944b1be/out/diagrams-c73c256a7944b1be)
+
+running 14 tests
+test before_accepted_from_must_precede_the_spec - should panic ... ok
+test sentences_cover_each_part ... ok
+test hitachi_syntax_by_edition_gd450576_gd450588 ... ok
+test acucobol_10_1_1_and_10_2_1_add_no_syntax_ecn_4483_4540 ... ok
+test syntax_diagram_overview_is_current ... ok
+test diagrams_of_open_esql ... ok
+test diagrams_of_micro_focus_level_12 ... ok
+test diagrams_of_hitachi ... ok
+test diagrams_of_rm ... ok
+test diagrams_of_acucobol ... ok
+test diagrams_of_ibm ... ok
+test diagrams_of_micro_focus_levels_11_and_12_by_the_readings ... ok
+test diagrams_of_fujitsu ... ok

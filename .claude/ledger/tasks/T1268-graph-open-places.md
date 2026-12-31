@@ -66,6 +66,8 @@ Design in design/reads.md on t1187-graph. First count how many of the 271 places
 
 - 2026-12-31 14:58 runtime-engineer: resumed after the session end; added to RDS-013 that by_place of a real tree's place is an answer of the walk; dumping uses of all forms.tsv statements on the branch and on base d630cc8a7 to list every changed answer
 
+- 2026-12-31 15:13 runtime-engineer: walker defect found and fixed (ways were told apart by rule-local key, words of outer rules lost: CALL by value/by reference never asked); 95->101 open places, 111 answered places not shown by a line now listed in forms/unshown.tsv (ratchet; design/reads.md and RDS-013 row say so - reviewer to rule, design asks for a line each); old/new uses diff over the 364 forms lines: 53 changes, one not in the design (Hitachi ACCEPT A FROM B FIRST FIELD IS C lost B), fixed; forms 12/12; committed, precheck running
+
 ## Study
 
 studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-logs/count.txt.

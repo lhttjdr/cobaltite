@@ -1,0 +1,5 @@
+commit   ok        0 s
+text     ok       23 s
+check    ok       31 s
+clippy   ok       58 s
+rules    ok       28 s
