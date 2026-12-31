@@ -1,9 +1,8 @@
 //! The answers for the screens (DESIGN.md, 7.6), from the issues and tasks which `board.rs` works out.
 
-use crate::board::{
-    Around, DAY, Desk, Line, OF_DELIVERY, Whole, issue_of, named, number, step_id, task_id, word,
-};
+use crate::board::{Around, DAY, Desk, Line, OF_DELIVERY, Whole, named, number, word};
 use crate::facts::worked;
+use crate::names::owner_of;
 use crate::rows::query;
 use crate::templates::Template;
 use crate::work::text;
@@ -141,10 +140,18 @@ fn cards_of(issues: &[Whole], by_issue: bool, all: bool, since: i64, scope: &mut
             continue;
         }
         let mut waits = false;
+        let done = issue.tasks.iter().filter(|t| t.category == Category::Done);
+        let last = done
+            .max_by_key(|t| t.since)
+            .filter(|_| issue.not_pushed)
+            .map(|t| &t.id);
         for task in &issue.tasks {
             match task.category {
                 Category::Out => continue,
-                Category::Done if !recent(task.since) => continue,
+                // Of an issue which waits for its push the last one stays.
+                Category::Done if !recent(task.since) && last.is_none_or(|l| *l != task.id) => {
+                    continue;
+                }
                 Category::Todo if waits && !of_sprint && !all => {
                     *found.behind.entry(task.state.clone()).or_default() += 1;
                     continue;
@@ -152,10 +159,21 @@ fn cards_of(issues: &[Whole], by_issue: bool, all: bool, since: i64, scope: &mut
                 _ => {}
             }
             waits |= task.category != Category::Done;
-            found.cards.push(card_of_task(issue, task));
+            let mut card = card_of_task(issue, task);
+            if last == Some(&task.id) {
+                card.flag = card.flag.or_else(|| issue.flag.clone());
+            }
+            found.cards.push(card);
         }
     }
     found
+}
+
+/// The list has changed since the part before: from the front again would give what is there already.
+fn gone(after: &str) -> Refusal {
+    bad(format!(
+        "{after} is not in this list any more: ask for it from the beginning."
+    ))
 }
 
 #[derive(Default)]
@@ -186,6 +204,7 @@ impl Reader {
             Some(other) => return Err(bad(format!("show={other} is not known: tasks or issues."))),
         };
         let (mut scope, mut issues) = self.in_scope(asked, &desk)?;
+        let head = desk.head(&issues)?;
         issues.retain(|i| {
             is(&asked.r#type, Some(&i.kind)) && is(&asked.priority, i.priority.as_deref())
         });
@@ -201,7 +220,7 @@ impl Reader {
         });
 
         let mut answer = Board {
-            head: desk.head(issues.iter().flat_map(|i| i.notices.clone()).collect())?,
+            head,
             scope,
             ..Board::default()
         };
@@ -225,8 +244,12 @@ impl Reader {
             let wanted = asked.column.is_none_or(|c| c == n);
             let after = asked.after.as_ref().filter(|_| asked.column == Some(n));
             let from = after
-                .and_then(|a| own.iter().position(|c| c.id == *a))
-                .map_or(0, |p| p + 1);
+                .map(|a| {
+                    let at = own.iter().position(|c| c.id == *a);
+                    at.map(|p| p + 1).ok_or_else(|| gone(a))
+                })
+                .transpose()?
+                .unwrap_or(0);
             let most = if (first || last) && !by_issue {
                 CARDS
             } else {
@@ -268,8 +291,8 @@ impl Reader {
             Some(day) => Some(day.to_owned()),
         };
         if let Some(day) = day {
-            let issues = desk.issues(
-                "i.id IN (SELECT task FROM sprint_task WHERE sprint = ?1 AND chosen <> 'not')",
+            let mut issues = desk.issues(
+                "i.id IN (SELECT issue FROM sprint_issue WHERE sprint = ?1 AND chosen <> 'not')",
                 &[&day],
             )?;
             if !issues.is_empty() {
@@ -281,6 +304,8 @@ impl Reader {
                     (scope.from, scope.to) = (number(&row, "from"), number(&row, "to"));
                 }
                 scope.sprint = Some(day);
+                // The deliveries under way are nobody's choice for a sprint, and belong to its day.
+                issues.extend(desk.deliveries(None, desk.around.now - DAY)?);
                 return Ok((scope, issues));
             }
             scope.why = Some(format!("Sprint {day} 没有事项：显示所有未完成的事项"));
@@ -302,7 +327,7 @@ impl Reader {
             .map_err(internal)?;
         let desk = Desk::new(self, around)?;
         let mut open = desk.issues("i.state NOT IN ('done', 'dropped')", &[])?;
-        let notices: Vec<_> = open.iter().flat_map(|i| i.notices.clone()).collect();
+        let head = desk.head(&open)?;
         let words = asked.q.as_deref().unwrap_or_default().to_lowercase();
         let has = |i: &Whole| {
             let texts = [Some(&i.title), i.long_title.as_ref(), Some(&i.id)];
@@ -318,7 +343,7 @@ impl Reader {
                 (SELECT goal FROM sprint WHERE item = ?1) AS goal";
             let row = desk.rows(bounds, &[&day])?.pop().unwrap_or_default();
             let own = desk.issues(
-                "i.id IN (SELECT task FROM sprint_task WHERE sprint = ?1 AND chosen <> 'not')",
+                "i.id IN (SELECT issue FROM sprint_issue WHERE sprint = ?1 AND chosen <> 'not')",
                 &[&day],
             )?;
             if matches!(state, "running" | "next" | "planned") {
@@ -341,16 +366,24 @@ impl Reader {
             has(i)
                 && is(&asked.r#type, Some(&i.kind))
                 && is(&asked.priority, i.priority.as_deref())
-                && i.category != Category::Done
                 && !placed.contains(&i.id)
         });
         open.sort_by_key(|i| (i.category == Category::Todo, i.place, i.id.clone()));
+        let (over, open): (Vec<_>, Vec<_>) = open.into_iter().partition(|i| i.not_pushed);
+        let open: Vec<_> = open
+            .into_iter()
+            .filter(|i| i.category != Category::Done)
+            .collect();
         let count = open.len();
         let from = asked
             .after
             .as_ref()
-            .and_then(|a| open.iter().position(|i| i.id == *a))
-            .map_or(0, |p| p + 1);
+            .map(|a| {
+                let at = open.iter().position(|i| i.id == *a);
+                at.map(|p| p + 1).ok_or_else(|| gone(a))
+            })
+            .transpose()?
+            .unwrap_or(0);
         let issues: Vec<_> = open
             .into_iter()
             .skip(from)
@@ -359,9 +392,10 @@ impl Reader {
             .collect();
         let more = from + issues.len() < count;
         Ok(Backlog {
-            head: desk.head(notices)?,
+            head,
             sprints,
             backlog: BacklogList {
+                not_pushed: over.into_iter().map(row_of).collect(),
                 count: count as i64,
                 after: issues.last().filter(|_| more).map(|i| i.id.clone()),
                 issues,
@@ -451,7 +485,7 @@ impl Reader {
         };
         let mut tasks = Vec::new();
         for task in &whole.tasks {
-            let step = step_id(&task.id);
+            let step = task.id.clone();
             let own = |l: &&Line| place_of(&whole, l) == task.id || l.to.as_ref() == Some(&step);
             let event = |l: &Line| Event {
                 at: (l.at > 0).then_some(l.at),
@@ -461,13 +495,13 @@ impl Reader {
                 round: l.round,
                 text: l.text.clone(),
                 cause: l.cause.clone(),
-                fault: l.to.as_deref().map(task_id),
+                fault: l.to.clone(),
             };
             tasks.push(Task {
                 worked_h: match worked.get(&task.kind.id) {
                     Some(minutes) => Some(*minutes as f64 / 60.0),
                     None => hours(
-                        "SELECT sum(minutes) AS m FROM session WHERE step = ?1",
+                        "SELECT sum(minutes) AS m FROM session WHERE task = ?1",
                         &step,
                     )?,
                 },
@@ -478,7 +512,7 @@ impl Reader {
             });
         }
         let worked_h = hours(
-            "SELECT sum(minutes) AS m FROM session WHERE step = ?1 OR step LIKE ?1 || '.%'",
+            "SELECT sum(minutes) AS m FROM session WHERE task = ?1 OR task LIKE ?1 || '-%'",
             id,
         )?;
         let mut notices = whole.notices.clone();
@@ -490,12 +524,12 @@ impl Reader {
             });
         }
         let row = desk
-            .rows("SELECT * FROM task WHERE item = ?1", &[&id])?
+            .rows("SELECT * FROM issue WHERE item = ?1", &[&id])?
             .pop()
             .unwrap_or_default();
         let get = |name: &str| row.get(name).and_then(|v| v.as_str()).map(str::to_owned);
-        let links = "SELECT kind, target, label FROM link WHERE item = ?1 OR item LIKE ?1 || '.%' ORDER BY kind, target";
-        let claims = "SELECT pattern FROM claim WHERE task = ?1 ORDER BY pattern";
+        let links = "SELECT kind, target, label FROM link WHERE item = ?1 OR item LIKE ?1 || '-%' ORDER BY kind, target";
+        let claims = "SELECT pattern FROM claim WHERE issue = ?1 ORDER BY pattern";
         let texts = "SELECT name, version, text FROM section WHERE item = ?1 AND trim(text, char(10, 32)) <> '' ORDER BY position";
         let reference = |l: &crate::rows::Fields| Reference {
             kind: text(l, "kind").into(),
@@ -508,7 +542,7 @@ impl Reader {
             text: text(s, "text").into(),
         };
         Ok(Issue {
-            head: desk.head(notices.clone())?,
+            head: desk.head(std::slice::from_ref(&whole))?,
             links: self.links_of(&desk, id)?,
             references: desk.rows(links, &[&id])?.iter().map(reference).collect(),
             claims: desk
@@ -547,12 +581,12 @@ impl Reader {
 
     /// Both ends of each link, with the state of the other issue as the board has it.
     fn links_of(&self, desk: &Desk<'_>, id: &str) -> Result<Vec<IssueLink>> {
-        let sql = "SELECT 'contains' AS kind, 1 AS out, task AS other, outcome FROM delivery_task WHERE delivery = ?1 AND outcome IS NOT 'taken_out'
-            UNION ALL SELECT 'contains', 0, delivery, outcome FROM delivery_task WHERE task = ?1 AND outcome IS NOT 'taken_out'
+        let sql = "SELECT 'contains' AS kind, 1 AS out, issue AS other, outcome FROM delivery_issue WHERE delivery = ?1 AND outcome IS NOT 'taken_out'
+            UNION ALL SELECT 'contains', 0, delivery, outcome FROM delivery_issue WHERE issue = ?1 AND outcome IS NOT 'taken_out'
             UNION ALL SELECT kind, 1, on_item, NULL FROM depends WHERE item = ?1
             UNION ALL SELECT kind, 0, item, NULL FROM depends WHERE on_item = ?1
             UNION ALL SELECT 'part', 1, parent, NULL FROM item WHERE id = ?1 AND parent IS NOT NULL
-            UNION ALL SELECT 'part', 0, id, NULL FROM item WHERE kind = 'task' AND (parent = ?1 OR parent LIKE ?1 || '.%')
+            UNION ALL SELECT 'part', 0, id, NULL FROM item WHERE kind = 'issue' AND (parent = ?1 OR parent LIKE ?1 || '-%')
             ORDER BY 1, 2 DESC, 3";
         let mut rows = desk.rows(sql, &[&id])?;
         // What only the head of a file says: planned until it waits for the merge.
@@ -574,7 +608,7 @@ impl Reader {
                 json!({ "kind": "contains", "out": out, "other": other, "outcome": outcome }),
             ));
         }
-        let mut ids: Vec<&str> = rows.iter().map(|r| issue_of(text(r, "other"))).collect();
+        let mut ids: Vec<&str> = rows.iter().map(|r| owner_of(text(r, "other"))).collect();
         ids.dedup();
         let list = json!(ids).to_string();
         let among = "i.id IN (SELECT value FROM json_each(?1))";
@@ -583,7 +617,7 @@ impl Reader {
         let others: HashMap<_, _> = others.iter().map(|w| (w.id.as_str(), w)).collect();
         let mut found = Vec::new();
         for row in &rows {
-            let Some(other) = others.get(issue_of(text(row, "other"))) else {
+            let Some(other) = others.get(owner_of(text(row, "other"))) else {
                 continue; // a group of the old tree
             };
             let out = row["out"] == json!(1);
@@ -598,7 +632,7 @@ impl Reader {
                 direction: if out { Direction::Out } else { Direction::In },
                 label: if out { there } else { back }.into(),
                 planned: row["outcome"] == json!("planned"),
-                issue: task_id(text(row, "other")),
+                issue: text(row, "other").to_owned(),
                 title: other.title.clone(),
                 state: other.state.clone(),
                 category: other.category,
@@ -620,7 +654,7 @@ impl Reader {
         let mut kinds: Vec<Named> = Vec::new();
         let of_types = types
             .values()
-            .flat_map(|t| &t.step)
+            .flat_map(|t| &t.task)
             .map(|s| (s.key.as_str(), s.label.as_str()));
         for (id, label) in of_types.chain(OF_DELIVERY) {
             if !kinds.iter().any(|k| k.id == id) {
@@ -643,7 +677,7 @@ impl Reader {
             own.map(|c| c.column)
         };
         Ok(WorkflowAnswer {
-            head: desk.head(Vec::new())?,
+            head: desk.head(&[])?,
             states: desk
                 .flows
                 .states
@@ -698,9 +732,9 @@ impl Reader {
 /// The task at which a line stands. In a delivery the numbers are others than those of its steps.
 fn place_of(whole: &Whole, line: &Line) -> String {
     if whole.kind != "delivery" {
-        return task_id(&line.step);
+        return line.step.clone();
     }
-    let number = if line.step.ends_with(".1") { 1 } else { 3 };
+    let number = if line.step.ends_with("-1") { 1 } else { 3 };
     format!("{}-{number}", whole.id)
 }
 
@@ -726,13 +760,13 @@ fn transitions(desk: &Desk<'_>, kind: &str, state: &str) -> Vec<Transition> {
 /// The log or the comments, without the hand-overs, which stand at the tasks.
 fn entries(desk: &Desk<'_>, id: &str, kind: &str) -> Result<Vec<Entry>> {
     let sql = "SELECT e.*, u.kind AS of FROM entry e LEFT JOIN user u ON u.id = e.user WHERE e.kind = ?2
-        AND (e.item = ?1 OR e.item LIKE ?1 || '.%') AND e.text NOT LIKE 'Submitted: %' ORDER BY e.at, e.number";
+        AND (e.item = ?1 OR e.item LIKE ?1 || '-%') AND e.text NOT LIKE 'Submitted: %' ORDER BY e.at, e.number";
     let one = |e: &crate::rows::Fields| Entry {
         number: number(e, "number").unwrap_or(0),
         at: number(e, "at"),
         by: word(e, "user").map(|u| u.split('@').next().unwrap_or_default().to_owned()),
         of_user: text(e, "of") == "human",
-        item: task_id(text(e, "item")),
+        item: text(e, "item").to_owned(),
         text: text(e, "text").into(),
     };
     Ok(desk.rows(sql, &[&id, &kind])?.iter().map(one).collect())

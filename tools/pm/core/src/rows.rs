@@ -360,9 +360,9 @@ impl<'a> Tx<'a> {
         Ok(())
     }
 
-    /// False when everything was so already. Items, tasks and steps go through `set_item`, which counts their version.
+    /// False when everything was so already. Items, issues and tasks go through `set_item`, which counts their version.
     pub fn update(&mut self, table: &str, key: Value, new: Value) -> Result<bool> {
-        if matches!(table, "item" | "task" | "step" | "sprint" | "delivery") {
+        if matches!(table, "item" | "issue" | "task" | "sprint" | "delivery") {
             return Err(internal(format!("{table} is changed without its version")));
         }
         self.write_changed(schema::find(table)?, fields(key), fields(new))
@@ -617,14 +617,14 @@ mod tests {
             ("delivery", json!({ "item": "B291" })),
             (
                 "item",
-                json!({ "id": "T0862", "kind": "task", "position": 1, "title": "x", "state": "done" }),
+                json!({ "id": "T0862", "kind": "issue", "position": 1, "title": "x", "state": "done" }),
             ),
-            ("task", json!({ "item": "T0862" })),
+            ("issue", json!({ "item": "T0862" })),
             (
-                "delivery_task",
-                json!({ "delivery": "B291", "task": "T0862", "outcome": "delivered" }),
+                "delivery_issue",
+                json!({ "delivery": "B291", "issue": "T0862", "outcome": "delivered" }),
             ),
-            // returns.tsv: no time, no round, and the task has no steps.
+            // returns.tsv: no time, no round, and the issue has no tasks.
             (
                 "review",
                 json!({ "number": 1, "kind": "first", "item": "T0862", "delivery": "B291", "verdict": "return", "text": "case missed" }),
@@ -633,12 +633,12 @@ mod tests {
                 "review",
                 json!({ "number": 2, "kind": "first", "item": "T0862", "delivery": "B291", "verdict": "pass", "text": "" }),
             ),
-            // A closed task with gate lines, one of whose steps has no pass.
+            // A closed issue with gate lines, one of whose tasks has no pass.
             (
                 "item",
-                json!({ "id": "T0862.1", "kind": "step", "parent": "T0862", "position": 1, "title": "x", "state": "unrecorded" }),
+                json!({ "id": "T0862-1", "kind": "task", "parent": "T0862", "position": 1, "title": "x", "state": "unrecorded" }),
             ),
-            ("step", json!({ "item": "T0862.1", "key": "design" })),
+            ("task", json!({ "item": "T0862-1", "key": "design" })),
             // scores.tsv: no time. The mark of a finding.
             (
                 "mark",
@@ -651,8 +651,8 @@ mod tests {
                 .unwrap_or_else(|e| panic!("{table} {row}: {e}"));
         }
         // What this service writes itself has all of it.
-        let step = json!({ "number": 3, "item": "T0862.1", "verdict": "pass", "text": "" });
-        assert!(tx.insert("review", step).is_err());
+        let task = json!({ "number": 3, "item": "T0862-1", "verdict": "pass", "text": "" });
+        assert!(tx.insert("review", task).is_err());
         assert!(tx.insert("mark", json!({ "number": 3 })).is_err());
         tx.commit(change()).unwrap();
         let copy = crate::replay(store.connection()).unwrap();

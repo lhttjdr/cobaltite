@@ -1,7 +1,8 @@
 //! The page 时间线: what is recorded of the issues in work, and the forecast (DESIGN.md, 9.5).
 
-use crate::board::{Around, Desk, Line, Whole, issue_of, number, step_id};
-use crate::templates::Step;
+use crate::board::{Around, Desk, Line, Whole, number};
+use crate::names::owner_of;
+use crate::templates::Kind;
 use crate::work::text;
 use crate::{Reader, Result, internal};
 use pm_api::board::{Category, TaskRow};
@@ -32,9 +33,9 @@ impl Reader {
                 worked.insert(whole.id.clone(), found);
             }
         } else {
-            let sql = "SELECT s.step, s.\"from\", s.\"to\", u.role FROM session s JOIN user u ON u.id = s.user WHERE s.\"to\" > s.\"from\" ORDER BY s.\"from\", s.number";
+            let sql = "SELECT s.task, s.\"from\", s.\"to\", u.role FROM session s JOIN user u ON u.id = s.user WHERE s.\"to\" > s.\"from\" ORDER BY s.\"from\", s.number";
             for row in desk.rows(sql, &[])? {
-                let at = text(&row, "step");
+                let at = text(&row, "task");
                 let stretch = Stretch {
                     from: number(&row, "from").unwrap_or(0),
                     to: number(&row, "to").unwrap_or(0),
@@ -42,7 +43,7 @@ impl Reader {
                     at: at.to_owned(),
                 };
                 worked
-                    .entry(issue_of(at).to_owned())
+                    .entry(owner_of(at).to_owned())
                     .or_default()
                     .push(stretch);
             }
@@ -66,7 +67,7 @@ impl Reader {
         let titles = open.iter().map(|w| (w.id.as_str(), w.title.as_str()));
         let forecast = forecast(&network, &titles.collect(), &|local| self.utc(local));
         Ok(Times {
-            head: desk.head(Vec::new())?,
+            head: desk.head(&open)?,
             issues,
             forecast,
         })
@@ -78,7 +79,7 @@ struct Stretch {
     from: i64,
     to: i64,
     role: String,
-    /// The step (`T1268.3`), or words of the line which can name its kind.
+    /// The task (`T1268-3`), or words of the line which can name its kind.
     at: String,
 }
 
@@ -121,19 +122,18 @@ fn stretches(
 }
 
 /// Reviews are the time between a hand-over and its verdict. Of the work the ledger tells who worked at the issue, and when: it
-/// goes to the task which the line names, else to the first which this role writes and which had not passed before. The time of a reviewer is in the reviews.
+/// goes to the task which the line names, else to the first which this role writes and which had not passed before. The time of a
+/// reviewer is in the reviews.
 fn past(desk: &Desk<'_>, whole: &Whole, lines: &[Line], worked: &[Stretch]) -> Option<Past> {
     let template = desk.newest(&whole.kind)?;
-    let definition = |task: &TaskRow| -> Option<&Step> { template.step(&task.kind.id) };
+    let definition = |task: &TaskRow| -> Option<&Kind> { template.task(&task.kind.id) };
     let tasks: Vec<&TaskRow> = whole
         .tasks
         .iter()
         .filter(|t| t.category != Category::Out)
         .collect();
-    let own = |task: &TaskRow| -> Vec<&Line> {
-        let step = step_id(&task.id);
-        lines.iter().filter(|l| l.step == step).collect()
-    };
+    let own =
+        |task: &TaskRow| -> Vec<&Line> { lines.iter().filter(|l| l.step == task.id).collect() };
     let last_pass = |task: &TaskRow| {
         let passes = own(task).into_iter().filter(|l| l.verb == "pass");
         passes.map(|l| l.at).max()
@@ -141,7 +141,7 @@ fn past(desk: &Desk<'_>, whole: &Whole, lines: &[Line], worked: &[Stretch]) -> O
     let mut bars: BTreeMap<&str, Vec<Bar>> = BTreeMap::new();
     for one in worked {
         let role = &one.role;
-        if template.step.iter().any(|s| s.reviewer.contains(role)) {
+        if template.task.iter().any(|s| s.reviewer.contains(role)) {
             continue;
         }
         let writes = |t: &&&TaskRow| definition(t).is_some_and(|s| s.author.contains(role));
@@ -153,7 +153,7 @@ fn past(desk: &Desk<'_>, whole: &Whole, lines: &[Line], worked: &[Stretch]) -> O
         let open = |t: &TaskRow| last_pass(t).is_none_or(|at| at >= one.from);
         let task = tasks
             .iter()
-            .find(|t| step_id(&t.id) == one.at)
+            .find(|t| t.id == one.at)
             .or_else(|| mine.iter().find(|t| named(t)).copied())
             .or_else(|| mine.iter().find(|t| open(t)).copied())
             .or_else(|| mine.first().copied());
@@ -283,7 +283,7 @@ fn forecast(
                 waits: cell("等待")
                     .unwrap_or_default()
                     .split(|c: char| !c.is_ascii_alphanumeric())
-                    .filter(|w| crate::ledger::is_task(w))
+                    .filter(|w| crate::ledger::is_issue(w))
                     .map(str::to_owned)
                     .collect(),
             })

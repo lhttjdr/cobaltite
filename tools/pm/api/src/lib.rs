@@ -44,7 +44,7 @@ requests! {
 
     /// `workflow.toml`, whole.
     LoadWorkflow "load_workflow" { text: String }
-        /// `mirror`: the files of the ledger rule, and only they change tasks. `service`: this service does.
+        /// `mirror`: the files of the ledger rule, and only they change issues. `service`: this service does.
     SetMode "set_mode" { mode: Mode }
 
     /// The first request of a session of the PM: gives its token.
@@ -57,11 +57,11 @@ requests! {
     /// Which agent of Claude Code a run is.
     LinkRun "link_run" { run: String, agent: String }
 
-    NewTask "new_task" { task: NewTask }
-    /// Fields of a task or a step.
+    NewIssue "new_issue" { issue: NewIssue }
+    /// Fields of an issue or a task.
     SetFields "set_fields" { item: String, set: SetFields }
-    /// `until`: what a blocked task waits for; then it is paused, and named again when that is over.
-    SetState "set_state" { item: String, to: TaskState, why: Option<String>, until: Option<String> }
+    /// `until`: what a blocked issue waits for; then it is paused, and named again when that is over.
+    SetState "set_state" { item: String, to: IssueState, why: Option<String>, until: Option<String> }
     SetMark "set_mark" { item: String, mark: Mark }
     /// Before all others, with the words of the user; without words no longer.
     SetFirst "set_first" { item: String, words: Option<String>, told: Option<String> }
@@ -69,36 +69,36 @@ requests! {
     RemoveDepend "remove_depend" { item: String, on: String }
     AddClaim "add_claim" { item: String, pattern: String }
     RemoveClaim "remove_claim" { item: String, pattern: String }
-    /// Exempts a task or a step from one rule.
+    /// Exempts an issue or a task from one rule.
     Waive "waive" { item: String, rule: Code, why: String }
 
     Dispatch "dispatch" { dispatch: Dispatch }
-    Withdraw "withdraw" { step: String, user: Option<String>, why: Option<String> }
-    Start "start" { step: String }
-    Stop "stop" { step: String }
-    Block "block" { step: String, why: String }
-    Submit "submit" { step: String, submit: Submit }
-    Pass "pass" { step: String, what: String }
-    Return "return" { step: String, points: String, fault: Option<String> }
-    Skip "skip" { step: String, why: String }
-    /// Opens a passed step again: no verdict, only a reason. The later steps are open too.
-    Reopen "reopen" { step: String, why: String }
-    /// The common cause of the returns of a step, from the second one on.
-    Cause "cause" { step: String, text: String }
+    Withdraw "withdraw" { task: String, user: Option<String>, why: Option<String> }
+    Start "start" { task: String }
+    Stop "stop" { task: String }
+    Block "block" { task: String, why: String }
+    Submit "submit" { task: String, submit: Submit }
+    Pass "pass" { task: String, what: String }
+    Return "return" { task: String, points: String, fault: Option<String> }
+    Skip "skip" { task: String, why: String }
+    /// Opens a passed task again: no verdict, only a reason. The later tasks are open too.
+    Reopen "reopen" { task: String, why: String }
+    /// The common cause of the returns of a task, from the second one on.
+    Cause "cause" { task: String, text: String }
 
     /// What the time brings: the end of a sprint and the start of the next. Sent by the service itself.
     Clock "clock" {}
     SetGoal "set_goal" { sprint: String, goal: String, told: Option<String> }
-    ChooseTask "choose_task" { sprint: String, task: String, why: Option<String> }
-    UnchooseTask "unchoose_task" { sprint: String, task: String, why: Option<String> }
+    ChooseIssue "choose_issue" { sprint: String, issue: String, why: Option<String> }
+    UnchooseIssue "unchoose_issue" { sprint: String, issue: String, why: Option<String> }
     CancelSprint "cancel_sprint" { sprint: String, why: String, told: Option<String> }
     SetReached "set_reached" { sprint: String, reached: bool, why: Option<String> }
 
-    /// A task which is through was joined into `next`.
-    Join "join" { task: String, commit: String }
+    /// An issue which is through was joined into `next`.
+    Join "join" { issue: String, commit: String }
     OpenDelivery "open_delivery" { open: OpenDelivery }
-    AddToDelivery "add_to_delivery" { delivery: String, task: String }
-    TakeOutOfDelivery "take_out_of_delivery" { delivery: String, task: String, taken: TakenOut }
+    AddToDelivery "add_to_delivery" { delivery: String, issue: String }
+    TakeOutOfDelivery "take_out_of_delivery" { delivery: String, issue: String, taken: TakenOut }
     PushDelivery "push_delivery" { delivery: String, commit: String, confirm: Vec<String> }
     GiveUpDelivery "give_up_delivery" { delivery: String, why: String }
 
@@ -114,28 +114,28 @@ requests! {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct NewTask {
+pub struct NewIssue {
     pub title: String,
-    /// `software`: gives the steps.
+    /// `software`: gives the tasks.
     pub template: String,
     #[serde(default)]
     pub short: Option<String>,
-    /// A group, a task, or the step in which it was cut.
+    /// A group, an issue, or the task in which it was cut.
     #[serde(default)]
     pub parent: Option<String>,
     /// The text of the section Brief.
     #[serde(default)]
     pub brief: Option<String>,
-    /// Without the steps which the template leaves out for a small task.
+    /// Without the tasks which the template leaves out for a small issue.
     #[serde(default)]
     pub small: bool,
 }
 
-/// Without `role`: the one which the template names. Without `duty`: what the step waits for.
+/// Without `role`: the one which the template names. Without `duty`: what the task waits for.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Dispatch {
-    pub step: String,
+    pub task: String,
     #[serde(default)]
     pub role: Option<String>,
     #[serde(default)]
@@ -176,12 +176,12 @@ pub struct Mark {
     pub ground: String,
 }
 
-/// Without `tasks`: those which are through and joined, in the order of the points, at most 15.
+/// Without `issues`: those which are through and joined, in the order of the points, at most 15.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OpenDelivery {
     #[serde(default)]
-    pub tasks: Vec<String>,
+    pub issues: Vec<String>,
     /// Hours until the hard stop, 4 to 6; 5 when it is left out.
     #[serde(default)]
     pub hours: Option<i64>,
@@ -223,7 +223,7 @@ words!(
     /// `finish`: must be done before. `order`: the same files, one after the other.
     DependKind { Finish "finish", Order "order" }
 );
-words!(TaskState { Todo "todo", Doing "doing", Blocked "blocked", MergeQueue "merge-queue", Done "done", Dropped "dropped" });
+words!(IssueState { Todo "todo", Doing "doing", Blocked "blocked", MergeQueue "merge-queue", Done "done", Dropped "dropped" });
 words!(LinkKind { File "file", Commit "commit", Branch "branch", Page "page", Url "url" });
 
 /// `version` is that of the item which was read. It is refused only when one of the same fields was changed since.
@@ -288,7 +288,7 @@ words!(
         NoUser "no_user", PmActive "pm_active", NotAllowed "not_allowed", NotAssigned "not_assigned",
         UserBusy "user_busy", UserRetired "user_retired", BadTransition "bad_transition", ReasonMissing "reason_missing",
         DependsOpen "depends_open", DependsCircle "depends_circle", ClaimOverlap "claim_overlap", ClaimMissing "claim_missing",
-        EstimateMissing "estimate_missing", StepOrder "step_order", StepTaken "step_taken", SubmitFirst "submit_first",
+        EstimateMissing "estimate_missing", TaskOrder "task_order", TaskTaken "task_taken", SubmitFirst "submit_first",
         OwnWork "own_work", RoleConflict "role_conflict", CauseMissing "cause_missing", FaultMissing "fault_missing",
         CheckFailed "check_failed", OpenParts "open_parts", SprintScope "sprint_scope", GoalFixed "goal_fixed",
         DeliveryOpen "delivery_open", NotThrough "not_through", DeliveryUnfinished "delivery_unfinished",

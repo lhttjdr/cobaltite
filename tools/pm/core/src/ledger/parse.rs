@@ -1,11 +1,11 @@
-//! The files of the ledger as they are (DESIGN.md, 11.1 and 11.3): a task file into its fields, texts, log and time.
+//! The files of the ledger as they are (DESIGN.md, 11.1 and 11.3): an issue file into its fields, texts, log and time.
 //! Nothing is guessed; what has another form is kept as text and named in the report.
 
-/// One thing which was not as usual, for the report: kind, task or file, words.
+/// One thing which was not as usual, for the report: kind, issue or file, words.
 pub type Notice = (&'static str, String, String);
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct TaskFile {
+pub(crate) struct IssueFile {
     pub id: String,
     /// In the order of the file; a field which stands twice counts by its last value.
     pub fields: Vec<(String, String)>,
@@ -121,11 +121,11 @@ pub(crate) fn unquoted(value: &str) -> String {
 
 pub(crate) const BEFORE: &str = "(before the first heading)";
 
-impl TaskFile {
-    /// None: it is not a task file, or is just being written.
-    pub fn parse(text: &str) -> Option<TaskFile> {
+impl IssueFile {
+    /// None: it is not an issue file, or is just being written.
+    pub fn parse(text: &str) -> Option<IssueFile> {
         let parts = parts(text)?;
-        let mut file = TaskFile::default();
+        let mut file = IssueFile::default();
         for line in parts.head.lines() {
             if let Some((name, value)) = field(line) {
                 if let Some(old) = file.fields.iter_mut().find(|f| f.0 == name) {
@@ -415,8 +415,8 @@ mod tests {
     const FILE: &str = "---\nid: T0657\ntitle: \"A \\\"b\\\"\"\nstate: merged\nbranch: a\nbranch: b\nclaims:\n  - crates/x/**\n  - docs/{,zh/}a.md (rows 1, 2)\n07ec10f57\ndepends: []\n---\n\n## Brief\n\nDo.\n\n```\n## no heading\n```\n\n## Log\n\n- 2026-12-31 15:17 pm: one\n  more: of it\n\n- 2026-12-31, runtime-engineer: two\n- PM 2026-12-30 15:19, D7: three\n- After it: four\n\n## Time\n\n- 2026-12-31 13:11 → 13:13 task-investigator (2 min)\n- 2026-12-30 23:50 → 2026-12-31 00:10 reviewer\n- 2026-12-31 14:00 → (open) runtime-engineer\n- 2026-12-31 08:18 → 08:22 (4 min) task-investigator, loop 0\n- 2026-12-30 15:18 → 15:21, 15:57 → 16:02 runtime-engineer\n- round 2: counted in T0708\n\n## Result\n\n## Result\n\nagain\n";
 
     #[test]
-    fn a_task_file_with_everything_that_is_unusual() {
-        let file = TaskFile::parse(FILE).unwrap();
+    fn an_issue_file_with_everything_that_is_unusual() {
+        let file = IssueFile::parse(FILE).unwrap();
         assert_eq!(
             (file.id.as_str(), file.get("branch"), file.get("depends")),
             ("T0657", Some("b"), None)
@@ -499,7 +499,7 @@ mod tests {
     }
 
     #[test]
-    fn what_is_just_being_written_is_no_task() {
+    fn what_is_just_being_written_is_no_issue() {
         for text in [
             "",
             "---\n",
@@ -507,7 +507,7 @@ mod tests {
             "---\nid: T0001\nstate: do",
             "---\nid: T0001\n---\n",
         ] {
-            assert_eq!(TaskFile::parse(text), None, "{text:?}");
+            assert_eq!(IssueFile::parse(text), None, "{text:?}");
         }
     }
 }

@@ -394,6 +394,117 @@ fn the_state_of_each_task() {
     }
 }
 
+/// Not only issues of the type software: whose work a task is stands in the type of its issue.
+#[test]
+fn issues_of_other_types() {
+    for (kind, phases, agent, wanted) in [
+        (
+            "docs",
+            "[research, write, review]",
+            "docs-writer Write_T0001 11:00 14:50",
+            "doing: todo doing* todo | out_of_order | file_behind",
+        ),
+        (
+            "docs",
+            "[research, write, review]",
+            "manual-researcher Look_up_T0001 11:00 14:50",
+            "doing: doing* todo todo | file_behind",
+        ),
+        (
+            "ops",
+            "[plan, do, verify]",
+            "ec2-runner Plan_T0001 11:00 14:50",
+            "doing: doing* todo todo | file_behind",
+        ),
+        (
+            "tool",
+            "[design, code, test]",
+            "general-purpose Write_T0001 11:00 14:50",
+            "doing: doing* todo todo | file_behind",
+        ),
+    ] {
+        let head = format!("state: todo\nkind: {kind}\nphases: {phases}\n");
+        let mut world = World::new(&[file("T0009", "state: todo\n")], &[]);
+        for text in [OPS, include_str!("../../templates/tool.toml")] {
+            let load = Request::LoadTemplate { text: text.into() };
+            world.test.done("server", load);
+        }
+        let (path, text) = file("T0001", &head);
+        std::fs::write(world.ledger.join(path), text).unwrap();
+        world.test.store.mirror().unwrap();
+        world.agent(agent);
+        assert_eq!(world.states("T0001"), wanted, "{kind} {agent}");
+        assert_eq!(world.issue("T0001").r#type, kind);
+    }
+}
+
+/// What the files have and nobody can read stands at the head of each answer, and takes nothing away.
+#[test]
+fn what_cannot_be_read_is_told() {
+    let files = [
+        file("T0001", "state: paused\n"),
+        ("tasks/T0002-a.md".into(), "no head\n".into()),
+    ];
+    let more = [
+        "11:00 T0001 submit reveiw runtime-engineer s",
+        "11:05 T0007 submit study task-investigator s",
+    ];
+    let world = World::new(&files, &[STUDY.as_slice(), &more].concat());
+    let board = world.board(json!({}));
+    let told: Vec<_> = board
+        .head
+        .notices
+        .iter()
+        .map(|n| (n.item.as_str(), n.text.as_str()))
+        .collect();
+    assert_eq!(
+        told,
+        [
+            ("T0001", "文件里的状态 paused 没有人认识，先按待办算"),
+            ("T0002", "tasks/T0002-a.md 读不出来：没有 id 或 state"),
+            (
+                "T0001",
+                "gates.tsv 里有一行看不懂：2026-12-31 11:00 T0001 submit reveiw runtime-engineer s"
+            ),
+            ("T0007", "gates.tsv 写到 T0007，没有这个事项"),
+            ("T0001", "文件写着待办，Study已经开始"),
+        ]
+    );
+    let cards: Vec<_> = board.cards.iter().map(|c| c.id.as_str()).collect();
+    assert_eq!(cards, ["T0001-2", "T0001-1"]);
+    assert_eq!(world.issue("T0001").file_state, "paused");
+}
+
+/// 未推送: it stays to be seen until the push, however long that takes.
+#[test]
+fn what_waits_for_its_push_stays() {
+    let more = [
+        CODE,
+        "11:10 T0001 pass code rules-reviewer s",
+        "11:20 T0001 submit unit runtime-engineer s",
+        "11:30 T0001 pass unit test-reviewer s",
+    ];
+    let gates = [STUDY.as_slice(), &DESIGN, &more].concat();
+    for (state, code) in [("ready-to-merge", ""), ("blocked", " | file_behind")] {
+        let world = World::new(&[file("T0001", &format!("state: {state}\n"))], &gates);
+        assert_eq!(
+            world.states("T0001"),
+            format!("done: done done done done{code}")
+        );
+        world.test.later(3 * 24 * 3600);
+        let board = world.board(json!({}));
+        assert_eq!(board.head.not_pushed, 1);
+        let cards: Vec<_> = board.cards.iter().map(|c| c.id.as_str()).collect();
+        assert_eq!(cards, ["T0001-4"], "the last one stands for all");
+        assert_eq!(board.cards[0].flag.is_some(), state == "blocked");
+        let lanes = world.board(json!({ "show": "issues" })).cards;
+        assert_eq!((lanes.len(), lanes[0].not_pushed), (1, true));
+        let backlog = world.backlog(json!({}));
+        assert_eq!((backlog.head.not_pushed, backlog.backlog.count), (1, 0));
+        assert_eq!(ids(&backlog.backlog.not_pushed), ["T0001"]);
+    }
+}
+
 #[test]
 fn who_is_at_it_and_since_when() {
     let files = [file("T0001", "state: doing\n")];
@@ -435,6 +546,9 @@ fn an_issue_which_is_done_and_not_pushed() {
     assert_eq!(world.states("T0001"), "done: done done done done");
     // One line of the workflow decides what it is until the push.
     let later = WORKFLOW.replace("done_before_push = true", "done_before_push = false");
+    world
+        .test
+        .done("server", Request::LoadTemplate { text: OPS.into() });
     let load = Request::LoadWorkflow { text: later };
     world.test.done("server", load);
     assert_eq!(of(&world), ("doing".into(), true, word));
@@ -540,6 +654,12 @@ fn what_stands_on_the_board() {
     let after = json!({ "all_tasks": 1, "column": 1, "after": all.cards[4].id });
     assert_eq!(world.board(after).cards, all.cards[5..]);
     let reader = world.test.store.reader().unwrap();
+    let gone: BoardQuestion = from(json!({ "column": 1, "after": "T0001-9" }));
+    let refused = reader.board(&gone, &world.around()).unwrap_err();
+    assert_eq!(
+        refused.message,
+        "T0001-9 is not in this list any more: ask for it from the beginning."
+    );
     let wrong: BoardQuestion = from(json!({ "show": "lanes" }));
     let refused = reader.board(&wrong, &world.around()).unwrap_err();
     assert_eq!(refused.message, "show=lanes is not known: tasks or issues.");
@@ -567,6 +687,7 @@ fn a_delivery_is_an_issue() {
         "11:10 it begun merge-tester",
         "11:20 docscheck back docs-writer",
         "09:00 itdesign begun integration-designer",
+        "25:00 it done merge-tester",
     ];
     let lines: String = lines
         .iter()
@@ -576,7 +697,7 @@ fn a_delivery_is_an_issue() {
     std::fs::write(path, format!("## Tasks\n{lines}- so far\n")).unwrap();
     assert_eq!(
         world.states("B310"),
-        "doing: done done doing doing todo | unknown_kind"
+        "doing: done done doing doing todo | unknown_kind | unknown_kind"
     );
     let issue = world.issue("B310");
     assert_eq!(

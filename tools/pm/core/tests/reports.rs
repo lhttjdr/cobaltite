@@ -160,7 +160,10 @@ impl World {
     fn pool(&mut self) -> Pool {
         // Whether a script is gone is asked of the runs which are known already.
         self.machines.look_again(self.now).unwrap();
-        let names = self.test.store.reader().unwrap().names().unwrap();
+        let ledger = self.repository.join(".claude/ledger");
+        let reader = self.test.store.reader().unwrap();
+        let (head, names) = reader.frame(&self.around(&ledger)).unwrap();
+        assert_eq!((head.mode.as_str(), head.read_at), ("mirror", self.now));
         self.machines.pool(&names, self.now).unwrap()
     }
 
@@ -169,19 +172,27 @@ impl World {
         self.machines.look_again(self.now).unwrap();
         let machines = MachineCost::of(&self.machines, day, self.now).unwrap();
         let reader = self.test.store.reader().unwrap();
-        reader.cost(day, &self.usage, &machines, self.now).unwrap()
+        let ledger = self.repository.join(".claude/ledger");
+        reader
+            .cost(day, &self.usage, &machines, &self.around(&ledger))
+            .unwrap()
     }
 
-    fn times(&self) -> Times {
-        let around = Around {
+    fn around<'a>(&'a self, ledger: &'a std::path::Path) -> Around<'a> {
+        Around {
             agents: &self.agents,
             epics: &self.epics,
             workflow_fault: None,
-            ledger: &self.repository.join(".claude/ledger"),
+            ledger,
             repository: &self.repository,
             now: self.now,
-        };
-        self.test.store.reader().unwrap().times(&around).unwrap()
+        }
+    }
+
+    fn times(&self) -> Times {
+        let ledger = self.repository.join(".claude/ledger");
+        let reader = self.test.store.reader().unwrap();
+        reader.times(&self.around(&ledger)).unwrap()
     }
 }
 

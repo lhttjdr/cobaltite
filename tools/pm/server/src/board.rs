@@ -8,6 +8,7 @@ use pm_core::{BacklogQuestion, BoardQuestion, Reader};
 use serde::Serialize;
 use serde_json::json;
 use std::sync::PoisonError;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 impl Service {
     /// Reads one answer, with what is not in the database.
@@ -23,7 +24,11 @@ impl Service {
             let epics = self.epics.lock().unwrap_or_else(PoisonError::into_inner);
             epics.clone()
         };
-        let (config, now) = (self.config.clone(), self.lock().now());
+        // The clock of the system, as in machines.rs: a pass or a backup holds the store for seconds, and this is no place to wait.
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs() as i64);
+        let config = self.config.clone();
         self.read(move |reader| {
             let around = Around {
                 agents: &config.agents,

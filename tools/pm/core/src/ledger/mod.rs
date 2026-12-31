@@ -9,7 +9,8 @@ mod parse;
 mod side;
 mod snapshot;
 
-pub(crate) use parse::{TaskFile, unquoted};
+pub(crate) use model::state as known_state;
+pub(crate) use parse::{IssueFile, unquoted};
 
 pub use apply::Pass;
 pub(crate) use apply::{pass, read};
@@ -58,10 +59,10 @@ pub(crate) fn may_change(tx: &Tx<'_>, request: &Request) -> Result<()> {
     ))
 }
 
-/// Sections of a task file which are tables of their own here: a text of that name would take their place in the file.
+/// Sections of an issue file which are tables of their own here: a text of that name would take their place in the file.
 const TAKEN: [&str; 2] = ["Log", "Time"];
 
-/// Refuses a name of a text which the file of a task could not hold as it is.
+/// Refuses a name of a text which the file of an issue could not hold as it is.
 pub(crate) fn name_of_text(name: &str) -> Result<()> {
     if TAKEN.contains(&name) {
         return Err(bad(format!(
@@ -80,7 +81,7 @@ pub(crate) fn name_of_text(name: &str) -> Result<()> {
 }
 
 /// `T0001` to `T9999…`
-pub(crate) fn is_task(id: &str) -> bool {
+pub(crate) fn is_issue(id: &str) -> bool {
     id.strip_prefix('T')
         .is_some_and(|n| n.len() >= 4 && n.bytes().all(|b| b.is_ascii_digit()))
 }

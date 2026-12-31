@@ -4,6 +4,7 @@
 //! each machine and with idle time apart, comes with the cost of a report.
 
 use crate::agents::seconds;
+use crate::board::{Around, Desk};
 use crate::machines::Machines;
 use crate::rows::query;
 use crate::work::text;
@@ -246,39 +247,18 @@ impl MachineCost {
 }
 
 impl Reader {
-    /// All issues and deliveries, also those of which only the files know.
-    pub fn names(&self) -> Result<Names> {
-        let sql = "SELECT id, kind, coalesce(nullif(short, ''), title) AS title FROM item WHERE kind IN ('task', 'delivery')";
+    /// The head of an answer, and all issues and deliveries, also those of which only the files know.
+    pub fn frame(&self, around: &Around<'_>) -> Result<(Head, Names)> {
+        let desk = Desk::new(self, around)?;
+        let sql = "SELECT id, kind, coalesce(nullif(short, ''), title) AS title FROM item WHERE kind IN ('issue', 'delivery')";
         let mut names = HashMap::new();
-        for row in query(self.connection(), sql, &[])? {
-            let title = (row["kind"] == "task").then(|| text(&row, "title").to_owned());
+        for row in desk.rows(sql, &[])? {
+            let title = (row["kind"] == "issue").then(|| text(&row, "title").to_owned());
             names.insert(text(&row, "id").to_owned(), title);
         }
-        if self.mirrors()? {
-            let unknown = self.facts(None)?.unknown;
-            names.extend(unknown.into_keys().map(|id| (id, None)));
-        }
-        Ok(Names(names))
-    }
-
-    fn mirrors(&self) -> Result<bool> {
-        let mode = "SELECT text FROM setting WHERE name = 'mode' ORDER BY version DESC LIMIT 1";
-        Ok(query(self.connection(), mode, &[])?
-            .first()
-            .is_some_and(|r| r["text"] == "mirror"))
-    }
-
-    /// The head of an answer which is not of the board.
-    pub fn head(&self, now: i64) -> Result<Head> {
-        let version = "SELECT coalesce(max(version), 0) AS v FROM setting WHERE name = 'workflow'";
-        let version = query(self.connection(), version, &[])?;
-        Ok(Head {
-            change: self.last_change()?,
-            mode: if self.mirrors()? { "mirror" } else { "service" }.into(),
-            read_at: now,
-            workflow: version.first().and_then(|r| r["v"].as_i64()).unwrap_or(0),
-            ..Head::default()
-        })
+        names.extend(desk.facts.unknown.keys().map(|id| (id.clone(), None)));
+        let open = desk.issues("i.state NOT IN ('done', 'dropped')", &[])?;
+        Ok((desk.head(&open)?, Names(names)))
     }
 
     fn day_of(&self, number: i64) -> Result<String> {
@@ -293,7 +273,7 @@ impl Reader {
         asked: Option<&str>,
         usage: &Usage,
         of: &MachineCost,
-        now: i64,
+        around: &Around<'_>,
     ) -> Result<Cost> {
         let kept = usage.read(self.zone()?);
         let mut output: BTreeMap<i64, i64> = BTreeMap::new();
@@ -352,7 +332,7 @@ impl Reader {
         let all: f64 = hours.values().sum();
         let usd = of.money.get(&day).copied();
         let ids: std::collections::BTreeSet<&String> = items.keys().chain(hours.keys()).collect();
-        let names = self.names()?;
+        let (head, names) = self.frame(around)?;
         let mut found: Vec<CostItem> = ids
             .into_iter()
             .map(|id| {
@@ -393,7 +373,7 @@ impl Reader {
             .collect();
         roles.sort_by_key(|r| std::cmp::Reverse(r.output));
         Ok(Cost {
-            head: self.head(now)?,
+            head,
             today: day == of.today,
             day,
             days: days.into_values().collect(),

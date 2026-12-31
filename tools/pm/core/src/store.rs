@@ -232,7 +232,7 @@ impl Store {
         }
         if first && !tx.query("SELECT 1 AS x FROM item LIMIT 1", &[])?.is_empty() {
             return Err(bad(
-                "This database has tasks of its own: the ledger is taken over into an empty one.",
+                "This database has issues of its own: the ledger is taken over into an empty one.",
             ));
         }
         snapshot.beside(&crate::sprint::day_of(&tx, now)?);

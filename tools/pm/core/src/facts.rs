@@ -3,13 +3,14 @@
 //! Read from the copies which the mirror keeps, and `it/B###.md` from the disk. After the switch none of it is asked for.
 
 use crate::board::{Line, number, rounds};
-use crate::ledger::{TaskFile, gates};
+use crate::ledger::{IssueFile, gates};
 use crate::rows::{Fields, fields, query};
 use crate::templates::Template;
 use crate::work::text;
 use crate::{Reader, Result};
+use pm_api::board::{Notice, NoticeCode};
 use serde_json::json;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
@@ -47,6 +48,8 @@ pub(crate) struct Told {
 pub(crate) struct Facts {
     pub heads: BTreeMap<String, Head>,
     pub unknown: BTreeMap<String, Unknown>,
+    /// What of the files could not be read.
+    pub notices: Vec<Notice>,
 }
 
 fn delivery_id(value: &str) -> Option<String> {
@@ -94,13 +97,19 @@ pub(crate) fn told(file: &str, clock: &dyn Fn(&str) -> i64) -> (Vec<Told>, Vec<S
             if day.len() == 10 && time.len() == 5
                 && matches!(*kind, "itdesign" | "merge" | "it" | "docscheck")
                 && matches!(*word, "begun" | "done" | "back"));
-        if !good {
+        let at = if good {
+            clock(&format!("{} {}", words[1], words[2]))
+        } else {
+            0
+        };
+        // A day which does not exist has no time.
+        if at == 0 {
             other.push(line.trim().to_owned());
             continue;
         }
         let word = |n: usize| words.get(n).map(|w| (*w).to_owned());
         found.push(Told {
-            at: clock(&format!("{} {}", words[1], words[2])),
+            at,
             kind: words[3].into(),
             word: words[4].into(),
             role: word(5),
@@ -187,10 +196,26 @@ impl Reader {
         let sql = "SELECT path, CAST(content AS TEXT) AS text FROM import_file WHERE path GLOB 'tasks/T*.md'";
         for row in query(self.connection(), sql, &[])? {
             let words = text(&row, "text");
-            let Some(file) = TaskFile::parse(words) else {
+            let path = text(&row, "path");
+            let mut say = |item: &str, code, text: String| {
+                let item = item.to_owned();
+                facts.notices.push(Notice { item, code, text });
+            };
+            let Some(file) = IssueFile::parse(words) else {
+                let name = path.rsplit('/').next().unwrap_or(path);
+                let id = name.split('-').next().unwrap_or(name);
+                say(
+                    id,
+                    NoticeCode::Unreadable,
+                    format!("{path} 读不出来：没有 id 或 state"),
+                );
                 continue;
             };
             let state = file.get("state").unwrap_or_default();
+            if crate::ledger::known_state(state).is_none() {
+                let words = format!("文件里的状态 {state} 没有人认识，先按待办算");
+                say(&file.id, NoticeCode::UnknownState, words);
+            }
             let waits = file.get("wait_reason").map(crate::ledger::unquoted);
             let head = Head {
                 state: state
@@ -210,17 +235,34 @@ impl Reader {
         let gates =
             "SELECT CAST(content AS TEXT) AS text FROM import_file WHERE path = 'gates.tsv'";
         let gates = query(self.connection(), gates, &[])?.pop();
-        // Only of deliveries: all lines of tasks have their rows.
-        let lines: String = gates
+        let words = gates.as_ref().map(|r| text(r, "text")).unwrap_or_default();
+        let (lines, notices) = gates::read(words);
+        for (what, _, line) in notices {
+            if what == "gate line of another form" {
+                facts.notices.push(Notice {
+                    item: line.split('\t').nth(1).unwrap_or_default().into(),
+                    code: NoticeCode::Unreadable,
+                    text: format!("gates.tsv 里有一行看不懂：{}", line.replace('\t', " ")),
+                });
+            }
+        }
+        let issues: BTreeSet<String> = query(self.connection(), "SELECT item FROM issue", &[])?
             .iter()
-            .flat_map(|r| text(r, "text").split_inclusive('\n'))
-            .filter(|l| l.split('\t').nth(1).is_some_and(|i| i.starts_with('B')))
+            .map(|r| text(r, "item").to_owned())
             .collect();
-        let (lines, _) = gates::read(&lines);
+        for id in lines.keys() {
+            if crate::ledger::is_issue(id) && !issues.contains(id) {
+                facts.notices.push(Notice {
+                    item: id.clone(),
+                    code: NoticeCode::Unreadable,
+                    text: format!("gates.tsv 写到 {id}，没有这个事项"),
+                });
+            }
+        }
         let named = facts.heads.values().filter_map(|h| h.delivery.clone());
         let of_lines = lines.keys().filter_map(|k| delivery_id(k));
         let keys: Vec<String> = of_delivery
-            .map(|t| t.step.iter().map(|s| s.key.clone()).collect())
+            .map(|t| t.task.iter().map(|s| s.key.clone()).collect())
             .unwrap_or_default();
         for id in named.chain(of_lines).collect::<Vec<_>>() {
             if known.contains(&id) || facts.unknown.contains_key(&id) {
@@ -233,7 +275,7 @@ impl Reader {
                 .unwrap_or_default();
             let step_of = |key: &str| {
                 let at = keys.iter().position(|k| k == key).map_or(0, |n| n + 1);
-                format!("{id}.{at}")
+                crate::names::task_id(&id, at)
             };
             let states = gates::states(&id, own, own.len(), &keys);
             let mut said: Vec<Line> = own
