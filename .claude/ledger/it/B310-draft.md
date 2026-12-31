@@ -47,3 +47,4 @@ Found already: in 412 cobc loses the record which was read, ours keeps it, as `o
 | 417 | T1150, T1331 | `>>IF __unix DEFINED` around the `CALL`s, with one rule file for UNIX and one for Windows | UNIX: its branch, and `SUB` is not found; Windows: the other branch, and it is (F_OHIvRdNqw_07PRG8U6Yw, HRCDRHCDIR1R) | r c J | P; `name_letters_cases.txt` |
 | 425 | T1150, T1369 | `CHAIN "next-one" USING A` of `PROGRAM-ID. next-one.` on UNIX | `[abc  ]` (HRCDRHCDIR1R; HRLHLHPDF806) | r c J | P; `chain_values_cases.txt` |
 - Delivery 310: t1265-code carries the design of T1278 (mf-program-prototypes.md, CALLS-1974 to 2006): join it only together with T1278.
+- Delivery 310: T1305 only with T1369. T1385 with T1268: remove its two "java no end" lines of differences.tsv.

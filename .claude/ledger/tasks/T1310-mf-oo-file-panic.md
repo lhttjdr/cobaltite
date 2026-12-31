@@ -2,7 +2,8 @@
 id: T1310
 title: MF: run panics when methods use a file described in the OBJECT paragraph
 short: MF 面向对象：方法使用 OBJECT 段里的文件时崩溃
-state: doing
+state: ready-to-merge
+batch: 310
 priority: high
 size: S
 estimate_h: 4.5

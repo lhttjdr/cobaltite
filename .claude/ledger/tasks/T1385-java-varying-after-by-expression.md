@@ -2,7 +2,7 @@
 id: T1385
 title: Java: PERFORM VARYING ... AFTER I FROM J + 1 BY O + 1 gets the step i = (j + 1) instead of i + (o + 1): Java loops for ever where run ends
 short: Java：PERFORM VARYING 的 AFTER 步长算错，死循环
-state: doing
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1.5
@@ -11,8 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1385
 branch: t1385
 depends: []
 claims: []
-progress: 90
-batch: -
+progress: 100
+batch: 310
 ---
 
 ## Brief
