@@ -2,7 +2,7 @@
 id: T1270
 title: "GnuCOBOL: SUBTRACT, ADD, SET DOWN BY and SUBTRACT CORRESPONDING on an unsigned COMP-5 item which goes below zero"
 short: "GnuCOBOL：无符号 COMP-5 减到负数时结果错"
-state: doing
+state: merge-queue
 priority: medium
 branch: t1256-usage
 batch: 304
@@ -12,7 +12,7 @@ depends: []
 claims: []
 progress: 100
 actual_min: 391
-updated: 2026-12-31 13:05
+updated: 2026-12-31 14:35
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -46,3 +46,4 @@ Code complete for T1270; review 2 fixes done. Affected: docs/using/other-results
 - 2026-12-31 12:37 runtime-engineer: return 3 fixes committed 7b094fcdc: ZERO removed from the Not one integer list (design/move-arithmetic.md, statements.rs comment); rows NUM-775/776 cite design/move-arithmetic.md and ISO 1985 source recorded in outputs.txt/row 694; selfcheck row counts/sources corrected (36 rows, 107 blocks, outputs.txt for NUM-771/774, NUM-772 design). Docs/design_cases tests 11 passed locally; precheck f1930cc84 on f41bbee43 ok (807 s). Open: review.
 - 2026-12-31 13:05 runtime-engineer: return 3 fixes committed 7b094fcdc and 82fdaadc8 (T1253 round 3 in the same branch): ZERO removed from Not one integer list design:88/statements.rs:2558-2561; rows 775/776/ISO cite design; selfcheck 36 rows/107 blocks/outputs for 771/774; tabs and refusal sentence and GCX rows/blocks for T1253; precheck f1930cc84 on f41bbee43 ok 807 s all steps; 59 blocks + gc_add 20 selected + docs 11 green locally; gates resubmitted.
 - 2026-12-31 14:22 runtime-engineer: T1270 unit loop on 7b094fcdc in pool: gc_add_below_zero 3 passed (107 blocks), gc_comp5_characters 6 passed, rows_match_cases included; golden full 3 (1/510/459), rules 46, docs 11, types 30, probes 2, gnucobol literals 1, sql arithmetic 1. Full precheck against main: commit/text/check/clippy/rules/results ok, tests FAILED only in 6 cobaltite-java targets on the base warning Cobol.java:307 (side-t1221 Left.append, unused try resource lock with -Werror), not T1270; log precheck-main.log. Logs tests.log/suites.log/unit.log/precheck.log in selfcheck/T1270-logs; unit gate submitted. Open: base Java warning/review decision.
+- 2026-12-31 14:35 pm: T1270 unit PASSED (7b094fcdc); ready to merge into next after sprint 306 push (with T1253 on t1256-usage).
