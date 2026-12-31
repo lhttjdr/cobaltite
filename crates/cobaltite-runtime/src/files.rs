@@ -3224,7 +3224,7 @@ mod tests {
         // Object COBOL 4.1 lists (2.3.1): the path with the file, else the first, also for OPEN OUTPUT (MFN-012, MFN-013).
         let output = |name: &str, env: Env, files: &'static [&'static str]| {
             let mapping = Mapping::MicroFocus { external: false, windows: Some(false), item: false, version: V::ObjectCobol, subpaths: false };
-            assigned_path_in(name, mapping, &in_env(env), &c, &|ch: char| ch.to_string(), &|_: &Path| None, &readable_of(files), &Search { searched: false, present: &readable_of(files) })
+            assigned_path_in(name, mapping, &in_env(env), &c, &|ch: char| ch.to_string(), &|_: &Path| None, &readable_of(files), &Search { searched: false, present: &readable_of(files) }, "the file F")
         };
         let list: Env = &[("dd_dir", "/a;/b;")];
         assert_eq!(on("dir/f", false, V::ObjectCobol, list, &["/b/f"], &c), ok("/b/f"));
@@ -3239,7 +3239,7 @@ mod tests {
         // The same on Windows: backslash separator, list apart by `;`, COBDATA as for other versions (MFN-012).
         let on_win = |name: &str, env: Env, files: &'static [&'static str], subpaths: bool| {
             let mapping = Mapping::MicroFocus { external: false, windows: Some(true), item: false, version: V::ObjectCobol, subpaths };
-            assigned_path_in(name, mapping, &in_env(env), &c, &|ch: char| ch.to_string(), &|_: &Path| None, &readable_of(files), &Search { searched: true, present: &readable_of(files) })
+            assigned_path_in(name, mapping, &in_env(env), &c, &|ch: char| ch.to_string(), &|_: &Path| None, &readable_of(files), &Search { searched: true, present: &readable_of(files) }, "the file F")
         };
         let win_list: Env = &[("dd_D", "c:\\a;c:\\b;")];
         assert_eq!(on_win("D\\f", win_list, &["c:\\b\\f"], false), ok("c:\\b\\f"));
@@ -3251,7 +3251,7 @@ mod tests {
         let acu_mapping = Mapping::MicroFocus { external: false, windows: Some(false), item: false, version: V::ObjectCobol, subpaths: true };
         let acu = assigned_path_in(
             "dir/f", acu_mapping, &in_env(&[("dd_dir", "/a;/b"), ("COBDATA", "/c")]), &c, &|ch: char| ch.to_string(), &|_: &Path| None,
-            &readable_of(&[]), &Search { searched: true, present: &readable_of(&[]) },
+            &readable_of(&[]), &Search { searched: true, present: &readable_of(&[]) }, "the file F",
         );
         assert!(matches!(&acu, Err(Unlocated::Refused(w)) if w.contains("DIALECT\"ACU\"") && w.contains("(2.3.1, 2.3.7 of fhname (Object COBOL 4.1); BKFHFHNAMES009, HRENRHENVV01)")), "{acu:?}");
     }
