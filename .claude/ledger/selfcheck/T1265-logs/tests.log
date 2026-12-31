@@ -894,3 +894,108 @@ test cited_pages_are_tested ... ok
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.98s
 
 pool-run: sccache: Compile requests 193 Cache hits 143 Cache misses 0 Non-cacheable calls 43 
+pool-run: took i-0121b1d0f9d482502: emptiest of 2: load 21 of 96, 3 runs
+9ab38bea7 A CALL of a name of several programs which is never reached: told that the program found by its file is checked before the run
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.17s
+test file_name_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 50.24s
+
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 1 test
+test table_and_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.11s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.45s
+  Executable tests/file_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b8b3bf1f8843485e/out/file_names-b8b3bf1f8843485e)
+  Executable tests/guide_program_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/46857bc1e308721c/out/guide_program_names-46857bc1e308721c)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/file_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b8b3bf1f8843485e/out/file_names-b8b3bf1f8843485e)
+
+running 24 tests
+test cics_names_no_file_prcall ... ok
+test a_service_names_no_file_prcall ... ok
+test whenever_do_call_of_a_file_prcall ... ok
+    Finished `dev` profile [optimized] target(s) in 0.29s
+test check_before_the_run_prcall ... ok
+test a_program_from_a_copybook_prcall ... ok
+test each_link_level_has_its_own_copy_prcall ... ok
+test each_link_level_has_its_own_name_prcall ... ok
+test a_description_of_the_input_and_a_file_prcall ... ok
+test check_lint_and_graph_know_the_file_prcall ... ok
+test a_phrase_finds_the_program_by_its_file_prcall ... ok
+test check_and_lint_know_the_copy_in_the_file_prcall ... ok
+test the_graph_knows_the_copy_in_the_file_prcall ... ok
+test a_call_of_the_mqi_is_no_file_prcall ... ok
+test windows_two_names_which_differ_by_letters_kb_4108 ... ok
+test files_of_two_dialects_prcall ... ok
+test kept_copy_of_a_file_call_and_unlinked_linkage_java_hrcdrhcdir6s ... ok
+test conventions_and_kept_links_of_a_program_called_by_its_file_hrcdrhcdir6s ... ok
+test windows_and_two_files_in_other_letters_prcall ... ok
+test a_copy_of_the_main_program_prcall ... ok
+test letters_without_a_platform_kb_4108 ... ok
+test windows_and_a_copy_of_a_program_kb_4108 ... ok
+test a_main_program_without_a_name_of_its_own_prcall ... ok
+test executable_file_named_by_a_directive_hrcdrhcdir3r ... ok
+test windows_and_the_letters_of_a_file_kb_4108 ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.97s
+
+     Running tests/guide_program_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/46857bc1e308721c/out/guide_program_names-46857bc1e308721c)
+
+running 13 tests
+test address_of_program_hrlhlhclanu045f012 ... ok
+test a_rule_file_without_the_rule_hrlhlhpdfx02 ... ok
+test a_program_called_by_its_file_hrlhlhpdf804 ... ok
+test chain_in_other_letters_hrcdrhcdir1r_hrlhlhpdf806 ... ok
+test missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805 ... ok
+test names_after_as_hrlhlhpdfx02 ... ok
+test as_with_the_name_of_another_program_hrlhlhpdfx02_hrlhlhclanu008 ... ok
+test a_copy_of_a_program_hrlhlhclanu008 ... ok
+test graph_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test a_contained_program_which_calls_its_own_name_hrlhlhclanu008 ... ok
+test a_routine_of_the_run_time_system_hrlhlhpdfc03 ... ok
+test arguments_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.01s
+
+    Finished `test` profile [optimized] target(s) in 0.14s
+
+running 5 tests
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.11s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.56s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

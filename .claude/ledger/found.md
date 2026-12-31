@@ -196,3 +196,6 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2027-01-01 T1385: Java, `PERFORM VARYING I ... AFTER J FROM E(I)` with I outside the table while the outer condition holds: run stops at the subscript, Java goes on if the items are used only in the loop, else stops with other words. On main too. -> T1392
 - 2027-01-01 T1268: COV-016 (more than half of the programs compared) stands at 54.4 %: a further test file which only parses thousands of programs turns it red. Better measure needed before that.
 - 2027-01-01 T1265: Java, `CANCEL "NEW"` by a literal file name (NEW.cbl with PROGRAM-ID OTHER, not yet back): run and compiled stop with "OTHER is cancelled before it came back", Java goes on; by an item Java stops too. `cancelled_by`, java/src/calls.rs:391. Older.
+- 2027-01-01 T1279: a file assigned to `stdin` with FILE STATUS which cannot be read: run and compiled end, Java seems to set a status and go on (by reading, not tried). Older.
+- 2027-01-01 docs check 309: docs/using/calls.md on `E(5 / J)` (T1125): compiled GnuCOBOL ADD may differ (CHK-057); needs a run before the sentence is narrowed.
+- 2027-01-01 docs check 309: UCA082 keeps its long name `unquoted-program-id-with-case-mf` though it is only about SET TO ENTRY and ADDRESS OF PROGRAM now: decided by the PM, not renamed (settings of users name it).

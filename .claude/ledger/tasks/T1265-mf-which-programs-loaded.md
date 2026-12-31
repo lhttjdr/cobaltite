@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1265-code
 branch: t1265-code
 claims: []
 progress: 70
-updated: 2027-01-01 01:50
+updated: 2027-01-01 02:06
 parent: T1223
 kind: code
 phases: [study, design, code, unit]
@@ -29,6 +29,7 @@ CALLS-1572, 1573; slice 2c of T1223; by HRLHLHPDF804/805 an unloaded program is 
 - 2026-12-31 23:22 internal-designer: the return of 23:15 answered, commit ebf7d2c07e, submitted again
 - 2027-01-01 01:50 runtime-engineer: slice 1 coded, commit 2ecf9b14a8 of t1265-code on t1150-2 140e69e852 (moved there with git rebase, as t1150-2 was rewritten; the 3 design commits have new ids, so t1265-2 needs the same move). Tests and precheck green: selfcheck/T1265-logs. Precheck ran on 35e4a1b93b; after it only the cases of CALLS-1782 of the base changed, whose tests were run again.
 - 2027-01-01 01:50 runtime-engineer: found: CANCEL by a literal with the name of a file, of a program which has not come back: cancelled_by of Java asks findings with By::Cancel, which has no files, so checkNotRunning may be missing there; seen by reading, not run, older than this task.
+- 2027-01-01 02:06 runtime-engineer: P19 answered: commit 9ab38bea76 of t1265-code (on t1150-2 5de958b9e7; the code of slice 1 is now 352d9940c1), CALLS-1976 to 1978, design, guide in en, zh, ja; no product code changed. Design submitted; the code can only be submitted after its pass. Slice 2 not begun.
 
 ## Time
 - 2026-12-31 21:17 → 2026-12-31 22:16 task-investigator (T1265 and T1278 together, 35 min of it waiting for the build)
@@ -40,3 +41,4 @@ CALLS-1572, 1573; slice 2c of T1223; by HRLHLHPDF804/805 an unloaded program is 
 - 2026-12-31 23:24 → 2027-01-01 01:50 runtime-engineer, slice 1 code (131 min without the stop by the limit, about 60 of them in the queue of the pool)
 - 2026-12-31 23:54 pm: search done (evid-0101, #mf-call-name-two-files): for loaded programs the pages give the full rule (already loaded first, then the file), for linked ones only prcall 2.1.1.1. D1 stays (c) until the user says which way is the default; T1373 brings the setting loaded or linked.
 - 2027-01-01 01:33 pm: seen, at work (stopped 00:35 to 00:50 by the usage limit).
+- 2027-01-01 01:58 → 2027-01-01 02:06 runtime-engineer, P19

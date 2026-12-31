@@ -160,3 +160,20 @@ precheck of 35e4a1b93 against 8c2ab5c9b: ok (762 s)
   cargo test -p cobaltite-cli --test call_cases -- table_and_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-cli --test call_cases -- file_name_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
 pool-run: sccache: Compile requests 1007 Cache hits 460 Cache misses 10 Non-cacheable calls 527 
+
+pool-run: took i-03a3b5b95f3c747e7: emptiest of 4: load 58 of 96, 2 runs
+pool-run: t1265-code starts from the build of none
+commit   ok        0 s
+text     ok        4 s
+check    ok       26 s
+clippy   ok       32 s
+rules    ok       23 s
+tests    ok       45 s
+
+precheck of 9ab38bea7 against 352d9940c: ok (132 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test guide_program_names: 13 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- table_and_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- file_name_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 1179 Cache hits 602 Cache misses 0 Non-cacheable calls 560 

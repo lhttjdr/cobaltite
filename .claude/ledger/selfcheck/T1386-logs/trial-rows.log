@@ -1,0 +1,6 @@
+pool-run: took i-0121b1d0f9d482502: emptiest of 4: load 51 of 96, 3 runs
+pool-run: t1386 starts from the build of none
+commit   ok        2 s
+text     ok        9 s
+check    ok       46 s
+clippy   ok       45 s
