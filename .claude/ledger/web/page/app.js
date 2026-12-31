@@ -91,7 +91,7 @@ function gantt(T, S, ui) {
   // A child with no time segment yet (todo) still gets its row under its parent.
   const pairs = new Map(L0.map(([t, P]) => [t.id, [t, P]])), kids = new Map();
   for (const [t] of L0) if (t.parent && pairs.has(t.parent)) { if (!kids.has(t.parent)) kids.set(t.parent, []); kids.get(t.parent).push(t.id); }
-  const order = [], seen = new Set();
+  const order = [], seen = new Set(), cset = new Set(ui.collapsed || []);
   const add = (id, depth, force) => {
     if (seen.has(id)) return; seen.add(id);
     const [t, P] = pairs.get(id), ch = (kids.get(id) || []).filter(c => !seen.has(c));
@@ -99,8 +99,8 @@ function gantt(T, S, ui) {
       let a = Infinity, z = -Infinity;
       const span1 = (id2, d) => { const [ct, cp] = pairs.get(id2); for (const p of cp) { a = Math.min(a, p.from); z = Math.max(z, p.to); } for (const c2 of (kids.get(id2) || [])) span1(c2, d + 1); };
       for (const c of ch) span1(c, 0);
-      order.push({t, P: [], depth, group: true, count: ch.length, a, z});
-      for (const c of ch) add(c, depth + 1, true);
+      order.push({t, P: [], depth, group: true, count: ch.length, a, z, shut: cset.has(id)});
+      if (!cset.has(id)) for (const c of ch) add(c, depth + 1, true);
     } else if (P.length || force) order.push({t, P, depth, group: false});
   };
   for (const [t] of L0) if (!(t.parent && pairs.has(t.parent))) add(t.id, 0, false);
@@ -112,9 +112,11 @@ function gantt(T, S, ui) {
     grid += `<line x1="${X(s).toFixed(1)}" x2="${X(s).toFixed(1)}" y1="${TOP - 6}" y2="${H}" stroke="var(--line)"/><text class="soft" x="${(X(s) + 3).toFixed(1)}" y="12">${step >= 86400 ? clock(s).split(' ')[0] : clock(s)}</text>`;
   const rows = R.map((r, i) => {
     const t = r.t, P = r.P, y = TOP + i * RH, indent = r.depth * 14;
-    const label = (r.group ? '▾ ' : r.depth ? '· ' : '') + t.id + ' ' + t.short, name = [...label]; let used = 0, cut = '';
-    for (const c of name) { used += c.charCodeAt(0) > 255 ? 12 : 6.8; if (used > LEFT - 24 - indent) { cut += '…'; break; } cut += c; }
-    let s = `<g data-id="${esc(t.id)}" style="cursor:pointer"><rect x="0" y="${y}" width="${W}" height="${RH}" fill="transparent" data-tip="${esc(t.id + '  ' + t.short + (r.group ? `（${r.count} 个子节点）` : ''))}"/><text x="${4 + indent}" y="${y + 17}" ${r.group ? 'font-weight="600"' : ''}>${esc(cut)}</text>`;
+    const tw = r.group ? (r.shut ? '▸' : '▾') : '', label = (r.depth ? '· ' : '') + t.id + ' ' + t.short, name = [...label]; let used = 0, cut = '';
+    for (const c of name) { used += c.charCodeAt(0) > 255 ? 12 : 6.8; if (used > LEFT - 38 - indent) { cut += '…'; break; } cut += c; }
+    let s = `<g data-id="${esc(t.id)}" style="cursor:pointer"><rect x="0" y="${y}" width="${W}" height="${RH}" fill="transparent" data-tip="${esc(t.id + '  ' + t.short + (r.group ? `（${r.count} 个子节点）` : ''))}"/>` +
+      (r.group ? `<text class="tw" data-toggle="${esc(t.id)}" x="${4 + indent}" y="${y + 18}" style="cursor:pointer">${tw}</text>` : '') +
+      `<text x="${(r.group ? 18 : 4) + indent}" y="${y + 17}" ${r.group ? 'font-weight="600"' : ''}>${esc(cut)}</text>`;
     if (r.group) {
       if (r.z >= r.a) {
         const a = Math.max(from, r.a), z = Math.min(now + ahead, Math.max(r.z, r.a));
@@ -187,16 +189,18 @@ function wbs(T, S, ui) {
   }
   for (const L of kids.values()) L.sort(byPoints);
   const roots = T.filter(t => !(t.parent && openIds.has(t.parent))).sort((a, b) => (kids.has(b.id) ? 1 : 0) - (kids.has(a.id) ? 1 : 0) || byPoints(a, b));
+  const collapsed = new Set(ui.collapsed || []);
   const row = (t, depth) => {
     const [b, kind] = badge(t), n = kids.get(t.id) || [];
     const sum = n.reduce((a, c) => a + (c.est || 0), 0);
-    return `<tr data-id="${esc(t.id)}"><td style="padding-left:${10 + depth * 18}px">${depth ? '└ ' : ''}${esc(t.id)}</td>` +
+    const mark = n.length ? `<button class="tw" data-toggle="${esc(t.id)}" title="${collapsed.has(t.id) ? '展开' : '折叠'}">${collapsed.has(t.id) ? '▸' : '▾'}</button>` : (depth ? '└ ' : '');
+    return `<tr data-id="${esc(t.id)}"><td style="padding-left:${10 + depth * 18}px">${mark}${esc(t.id)}</td>` +
       `<td>${esc(t.short)}${n.length ? ` <small>（${n.length} 个子节点）</small>` : ''}</td>` +
       `<td>${b ? `<span class="${kind}">${b}</span>` : ''}</td>` +
       `<td>${wbsLine(t)}</td>` +
       `<td class="n">${t.est ? t.est + ' h' : ''}</td>` +
       `<td class="n">${n.length ? sum.toFixed(1) + ' h' : ''}</td>` +
-      `<td>${esc(t.deps.join(' '))}</td></tr>` + n.map(c => row(c, depth + 1)).join('');
+      `<td>${esc(t.deps.join(' '))}</td></tr>` + (collapsed.has(t.id) ? '' : n.map(c => row(c, depth + 1)).join(''));
   };
   const head = '<thead><tr><th>编号</th><th>内容</th><th>流程状态</th><th>WBS 子任务</th><th class="n">估算</th><th class="n">子项合计</th><th>依赖</th></tr></thead>';
   return `<p class="note">WBS：史诗 → 子节点（切片/任务）→ 子任务（调查/设计/实装/测试），与甘特图并排看：甘特图是这些子任务在时间轴上的色段。共 ${T.length} 个打开任务（含史诗/分组节点）。</p>` +
@@ -267,7 +271,7 @@ function start() {
     }
     lastView = ui.view;
   };
-  const save = () => { try { localStorage.setItem('board', JSON.stringify({view: ui.view, batch: ui.batch, prio: ui.prio, find: ui.find, hours: ui.hours, sort: ui.sort})); } catch {} draw(); };
+  const save = () => { try { localStorage.setItem('board', JSON.stringify({view: ui.view, batch: ui.batch, prio: ui.prio, find: ui.find, hours: ui.hours, sort: ui.sort, collapsed: ui.collapsed})); } catch {} draw(); };
   const setLive = (cls, text) => { $('live').className = cls; $('live').textContent = text; };
   const accept = next => { if (!next || !next.tasks) return; S = next; ok = Date.now(); setLive('', `● 实时，${new Date().toLocaleTimeString('zh-CN')} 已更新`); draw(); };
   const load = async () => {
@@ -281,6 +285,7 @@ function start() {
   $('range').onchange = e => { ui.hours = +e.target.value; save(); }; $('find').oninput = e => { ui.find = e.target.value; save(); };
   $('view').onclick = e => {
     const o = e.target.closest('[data-sort]'); if (o) { ui.sort = o.dataset.sort; return save(); }
+    const tg = e.target.closest('[data-toggle]'); if (tg) { const id = tg.dataset.toggle; ui.collapsed = ui.collapsed || []; const i = ui.collapsed.indexOf(id); if (i < 0) ui.collapsed.push(id); else ui.collapsed.splice(i, 1); return save(); }
     const b = e.target.closest('[data-batch]'); if (b) { ui.batch = b.dataset.batch; ui.view = S.tasks.some(t => t.batch === ui.batch && !closed(t)) ? 'table' : 'done'; history.replaceState(null, '', '#' + ui.view); return save(); }
     const v = e.target.closest('[data-view]'); if (v) { ui.view = v.dataset.view; history.replaceState(null, '', '#' + ui.view); return save(); }
     const m = e.target.closest('[data-more]'); if (m) { ui.all[m.dataset.more] = !ui.all[m.dataset.more]; return draw(); }
