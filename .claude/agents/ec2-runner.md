@@ -3,6 +3,7 @@ name: ec2-runner
 description: "Runs cargo builds and tests for Cobaltite in the build pool on EC2 and reports the results. Use whenever something must be compiled or tested; never build locally."
 tools: Bash, Read, Grep, Glob, Edit, Skill
 skills:
+  - pm-service
   - task-work
   - ec2
 ---

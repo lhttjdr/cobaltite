@@ -5,32 +5,32 @@ description: "The PM's procedure for taking one Cobaltite task through its four 
 
 # One task through its loops
 
-Rule and roles: ledger `README.md`, "Stages". Commands run in `.claude/ledger`.
+Rule and roles: ledger `README.md`, "Stages". Commands: skill `pm-service` (`$PM`, with your token).
 
 ## Start
 
-1. `python3 -I gate.py list <batch>` says for each task what the PM has to do next.
+1. `$PM wake` says what waits for you, `$PM next [<delivery>]` for each task what comes next.
 2. The order: `task-investigator` → `feasibility-checker` → PM's decision (go, cut, root first, not at all) → `internal-designer` → `design-reviewer` → engineer of the area → `rules-reviewer` → unit tests in the pool by the engineer → `test-reviewer`. Beside it, for the batch: `integration-designer` → `design-reviewer`; when all tasks are through, `merge-tester` → `test-reviewer`. `small:` tasks skip the study.
-3. The points of the review go to the author with the task (user, 2026-12-30): `selfcheck/T####-points.md`, written by a reviewer from study, design, `cases.md` and `returns.tsv`. No author begins without them; `gate.py` takes nothing without an answer to each.
+3. The points of the review go to the author with the task (user, 2026-12-30): `selfcheck/T####-points.md`, written by a reviewer from study, design, `cases.md` and `returns.tsv`. No author begins without them; nothing is taken without an answer to each.
    When the code stands, before it is handed over: a reader who had no part in it looks for what the points miss (programs around the change, as an attacker) and adds them; the author answers them first. In batch 298 every first review was returned for a case the points did not have; this reading found seven in three tasks.
-4. A brief: task id, worktree, study or design by path, range of row ids (`row-ids.md`), decisions already made. Nobody gets a second role in a task that the rule forbids; `gate.py` refuses it.
+4. `$PM dispatch <task>` (`T1213-3`) gives the task to a free member of the role and prints a line with its token; when nobody is free it waits, or you add a member with a reason (`$PM person add`): that line goes first into the brief. Then: task id, worktree, study or design by path, range of row ids (`row-ids.md`), decisions already made. Nobody gets a second role in a task that the rule forbids; the dispatch refuses it.
 
 ## A report arrives (in the same turn)
 
 1. Check it: commit or patch there, worktree clean, counts.
-2. Record: `gate.py submit|pass|return …`; a review also with `review.py <task> <agent> <return|pass> <state> <batch> "<reason>" ["Section: line for cases.md"]`.
+2. The agent has recorded its hand-over or verdict itself (`$PM show <task>`). Did it end without: `$PM resume <member>`, and write to it. Only for a member whose agent is gone you hand over: `submit … --for <member> --task <task>`. You never pass or return.
 3. Findings outside the task: skill `triage`.
-4. Dispatch the next step at once. A review waiting without a reviewer is the PM's delay.
+4. Dispatch the next task of the issue at once. A review waiting without a reviewer is the PM's delay.
 
 ## A return
 
 - It goes back to the loop where the fault is: a wrong fact to the study, a missing or wrong rule to the design, a deviation from the design to the code. A design changed after its pass is reviewed again before code goes on.
-- Second return of the same loop: the PM looks for the cause before the next round: too large (cut), a contradiction of pages (decide), an assumption never checked (study), a root elsewhere (own task first), a rule made ever finer (take the simple one, the exact one gets a task). Write the cause in the task's Log.
+- Second return of the same loop: the PM looks for the cause before the next round: too large (cut), a contradiction of pages (decide), an assumption never checked (study), a root elsewhere (own task first), a rule made ever finer (take the simple one, the exact one gets a task). `$PM cause <task> "<cause>"`: the next round begins only then.
 - The reason that others will meet too becomes a line of `skills/task-work/cases.md`.
 
 ## End
 
-`gate.py check <batch>` must exit 0 before the integration test of a batch, `gate.py push <batch>` before its push. A return of the integration test names the task and its loop: `gate.py return B### it <who> "<reason>" "T0001:code join"`.
+An issue through all its tasks: `state T#### merge-queue`, and after its join `joined T#### <commit>`. `$PM check B###` must exit 0 before the integration test, `$PM check B### --push --confirm docs-read --confirm precheck-clean` before the push, `$PM delivery push B### --commit <sha> …` after it. A return of the integration test names the issue and its task: `return - --fault "T0001:code join"`, by its reviewer.
 
 ## Small tasks and slices (2026-12-30)
 

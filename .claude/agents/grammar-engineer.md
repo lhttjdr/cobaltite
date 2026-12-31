@@ -3,6 +3,7 @@ name: grammar-engineer
 description: "Changes the .kg grammars, the COBOL lexer/preprocessor and the parser of Cobaltite, with stage and golden tests. Use for syntax, dialects, strict mode, COPY/REPLACE and conditional compilation."
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill, mcp__playwright__*
 skills:
+  - pm-service
   - task-work
   - ec2
 ---

@@ -3,6 +3,7 @@ name: manual-researcher
 description: "Finds what vendor manuals and standards say about a COBOL feature, with page IDs, in reference/ and online mirrors, and records unsuccessful searches in docs/evidence/README.md. Use before implementing or refusing any feature, directive or value."
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch, Edit, Write, Skill, mcp__playwright__*
 skills:
+  - pm-service
   - task-work
   - evidence-search
 ---

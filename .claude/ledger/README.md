@@ -1,109 +1,48 @@
 # Work ledger
 
-Shared by the PM and every agent so that they work in step. Absolute path, reachable from every worktree:
-`/home/demo/Workspaces/koopa-rs/.claude/ledger/`. It is in git; who commits it: see "The ledger in git".
+**The PM service rules** (`tools/pm/DESIGN.md`; commands: skill `pm-service`). Tasks, reviews, sprints, deliveries, team and marks are read and changed with `pm`. `tasks/`, `gates.tsv`, `returns.tsv`, `scores.tsv` and `pm/` are its export: closed, written each minute, committed by the service. The present board and the scripts which only read run on it.
+
+This folder, `/home/demo/Workspaces/koopa-rs/.claude/ledger/`, keeps what is still a file: `selfcheck/`, `studies/`, `it/`, `found.md`, `row-ids.md`, `wbs.md`, `estimates.md`, `interfaces.md`, and the rules below.
 
 | File | Who writes | What |
 | --- | --- | --- |
-| `board.md` | PM only | Overview of all tasks, batches, decisions waiting for the user |
+| `board.md` | PM only | Decisions waiting for the user; the overview in it is generated |
 | `network.md`, `network-aov.svg`, `network-aoe.svg` | generated | AOV, AOE and critical path of the open high tasks, built with the board. Frontmatter: `depends` (must be finished before), `after` (only an order: same files), `short` (plain Chinese name) |
-| `tasks/T####-<slug>.md` | PM creates; the owner agent updates | One task: brief, claims, log, result |
-| `ec2.md` | Anyone using the EC2 box | Who is using the build machine right now |
-| `gates.tsv` | `gate.py`, PM only | Each hand-over, pass and return of the three loops ("Stages") |
+| `tasks/`, `returns.tsv`, `scores.tsv`, `pm/` | the PM service | Export of the tasks |
+| `ec2.md` | PM only | Log of the machines; what runs now: `pm machines` |
+| `gates.tsv` | the PM service | Each hand-over, pass and return ("Stages") |
 | `row-ids.md` | PM only | Ranges of case-table ids given to open tasks: a brief names the range, nobody takes the next free one |
 | `estimates.md` | PM only | Sizes, calibration factors, throughput, history of estimate vs actual, retrospectives |
 
-## Task file
-
-```
----
-id: T0007
-title: Micro Focus pointer dereferencing in the interpreter
-owner: runtime-engineer
-priority: high          # high | medium | low
-size: M                 # S | M | L  (XL is split before dispatch); see estimates.md
-estimate_h: 2.5         # active hours, already multiplied by the calibration factor
-actual_min: 55          # sum of the closed sessions under "## Time"
-progress: 40            # percent of the task done, by the owner, with its basis in the log
-started: 2026-12-21 22:10
-finished:
-state: running          # planned | running | review | ready-to-merge | merged | blocked | dropped
-worktree: /home/demo/Workspaces/koopa-rs-mf-pointers
-branch: mf-pointers
-depends: [T0006]
-claims:                 # paths this task may change; others stay out of them
-  - crates/cobaltite-interp/src/pointer*.rs
-  - crates/cobaltite-interp/tests/mf_pointers.rs
-evidence:               # manual page IDs the work rests on
-  - Visual COBOL 10.0 la9sNSuv1cVrJ577_SFSKA
-commits: []
-updated: 2026-12-21 22:10
----
-
-## Brief
-(written by the PM: goal, starting points, what is ruled out, definition of done)
-
-## Time
-- 2026-12-21 22:10 → 23:05 runtime-engineer (55 min)
-- 2026-12-22 09:30 → (open) runtime-engineer
-(one line per work session; only time an agent was actually working)
-
-## Log
-- 2026-12-21 22:10 runtime-engineer: started; read …
-(append only, newest last, absolute times, one line each)
-
-## Result
-(written by the owner when done: commits, tests run and their numbers, docs changed, open points)
-
-## Notes for others
-(requests to the PM or to other tasks; the PM relays them)
-```
-
 ## Rules for every agent
 
-1. At the start, read your task file and `board.md`. Work only on that task, in its worktree.
-2. Set `state: running` and add a log line. Keep `updated` current.
-3. Before changing a path outside your `claims`, check the claims of tasks that are `running` or `review`. If another task claims it, do not edit; write the need under "Notes for others" and set `state: blocked`.
-4. Log each meaningful step: evidence found, commit made, test run with its numbers, problem hit.
-5. Never edit another task's file or `board.md`. Ask through "Notes for others", in a line or two with paths, not pasted content (`.claude/rules/handoffs.md`).
-6. At the end: fill in "Result" and `commits`, and set `state` to `review` (done, needs review), `blocked` (why, in the log) or back to the PM with the reason. A task is not `review` while its tests are red or its docs are missing.
-7. EC2: see `ec2.md`.
-8. Time: take times with `date "+%Y-%m-%d %H:%M"`, never guess them.
-   - At the start of your work, add a session line under "## Time": `- <now> → (open) <agent>`. Set `started` if empty.
-   - Whenever you log a step, the time of that log line is your proof of activity.
-   - At the end (done, blocked, or handing back), close your line: `- <start> → <now> <agent> (<minutes> min)`, and add the minutes to `actual_min`. Set `finished` when the task is done.
-   - Waiting for EC2 tests while you watch them counts as work. Time with no agent running does not: waiting for the user, for a dependency, for a manual, sessions closed, rate limits, the machine off.
-   - Update `progress` (0–100) with each meaningful step, and say in the log what it is counted by (tests passing, specs done, steps of the brief).
-   - If the size is clearly wrong (e.g. an M turns out L), say so in the log at once with your new estimate of the remaining hours: the PM re-plans with it.
+1. `pm brief`, then `pm start`, with the token of your brief. Work only on that task, in its worktree.
+2. A path outside your claims which another task claims is not edited: `pm comment` on that task, and `pm block`.
+3. `pm log` what is done: evidence, commit, test run with its numbers, problem. `pm stands` is always current.
+4. At the end: `pm result`, then `pm submit`, or `pm block` with the reason. Nothing is handed over while its tests are red or its docs are missing.
+5. Time is counted from `start` to `stop` or the hand-over. Waiting for tests while you watch them is work; waiting for the user, a dependency or a manual is not: `pm stop`.
+6. If the size is clearly wrong, say so at once with your new estimate of the hours left: `pm comment`.
 
 ## Rules for the PM
 
-- Assigns the next free id (highest in `tasks/` + 1), writes the brief and the claims before dispatching.
-- Gives every task a size and `estimate_h` before it is dispatched (raw guess × the factor of its kind in `estimates.md`).
-- Closes sessions left `(open)` by an agent that ended without closing: the end is the time of that agent's last log line, never the time the PM noticed. Gaps between sessions are downtime and are not counted.
-- Rebuilds `board.md` from the task files after every dispatch and report.
-- Moves tasks to `ready-to-merge` after review, and to `merged` after the batch is pushed. Merged and dropped task files move to `tasks/done/`.
-- **Generic PM flow vs the software skill's WBS sub-tasks** (user, 2026-12-31): the PM controls a generic flow that fits any kind of task — `todo` (待办) → `doing` (进行中) → `blocked` / `merge-queue` (确认中：交付已过子任务检查，等窗口确认后合并) → `done`; nothing software-specific belongs in the state or on the kanban. A software-development task's inner process — its WBS sub-tasks 调查 study, 设计 design, 实装 code, 测试 unit and the review of each — is defined and controlled by the development skill (task-work + gate.py), tracked in `gates.tsv`, and shown only in the WBS and gantt views and the task detail. The PM's board cards show the generic state alone; the PM only moves the card.
+- Every task has a brief, claims, a size and an estimate before it is dispatched (raw guess × the factor of its kind in `estimates.md`): the service refuses the dispatch otherwise.
+- `merge-queue` after the last pass, `joined` with the commit after the join, done by `pm delivery push`.
+- **Generic PM flow vs the software skill's WBS sub-tasks** (user, 2026-12-31): the PM controls a generic flow that fits any kind of task — `todo` (待办) → `doing` (进行中) → `blocked` / `merge-queue` (确认中：交付已过子任务检查，等窗口确认后合并) → `done`; nothing software-specific belongs in the state or on the kanban. A software-development task's inner process — its WBS sub-tasks 调查 study, 设计 design, 实装 code, 测试 unit and the review of each — is defined by the template `software` of the service and the skill task-work, and shown only in the WBS and gantt views and the task detail. The PM's board cards show the generic state alone; the PM only moves the card.
 - **Task states are flow only** (user, 2026-12-31): a task's `state` is one of `todo` (待办), `doing` (进行中), `blocked` (阻塞), `merge-queue` (确认中：交付已过子任务检查，等窗口确认后合并), `done`/`merged`/`dropped` (closed). The PM owns the state; agents never write `state:`. The loops — study, design, code, unit and their reviews — are the task's WBS sub-tasks (`wbs.py` writes `wbs-tasks.md` with owner and state of each, read from `gates.tsv`), not states; the board shows them as a checklist on the card, never as a column. Old words (`planned`/`open` -> `todo`; `running`/`review` -> `doing`; `ready-to-merge` -> `merge-queue`; `waiting` -> `blocked`) are read as their new value; do not write them.
-- **WBS and board are separate** (user, 2026-12-31): `wbs.md` holds the decomposition — a tree of any depth (grouping nodes and tasks, each with `parent:`, T#### or "to cut"), estimates, depends; the board (`board.md`, web, `wake.py`, `progress.py`) holds progress — state, agent, gates, age, alarms. The shared key is the task id; a slice is cut in `wbs.md` first and its task file carries `epic: T####`. A WBS gap (epic with remaining scope and no open slice) is cut at the next planning round.
-- Runs `python3 -I wake.py` at every dispatch round and every progress report, and acts on every line in that same round: a BLOCKED task gets a decision, an owner or a drop; a STALE task (no update and no gate line for 120 min) is checked (agent alive, worktree, commits) and either re-dispatched, set `blocked` with the reason, or closed; READY-TO-CLOSE moves to merged if it was in a pushed batch or is taken into the next window; BAD-STATE and MOVE-TO-DONE are corrected at once. A cron runs it every 15 minutes (user, 2026-12-31: T1209 sat blocked 16 h unnoticed).
+- **WBS and board are separate** (user, 2026-12-31): `wbs.md` holds the decomposition — a tree of any depth (grouping nodes and tasks, each with `parent:`, T#### or "to cut"), estimates, depends; the service (`pm next`, `pm wake`), web and `progress.py` hold progress — state, agent, gates, age, alarms. The shared key is the task id; a slice is cut in `wbs.md` first and its task has `parent=T####`. A WBS gap (epic with remaining scope and no open slice) is cut at the next planning round.
+- Runs `pm wake` at every dispatch round and every progress report, and acts on every line in that same round. A cron runs it every 15 minutes (user, 2026-12-31: T1209 sat blocked 16 h unnoticed).
 
 ## The ledger in git
 
 Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.local.json` and `worktrees/`.
 
-- (a) Agents write the ledger only at its absolute path in the main checkout,
-  `/home/demo/Workspaces/koopa-rs/.claude/ledger`, and never commit `.claude/` in a task branch.
-- (b) merge-tester drops changes to `.claude/ledger` that come from task branches.
-- (c) The PM who owns the board commits `.claude/ledger` on main with each batch merge (`git add .claude/ledger`);
-  other PM sessions do not commit ledger files.
-- (d) A worktree made from main contains a copy of `.claude/ledger`. That copy is ignored: nobody reads or writes it.
-- (e) Before the fast-forward of a batch, merge-tester commits the ledger changes of the main checkout; if it did not,
-  the board owner commits them right after the push.
+- (a) The export is committed by the service on main, each hour with changes; from the first join of a delivery until its push it waits. Nobody else commits `tasks/`, `gates.tsv`, `returns.tsv`, `scores.tsv` or `pm/`.
+- (b) The other files of this folder are written only at its absolute path in the main checkout, and committed by the PM. `.claude/` is never committed in a task branch; merge-tester drops such changes. A branch which changes `tasks/` cannot be merged: the folder is closed.
+- (c) A worktree made from main contains a copy of `.claude/ledger`. That copy is ignored: nobody reads or writes it.
 
 ## Stages (user, 2026-12-29)
 
-Four loops for each task, in this order, and then two for its batch. The PM owns them: hands work to its review, records each step with `gate.py`, and lets nothing into the next loop without a pass.
+Four loops for each task, in this order, and then two for its batch. The PM owns them: hands work to its review and lets nothing into the next loop without a pass; the service records and refuses.
 
 | Loop | Work | Review | Passed when |
 | --- | --- | --- | --- |
@@ -130,21 +69,21 @@ Four loops for each task, in this order, and then two for its batch. The PM owns
 | Where | several tasks share a machine, or a joined tree; the scope stays that of the task | fresh machines, the merged and committed tree |
 | A red result | back to design or code of this task | the owner is found first: a task (design or code), or the merge; the case that shows it is added to the unit tests of that task, so that it is seen there next time |
 
-- No whole suite in loop 3, no single row corrected by hand in loop 5. `gate.py submit B### it` is refused until every task the batch was formed with has passed its unit test.
+- No whole suite in loop 3, no single row corrected by hand in loop 5. The hand-over of the integration test is refused until every task the batch was formed with has passed its unit test.
 - After loop 0 the PM decides: go, cut into tasks, a root task first, or not at all; and settles the decisions the study names BEFORE the design starts. A design whose ground turns out wrong goes back to the study.
 - Loop 0 is not for small tasks (`small:`) and not for tasks whose design had begun by 2026-12-29 23:36.
-- The roles are separate people (user, 2026-12-29): the designer does not write the code, the reviewer of the design does not review the code, nobody reviews the own work. `gate.py` refuses it. What the implementer has to ask is a gap of the design: the answer goes into the design, not into a message.
-- Only a small task (tests, a line without a change of behaviour) may keep one author: `small:` at the start of the text of `gate.py submit`; the reviewers still differ.
-- Two reviewers of one kind on one task are two people: the second one signs with a letter (`design-reviewer-b`), and says in the text which agent it is. Never to pass one's own work or both study and design.
+- The roles are separate people (user, 2026-12-29): the designer does not write the code, the reviewer of the design does not review the code, nobody reviews the own work. The service refuses it, by user. What the implementer has to ask is a gap of the design: the answer goes into the design, not into a message.
+- Only a small task (tests, a line without a change of behaviour) may keep one author: `pm set T#### small=yes`, by the PM; the reviewers still differ.
+- Two reviewers of one kind on one task are two members. Never to pass one's own work or both study and design.
 - A row added by the task never says `not looked at`: it says how check, lint and graph go there. For a group of rows one tested statement in the design is enough ("the graph does not depend on the length"), and the rows point to it.
 - "Go with changes" is a return: the changed work is read again. The next round reads the points and all that changed.
 - The PM passes none of them.
 - A red test is not simply corrected. Page, design and code are compared first, and the fault is named: the design is wrong or silent → back to loop 1; the code or the test does not follow the design → back to loop 2. Then forward again through each review. A slip which only the compiler finds (type, import, name) is corrected in loop 3 and told in the result.
 - A change of the design after its pass reopens loops 2 and 3; a change of the code reopens loop 3.
 - The points of the review are written before the work and go to the author with the task (user, 2026-12-30): `selfcheck/T####-points.md`, by the checker of the study for the design, completed by the later code reviewer for the code. No study passes and nothing is handed over without them.
-- Passed at the first review is the aim, and by better work, not by a lower bar (user, 2026-12-30): `gate.py submit` takes no design and no code without its self-check with proof (`selfcheck/`, skill `task-work`). Measure: share of first reviews passed, by loop, in each retrospective; no reason for a return is taken off the list to better the figure.
+- Passed at the first review is the aim, and by better work, not by a lower bar (user, 2026-12-30): `pm submit` takes no design and no code without its self-check with proof (`selfcheck/`, skill `task-work`). Measure: share of first reviews passed, by loop, in each retrospective; no reason for a return is taken off the list to better the figure.
 - The second return of one loop: before the next round the PM finds the cause (brief, missing page, task too large, author) and changes that.
-- `python3 -I gate.py list <batch>` after each report: what it names as "PM" is done in the same turn. `gate.py check <batch>` is green before the integration test, `gate.py push <batch>` before the push. Joined trees may be compiled earlier only from tasks which passed loop 2.
+- `pm wake` after each report: what it names is done in the same turn. `pm check B###` ends with 0 before the integration test, `pm check B### --push` before the push. Joined trees may be compiled earlier only from tasks which passed loop 2.
 - Research, docs or tools without product behaviour: loop 1 is the brief, passed by a reviewer together with the work.
 
 ## Designs in work
@@ -154,13 +93,13 @@ Four loops for each task, in this order, and then two for its batch. The PM owns
 ## Convergence (user, 2026-12-29: tasks were added faster than closed)
 
 - **A sprint is one day; a delivery is one push** (user, 2026-12-31; from the sprint of 2027-01-01 on, delivery 306 is finished the old way). The two were one word before, and the board could not be read. Reference: `../skills/pm-methods/references/scrum-guide-2020.md`.
-  - **Sprint** (`sprint: 2027-01-01`): fixed length, 09:00 to 09:00, the next one starts at once. At its start the PM writes one Sprint Goal and chooses the tasks for it from the backlog in `score.py` order, as many as the last sprints really finished, and tells the user. The goal does not change in the sprint; the scope may, when more is learned.
+  - **Sprint** (`sprint: 2027-01-01`): fixed length, 09:00 to 09:00, the next one starts at once. At its start the PM writes one Sprint Goal and chooses the tasks for it from the backlog in the order of `pm next`, as many as the last sprints really finished, and tells the user. The goal does not change in the sprint; the scope may, when more is learned.
   - **Delivery** (`batch: 307`, B###): tasks which are through are joined, tested, pushed. A sprint has as many deliveries as become ready; no task waits for the sprint's end, and a delivery never waits for a task which is not through.
   - **Done** is only: four loops passed, integration test green, docs of the whole checked, pushed. No part marks.
-  - **Not done at the end of the sprint**: the task goes back to the backlog under the same id, with `from_sprint`, its red and its cause, and is ordered again. It is not carried over by itself; begun work usually stands high in `score.py` and is chosen again. A second return to the backlog is a finding for the coach.
+  - **Not done at the end of the sprint**: the task goes back to the backlog under the same id, with `from_sprint`, its red and its cause, and is ordered again. It is not carried over by itself; begun work usually stands high in `pm next` and is chosen again. A second return to the backlog is a finding for the coach.
   - **End of a sprint**: report to the user (goal reached or not, done of chosen, what goes back), then the retrospective by the agent `process-coach`, which the PM does not write itself. At least one of its proposals is taken up in the next sprint, or the user hears why not.
 
-**When a delivery ends**: its set is fixed at its start (tasks through loops 0 to 3); the integration cases for that set passed their review (`gate.py pass B### itdesign`); the merged tree is committed clean, a compile check of Rust and of the generated Java was green before the full test was started; README and docs were read as one, `precheck.sh --no-tests main` is clean; the full test printed `pm_green=yes` and its output was read; every review of its tasks passed; main was fast-forwarded and pushed and `gate.py push B###` exited 0. Then its tasks move to `tasks/done/` and the board is rebuilt. A task whose red result cannot be repaired in the delivery is taken out at once (its gates stay as they are); the delivery goes on without it.
+**When a delivery ends**: its set is fixed at its start (tasks through loops 0 to 3); the integration cases for that set passed their review (`B###-1` 集成用例 of the delivery); the merged tree is committed clean, a compile check of Rust and of the generated Java was green before the full test was started; README and docs were read as one, `precheck.sh --no-tests main` is clean; the full test printed `pm_green=yes` and its output was read; every review of its tasks passed; main was fast-forwarded and pushed `pm check B### --push` having ended with 0; `pm delivery push` records it and closes its tasks. A task whose red result cannot be repaired in the delivery is taken out at once (its gates stay as they are); the delivery goes on without it.
 **How the PM judges "cannot be repaired in this delivery"** (user, 2026-12-31), decided when the red report lands, in five questions; one "no" takes the task out:
 1. Is the owner of the red known, and the cause clear after one look (not "still searching")?
 2. Is the repair one commit of that task alone, under about an hour for its owner: a test expectation, a sentence, a missing test, a small code fault, with no design loop back?
@@ -176,10 +115,10 @@ A task taken out keeps the red, its cause and the command to reproduce it in its
 - Completion of a sprint: done tasks ÷ chosen tasks, told to the user. The aim is 4 in 5.
 - After a sprint below 60 % the next one takes no new work beyond what was begun, and the retrospective names the constraint.
 
-- In work (`running` + `review` + `blocked` with code written) at most 40 tasks. Above it nobody starts new code or a new audit; agents finish, compile, commit. `new-task.py` refuses above the limit.
+- In work (`running` + `review` + `blocked` with code written) at most 40 tasks. Above it nobody starts new code or a new audit; agents finish, compile, commit. `pm wake` and each dispatch warn above the limit.
 - Every finding gets its severity and a decision, now or later, from the PM in the turn its report arrives. A line in a list is not a decision (user, 2026-12-29).
 - Before a batch is joined, and once a day: `python3 -I batch-check.py <batch>` names tasks in work which no list has.
-- Priority is computed, not felt: five marks (consequence, met again, reach, grows if left, goal), points 0 to 100, order by `score.py`. Rule and thresholds: `priority.md`; marks with their ground: `scores.tsv`. In `found.md`: A = 75 and more (now), B = 55 to 74 (next batch), C = below (may wait, with the reason).
+- Priority is computed, not felt: five marks (consequence, met again, reach, grows if left, goal), points 0 to 100, order by `pm next`. Rule and thresholds: `priority.md`; marks with their ground: `pm mark`. In `found.md`: A = 75 and more (now), B = 55 to 74 (next batch), C = below (may wait, with the reason).
 - Look before marking: `grep` the place and the cause in `returns.tsv`, `found.md` and the task files.
 - A common cause is corrected once at its place, not at each symptom; the tasks it causes are joined to it. Work that would meet it waits for it.
 - Cheap (under half an hour while the author has the place open): corrected at once, whatever its class.
