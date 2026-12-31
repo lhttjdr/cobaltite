@@ -11,7 +11,7 @@
 //! never executed without some of its parts.
 
 pub mod arithmetic;
-mod checks;
+pub mod checks;
 pub mod hostfd;
 pub mod programs;
 pub mod undefined;

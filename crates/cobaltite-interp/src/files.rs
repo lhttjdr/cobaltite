@@ -786,27 +786,28 @@ impl<'a> Machine<'a> {
         Ok(written)
     }
 
-    /// The bytes of places which are used must not be undefined, see [`Machine::undefined`].
+    /// The bytes of places which are used must not be undefined, see [`Machine::undefined`]. A place which cannot be found says nothing
+    /// here: what uses it finds it again, and tells that.
     pub(crate) fn check_all(&self, places: &[&Place]) -> Result1<()> {
+        self.check_places(places, true)
+    }
+
+    /// The same; without `passes_over` such a place ends the program ([`cobaltite_ir::checks::passes_over`]).
+    pub(crate) fn check_places(&self, places: &[&Place], passes_over: bool) -> Result1<()> {
         let program = &self.programs[self.current.program];
         for p in places.iter().filter(|p| undefined::is_watched(program, p)) {
-            self.check_defined(&self.range(p)?, &p.name)?;
+            if let Some(range) = self.range_to_look_at(p, passes_over)? {
+                self.check_defined(&range, &p.name)?;
+            }
         }
         Ok(())
     }
 
-    /// Before an operation which is not followed: the marks of what it can change are forgotten,
-    /// or all if that is not known ([`undefined::forgotten`]). A place whose subscripts are not
-    /// valid is left to the operation, which fails on it; all marks are forgotten then.
+    /// Before an operation which is not followed: all marks are forgotten if it is not known what it changes
+    /// ([`undefined::stored_into`]). Else they go where it stores something.
     pub(crate) fn forget_changed(&mut self, operation: &Operation) {
-        let program = &self.programs[self.current.program];
-        let Some(places) = undefined::forgotten(program, operation) else { return self.forget_own() };
-        let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
-        for p in watched {
-            match self.range(p) {
-                Ok(range) => self.undefined.defines(range),
-                Err(_) => return self.forget_own(),
-            }
+        if undefined::stored_into(&self.programs[self.current.program], operation).is_none() {
+            self.forget_own();
         }
     }
 
@@ -829,18 +830,12 @@ impl<'a> Machine<'a> {
         self.forget_places(undefined::call_forgotten_before(&self.programs[self.current.program], end));
     }
 
-    /// Only the marks of these places are forgotten, as of an end which tells what it changes
-    /// ([`undefined::end_forgotten`]); a place whose subscripts are not valid forgets all.
+    /// Only the marks of these places are forgotten. Nothing can be put into one which cannot be found: it is passed over, and all other
+    /// marks stay, so that a later use of undefined bytes is still told. Whoever comes to it ends the run.
     pub(crate) fn forget_places(&mut self, places: Vec<&Place>) {
         let program = &self.programs[self.current.program];
-        let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
-        let mut ranges = Vec::new();
-        for p in watched {
-            match self.range(p) {
-                Ok(range) => ranges.push(range),
-                Err(_) => return self.forget_own(),
-            }
-        }
+        let watched = places.into_iter().filter(|p| undefined::is_watched(program, p));
+        let ranges: Vec<Range<usize>> = watched.filter_map(|p| self.range_if_there(p).ok().flatten()).collect();
         ranges.into_iter().for_each(|r| self.undefined.defines(r));
     }
 

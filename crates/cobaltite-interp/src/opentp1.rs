@@ -44,6 +44,7 @@ impl<'a> Machine<'a> {
         if self.described.as_ref().is_some_and(|d| d.description.calls.iter().any(|c| c.program.trim().eq_ignore_ascii_case(name.trim()))) {
             return Ok(false);
         }
+        self.look_for_arguments(arguments)?;
         // A CALL by a literal of such a program was refused before the run started; this one is
         // by an identifier.
         if let Some(text) = opentp1::refused_program(name) {

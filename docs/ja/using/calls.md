@@ -235,7 +235,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 <a id="translated-programs-which-stop-where-run-stops"></a>
 ## 変換したプログラムは run が止まるところで止まる
 
-**`cobaltite java` で変換したプログラムは、`cobaltite run` と同じ文で、同じ理由で止まります。ただし、[run が止まり Java が続くところ](#where-run-stops-and-java-goes-on)の場合を除きます。** 1 つの文に誤りが 2 つあるときは、どちらも先に来るほうを示します。たとえば `MOVE E(I) TO T` の添字です。添字では言葉も同じで、`a subscript of E is 0, and has to be from 1 to 3` です。ほかでは違うことがあります。`LINAGE` では Java は文字が数ではないと示し、項目も位置も示しません。
+**`cobaltite java` で変換したプログラムは、`cobaltite run` と同じ文で、同じ理由で止まります。ただし、まだ正しくないものがいくつかあります。** Micro Focus では、`K` が 0 のときの `COMPUTE C = E(K) + 1 / K ON SIZE ERROR ...` で、`run` は添字のために止まり、Java は `ON SIZE ERROR` の文を実行します。また、`K` が 0 のときの `CALL "SUB" USING E(K)` では、Java は `Index -1 out of bounds for length 3` で止まります。文の前に `IF` で `K` を調べてください。また、項目の外にはみ出す部分の `FUNCTION LENGTH` と、存在しない項目を使う `DIVIDE ... BY 0 ... ON SIZE ERROR` でも、`run` は止まりますが Java は続きます。`ON SIZE ERROR` のある文で添字の計算がゼロ除算になる場合（`J` が 0 のときの `E(5 / J)` など）は、`run` は `ON SIZE ERROR` の文を実行しますが、Java とコンパイルしたプログラムは `division by zero` で終了します。内容の分からないバイトがあるときは、どの方法でも[内容の分からないバイトがあるときの受け取り側と添字](other-results.md#receivers-and-subscripts-while-bytes-are-not-known)のとおりに続くか止まります。例外は二つあります。短いレコードの後、`K` が 0 のとき、Java は `CALL "NOSUCH" USING E(K) ON EXCEPTION` で止まります。`CALL` の前にレコード全体を要求するためです。また、`K` が 0 で `Q` がアドレスのないレコードのとき、コンパイルしたプログラムは `COMPUTE C = 1 / K + Q ON SIZE ERROR` で止まります。コンパイルしたプログラムは `rest = "unknown"` のある入力の記述を受け付けません。始めに `not supported in compiled programs: ` と、そのパラメーターの `rest = "unknown"` を示して終わります。1 つの文に誤りが 2 つあるときは、どちらも先に来るほうを示します。たとえば `MOVE E(I) TO T` の添字です。そのほかの添字では言葉も同じで、`a subscript of E is 0, and has to be from 1 to 3` です。変換結果の 1 行に 2 つの表の添字がある場合、Java は `a subscript of TN or E is 0` のように両方の名前を示すことがあります。ほかでは違うことがあります。`LINAGE` では Java は文字が数ではないと示し、項目も位置も示しません。
 
 **存在しない項目に `STRING` や `UNSTRING` が達しない場合、Java は `run` と同じく続きます。** たとえば `K` が 0 のときの、`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` は 3 文字）の `E(K)` です。以前に変換したプログラムはそこで止まりました。変換し直してください（[どの作用対象か、例付き](string-subscripts.md#存在しない作用対象)）。
 
@@ -249,7 +249,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | 同じで、パラメーターを `STRING`、`UNSTRING`、除算、`READ ... INTO`、内側のプログラムで使う | 空の項目のまま続いた。または最初の文の前に `not supported in Java: T, which the program was called without, is used where …` で止まった | 文がそのパラメーターに達したところで同じメッセージ。達しなければ続く。たとえば `K` が 0 のときの `K > 0 AND T(K) = "x"` の `T(K)`、`STRING` のあふれた後の項目、`UNSTRING` で切り出しが届かない受け取り側、`ON SIZE ERROR` 付きのゼロ除算より後の部分、ファイルの終わりでの `INTO` | 同じ |
 | 同じだが、`SET P TO ADDRESS OF T` のようにパラメータのアドレスを取るだけである | `a record is used, but it has no address` で終わった | アドレスは `NULL`。`cobaltite run` と同じ | 何も要らない |
 | 同じで、[入力の記述](input/README.md)がそのパラメータを与える | 最初の文の前に `a record is used, but it has no address` で終わった | 実行される。`cobaltite run` と同じ | 何も要らない |
-| 同じで、記述がそのパラメータを与え、文が達しない部分に正しくない添字や部分参照、または与えたバイトを超える場所がある。`K > 0 AND T(K) = "x"` の `T(K)` など | その添字、部分、バイトのメッセージで終わった | 続けて実行される。`cobaltite run` と同じ。`rest = "unknown"` では、[Java が続くところ](#where-run-stops-and-java-goes-on)で `run` が止まることがある | 何も要らない |
+| 同じで、記述がそのパラメータを与え、文が達しない部分に正しくない添字や部分参照、または与えたバイトを超える場所がある。`K > 0 AND T(K) = "x"` の `T(K)` など | その添字、部分、バイトのメッセージで終わった | 続けて実行される。`cobaltite run` と同じ | 何も要らない |
 | 同じで、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`、`SET` が、後の受け取り側の添字を変える。`K` が 0 のときの `ADD 1 TO K SN(K)` や、`DIVIDE 7 BY 2 GIVING Q REMAINDER SN(Q)` など | 受け取り側を前の添字で調べた。`a subscript of SN is 0, and has to be from 1 to 9`。または、与えたバイトを超えるところを変えた | 新しい添字の受け取り側を使う。`cobaltite run` と同じ。それが与えたバイトを超えれば、実行は終わる | 記述で十分なバイトを与える |
 | 同じで、`rest = "unknown"` があり、`SET` がそのような添字を変える。`SET K TN(K) UP BY 1` など | 前の添字の項目が分かっているかを調べ、新しい添字の項目は調べなかった | 新しい添字の項目を調べる。`cobaltite run` と同じで、`TN is used, but what is in it is not known` | 記述でそのバイトを与える |
 | 同じで、`GC` の `MOVE`、`ADD`、`SUBTRACT CORRESPONDING` が、自分の集団の添字を変える | 与えたバイトを超えるところを変えた | `Y goes up to byte 6, but the program was called with something of 4 bytes` | 記述で十分なバイトを与える |
@@ -269,56 +269,6 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
   - 最初のプログラムが、自分自身か、後にあるプログラムからも呼び出される場合：`run` はパラメーターなしで始めますが、そのクラスには `main` がありません。呼び出す側を最初にするか、`cobaltite run` で始めてください。
   - 最初のプログラムがパラメーターを使い、`entryCallback` のようにクラスライブラリーがプログラムを呼び出せる場合：クラスは最初の文の前に `not supported in Java: T, which the program was called without, is used, and the class library can call programs too` で止まります。それを呼び出すプログラムから始めてください。
 - **呼び出されるプログラムを 1 つずつ変換している人** のクラスの働きは変わりません。パラメーターがないのは、そのクラス自身の `main` だけです。クラスを呼ぶ Java のコードや変換したプログラムがパラメーターを渡します。
-
-<a id="where-run-stops-and-java-goes-on"></a>
-### run が止まり Java が続くところ
-
-**内容の分からないバイトがあると、`run` は、Java が続くところで止まったり、別のメッセージで止まったりすることがあります。まだ修正されていません。正しいのは Java です。コンパイルしたプログラムはこのような記述を受け付けません。始めに `not supported in compiled programs: ` と、そのパラメーターの `rest = "unknown"` を示して終わります。** バイトの内容が分からないのは、[入力の記述](input/README.md)に `rest = "unknown"` があるときと、`CBL_ALLOC_MEM` の新しいメモリーの中です（`MF`）。このとき `run` は、1 つの計算のすべての場所を、達しない場所も含めて計算の始まる前に探し、受け取り側は前の添字で探します。複数の項目を持つ `SET` は項目ごとに実行されるので、前の項目を設定した後で次の項目を探します。`GC` の `INITIALIZE` も同じです。ほかの方言では、最初の項目を設定する前に添字が決まります。そのようなバイトがなければ、`run` と Java は同じです。
-
-`K` は 0、`X` は `PIC 9` で文字 `z` が入り、`TN(1)` だけが分かっていて、`U` は渡されなかったパラメーターです。
-
-| 文 | `run` | Java | 対処 |
-| --- | --- | --- | --- |
-| `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | `ON SIZE ERROR` の文を実行する | 文の前に `IF` で `K` を調べる |
-| `COMPUTE C = 1 / K + TN(X) ON SIZE ERROR ...` | `MF`、`IBM`：`X does not have a valid number in it`。`GC`：`a subscript of TN is 10, and has to be from 1 to 3` | `ON SIZE ERROR` の文を実行する | `X` に数を入れる |
-| `COMPUTE C = X + TN(K)` | `MF`、`IBM`：`a subscript of TN is 0, and has to be from 1 to 3` | `MF`、`IBM`：`'z' is not a number` | `X` に数を入れ、`K` を調べる |
-| `ADD 1 TO K TN(K)` | `a subscript of TN is 0, and has to be from 1 to 3` | `K` は 1 になり、`TN(1)` に 1 が加わる | 2 つの文に分ける。`ADD 1 TO K`、次に `ADD 1 TO TN(K)` |
-| 同じで、`K` が 1 | `MF`、`IBM`：`TN does not have a valid number in it`。`GC` は続く | `TN is used, but what is in it is not known` | 記述で `TN(2)` を与える |
-| `K` が 2 のときの `SUBTRACT 1 FROM K TN(K)` | `TN is used, but what is in it is not known` | `K` は 1 になり、`TN(1)` から 1 が引かれる | 2 つの文に分けるか、`TN(2)` を与える |
-| `COMPUTE K E(TN(K)) = 2`、`K` は 1 | `MF`、`IBM`：`TN does not have a valid number in it`。`GC`：`a subscript of E is 0, and has to be from 1 to 3` | `TN is used, but what is in it is not known` | 記述で `TN(2)` を与える |
-
-**または、記述ですべてのバイトを与えてください。** `rest = "spaces"` を使うか、各項目に値を与えます。次のプログラムは、`cobaltite run --dialect MF --format FREE --input input.toml LOOKS.cbl` では `COMPUTE` で止まり、メッセージは `a subscript of E is 0, and has to be from 1 to 3` です。変換したプログラムは `size error` と `after` を表示します。
-
-```cobol
-identification division.
-program-id. LOOKS.
-data division.
-working-storage section.
-01 k pic 9 value 0.
-01 c pic 9(3) value 0.
-01 e-table value "123".
-   02 e pic 9 occurs 3.
-linkage section.
-01 t.
-   02 tn pic 9 occurs 3.
-procedure division using t.
-compute c = 1 / k + e(k)
-  on size error display "size error"
-end-compute
-display "after"
-goback.
-```
-
-```toml
-format = 1
-[[parameters]]
-name = "T"
-rest = "unknown"
-[parameters.values]
-"TN(1)" = 1
-```
-
-`rest = "spaces"` では、どちらも `size error` と `after` を表示します。
 
 <a id="a-program-with-a-name-after-as"></a>
 ## AS の後に名前があるプログラム

@@ -216,7 +216,7 @@ impl Machine<'_> {
     /// Without cutting it off first.
     pub(crate) fn put_converted(&mut self, to: &Place, range: std::ops::Range<usize>, line: &[u8]) -> Result1<()> {
         self.comp_fits_typed(to, &range, line)?;
-        self.unknown.knows(range.clone());
+        self.defines(&range);
         statements::put_converted(&to.kind, &mut self.memory[range], line, &to.name).map_err(not_accepted)
     }
 
@@ -257,7 +257,7 @@ impl Machine<'_> {
         let file = &programs[self.current.program].files[id];
         let mut target = self.memory[range.clone()].to_vec();
         let given = statements::accept_from_file(&mut target, file.record.size, |record| self.next_record(id, record))?;
-        self.unknown.knows(range.start..range.start + given);
+        self.defines(&(range.start..range.start + given));
         self.memory[range].copy_from_slice(&target);
         if given == target.len() {
             return Ok(());
@@ -304,7 +304,7 @@ impl Machine<'_> {
                     line
                 }
             };
-            self.unknown.knows(range.clone());
+            self.defines(&range);
             return statements::accept_line(&to.kind, &mut self.memory[range], &line, converts, &to.name).map_err(not_accepted);
         }
         let now = self.time()?;
@@ -315,7 +315,7 @@ impl Machine<'_> {
         let source = Source::Literal(Decimal::new(number, 0), digits);
         // [MF] COMP without a value: ACCEPT FROM DATE into a binary item too small for it (HRCDRHCDIR1Z).
         self.comp_fits(to, &range, source)?;
-        self.unknown.knows(range.clone());
+        self.defines(&range);
         cobaltite_runtime::external_float::with_names("", &to.name, || move_to(&to.kind, &mut self.memory[range], source))?;
         Ok(())
     }

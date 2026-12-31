@@ -1301,7 +1301,7 @@ fn the_guide_on_a_call_with_a_part_of_a_shorter_record() {
     let by_item = with(last, "MOVE 'SHOWALL' TO S\nCALL S USING K\n").replace("01 L PIC 9.\n", "01 L PIC 9.\n01 S PIC X(8).\n");
     let same = with("01 B PIC X(6).\n", "01 B PIC X(3).\n");
     let returning = with(&format!("{phrase}END-CALL\n{last}"), &format!("{phrase}DISPLAY 'SHOWN' N\nEND-CALL\n")).replace("CALL 'SHOWKEY' USING K\n", "");
-    for (text, is_translated, expected, told) in [(source.clone(), false, "", java_refuses), (without.clone(), true, "", java_stops), (returning, true, "NOT THERE\nSHOWN", ""),
+    for (text, is_translated, expected, told) in [(source.clone(), false, "", java_refuses), (without.clone(), true, "", java_stops), (returning, true, "NOT THERE\n", used),
         (filled(&without), true, "KEY ABC\nNOT THERE\n", ""), (unused.clone(), true, "", java_stops), (filled(&unused), true, "KEY ABC\nNOT THERE\nALL\n", ""),
         (filled(&by_item), true, "KEY ABC\nNOT THERE\n", java_cannot), (filled(&same), true, "KEY ABC\nNOT THERE\nALL ABC|\n", "")] {
         fs::write(work.join("ways/m.cbl"), &text).unwrap();

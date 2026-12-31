@@ -74,7 +74,7 @@ impl Memory for Machine<'_> {
     fn bytes(&self, p: &Place) -> Result<&[u8], Wrong> {
         let range = self.range(p).map_err(to_wrong)?;
         self.unknown.check(range.clone(), &p.name).map_err(Wrong::Text)?;
-        // What SQL reads of storage, as an input host variable, must not be undefined (`undefined::forgotten`).
+        // What SQL reads of storage, as an input host variable, must not be undefined (`undefined::stored_into`).
         self.undefined.check(range.clone(), &p.name, &self.programs[self.current.program].unspecified).map_err(Wrong::Text)?;
         Ok(&self.memory[range])
     }
