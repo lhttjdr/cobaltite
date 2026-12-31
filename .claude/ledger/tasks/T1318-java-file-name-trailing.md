@@ -2,7 +2,7 @@
 id: T1318
 title: Java keeps spaces and a null at the end of a file name
 short: Java：文件名末尾的空格和空字符没去掉
-state: doing
+state: merge-queue
 priority: high
 size: S
 estimate_h: 1.5
@@ -11,8 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1318
 branch: t1318
 depends: []
 claims: []
-progress: 70
-batch: -
+progress: 100
+batch: 309
 ---
 
 ## Brief
@@ -20,6 +20,8 @@ batch: -
 Found by T1298 (FILES-1371q, 1371u, branch t1298). ASSIGN to a literal or item 'stdout ' becomes a file of that name and z'stdout' stops at OPEN in Java, where run writes to the standard output. Look at every place where Java takes a file name (OPEN, DELETE FILE, CBL_ routines, SORT).
 
 ## Log
+
+- 2026-12-31 23:44 after return 1, words only: 4ce95ca0f6. Hitachi is not affected; the rows of the table name their dialects, tried with Java of main (selfcheck/T1318-logs/earlier-java-of-main.log). With 308 and after-t1298.patch FILES-1219, 1232, 1233, 1460, 1462, 1488, 1489 are green (on-308.log). At that join append the ends of file_cases.txt, files.tsv and evidence README one behind the other: a union merge mixes the cases.
 
 - 2026-12-31 22:03 code of slice b: 288f72a7ee, precheck ok (808 s: 46, 73, 56 passed). Where it stands: slice b submitted for review; slice c (graph) and T1317 not begun. At the join with 308: union of the ends of file_cases.txt, files.tsv and evidence README; then selfcheck/T1318-logs/after-t1298.patch (the cut for LPT1). Trial of that in koopa-rs-t1318-on308.
 
@@ -51,3 +53,4 @@ Slice b: one cut in the private constructor of CobolFile (`Cobol.trimmedEnd`). F
 Affected: translated Java programs with spaces or x"00" at the end of a literal in ASSIGN or VALUE OF FILE-ID; docs/using/other-results.md, "Spaces at the end of a file name in Java".
 
 ## Notes for others
+- 2027-01-01 00:09 pm: unit passed; slices a and b go with delivery 309, slice c is T1382. T1210 is closed with it.

@@ -1,0 +1,52 @@
+reader	P1 the walk over what is written beside the reference stays for every function, the unchecked subscript hangs in it; only is_reached answers no	crates/cobaltite-ir/src/activations.rs:165, crates/cobaltite-ir/src/activations.rs:350, crates/cobaltite-ir/src/reach.rs:42; rows MUF-656, 299; selfcheck/T1339-logs/unit.log
+reader	every caller of is_reached (git grep is_reached crates/cobaltite-ir): two in check_beside_in and check_receiver_beside, both of a function of the user; shared.rs has a variable of that name	crates/cobaltite-ir/src/activations.rs:351, crates/cobaltite-ir/src/activations.rs:364; rows 446, 447, 278, 279
+reader	P2 computes_only is made behind the loop over the units, before the errors and refusals go into the model, in the order of the source; a function which refers to another one has its answer	crates/cobaltite-semantics/src/user_functions.rs:368, crates/cobaltite-semantics/src/user_functions.rs:375; rows MUF-446 (TWICE), 449 (TWICE1), 450
+reader	P3 a reference which does more is compared with each one before it which does more too, never with its neighbour alone	crates/cobaltite-semantics/src/user_functions.rs:409; row MUF-450, the three orders
+reader	P4 emit_leaf emits all references of the left out subject and all of the leaf; its test of two asks the first which does more on each side	crates/cobaltite-ir/src/conditions.rs:241, crates/cobaltite-ir/src/conditions.rs:245; row MUF-451
+reader	P5 P14 P19 P20 the one place for links: a reference reads one unless every argument is given and nothing is called, inside too; asked of the emitted reference and of each other one below the same nodes, the root included	crates/cobaltite-semantics/src/user_functions.rs:453, crates/cobaltite-ir/src/activations.rs:378; rows MUF-453, 454 (COND, INVOKE, the third unit)
+reader	P7 kept_links, whole_item, kept and given are gone, nobody else asked them (git grep kept_links whole_item crates: none)	crates/cobaltite-ir/src/reach.rs; rows MUF-344, 358, 431, 432
+reader	P18 object_fail and the stop where an object does not match ask the same question, impure_or_kept_under; the stop at the second WHEN asks as before, as the same subject once more gives the same argument	crates/cobaltite-ir/src/statements.rs:3043, crates/cobaltite-ir/src/statements.rs:3088; row MUF-453
+reader	the interpreter, cobaltite-llvm, the native library and Java read Operation and End::Activate, which are as before; no file of them is in the diff, so no operation of a run costs more	git diff --stat batch308; rows run and compiled alike in selfcheck/T1339-logs/trial.log
+reader	P17 rules 2 and 3 are not asked of a reference and one in its own argument; no program comes there yet, the gate refuses it first	crates/cobaltite-ir/src/activations.rs:381; row MUF-277, F (F (1))
+valid	P8 P9 items of LINKAGE which are one storage, several receivers with one activation	rows MUF-447, 448 in apps/cobaltite-cli/tests/user_function_cases.rs; selfcheck/T1339-logs/unit.log
+valid	P12 the modifier behind a computing function runs, behind one which changes the item it is refused; ON SIZE ERROR and a reference in an argument keep their words	rows MUF-446 (NTXT, CTXT), 283, 277; selfcheck/T1339-logs/unit.log
+valid	P23 without the directive and with "1" nothing of rule 3 is asked: Y + CALLER (X), ONE (X) + CALLER (Y)	row MUF-454; selfcheck/T1339-logs/unit.log
+valid	P15 P21 a reference which reads a link beside items and literals: eighteen forms which run today go on running	row MUF-453; selfcheck/T1339-logs/unit.log
+valid	no item beside a function which does more: a constant, an intrinsic function of literals, a receiver with a fixed subscript, a later subject, DISPLAY UPON CONSOLE, ROUNDED, IS POSITIVE	row MUF-454; selfcheck/T1339-logs/probe.log b-01 to b-22, t-01
+valid	60 references in one statement	selfcheck/T1339-logs/probe.log many: 00780, run and compiled
+refusal	P6 a reference which reads a link: names the function, what stands beside it as written, the parameter and its function; page HRCDRHCDIR6S	crates/cobaltite-ir/src/activations.rs:415; each form of 453 and 454 with the argument or the MOVE of the message as a program beside it
+refusal	P22 IF ONE (X) = 1 OR CALLER (Y) and IF IDLE (X) = 1 OR CHANGE (Y), with the directive: ran on batch308 (NO), refused now; MOVE CALLER (Y) TO J, IDLE (X K), MOVE IDLE (X) TO J: NO	selfcheck/T1339-logs/base-p22.log p22-01 to p22-04; rows MUF-453, 454
+refusal	IF PUREF (X) = 1 OR CALLER (Y): the MOVE of the first leaves J beside CALLER (Y), refused by the next message; with both MOVEs NO. The design gave the first MOVE alone, tried on the base only: corrected in the page and row 454	selfcheck/T1339-logs/base-p22.log p22-12, p22-13; row MUF-454
+refusal	two which give one argument that a reference of the source leaves out; the run stops where EVALUATE can leave one out	crates/cobaltite-ir/src/activations.rs:404; row MUF-453 with the MOVE for each
+refusal	P10 no refusal of 277 to 279 is lost: 1, 7 and 6 programs with a function which changes its parameter; the old programs run as 446 to 451	apps/cobaltite-cli/tests/user_function_cases.rs:1745; selfcheck/T1339-logs/unit.log places_not_yet
+claim	P11 which message comes from an error beside a function which shows a line: guide in en, zh and ja, row 657	docs/using/functions.md "If a function ends with an error"; row MUF-657
+claim	P13 the guide says what makes a function do more, with NARROW as its example, refused and with the MOVE	docs/using/functions.md, run by guide_on_functions
+claim	what the statements of other-results.md gave before	selfcheck/T1339-logs/base-p22.log, selfcheck/T1339-logs/today3.log, selfcheck/T1339-logs/today4.log
+claim	P16 a function which can read behind its parameter is refused by the gate today, so rule 2 holds	row MUF-290, 299; selfcheck/T1339-logs/unit.log beyond_a_parameter
+when	rule 3 only where a function of the source has STICKY-LINKAGE"2"; dialect: only Micro Focus has functions of the user in this file; Java refuses each source with one	crates/cobaltite-semantics/src/user_functions.rs:455; row MUF-454 without the directive; every case runs java in differs
+told	docs searched for "in one statement", "beside", "Two references", "Not told yet" and their zh and ja: guide corrected in three languages (conditions, what is not there yet, STICKY-LINKAGE), other-results.md has a table; compatibility tables say "what is not taken yet" by a link, still true	git grep; selfcheck/T1339-logs/docs.log
+told	design: the slice table, Neighbours, sent operand, receiver, row 269 corrected; rows 446 to 457 have their test and state	design/mf-user-functions.md, design/cases/mf-user-functions.tsv; design_cases green
+control	MUT=1: changes_nothing in is_reached	selfcheck/T1339-logs/controls.txt; rows 446, 447, 448
+control	MUT=2: only those which do more in one_in_each_unit	selfcheck/T1339-logs/controls.txt; rows 449
+control	MUT=3: two which do more in a left out subject and its object	selfcheck/T1339-logs/controls.txt; rows 451, 414, 429
+control	MUT=4: another reference beside one which reads a link	selfcheck/T1339-logs/controls.txt; rows 431, 453, 454
+control	MUT=5: items only for a function which does more	selfcheck/T1339-logs/controls.txt; rows 453
+control	MUT=6: the walk for items	selfcheck/T1339-logs/controls.txt; rows 358, 454
+control	MUT=7: the other one reads a link	selfcheck/T1339-logs/controls.txt; rows 432
+control	MUT=8: two which give one argument	selfcheck/T1339-logs/controls.txt; rows 453
+control	MUT=9: only if some reference leaves it out	selfcheck/T1339-logs/controls.txt; rows 453: 96 without a later PUREF (X)
+control	MUT=10: EVALUATE and an argument which may not be given	selfcheck/T1339-logs/controls.txt; rows 453
+control	MUT=11: no function has the directive	selfcheck/T1339-logs/controls.txt; rows 454, and 344 to 369: without the directive nothing is asked
+control	MUT=12: a CALL reads a link	selfcheck/T1339-logs/controls.txt; rows 454
+control	MUT=13: references inside the function	selfcheck/T1339-logs/controls.txt; rows 454
+control	MUT=14: a receiver which is only stored into	selfcheck/T1339-logs/controls.txt; rows 454
+control	MUT=15: a constant	selfcheck/T1339-logs/controls.txt; rows 454
+control	MUT=16: an intrinsic function	selfcheck/T1339-logs/controls.txt; rows 454
+control	MUT=17: order of the names	selfcheck/T1339-logs/controls.txt; rows 453
+control	MUT=19: the directive of the function	selfcheck/T1339-logs/controls.txt; rows equal by design: it counts for the whole source (HRCDRHCDIR6S, Initial), tried: $SET NOSTICKY-LINKAGE behind the first line is refused
+question	a shared predicate changed: every caller, old and new result	the reader lines of is_reached and prepared_under
+question	a table of what stops states the rule	functions.md: the table with the three kinds of reference; other-results.md: "each statement which does not fit there", with "for example"
+question	a remedy in a message is tried in its most literal way for each form	rows 453, 454, the ways out
+question	a refusal stands before anything runs, also in a statement which is never reached	the refusals come from lowering and semantics: differs asks for no output; the stops of EVALUATE are at the run, as the rows say
+question	the item belongs to a third unit; a condition-name below the parameter; INVOKE	rows 453 (COND), 454 (S as owner, INVOKE)
+question	one item twice, a group, a redefinition, LINKAGE	rows 446 (V, G), 447 (I2), 448

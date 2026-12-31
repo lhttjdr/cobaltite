@@ -14,11 +14,11 @@ IS PROTOTYPE	second file	too few, too short, no RETURNING, BY VALUE for BY REFER
 IS PROTOTYPE	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1982
 IS PROTOTYPE	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1982, CALLS-1999
 IS PROTOTYPE	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1982, CALLS-1999
-IS PROTOTYPE	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	run	CALLS-1987
-IS PROTOTYPE	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	compiled	CALLS-1987
-IS PROTOTYPE	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	java	CALLS-1987
-IS PROTOTYPE	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1987, CALLS-1999
-IS PROTOTYPE	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	graph	CALLS-1987, CALLS-1999
+IS PROTOTYPE	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	CALLS-1987
+IS PROTOTYPE	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	CALLS-1987
+IS PROTOTYPE	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	CALLS-1987
+IS PROTOTYPE	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1987, CALLS-1999
+IS PROTOTYPE	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	CALLS-1987, CALLS-1999
 IS PROTOTYPE	second file	writes these	run	CALLS-1988
 IS PROTOTYPE	second file	writes these	compiled	CALLS-1988
 IS PROTOTYPE	second file	writes these	java	CALLS-1988
@@ -42,13 +42,13 @@ IS PROTOTYPE	second file	constant of level 78	graph	CALLS-1993, CALLS-1999
 IS PROTOTYPE	second file	length known only in the run, function, figurative constant	run	CALLS-1994
 IS PROTOTYPE	second file	length known only in the run, function, figurative constant	compiled	CALLS-1994
 IS PROTOTYPE	second file	length known only in the run, function, figurative constant	java	CALLS-1994
-IS PROTOTYPE	second file	length known only in the run, function, figurative constant	check, lint	CALLS-1994, CALLS-1999
-IS PROTOTYPE	second file	length known only in the run, function, figurative constant	graph	CALLS-1994, CALLS-1999
-IS PROTOTYPE	second file	number for a number BY REFERENCE	run	CALLS-1996
-IS PROTOTYPE	second file	number for a number BY REFERENCE	compiled	CALLS-1996
-IS PROTOTYPE	second file	number for a number BY REFERENCE	java	CALLS-1996
-IS PROTOTYPE	second file	number for a number BY REFERENCE	check, lint	CALLS-1996, CALLS-1999
-IS PROTOTYPE	second file	number for a number BY REFERENCE	graph	CALLS-1996, CALLS-1999
+IS PROTOTYPE	second file	length known only in the run, function, figurative constant	check, lint	CALLS-1994, CALLS-2005, CALLS-1975
+IS PROTOTYPE	second file	length known only in the run, function, figurative constant	graph	CALLS-1994, CALLS-2005, CALLS-1975
+IS PROTOTYPE	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	run	CALLS-1996
+IS PROTOTYPE	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	CALLS-1996
+IS PROTOTYPE	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	java	CALLS-1996
+IS PROTOTYPE	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	CALLS-1996, CALLS-2005, CALLS-1975
+IS PROTOTYPE	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	CALLS-1996, CALLS-2005, CALLS-1975
 IS PROTOTYPE	second file	OMITTED	run	CALLS-1998
 IS PROTOTYPE	second file	OMITTED	compiled	CALLS-1998
 IS PROTOTYPE	second file	OMITTED	java	CALLS-1998
@@ -69,6 +69,36 @@ IS PROTOTYPE	second file	level 11, --strict	compiled	CALLS-1997
 IS PROTOTYPE	second file	level 11, --strict	java	CALLS-1997
 IS PROTOTYPE	second file	level 11, --strict	check, lint	CALLS-1997, CALLS-1999
 IS PROTOTYPE	second file	level 11, --strict	graph	CALLS-1997, CALLS-1999
+IS PROTOTYPE	second file	a parameter of a class the rules do not name	run	CALLS-2000
+IS PROTOTYPE	second file	a parameter of a class the rules do not name	compiled	CALLS-2000
+IS PROTOTYPE	second file	a parameter of a class the rules do not name	java	CALLS-2000
+IS PROTOTYPE	second file	a parameter of a class the rules do not name	check, lint	CALLS-2000, CALLS-1999
+IS PROTOTYPE	second file	a parameter of a class the rules do not name	graph	CALLS-2000, CALLS-1999
+IS PROTOTYPE	second file	a numeric parameter, described otherwise	run	CALLS-2001
+IS PROTOTYPE	second file	a numeric parameter, described otherwise	compiled	CALLS-2001
+IS PROTOTYPE	second file	a numeric parameter, described otherwise	java	CALLS-2001
+IS PROTOTYPE	second file	a numeric parameter, described otherwise	check, lint	CALLS-2001, CALLS-1999
+IS PROTOTYPE	second file	a numeric parameter, described otherwise	graph	CALLS-2001, CALLS-1999
+IS PROTOTYPE	second file	DELIMITED in the prototype	run	CALLS-2002
+IS PROTOTYPE	second file	DELIMITED in the prototype	compiled	CALLS-2002
+IS PROTOTYPE	second file	DELIMITED in the prototype	java	CALLS-2002
+IS PROTOTYPE	second file	DELIMITED in the prototype	check, lint	CALLS-2002, CALLS-1999
+IS PROTOTYPE	second file	DELIMITED in the prototype	graph	CALLS-2002, CALLS-1999
+IS PROTOTYPE	second file	ANY, REPEATED in the prototype	run	CALLS-1974
+IS PROTOTYPE	second file	ANY, REPEATED in the prototype	compiled	CALLS-1974
+IS PROTOTYPE	second file	ANY, REPEATED in the prototype	java	CALLS-1974
+IS PROTOTYPE	second file	ANY, REPEATED in the prototype	check, lint	CALLS-1974, CALLS-1999
+IS PROTOTYPE	second file	ANY, REPEATED in the prototype	graph	CALLS-1974, CALLS-1999
+IS PROTOTYPE	second file	PROTOTYPE WARNING, INFO	run	CALLS-2004
+IS PROTOTYPE	second file	PROTOTYPE WARNING, INFO	compiled	CALLS-2004
+IS PROTOTYPE	second file	PROTOTYPE WARNING, INFO	java	CALLS-2004
+IS PROTOTYPE	second file	PROTOTYPE WARNING, INFO	check, lint	CALLS-2004, CALLS-2005, CALLS-1975
+IS PROTOTYPE	second file	PROTOTYPE WARNING, INFO	graph	CALLS-2004, CALLS-2005, CALLS-1975
+IS PROTOTYPE	second file	not compared and taken in one CALL	run	CALLS-2006
+IS PROTOTYPE	second file	not compared and taken in one CALL	compiled	CALLS-2006
+IS PROTOTYPE	second file	not compared and taken in one CALL	java	CALLS-2006
+IS PROTOTYPE	second file	not compared and taken in one CALL	check, lint	CALLS-2006, CALLS-1999
+IS PROTOTYPE	second file	not compared and taken in one CALL	graph	CALLS-2006, CALLS-1999
 IS PROTOTYPE	same source	fits	run	CALLS-1980
 IS PROTOTYPE	same source	fits	compiled	CALLS-1980
 IS PROTOTYPE	same source	fits	java	CALLS-1980
@@ -84,11 +114,11 @@ IS PROTOTYPE	same source	too few, too short, no RETURNING, BY VALUE for BY REFER
 IS PROTOTYPE	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1984
 IS PROTOTYPE	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1984, CALLS-1999
 IS PROTOTYPE	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1984, CALLS-1999
-IS PROTOTYPE	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	run	CALLS-1987
-IS PROTOTYPE	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	compiled	CALLS-1987
-IS PROTOTYPE	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	java	CALLS-1987
-IS PROTOTYPE	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1987, CALLS-1999
-IS PROTOTYPE	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	graph	CALLS-1987, CALLS-1999
+IS PROTOTYPE	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	CALLS-1987
+IS PROTOTYPE	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	CALLS-1987
+IS PROTOTYPE	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	CALLS-1987
+IS PROTOTYPE	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1987, CALLS-1999
+IS PROTOTYPE	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	CALLS-1987, CALLS-1999
 IS PROTOTYPE	same source	writes these	run	CALLS-1988
 IS PROTOTYPE	same source	writes these	compiled	CALLS-1988
 IS PROTOTYPE	same source	writes these	java	CALLS-1988
@@ -112,13 +142,13 @@ IS PROTOTYPE	same source	constant of level 78	graph	CALLS-1993, CALLS-1999
 IS PROTOTYPE	same source	length known only in the run, function, figurative constant	run	CALLS-1994
 IS PROTOTYPE	same source	length known only in the run, function, figurative constant	compiled	CALLS-1994
 IS PROTOTYPE	same source	length known only in the run, function, figurative constant	java	CALLS-1994
-IS PROTOTYPE	same source	length known only in the run, function, figurative constant	check, lint	CALLS-1994, CALLS-1999
-IS PROTOTYPE	same source	length known only in the run, function, figurative constant	graph	CALLS-1994, CALLS-1999
-IS PROTOTYPE	same source	number for a number BY REFERENCE	run	CALLS-1996
-IS PROTOTYPE	same source	number for a number BY REFERENCE	compiled	CALLS-1996
-IS PROTOTYPE	same source	number for a number BY REFERENCE	java	CALLS-1996
-IS PROTOTYPE	same source	number for a number BY REFERENCE	check, lint	CALLS-1996, CALLS-1999
-IS PROTOTYPE	same source	number for a number BY REFERENCE	graph	CALLS-1996, CALLS-1999
+IS PROTOTYPE	same source	length known only in the run, function, figurative constant	check, lint	CALLS-1994, CALLS-2005, CALLS-1975
+IS PROTOTYPE	same source	length known only in the run, function, figurative constant	graph	CALLS-1994, CALLS-2005, CALLS-1975
+IS PROTOTYPE	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	run	CALLS-1996
+IS PROTOTYPE	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	CALLS-1996
+IS PROTOTYPE	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	java	CALLS-1996
+IS PROTOTYPE	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	CALLS-1996, CALLS-2005, CALLS-1975
+IS PROTOTYPE	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	CALLS-1996, CALLS-2005, CALLS-1975
 IS PROTOTYPE	same source	OMITTED	run	CALLS-1998
 IS PROTOTYPE	same source	OMITTED	compiled	CALLS-1998
 IS PROTOTYPE	same source	OMITTED	java	CALLS-1998
@@ -139,6 +169,36 @@ IS PROTOTYPE	same source	level 11, --strict	compiled	CALLS-1997
 IS PROTOTYPE	same source	level 11, --strict	java	CALLS-1997
 IS PROTOTYPE	same source	level 11, --strict	check, lint	CALLS-1997, CALLS-1999
 IS PROTOTYPE	same source	level 11, --strict	graph	CALLS-1997, CALLS-1999
+IS PROTOTYPE	same source	a parameter of a class the rules do not name	run	CALLS-2000
+IS PROTOTYPE	same source	a parameter of a class the rules do not name	compiled	CALLS-2000
+IS PROTOTYPE	same source	a parameter of a class the rules do not name	java	CALLS-2000
+IS PROTOTYPE	same source	a parameter of a class the rules do not name	check, lint	CALLS-2000, CALLS-1999
+IS PROTOTYPE	same source	a parameter of a class the rules do not name	graph	CALLS-2000, CALLS-1999
+IS PROTOTYPE	same source	a numeric parameter, described otherwise	run	CALLS-2001
+IS PROTOTYPE	same source	a numeric parameter, described otherwise	compiled	CALLS-2001
+IS PROTOTYPE	same source	a numeric parameter, described otherwise	java	CALLS-2001
+IS PROTOTYPE	same source	a numeric parameter, described otherwise	check, lint	CALLS-2001, CALLS-1999
+IS PROTOTYPE	same source	a numeric parameter, described otherwise	graph	CALLS-2001, CALLS-1999
+IS PROTOTYPE	same source	DELIMITED in the prototype	run	CALLS-2002
+IS PROTOTYPE	same source	DELIMITED in the prototype	compiled	CALLS-2002
+IS PROTOTYPE	same source	DELIMITED in the prototype	java	CALLS-2002
+IS PROTOTYPE	same source	DELIMITED in the prototype	check, lint	CALLS-2002, CALLS-1999
+IS PROTOTYPE	same source	DELIMITED in the prototype	graph	CALLS-2002, CALLS-1999
+IS PROTOTYPE	same source	ANY, REPEATED in the prototype	run	CALLS-1974
+IS PROTOTYPE	same source	ANY, REPEATED in the prototype	compiled	CALLS-1974
+IS PROTOTYPE	same source	ANY, REPEATED in the prototype	java	CALLS-1974
+IS PROTOTYPE	same source	ANY, REPEATED in the prototype	check, lint	CALLS-1974, CALLS-1999
+IS PROTOTYPE	same source	ANY, REPEATED in the prototype	graph	CALLS-1974, CALLS-1999
+IS PROTOTYPE	same source	PROTOTYPE WARNING, INFO	run	CALLS-2004
+IS PROTOTYPE	same source	PROTOTYPE WARNING, INFO	compiled	CALLS-2004
+IS PROTOTYPE	same source	PROTOTYPE WARNING, INFO	java	CALLS-2004
+IS PROTOTYPE	same source	PROTOTYPE WARNING, INFO	check, lint	CALLS-2004, CALLS-2005, CALLS-1975
+IS PROTOTYPE	same source	PROTOTYPE WARNING, INFO	graph	CALLS-2004, CALLS-2005, CALLS-1975
+IS PROTOTYPE	same source	not compared and taken in one CALL	run	CALLS-2006
+IS PROTOTYPE	same source	not compared and taken in one CALL	compiled	CALLS-2006
+IS PROTOTYPE	same source	not compared and taken in one CALL	java	CALLS-2006
+IS PROTOTYPE	same source	not compared and taken in one CALL	check, lint	CALLS-2006, CALLS-1999
+IS PROTOTYPE	same source	not compared and taken in one CALL	graph	CALLS-2006, CALLS-1999
 IS PROTOTYPE	contained in the caller	fits	run	CALLS-1991
 IS PROTOTYPE	contained in the caller	fits	compiled	CALLS-1991
 IS PROTOTYPE	contained in the caller	fits	java	CALLS-1991
@@ -154,11 +214,11 @@ IS PROTOTYPE	contained in the caller	too few, too short, no RETURNING, BY VALUE 
 IS PROTOTYPE	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1991
 IS PROTOTYPE	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1991, CALLS-1999
 IS PROTOTYPE	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1991, CALLS-1999
-IS PROTOTYPE	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	run	CALLS-1991
-IS PROTOTYPE	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	compiled	CALLS-1991
-IS PROTOTYPE	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	java	CALLS-1991
-IS PROTOTYPE	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1991, CALLS-1999
-IS PROTOTYPE	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	CALLS-1991
+IS PROTOTYPE	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	CALLS-1991
+IS PROTOTYPE	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	CALLS-1991
+IS PROTOTYPE	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	CALLS-1991, CALLS-1999
 IS PROTOTYPE	contained in the caller	writes these	run	CALLS-1991
 IS PROTOTYPE	contained in the caller	writes these	compiled	CALLS-1991
 IS PROTOTYPE	contained in the caller	writes these	java	CALLS-1991
@@ -182,13 +242,13 @@ IS PROTOTYPE	contained in the caller	constant of level 78	graph	CALLS-1991, CALL
 IS PROTOTYPE	contained in the caller	length known only in the run, function, figurative constant	run	CALLS-1991
 IS PROTOTYPE	contained in the caller	length known only in the run, function, figurative constant	compiled	CALLS-1991
 IS PROTOTYPE	contained in the caller	length known only in the run, function, figurative constant	java	CALLS-1991
-IS PROTOTYPE	contained in the caller	length known only in the run, function, figurative constant	check, lint	CALLS-1991, CALLS-1999
-IS PROTOTYPE	contained in the caller	length known only in the run, function, figurative constant	graph	CALLS-1991, CALLS-1999
-IS PROTOTYPE	contained in the caller	number for a number BY REFERENCE	run	CALLS-1991
-IS PROTOTYPE	contained in the caller	number for a number BY REFERENCE	compiled	CALLS-1991
-IS PROTOTYPE	contained in the caller	number for a number BY REFERENCE	java	CALLS-1991
-IS PROTOTYPE	contained in the caller	number for a number BY REFERENCE	check, lint	CALLS-1991, CALLS-1999
-IS PROTOTYPE	contained in the caller	number for a number BY REFERENCE	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE	contained in the caller	length known only in the run, function, figurative constant	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+IS PROTOTYPE	contained in the caller	length known only in the run, function, figurative constant	graph	CALLS-1991, CALLS-2005, CALLS-1975
+IS PROTOTYPE	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	run	CALLS-1991
+IS PROTOTYPE	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	CALLS-1991
+IS PROTOTYPE	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	java	CALLS-1991
+IS PROTOTYPE	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+IS PROTOTYPE	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	CALLS-1991, CALLS-2005, CALLS-1975
 IS PROTOTYPE	contained in the caller	OMITTED	run	CALLS-1991
 IS PROTOTYPE	contained in the caller	OMITTED	compiled	CALLS-1991
 IS PROTOTYPE	contained in the caller	OMITTED	java	CALLS-1991
@@ -209,6 +269,36 @@ IS PROTOTYPE	contained in the caller	level 11, --strict	compiled	CALLS-1991
 IS PROTOTYPE	contained in the caller	level 11, --strict	java	CALLS-1991
 IS PROTOTYPE	contained in the caller	level 11, --strict	check, lint	CALLS-1991, CALLS-1999
 IS PROTOTYPE	contained in the caller	level 11, --strict	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE	contained in the caller	a parameter of a class the rules do not name	run	CALLS-1991
+IS PROTOTYPE	contained in the caller	a parameter of a class the rules do not name	compiled	CALLS-1991
+IS PROTOTYPE	contained in the caller	a parameter of a class the rules do not name	java	CALLS-1991
+IS PROTOTYPE	contained in the caller	a parameter of a class the rules do not name	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE	contained in the caller	a parameter of a class the rules do not name	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE	contained in the caller	a numeric parameter, described otherwise	run	CALLS-1991
+IS PROTOTYPE	contained in the caller	a numeric parameter, described otherwise	compiled	CALLS-1991
+IS PROTOTYPE	contained in the caller	a numeric parameter, described otherwise	java	CALLS-1991
+IS PROTOTYPE	contained in the caller	a numeric parameter, described otherwise	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE	contained in the caller	a numeric parameter, described otherwise	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE	contained in the caller	DELIMITED in the prototype	run	CALLS-1991
+IS PROTOTYPE	contained in the caller	DELIMITED in the prototype	compiled	CALLS-1991
+IS PROTOTYPE	contained in the caller	DELIMITED in the prototype	java	CALLS-1991
+IS PROTOTYPE	contained in the caller	DELIMITED in the prototype	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE	contained in the caller	DELIMITED in the prototype	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE	contained in the caller	ANY, REPEATED in the prototype	run	CALLS-1991
+IS PROTOTYPE	contained in the caller	ANY, REPEATED in the prototype	compiled	CALLS-1991
+IS PROTOTYPE	contained in the caller	ANY, REPEATED in the prototype	java	CALLS-1991
+IS PROTOTYPE	contained in the caller	ANY, REPEATED in the prototype	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE	contained in the caller	ANY, REPEATED in the prototype	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE	contained in the caller	PROTOTYPE WARNING, INFO	run	CALLS-1991
+IS PROTOTYPE	contained in the caller	PROTOTYPE WARNING, INFO	compiled	CALLS-1991
+IS PROTOTYPE	contained in the caller	PROTOTYPE WARNING, INFO	java	CALLS-1991
+IS PROTOTYPE	contained in the caller	PROTOTYPE WARNING, INFO	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+IS PROTOTYPE	contained in the caller	PROTOTYPE WARNING, INFO	graph	CALLS-1991, CALLS-2005, CALLS-1975
+IS PROTOTYPE	contained in the caller	not compared and taken in one CALL	run	CALLS-1991
+IS PROTOTYPE	contained in the caller	not compared and taken in one CALL	compiled	CALLS-1991
+IS PROTOTYPE	contained in the caller	not compared and taken in one CALL	java	CALLS-1991
+IS PROTOTYPE	contained in the caller	not compared and taken in one CALL	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE	contained in the caller	not compared and taken in one CALL	graph	CALLS-1991, CALLS-1999
 IS PROTOTYPE with AS	second file	fits	run	CALLS-1985
 IS PROTOTYPE with AS	second file	fits	compiled	CALLS-1985
 IS PROTOTYPE with AS	second file	fits	java	CALLS-1985
@@ -224,11 +314,11 @@ IS PROTOTYPE with AS	second file	too few, too short, no RETURNING, BY VALUE for 
 IS PROTOTYPE with AS	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1985, CALLS-1982
 IS PROTOTYPE with AS	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1985, CALLS-1982, CALLS-1999
 IS PROTOTYPE with AS	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1985, CALLS-1982, CALLS-1999
-IS PROTOTYPE with AS	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	run	CALLS-1985, CALLS-1987
-IS PROTOTYPE with AS	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	compiled	CALLS-1985, CALLS-1987
-IS PROTOTYPE with AS	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	java	CALLS-1985, CALLS-1987
-IS PROTOTYPE with AS	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1985, CALLS-1987, CALLS-1999
-IS PROTOTYPE with AS	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	graph	CALLS-1985, CALLS-1987, CALLS-1999
+IS PROTOTYPE with AS	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	CALLS-1985, CALLS-1987
+IS PROTOTYPE with AS	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	CALLS-1985, CALLS-1987
+IS PROTOTYPE with AS	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	CALLS-1985, CALLS-1987
+IS PROTOTYPE with AS	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1985, CALLS-1987, CALLS-1999
+IS PROTOTYPE with AS	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	CALLS-1985, CALLS-1987, CALLS-1999
 IS PROTOTYPE with AS	second file	writes these	run	CALLS-1985, CALLS-1988
 IS PROTOTYPE with AS	second file	writes these	compiled	CALLS-1985, CALLS-1988
 IS PROTOTYPE with AS	second file	writes these	java	CALLS-1985, CALLS-1988
@@ -252,13 +342,13 @@ IS PROTOTYPE with AS	second file	constant of level 78	graph	CALLS-1985, CALLS-19
 IS PROTOTYPE with AS	second file	length known only in the run, function, figurative constant	run	CALLS-1985, CALLS-1994
 IS PROTOTYPE with AS	second file	length known only in the run, function, figurative constant	compiled	CALLS-1985, CALLS-1994
 IS PROTOTYPE with AS	second file	length known only in the run, function, figurative constant	java	CALLS-1985, CALLS-1994
-IS PROTOTYPE with AS	second file	length known only in the run, function, figurative constant	check, lint	CALLS-1985, CALLS-1994, CALLS-1999
-IS PROTOTYPE with AS	second file	length known only in the run, function, figurative constant	graph	CALLS-1985, CALLS-1994, CALLS-1999
-IS PROTOTYPE with AS	second file	number for a number BY REFERENCE	run	CALLS-1985, CALLS-1996
-IS PROTOTYPE with AS	second file	number for a number BY REFERENCE	compiled	CALLS-1985, CALLS-1996
-IS PROTOTYPE with AS	second file	number for a number BY REFERENCE	java	CALLS-1985, CALLS-1996
-IS PROTOTYPE with AS	second file	number for a number BY REFERENCE	check, lint	CALLS-1985, CALLS-1996, CALLS-1999
-IS PROTOTYPE with AS	second file	number for a number BY REFERENCE	graph	CALLS-1985, CALLS-1996, CALLS-1999
+IS PROTOTYPE with AS	second file	length known only in the run, function, figurative constant	check, lint	CALLS-1985, CALLS-1994, CALLS-2005, CALLS-1975
+IS PROTOTYPE with AS	second file	length known only in the run, function, figurative constant	graph	CALLS-1985, CALLS-1994, CALLS-2005, CALLS-1975
+IS PROTOTYPE with AS	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	run	CALLS-1985, CALLS-1996
+IS PROTOTYPE with AS	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	CALLS-1985, CALLS-1996
+IS PROTOTYPE with AS	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	java	CALLS-1985, CALLS-1996
+IS PROTOTYPE with AS	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	CALLS-1985, CALLS-1996, CALLS-2005, CALLS-1975
+IS PROTOTYPE with AS	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	CALLS-1985, CALLS-1996, CALLS-2005, CALLS-1975
 IS PROTOTYPE with AS	second file	OMITTED	run	CALLS-1985, CALLS-1998
 IS PROTOTYPE with AS	second file	OMITTED	compiled	CALLS-1985, CALLS-1998
 IS PROTOTYPE with AS	second file	OMITTED	java	CALLS-1985, CALLS-1998
@@ -279,6 +369,36 @@ IS PROTOTYPE with AS	second file	level 11, --strict	compiled	CALLS-1985, CALLS-1
 IS PROTOTYPE with AS	second file	level 11, --strict	java	CALLS-1985, CALLS-1997
 IS PROTOTYPE with AS	second file	level 11, --strict	check, lint	CALLS-1985, CALLS-1997, CALLS-1999
 IS PROTOTYPE with AS	second file	level 11, --strict	graph	CALLS-1985, CALLS-1997, CALLS-1999
+IS PROTOTYPE with AS	second file	a parameter of a class the rules do not name	run	CALLS-1985, CALLS-2000
+IS PROTOTYPE with AS	second file	a parameter of a class the rules do not name	compiled	CALLS-1985, CALLS-2000
+IS PROTOTYPE with AS	second file	a parameter of a class the rules do not name	java	CALLS-1985, CALLS-2000
+IS PROTOTYPE with AS	second file	a parameter of a class the rules do not name	check, lint	CALLS-1985, CALLS-2000, CALLS-1999
+IS PROTOTYPE with AS	second file	a parameter of a class the rules do not name	graph	CALLS-1985, CALLS-2000, CALLS-1999
+IS PROTOTYPE with AS	second file	a numeric parameter, described otherwise	run	CALLS-1985, CALLS-2001
+IS PROTOTYPE with AS	second file	a numeric parameter, described otherwise	compiled	CALLS-1985, CALLS-2001
+IS PROTOTYPE with AS	second file	a numeric parameter, described otherwise	java	CALLS-1985, CALLS-2001
+IS PROTOTYPE with AS	second file	a numeric parameter, described otherwise	check, lint	CALLS-1985, CALLS-2001, CALLS-1999
+IS PROTOTYPE with AS	second file	a numeric parameter, described otherwise	graph	CALLS-1985, CALLS-2001, CALLS-1999
+IS PROTOTYPE with AS	second file	DELIMITED in the prototype	run	CALLS-1985, CALLS-2002
+IS PROTOTYPE with AS	second file	DELIMITED in the prototype	compiled	CALLS-1985, CALLS-2002
+IS PROTOTYPE with AS	second file	DELIMITED in the prototype	java	CALLS-1985, CALLS-2002
+IS PROTOTYPE with AS	second file	DELIMITED in the prototype	check, lint	CALLS-1985, CALLS-2002, CALLS-1999
+IS PROTOTYPE with AS	second file	DELIMITED in the prototype	graph	CALLS-1985, CALLS-2002, CALLS-1999
+IS PROTOTYPE with AS	second file	ANY, REPEATED in the prototype	run	CALLS-1985, CALLS-1974
+IS PROTOTYPE with AS	second file	ANY, REPEATED in the prototype	compiled	CALLS-1985, CALLS-1974
+IS PROTOTYPE with AS	second file	ANY, REPEATED in the prototype	java	CALLS-1985, CALLS-1974
+IS PROTOTYPE with AS	second file	ANY, REPEATED in the prototype	check, lint	CALLS-1985, CALLS-1974, CALLS-1999
+IS PROTOTYPE with AS	second file	ANY, REPEATED in the prototype	graph	CALLS-1985, CALLS-1974, CALLS-1999
+IS PROTOTYPE with AS	second file	PROTOTYPE WARNING, INFO	run	CALLS-1985, CALLS-2004
+IS PROTOTYPE with AS	second file	PROTOTYPE WARNING, INFO	compiled	CALLS-1985, CALLS-2004
+IS PROTOTYPE with AS	second file	PROTOTYPE WARNING, INFO	java	CALLS-1985, CALLS-2004
+IS PROTOTYPE with AS	second file	PROTOTYPE WARNING, INFO	check, lint	CALLS-1985, CALLS-2004, CALLS-2005, CALLS-1975
+IS PROTOTYPE with AS	second file	PROTOTYPE WARNING, INFO	graph	CALLS-1985, CALLS-2004, CALLS-2005, CALLS-1975
+IS PROTOTYPE with AS	second file	not compared and taken in one CALL	run	CALLS-1985, CALLS-2006
+IS PROTOTYPE with AS	second file	not compared and taken in one CALL	compiled	CALLS-1985, CALLS-2006
+IS PROTOTYPE with AS	second file	not compared and taken in one CALL	java	CALLS-1985, CALLS-2006
+IS PROTOTYPE with AS	second file	not compared and taken in one CALL	check, lint	CALLS-1985, CALLS-2006, CALLS-1999
+IS PROTOTYPE with AS	second file	not compared and taken in one CALL	graph	CALLS-1985, CALLS-2006, CALLS-1999
 IS PROTOTYPE with AS	same source	fits	run	CALLS-1985
 IS PROTOTYPE with AS	same source	fits	compiled	CALLS-1985
 IS PROTOTYPE with AS	same source	fits	java	CALLS-1985
@@ -294,11 +414,11 @@ IS PROTOTYPE with AS	same source	too few, too short, no RETURNING, BY VALUE for 
 IS PROTOTYPE with AS	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1985, CALLS-1982
 IS PROTOTYPE with AS	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1985, CALLS-1982, CALLS-1999
 IS PROTOTYPE with AS	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1985, CALLS-1982, CALLS-1999
-IS PROTOTYPE with AS	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	run	CALLS-1985, CALLS-1987
-IS PROTOTYPE with AS	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	compiled	CALLS-1985, CALLS-1987
-IS PROTOTYPE with AS	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	java	CALLS-1985, CALLS-1987
-IS PROTOTYPE with AS	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1985, CALLS-1987, CALLS-1999
-IS PROTOTYPE with AS	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	graph	CALLS-1985, CALLS-1987, CALLS-1999
+IS PROTOTYPE with AS	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	CALLS-1985, CALLS-1987
+IS PROTOTYPE with AS	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	CALLS-1985, CALLS-1987
+IS PROTOTYPE with AS	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	CALLS-1985, CALLS-1987
+IS PROTOTYPE with AS	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1985, CALLS-1987, CALLS-1999
+IS PROTOTYPE with AS	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	CALLS-1985, CALLS-1987, CALLS-1999
 IS PROTOTYPE with AS	same source	writes these	run	CALLS-1985, CALLS-1988
 IS PROTOTYPE with AS	same source	writes these	compiled	CALLS-1985, CALLS-1988
 IS PROTOTYPE with AS	same source	writes these	java	CALLS-1985, CALLS-1988
@@ -322,13 +442,13 @@ IS PROTOTYPE with AS	same source	constant of level 78	graph	CALLS-1985, CALLS-19
 IS PROTOTYPE with AS	same source	length known only in the run, function, figurative constant	run	CALLS-1985, CALLS-1994
 IS PROTOTYPE with AS	same source	length known only in the run, function, figurative constant	compiled	CALLS-1985, CALLS-1994
 IS PROTOTYPE with AS	same source	length known only in the run, function, figurative constant	java	CALLS-1985, CALLS-1994
-IS PROTOTYPE with AS	same source	length known only in the run, function, figurative constant	check, lint	CALLS-1985, CALLS-1994, CALLS-1999
-IS PROTOTYPE with AS	same source	length known only in the run, function, figurative constant	graph	CALLS-1985, CALLS-1994, CALLS-1999
-IS PROTOTYPE with AS	same source	number for a number BY REFERENCE	run	CALLS-1985, CALLS-1996
-IS PROTOTYPE with AS	same source	number for a number BY REFERENCE	compiled	CALLS-1985, CALLS-1996
-IS PROTOTYPE with AS	same source	number for a number BY REFERENCE	java	CALLS-1985, CALLS-1996
-IS PROTOTYPE with AS	same source	number for a number BY REFERENCE	check, lint	CALLS-1985, CALLS-1996, CALLS-1999
-IS PROTOTYPE with AS	same source	number for a number BY REFERENCE	graph	CALLS-1985, CALLS-1996, CALLS-1999
+IS PROTOTYPE with AS	same source	length known only in the run, function, figurative constant	check, lint	CALLS-1985, CALLS-1994, CALLS-2005, CALLS-1975
+IS PROTOTYPE with AS	same source	length known only in the run, function, figurative constant	graph	CALLS-1985, CALLS-1994, CALLS-2005, CALLS-1975
+IS PROTOTYPE with AS	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	run	CALLS-1985, CALLS-1996
+IS PROTOTYPE with AS	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	CALLS-1985, CALLS-1996
+IS PROTOTYPE with AS	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	java	CALLS-1985, CALLS-1996
+IS PROTOTYPE with AS	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	CALLS-1985, CALLS-1996, CALLS-2005, CALLS-1975
+IS PROTOTYPE with AS	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	CALLS-1985, CALLS-1996, CALLS-2005, CALLS-1975
 IS PROTOTYPE with AS	same source	OMITTED	run	CALLS-1985, CALLS-1998
 IS PROTOTYPE with AS	same source	OMITTED	compiled	CALLS-1985, CALLS-1998
 IS PROTOTYPE with AS	same source	OMITTED	java	CALLS-1985, CALLS-1998
@@ -349,6 +469,36 @@ IS PROTOTYPE with AS	same source	level 11, --strict	compiled	CALLS-1985, CALLS-1
 IS PROTOTYPE with AS	same source	level 11, --strict	java	CALLS-1985, CALLS-1997
 IS PROTOTYPE with AS	same source	level 11, --strict	check, lint	CALLS-1985, CALLS-1997, CALLS-1999
 IS PROTOTYPE with AS	same source	level 11, --strict	graph	CALLS-1985, CALLS-1997, CALLS-1999
+IS PROTOTYPE with AS	same source	a parameter of a class the rules do not name	run	CALLS-1985, CALLS-2000
+IS PROTOTYPE with AS	same source	a parameter of a class the rules do not name	compiled	CALLS-1985, CALLS-2000
+IS PROTOTYPE with AS	same source	a parameter of a class the rules do not name	java	CALLS-1985, CALLS-2000
+IS PROTOTYPE with AS	same source	a parameter of a class the rules do not name	check, lint	CALLS-1985, CALLS-2000, CALLS-1999
+IS PROTOTYPE with AS	same source	a parameter of a class the rules do not name	graph	CALLS-1985, CALLS-2000, CALLS-1999
+IS PROTOTYPE with AS	same source	a numeric parameter, described otherwise	run	CALLS-1985, CALLS-2001
+IS PROTOTYPE with AS	same source	a numeric parameter, described otherwise	compiled	CALLS-1985, CALLS-2001
+IS PROTOTYPE with AS	same source	a numeric parameter, described otherwise	java	CALLS-1985, CALLS-2001
+IS PROTOTYPE with AS	same source	a numeric parameter, described otherwise	check, lint	CALLS-1985, CALLS-2001, CALLS-1999
+IS PROTOTYPE with AS	same source	a numeric parameter, described otherwise	graph	CALLS-1985, CALLS-2001, CALLS-1999
+IS PROTOTYPE with AS	same source	DELIMITED in the prototype	run	CALLS-1985, CALLS-2002
+IS PROTOTYPE with AS	same source	DELIMITED in the prototype	compiled	CALLS-1985, CALLS-2002
+IS PROTOTYPE with AS	same source	DELIMITED in the prototype	java	CALLS-1985, CALLS-2002
+IS PROTOTYPE with AS	same source	DELIMITED in the prototype	check, lint	CALLS-1985, CALLS-2002, CALLS-1999
+IS PROTOTYPE with AS	same source	DELIMITED in the prototype	graph	CALLS-1985, CALLS-2002, CALLS-1999
+IS PROTOTYPE with AS	same source	ANY, REPEATED in the prototype	run	CALLS-1985, CALLS-1974
+IS PROTOTYPE with AS	same source	ANY, REPEATED in the prototype	compiled	CALLS-1985, CALLS-1974
+IS PROTOTYPE with AS	same source	ANY, REPEATED in the prototype	java	CALLS-1985, CALLS-1974
+IS PROTOTYPE with AS	same source	ANY, REPEATED in the prototype	check, lint	CALLS-1985, CALLS-1974, CALLS-1999
+IS PROTOTYPE with AS	same source	ANY, REPEATED in the prototype	graph	CALLS-1985, CALLS-1974, CALLS-1999
+IS PROTOTYPE with AS	same source	PROTOTYPE WARNING, INFO	run	CALLS-1985, CALLS-2004
+IS PROTOTYPE with AS	same source	PROTOTYPE WARNING, INFO	compiled	CALLS-1985, CALLS-2004
+IS PROTOTYPE with AS	same source	PROTOTYPE WARNING, INFO	java	CALLS-1985, CALLS-2004
+IS PROTOTYPE with AS	same source	PROTOTYPE WARNING, INFO	check, lint	CALLS-1985, CALLS-2004, CALLS-2005, CALLS-1975
+IS PROTOTYPE with AS	same source	PROTOTYPE WARNING, INFO	graph	CALLS-1985, CALLS-2004, CALLS-2005, CALLS-1975
+IS PROTOTYPE with AS	same source	not compared and taken in one CALL	run	CALLS-1985, CALLS-2006
+IS PROTOTYPE with AS	same source	not compared and taken in one CALL	compiled	CALLS-1985, CALLS-2006
+IS PROTOTYPE with AS	same source	not compared and taken in one CALL	java	CALLS-1985, CALLS-2006
+IS PROTOTYPE with AS	same source	not compared and taken in one CALL	check, lint	CALLS-1985, CALLS-2006, CALLS-1999
+IS PROTOTYPE with AS	same source	not compared and taken in one CALL	graph	CALLS-1985, CALLS-2006, CALLS-1999
 IS PROTOTYPE with AS	contained in the caller	fits	run	CALLS-1991
 IS PROTOTYPE with AS	contained in the caller	fits	compiled	CALLS-1991
 IS PROTOTYPE with AS	contained in the caller	fits	java	CALLS-1991
@@ -364,11 +514,11 @@ IS PROTOTYPE with AS	contained in the caller	too few, too short, no RETURNING, B
 IS PROTOTYPE with AS	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1991
 IS PROTOTYPE with AS	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1991, CALLS-1999
 IS PROTOTYPE with AS	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1991, CALLS-1999
-IS PROTOTYPE with AS	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	run	CALLS-1991
-IS PROTOTYPE with AS	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	compiled	CALLS-1991
-IS PROTOTYPE with AS	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	java	CALLS-1991
-IS PROTOTYPE with AS	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1991, CALLS-1999
-IS PROTOTYPE with AS	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE with AS	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE with AS	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	CALLS-1991, CALLS-1999
 IS PROTOTYPE with AS	contained in the caller	writes these	run	CALLS-1991
 IS PROTOTYPE with AS	contained in the caller	writes these	compiled	CALLS-1991
 IS PROTOTYPE with AS	contained in the caller	writes these	java	CALLS-1991
@@ -392,13 +542,13 @@ IS PROTOTYPE with AS	contained in the caller	constant of level 78	graph	CALLS-19
 IS PROTOTYPE with AS	contained in the caller	length known only in the run, function, figurative constant	run	CALLS-1991
 IS PROTOTYPE with AS	contained in the caller	length known only in the run, function, figurative constant	compiled	CALLS-1991
 IS PROTOTYPE with AS	contained in the caller	length known only in the run, function, figurative constant	java	CALLS-1991
-IS PROTOTYPE with AS	contained in the caller	length known only in the run, function, figurative constant	check, lint	CALLS-1991, CALLS-1999
-IS PROTOTYPE with AS	contained in the caller	length known only in the run, function, figurative constant	graph	CALLS-1991, CALLS-1999
-IS PROTOTYPE with AS	contained in the caller	number for a number BY REFERENCE	run	CALLS-1991
-IS PROTOTYPE with AS	contained in the caller	number for a number BY REFERENCE	compiled	CALLS-1991
-IS PROTOTYPE with AS	contained in the caller	number for a number BY REFERENCE	java	CALLS-1991
-IS PROTOTYPE with AS	contained in the caller	number for a number BY REFERENCE	check, lint	CALLS-1991, CALLS-1999
-IS PROTOTYPE with AS	contained in the caller	number for a number BY REFERENCE	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE with AS	contained in the caller	length known only in the run, function, figurative constant	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+IS PROTOTYPE with AS	contained in the caller	length known only in the run, function, figurative constant	graph	CALLS-1991, CALLS-2005, CALLS-1975
+IS PROTOTYPE with AS	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	run	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	java	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+IS PROTOTYPE with AS	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	CALLS-1991, CALLS-2005, CALLS-1975
 IS PROTOTYPE with AS	contained in the caller	OMITTED	run	CALLS-1991
 IS PROTOTYPE with AS	contained in the caller	OMITTED	compiled	CALLS-1991
 IS PROTOTYPE with AS	contained in the caller	OMITTED	java	CALLS-1991
@@ -419,6 +569,36 @@ IS PROTOTYPE with AS	contained in the caller	level 11, --strict	compiled	CALLS-1
 IS PROTOTYPE with AS	contained in the caller	level 11, --strict	java	CALLS-1991
 IS PROTOTYPE with AS	contained in the caller	level 11, --strict	check, lint	CALLS-1991, CALLS-1999
 IS PROTOTYPE with AS	contained in the caller	level 11, --strict	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE with AS	contained in the caller	a parameter of a class the rules do not name	run	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	a parameter of a class the rules do not name	compiled	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	a parameter of a class the rules do not name	java	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	a parameter of a class the rules do not name	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE with AS	contained in the caller	a parameter of a class the rules do not name	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE with AS	contained in the caller	a numeric parameter, described otherwise	run	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	a numeric parameter, described otherwise	compiled	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	a numeric parameter, described otherwise	java	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	a numeric parameter, described otherwise	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE with AS	contained in the caller	a numeric parameter, described otherwise	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE with AS	contained in the caller	DELIMITED in the prototype	run	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	DELIMITED in the prototype	compiled	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	DELIMITED in the prototype	java	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	DELIMITED in the prototype	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE with AS	contained in the caller	DELIMITED in the prototype	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE with AS	contained in the caller	ANY, REPEATED in the prototype	run	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	ANY, REPEATED in the prototype	compiled	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	ANY, REPEATED in the prototype	java	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	ANY, REPEATED in the prototype	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE with AS	contained in the caller	ANY, REPEATED in the prototype	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE with AS	contained in the caller	PROTOTYPE WARNING, INFO	run	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	PROTOTYPE WARNING, INFO	compiled	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	PROTOTYPE WARNING, INFO	java	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	PROTOTYPE WARNING, INFO	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+IS PROTOTYPE with AS	contained in the caller	PROTOTYPE WARNING, INFO	graph	CALLS-1991, CALLS-2005, CALLS-1975
+IS PROTOTYPE with AS	contained in the caller	not compared and taken in one CALL	run	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	not compared and taken in one CALL	compiled	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	not compared and taken in one CALL	java	CALLS-1991
+IS PROTOTYPE with AS	contained in the caller	not compared and taken in one CALL	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE with AS	contained in the caller	not compared and taken in one CALL	graph	CALLS-1991, CALLS-1999
 IS EXTERNAL	second file	fits	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	second file	fits	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	second file	fits	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
@@ -434,11 +614,11 @@ IS EXTERNAL	second file	too few, too short, no RETURNING, BY VALUE for BY REFERE
 IS EXTERNAL	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	second file	writes these	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	second file	writes these	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	second file	writes these	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
@@ -464,11 +644,11 @@ IS EXTERNAL	second file	length known only in the run, function, figurative const
 IS EXTERNAL	second file	length known only in the run, function, figurative constant	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	second file	length known only in the run, function, figurative constant	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	second file	length known only in the run, function, figurative constant	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	second file	number for a number BY REFERENCE	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	second file	number for a number BY REFERENCE	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	second file	number for a number BY REFERENCE	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	second file	number for a number BY REFERENCE	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	second file	number for a number BY REFERENCE	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	second file	OMITTED	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	second file	OMITTED	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	second file	OMITTED	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
@@ -489,6 +669,36 @@ IS EXTERNAL	second file	level 11, --strict	compiled	none: not changed: the tests
 IS EXTERNAL	second file	level 11, --strict	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	second file	level 11, --strict	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	second file	level 11, --strict	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	a parameter of a class the rules do not name	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	a parameter of a class the rules do not name	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	a parameter of a class the rules do not name	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	a parameter of a class the rules do not name	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	a parameter of a class the rules do not name	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	a numeric parameter, described otherwise	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	a numeric parameter, described otherwise	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	a numeric parameter, described otherwise	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	a numeric parameter, described otherwise	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	a numeric parameter, described otherwise	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	DELIMITED in the prototype	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	DELIMITED in the prototype	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	DELIMITED in the prototype	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	DELIMITED in the prototype	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	DELIMITED in the prototype	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	ANY, REPEATED in the prototype	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	ANY, REPEATED in the prototype	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	ANY, REPEATED in the prototype	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	ANY, REPEATED in the prototype	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	ANY, REPEATED in the prototype	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	PROTOTYPE WARNING, INFO	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	PROTOTYPE WARNING, INFO	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	PROTOTYPE WARNING, INFO	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	PROTOTYPE WARNING, INFO	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	PROTOTYPE WARNING, INFO	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	not compared and taken in one CALL	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	not compared and taken in one CALL	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	not compared and taken in one CALL	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	not compared and taken in one CALL	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	second file	not compared and taken in one CALL	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	same source	fits	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	same source	fits	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	same source	fits	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
@@ -504,11 +714,11 @@ IS EXTERNAL	same source	too few, too short, no RETURNING, BY VALUE for BY REFERE
 IS EXTERNAL	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	same source	writes these	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	same source	writes these	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	same source	writes these	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
@@ -534,11 +744,11 @@ IS EXTERNAL	same source	length known only in the run, function, figurative const
 IS EXTERNAL	same source	length known only in the run, function, figurative constant	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	same source	length known only in the run, function, figurative constant	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	same source	length known only in the run, function, figurative constant	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	same source	number for a number BY REFERENCE	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	same source	number for a number BY REFERENCE	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	same source	number for a number BY REFERENCE	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	same source	number for a number BY REFERENCE	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	same source	number for a number BY REFERENCE	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	same source	OMITTED	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	same source	OMITTED	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	same source	OMITTED	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
@@ -559,6 +769,36 @@ IS EXTERNAL	same source	level 11, --strict	compiled	none: not changed: the tests
 IS EXTERNAL	same source	level 11, --strict	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	same source	level 11, --strict	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	same source	level 11, --strict	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	a parameter of a class the rules do not name	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	a parameter of a class the rules do not name	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	a parameter of a class the rules do not name	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	a parameter of a class the rules do not name	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	a parameter of a class the rules do not name	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	a numeric parameter, described otherwise	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	a numeric parameter, described otherwise	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	a numeric parameter, described otherwise	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	a numeric parameter, described otherwise	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	a numeric parameter, described otherwise	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	DELIMITED in the prototype	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	DELIMITED in the prototype	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	DELIMITED in the prototype	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	DELIMITED in the prototype	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	DELIMITED in the prototype	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	ANY, REPEATED in the prototype	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	ANY, REPEATED in the prototype	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	ANY, REPEATED in the prototype	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	ANY, REPEATED in the prototype	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	ANY, REPEATED in the prototype	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	PROTOTYPE WARNING, INFO	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	PROTOTYPE WARNING, INFO	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	PROTOTYPE WARNING, INFO	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	PROTOTYPE WARNING, INFO	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	PROTOTYPE WARNING, INFO	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	not compared and taken in one CALL	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	not compared and taken in one CALL	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	not compared and taken in one CALL	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	not compared and taken in one CALL	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	same source	not compared and taken in one CALL	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	contained in the caller	fits	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	contained in the caller	fits	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	contained in the caller	fits	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
@@ -574,11 +814,11 @@ IS EXTERNAL	contained in the caller	too few, too short, no RETURNING, BY VALUE f
 IS EXTERNAL	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	contained in the caller	writes these	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	contained in the caller	writes these	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	contained in the caller	writes these	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
@@ -604,11 +844,11 @@ IS EXTERNAL	contained in the caller	length known only in the run, function, figu
 IS EXTERNAL	contained in the caller	length known only in the run, function, figurative constant	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	contained in the caller	length known only in the run, function, figurative constant	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	contained in the caller	length known only in the run, function, figurative constant	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	contained in the caller	number for a number BY REFERENCE	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	contained in the caller	number for a number BY REFERENCE	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	contained in the caller	number for a number BY REFERENCE	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	contained in the caller	number for a number BY REFERENCE	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-IS EXTERNAL	contained in the caller	number for a number BY REFERENCE	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	contained in the caller	OMITTED	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	contained in the caller	OMITTED	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	contained in the caller	OMITTED	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
@@ -629,216 +869,636 @@ IS EXTERNAL	contained in the caller	level 11, --strict	compiled	none: not change
 IS EXTERNAL	contained in the caller	level 11, --strict	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	contained in the caller	level 11, --strict	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
 IS EXTERNAL	contained in the caller	level 11, --strict	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
-both kinds, or two	second file	fits	run	CALLS-1992
-both kinds, or two	second file	fits	compiled	CALLS-1992
-both kinds, or two	second file	fits	java	CALLS-1992
-both kinds, or two	second file	fits	check, lint	CALLS-1992, CALLS-1999
-both kinds, or two	second file	fits	graph	CALLS-1992, CALLS-1999
-both kinds, or two	second file	an argument too many	run	CALLS-1992, CALLS-1981
-both kinds, or two	second file	an argument too many	compiled	CALLS-1992, CALLS-1981
-both kinds, or two	second file	an argument too many	java	CALLS-1992, CALLS-1981
-both kinds, or two	second file	an argument too many	check, lint	CALLS-1992, CALLS-1981, CALLS-1999
-both kinds, or two	second file	an argument too many	graph	CALLS-1992, CALLS-1981, CALLS-1999
-both kinds, or two	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	run	CALLS-1992, CALLS-1982
-both kinds, or two	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	compiled	CALLS-1992, CALLS-1982
-both kinds, or two	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1992, CALLS-1982
-both kinds, or two	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1992, CALLS-1982, CALLS-1999
-both kinds, or two	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1992, CALLS-1982, CALLS-1999
-both kinds, or two	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	run	CALLS-1992, CALLS-1987
-both kinds, or two	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	compiled	CALLS-1992, CALLS-1987
-both kinds, or two	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	java	CALLS-1992, CALLS-1987
-both kinds, or two	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1992, CALLS-1987, CALLS-1999
-both kinds, or two	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	graph	CALLS-1992, CALLS-1987, CALLS-1999
-both kinds, or two	second file	writes these	run	CALLS-1992, CALLS-1988
-both kinds, or two	second file	writes these	compiled	CALLS-1992, CALLS-1988
-both kinds, or two	second file	writes these	java	CALLS-1992, CALLS-1988
-both kinds, or two	second file	writes these	check, lint	CALLS-1992, CALLS-1988, CALLS-1999
-both kinds, or two	second file	writes these	graph	CALLS-1992, CALLS-1988, CALLS-1999
-both kinds, or two	second file	the same with UCA037 accepted	run	CALLS-1992, CALLS-1989
-both kinds, or two	second file	the same with UCA037 accepted	compiled	CALLS-1992, CALLS-1989
-both kinds, or two	second file	the same with UCA037 accepted	java	CALLS-1992, CALLS-1989
-both kinds, or two	second file	the same with UCA037 accepted	check, lint	CALLS-1992, CALLS-1989, CALLS-1999
-both kinds, or two	second file	the same with UCA037 accepted	graph	CALLS-1992, CALLS-1989, CALLS-1999
-both kinds, or two	second file	item with the name	run	CALLS-1992, CALLS-1993
-both kinds, or two	second file	item with the name	compiled	CALLS-1992, CALLS-1993
-both kinds, or two	second file	item with the name	java	CALLS-1992, CALLS-1993
-both kinds, or two	second file	item with the name	check, lint	CALLS-1992, CALLS-1993, CALLS-1999
-both kinds, or two	second file	item with the name	graph	CALLS-1992, CALLS-1993, CALLS-1999
-both kinds, or two	second file	constant of level 78	run	CALLS-1992, CALLS-1993
-both kinds, or two	second file	constant of level 78	compiled	CALLS-1992, CALLS-1993
-both kinds, or two	second file	constant of level 78	java	CALLS-1992, CALLS-1993
-both kinds, or two	second file	constant of level 78	check, lint	CALLS-1992, CALLS-1993, CALLS-1999
-both kinds, or two	second file	constant of level 78	graph	CALLS-1992, CALLS-1993, CALLS-1999
-both kinds, or two	second file	length known only in the run, function, figurative constant	run	CALLS-1992, CALLS-1994
-both kinds, or two	second file	length known only in the run, function, figurative constant	compiled	CALLS-1992, CALLS-1994
-both kinds, or two	second file	length known only in the run, function, figurative constant	java	CALLS-1992, CALLS-1994
-both kinds, or two	second file	length known only in the run, function, figurative constant	check, lint	CALLS-1992, CALLS-1994, CALLS-1999
-both kinds, or two	second file	length known only in the run, function, figurative constant	graph	CALLS-1992, CALLS-1994, CALLS-1999
-both kinds, or two	second file	number for a number BY REFERENCE	run	CALLS-1992, CALLS-1996
-both kinds, or two	second file	number for a number BY REFERENCE	compiled	CALLS-1992, CALLS-1996
-both kinds, or two	second file	number for a number BY REFERENCE	java	CALLS-1992, CALLS-1996
-both kinds, or two	second file	number for a number BY REFERENCE	check, lint	CALLS-1992, CALLS-1996, CALLS-1999
-both kinds, or two	second file	number for a number BY REFERENCE	graph	CALLS-1992, CALLS-1996, CALLS-1999
-both kinds, or two	second file	OMITTED	run	CALLS-1992, CALLS-1998
-both kinds, or two	second file	OMITTED	compiled	CALLS-1992, CALLS-1998
-both kinds, or two	second file	OMITTED	java	CALLS-1992, CALLS-1998
-both kinds, or two	second file	OMITTED	check, lint	CALLS-1992, CALLS-1998, CALLS-1999
-both kinds, or two	second file	OMITTED	graph	CALLS-1992, CALLS-1998, CALLS-1999
-both kinds, or two	second file	PROTOTYPE REQUIRED, STRICT, SEVERE	run	CALLS-1992, CALLS-1990
-both kinds, or two	second file	PROTOTYPE REQUIRED, STRICT, SEVERE	compiled	CALLS-1992, CALLS-1990
-both kinds, or two	second file	PROTOTYPE REQUIRED, STRICT, SEVERE	java	CALLS-1992, CALLS-1990
-both kinds, or two	second file	PROTOTYPE REQUIRED, STRICT, SEVERE	check, lint	CALLS-1992, CALLS-1990, CALLS-1999
-both kinds, or two	second file	PROTOTYPE REQUIRED, STRICT, SEVERE	graph	CALLS-1992, CALLS-1990, CALLS-1999
-both kinds, or two	second file	CASE, NOCASE	run	CALLS-1992, CALLS-1986
-both kinds, or two	second file	CASE, NOCASE	compiled	CALLS-1992, CALLS-1986
-both kinds, or two	second file	CASE, NOCASE	java	CALLS-1992, CALLS-1986
-both kinds, or two	second file	CASE, NOCASE	check, lint	CALLS-1992, CALLS-1986, CALLS-1999
-both kinds, or two	second file	CASE, NOCASE	graph	CALLS-1992, CALLS-1986, CALLS-1999
-both kinds, or two	second file	level 11, --strict	run	CALLS-1992, CALLS-1997
-both kinds, or two	second file	level 11, --strict	compiled	CALLS-1992, CALLS-1997
-both kinds, or two	second file	level 11, --strict	java	CALLS-1992, CALLS-1997
-both kinds, or two	second file	level 11, --strict	check, lint	CALLS-1992, CALLS-1997, CALLS-1999
-both kinds, or two	second file	level 11, --strict	graph	CALLS-1992, CALLS-1997, CALLS-1999
-both kinds, or two	same source	fits	run	CALLS-1992
-both kinds, or two	same source	fits	compiled	CALLS-1992
-both kinds, or two	same source	fits	java	CALLS-1992
-both kinds, or two	same source	fits	check, lint	CALLS-1992, CALLS-1999
-both kinds, or two	same source	fits	graph	CALLS-1992, CALLS-1999
-both kinds, or two	same source	an argument too many	run	CALLS-1992, CALLS-1981
-both kinds, or two	same source	an argument too many	compiled	CALLS-1992, CALLS-1981
-both kinds, or two	same source	an argument too many	java	CALLS-1992, CALLS-1981
-both kinds, or two	same source	an argument too many	check, lint	CALLS-1992, CALLS-1981, CALLS-1999
-both kinds, or two	same source	an argument too many	graph	CALLS-1992, CALLS-1981, CALLS-1999
-both kinds, or two	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	run	CALLS-1992, CALLS-1982
-both kinds, or two	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	compiled	CALLS-1992, CALLS-1982
-both kinds, or two	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1992, CALLS-1982
-both kinds, or two	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1992, CALLS-1982, CALLS-1999
-both kinds, or two	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1992, CALLS-1982, CALLS-1999
-both kinds, or two	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	run	CALLS-1992, CALLS-1987
-both kinds, or two	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	compiled	CALLS-1992, CALLS-1987
-both kinds, or two	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	java	CALLS-1992, CALLS-1987
-both kinds, or two	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1992, CALLS-1987, CALLS-1999
-both kinds, or two	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	graph	CALLS-1992, CALLS-1987, CALLS-1999
-both kinds, or two	same source	writes these	run	CALLS-1992, CALLS-1988
-both kinds, or two	same source	writes these	compiled	CALLS-1992, CALLS-1988
-both kinds, or two	same source	writes these	java	CALLS-1992, CALLS-1988
-both kinds, or two	same source	writes these	check, lint	CALLS-1992, CALLS-1988, CALLS-1999
-both kinds, or two	same source	writes these	graph	CALLS-1992, CALLS-1988, CALLS-1999
-both kinds, or two	same source	the same with UCA037 accepted	run	CALLS-1992, CALLS-1989
-both kinds, or two	same source	the same with UCA037 accepted	compiled	CALLS-1992, CALLS-1989
-both kinds, or two	same source	the same with UCA037 accepted	java	CALLS-1992, CALLS-1989
-both kinds, or two	same source	the same with UCA037 accepted	check, lint	CALLS-1992, CALLS-1989, CALLS-1999
-both kinds, or two	same source	the same with UCA037 accepted	graph	CALLS-1992, CALLS-1989, CALLS-1999
-both kinds, or two	same source	item with the name	run	CALLS-1992, CALLS-1993
-both kinds, or two	same source	item with the name	compiled	CALLS-1992, CALLS-1993
-both kinds, or two	same source	item with the name	java	CALLS-1992, CALLS-1993
-both kinds, or two	same source	item with the name	check, lint	CALLS-1992, CALLS-1993, CALLS-1999
-both kinds, or two	same source	item with the name	graph	CALLS-1992, CALLS-1993, CALLS-1999
-both kinds, or two	same source	constant of level 78	run	CALLS-1992, CALLS-1993
-both kinds, or two	same source	constant of level 78	compiled	CALLS-1992, CALLS-1993
-both kinds, or two	same source	constant of level 78	java	CALLS-1992, CALLS-1993
-both kinds, or two	same source	constant of level 78	check, lint	CALLS-1992, CALLS-1993, CALLS-1999
-both kinds, or two	same source	constant of level 78	graph	CALLS-1992, CALLS-1993, CALLS-1999
-both kinds, or two	same source	length known only in the run, function, figurative constant	run	CALLS-1992, CALLS-1994
-both kinds, or two	same source	length known only in the run, function, figurative constant	compiled	CALLS-1992, CALLS-1994
-both kinds, or two	same source	length known only in the run, function, figurative constant	java	CALLS-1992, CALLS-1994
-both kinds, or two	same source	length known only in the run, function, figurative constant	check, lint	CALLS-1992, CALLS-1994, CALLS-1999
-both kinds, or two	same source	length known only in the run, function, figurative constant	graph	CALLS-1992, CALLS-1994, CALLS-1999
-both kinds, or two	same source	number for a number BY REFERENCE	run	CALLS-1992, CALLS-1996
-both kinds, or two	same source	number for a number BY REFERENCE	compiled	CALLS-1992, CALLS-1996
-both kinds, or two	same source	number for a number BY REFERENCE	java	CALLS-1992, CALLS-1996
-both kinds, or two	same source	number for a number BY REFERENCE	check, lint	CALLS-1992, CALLS-1996, CALLS-1999
-both kinds, or two	same source	number for a number BY REFERENCE	graph	CALLS-1992, CALLS-1996, CALLS-1999
-both kinds, or two	same source	OMITTED	run	CALLS-1992, CALLS-1998
-both kinds, or two	same source	OMITTED	compiled	CALLS-1992, CALLS-1998
-both kinds, or two	same source	OMITTED	java	CALLS-1992, CALLS-1998
-both kinds, or two	same source	OMITTED	check, lint	CALLS-1992, CALLS-1998, CALLS-1999
-both kinds, or two	same source	OMITTED	graph	CALLS-1992, CALLS-1998, CALLS-1999
-both kinds, or two	same source	PROTOTYPE REQUIRED, STRICT, SEVERE	run	CALLS-1992, CALLS-1990
-both kinds, or two	same source	PROTOTYPE REQUIRED, STRICT, SEVERE	compiled	CALLS-1992, CALLS-1990
-both kinds, or two	same source	PROTOTYPE REQUIRED, STRICT, SEVERE	java	CALLS-1992, CALLS-1990
-both kinds, or two	same source	PROTOTYPE REQUIRED, STRICT, SEVERE	check, lint	CALLS-1992, CALLS-1990, CALLS-1999
-both kinds, or two	same source	PROTOTYPE REQUIRED, STRICT, SEVERE	graph	CALLS-1992, CALLS-1990, CALLS-1999
-both kinds, or two	same source	CASE, NOCASE	run	CALLS-1992, CALLS-1986
-both kinds, or two	same source	CASE, NOCASE	compiled	CALLS-1992, CALLS-1986
-both kinds, or two	same source	CASE, NOCASE	java	CALLS-1992, CALLS-1986
-both kinds, or two	same source	CASE, NOCASE	check, lint	CALLS-1992, CALLS-1986, CALLS-1999
-both kinds, or two	same source	CASE, NOCASE	graph	CALLS-1992, CALLS-1986, CALLS-1999
-both kinds, or two	same source	level 11, --strict	run	CALLS-1992, CALLS-1997
-both kinds, or two	same source	level 11, --strict	compiled	CALLS-1992, CALLS-1997
-both kinds, or two	same source	level 11, --strict	java	CALLS-1992, CALLS-1997
-both kinds, or two	same source	level 11, --strict	check, lint	CALLS-1992, CALLS-1997, CALLS-1999
-both kinds, or two	same source	level 11, --strict	graph	CALLS-1992, CALLS-1997, CALLS-1999
-both kinds, or two	contained in the caller	fits	run	CALLS-1991
-both kinds, or two	contained in the caller	fits	compiled	CALLS-1991
-both kinds, or two	contained in the caller	fits	java	CALLS-1991
-both kinds, or two	contained in the caller	fits	check, lint	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	fits	graph	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	an argument too many	run	CALLS-1991
-both kinds, or two	contained in the caller	an argument too many	compiled	CALLS-1991
-both kinds, or two	contained in the caller	an argument too many	java	CALLS-1991
-both kinds, or two	contained in the caller	an argument too many	check, lint	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	an argument too many	graph	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	run	CALLS-1991
-both kinds, or two	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	compiled	CALLS-1991
-both kinds, or two	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1991
-both kinds, or two	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	run	CALLS-1991
-both kinds, or two	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	compiled	CALLS-1991
-both kinds, or two	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	java	CALLS-1991
-both kinds, or two	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	graph	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	writes these	run	CALLS-1991
-both kinds, or two	contained in the caller	writes these	compiled	CALLS-1991
-both kinds, or two	contained in the caller	writes these	java	CALLS-1991
-both kinds, or two	contained in the caller	writes these	check, lint	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	writes these	graph	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	the same with UCA037 accepted	run	CALLS-1991
-both kinds, or two	contained in the caller	the same with UCA037 accepted	compiled	CALLS-1991
-both kinds, or two	contained in the caller	the same with UCA037 accepted	java	CALLS-1991
-both kinds, or two	contained in the caller	the same with UCA037 accepted	check, lint	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	the same with UCA037 accepted	graph	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	item with the name	run	CALLS-1991
-both kinds, or two	contained in the caller	item with the name	compiled	CALLS-1991
-both kinds, or two	contained in the caller	item with the name	java	CALLS-1991
-both kinds, or two	contained in the caller	item with the name	check, lint	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	item with the name	graph	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	constant of level 78	run	CALLS-1991
-both kinds, or two	contained in the caller	constant of level 78	compiled	CALLS-1991
-both kinds, or two	contained in the caller	constant of level 78	java	CALLS-1991
-both kinds, or two	contained in the caller	constant of level 78	check, lint	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	constant of level 78	graph	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	length known only in the run, function, figurative constant	run	CALLS-1991
-both kinds, or two	contained in the caller	length known only in the run, function, figurative constant	compiled	CALLS-1991
-both kinds, or two	contained in the caller	length known only in the run, function, figurative constant	java	CALLS-1991
-both kinds, or two	contained in the caller	length known only in the run, function, figurative constant	check, lint	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	length known only in the run, function, figurative constant	graph	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	number for a number BY REFERENCE	run	CALLS-1991
-both kinds, or two	contained in the caller	number for a number BY REFERENCE	compiled	CALLS-1991
-both kinds, or two	contained in the caller	number for a number BY REFERENCE	java	CALLS-1991
-both kinds, or two	contained in the caller	number for a number BY REFERENCE	check, lint	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	number for a number BY REFERENCE	graph	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	OMITTED	run	CALLS-1991
-both kinds, or two	contained in the caller	OMITTED	compiled	CALLS-1991
-both kinds, or two	contained in the caller	OMITTED	java	CALLS-1991
-both kinds, or two	contained in the caller	OMITTED	check, lint	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	OMITTED	graph	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	PROTOTYPE REQUIRED, STRICT, SEVERE	run	CALLS-1991
-both kinds, or two	contained in the caller	PROTOTYPE REQUIRED, STRICT, SEVERE	compiled	CALLS-1991
-both kinds, or two	contained in the caller	PROTOTYPE REQUIRED, STRICT, SEVERE	java	CALLS-1991
-both kinds, or two	contained in the caller	PROTOTYPE REQUIRED, STRICT, SEVERE	check, lint	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	PROTOTYPE REQUIRED, STRICT, SEVERE	graph	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	CASE, NOCASE	run	CALLS-1991
-both kinds, or two	contained in the caller	CASE, NOCASE	compiled	CALLS-1991
-both kinds, or two	contained in the caller	CASE, NOCASE	java	CALLS-1991
-both kinds, or two	contained in the caller	CASE, NOCASE	check, lint	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	CASE, NOCASE	graph	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	level 11, --strict	run	CALLS-1991
-both kinds, or two	contained in the caller	level 11, --strict	compiled	CALLS-1991
-both kinds, or two	contained in the caller	level 11, --strict	java	CALLS-1991
-both kinds, or two	contained in the caller	level 11, --strict	check, lint	CALLS-1991, CALLS-1999
-both kinds, or two	contained in the caller	level 11, --strict	graph	CALLS-1991, CALLS-1999
+IS EXTERNAL	contained in the caller	a parameter of a class the rules do not name	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	a parameter of a class the rules do not name	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	a parameter of a class the rules do not name	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	a parameter of a class the rules do not name	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	a parameter of a class the rules do not name	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	a numeric parameter, described otherwise	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	a numeric parameter, described otherwise	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	a numeric parameter, described otherwise	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	a numeric parameter, described otherwise	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	a numeric parameter, described otherwise	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	DELIMITED in the prototype	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	DELIMITED in the prototype	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	DELIMITED in the prototype	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	DELIMITED in the prototype	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	DELIMITED in the prototype	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	ANY, REPEATED in the prototype	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	ANY, REPEATED in the prototype	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	ANY, REPEATED in the prototype	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	ANY, REPEATED in the prototype	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	ANY, REPEATED in the prototype	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	PROTOTYPE WARNING, INFO	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	PROTOTYPE WARNING, INFO	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	PROTOTYPE WARNING, INFO	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	PROTOTYPE WARNING, INFO	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	PROTOTYPE WARNING, INFO	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	not compared and taken in one CALL	run	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	not compared and taken in one CALL	compiled	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	not compared and taken in one CALL	java	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	not compared and taken in one CALL	check, lint	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+IS EXTERNAL	contained in the caller	not compared and taken in one CALL	graph	none: not changed: the tests of micro_focus_prototypes.rs, and the texts of a call prototype stay
+both kinds	second file	fits	run	CALLS-1992
+both kinds	second file	fits	compiled	CALLS-1992
+both kinds	second file	fits	java	CALLS-1992
+both kinds	second file	fits	check, lint	CALLS-1992, CALLS-2005, CALLS-1975
+both kinds	second file	fits	graph	CALLS-1992, CALLS-2005, CALLS-1975
+both kinds	second file	an argument too many	run	CALLS-1992, CALLS-1981
+both kinds	second file	an argument too many	compiled	CALLS-1992, CALLS-1981
+both kinds	second file	an argument too many	java	CALLS-1992, CALLS-1981
+both kinds	second file	an argument too many	check, lint	CALLS-1992, CALLS-1981, CALLS-2005, CALLS-1975
+both kinds	second file	an argument too many	graph	CALLS-1992, CALLS-1981, CALLS-2005, CALLS-1975
+both kinds	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	run	CALLS-1992, CALLS-1982
+both kinds	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	compiled	CALLS-1992, CALLS-1982
+both kinds	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1992, CALLS-1982
+both kinds	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1992, CALLS-1982, CALLS-2005, CALLS-1975
+both kinds	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1992, CALLS-1982, CALLS-2005, CALLS-1975
+both kinds	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	CALLS-1992, CALLS-1987
+both kinds	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	CALLS-1992, CALLS-1987
+both kinds	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	CALLS-1992, CALLS-1987
+both kinds	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1992, CALLS-1987, CALLS-2005, CALLS-1975
+both kinds	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	CALLS-1992, CALLS-1987, CALLS-2005, CALLS-1975
+both kinds	second file	writes these	run	CALLS-1992, CALLS-1988
+both kinds	second file	writes these	compiled	CALLS-1992, CALLS-1988
+both kinds	second file	writes these	java	CALLS-1992, CALLS-1988
+both kinds	second file	writes these	check, lint	CALLS-1992, CALLS-1988, CALLS-2005, CALLS-1975
+both kinds	second file	writes these	graph	CALLS-1992, CALLS-1988, CALLS-2005, CALLS-1975
+both kinds	second file	the same with UCA037 accepted	run	CALLS-1992, CALLS-1989
+both kinds	second file	the same with UCA037 accepted	compiled	CALLS-1992, CALLS-1989
+both kinds	second file	the same with UCA037 accepted	java	CALLS-1992, CALLS-1989
+both kinds	second file	the same with UCA037 accepted	check, lint	CALLS-1992, CALLS-1989, CALLS-2005, CALLS-1975
+both kinds	second file	the same with UCA037 accepted	graph	CALLS-1992, CALLS-1989, CALLS-2005, CALLS-1975
+both kinds	second file	item with the name	run	CALLS-1992, CALLS-1993
+both kinds	second file	item with the name	compiled	CALLS-1992, CALLS-1993
+both kinds	second file	item with the name	java	CALLS-1992, CALLS-1993
+both kinds	second file	item with the name	check, lint	CALLS-1992, CALLS-1993, CALLS-2005, CALLS-1975
+both kinds	second file	item with the name	graph	CALLS-1992, CALLS-1993, CALLS-2005, CALLS-1975
+both kinds	second file	constant of level 78	run	CALLS-1992, CALLS-1993
+both kinds	second file	constant of level 78	compiled	CALLS-1992, CALLS-1993
+both kinds	second file	constant of level 78	java	CALLS-1992, CALLS-1993
+both kinds	second file	constant of level 78	check, lint	CALLS-1992, CALLS-1993, CALLS-2005, CALLS-1975
+both kinds	second file	constant of level 78	graph	CALLS-1992, CALLS-1993, CALLS-2005, CALLS-1975
+both kinds	second file	length known only in the run, function, figurative constant	run	CALLS-1992, CALLS-1994
+both kinds	second file	length known only in the run, function, figurative constant	compiled	CALLS-1992, CALLS-1994
+both kinds	second file	length known only in the run, function, figurative constant	java	CALLS-1992, CALLS-1994
+both kinds	second file	length known only in the run, function, figurative constant	check, lint	CALLS-1992, CALLS-1994, CALLS-2005, CALLS-1975
+both kinds	second file	length known only in the run, function, figurative constant	graph	CALLS-1992, CALLS-1994, CALLS-2005, CALLS-1975
+both kinds	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	run	CALLS-1992, CALLS-1996
+both kinds	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	CALLS-1992, CALLS-1996
+both kinds	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	java	CALLS-1992, CALLS-1996
+both kinds	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	CALLS-1992, CALLS-1996, CALLS-2005, CALLS-1975
+both kinds	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	CALLS-1992, CALLS-1996, CALLS-2005, CALLS-1975
+both kinds	second file	OMITTED	run	CALLS-1992, CALLS-1998
+both kinds	second file	OMITTED	compiled	CALLS-1992, CALLS-1998
+both kinds	second file	OMITTED	java	CALLS-1992, CALLS-1998
+both kinds	second file	OMITTED	check, lint	CALLS-1992, CALLS-1998, CALLS-2005, CALLS-1975
+both kinds	second file	OMITTED	graph	CALLS-1992, CALLS-1998, CALLS-2005, CALLS-1975
+both kinds	second file	PROTOTYPE REQUIRED, STRICT, SEVERE	run	CALLS-1992, CALLS-1990
+both kinds	second file	PROTOTYPE REQUIRED, STRICT, SEVERE	compiled	CALLS-1992, CALLS-1990
+both kinds	second file	PROTOTYPE REQUIRED, STRICT, SEVERE	java	CALLS-1992, CALLS-1990
+both kinds	second file	PROTOTYPE REQUIRED, STRICT, SEVERE	check, lint	CALLS-1992, CALLS-1990, CALLS-2005, CALLS-1975
+both kinds	second file	PROTOTYPE REQUIRED, STRICT, SEVERE	graph	CALLS-1992, CALLS-1990, CALLS-2005, CALLS-1975
+both kinds	second file	CASE, NOCASE	run	CALLS-1992, CALLS-1986
+both kinds	second file	CASE, NOCASE	compiled	CALLS-1992, CALLS-1986
+both kinds	second file	CASE, NOCASE	java	CALLS-1992, CALLS-1986
+both kinds	second file	CASE, NOCASE	check, lint	CALLS-1992, CALLS-1986, CALLS-2005, CALLS-1975
+both kinds	second file	CASE, NOCASE	graph	CALLS-1992, CALLS-1986, CALLS-2005, CALLS-1975
+both kinds	second file	level 11, --strict	run	CALLS-1992, CALLS-1997
+both kinds	second file	level 11, --strict	compiled	CALLS-1992, CALLS-1997
+both kinds	second file	level 11, --strict	java	CALLS-1992, CALLS-1997
+both kinds	second file	level 11, --strict	check, lint	CALLS-1992, CALLS-1997, CALLS-2005, CALLS-1975
+both kinds	second file	level 11, --strict	graph	CALLS-1992, CALLS-1997, CALLS-2005, CALLS-1975
+both kinds	second file	a parameter of a class the rules do not name	run	CALLS-1992, CALLS-2000
+both kinds	second file	a parameter of a class the rules do not name	compiled	CALLS-1992, CALLS-2000
+both kinds	second file	a parameter of a class the rules do not name	java	CALLS-1992, CALLS-2000
+both kinds	second file	a parameter of a class the rules do not name	check, lint	CALLS-1992, CALLS-2000, CALLS-2005, CALLS-1975
+both kinds	second file	a parameter of a class the rules do not name	graph	CALLS-1992, CALLS-2000, CALLS-2005, CALLS-1975
+both kinds	second file	a numeric parameter, described otherwise	run	CALLS-1992, CALLS-2001
+both kinds	second file	a numeric parameter, described otherwise	compiled	CALLS-1992, CALLS-2001
+both kinds	second file	a numeric parameter, described otherwise	java	CALLS-1992, CALLS-2001
+both kinds	second file	a numeric parameter, described otherwise	check, lint	CALLS-1992, CALLS-2001, CALLS-2005, CALLS-1975
+both kinds	second file	a numeric parameter, described otherwise	graph	CALLS-1992, CALLS-2001, CALLS-2005, CALLS-1975
+both kinds	second file	DELIMITED in the prototype	run	CALLS-1992, CALLS-2002
+both kinds	second file	DELIMITED in the prototype	compiled	CALLS-1992, CALLS-2002
+both kinds	second file	DELIMITED in the prototype	java	CALLS-1992, CALLS-2002
+both kinds	second file	DELIMITED in the prototype	check, lint	CALLS-1992, CALLS-2002, CALLS-2005, CALLS-1975
+both kinds	second file	DELIMITED in the prototype	graph	CALLS-1992, CALLS-2002, CALLS-2005, CALLS-1975
+both kinds	second file	ANY, REPEATED in the prototype	run	CALLS-1992, CALLS-1974
+both kinds	second file	ANY, REPEATED in the prototype	compiled	CALLS-1992, CALLS-1974
+both kinds	second file	ANY, REPEATED in the prototype	java	CALLS-1992, CALLS-1974
+both kinds	second file	ANY, REPEATED in the prototype	check, lint	CALLS-1992, CALLS-1974, CALLS-2005, CALLS-1975
+both kinds	second file	ANY, REPEATED in the prototype	graph	CALLS-1992, CALLS-1974, CALLS-2005, CALLS-1975
+both kinds	second file	PROTOTYPE WARNING, INFO	run	CALLS-1992, CALLS-2004
+both kinds	second file	PROTOTYPE WARNING, INFO	compiled	CALLS-1992, CALLS-2004
+both kinds	second file	PROTOTYPE WARNING, INFO	java	CALLS-1992, CALLS-2004
+both kinds	second file	PROTOTYPE WARNING, INFO	check, lint	CALLS-1992, CALLS-2004, CALLS-2005, CALLS-1975
+both kinds	second file	PROTOTYPE WARNING, INFO	graph	CALLS-1992, CALLS-2004, CALLS-2005, CALLS-1975
+both kinds	second file	not compared and taken in one CALL	run	CALLS-1992, CALLS-2006
+both kinds	second file	not compared and taken in one CALL	compiled	CALLS-1992, CALLS-2006
+both kinds	second file	not compared and taken in one CALL	java	CALLS-1992, CALLS-2006
+both kinds	second file	not compared and taken in one CALL	check, lint	CALLS-1992, CALLS-2006, CALLS-2005, CALLS-1975
+both kinds	second file	not compared and taken in one CALL	graph	CALLS-1992, CALLS-2006, CALLS-2005, CALLS-1975
+both kinds	same source	fits	run	CALLS-1992
+both kinds	same source	fits	compiled	CALLS-1992
+both kinds	same source	fits	java	CALLS-1992
+both kinds	same source	fits	check, lint	CALLS-1992, CALLS-2005, CALLS-1975
+both kinds	same source	fits	graph	CALLS-1992, CALLS-2005, CALLS-1975
+both kinds	same source	an argument too many	run	CALLS-1992, CALLS-1981
+both kinds	same source	an argument too many	compiled	CALLS-1992, CALLS-1981
+both kinds	same source	an argument too many	java	CALLS-1992, CALLS-1981
+both kinds	same source	an argument too many	check, lint	CALLS-1992, CALLS-1981, CALLS-2005, CALLS-1975
+both kinds	same source	an argument too many	graph	CALLS-1992, CALLS-1981, CALLS-2005, CALLS-1975
+both kinds	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	run	CALLS-1992, CALLS-1982
+both kinds	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	compiled	CALLS-1992, CALLS-1982
+both kinds	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1992, CALLS-1982
+both kinds	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1992, CALLS-1982, CALLS-2005, CALLS-1975
+both kinds	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1992, CALLS-1982, CALLS-2005, CALLS-1975
+both kinds	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	CALLS-1992, CALLS-1987
+both kinds	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	CALLS-1992, CALLS-1987
+both kinds	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	CALLS-1992, CALLS-1987
+both kinds	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1992, CALLS-1987, CALLS-2005, CALLS-1975
+both kinds	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	CALLS-1992, CALLS-1987, CALLS-2005, CALLS-1975
+both kinds	same source	writes these	run	CALLS-1992, CALLS-1988
+both kinds	same source	writes these	compiled	CALLS-1992, CALLS-1988
+both kinds	same source	writes these	java	CALLS-1992, CALLS-1988
+both kinds	same source	writes these	check, lint	CALLS-1992, CALLS-1988, CALLS-2005, CALLS-1975
+both kinds	same source	writes these	graph	CALLS-1992, CALLS-1988, CALLS-2005, CALLS-1975
+both kinds	same source	the same with UCA037 accepted	run	CALLS-1992, CALLS-1989
+both kinds	same source	the same with UCA037 accepted	compiled	CALLS-1992, CALLS-1989
+both kinds	same source	the same with UCA037 accepted	java	CALLS-1992, CALLS-1989
+both kinds	same source	the same with UCA037 accepted	check, lint	CALLS-1992, CALLS-1989, CALLS-2005, CALLS-1975
+both kinds	same source	the same with UCA037 accepted	graph	CALLS-1992, CALLS-1989, CALLS-2005, CALLS-1975
+both kinds	same source	item with the name	run	CALLS-1992, CALLS-1993
+both kinds	same source	item with the name	compiled	CALLS-1992, CALLS-1993
+both kinds	same source	item with the name	java	CALLS-1992, CALLS-1993
+both kinds	same source	item with the name	check, lint	CALLS-1992, CALLS-1993, CALLS-2005, CALLS-1975
+both kinds	same source	item with the name	graph	CALLS-1992, CALLS-1993, CALLS-2005, CALLS-1975
+both kinds	same source	constant of level 78	run	CALLS-1992, CALLS-1993
+both kinds	same source	constant of level 78	compiled	CALLS-1992, CALLS-1993
+both kinds	same source	constant of level 78	java	CALLS-1992, CALLS-1993
+both kinds	same source	constant of level 78	check, lint	CALLS-1992, CALLS-1993, CALLS-2005, CALLS-1975
+both kinds	same source	constant of level 78	graph	CALLS-1992, CALLS-1993, CALLS-2005, CALLS-1975
+both kinds	same source	length known only in the run, function, figurative constant	run	CALLS-1992, CALLS-1994
+both kinds	same source	length known only in the run, function, figurative constant	compiled	CALLS-1992, CALLS-1994
+both kinds	same source	length known only in the run, function, figurative constant	java	CALLS-1992, CALLS-1994
+both kinds	same source	length known only in the run, function, figurative constant	check, lint	CALLS-1992, CALLS-1994, CALLS-2005, CALLS-1975
+both kinds	same source	length known only in the run, function, figurative constant	graph	CALLS-1992, CALLS-1994, CALLS-2005, CALLS-1975
+both kinds	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	run	CALLS-1992, CALLS-1996
+both kinds	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	CALLS-1992, CALLS-1996
+both kinds	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	java	CALLS-1992, CALLS-1996
+both kinds	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	CALLS-1992, CALLS-1996, CALLS-2005, CALLS-1975
+both kinds	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	CALLS-1992, CALLS-1996, CALLS-2005, CALLS-1975
+both kinds	same source	OMITTED	run	CALLS-1992, CALLS-1998
+both kinds	same source	OMITTED	compiled	CALLS-1992, CALLS-1998
+both kinds	same source	OMITTED	java	CALLS-1992, CALLS-1998
+both kinds	same source	OMITTED	check, lint	CALLS-1992, CALLS-1998, CALLS-2005, CALLS-1975
+both kinds	same source	OMITTED	graph	CALLS-1992, CALLS-1998, CALLS-2005, CALLS-1975
+both kinds	same source	PROTOTYPE REQUIRED, STRICT, SEVERE	run	CALLS-1992, CALLS-1990
+both kinds	same source	PROTOTYPE REQUIRED, STRICT, SEVERE	compiled	CALLS-1992, CALLS-1990
+both kinds	same source	PROTOTYPE REQUIRED, STRICT, SEVERE	java	CALLS-1992, CALLS-1990
+both kinds	same source	PROTOTYPE REQUIRED, STRICT, SEVERE	check, lint	CALLS-1992, CALLS-1990, CALLS-2005, CALLS-1975
+both kinds	same source	PROTOTYPE REQUIRED, STRICT, SEVERE	graph	CALLS-1992, CALLS-1990, CALLS-2005, CALLS-1975
+both kinds	same source	CASE, NOCASE	run	CALLS-1992, CALLS-1986
+both kinds	same source	CASE, NOCASE	compiled	CALLS-1992, CALLS-1986
+both kinds	same source	CASE, NOCASE	java	CALLS-1992, CALLS-1986
+both kinds	same source	CASE, NOCASE	check, lint	CALLS-1992, CALLS-1986, CALLS-2005, CALLS-1975
+both kinds	same source	CASE, NOCASE	graph	CALLS-1992, CALLS-1986, CALLS-2005, CALLS-1975
+both kinds	same source	level 11, --strict	run	CALLS-1992, CALLS-1997
+both kinds	same source	level 11, --strict	compiled	CALLS-1992, CALLS-1997
+both kinds	same source	level 11, --strict	java	CALLS-1992, CALLS-1997
+both kinds	same source	level 11, --strict	check, lint	CALLS-1992, CALLS-1997, CALLS-2005, CALLS-1975
+both kinds	same source	level 11, --strict	graph	CALLS-1992, CALLS-1997, CALLS-2005, CALLS-1975
+both kinds	same source	a parameter of a class the rules do not name	run	CALLS-1992, CALLS-2000
+both kinds	same source	a parameter of a class the rules do not name	compiled	CALLS-1992, CALLS-2000
+both kinds	same source	a parameter of a class the rules do not name	java	CALLS-1992, CALLS-2000
+both kinds	same source	a parameter of a class the rules do not name	check, lint	CALLS-1992, CALLS-2000, CALLS-2005, CALLS-1975
+both kinds	same source	a parameter of a class the rules do not name	graph	CALLS-1992, CALLS-2000, CALLS-2005, CALLS-1975
+both kinds	same source	a numeric parameter, described otherwise	run	CALLS-1992, CALLS-2001
+both kinds	same source	a numeric parameter, described otherwise	compiled	CALLS-1992, CALLS-2001
+both kinds	same source	a numeric parameter, described otherwise	java	CALLS-1992, CALLS-2001
+both kinds	same source	a numeric parameter, described otherwise	check, lint	CALLS-1992, CALLS-2001, CALLS-2005, CALLS-1975
+both kinds	same source	a numeric parameter, described otherwise	graph	CALLS-1992, CALLS-2001, CALLS-2005, CALLS-1975
+both kinds	same source	DELIMITED in the prototype	run	CALLS-1992, CALLS-2002
+both kinds	same source	DELIMITED in the prototype	compiled	CALLS-1992, CALLS-2002
+both kinds	same source	DELIMITED in the prototype	java	CALLS-1992, CALLS-2002
+both kinds	same source	DELIMITED in the prototype	check, lint	CALLS-1992, CALLS-2002, CALLS-2005, CALLS-1975
+both kinds	same source	DELIMITED in the prototype	graph	CALLS-1992, CALLS-2002, CALLS-2005, CALLS-1975
+both kinds	same source	ANY, REPEATED in the prototype	run	CALLS-1992, CALLS-1974
+both kinds	same source	ANY, REPEATED in the prototype	compiled	CALLS-1992, CALLS-1974
+both kinds	same source	ANY, REPEATED in the prototype	java	CALLS-1992, CALLS-1974
+both kinds	same source	ANY, REPEATED in the prototype	check, lint	CALLS-1992, CALLS-1974, CALLS-2005, CALLS-1975
+both kinds	same source	ANY, REPEATED in the prototype	graph	CALLS-1992, CALLS-1974, CALLS-2005, CALLS-1975
+both kinds	same source	PROTOTYPE WARNING, INFO	run	CALLS-1992, CALLS-2004
+both kinds	same source	PROTOTYPE WARNING, INFO	compiled	CALLS-1992, CALLS-2004
+both kinds	same source	PROTOTYPE WARNING, INFO	java	CALLS-1992, CALLS-2004
+both kinds	same source	PROTOTYPE WARNING, INFO	check, lint	CALLS-1992, CALLS-2004, CALLS-2005, CALLS-1975
+both kinds	same source	PROTOTYPE WARNING, INFO	graph	CALLS-1992, CALLS-2004, CALLS-2005, CALLS-1975
+both kinds	same source	not compared and taken in one CALL	run	CALLS-1992, CALLS-2006
+both kinds	same source	not compared and taken in one CALL	compiled	CALLS-1992, CALLS-2006
+both kinds	same source	not compared and taken in one CALL	java	CALLS-1992, CALLS-2006
+both kinds	same source	not compared and taken in one CALL	check, lint	CALLS-1992, CALLS-2006, CALLS-2005, CALLS-1975
+both kinds	same source	not compared and taken in one CALL	graph	CALLS-1992, CALLS-2006, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	fits	run	CALLS-1991
+both kinds	contained in the caller	fits	compiled	CALLS-1991
+both kinds	contained in the caller	fits	java	CALLS-1991
+both kinds	contained in the caller	fits	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	fits	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	an argument too many	run	CALLS-1991
+both kinds	contained in the caller	an argument too many	compiled	CALLS-1991
+both kinds	contained in the caller	an argument too many	java	CALLS-1991
+both kinds	contained in the caller	an argument too many	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	an argument too many	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	run	CALLS-1991
+both kinds	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	compiled	CALLS-1991
+both kinds	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1991
+both kinds	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	CALLS-1991
+both kinds	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	CALLS-1991
+both kinds	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	CALLS-1991
+both kinds	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	writes these	run	CALLS-1991
+both kinds	contained in the caller	writes these	compiled	CALLS-1991
+both kinds	contained in the caller	writes these	java	CALLS-1991
+both kinds	contained in the caller	writes these	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	writes these	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	the same with UCA037 accepted	run	CALLS-1991
+both kinds	contained in the caller	the same with UCA037 accepted	compiled	CALLS-1991
+both kinds	contained in the caller	the same with UCA037 accepted	java	CALLS-1991
+both kinds	contained in the caller	the same with UCA037 accepted	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	the same with UCA037 accepted	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	item with the name	run	CALLS-1991
+both kinds	contained in the caller	item with the name	compiled	CALLS-1991
+both kinds	contained in the caller	item with the name	java	CALLS-1991
+both kinds	contained in the caller	item with the name	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	item with the name	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	constant of level 78	run	CALLS-1991
+both kinds	contained in the caller	constant of level 78	compiled	CALLS-1991
+both kinds	contained in the caller	constant of level 78	java	CALLS-1991
+both kinds	contained in the caller	constant of level 78	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	constant of level 78	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	length known only in the run, function, figurative constant	run	CALLS-1991
+both kinds	contained in the caller	length known only in the run, function, figurative constant	compiled	CALLS-1991
+both kinds	contained in the caller	length known only in the run, function, figurative constant	java	CALLS-1991
+both kinds	contained in the caller	length known only in the run, function, figurative constant	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	length known only in the run, function, figurative constant	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	run	CALLS-1991
+both kinds	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	CALLS-1991
+both kinds	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	java	CALLS-1991
+both kinds	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	OMITTED	run	CALLS-1991
+both kinds	contained in the caller	OMITTED	compiled	CALLS-1991
+both kinds	contained in the caller	OMITTED	java	CALLS-1991
+both kinds	contained in the caller	OMITTED	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	OMITTED	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	PROTOTYPE REQUIRED, STRICT, SEVERE	run	CALLS-1991
+both kinds	contained in the caller	PROTOTYPE REQUIRED, STRICT, SEVERE	compiled	CALLS-1991
+both kinds	contained in the caller	PROTOTYPE REQUIRED, STRICT, SEVERE	java	CALLS-1991
+both kinds	contained in the caller	PROTOTYPE REQUIRED, STRICT, SEVERE	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	PROTOTYPE REQUIRED, STRICT, SEVERE	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	CASE, NOCASE	run	CALLS-1991
+both kinds	contained in the caller	CASE, NOCASE	compiled	CALLS-1991
+both kinds	contained in the caller	CASE, NOCASE	java	CALLS-1991
+both kinds	contained in the caller	CASE, NOCASE	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	CASE, NOCASE	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	level 11, --strict	run	CALLS-1991
+both kinds	contained in the caller	level 11, --strict	compiled	CALLS-1991
+both kinds	contained in the caller	level 11, --strict	java	CALLS-1991
+both kinds	contained in the caller	level 11, --strict	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	level 11, --strict	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	a parameter of a class the rules do not name	run	CALLS-1991
+both kinds	contained in the caller	a parameter of a class the rules do not name	compiled	CALLS-1991
+both kinds	contained in the caller	a parameter of a class the rules do not name	java	CALLS-1991
+both kinds	contained in the caller	a parameter of a class the rules do not name	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	a parameter of a class the rules do not name	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	a numeric parameter, described otherwise	run	CALLS-1991
+both kinds	contained in the caller	a numeric parameter, described otherwise	compiled	CALLS-1991
+both kinds	contained in the caller	a numeric parameter, described otherwise	java	CALLS-1991
+both kinds	contained in the caller	a numeric parameter, described otherwise	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	a numeric parameter, described otherwise	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	DELIMITED in the prototype	run	CALLS-1991
+both kinds	contained in the caller	DELIMITED in the prototype	compiled	CALLS-1991
+both kinds	contained in the caller	DELIMITED in the prototype	java	CALLS-1991
+both kinds	contained in the caller	DELIMITED in the prototype	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	DELIMITED in the prototype	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	ANY, REPEATED in the prototype	run	CALLS-1991
+both kinds	contained in the caller	ANY, REPEATED in the prototype	compiled	CALLS-1991
+both kinds	contained in the caller	ANY, REPEATED in the prototype	java	CALLS-1991
+both kinds	contained in the caller	ANY, REPEATED in the prototype	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	ANY, REPEATED in the prototype	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	PROTOTYPE WARNING, INFO	run	CALLS-1991
+both kinds	contained in the caller	PROTOTYPE WARNING, INFO	compiled	CALLS-1991
+both kinds	contained in the caller	PROTOTYPE WARNING, INFO	java	CALLS-1991
+both kinds	contained in the caller	PROTOTYPE WARNING, INFO	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	PROTOTYPE WARNING, INFO	graph	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	not compared and taken in one CALL	run	CALLS-1991
+both kinds	contained in the caller	not compared and taken in one CALL	compiled	CALLS-1991
+both kinds	contained in the caller	not compared and taken in one CALL	java	CALLS-1991
+both kinds	contained in the caller	not compared and taken in one CALL	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+both kinds	contained in the caller	not compared and taken in one CALL	graph	CALLS-1991, CALLS-2005, CALLS-1975
+two program prototypes	second file	fits	run	CALLS-2003
+two program prototypes	second file	fits	compiled	CALLS-2003
+two program prototypes	second file	fits	java	CALLS-2003
+two program prototypes	second file	fits	check, lint	CALLS-2003, CALLS-1999
+two program prototypes	second file	fits	graph	CALLS-2003, CALLS-1999
+two program prototypes	second file	an argument too many	run	CALLS-2003, CALLS-1981
+two program prototypes	second file	an argument too many	compiled	CALLS-2003, CALLS-1981
+two program prototypes	second file	an argument too many	java	CALLS-2003, CALLS-1981
+two program prototypes	second file	an argument too many	check, lint	CALLS-2003, CALLS-1981, CALLS-1999
+two program prototypes	second file	an argument too many	graph	CALLS-2003, CALLS-1981, CALLS-1999
+two program prototypes	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	run	CALLS-2003, CALLS-1982
+two program prototypes	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	compiled	CALLS-2003, CALLS-1982
+two program prototypes	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-2003, CALLS-1982
+two program prototypes	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-2003, CALLS-1982, CALLS-1999
+two program prototypes	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-2003, CALLS-1982, CALLS-1999
+two program prototypes	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	CALLS-2003, CALLS-1987
+two program prototypes	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	CALLS-2003, CALLS-1987
+two program prototypes	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	CALLS-2003, CALLS-1987
+two program prototypes	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	CALLS-2003, CALLS-1987, CALLS-1999
+two program prototypes	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	CALLS-2003, CALLS-1987, CALLS-1999
+two program prototypes	second file	writes these	run	CALLS-2003, CALLS-1988
+two program prototypes	second file	writes these	compiled	CALLS-2003, CALLS-1988
+two program prototypes	second file	writes these	java	CALLS-2003, CALLS-1988
+two program prototypes	second file	writes these	check, lint	CALLS-2003, CALLS-1988, CALLS-1999
+two program prototypes	second file	writes these	graph	CALLS-2003, CALLS-1988, CALLS-1999
+two program prototypes	second file	the same with UCA037 accepted	run	CALLS-2003, CALLS-1989
+two program prototypes	second file	the same with UCA037 accepted	compiled	CALLS-2003, CALLS-1989
+two program prototypes	second file	the same with UCA037 accepted	java	CALLS-2003, CALLS-1989
+two program prototypes	second file	the same with UCA037 accepted	check, lint	CALLS-2003, CALLS-1989, CALLS-1999
+two program prototypes	second file	the same with UCA037 accepted	graph	CALLS-2003, CALLS-1989, CALLS-1999
+two program prototypes	second file	item with the name	run	CALLS-2003, CALLS-1993
+two program prototypes	second file	item with the name	compiled	CALLS-2003, CALLS-1993
+two program prototypes	second file	item with the name	java	CALLS-2003, CALLS-1993
+two program prototypes	second file	item with the name	check, lint	CALLS-2003, CALLS-1993, CALLS-1999
+two program prototypes	second file	item with the name	graph	CALLS-2003, CALLS-1993, CALLS-1999
+two program prototypes	second file	constant of level 78	run	CALLS-2003, CALLS-1993
+two program prototypes	second file	constant of level 78	compiled	CALLS-2003, CALLS-1993
+two program prototypes	second file	constant of level 78	java	CALLS-2003, CALLS-1993
+two program prototypes	second file	constant of level 78	check, lint	CALLS-2003, CALLS-1993, CALLS-1999
+two program prototypes	second file	constant of level 78	graph	CALLS-2003, CALLS-1993, CALLS-1999
+two program prototypes	second file	length known only in the run, function, figurative constant	run	CALLS-2003, CALLS-1994
+two program prototypes	second file	length known only in the run, function, figurative constant	compiled	CALLS-2003, CALLS-1994
+two program prototypes	second file	length known only in the run, function, figurative constant	java	CALLS-2003, CALLS-1994
+two program prototypes	second file	length known only in the run, function, figurative constant	check, lint	CALLS-2003, CALLS-1994, CALLS-2005, CALLS-1975
+two program prototypes	second file	length known only in the run, function, figurative constant	graph	CALLS-2003, CALLS-1994, CALLS-2005, CALLS-1975
+two program prototypes	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	run	CALLS-2003, CALLS-1996
+two program prototypes	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	CALLS-2003, CALLS-1996
+two program prototypes	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	java	CALLS-2003, CALLS-1996
+two program prototypes	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	CALLS-2003, CALLS-1996, CALLS-2005, CALLS-1975
+two program prototypes	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	CALLS-2003, CALLS-1996, CALLS-2005, CALLS-1975
+two program prototypes	second file	OMITTED	run	CALLS-2003, CALLS-1998
+two program prototypes	second file	OMITTED	compiled	CALLS-2003, CALLS-1998
+two program prototypes	second file	OMITTED	java	CALLS-2003, CALLS-1998
+two program prototypes	second file	OMITTED	check, lint	CALLS-2003, CALLS-1998, CALLS-1999
+two program prototypes	second file	OMITTED	graph	CALLS-2003, CALLS-1998, CALLS-1999
+two program prototypes	second file	PROTOTYPE REQUIRED, STRICT, SEVERE	run	CALLS-2003, CALLS-1990
+two program prototypes	second file	PROTOTYPE REQUIRED, STRICT, SEVERE	compiled	CALLS-2003, CALLS-1990
+two program prototypes	second file	PROTOTYPE REQUIRED, STRICT, SEVERE	java	CALLS-2003, CALLS-1990
+two program prototypes	second file	PROTOTYPE REQUIRED, STRICT, SEVERE	check, lint	CALLS-2003, CALLS-1990, CALLS-1999
+two program prototypes	second file	PROTOTYPE REQUIRED, STRICT, SEVERE	graph	CALLS-2003, CALLS-1990, CALLS-1999
+two program prototypes	second file	CASE, NOCASE	run	CALLS-2003, CALLS-1986
+two program prototypes	second file	CASE, NOCASE	compiled	CALLS-2003, CALLS-1986
+two program prototypes	second file	CASE, NOCASE	java	CALLS-2003, CALLS-1986
+two program prototypes	second file	CASE, NOCASE	check, lint	CALLS-2003, CALLS-1986, CALLS-1999
+two program prototypes	second file	CASE, NOCASE	graph	CALLS-2003, CALLS-1986, CALLS-1999
+two program prototypes	second file	level 11, --strict	run	CALLS-2003, CALLS-1997
+two program prototypes	second file	level 11, --strict	compiled	CALLS-2003, CALLS-1997
+two program prototypes	second file	level 11, --strict	java	CALLS-2003, CALLS-1997
+two program prototypes	second file	level 11, --strict	check, lint	CALLS-2003, CALLS-1997, CALLS-1999
+two program prototypes	second file	level 11, --strict	graph	CALLS-2003, CALLS-1997, CALLS-1999
+two program prototypes	second file	a parameter of a class the rules do not name	run	CALLS-2003, CALLS-2000
+two program prototypes	second file	a parameter of a class the rules do not name	compiled	CALLS-2003, CALLS-2000
+two program prototypes	second file	a parameter of a class the rules do not name	java	CALLS-2003, CALLS-2000
+two program prototypes	second file	a parameter of a class the rules do not name	check, lint	CALLS-2003, CALLS-2000, CALLS-1999
+two program prototypes	second file	a parameter of a class the rules do not name	graph	CALLS-2003, CALLS-2000, CALLS-1999
+two program prototypes	second file	a numeric parameter, described otherwise	run	CALLS-2003, CALLS-2001
+two program prototypes	second file	a numeric parameter, described otherwise	compiled	CALLS-2003, CALLS-2001
+two program prototypes	second file	a numeric parameter, described otherwise	java	CALLS-2003, CALLS-2001
+two program prototypes	second file	a numeric parameter, described otherwise	check, lint	CALLS-2003, CALLS-2001, CALLS-1999
+two program prototypes	second file	a numeric parameter, described otherwise	graph	CALLS-2003, CALLS-2001, CALLS-1999
+two program prototypes	second file	DELIMITED in the prototype	run	CALLS-2003, CALLS-2002
+two program prototypes	second file	DELIMITED in the prototype	compiled	CALLS-2003, CALLS-2002
+two program prototypes	second file	DELIMITED in the prototype	java	CALLS-2003, CALLS-2002
+two program prototypes	second file	DELIMITED in the prototype	check, lint	CALLS-2003, CALLS-2002, CALLS-1999
+two program prototypes	second file	DELIMITED in the prototype	graph	CALLS-2003, CALLS-2002, CALLS-1999
+two program prototypes	second file	ANY, REPEATED in the prototype	run	CALLS-2003, CALLS-1974
+two program prototypes	second file	ANY, REPEATED in the prototype	compiled	CALLS-2003, CALLS-1974
+two program prototypes	second file	ANY, REPEATED in the prototype	java	CALLS-2003, CALLS-1974
+two program prototypes	second file	ANY, REPEATED in the prototype	check, lint	CALLS-2003, CALLS-1974, CALLS-1999
+two program prototypes	second file	ANY, REPEATED in the prototype	graph	CALLS-2003, CALLS-1974, CALLS-1999
+two program prototypes	second file	PROTOTYPE WARNING, INFO	run	CALLS-2003, CALLS-2004
+two program prototypes	second file	PROTOTYPE WARNING, INFO	compiled	CALLS-2003, CALLS-2004
+two program prototypes	second file	PROTOTYPE WARNING, INFO	java	CALLS-2003, CALLS-2004
+two program prototypes	second file	PROTOTYPE WARNING, INFO	check, lint	CALLS-2003, CALLS-2004, CALLS-2005, CALLS-1975
+two program prototypes	second file	PROTOTYPE WARNING, INFO	graph	CALLS-2003, CALLS-2004, CALLS-2005, CALLS-1975
+two program prototypes	second file	not compared and taken in one CALL	run	CALLS-2003, CALLS-2006
+two program prototypes	second file	not compared and taken in one CALL	compiled	CALLS-2003, CALLS-2006
+two program prototypes	second file	not compared and taken in one CALL	java	CALLS-2003, CALLS-2006
+two program prototypes	second file	not compared and taken in one CALL	check, lint	CALLS-2003, CALLS-2006, CALLS-1999
+two program prototypes	second file	not compared and taken in one CALL	graph	CALLS-2003, CALLS-2006, CALLS-1999
+two program prototypes	same source	fits	run	CALLS-2003
+two program prototypes	same source	fits	compiled	CALLS-2003
+two program prototypes	same source	fits	java	CALLS-2003
+two program prototypes	same source	fits	check, lint	CALLS-2003, CALLS-1999
+two program prototypes	same source	fits	graph	CALLS-2003, CALLS-1999
+two program prototypes	same source	an argument too many	run	CALLS-2003, CALLS-1981
+two program prototypes	same source	an argument too many	compiled	CALLS-2003, CALLS-1981
+two program prototypes	same source	an argument too many	java	CALLS-2003, CALLS-1981
+two program prototypes	same source	an argument too many	check, lint	CALLS-2003, CALLS-1981, CALLS-1999
+two program prototypes	same source	an argument too many	graph	CALLS-2003, CALLS-1981, CALLS-1999
+two program prototypes	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	run	CALLS-2003, CALLS-1982
+two program prototypes	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	compiled	CALLS-2003, CALLS-1982
+two program prototypes	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-2003, CALLS-1982
+two program prototypes	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-2003, CALLS-1982, CALLS-1999
+two program prototypes	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-2003, CALLS-1982, CALLS-1999
+two program prototypes	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	CALLS-2003, CALLS-1987
+two program prototypes	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	CALLS-2003, CALLS-1987
+two program prototypes	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	CALLS-2003, CALLS-1987
+two program prototypes	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	CALLS-2003, CALLS-1987, CALLS-1999
+two program prototypes	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	CALLS-2003, CALLS-1987, CALLS-1999
+two program prototypes	same source	writes these	run	CALLS-2003, CALLS-1988
+two program prototypes	same source	writes these	compiled	CALLS-2003, CALLS-1988
+two program prototypes	same source	writes these	java	CALLS-2003, CALLS-1988
+two program prototypes	same source	writes these	check, lint	CALLS-2003, CALLS-1988, CALLS-1999
+two program prototypes	same source	writes these	graph	CALLS-2003, CALLS-1988, CALLS-1999
+two program prototypes	same source	the same with UCA037 accepted	run	CALLS-2003, CALLS-1989
+two program prototypes	same source	the same with UCA037 accepted	compiled	CALLS-2003, CALLS-1989
+two program prototypes	same source	the same with UCA037 accepted	java	CALLS-2003, CALLS-1989
+two program prototypes	same source	the same with UCA037 accepted	check, lint	CALLS-2003, CALLS-1989, CALLS-1999
+two program prototypes	same source	the same with UCA037 accepted	graph	CALLS-2003, CALLS-1989, CALLS-1999
+two program prototypes	same source	item with the name	run	CALLS-2003, CALLS-1993
+two program prototypes	same source	item with the name	compiled	CALLS-2003, CALLS-1993
+two program prototypes	same source	item with the name	java	CALLS-2003, CALLS-1993
+two program prototypes	same source	item with the name	check, lint	CALLS-2003, CALLS-1993, CALLS-1999
+two program prototypes	same source	item with the name	graph	CALLS-2003, CALLS-1993, CALLS-1999
+two program prototypes	same source	constant of level 78	run	CALLS-2003, CALLS-1993
+two program prototypes	same source	constant of level 78	compiled	CALLS-2003, CALLS-1993
+two program prototypes	same source	constant of level 78	java	CALLS-2003, CALLS-1993
+two program prototypes	same source	constant of level 78	check, lint	CALLS-2003, CALLS-1993, CALLS-1999
+two program prototypes	same source	constant of level 78	graph	CALLS-2003, CALLS-1993, CALLS-1999
+two program prototypes	same source	length known only in the run, function, figurative constant	run	CALLS-2003, CALLS-1994
+two program prototypes	same source	length known only in the run, function, figurative constant	compiled	CALLS-2003, CALLS-1994
+two program prototypes	same source	length known only in the run, function, figurative constant	java	CALLS-2003, CALLS-1994
+two program prototypes	same source	length known only in the run, function, figurative constant	check, lint	CALLS-2003, CALLS-1994, CALLS-2005, CALLS-1975
+two program prototypes	same source	length known only in the run, function, figurative constant	graph	CALLS-2003, CALLS-1994, CALLS-2005, CALLS-1975
+two program prototypes	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	run	CALLS-2003, CALLS-1996
+two program prototypes	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	CALLS-2003, CALLS-1996
+two program prototypes	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	java	CALLS-2003, CALLS-1996
+two program prototypes	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	CALLS-2003, CALLS-1996, CALLS-2005, CALLS-1975
+two program prototypes	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	CALLS-2003, CALLS-1996, CALLS-2005, CALLS-1975
+two program prototypes	same source	OMITTED	run	CALLS-2003, CALLS-1998
+two program prototypes	same source	OMITTED	compiled	CALLS-2003, CALLS-1998
+two program prototypes	same source	OMITTED	java	CALLS-2003, CALLS-1998
+two program prototypes	same source	OMITTED	check, lint	CALLS-2003, CALLS-1998, CALLS-1999
+two program prototypes	same source	OMITTED	graph	CALLS-2003, CALLS-1998, CALLS-1999
+two program prototypes	same source	PROTOTYPE REQUIRED, STRICT, SEVERE	run	CALLS-2003, CALLS-1990
+two program prototypes	same source	PROTOTYPE REQUIRED, STRICT, SEVERE	compiled	CALLS-2003, CALLS-1990
+two program prototypes	same source	PROTOTYPE REQUIRED, STRICT, SEVERE	java	CALLS-2003, CALLS-1990
+two program prototypes	same source	PROTOTYPE REQUIRED, STRICT, SEVERE	check, lint	CALLS-2003, CALLS-1990, CALLS-1999
+two program prototypes	same source	PROTOTYPE REQUIRED, STRICT, SEVERE	graph	CALLS-2003, CALLS-1990, CALLS-1999
+two program prototypes	same source	CASE, NOCASE	run	CALLS-2003, CALLS-1986
+two program prototypes	same source	CASE, NOCASE	compiled	CALLS-2003, CALLS-1986
+two program prototypes	same source	CASE, NOCASE	java	CALLS-2003, CALLS-1986
+two program prototypes	same source	CASE, NOCASE	check, lint	CALLS-2003, CALLS-1986, CALLS-1999
+two program prototypes	same source	CASE, NOCASE	graph	CALLS-2003, CALLS-1986, CALLS-1999
+two program prototypes	same source	level 11, --strict	run	CALLS-2003, CALLS-1997
+two program prototypes	same source	level 11, --strict	compiled	CALLS-2003, CALLS-1997
+two program prototypes	same source	level 11, --strict	java	CALLS-2003, CALLS-1997
+two program prototypes	same source	level 11, --strict	check, lint	CALLS-2003, CALLS-1997, CALLS-1999
+two program prototypes	same source	level 11, --strict	graph	CALLS-2003, CALLS-1997, CALLS-1999
+two program prototypes	same source	a parameter of a class the rules do not name	run	CALLS-2003, CALLS-2000
+two program prototypes	same source	a parameter of a class the rules do not name	compiled	CALLS-2003, CALLS-2000
+two program prototypes	same source	a parameter of a class the rules do not name	java	CALLS-2003, CALLS-2000
+two program prototypes	same source	a parameter of a class the rules do not name	check, lint	CALLS-2003, CALLS-2000, CALLS-1999
+two program prototypes	same source	a parameter of a class the rules do not name	graph	CALLS-2003, CALLS-2000, CALLS-1999
+two program prototypes	same source	a numeric parameter, described otherwise	run	CALLS-2003, CALLS-2001
+two program prototypes	same source	a numeric parameter, described otherwise	compiled	CALLS-2003, CALLS-2001
+two program prototypes	same source	a numeric parameter, described otherwise	java	CALLS-2003, CALLS-2001
+two program prototypes	same source	a numeric parameter, described otherwise	check, lint	CALLS-2003, CALLS-2001, CALLS-1999
+two program prototypes	same source	a numeric parameter, described otherwise	graph	CALLS-2003, CALLS-2001, CALLS-1999
+two program prototypes	same source	DELIMITED in the prototype	run	CALLS-2003, CALLS-2002
+two program prototypes	same source	DELIMITED in the prototype	compiled	CALLS-2003, CALLS-2002
+two program prototypes	same source	DELIMITED in the prototype	java	CALLS-2003, CALLS-2002
+two program prototypes	same source	DELIMITED in the prototype	check, lint	CALLS-2003, CALLS-2002, CALLS-1999
+two program prototypes	same source	DELIMITED in the prototype	graph	CALLS-2003, CALLS-2002, CALLS-1999
+two program prototypes	same source	ANY, REPEATED in the prototype	run	CALLS-2003, CALLS-1974
+two program prototypes	same source	ANY, REPEATED in the prototype	compiled	CALLS-2003, CALLS-1974
+two program prototypes	same source	ANY, REPEATED in the prototype	java	CALLS-2003, CALLS-1974
+two program prototypes	same source	ANY, REPEATED in the prototype	check, lint	CALLS-2003, CALLS-1974, CALLS-1999
+two program prototypes	same source	ANY, REPEATED in the prototype	graph	CALLS-2003, CALLS-1974, CALLS-1999
+two program prototypes	same source	PROTOTYPE WARNING, INFO	run	CALLS-2003, CALLS-2004
+two program prototypes	same source	PROTOTYPE WARNING, INFO	compiled	CALLS-2003, CALLS-2004
+two program prototypes	same source	PROTOTYPE WARNING, INFO	java	CALLS-2003, CALLS-2004
+two program prototypes	same source	PROTOTYPE WARNING, INFO	check, lint	CALLS-2003, CALLS-2004, CALLS-2005, CALLS-1975
+two program prototypes	same source	PROTOTYPE WARNING, INFO	graph	CALLS-2003, CALLS-2004, CALLS-2005, CALLS-1975
+two program prototypes	same source	not compared and taken in one CALL	run	CALLS-2003, CALLS-2006
+two program prototypes	same source	not compared and taken in one CALL	compiled	CALLS-2003, CALLS-2006
+two program prototypes	same source	not compared and taken in one CALL	java	CALLS-2003, CALLS-2006
+two program prototypes	same source	not compared and taken in one CALL	check, lint	CALLS-2003, CALLS-2006, CALLS-1999
+two program prototypes	same source	not compared and taken in one CALL	graph	CALLS-2003, CALLS-2006, CALLS-1999
+two program prototypes	contained in the caller	fits	run	CALLS-1991
+two program prototypes	contained in the caller	fits	compiled	CALLS-1991
+two program prototypes	contained in the caller	fits	java	CALLS-1991
+two program prototypes	contained in the caller	fits	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	fits	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	an argument too many	run	CALLS-1991
+two program prototypes	contained in the caller	an argument too many	compiled	CALLS-1991
+two program prototypes	contained in the caller	an argument too many	java	CALLS-1991
+two program prototypes	contained in the caller	an argument too many	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	an argument too many	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	run	CALLS-1991
+two program prototypes	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	compiled	CALLS-1991
+two program prototypes	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1991
+two program prototypes	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	CALLS-1991
+two program prototypes	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	CALLS-1991
+two program prototypes	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	CALLS-1991
+two program prototypes	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	writes these	run	CALLS-1991
+two program prototypes	contained in the caller	writes these	compiled	CALLS-1991
+two program prototypes	contained in the caller	writes these	java	CALLS-1991
+two program prototypes	contained in the caller	writes these	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	writes these	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	the same with UCA037 accepted	run	CALLS-1991
+two program prototypes	contained in the caller	the same with UCA037 accepted	compiled	CALLS-1991
+two program prototypes	contained in the caller	the same with UCA037 accepted	java	CALLS-1991
+two program prototypes	contained in the caller	the same with UCA037 accepted	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	the same with UCA037 accepted	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	item with the name	run	CALLS-1991
+two program prototypes	contained in the caller	item with the name	compiled	CALLS-1991
+two program prototypes	contained in the caller	item with the name	java	CALLS-1991
+two program prototypes	contained in the caller	item with the name	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	item with the name	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	constant of level 78	run	CALLS-1991
+two program prototypes	contained in the caller	constant of level 78	compiled	CALLS-1991
+two program prototypes	contained in the caller	constant of level 78	java	CALLS-1991
+two program prototypes	contained in the caller	constant of level 78	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	constant of level 78	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	length known only in the run, function, figurative constant	run	CALLS-1991
+two program prototypes	contained in the caller	length known only in the run, function, figurative constant	compiled	CALLS-1991
+two program prototypes	contained in the caller	length known only in the run, function, figurative constant	java	CALLS-1991
+two program prototypes	contained in the caller	length known only in the run, function, figurative constant	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+two program prototypes	contained in the caller	length known only in the run, function, figurative constant	graph	CALLS-1991, CALLS-2005, CALLS-1975
+two program prototypes	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	run	CALLS-1991
+two program prototypes	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	CALLS-1991
+two program prototypes	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	java	CALLS-1991
+two program prototypes	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+two program prototypes	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	CALLS-1991, CALLS-2005, CALLS-1975
+two program prototypes	contained in the caller	OMITTED	run	CALLS-1991
+two program prototypes	contained in the caller	OMITTED	compiled	CALLS-1991
+two program prototypes	contained in the caller	OMITTED	java	CALLS-1991
+two program prototypes	contained in the caller	OMITTED	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	OMITTED	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	PROTOTYPE REQUIRED, STRICT, SEVERE	run	CALLS-1991
+two program prototypes	contained in the caller	PROTOTYPE REQUIRED, STRICT, SEVERE	compiled	CALLS-1991
+two program prototypes	contained in the caller	PROTOTYPE REQUIRED, STRICT, SEVERE	java	CALLS-1991
+two program prototypes	contained in the caller	PROTOTYPE REQUIRED, STRICT, SEVERE	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	PROTOTYPE REQUIRED, STRICT, SEVERE	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	CASE, NOCASE	run	CALLS-1991
+two program prototypes	contained in the caller	CASE, NOCASE	compiled	CALLS-1991
+two program prototypes	contained in the caller	CASE, NOCASE	java	CALLS-1991
+two program prototypes	contained in the caller	CASE, NOCASE	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	CASE, NOCASE	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	level 11, --strict	run	CALLS-1991
+two program prototypes	contained in the caller	level 11, --strict	compiled	CALLS-1991
+two program prototypes	contained in the caller	level 11, --strict	java	CALLS-1991
+two program prototypes	contained in the caller	level 11, --strict	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	level 11, --strict	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	a parameter of a class the rules do not name	run	CALLS-1991
+two program prototypes	contained in the caller	a parameter of a class the rules do not name	compiled	CALLS-1991
+two program prototypes	contained in the caller	a parameter of a class the rules do not name	java	CALLS-1991
+two program prototypes	contained in the caller	a parameter of a class the rules do not name	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	a parameter of a class the rules do not name	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	a numeric parameter, described otherwise	run	CALLS-1991
+two program prototypes	contained in the caller	a numeric parameter, described otherwise	compiled	CALLS-1991
+two program prototypes	contained in the caller	a numeric parameter, described otherwise	java	CALLS-1991
+two program prototypes	contained in the caller	a numeric parameter, described otherwise	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	a numeric parameter, described otherwise	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	DELIMITED in the prototype	run	CALLS-1991
+two program prototypes	contained in the caller	DELIMITED in the prototype	compiled	CALLS-1991
+two program prototypes	contained in the caller	DELIMITED in the prototype	java	CALLS-1991
+two program prototypes	contained in the caller	DELIMITED in the prototype	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	DELIMITED in the prototype	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	ANY, REPEATED in the prototype	run	CALLS-1991
+two program prototypes	contained in the caller	ANY, REPEATED in the prototype	compiled	CALLS-1991
+two program prototypes	contained in the caller	ANY, REPEATED in the prototype	java	CALLS-1991
+two program prototypes	contained in the caller	ANY, REPEATED in the prototype	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	ANY, REPEATED in the prototype	graph	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	PROTOTYPE WARNING, INFO	run	CALLS-1991
+two program prototypes	contained in the caller	PROTOTYPE WARNING, INFO	compiled	CALLS-1991
+two program prototypes	contained in the caller	PROTOTYPE WARNING, INFO	java	CALLS-1991
+two program prototypes	contained in the caller	PROTOTYPE WARNING, INFO	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+two program prototypes	contained in the caller	PROTOTYPE WARNING, INFO	graph	CALLS-1991, CALLS-2005, CALLS-1975
+two program prototypes	contained in the caller	not compared and taken in one CALL	run	CALLS-1991
+two program prototypes	contained in the caller	not compared and taken in one CALL	compiled	CALLS-1991
+two program prototypes	contained in the caller	not compared and taken in one CALL	java	CALLS-1991
+two program prototypes	contained in the caller	not compared and taken in one CALL	check, lint	CALLS-1991, CALLS-1999
+two program prototypes	contained in the caller	not compared and taken in one CALL	graph	CALLS-1991, CALLS-1999
 IS PROTOTYPE without header or USING, or with ENTRY	second file	fits	run	CALLS-1995
 IS PROTOTYPE without header or USING, or with ENTRY	second file	fits	compiled	CALLS-1995
 IS PROTOTYPE without header or USING, or with ENTRY	second file	fits	java	CALLS-1995
@@ -854,11 +1514,11 @@ IS PROTOTYPE without header or USING, or with ENTRY	second file	too few, too sho
 IS PROTOTYPE without header or USING, or with ENTRY	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1995, CALLS-1982
 IS PROTOTYPE without header or USING, or with ENTRY	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1995, CALLS-1982, CALLS-1999
 IS PROTOTYPE without header or USING, or with ENTRY	second file	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1995, CALLS-1982, CALLS-1999
-IS PROTOTYPE without header or USING, or with ENTRY	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	run	CALLS-1995, CALLS-1987
-IS PROTOTYPE without header or USING, or with ENTRY	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	compiled	CALLS-1995, CALLS-1987
-IS PROTOTYPE without header or USING, or with ENTRY	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	java	CALLS-1995, CALLS-1987
-IS PROTOTYPE without header or USING, or with ENTRY	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1995, CALLS-1987, CALLS-1999
-IS PROTOTYPE without header or USING, or with ENTRY	second file	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	graph	CALLS-1995, CALLS-1987, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	CALLS-1995, CALLS-1987
+IS PROTOTYPE without header or USING, or with ENTRY	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	CALLS-1995, CALLS-1987
+IS PROTOTYPE without header or USING, or with ENTRY	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	CALLS-1995, CALLS-1987
+IS PROTOTYPE without header or USING, or with ENTRY	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1995, CALLS-1987, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	second file	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	CALLS-1995, CALLS-1987, CALLS-1999
 IS PROTOTYPE without header or USING, or with ENTRY	second file	writes these	run	CALLS-1995, CALLS-1988
 IS PROTOTYPE without header or USING, or with ENTRY	second file	writes these	compiled	CALLS-1995, CALLS-1988
 IS PROTOTYPE without header or USING, or with ENTRY	second file	writes these	java	CALLS-1995, CALLS-1988
@@ -882,13 +1542,13 @@ IS PROTOTYPE without header or USING, or with ENTRY	second file	constant of leve
 IS PROTOTYPE without header or USING, or with ENTRY	second file	length known only in the run, function, figurative constant	run	CALLS-1995, CALLS-1994
 IS PROTOTYPE without header or USING, or with ENTRY	second file	length known only in the run, function, figurative constant	compiled	CALLS-1995, CALLS-1994
 IS PROTOTYPE without header or USING, or with ENTRY	second file	length known only in the run, function, figurative constant	java	CALLS-1995, CALLS-1994
-IS PROTOTYPE without header or USING, or with ENTRY	second file	length known only in the run, function, figurative constant	check, lint	CALLS-1995, CALLS-1994, CALLS-1999
-IS PROTOTYPE without header or USING, or with ENTRY	second file	length known only in the run, function, figurative constant	graph	CALLS-1995, CALLS-1994, CALLS-1999
-IS PROTOTYPE without header or USING, or with ENTRY	second file	number for a number BY REFERENCE	run	CALLS-1995, CALLS-1996
-IS PROTOTYPE without header or USING, or with ENTRY	second file	number for a number BY REFERENCE	compiled	CALLS-1995, CALLS-1996
-IS PROTOTYPE without header or USING, or with ENTRY	second file	number for a number BY REFERENCE	java	CALLS-1995, CALLS-1996
-IS PROTOTYPE without header or USING, or with ENTRY	second file	number for a number BY REFERENCE	check, lint	CALLS-1995, CALLS-1996, CALLS-1999
-IS PROTOTYPE without header or USING, or with ENTRY	second file	number for a number BY REFERENCE	graph	CALLS-1995, CALLS-1996, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	second file	length known only in the run, function, figurative constant	check, lint	CALLS-1995, CALLS-1994, CALLS-2005, CALLS-1975
+IS PROTOTYPE without header or USING, or with ENTRY	second file	length known only in the run, function, figurative constant	graph	CALLS-1995, CALLS-1994, CALLS-2005, CALLS-1975
+IS PROTOTYPE without header or USING, or with ENTRY	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	run	CALLS-1995, CALLS-1996
+IS PROTOTYPE without header or USING, or with ENTRY	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	CALLS-1995, CALLS-1996
+IS PROTOTYPE without header or USING, or with ENTRY	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	java	CALLS-1995, CALLS-1996
+IS PROTOTYPE without header or USING, or with ENTRY	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	CALLS-1995, CALLS-1996, CALLS-2005, CALLS-1975
+IS PROTOTYPE without header or USING, or with ENTRY	second file	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	CALLS-1995, CALLS-1996, CALLS-2005, CALLS-1975
 IS PROTOTYPE without header or USING, or with ENTRY	second file	OMITTED	run	CALLS-1995, CALLS-1998
 IS PROTOTYPE without header or USING, or with ENTRY	second file	OMITTED	compiled	CALLS-1995, CALLS-1998
 IS PROTOTYPE without header or USING, or with ENTRY	second file	OMITTED	java	CALLS-1995, CALLS-1998
@@ -909,6 +1569,36 @@ IS PROTOTYPE without header or USING, or with ENTRY	second file	level 11, --stri
 IS PROTOTYPE without header or USING, or with ENTRY	second file	level 11, --strict	java	CALLS-1995, CALLS-1997
 IS PROTOTYPE without header or USING, or with ENTRY	second file	level 11, --strict	check, lint	CALLS-1995, CALLS-1997, CALLS-1999
 IS PROTOTYPE without header or USING, or with ENTRY	second file	level 11, --strict	graph	CALLS-1995, CALLS-1997, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	second file	a parameter of a class the rules do not name	run	CALLS-1995, CALLS-2000
+IS PROTOTYPE without header or USING, or with ENTRY	second file	a parameter of a class the rules do not name	compiled	CALLS-1995, CALLS-2000
+IS PROTOTYPE without header or USING, or with ENTRY	second file	a parameter of a class the rules do not name	java	CALLS-1995, CALLS-2000
+IS PROTOTYPE without header or USING, or with ENTRY	second file	a parameter of a class the rules do not name	check, lint	CALLS-1995, CALLS-2000, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	second file	a parameter of a class the rules do not name	graph	CALLS-1995, CALLS-2000, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	second file	a numeric parameter, described otherwise	run	CALLS-1995, CALLS-2001
+IS PROTOTYPE without header or USING, or with ENTRY	second file	a numeric parameter, described otherwise	compiled	CALLS-1995, CALLS-2001
+IS PROTOTYPE without header or USING, or with ENTRY	second file	a numeric parameter, described otherwise	java	CALLS-1995, CALLS-2001
+IS PROTOTYPE without header or USING, or with ENTRY	second file	a numeric parameter, described otherwise	check, lint	CALLS-1995, CALLS-2001, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	second file	a numeric parameter, described otherwise	graph	CALLS-1995, CALLS-2001, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	second file	DELIMITED in the prototype	run	CALLS-1995, CALLS-2002
+IS PROTOTYPE without header or USING, or with ENTRY	second file	DELIMITED in the prototype	compiled	CALLS-1995, CALLS-2002
+IS PROTOTYPE without header or USING, or with ENTRY	second file	DELIMITED in the prototype	java	CALLS-1995, CALLS-2002
+IS PROTOTYPE without header or USING, or with ENTRY	second file	DELIMITED in the prototype	check, lint	CALLS-1995, CALLS-2002, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	second file	DELIMITED in the prototype	graph	CALLS-1995, CALLS-2002, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	second file	ANY, REPEATED in the prototype	run	CALLS-1995, CALLS-1974
+IS PROTOTYPE without header or USING, or with ENTRY	second file	ANY, REPEATED in the prototype	compiled	CALLS-1995, CALLS-1974
+IS PROTOTYPE without header or USING, or with ENTRY	second file	ANY, REPEATED in the prototype	java	CALLS-1995, CALLS-1974
+IS PROTOTYPE without header or USING, or with ENTRY	second file	ANY, REPEATED in the prototype	check, lint	CALLS-1995, CALLS-1974, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	second file	ANY, REPEATED in the prototype	graph	CALLS-1995, CALLS-1974, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	second file	PROTOTYPE WARNING, INFO	run	CALLS-1995, CALLS-2004
+IS PROTOTYPE without header or USING, or with ENTRY	second file	PROTOTYPE WARNING, INFO	compiled	CALLS-1995, CALLS-2004
+IS PROTOTYPE without header or USING, or with ENTRY	second file	PROTOTYPE WARNING, INFO	java	CALLS-1995, CALLS-2004
+IS PROTOTYPE without header or USING, or with ENTRY	second file	PROTOTYPE WARNING, INFO	check, lint	CALLS-1995, CALLS-2004, CALLS-2005, CALLS-1975
+IS PROTOTYPE without header or USING, or with ENTRY	second file	PROTOTYPE WARNING, INFO	graph	CALLS-1995, CALLS-2004, CALLS-2005, CALLS-1975
+IS PROTOTYPE without header or USING, or with ENTRY	second file	not compared and taken in one CALL	run	CALLS-1995, CALLS-2006
+IS PROTOTYPE without header or USING, or with ENTRY	second file	not compared and taken in one CALL	compiled	CALLS-1995, CALLS-2006
+IS PROTOTYPE without header or USING, or with ENTRY	second file	not compared and taken in one CALL	java	CALLS-1995, CALLS-2006
+IS PROTOTYPE without header or USING, or with ENTRY	second file	not compared and taken in one CALL	check, lint	CALLS-1995, CALLS-2006, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	second file	not compared and taken in one CALL	graph	CALLS-1995, CALLS-2006, CALLS-1999
 IS PROTOTYPE without header or USING, or with ENTRY	same source	fits	run	CALLS-1995
 IS PROTOTYPE without header or USING, or with ENTRY	same source	fits	compiled	CALLS-1995
 IS PROTOTYPE without header or USING, or with ENTRY	same source	fits	java	CALLS-1995
@@ -924,11 +1614,11 @@ IS PROTOTYPE without header or USING, or with ENTRY	same source	too few, too sho
 IS PROTOTYPE without header or USING, or with ENTRY	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1995, CALLS-1982
 IS PROTOTYPE without header or USING, or with ENTRY	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1995, CALLS-1982, CALLS-1999
 IS PROTOTYPE without header or USING, or with ENTRY	same source	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1995, CALLS-1982, CALLS-1999
-IS PROTOTYPE without header or USING, or with ENTRY	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	run	CALLS-1995, CALLS-1987
-IS PROTOTYPE without header or USING, or with ENTRY	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	compiled	CALLS-1995, CALLS-1987
-IS PROTOTYPE without header or USING, or with ENTRY	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	java	CALLS-1995, CALLS-1987
-IS PROTOTYPE without header or USING, or with ENTRY	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1995, CALLS-1987, CALLS-1999
-IS PROTOTYPE without header or USING, or with ENTRY	same source	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	graph	CALLS-1995, CALLS-1987, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	CALLS-1995, CALLS-1987
+IS PROTOTYPE without header or USING, or with ENTRY	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	CALLS-1995, CALLS-1987
+IS PROTOTYPE without header or USING, or with ENTRY	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	CALLS-1995, CALLS-1987
+IS PROTOTYPE without header or USING, or with ENTRY	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1995, CALLS-1987, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	same source	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	CALLS-1995, CALLS-1987, CALLS-1999
 IS PROTOTYPE without header or USING, or with ENTRY	same source	writes these	run	CALLS-1995, CALLS-1988
 IS PROTOTYPE without header or USING, or with ENTRY	same source	writes these	compiled	CALLS-1995, CALLS-1988
 IS PROTOTYPE without header or USING, or with ENTRY	same source	writes these	java	CALLS-1995, CALLS-1988
@@ -952,13 +1642,13 @@ IS PROTOTYPE without header or USING, or with ENTRY	same source	constant of leve
 IS PROTOTYPE without header or USING, or with ENTRY	same source	length known only in the run, function, figurative constant	run	CALLS-1995, CALLS-1994
 IS PROTOTYPE without header or USING, or with ENTRY	same source	length known only in the run, function, figurative constant	compiled	CALLS-1995, CALLS-1994
 IS PROTOTYPE without header or USING, or with ENTRY	same source	length known only in the run, function, figurative constant	java	CALLS-1995, CALLS-1994
-IS PROTOTYPE without header or USING, or with ENTRY	same source	length known only in the run, function, figurative constant	check, lint	CALLS-1995, CALLS-1994, CALLS-1999
-IS PROTOTYPE without header or USING, or with ENTRY	same source	length known only in the run, function, figurative constant	graph	CALLS-1995, CALLS-1994, CALLS-1999
-IS PROTOTYPE without header or USING, or with ENTRY	same source	number for a number BY REFERENCE	run	CALLS-1995, CALLS-1996
-IS PROTOTYPE without header or USING, or with ENTRY	same source	number for a number BY REFERENCE	compiled	CALLS-1995, CALLS-1996
-IS PROTOTYPE without header or USING, or with ENTRY	same source	number for a number BY REFERENCE	java	CALLS-1995, CALLS-1996
-IS PROTOTYPE without header or USING, or with ENTRY	same source	number for a number BY REFERENCE	check, lint	CALLS-1995, CALLS-1996, CALLS-1999
-IS PROTOTYPE without header or USING, or with ENTRY	same source	number for a number BY REFERENCE	graph	CALLS-1995, CALLS-1996, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	same source	length known only in the run, function, figurative constant	check, lint	CALLS-1995, CALLS-1994, CALLS-2005, CALLS-1975
+IS PROTOTYPE without header or USING, or with ENTRY	same source	length known only in the run, function, figurative constant	graph	CALLS-1995, CALLS-1994, CALLS-2005, CALLS-1975
+IS PROTOTYPE without header or USING, or with ENTRY	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	run	CALLS-1995, CALLS-1996
+IS PROTOTYPE without header or USING, or with ENTRY	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	CALLS-1995, CALLS-1996
+IS PROTOTYPE without header or USING, or with ENTRY	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	java	CALLS-1995, CALLS-1996
+IS PROTOTYPE without header or USING, or with ENTRY	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	CALLS-1995, CALLS-1996, CALLS-2005, CALLS-1975
+IS PROTOTYPE without header or USING, or with ENTRY	same source	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	CALLS-1995, CALLS-1996, CALLS-2005, CALLS-1975
 IS PROTOTYPE without header or USING, or with ENTRY	same source	OMITTED	run	CALLS-1995, CALLS-1998
 IS PROTOTYPE without header or USING, or with ENTRY	same source	OMITTED	compiled	CALLS-1995, CALLS-1998
 IS PROTOTYPE without header or USING, or with ENTRY	same source	OMITTED	java	CALLS-1995, CALLS-1998
@@ -979,6 +1669,36 @@ IS PROTOTYPE without header or USING, or with ENTRY	same source	level 11, --stri
 IS PROTOTYPE without header or USING, or with ENTRY	same source	level 11, --strict	java	CALLS-1995, CALLS-1997
 IS PROTOTYPE without header or USING, or with ENTRY	same source	level 11, --strict	check, lint	CALLS-1995, CALLS-1997, CALLS-1999
 IS PROTOTYPE without header or USING, or with ENTRY	same source	level 11, --strict	graph	CALLS-1995, CALLS-1997, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	same source	a parameter of a class the rules do not name	run	CALLS-1995, CALLS-2000
+IS PROTOTYPE without header or USING, or with ENTRY	same source	a parameter of a class the rules do not name	compiled	CALLS-1995, CALLS-2000
+IS PROTOTYPE without header or USING, or with ENTRY	same source	a parameter of a class the rules do not name	java	CALLS-1995, CALLS-2000
+IS PROTOTYPE without header or USING, or with ENTRY	same source	a parameter of a class the rules do not name	check, lint	CALLS-1995, CALLS-2000, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	same source	a parameter of a class the rules do not name	graph	CALLS-1995, CALLS-2000, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	same source	a numeric parameter, described otherwise	run	CALLS-1995, CALLS-2001
+IS PROTOTYPE without header or USING, or with ENTRY	same source	a numeric parameter, described otherwise	compiled	CALLS-1995, CALLS-2001
+IS PROTOTYPE without header or USING, or with ENTRY	same source	a numeric parameter, described otherwise	java	CALLS-1995, CALLS-2001
+IS PROTOTYPE without header or USING, or with ENTRY	same source	a numeric parameter, described otherwise	check, lint	CALLS-1995, CALLS-2001, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	same source	a numeric parameter, described otherwise	graph	CALLS-1995, CALLS-2001, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	same source	DELIMITED in the prototype	run	CALLS-1995, CALLS-2002
+IS PROTOTYPE without header or USING, or with ENTRY	same source	DELIMITED in the prototype	compiled	CALLS-1995, CALLS-2002
+IS PROTOTYPE without header or USING, or with ENTRY	same source	DELIMITED in the prototype	java	CALLS-1995, CALLS-2002
+IS PROTOTYPE without header or USING, or with ENTRY	same source	DELIMITED in the prototype	check, lint	CALLS-1995, CALLS-2002, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	same source	DELIMITED in the prototype	graph	CALLS-1995, CALLS-2002, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	same source	ANY, REPEATED in the prototype	run	CALLS-1995, CALLS-1974
+IS PROTOTYPE without header or USING, or with ENTRY	same source	ANY, REPEATED in the prototype	compiled	CALLS-1995, CALLS-1974
+IS PROTOTYPE without header or USING, or with ENTRY	same source	ANY, REPEATED in the prototype	java	CALLS-1995, CALLS-1974
+IS PROTOTYPE without header or USING, or with ENTRY	same source	ANY, REPEATED in the prototype	check, lint	CALLS-1995, CALLS-1974, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	same source	ANY, REPEATED in the prototype	graph	CALLS-1995, CALLS-1974, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	same source	PROTOTYPE WARNING, INFO	run	CALLS-1995, CALLS-2004
+IS PROTOTYPE without header or USING, or with ENTRY	same source	PROTOTYPE WARNING, INFO	compiled	CALLS-1995, CALLS-2004
+IS PROTOTYPE without header or USING, or with ENTRY	same source	PROTOTYPE WARNING, INFO	java	CALLS-1995, CALLS-2004
+IS PROTOTYPE without header or USING, or with ENTRY	same source	PROTOTYPE WARNING, INFO	check, lint	CALLS-1995, CALLS-2004, CALLS-2005, CALLS-1975
+IS PROTOTYPE without header or USING, or with ENTRY	same source	PROTOTYPE WARNING, INFO	graph	CALLS-1995, CALLS-2004, CALLS-2005, CALLS-1975
+IS PROTOTYPE without header or USING, or with ENTRY	same source	not compared and taken in one CALL	run	CALLS-1995, CALLS-2006
+IS PROTOTYPE without header or USING, or with ENTRY	same source	not compared and taken in one CALL	compiled	CALLS-1995, CALLS-2006
+IS PROTOTYPE without header or USING, or with ENTRY	same source	not compared and taken in one CALL	java	CALLS-1995, CALLS-2006
+IS PROTOTYPE without header or USING, or with ENTRY	same source	not compared and taken in one CALL	check, lint	CALLS-1995, CALLS-2006, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	same source	not compared and taken in one CALL	graph	CALLS-1995, CALLS-2006, CALLS-1999
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	fits	run	CALLS-1991
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	fits	compiled	CALLS-1991
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	fits	java	CALLS-1991
@@ -994,11 +1714,11 @@ IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	too 
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	java	CALLS-1991
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	check, lint	CALLS-1991, CALLS-1999
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	too few, too short, no RETURNING, BY VALUE for BY REFERENCE	graph	CALLS-1991, CALLS-1999
-IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	run	CALLS-1991
-IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	compiled	CALLS-1991
-IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	java	CALLS-1991
-IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1991, CALLS-1999
-IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, DELIMITED, the size of a literal, of an item, of RETURNING	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	run	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	compiled	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	java	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	takes the convention, BY VALUE, BY REFERENCE, the size of a literal, of an item, of RETURNING	graph	CALLS-1991, CALLS-1999
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	writes these	run	CALLS-1991
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	writes these	compiled	CALLS-1991
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	writes these	java	CALLS-1991
@@ -1022,13 +1742,13 @@ IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	cons
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	length known only in the run, function, figurative constant	run	CALLS-1991
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	length known only in the run, function, figurative constant	compiled	CALLS-1991
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	length known only in the run, function, figurative constant	java	CALLS-1991
-IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	length known only in the run, function, figurative constant	check, lint	CALLS-1991, CALLS-1999
-IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	length known only in the run, function, figurative constant	graph	CALLS-1991, CALLS-1999
-IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	number for a number BY REFERENCE	run	CALLS-1991
-IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	number for a number BY REFERENCE	compiled	CALLS-1991
-IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	number for a number BY REFERENCE	java	CALLS-1991
-IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	number for a number BY REFERENCE	check, lint	CALLS-1991, CALLS-1999
-IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	number for a number BY REFERENCE	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	length known only in the run, function, figurative constant	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	length known only in the run, function, figurative constant	graph	CALLS-1991, CALLS-2005, CALLS-1975
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	run	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	compiled	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	java	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	number, ZERO, LENGTH OF for a number BY REFERENCE	graph	CALLS-1991, CALLS-2005, CALLS-1975
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	OMITTED	run	CALLS-1991
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	OMITTED	compiled	CALLS-1991
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	OMITTED	java	CALLS-1991
@@ -1049,3 +1769,42 @@ IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	leve
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	level 11, --strict	java	CALLS-1991
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	level 11, --strict	check, lint	CALLS-1991, CALLS-1999
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	level 11, --strict	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	a parameter of a class the rules do not name	run	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	a parameter of a class the rules do not name	compiled	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	a parameter of a class the rules do not name	java	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	a parameter of a class the rules do not name	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	a parameter of a class the rules do not name	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	a numeric parameter, described otherwise	run	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	a numeric parameter, described otherwise	compiled	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	a numeric parameter, described otherwise	java	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	a numeric parameter, described otherwise	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	a numeric parameter, described otherwise	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	DELIMITED in the prototype	run	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	DELIMITED in the prototype	compiled	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	DELIMITED in the prototype	java	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	DELIMITED in the prototype	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	DELIMITED in the prototype	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	ANY, REPEATED in the prototype	run	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	ANY, REPEATED in the prototype	compiled	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	ANY, REPEATED in the prototype	java	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	ANY, REPEATED in the prototype	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	ANY, REPEATED in the prototype	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	PROTOTYPE WARNING, INFO	run	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	PROTOTYPE WARNING, INFO	compiled	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	PROTOTYPE WARNING, INFO	java	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	PROTOTYPE WARNING, INFO	check, lint	CALLS-1991, CALLS-2005, CALLS-1975
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	PROTOTYPE WARNING, INFO	graph	CALLS-1991, CALLS-2005, CALLS-1975
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	not compared and taken in one CALL	run	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	not compared and taken in one CALL	compiled	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	not compared and taken in one CALL	java	CALLS-1991
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	not compared and taken in one CALL	check, lint	CALLS-1991, CALLS-1999
+IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	not compared and taken in one CALL	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE	same source	does not fit or takes, never reached	run	CALLS-2008
+IS PROTOTYPE	same source	a pointer for text	run	CALLS-2009
+IS PROTOTYPE, convention 8	second file	names none, names 0, remedy	run	CALLS-2007
+IS PROTOTYPE	same source	does not fit or takes, never reached	compiled	CALLS-2008
+IS PROTOTYPE	same source	a pointer for text	compiled	CALLS-2009
+IS PROTOTYPE, convention 8	second file	names none, names 0, remedy	compiled	CALLS-2007
+IS PROTOTYPE	same source	does not fit or takes, never reached	java	CALLS-2008
+IS PROTOTYPE	same source	a pointer for text	java	CALLS-2009
+IS PROTOTYPE, convention 8	second file	names none, names 0, remedy	java	CALLS-2007

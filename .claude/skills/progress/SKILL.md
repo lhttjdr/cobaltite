@@ -16,7 +16,7 @@ In Chinese, conclusion first, short: tables and lists. Read the numbers from the
 | 偏差 | Tasks over their estimate, with the reason and the new estimate. |
 | 动态 | What finished since the last report, what runs, what is blocked and why. |
 | 待决 | Decisions only the user can make, each as one plain question. |
-| 成本 | Whether the EC2 box was used, hours and cost, and that it is stopped. |
+| 成本 | Always (user, 2027-01-01): `python3 -I cost.py` in the ledger: machines in USD of the day against the limit, tokens of the day (output, cache read), the three tasks which used most. Tokens stay counts: no price is guessed. The PM's own session is not in it: say so when totals are told. |
 
 - An estimate is never presented as a fact, and a gap in the time record is never filled by guessing.
 - "Done" means tested and in main. Written but untested, or researched only, is said as such.

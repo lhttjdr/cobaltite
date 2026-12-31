@@ -2,11 +2,11 @@
 id: T1351
 title: "Micro Focus: ALTER of an outer activation is seen in the inner one of a recursive program"
 short: "Micro Focus：递归程序中 ALTER 影响到内层调用，跳错段落"
-state: todo
+state: running
 priority: high
 size: L
 estimate_h: 4
-owner: -
+owner: task-investigator
 worktree:
 branch:
 parent: T1047
@@ -40,6 +40,8 @@ Root 1 of studies/T1047.md (assumption A4): each activation begins with GO TO as
 ## Log
 
 ## Time
+
+- 2027-01-01 04:51 → (open) task-investigator (study, both tasks together)
 
 ## Result
 

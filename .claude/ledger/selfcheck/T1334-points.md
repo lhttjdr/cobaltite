@@ -10,3 +10,4 @@ P7 INVALID KEY is taken for 21 and 22, NOT INVALID KEY for neither; without the 
 P8 DELETE of a missing record stays 23: `remove` must not get the question.
 P9 The expected values come from cobc 3.2 (GC is no page): does the row say "measured", with run, compiled and Java `yes`, each run by its test?
 P10 No seed other than 1 to 8 is made fixed in the full test by this diff; 9001 is red until T1371.
+P11 The guide row says what cobc does with the record which was read where a changed prime key is taken (it loses it; here it stays), as decided for FILES-1503?

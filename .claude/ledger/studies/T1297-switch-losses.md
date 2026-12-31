@@ -1,0 +1,23 @@
+# What the switch loses, and what the server does not answer yet
+
+Tried 2027-01-01 with a copy of the server and data of 8790 through `switch-table` and `switch`, all pages compared with 8771.
+
+## Must be right before the switch (server, table)
+
+1. The reason of 受阻 (`wait_reason:`) is lost: 22 of 27 say "未写原因", and "等您处理" is empty (T1332, T1373).
+2. The actual hours of each sub-task are lost (T1318: 0.3, 0.9, 0.8 h); the sum of the issue stays.
+3. Who did 合并 and 文档检查 of a delivery is lost (B308-2, B308-4, B309-2, B309-4).
+4. 11 sub-tasks go from 进行中 to 待办 (T1339-3, T1207-4, T1314-3). Decision: a sub-task whose work has begun (task `running`, its stage the open one, time recorded or a hand-in returned) stays 进行中, also when nobody is assigned.
+5. The branch of a delivery is missing; B309-3 stood in 待办 although it runs.
+
+## Answers missing
+
+- /api/resolve, /api/file, /api/commit: 1662bbba71 (in review). Knowledge and search: t1297-1g2.
+- /api/people: members, slices a and c.
+- /api/burn (燃尽图, 新增与完成, 累积流量图) and the other views for the PM: with the views, in Rust.
+
+## Speed
+
+- /api/backlog takes `most` up to 1000 in one answer; the list is worked out once, not once for each part.
+- A tag made of the last change and the state of the files for every list; 304 before anything is worked out.
+- /api/users gives members only (842 KB today, 2,205 of 2,212 are old names).

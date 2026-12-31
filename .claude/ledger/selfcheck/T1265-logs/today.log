@@ -338,3 +338,29 @@
 # GnuCOBOL and IBM, 1940-lit
 GC m.cbl:6:1: there are several programs OLD
 IBM m.cbl:6:1: there are several programs OLD
+# after the return of 23:02
+1972-noid	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1972-noid-new-old	run	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1972-noid-new-old-item	run	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / m.cbl:9:1: there are several programs OLD
+1972-noid-old-new	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1972-noid-main	run	0	old1 / new1 /  | What the program does may depend on rules which are only assumed: run.program-names
+1972-noid-main-sub	run	3	What the program does may depend on rules which are only assumed: run.program-names / SUB.cbl:4:1: there are several programs OLD
+1973-noid-copy	run	0	old1 /  | What the program does may depend on rules which are only assumed: run.program-names
+1973-noid-later	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1973-noid-dot	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1973-noid-progid	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1973-main-dot	run	3	What the program does may depend on rules which are only assumed: run.program-names / SUB.cbl:4:1: there are several programs OLD
+1973-main-dot-new	run	0	new1 /  | What the program does may depend on rules which are only assumed: run.program-names
+1972-noid-new-old	compiled	3	new1 /  | m.cbl:7:1: there are several programs OLD
+1972-noid-new-old	java	3	new1 /  | m.cbl:7:1: there are several programs OLD
+1972-noid-main	compiled	0	old1 / new1
+1972-noid-main	java	0	old1 / new1
+1973-main-dot-new	compiled	0	new1
+1973-main-dot-new	java	0	new1
+# after the return of 23:15
+1974-case-noid	run	0	none / sub
+1974-case-noid	compiled	0	none / sub
+1974-case-noid	java	0	none / sub
+1975-main-lower	run	3	sub /  | SUB.cbl:5:1: there are several programs OLD
+1975-main-lower	compiled	3	sub /  | SUB.cbl:5:1: there are several programs OLD
+1975-main-lower	java	3	sub /  | SUB.cbl:5:1: there are several programs OLD

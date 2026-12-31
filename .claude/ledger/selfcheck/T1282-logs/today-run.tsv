@@ -1,0 +1,45 @@
+mdr-600	run	other	1	''	M.cbl:34:1: not supported: READ statements for G both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)	
+mdr-601	run	other	1	''	M.cbl:34:1: not supported: READ statements for G both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)	
+mdr-602	run	other	1	''	M.cbl:34:1: not supported: READ statements for G both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)	
+mdr-603	run	other	1	''	M.cbl:34:1: not supported: READ statements for G both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)	
+mdr-600b	run	other	1	''	M.cbl:34:1: not supported: READ statements for G both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)	
+mdr-601b	run	other	1	''	M.cbl:34:1: not supported: READ statements for G both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)	
+mdr-602b	run	other	1	''	M.cbl:34:1: not supported: READ statements for G both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)	
+mdr-603b	run	other	1	''	M.cbl:34:1: not supported: READ statements for G both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)	
+mdr-600c	run	other	1	''	M.cbl:34:1: not supported: READ statements for G both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)	
+mdr-601c	run	other	1	''	M.cbl:34:1: not supported: READ statements for G both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)	
+mdr-602c	run	other	1	''	M.cbl:34:1: not supported: READ statements for G both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)	
+mdr-603c	run	other	1	''	M.cbl:34:1: not supported: READ statements for G both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)	
+mdr-605	run	other	1	''	M.cbl:40:1: not supported: READ statements for G both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)	
+mdr-606	run	other	0	'S 0048\nR 9068\n1 9068 new\n2 9068 new\n'		
+mdr-645	run	other	0	'A\nI 9068\nB\n'		
+mdr-645b	run	AS EXPECTED	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-646	run	other	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-647	run	AS EXPECTED	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-647b	run	AS EXPECTED	3	'A\n'	M.cbl:35:1: reading G (o) failed with the status 9/068	
+mdr-648	run	AS EXPECTED	0	'A\nI 9068\nB\n'		
+mdr-648b	run	AS EXPECTED	0	'A\nUSE out\nI 9068\nB\n'		
+mdr-649	run	other	3	'A\n'	M.cbl:41:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-649b	run	AS EXPECTED	3	'A\n'	M.cbl:28:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-650	run	AS EXPECTED	3	'A\n'	M.cbl:46:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-651	run	AS EXPECTED	0	'A\nI 9068\nB\n'		
+mdr-651b	run	AS EXPECTED	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-651c	run	AS EXPECTED	3	'A\n'	M.cbl:41:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-652	run	AS EXPECTED	0	'A\nS 0048 aaa\nB\n'		
+mdr-653	run	other	3	'A\n'	M.cbl:29:1: not supported: the file F (/home/demo/.cobaltite/scratch-moved/T1272/des/tmpz2vvt3mb/o) is open I-O, and the file G of the same run unit has it open I-O: AUTOLOCK, FILESHARE, RM, MS, WRITELOCK, DETE	
+mdr-653b	run	other	3	'A\n'	M.cbl:29:1: not supported: the file F (/home/demo/.cobaltite/scratch-moved/T1272/des/tmpby66fxtp/o) is open I-O, and the file G of the same run unit has it open I-O: AUTOLOCK, FILESHARE, RM, MS, WRITELOCK, DETE	
+mdr-654	run	AS EXPECTED	3	'A\n'	M.cbl:49:1: not supported: READ of a record of the file F: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-654b	run	other	3	'A\n'	M.cbl:29:1: not supported: the file F (/home/demo/.cobaltite/scratch-moved/T1272/des/tmpoh6kd2r0/o) is open I-O, and the file G of the same run unit has it open I-O: AUTOLOCK, FILESHARE, RM, MS, WRITELOCK, DETE	
+mdr-655	run	AS EXPECTED	0	'1 0048 aaa\n2 0048 aaa\n'		
+mdr-655b	run	other	1	''	M.cbl:35:1: not supported: READ statements for G both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)	
+mdr-656	run	AS EXPECTED	3	''	M.cbl:34:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-656b	run	AS EXPECTED	3	''	M.cbl:34:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-656c	run	AS EXPECTED	3	''	M.cbl:34:1: not supported: READ of a record of the file G WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)	
+mdr-656d	run	AS EXPECTED	0	'1 0048 aaa\n2 0048 aaa\n'		
+mdr-657	run	AS EXPECTED	0	'S 0048\naaa\n'		
+mdr-658	run	other	1	''	M.cbl:33:2: not supported: the option writelock, which is not before the first line of COBOL code (HRCDRHCDIR7C: "$SET: æåã®è¡", Initial, HRCDRHCDIR0X)	
+mdr-606	run	AS EXPECTED	0	'S 0048\nR 9068\nD 9068\n1 9068 new\n2 9068 new\n'		
+mdr-655c	run	other	1	''	M.cbl:34:1: not supported: READ statements for G both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)	
+mdr-658	run	other	3	'A\n'	M.cbl:29:1: not supported: the file F (/home/demo/.cobaltite/scratch-moved/T1272/des/tmpjf7dd65p/o) is open I-O, and the file G of the same run unit has it open I-O: AUTOLOCK, FILESHARE, RM, MS, WRITELOCK, DETE	
+x-649-remedy	run	AS EXPECTED	3	'A\n'	M.cbl:41:1: not supported: READ of a record of the file G WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)	
+mdr-651d	run	other	3	'A\n'	M.cbl:41:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	

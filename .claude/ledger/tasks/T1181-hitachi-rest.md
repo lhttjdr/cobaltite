@@ -3,6 +3,7 @@ id: T1181
 title: Hitachi execution: 9 slices after T1251 (arithmetic, lines, COMP, CALL, BY VALUE, line sequential, ACCEPT/DATE, SORT/MERGE, strings)
 short: 日立执行规则：T1251 后的 9 片
 state: blocked
+wait_reason: "第 1 部分已完成，其余 9 部分还没立项"
 priority: high
 size: XL
 estimate_h: 20.5

@@ -1,0 +1,139 @@
+passing	parameter and record whose address is used	address	own data of the method	INVOKE	way	answered by
+BY VALUE	A the parameter, A	only asked	LOCAL-STORAGE	first	run	CALLS-2101
+BY VALUE	A the parameter, A	only asked	LOCAL-STORAGE	second	run	CALLS-2101
+BY VALUE	A the parameter, A	only asked	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, A	only asked	WORKING-STORAGE	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, A	only asked	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, A	only asked	FACTORY method	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, A	SET not reached	LOCAL-STORAGE	first	run	CALLS-2101
+BY VALUE	A the parameter, A	SET not reached	LOCAL-STORAGE	second	run	CALLS-2101
+BY VALUE	A the parameter, A	SET not reached	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, A	SET not reached	WORKING-STORAGE	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, A	SET not reached	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, A	SET not reached	FACTORY method	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, A	set, and used before and after	LOCAL-STORAGE	first	run	CALLS-2100
+BY VALUE	A the parameter, A	set, and used before and after	LOCAL-STORAGE	second	run	CALLS-2100
+BY VALUE	A the parameter, A	set, and used before and after	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, A	set, and used before and after	WORKING-STORAGE	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, A	set, and used before and after	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, A	set, and used before and after	FACTORY method	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, A	asked, and the record used as data behind the test	LOCAL-STORAGE	first	run	CALLS-2105 (behind the NULL test)
+BY VALUE	A the parameter, A	asked, and the record used as data behind the test	LOCAL-STORAGE	second	run	none: what is refused or given at the first INVOKE is so before the run, CALLS-2105 (behind the NULL test)
+BY VALUE	A the parameter, A	asked, and the record used as data behind the test	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, A	asked, and the record used as data behind the test	WORKING-STORAGE	second	run	none: what is refused or given at the first INVOKE is so before the run, CALLS-2105 (behind the NULL test)
+BY VALUE	A the parameter, A	asked, and the record used as data behind the test	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, A	asked, and the record used as data behind the test	FACTORY method	second	run	none: what is refused or given at the first INVOKE is so before the run, CALLS-2105 (behind the NULL test)
+BY VALUE	B the parameter redefines A, A	only asked	LOCAL-STORAGE	first	run	CALLS-2104 (D; the pointer of A is the same), refused as data CALLS-2106
+BY VALUE	B the parameter redefines A, A	only asked	LOCAL-STORAGE	second	run	CALLS-2104 (D; the pointer of A is the same), refused as data CALLS-2106
+BY VALUE	B the parameter redefines A, A	only asked	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, A	only asked	WORKING-STORAGE	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, A	only asked	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, A	only asked	FACTORY method	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, A	SET not reached	LOCAL-STORAGE	first	run	CALLS-2103 (the second INVOKE does not reach the SET)
+BY VALUE	B the parameter redefines A, A	SET not reached	LOCAL-STORAGE	second	run	CALLS-2103 (the second INVOKE does not reach the SET)
+BY VALUE	B the parameter redefines A, A	SET not reached	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, A	SET not reached	WORKING-STORAGE	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, A	SET not reached	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, A	SET not reached	FACTORY method	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, A	set, and used before and after	LOCAL-STORAGE	first	run	CALLS-2103
+BY VALUE	B the parameter redefines A, A	set, and used before and after	LOCAL-STORAGE	second	run	CALLS-2103
+BY VALUE	B the parameter redefines A, A	set, and used before and after	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, A	set, and used before and after	WORKING-STORAGE	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, A	set, and used before and after	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, A	set, and used before and after	FACTORY method	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, A	asked, and the record used as data behind the test	LOCAL-STORAGE	first	run	CALLS-2106
+BY VALUE	B the parameter redefines A, A	asked, and the record used as data behind the test	LOCAL-STORAGE	second	run	none: what is refused or given at the first INVOKE is so before the run, CALLS-2106
+BY VALUE	B the parameter redefines A, A	asked, and the record used as data behind the test	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, A	asked, and the record used as data behind the test	WORKING-STORAGE	second	run	none: what is refused or given at the first INVOKE is so before the run, CALLS-2106
+BY VALUE	B the parameter redefines A, A	asked, and the record used as data behind the test	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, A	asked, and the record used as data behind the test	FACTORY method	second	run	none: what is refused or given at the first INVOKE is so before the run, CALLS-2106
+BY VALUE	B the parameter, B and D redefine A, D	only asked	LOCAL-STORAGE	first	run	CALLS-2104
+BY VALUE	B the parameter, B and D redefine A, D	only asked	LOCAL-STORAGE	second	run	CALLS-2104
+BY VALUE	B the parameter, B and D redefine A, D	only asked	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter, B and D redefine A, D	only asked	WORKING-STORAGE	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter, B and D redefine A, D	only asked	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter, B and D redefine A, D	only asked	FACTORY method	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter, B and D redefine A, D	SET not reached	LOCAL-STORAGE	first	run	CALLS-2115 (second INVOKE)
+BY VALUE	B the parameter, B and D redefine A, D	SET not reached	LOCAL-STORAGE	second	run	CALLS-2115 (second INVOKE)
+BY VALUE	B the parameter, B and D redefine A, D	SET not reached	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter, B and D redefine A, D	SET not reached	WORKING-STORAGE	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter, B and D redefine A, D	SET not reached	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter, B and D redefine A, D	SET not reached	FACTORY method	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter, B and D redefine A, D	set, and used before and after	LOCAL-STORAGE	first	run	CALLS-2115
+BY VALUE	B the parameter, B and D redefine A, D	set, and used before and after	LOCAL-STORAGE	second	run	CALLS-2115
+BY VALUE	B the parameter, B and D redefine A, D	set, and used before and after	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter, B and D redefine A, D	set, and used before and after	WORKING-STORAGE	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter, B and D redefine A, D	set, and used before and after	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter, B and D redefine A, D	set, and used before and after	FACTORY method	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter, B and D redefine A, D	asked, and the record used as data behind the test	LOCAL-STORAGE	first	run	CALLS-2106
+BY VALUE	B the parameter, B and D redefine A, D	asked, and the record used as data behind the test	LOCAL-STORAGE	second	run	none: what is refused or given at the first INVOKE is so before the run, CALLS-2106
+BY VALUE	B the parameter, B and D redefine A, D	asked, and the record used as data behind the test	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter, B and D redefine A, D	asked, and the record used as data behind the test	WORKING-STORAGE	second	run	none: what is refused or given at the first INVOKE is so before the run, CALLS-2106
+BY VALUE	B the parameter, B and D redefine A, D	asked, and the record used as data behind the test	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter, B and D redefine A, D	asked, and the record used as data behind the test	FACTORY method	second	run	none: what is refused or given at the first INVOKE is so before the run, CALLS-2106
+BY VALUE	B the parameter redefines A, B	only asked	LOCAL-STORAGE	first	run	CALLS-2104 (SET Q TO ADDRESS OF B)
+BY VALUE	B the parameter redefines A, B	only asked	LOCAL-STORAGE	second	run	CALLS-2104 (SET Q TO ADDRESS OF B)
+BY VALUE	B the parameter redefines A, B	only asked	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, B	only asked	WORKING-STORAGE	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, B	only asked	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, B	only asked	FACTORY method	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, B	SET not reached	LOCAL-STORAGE	first	run	CALLS-2115 (second INVOKE of -b)
+BY VALUE	B the parameter redefines A, B	SET not reached	LOCAL-STORAGE	second	run	CALLS-2115 (second INVOKE of -b)
+BY VALUE	B the parameter redefines A, B	SET not reached	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, B	SET not reached	WORKING-STORAGE	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, B	SET not reached	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, B	SET not reached	FACTORY method	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, B	set, and used before and after	LOCAL-STORAGE	first	run	CALLS-2115 (-b, -other)
+BY VALUE	B the parameter redefines A, B	set, and used before and after	LOCAL-STORAGE	second	run	CALLS-2115 (-b, -other)
+BY VALUE	B the parameter redefines A, B	set, and used before and after	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, B	set, and used before and after	WORKING-STORAGE	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, B	set, and used before and after	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, B	set, and used before and after	FACTORY method	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, B	asked, and the record used as data behind the test	LOCAL-STORAGE	first	run	CALLS-2115: B is the parameter, so it is data always
+BY VALUE	B the parameter redefines A, B	asked, and the record used as data behind the test	LOCAL-STORAGE	second	run	none: what is refused or given at the first INVOKE is so before the run, CALLS-2115: B is the parameter, so it is data always
+BY VALUE	B the parameter redefines A, B	asked, and the record used as data behind the test	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, B	asked, and the record used as data behind the test	WORKING-STORAGE	second	run	none: what is refused or given at the first INVOKE is so before the run, CALLS-2115: B is the parameter, so it is data always
+BY VALUE	B the parameter redefines A, B	asked, and the record used as data behind the test	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	B the parameter redefines A, B	asked, and the record used as data behind the test	FACTORY method	second	run	none: what is refused or given at the first INVOKE is so before the run, CALLS-2115: B is the parameter, so it is data always
+BY VALUE	A the parameter, B redefines A, B	only asked	LOCAL-STORAGE	first	run	CALLS-2107 (longer B; the address of A), CALLS-2114
+BY VALUE	A the parameter, B redefines A, B	only asked	LOCAL-STORAGE	second	run	CALLS-2107 (longer B; the address of A), CALLS-2114
+BY VALUE	A the parameter, B redefines A, B	only asked	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, B redefines A, B	only asked	WORKING-STORAGE	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, B redefines A, B	only asked	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, B redefines A, B	only asked	FACTORY method	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, B redefines A, B	SET not reached	LOCAL-STORAGE	first	run	CALLS-2114 (second INVOKE)
+BY VALUE	A the parameter, B redefines A, B	SET not reached	LOCAL-STORAGE	second	run	CALLS-2114 (second INVOKE)
+BY VALUE	A the parameter, B redefines A, B	SET not reached	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, B redefines A, B	SET not reached	WORKING-STORAGE	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, B redefines A, B	SET not reached	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, B redefines A, B	SET not reached	FACTORY method	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, B redefines A, B	set, and used before and after	LOCAL-STORAGE	first	run	CALLS-2114
+BY VALUE	A the parameter, B redefines A, B	set, and used before and after	LOCAL-STORAGE	second	run	CALLS-2114
+BY VALUE	A the parameter, B redefines A, B	set, and used before and after	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, B redefines A, B	set, and used before and after	WORKING-STORAGE	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, B redefines A, B	set, and used before and after	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, B redefines A, B	set, and used before and after	FACTORY method	second	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, B redefines A, B	asked, and the record used as data behind the test	LOCAL-STORAGE	first	run	CALLS-2114: B redefines the parameter, so it is data always (p. 264)
+BY VALUE	A the parameter, B redefines A, B	asked, and the record used as data behind the test	LOCAL-STORAGE	second	run	none: what is refused or given at the first INVOKE is so before the run, CALLS-2114: B redefines the parameter, so it is data always (p. 264)
+BY VALUE	A the parameter, B redefines A, B	asked, and the record used as data behind the test	WORKING-STORAGE	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, B redefines A, B	asked, and the record used as data behind the test	WORKING-STORAGE	second	run	none: what is refused or given at the first INVOKE is so before the run, CALLS-2114: B redefines the parameter, so it is data always (p. 264)
+BY VALUE	A the parameter, B redefines A, B	asked, and the record used as data behind the test	FACTORY method	first	run	CALLS-2100 (-ws, -factory): where the own data is counts for the place of the copy alone, which is one step for every record
+BY VALUE	A the parameter, B redefines A, B	asked, and the record used as data behind the test	FACTORY method	second	run	none: what is refused or given at the first INVOKE is so before the run, CALLS-2114: B redefines the parameter, so it is data always (p. 264)
+BY REFERENCE	any	any	any	any	run	none: a method of IBM has BY VALUE only (LR 6.4 pp. 262, 364); the header is refused as today, crates/cobaltite-interp/tests/objects.rs:395
+BY VALUE	any	any	any	any	compiled	none: refuses classes of IBM; each row has its words
+BY VALUE	any	any	any	any	Java	none: refuses classes of IBM; each row has its words
+BY VALUE	any	any	any	any	check, lint, graph	none: check --for run tells the refusals of CALLS-2106 and 2115, by the lowering; the rest tells nothing of addresses in methods; tried before and after, selfcheck/T1328-logs/rule-against-rows.log
+BY VALUE	two parameters of 4 and 8 bytes, both set	used	LOCAL-STORAGE	first	run	CALLS-2102
+BY VALUE	two parameters with one storage	used	LOCAL-STORAGE	first	run	CALLS-2112
+BY VALUE	a longer record on the storage	used	LOCAL-STORAGE	first	run	CALLS-2107
+BY VALUE	COMP-5 with a BINARY argument	used	LOCAL-STORAGE	first	run	CALLS-2108
+BY VALUE	COMP-2, PIC X, PIC N, object reference	used	LOCAL-STORAGE	first	run	CALLS-2108
+BY VALUE	ALLOCATE and FREE	used	LOCAL-STORAGE	first	run	CALLS-2113
+BY VALUE	a pointer to it, CALL with the pointer, BY REFERENCE ADDRESS OF	used	LOCAL-STORAGE	first	run	CALLS-2109
+BY VALUE	the address used after the method ended	used	LOCAL-STORAGE	first	run	CALLS-2110
+BY VALUE	the method invoked again while active	used	LOCAL-STORAGE	first	run	CALLS-2111
+BY VALUE	EXEC CICS SET(ADDRESS OF)	used	LOCAL-STORAGE	first	run	none: no such program (Programming Guide 6.4, p. 679)
+BY VALUE	the item after RETURNING	used	LOCAL-STORAGE	first	run	CALLS-1922: refused as today, T1384
+BY VALUE	a record which is no parameter	used	LOCAL-STORAGE	first	run	CALLS-1925: unchanged, T1321
+Micro Focus, by reference and BY VALUE	A or B the parameter, B or D set	used	any	any	run, compiled, Java	CALLS-1923, CALLS-1927: unchanged, T1383
+Micro Focus, by reference and BY VALUE	B the parameter, D asked	used	any	any	run, compiled, Java	CALLS-1932: unchanged, T1383

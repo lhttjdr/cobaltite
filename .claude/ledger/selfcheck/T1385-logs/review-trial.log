@@ -1,0 +1,64 @@
+pool-run: another run of t1385 is under way; waiting
+pool-run: took i-0803bfba8d499862e: it ran there last, and it is at most half full: load 18 of 96, 2 runs
+    Finished `dev` profile [optimized] target(s) in 0.09s
+same MF dbg ALL REFERENCES OF J 0 1 002 002/1 004 002/2 002 002/2 004 002/ 
+same MF dbg-ta ALL REFERENCES OF J 0 1 002 002/1 004 002/1 006 002/2 002 002/2 004 002/2 006 002/3 002 002/3 004 002/3 006 002/ 
+same MF dbg J 0 1 002 002/1 004 002/2 002 002/2 004 002/ 
+same MF dbg-ta J 0 1 002 002/1 004 002/1 006 002/2 002 002/2 004 002/2 006 002/3 002 002/3 004 002/3 006 002/ 
+same MF dbg E 0 1 000 002/1 000 004/2 000 002/2 000 004/ 
+same MF dbg-ta E 0 1 000 002/1 000 004/1 000 006/2 000 002/2 000 004/2 000 006/3 000 002/3 000 004/3 000 006/ 
+same MF dbg ALL REFERENCES OF E 0 1 000 002/1 000 004/2 000 002/2 000 004/ 
+same MF dbg-ta ALL REFERENCES OF E 0 1 000 002/1 000 004/1 000 006/2 000 002/2 000 004/2 000 006/3 000 002/3 000 004/3 000 006/ 
+same MF copy twice 0 1 002 002/1 004 002/1 006 002/2 002 002/2 004 002/2 006 002/1 004 002/1 006 002/2 004 002/2 006 002/ 
+same MF func until 0 1 002 002/1 004 002/2 002 002/2 004 002/ 
+same MF neg 0 1 004 002/1 003 002/1 002 002/1 001 002/2 004 002/2 003 002/2 002 002/2 001 002/1 004 002/1 003 002/1 002 002/1 001 002/2 004 002/ 
+same IBM dbg ALL REFERENCES OF J 1  
+  run (1, '', 'a.cbl:20:51: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+  java (1, '', 'a.cbl:20:51: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+same IBM dbg-ta ALL REFERENCES OF J 1  
+  run (1, '', 'a.cbl:20:51: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+  java (1, '', 'a.cbl:20:51: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+same IBM dbg J 1  
+  run (1, '', 'a.cbl:20:33: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+  java (1, '', 'a.cbl:20:33: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+same IBM dbg-ta J 1  
+  run (1, '', 'a.cbl:20:33: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+  java (1, '', 'a.cbl:20:33: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+same IBM dbg E 1  
+  run (1, '', 'a.cbl:20:33: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+  java (1, '', 'a.cbl:20:33: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+same IBM dbg-ta E 1  
+  run (1, '', 'a.cbl:20:33: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+  java (1, '', 'a.cbl:20:33: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+same IBM dbg ALL REFERENCES OF E 1  
+  run (1, '', 'a.cbl:20:51: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+  java (1, '', 'a.cbl:20:51: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+same IBM dbg-ta ALL REFERENCES OF E 1  
+  run (1, '', 'a.cbl:20:51: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+  java (1, '', 'a.cbl:20:51: for IBM, USE FOR DEBUGGING is only possible for procedures\n')
+same IBM copy twice 0 1 002 002/1 004 002/1 006 002/2 002 002/2 004 002/2 006 002/1 004 002/1 006 002/2 004 002/2 006 002/ 
+same IBM func until 0 1 002 002/1 004 002/2 002 002/2 004 002/ 
+same IBM neg 0 1 004 002/1 003 002/1 002 002/1 001 002/2 004 002/2 003 002/2 002 002/2 001 002/1 004 002/1 003 002/1 002 002/1 001 002/2 004 002/ 
+same GC dbg ALL REFERENCES OF J 0 1 002 002/1 004 002/2 002 002/2 004 002/ 
+same GC dbg-ta ALL REFERENCES OF J 0 1 002 002/1 004 002/1 006 002/2 002 002/2 004 002/2 006 002/3 002 002/3 004 002/3 006 002/ 
+same GC dbg J 0 1 002 002/1 004 002/2 002 002/2 004 002/ 
+same GC dbg-ta J 0 1 002 002/1 004 002/1 006 002/2 002 002/2 004 002/2 006 002/3 002 002/3 004 002/3 006 002/ 
+same GC dbg E 0 1 000 002/1 000 004/2 000 002/2 000 004/ 
+same GC dbg-ta E 0 1 000 002/1 000 004/1 000 006/2 000 002/2 000 004/2 000 006/3 000 002/3 000 004/3 000 006/ 
+same GC dbg ALL REFERENCES OF E 0 1 000 002/1 000 004/2 000 002/2 000 004/ 
+same GC dbg-ta ALL REFERENCES OF E 0 1 000 002/1 000 004/1 000 006/2 000 002/2 000 004/2 000 006/3 000 002/3 000 004/3 000 006/ 
+same GC copy twice 0 1 002 002/1 004 002/1 006 002/2 002 002/2 004 002/2 006 002/1 004 002/1 006 002/2 004 002/2 006 002/ 
+same GC func until 0 1 002 002/1 004 002/2 002 002/2 004 002/ 
+same GC neg 0 1 004 002/1 003 002/1 002 002/1 001 002/2 004 002/2 003 002/2 002 002/2 001 002/1 004 002/1 003 002/1 002 002/1 001 002/2 004 002/ 
+same ISO:1985 dbg ALL REFERENCES OF J 0 1 002 002/1 004 002/2 002 002/2 004 002/ 
+same ISO:1985 dbg-ta ALL REFERENCES OF J 0 1 002 002/1 004 002/1 006 002/2 002 002/2 004 002/2 006 002/3 002 002/3 004 002/3 006 002/ 
+same ISO:1985 dbg J 0 1 002 002/1 004 002/2 002 002/2 004 002/ 
+same ISO:1985 dbg-ta J 0 1 002 002/1 004 002/1 006 002/2 002 002/2 004 002/2 006 002/3 002 002/3 004 002/3 006 002/ 
+same ISO:1985 dbg E 0 1 000 002/1 000 004/2 000 002/2 000 004/ 
+same ISO:1985 dbg-ta E 0 1 000 002/1 000 004/1 000 006/2 000 002/2 000 004/2 000 006/3 000 002/3 000 004/3 000 006/ 
+same ISO:1985 dbg ALL REFERENCES OF E 0 1 000 002/1 000 004/2 000 002/2 000 004/ 
+same ISO:1985 dbg-ta ALL REFERENCES OF E 0 1 000 002/1 000 004/1 000 006/2 000 002/2 000 004/2 000 006/3 000 002/3 000 004/3 000 006/ 
+same ISO:1985 copy twice 0 1 002 002/1 004 002/1 006 002/2 002 002/2 004 002/2 006 002/1 004 002/1 006 002/2 004 002/2 006 002/ 
+same ISO:1985 func until 0 1 002 002/1 004 002/2 002 002/2 004 002/ 
+same ISO:1985 neg 0 1 004 002/1 003 002/1 002 002/1 001 002/2 004 002/2 003 002/2 002 002/2 001 002/1 004 002/1 003 002/1 002 002/1 001 002/2 004 002/ 
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

@@ -1,0 +1,130 @@
+# T1228: rows against the rule. Part 1: the pool build with the switch MUT=1, by which no statement forgets all marks and NO store is corrected (T1228-fc/run1.log, raw).
+# Where a result below is not that of the row, the design names the store which has to define: RETURN compiled (CHK-174, 175), ACCEPT at a position compiled (188), the frame (184, 185), forget (179), DISPLAY at a position (182), Java at RELEASE (177).
+== CHK-169 i_sortproc
+ run : in~i_sortproc.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in th~
+ comp: in~i_sortproc.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in th~
+ java: in~i_sortproc.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in th~
+== CHK-170 i_sortuse
+ run : in~i_sortuse.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the~
+ comp: in~i_sortuse.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the~
+ java: in~i_sortuse.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the~
+== CHK-170 i_merge
+ run : in~i_merge.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the L~
+ comp: in~i_merge.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the L~
+ java: in~i_merge.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the L~
+== CHK-171 i_sorttab
+ run : in~i_sorttab.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the~
+ comp: in~i_sorttab.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the~
+ java: NO i_sorttab.cbl:27:1: not supported in Java: sort t descending key t~
+== CHK-171 i_free
+ run : in~i_free.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the La~
+ comp: in~i_free.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the La~
+ java: in~i_free.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the La~
+== CHK-172 m_report
+ run : in~m_report.cbl:24:1: G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not the~
+ comp: in~m_report.cbl:24:1: G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not the~
+ java: NO m_report.cbl:21:1: not supported in Java: the arguments, the command line and the values of environment variables (AC~
+== CHK-173 i_carry
+ run : in~GH~i_carry.cbl:27:47: W is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the ~
+ comp: in~GH~i_carry.cbl:27:47: W is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the ~
+ java: in~GH~i_carry.cbl:27:47: W is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the ~
+== CHK-174 i_same
+ run : in~[BBBB  ]~
+ comp: in~i_same.cbl:37:43: SR is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the ~
+ java: in~[BBBB  ]~
+== CHK-175 j_carrysd2
+ run : in~[BBBB  ]~
+ comp: in~j_carrysd2.cbl:33:43: SR is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in ~
+ java: in~[BBBB  ]~
+== CHK-177 j_from
+ run : in~j_from.cbl:31:5: SR is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the L~
+ comp: in~j_from.cbl:31:5: SR is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the L~
+ java: in~j_from.cbl:31:5: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the La~
+== CHK-179 n_based
+ run : n_based.cbl:18:114: B1 is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not t~
+ comp: n_based.cbl:18:114: B1 is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not t~
+ java: NO n_based.cbl:18:38: not supported in Java: the arguments, the command line and the values of environment variables (AC~
+== CHK-152 i_xml
+ run : in~i_xml.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Lan~
+ comp: in~i_xml.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Lan~
+ java: NO i_xml.cbl:27:22: not supported in Java: XML PARSE~
+== CHK-154 i_cancel
+ run : in~i_cancel.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the ~
+ comp: in~i_cancel.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the ~
+ java: in~i_cancel.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the ~
+== CHK-153 m_perf
+ run : in~p~m_perf.cbl:19:1: G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there~
+ comp: in~p~m_perf.cbl:19:1: G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there~
+ java: NO m_perf.cbl:16:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCE~
+== CHK-181 q_cancel
+ run : in~q_cancel.cbl:19:8: NAME is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it i~
+ comp: in~q_cancel.cbl:19:8: NAME is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it i~
+ java: in~NAME is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=~
+== CHK-182 n_showmarked
+ run : in~--- screen at the end, cursor at 2,1 ---~OLDOLDwent on~---~
+ comp: in~--- screen at the end, cursor at 2,1 ---~OLDOLDwent on~---~
+ java: NO n_showmarked.cbl:16:1: not supported in Java: the arguments, the command line and the values of environment variables~n_showmarked.cbl:17:1: not supported in Java: DISPLAY on the screen~
+== CHK-184 n_framew
+ run : in~in 2~in 1 [GIVEN1]~end~
+ comp: in~in 2~in 1 [GIVEN1]~end~
+ java: NO n_framew.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (AC~n_framew.cbl:22:26: not supported in Java: the arguments, the command line and the values of environment variables (ACCE~
+== CHK-185 n_framev
+ run : in~n_framev.cbl:22:46: H is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not th~
+ comp: in~n_framev.cbl:22:46: H is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not th~
+ java: NO n_framev.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (AC~n_framev.cbl:22:74: not supported in Java: the arguments, the command line and the values of environment variables (ACCE~
+== CHK-188 n_acceptat
+ run : in~--- screen for ACCEPT 1, cursor at 1,1 ---~OLDOLD~---~--- screen at the end, cursor at 2,1 ---~ABCDEFABCDEF~---~
+ comp: in~--- screen for ACCEPT 1, cursor at 1,1 ---~OLDOLD~---~n_acceptat.cbl:17:19: G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not ~
+ java: NO n_acceptat.cbl:16:1: not supported in Java: the arguments, the command line and the values of environment variables (~n_acceptat.cbl:17:1: not supported in Java: ACCEPT on the screen~
+
+# Part 2: slice B in Java, generated class with the line of INITIALIZE taken out by hand: z_fil CHK-190, z_rep CHK-191, z_wr CHK-193, z_wrok CHK-198, odo CHK-197 first half, q CHK-199. z_idx: INITIALIZE gives the index a value, so it goes on.
+# Slice B in Java: the generated class with the line Cobol.defines/Cobol.initialized of INITIALIZE taken out by hand; nothing else changed. Marks then go only in Area.put and Area.fill.
+== jb_z_rep
+in
+[07]
+z_rep.cbl:17:43: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Ent
+== jb_z_fil
+in
+[    00    ]
+z_fil.cbl:17:15: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Ent
+== jb_z_idx
+in
+[        ]
+other
+== jb_z_wr
+in
+z_wr.cbl:17:23: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Ente
+== jb_z_wrok
+in
+wrote
+== jb_odo
+in
+[      ]
+[    ]
+[  ]
+== jb_q
+in
+007
+NAME is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+
+# Part 3: the frame with marks, as a model (T1228-des/framemodel.py)
+CHK-184	the outer one was undefined before the inner PERFORM	agrees	[(1, 'stop H')]
+CHK-185	the inner one is undefined, the outer one not	agrees	[(1, 'GIVEN1')]
+CHK-187	three deep, ACCEPT in the outermost	agrees	[(2, 'GIVEN1'), (1, 'stop H')]
+CHK-187	two are left, the first comes back: no mark of theirs	agrees	(('A', False), [])
+CHK-187	one is left, the first had a mark	agrees	(('A', True), [])
+
+# Not run, with the reason (each needs the change of the code in run or in the compiler, and no build was made here):
+CHK-176	RETURN at the end: read, return_record stores only for Some (sorting.rs:328), cbl_return_record the same
+CHK-177	first half (SR of 2 bytes) with the switch: read; Java needs the carry at RELEASE
+CHK-178	needs forget; today seen: stops, today.log
+CHK-180	i_xml is the same program with READ; m_xml is in T1228/p
+CHK-183	needs reads_unasked; today it stops at the MOVE (h_at in today.log is the same MOVE)
+CHK-186	needs the look in invoke_section; today seen: today.log
+CHK-189	needs the switch with only Enter; today seen: today.log
+CHK-192, 194, 195, 196	run and compiled need slice B; Java refuses 192 and 194; 195 and 196 are z_fil with another record
+CHK-203, 205, 206, 208	need the look of the locator; today silent: today.log (sub, n_accsub)
+CHK-204	needs the carry and the look; today it stops at the MOVE: today.log (hs1)
+CHK-207	holds today: today.log (n_to)
+CHK-200, 202	hold today, as a CALL is not changed: i_called in T1228/p
+CHK-201	holds today in run and Java: today.log

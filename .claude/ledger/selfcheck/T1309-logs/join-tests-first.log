@@ -1,0 +1,139 @@
+pool-run: took i-0ef38328fb203593d: it ran there last, and it is at most half full: load 28 of 96, 2 runs
+   Compiling unicode-ident v1.0.27
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling syn v2.0.119
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.16s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f76b9c168b5c65a7/out/data_cases-f76b9c168b5c65a7)
+  Executable tests/files_of_objects.rs (/home/ubuntu/t/debug/build/cobaltite-cli/546ede74ddd52ccb/out/files_of_objects-546ede74ddd52ccb)
+  Executable tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9439d1b4d407e757/out/graph_cases-9439d1b4d407e757)
+  Executable tests/with_data.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3dd8d135d89aac23/out/with_data-3dd8d135d89aac23)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+
+running 4 tests
+test the_guide_on_move_measured ... ok
+   Compiling serde_core v1.0.230
+   Compiling aho-corasick v1.1.5
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 44.75s
+test file_name_cases ... ok
+test shared_storage_cases has been running for over 60 seconds
+test the_guide_on_return_code_of_another_dialect has been running for over 60 seconds
+test the_guide_on_return_code_of_another_dialect ... ok
+test shared_storage_cases ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 105.24s
+
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f76b9c168b5c65a7/out/data_cases-f76b9c168b5c65a7)
+
+running 18 tests
+test guide_on_suppress_of_everything_guid_ea039140 ... ok
+test the_guide_on_reports_in_copybooks_hrlhlhrwri10 ... ok
+test rows_and_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.16s
+test a_rule_file_without_external_record_names_hrlhlhclanu005 ... ok
+test items_of_an_external_file_by_letters_hrlhlhpdf409 ... ok
+test a_rule_file_without_json_all_suppressed_guid_ea039140 ... ok
+test guide_on_letters_of_external_names_hrlhlhclanu005 ... ok
+test the_guide_on_as_with_a_typedef_orn0qz4xgkl2etab_kfgiw ... ok
+test the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501 ... ok
+test a_rule_file_with_group_bytes_hrlhlhpdf40q ... ok
+test a_shared_item_which_moves_hrlhlhpdf40f_hrlhlhdpf60ru031 ... ok
+test the_guide_on_first_values_in_java_hrlhlhpdf40r ... ok
+test a_rule_file_without_two_rules_hrlhlhclanu005_guid_ea039140 ... ok
+test a_rule_file_without_group_bytes_hrlhlhpdf40q ... ok
+test a_shared_item_in_a_copybook_after_each_call_hrlhlhdpf60ru031_hrlhlhpdf804_hrlhlhpdf902 ... ok
+test guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909 ... ok
+test guide_on_data_descriptions ... ok
+test data_cases has been running for over 60 seconds
+test data_cases ... FAILED
+
+failures:
+
+---- data_cases stdout ----
+
+thread 'data_cases' (456049) panicked at apps/cobaltite-cli/tests/data_cases.rs:1710:5:
+1 of 906 cases differ:
+DAT-977b MOVE of a pointer to one which shares its storage (HRLHLHPDFA02 (ED 2.1 en); HRLHLHDPF60RU031 (ED 11.0 ja))
+expected: 
+run is no, and yes in the case: Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order
+/home/ubuntu/t/tmp/data_cases-456040/DAT-977b/M.cbl:15:1: not supported: MOVE with PT and PU, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387) is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 468, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)
+compiled is no, and yes in the case: Some(3)
+/home/ubuntu/t/tmp/data_cases-456040/DAT-977b/M.cbl:15:1: not supported: MOVE with PT and PU, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387) is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 468, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)
+java is no, and yes in the case: Some(3)
+/home/ubuntu/t/tmp/data_cases-456040/DAT-977b/M.cbl:15:1: not supported: MOVE with PT and PU, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387) is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 468, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    data_cases
+
+test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 71.81s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test data_cases`
+     Running tests/files_of_objects.rs (/home/ubuntu/t/debug/build/cobaltite-cli/546ede74ddd52ccb/out/files_of_objects-546ede74ddd52ccb)
+
+running 4 tests
+test file_of_a_method_of_ibm_p_162 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test chain_closes_the_files_of_objects_hrlhlhpdf805 ... ok
+test file_section_of_a_paragraph_of_ibm_p_162 ... ok
+test the_guide_on_files_of_objects_opclap ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.12s
+
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9439d1b4d407e757/out/graph_cases-9439d1b4d407e757)
+
+running 9 tests
+test files_and_items_of_qualified_details_hrlhlhrwri17 ... ok
+test return_code_handed_on_to_another_file_hrlhlhclanu020_hrlhlhpdf804 ... ok
+test files_of_a_containing_program_hrlhlhpdf40a ... ok
+test organization_of_a_file_hrlhlhdrmf01u904 ... ok
+test a_shared_item_behind_a_variable_table_hrlhlhpdf40f ... ok
+test contained_program_of_another_file_hrlhlhclanu008 ... ok
+test addresses_of_move_are_those_of_set_hrlhlhpdfa02 ... ok
+test calls_of_a_program_in_another_file_hrlhlhclanu008_hrlhlhpdf804 ... ok
+test letters_in_files_of_two_dialects_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 57 filtered out; finished in 5.18s
+
+     Running tests/with_data.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3dd8d135d89aac23/out/with_data-3dd8d135d89aac23)
+
+running 11 tests
+test class_object_in_a_class_body_with_a_section_of_its_own_17_4 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.21s
+test file_of_the_superclass_by_name_opclap ... ok
+test extension_with_data_and_a_file_in_the_paragraph_hrlhlhooxt03 ... ok
+test example_of_the_user_guide_compiled_and_in_java_hrlhlhooxt02 ... ok
+test with_data_of_a_class_without_data_and_a_file_hrlhlhooxt02 ... ok
+test example_of_the_user_guide_on_class_initialization_11_4_2 ... ok
+test local_storage_of_a_class_with_class_object_17_4_hrlhlhooxt04 ... ok
+test class_object_in_a_class_with_a_section_of_its_own_17_4 ... ok
+test with_data_and_a_file_in_the_paragraph_hrlhlhooxt02 ... ok
+test with_data_and_a_file_elsewhere_11_3_2_2 ... ok
+test class_initialization_uses_the_files_of_the_class_17_4 ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 17.11s
+
+error: 1 target failed:
+    `-p cobaltite-cli --test data_cases`
+fatal: Not a valid object name batch309
+precheck: no common commit with batch309
+pool-run: sccache: Compile requests 28 Cache hits 16 Cache misses 5 Non-cacheable calls 6 
+finished

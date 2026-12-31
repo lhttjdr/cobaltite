@@ -3,6 +3,7 @@ id: T1317
 title: Micro Focus: RECORD CONTAINS with a level 78 constant gives the file variable length
 short: MF：RECORD CONTAINS 写常量名时文件格式错，数据多出头部
 state: blocked
+wait_reason: "设计已通过，写代码要等 308 推送（改同样的文件）"
 priority: high
 size: S
 estimate_h: 2

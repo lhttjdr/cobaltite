@@ -1084,3 +1084,4 @@ Median of |factor - 1|: 0.19. Passed at the first review: design 0 of 3, code 0 
 - One real red (Java random) had been red in the join check of 19:22, behind a compiler warning; the warning was corrected and the test not run again. A corrected red is run again until it is green, before the full test.
 - The reruns after the corrections took 45 minutes: three heavy tests of three_ways under one lock on a machine shared with another rerun, and a wrong test name (design_cases is in cobaltite-rules) which stopped the rest of three commands. For 308: the list of rerun commands is tried with `--no-run` first; three_ways alone on its machine.
 - Times told to the user: 21:00, 21:30, 20:30, 22:00, 21:00 to 21:20; pushed 21:00. A time with a second one for one more round was right.
+- 2027-01-01 00:51 pm: the usage limit of the account stopped all agents 00:35 to 00:50; resumed in waves, at most about 12 at once (374 agents worked on 2026-12-31).

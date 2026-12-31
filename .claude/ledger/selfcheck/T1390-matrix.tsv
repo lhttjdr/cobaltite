@@ -1,0 +1,154 @@
+what stands behind the program name, or in a comment	where and in what state	format	dialect	way	rows
+PROCEDURE DIVISION, whole form	same line, next line in area B, small letters, literal name	fixed	MF, IBM, GC, ISO:1985	run	STR-371
+PROCEDURE DIVISION, whole form	same line, next line in area B, small letters, literal name	fixed	MF, IBM, GC, ISO:1985	compiled	STR-371
+PROCEDURE DIVISION, whole form	same line, next line in area B, small letters, literal name	fixed	MF, IBM, GC, ISO:1985	java	STR-371
+PROCEDURE DIVISION, whole form	same line, next line in area B, small letters, literal name	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-371
+PROCEDURE DIVISION	behind IS INITIAL; no period behind the name	fixed	MF, IBM, GC, ISO:1985	run	STR-372
+PROCEDURE DIVISION	behind IS INITIAL; no period behind the name	fixed	MF, IBM, GC, ISO:1985	compiled	STR-372
+PROCEDURE DIVISION	behind IS INITIAL; no period behind the name	fixed	MF, IBM, GC, ISO:1985	java	STR-372
+PROCEDURE DIVISION	behind IS INITIAL; no period behind the name	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-372
+PROCEDURE DIVISION	same line	variable; free	MF, IBM, GC, ISO:1985	run	STR-388
+PROCEDURE DIVISION	same line	variable; free	MF, IBM, GC, ISO:1985	compiled	STR-388
+PROCEDURE DIVISION	same line	variable; free	MF, IBM, GC, ISO:1985	java	STR-388
+PROCEDURE DIVISION	same line	variable; free	MF, IBM, GC, ISO:1985	check, lint, graph	STR-388
+all divisions	each on its line in area B	fixed	MF, IBM, GC, ISO:1985	run	STR-373
+all divisions	each on its line in area B	fixed	MF, IBM, GC, ISO:1985	compiled	STR-373
+all divisions	each on its line in area B	fixed	MF, IBM, GC, ISO:1985	java	STR-373
+all divisions	each on its line in area B	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-373
+PROCEDURE DIVISION	a called program	fixed	MF, IBM, GC, ISO:1985	run	STR-374
+PROCEDURE DIVISION	a called program	fixed	MF, IBM, GC, ISO:1985	compiled	STR-374
+PROCEDURE DIVISION	a called program	fixed	MF, IBM, GC, ISO:1985	java	STR-374
+PROCEDURE DIVISION	a called program	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-374
+ENVIRONMENT DIVISION, INPUT-OUTPUT SECTION, FILE-CONTROL	area B	fixed	MF, IBM, GC, ISO:1985	run	STR-375
+ENVIRONMENT DIVISION, INPUT-OUTPUT SECTION, FILE-CONTROL	area B	fixed	MF, IBM, GC, ISO:1985	compiled	STR-375
+ENVIRONMENT DIVISION, INPUT-OUTPUT SECTION, FILE-CONTROL	area B	fixed	MF, IBM, GC, ISO:1985	java	STR-375
+ENVIRONMENT DIVISION, INPUT-OUTPUT SECTION, FILE-CONTROL	area B	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-375
+a paragraph of the Environment Division	next line, area B	fixed	MF	run	STR-376
+a paragraph of the Environment Division	next line, area B	fixed	MF	compiled	STR-376
+a paragraph of the Environment Division	next line, area B	fixed	MF	java	STR-376
+a paragraph of the Environment Division	next line, area B	fixed	MF	check, lint, graph	STR-376
+LOCAL-STORAGE SECTION, with and without DATA DIVISION	called twice	fixed	MF, IBM, GC, ISO:1985	run	STR-377
+LOCAL-STORAGE SECTION, with and without DATA DIVISION	called twice	fixed	MF, IBM, GC, ISO:1985	compiled	STR-377
+LOCAL-STORAGE SECTION, with and without DATA DIVISION	called twice	fixed	MF, IBM, GC, ISO:1985	java	STR-377
+LOCAL-STORAGE SECTION, with and without DATA DIVISION	called twice	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-377
+LINKAGE SECTION	with USING	fixed	MF, IBM, GC, ISO:1985	run	STR-378
+LINKAGE SECTION	with USING	fixed	MF, IBM, GC, ISO:1985	compiled	STR-378
+LINKAGE SECTION	with USING	fixed	MF, IBM, GC, ISO:1985	java	STR-378
+LINKAGE SECTION	with USING	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-378
+LINKAGE SECTION, WORKING-STORAGE SECTION	without USING	fixed	MF, IBM, GC, ISO:1985	run	STR-379 (newly stops)
+LINKAGE SECTION, WORKING-STORAGE SECTION	without USING	fixed	MF, IBM, GC, ISO:1985	compiled	STR-379 (newly stops)
+LINKAGE SECTION, WORKING-STORAGE SECTION	without USING	fixed	MF, IBM, GC, ISO:1985	java	STR-379 (newly stops)
+LINKAGE SECTION, WORKING-STORAGE SECTION	without USING	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-379 (newly stops)
+REPLACE, then a header	with and without --preprocess	fixed	MF, IBM, GC, ISO:1985	run	STR-380
+REPLACE, then a header	with and without --preprocess	fixed	MF, IBM, GC, ISO:1985	compiled	STR-380
+REPLACE, then a header	with and without --preprocess	fixed	MF, IBM, GC, ISO:1985	java	STR-380
+REPLACE, then a header	with and without --preprocess	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-380
+COPY, then a header	book missing; book with a header; book which ends in a comment-entry	fixed	MF, IBM, GC, ISO:1985	run	STR-381
+COPY, then a header	book missing; book with a header; book which ends in a comment-entry	fixed	MF, IBM, GC, ISO:1985	compiled	STR-381
+COPY, then a header	book missing; book with a header; book which ends in a comment-entry	fixed	MF, IBM, GC, ISO:1985	java	STR-381
+COPY, then a header	book missing; book with a header; book which ends in a comment-entry	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-381
+AUTHOR	COPY and REPLACE in its comment	fixed	MF, IBM, GC, ISO:1985	run	STR-382
+AUTHOR	COPY and REPLACE in its comment	fixed	MF, IBM, GC, ISO:1985	compiled	STR-382
+AUTHOR	COPY and REPLACE in its comment	fixed	MF, IBM, GC, ISO:1985	java	STR-382
+AUTHOR	COPY and REPLACE in its comment	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-382
+a comment whose first word is that of a header or statement	not the whole form	fixed	MF, IBM, GC, ISO:1985	run	STR-383
+a comment whose first word is that of a header or statement	not the whole form	fixed	MF, IBM, GC, ISO:1985	compiled	STR-383
+a comment whose first word is that of a header or statement	not the whole form	fixed	MF, IBM, GC, ISO:1985	java	STR-383
+a comment whose first word is that of a header or statement	not the whole form	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-383
+the whole form	the same begins later in area A	fixed	MF, IBM, GC, ISO:1985	run	STR-384
+the whole form	the same begins later in area A	fixed	MF, IBM, GC, ISO:1985	compiled	STR-384
+the whole form	the same begins later in area A	fixed	MF, IBM, GC, ISO:1985	java	STR-384
+the whole form	the same begins later in area A	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-384
+the whole form	later only in a contained or the next program	fixed	MF, IBM, GC, ISO:1985	run	STR-385
+the whole form	later only in a contained or the next program	fixed	MF, IBM, GC, ISO:1985	compiled	STR-385
+the whole form	later only in a contained or the next program	fixed	MF, IBM, GC, ISO:1985	java	STR-385
+the whole form	later only in a contained or the next program	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-385
+the whole form as a comment	the program has no such division; remedies	fixed	MF, IBM, GC, ISO:1985	run	STR-386 (newly stops)
+the whole form as a comment	the program has no such division; remedies	fixed	MF, IBM, GC, ISO:1985	compiled	STR-386 (newly stops)
+the whole form as a comment	the program has no such division; remedies	fixed	MF, IBM, GC, ISO:1985	java	STR-386 (newly stops)
+the whole form as a comment	the program has no such division; remedies	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-386 (newly stops)
+the whole form	PROGID-COMMENT in $SET, in --directives	fixed	MF	run	STR-387
+the whole form	PROGID-COMMENT in $SET, in --directives	fixed	MF	compiled	STR-387
+the whole form	PROGID-COMMENT in $SET, in --directives	fixed	MF	java	STR-387
+the whole form	PROGID-COMMENT in $SET, in --directives	fixed	MF	check, lint, graph	STR-387
+the whole form	PROGID-COMMENT	fixed	IBM, GC, ISO:1985	run	none: a directive of Micro Focus only (HRCDRHCDIR94)
+the whole form	PROGID-COMMENT	fixed	IBM, GC, ISO:1985	compiled	none: a directive of Micro Focus only (HRCDRHCDIR94)
+the whole form	PROGID-COMMENT	fixed	IBM, GC, ISO:1985	java	none: a directive of Micro Focus only (HRCDRHCDIR94)
+the whole form	PROGID-COMMENT	fixed	IBM, GC, ISO:1985	check, lint, graph	none: a directive of Micro Focus only (HRCDRHCDIR94)
+a header behind AUTHOR and its like	column 11	fixed	MF, IBM, GC, ISO:1985	run	STR-389 (one kind newly stops)
+a header behind AUTHOR and its like	column 11	fixed	MF, IBM, GC, ISO:1985	compiled	STR-389 (one kind newly stops)
+a header behind AUTHOR and its like	column 11	fixed	MF, IBM, GC, ISO:1985	java	STR-389 (one kind newly stops)
+a header behind AUTHOR and its like	column 11	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-389 (one kind newly stops)
+PROCEDURE DIVISION in a comment-entry	same line, area B, behind REPLACE, other paragraphs	fixed	MF	run	STR-390
+PROCEDURE DIVISION in a comment-entry	same line, area B, behind REPLACE, other paragraphs	fixed	MF	compiled	STR-390
+PROCEDURE DIVISION in a comment-entry	same line, area B, behind REPLACE, other paragraphs	fixed	MF	java	STR-390
+PROCEDURE DIVISION in a comment-entry	same line, area B, behind REPLACE, other paragraphs	fixed	MF	check, lint, graph	STR-390
+PROCEDURE DIVISION in a comment-entry	the same	fixed	IBM, GC, ISO:1985	run	STR-391
+PROCEDURE DIVISION in a comment-entry	the same	fixed	IBM, GC, ISO:1985	compiled	STR-391
+PROCEDURE DIVISION in a comment-entry	the same	fixed	IBM, GC, ISO:1985	java	STR-391
+PROCEDURE DIVISION in a comment-entry	the same	fixed	IBM, GC, ISO:1985	check, lint, graph	STR-391
+PROCEDURE DIVISION in a comment-entry	same line	free	MF, IBM, GC, ISO:1985	run	none: the statements behind it are refused lines later (extra.log f2); a known limit of the page
+PROCEDURE DIVISION in a comment-entry	same line	free	MF, IBM, GC, ISO:1985	compiled	none: the statements behind it are refused lines later (extra.log f2); a known limit of the page
+PROCEDURE DIVISION in a comment-entry	same line	free	MF, IBM, GC, ISO:1985	java	none: the statements behind it are refused lines later (extra.log f2); a known limit of the page
+PROCEDURE DIVISION in a comment-entry	same line	free	MF, IBM, GC, ISO:1985	check, lint, graph	none: the statements behind it are refused lines later (extra.log f2); a known limit of the page
+other text, no PROCEDURE DIVISION	sentences; comment alone; with END PROGRAM	fixed	MF, IBM, GC, ISO:1985	run	STR-392
+other text, no PROCEDURE DIVISION	sentences; comment alone; with END PROGRAM	fixed	MF, IBM, GC, ISO:1985	compiled	STR-392
+other text, no PROCEDURE DIVISION	sentences; comment alone; with END PROGRAM	fixed	MF, IBM, GC, ISO:1985	java	STR-392
+other text, no PROCEDURE DIVISION	sentences; comment alone; with END PROGRAM	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-392
+PROCEDURE DIVISION in a comment-entry	program called twice, own source	fixed	MF	run	STR-393
+PROCEDURE DIVISION in a comment-entry	program called twice, own source	fixed	MF	compiled	STR-393
+PROCEDURE DIVISION in a comment-entry	program called twice, own source	fixed	MF	java	STR-393
+PROCEDURE DIVISION in a comment-entry	program called twice, own source	fixed	MF	check, lint, graph	STR-393
+DATA DIVISION and sections in a comment-entry	items used	fixed	MF, IBM, GC, ISO:1985	run	STR-394
+DATA DIVISION and sections in a comment-entry	items used	fixed	MF, IBM, GC, ISO:1985	compiled	STR-394
+DATA DIVISION and sections in a comment-entry	items used	fixed	MF, IBM, GC, ISO:1985	java	STR-394
+DATA DIVISION and sections in a comment-entry	items used	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-394
+no header lost	name alone; real header; copybook not read	fixed	MF, IBM, GC, ISO:1985	run	STR-395
+no header lost	name alone; real header; copybook not read	fixed	MF, IBM, GC, ISO:1985	compiled	STR-395
+no header lost	name alone; real header; copybook not read	fixed	MF, IBM, GC, ISO:1985	java	STR-395
+no header lost	name alone; real header; copybook not read	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-395
+the warnings and the statements	JSON, manifest, graph	fixed	MF	check, lint, graph	STR-396
+a header; a comment	--strict, FLAG	fixed	MF, IBM, GC, ISO:1985	check --strict	STR-397
+a comment	before PROGRAM-ID of the next program	fixed	MF	run	STR-398
+a comment	before PROGRAM-ID of the next program	fixed	MF	compiled	STR-398
+a comment	before PROGRAM-ID of the next program	fixed	MF	java	STR-398
+a comment	before PROGRAM-ID of the next program	fixed	MF	check, lint, graph	STR-398
+a header in area B	format, then run	fixed	MF	format	STR-399
+DECLARATIVES; a literal with the words	same line; in a statement	fixed	MF, IBM, GC, ISO:1985	run	STR-400
+DECLARATIVES; a literal with the words	same line; in a statement	fixed	MF, IBM, GC, ISO:1985	compiled	STR-400
+DECLARATIVES; a literal with the words	same line; in a statement	fixed	MF, IBM, GC, ISO:1985	java	STR-400
+DECLARATIVES; a literal with the words	same line; in a statement	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-400
+the directive	put in and out in the editor	fixed	MF	editor	STR-401
+the table against the grammar	all names	-	-	test	STR-402
+any	any	fixed	RM, ACU, FUJITSU, HITACHI and the others	run	none: the rule asks for no dialect; RM and HITACHI give the results of IBM, today and by the rule (extra.log), the others do not run programs; strict mode says nothing, as no page of theirs was read
+any	any	fixed	RM, ACU, FUJITSU, HITACHI and the others	compiled	none: the rule asks for no dialect; RM and HITACHI give the results of IBM, today and by the rule (extra.log), the others do not run programs; strict mode says nothing, as no page of theirs was read
+any	any	fixed	RM, ACU, FUJITSU, HITACHI and the others	java	none: the rule asks for no dialect; RM and HITACHI give the results of IBM, today and by the rule (extra.log), the others do not run programs; strict mode says nothing, as no page of theirs was read
+any	any	fixed	RM, ACU, FUJITSU, HITACHI and the others	check, lint, graph	none: the rule asks for no dialect; RM and HITACHI give the results of IBM, today and by the rule (extra.log), the others do not run programs; strict mode says nothing, as no page of theirs was read
+72 kinds of line (sweep-kinds.txt)	behind the name, behind the name and AUTHOR, behind AUTHOR; same line, area B, column 11, area A	fixed	MF, IBM, GC, ISO:1985	run	all tried (sweep.log); those which change: STR-371 to 386, 389, 403 to 405, 407
+72 kinds of line (sweep-kinds.txt)	behind the name, behind the name and AUTHOR, behind AUTHOR; same line, area B, column 11, area A	fixed	MF, IBM, GC, ISO:1985	compiled	all tried (sweep.log); those which change: STR-371 to 386, 389, 403 to 405, 407
+72 kinds of line (sweep-kinds.txt)	behind the name, behind the name and AUTHOR, behind AUTHOR; same line, area B, column 11, area A	fixed	MF, IBM, GC, ISO:1985	java	all tried (sweep.log); those which change: STR-371 to 386, 389, 403 to 405, 407
+72 kinds of line (sweep-kinds.txt)	behind the name, behind the name and AUTHOR, behind AUTHOR; same line, area B, column 11, area A	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	all tried (sweep.log); those which change: STR-371 to 386, 389, 403 to 405, 407
+text, statement, COPY, END PROGRAM in a comment-entry	begins in area A	fixed	MF, IBM, GC, ISO:1985	run	STR-403 (newly stops)
+text, statement, COPY, END PROGRAM in a comment-entry	begins in area A	fixed	MF, IBM, GC, ISO:1985	compiled	STR-403 (newly stops)
+text, statement, COPY, END PROGRAM in a comment-entry	begins in area A	fixed	MF, IBM, GC, ISO:1985	java	STR-403 (newly stops)
+text, statement, COPY, END PROGRAM in a comment-entry	begins in area A	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-403 (newly stops)
+sections and items without their division	area A behind AUTHOR on its own line	fixed	MF, IBM, GC, ISO:1985	run	STR-404
+sections and items without their division	area A behind AUTHOR on its own line	fixed	MF, IBM, GC, ISO:1985	compiled	STR-404
+sections and items without their division	area A behind AUTHOR on its own line	fixed	MF, IBM, GC, ISO:1985	java	STR-404
+sections and items without their division	area A behind AUTHOR on its own line	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-404
+the same	area A behind PROGRAM-ID. A. AUTHOR. ME.	fixed	MF, IBM, GC, ISO:1985	run	STR-405
+the same	area A behind PROGRAM-ID. A. AUTHOR. ME.	fixed	MF, IBM, GC, ISO:1985	compiled	STR-405
+the same	area A behind PROGRAM-ID. A. AUTHOR. ME.	fixed	MF, IBM, GC, ISO:1985	java	STR-405
+the same	area A behind PROGRAM-ID. A. AUTHOR. ME.	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-405
+a comment-entry in area A	OSVS, and without it	fixed	MF	run	STR-406
+a comment-entry in area A	OSVS, and without it	fixed	MF	compiled	STR-406
+a comment-entry in area A	OSVS, and without it	fixed	MF	java	STR-406
+a comment-entry in area A	OSVS, and without it	fixed	MF	check, lint, graph	STR-406
+FILE, REPORT, COMMUNICATION, SCREEN with entries of WORKING-STORAGE	behind the name	fixed	MF, IBM, GC, ISO:1985	run	STR-407 (newly stops)
+FILE, REPORT, COMMUNICATION, SCREEN with entries of WORKING-STORAGE	behind the name	fixed	MF, IBM, GC, ISO:1985	compiled	STR-407 (newly stops)
+FILE, REPORT, COMMUNICATION, SCREEN with entries of WORKING-STORAGE	behind the name	fixed	MF, IBM, GC, ISO:1985	java	STR-407 (newly stops)
+FILE, REPORT, COMMUNICATION, SCREEN with entries of WORKING-STORAGE	behind the name	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-407 (newly stops)
+a paragraph of the Environment Division, right and as a comment	behind the name	fixed	MF, IBM, GC, ISO:1985	run	STR-376 (the comment newly stops)
+a paragraph of the Environment Division, right and as a comment	behind the name	fixed	MF, IBM, GC, ISO:1985	compiled	STR-376 (the comment newly stops)
+a paragraph of the Environment Division, right and as a comment	behind the name	fixed	MF, IBM, GC, ISO:1985	java	STR-376 (the comment newly stops)
+a paragraph of the Environment Division, right and as a comment	behind the name	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-376 (the comment newly stops)

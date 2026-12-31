@@ -1,8 +1,10 @@
 ---
 id: T0007
 title: "Java: run the PL/SQL interpreter blocks (last NOT_YET of item 39)"
+short: "Java：运行 PL/SQL 块"
 owner: java-engineer
 state: blocked
+wait_reason: "您定了现在不做，等您提出再做"
 priority: low
 size:
 estimate_h:

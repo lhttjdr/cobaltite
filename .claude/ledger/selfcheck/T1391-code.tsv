@@ -1,0 +1,15 @@
+# T1391 code, branch t1391, behind cf2238c69f (the design). Logs: selfcheck/T1391-logs
+reader	run and compiled ask one function, moved::Value::storage; compiled code writes the same two bounds where the length is known only at run time (storage_of)	crates/cobaltite-ir/src/moved.rs, crates/cobaltite-interp/src/lib.rs, crates/cobaltite-llvm/src/emit.rs
+reader	who takes chain_parameter_size (git grep): chains.rs and native programs.rs whether it is known, is_under_longer_record, emit.rs the room of the globals; no one the length of the storage any more	crates/cobaltite-ir/src/lib.rs
+valid	P2: an operand as long as the longer record goes on: calls-2060-x, -group, -group-to-9; one between: calls-2061-x	apps/cobaltite-cli/tests/chain_values_cases.txt
+valid	P7: CALL and the first program of a run are not touched: calls-2058-mf, -ibm; CALLS-2057 in run, compiled and Java	apps/cobaltite-cli/tests/arithmetic_cases.rs, a_described_parameter_under_a_longer_record_hrlhlhdpf602
+refusal	P1, P6: no new words; the message is in the guide with the remedy for a number and the one for characters, and the examples of the pages are run	apps/cobaltite-cli/tests/guide_chains.rs
+refusal	P4: calls-2064-occurs and -address: refused in the words of before	apps/cobaltite-cli/tests/chain_values_cases.txt
+claim	P5: a change of the longer record stops too, before it changes anything: calls-2050-move, calls-2063-string, -initialize, -inspect	apps/cobaltite-cli/tests/chain_values_cases.txt
+claim	P8: the guide says that the remedy for a number holds for a longer operand too, and that of characters where P was JUSTIFIED: calls-2059-remedy-long, -remedy-all, calls-2054-justified	docs/using/calls.md, apps/cobaltite-cli/tests/chain_values_cases.txt
+claim	P9: digits, not bytes: calls-2062-digits, -separate, -comp	apps/cobaltite-cli/tests/chain_values_cases.txt
+claim	P10: the length is that of the last CHAIN: calls-2061-again-shorter and -again-longer	apps/cobaltite-cli/tests/chain_values_cases.txt
+when	no added work without such a record: @chainlens stays a constant and nothing is stored unless is_under_longer_record holds for the target; Value::most is None then	crates/cobaltite-llvm/src/emit.rs
+told	P3: calls.md in both tables and a section with the rule first, other-results.md, in en, zh, ja; INVOKE in the table of design/calls.md; check tells such a stop as little as after a CALL (check_for.rs says so)	docs/using/calls.md, docs/using/other-results.md, design/calls.md
+control	most dropped: calls-2060; the lower bound: calls-2061-short-part; the upper one: calls-2061-long-part; the condition on the kinds: calls-2062-9 and -justified; the store of @chainlens: calls-2061-again	apps/cobaltite-cli/tests/chain_values_cases.txt
+question	cases.md, Common: who stops is told as a rule with examples; a remedy is tried with a longer value; a second run of the same statement	docs/using/calls.md

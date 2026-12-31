@@ -5,6 +5,8 @@ description: "How the PM of Cobaltite judges a finding or a task - points from f
 
 # Triage
 
+- **Order of work: always by priority, from the top** (user, 2027-01-01). While a task of high priority can be done, no medium or low one is given out; these only when every high one is in work or waits. A new finding becomes a task at once only if it gives a wrong result or blocks valid Micro Focus or Pro*COBOL code, or if the indexer of the user needs it; everything else is one line in `found.md`. (In 24 hours 103 tasks were added and 68 closed.)
+
 Rule, marks and thresholds: ledger `priority.md`. Commands run in `.claude/ledger`.
 
 1. Look before marking: `grep` the place and the cause in `returns.tsv`, `found.md`, `scores.tsv` and `tasks/`. Met before means more points, and perhaps a common root.

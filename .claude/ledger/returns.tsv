@@ -1075,3 +1075,7 @@ batch	task	first review	cause of each return
 303	T1213	return	unit test-reviewer: a line of differences.tsv with a false reason; ten rows without the words of the refusal
 303	T0702	return	code rules-reviewer: guide does not tell files with records of several lengths; six rows wider than their tests
 303	T1125	return	code rules-reviewer: a new stop at SET UP BY not told; false guide sentences after the join; a yes without a program; base reds not shown
+309	T1276	return	code rules-reviewer: 3f67f81cc returned (reported to the PM, not at the gate)
+309	T1276	return	code rules-reviewer: df248b251 returned for one sentence and a row of two programs (reported to the PM, not at the gate)
+311	T1390	return	design design-reviewer: a fourth kind of program stops (sections in area A behind AUTHOR) though "only three kinds"; a stop with a row for one dialect only; pages of stops missing for IBM, ISO, GC
+311	T1306	return	design design-reviewer: COPY in an IBM/GnuCOBOL comment-entry held for a statement, cited with a Micro Focus page (wrong page; rule taken from the code)

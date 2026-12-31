@@ -1,0 +1,18 @@
+# unpatched main (tree of 3c90025cba), the 11 programs of fc/mine.txt, results_of_run in the pool:
+pool-run: running now
+pool-run: took i-0aba33eb7d78b652b (2 other runs there)
+pool-run: t1272 starts from the build of none
+    Finished `test` profile [optimized] target(s) in 32.97s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+    Finished `test` profile [optimized] target(s) in 0.48s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 8.34s
+
+run results: 11 programs, 11 of them in the list, 0 changed, 0 vary by the list, in 35 s, not a whole run
+test results_of_run ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 36.19s
+
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 

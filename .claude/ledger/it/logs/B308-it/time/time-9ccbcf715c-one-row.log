@@ -1,0 +1,23 @@
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [optimized] target(s) in 0.14s
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/t/w307/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 12.87s
+total 171292
+drwxr-xr-x   2 ubuntu ubuntu      4096 Dec 31 19:14 .
+drwxrwxrwt 195 root   root       24576 Dec 31 19:14 ..
+-rwxr-xr-x   1 ubuntu ubuntu  71950248 Dec 31 19:14 cobaltite
+-rw-r-----   1 ubuntu ubuntu 103628992 Dec 31 19:14 libcobaltite_native.a
+total 171868
+drwxr-xr-x   2 ubuntu ubuntu      4096 Dec 31 19:14 .
+drwxrwxrwt 196 root   root       24576 Dec 31 19:14 ..
+-rwxr-xr-x   1 ubuntu ubuntu  72359560 Dec 31 19:14 cobaltite
+-rw-r-----   1 ubuntu ubuntu 103809530 Dec 31 19:14 libcobaltite_native.a
+526ab1dd0 Join T1297: the PM service up to the choice of test machines (slices 1a to 1d, 1f); not in use yet
+9ccbcf715 T1396: compiled programs look for a place in the code where nothing can end the run
+load (0.72509765625, 1.08349609375, 4.2626953125) clang /usr/bin/clang rounds 25
+NEWMEM compiled, 1,297,900 rounds: 307 3.243 s, 308 3.383 s, +4.3 %
+    307: 3.300 3.546 4.485 3.589 4.349 3.243 3.201 3.188 3.264 3.197 3.335 3.201 3.272 3.309 3.197 3.192 3.194 3.205 3.211 3.181 3.183 3.258 3.278 3.317 3.235   [(0, b'0065543950 00100 00100\n')]
+    308: 3.351 3.788 4.151 3.339 3.679 3.424 4.747 3.414 3.335 3.338 3.436 3.368 3.438 3.381 3.378 3.460 3.347 3.435 3.356 3.412 3.383 3.378 3.329 3.341 3.420   [(0, b'0065543950 00100 00100\n')]
+    load after it 3.16
+load (3.162109375, 2.9384765625, 4.47509765625)
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

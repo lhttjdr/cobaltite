@@ -1,8 +1,10 @@
 ---
 id: T0004
 title: "cobaltite sql on programs from practice"
+short: "Pro*COBOL：拿实际程序试动态 SQL"
 owner: procobol-engineer
 state: blocked
+wait_reason: "缺实际使用的 Pro*COBOL 批处理程序"
 priority: medium
 size:
 estimate_h:

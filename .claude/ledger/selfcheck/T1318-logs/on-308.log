@@ -1,0 +1,39 @@
+pool-run: waiting, place 18: 1 machine full, 1 machine held for b308, 1 machine without an answer; before it: b308, t1314, t1276, t1321fc, fc1309, t1125-3, t1297-1a, t1178, fc1328, t1135, t1156, t1228-fc, t1268-r5new, t1268-r5old, fc1272, t1339, feas1338
+pool-run: waiting, place 18: 1 machine full, 1 machine held for b308; before it: b308, t1314, t1276, t1321fc, fc1309, t1125-3, t1297-1a, t1178, fc1328, t1135, t1156, t1228-fc, t1268-r5new, t1268-r5old, fc1272, t1339, feas1338
+pool-run: waiting, place 18: 1 machine full, 1 machine without an answer; before it: b308, t1314, t1276, t1321fc, fc1309, t1125-3, t1297-1a, t1178, fc1328, t1135, t1156, t1228-fc, t1268-r5new, t1268-r5old, fc1272, t1339, feas1338
+pool-run: waiting, place 17: 1 machine full, 1 machine without an answer; before it: b308, t1314, t1276, t1321fc, fc1309, t1125-3, t1297-1a, fc1328, t1135, t1156, t1228-fc, t1268-r5new, t1268-r5old, fc1272, t1339, feas1338
+pool-run: waiting, place 16: 1 machine full, 1 machine without an answer; before it: b308, t1314, t1276, t1321fc, fc1309, t1125-3, t1297-1a, fc1328, t1135, t1156, t1228-fc, t1268-r5new, t1268-r5old, t1339, feas1338
+pool-run: waiting, place 16: 1 machine full, 1 machine starting, 1 machine without an answer; before it: b308, t1314, t1276, t1321fc, fc1309, t1125-3, t1297-1a, fc1328, t1135, t1156, t1228-fc, t1268-r5new, t1268-r5old, t1339, feas1338
+pool-run: waiting, place 15: 1 machine full, 1 machine starting, 1 machine without an answer; before it: b308, t1314, t1276, t1321fc, fc1309, t1125-3, t1297-1a, fc1328, t1135, t1228-fc, t1268-r5new, t1268-r5old, t1339, feas1338
+pool-run: waiting, place 15: 1 machine full, 1 machine starting; before it: b308, t1314, t1276, t1321fc, fc1309, t1125-3, t1297-1a, fc1328, t1135, t1228-fc, t1268-r5new, t1268-r5old, t1339, feas1338
+pool-run: waiting, place 14: 1 machine full, 1 machine starting; before it: b308, t1314, t1276, t1321fc, t1125-3, t1297-1a, fc1328, t1135, t1228-fc, t1268-r5new, t1268-r5old, t1339, feas1338
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0aba33eb7d78b652b (2 other runs there)
+pool-run: 1 build(s) running (t1316 ); waiting
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 26.49s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 2 tests
+test every_row_has_its_program ... ok
+    Finished `dev` profile [optimized] target(s) in 0.33s
+15 of 1592 cases (COBALTITE_CASES)
+test file_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 41 filtered out; finished in 16.16s
+
+    Finished `test` profile [optimized] target(s) in 0.22s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 2 tests
+    Finished `dev` profile [optimized] target(s) in 0.18s
+test dev_stdout_is_a_device_however_it_is_redirected ... ok
+test spaces_at_the_end_of_a_file_name_as_the_guide_tells ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 41 filtered out; finished in 27.93s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

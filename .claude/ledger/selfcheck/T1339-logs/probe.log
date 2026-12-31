@@ -1,0 +1,113 @@
+pool-run: took i-0ef38328fb203593d: emptiest of 2: load 33 of 96, 3 runs
+pool-run: t1339 starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 22.74s
+b-01	compiled	00017 0006 0030	
+b-01	run	00017 0006 0030	
+b-02	compiled	00012 0006 0030	
+b-02	run	00012 0006 0030	
+b-03	compiled	00014 0006 0030	
+b-03	run	00014 0006 0030	
+b-04	compiled	00015 0006 0030	
+b-04	run	00015 0006 0030	
+b-05	compiled		b-05.cbl:45:42: not supported yet: the function BUMP beside Y, as the argument for Q of BUMP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+b-05	run		b-05.cbl:45:42: not supported yet: the function BUMP beside Y, as the argument for Q of BUMP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+b-06	compiled		b-06.cbl:45:38: not supported yet: the function BUMP beside Y, as the argument for Q of BUMP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+b-06	run		b-06.cbl:45:38: not supported yet: the function BUMP beside Y, as the argument for Q of BUMP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+b-07	compiled		b-07.cbl:45:28: not supported yet: the function BUMP beside RETURN-CODE, as the argument for Q of BUMP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use t
+b-07	run		b-07.cbl:45:28: not supported yet: the function BUMP beside RETURN-CODE, as the argument for Q of BUMP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use t
+b-08	compiled	00012 0006 0030	
+b-08	run	00012 0006 0030	
+b-09	compiled	00002 0006 0030	
+b-09	run	00002 0006 0030	
+b-10	compiled		b-10.cbl:45:45: not supported yet: the function BUMP beside J, as the argument for Q of BUMP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+b-10	run		b-10.cbl:45:45: not supported yet: the function BUMP beside J, as the argument for Q of BUMP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+b-11	compiled		b-11.cbl:45:22: not supported yet: the function BUMP beside IX, as the argument for Q of BUMP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+b-11	run		b-11.cbl:45:22: not supported yet: the function BUMP beside IX, as the argument for Q of BUMP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+b-12	compiled		b-12.cbl:45:21: not supported yet: the function BUMP beside Y, as the argument for Q of BUMP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+b-12	run		b-12.cbl:45:21: not supported yet: the function BUMP beside Y, as the argument for Q of BUMP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+b-13	compiled	00012 0006 0013	
+b-13	run	00012 0006 0013	
+b-14	compiled	YES/00012 0006 0030	
+b-14	run	YES/00012 0006 0030	
+b-15	compiled	NO/00012 0006 0030	
+b-15	run	NO/00012 0006 0030	
+b-16	compiled	YES/00012 0006 0030	
+b-16	run	YES/00012 0006 0030	
+b-17	compiled	A/00012 0006 0030	
+b-17	run	A/00012 0006 0030	
+b-18	compiled	A/00012 0006 0030	
+b-18	run	A/00012 0006 0030	
+b-19	compiled		b-19.cbl:45:24: not supported yet: the function BUMP beside Y, as the argument for Q of BUMP is left out there ancp: cannot stat 'MUF-455-01.cbl': No such file or directory
+cp: cannot stat 'MUF-446-01.cbl': No such file or directory
+cp: cannot stat 'MUF-447-01.cbl': No such file or directory
+cp: cannot stat 'MUF-449-01.cbl': No such file or directory
+cp: cannot stat 'MUF-450-02.cbl': No such file or directory
+cp: cannot stat 'MUF-450-06.cbl': No such file or directory
+cp: cannot stat 'MUF-453-07.cbl': No such file or directory
+d is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+b-19	run		b-19.cbl:45:24: not supported yet: the function BUMP beside Y, as the argument for Q of BUMP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+b-20	compiled	A/00012 0006 0030	
+b-20	run	A/00012 0006 0030	
+b-21	compiled		b-21.cbl:45:14: not supported yet: the function BUMP beside Y, as the argument for Q of BUMP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+b-21	run		b-21.cbl:45:14: not supported yet: the function BUMP beside Y, as the argument for Q of BUMP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+b-22	compiled	00012 0006 0030	
+b-22	run	00012 0006 0030	
+many	compiled	00780	
+many	run	00780	
+sec-0	compiled	00108	
+sec-0	run	00108	
+sec-1	compiled	00108	
+sec-1	run	00108	
+sec-2	compiled	00014	
+sec-2	run	00014	
+t-01	compiled		t-01.cbl:13:5: Q is used, but it has no address
+t-01	run		t-01.cbl:13:5: Q is used, but it has no address
+t-02	compiled		t-02.cbl: error: 42:30: Incomplete parse. Last successful match: managedBase < managedExpression < identifier < displayStatement < statement < sentence < paragraph < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could no
+t-02	run		t-02.cbl: error: 42:30: Incomplete parse. Last successful match: managedBase < managedExpression < identifier < displayStatement < statement < sentence < paragraph < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could no
+t-03	compiled		t-03.cbl:13:5: Q is used, but it has no address
+t-03	run		t-03.cbl:13:5: Q is used, but it has no address
+t-04	compiled	0/00000 0005 0030	
+t-04	run	0/00000 0005 0030	
+t-05	compiled		t-05.cbl:42:45: not supported yet: the function BTXT beside J, as the argument for Q of BTXT is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+t-05	run		t-05.cbl:42:45: not supported yet: the function BTXT beside J, as the argument for Q of BTXT is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+t-06	compiled		t-06.cbl:42:44: not supported yet: the function BTXT beside J, as the argument for Q of BTXT is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+t-06	run		t-06.cbl:42:44: not supported yet: the function BTXT beside J, as the argument for Q of BTXT is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+t-07	compiled		t-07.cbl:42:5: BTXT does not have a valid number in it, but X"3030313220" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+t-07	run		t-07.cbl:42:5: BTXT does not have a valid number in it, but X"3030313220" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling proc-macro2 v1.0.107
+   Compiling syn v2.0.119
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 8.15s
+  Executable tests/user_function_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/dbc3c34c047e4d18/out/user_function_cases-dbc3c34c047e4d18)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/user_function_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/dbc3c34c047e4d18/out/user_function_cases-dbc3c34c047e4d18)
+
+running 4 tests
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling regex v1.13.2
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 4.83s
+test a_program_with_redefined_parameters_beside_a_function ... ok
+test registers_beside_a_function ... ok
+test beside_a_link ... ok
+test beside_each_other ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 19.15s
+
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 

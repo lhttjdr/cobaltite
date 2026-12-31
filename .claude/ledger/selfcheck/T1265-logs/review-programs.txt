@@ -1,0 +1,1073 @@
+=== rv-conv probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+if k = "Y"
+call "OLD" using p4
+end-if
+display "end"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+environment division.
+configuration section.
+special-names. call-convention 1024 is rmc.
+data division.
+linkage section.
+01 v pic x(4).
+procedure division rmc using v.
+display v
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== rv-byvalue probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+if k = "Y"
+call "OLD" using by value p4
+end-if
+display "end"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+linkage section.
+01 v pic x(4).
+procedure division using v.
+display v
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== rv-returning probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+if k = "Y"
+call "OLD" returning p4
+end-if
+display "end"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+display "old"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== rv-again probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+call "SUB"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+if k = "Y"
+call "OLD"
+end-if
+display "sub"
+goback.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+call "SUB"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== rv-self probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+call "SUB"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+if k = "Y"
+call "M"
+end-if
+display "sub"
+goback.
+*>file N.cbl
+program-id. M.
+procedure division.
+display "copy"
+goback.
+--- out
+GUESS
+=== rv-types probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+if k = "Y"
+call "OLD" using p4
+end-if
+display "end"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+linkage section.
+01 v pic x(400).
+procedure division using v.
+display v
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== rv-case-lit probe (ours)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "Old".
+procedure division.
+call "Old"
+call "New"
+call "Old"
+stop run.
+*>file Old.cbl
+$set case
+program-id. Old.
+procedure division.
+display "old"
+goback.
+*>file New.cbl
+$set case
+program-id. Old.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== rv-case-item probe (ours)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "Old".
+procedure division.
+move "Old" to x
+call x
+move "New" to y
+call y
+call x
+stop run.
+*>file Old.cbl
+$set case
+program-id. Old.
+procedure division.
+display "old"
+goback.
+*>file New.cbl
+$set case
+program-id. Old.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== rv-case-active probe (ours)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "Old".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "active" returning f
+display "active " f
+stop run.
+*>file Old.cbl
+$set case
+program-id. Old.
+procedure division.
+display "old"
+goback.
+*>file New.cbl
+$set case
+program-id. Old.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== rv-case-invoke probe (ours)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "Old".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "invoke"
+call "New"
+invoke c "invoke"
+stop run.
+*>file Old.cbl
+$set case
+program-id. Old.
+procedure division.
+display "old"
+goback.
+*>file New.cbl
+$set case
+program-id. Old.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== rv-case-cancel probe (ours)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "Old".
+procedure division.
+call "New"
+move "Old" to x
+cancel x
+display "after"
+stop run.
+*>file Old.cbl
+$set case
+program-id. Old.
+procedure division.
+display "old"
+goback.
+*>file New.cbl
+$set case
+program-id. Old.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== rv-case-entry probe (ours)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "Old".
+procedure division.
+call "Old"
+set q to entry "Old"
+display "after"
+stop run.
+*>file Old.cbl
+$set case
+program-id. Old.
+procedure division.
+display "old"
+goback.
+*>file New.cbl
+$set case
+program-id. Old.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== rv-case-capitals probe (ours)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "Old".
+procedure division.
+call "OLD"
+display "after"
+stop run.
+*>file Old.cbl
+$set case
+program-id. Old.
+procedure division.
+display "old"
+goback.
+*>file New.cbl
+$set case
+program-id. Old.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== rv-back-file1 probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+call "NEW"
+stop run.
+*>file NEW.cbl
+program-id. OTHER.
+procedure division.
+call "CAN"
+display "back"
+goback.
+*>file CAN.cbl
+program-id. CAN.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+cancel "NEW"
+display "cancelled"
+goback.
+--- out
+GUESS
+=== rv-back-own1 probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+call "NEW"
+stop run.
+*>file NEW.cbl
+program-id. NEW.
+procedure division.
+call "CAN"
+display "back"
+goback.
+*>file CAN.cbl
+program-id. CAN.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+cancel "NEW"
+display "cancelled"
+goback.
+--- out
+GUESS
+=== rv-back-rank1 probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+call "OLD"
+stop run.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+call "CAN"
+display "back"
+goback.
+*>file CAN.cbl
+program-id. CAN.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+cancel "OLD"
+display "cancelled"
+goback.
+--- out
+GUESS
+=== rv-back-copy1 probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+call "NEW"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+display "old"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+call "CAN"
+display "back"
+goback.
+*>file CAN.cbl
+program-id. CAN.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+cancel "NEW"
+display "cancelled"
+goback.
+--- out
+GUESS
+=== rv-back-file0 probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+call "NEW"
+stop run.
+*>file NEW.cbl
+program-id. OTHER.
+procedure division.
+call "CAN"
+display "back"
+goback.
+*>file CAN.cbl
+program-id. CAN.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+move "NEW" to x
+cancel x
+display "cancelled"
+goback.
+--- out
+GUESS
+=== rv-back-own0 probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+call "NEW"
+stop run.
+*>file NEW.cbl
+program-id. NEW.
+procedure division.
+call "CAN"
+display "back"
+goback.
+*>file CAN.cbl
+program-id. CAN.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+move "NEW" to x
+cancel x
+display "cancelled"
+goback.
+--- out
+GUESS
+=== rv-back-rank0 probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+call "OLD"
+stop run.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+call "CAN"
+display "back"
+goback.
+*>file CAN.cbl
+program-id. CAN.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+move "OLD" to x
+cancel x
+display "cancelled"
+goback.
+--- out
+GUESS
+=== rv-back-copy0 probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+call "NEW"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+display "old"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+call "CAN"
+display "back"
+goback.
+*>file CAN.cbl
+program-id. CAN.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+move "NEW" to x
+cancel x
+display "cancelled"
+goback.
+--- out
+GUESS
+=== rv-entry-then-own probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+call "NE"
+call "OLD"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+display "old"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+entry "NE".
+display "ne"
+goback.
+--- out
+GUESS
+=== rv-entry-then-own-item probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+move "NE" to x
+call x
+move "OLD" to y
+call y
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+display "old"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+entry "NE".
+display "ne"
+goback.
+--- out
+GUESS
+=== rv-pointer-then-own probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+set q to entry "NE"
+call q
+call "OLD"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+display "old"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+entry "NE".
+display "ne"
+goback.
+--- out
+GUESS
+=== rv-inside probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+call "IN1"
+stop run.
+program-id. IN1.
+procedure division.
+call "NEW"
+call "OLD"
+goback.
+end program IN1.
+end program M.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+display "old"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== rv-twice probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 y pic x(12).
+01 k pic x value "N".
+01 p4 pic x(4) value "ABCD".
+01 q procedure-pointer.
+procedure division.
+call "OLD"
+call "OLD"
+cancel "NEW"
+cancel "OLD"
+call "NEW"
+cancel "NEW"
+call "OLD"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+display "old"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== ri-old probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "THIRD".
+procedure division.
+call x
+goback.
+*>file THIRD.cbl
+program-id. THIRD.
+procedure division.
+display "third"
+goback.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+call "SUB"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== ri-new probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "THIRD".
+procedure division.
+call x
+goback.
+*>file THIRD.cbl
+program-id. THIRD.
+procedure division.
+display "third"
+goback.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+call "SUB"
+goback.
+--- out
+GUESS
+=== ri-tpl probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "THIRD".
+procedure division.
+call x
+goback.
+*>file THIRD.cbl
+program-id. THIRD.
+procedure division.
+display "third"
+goback.
+*>file A.cbl
+program-id. TPL.
+procedure division.
+call "SUB"
+goback.
+*>file B.cbl
+program-id. TPL.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== ri-main probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "THIRD".
+procedure division.
+call x
+goback.
+*>file THIRD.cbl
+program-id. THIRD.
+procedure division.
+display "third"
+goback.
+*>file N.cbl
+program-id. M.
+procedure division.
+call "SUB"
+goback.
+--- out
+GUESS
+=== ri-alone probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "THIRD".
+procedure division.
+call x
+goback.
+*>file THIRD.cbl
+program-id. THIRD.
+procedure division.
+display "third"
+goback.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+call "SUB"
+goback.
+--- out
+GUESS
+=== ri-can probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "THIRD".
+procedure division.
+cancel x
+display "sub"
+goback.
+*>file THIRD.cbl
+program-id. THIRD.
+procedure division.
+display "third"
+goback.
+*>file A.cbl
+program-id. TPL.
+procedure division.
+call "SUB"
+goback.
+*>file B.cbl
+program-id. TPL.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS

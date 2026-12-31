@@ -1,210 +1,329 @@
-pool-run: took i-00c948de407cf26f3 (1 other runs there)
+pool-run: waiting, place 5: 1 machine full, 1 machine held for b308, 1 machine without an answer; before it: t1135, t1276, t1125-3, t1268-2
+pool-run: waiting, place 5: 1 machine full, 1 machine held for b308; before it: t1135, t1276, t1125-3, t1268-2
+pool-run: waiting, place 4: 1 machine drained, 1 machine held for b308; before it: t1135, t1125-3, t1268-2
+pool-run: waiting, place 4: 1 machine drained, 1 machine held for b308, 1 machine starting; before it: t1135, t1125-3, t1268-2
+pool-run: waiting, place 3: 1 machine drained, 1 machine held for b308, 1 machine starting; before it: t1135, t1268-2
+pool-run: waiting, place 4: 1 machine drained, 1 machine held for b308, 1 machine starting; before it: b308des, t1135, t1268-2
+pool-run: took i-0aba33eb7d78b652b (0 other runs there)
 pool-run: t1316 starts from the build of none
-   Compiling rustversion v1.0.23
-   Compiling simdutf8 v0.1.5
-   Compiling scopeguard v1.2.0
-   Compiling cfg-if v1.0.5
-   Compiling core_detect v1.0.0
-   Compiling multiversion_no_op v1.0.0
-   Compiling encoding_rs v0.8.44
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
    Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
-    Finished `test` profile [optimized] target(s) in 6.88s
+    Finished `test` profile [optimized] target(s) in 7.74s
   Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-core/df666c67915343e6/out/cobaltite_core-df666c67915343e6)
-    Finished `test` profile [optimized] target(s) in 0.13s
+  Executable tests/furthest.rs (/home/ubuntu/t/debug/build/cobaltite-core/5d5f74ccb5978679/out/furthest-5d5f74ccb5978679)
+  Executable tests/golden.rs (/home/ubuntu/t/debug/build/cobaltite-core/84ec38dcdcaa3836/out/golden-84ec38dcdcaa3836)
+  Executable tests/kept.rs (/home/ubuntu/t/debug/build/cobaltite-core/5de7bb3ed4ed2840/out/kept-5de7bb3ed4ed2840)
+  Executable tests/quoted_words.rs (/home/ubuntu/t/debug/build/cobaltite-core/f67092436edb8df1/out/quoted_words-f67092436edb8df1)
+  Executable tests/scope.rs (/home/ubuntu/t/debug/build/cobaltite-core/d9598c47cfaa30a9/out/scope-d9598c47cfaa30a9)
+    Finished `test` profile [optimized] target(s) in 0.16s
      Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-core/df666c67915343e6/out/cobaltite_core-df666c67915343e6)
 
-running 1 test
+running 82 tests
+test class_headings::tests::classes_by_their_headings ... ok
+test class_headings::tests::a_source_in_japanese_is_clear ... ok
+test data::tests::custom_data ... ok
+test class_headings::tests::unclear_files_of_classes ... ok
+test data::tests::double_byte_spaces_keep_their_columns_hrcdrhcdir26 ... ok
+test class_headings::tests::rare_ways_to_another_class ... ok
+test data::tests::put_around_keeps_the_places_hrlhlhcomp02 ... ok
+test data::tests::token_is_small ... ok
+test data::tests::position_is_small ... ok
+test class_headings::tests::marks_in_japanese ... ok
+test data::tests::columns_past_the_end_of_the_line_hrcdrhcdirce ... ok
+test data::tests::island_without_copy ... ok
+test data::tests::joined_tokens_keep_their_inclusions ... ok
+test class_headings::tests::files_of_classes_hrlhlhooxt04 ... ok
+test grammar::kept_tests::whether_a_node_can_match_nothing_is_worked_out_once ... ok
+test data::tests::data_is_small ... ok
 test data::tests::inclusions_of_a_token ... ok
+test data::tests::subtoken_at_the_end_of_a_range ... ok
+test data::tests::without_characters_guid_4b78f3d5 ... ok
+test data::tests::tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce ... ok
+test grammar::needed_tests::needed_simplifies ... ok
+test inputs::tests::contents_as_they_were_read ... ok
+test password::tests::passwords_of_a_driver_and_of_pass_kwt1742952485167 ... ok
+test password::tests::each_statement_of_oracle_hides_its_password ... ok
+test password::tests::passwords_of_sql_server_and_db2_in_host_variables ... ok
+test password::tests::passwords_of_statements_of_oracle_and_what_is_none ... ok
+test password::tests::passwords_of_connect_bcj1764777205979 ... ok
+test sources::line_endings::tests::cobol_source_ends_lines_at_lf_and_cr_lf_usr002 ... ok
+test sources::line_endings::tests::micro_focus_ends_lines_at_a_lone_cr_guid_69ac447d ... ok
+test sources::line_endings::tests::mixed_endings_and_lone_cr_are_found_usr001 ... ok
+test sources::line_endings::tests::encode_decode ... ok
+test sources::line_splitter::tests::close_stops ... ok
+test sources::line_endings::tests::validity ... ok
+test inputs::tests::only_while_recorded ... ok
+test password::tests::passwords_in_comments ... ok
+test password::tests::passwords_in_host_variables_of_connect_bcj1764777205979 ... ok
+test password::tests::passwords_in_host_variables_of_dynamic_statements ... ok
+test sources::line_splitter::tests::splits_lines ... ok
+test sources::line_splitter::tests::files_are_shown_from_the_current_folder_by_any_name_of_it ... ok
+test sources::line_splitter::tests::trailing_partial_line_ending ... ok
+test password::tests::each_row_of_the_list_hides_a_password ... ok
+test sources::line_splitter::tests::empty ... ok
+test sources::line_splitter::tests::non_sticky ... ok
+test sources::separation::tests::separation ... ok
+test sources::stack::tests::pops_depleted_sources_and_finds_through_stack ... ok
+test trees::tests::tree_is_small ... ok
+test trees::tests::copied_with_its_marks ... ok
+test sources::separation::tests::hyphens_at_the_end_of_a_word_8_3_1_1 ... ok
+test util::tests::an_unknown_encoding_of_the_environment_is_refused ... ok
+test util::tests::checked_decoding ... ok
+test util::tests::characters_of_names ... ok
+test util::tests::decoding ... ok
+test util::tests::decoding_with_an_unknown_label_is_refused_not_utf8 ... ok
+test sources::separation::tests::java_char_classes ... ok
+test trees::tests::parent_and_place ... ok
+test util::tests::characters_of_iso_2022_jp_follow_escape_sequences ... ok
+test password::tests::each_form_of_the_grammar_hides_its_password_bcj1764777205979 ... ok
+test util::tests::checked_decoding_gives_the_lossy_text ... ok
+test util::tests::encoding_with_an_unknown_label_is_refused_not_utf8 ... ok
+test util::tests::marks_around_the_text ... ok
+test util::tests::byte_order_mark_of_utf16_guid_8d8bb85b ... ok
+test util::tests::double_byte_codes ... ok
+test util::tests::encoded_length_of_an_unknown_encoding_is_not_known ... ok
+test util::tests::encoder_bytes_of_two_code_characters ... ok
+test util::tests::characters_written_as_another_are_not_encoded_whatwg_12_3_2_and_12_2_2 ... ok
+test util::tests::encoding_back ... ok
+test util::tests::no_codes_without_two_codes ... ok
+test xml::tests::escaping ... ok
+test util::tests::reading_checked ... ok
+test util::tests::user_defined_characters_of_shift_jis_go_back_to_their_code ... ok
+test util::tests::two_codes_of_shift_jis_are_recorded ... ok
+test util::tests::encoded_lengths ... ok
+test util::tests::two_codes_after_bad_bytes ... ok
+test password::tests::passwords_of_sql_server_and_db2_and_what_is_none ... ok
+test util::tests::two_codes_of_euc_jp_are_recorded ... ok
+test util::tests::byte_order_mark_makes_a_file_utf8_guid_8d8bb85b ... ok
+test password::tests::each_statement_of_sql_server_and_db2_hides_its_password ... ok
+test password::tests::passwords_behind_everything ... ok
+test util::tests::codes_read_a_byte_at_a_time ... ok
+test password::tests::a_text_which_ends_anywhere_is_read ... ok
+test password::tests::passwords_at_each_place_in_each_notation ... ok
+test password::tests::long_texts_take_no_long_time ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.00s
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.19s
 
-   Compiling proc-macro2 v1.0.107
-   Compiling autocfg v1.5.1
-   Compiling unicode-ident v1.0.27
-   Compiling quote v1.0.47
-   Compiling serde_core v1.0.230
-   Compiling equivalent v1.0.3
-   Compiling serde v1.0.230
-   Compiling winnow v1.0.5
-   Compiling hashbrown v0.17.2
-   Compiling zmij v1.0.23
-   Compiling libc v0.2.191
-   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
-   Compiling toml_datetime v1.1.3+spec-1.1.0
-   Compiling serde_json v1.0.157
-   Compiling toml_writer v1.2.0+spec-1.1.0
-   Compiling memchr v2.8.4
-   Compiling itoa v1.0.19
-   Compiling iana-time-zone v0.1.65
-   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
-   Compiling num-traits v0.2.19
-   Compiling toml_parser v1.1.7+spec-1.1.0
-   Compiling indexmap v2.14.2
-   Compiling toml_edit v0.25.21+spec-1.1.0
-   Compiling num-integer v0.1.47
-   Compiling chrono v0.4.46
-   Compiling syn v3.0.10
-   Compiling num-bigint v0.4.8
-   Compiling serde_derive v1.0.230
-   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
-    Finished `test` profile [optimized] target(s) in 24.90s
-  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/1e81f219a27d3320/out/cobaltite_runtime-1e81f219a27d3320)
-    Finished `test` profile [optimized] target(s) in 0.14s
-     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/1e81f219a27d3320/out/cobaltite_runtime-1e81f219a27d3320)
+     Running tests/furthest.rs (/home/ubuntu/t/debug/build/cobaltite-core/5d5f74ccb5978679/out/furthest-5d5f74ccb5978679)
+
+running 4 tests
+test a_limiter_reached_in_a_rule_tells_its_own_rules ... ok
+test what_a_failed_rule_reached_counts_where_its_outcome_is_used_again ... ok
+test what_a_not_lookahead_matches_is_not_how_far_the_parse_got ... ok
+test words_which_a_not_lookahead_read_count_where_the_parse_reads_them ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/home/ubuntu/t/debug/build/cobaltite-core/84ec38dcdcaa3836/out/golden-84ec38dcdcaa3836)
+
+running 2 tests
+test xml_matches_java ... ok
+test tokens_match_java ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/kept.rs (/home/ubuntu/t/debug/build/cobaltite-core/5de7bb3ed4ed2840/out/kept-5de7bb3ed4ed2840)
+
+running 8 tests
+test a_rule_in_the_unit_matches_nothing ... ok
+test the_first_word_of_the_unit_goes_on ... ok
+test a_token_is_in_two_units ... ok
+test the_tokens_of_the_unit_change_places ... ok
+test the_unit_has_other_tags ... ok
+test the_unit_is_at_another_column ... ok
+test the_unit_is_in_another_rule ... ok
+test what_is_the_same_is_used_again ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 6 tests
+test a_name_over_a_continuation ... ok
+test a_glued_word_goes_on ... ok
+test a_glued_word_in_a_sequence_and_in_a_group ... ok
+test a_quoted_word_is_a_whole_word ... ok
+test a_quoted_word_which_ends_in_no_letter ... ok
+test quoted_words_with_digits ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/quoted_words.rs (/home/ubuntu/t/debug/build/cobaltite-core/f67092436edb8df1/out/quoted_words-f67092436edb8df1)
+     Running tests/scope.rs (/home/ubuntu/t/debug/build/cobaltite-core/d9598c47cfaa30a9/out/scope-d9598c47cfaa30a9)
 
 running 1 test
-test coverage_records::tests::records_of_the_same_statements_are_joined ... ok
+test rules_of_the_same_name_each_add_their_keywords ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 298 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
+   Doc-tests cobaltite_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+pool-run: 1 build(s) running (t1314 ); waiting
+pool-run: building now
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling winnow v1.0.5
    Compiling proc-macro2 v1.0.107
-   Compiling quote v1.0.47
-   Compiling serde_core v1.0.230
-   Compiling serde v1.0.230
-   Compiling regex-syntax v0.8.12
+   Compiling memchr v2.8.4
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling iana-time-zone v0.1.65
    Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling serde_core v1.0.230
+   Compiling libc v0.2.191
+   Compiling serde_json v1.0.157
+   Compiling itoa v1.0.19
+   Compiling num-traits v0.2.19
+   Compiling zmij v1.0.23
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling regex-syntax v0.8.12
    Compiling log v0.4.35
-   Compiling libm v0.2.16
    Compiling tinyvec v1.13.3
-   Compiling signal-hook v0.3.18
-   Compiling unicode-segmentation v1.14.0
-   Compiling parking_lot_core v0.9.12
-   Compiling version_check v0.9.5
-   Compiling aho-corasick v1.1.5
+   Compiling libm v0.2.16
    Compiling pxfm v0.1.30
    Compiling smallvec v1.16.6
    Compiling thiserror v2.0.21
-   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling indexmap v2.14.2
+   Compiling quote v1.0.47
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
    Compiling rustix v1.1.6
+   Compiling aho-corasick v1.1.5
    Compiling lock_api v0.4.14
+   Compiling toml_parser v1.1.7+spec-1.1.0
    Compiling bitflags v2.13.2
-   Compiling litrs v1.1.0
+   Compiling unicode-normalization v0.1.26
+   Compiling chrono v0.4.46
+   Compiling syn v3.0.10
+   Compiling num-integer v0.1.47
+   Compiling syn v2.0.119
    Compiling typenum v1.20.1
    Compiling linux-raw-sys v0.12.1
    Compiling bstr v1.14.0
-   Compiling crc32fast v1.5.6
-   Compiling adler2 v2.0.1
    Compiling utf8parse v0.2.2
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling num-bigint v0.4.8
    Compiling errno v0.3.15
-   Compiling simd-adler32 v0.3.10
-   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
-   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
-   Compiling colorchoice v1.0.6
-   Compiling generic-array v0.14.7
+   Compiling regex-automata v0.4.19
+   Compiling parking_lot_core v0.9.12
    Compiling mio v1.2.6
-   Compiling unicode-normalization v0.1.26
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling signal-hook-registry v1.4.9
+   Compiling anstyle-parse v1.0.1
+   Compiling parking_lot v0.12.5
+   Compiling crc32fast v1.5.6
+   Compiling generic-array v0.14.7
+   Compiling miniz_oxide v0.9.1
+   Compiling signal-hook v0.3.18
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling derive_more-impl v2.1.1
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
    Compiling unicode-ident v1.0.27
    Compiling cpufeatures v0.2.17
-   Compiling anstyle-query v1.1.6
-   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
-   Compiling signal-hook-registry v1.4.9
-   Compiling convert_case v0.10.0
-   Compiling anstyle-parse v1.0.1
-   Compiling document-features v0.2.12
-   Compiling miniz_oxide v0.9.1
    Compiling is_terminal_polyfill v1.70.2
+   Compiling colorchoice v1.0.6
    Compiling anstyle v1.0.15
-   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling signal-hook-mio v0.2.5
+   Compiling anstyle-query v1.1.6
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling flate2 v1.1.11
    Compiling same-file v1.0.6
    Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
    Compiling anstream v1.0.1
-   Compiling flate2 v1.1.11
-   Compiling parking_lot v0.12.5
-   Compiling signal-hook-mio v0.2.5
-   Compiling regex-automata v0.4.19
-   Compiling crypto-common v0.1.7
-   Compiling block-buffer v0.10.4
    Compiling digest v0.10.7
-   Compiling sha2 v0.10.9
-   Compiling toml_datetime v1.1.3+spec-1.1.0
-   Compiling serde_spanned v1.1.3
-   Compiling serde_json v1.0.157
-   Compiling syn v3.0.10
-   Compiling syn v2.0.119
-   Compiling toml_edit v0.25.21+spec-1.1.0
    Compiling regex v1.13.2
    Compiling globset v0.4.22
+   Compiling sha2 v0.10.9
    Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
-   Compiling derive_more-impl v2.1.1
-   Compiling serde_derive v1.0.230
-   Compiling thiserror-impl v2.0.21
    Compiling derive_more v2.1.1
    Compiling crossterm v0.29.0
    Compiling cobs v0.3.0
+   Compiling serde v1.0.230
    Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
-   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
    Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
    Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
-   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
    Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
    Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
-   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
-   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
-   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
    Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
    Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
    Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
    Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
    Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
    Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
    Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
    Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 20.37s
-  Executable tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ca723c08d6ee8551/out/copied_text-ca723c08d6ee8551)
-  Executable tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/921284429704dcbb/out/coverage-921284429704dcbb)
-    Finished `test` profile [optimized] target(s) in 0.18s
-     Running tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ca723c08d6ee8551/out/copied_text-ca723c08d6ee8551)
+    Finished `test` profile [optimized] target(s) in 1m 20s
+  Executable tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/071b677fe5d80b49/out/copied_text-071b677fe5d80b49)
+  Executable tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a37ad8c1ea0d8bf0/out/coverage-a37ad8c1ea0d8bf0)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/071b677fe5d80b49/out/copied_text-071b677fe5d80b49)
 
-running 8 tests
-test no_node_for_an_include ... ok
+running 9 tests
 test places_of_check_and_lint ... ok
+test no_node_for_an_include ... ok
    Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
    Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
    Compiling regex-automata v0.4.19
    Compiling serde v1.0.230
    Compiling serde_json v1.0.157
    Compiling regex v1.13.2
    Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
    Compiling postcard v1.2.0
-   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
 test places_of_the_graph ... ok
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
    Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
    Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
    Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
    Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
    Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
-    Finished `dev` profile [optimized] target(s) in 4.65s
+    Finished `dev` profile [optimized] target(s) in 48.03s
 test a_when_which_replace_writes_twice ... ok
-test a_statement_which_replace_writes_twice ... ok
 test the_guide_on_included_files ... ok
+test a_statement_which_replace_writes_twice ... ok
 test places_of_run ... ok
+test texts_which_are_put_together_anew ... ok
 test texts_copied_twice ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.67s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.89s
 
-     Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/921284429704dcbb/out/coverage-921284429704dcbb)
 
 running 27 tests
+     Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a37ad8c1ea0d8bf0/out/coverage-a37ad8c1ea0d8bf0)
 test conditions_and_mcdc ... ok
 test evaluate_also ... ok
-test tcpserver_which_cannot_listen ... ok
 test dump_and_reset_while_running ... ok
-    Finished `dev` profile [optimized] target(s) in 0.22s
 test counts_of_runs_are_added ... ok
-test the_example_of_search_all_runs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.53s
 test agent_sessions_merge_and_reports ... ok
 test compiled_program_counts_into_the_same_file ... ok
-test counts_are_added_by_their_statements ... ok
-test a_call_which_ends_the_run_is_counted_hrlhlhpdfc03 ... ok
-test search_all_is_refused_as_without_coverage ... ok
-test java_classes_carry_the_cobol_lines ... ok
-test a_section_used_as_a_function_is_counted_guid_7241be36 ... ok
 test calls_of_dli_are_counted ... ok
-test ids_are_those_of_the_graph ... ok
+test counts_are_added_by_their_statements ... ok
 test a_phrase_from_a_copybook_is_counted_in_its_place_hrlhlhcomp02 ... ok
-test search_all_in_a_redefinition_hrlhlhpdf40r ... ok
+test a_section_used_as_a_function_is_counted_guid_7241be36 ... ok
+test a_call_which_ends_the_run_is_counted_hrlhlhpdfc03 ... ok
+test ids_are_those_of_the_graph ... ok
+test tcpserver_which_cannot_listen ... ok
+test java_classes_carry_the_cobol_lines ... ok
+test the_example_of_search_all_runs ... ok
+test search_all_is_refused_as_without_coverage ... ok
 test programs_which_differ_in_letters_have_their_own_counts_hrcdrhcdir1r ... ok
+test search_all_in_a_redefinition_hrlhlhpdf40r ... ok
 test search_all_is_counted ... ok
 test jacoco_report_maps_to_the_cobol ... ok
 test jacoco_report_tells_nothing_false_of_loops_in_copybooks ... ok
@@ -215,18 +334,49 @@ test coverage_of_included_text ... ok
 test jacoco_report_maps_phrases_to_their_statements ... ok
 test counts_of_an_older_file ... ok
 
-test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.90s
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.91s
 
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 4.28s
-  Executable tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15f71a79d1daa281/out/flow_trace-15f71a79d1daa281)
-    Finished `test` profile [optimized] target(s) in 0.11s
-     Running tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15f71a79d1daa281/out/flow_trace-15f71a79d1daa281)
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 11.51s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+  Executable tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
 
-running 2 tests
-test a_member_included_twice_has_its_own_sites ... ok
-test the_recorder_does_not_change_the_run ... ok
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 47 filtered out; finished in 0.22s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.05s
 
-pool-run: sccache: Compile requests 195 Cache hits 144 Cache misses 0 Non-cacheable calls 44 
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.40s
+
+pool-run: sccache: Compile requests 1136 Cache hits 547 Cache misses 55 Non-cacheable calls 517 

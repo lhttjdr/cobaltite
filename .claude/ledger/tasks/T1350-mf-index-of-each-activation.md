@@ -2,11 +2,11 @@
 id: T1350
 title: "Micro Focus: the index of a table in LOCAL-STORAGE or LINKAGE is shared by the activations of a recursive program"
 short: "Micro Focus：递归程序中表的索引被各层共用，结果错"
-state: todo
+state: running
 priority: high
 size: M
 estimate_h: 3
-owner: -
+owner: task-investigator
 worktree:
 branch:
 parent: T1047
@@ -38,6 +38,8 @@ Root 3 of studies/T1047.md (assumption A10): the counter of an index is never in
 ## Log
 
 ## Time
+
+- 2027-01-01 04:51 → (open) task-investigator (study, both tasks together)
 
 ## Result
 

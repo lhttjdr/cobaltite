@@ -2,16 +2,17 @@
 id: T1306
 title: Graph: EXEC SQL INCLUDE makes no Copybook node and no COPIES edge
 short: 流程图缺少 EXEC SQL INCLUDE 引入的 copybook
-state: blocked
+state: doing
+updated: 2027-01-01 02:25
 priority: high
 size: M
 estimate_h: 6
-owner: task-investigator
+owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1306
 branch: t1306
 depends: [T1213, T1178, T1316]
 claims: []
-progress: 0
+progress: 90
 ---
 
 ## Brief
@@ -40,6 +41,8 @@ Decisions of the PM on section 8 of studies/T1306.md (2026-12-31 18:00):
 - Against the study: a missing INCLUDE of a literal has no node includeStatement, so its words are asked. Appending to a coverage file of an older version would double statements: step 5 of slice 1.
 - Found beside it: two EXEC SQL INCLUDE on one line, the second is not done and the file is not parsed (SAMEL). Java refuses a statement which REPLACE writes twice (CPT-020).
 - 2026-12-31 19:28 internal-designer: return of 19:08 answered, 0be8ea259c. Statements which were not done come from the stages which parsed them, so each Missing has an edge or an entry (40 of 40 warnings over the test sources in four settings). Table of every place where a unit is made, reused, cut; levels and --program in rows and matrix (GRI-033 to 039, 064 to 068).
+- 2027-01-01 01:32 runtime-engineer: t1316 af9ee2c4d6, t1178 through its join in delivery 309 (a7a6a3fab5, which has the conflicts resolved) and t1268-2 c05509b1f9 merged. Code, tests (tests/graph_inclusions.rs), guide in three languages, design and table written, uncommitted in the worktree; suites run in the pool. FORMAT 30, as 29 goes with 309.
+- 2027-01-01 01:32 runtime-engineer: found while coding, two rows added to the design for the review: GRI-013 (a COPY which REPLACE writes twice gave two edges with one id, today too) and GRI-027 (last characters of the file).
 
 ## Time
 
@@ -48,10 +51,27 @@ Decisions of the PM on section 8 of studies/T1306.md (2026-12-31 18:00):
 
 - 2026-12-31 18:13 → 2026-12-31 19:01 internal-designer
 - 2026-12-31 19:08 → 2026-12-31 19:28 internal-designer (with T1316)
+- 2027-01-01 01:07 → 2027-01-01 02:25 runtime-engineer (78 min)
+- 2027-01-01 02:50 → 2027-01-01 03:24 runtime-engineer (return 1; 34 min)
+- 2027-01-01 03:30 → 2027-01-01 04:56 runtime-engineer (return 2; 86 min, about half of it waiting for the pool)
 
 ## Result
 
 Study: studies/T1306.md. Trials: /home/demo/.cobaltite/scratch-moved/T1306/trials/.
 Design: 5eaca8d4a3, fd36a476ee on t1306. Generators of the trials: ~/.cobaltite/scratch-moved/T1306/design.
 
+Code: 3caf491590 on t1306, tip 3e66278abe (with T1268's 13aa61c26d, which corrects the threshold of ids_of_coverage_are_those_of_the_graph). FORMAT 30.
+- Rows GRI-001 to 082 in tests/graph_inclusions.rs and graph.rs, GRI-083 no test (measured: 54 ms for 80 INCLUDEs). ArcadeDB 26.12.1 imported GRI-082.
+- New in the design, for the reviewer: GRI-013 (a COPY which REPLACE writes twice is one edge; it had one id twice), GRI-027 (last characters of the file), GRI-044, GRI-069 (a new program in one which is kept has no `program`), VALUE COPY M.. in GRI-036.
+- Logs: selfcheck/T1306-logs (precheck.log has the first run, red in one threshold test, then the reruns; tests.log; arcadedb.log; time.log).
+
+Affected: programs run as before. The graph needs a new base layer; docs/ai/graph-export/README.md, "Format 30", says old, new and what to do. check with expand = false or without --preprocess has the one warning "was not read" also for a COPY or INCLUDE in a clause of an entry (SELECT … COPY M, 01 X PIC X EXEC SQL INCLUDE M); status as before (docs/using/copybooks.md).
+
+Return 1 answered: e5737f8ccc. Behind an error and without a tree the statements are found by their words with expand = false (GRI-055, 056); a missing book outside every program is outside: true and goes to the next or last program (GRI-052, 053); level 1 as written (GRI-045); REPLACE left as words told in the guide (GRI-046); 6.6 s taken out of the design.
+Found: where an INCLUDE is missing between two programs behind a COPY, the parser nests the next program, whose id is then program:PROGRAM/PB, as before; told in the guide, not changed.
+
+Return 2 answered: a560513617, 17a3740c1. One search in the text (written_in) finds every COPY, INCLUDE and REPLACE; each find has an edge or an entry; the one warning counts them, also behind an error, and REPLACE before an FD (this replaces the note on REPLACE below). Rows GRI-033, 046 changed, 047, 048, 054, 057, 058 new. Design steps 2, 4, 6. Time for 48,000 items: search 0.16 s, places 0.19 s of 25 s on a loaded machine.
+Affected beside return 1: check and lint without preprocessing give the warning "was not read" also for a source which cannot be parsed, for a COPY in a comment-entry of IBM and for a REPLACE before an FD; status as before.
+
 ## Notes for others
+- 2027-01-01 01:07 pm: T1316 and T1178 have passed: code given out, for delivery 310.

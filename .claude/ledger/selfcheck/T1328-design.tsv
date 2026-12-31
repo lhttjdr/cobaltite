@@ -1,0 +1,20 @@
+reader	P2: who reads Program::by_value: grep by_value in crates/*/src. interp objects.rs:504 (IBM), lib.rs:1384 and 1815, entries.rs:74, taking.rs, described.rs, dli.rs, opentp1.rs (programs); ir undefined.rs:149 (extents), objects.rs:668 (types only); llvm and java refuse the classes	crates/cobaltite-interp/src/objects.rs:504 crates/cobaltite-ir/src/undefined.rs:149 crates/cobaltite-ir/src/objects.rs:668
+reader	P3: who reads Frame::parameters: grep .parameters in crates/cobaltite-interp/src: tell_addresses (pointers.rs:128), Area::Parameter and Area::Based (lib.rs:935, 945, 1042), the end of a parameter (lib.rs:3040), storage which is gone (pointers.rs:96), a declarative (lib.rs:2348); an IBM method has no Area::Parameter	crates/cobaltite-interp/src/pointers.rs:128 crates/cobaltite-interp/src/lib.rs:3040
+reader	P1: is_method() is asked in one_storage.rs at four places (231, 323, 357, 390), all four named in the design; the other uses stay	crates/cobaltite-ir/src/one_storage.rs:231 crates/cobaltite-ir/src/one_storage.rs:390
+reader	T1321 S1 makes Based::unlinked true for IBM methods: tell_addresses looks at the parameter number first, so the address of a parameter is set whatever unlinked says; the design says so (P9)	crates/cobaltite-interp/src/pointers.rs:127
+reader	check, lint, graph: the same output before and after on six of the programs; check --for run follows the lowering	selfcheck/T1328-logs/rule-against-rows.log
+valid	P2: two parameters, WORKING-STORAGE, FACTORY, each kind of parameter: CALLS-2100, 2102, 2108	selfcheck/T1328-logs/rule-against-rows.log
+valid	P7: a longer record before and behind the parameter: CALLS-2107	selfcheck/T1328-logs/rule-against-rows.log
+valid	P8: COMP-5 with a BINARY argument, COMP-2: CALLS-2108	selfcheck/T1328-logs/rule-against-rows.log
+valid	the trials of the study check on 48 IBM programs, before and after	selfcheck/T1328-logs/trial-of-the-study.tsv
+refusal	P6: D or A as data behind the NULL test, LR 6.4 p. 264, before the run: CALLS-2106; both remedies of the message and the guide tried: 2106-remedy, 2106-parameter	selfcheck/T1328-logs/rule-against-rows.log
+refusal	P9: invoked again while active: CALLS-2111, words as today; two parameters with one storage: CALLS-2112, words as today	selfcheck/T1328-logs/rule-against-rows.log
+claim	P1: the base is batch308 and has the four places	crates/cobaltite-ir/src/one_storage.rs:323
+claim	P3: each INVOKE sets the address anew: CALLS-2100, 2103, 2114, 2115 show 8 at the second	selfcheck/T1328-logs/rule-against-rows.log
+claim	P4: the NULL test alone and with the SET: CALLS-2101, 2104, 2105	selfcheck/T1328-logs/rule-against-rows.log
+claim	an IBM method has parameters BY VALUE only	crates/cobaltite-interp/tests/objects.rs:395
+claim	P10, P11, P12, P13, P14, P15: they are of S2, Micro Focus, T1383: nothing of it changes here; the cases of Micro Focus in address_cases and call_cases are green with the rule	selfcheck/T1328-logs/rule-against-rows.log
+when	the condition is is_method() and not Micro Focus; run.objects has None, Java (IBM) and MicroFocus only, so nothing else has methods	crates/cobaltite-rules/src/run.rs:541
+told	P5: CALLS-1923-ibm, 1927-ibm, 1927-b-ibm go from address_cases.txt; rows 1923, 1927 are of Micro Focus alone, 2114 and 2115 of IBM; design/calls.md table; guide in three languages: selfcheck/T1328-guide.md; compatibility README lines 1238, 1349 still true; searched: "parameter of a method", 1923, 1927, "defect of its own" in docs and design	selfcheck/T1328-guide.md
+control	without part 1: CALLS-2100 (Z); without its range in local: CALLS-2110; without part 2: CALLS-2101 (NULL); without part 3 in redefining_parameter: CALLS-2103, in address_not_given: CALLS-2115, in is_only_asked_for: CALLS-2106, in is_not_looked_at: CALLS-2114; with part 3 for Micro Focus too: CALLS-1923-mf. Just outside: a method of Micro Focus, CALLS-1932	design/calls.md, rows by reading
+question	uses that set an address: SET, ALLOCATE (CALLS-2113), BY REFERENCE ADDRESS OF (CALLS-2109); INVOKE after INVOKE; a second program; a type of each kind; storage which is gone (CALLS-2110)	../skills/task-work/cases.md

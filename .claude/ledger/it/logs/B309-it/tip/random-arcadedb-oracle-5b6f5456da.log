@@ -1,0 +1,543 @@
+pool-run: took i-0ef38328fb203593d: emptiest of 3: load 50 of 96, 2 runs
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 1m 09s
+  Executable tests/random.rs (/home/ubuntu/t/debug/build/cobaltite-java/b37aecc330c24b40/out/random-b37aecc330c24b40)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/random.rs (/home/ubuntu/t/debug/build/cobaltite-java/b37aecc330c24b40/out/random-b37aecc330c24b40)
+
+running 10 tests
+test quotients ... ok
+test lengths ... ok
+test control ... ok
+test varying ... ok
+test nested ... ok
+test records ... ok
+test keyed ... ok
+test views ... ok
+test data ... FAILED
+test strings ... ok
+
+failures:
+
+---- data stdout ----
+
+thread 'data' (3635104) panicked at crates/cobaltite-java/tests/common/mod.rs:492:5:
+in /home/ubuntu/t/tmp/data-gnucobol-3635098:
+F3090106: "39:00-   |0|", but in Java "39:00+   |0|"
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    data
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.74s
+
+error: test failed, to rerun pass `-p cobaltite-java --test random`
+error: 1 target failed:
+    `-p cobaltite-java --test random`
+== random 3090101 101
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/random.rs (/home/ubuntu/t/debug/build/cobaltite-java/b37aecc330c24b40/out/random-b37aecc330c24b40)
+
+running 10 tests
+test quotients ... ok
+test lengths ... ok
+test varying ... ok
+test records ... ok
+test control ... ok
+test keyed ... FAILED
+test nested ... ok
+test views ... ok
+test data ... ok
+test strings ... ok
+
+failures:
+
+---- keyed stdout ----
+
+thread 'keyed' (3650011) panicked at crates/cobaltite-java/tests/common/mod.rs:492:5:
+in /home/ubuntu/t/tmp/keyed-gnucobol-3650005:
+F3090208: "A0x+403622", but in Java "A0x+403621"
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    keyed
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.06s
+
+error: test failed, to rerun pass `-p cobaltite-java --test random`
+error: 1 target failed:
+    `-p cobaltite-java --test random`
+== random 3090201 101
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/random.rs (/home/ubuntu/t/debug/build/cobaltite-java/b37aecc330c24b40/out/random-b37aecc330c24b40)
+
+running 10 tests
+test quotients ... ok
+test lengths ... ok
+test varying ... ok
+test control ... ok
+test records ... ok
+test nested ... ok
+test keyed ... ok
+test views ... ok
+test data ... ok
+test strings ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.73s
+
+== random 3090301 0
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/random.rs (/home/ubuntu/t/debug/build/cobaltite-java/b37aecc330c24b40/out/random-b37aecc330c24b40)
+
+running 10 tests
+test quotients ... ok
+test lengths ... ok
+test varying ... ok
+test control ... ok
+test keyed ... ok
+test records ... ok
+test nested ... ok
+test views ... ok
+test data ... ok
+test strings ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.79s
+
+== random 3090401 0
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/random.rs (/home/ubuntu/t/debug/build/cobaltite-java/b37aecc330c24b40/out/random-b37aecc330c24b40)
+
+running 10 tests
+test quotients ... ok
+test lengths ... ok
+test control ... ok
+test varying ... ok
+test keyed ... FAILED
+test nested ... ok
+test records ... ok
+test views ... ok
+test data ... ok
+test strings ... ok
+
+failures:
+
+---- keyed stdout ----
+
+thread 'keyed' (3687368) panicked at crates/cobaltite-java/tests/common/mod.rs:492:5:
+in /home/ubuntu/t/tmp/keyed-gnucobol-3687365:
+F3090502: "B1x-649522", but in Java "B1x-649521"
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    keyed
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.34s
+
+error: test failed, to rerun pass `-p cobaltite-java --test random`
+error: 1 target failed:
+    `-p cobaltite-java --test random`
+== random 3090501 101
+Unable to find image 'arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892' locally
+docker.io/arcadedata/arcadedb@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892: Pulling from arcadedata/arcadedb
+4f4fb700ef54: Pulling fs layer
+7698e7a7e396: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+881fc932939e: Pulling fs layer
+62375fa13eb9: Pulling fs layer
+377bbf94ed60: Pulling fs layer
+bf3ca2d05e39: Pulling fs layer
+044db1a1859f: Pulling fs layer
+d65e121c42aa: Pulling fs layer
+06b17c4c4df7: Pulling fs layer
+4f4fb700ef54: Already exists
+7698e7a7e396: Download complete
+881fc932939e: Download complete
+044db1a1859f: Download complete
+bf3ca2d05e39: Download complete
+377bbf94ed60: Download complete
+06b17c4c4df7: Download complete
+44136fa355b3: Download complete
+d65e121c42aa: Download complete
+881fc932939e: Pull complete
+ce2d5749965e: Download complete
+44136fa355b3: Download complete
+377bbf94ed60: Pull complete
+251893a1eacb: Download complete
+62375fa13eb9: Download complete
+044db1a1859f: Pull complete
+06b17c4c4df7: Pull complete
+d65e121c42aa: Pull complete
+7698e7a7e396: Pull complete
+bf3ca2d05e39: Pull complete
+4f4fb700ef54: Pull complete
+62375fa13eb9: Pull complete
+Digest: sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892
+Status: Downloaded newer image for arcadedata/arcadedb@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 10.34s
+  Executable tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f5341cc3f9185b44/out/graph-f5341cc3f9185b44)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f5341cc3f9185b44/out/graph-f5341cc3f9185b44)
+
+running 137 tests
+test at_in_a_name_is_escaped ... ok
+test calls ... ok
+test cics ... ok
+test any_length_graph ... ok
+test comments_in_commands_of_cics ... ok
+test call_of_an_entry_of_two_programs_is_ambiguous ... ok
+test control ... ok
+test contained_programs_of_two_dialects_hrlhlhclanu008 ... ok
+test copybooks_and_routines ... ok
+test definitions_of_a_global_item_in_two_programs ... ok
+test data ... ok
+test embedded ... ok
+test constants_in_condition_names_are_as_literals_hrlhlhclanu014f005 ... ok
+test describe_cursor_in_check_lint_and_graph_elf1742952514882 ... ok
+test a_column_named_interval ... ok
+test duplicate_program_ids_get_the_unit ... ok
+test control_level ... ok
+test coverage_ids_with_a_repeated_name_in_one_file ... ok
+test columns_of_merge ... ok
+test columns_beside_table_hints ... ok
+test files ... ok
+test columns_of_names_with_white_space ... ok
+test definitions_sets ... ok
+test coverage_ids_of_a_duplicate_id ... ok
+test apply_sql_only_on_request ... ok
+test definitions_ids_with_any_jobs_and_after_an_edit ... ok
+test calls_of_a_program_behind_text_hrlhlhpdf101 ... ok
+test group_parameter_of_unknown_size_is_g_question_mark ... ok
+test call_whose_using_is_a_missing_copybook_rif_097 ... ok
+test columns_of_multitable_insert ... ok
+test entry_with_a_copy_behind_it_rif_096 ... ok
+test copybook_problems_are_told_with_their_code_place_and_message_hrlhlhcomp02_hrcdrhcdir27_hhbuchcomp0d ... ok
+test incremental_changed_copybook ... ok
+test incremental_changed_option ... ok
+test header_written_for_cics_and_open_usings_rif_099 ... ok
+test incremental_changed_source ... ok
+test entry_and_cics_and_two_programs_with_a_missing_header_rif_082_083_084 ... ok
+test incremental_added_program_beside_copybook ... ok
+test columns_by_the_name_of_the_table_of_update_and_delete ... ok
+test ids_of_passes_are_unique_hrlhlhdpf602 ... ok
+test incremental_duplicate_program_id_added_and_removed ... ok
+test incremental_removed_program_which_got_an_item ... ok
+test entry_giving_alone_in_rm_rif_103_108 ... ok
+test incremental_folders_of_copydir_nge1742953117033 ... ok
+test drill_names_from_the_cache ... ok
+test incremental_letters_of_a_program_hrcdrhcdir1r ... ok
+test incremental_invoke_as_server_express_2_0_opfwin_18_2_2 ... ok
+test a_program_with_only_a_result_is_called_again_rif_092 ... ok
+test incremental_accept_from_the_screen_hrlhlhpdf801 ... ok
+test columns_of_names_with_a_schema ... ok
+test json_after_a_variable_table_c5huvfm3_redtprn24lllig ... ok
+test incremental_second_program_in_other_letters_hrcdrhcdir1r ... ok
+test files_named_by_file_id_hrlhlhpdf40s ... ok
+test incremental_removed_file ... ok
+test incremental_part_which_leaves_an_item_hrlhlhexam04 ... ok
+test incremental_whole_callers ... ok
+test layout_of_dialect_rm_sjz1742952238557 ... ok
+test manifest ... ok
+test literal_dynamic_sql ... ok
+test jobs_same_output ... ok
+test initialize_has_no_write_of_a_constant_hrlhlhpdf90b ... ok
+test missing_program_beside_a_prototype_hrlhlhpdf601 ... ok
+test layout ... ok
+test incremental_secure_in_a_copybook_hrlhlhpdf50q_hrlhlhpdf801 ... ok
+test mq_object_descriptor_fields_p64_q098100_q098105 ... ok
+test mq_object_descriptor_fields_q098105_q101790_q101730 ... ok
+test mq_calls_q023750_q101740_q101870 ... ok
+test columns_of_update_with_other_tables ... ok
+test incremental_letters_of_external_records_and_a_report_in_a_copybook_hrlhlhclanu005_hrlhlhrwri10 ... ok
+test item_after_returning_hrlhlhdpf602_hhmxchmixl19 ... ok
+test columns_by_the_name_of_the_table_of_insert ... ok
+test occurs_unbounded_has_no_greatest_length_hrlhlhpdf40f ... ok
+test mq_option_structures_q096320_q096430_q097210_q100270_q094690 ... ok
+test missing_header_cics_without_commarea_and_call_look_alikes_rif_101_102 ... ok
+test incremental_parts_in_a_folder_of_copybooks_hrlhlhcomp02 ... ok
+test layer_with_a_missing_header_then_the_copybook_rif_085 ... ok
+test passwords_of_nested_connects_are_not_in_the_graph_bcj1764777205979 ... ok
+test passwords_of_statements_of_oracle_are_not_in_the_graph ... ok
+test passwords_of_connect_are_not_in_the_graph_bcj1764777205979 ... ok
+test old_base_format_is_refused ... ok
+test passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph ... ok
+test contained_program_in_an_upper_layer_hrlhlhclanu008 ... ok
+test incremental_table_in_a_copybook_of_a_block_hrlhlhcomp02 ... ok
+test program_drill_ids_are_those_of_the_full_graph ... ok
+test mq_pointer_fields_as_byte_strings_q094690 ... ok
+test missing_program_with_the_name_of_another_one_hrlhlhpdfx02 ... ok
+test overloads_by_group_size_follow_their_order_where_the_storage_rules_are_not_known_hrlhlhpdf40q ... ok
+test refused_options_are_on_the_programs_hrcdrhcdir35 ... ok
+test preprocessing_problem_without_a_place_has_the_file_only_hrcdrhcdir93 ... ok
+test columns_of_queries_as_sources ... ok
+test prepare_without_quotes_and_grant_on_directory_e_55 ... ok
+test mq_fields_without_the_size_of_a_pointer_q098100_q096320 ... ok
+test program_drill_of_a_duplicate_id ... ok
+test incremental_unknown_parameter ... ok
+test result_of_an_entry_sc27_8713_03_p_264 ... ok
+test program_drill ... ok
+test refused_directive_that_stops_a_copy_is_told_10_2_2_1_2 ... ok
+test items_which_get_a_result_sc27_8713_03_p_323_rm_cobol_12_p_283 ... ok
+test incremental_other_reasons_to_leave_an_item_hrclrhcall53_hrclrhcall1b_hrlhlhdpf602 ... ok
+test routine_of_dli_beside_a_program_in_other_letters_hrcdrhcdir1r ... ok
+test passes_of_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804 ... ok
+test arcadedb_imports_the_base ... ok
+test stats_prints_graph_size ... ok
+test select_into_host_tables_in_check_lint_and_graph_ahi1742952516498 ... ok
+test structure ... ok
+test sql ... ok
+test missing_header_and_return_code_and_next_call_rif_098 ... ok
+test parameters_of_open_esql_with_and_without_parentheses_dbesql ... ok
+test statement_text_as_written ... ok
+test program_with_only_a_result_sc27_8713_03_p_264_rm_cobol_12_p_283 ... ok
+test header_of_a_missing_copybook_rif_079_080_081 ... ok
+test value_types_have_their_names_guid_c5989aba ... ok
+test storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q ... ok
+test units_plain_and_gzip_graph ... ok
+test two_code_characters_have_bytes_hrlhlhdbcs0zu902 ... ok
+test summary_level ... ok
+test result_of_what_is_not_entered_hrlhlhpdf601 ... ok
+test incremental_sources_with_a_warning_hrlhlhpdf101_guid_0499c071 ... ok
+test arcadedb_applies_an_upper_layer ... ok
+test result_which_only_comes_back_sc27_8713_03_p_323 ... ok
+test giving_alone_without_arguments_rif_093_094 ... ok
+test result_which_is_one_storage_hrlhlhpdf804_hrlhlhdpf602_hhmxchmixl19 ... ok
+test layer_with_another_item_of_returning_sc27_8713_03_p_323 ... ok
+test reaches_through_definitions_equal_format_11 ... ok
+test result_of_ile_acu_and_tandem_with_micro_focus_rules_rif_091 ... ok
+test result_which_is_not_known_sc27_8713_03_p_323_acucobol_8_1_3_p_6_116 ... ok
+test giving_alone_in_a_header_rm_cobol_12_pp_189_190 ... ok
+test result_which_is_an_argument_rm_cobol_12_p_283 ... ok
+test control_level_is_full_without_reaches ... ok
+test names_which_are_no_columns ... ok
+test working_storage_after_returning_gives_parameter_rif_095 ... ok
+test a_parameter_which_is_no_item_of_the_program_called ... ok
+test files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d ... ok
+test tables_and_columns_left_out ... ok
+test rules_standing_in_rif_104_105_106_107 ... ok
+test rules_standing_iso_and_rm_gc_iso1985_rif_079_to_095_086_088_089_090 ... ok
+test return_code_at_the_end_of_a_program_rif_086_087_088_089_090 ... ok
+
+test result: ok. 137 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.19s
+
+== arcadedb 0
+/run/oracle-ready
+PROCESSES of cobaltite-oracle-3701707 is 200: set to 400, and the instance starts again
+   Compiling syn v1.0.109
+   Compiling strsim v0.10.0
+   Compiling paste v1.0.15
+   Compiling odpic-sys v0.1.1 (/home/ubuntu/src/vendor/odpic-sys)
+   Compiling once_cell v1.21.4
+   Compiling darling_core v0.13.4
+   Compiling darling_macro v0.13.4
+   Compiling darling v0.13.4
+   Compiling oracle_procmacro v0.1.2
+   Compiling oracle v0.6.3 (/home/ubuntu/src/vendor/oracle)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 30.71s
+suite oracle: //localhost:32772/CBL_R387BCB_AB73C_ORACLE, no database in JA16SJIS
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 14.80s
+  Executable tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3d9f23351dfe6edc/out/oracle-3d9f23351dfe6edc)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3d9f23351dfe6edc/out/oracle-3d9f23351dfe6edc)
+
+running 12 tests
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.191
+   Compiling rustversion v1.0.23
+   Compiling autocfg v1.5.1
+   Compiling serde_core v1.0.230
+   Compiling scopeguard v1.2.0
+   Compiling cfg-if v1.0.5
+   Compiling memchr v2.8.4
+   Compiling winnow v1.0.5
+   Compiling hashbrown v0.17.2
+   Compiling serde v1.0.230
+   Compiling syn v1.0.109
+   Compiling equivalent v1.0.3
+   Compiling multiversion_no_op v1.0.0
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling core_detect v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling zmij v1.0.23
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling shlex v2.0.1
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling serde_json v1.0.157
+   Compiling find-msvc-tools v0.1.18
+   Compiling strsim v0.10.0
+   Compiling ident_case v1.0.1
+   Compiling fnv v1.0.7
+   Compiling itoa v1.0.19
+   Compiling parking_lot_core v0.9.12
+   Compiling unicode-segmentation v1.14.0
+   Compiling iana-time-zone v0.1.65
+   Compiling signal-hook v0.3.18
+   Compiling log v0.4.35
+   Compiling paste v1.0.15
+   Compiling regex-syntax v0.8.12
+   Compiling num-traits v0.2.19
+   Compiling thiserror v2.0.21
+   Compiling libm v0.2.16
+   Compiling rustix v1.1.6
+   Compiling smallvec v1.16.6
+   Compiling lock_api v0.4.14
+   Compiling tinyvec v1.13.3
+   Compiling litrs v1.1.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling bitflags v2.13.2
+   Compiling pxfm v0.1.30
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling cc v1.14.0
+   Compiling once_cell v1.21.4
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling indexmap v2.14.2
+   Compiling convert_case v0.10.0
+   Compiling unicode-normalization v0.1.26
+   Compiling document-features v0.2.12
+   Compiling odpic-sys v0.1.1 (/home/ubuntu/src/vendor/odpic-sys)
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling encoding_rs v0.8.44
+   Compiling num-integer v0.1.47
+   Compiling chrono v0.4.46
+   Compiling num-bigint v0.4.8
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling derive_more-impl v2.1.1
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling darling_core v0.13.4
+test host_length_with_the_database ... ok
+   Compiling darling_macro v0.13.4
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling darling v0.13.4
+   Compiling oracle_procmacro v0.1.2
+   Compiling cobs v0.3.0
+   Compiling oracle v0.6.3 (/home/ubuntu/src/vendor/oracle)
+   Compiling postcard v1.2.0
+test tables_of_from_with_host_variables_with_the_database ... ok
+test conditions_of_expressions_with_host_variables_with_the_database ... ok
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+test a_text_bind_cut_usq056_with_the_database_t0506 ... ok
+test a_national_bind_cut_usq068_with_the_database_t0535 ... ok
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+test a_prepared_call_with_the_database_6_16_9_22 has been running for over 60 seconds
+test constants_and_letters_with_the_database_guid_0499c071_8_12 has been running for over 60 seconds
+test defects_with_the_database has been running for over 60 seconds
+test in_java_with_the_database has been running for over 60 seconds
+test records_at_addresses_with_the_database_4_17_hrclrhcall1b_hrlhlhpdfc03 has been running for over 60 seconds
+test refused_with_the_database has been running for over 60 seconds
+test with_the_database_and_with_the_answers has been running for over 60 seconds
+    Finished `dev` profile [optimized] target(s) in 1m 01s
+test defects_with_the_database ... ok
+test constants_and_letters_with_the_database_guid_0499c071_8_12 ... ok
+test records_at_addresses_with_the_database_4_17_hrclrhcall1b_hrlhlhpdfc03 ... ok
+test refused_with_the_database ... ok
+test in_java_with_the_database ... FAILED
+test with_the_database_and_with_the_answers ... FAILED
+test a_prepared_call_with_the_database_6_16_9_22 ... ok
+
+failures:
+
+---- in_java_with_the_database stdout ----
+
+thread 'in_java_with_the_database' (3710253) panicked at apps/cobaltite-cli/tests/oracle.rs:401:5:
+2 of 159 programs differ in Java:
+hostbehind-ibm in Java without the database is not refused:
+exit Some(3)
+--- out
+--- errors
+the description of the input has no answer for SELECT RAWTOHEX(UTL_RAW.CAST_TO_RAW(V)) INTO :HEX FROM CBL_BEHIND
+
+
+hostbehind-mf in Java without the database is not refused:
+exit Some(3)
+--- out
+--- errors
+the description of the input has no answer for SELECT RAWTOHEX(UTL_RAW.CAST_TO_RAW(V)) INTO :HEX FROM CBL_BEHIND
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- with_the_database_and_with_the_answers stdout ----
+
+thread 'with_the_database_and_with_the_answers' (3710257) panicked at apps/cobaltite-cli/tests/oracle.rs:232:5:
+3 of 159 programs differ from what they should do:
+hostbehind-ibm without the database is not refused:
+exit Some(3)
+--- out
+--- errors
+/home/ubuntu/src/apps/cobaltite-cli/tests/oracle/hostbehind-ibm.cbl:39:12: the description of the input has no answer for SELECT RAWTOHEX(UTL_RAW.CAST_TO_RAW(V)) INTO :HEX FROM CBL_BEHIND
+
+
+hostbehind-mf without the database is not refused:
+exit Some(3)
+--- out
+--- errors
+What the program does may depend on rules which are only assumed: run.byte-order
+/home/ubuntu/src/apps/cobaltite-cli/tests/oracle/hostbehind-mf.cbl:39:12: the description of the input has no answer for SELECT RAWTOHEX(UTL_RAW.CAST_TO_RAW(V)) INTO :HEX FROM CBL_BEHIND
+
+
+hostbehind-mf run with the database:
+exit Some(0)
+--- out
+414231322020
+--- errors
+What the program does may depend on rules which are only assumed: run.byte-order
+
+
+
+failures:
+    in_java_with_the_database
+    with_the_database_and_with_the_answers
+
+test result: FAILED. 10 passed; 2 failed; 0 ignored; 0 measured; 84 filtered out; finished in 338.66s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test oracle`
+error: 1 target failed:
+    `-p cobaltite-cli --test oracle`
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 101 of	200
+most cobaltite-oracle-ja16sjis: sessions 129 of        322
+listener of cobaltite-oracle-3701707: 0 refusals during the run
+most cobaltite-oracle-3701707: processes 108 of	400
+most cobaltite-oracle-3701707: sessions 143 of        622
+== oracle 1
+pool-run: sccache: Compile requests 160 Cache hits 98 Cache misses 12 Non-cacheable calls 45 

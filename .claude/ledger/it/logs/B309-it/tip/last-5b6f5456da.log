@@ -1,0 +1,1022 @@
+pool-run: took i-0803bfba8d499862e: emptiest of 3: load 4 of 96, 1 runs
+pool-run: b309trial starts from the build of none
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling unicode-ident v1.0.27
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling multiversion_no_op v1.0.0
+   Compiling core_detect v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling serde v1.0.230
+   Compiling autocfg v1.5.1
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling memchr v2.8.4
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling zmij v1.0.23
+   Compiling iana-time-zone v0.1.65
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling serde_json v1.0.157
+   Compiling itoa v1.0.19
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling regex-syntax v0.8.12
+   Compiling log v0.4.35
+   Compiling libm v0.2.16
+   Compiling parking_lot_core v0.9.12
+   Compiling version_check v0.9.5
+   Compiling tinyvec v1.13.3
+   Compiling signal-hook v0.3.18
+   Compiling unicode-segmentation v1.14.0
+   Compiling rustix v1.1.6
+   Compiling pxfm v0.1.30
+   Compiling smallvec v1.16.6
+   Compiling thiserror v2.0.21
+   Compiling lock_api v0.4.14
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling typenum v1.20.1
+   Compiling num-traits v0.2.19
+   Compiling linux-raw-sys v0.12.1
+   Compiling generic-array v0.14.7
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling utf8parse v0.2.2
+   Compiling simd-adler32 v0.3.10
+   Compiling anstyle v1.0.15
+   Compiling indexmap v2.14.2
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling unicode-normalization v0.1.26
+   Compiling aho-corasick v1.1.5
+   Compiling convert_case v0.10.0
+   Compiling bstr v1.14.0
+   Compiling colorchoice v1.0.6
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling anstyle-parse v1.0.1
+   Compiling anstyle-query v1.1.6
+   Compiling cpufeatures v0.2.17
+   Compiling miniz_oxide v0.9.1
+   Compiling document-features v0.2.12
+   Compiling same-file v1.0.6
+   Compiling anstream v1.0.1
+   Compiling flate2 v1.1.11
+   Compiling regex-automata v0.4.19
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling digest v0.10.7
+   Compiling encoding_rs v0.8.44
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling num-bigint v0.4.8
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling sha2 v0.10.9
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling derive_more-impl v2.1.1
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling derive_more v2.1.1
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling crossterm v0.29.0
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 16.10s
+  Executable tests/name_letters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/bfd6a9930a33e73c/out/name_letters-bfd6a9930a33e73c)
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4b56ed2d1146eea6/out/source_cases-4b56ed2d1146eea6)
+
+running 22 tests
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/name_letters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/bfd6a9930a33e73c/out/name_letters-bfd6a9930a33e73c)
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+test check_joins_a_program_prototype_by_its_letters_hrlhlhpdf804_hrlhlhpdfx02 ... ok
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+test check_names_the_point_of_the_program_which_is_found_hrcdrhcdir1r_hrlhlhdpf602 ... ok
+test letters_in_the_words_of_the_remark_hrcdrhcdir1r ... ok
+test check_joins_other_programs_in_any_letters_hrlhlhpdfx02 ... ok
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+test java_finds_the_programs_of_all_files_hrlhlhclanu005 ... ok
+test addresses_by_the_letters_of_an_item_hrlhlhpdfc03_hrlhlhclanu045f012 ... ok
+test lint_of_a_call_which_finds_no_program_hrcdrhcdir1r ... ok
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+test an_item_with_two_spellings_of_one_program_hrlhlhpdfx02_hrcdrhcdir3f ... ok
+test check_tells_before_the_run_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test qualified_argument_with_case_hrcdrhcdir1r ... ok
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 4.12s
+test two_programs_and_a_routine_hrlhlhclanu008 ... ok
+test active_with_the_point_accepted_clentr01 ... ok
+test program_prototype_without_as_calls_its_word_hrlhlhpdf804 ... ok
+test item_name_of_another_case_hrcdrhcdir1r ... ok
+test measured_has_no_source_hrlhlhclanu005 ... ok
+test accepted_and_then_checked_hrlhlhpdf804 ... ok
+test check_knows_what_answers_a_name_hrcdrhcdir1r ... ok
+test description_which_answers_the_name_hrcdrhcdir1r ... ok
+test java_refuses_an_accepted_name_in_an_item_only_for_a_lower_case_set_hrcdrhcdir3f ... ok
+test description_without_the_name_and_a_phrase_hrcdrhcdir1r ... ok
+test check_joins_what_the_run_calls_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f ... ok
+test accepted_names_are_as_they_are_written_hrcdrhcdir1r ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.26s
+
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4b56ed2d1146eea6/out/source_cases-4b56ed2d1146eea6)
+
+running 18 tests
+test selection::selection_of_cases ... ok
+test every_row_has_its_program ... ok
+    Finished `dev` profile [optimized] target(s) in 0.14s
+test a_copybook_with_lob_copy_alone_13_4_4 ... ok
+test a_missing_copybook_is_no_entry_partly_in_it_guid_0499c071 ... ok
+test words_of_blocks_are_no_statements_13_4_4 ... ok
+test a_constant_partly_in_a_copybook_is_told_for_both_guid_0499c071_bfc1742953038379 ... ok
+test an_sqlda_with_a_colon_which_is_not_described_is_told_twice_elf1742952514882 ... ok
+test blocks_and_entries_in_each_dialect_guid_0499c071 ... ok
+test whenever_do_call_settles_the_letters_8_12_hrcdrhcdir1r ... ok
+test a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02 ... ok
+test the_guide_of_blocks_in_replacing_guid_0499c071 ... ok
+test the_guide_of_entries_partly_in_a_copybook_guid_0499c071 ... ok
+test source_cases ... ok
+test a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071 ... ok
+test an_sqlda_from_a_copybook_with_and_without_a_colon_elf1742952514882_guid_0499c071 ... ok
+test old_copy_in_check_lint_and_the_graph_hrcdrhcdir90 ... ok
+test copy_in_a_block_without_preprocessing_guid_0499c071 ... ok
+test old_copy_compiled_and_in_java_hrcdrhcdir90 ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.11s
+
+== letters 0
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 3.03s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+  Executable tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.11s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
+
+== docs 0
+    Finished `dev` profile [optimized] target(s) in 0.09s
+EQUAL 387-MF r exit=0 out='END\n'
+EQUAL 387-MF c exit=0 out='END\n'
+EQUAL 387-MF J exit=0 out='END\n'
+EQUAL 387-IBM r exit=0 out='END\n'
+EQUAL 387-IBM c exit=0 out='END\n'
+EQUAL 387-IBM J exit=0 out='END\n'
+EQUAL 387-GC r exit=0 out='END\n'
+EQUAL 387-GC c exit=0 out='END\n'
+EQUAL 387-GC J exit=0 out='END\n'
+EQUAL 387-GC B exit=0 out='END\n'
+EQUAL 387-lines r exit=0 out='END\n'
+EQUAL 387-lines c exit=0 out='END\n'
+EQUAL 387-lines J exit=0 out='END\n'
+EQUAL 387-byte r exit=0 out='END\n'
+EQUAL 387-byte c exit=0 out='END\n'
+EQUAL 387-byte J exit=0 out='END\n'
+EQUAL 388-MF r exit=0 out='BUSY 9065\n'
+EQUAL 388-MF c exit=0 out='BUSY 9065\n'
+EQUAL 388-MF J exit=0 out='BUSY 9065\n'
+EQUAL 388-IBM r exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-IBM c exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-IBM J exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC r exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC c exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC J exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC B exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 389-MF r exit=3 out='ABCD\n'
+EQUAL 389-MF c exit=3 out='ABCD\n'
+EQUAL 389-MF J exit=3 out='ABCD\n'
+EQUAL 389-MF k exit=0
+EQUAL 389-IBM r exit=3 out='ABCD\n'
+EQUAL 389-IBM c exit=3 out='ABCD\n'
+EQUAL 389-IBM J exit=3 out='ABCD\n'
+EQUAL 389-IBM k exit=0
+EQUAL 389-accepted r exit=0 out='ABCD\nafter\n'
+EQUAL 389-accepted c exit=0 out='ABCD\nafter\n'
+EQUAL 389-accepted J exit=0 out='ABCD\nafter\n'
+EQUAL 389-objects r exit=0 out='null\n'
+EQUAL 389-objects c exit=0 out='null\n'
+EQUAL 389-objects J exit=0 out='null\n'
+EQUAL 390-mistake-MF r exit=1 out=''
+EQUAL 390-mistake-MF c exit=1 out=''
+EQUAL 390-mistake-MF J exit=1 out=''
+EQUAL 390-mistake-MF k exit=1
+EQUAL 390-mistake-MF L exit=1
+EQUAL 390-mistake-MF K exit=1
+EQUAL 390-right-MF r exit=0 out='END\n'
+EQUAL 390-right-MF c exit=0 out='END\n'
+EQUAL 390-right-MF J exit=0 out='END\n'
+EQUAL 390-right-MF k exit=0
+EQUAL 390-mistake-IBM r exit=1 out=''
+EQUAL 390-mistake-IBM c exit=1 out=''
+EQUAL 390-mistake-IBM J exit=1 out=''
+EQUAL 390-mistake-IBM k exit=1
+EQUAL 390-mistake-IBM L exit=1
+EQUAL 390-mistake-IBM K exit=1
+EQUAL 390-right-IBM r exit=0 out='END\n'
+EQUAL 390-right-IBM c exit=0 out='END\n'
+EQUAL 390-right-IBM J exit=0 out='END\n'
+EQUAL 390-right-IBM k exit=0
+EQUAL 391-MF I exit=0
+EQUAL 391-IBM I exit=0
+EQUAL 392 r exit=3 out='2\n'
+EQUAL 392 c exit=3 out='2\n'
+EQUAL 392 J exit=3 out='2\n'
+EQUAL 437-before r exit=0 out='in\n1 null\n'
+EQUAL 437-before c exit=0 out='in\n1 null\n'
+EQUAL 437-before J exit=0 out='in\n1 null\n'
+EQUAL 437-turn r exit=3 out='in\n'
+EQUAL 437-turn c exit=3 out='in\n'
+EQUAL 437-turn J exit=3 out='in\n'
+EQUAL 393-MF r exit=0 out='second\n2\n'
+EQUAL 393-MF c exit=0 out='second\n2\n'
+EQUAL 393-MF J exit=0 out='second\n2\n'
+EQUAL 393-remedy-MF r exit=0 out='first\n2\n'
+EQUAL 393-remedy-MF c exit=0 out='first\n2\n'
+EQUAL 393-remedy-MF J exit=0 out='first\n2\n'
+EQUAL 393-remedy-IBM r exit=0 out='first\n2\n'
+EQUAL 393-remedy-IBM c exit=0 out='first\n2\n'
+EQUAL 393-remedy-IBM J exit=0 out='first\n2\n'
+EQUAL 394 r exit=0 out='SPACES\n'
+EQUAL 394 c exit=0 out='SPACES\n'
+EQUAL 394 J exit=1 out=''
+EQUAL 396 r exit=0 out='3\n'
+EQUAL 396 c exit=0 out='3\n'
+EQUAL 396 J exit=0 out='3\n'
+EQUAL 396 k exit=0
+EQUAL 397-MF r exit=0 out='3\n'
+EQUAL 397-MF c exit=0 out='3\n'
+EQUAL 397-MF J exit=0 out='3\n'
+EQUAL 397-remedy-MF r exit=0 out='2\n'
+EQUAL 397-remedy-MF c exit=0 out='2\n'
+EQUAL 397-remedy-MF J exit=0 out='2\n'
+EQUAL 397-IBM r exit=0 out='3\n'
+EQUAL 397-IBM c exit=0 out='3\n'
+EQUAL 397-IBM J exit=0 out='3\n'
+EQUAL 397-remedy-IBM r exit=0 out='2\n'
+EQUAL 397-remedy-IBM c exit=0 out='2\n'
+EQUAL 397-remedy-IBM J exit=0 out='2\n'
+EQUAL 397-ISO r exit=0 out='3\n'
+EQUAL 397-ISO c exit=0 out='3\n'
+EQUAL 397-ISO J exit=0 out='3\n'
+EQUAL 397-remedy-ISO r exit=0 out='2\n'
+EQUAL 397-remedy-ISO c exit=0 out='2\n'
+EQUAL 397-remedy-ISO J exit=0 out='2\n'
+EQUAL 397-RM r exit=0 out='3\n'
+EQUAL 397-RM c exit=0 out='3\n'
+EQUAL 397-remedy-RM r exit=0 out='2\n'
+EQUAL 397-remedy-RM c exit=0 out='2\n'
+EQUAL 397-HIT r exit=0 out='3\n'
+EQUAL 397-HIT c exit=0 out='3\n'
+EQUAL 397-HIT J exit=0 out='3\n'
+EQUAL 397-remedy-HIT r exit=0 out='2\n'
+EQUAL 397-remedy-HIT c exit=0 out='2\n'
+EQUAL 397-remedy-HIT J exit=0 out='2\n'
+EQUAL 397-GC r exit=0 out='2\n'
+EQUAL 397-GC c exit=0 out='2\n'
+EQUAL 397-GC J exit=0 out='2\n'
+EQUAL 397-GC B exit=0 out='2\n'
+EQUAL 397-remedy-GC r exit=0 out='2\n'
+EQUAL 397-remedy-GC c exit=0 out='2\n'
+EQUAL 397-remedy-GC J exit=0 out='2\n'
+EQUAL 397-remedy-GC B exit=0 out='2\n'
+EQUAL 398-MF r exit=3 out=''
+EQUAL 398-MF c exit=3 out=''
+EQUAL 398-MF J exit=3 out=''
+EQUAL 398-remedy-MF r exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-MF c exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-MF J exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-MF r exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-MF c exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-MF J exit=0 out='ABCDEFGH\n'
+EQUAL 398-IBM r exit=3 out=''
+EQUAL 398-IBM c exit=3 out=''
+EQUAL 398-IBM J exit=3 out=''
+EQUAL 398-remedy-IBM r exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-IBM c exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-IBM J exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-IBM r exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-IBM c exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-IBM J exit=0 out='ABCDEFGH\n'
+EQUAL 399-MF r exit=0 out='SPACES\n'
+EQUAL 399-MF c exit=0 out='SPACES\n'
+EQUAL 399-MF J exit=0 out='SPACES\n'
+EQUAL 399-IBM r exit=0 out='LOW-VALUES\n'
+EQUAL 399-IBM c exit=0 out='LOW-VALUES\n'
+EQUAL 399-IBM J exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC r exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC c exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC J exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC B exit=0 out='LOW-VALUES\n'
+EQUAL 399-byte r exit=0 out='LOW-VALUES\n'
+EQUAL 399-byte c exit=0 out='LOW-VALUES\n'
+EQUAL 399-byte J exit=0 out='LOW-VALUES\n'
+EQUAL 399-remedy r exit=0 out='LOW-VALUES\n'
+EQUAL 399-remedy c exit=0 out='LOW-VALUES\n'
+EQUAL 399-remedy J exit=0 out='LOW-VALUES\n'
+EQUAL 400-before-MF r exit=0 out='35\n'
+EQUAL 400-before-MF J exit=0 out='35\n'
+EQUAL 400-after-MF r exit=0 out='00\nABCD\n'
+EQUAL 400-after-MF c exit=0 out='00\nABCD\n'
+EQUAL 400-after-MF J exit=0 out='00\nABCD\n'
+EQUAL 400-both-MF r exit=0 out='00\nWXYZ\n'
+EQUAL 400-both-MF J exit=0 out='00\nWXYZ\n'
+EQUAL 400-before-IBM r exit=0 out='35\n'
+EQUAL 400-before-IBM J exit=0 out='35\n'
+EQUAL 400-after-IBM r exit=0 out='00\nABCD\n'
+EQUAL 400-after-IBM c exit=0 out='00\nABCD\n'
+EQUAL 400-after-IBM J exit=0 out='00\nABCD\n'
+EQUAL 400-both-IBM r exit=0 out='00\nWXYZ\n'
+EQUAL 400-both-IBM J exit=0 out='00\nWXYZ\n'
+EQUAL 400-before-GC r exit=0 out='35\n'
+EQUAL 400-before-GC J exit=0 out='35\n'
+EQUAL 400-after-GC r exit=0 out='00\nABCD\n'
+EQUAL 400-after-GC c exit=0 out='00\nABCD\n'
+EQUAL 400-after-GC J exit=0 out='00\nABCD\n'
+EQUAL 400-both-GC r exit=0 out='00\nWXYZ\n'
+EQUAL 400-both-GC J exit=0 out='00\nWXYZ\n'
+EQUAL 401-mistake r exit=1 out=''
+EQUAL 401-mistake c exit=1 out=''
+EQUAL 401-mistake J exit=1 out=''
+EQUAL 401-mistake k exit=1
+EQUAL 401-right r exit=0 out='ACTIVATED 0005\n0005\n'
+EQUAL 401-right c exit=0 out='ACTIVATED 0005\n0005\n'
+EQUAL 401-right J exit=1 out=''
+EQUAL 402 G exit=0
+EQUAL 403 I exit=3
+EQUAL 404 k exit=0
+EQUAL 404 G exit=0
+EQUAL 405 r exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405 c exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405 J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-level r exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-level c exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-level J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-nocase r exit=0 out='sub 1\nsub 1\nsub 2\nsub 1\nnone\nnone\n'
+EQUAL 405-nocase c exit=0 out='sub 1\nsub 1\nsub 2\nsub 1\nnone\nnone\n'
+EQUAL 405-nocase J exit=0 out='sub 1\nsub 1\nsub 2\nsub 1\nnone\nnone\n'
+EQUAL 405-graph G exit=0
+EQUAL 406-small r exit=0 out='sub\nnone\n'
+EQUAL 406-small c exit=0 out='sub\nnone\n'
+EQUAL 406-small J exit=0 out='sub\nnone\n'
+EQUAL 406-default-unix r exit=0 out='NONE\nDONE\n'
+EQUAL 406-default-unix c exit=0 out='NONE\nDONE\n'
+EQUAL 406-default-unix J exit=0 out='NONE\nDONE\n'
+EQUAL 406-default-windows r exit=0 out='IN S\nDONE\n'
+EQUAL 406-default-windows c exit=0 out='IN S\nDONE\n'
+EQUAL 406-default-windows J exit=0 out='IN S\nDONE\n'
+EQUAL 407-11.2-MF r exit=1 out=''
+EQUAL 407-11.2-MF c exit=1 out=''
+EQUAL 407-11.2-MF J exit=1 out=''
+EQUAL 407-11.2-MF K exit=1
+EQUAL 407-remedy-MF r exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-MF c exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-MF J exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-MF K exit=0
+EQUAL 407-12.1-MF r exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-MF c exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-MF J exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-MF K exit=0
+EQUAL 407-11.2-IBM r exit=1 out=''
+EQUAL 407-11.2-IBM c exit=1 out=''
+EQUAL 407-11.2-IBM J exit=1 out=''
+EQUAL 407-11.2-IBM K exit=1
+EQUAL 407-remedy-IBM r exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-IBM c exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-IBM J exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-IBM K exit=0
+EQUAL 407-12.1-IBM r exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-IBM c exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-IBM J exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-IBM K exit=0
+EQUAL 430-include r exit=1 out=''
+EQUAL 430-include c exit=1 out=''
+EQUAL 430-include J exit=1 out=''
+EQUAL 430-include k exit=1
+EQUAL 430-include K exit=1
+EQUAL 430-copy r exit=1 out=''
+EQUAL 430-copy c exit=1 out=''
+EQUAL 430-copy J exit=1 out=''
+EQUAL 430-copy k exit=1
+EQUAL 430-copy K exit=1
+EQUAL 431 G exit=0
+EQUAL 431 I exit=0
+EQUAL 432-12.1 r exit=0 out='M\n[AB   ]\n[AB   ]\n'
+EQUAL 432-12.1 c exit=0 out='M\n[AB   ]\n[AB   ]\n'
+EQUAL 432-12.1 J exit=0 out='M\n[AB   ]\n[AB   ]\n'
+EQUAL 432-12.1 K exit=0
+EQUAL 432-11.2 r exit=1 out=''
+EQUAL 432-11.2 c exit=1 out=''
+EQUAL 432-11.2 J exit=1 out=''
+EQUAL 432-11.2 K exit=1
+EQUAL 433 r exit=0 out='sub 1\nnone\nsub 2\nnone\nsub 3\nnone\n'
+EQUAL 433 c exit=0 out='sub 1\nnone\nsub 2\nnone\nsub 3\nnone\n'
+EQUAL 433 J exit=0 out='sub 1\nnone\nsub 2\nnone\nsub 3\nnone\n'
+EQUAL 433-graph G exit=0
+EQUAL 434-MF r exit=0 out='2\n3\n'
+EQUAL 434-MF c exit=0 out='2\n3\n'
+EQUAL 434-MF J exit=0 out='2\n3\n'
+EQUAL 434-IBM r exit=0 out='2\n3\n'
+EQUAL 434-IBM c exit=0 out='2\n3\n'
+EQUAL 434-IBM J exit=0 out='2\n3\n'
+EQUAL 435-MF r exit=0 out='END\n'
+EQUAL 435-MF c exit=0 out='END\n'
+EQUAL 435-MF J exit=0 out='END\n'
+EQUAL 435-IBM r exit=0 out='END\n'
+EQUAL 435-IBM c exit=0 out='END\n'
+EQUAL 435-IBM J exit=0 out='END\n'
+EQUAL 436 r exit=3 out='-----\n-----\nW IS A\n'
+EQUAL 436 c exit=3 out='-----\n-----\nW IS A\n'
+EQUAL 436 J exit=3 out='-----\n-----\nW IS A\n'
+TOTAL 271 runs, judged 271, equal 271, different 0
+GO: all equal
+== go309 0
+    Finished `dev` profile [optimized] target(s) in 1m 36s
+EQUAL 343-debug r exit=0 out='END\n'
+EQUAL 343-debug c exit=0 out='END\n'
+EQUAL 343-debug J exit=0 out='END\n'
+EQUAL 343-debug K exit=0
+EQUAL 343-debug k exit=0
+EQUAL 343-debug L exit=1
+EQUAL 343-debug G exit=0
+EQUAL 343-format r exit=0 out='END\n'
+EQUAL 343-format F exit=0
+EQUAL 343-plain r exit=0 out='END\n'
+EQUAL 343-plain c exit=0 out='END\n'
+EQUAL 343-plain J exit=0 out='END\n'
+EQUAL 343-plain K exit=0
+EQUAL 343-plain k exit=0
+EQUAL 343-plain L exit=0
+EQUAL 343-plain G exit=0
+EQUAL 344-mixed r exit=0 out='END\n'
+EQUAL 344-mixed c exit=0 out='END\n'
+EQUAL 344-mixed J exit=0 out='END\n'
+EQUAL 344-mixed k exit=0
+EQUAL 344-plain r exit=0 out='END\n'
+EQUAL 344-plain c exit=0 out='END\n'
+EQUAL 344-plain J exit=0 out='END\n'
+EQUAL 344-plain k exit=0
+EQUAL 345-fixed r exit=0 out='END\n'
+EQUAL 345-fixed c exit=0 out='END\n'
+EQUAL 345-fixed J exit=0 out='END\n'
+EQUAL 345-fixed K exit=0
+EQUAL 345-fixed k exit=0
+EQUAL 345-fixed G exit=0
+EQUAL 345-varying r exit=3 out=''
+EQUAL 345-varying c exit=3 out=''
+EQUAL 345-varying J exit=1 out=''
+EQUAL 345-varying k exit=0
+EQUAL 346 r exit=0 out='END\n'
+EQUAL 346 c exit=0 out='END\n'
+EQUAL 346 J exit=1 out=''
+EQUAL 346 K exit=1
+EQUAL 346 k exit=0
+EQUAL 347 r exit=0 out='AABB\nLF\nend\n'
+EQUAL 347 c exit=0 out='AABB\nLF\nend\n'
+EQUAL 347 J exit=1 out=''
+EQUAL 348-checked r exit=3 out=''
+EQUAL 348-checked c exit=3 out=''
+EQUAL 348-checked J exit=3 out=''
+EQUAL 348-unchecked r exit=0 out='END\n'
+EQUAL 348-unchecked c exit=0 out='END\n'
+EQUAL 348-unchecked J exit=0 out='END\n'
+EQUAL 349-gc r exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 349-gc c exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 349-gc J exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 349-iso1985 r exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 349-iso1985 c exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 349-iso1985 J exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 349-ibm r exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 349-ibm J exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 350-IBM r exit=0 out='POST 00\n1new\n2new\n'
+EQUAL 350-IBM c exit=0 out='POST 00\n1new\n2new\n'
+EQUAL 350-IBM J exit=0 out='POST 00\n1new\n2new\n'
+EQUAL 350-IBM K exit=0
+EQUAL 350-GC r exit=0 out='POST 00\n1one\n2new\n'
+EQUAL 350-GC c exit=0 out='POST 00\n1one\n2new\n'
+EQUAL 350-GC J exit=0 out='POST 00\n1one\n2new\n'
+EQUAL 350-GC K exit=0
+EQUAL 350-GC B exit=0 out='POST 00\n1one\n2new\n'
+EQUAL 350-MF r exit=0 out='POST 9\n1one\n2new\n'
+EQUAL 350-MF c exit=0 out='POST 9\n1one\n2new\n'
+DIFF  350-MF J exit=1 out=''
+      ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.program-names']
+      ! told besides on the standard error: M.cbl:37:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+      ! exit 1, expected 0
+      ! output '', expected 'POST 9\n1one\n2new\n'
+      err: [java] M.cbl:37:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+           
+DIFF  350-MF K exit=1
+      ! told besides: [{"id": "run.program.not-executable", "kind": "not-executable", "position": {"column": 8, "copy": [], "file": "M.cbl", "line": 37}, "refused_by": ["java"], "severity": "error", "text": "not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call
+      ! exit 1, expected 0
+      err: 
+EQUAL 350-IBM-length r exit=0 out='POST 39\n1one\n2new\n'
+EQUAL 350-IBM-length c exit=0 out='POST 39\n1one\n2new\n'
+EQUAL 350-IBM-length J exit=0 out='POST 39\n1one\n2new\n'
+EQUAL 350-GC-length r exit=3 out=''
+EQUAL 350-GC-length c exit=3 out=''
+EQUAL 350-GC-length J exit=3 out=''
+EQUAL 351 r exit=0 out='00\n23 65535\n00 new\nnew\nNEW\n'
+EQUAL 351 c exit=0 out='00\n23 65535\n00 new\nnew\nNEW\n'
+EQUAL 351 J exit=0 out='00\n23 65535\n00 new\nnew\nNEW\n'
+EQUAL 351 K exit=0
+EQUAL 351 B exit=0 out='00\n23 65535\n00 new\nnew\nNEW\n'
+EQUAL 352-parameter r exit=0 out='new \nabcd WXYZ\n'
+EQUAL 352-parameter c exit=0 out='new \nabcd WXYZ\n'
+EQUAL 352-parameter J exit=0 out='new \nabcd WXYZ\n'
+EQUAL 352-parameter K exit=0
+EQUAL 352-parameter G exit=0
+EQUAL 352-returning r exit=1 out=''
+EQUAL 352-returning c exit=1 out=''
+EQUAL 352-returning J exit=1 out=''
+EQUAL 352-returning K exit=1
+EQUAL 353 r exit=3 out='WXYZ\n'
+EQUAL 353 c exit=3 out='WXYZ\n'
+DIFF  353 J exit=1 out=''
+      ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.program-names']
+      ! told besides on the standard error: ORDERS.cbl:1:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+      ! exit 1, expected 3
+      ! output '', expected 'WXYZ\n'
+      ! not told: B is used, but it has no address
+      err: [java] ORDERS.cbl:1:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+           
+DIFF  353 K exit=1
+      ! told besides: [{"id": "run.program.not-executable", "kind": "not-executable", "position": {"column": 8, "copy": [], "file": "ORDERS.cbl", "line": 1}, "refused_by": ["java"], "severity": "error", "text": "not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each 
+      ! exit 1, expected 0
+      err: 
+EQUAL 353-sticky r exit=0 out='WXYZ\nWXYZ\n'
+EQUAL 353-sticky c exit=0 out='WXYZ\nWXYZ\n'
+EQUAL 353-sticky J exit=0 out='WXYZ\nWXYZ\n'
+EQUAL 353-sticky K exit=0
+EQUAL 354-MF r exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-MF c exit=0 out='a\n3\n4x3Zb9 111111\n'
+DIFF  354-MF J exit=1 out=''
+      ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.program-names']
+      ! told besides on the standard error: M.cbl:10:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+      ! exit 1, expected 0
+      ! output '', expected 'a\n3\n4x3Zb9 111111\n'
+      err: [java] M.cbl:10:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+           
+DIFF  354-MF K exit=1
+      ! told besides: [{"id": "run.program.not-executable", "kind": "not-executable", "position": {"column": 8, "copy": [], "file": "M.cbl", "line": 10}, "refused_by": ["java"], "severity": "error", "text": "not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call
+      ! exit 1, expected 0
+      err: 
+EQUAL 354-IBM r exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-IBM c exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-IBM J exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-IBM K exit=0
+EQUAL 354-GC r exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-GC c exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-GC J exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-GC K exit=0
+EQUAL 354-GC B exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 355-MF r exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\none  \nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('twe  ')\n"
+EQUAL 355-MF c exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\none  \nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('twe  ')\n"
+EQUAL 355-MF J exit=1 out=''
+EQUAL 355-MF K exit=1
+EQUAL 355-IBM r exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\none  \nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('twe  ')\n"
+EQUAL 355-IBM c exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\none  \nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('twe  ')\n"
+EQUAL 355-IBM J exit=1 out=''
+EQUAL 355-IBM K exit=1
+EQUAL 356-checked r exit=3 out='B\neV\n'
+EQUAL 356-checked c exit=3 out='B\neV\n'
+EQUAL 356-checked J exit=3 out='B\neV\n'
+EQUAL 356-unchecked r exit=0 out='B\neV\nV\n'
+EQUAL 356-unchecked c exit=0 out='B\neV\nV\n'
+EQUAL 356-unchecked J exit=0 out='B\neV\nV\n'
+EQUAL 357-MF r exit=0 out='new \nabcdnew \n'
+EQUAL 357-MF c exit=0 out='new \nabcdnew \n'
+EQUAL 357-MF J exit=0 out='new \nabcdnew \n'
+EQUAL 357-MF G exit=0
+EQUAL 357-IBM r exit=0 out='new \nabcdnew \n'
+EQUAL 357-IBM c exit=0 out='new \nabcdnew \n'
+EQUAL 357-IBM J exit=0 out='new \nabcdnew \n'
+EQUAL 357-IBM G exit=0
+EQUAL 357-base r exit=0 out='new \nnew 1234\n'
+EQUAL 357-base c exit=0 out='new \nnew 1234\n'
+EQUAL 357-base J exit=0 out='new \nnew 1234\n'
+EQUAL 357-base I exit=0
+EQUAL 358-parts r exit=0 out='M\nYES\nNO\n0003 0003\n'
+EQUAL 358-parts c exit=0 out='M\nYES\nNO\n0003 0003\n'
+EQUAL 358-parts J exit=1 out=''
+EQUAL 358-parts K exit=1
+EQUAL 358-beside r exit=1 out=''
+EQUAL 358-beside c exit=1 out=''
+EQUAL 358-beside J exit=1 out=''
+EQUAL 358-before r exit=0 out='M\nNO\n0003 0003\n'
+EQUAL 358-before c exit=0 out='M\nNO\n0003 0003\n'
+EQUAL 358-before J exit=1 out=''
+EQUAL 358-argument r exit=1 out=''
+EQUAL 358-argument c exit=1 out=''
+EQUAL 358-argument J exit=1 out=''
+EQUAL 358-argument K exit=1
+EQUAL 358-copied r exit=0 out='M\nYES\n0005 0005\n'
+EQUAL 358-copied c exit=0 out='M\nYES\n0005 0005\n'
+EQUAL 358-copied J exit=1 out=''
+EQUAL 359 r exit=0 out='00024 00024\n00001\n00024 00024\n00001\n0012 00000\n'
+EQUAL 359 c exit=0 out='00024 00024\n00001\n00024 00024\n00001\n0012 00000\n'
+EQUAL 359 J exit=1 out=''
+EQUAL 360-checked r exit=3 out='NO\n'
+EQUAL 360-checked c exit=3 out='NO\n'
+EQUAL 360-checked J exit=1 out=''
+EQUAL 360-unchecked r exit=1 out=''
+EQUAL 360-unchecked c exit=1 out=''
+EQUAL 360-unchecked J exit=1 out=''
+EQUAL 361-debug r exit=0 out='M\nACTIVATED 0005\nACTIVATED 0005\nYES\n'
+EQUAL 361-debug c exit=0 out='M\nACTIVATED 0005\nACTIVATED 0005\nYES\n'
+EQUAL 361-debug J exit=1 out=''
+EQUAL 361-debug K exit=1
+EQUAL 361-debug L exit=0
+EQUAL 361-debug G exit=0
+EQUAL 361-format r exit=0 out='M\nACTIVATED 0005\nACTIVATED 0005\nYES\n'
+EQUAL 361-format F exit=0
+EQUAL 361-plain r exit=0 out='M\n'
+EQUAL 361-plain c exit=0 out='M\n'
+EQUAL 361-plain J exit=1 out=''
+EQUAL 361-plain G exit=0
+EQUAL 362 r exit=0 out='ACTIVATED 0005\nYES\nTHREE\nAT 0003\n'
+EQUAL 362 c exit=0 out='ACTIVATED 0005\nYES\nTHREE\nAT 0003\n'
+EQUAL 362 J exit=1 out=''
+EQUAL 363 r exit=0 out='YES\nNO\n-01\n'
+EQUAL 363 c exit=0 out='YES\nNO\n-01\n'
+EQUAL 363 J exit=1 out=''
+EQUAL 364 r exit=0 out='NO\nO1 0005\nO2 0005\nYES\nO3 0005\nFIVE\n'
+EQUAL 364 c exit=0 out='NO\nO1 0005\nO2 0005\nYES\nO3 0005\nFIVE\n'
+EQUAL 364 J exit=1 out=''
+EQUAL 364 G exit=0
+EQUAL 365 r exit=0 out='0003\n'
+EQUAL 365 c exit=0 out='0003\n'
+EQUAL 365 J exit=1 out=''
+EQUAL 365 k exit=0
+EQUAL 365 L exit=1
+EQUAL 365-inside r exit=1 out=''
+EQUAL 365-inside c exit=1 out=''
+EQUAL 365-inside J exit=1 out=''
+EQUAL 366 r exit=0 out='READ\n9 065\n'
+EQUAL 366 c exit=0 out='READ\n9 065\n'
+EQUAL 366 J exit=1 out=''
+EQUAL 367 r exit=0 out='1\n0\n'
+EQUAL 367 c exit=0 out='1\n0\n'
+EQUAL 367 J exit=1 out=''
+EQUAL 367 G exit=0
+DIFF  368 r exit=0 out='0500\n'
+      ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.program-names']
+      err: 
+DIFF  368 c exit=0 out='0500\n'
+      ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.program-names']
+      err: 
+DIFF  368 J exit=1 out=''
+      ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.program-names']
+      ! notes [], expected ['note: I can lose the first digits of a large number here', 'note: TOTAL can lose the first digits of a large number here']
+      ! told besides on the standard error: PRICES.cbl:1:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+      ! exit 1, expected 0
+      ! output '', expected '0500\n'
+      ! file list.txt: None, expected '\x0c\x94\x84\x8fã      \x82è\x82ñ\x82²0120\x97\x9c    0080\x93\x8d    0300\n\x8cv    0500\n'
+      err: [java] PRICES.cbl:1:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+           
+DIFF  368 K exit=1
+      ! told besides: [{"id": "run.program.not-executable", "kind": "not-executable", "position": {"column": 8, "copy": [], "file": "PRICES.cbl", "line": 1}, "refused_by": ["java"], "severity": "error", "text": "not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each 
+      ! exit 1, expected 0
+      err: 
+EQUAL 368 k exit=0
+EQUAL 369 r exit=0 out='00 4new\n1one 2two 3old 4sum 10\n23\n1one 2two 4sum 10\n'
+EQUAL 369 c exit=0 out='00 4new\n1one 2two 3old 4sum 10\n23\n1one 2two 4sum 10\n'
+EQUAL 369 J exit=0 out='00 4new\n1one 2two 3old 4sum 10\n23\n1one 2two 4sum 10\n'
+EQUAL 369 K exit=0
+EQUAL 380-turn r exit=3 out='at 00005\n'
+EQUAL 380-turn c exit=3 out='at 00005\n'
+DIFF  380-turn J exit=1 out=''
+      ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.program-names']
+      ! notes [], expected ['note: K can lose the first digits of a large number here', 'note: TN can lose the first digits of a large number here']
+      ! told besides on the standard error: M.cbl:12:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+      ! exit 1, expected 3
+      ! output '', expected 'at 00005\n'
+      ! not told: TN is used, but what is in it is not known
+      err: [java] M.cbl:12:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+           
+EQUAL 380-again r exit=3 out='at 00005\n2 00001\n'
+EQUAL 380-again c exit=3 out='at 00005\n2 00001\n'
+DIFF  380-again J exit=1 out=''
+      ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.program-names']
+      ! notes [], expected ['note: K can lose the first digits of a large number here', 'note: TN can lose the first digits of a large number here']
+      ! told besides on the standard error: M.cbl:12:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+      ! exit 1, expected 3
+      ! output '', expected 'at 00005\n2 00001\n'
+      ! not told: B is used, but it has no address
+      err: [java] M.cbl:12:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+           
+EQUAL 381-one r exit=3 out=''
+EQUAL 381-one c exit=3 out=''
+EQUAL 381-one J exit=3 out=''
+EQUAL 381-three r exit=0 out='after\nE(1)\n'
+EQUAL 381-three c exit=0 out='after\nE(1)\n'
+EQUAL 381-three J exit=0 out='after\nE(1)\n'
+EQUAL 382-left-out r exit=0 out='M\nNO\n'
+EQUAL 382-left-out c exit=0 out='M\nNO\n'
+EQUAL 382-left-out J exit=1 out=''
+EQUAL 382-reached r exit=3 out='M\n'
+EQUAL 382-reached c exit=3 out='M\n'
+EQUAL 382-reached J exit=1 out=''
+EQUAL 383-short r exit=3 out='00 0003\n'
+EQUAL 383-short c exit=3 out='00 0003\n'
+EQUAL 383-short J exit=3 out='00 0003\n'
+EQUAL 383-long r exit=0 out='00 0007\n2 0007 0007\n'
+EQUAL 383-long c exit=0 out='00 0007\n2 0007 0007\n'
+EQUAL 383-long J exit=0 out='00 0007\n2 0007 0007\n'
+EQUAL 384-checked r exit=0 out='3 -00013\n3 -00001\nsize\n'
+EQUAL 384-checked c exit=0 out='3 -00013\n3 -00001\nsize\n'
+EQUAL 384-checked J exit=0 out='3 -00013\n3 -00001\nsize\n'
+EQUAL 384-unchecked r exit=0 out='3 -00013\n3 -00001\nsize\n'
+EQUAL 384-unchecked c exit=0 out='3 -00013\n3 -00001\nsize\n'
+EQUAL 384-unchecked J exit=0 out='3 -00013\n3 -00001\nsize\n'
+EQUAL 385 r exit=0 out='wxyz\nnew \nnew \n'
+EQUAL 385 c exit=0 out='wxyz\nnew \nnew \n'
+DIFF  385 J exit=1 out=''
+      ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.byte-order, run.program-names']
+      ! told besides on the standard error: M.cbl:11:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+      ! exit 1, expected 0
+      ! output '', expected 'wxyz\nnew \nnew \n'
+      err: [java] M.cbl:11:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+           
+DIFF  385 K exit=1
+      ! told besides: [{"id": "run.program.not-executable", "kind": "not-executable", "position": {"column": 8, "copy": [], "file": "M.cbl", "line": 11}, "refused_by": ["java"], "severity": "error", "text": "not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call
+      ! exit 1, expected 0
+      err: 
+EQUAL 386 r exit=0 out=''
+EQUAL 386 c exit=0 out=''
+DIFF  386 J exit=1 out=''
+      ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.program-names']
+      ! told besides on the standard error: M.cbl:10:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+      ! exit 1, expected 0
+      ! file f.dat: None, expected '1xyz  \n1xyz  \n\n2bcd  2bcd  \n'
+      err: [java] M.cbl:10:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+           
+TOTAL 245 runs, judged 245, equal 230, different 15
+RUNS 370: EQUAL 216 runs beside 9, 216 different ones, expected 216, 0 wrong
+COV 343-debug: debugging lines as expected; EQUAL told 9 of 10, executed 9, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
+COV 343-plain: debugging lines as expected; EQUAL told 7 of 8, executed 7, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
+COV 344-mixed: debugging lines as expected; EQUAL told 9 of 10, executed 9, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
+COV 348-unchecked: debugging lines as expected; EQUAL told 6 of 7, executed 6, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
+COV 350-IBM: debugging lines as expected; EQUAL told 31 of 33, executed 27, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nPOST: not known: 1 statement. They have no Java code.\n'
+COV 350-GC: debugging lines as expected; EQUAL told 31 of 33, executed 27, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nPOST: not known: 1 statement. They have no Java code.\n'
+COV 352-parameter: debugging lines as expected; EQUAL told 6 of 8, executed 6, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nM/C: not known: 1 statement. They have no Java code.\n'
+COV 353-sticky: debugging lines as expected; EQUAL told 7 of 10, executed 7, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nTAKE-ORDER: not known: 1 statement. They have no Java code.\nTAKE-ORDER: not known: 1 edge. No line of Java tells whether these edges were taken.\n'
+COV 354-IBM: debugging lines as expected; EQUAL told 7 of 9, executed 7, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nS: not known: 1 statement. They have no Java code.\n'
+COV 356-unchecked: debugging lines as expected; EQUAL told 5 of 7, executed 5, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nS: not known: 1 statement. They have no Java code.\n'
+COV 354-MF: DIFF run 9 places, 9 executed; no class: M.cbl:10:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+
+COV 353: DIFF run 10 places, 9 executed; no class: ORDERS.cbl:1:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+
+COV 386: DIFF run 12 places, 12 executed; no class: M.cbl:10:8: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+
+COV 361-debug: EQUAL 1 '' M.cbl:24:15: not supported yet: the function SHOW with coverage; run it without coverage
+
+COV TOTAL 11 of 14 equal
+LSP 372: EQUAL with the clause [15, 18], expected [15, 18]; without []; again [15, 18]; all with ADVANCING []
+GO: FAILED
+== go308 1
+   Compiling odbc-sys v0.31.3
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+    Finished `test` profile [optimized] target(s) in 33.22s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/48c7a36b6893b9ab/out/cobaltite_description-48c7a36b6893b9ab)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/48c7a36b6893b9ab/out/cobaltite_description-48c7a36b6893b9ab)
+
+running 37 tests
+test sql::odbc::driver::tests::lengths_of_sqlgetdata_with_sql_no_total ... ok
+test sql::database::tests::a_unit_through_odbc_goes_as_it_is ... ok
+test sql::odbc::driver::tests::parameters_which_come_back_through_odbc_iaq1742951816041 ... ok
+test sql::database::tests::a_description_with_a_database_through_odbc_bcj1764777205979 ... ok
+test sql::odbc::driver::tests::lengths_of_sqlgetdata_of_binary_columns ... ok
+test sql::odbc::driver::tests::set_option_not_taken_by_the_driver_zao1742952516965 ... ok
+test sql::odbc::tests::application_and_host_of_set_option_zao1742952516965 ... ok
+test sql::odbc::driver::tests::attributes_read_back_through_odbc_vrs1742952484075 ... ok
+test sql::odbc::tests::calls_and_routines_of_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::calls_for_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::errors_of_a_statement_which_is_described_hqm1742952528237 ... ok
+test sql::odbc::tests::first_error_message_of_sqlerror_hqm1742952528237 ... ok
+test sql::odbc::tests::forms_of_connect_bcj1764777205979 ... ok
+test sql::odbc::tests::forms_of_disconnect_iij1742952484981 ... ok
+test sql::odbc::tests::calls_of_stored_procedures_iaq1742951816041_gmc1742952483983 ... ok
+test sql::odbc::tests::calls_of_dynamic_sql_odbc_cdz1742952471651 ... ok
+test sql::odbc::tests::markers_which_give_back_cdz1742952471651 ... ok
+test sql::odbc::tests::names_of_connections_as_written_dvh1742952516867 ... ok
+test sql::odbc::tests::precision_of_a_numeric_through_odbc_bkdbdbdatas022 ... ok
+test sql::odbc::tests::markers_for_the_driver ... ok
+test sql::odbc::tests::texts_of_dynamic_sql_jmt1742952515913_ezh1742952515167 ... ok
+test sql::odbc::tests::uncommitted_of_the_connections_odbc_usq055 ... ok
+test sql::odbc::tests::types_of_parameters_in_a_call_of_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::user_and_password_in_braces_bcj1764777205979 ... ok
+test sql::odbc::tests::types_of_dates_xcz1742952523748 ... ok
+test sql::odbc::tests::row_of_a_record_of_host_tables_ykl1742952515265 ... ok
+test sql::to_odbc::tests::cells_of_the_driver_hrdbrhesql13 ... ok
+test sql::to_odbc::tests::whenever_after_get_diagnostics_hrdbrhesql12 ... ok
+test sql::to_odbc::tests::sqlcode_of_a_diagnostic_record_ykl1742952515265 ... ok
+test sql::odbc::tests::words_behind_markers_cdz1742952471651 ... ok
+test sql::odbc::tests::names_of_set_connection_yfj1742952516683 ... ok
+test sql::to_odbc::tests::the_calls_among_the_queries_of_cursors_vrs1742952484075 ... ok
+test sql::odbc::tests::routines_which_postgresql_chooses_iaq1742951816041_uie1742952528511 ... ok
+test sql::odbc::tests::sqlvars_of_odbc_types_hrdbrhesql18 ... ok
+test sql::odbc::tests::warning_of_success_with_info_fne1742952527671 ... ok
+test sql::odbc::tests::sqlcode_of_sqlstate_fne1742952527671 ... ok
+test sql::to_odbc::tests::scroll_and_optimistic_options_through_odbc_vrs1742952484075 ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 81 filtered out; finished in 0.03s
+
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 1m 47s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/b81177a046e37bb5/out/sql-b81177a046e37bb5)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/b81177a046e37bb5/out/sql-b81177a046e37bb5)
+
+running 99 tests
+test application_of_connect_through_odbc_zao1742952516965 ... ok
+test commit_at_another_connection_through_odbc_vky1742952484548_yfj1742952516683 ... ok
+test dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265 ... ok
+test cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882 ... ok
+test connect_through_odbc_bcj1764777205979 ... ok
+test disconnect_all_after_init_through_odbc_iij1742952484981_ibk1742952485065 ... ok
+test cursor_whose_second_open_failed_after_disconnect_through_odbc_iij1742952484981_pih1742952490398 ... ok
+test describe_cursor_which_is_not_open_through_odbc_elf1742952514882_bcj1764777205979_hrdbrhsqlo06 ... ok
+test describe_bind_variables_through_odbc_hrdbrhesql0c ... ok
+test a_failed_run_rolls_back_through_odbc_ibk1742952485065 ... ok
+test describe_through_odbc_hrdbrhesql0c ... ok
+test autocommit_through_odbc_hrdbrhsqlo06 ... ok
+test calls_with_host_tables_through_odbc_yiw1742952217328 ... ok
+test a_run_which_ends_in_a_transaction_through_odbc_usq055 ... ok
+test connect_reset_with_changes_through_odbc_usq058 ... ok
+test definitions_commit_with_mysql_through_odbc_usq055 ... ok
+test fetch_without_into_through_odbc_hrdbrhesql0i ... ok
+test calls_in_dynamic_sql_through_odbc_cdz1742952471651 ... ok
+test disconnect_after_what_may_be_a_change_through_odbc_usq058_iij1742952484981 ... ok
+test execute_of_a_query_through_odbc_usq063 ... ok
+test dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041 ... ok
+test directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc1742952483983 ... ok
+test execute_immediate_discards_parameters_through_odbc_ezh1742952515167 ... ok
+test binary_columns_through_odbc_guid_54084bf1 ... ok
+test guide_of_calls_in_dynamic_sql_through_odbc_cdz1742952471651 ... ok
+test close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l ... ok
+test hexadecimal_floating_point_through_odbc_uie1742952528511 ... ok
+test binary_parameters_through_odbc_tvg1742952540748_guid_4c913416 ... ok
+test close_and_next_result_set_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_qez1742952484255 ... ok
+test fraction_of_a_record_through_odbc_usq135_rkz1742952528124 ... ok
+test floating_point_through_odbc_uie1742952528511 ... ok
+test fetch_into_host_tables_through_odbc_hrdbrhesql0i ... ok
+test calls_in_dynamic_sql_with_tables_through_odbc_cdz1742952471651 ... ok
+test for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002 ... ok
+test calls_through_odbc_iaq1742951816041 ... ok
+test execute_with_host_tables_through_odbc_xhp1742952515067 ... ok
+test integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566 ... ok
+test calls_of_postgresql_through_odbc_iaq1742951816041 ... ok
+test detectdate_server_through_odbc_xcz1742952523748 ... ok
+test numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041 ... ok
+test cursors_of_calls_in_dynamic_sql_through_odbc_esh1742952471732_hrdbrhesql0l ... ok
+test init_through_odbc_hqm1742952528237 ... ok
+test null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157 ... ok
+test open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a ... ok
+test nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13 ... ok
+test dynamic_sql_through_odbc_usq064 ... ok
+test changes_of_procedures_through_odbc_hrdbrhsqlo06 ... ok
+test mysql_definitions_through_odbc_on_cursor_and_connection_paths_usq055 ... ok
+test cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih1742952490398 ... ok
+test get_diagnostics_without_a_connection_through_odbc_ykl1742952515265 ... ok
+test dynamic_sql_through_odbc_jmt1742952515913 ... ok
+test operands_of_disconnect_through_odbc_iij1742952484981 ... ok
+test order_of_bytes_behind_an_sqlda_through_odbc_cck1742952470485_ocn1742952539566 ... ok
+test level_49_group_through_odbc_tvg1742952540748 ... ok
+test get_diagnostics_through_odbc_ykl1742952515265 ... ok
+test level_49_text_into_binary_columns_through_odbc_tvg1742952540748 ... ok
+test disconnect_without_changes_through_odbc_iij1742952484981_fim1742952483467 ... ok
+test cursors_through_odbc_by_behavior_hrdbrhsqlo08 ... ok
+test prepared_cursor_for_read_only_through_odbc_vrs1742952484075 ... ok
+test select_into_and_cursors_through_odbc_hrdbrhsqlo0b ... ok
+test set_host_variable_to_option_through_odbc_dvh1742952516867 ... ok
+test sqlcode_of_the_driver_through_odbc_fne1742952527671 ... ok
+test one_item_for_two_parameters_through_odbc_cdz1742952471651_iaq1742951816041 ... ok
+test describe_cursor_through_odbc_elf1742952514882_hrdbrhesql18 ... ok
+test a_group_in_every_statement_through_odbc_iwu1742952492283_iaq1742951816041 ... ok
+test describe_through_odbc_usq074_usq075 ... ok
+test disconnect_through_odbc_iij1742952484981_hqm1742952528237 ... ok
+test open_esql_through_odbc_without_a_driver_bcj1764777205979 ... ok
+test sql_types_through_odbc_vae1742952543366_nlr1742952543465_ick1742952543825_rkz1742952528124 ... ok
+test set_connection_through_odbc_yfj1742952516683 ... ok
+test varbinary_through_odbc_tvg1742952540748 ... ok
+test storage_of_a_call_in_dynamic_sql_which_is_gone_through_odbc_hrdbrhesql0l ... ok
+test warnings_of_select_into_through_odbc_fne1742952527671 ... ok
+test texts_of_minus_19701_and_19702_through_odbc_usq059 ... ok
+test positioned_update_through_odbc_bmh1742952517431 ... ok
+test prepared_before_disconnect_through_odbc_usq131_iij1742952484981 ... ok
+test what_a_run_may_have_changed_through_odbc_usq055 ... ok
+test picxbinding_through_odbc_ski1742952487030 ... ok
+test prepared_at_another_connection_through_odbc_usq065 ... ok
+test result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112 ... ok
+test not_done_through_odbc_yet_hrdbrhsqlo0b ... ok
+test result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l ... ok
+test scrollable_cursors_through_odbc_wyi1742952484157 ... ok
+test texts_cut_through_odbc_iaf1742952518103 ... ok
+test what_a_run_changed_through_odbc_usq055 ... ok
+test statements_which_need_no_connection_through_odbc_zao1742952516965 ... ok
+test cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004 ... ok
+test disconnect_with_changes_through_odbc_usq058_iij1742952484981_sbt1742952477048 ... ok
+test errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237 ... ok
+test level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196 ... ok
+test host_tables_through_odbc_hrdbrhesql0k ... ok
+test routines_not_known_before_the_call_through_odbc_iaq1742951816041 ... ok
+test positioned_in_dynamic_sql_through_odbc_bmh1742952517431_fut1742952514698 ... ok
+test statements_without_a_connection_through_odbc_hqm1742952528237 ... ok
+test overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511 ... ok
+test describe_cursor_of_a_numeric_through_odbc_usq074_bkdbdbdatas022 ... ok
+test refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651 ... ok
+test options_and_information_through_odbc_zao1742952516965_dvh1742952516867 ... ok
+test one_item_for_two_uses_in_every_statement_through_odbc_iaq1742951816041_cdz1742952471651_hrdbrhesql0l ... ok
+
+test result: ok. 99 passed; 0 failed; 0 ignored; 0 measured; 417 filtered out; finished in 6.97s
+
+== odbc 0
+pool-run: sccache: Compile requests 277 Cache hits 186 Cache misses 25 Non-cacheable calls 59 

@@ -1,0 +1,23 @@
+pool-run: took i-0803bfba8d499862e: emptiest of 1: load 81 of 96, 3 runs
+pool-run: t1385 starts from the build of none
+fatal: Not a valid object name batch309
+precheck: no common commit with batch309
+NIST? testdata/koopa/test/cobol/koopa/cobol/grammar/test/FileDescriptionEntry.stage
+testdata/koopa/test/cobol/koopa/cobol/grammar/test/SearchStatement.stage
+testdata/koopa/test/cobol/koopa/cobol/grammar/test/PerformStatement.stage
+  104 a version whose storage rules are not known
+test coverage_of_java_is_that_of_run ... ok
+ids of coverage: 2184 statements of 329 programs, of 631; with EXEC, WHENEVER, INVOKE, declaratives: [28, 0, 7, 3]
+test ids_of_coverage_are_those_of_the_graph ... ok
+three_ways: 6 of 63797 programs of the tests, in 10 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 6 programs: 0 refused by run too, 6 compiled, 6 in Java, 0 differ, in 10 s
+three_ways: 41 tests followed only in part, as they have too many steps
+three_ways: 1263 tests in which no program is found
+three_ways: 6 of 75424 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 35 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 98.72s
+
+pool-run: sccache: Compile requests 177 Cache hits 129 Cache misses 6 Non-cacheable calls 36 

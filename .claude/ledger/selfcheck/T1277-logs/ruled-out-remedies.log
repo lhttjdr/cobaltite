@@ -1,3 +1,4 @@
+# Of round 1 of the review. Its programs with REDEFINES of an entry with OCCURS (R-01-occurs, R-05-occurs) run here, but IBM does not allow the entry: see ways.log for what the guide says now.
 # PHV-456 and 460: the group described again with REDEFINES. main of 2026-12-31 21:52 and its native library of 22:22; r3.txt, in cases.txt as 456-* and 460-*
 ##### three ways, three dialects, the last release of each
 ## R-into | oracle:26 MF today

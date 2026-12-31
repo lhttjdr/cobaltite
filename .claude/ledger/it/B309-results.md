@@ -1,0 +1,67 @@
+# B309: results before the full test
+
+<!-- full -->
+## Full test pm-20270101-034203: state at 04:58
+
+Tree d4d4ac57ce (4a837c29aa, with 11a1bf9f16). Ended 04:21: `pm_green=no`, for `own_grammar`, for machine 4, which got no Spot machine (its lane ran beside it on i-0c481a7f32b22decf, log `~/.cobaltite/logs/b309-lane4`), and for the 4 CHK results which no commit told.
+
+| Lane | Result |
+| --- | --- |
+| Gate | green, 715 tests |
+| debug 1/2 (machine 1) | 119 of 119 binaries and the doctests ended, none killed. **1 red: `own_grammar`**, T1268: marks of a user's grammar have no effect (41bffc8aba) |
+| debug 2/2 (beside it) | 250 of 250 binaries started, 4288 tests passed, 0 failed, **8 killed after 900 s at a load of 610**: `into_moves`, `from_moves`, `call_cases`, `file_cases`, `mf_record_locks`, `usage_bytes`, `descriptions`, `sql` of the Java crate. Run again there on the same tree, two at a time, without that limit: **all 8 green** |
+| three_ways whole (machine 3) | green, 67633 programs, 34 tests |
+| Oracle, PL/SQL, settings, SJIS | green on both machines |
+| Golden full | green, 510 + 459 + 2 files, 0 differ |
+| NIST | Java 386, 387, 384 the same, 0 different; compiled green |
+| MQ | green, 20 + 8 |
+| Coverage of Java (machine 2) | green |
+
+- **Alone or two at a time** (log `b309-lane4/rerun`): `forms` 90 s alone, so it is no fault of its own (816 s on machine 1 came from the load); `into_moves` 291 s, `from_moves` 321 s, `descriptions` 280 s, `file_cases` 249 s, `call_cases` 195 s, `sql` 120 s, `usage_bytes` 75 s, `mf_record_locks` 73 s.
+- **So on tree d4d4ac57ce every binary has a result, and `own_grammar` is the only red.**
+- **Joined behind the full test:** 9ccbcf715c (80143dfc48), 0 warnings. Its message has the `Changed-results` line for CHK-139, 140, 143a, 143b; with it all 286 changed results are told.
+- **Joined since:** b6f2691c66 (CHK-169) and 5bba4c42af (T1268, the marks of a user's grammar), then one word in DFL-1119. Tip 1ebe5d60ae.
+- **On 80143dfc48, on i-0c481a7f32b22decf since 04:36** (behind it only the analysis of uses, one case row and tests changed): call_cases 17 green, compile 70 green, file_cases 42 green and 1 red, `rows_of_checks_have_their_programs`, for CHK-169, which b6f2691c66 corrects. three_ways whole and NIST compiled are running.
+- **On the tip, any machine, since 04:58:** check of the workspace, cobaltite-semantics whole (`forms`, `uses`), own_grammar, reads, graph, lint, file_cases, call_cases, the killed ones, the crates java (3), interp (2), lint, graph, llvm, native, docs tests.
+- **Speed against 307, then two_runs alone, on i-0ea782059215011b4 since 05:05** (started anew: the first try built the two versions at paths of different length): both at paths of one length, nine rounds, only at a load below 2, with instruction counts of the compiled rows. Log `~/.cobaltite/logs/b309-speed.log`.
+<!-- /full -->
+
+Tip cff06291ed (batch309, `/home/demo/Workspaces/koopa-rs-b309`), 2027-01-01 03:10. Logs: `it/logs/B309-it/tip/`, each named by the commit it ran on.
+
+Behind 68ceb17f0b no product code changed: docs and design (89e3fa0ec4), the Java option in `t1268.rs` (f0d4be5df6), three cases of CALLS-1855 (5b6f5456da), files of `hostbehind` (cff06291ed).
+
+| What | Result | Tree |
+| --- | --- | --- |
+| Join check since 88bceb1b8a | 5720 passed in 293 binaries, no test failed. It ended red for the note below | 131bec4a39 |
+| Join check since 131bec4a39 | 5153 passed in 272 binaries, 1 failed: `every_jvm_is_started_without_a_performance_file`, for `t1268.rs`. Corrected in f0d4be5df6 and green, `t1268` 49 of 49 | 68ceb17f0b |
+| `file_cases` whole, with CHK-139, 140, 143a, 143b, 145 | 43 of 43 | 68ceb17f0b |
+| `docs_contents`, `manual_pages`, `design_cases` | 3, 3, 5 green | 5b6f5456da |
+| `guide_program_names`, `contained_calls`, `rules`, `hitachi_cases` | green | 89e3fa0ec4 |
+| `name_letters`, `source_cases` | green | 5b6f5456da |
+| Cases of 309, four groups | 271 of 271 ways equal | 68ceb17f0b, 5b6f5456da |
+| COV-016, full | green: 31215 of 57403 programs compared | 68ceb17f0b |
+| 408, Oracle | `hostbehind-mf`, `-ibm`, `hostjust49` with the database and in Java: green with all 159 programs (12 tests). The first run was red: the answers and the note of `run` were missing beside `hostbehind`; the bytes were right | the files of cff06291ed |
+| 428, cases of 308 (`WITH=T1125`) | 236 of 238 ways equal; 370, 371, 372 equal. The two are 368 r and c: `run.program-names` is not assumed any more, as row 428 says (T1150) | 5b6f5456da |
+| 429, results of run | 286 programs: T1156 192, T1150 82, T1276 4, and 8 which no log explains: CHK-139, 140, 143a, 143b and the 4 of T1268. The ninth, CHK-145, is 1 gone and 1 new, as t1156-chk changed its text. No tenth | 68ceb17f0b |
+| ODBC | 37 and 99 green | 5b6f5456da |
+| ArcadeDB (format 29) | 137 green | 5b6f5456da |
+| `random` of the Java crate, new seeds | seeds 3090301 and 3090401 green; **red: 3090101 `data` (F3090106), 3090201 and 3090501 `keyed` (F3090208, F3090502)**, all GnuCOBOL | 5b6f5456da |
+
+- **The red ones of `random` are not new**: 308 (e7adb9f6de) gives the same three with the same output. `keyed` 3090201 and 3090501 are green on t1334 (9f0bdd860d), so T1334 corrects them in 310. `data` 3090101, the minus sign of a zero, is red there too and waits for T1371. Logs: `random-seeds-on-308-…`, `random-seeds-on-t1334-…`. The full test takes seed 1 alone.
+- **The join checks also say "no test ran of cobaltite-cli oracle"**: `tests-for.py` names a test of `oracle.rs`, which is empty without the feature. With the feature the test is green.
+
+## What `pool-merge.sh` does not run
+
+| Row | State |
+| --- | --- |
+| ODBC, ArcadeDB, 428, `random` with new seeds, `it309/go.sh` | done, above |
+| Speed against 307 (526ab1dd0a), nine rounds, alone on a machine | **not run**: on the machine of b308 when it is free. `programs/speed309.sh <machine>`; log `~/.cobaltite/logs/b309-speed.log` |
+| `two_runs`, `two_runs_sequences` alone on a machine | **not run**; the same script does it after the speed. Under load they are in the full test |
+| Windows | after the push |
+| Desktop texts | not needed by B309.md |
+
+## What only the full test has
+
+`three_ways` whole, golden full (T1268 changes `Cobol.kg`), NIST in the three ways, coverage of Java, MQ, PL/SQL and the other Oracle suites, and the whole workspace on one tree. `results_of_run` is in it too; its list goes into `three_ways/results.tsv` afterwards.
+
+Start: `programs/full309.sh <the speed commit of 308>`. It refuses unless batch309 has the tip of batch308 with that commit, has what main has outside of `.claude`, and is clean; then it runs the precheck and starts `pool-merge.sh`. Pushed is 308 first, then 309.

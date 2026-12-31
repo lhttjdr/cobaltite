@@ -415,6 +415,18 @@ fn file(kind: &'static str, text: &'static str) -> HttpResponse {
     HttpResponse::Ok().content_type(kind).body(text)
 }
 
+/// The mock-up of the new board (T1297), until that board is there. It has its script in the page, so it gets a policy of its own.
+async fn mock() -> HttpResponse {
+    let path = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Workspaces/koopa-rs-t1297-1g/tools/pm/mock/index.html");
+    match std::fs::read(path) {
+        Ok(page) => HttpResponse::Ok()
+            .content_type("text/html; charset=utf-8")
+            .insert_header((header::CONTENT_SECURITY_POLICY, "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"))
+            .body(page),
+        Err(_) => HttpResponse::NotFound().body("The mock-up is not on this machine any more."),
+    }
+}
+
 /// Only under a name of this machine, so that no page of the web reads the board through a name of its own.
 fn is_local(context: &guard::GuardContext) -> bool {
     let host = context.head().headers().get(header::HOST).and_then(|h| h.to_str().ok()).unwrap_or("");
@@ -428,6 +440,7 @@ fn routes(config: &mut web::ServiceConfig) {
             .route("/", web::get().to(async || file("text/html; charset=utf-8", include_str!("../page/index.html"))))
             .route("/app.js", web::get().to(async || file("text/javascript; charset=utf-8", include_str!("../page/app.js"))))
             .route("/style.css", web::get().to(async || file("text/css; charset=utf-8", include_str!("../page/style.css"))))
+            .route("/mock", web::get().to(mock))
             .route("/api/state", web::get().to(state))
             .route("/api/events", web::get().to(events))
             .route("/api/ws", web::get().to(socket))

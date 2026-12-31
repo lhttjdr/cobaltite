@@ -1,0 +1,36 @@
+pool-run: took i-0803bfba8d499862e: emptiest of 4: load 49 of 96, 2 runs
+commit   ok        1 s
+text     ok        4 s
+check    ok       18 s
+clippy   ok       33 s
+rules    ok       25 s
+tests    ok       55 s
+
+precheck of 18db2c864 against 5d6985896: ok (138 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- table_and_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- address_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- contained_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- file_name_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- linkage_part_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- mixed_dialects_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- name_letters_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- own_part_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- shared_storage_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- string_turn_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- table_and_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- the_guide_on_move_measured: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- call_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test compile -- compiled_programs_do_what_run_does: 1 passed, 0 failed, 0 ignored (1 binaries)
+  0 of 110 cases (COBALTITE_CASES), this table has none of: calls-606
+  0 of 75 cases (COBALTITE_CASES), this table has none of: calls-606
+  0 of 108 cases (COBALTITE_CASES), this table has none of: calls-606
+  0 of 63 cases (COBALTITE_CASES), this table has none of: calls-606
+  0 of 97 cases (COBALTITE_CASES), this table has none of: calls-606
+  0 of 128 cases (COBALTITE_CASES), this table has none of: calls-606
+  0 of 292 cases (COBALTITE_CASES), this table has none of: calls-606
+  0 of 118 cases (COBALTITE_CASES), this table has none of: calls-606
+look at again:
+  calls.tsv CALLS-1160: some of its programs say `no` for java
+pool-run: sccache: Compile requests 1001 Cache hits 467 Cache misses 0 Non-cacheable calls 523 

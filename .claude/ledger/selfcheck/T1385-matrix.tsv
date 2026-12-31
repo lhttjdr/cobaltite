@@ -1,0 +1,199 @@
+where	FROM	BY	Java of main, MF	Java now, MF	IBM	ISO:1985	GC	answered by
+AFTER, TEST BEFORE, in line	expr-item	expr	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	expr-item	func	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	expr-item	item	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	expr-item	lit	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	expr-item	minus	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	expr-item	none	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	expr-item	sub	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	expr-item	sub-expr	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	expr	expr	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	expr	func	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	expr	item	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	expr	lit	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	expr	minus	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	expr	none	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	expr	sub	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	expr	sub-expr	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	func-expr	expr	differs	as run	as run	as run	as run	CTL-367
+AFTER, TEST BEFORE, in line	func-expr	func	not tried	as run	as run	as run	as run	CTL-367
+AFTER, TEST BEFORE, in line	func-expr	item	differs	as run	as run	as run	as run	CTL-367
+AFTER, TEST BEFORE, in line	func-expr	lit	not tried	as run	as run	as run	as run	CTL-367
+AFTER, TEST BEFORE, in line	func-expr	minus	not tried	as run	as run	as run	as run	CTL-367
+AFTER, TEST BEFORE, in line	func-expr	none	differs	as run	as run	as run	as run	CTL-367
+AFTER, TEST BEFORE, in line	func-expr	sub	not tried	as run	as run	as run	as run	CTL-367
+AFTER, TEST BEFORE, in line	func-expr	sub-expr	not tried	as run	as run	as run	as run	CTL-367
+AFTER, TEST BEFORE, in line	func	expr	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	func	func	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	func	item	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	func	lit	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	func	minus	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	func	none	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	func	sub	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	func	sub-expr	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	item	expr	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	item	func	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	item	item	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	item	lit	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	item	minus	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	item	none	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	item	sub	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	item	sub-expr	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	lit	expr	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	lit	func	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	lit	item	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	lit	lit	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	lit	minus	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	lit	none	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	lit	sub	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	lit	sub-expr	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	loc	expr	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	loc	func	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	loc	item	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	loc	lit	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	loc	minus	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	loc	none	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	loc	sub	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	loc	sub-expr	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	neg	expr	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	neg	func	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	neg	item	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	neg	lit	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	neg	minus	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	neg	none	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	neg	sub	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	neg	sub-expr	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	sub-expr	expr	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	sub-expr	func	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	sub-expr	item	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	sub-expr	lit	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	sub-expr	minus	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	sub-expr	none	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	sub-expr	sub	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	sub-expr	sub-expr	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST BEFORE, in line	sub	expr	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	sub	func	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	sub	item	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	sub	lit	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	sub	minus	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	sub	none	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	sub	sub	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST BEFORE, in line	sub	sub-expr	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+binary	-	-	differs	differs	as run	as run	as run	CTL-365 (same rule; MF differs only by the warning run.display-numbers, which Java tells at translation)
+changed	-	-	differs	as run	as run	as run	as run	CTL-367
+decimals	-	-	not tried	as run	as run	as run	as run	CTL-365 (same rule; tried in the log)
+down	-	-	differs	as run	as run	as run	as run	CTL-367
+index-after	-	-	differs	as run	as run	as run	as run	CTL-367
+index-from-index	-	-	as run	as run	as run	as run	as run	CTL-365 (same rule; tried in the log)
+inner-perform	-	-	not tried	as run	as run	as run	as run	CTL-365 (same rule; tried in the log)
+item-subscripted	-	-	not tried	as run	as run	as run	as run	CTL-370
+local	-	-	differs	as run	as run	as run	as run	CTL-367
+order-fail	-	-	not tried	differs	differs	differs	differs	none: another defect, reported to the PM: FROM names an element outside its table while the outer condition holds: run stops, Java reads it later or tells it in other words
+order-fail-local	-	-	not tried	differs	differs	differs	differs	none: another defect, reported to the PM: FROM names an element outside its table while the outer condition holds: run stops, Java reads it later or tells it in other words
+packed	-	-	differs	differs	as run	as run	as run	CTL-365 (same rule; MF differs only by the warning run.display-numbers, which Java tells at translation)
+return-code	-	-	not tried	as run	as run	as run	as run	CTL-370
+same-expr	-	-	as run	as run	as run	as run	as run	CTL-365 (same rule; tried in the log)
+same-expr-by2	-	-	differs	as run	as run	as run	as run	CTL-365 (same rule; tried in the log)
+AFTER, TEST AFTER, out of line	expr-item	expr	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	expr-item	func	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	expr-item	item	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	expr-item	lit	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	expr-item	minus	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	expr-item	none	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	expr-item	sub	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	expr-item	sub-expr	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	expr	expr	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	expr	func	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	expr	item	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	expr	lit	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	expr	minus	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	expr	none	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	expr	sub	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	expr	sub-expr	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	func-expr	expr	differs	as run	as run	as run	as run	CTL-367
+AFTER, TEST AFTER, out of line	func-expr	func	not tried	as run	as run	as run	as run	CTL-367
+AFTER, TEST AFTER, out of line	func-expr	item	differs	as run	as run	as run	as run	CTL-367
+AFTER, TEST AFTER, out of line	func-expr	lit	not tried	as run	as run	as run	as run	CTL-367
+AFTER, TEST AFTER, out of line	func-expr	minus	not tried	as run	as run	as run	as run	CTL-367
+AFTER, TEST AFTER, out of line	func-expr	none	differs	as run	as run	as run	as run	CTL-367
+AFTER, TEST AFTER, out of line	func-expr	sub	not tried	as run	as run	as run	as run	CTL-367
+AFTER, TEST AFTER, out of line	func-expr	sub-expr	not tried	as run	as run	as run	as run	CTL-367
+AFTER, TEST AFTER, out of line	func	expr	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	func	func	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	func	item	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	func	lit	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	func	minus	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	func	none	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	func	sub	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	func	sub-expr	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	item	expr	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	item	func	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	item	item	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	item	lit	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	item	minus	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	item	none	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	item	sub	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	item	sub-expr	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	lit	expr	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	lit	func	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	lit	item	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	lit	lit	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	lit	minus	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	lit	none	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	lit	sub	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	lit	sub-expr	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	loc	expr	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	loc	func	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	loc	item	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	loc	lit	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	loc	minus	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	loc	none	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	loc	sub	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	loc	sub-expr	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	neg	expr	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	neg	func	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	neg	item	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	neg	lit	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	neg	minus	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	neg	none	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	neg	sub	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	neg	sub-expr	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	sub-expr	expr	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	sub-expr	func	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	sub-expr	item	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	sub-expr	lit	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	sub-expr	minus	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	sub-expr	none	differs	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	sub-expr	sub	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	sub-expr	sub-expr	not tried	as run	as run	as run	as run	CTL-365, CTL-368
+AFTER, TEST AFTER, out of line	sub	expr	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	sub	func	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	sub	item	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	sub	lit	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	sub	minus	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	sub	none	as run	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	sub	sub	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+AFTER, TEST AFTER, out of line	sub	sub-expr	not tried	as run	as run	as run	as run	CTL-106, CTL-172 (not affected: FROM is no sum); log
+three items, TEST AFTER	expr	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST AFTER	expr-item	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST AFTER	func	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST AFTER	func-expr	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST AFTER	item	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST AFTER	lit	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST AFTER	loc	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST AFTER	neg	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST AFTER	sub	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST AFTER	sub-expr	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST BEFORE	expr	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST BEFORE	expr-item	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST BEFORE	func	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST BEFORE	func-expr	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST BEFORE	item	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST BEFORE	lit	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST BEFORE	loc	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST BEFORE	neg	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST BEFORE	sub	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+three items, TEST BEFORE	sub-expr	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
+twice-local	-	-	differs	as run	as run	as run	as run	CTL-367
+AFTER, both tests	sum	-1, - O, O - 2, element, function below zero	differs	as run	not tried	not tried	not tried	CTL-371
+AFTER, both tests, COMP-3 and COMP-5	sum	sum	differs	as run	not tried	not tried	not tried	CTL-372
