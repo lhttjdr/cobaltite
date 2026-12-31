@@ -405,7 +405,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let forgetting = programs.iter().map(undefined::forgetting).collect();
     let addresses: RefCell<pointers::Addresses> = Default::default();
     addresses.borrow_mut().set_pointer_size(cobaltite_ir::pointer_size(programs.iter()));
-    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, there_by, files: Vec::new(), externals: Vec::new(), current, callers, had_undefined: false, chain_buffer, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, there_by, files: Vec::new(), externals: Vec::new(), current, callers, looks: Default::default(), had_undefined: false, chain_buffer, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -536,6 +536,17 @@ struct Turns<'o> {
     first: usize,
 }
 
+/// What [`Machine::look_before`] looks at of an operation, worked out when it is first asked and kept: the operation is executed again
+/// and again, and nothing of this changes.
+struct Looks<'a> {
+    first: usize,
+    passes_over: bool,
+    /// The watched places which may not be undefined.
+    defined: std::cell::OnceCell<Vec<std::borrow::Cow<'a, Place>>>,
+    /// The places which have to be known.
+    known: std::cell::OnceCell<Vec<&'a Place>>,
+}
+
 /// A pair which an operation asks when the turn of a receiver comes: the name of the statement, and where the first operand is, once
 /// it was found.
 type LateShares = (String, cobaltite_ir::shared::Pair, Option<Range<usize>>);
@@ -625,6 +636,8 @@ struct Machine<'a> {
     zero_power: Cell<bool>,
     sql: sql::Session<cobaltite_ir::Place>,
     addresses: RefCell<pointers::Addresses>,
+    /// The [`Looks`] of the operations of the blocks, by where the operation is.
+    looks: HashMap<*const Operation, std::rc::Rc<Looks<'a>>, std::hash::BuildHasherDefault<cobaltite_core::util::FastHasher>>,
     /// Whether some bytes were undefined when the end of the block began.
     had_undefined: bool,
     /// Whether compiled programs would follow what is not known (`cobaltite_ir::unknown::can_arise`), found when it is asked for.
@@ -779,7 +792,7 @@ impl<'a> Machine<'a> {
             for (operation, position) in block.operations.iter().filter(|_| !repeats) {
                 cobaltite_runtime::set_spaces_zero(block.spaces_zero);
                 self.memory.at(id, self.callers.len(), position);
-                let done = self.operation(operation, position);
+                let done = self.operation(operation, Some(operation), position);
                 // The points it reached and accepted, before a failure too.
                 unspecified::place(id, position);
                 done.map_err(|p| p.at(id, position))?;
@@ -2393,7 +2406,8 @@ impl<'a> Machine<'a> {
 
     // -- operations ----------------------------------------------------------
 
-    fn operation(&mut self, operation: &Operation, position: &Position) -> Result1<()> {
+    /// `lasting`: the same operation, if it is one of a block; one which is made where it is executed has none.
+    fn operation(&mut self, operation: &Operation, lasting: Option<&'a Operation>, position: &Position) -> Result1<()> {
         if self.copies_omitted(operation) {
             return Ok(());
         }
@@ -2405,16 +2419,8 @@ impl<'a> Machine<'a> {
         });
         // None can come up later in the operation: a MOVE only moves on what is there.
         let has_bytes = !self.undefined.is_empty() || !self.unknown.is_empty();
-        let turns = Turns { operation, first: if has_bytes { first_at_turn(operation) } else { usize::MAX } };
-        if !self.undefined.is_empty() {
-            let program = &self.programs[self.current.program];
-            let used = undefined::used_at(program, operation, turns.first, Moment::Before);
-            self.check_places(&used.iter().map(|p| &**p).collect::<Vec<_>>(), checks::passes_over(operation, self.rules()))?;
-            if !undefined::is_followed(operation) && self.forgetting[self.current.program].contains(&undefined::at(position)) {
-                self.forget_changed(operation);
-            }
-        }
-        self.check_known_in(turns, Moment::Before)?;
+        let first = if has_bytes { self.look_before(operation, lasting, position)? } else { usize::MAX };
+        let turns = Turns { operation, first };
         match operation {
             Operation::SortBegin { .. } | Operation::SortTable { .. } | Operation::Return { .. } | Operation::SortEnd { .. } => {
                 self.raise(Exception::Unknown("SORT and MERGE"));
@@ -2841,12 +2847,73 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// The looks of an operation before it begins, while some bytes are undefined or not known. Gives its
+    /// [`first_at_turn`].
+    #[inline(never)]
+    fn look_before(&mut self, operation: &Operation, lasting: Option<&'a Operation>, position: &Position) -> Result1<usize> {
+        let looks = self.looks_of(operation, lasting);
+        let programs = self.programs;
+        let program = &programs[self.current.program];
+        if !self.undefined.is_empty() {
+            match lasting {
+                Some(lasting) => {
+                    let used = looks.defined.get_or_init(|| {
+                        let mut used = undefined::used_at(program, lasting, looks.first, Moment::Before);
+                        used.retain(|p| undefined::is_watched(program, p));
+                        used
+                    });
+                    for p in used {
+                        if let Some(range) = self.range_to_look_at(p, looks.passes_over)? {
+                            self.check_defined(&range, &p.name)?;
+                        }
+                    }
+                }
+                None => {
+                    let used = undefined::used_at(program, operation, looks.first, Moment::Before);
+                    self.check_places(&used.iter().map(|p| &**p).collect::<Vec<_>>(), looks.passes_over)?;
+                }
+            }
+            if !undefined::is_followed(operation) && self.forgetting[self.current.program].contains(&undefined::at(position)) {
+                self.forget_changed(operation);
+            }
+        }
+        if !self.unknown.is_empty() {
+            match lasting {
+                Some(lasting) => {
+                    let places = looks.known.get_or_init(|| cobaltite_ir::unknown::checked(lasting, program, looks.first, Moment::Before));
+                    self.check_known_places(places, looks.passes_over)?;
+                }
+                None => self.check_known_in(Turns { operation, first: looks.first }, Moment::Before)?,
+            }
+        }
+        Ok(looks.first)
+    }
+
+    fn looks_of(&mut self, operation: &Operation, lasting: Option<&'a Operation>) -> std::rc::Rc<Looks<'a>> {
+        let key = lasting.map(std::ptr::from_ref);
+        if let Some(looks) = key.and_then(|k| self.looks.get(&k)) {
+            return looks.clone();
+        }
+        let passes_over = checks::passes_over(operation, self.rules());
+        let looks = std::rc::Rc::new(Looks { first: first_at_turn(operation), passes_over, defined: Default::default(), known: Default::default() });
+        if let Some(k) = key {
+            self.looks.insert(k, looks.clone());
+        }
+        looks
+    }
+
     /// Before the receiver `n` of an operation is found, if its looks wait for its turn (`cobaltite_ir::when::first_at_turn`): none of the
     /// bytes which it uses may be undefined or not known. An earlier receiver has said by now where it is.
+    #[inline(always)]
     pub(crate) fn look_at_turn(&self, turns: Turns, n: usize) -> Result1<()> {
         if n < turns.first {
             return Ok(());
         }
+        self.look_in_turn(turns, n)
+    }
+
+    #[inline(never)]
+    fn look_in_turn(&self, turns: Turns, n: usize) -> Result1<()> {
         if !self.undefined.is_empty() {
             let used = undefined::used_at(&self.programs[self.current.program], turns.operation, turns.first, Moment::Turn(n));
             self.check_all(&used.iter().map(|p| &**p).collect::<Vec<_>>())?;
