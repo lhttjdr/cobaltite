@@ -2102,14 +2102,14 @@ cobc 3.2 が文字を要求する位置で COMP-5 の数を拒否する場合、
 | `SUBTRACT 1 FROM K TN(K)`、`K` は 2、`TN(1)` だけに値がある | `TN is used, but what is in it is not known` | `TN(1)` を使って続く |
 | `MOVE 2 TO TN(1) E(TN(1))` | `TN is used, but what is in it is not known` | 続く。`E` を探すとき `TN(1)` は 2 |
 | **`ADD 1 TO K TN(K)`、`K` は 1、`TN(2)` に値がない、2 進** | バイトにあった内容で続いた | `TN is used, but what is in it is not known` |
-| **一方がもう一方を動かすポインターの `SET`（`N` が `Q1` の記憶域にある `SET Q1 TP(N + 1) TO NULL` など）、または項目に何も渡さない `CALL` や `INVOKE ... RETURNING ... ON EXCEPTION` の後で、値のないバイトを使う** | 一部の場合はバイトの中身のまま続いた | 後で使うところで `... is used, but READ left it undefined`、または `but ACCEPT ... FROM ENVIRONMENT left it undefined` |
+| **一方がもう一方を動かすポインターの `SET`（`N` が `Q1` の記憶域にある `SET Q1 TP(N + 1) TO NULL` など）、または項目に何も渡さない `CALL` や `INVOKE ... RETURNING ... ON EXCEPTION` の後で、値のないバイトを使う** | 一部の場合はバイトの中身のまま続いた | 後で使うところで `... is used, but READ left it undefined`、または `but ACCEPT ... FROM ENVIRONMENT left it undefined`。先に `Q1` を変え、新しい `N` で `TP` を求める。IBM では文の実行前の `N` で求め（[詳細](move-subscripts.md#set)）、その `TP` がないか、添字に値がなければ、`SET` で止まる |
 | **Micro Focus：`SET ADDRESS OF NM E(TN(1) + 1) TO PT`、`TN` は `NM` の中、`PT` は新しいメモリー** | `NM` に前からアドレスがあれば続いた | `TN is used, but what is in it is not known` |
 | **Micro Focus：ポインターの `SET ... UP BY` か `DOWN BY` があるプログラムで、その `SET` より後に、`ACCEPT ... FROM ENVIRONMENT` が値のないまま残したバイトを使う** | バイトの中身のまま続いた | `... is used, but ACCEPT ... FROM ENVIRONMENT left it undefined` |
 | `HOSTFD` 付きの Micro Focus：同じプログラムで、短いレコードが未定義のまま残したバイトを、文字の項目か集団から、自分の記憶域の文字の項目か集団へ `MOVE` する | `MOVE` で止まった | 続き、その状態も一緒に移る。そのバイトから埋められた内容を使うところで止まる。プログラムに `CALL`、`INSPECT`、`STRING`、`UNSTRING`、`ACCEPT ... FROM ENVIRONMENT`、`JSON GENERATE`、`XML GENERATE` があれば、以前と同じく `MOVE` で止まる |
 
 短いレコードの後では、メッセージは `TN is used, but READ left it undefined` です。変数がない `ACCEPT` の後では `TN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined` です。
 
-**続いていたプログラムが止まるようになるのは、太字の文だけです。** `ADD` と `SET ADDRESS OF` はその文でメッセージを出し、`CALL`、`SET Q1`、`SET ... UP BY` は後でバイトを使う所で出します。次のプログラムは、`cobaltite run --dialect MF --format FREE TURN.cbl` で以前は `2 00001` を表示しましたが、今は `ADD` で止まります。
+**続いていたプログラムが止まるようになるのは、太字の文だけです。** `ADD` と `SET ADDRESS OF` はその文でメッセージを出し、`CALL`、`SET Q1`、`SET ... UP BY` は後でバイトを使う所で出します。IBM では `SET Q1` がその文で止まることもあります。次のプログラムは、`cobaltite run --dialect MF --format FREE TURN.cbl` で以前は `2 00001` を表示しましたが、今は `ADD` で止まります。
 
 ```cobol
 identification division.

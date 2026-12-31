@@ -2102,14 +2102,14 @@ done
 | `SUBTRACT 1 FROM K TN(K)`，`K` 为 2，只有 `TN(1)` 有值 | `TN is used, but what is in it is not known` | 使用 `TN(1)` 继续运行 |
 | `MOVE 2 TO TN(1) E(TN(1))` | `TN is used, but what is in it is not known` | 继续运行：查找 `E` 时 `TN(1)` 为 2 |
 | **`ADD 1 TO K TN(K)`，`K` 为 1，`TN(2)` 没有值，二进制** | 用字节中已有的内容继续运行 | `TN is used, but what is in it is not known` |
-| **其中一个指针移动另一个的 `SET`（例如 `N` 位于 `Q1` 存储中的 `SET Q1 TP(N + 1) TO NULL`），或没有给数据项任何值的 `CALL` 或 `INVOKE ... RETURNING ... ON EXCEPTION`，之后使用没有值的字节** | 其中某些情况下按字节中的内容继续运行 | 在之后使用处：`... is used, but READ left it undefined`，或 `but ACCEPT ... FROM ENVIRONMENT left it undefined` |
+| **其中一个指针移动另一个的 `SET`（例如 `N` 位于 `Q1` 存储中的 `SET Q1 TP(N + 1) TO NULL`），或没有给数据项任何值的 `CALL` 或 `INVOKE ... RETURNING ... ON EXCEPTION`，之后使用没有值的字节** | 其中某些情况下按字节中的内容继续运行 | 在之后使用处：`... is used, but READ left it undefined`，或 `but ACCEPT ... FROM ENVIRONMENT left it undefined`。先改变 `Q1`，再用新的 `N` 确定 `TP`；对 IBM 则用语句执行前的 `N`（[详情](move-subscripts.md#set)），如果该 `TP` 不存在或其下标没有值，运行停在 `SET` |
 | **Micro Focus：`SET ADDRESS OF NM E(TN(1) + 1) TO PT`，`TN` 在 `NM` 中，`PT` 指向新内存** | 如果 `NM` 以前有地址，则继续运行 | `TN is used, but what is in it is not known` |
 | **Micro Focus：程序中有指针的 `SET ... UP BY` 或 `DOWN BY`，在该 `SET` 之后使用 `ACCEPT ... FROM ENVIRONMENT` 留下的没有值的字节** | 按字节中的内容继续运行 | `... is used, but ACCEPT ... FROM ENVIRONMENT left it undefined` |
 | 带 `HOSTFD` 的 Micro Focus：同一程序对较短记录留下的未定义字节执行 `MOVE`，发送项是字符项或组，接收项是本程序自身存储中的字符项或组 | 在 `MOVE` 处停止 | 继续运行并把这种状态一起带过去：使用由这些字节填入的内容时停止。如果程序中有 `CALL`、`INSPECT`、`STRING`、`UNSTRING`、`ACCEPT ... FROM ENVIRONMENT`、`JSON GENERATE` 或 `XML GENERATE`，仍和以前一样在 `MOVE` 处停止 |
 
 读到较短记录之后，消息是 `TN is used, but READ left it undefined`；变量不存在的 `ACCEPT` 之后是 `TN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined`。
 
-**只有粗体的语句会使原来继续运行的程序停止。** `ADD` 和 `SET ADDRESS OF` 在该语句处给出消息，`CALL`、`SET Q1` 和 `SET ... UP BY` 在之后使用这些字节的地方给出。下面的程序用 `cobaltite run --dialect MF --format FREE TURN.cbl` 运行时，以前显示 `2 00001`，现在停在 `ADD`：
+**只有粗体的语句会使原来继续运行的程序停止。** `ADD` 和 `SET ADDRESS OF` 在该语句处给出消息，`CALL`、`SET Q1` 和 `SET ... UP BY` 在之后使用这些字节的地方给出；对 IBM，`SET Q1` 也可能停在该语句处。下面的程序用 `cobaltite run --dialect MF --format FREE TURN.cbl` 运行时，以前显示 `2 00001`，现在停在 `ADD`：
 
 ```cobol
 identification division.
