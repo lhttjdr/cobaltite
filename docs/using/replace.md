@@ -242,7 +242,8 @@ tax
 | Two `REPLACE`, or `REPLACE` and `REPLACE OFF`, on one line | Refused | Each is done |
 | `REPLACE` and `END PROGRAM` on one line, then a second program; with a dialect of the first row below | The second program was replaced too: `duty` | `REPLACE` ends there |
 | The same with `END PROGRAM` on its own line; with these dialects but Micro Focus, where it was right | `duty` | `REPLACE` ends there |
-| `REPLACE` in a comment-entry; with every dialect but Micro Focus, where it was right | It was done: `gross` | A part of the comment |
+| `REPLACE` in a comment-entry; with every dialect, but with Micro Focus only in the two forms below, as the others were right | It was done: `gross` | A part of the comment |
+| `REPLACE OFF. AUTHOR. SMITH.` on one line, and on the next line from column 12 on `REPLACE … .`; with every dialect. A paragraph or a program which began behind a `REPLACE` on its line was not seen | The second `REPLACE` was done | A part of the comment |
 | `PROGRAM-ID. BILLS. REPLACE … .`, and on the next line `AUTHOR. SMITH. REPLACE OFF.`; with every dialect | `REPLACE OFF` was done | A part of the comment |
 | `AUTHOR. SMITH.`, on the next line in column 8 `REPLACE … .`, and `REPLACE OFF.` behind it on the line; with every dialect. With Micro Focus also with `REPLACE OFF.` on the next line from column 12 on | `REPLACE OFF` was a part of the comment | It is done |
 | `REPLACE` in columns 73 to 80 of fixed format, behind an entry | `Could not parse …`, and it ran | Not looked at |

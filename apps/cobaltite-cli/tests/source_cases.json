@@ -28813,6 +28813,84 @@
   ]
  },
  {
+  "id": "RPL-097a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       REPLACE OFF. AUTHOR. ME.",
+    "           REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-097b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       REPLACE OFF. AUTHOR. ME.",
+    "           REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-097c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       REPLACE OFF. AUTHOR. ME.",
+    "           REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
   "id": "CPR-091a",
   "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
   "state": "wrong",
