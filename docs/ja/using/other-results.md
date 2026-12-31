@@ -1356,7 +1356,7 @@ group-bytes = "binary-items"
 
 ## 外側のプログラムの項目であるパラメーター
 
-**パラメーターは、見出しにその名前を書くプログラムの `LINKAGE SECTION` で記述する必要があります。** 名前が外側のプログラムの `GLOBAL` の項目を指す場合は、実行前に拒否します。IBM は項目がそこにあることを求め（Enterprise COBOL 6.4 Language Reference、PDF p. 288）、Micro Focus のページはそのようなパラメーターが何であるかを述べていません。GnuCOBOL は外側の `LINKAGE SECTION` の項目を受け付けますが、Cobaltite はまだ実行できません。
+**パラメーターは、見出しにその名前を書くプログラムで記述する必要があります。** Micro Focus では、そのプログラムの `LINKAGE SECTION` の 01 または 77 層の項目か、`WORKING-STORAGE` または `FILE SECTION` の 01 または 77 層の項目で、後者はコピーを受け取ります（HRLHLHDPF602）。名前が外側のプログラムの `GLOBAL` の項目を指す場合は、実行前に拒否します。IBM は項目が `LINKAGE SECTION` にあることを求め（Enterprise COBOL 6.4 Language Reference、PDF p. 288）、Micro Focus のページはそのようなパラメーターが何であるかを述べていません。GnuCOBOL は外側の `LINKAGE SECTION` の項目を受け付けますが、Cobaltite はまだ実行できません。
 
 ```cobol
 IDENTIFICATION DIVISION.
@@ -1391,7 +1391,7 @@ SHOW.cbl:14:26: not supported: R, which belongs to another program: describe R i
 SHOW.cbl:14:26: uncertain: R after USING is an item of SHOW, a program around INNER: what INNER does with its argument is not known
 ```
 
-項目を INNER に書けば、実行の規則があるどの方言でもプログラムは実行でき、`042` を表示します。次の行を INNER の `PROCEDURE DIVISION` の前に書きます。外側の項目は残してもかまいません。
+項目を INNER に書けば、Micro Focus、IBM、GnuCOBOL、ISO 1985 でプログラムは実行でき、`042` を表示します。次の行を INNER の `PROCEDURE DIVISION` の前に書きます。外側の項目は残してもかまいません。
 
 ```cobol
 DATA DIVISION.

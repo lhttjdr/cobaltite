@@ -1356,7 +1356,7 @@ group-bytes = "binary-items"
 
 ## 属于外层程序的形参
 
-**形参必须在首部写出它的那个程序的 `LINKAGE SECTION` 中描述。** 如果名字找到的是外层程序的 `GLOBAL` 数据项，运行前就被拒绝。IBM 要求数据项在那里（Enterprise COBOL 6.4 Language Reference，PDF p. 288），Micro Focus 的页面没有说明这样的形参是什么。GnuCOBOL 接受外层程序 `LINKAGE SECTION` 中的数据项，Cobaltite 尚不能执行。
+**形参必须在首部写出它的那个程序中描述。** 对 Micro Focus，它可以是该程序 `LINKAGE SECTION` 中第 01 或 77 层的数据项，也可以是该程序 `WORKING-STORAGE` 或 `FILE SECTION` 中第 01 或 77 层的数据项，后者得到一份副本（HRLHLHDPF602）。如果名字找到的是外层程序的 `GLOBAL` 数据项，运行前就被拒绝。IBM 要求数据项在 `LINKAGE SECTION` 中（Enterprise COBOL 6.4 Language Reference，PDF p. 288），Micro Focus 的页面没有说明这样的形参是什么。GnuCOBOL 接受外层程序 `LINKAGE SECTION` 中的数据项，Cobaltite 尚不能执行。
 
 ```cobol
 IDENTIFICATION DIVISION.
@@ -1391,7 +1391,7 @@ SHOW.cbl:14:26: not supported: R, which belongs to another program: describe R i
 SHOW.cbl:14:26: uncertain: R after USING is an item of SHOW, a program around INNER: what INNER does with its argument is not known
 ```
 
-在 INNER 中描述该数据项后，程序在每种具有运行规则的方言中都能运行，显示 `042`。下面几行写在 INNER 的 `PROCEDURE DIVISION` 之前；外层程序的数据项可以保留：
+在 INNER 中描述该数据项后，程序在 Micro Focus、IBM、GnuCOBOL 和 ISO 1985 中运行，显示 `042`。下面几行写在 INNER 的 `PROCEDURE DIVISION` 之前；外层程序的数据项可以保留：
 
 ```cobol
 DATA DIVISION.

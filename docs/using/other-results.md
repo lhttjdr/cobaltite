@@ -1354,7 +1354,7 @@ In its place `05 VL PIC S9(4) COMP-5 (2).` runs and shows `RAN`. With `--unspeci
 
 ## A parameter which is an item of the program around it
 
-**A parameter has to be described in the `LINKAGE SECTION` of the program whose header names it.** A name which finds a `GLOBAL` item of a program around it is refused before the run. IBM wants the item there (Enterprise COBOL 6.4 Language Reference, PDF p. 288), and the pages of Micro Focus do not tell what such a parameter is. GnuCOBOL takes one of the `LINKAGE SECTION` of the container, which Cobaltite does not execute yet.
+**A parameter has to be described in the program whose header names it.** For Micro Focus it can be a level 01 or 77 of its `LINKAGE SECTION`, or a level 01 or 77 of its `WORKING-STORAGE` or `FILE SECTION`, which gets a copy (HRLHLHDPF602). A name which finds a `GLOBAL` item of a program around it is refused before the run. IBM wants the item in the `LINKAGE SECTION` (Enterprise COBOL 6.4 Language Reference, PDF p. 288), and the pages of Micro Focus do not tell what such a parameter is. GnuCOBOL takes one of the `LINKAGE SECTION` of the container, which Cobaltite does not execute yet.
 
 ```cobol
 IDENTIFICATION DIVISION.
@@ -1389,7 +1389,7 @@ SHOW.cbl:14:26: not supported: R, which belongs to another program: describe R i
 SHOW.cbl:14:26: uncertain: R after USING is an item of SHOW, a program around INNER: what INNER does with its argument is not known
 ```
 
-With the item in INNER the program runs in every dialect with rules for a run, and shows `042`. These lines go before the `PROCEDURE DIVISION` of INNER; the item of the container can stay:
+With the item in INNER the program runs in Micro Focus, IBM, GnuCOBOL and ISO 1985, and shows `042`. These lines go before the `PROCEDURE DIVISION` of INNER; the item of the container can stay:
 
 ```cobol
 DATA DIVISION.
