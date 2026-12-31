@@ -85,7 +85,7 @@ pub fn lowering_refused(programs: &[Program]) -> Vec<(usize, Position, String)> 
                             break;
                         }
                     }
-                    _ => {}
+                    Finding::Program(_) | Finding::Nothing | Finding::SeveralPrograms => {}
                 }
             }
             if let Some(text) = text {

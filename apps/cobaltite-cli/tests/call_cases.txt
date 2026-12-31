@@ -23772,7 +23772,7 @@ identification division.
 program-id. M.
 data division.
 working-storage section.
-01 x pic 9(4) value 9999.
+01 x pic 9(5) value 99999.
 procedure division.
 chain "S" using x.
 end program M.
@@ -23780,7 +23780,7 @@ identification division.
 program-id. S.
 data division.
 linkage section.
-01 a pic s9(3) comp-5.
+01 a pic s9(4) comp.
 procedure division using a.
 display a goback.
 end program S.
