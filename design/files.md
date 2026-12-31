@@ -359,7 +359,7 @@ A record which is shorter than the shortest one of a file with records of severa
 
 ### The numbers of the RECORD clause
 
-Rows `FILES-1400` to `FILES-1458`. In every dialect, for `FD` and `SD`. **State: designed, not yet in the code.** Until then the rows say `no-test`, and a constant is dropped from the clause without a word. With the code each row is a program of `file_cases.txt`, or several with a letter, and runs in the three ways. `FILES-1440` has a test with the switch for debugging, which only `run` takes; `FILES-1441` one with `check`; `FILES-1455` and `FILES-1458` run the program of the guide.
+Rows `FILES-1400` to `FILES-1458`. In every dialect, for `FD` and `SD`. **State: designed, not yet in the code.** Until then the rows say `no-test`, and a constant is dropped from the clause without a word. With the code each row is a program of `file_cases.txt`, or several with a letter, and runs in the three ways. `FILES-1440` has a test with the switch for debugging, which only `run` takes; `FILES-1441` one with `check`; `FILES-1451` to `FILES-1455` and `FILES-1458` run the program of the guide. The old files of `FILES-1444` to `FILES-1458` are given as bytes, as this version no longer writes them.
 
 **A constant in the RECORD clause counts as the integer which is its value.** "Its effect is as if the literal in the VALUE clause of its data description had been written instead. A constant-name with an integer value can also be used wherever a format requires an integer" (HRLHLHCLANU014F005, ED 2.1 en). GnuCOBOL does the same (cobc 3.2). IBM and ISO 1985 have no constants; a program which has one all the same gets its value there too, as in `PICTURE` and `OCCURS`.
 
@@ -395,8 +395,8 @@ Rows `FILES-1400` to `FILES-1458`. In every dialect, for `FD` and `SD`. **State:
 
 | Clause | Refused unless | Area | Format |
 | --- | --- | --- | --- |
-| `CONTAINS n` | n is 0, or n >= the longest record; never for GnuCOBOL | the longer of n and the longest record | as before for one number |
-| `CONTAINS a TO b` | a <= the shortest and b = the longest record; GnuCOBOL: a < b | the longer of b and the longest record | as before for a range |
+| `CONTAINS n` | n is 0, or n >= the longest record; never for GnuCOBOL. With `HOSTCONTZERO` 0 has its own refusal, for a constant too (`FILES-1442`) | the longer of n and the longest record | as before for one number |
+| `CONTAINS a TO b` | a <= the shortest and b = the longest record; GnuCOBOL: a < b, as cobc has it (`FILES-1434`) | the longer of b and the longest record | as before for a range |
 | `VARYING a TO b` | a <= the shortest and b >= the longest record; GnuCOBOL: a < b | the same | variable |
 | `VARYING a` | a <= the shortest record; never for GnuCOBOL | the longest record | variable, from a on |
 | **`VARYING TO b`** | b >= the longest record; never for GnuCOBOL | the longer of b and the longest record | variable, from the shortest record on |
@@ -429,10 +429,45 @@ The same holds for a report. With `VARYING FROM 2` the line was compared with 2,
 
 **Who is affected.** The guide has to tell it in the same change, with the programs of the rows.
 
-- Micro Focus, IBM and ISO 1985: `RECORD CONTAINS KK` makes a file of fixed format, where it had headers. An old sequential file is then read as if the headers were data, without an error status (`FILES-1457`). So is an old indexed one of IBM and ISO 1985; one of Micro Focus gives 39 (`FILES-1456`). They are written anew by a program which describes the old file with `RECORD VARYING` (`FILES-1455`, `FILES-1458`). Relative files have the same bytes as before (`FILES-1431`).
-- GnuCOBOL: `RECORD CONTAINS KK`, and `RECORD VARYING TO n` with a constant or a number, with n more than the one record, write records with their lengths, where they wrote them without. `RECORD VARYING TO 0` is the other way round (`FILES-1411`).
-- What ran and is refused: a constant shorter than the longest record; a range or `VARYING` whose constants do not fit the records; `VARYING TO b` with b below the longest record, with a literal too; what is no integer, above; `SD ... RECORD CONTAINS KK` longer than the record of the file after `GIVING` (as with the literal, not yet supported); with IBM a constant with an expression, `VALUE 2 * 2`, and with IBM and ISO 1985 one with `H"04"`, which these dialects do not have (`FILES-1427`).
+**Files which are there.** The question is asked for each way in which the new program meets a file of an older version, not only for reading:
+
+| Old file | `INPUT` | `I-O` | `EXTEND` | `SORT USING` |
+| --- | --- | --- | --- | --- |
+| Micro Focus, IBM, ISO 1985, sequential, `CONTAINS KK`: headers before, none now | 00, wrong records (`1457`) | 00, wrong records, `REWRITE` writes over the headers (`1444`) | 00, bare records behind those with headers: the file is spoilt (`1445`) | wrong records (`1446`) |
+| The same, indexed: Micro Focus | 39 (`1456`) | 39 (`1450`) | - | - |
+| The same, indexed: IBM, ISO 1985 | 00, wrong records (`1456`) | 00, `WRITE` spoils the file (`1450`) | - | - |
+| Micro Focus, sequential, `VARYING ... TO KK` with KK above the longest record: the header had that record, and has KK now | right (`1449`) | right (`1449`) | 39 (`1449`) | as `INPUT` |
+| The same, indexed | - | the run stops (`1450`) | - | - |
+| GnuCOBOL, one length of record, `CONTAINS KK` or `VARYING ... TO n` above it, n a constant, or a number behind `TO` alone: no lengths before, lengths now | 39 (`1448`) | 39 (`1448`) | 39 (`1448`) | as `INPUT` |
+| Relative files; IBM and ISO 1985 with `VARYING`; GnuCOBOL with records of several lengths | right (`1431`, `1448`) | right | right | right |
+
+So the guide says before all else that the files are converted before the first run of the new version, and that every program which uses them is compiled and translated again with it.
+
+**RENEW, the program of the guide**, has these properties, each with its reason:
+
+- It reads `old.dat` and writes the name which the programs use, and does nothing when that is there (`FILES-1451`). It cannot tell a new file from an old one: given its own GnuCOBOL file with lengths it would write the lengths as data. So the old file is moved away first, and a second run finds the new one.
+- It moves only `OLD-RECORD (1:OLD-LENGTH)`. `WRITE ... FROM OLD-RECORD` gives bytes of the record before behind a short one with ISO 1985 (`FILES-1452`).
+- A short record gets spaces up to the length of the new one: the new file has one length.
+- For a new file of variable format the clause gets `DEPENDING ON OLD-LENGTH`, so that the lengths stay (`FILES-1453`).
+- A GnuCOBOL file with records of several lengths needs nothing, as its bytes do not change.
+
+**Programs.**
+
+- What ran and is refused:
+  - a constant shorter than the longest record; a range or `VARYING` whose constants do not fit the records; `VARYING TO b` with b below the longest record, with a number too;
+  - with GnuCOBOL `CONTAINS KK TO KK` and `VARYING FROM KK TO KK`, and every other range whose first constant is not the smaller one, as cobc (`FILES-1434`);
+  - an indexed file with `VARYING FROM K2`, or with GnuCOBOL `CONTAINS K2 TO n`, whose key is not within the first K2 characters (`FILES-1430`);
+  - with `HOSTCONTZERO` a constant of 0 (`FILES-1442`);
+  - what is no integer, above;
+  - `SD ... RECORD CONTAINS KK` longer than the record of the file after `GIVING` (as with the number, not yet supported);
+  - with IBM a constant with an expression, `VALUE 2 * 2`, and with IBM and ISO 1985 one with `H"04"`, which these dialects do not have (`FILES-1427`).
 - What was refused and runs: `CONTAINS 2 TO KK`, `VARYING KK TO 4`, `VARYING TO 4`, a report with `VARYING FROM 2`, and an EXTERNAL file whose length is a constant in one program and a number in the other.
+- GnuCOBOL: `RECORD VARYING TO 0` writes the records alone, where it wrote their lengths (`FILES-1411`).
+
+**Not yet: `OPEN` does not notice an old file.** A program of fixed format opens a file with headers with 00 and spoils it by `EXTEND`.
+
+- Micro Focus: it could. A file with headers begins with 128 bytes which `Headed::from_file_header` (`runtime/src/files.rs`) knows already, so `open_here` can read them for a file of fixed format and give 39 where they are one. It costs one condition there and its copy in `CobolFile.java`, a row for each mode in the three ways, and first a search: no page was looked up which says that `OPEN` gives 39 for that, and a file of data which begins with these bytes would be refused.
+- IBM and ISO 1985: there is only a length before each record, which data can look like. The whole file would have to be followed from length to length, and a chance hit remains. A warning is the most it could give.
 
 ### The end of the name of a file in Java
 

@@ -57,3 +57,8 @@ record contains 3 | one record of 4 -> warning: size of record 'r' (4) larger th
 record varying to 0 | one record of 4 -> bytes 41424344
 record varying to 4 | one record of 4 -> bytes 41424344
 record varying to 2 | records of 4 and 2 -> warning: size of record 'r' (4) larger than maximum of file 'f' (2) ; bytes 0004000041424344000200005859
+record contains kk to kk | 78 kk value 4. | one record of 4 -> error: RECORD clause invalid
+record contains 4 to 4 | one record of 4 -> error: RECORD clause invalid
+record varying from kk to kk | 78 kk value 4. | one record of 4 -> error: RECORD clause invalid
+record contains 10 to 4 | one record of 4 -> error: RECORD clause invalid
+record varying from 4 to 3 | one record of 4 -> error: RECORD clause invalid
