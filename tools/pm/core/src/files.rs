@@ -127,6 +127,14 @@ fn look(kind: FileKind, name: &str, content: &[u8], words: &[String]) -> Result<
             )),
         };
     }
+    // UTF-16 or something compressed: nobody can look through it.
+    let packed = [&b"\x1f\x8b"[..], b"BZh", b"\x28\xb5\x2f\xfd", b"\xfd7zXZ"];
+    if content.contains(&0) || packed.iter().any(|p| content.starts_with(p)) {
+        return Err(Refusal::new(
+            Code::WrongKind,
+            format!("{name} is no text: give it as UTF-8, not compressed."),
+        ));
+    }
     let text = String::from_utf8_lossy(content);
     match secrets::find(&text, words).first() {
         None => Ok(()),
@@ -199,7 +207,8 @@ pub(crate) fn lay_report(
     made: i64,
     words: &[String],
 ) -> Result<NewFile> {
-    let (clean, masked) = secrets::mask(message, words);
+    // A zero byte between letters would hide a word.
+    let (clean, masked) = secrets::mask(&message.replace('\0', ""), words);
     let mut file = described(FileKind::Report, "report.md", clean.as_bytes(), made);
     file.masked = masked as i64;
     contents.keep(&file.sha256, clean.as_bytes())?;
@@ -256,6 +265,12 @@ pub(crate) fn logs(
             continue;
         }
         let path = file.path();
+        if file
+            .metadata()
+            .is_ok_and(|m| m.len() > FileKind::Log.most() as u64)
+        {
+            return Err(too_large(FileKind::Log, &format!("{issue}-logs/{name}")));
+        }
         let content = fs::read(&path).map_err(|e| failed(&path, e))?;
         if content.is_empty() {
             continue; // proves nothing, and the check of the template says what is missing
@@ -422,19 +437,23 @@ fn comments_of(tx: &Tx<'_>, number: i64) -> Result<Vec<Value>> {
 }
 
 /// Lays a report which has no place, or a file which was laid at a wrong one, where it belongs.
-pub(crate) fn place(tx: &mut Tx<'_>, who: &Actor, number: i64, item: &str) -> Result<Done> {
+pub(crate) fn place(tx: &mut Tx<'_>, number: i64, item: &str) -> Result<Done> {
     may_have_files(tx, item)?;
     let file = the_file(tx, number)?;
     if !file["withdrawn"].is_null() {
         return Err(bad(format!("{} was withdrawn.", id(number))));
     }
-    // Whose it is: known, or the last one of the role of this agent who had the task.
+    // Whose it is: known by its run or its upload, or the last one of the role of this agent who had the task.
     let sql = "SELECT a.user FROM assignment a JOIN user u ON u.id = a.user WHERE a.task = ?1 AND u.role = ?2 ORDER BY a.number DESC LIMIT 1";
-    let user = file["user"].as_str().map(str::to_owned);
-    let user = match user {
-        Some(user) => Some(user),
+    let role = match file["agent_type"].as_str() {
+        Some("general-purpose") => Some("helper"),
+        role => role,
+    };
+    let known = file["by_hook"].is_null() || !file["run"].is_null();
+    let user = match file["user"].as_str().filter(|_| known) {
+        Some(user) => Some(user.to_owned()),
         None => tx
-            .query(sql, &[&item, &file["agent_type"].as_str()])?
+            .query(sql, &[&item, &role])?
             .first()
             .map(|r| text(r, "user").to_owned()),
     };
@@ -444,15 +463,18 @@ pub(crate) fn place(tx: &mut Tx<'_>, who: &Actor, number: i64, item: &str) -> Re
         json!({ "item": item, "user": user }),
     )?;
     let comments = comments_of(tx, number)?;
+    // It stays the word of an agent, whoever lays it: of one whom nobody knows the server tells it, and its head has the role.
+    let author = Actor {
+        user: user.unwrap_or_else(|| "server".into()),
+        run: file["run"].as_str().map(str::to_owned),
+    };
     if comments.is_empty() {
-        let author = Actor {
-            user: user.unwrap_or_else(|| who.user.clone()),
-            run: file["run"].as_str().map(str::to_owned),
-        };
         comment(tx, &author, number)?;
     }
     for one in comments {
-        tx.update("entry", one, json!({ "item": owner_of(item) }))?;
+        let words = words_of(tx, &author, number)?;
+        let new = json!({ "item": owner_of(item), "user": author.user, "text": words });
+        tx.update("entry", one, new)?;
     }
     Ok(told(number, item, false))
 }
@@ -521,10 +543,24 @@ pub(crate) fn place_those_of(tx: &mut Tx<'_>, run: &Fields, agent: &str) -> Resu
 /// The short comment to a report, in the name of the one whose it is.
 fn comment(tx: &mut Tx<'_>, author: &Actor, number: i64) -> Result<()> {
     let file = the_file(tx, number)?;
-    let item = text(&file, "item").to_owned();
     if file["kind"] != json!("report") {
         return Ok(());
     }
+    let words = words_of(tx, author, number)?;
+    // At the issue, where everybody reads; its head names the task.
+    entry(tx, author, owner_of(text(&file, "item")), "comment", &words)?;
+    let entry = tx.next_number("entry")? - 1;
+    tx.update(
+        "entry",
+        json!({ "number": entry }),
+        json!({ "file": number }),
+    )?;
+    Ok(())
+}
+
+fn words_of(tx: &Tx<'_>, author: &Actor, number: i64) -> Result<String> {
+    let file = the_file(tx, number)?;
+    let item = text(&file, "item").to_owned();
     let content = tx.contents().read(text(&file, "sha256"))?;
     let said = Said::of(&String::from_utf8_lossy(&content));
     let mut head = format!("Report {} · {item}", id(number));
@@ -546,6 +582,9 @@ fn comment(tx: &mut Tx<'_>, author: &Actor, number: i64) -> Result<()> {
             .clone();
         head = format!("{head} {}, round {round}", text(&task, "key"));
     }
+    if author.user == "server" {
+        head = format!("{head} · {}", text(&file, "agent_type"));
+    }
     let mut lines = vec![match said.state {
         Some(state) => format!("{head} · {state}"),
         None => head,
@@ -559,15 +598,7 @@ fn comment(tx: &mut Tx<'_>, author: &Actor, number: i64) -> Result<()> {
             if masked == 1 { "" } else { "s" }
         ));
     }
-    // At the issue, where everybody reads; its head names the task.
-    entry(tx, author, owner_of(&item), "comment", &lines.join("\n"))?;
-    let entry = tx.next_number("entry")? - 1;
-    tx.update(
-        "entry",
-        json!({ "number": entry }),
-        json!({ "file": number }),
-    )?;
-    Ok(())
+    Ok(lines.join("\n"))
 }
 
 /// What the comment takes from a report.

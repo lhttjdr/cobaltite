@@ -24,6 +24,16 @@ fn run(bytes: &[u8], from: usize, is: impl Fn(u8) -> bool) -> usize {
     bytes[from..].iter().take_while(|b| is(**b)).count()
 }
 
+/// Does a word begin here? Also behind a line break or a sign as JSON and addresses write them: `\\n`, `\\u0022`, `%3D`.
+fn begins(bytes: &[u8], at: usize) -> bool {
+    let before = &bytes[..at];
+    let hex = |b: &[u8]| b.iter().all(u8::is_ascii_hexdigit);
+    !before.last().is_some_and(u8::is_ascii_alphanumeric)
+        || matches!(before, [.., b'\\', b'n' | b'r' | b't'])
+        || matches!(before, [.., b'\\', b'u', a, b, c, d] if hex(&[*a, *b, *c, *d]))
+        || matches!(before, [.., b'%', a, b] if hex(&[*a, *b]))
+}
+
 /// Begins with one of these words, which stands alone, and has at least so many of these letters behind it.
 fn prefixed(
     text: &str,
@@ -38,7 +48,7 @@ fn prefixed(
         for (at, _) in text.match_indices(prefix) {
             let from = at + prefix.len();
             let letters = run(bytes, from, is);
-            if letters >= least && (at == 0 || !bytes[at - 1].is_ascii_alphanumeric()) {
+            if letters >= least && begins(bytes, at) {
                 found.push(Found {
                     kind,
                     at: at..from + letters,
@@ -48,20 +58,24 @@ fn prefixed(
     }
 }
 
-/// `name`, then what stands between a name and its value, then a value.
+/// What stands between a name and its value: `NAME=`, `name: `, `"name": "`, `\\"name\\": \\"`, `<name>`, `name", "`.
+fn between(b: u8) -> bool {
+    b" \t\"'`=:,>\\".contains(&b)
+}
+
+/// `name`, then what stands between a name and its value, then a value: `value` gets where the name ends and where that begins.
 fn named(
     text: &str,
     kind: &'static str,
     name: &str,
-    between: fn(u8) -> bool,
-    value: fn(&[u8], usize) -> usize,
+    value: fn(&[u8], usize, usize) -> usize,
     found: &mut Vec<Found>,
 ) {
     let (bytes, small) = (text.as_bytes(), text.to_ascii_lowercase());
     for (at, _) in small.match_indices(name) {
-        let from = at + name.len();
-        let from = from + run(bytes, from, between);
-        let length = value(bytes, from);
+        let end = at + name.len();
+        let from = end + run(bytes, end, between);
+        let length = value(bytes, end, from);
         if length > 0 {
             found.push(Found {
                 kind,
@@ -71,8 +85,10 @@ fn named(
     }
 }
 
-/// What stands behind `Authorization:`, when it is more than an example: `Bearer {token}` is none.
-fn credentials(bytes: &[u8], from: usize) -> usize {
+/// What stands behind `Authorization`, when it is more than an example: `Bearer {token}` is none. A word alone counts behind a
+/// colon, and behind `=` when it has a digit: `authorization = request.headers` is a line of a program.
+fn credentials(bytes: &[u8], end: usize, from: usize) -> usize {
+    let sign = |b: u8| bytes[end..from].contains(&b);
     let is = |b: u8| b.is_ascii_alphanumeric() || b"-._~+/=".contains(&b);
     let first = run(bytes, from, is);
     let word = bytes[from..from + first].to_ascii_lowercase();
@@ -87,12 +103,13 @@ fn credentials(bytes: &[u8], from: usize) -> usize {
     } else {
         0
     };
-    let letters = if scheme { second } else { first };
-    if letters >= 8 {
-        first + space + second
+    let digit = bytes[from..from + first].iter().any(u8::is_ascii_digit);
+    let is_one = if scheme {
+        second >= 8 && (sign(b':') || sign(b'=') || sign(b','))
     } else {
-        0
-    }
+        first >= 8 && (sign(b':') || sign(b'=') && digit)
+    };
+    if is_one { first + space + second } else { 0 }
 }
 
 fn private_keys(text: &str, found: &mut Vec<Found>) {
@@ -101,7 +118,7 @@ fn private_keys(text: &str, found: &mut Vec<Found>) {
         let Some(name) = line[begin.len()..].split("-----").next() else {
             continue;
         };
-        if !name.ends_with("PRIVATE KEY") || line.len() < begin.len() + name.len() + 5 {
+        if !name.contains("PRIVATE KEY") || line.len() < begin.len() + name.len() + 5 {
             continue;
         }
         let end = format!("-----END {name}-----");
@@ -176,16 +193,18 @@ pub(crate) fn find(text: &str, words: &[String]) -> Vec<Found> {
         &mut found,
     );
     for name in [
-        "aws_secret_access_key",
+        "secret_access_key",
+        "secret-access-key",
         "secretaccesskey",
-        "aws_session_token",
+        "session_token",
+        "session-token",
+        "sessiontoken",
     ] {
         named(
             text,
             "a key of AWS",
             name,
-            |b| b" \t\"'=:,".contains(&b),
-            |bytes, from| {
+            |bytes, _, from| {
                 let letters = run(bytes, from, |b| {
                     b.is_ascii_alphanumeric() || b"/+=".contains(&b)
                 });
@@ -215,8 +234,7 @@ pub(crate) fn find(text: &str, words: &[String]) -> Vec<Found> {
     named(
         text,
         "an Authorization line",
-        "authorization:",
-        |b| b == b' ',
+        "authorization",
         credentials,
         &mut found,
     );
@@ -333,12 +351,125 @@ mod tests {
         );
     }
 
+    /// Each kind in the forms of JSON, JSON in a text of JSON, YAML, a shell, XML and an address: taken out, and what is around it stays.
+    #[test]
+    fn each_form_is_found() {
+        let taken = |text: &str, secret: &str, kind: &str, form: &str| {
+            let (clean, n) = mask(text, &[]);
+            let wanted = text.replace(secret, &format!("[taken out: {kind}]"));
+            assert_eq!((clean, n), (wanted, 1), "{form}");
+        };
+        let bare = [
+            "{\"a\": \"%\"}",
+            "{\\\"a\\\": \\\"%\\\"}",
+            "\"one\\n%\\ntwo\"",
+            "\\u0022%\\u0022",
+            "a: %",
+            "a: '%'",
+            "- %",
+            "export A=%",
+            "A='%' run",
+            "<A>%</A>",
+            "x?a=%&b=1",
+            "a%3D%",
+            "`%`",
+        ];
+        for (kind, secret) in examples() {
+            if kind == "a private key" {
+                continue;
+            }
+            for form in bare {
+                // Only the last sign is the place: `%3D` is one of an address.
+                let at = form.rfind('%').unwrap();
+                let at = if form == "a%3D%" {
+                    at
+                } else {
+                    form.find('%').unwrap()
+                };
+                let text = format!("{}{secret}{}", &form[..at], &form[at + 1..]);
+                taken(&text, &secret, kind, form);
+            }
+        }
+        let forms = |name: &str| {
+            [
+                format!("{{\"{name}\": \"%\"}}"),
+                format!("{{\"{name}\":\"%\"}}"),
+                format!("{{\\\"{name}\\\": \\\"%\\\"}}"),
+                format!("{{'{name}': '%'}}"),
+                format!("{name}: %"),
+                format!("  {name}: \"%\""),
+                format!("{name}=%"),
+                format!("export {}='%'", name.to_uppercase().replace('-', "_")),
+                format!("-H '{name}: %'"),
+                format!("header(\"{name}\", \"%\")"),
+            ]
+        };
+        for name in ["Authorization", "authorization", "Proxy-Authorization"] {
+            for value in [
+                format!("Bearer {}", "x".repeat(20)),
+                format!("Basic {}", "eA==".repeat(4)),
+                format!("token {}", "7a".repeat(10)),
+            ] {
+                for form in forms(name) {
+                    taken(
+                        &form.replace('%', &value),
+                        &value,
+                        "an Authorization line",
+                        &form,
+                    );
+                }
+            }
+            let value = "y1".repeat(10);
+            for form in &forms(name)[..9] {
+                taken(
+                    &form.replace('%', &value),
+                    &value,
+                    "an Authorization line",
+                    form,
+                );
+            }
+        }
+        for name in [
+            "aws_secret_access_key",
+            "aws-secret-access-key",
+            "SecretAccessKey",
+            "aws_session_token",
+            "SessionToken",
+        ] {
+            let value = "aB/9".repeat(10);
+            for form in forms(name) {
+                taken(&form.replace('%', &value), &value, "a key of AWS", &form);
+            }
+            let xml = format!("<{name}>{value}</{name}>");
+            taken(&xml, &value, "a key of AWS", "XML");
+        }
+        // In one line, as JSON writes it, and that of PGP.
+        for name in [
+            "PRIVATE KEY",
+            "OPENSSH PRIVATE KEY",
+            "PGP PRIVATE KEY BLOCK",
+        ] {
+            let key = format!("-----BEGIN {name}-----\\nMIIE\\n-----END {name}-----");
+            taken(
+                &format!("{{\"key\": \"{key}\\n\"}}"),
+                &key,
+                "a private key",
+                name,
+            );
+        }
+    }
+
     #[test]
     fn what_only_looks_like_one_stays() {
         for text in [
             "R0412.k7f3q9wz…",
             "head.push_str(\"Authorization: Bearer {token}\")",
             "`Authorization:` lines",
+            "{\"Authorization\": \"Bearer {token}\"}",
+            "headers[\"Authorization\"] = f\"Bearer {token}\"",
+            "let authorization = request.headers().get(1)",
+            "without authorization, something12345 is refused",
+            "aws_secret_access_key = \"…\"",
             "AKIA is how they begin",
             "MAKIAQQQQQQQQQQQQQQQQQQQ",
             "-----BEGIN CERTIFICATE-----\nMIIE",

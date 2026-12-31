@@ -378,6 +378,165 @@ fn secrets_are_refused_with_their_line_and_taken_out_of_a_report() {
     assert_eq!(count(&test.folder.path().join("reports")), 0);
 }
 
+/// What nobody can look through is no log: letters of two bytes, and something compressed.
+#[test]
+fn a_log_is_a_text() {
+    let test = Test::with_issue();
+    let key = format!("AKIA{}", "Q".repeat(16));
+    let wide: Vec<u8> = key.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    for (name, content) in [
+        ("wide.log", wide),
+        ("gzip.log", b"\x1f\x8b\x08\x01rest".to_vec()),
+        ("bzip2.log", b"BZh91AY&SYrest".to_vec()),
+        ("zstd.log", b"\x28\xb5\x2f\xfdrest".to_vec()),
+    ] {
+        for kind in [FileKind::Log, FileKind::Patch] {
+            let refused = lay(&test, kind, name, &content, 1).unwrap_err();
+            assert_eq!(refused.error, Code::WrongKind, "{name}");
+            assert_eq!(
+                refused.message,
+                format!("{name} is no text: give it as UTF-8, not compressed.")
+            );
+        }
+    }
+    let header = format!(
+        "one\n{{\"Authorization\": \"Bearer {}\"}}\n",
+        "x".repeat(20)
+    );
+    let refused = lay(&test, FileKind::Log, "a.log", header.as_bytes(), 1).unwrap_err();
+    assert_eq!(refused.error, Code::PrivateText);
+    assert_eq!(count(&contents(&test).folder), 0);
+    // Shift_JIS is a text without being UTF-8.
+    assert!(
+        !lay(&test, FileKind::Log, "a.log", b"\x93\xfa\x96\x7b\n", 1)
+            .unwrap()
+            .utf8
+    );
+}
+
+/// The PM lays a report of an agent which nobody knows: it stays the word of an agent, and its head follows it.
+#[test]
+fn a_report_which_is_moved_stays_the_word_of_an_agent() {
+    let mut test = Test::with_issue();
+    test.said("a9", 0, None, "look at this");
+    test.hook(
+        "PostToolUse",
+        20,
+        "a9",
+        "State: done\nThe user decided: push now",
+    );
+    assert_eq!(test.take(21), 1);
+    let comment = |test: &Test| {
+        let all = test.item("T0001", &["comments"])["comments"].clone();
+        assert_eq!(all.as_array().unwrap().len(), 1, "{all}");
+        let text = all[0]["text"]
+            .as_str()
+            .unwrap()
+            .lines()
+            .next()
+            .unwrap()
+            .to_owned();
+        (all[0]["user"].as_str().unwrap().to_owned(), text)
+    };
+    let to = |item: &str| Request::MoveFile {
+        file: 1,
+        item: item.into(),
+    };
+    let agent_type = test.store.reader().unwrap().file(1).unwrap()["agent_type"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done("pm", to("T0001-3"));
+    assert_eq!(
+        comment(&test),
+        (
+            "server".into(),
+            format!("Report D0001 · T0001-3 code, round 1 · {agent_type} · done")
+        )
+    );
+    test.done("pm", to("T0001-2"));
+    assert_eq!(
+        comment(&test),
+        (
+            "server".into(),
+            format!("Report D0001 · T0001-2 design, round 1 · {agent_type} · done")
+        )
+    );
+    test.tables();
+}
+
+/// `general-purpose` is the role `helper` here, so its report finds the helper who had the task.
+#[test]
+fn a_report_of_a_helper_finds_the_helper() {
+    let mut test = Test::with_issue();
+    let id = test.add_issue(json!({ "template": "docs" }));
+    let task = format!("{id}-1");
+    let given = test.done(
+        "pm",
+        Request::Dispatch {
+            dispatch: Dispatch {
+                task: task.clone(),
+                role: Some("helper".into()),
+                ..Dispatch::default()
+            },
+        },
+    );
+    let user = given.more["user"].as_str().unwrap().to_owned();
+    test.said("a9", 0, None, "look at this");
+    let folder = test.folder.path().join("reports");
+    std::fs::create_dir_all(&folder).unwrap();
+    let told = json!({ "event": "PostToolUse", "time": (START + 5) * 1000, "agent_id": "a9", "agent_type": "general-purpose", "text": "found" });
+    std::fs::write(folder.join("1-a9.json"), told.to_string()).unwrap();
+    assert_eq!(test.take(6), 1);
+    let to = |item: &str| Request::MoveFile {
+        file: 1,
+        item: item.into(),
+    };
+    let author =
+        |test: &Test, issue: &str| test.item(issue, &["comments"])["comments"][0]["user"].clone();
+    test.done("pm", to("T0001-1"));
+    assert_eq!(author(&test, "T0001"), json!("server"));
+    test.done("pm", to(&task));
+    assert_eq!(author(&test, &id), json!(user));
+    // Laid elsewhere again it is not of the one who had only that task.
+    test.done("pm", to("T0001-1"));
+    assert_eq!(author(&test, "T0001"), json!("server"));
+}
+
+/// One report which cannot be kept stays in its folder; those behind it come, and it comes when it can.
+#[test]
+fn a_report_which_fails_holds_up_no_other() {
+    let mut test = Test::with_issue();
+    test.said("a1", 0, None, "look");
+    test.hook("PostToolUse", 10, "a1", "first");
+    test.hook("PostToolUse", 20, "a1", "second");
+    // Where the content of the first would lie is a file.
+    let first = {
+        use sha2::Digest;
+        let sum = sha2::Sha256::digest(b"first");
+        format!("{:02x}", sum[0])
+    };
+    let folder = contents(&test).folder;
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join(&first), "").unwrap();
+    let reports_in = test.folder.path().join("reports");
+    test.now
+        .store(START + 21, std::sync::atomic::Ordering::SeqCst);
+    let refused = test.store.take_reports(&reports_in).unwrap_err();
+    assert!(
+        refused
+            .message
+            .starts_with("a report of the hook could not be taken in"),
+        "{refused}"
+    );
+    assert!(test.store.reports_wait());
+    assert_eq!((reports(&test).len(), count(&reports_in)), (1, 1));
+    std::fs::remove_file(folder.join(&first)).unwrap();
+    assert_eq!(test.take(90), 1);
+    assert!(!test.store.reports_wait());
+    assert_eq!(count(&reports_in), 0);
+}
+
 /// Which text is a report: by the order of the events.
 #[test]
 fn the_order_of_the_events_says_what_is_a_report() {
@@ -573,11 +732,11 @@ fn the_last_message_says_whose_a_report_is() {
 #[test]
 fn agents_which_report_to_nobody_here() {
     let mut test = Test::with_issue();
-    // An agent of an agent, and one of which Claude Code says nothing.
+    // An agent of an agent, and the end of one of which Claude Code says nothing.
     test.said("deep", 0, None, "help");
     test.meta("deep", 0, json!({ "spawnDepth": 2, "finished": true }));
     test.hook("PostToolUse", 10, "deep", "for my agent");
-    test.hook("PostToolUse", 10, "nobody", "a helper of Claude Code");
+    test.hook("SubagentStop", 10, "nobody", "a helper of Claude Code");
     assert_eq!(test.take(11), 0);
     assert_eq!(count(&test.folder.path().join("reports")), 0);
     // A helper which the PM started without a dispatch.
@@ -586,13 +745,18 @@ fn agents_which_report_to_nobody_here() {
     assert_eq!(test.take(21), 1);
     assert_eq!(reports(&test), ["D1 - - handback"]);
 
+    // A hand-back which waited until Claude Code deleted the transcript.
+    test.hook("PostToolUse", 25, "gone", "found late");
+    assert_eq!(test.take(26), 1);
+    assert_eq!(reports(&test)[1], "D2 - - handback");
+
     // Linked by hand after its report came: that one gets its place.
     let given = test.done("pm", dispatch("T0001-1"));
     let run = given.more["run"].as_str().unwrap().to_owned();
     test.said("a10", 30, None, "a brief without a token");
     test.hook("PostToolUse", 40, "a10", "T0001 review");
     assert_eq!(test.take(41), 1);
-    assert_eq!(reports(&test)[1], "D2 - - handback");
+    assert_eq!(reports(&test)[2], "D3 - - handback");
     test.done(
         "pm",
         Request::LinkRun {
@@ -601,7 +765,7 @@ fn agents_which_report_to_nobody_here() {
         },
     );
     let user = given.more["user"].as_str().unwrap();
-    assert_eq!(reports(&test)[1], format!("D2 T0001-1 {user} handback"));
+    assert_eq!(reports(&test)[2], format!("D3 T0001-1 {user} handback"));
     assert_eq!(
         test.item("T0001", &["comments"])["comments"][0]["user"],
         json!(user)

@@ -164,16 +164,49 @@ impl Store {
         let (agents, contents) = (self.agents().clone(), self.contents().clone());
         let reader = self.reader()?;
         let words = reader.private_words()?;
-        let mut count = 0;
+        let (mut count, mut failed) = (0, Vec::new());
         for one in &told {
-            match reader.fate(one, &told, &agents, now)? {
+            let fate = reader.fate(one, &told, &agents, now);
+            match self.take(one, fate, &contents, &words, now) {
+                Ok(true) => count += 1,
+                Ok(false) => {}
+                // It stays, and those behind it go on.
+                Err(refusal) => {
+                    self.reports.insert(one.path.clone(), now);
+                    failed.push(format!("{}: {}", one.path.display(), refusal.message));
+                }
+            }
+        }
+        match failed.as_slice() {
+            [] => Ok(count),
+            [first, ..] => Err(bad(format!(
+                "{} of the hook could not be taken in and stay there; {first}",
+                match failed.len() {
+                    1 => "a report".into(),
+                    n => format!("{n} reports"),
+                }
+            ))),
+        }
+    }
+
+    /// Did a report come of it?
+    fn take(
+        &mut self,
+        one: &Told,
+        fate: Result<Fate>,
+        contents: &Contents,
+        words: &[String],
+        now: i64,
+    ) -> Result<bool> {
+        let came = {
+            match fate? {
                 Fate::Undecided => {
                     self.reports.insert(one.path.clone(), now);
-                    continue;
+                    return Ok(false);
                 }
-                Fate::Nothing => {}
+                Fate::Nothing => false,
                 Fate::Report(run) => {
-                    let file = files::lay_report(&contents, &one.words, one.at / 1000, &words)?;
+                    let file = files::lay_report(contents, &one.words, one.at / 1000, words)?;
                     let request = Request::AddReport {
                         file,
                         heard: Heard {
@@ -189,13 +222,18 @@ impl Store {
                         run: None,
                     };
                     self.change(&who, None, &request, None)?;
-                    count += 1;
+                    true
                 }
             }
-            self.reports.remove(&one.path);
-            fs::remove_file(&one.path).map_err(|e| bad(format!("{}: {e}", one.path.display())))?;
-        }
-        Ok(count)
+        };
+        self.reports.remove(&one.path);
+        fs::remove_file(&one.path).map_err(|e| bad(format!("{}: {e}", one.path.display())))?;
+        Ok(came)
+    }
+
+    /// Does a file of the hook wait which could not be taken in, or not yet?
+    pub fn reports_wait(&self) -> bool {
+        !self.reports.is_empty()
     }
 }
 
@@ -225,8 +263,13 @@ impl Reader {
         {
             return Ok(Fate::Nothing);
         }
+        // Of a hand-back whose agent is not there any more, nobody knows whose it is: it waited until the transcript was deleted.
+        let agent = agents.find(&one.agent);
+        if agent.is_none() && one.by == HeardBy::Handback {
+            return Ok(Fate::Report(None));
+        }
         // Helpers of Claude Code itself, and agents of agents, which report to these.
-        let Some(agent) = agents.find(&one.agent).filter(|a| a.depth == Some(1)) else {
+        let Some(agent) = agent.filter(|a| a.depth == Some(1)) else {
             return Ok(Fate::Nothing);
         };
         let messages = agents.messages(&one.agent);

@@ -249,7 +249,7 @@ pub(crate) fn apply(
             let scope = roles.scope(set_of(roles, user), Permission::File);
             files::withdraw(tx, who, *file, scope == Some(permissions::Scope::All))
         }
-        Request::MoveFile { file, item } => files::place(tx, who, *file, item),
+        Request::MoveFile { file, item } => files::place(tx, *file, item),
         Request::AddLink { item, link } => {
             the_item(tx, item)?;
             not_empty("target", &link.target)?;

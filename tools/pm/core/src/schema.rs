@@ -142,6 +142,33 @@ pub(crate) fn migrate_with(
 mod tests {
     use super::*;
 
+    /// A database with an issue and what was said of it takes the tables of the files, and keeps all.
+    #[test]
+    fn the_files_come_to_a_database_in_use() {
+        let mut c = Connection::open_in_memory().unwrap();
+        let before = MIGRATIONS
+            .iter()
+            .position(|m| m.contains("CREATE TABLE file ("))
+            .unwrap();
+        migrate_with(&mut c, None, &MIGRATIONS[..before], FIRST).unwrap();
+        c.execute_batch(
+            "INSERT INTO item (id, kind, position, title, state) VALUES ('T0001', 'issue', 1, 'a', 'todo');
+             INSERT INTO entry (number, item, at, kind, text) VALUES (7, 'T0001', 5, 'comment', 'before');",
+        )
+        .unwrap();
+        migrate(&mut c, None).unwrap();
+        let row = |r: &rusqlite::Row<'_>| Ok((r.get(0)?, r.get(1)?, r.get(2)?));
+        let kept: (i64, String, Option<i64>) = c
+            .query_row("SELECT number, text, file FROM entry", [], row)
+            .unwrap();
+        assert_eq!(kept, (7, "before".into(), None));
+        c.execute_batch(
+            "INSERT INTO file (number, item, kind, name, size, sha256, type, utf8, at, made) VALUES (1, 'T0001', 'log', 'a.log', 1, 'a', 'text/plain', 1, 6, 6);
+             UPDATE entry SET file = 1;",
+        )
+        .unwrap();
+    }
+
     #[test]
     fn a_new_form_is_taken_after_a_copy() {
         let folder = tempfile::tempdir().unwrap();

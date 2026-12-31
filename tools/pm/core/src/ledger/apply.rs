@@ -322,6 +322,12 @@ impl Run<'_> {
         let mut anew = BTreeMap::new();
         for file in files {
             let number = file["number"].as_i64().unwrap_or(0);
+            let sum = file["sha256"].as_str().unwrap_or_default();
+            if sum.len() != 64 || !sum.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return Err(crate::bad(format!(
+                    "pm/: the file {number} has no sum of a content."
+                )));
+            }
             let same = |old: &Fields| {
                 ["name", "sha256", "at", "agent", "told_at"]
                     .iter()

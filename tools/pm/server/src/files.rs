@@ -23,7 +23,16 @@ impl Service {
 
     /// Takes up what the hook wrote.
     pub fn take_reports(&self) -> pm_core::Result<usize> {
-        self.lock().take_reports(&self.reports())
+        let mut store = self.lock();
+        let done = store.take_reports(&self.reports());
+        let over = done.is_ok() && !store.reports_wait();
+        drop(store);
+        match &done {
+            Err(refusal) => self.say("REPORTS", Some(refusal.message.clone())),
+            Ok(_) if over => self.say("REPORTS", None),
+            Ok(_) => {}
+        }
+        done
     }
 
     pub(crate) fn file_lines(&self) -> Vec<(&'static str, String)> {
