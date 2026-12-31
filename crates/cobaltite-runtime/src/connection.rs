@@ -68,6 +68,19 @@ pub struct Shape {
     /// organization asks (UFI047, UFI049); none for the others.
     #[serde(default)]
     pub gnucobol: Option<cobaltite_rules::unspecified::Policy>,
+    /// A relative or indexed file of another dialect than Micro Focus: one run writes it, or several read it. None for the others.
+    #[serde(default)]
+    pub one_writer: Option<OneWriter>,
+}
+
+/// What an OPEN gives where another run has the file so that it cannot be opened beside it: only INPUT goes beside INPUT.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OneWriter {
+    /// The status. None where the dialect has none for it, as X3.23-1985, which leaves 9x to the implementor (VIII-5, IX-6): the run ends.
+    pub refused: Option<Status>,
+    /// Two files of one run on an indexed file have its records together (SC23-6855-02, p. 194; X3.23-1985, IX-33). In GnuCOBOL each has them as they were at
+    /// its OPEN, and the CLOSE which comes last wins (cobc 3.2, measured). A relative file has one store for its path in every dialect.
+    pub has_one_store: bool,
 }
 
 impl Shape {
@@ -570,6 +583,8 @@ pub struct Connection<S> {
     /// [MF] For the file of OUTDD.
     pub displayed: crate::statements::Displayed,
     one_path: Option<OnePath>,
+    /// See [`Shape::one_writer`].
+    one_writer: Option<OneWriter>,
     /// See [`Shape::gnucobol`].
     gnucobol: Option<cobaltite_rules::unspecified::Policy>,
     /// See [`Shape::writes_through`]; of an EXTERNAL file, whether a program which was called has it so.
@@ -595,6 +610,7 @@ impl<S> Connection<S> {
             path: None,
             displayed: Default::default(),
             one_path: shape.one_path.clone(),
+            one_writer: shape.one_writer,
             gnucobol: shape.gnucobol.clone(),
             writes_through: shape.writes_through,
             is_rm_cobol: shape.keyed.as_ref().is_some_and(|k| k.is_rm_cobol),
@@ -769,6 +785,48 @@ impl<S> Connection<S> {
         crate::running::decide("UFI049", policy).noted().map(|_| false).map_err(|r| r.with(&text))
     }
 
+    /// The rest of [`Connection::open_there`] for a file which is open already, and for one of another dialect than Micro Focus. A file with
+    /// [`Shape::one_writer`] is taken for this run first, and nothing is made, emptied or written before.
+    fn open_of_other_dialect(&mut self, name: &str, path: &Path, mode: OpenMode, is_keyed: bool) -> Result<Status, String> {
+        let is_new = !self.opened.is_open();
+        let one_writer = self.one_writer.filter(|_| is_new);
+        // Until CLOSE has written the file, or until here if it is not opened.
+        let (mut lease, mut unlocked) = (None, None);
+        if let Some(one_writer) = one_writer {
+            match one_path::take_for_one_writer(name, path, mode)? {
+                Elsewhere::Free(free) => lease = free,
+                Elsewhere::Unlocked(place, why) => unlocked = Some((place, why)),
+                Elsewhere::Locked => return one_writer.refused.ok_or_else(|| one_path::no_status_text(name, path, mode)),
+                Elsewhere::WithoutRecords(..) => unreachable!("it is with no other run which writes"),
+            }
+            // With the lock: no run which still has the file is in the middle of it.
+            one_path::refused_by_side_file(name, path, mode, is_keyed, false)?;
+        }
+        if is_new && mode != OpenMode::Output && self.is_of_other_organization(name, path, mode)? {
+            return Ok(*b"39");
+        }
+        if let Opened::Keyed(f) = &mut self.opened {
+            if is_new {
+                // For a relative one it would ask for one record length, as Micro Focus does.
+                f.with_one_store(one_writer.is_some_and(|w| w.has_one_store) && !f.is_relative());
+            }
+        }
+        let status = self.opened.open(path, mode);
+        let Opened::Keyed(f) = &mut self.opened else { return Ok(status) };
+        if let Some(why) = f.take_open_refusal() {
+            return Err(why);
+        }
+        if one_writer.is_some() && f.is_open() && !f.is_missing() {
+            // One who only reads undoes nothing of what others write.
+            if let Some((place, why)) = unlocked.filter(|_| mode != OpenMode::Input) {
+                one_path::warn_unlocked(name, path, place, &why);
+            }
+            let held = one_path::for_one_writer().hold(name, path, mode, None, Some(f.records()), None, lease);
+            f.hold(held);
+        }
+        Ok(status)
+    }
+
     fn open_there(&mut self, name: &str, path: &Path, mode: OpenMode, locking: Option<Locking>, by_sort: bool) -> Result<Status, String> {
         match &mut self.opened {
             Opened::Sequential(f) => f.named(name, path),
@@ -788,14 +846,7 @@ impl<S> Connection<S> {
             one_path::refused_by_side_file(name, path, mode, is_keyed, can_apply)?;
         }
         let Some(one_path) = self.one_path.as_ref().filter(|_| !self.opened.is_open()) else {
-            if !self.opened.is_open() && mode != OpenMode::Output && self.is_of_other_organization(name, path, mode)? {
-                return Ok(*b"39");
-            }
-            let status = self.opened.open(path, mode);
-            return match &mut self.opened {
-                Opened::Keyed(f) => f.take_open_refusal().map_or(Ok(status), Err),
-                _ => Ok(status),
-            };
+            return self.open_of_other_dialect(name, path, mode, is_keyed);
         };
         if let Opened::Keyed(f) = &mut self.opened {
             f.with_one_store(one_path.is_told);
@@ -873,6 +924,9 @@ impl<S> Connection<S> {
                 Opened::Keyed(f) => Some(f.records()),
                 _ => None,
             };
+            if let Some(lease) = &lease {
+                lease.stays_alone();
+            }
             let held = one_path.hold(name, path, mode, locking, records, layout, lease);
             match &mut self.opened {
                 Opened::Sequential(f) => f.hold(held),

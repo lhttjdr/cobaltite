@@ -957,7 +957,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 运行时可调参数 `intra_process_record_locking`（HRRTRHRTCF0S）和 `strict_file_locking`（GUID-0DC41FD2）默认为 TRUE，即这里所述的行为；FALSE 被拒绝。
 - 同时打开同一个索引文件的各个文件在内存中共用一份记录，各有自己的位置（HRLHLHCPRO01U019）。以 `INPUT` 打开、但描述的键或记录长度不同的文件各有一份。如果其间有别的程序改动了磁盘上的文件，全部为 `INPUT` 时下一个 `OPEN` 会重新读取，否则被拒绝。
 - 在 COBOL 3.2、Object COBOL 4.1 和级别 10 及以前，这样的 `OPEN` 不受检查，也没有页面说明记录会怎样。这是点 `UFI024`，默认在 `OPEN` 处拒绝。`unguaranteed` 让两个文件都打开，各自独立。两个都是 `INPUT` 的文件在那里也允许。
-- 两个相对文件以 `I-O` 打开同一路径时，一个可以删除另一个已读取的记录。没有页面说明此后顺序存取的 `REWRITE` 或 `DELETE` 的状态：这是点 `UFI028`，默认在该语句处拒绝；`unguaranteed` 给出 23，不作任何改动。它适用于 GnuCOBOL 以外的所有方言；在 GnuCOBOL 中是 `UFI030`：默认拒绝，`measured` 给出 00，不作任何改动，与 `cobc` 3.2 相同（[evidence](../../evidence/README.md#change-of-a-deleted-record)）。
+- 两个相对文件，或 Micro Focus、IBM、ISO 1985 的两个索引文件，以 `I-O` 打开同一路径时，一个可以删除另一个已读取的记录。没有页面说明此后顺序存取的 `REWRITE` 或 `DELETE` 的状态：这是点 `UFI028`，默认在该语句处拒绝；`unguaranteed` 给出 23，不作任何改动。它适用于 GnuCOBOL 以外的所有方言；在 GnuCOBOL 中是 `UFI030`：默认拒绝，`measured` 给出 00，不作任何改动，与 `cobc` 3.2 相同（[evidence](../../evidence/README.md#change-of-a-deleted-record)）。
 
 搜索记录见 [evidence](../../evidence/README.md#mf-one-path-t0641)。
 
@@ -1094,7 +1094,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
   - 以 `INPUT` 打开的运行能读到另一个运行后来替换的内容，已经预读的记录也是如此；对相对文件和索引文件，也读到条目中的修改。任何运行都不会读到另一个运行正在写入的记录的一部分。
   - 与同一运行中另一个 `SELECT` 共用记录的文件也是如此，即使那个 `SELECT` 是不带子句的 `INPUT`，在它 `CLOSE` 之前不让任何运行写入（HRLHLHCPRO01U019、HRLHLHPDFA07）。
   - 以下情况拒绝第二个 `OPEN`：双方对记录的描述不同（相对文件和索引文件是键、记录长度、相对还是索引）；带 `USING` 的 `SORT`；没有记录锁的版本（那里 `REWRITE` 需要独占文件）；使用同一个 `EXTERNAL` 文件的程序锁定的内容不同。在另一个运行旁边以 `I-O` 打开、没有 `LOCK MODE` 只有 `SHARING` 的文件是 `UFI033`：默认拒绝，`unguaranteed` 不锁定任何记录。
-- 其他方言的程序不加锁，也不检查锁，与以前相同。每个方言的每个 `OPEN` 都查看一次 `<name>.cobaltite-records`：不能应用未写入数据的条目时，程序以消息 `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` 拒绝。
+- GnuCOBOL、IBM 和 ISO 1985 的相对文件和索引文件使用同一个锁，与子句无关：一个运行写，或几个运行读。失败的 `OPEN` 的状态为 61 或 93，ISO 1985 的运行停止：见[指南](../../using/other-results.md#另一个运行打开着的相对文件或索引文件)。因此 Micro Focus 的运行与其他方言的运行互相隔开，各得自己的状态。这些方言的顺序文件不加锁，也不检查锁：尚未实现，cobc 3.2 对它们也给出 61。每个方言的每个 `OPEN` 都查看一次 `<name>.cobaltite-records`：不能应用未写入数据的条目时，程序以消息 `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` 拒绝。
 
 实现方式：
 

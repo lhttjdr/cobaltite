@@ -23,6 +23,7 @@ use std::process::{Command, Output, Stdio};
 
 mod native;
 mod not_yet;
+mod only;
 mod parallel;
 mod selection;
 
@@ -698,7 +699,7 @@ fn read_into_of_one_description_as_the_guide_tells() {
         assert!(pages.iter().all(|p| blocks(p, kind) == blocks(&pages[0], kind)), "{kind}");
     }
     let programs = blocks(&pages[0], "cobol");
-    let program = |id: &str| programs.iter().find(|p| p.contains(&format!("program-id. {id}."))).unwrap().clone();
+    let program = |id: &str| only::only(programs.iter().filter(|p| p.contains(&format!("program-id. {id}."))), id).clone();
     let (amounts, longer, lengths) = (program("amounts"), program("longer"), program("lengths"));
     let texts = blocks(&pages[0], "text");
     let [short, decimals, alphabetic] = &texts[..] else { panic!("{texts:?}") };
@@ -1911,7 +1912,7 @@ fn rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13() {
 fn justified_items_as_the_guide_tells_hrlhlhpdfa02_hrlhlhpdfb04_hrcdrhcdir3u() {
     let (pages, _) = guide("read-into.md", "cobol");
     let program = |id: &str| {
-        let of = |p: &String| p.split("```cobol\n").find(|b| b.contains(&format!("program-id. {id}."))).unwrap().split("```").next().unwrap().to_string();
+        let of = |p: &String| only::only(p.split("```cobol\n").filter(|b| b.contains(&format!("program-id. {id}."))), id).split("```").next().unwrap().to_string();
         let source = of(&pages[0]);
         assert!(pages.iter().all(|p| of(p) == source), "{id}");
         source
@@ -1976,7 +1977,7 @@ fn justified_items_as_the_guide_tells_hrlhlhpdfa02_hrlhlhpdfb04_hrcdrhcdir3u() {
 fn return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01() {
     let (pages, _) = guide("read-into.md", "cobol");
     let program = |id: &str| {
-        let of = |p: &String| p.split("```cobol\n").find(|b| b.contains(&format!("program-id. {id}."))).unwrap().split("```").next().unwrap().to_string();
+        let of = |p: &String| only::only(p.split("```cobol\n").filter(|b| b.contains(&format!("program-id. {id}."))), id).split("```").next().unwrap().to_string();
         let source = of(&pages[0]);
         assert!(pages.iter().all(|p| of(p) == source), "{id}");
         source
@@ -2126,7 +2127,7 @@ fn from_as_the_guide_tells_hrlhlhpdfc0e_hrcdrhcdir8u_guid_04c1cff2() {
 #[test]
 fn read_into_of_gnucobol_as_the_guide_tells() {
     let (pages, _) = guide("read-into.md", "cobol");
-    let source = pages[0].split("```cobol\n").find(|b| b.contains("program-id. price.")).unwrap().split("```").next().unwrap();
+    let source = only::only(pages[0].split("```cobol\n").filter(|b| b.contains("program-id. price.")), "program-id. price.").split("```").next().unwrap();
     assert!(pages.iter().all(|p| p.contains(source) && p.contains("`into: 123.00`") && p.contains("`move:  12.30`")));
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("read-into-gc-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
@@ -2291,7 +2292,9 @@ goback.
 fn record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209() {
     let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/files.md"))).unwrap().replace("\r\n", "\n"));
     let block = |kind: &str, what: &str| {
-        let block = pages[0].split(&format!("```{kind}\n")).skip(1).map(|p| p.split("```").next().unwrap()).find(|p| p.contains(what)).unwrap().to_string();
+        let fence = format!("```{kind}\n");
+        let block = pages[0].split(&fence).skip(1).map(|p| p.split("```").next().unwrap()).filter(|p| p.contains(what));
+        let block = only::only(block, what).to_string();
         assert!(pages.iter().all(|p| p.contains(&block)), "{what}");
         block
     };
@@ -2376,8 +2379,8 @@ fn the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e() {
     let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/other-results.md"))).unwrap().replace("\r\n", "\n"));
     let of = |page: &str, name: &str| {
         let block = |b: &str| b.split_once("```").unwrap().0.to_string();
-        let mut blocks = page.split("```cobol\n").skip(1);
-        let found = blocks.find(|b| b.contains(&format!("PROGRAM-ID. {name}."))).unwrap();
+        let blocks = page.split("```cobol\n").skip(1);
+        let found = only::only(blocks.filter(|b| b.contains(&format!("PROGRAM-ID. {name}."))), name);
         (block(found), block(found.split_once("```text\n").unwrap().1))
     };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("short-record-guide-{}", std::process::id()));

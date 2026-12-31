@@ -458,8 +458,8 @@ fn two_descriptions_of_one_file() {
 }
 
 /// A file whose name is only spaces: cobc 3.2 gives 31 to OPEN for every organization, OPTIONAL
-/// or not, then 47 to READ and 42 to CLOSE. A record longer than the area of another description
-/// of a relative file gives the part which fits, with 00.
+/// or not, then 47 to READ and 42 to CLOSE. A relative file which the run has open is not opened by a description with another record length: the run ends (FBR-193; cobc 3.2
+/// reads and writes parts of records then, which is not done here).
 #[test]
 fn files_without_names_and_longer_records() {
     let file = temporary("long").display().to_string();
@@ -481,7 +481,9 @@ fn files_without_names_and_longer_records() {
     );
     let shown = outcome(&text, Dialect::GnuCobol, b"");
     std::fs::remove_file(&file).unwrap();
-    assert_eq!(shown, "31\n47\n42\n31\n31\n31\n31\n31\n00\n00\n00\n00\n00 ABCD\n");
+    let ends = "31\n47\n42\n31\n31\n31\n31\n31\n00\n00\n00\nnot supported: OPEN INPUT of the file D (";
+    assert!(shown.starts_with(ends), "{shown}");
+    assert!(shown.contains(") with a longest record of 4 characters, while the run has it open by the file E with a longest record of 8 characters: cobc 3.2 opens it too"), "{shown}");
 }
 
 /// A directory opened for input, and an OPTIONAL file opened I-O in a directory which is not

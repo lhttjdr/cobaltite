@@ -2009,6 +2009,35 @@ The manuals settle it for every version: without `SHARING`, `LOCK MODE` and the 
 - What a second run gets with `AUTOLOCK`, `FILESHARE` or `MS` is settled too (record locks, status 9/068), but not done between two runs.
 - Not told by any page, as it is of Cobaltite: the names of the files with the locks, and what happens where no lock can be made.
 
+<a id="other-dialects-two-runs"></a>
+
+## Other dialects: a relative or indexed file which another run, or another SELECT, has open (2026-12-30)
+
+**GnuCOBOL**, measured with cobc 3.2.0 on Linux, indexed file handler BDB. No other handler was measured.
+
+- Two runs, relative file, the 16 pairs of INPUT, I-O, OUTPUT and EXTEND: 00 for INPUT beside INPUT, 61 for the other 15. `LOCK MODE IS MANUAL`, `AUTOMATIC`, `EXCLUSIVE`, `WITH LOCK ON MULTIPLE RECORDS` and `SHARING WITH ALL OTHER`, in the `SELECT` and the `OPEN`, change nothing; `OPEN INPUT WITH LOCK` beside INPUT is 00. By a hard link the file is found too. Sequential and line sequential files: the same 16.
+- Two runs, indexed file: 00 for all 16. Of two runs which each replace another record one change is lost.
+- After the 61: without `FILE STATUS` the run ends with `file sharing conflict (status = 61)` and exit code 1; `EXCEPTION-STATUS` is `EC-I-O-FILE-SHARING`, `EXCEPTION-FILE` `61F`. `SORT` with `USING` or `GIVING` of such a file sets `SORT-RETURN` to 16, writes nothing into the file of `GIVING`, and leaves the file status as it was.
+- A file which may only be read and which another run has open: 61 for INPUT, 37 for I-O.
+- One run with two `SELECT`s of one file: both 00. A relative file has the changes of both. Of an indexed one the change of the file closed first is lost, and the other `SELECT` reads the old record until that `CLOSE`. The first `CLOSE` gives back the lock of the run.
+- One run which reads a file by one `SELECT` and writes it anew by the other, `OPEN OUTPUT`: an indexed file has all records afterwards, a relative one is empty for the reader.
+- Two `SELECT`s of an indexed file with the same alternate keys in another order: `READ` by an alternate key of the second gives 23.
+- One run with two `SELECT`s whose records have other lengths, 8 and 12 characters: both have 00, in every order.
+  - Relative: each reads and writes at the places of its own length. In a file with 3 records of 8, the longer one gets record 1, parts of records 2 and 3 for record 2, and 30 for record 3; its `REWRITE` of record 2 writes over the end of record 2 and the length of record 3 of the other one. `OPEN OUTPUT` of the longer one beside `INPUT` of the shorter one: 00, and all of its records are in the file.
+  - Indexed: each reads whole records, whether they have one length or several. The `CLOSE` which comes last wins. A file which got a longer record gives the shorter `SELECT` 39 at `OPEN`, or 43 at `READ`.
+
+**IBM.**
+
+- z/OS 2.1 DFSMS Using Data Sets, SC23-6855-02: pp. 199-200, cross-region SHAREOPTIONS 1 to 4 and DISP; p. 194, one control block structure for several ACBs on one DD statement ("the default") or with `MACRF=DSN`; else a task is treated like another address space. The same page: "During load mode processing, you cannot share data sets"; for create and reset the program has the data set alone.
+- Enterprise COBOL Programming Guide 6.5, p. 207: mismatches of the organization, the prime record key, the alternate record keys, the maximum record size and the record type give 39; Language Reference 6.5, pp. 154 and 310. DUPLICATES and the order of the keys are not named.
+- Enterprise COBOL Language Reference 4.2, 5.2 and 6.1 to 6.5, table of the file status: 93, "For all files, except QSAM: Resource unavailable" (6.5: p. 312).
+- Enterprise COBOL Programming Guide 4.2, 6.2, 6.4 and 6.5 (p. 9), and COBOL for OS/390 & VM 2.2: two files should not use the same ddname; "otherwise, results could be unpredictable".
+- Not found in these books: which `MACRF` the COBOL run time uses, and what two ddnames for one data set give in one run.
+
+**X3.23-1985.** 9x is for a condition of the implementor (VII-5, VIII-5, IX-6). There is no word on another run unit or on two file connectors for one file (searched: file connector, shared, run unit, same file). `REWRITE` replaces a record in the mass storage file (IX-33). The fixed file attributes, set when the file is created, are listed on XVII-75 and XVII-76: for an indexed file also the prime record key, the alternate record keys and the collating sequence; IX-11 has the number of the alternate keys. Status 39 is on VIII-4 and IX-5. The fixed file attributes include the minimum and maximum record size and the record type, for every organization (XVII-75).
+
+Examples: the JCL of the two methods on p. 194 of SC23-6855-02. The Programming Guides have none with two files for one data set.
+
 <a id="mf-record-locks"></a>
 
 ## Micro Focus: shared files and record locks (2026-12-26)
