@@ -2839,3 +2839,24 @@ Result: no page of Enterprise COBOL tells it. The standard which it supports doe
 - On the web, read without a result: `SORT` of Enterprise COBOL 6.3, `SORT` and `MERGE` of COBOL for AIX 5.1, the pages on sorting of COBOL for Linux 1.1 and 1.2 and of Enterprise COBOL 6.3 and 6.4 (ibm.com/docs, English, Japanese and Chinese).
 - Searched in English, Japanese and Chinese: Yahoo! JAPAN answered; Google, Bing and DuckDuckGo gave no list of results. Two pages of ibmmainframes.com (about52711, about38465) did not open.
 - Examples: none shows a short record in a sort file of one length.
+
+<a id="place-of-debugging-lines"></a>
+
+## Where a debugging line can stand, for each dialect
+
+Only RM/COBOL tells what a line with `D` before the clause `WITH DEBUGGING MODE` is: a comment. The others allow such lines only behind it, or tell no place.
+
+| Dialect | Read | What it says |
+| --- | --- | --- |
+| RM/COBOL | Language Reference 12, pp. 31, 32, 61; User's Guide 12 and 12.20, D Compile Command Option | "allows debugging lines anywhere; debugging lines before the OBJECT-COMPUTER paragraph will be compiled only if the D Compile Command Option or its configuration equivalent is specified" |
+| RM/COBOL, earlier | Language Reference 7.5 (PDF page 42), 8.0 (PDF page 43), 9 (PDF page 36) | only after OBJECT-COMPUTER, or after where it would be; the sentence of 12 is not there |
+| Micro Focus | every page of `reference/micro-focus` with "debugging line" or its Japanese words, 1996 to 12.0; HRLHLHDEBU01S004 (ED 2.1 en) | only after OBJECT-COMPUTER; no other sentence on the place |
+| IBM | Language References of Enterprise COBOL 3.1 to 6.5, OS/390 & VM 2.2, VSE/ESA 1.1, OS/VS 2.4, Linux on x86 1.2, COBOL/400 V3R0M5, ILE COBOL 6.1, 7.3 and 7.5 | after OBJECT-COMPUTER |
+| ISO | X3.23-1985, VI-141; FCD 1989:2001, 6.2.7 and 6.3.4 | after OBJECT-COMPUTER; after SOURCE-COMPUTER |
+| Fujitsu | B1WD-3442-06 (PDF pages 60 to 62), B1WD-1361-06 (PDF pages 61, 62) | from OBJECT-COMPUTER on |
+| ACUCOBOL-GT | Reference Manual 8.1.3 (PDF pages 24, 26, 34, 41, 57), 9.2.5, extend 10.0 to 10.2 | nothing on the place |
+| HP NonStop | HPE COBOL for TNS/E and TNS/X, PDF pages 39, 40, 102 | nothing on the place |
+| GnuCOBOL | GnuCOBOL manual, PDF pages 14, 43, 47; OpenCOBOL Programmer's Guide, PDF pages 31, 164 | nothing on the place; measured with cobc 3.2: a comment before the clause, text from it on, before OBJECT-COMPUTER too |
+| Hitachi | 3021-3-602-50, PDF pages 751, 768, 784, 885; 3020-3-d45-q0, PDF page 428 | nothing on the place; the option decides |
+
+The web was not searched, as the page of RM/COBOL answers the question and the other dialects either have a rule or are not executed.
