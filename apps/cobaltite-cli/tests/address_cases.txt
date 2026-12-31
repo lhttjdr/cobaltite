@@ -7098,3 +7098,71 @@ end program S.
 
 --- told
 not supported: the address of D, as the parameter B has the same storage by REDEFINES and STICKY-LINKAGE keeps the link of D apart from that of B: no page tells where each of them is then
+=== calls-1931-accepted STICKY-LINKAGE"1": the same with a second CALL, where UCA078 is accepted: both have the argument (HRCDRHCDIR6S HRLHLHPDF40K)
+--- status 0 dialect MF compiled yes java yes unspecified UCA078
+$SET STICKY-LINKAGE"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+01 n pic 9 value 0.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 d redefines a pic x(4).
+01 e redefines a pic x(4).
+01 c pic x(4).
+procedure division using b c.
+add 1 to n if n = 1 set address of d to address of c end-if display d b
+goback.
+end program S.
+--- out
+12341234
+abcdabcd
+=== calls-1931-accepted-two STICKY-LINKAGE"2": the same with a second CALL, where UCA078 is accepted: both have the argument (HRCDRHCDIR6S HRLHLHPDF40K)
+--- status 0 dialect MF compiled yes java yes unspecified UCA078
+$SET STICKY-LINKAGE"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+01 n pic 9 value 0.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 d redefines a pic x(4).
+01 e redefines a pic x(4).
+01 c pic x(4).
+procedure division using b c.
+add 1 to n if n = 1 set address of d to address of c end-if display d b
+goback.
+end program S.
+--- out
+12341234
+abcdabcd
