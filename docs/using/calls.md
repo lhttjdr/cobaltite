@@ -10,8 +10,11 @@ Related: [what is checked, with the evidence](../dialects/compatibility/executio
 
 | The message has | Why | What to do |
 | --- | --- | --- |
-| `the CALL of … does not fit its call prototype: …` (`UCA030`) | The `CALL` differs from the prototype | [Make them alike](#the-item-after-returning-is-of-another-class), or accept `UCA030` |
-| `CALL of …, which 2 call prototypes in this source describe, … not all of them in the same way` (`UCA032`) | The source has several prototypes of the name, and they differ | [Keep one](#several-prototypes-which-differ), or accept `UCA032` |
+| `the CALL of … does not fit its call prototype: …`, or `… its program prototype: …` (`UCA030`) | The `CALL` differs from the prototype | [Make them alike](#the-item-after-returning-is-of-another-class), or accept `UCA030`; [beside `IS PROTOTYPE`](#a-call-beside-a-program-prototype) |
+| `… for the parameter … of its prototype`, or `… of its program prototype, which is neither numeric, alphanumeric, a pointer nor an index data item, and is described otherwise` (`UCA034`) | The rules do not name the class of the parameter, as alphabetic or national | Describe the argument as the parameter, or accept `UCA034` |
+| `CALL of …, which takes … from its program prototype (IS PROTOTYPE)` (`UCA037`) | The prototype says something about the `CALL` which the `CALL` does not say | [Write it in the CALL, or write `IS EXTERNAL`](#a-call-beside-a-program-prototype) |
+| `CALL of …, whose program prototype (IS PROTOTYPE) has DELIMITED`, `… has ANY` or `… has REPEATED` (`UCA037`) | Only a call prototype can have these words | [Take the word out](#a-call-beside-a-program-prototype), for `ANY` and `REPEATED` only if the `CALL` then fits; else write `IS EXTERNAL` |
+| `CALL of …, which 2 call prototypes in this source describe, … not all of them in the same way`, or `… which 2 program prototypes …` (`UCA032`) | The source has several prototypes of the name, and they differ | [Keep one](#several-prototypes-which-differ), or accept `UCA032` |
 | `… is a program of this source and has a program prototype in it, which describes it otherwise`, or `… has a call prototype in it, …` (`UCA031`) | The program itself differs from its prototype | [Correct the older of the two](#a-program-which-differs-from-its-prototype), or accept `UCA031` |
 | `… after RETURNING in the PROCEDURE DIVISION header, which is not a number …` | The call convention is 1024, and the source has no prototype which says so | [Add the prototype](#returning-of-text-with-the-call-convention-1024) |
 | `… cannot be passed for the parameter … in a CALL of … by its header` | `CALL ... AS` or `CALL ... AS NESTED` does not conform to the program | [Correct the CALL](#call-as-which-does-not-conform) |
@@ -134,6 +137,83 @@ SHOWNUM is a program of this source and has a program prototype in it, which des
 
 - **Remedy:** give both the same description, here `01 N PIC 9(4).` in the program.
 - **With `UCA031` accepted:** the program is not compared with the prototype, and each `CALL` follows the prototype. The example then shows `0007`.
+
+## A CALL beside a program prototype
+
+**`CALL "P1"` is checked against `PROGRAM-ID. P1 IS PROTOTYPE.` in the same source as it is against `P1 IS EXTERNAL`, but takes nothing from it.** The compiler of Visual COBOL checks it too (article 27962 of the Rocket community). Here the `CALL` has one argument too many:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P1 IS PROTOTYPE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 X PIC X(10).
+       01 N BINARY-LONG.
+       PROCEDURE DIVISION USING X RETURNING N.
+       END PROGRAM P1.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X10 PIC X(10) VALUE "abcdefghij".
+       01 RESULTS BINARY-LONG VALUE 0.
+       PROCEDURE DIVISION.
+           CALL "P1" USING X10 RESULTS RETURNING RESULTS
+           DISPLAY RESULTS
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P1.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 X PIC X(10).
+       01 N BINARY-LONG.
+       PROCEDURE DIVISION USING X RETURNING N.
+           DISPLAY X
+           MOVE 7 TO N
+           GOBACK.
+       END PROGRAM P1.
+```
+
+```
+the CALL of P1 does not fit its program prototype: it has 2 arguments, but its prototype has 1 (COBCH1058, HRLHLHDPF602) (UCA030 …)
+```
+
+- **Remedy:** make the `CALL` fit, here `CALL "P1" USING X10 RETURNING RESULTS`. The example then shows `abcdefghij` and `+0000000007`.
+- **With `UCA030` accepted** (`--unspecified UCA030=unguaranteed`): the `CALL` is executed as it is written, as without the check.
+
+### Which programs stop, and which run
+
+Affected is a source which has `IS PROTOTYPE` and a `CALL` with a literal of that name. A `CALL` which fits runs, also where the program is in another file.
+
+**Whatever does not fit is refused before anything runs, whether the `CALL` is ever reached or not.** Before, such a program ran to its end if it did not come to the `CALL`, or if the difference did not matter there. The kinds in the table are examples. The exception is `PROTOTYPE"WARNING"` or `PROTOTYPE"INFO"`: with them a `CALL` which does not fit runs, and [`check` and `lint` tell it](#what-check-and-lint-tell-and-run-does-not). What the `CALL` would take from the prototype (`UCA037`) and `UCA034` are refused with them too.
+
+| The CALL beside `IS PROTOTYPE` | Before | Now | What to do |
+| --- | --- | --- | --- |
+| It fits, and the program is in another file | refused, `UCA037` | runs | nothing |
+| It does not fit, as with too many or too few arguments; `RETURNING` on one side only; another phrase, as `BY CONTENT` for a parameter `BY VALUE`; an item which is too short; a number or a pointer for text, text for a number, or a number with another picture | with the program in the same source it ran, or ended at the `CALL` if it was reached | `UCA030` | make the `CALL` fit, or accept `UCA030`: it then does what it did |
+| An argument which is described otherwise than a parameter of another class, as `PIC X(4)` for `PIC A(4)` | the same | `UCA034` | describe both alike, or accept `UCA034`: it then does what it did |
+| The prototype has a parameter `BY VALUE`, the call convention 1024 or a number of another size, and the `CALL` does not say so | refused; with the program in the same source it ran, or ended at the `CALL` if it was reached | `UCA037` | write it in the `CALL`: `BY VALUE NUM`, `SIZE 2`, the name of the call convention. A convention other than 0 and 1024 is not supported: take its name out of the header of the prototype. Describe an item as the prototype has it. Or write `IS EXTERNAL` |
+| The header of the prototype has `DELIMITED` | with the program in the same source it ran, as without the word | `UCA037` | take the word out of the prototype, and the `CALL` does what it did. `IS EXTERNAL`, or `UCA037` accepted, puts x"00" behind the copy of the argument |
+| It has `ANY` | the same | `UCA037` | name the parameter as the program describes it. For an argument of another class that is `UCA030`: write `IS EXTERNAL` |
+| It has `REPEATED` | the same | `UCA037` | take the word out of the prototype. For a `CALL` with more or fewer arguments that is `UCA030`: write `IS EXTERNAL`, with which as many arguments fit as `REPEATED` allows |
+| `P9 AS "P1" IS PROTOTYPE` and `CALL "P9"` | refused, `UCA037` | a `CALL` without a prototype, as the name is `P1` | nothing |
+
+- `IS EXTERNAL` has no `AS`: a prototype `P9 AS "P1" IS PROTOTYPE` becomes `P1 IS EXTERNAL`.
+- **Several program prototypes of one name** which differ are `UCA032` only if the `CALL` fits one and not another. [Keep one](#several-prototypes-which-differ).
+- **`IS EXTERNAL` and `IS PROTOTYPE` of one name:** `IS EXTERNAL` decides (HRLHLHPDFX02).
+
+### What check and lint tell and run does not
+
+These run, as the `CALL` is the same with and without the prototype. `check` tells them as a remark and `lint` as a warning, `CAL002`:
+
+- `… it is not known before the run whether it is at least as long as the parameter …`: a part such as `X10(1:NUM)`.
+- `the numeric literal … is an argument of CALL of … for the numeric parameter …`: a number `BY REFERENCE`.
+- `… as its program prototype has OPTIONAL …, which is not followed yet`.
+- `… does not fit its program prototype: …` with `PROTOTYPE"WARNING"` or `PROTOTYPE"INFO"`.
+- `the CALL of … fits its call prototype, which counts (HRLHLHPDFX02), but not its program prototype: …`.
 
 ## RETURNING of text with the call convention 1024
 

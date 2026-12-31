@@ -122,7 +122,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - 被省略的形参传给 `DELIMITED` 形参时，仍作为省略的参数传递（HRLHLHPDF60L，一般规则 1c），不产生副本。
 - 数据流和对 `CALL` 的检查也使用原型的短语。
 
-运行之前检查的内容：约定、短语、实参个数、实参的描述、`DELIMITED`，以及 `RETURNING` 是否双方都有或都没有。
+运行之前按调用原型和程序原型检查的内容：约定、短语、实参个数、实参的描述、`DELIMITED`，以及 `RETURNING` 是否双方都有或都没有。
 
 - 不符合原型的 `CALL` 是未规定点 `UCA030`，默认拒绝，并给出编译器消息的编号（如果有：`COBCH1056` 至 `COBCH1061`、`COBCH1964`）。编译器给出级别 E 的错误，但仍然生成代码（HHCLCHCALL12），没有页面说明这些代码做什么。
 - `RETURNING` 的组项与具有相同数据项、相同顺序的组项相符，名称不计。
@@ -139,13 +139,23 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 | --- | --- |
 | `RELAXED`，默认值 | 如上所述 |
 | `NORMAL` | `BY VALUE` 或 `RETURNING` 之后的二进制数据项，如果大小或用法与原型不同，就不符合原型 |
-| `STRICT` | 与 `NORMAL` 相同，并且 `CALL` 不从原型取得任何内容：短语和字面量的大小按没有原型时的规则，没有写明调用约定的 `CALL` 不符合原型。对应 `DELIMITED` 形参的实参被拒绝，因为页面没有说明是否制作副本 |
-| `REQUIRED` | 带字面量的 `CALL` 在源程序中没有调用原型时也是错误（COBCH1956），即未规定点 `UCA030`；在 `INFO` 或 `WARNING` 下不是错误。默认值是 `OPTIONAL` |
-| `SEVERE` | 不符合原型的 `CALL` 在 `--unspecified` 的每个级别都被拒绝，因为不生成程序。在 `INFO`、`WARNING` 和默认的 `ERROR` 下是 `UCA030`。`UCA034` 和 `UCA035` 在任何严重程度下都按各自的级别处理，因为没有页面说明它们是不是错误 |
+| `STRICT` | 与 `NORMAL` 相同，并且 `CALL` 不从原型取得任何内容：短语和字面量的大小按没有原型时的规则，没有写明调用约定的 `CALL` 不符合调用原型。对应 `DELIMITED` 形参的实参被拒绝，因为页面没有说明是否制作副本 |
+| `REQUIRED` | 带字面量的 `CALL` 在源程序中没有调用原型和程序原型时也是错误（COBCH1956），即未规定点 `UCA030`；在 `INFO` 或 `WARNING` 下不是错误。默认值是 `OPTIONAL` |
+| `SEVERE` | 不符合原型的 `CALL` 在 `--unspecified` 的每个级别都被拒绝，因为不生成程序。在 `INFO`、`WARNING` 和默认的 `ERROR` 下是 `UCA030`；不符合程序原型的 `CALL` 在 `INFO` 和 `WARNING` 下可以运行，由 `check` 报告（CAL002）。`UCA034` 和 `UCA035` 在任何严重程度下都按各自的级别处理，因为没有页面说明它们是不是错误 |
 
 `REQUIRED`、`OPTIONAL` 和严重级别从 Visual COBOL 和 Enterprise Developer 6.0（级别 21）起接受，因为更早的页面只有检查级别。
 
-程序原型（`PROGRAM-ID. X IS PROTOTYPE.`，HRLHLHPDFX02）由 `CALL 名称 AS X`、`CALL X` 使用；对被包含的程序或公共程序则用 `CALL "名称" AS NESTED`（HRLHLHPDF804）。从级别 12 起可用：
+**带字面量的 `CALL` 也按同名的程序原型（`PROGRAM-ID. X IS PROTOTYPE.`，HRLHLHPDFX02）检查。** 编译器就是这样做的（Rocket 社区文章 27962，Visual COBOL，附源程序和消息）。每条消息的处理方法见[调用指南](../../using/calls.md#a-call-beside-a-program-prototype)。
+
+- 名称是 `PROGRAM-ID` 中 `AS` 之后的字面量，没有时是它自己的名称（HRLHLHPDFX02）。用数据项的 `CALL` 不检查（HRLHLHPDF804），到达被包含程序的 `CALL` 也不检查。
+- 执行不到的 `CALL` 也在运行任何内容之前检查。
+- 起作用的是 `LINKAGE SECTION` 和过程部头，而不是 `ENTRY`（HRLHLHPDF101）。没有 `PROCEDURE DIVISION` 时不作比较。
+- 同名的调用原型优先（HRLHLHPDFX02，格式 3）；此时与程序原型不符之处由 `check` 和 `lint` 报告。
+- `CALL` 不从程序原型取得任何内容：页面只对调用原型这样说明（HRLHLHDPF602）。有了原型就会成为另一种 `CALL` 的情况是 `UCA037`；过程部头含有 `DELIMITED`、`ANY` 或 `REPEATED` 时也是。
+- 运行之前无法比较的内容，例如 `X10(1:N)`、`BY REFERENCE` 的数字字面量或过程部头中的 `OPTIONAL`，可以运行，由 `check` 和 `lint` 报告（CAL002）。
+- 级别低于 12 的手册没有 `IS PROTOTYPE`，但在这些级别下仍以同样方式读取和检查；只有 `--strict` 会拒绝。
+
+程序原型还由 `CALL 名称 AS X`、`CALL X` 使用；对被包含的程序或公共程序则用 `CALL "名称" AS NESTED`（HRLHLHPDF804）。从级别 12 起可用：
 
 - `X` 写在 `REPOSITORY` 段的程序说明符（`PROGRAM X`）中。它代表程序本身或外层程序、源程序中的程序原型，或源程序中位于本程序之前的程序（HRLHLHPDF206）。`CALL X` 调用原型的 `PROGRAM-ID` 中 `AS` 之后的字面量所指的程序，没有该字面量时调用 `X`。
 - 调用约定是首部的约定。

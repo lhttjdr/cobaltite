@@ -10,8 +10,11 @@
 
 | メッセージの文 | 理由 | すること |
 | --- | --- | --- |
-| `the CALL of … does not fit its call prototype: …`（`UCA030`） | `CALL` がプロトタイプと違う | [同じにする](#the-item-after-returning-is-of-another-class)か、`UCA030` を受け入れる |
-| `CALL of …, which 2 call prototypes in this source describe, … not all of them in the same way`（`UCA032`） | その名前のプロトタイプがソースにいくつかあり、互いに違う | [1 つだけ残す](#several-prototypes-which-differ)か、`UCA032` を受け入れる |
+| `the CALL of … does not fit its call prototype: …`、または `… its program prototype: …`（`UCA030`） | `CALL` がプロトタイプと違う | [同じにする](#the-item-after-returning-is-of-another-class)か、`UCA030` を受け入れる。[`IS PROTOTYPE` のそばの場合](#a-call-beside-a-program-prototype) |
+| `… for the parameter … of its prototype`、または `… of its program prototype, which is neither numeric, alphanumeric, a pointer nor an index data item, and is described otherwise`（`UCA034`） | 規則がパラメータの字類（英字や国別など）を挙げていない | 引数をパラメータと同じ記述にするか、`UCA034` を受け入れる |
+| `CALL of …, which takes … from its program prototype (IS PROTOTYPE)`（`UCA037`） | `CALL` に書かれていないことをプロトタイプが述べている | [CALL に書くか、`IS EXTERNAL` と書く](#a-call-beside-a-program-prototype) |
+| `CALL of …, whose program prototype (IS PROTOTYPE) has DELIMITED`、`… has ANY`、`… has REPEATED`（`UCA037`） | これらの語は呼び出しプロトタイプにしか書けない | [その語を取り除く](#a-call-beside-a-program-prototype)。`ANY` と `REPEATED` では、それで `CALL` が合うときだけ。合わなければ `IS EXTERNAL` と書く |
+| `CALL of …, which 2 call prototypes in this source describe, … not all of them in the same way`、または `… which 2 program prototypes …`（`UCA032`） | その名前のプロトタイプがソースにいくつかあり、互いに違う | [1 つだけ残す](#several-prototypes-which-differ)か、`UCA032` を受け入れる |
 | `… is a program of this source and has a program prototype in it, which describes it otherwise`、または `… has a call prototype in it, …`（`UCA031`） | プログラム自身がプロトタイプと違う | [古いほうを直す](#a-program-which-differs-from-its-prototype)か、`UCA031` を受け入れる |
 | `… after RETURNING in the PROCEDURE DIVISION header, which is not a number …` | 呼び出し規則が 1024 で、それを示すプロトタイプがソースにない | [プロトタイプを加える](#returning-of-text-with-the-call-convention-1024) |
 | `… cannot be passed for the parameter … in a CALL of … by its header` | `CALL ... AS` または `CALL ... AS NESTED` がプログラムに適合しない | [CALL を直す](#call-as-which-does-not-conform) |
@@ -137,6 +140,84 @@ SHOWNUM is a program of this source and has a program prototype in it, which des
 
 - **直し方：** 両方を同じ記述にします。ここではプログラムを `01 N PIC 9(4).` にします。
 - **`UCA031` を受け入れると：** プログラムをプロトタイプと比べず、どの `CALL` もプロトタイプに従います。この例は `0007` を表示します。
+
+<a id="a-call-beside-a-program-prototype"></a>
+## プログラム プロトタイプのそばの CALL
+
+**同じソースに `PROGRAM-ID. P1 IS PROTOTYPE.` があると、`CALL "P1"` は `P1 IS EXTERNAL` に対するのと同じように検査されますが、そこからは何も取りません。** Visual COBOL のコンパイラも検査します（Rocket コミュニティの記事 27962）。この例の `CALL` は引数が 1 つ多すぎます。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P1 IS PROTOTYPE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 X PIC X(10).
+       01 N BINARY-LONG.
+       PROCEDURE DIVISION USING X RETURNING N.
+       END PROGRAM P1.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X10 PIC X(10) VALUE "abcdefghij".
+       01 RESULTS BINARY-LONG VALUE 0.
+       PROCEDURE DIVISION.
+           CALL "P1" USING X10 RESULTS RETURNING RESULTS
+           DISPLAY RESULTS
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P1.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 X PIC X(10).
+       01 N BINARY-LONG.
+       PROCEDURE DIVISION USING X RETURNING N.
+           DISPLAY X
+           MOVE 7 TO N
+           GOBACK.
+       END PROGRAM P1.
+```
+
+```
+the CALL of P1 does not fit its program prototype: it has 2 arguments, but its prototype has 1 (COBCH1058, HRLHLHDPF602) (UCA030 …)
+```
+
+- **直し方：** `CALL` をプロトタイプに合わせます。ここでは `CALL "P1" USING X10 RETURNING RESULTS` です。すると例は `abcdefghij` と `+0000000007` を表示します。
+- **`UCA030` を受け入れると**（`--unspecified UCA030=unguaranteed`）：`CALL` は書かれたとおりに、検査がないときと同じに実行されます。
+
+### 止まるプログラムと動くプログラム
+
+影響を受けるのは、`IS PROTOTYPE` と、その名前の定数の `CALL` があるソースです。合う `CALL` は、プログラムが別のファイルにあっても動きます。
+
+**合わない `CALL` は、そこに制御が来るかどうかに関係なく、何も実行する前にすべて拒否されます。** 以前は、その `CALL` に制御が来ないか、違いがそこで影響しなければ、プログラムは最後まで動きました。表に挙げた種類は例です。例外は `PROTOTYPE"WARNING"` と `PROTOTYPE"INFO"` です。このときは合わない `CALL` も動き、[`check` と `lint` が知らせます](#check-と-lint-が知らせrun-が知らせないもの)。`CALL` がプロトタイプから取ることになるもの（`UCA037`）と `UCA034` は、このときも拒否します。
+
+| `IS PROTOTYPE` のそばの CALL | 以前 | 今 | すること |
+| --- | --- | --- | --- |
+| 合っていて、プログラムは別のファイルにある | 拒否、`UCA037` | 動く | なし |
+| 合わない。たとえば引数が多すぎるか少なすぎる、`RETURNING` が片方にしかない、`BY VALUE` のパラメータに対する `BY CONTENT` のように句が違う、項目が短すぎる、文字に対する数字やポインタ、数字に対する文字や別の PICTURE の数字 | プログラムが同じソースにあれば動いたか、制御が来たときに `CALL` で終わった | `UCA030` | `CALL` を合わせるか、`UCA030` を受け入れる。受け入れると以前と同じに動く |
+| 別の字類のパラメータと記述の違う引数。たとえば `PIC A(4)` に対する `PIC X(4)` | 同じ | `UCA034` | 両方を同じ記述にするか、`UCA034` を受け入れる。受け入れると以前と同じに動く |
+| プロトタイプに `BY VALUE` のパラメータ、呼び出し規則 1024、または別の大きさの数字があり、`CALL` にはそれが書かれていない | 拒否された。プログラムが同じソースにあれば動いたか、制御が来たときに `CALL` で終わった | `UCA037` | `CALL` に書く：`BY VALUE NUM`、`SIZE 2`、呼び出し規則の名前。0 と 1024 以外の呼び出し規則には対応していないので、プロトタイプの見出しからその名前を取り除く。項目はプロトタイプと同じ記述にする。または `IS EXTERNAL` と書く |
+| プロトタイプの見出しに `DELIMITED` がある | プログラムが同じソースにあれば、その語がないときと同じに動いた | `UCA037` | プロトタイプからその語を取り除くと、`CALL` は以前と同じに動く。`IS EXTERNAL` と書くか `UCA037` を受け入れると、引数の複写の後に x"00" が付く |
+| `ANY` がある | 同じ | `UCA037` | プログラムの記述どおりにパラメータを書く。引数が別の字類なら、それでは `UCA030` になるので、`IS EXTERNAL` と書く |
+| `REPEATED` がある | 同じ | `UCA037` | プロトタイプからその語を取り除く。引数がそれより多いか少ない `CALL` は、それでは `UCA030` になるので、`IS EXTERNAL` と書く。そのとき `REPEATED` が許す数の引数が合う |
+| `P9 AS "P1" IS PROTOTYPE` と `CALL "P9"` | 拒否、`UCA037` | 名前は `P1` なので、プロトタイプのない `CALL` | なし |
+
+- `IS EXTERNAL` に `AS` はありません。プロトタイプ `P9 AS "P1" IS PROTOTYPE` は `P1 IS EXTERNAL` になります。
+- **1 つの名前のプログラム プロトタイプがいくつかあって** 互いに違うときは、`CALL` が 1 つに合って別のものに合わない場合だけ `UCA032` です。[1 つだけ残して](#several-prototypes-which-differ)ください。
+- **1 つの名前に `IS EXTERNAL` と `IS PROTOTYPE` があるとき：** `IS EXTERNAL` が決めます（HRLHLHPDFX02）。
+
+### check と lint が知らせ、run が知らせないもの
+
+これらは動きます。プロトタイプがあってもなくても同じ `CALL` だからです。`check` は注記、`lint` は警告として、コード `CAL002` で知らせます。
+
+- `… it is not known before the run whether it is at least as long as the parameter …`：`X10(1:NUM)` のような部分。
+- `the numeric literal … is an argument of CALL of … for the numeric parameter …`：`BY REFERENCE` の数字。
+- `… as its program prototype has OPTIONAL …, which is not followed yet`。
+- `… does not fit its program prototype: …`、`PROTOTYPE"WARNING"` か `PROTOTYPE"INFO"` のとき。
+- `the CALL of … fits its call prototype, which counts (HRLHLHPDFX02), but not its program prototype: …`。
 
 <a id="returning-of-text-with-the-call-convention-1024"></a>
 ## 呼び出し規則 1024 で文字を返す RETURNING

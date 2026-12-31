@@ -2340,11 +2340,12 @@ Each format has its own rule, or none. Read: every sentence with "evaluated", "o
 <a id="mf-prototypes"></a>
 ## Micro Focus: call prototypes and program prototypes
 
-Micro Focus has two kinds. A call prototype (`PROGRAM-ID. X IS EXTERNAL.`) checks and completes each `CALL` with a literal of its name or of its `ENTRY` names. A program prototype (`IS PROTOTYPE`, from level 12) is used only by `CALL ... AS` with the `REPOSITORY` paragraph.
+Micro Focus has two kinds. A call prototype (`PROGRAM-ID. X IS EXTERNAL.`) checks and completes each `CALL` with a literal of its name or of its `ENTRY` names. A program prototype (`IS PROTOTYPE`, from level 12) checks each `CALL` with a literal of its name, and is used by `CALL ... AS` with the `REPOSITORY` paragraph.
 
 - Syntax and place: HRLHLHPDFX02, HRLHLHPDF101 (diagrams `lhpdf111`, `lhpdf112`, `lhpdf119`, `lhpdfx20` of Server Express 4.0 SP1), HRLHLHCPRO01U905. The books of Net Express 3.0 and 3.1 and of Server Express 1.0, 2.0 and 2.2 SP1 have no `IS PROTOTYPE`.
 - A prototype is never executed: HRLHLHPDF601.
 - Rules of a `CALL`: HRLHLHDPF602 (format 2), HRLHLHPDF804, HRLHLHPDF902; examples HRLHLHEXAM02 and HHCLCHCALL12 to HHCLCHCALL15 and HHCLCHCALL17; the same in 2.1 (English), 2.3 Update 2, 11.0 and 12.0.
+- A `CALL` with a literal beside a program prototype: article 27962 of community.rocketsoftware.com, "Help using program prototypes" (2026-03-27; Visual COBOL, version not told; sources with `ISO2002` and messages shown). With `p1 as 'p1' is prototype`, `call "p1" using x10 returning results` "works fine"; `call "p1" using x10 results returning results` gives "Number of input parameters is greater than in prototype" and "Parameter results is not consistent with that defined in prototype: category/usage mismatch". No page makes `ISO2002` a condition of a prototype. The article has no `CALL` which leaves something to the prototype.
 - `PROTOTYPE`: HRCDRHCDIR7K. `REQUIRED`, `OPTIONAL` and the severity are only on the pages from 6.0 on. `STRICT` does not copy the attributes of the parameters from the prototype; whether the copy of `DELIMITED` is one of them is not told, so it is refused.
 - `CALL ... AS`: HRLHLHPDF804 (format 2), HRLHLHPDF206 (program-specifier), HRLHLHPDF620S001 to HRLHLHPDF620S008 (conformance), HRLHLHDPF602 (what a parameter gets). `BY VALUE` HRLHLHPDF620S005 has the rules of `COMPUTE` and `SET`, HRLHLHDPF602 a copy without conversion: an item of another description is refused. For `NESTED` HRLHLHDPF602 does not name the conversion, lhpdf602 of Server Express 4.0 SP2 does. The class of an object reference is a condition after `RETURNING` (HRLHLHDPF602, HRLHLHPDFC03) and for the arguments of `CALL ... AS` (HRLHLHPDF620S004), not for the arguments of a call prototype.
 - A mismatch is an error of level E (`*1059-E` in HHCLCHCALL12), after which code is still made (`emsynt` 2.1 of Server Express 4.0 SP2, HRERRHSERR02). No page says what that code does: `UCA030`.
@@ -2358,7 +2359,7 @@ No page settles these:
 - `UCA032`, `UCA033`: two prototypes of one name which describe it differently; a prototype after a program. No page and no title of a message forbids a second prototype of a name, so equal ones count as one.
 - `UCA034`, `UCA035`: parameters of a class the rules do not name, and a numeric literal for a numeric parameter `BY REFERENCE`.
 - `UCA036`: `DELIMITED` for spaces only.
-- `UCA037`: a literal of the name of a program prototype.
+- `UCA037`: whether a `CALL` with a literal takes from a program prototype what it does not say, as from a call prototype (HRLHLHDPF602, HRLHLHPDFX02, HRLHLHPDF804 and article 27962 do not tell); and what `DELIMITED`, `ANY` and `REPEATED` do in its header, which are of format 2, for a call prototype alone (HRLHLHDPF602).
 
 Searched without result:
 
