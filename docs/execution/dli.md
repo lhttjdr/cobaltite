@@ -127,9 +127,9 @@ Calls, commands and options which are not supported are refused by name. Transla
 
 - The position of each PCB in its database is kept as IMS describes it: after a Get right after the segment, after `DLET`
   where the deleted segment was, after `ISRT` after the new one, and after a status `GE` after the last segment which was
-  looked at. `GB` starts again at the beginning. Parentage is set by `GU` and `GN`, or by `P` and `SETPARENT`; a `GU` or
-  `GN` which finds nothing sets it only where the level with `P` or `SETPARENT` was found, and a rejected `GU` or `GN` ends
-  it, `P` in that call too. An `ISRT` of a segment
+  looked at. `GB` starts again at the beginning. Parentage is set by `GU` and `GN`, or by `P` and `SETPARENT`. A `GU` or
+  `GN` which finds nothing ends parentage, that of `P` too; but after `GE`, where the level with `P` or `SETPARENT` was found,
+  the segment of that level is the parent. A rejected `GU` or `GN` ends parentage, and sets none with `P`. An `ISRT` of a segment
   which is not under the parent ends the parentage of `GU` and `GN`, not that of `P` and `SETPARENT`. `CHKP`, `SYNC` and `ROLB` lose all positions.
 - A `GU` without a segment search argument for a higher level stays under the segment where the PCB is at that level, if
   there is one. A qualification of a unique key with `=` looks at only one segment under its parent.
