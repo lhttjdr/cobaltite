@@ -90,7 +90,7 @@ impl Load {
     }
 }
 
-/// An issue, delivery or sprint in work, with its tasks.
+/// An issue or delivery in work, with its tasks.
 struct Owner {
     id: String,
     kind: String,
@@ -157,12 +157,10 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
             Template::parse(text(&row, "text"))?,
         );
     }
-    let sql = "SELECT i.*, coalesce(t.template, i.kind) AS template, coalesce(t.template_version, d.template_version, s.template_version, 0) AS template_version,
-            t.joined_commit, d.stop_at, s.goal
-        FROM item i LEFT JOIN issue t ON t.item = i.id LEFT JOIN delivery d ON d.item = i.id LEFT JOIN sprint s ON s.item = i.id
+    let sql = "SELECT i.*, coalesce(t.template, i.kind) AS template, coalesce(t.template_version, d.template_version, 0) AS template_version,
+            t.joined_commit, d.stop_at
+        FROM item i LEFT JOIN issue t ON t.item = i.id LEFT JOIN delivery d ON d.item = i.id
         WHERE i.kind = 'issue' AND i.state IN ('doing', 'blocked', 'merge-queue') OR i.kind = 'delivery' AND i.state = 'open'
-            OR i.kind = 'sprint' AND i.state IN ('closed', 'cancelled')
-            AND EXISTS (SELECT 1 FROM item x WHERE x.parent = i.id AND x.state NOT IN ('done', 'skipped'))
         ORDER BY i.kind, length(i.id), i.id";
     let tasks = "SELECT i.*, s.key, s.submitted_by, (SELECT user FROM assignment WHERE task = i.id AND duty = 'author' AND until IS NULL) AS author,
             (SELECT user FROM assignment WHERE task = i.id AND duty = 'reviewer' AND until IS NULL) AS reviewer,
@@ -390,7 +388,7 @@ impl Reader {
                 lines.add(
                     "REPORT",
                     task,
-                    "report",
+                    "result",
                     user["since"].as_i64().unwrap_or(0),
                     format!("yours: pm start {task}, then the text and pm submit"),
                 );

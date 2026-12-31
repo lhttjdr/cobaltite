@@ -426,8 +426,25 @@ fn after_a_sprint_come_its_report_and_the_retrospective() {
     test.at("2027-01-02 09:00");
     test.done("pm", reached);
     assert_eq!(test.sprint("2027-01-01")["reached"], 1);
-    assert_eq!(test.states("2027-01-01"), "todo todo");
-    let (report, retro) = ("2027-01-01.1", "2027-01-01.2");
+    // An issue of its own, made at the end.
+    let closing =
+        "SELECT \"from\" FROM issue_link WHERE \"to\" = '2027-01-01' AND kind = 'relates'";
+    let id: String = {
+        let reader = test.store.reader().unwrap();
+        let connection = reader.connection();
+        connection.query_row(closing, [], |r| r.get(0)).unwrap()
+    };
+    let issue = test.item(&id, &[]);
+    assert_eq!(
+        (&issue["title"], &issue["template"], &issue["state"]),
+        (
+            &json!("Sprint 01-01 收尾"),
+            &json!("sprint"),
+            &json!("doing")
+        )
+    );
+    assert_eq!(test.states(&id), "todo todo");
+    let (report, retro) = (&*format!("{id}-1"), &*format!("{id}-2"));
     assert_eq!(test.refused("pm", dispatch(retro)).error, Code::TaskOrder);
     // The report is the PM's own, without a dispatch.
     test.later(1200);
@@ -442,7 +459,7 @@ fn after_a_sprint_come_its_report_and_the_retrospective() {
     test.done(
         "pm",
         Request::AppendSection {
-            item: "2027-01-01".into(),
+            item: id.clone(),
             name: "Report".into(),
             text: "reached".into(),
         },
@@ -450,7 +467,7 @@ fn after_a_sprint_come_its_report_and_the_retrospective() {
     test.done("pm", submit(report));
     assert!(
         test.lines().contains(&format!(
-            "NOBODY {retro}: in work, and its next task has no author; report passed 09:20"
+            "NOBODY {retro}: in work, and its next task has no author; result passed 09:20"
         )),
         "{:?}",
         test.lines()
@@ -460,15 +477,16 @@ fn after_a_sprint_come_its_report_and_the_retrospective() {
     test.done(
         "coach",
         Request::AppendSection {
-            item: "2027-01-01".into(),
+            item: id.clone(),
             name: "Retrospective".into(),
             text: "two waits".into(),
         },
     );
     test.done("coach", submit(retro));
-    assert_eq!(test.states("2027-01-01"), "done done");
+    assert_eq!(test.states(&id), "done done");
+    test.done("pm", state(&id, IssueState::Done, None));
     assert!(
-        !test.lines().iter().any(|l| l.contains("2027-01-01")),
+        !test.lines().iter().any(|l| l.contains(&id)),
         "{:?}",
         test.lines()
     );

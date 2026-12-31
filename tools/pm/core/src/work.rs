@@ -37,7 +37,7 @@ pub(crate) const OVER: [&str; 8] = [
     "cancelled",
 ];
 
-/// A task with the issue, delivery or sprint it belongs to, the other tasks and the template.
+/// A task with the issue or delivery it belongs to, the other tasks and the template.
 pub(crate) struct Place {
     pub issue: Fields,
     pub tasks: Vec<Fields>,
@@ -74,13 +74,13 @@ impl Place {
     pub fn of_owner(tx: &Tx<'_>, id: &str) -> Result<Place> {
         let mut issue = the_item(tx, id)?;
         let kind = text(&issue, "kind").to_owned();
-        if !matches!(kind.as_str(), "issue" | "delivery" | "sprint") {
+        if !matches!(kind.as_str(), "issue" | "delivery") {
             return Err(bad(format!("{id} is a {kind} and has no tasks.")));
         }
         issue.extend(tx.row(&kind, json!({ "item": id }))?.unwrap_or_default());
         let sql = "SELECT i.*, s.* FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1 ORDER BY i.position";
         let tasks = tx.query(sql, &[&id])?;
-        // The template of a delivery or sprint is called like it.
+        // The template of a delivery is called like it.
         let name = if kind == "issue" {
             text(&issue, "template")
         } else {
@@ -108,7 +108,7 @@ impl Place {
     fn in_work(&self) -> bool {
         matches!(
             (text(&self.issue, "kind"), text(&self.issue, "state")),
-            ("issue", "doing") | ("delivery", "open") | ("sprint", "closed" | "cancelled")
+            ("issue", "doing") | ("delivery", "open")
         )
     }
 
@@ -1311,7 +1311,7 @@ pub(crate) fn submit(
 }
 
 /// Checks that a verdict may be given on the task now, and by this user.
-fn may_judge(tx: &Tx<'_>, roles: &Roles, user: &Fields, place: &Place) -> Result<()> {
+pub(crate) fn may_judge(tx: &Tx<'_>, roles: &Roles, user: &Fields, place: &Place) -> Result<()> {
     let id = text(user, "id");
     if roles.scope(set_of(roles, user), Permission::Verdict) != Some(Scope::All) {
         let has = tx.query("SELECT 1 AS x FROM assignment WHERE user = ?1 AND task = ?2 AND duty = 'reviewer' AND until IS NULL", &[&id, &place.id()])?;
@@ -1781,7 +1781,11 @@ pub(crate) fn reopen(
 
 /// A task of an issue was opened again: the issue is in work, what was joined is not what comes now, and the delivery which
 /// holds the issue has to be tested again. Gives that delivery.
-fn back_to_work(tx: &mut Tx<'_>, roles: &Roles, place: &Place) -> Result<Option<String>> {
+pub(crate) fn back_to_work(
+    tx: &mut Tx<'_>,
+    roles: &Roles,
+    place: &Place,
+) -> Result<Option<String>> {
     if !place.is("issue") {
         return Ok(None);
     }

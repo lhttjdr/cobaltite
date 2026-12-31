@@ -50,6 +50,11 @@ pub(crate) fn apply(
                     "The files do not have all changes yet: they are written within a minute, but not over a file which somebody changed by hand (pm wake: FOREIGN).",
                 ));
             }
+            if *mode == Mode::Service && crate::ledger::mirrors(tx)? {
+                for task in crate::facts::done_by_the_word(tx)? {
+                    tx.set_item(&task, json!({ "state": "done" }))?;
+                }
+            }
             keep_version(tx, who, "setting", "mode", mode.name())
         }
         Request::Machine {
@@ -187,7 +192,10 @@ pub(crate) fn apply(
             delivery,
             commit,
             confirm,
-        } => delivery::push(tx, delivery, commit, confirm, &who.user),
+        } => {
+            change::may_push(tx, delivery)?;
+            delivery::push(tx, delivery, commit, confirm, &who.user)
+        }
         Request::GiveUpDelivery { delivery, why } => delivery::give_up(tx, roles, delivery, why),
         Request::AddDepend { item, on, kind } => work::add_depend(tx, &who.user, item, on, *kind),
         Request::RemoveDepend { item, on } => work::remove_depend(tx, item, on),
@@ -343,7 +351,7 @@ pub(crate) fn add_tasks(tx: &mut Tx<'_>, of: &str, template: &Template, small: b
     Ok(())
 }
 
-fn new_issue(tx: &mut Tx<'_>, issue: &NewIssue) -> Result<Done> {
+pub(crate) fn new_issue(tx: &mut Tx<'_>, issue: &NewIssue) -> Result<Done> {
     not_empty("title", &issue.title)?;
     one_line("title", &issue.title)?;
     one_line("short", issue.short.as_deref().unwrap_or_default())?;
