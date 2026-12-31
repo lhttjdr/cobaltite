@@ -1,10 +1,10 @@
 # Micro Focus: CALL with a literal beside a program prototype
 
-Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1974, CALLS-1975 and CALLS-1980 to CALLS-2006; `STR-043` of [cases/program-structure.tsv](cases/program-structure.tsv). `CALL … AS` and `CALL X` of a name of the REPOSITORY paragraph are not changed: `prototypes/called_as.rs`.
+Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1974, CALLS-1975 and CALLS-1980 to CALLS-2007; `STR-043` of [cases/program-structure.tsv](cases/program-structure.tsv). `CALL … AS` and `CALL X` of a name of the REPOSITORY paragraph are not changed: `prototypes/called_as.rs`.
 
 ## Purpose and limits
 
-`CALL "P1"` is checked against `PROGRAM-ID. P1 IS PROTOTYPE.` of the same source as it is against `PROGRAM-ID. P1 IS EXTERNAL.` One which fits runs, one which does not is the point UCA030. What a page or the article does not refuse keeps running, and `check` tells it. Only for Micro Focus, at each level: the grammar reads `IS PROTOTYPE` below level 12 too, and only `--strict` tells it there.
+`CALL "P1"` is checked against `PROGRAM-ID. P1 IS PROTOTYPE.` of the same source as it is against `PROGRAM-ID. P1 IS EXTERNAL.` One which fits runs, one which does not is the point UCA030. What a page or the article does not refuse keeps running, and `check` tells it. Only for Micro Focus, at each level: the grammar reads `IS PROTOTYPE` below level 12 too, and only `--strict` refuses it there.
 
 ## What the sources say
 
@@ -45,15 +45,17 @@ All is decided in `crates/cobaltite-semantics/src/prototypes.rs`, before anythin
 
 `check(model)`:
 
-1. **The prototypes.** `prototypes(model) -> Vec<Signature>`, in the order of the source: for a call prototype those of `signatures`; for a program prototype `of_program_prototype(model, id) -> Option<Signature>`, the first part of `signature_of_header`: the header alone, with the name of `outside`, the kind `"program prototype"` and no ENTRY. `None` without a PROCEDURE DIVISION, as a call prototype without one gives none: nothing is compared then. `PROCEDURE DIVISION.` without USING has no parameters, so any argument is too many. `signature_of_header` stays for `CALL … AS` and takes its first part from this function. `check_definitions` uses `prototypes` too, but keeps its own way for a program prototype without a PROCEDURE DIVISION (`signature_of_header`), so UCA031 is as it was.
+1. **The prototypes.** `prototypes(model) -> Vec<Signature>`, in the order of the source: for a call prototype those of `signatures`; for a program prototype `of_program_prototype(model, id) -> Option<Signature>`, the first part of `signature_of_header`: the header alone, with the name of `outside`, the kind `"program prototype"` and no ENTRY. `None` without a PROCEDURE DIVISION, as a call prototype without one gives none: nothing is compared then. `PROCEDURE DIVISION.` without USING has no parameters, so any argument is too many. `signature_of_header` stays for `CALL … AS` and takes its first part from this function. `check_definitions` keeps its own list, which has a program prototype without a PROCEDURE DIVISION too (`signature_of_header`), so UCA031 is as it was.
 2. `program_prototypes` and the refusal of UCA037 behind it go away. The early return asks `prototypes` alone.
 3. **Which one a CALL has.** `found` are those of the name, as now. If a contained program answers the CALL, the program prototypes are taken out of `found`: `contained(model, id, name) -> Option<ProgramId>`, the search of `nested` in `called_as.rs` (`own.or_else(common)`), which is cut out for both. It compares `called(p)`, which is in capitals, by `eq_ignore_ascii_case`: the name of the CALL has its own letters with CASE, and those of a contained program never count (HRLHLHPDFX02). Call prototypes stay, as they are checked there too.
 4. Nothing is left: as now, with COBCH1956 for `PROTOTYPE"REQUIRED"`. So a program prototype is a prototype for `REQUIRED`: the page has "a prototype" (HRCDRHCDIR7K (ED 11.0 ja)).
 5. **Phrases of a call prototype.** DELIMITED, ANY and REPEATED are of format 2 of the header, which only a call prototype can have (HRLHLHDPF602 (ED 2.1 en)). `Signature` gets `of_format_2: Option<&'static str>`, the first of them. Where program prototypes alone are found and one has it, the CALL is UCA037, whatever its arguments are. Accepted, the CALL is from here on one of a call prototype: steps 6 to 9 are those of today.
-6. **Several.** A call prototype decides: if `found` has one, the program prototypes are set aside, and steps 7 to 9 are those of today, UCA032 among several call prototypes too. Then the CALL is compared with each program prototype which was set aside, and the first finding of it is told: `the CALL of P1 fits its call prototype, which counts (HRLHLHPDFX02), but not its program prototype: it has no RETURNING, but its prototype has N after RETURNING`. Nothing else comes of it. Of program prototypes alone, each is compared; "fits" is: step 8 refuses no finding, and nothing is taken:
+6. **Several.** A call prototype decides: if `found` has one, the program prototypes are set aside, and steps 7 to 9 are those of today, UCA032 among several call prototypes too. Then the CALL is compared with each program prototype which was set aside, and the first finding of it is told: `the CALL of P1 fits its call prototype, which counts (HRLHLHPDFX02), but not its program prototype: it has no RETURNING, but its prototype has N after RETURNING`. This is done only where nothing was found with the call prototype, as the CALL fits it then; a finding which is not compared keeps its own words. Nothing else comes of it. Of program prototypes alone, each is compared; "fits" is: step 8 refuses no finding, and nothing is taken:
    - The CALL fits all and takes nothing: it runs, whether they are alike or not.
    - They are alike, or it fits none: the first one counts.
    - Else UCA032. Accepted, the first one counts.
+
+   What is told of each of them is told where it fits all, else that of the first.
 7. `compare(&call, signature)`, as now. What it gives as its third part is no `bool` but `Option<(String, bool)>`: what the CALL would take from the prototype and does not say itself, the first of these in this order, in the words of the table below; `None` is what `false` was.
 8. The findings go through the policy as now. For a program prototype these are told and not refused:
    - A finding without a code, and `Point::Literal`: see "What cannot be compared". The text is that of the finding without `not supported: `.
@@ -76,6 +78,10 @@ All is decided in `crates/cobaltite-semantics/src/prototypes.rs`, before anythin
 | has a binary item BY VALUE of another size or usage (`RELAXED`) | `the size and usage of SM` | describe the item alike |
 | has a binary item after RETURNING of another size or usage (`RELAXED`) | `the size and usage of SM after RETURNING` | describe the item alike |
 
+- An argument whose own phrase is another one than that of the parameter takes nothing: it says how it is passed. That is a mismatch, which only `PROTOTYPE"WARNING"` and `"INFO"` let run.
+- An item of the same size and usage and another picture takes nothing: all of its bytes are passed (HRCDRHCDIR7K).
+- A convention of the prototype which is not supported is another one than that of the CALL: UCA037. Accepted, the CALL is refused as not supported, as beside a call prototype, since it would take it.
+
 With `PROTOTYPE"STRICT"` the arguments take nothing, so each of them which would is a mismatch (UCA030), as with a call prototype. That a CALL names no convention is no mismatch there: `convention` asks it of a call prototype alone, whose page it is.
 
 ### What cannot be compared
@@ -84,7 +90,7 @@ One rule for a program prototype: what is not compared runs, and is told. The CA
 
 - The description or the length of an argument is not known here: an intrinsic function, `X (1:N)`.
 - A numeric literal, ZERO or LENGTH OF for a numeric parameter which is not a binary integer BY VALUE of its size (`Point::Literal`, UCA035 for a call prototype): no page refuses it.
-- The header has what is not followed, as OPTIONAL.
+- The header has what is not followed, as OPTIONAL. The arguments are then not compared at all, as it is not known which of them is for which parameter.
 
 What the CALL itself cannot do, as a figurative constant as an argument, is refused where it is lowered, as today.
 
@@ -152,10 +158,10 @@ UCA030, UCA032 and UCA034 say "call prototype" in `what`: it becomes "call proto
 ## Docs of this change
 
 - `docs/using/calls.md`: the row of UCA030 names both kinds; a row for UCA034 and two for UCA037 (what the CALL takes; the three phrases with their remedies, and for ANY and REPEATED that the first one is only for a CALL which then fits, else `IS EXTERNAL`), and the words of UCA032 for program prototypes; a section "A CALL beside a program prototype" with the table above, the example of the article with its CALL and with one argument more, `UCA030 = "unguaranteed"`, and what CAL002 tells. A test runs the examples.
-- `docs/dialects/compatibility/execution.md`: "What is checked" holds for both kinds; the paragraph on program prototypes says that a CALL with a literal is checked against them, and in place of "from level 12 on" that `--strict` tells the form below level 12; the same in `README.md` there.
+- `docs/dialects/compatibility/execution.md`: "What is checked" holds for both kinds; the paragraph on program prototypes says that a CALL with a literal is checked against them, and in place of "from level 12 on" that `--strict` refuses the form below level 12; the same in `README.md` there.
 - `docs/unspecified-behaviour.md`: UCA037 and the words "it is not checked".
 - `docs/evidence/README.md`, "Micro Focus: call prototypes and program prototypes": the sentence that a program prototype "is used only by `CALL ... AS`" and the line of UCA037 say what article 27962 shows.
-- Article 27962 goes to `reference/micro-focus/community`, under the last part of its address (help-using-program-prototypes-27962) as the others there, with its row in the README there of `reference` and its line in `reference/SHA256SUMS`.
+- Article 27962 goes to `reference/micro-focus/community`, under the last part of its address (help-using-program-prototypes-27962) as the others there, with its row in the README of `reference` and its line in SHA256SUMS.
 - The head of `prototypes.rs` (the lines on program prototypes and UCA037).
 
 ## Known limits

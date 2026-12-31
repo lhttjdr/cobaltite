@@ -10,7 +10,7 @@
 //! `string_turn_cases.txt` has those on operands of STRING and UNSTRING which are not there: `calls-1720-mf` is CALLS-1720 for Micro Focus.
 //! `mixed_dialects_cases.txt` has those with programs of two dialects: `called IBM` behind the dialect is that of the files in `sub`, which a
 //! program of Micro Focus can name only by a call prototype or a prototype with AS (HRLHLHPDF804). `contained_cases.txt` has those of
-//! `design/cases/calls.tsv` on programs within another one.
+//! `design/cases/calls.tsv` on programs within another one. `prototype_cases.txt` has those on CALL beside a program prototype (`IS PROTOTYPE`).
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
@@ -296,6 +296,179 @@ fn mixed_dialects_cases() {
 fn contained_cases() {
     each_has_its_row("contained_cases.txt", "call_cases.rs::contained_cases");
     all_ways("contained_cases.txt", 90);
+}
+
+/// [MF] CALL with a literal beside a program prototype, `IS PROTOTYPE` (article 27962 of community.rocketsoftware.com; HRLHLHDPF602,
+/// HRLHLHPDFX02, HRLHLHPDF101): what fits runs, what does not is UCA030, UCA032 or UCA034, what the CALL would take is UCA037, and what is
+/// not compared runs. `calls-1987-value` is one of CALLS-1987. Each belongs to a row which names this test.
+#[test]
+fn program_prototype_cases() {
+    each_has_its_row("prototype_cases.txt", "call_cases.rs::program_prototype_cases");
+    all_ways("prototype_cases.txt", 120);
+}
+
+/// The words of CAL002 on a program prototype (CALLS-1975, 2005), as the guide quotes them: with `…` for what is of the program.
+const TOLD_OF_PROTOTYPES: [&str; 5] = [
+    "… it is not known before the run whether it is at least as long as the parameter …",
+    "the numeric literal … is an argument of CALL of … for the numeric parameter …",
+    "… as its program prototype has OPTIONAL …, which is not followed yet",
+    "… does not fit its program prototype: …",
+    "the CALL of … fits its call prototype, which counts (HRLHLHPDFX02), but not its program prototype: …",
+];
+
+/// Whether the parts of `quoted` between `…` are in the line, one after another.
+fn has_quoted(line: &str, quoted: &str) -> bool {
+    quoted.split('…').try_fold(line, |rest, part| rest.split_once(part).map(|(_, rest)| rest)).is_some()
+}
+
+/// What check and lint tell of a program prototype, and the graph (CALLS-1975, 1999, 2005): a refusal is an error of check and a problem of
+/// lint; what is not compared is CAL002, a remark of check and a warning of lint, with P1 among the files and without. The graph has the same
+/// CALLS and PASSES as without the prototype (HRLHLHDPF602; HRCDRHCDIR7K; HRLHLHPDFX02, format 3).
+#[test]
+fn program_prototypes_in_check_lint_and_graph() {
+    let all = cases("prototype_cases.txt");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("prototype-checks-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let rules = work.join("unix-mf.toml");
+    fs::write(&rules, RULES).unwrap();
+    let ran = |folder: &str, command: &[&str], dialect: &str, source: &str, others: &[(String, String)]| {
+        let here = work.join(folder);
+        let _ = fs::remove_dir_all(&here);
+        fs::create_dir_all(&here).unwrap();
+        fs::write(here.join("m.cbl"), source).unwrap();
+        others.iter().for_each(|(name, text)| fs::write(here.join(name), text).unwrap());
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.args(command).args(["--format", "FREE", "--dialect", dialect, "--rules"]).arg(&rules).arg("m.cbl").args(others.iter().map(|(name, _)| name)).current_dir(&here).stdin(Stdio::null());
+        let o = c.output().unwrap();
+        (o.status.code(), format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)))
+    };
+    let find = |id: &str| all.iter().find(|c| c.title.starts_with(&format!("calls-{id} "))).unwrap_or_else(|| panic!("no case {id}"));
+    let has = |out: &str, mark: &str, text: &str, end: &str| out.lines().any(|l| l.contains(mark) && has_quoted(l, text) && l.trim_end().ends_with(end));
+    let mut wrong = Vec::new();
+
+    // Refused: the text of the case at the CALL.
+    for id in ["1981", "1983", "1987-value", "1987-reference", "1987-literal", "1987-item", "1987-returning", "1987-convention", "2000-item", "2002-delimited", "1974-any", "2003-fits-one"] {
+        let case = find(id);
+        let told = case.told.as_ref().unwrap();
+        let (status, out) = ran("refused", &["check"], &case.dialect, &case.source, &case.others);
+        if status != Some(1) || !out.lines().any(|l| l.contains(told.as_str()) && !l.contains("remark: ")) {
+            wrong.push(format!("{id}: check {status:?}\n{out}"));
+        }
+        let (_, out) = ran("refused", &["lint"], &case.dialect, &case.source, &case.others);
+        if !out.lines().any(|l| l.contains("problem: ") && l.contains(told.as_str())) {
+            wrong.push(format!("{id}: lint\n{out}"));
+        }
+        if id == "1981" && !has(&out, "warning: ", "P1 has only 1 parameter, but gets 2 arguments", "[CAL002]") {
+            wrong.push(format!("{id}: lint, the numbers\n{out}"));
+        }
+    }
+
+    // Told: with P1 and without it.
+    let [part, literal, optional, no_fit, beside] = TOLD_OF_PROTOTYPES;
+    for (id, text) in [
+        ("1992-fits-external-external-first", beside),
+        ("1992-fits-external-external-last", beside),
+        ("1994-same-source", part),
+        ("1994-file", part),
+        ("1994-optional", optional),
+        ("1994-optional-value", optional),
+        ("1996-literal", literal),
+        ("1996-length", literal),
+        ("2004-warning", no_fit),
+        ("2004-info", no_fit),
+        ("2004-phrase", no_fit),
+    ] {
+        let case = find(id);
+        let alone = case.source.split("\nprogram-id. P1.\n").next().unwrap().to_string() + "\n";
+        for (source, others) in [(&case.source, &case.others[..]), (&alone, &[])] {
+            let given = if others.is_empty() && source == &alone { "without P1" } else { "with P1" };
+            let (status, out) = ran("told", &["check"], &case.dialect, source, others);
+            // A problem of the CALL and the program P1, with the prototype and without it.
+            let is_wrong_for_p1 = given == "with P1" && id == "1996-literal";
+            let is_of_numbers = out.contains("P1 has only 1 parameter, but gets 2 arguments");
+            if status != Some(i32::from(is_wrong_for_p1)) || out.contains("5 is binary, but V of P1 is DISPLAY") != is_wrong_for_p1 || !has(&out, "remark: ", text, "[CAL002]") || is_of_numbers != (given == "with P1" && ["2004-warning", "2004-info"].contains(&id)) {
+                wrong.push(format!("{id}, {given}: check {status:?}\n{out}"));
+            }
+            let (_, out) = ran("told", &["lint"], &case.dialect, source, others);
+            if !has(&out, "warning: ", text, "[CAL002]") || out.contains("problem: ") != is_wrong_for_p1 {
+                wrong.push(format!("{id}, {given}: lint\n{out}"));
+            }
+        }
+    }
+    // Beside a value which is taken; and nothing for a CALL which fits, or fits both kinds.
+    let case = find("2006");
+    let (status, out) = ran("told", &["check"], &case.dialect, &case.source, &case.others);
+    if status != Some(1) || !has(&out, "remark: ", part, "[CAL002]") || !out.contains(case.told.as_ref().unwrap().as_str()) {
+        wrong.push(format!("2006: check {status:?}\n{out}"));
+    }
+    for id in ["1980-file", "1992-fits-both-external-first", "1992-taken", "2003-fits-both", "1988-other-picture"] {
+        let case = find(id);
+        let (status, out) = ran("told", &["check"], &case.dialect, &case.source, &case.others);
+        if status != Some(0) || out.contains("CAL002") {
+            wrong.push(format!("{id}: check {status:?}\n{out}"));
+        }
+    }
+
+    // One which fits neither is not said to fit the call prototype; and what two prototypes give alike is told once.
+    for (id, status, text, times) in [("1992-fits-none", 1, "fits its call prototype", 0), ("2003-alike-part", 0, "it is not known before the run", 1)] {
+        let case = find(id);
+        let (had, out) = ran("told", &["check"], &case.dialect, &case.source, &case.others);
+        if had != Some(status) || out.lines().filter(|l| l.contains(text)).count() != times {
+            wrong.push(format!("{id}: check {had:?}\n{out}"));
+        }
+    }
+
+    // The books before level 12 have no IS PROTOTYPE, which --strict refuses (CALLS-1997, HRLHLHPDFX02).
+    let case = find("1997-fits");
+    for command in ["run", "check", "lint"] {
+        for strict in [true, false] {
+            let arguments: &[&str] = if strict { &[command, "--strict"] } else { &[command] };
+            let (status, out) = ran("strict", arguments, &case.dialect, &case.source, &case.others);
+            let is_told = out.contains("does not have this program prototype, which came with 12");
+            if is_told != strict || (status == Some(0)) == strict || command == "run" && out.contains("+0000000007") == strict {
+                wrong.push(format!("1997: {command}, strict {strict}: {status:?}\n{out}"));
+            }
+        }
+    }
+
+    // The graph, with the program prototype and without it.
+    let graph = |case: &Case, source: &str| {
+        let here = work.join("graph");
+        let _ = fs::remove_dir_all(&here);
+        fs::create_dir_all(&here).unwrap();
+        fs::write(here.join("m.cbl"), source).unwrap();
+        case.others.iter().for_each(|(name, text)| fs::write(here.join(name), text).unwrap());
+        fs::write(here.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--compress", "none", "-o", "g", "--project", "."]).current_dir(&here).stdin(Stdio::null()).output().unwrap();
+        assert!(o.status.success(), "{}", shown(&o));
+        let lines = fs::read_to_string(here.join("g/graph.ndjson")).unwrap();
+        let edges = lines.lines().map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap()).filter(|v| v["label"] == "CALLS" || v["label"] == "PASSES");
+        // The program beside its prototype has a number or its file behind its name.
+        let mut edges: Vec<String> = edges.map(|v| format!("{} {} {}", v["label"], v["start"]["id"], v["end"]["id"]).replace("P1~2", "P1").replace("P1~3", "P1").replace("P1@p1.cbl", "P1")).collect();
+        edges.sort();
+        edges
+    };
+    for id in ["1981", "1983", "1987-value", "1987-reference", "1987-literal", "1987-item", "1987-returning", "1987-convention", "1992-fits-external-external-first", "1994-same-source", "1994-file", "1994-optional", "1996-literal", "2004-warning"] {
+        let case = find(id);
+        let (before, rest) = case.source.split_once("program-id. P1 is prototype.\n").unwrap();
+        let without = format!("{before}{}", rest.split_once("end program P1.\n").unwrap().1);
+        let (with, without) = (graph(case, &case.source), graph(case, &without));
+        let has_call = with.iter().any(|e| e.starts_with("\"CALLS\"") && e.contains("program:P1"));
+        let has_pass = with.iter().any(|e| e.starts_with("\"PASSES\"")) || ["1987-literal", "1996-literal"].contains(&id);
+        if with != without || !has_call || !has_pass {
+            wrong.push(format!("{id}: the graph\n{with:#?}\n{without:#?}"));
+        }
+    }
+
+    // The guide has these words.
+    for page in [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")] {
+        for quoted in TOLD_OF_PROTOTYPES {
+            assert!(page.contains(&format!("`{quoted}`")), "{quoted}");
+        }
+    }
+    assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
 }
 
 /// Each case of a file, of which there are more than `least`, in each way.

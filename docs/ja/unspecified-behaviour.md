@@ -825,16 +825,16 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA021`：プログラムと実行時システムの間の 1024：単体テスト、DL/I、Pro*COBOL、OpenTP1、MQI のルーチンや `X"AF"` の `CALL`、`RETURNING` のある `INVOKE`、および見出しに `RETURNING` があるメソッド、CICS のプログラム、entryCallback が呼ぶプログラム。ルーチンのうち 12.0 のページが挙げるのは XML Extensions と RM/COBOL 互換のものだけです（iik1742952253329）。sjz1742952238557 は、`CALL "SYSTEM"` が RM/COBOL と互換になるのは 1024 のときだけだとも述べています。受け入れるレベルはありません。`CBL_OR` などライブラリのルーチンでは、メッセージが方法を示します：`CALL-CONVENTION 0 IS STD` と `CALL STD`。
   - 定数による `CALL` は実行の前に、項目中の名前やポインタによるものは実行する箇所で拒否します。Java は規則 1024 のプログラムをすべて拒否します。
 - `UCA022`（MF）：標準の呼び出し規則で、`CALL` の `RETURNING` または `GIVING` の後の項目が数字でなく、システム領域（4 バイト、アドレスが 8 バイトなら 8 バイト）より大きいこと。システムは "catastrophically corrupt" になることがあるので（HRLHLHDPF602）、受け入れるレベルはありません。`CALL` が何を呼ぶかにかかわらず、実行の前に拒否します。`T(J:N)` のように長さが `CALL` のときに初めてわかる部分は、プログラムに入る前に `CALL` で拒否します。そのプログラムがなければ `ON EXCEPTION` を実行し、拒否しません。動くものは [execution.md](dialects/compatibility/execution.md#by-value-と-returning) に、検索の記録は[証拠](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)にあります。
-- `UCA030` から `UCA037`（MF）：呼び出しプロトタイプ。動くものは [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)、検索の記録は[証拠](evidence/README.md#mf-prototypes)にあります。どれも実行の前に決まります。ただし引数が項目の `UCA036` は、値が `CALL` の実行時にわかるので、そこで決まります。MF には測定できるものがないので、`measured` は拒否します。`unguaranteed` は警告を出し、次のようにします：
+- `UCA030` から `UCA037`（MF）：呼び出しプロトタイプとプログラム プロトタイプ。動くものは [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)、検索の記録は[証拠](evidence/README.md#mf-prototypes)にあります。どれも実行の前に決まります。ただし引数が項目の `UCA036` は、値が `CALL` の実行時にわかるので、そこで決まります。MF には測定できるものがないので、`measured` は拒否します。`unguaranteed` は警告を出し、次のようにします：
   - `UCA030`、プロトタイプに合わない `CALL`（HRLHLHDPF602、HRLHLHCPRO01U905）と、`PROTOTYPE"REQUIRED"` でプロトタイプのない `CALL`（HRCDRHCDIR7K）：書かれたとおりに実行し、プロトタイプからは何も取りません。`PROTOTYPE"SEVERE"` ではどのレベルでも拒否します。
   - `UCA031`、ソースの中のプログラムや `ENTRY` の記述が、その呼び出しプロトタイプかプログラム プロトタイプと違うもの：比べません。`CALL` はプロトタイプに従います。
-  - `UCA032`、`CALL` の名前のプロトタイプが複数あり、記述が違うもの：最初のものが働きます。記述が同じもの（同じコピーブックを 2 回複写した場合など）は 1 つと数えます。
+  - `UCA032`、`CALL` の名前の呼び出しプロトタイプが複数あるか、プログラム プロトタイプだけが複数あり、記述が違うもの：最初のものが働きます。複数のプログラム プロトタイプのどれにも合う `CALL` は、この点に関係なく動きます。記述が同じもの（同じコピーブックを 2 回複写した場合など）は 1 つと数えます。
   - `UCA033`、別のプログラムの後にあるプロトタイプ。プロトタイプは "must precede all other types of source units" です（HRLHLHPDF101）：最初にあるときと同じに働きます。
   - `UCA034`、規則が挙げていない字類（英字や国別など、HRLHLHCLANU034）のパラメータに対する、記述の違う引数：検査しません。
   - `UCA035`、同じ大きさの `BY VALUE` の 2 進整数でない数字パラメータに対する数字定数（HRLHLHEXAM02）：プロトタイプがないときと同じに渡します。
   - `UCA036`、`BY SIZE` のない `DELIMITED` のパラメータに対する、空白だけの引数：x"00" がその最初の文字になります。
-  - `UCA037`、`AS` のない定数の `CALL` で、その名前がプログラム プロトタイプ（`IS PROTOTYPE`）にしかないもの（HRLHLHPDF804、HRLHLHPDFX02）：検査しません。
-  - テスト：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`、コードごとに 1 つ。
+  - `UCA037`、定数の `CALL` に書かれていないこと（呼び出し規則、`BY VALUE` か `BY REFERENCE`、数字の大きさ）をプログラム プロトタイプ（`IS PROTOTYPE`）が述べているか、そのプロトタイプに `DELIMITED`、`ANY`、`REPEATED` があるもの。どちらも、ページは呼び出しプロトタイプについてだけ述べています（HRLHLHDPF602）：`CALL` は呼び出しプロトタイプからと同じように取ります。
+  - テスト：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`、コードごとに 1 つ。プログラム プロトタイプは `apps/cobaltite-cli/tests/prototype_cases.txt`。
 - `UCA040`（MF）：値を返さない実行時システムのルーチンの `CALL` で、`RETURNING` または `GIVING` の後にある項目。"It is an error to specify the GIVING phrase for a called program that does not return a value"（HRLHLHPDF804）とあり、そのとき項目が何を持つかを述べるページはありません。検索の記録は[証拠](evidence/README.md#returning-of-a-call-of-a-run-time-routine)にあります。
   - 対象のルーチン：単体テスト、DL/I、Pro*COBOL の SQLLIB、OpenTP1、MQI のルーチンと `X"AF"`。どの方言のプログラムが呼んでも同じです。
   - 既定では、`CALL` を実行するところで、ルーチンが何かをする前に拒否します。`CALL X"AF"` は実行の前に拒否します。

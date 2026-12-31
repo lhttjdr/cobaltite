@@ -748,18 +748,73 @@ fn delimited_of_spaces_is_uca036_hrlhlhdpf602() {
     }
 }
 
-/// UCA037: CALL of a literal is checked against the programs with EXTERNAL (HRLHLHPDF804); no page tells of one whose name only
-/// a program prototype has (IS PROTOTYPE, HRLHLHPDFX02), by its name or by its AS literal.
+/// UCA037: a CALL with a literal is checked against a program prototype (IS PROTOTYPE) of its name, also by AS (article 27962 of
+/// community.rocketsoftware.com, HRLHLHPDFX02), but that it takes from the prototype what it does not say, a page tells only of a call prototype
+/// (HRLHLHDPF602, format 2, which also has DELIMITED, ANY and REPEATED). All forms in each way are in `prototype_cases.txt` of cobaltite-cli.
 #[test]
-fn a_literal_of_a_program_prototype_is_uca037_hrlhlhpdf804_hrlhlhpdfx02() {
-    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. PX.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC XX.\nPROCEDURE DIVISION USING L.\n    DISPLAY L\n    GOBACK.\nEND PROGRAM PX.\n";
+fn what_a_call_would_take_from_a_program_prototype_is_uca037_hrlhlhdpf602_hrlhlhpdfx02() {
+    let program = |linkage: &str, using: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. PX.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L {linkage}.\nPROCEDURE DIVISION USING {using}.\n    DISPLAY L\n    GOBACK.\nEND PROGRAM PX.\n");
     for heading in ["PX IS PROTOTYPE", "PY AS 'PX' IS PROTOTYPE"] {
         let end = heading.split(' ').next().unwrap();
-        let prototype = format!("PROGRAM-ID. {heading}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC XX.\nPROCEDURE DIVISION USING L.\nEND PROGRAM {end}.\n");
-        let source = format!("{prototype}{}", caller("    CALL 'PX' USING C2"));
-        refused_at(&[&source, program], "", "CALL of the literal PX without AS, while PX is only a program prototype in this source (IS PROTOTYPE)", "UCA037");
-        assert_eq!(accepted(&[&source, program], "UCA037"), "start\nab\n");
+        let source = |linkage: &str, using: &str, call: &str| {
+            format!("PROGRAM-ID. {heading}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L {linkage}.\nPROCEDURE DIVISION USING {using}.\nEND PROGRAM {end}.\n{}", caller(&format!("    CALL 'PX' USING {call}")))
+        };
+        let text = program("PIC XX", "L");
+        assert_eq!(shown(lowered(&[&source("PIC XX", "L", "C2"), &text], &[])), "start\nab\n");
+        refused_at(&[&source("PIC XX", "L", "C2 C2"), &text], "", "the CALL of PX does not fit its program prototype: it has 2 arguments, but its prototype has 1 (COBCH1058, HRLHLHDPF602)", "UCA030");
+        let number = program("PIC 9(4) COMP-5", "BY VALUE L");
+        let taken = source("PIC 9(4) COMP-5", "BY VALUE L", "C1");
+        refused_at(&[&taken, &number], "", "CALL of PX, which takes BY VALUE for C1 from its program prototype (IS PROTOTYPE): that a CALL does so, a page tells only of a call prototype (HRLHLHDPF602); say it in the CALL, or describe PX by PROGRAM-ID. PX IS EXTERNAL", "UCA037");
+        assert_eq!(accepted(&[&taken, &number], "UCA037"), "start\n00017\n");
+        assert_eq!(shown(lowered(&[&source("PIC 9(4) COMP-5", "BY VALUE L", "BY VALUE C1"), &number], &[])), "start\n00017\n");
+        let any = source("PIC XX", "ANY", "C2");
+        refused_at(&[&any, &text], "", "CALL of PX, whose program prototype (IS PROTOTYPE) has ANY: only the header of a call prototype can have it (HRLHLHDPF602); name the parameter there as PX describes it, if the CALL fits that, or describe PX by PROGRAM-ID. PX IS EXTERNAL, which lets the argument be of any class", "UCA037");
+        assert_eq!(accepted(&[&any, &text], "UCA037"), "start\nab\n");
     }
+}
+
+/// A call convention of a program prototype which is not supported: the CALL which names none would take it (HRLHLHDPF602), so it is UCA037, and
+/// where that is accepted, refused as beside a call prototype. One which names its own takes none.
+#[test]
+fn an_unknown_convention_of_a_program_prototype_hrlhlhdpf602_hrlhlhpdf205() {
+    let source = |number: &str, call: &str| {
+        format!(
+            "PROGRAM-ID. PX IS PROTOTYPE.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n    CALL-CONVENTION {number}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC XX.\nPROCEDURE DIVISION RMC USING L.\nEND PROGRAM PX.\n{}",
+            caller(&format!("    CALL {call}'PX' USING C2"))
+        )
+    };
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. PX.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC XX.\nPROCEDURE DIVISION USING L.\n    DISPLAY L\n    GOBACK.\nEND PROGRAM PX.\n";
+    let taken = source("8 IS RMC", "");
+    refused_at(&[&taken, program], "", "CALL of PX, which takes the call convention 8 (RMC) from its program prototype (IS PROTOTYPE)", "UCA037");
+    let errors = lowered(&[&taken, program], &["UCA037=unguaranteed"]).map(|_| ()).unwrap_err();
+    let why = "CALL-CONVENTION 8 IS RMC of the program prototype of PX, as of the call conventions only 0 and 1024 are supported here";
+    assert!(errors.iter().any(|e| e.starts_with("not supported: ") && e.contains(why)), "{errors:?}");
+    // A name which the SPECIAL-NAMES paragraph does not have is an error of the prototype itself.
+    let errors = lowered(&[&source("8 IS OTHER", ""), program], &["unguaranteed"]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e == "RMC is not defined"), "{errors:?}");
+    refused_at(&[&source("8 IS RMC", "STD "), program], "", "the CALL of PX does not fit its program prototype: its call convention is STD, but that of its prototype is 8 (RMC) (COBCH1056, HRLHLHDPF602)", "UCA030");
+}
+
+/// COPY among the arguments where the copybook was not read, beside a program prototype: the prototype refuses nothing, as nothing is compared
+/// (HRLHLHDPF602), and the program is refused for the copybook as without it.
+#[test]
+fn a_copybook_which_is_not_there_beside_a_program_prototype_hrlhlhdpf602() {
+    let prototype = "PROGRAM-ID. PX IS PROTOTYPE.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC XX.\nPROCEDURE DIVISION USING L.\nEND PROGRAM PX.\n";
+    let main = caller("    CALL 'PX' USING COPY ARGS.");
+    let [with, without] = [format!("{prototype}{main}"), main].map(|source| lowered(&[&source], &[]).map(|_| ()).unwrap_err());
+    assert_eq!(with, without);
+    assert!(with.iter().any(|e| e.contains("something is missing here: COPY ARGS")), "{with:?}");
+}
+
+/// PROTOTYPE"SEVERE" (HRCDRHCDIR7K): what does not fit a program prototype is refused at each level too. UCA037 follows its own.
+#[test]
+fn severe_beside_a_program_prototype_hrcdrhcdir7k() {
+    let source = |using: &str, call: &str| {
+        format!("$SET PROTOTYPE\"SEVERE\"\nPROGRAM-ID. PX IS PROTOTYPE.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC 9(4) COMP-5.\nPROCEDURE DIVISION USING {using}.\nEND PROGRAM PX.\n{}", caller(&format!("    CALL 'PX' USING {call}")))
+    };
+    refused_always(&source("L", "C1 C1"), &["the CALL of PX does not fit its program prototype: it has 2 arguments, but its prototype has 1 (COBCH1058, HRLHLHDPF602): with PROTOTYPE\"SEVERE\" that is an error of severity S"]);
+    refused_at(&[&source("BY VALUE L", "C1")], "", "CALL of PX, which takes BY VALUE for C1 from its program prototype", "UCA037");
+    assert!(lowered(&[&source("BY VALUE L", "C1")], &["UCA037=unguaranteed"]).is_ok());
 }
 
 /// What the check cannot tell before the run is refused, at every level: a part of a length which is computed, and an intrinsic function
@@ -1194,7 +1249,7 @@ fn returning_of_call_as_hrlhlhpdf620s006_hrlhlhpdf620s007_hrlhlhpdf620s008() {
 }
 
 /// The examples of docs/using/calls.md, which are the same in the three languages, with their messages and remedies: RETURNING of another
-/// class (HRLHLHDPF602), several prototypes (HRLHLHPDF101), a program which differs from its prototype (HRLHLHDPF602),
+/// class (HRLHLHDPF602), several prototypes (HRLHLHPDF101), a program which differs from its prototype (HRLHLHDPF602), a CALL beside a program prototype,
 /// RETURNING of text with 1024 (sjz1742952238557), and CALL ... AS NESTED which does not conform (HRLHLHPDF620S004, HRLHLHPDF620S005).
 #[test]
 fn examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrlhlhpdf620s004() {
@@ -1210,7 +1265,7 @@ fn examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrl
     let sources: Vec<String> = of_page.map(|b| b.lines().map(|l| format!("{}\n", l.get(7..).unwrap_or_default())).collect()).collect();
     // The last one is in `address_beside_parameters.rs` of cobaltite-cli.
     // The examples after these are on a program of another dialect ([`RETURN-CODE`](#return-code-of-a-program-of-another-dialect)).
-    let [another_class, second, differs, first, nested, with_as, twice, _] = &sources[..8] else { panic!("{} sources", sources.len()) };
+    let [another_class, second, differs, beside, first, nested, with_as, twice, _] = &sources[..9] else { panic!("{} sources", sources.len()) };
     // A program with a name after AS (HRLHLHPDFX02).
     assert_eq!(shown(lowered(&[with_as], &[])), "CALLED\n");
     // A parameter with two arguments: the message comes before anything runs; accepted, the last argument counts; the remedy.
@@ -1235,7 +1290,7 @@ fn examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrl
     refused_at(&[&twice.replacen("    CALL \"GREET\"", "    STOP RUN\n    CALL \"GREET\"", 1)], "", of_twice, "UCA066");
     // The messages, up to the text of the registry. That of a rule file without a rule is tested in `data_cases.rs` of cobaltite-cli.
     let messages: Vec<&str> = all.iter().filter_map(|b| b.strip_prefix('\n')).filter(|b| !b.starts_with("cobaltite ") && !b.starts_with("there is no rule for")).flat_map(str::lines).map(|l| l.split(" (UCA").next().unwrap()).collect();
-    let [of_class, of_several, of_program, of_text, of_nested, of_level_12, of_level_21, ..] = messages[..] else { panic!("{messages:?}") };
+    let [of_class, of_several, of_program, of_beside, of_text, of_nested, of_level_12, of_level_21, ..] = messages[..] else { panic!("{messages:?}") };
 
     let getpet = |class: &str| {
         let own = second.replacen(" IS EXTERNAL", "", 1).replace("Dog", class).replace("dog", &class.to_lowercase());
@@ -1256,6 +1311,14 @@ fn examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrl
     let remedy = differs.replacen("01 N PIC X(4).", "01 N PIC 9(4).", 1);
     assert_ne!(&remedy, differs);
     assert_eq!(shown(lowered(&[&remedy], &[])), "0007\n");
+
+    // A CALL beside a program prototype (article 27962 of community.rocketsoftware.com), with its remedy, and accepted.
+    refused_at(&[beside], "", of_beside, "UCA030");
+    assert_eq!(accepted(&[beside], "UCA030"), "abcdefghij\n+0000000007\n");
+    let fits = "CALL \"P1\" USING X10 RETURNING RESULTS";
+    let remedy = beside.replacen("CALL \"P1\" USING X10 RESULTS RETURNING RESULTS", fits, 1);
+    assert!(remedy.contains(fits) && page.contains(&format!("`{fits}`")) && page.contains("shows `abcdefghij` and `+0000000007`"));
+    assert_eq!(shown(lowered(&[&remedy], &[])), "abcdefghij\n+0000000007\n");
 
     // The same message for IS EXTERNAL, with the other kind of prototype.
     let external = differs.replacen("IS PROTOTYPE", "IS EXTERNAL", 1).replacen("REPOSITORY.\n    PROGRAM SHOWNUM.\n", "", 1).replacen("CALL SHOWNUM", "CALL 'SHOWNUM'", 1);

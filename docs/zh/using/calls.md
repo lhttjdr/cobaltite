@@ -10,8 +10,11 @@ Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）�
 
 | 消息中有 | 原因 | 办法 |
 | --- | --- | --- |
-| `the CALL of … does not fit its call prototype: …`（`UCA030`） | `CALL` 与原型不同 | [改成一致](#the-item-after-returning-is-of-another-class)，或接受 `UCA030` |
-| `CALL of …, which 2 call prototypes in this source describe, … not all of them in the same way`（`UCA032`） | 源程序中有该名称的多个原型，并且彼此不同 | [只保留一个](#several-prototypes-which-differ)，或接受 `UCA032` |
+| `the CALL of … does not fit its call prototype: …`，或 `… its program prototype: …`（`UCA030`） | `CALL` 与原型不同 | [改成一致](#the-item-after-returning-is-of-another-class)，或接受 `UCA030`；[`IS PROTOTYPE` 旁边的情况](#a-call-beside-a-program-prototype) |
+| `… for the parameter … of its prototype`，或 `… of its program prototype, which is neither numeric, alphanumeric, a pointer nor an index data item, and is described otherwise`（`UCA034`） | 规则没有提到形参的类，例如字母类或国家字符类 | 把实参描述成与形参相同，或接受 `UCA034` |
+| `CALL of …, which takes … from its program prototype (IS PROTOTYPE)`（`UCA037`） | 原型写明了 `CALL` 没有写明的内容 | [写在 CALL 中，或写 `IS EXTERNAL`](#a-call-beside-a-program-prototype) |
+| `CALL of …, whose program prototype (IS PROTOTYPE) has DELIMITED`、`… has ANY` 或 `… has REPEATED`（`UCA037`） | 只有调用原型可以有这些词 | [去掉该词](#a-call-beside-a-program-prototype)；对 `ANY` 和 `REPEATED`，只在 `CALL` 随后符合原型时可行，否则写 `IS EXTERNAL` |
+| `CALL of …, which 2 call prototypes in this source describe, … not all of them in the same way`，或 `… which 2 program prototypes …`（`UCA032`） | 源程序中有该名称的多个原型，并且彼此不同 | [只保留一个](#several-prototypes-which-differ)，或接受 `UCA032` |
 | `… is a program of this source and has a program prototype in it, which describes it otherwise`，或 `… has a call prototype in it, …`（`UCA031`） | 程序本身与其原型不同 | [改正两者中较旧的一个](#a-program-which-differs-from-its-prototype)，或接受 `UCA031` |
 | `… after RETURNING in the PROCEDURE DIVISION header, which is not a number …` | 调用约定是 1024，而源程序中没有说明这一点的原型 | [加上原型](#returning-of-text-with-the-call-convention-1024) |
 | `… cannot be passed for the parameter … in a CALL of … by its header` | `CALL ... AS` 或 `CALL ... AS NESTED` 与程序不一致 | [改正 CALL](#call-as-which-does-not-conform) |
@@ -137,6 +140,82 @@ SHOWNUM is a program of this source and has a program prototype in it, which des
 
 - **办法：** 让两者的描述相同，这里是把程序中的形参写成 `01 N PIC 9(4).`。
 - **接受 `UCA031` 之后：** 不再比较程序和原型，每个 `CALL` 按原型执行。此例显示 `0007`。
+
+<a id="a-call-beside-a-program-prototype"></a>
+## 程序原型旁边的 CALL
+
+**同一源程序中有 `PROGRAM-ID. P1 IS PROTOTYPE.` 时，`CALL "P1"` 像对 `P1 IS EXTERNAL` 那样按它检查，但不从中取得任何内容。** Visual COBOL 的编译器也检查（Rocket 社区文章 27962）。此例的 `CALL` 多了一个实参：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P1 IS PROTOTYPE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 X PIC X(10).
+       01 N BINARY-LONG.
+       PROCEDURE DIVISION USING X RETURNING N.
+       END PROGRAM P1.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X10 PIC X(10) VALUE "abcdefghij".
+       01 RESULTS BINARY-LONG VALUE 0.
+       PROCEDURE DIVISION.
+           CALL "P1" USING X10 RESULTS RETURNING RESULTS
+           DISPLAY RESULTS
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P1.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 X PIC X(10).
+       01 N BINARY-LONG.
+       PROCEDURE DIVISION USING X RETURNING N.
+           DISPLAY X
+           MOVE 7 TO N
+           GOBACK.
+       END PROGRAM P1.
+```
+
+```
+the CALL of P1 does not fit its program prototype: it has 2 arguments, but its prototype has 1 (COBCH1058, HRLHLHDPF602) (UCA030 …)
+```
+
+- **办法：** 让 `CALL` 符合原型，这里是 `CALL "P1" USING X10 RETURNING RESULTS`。此例随后显示 `abcdefghij` 和 `+0000000007`。
+- **接受 `UCA030` 之后**（`--unspecified UCA030=unguaranteed`）：`CALL` 按所写执行，与不检查时相同。
+
+### 哪些程序会停止，哪些会运行
+
+受影响的是含有 `IS PROTOTYPE` 并用字面量 `CALL` 该名称的源程序。符合原型的 `CALL` 可以运行，程序在另一个文件中时也是。
+
+| `IS PROTOTYPE` 旁边的 CALL | 以前 | 现在 | 办法 |
+| --- | --- | --- | --- |
+| 符合原型，程序在另一个文件中 | 拒绝，`UCA037` | 运行 | 无需处理 |
+| 实参过多或过少；只有一方有 `RETURNING`；数据项太短；文本形参得到数字，数字形参得到文本或另一种 PICTURE 的数字 | 程序在同一源程序中时可以运行，或在 `CALL` 处结束 | `UCA030`，在运行任何内容之前 | 让 `CALL` 符合原型，或接受 `UCA030`：结果与以前相同 |
+| 实参的描述与其他类的形参不同，例如 `PIC A(4)` 得到 `PIC X(4)` | 同上 | `UCA034` | 让两者的描述相同，或接受 `UCA034`：结果与以前相同 |
+| 原型有 `BY VALUE` 形参、调用约定 1024 或另一种大小的数字，而 `CALL` 没有写明 | 拒绝，或在 `CALL` 处结束 | `UCA037` | 在 `CALL` 中写明：`BY VALUE NUM`、`SIZE 2`、调用约定的名称。数据项则描述成与原型相同。也可以写 `IS EXTERNAL` |
+| 原型的过程部头有 `DELIMITED` | 程序在同一源程序中时可以运行，与没有该词时相同 | `UCA037` | 从原型中去掉该词，`CALL` 的结果就与以前相同。写 `IS EXTERNAL` 或接受 `UCA037` 时，在实参的副本之后加 x"00" |
+| 有 `ANY` | 同上 | `UCA037` | 按程序的描述写出该形参。实参属于另一个类时，这样会成为 `UCA030`：请写 `IS EXTERNAL` |
+| 有 `REPEATED` | 同上 | `UCA037` | 从原型中去掉该词。`CALL` 的实参更多或更少时，这样会成为 `UCA030`：请写 `IS EXTERNAL`，此时 `REPEATED` 允许的实参个数都符合 |
+| `P9 AS "P1" IS PROTOTYPE` 和 `CALL "P9"` | 拒绝，`UCA037` | 没有原型的 `CALL`，因为名称是 `P1` | 无需处理 |
+
+- `IS EXTERNAL` 没有 `AS`：原型 `P9 AS "P1" IS PROTOTYPE` 要写成 `P1 IS EXTERNAL`。
+- **同一名称的多个程序原型** 彼此不同时，只有 `CALL` 符合其中一个而不符合另一个才是 `UCA032`。[只保留一个](#several-prototypes-which-differ)。
+- **同一名称既有 `IS EXTERNAL` 又有 `IS PROTOTYPE`：** 以 `IS EXTERNAL` 为准（HRLHLHPDFX02）。
+
+### check 和 lint 报告而 run 不报告的内容
+
+这些程序可以运行，因为有没有原型，`CALL` 都一样。`check` 作为备注、`lint` 作为警告报告它们，代码是 `CAL002`：
+
+- `… it is not known before the run whether it is at least as long as the parameter …`：例如 `X10(1:NUM)` 这样的部分。
+- `the numeric literal … is an argument of CALL of … for the numeric parameter …`：`BY REFERENCE` 的数字。
+- `… as its program prototype has OPTIONAL …, which is not followed yet`。
+- `… does not fit its program prototype: …`，在 `PROTOTYPE"WARNING"` 或 `PROTOTYPE"INFO"` 下。
+- `the CALL of … fits its call prototype, which counts (HRLHLHPDFX02), but not its program prototype: …`。
 
 <a id="returning-of-text-with-the-call-convention-1024"></a>
 ## 调用约定 1024 下 RETURNING 文本

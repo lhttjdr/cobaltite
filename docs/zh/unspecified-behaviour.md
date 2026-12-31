@@ -825,16 +825,16 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA021`：程序与运行时系统之间的 1024：对单元测试、DL/I、Pro*COBOL、OpenTP1、MQI 的例程或 `X"AF"` 的 `CALL`，带 `RETURNING` 的 `INVOKE`，以及首部有 `RETURNING` 的方法、CICS 程序或由 entryCallback 调用的程序。所有例程中，12.0 的页面只提到 XML Extensions 和与 RM/COBOL 兼容的例程（iik1742952253329）；sjz1742952238557 还说 `CALL "SYSTEM"` 只有在 1024 下才与 RM/COBOL 兼容。没有级别接受它。对库中的例程（如 `CBL_OR`），消息给出办法：`CALL-CONVENTION 0 IS STD` 和 `CALL STD`。
   - 用字面量的 `CALL` 在运行之前被拒绝；用数据项中的名称或指针的 `CALL` 在执行处被拒绝。Java 拒绝所有使用约定 1024 的程序。
 - `UCA022`（MF）：标准调用约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项不是数字，并且大于系统区（4 字节，地址为 8 字节时是 8 字节）。此时系统“may”变得“catastrophically corrupt”（HRLHLHDPF602），所以没有级别接受它。无论 `CALL` 调用什么，都在运行之前拒绝。长度到 `CALL` 时才知道的部分，如 `T(J:N)`，在 `CALL` 处拒绝，不进入程序；没有该程序时执行 `ON EXCEPTION`，不拒绝。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#by-value-和-returning)；检索记录见[证据](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)。
-- `UCA030` 至 `UCA037`（MF）：调用原型。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)；检索记录见[证据](evidence/README.md#mf-prototypes)。它们在运行之前决定；只有 `UCA036` 的实参是数据项时例外，因为其值在执行 `CALL` 时才知道。`measured` 拒绝，因为 MF 没有可以测量的来源。`unguaranteed` 给出警告，并且：
+- `UCA030` 至 `UCA037`（MF）：调用原型和程序原型。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)；检索记录见[证据](evidence/README.md#mf-prototypes)。它们在运行之前决定；只有 `UCA036` 的实参是数据项时例外，因为其值在执行 `CALL` 时才知道。`measured` 拒绝，因为 MF 没有可以测量的来源。`unguaranteed` 给出警告，并且：
   - `UCA030`，不符合原型的 `CALL`（HRLHLHDPF602、HRLHLHCPRO01U905），或在 `PROTOTYPE"REQUIRED"` 下没有原型的 `CALL`（HRCDRHCDIR7K）：按所写执行，不从原型取得任何内容。在 `PROTOTYPE"SEVERE"` 下每个级别都拒绝。
   - `UCA031`，源程序中的程序或 `ENTRY` 的描述与其调用原型或程序原型不同：不作比较，`CALL` 按原型执行。
-  - `UCA032`，`CALL` 的名称有多个描述不同的原型：第一个起作用。描述相同的原型（例如同一个 COPY 库被复制两次）算作一个。
+  - `UCA032`，`CALL` 的名称有多个描述不同的调用原型，或只有多个描述不同的程序原型：第一个起作用。`CALL` 与多个程序原型中的每一个都相符时，不涉及此点，直接运行。描述相同的原型（例如同一个 COPY 库被复制两次）算作一个。
   - `UCA033`，原型在其他程序之后，而原型“must precede all other types of source units”（HRLHLHPDF101）：如同放在最前面一样起作用。
   - `UCA034`，规则没有提到的类（例如字母类或国家字符类，HRLHLHCLANU034）的形参，其实参的描述与它不同：不检查。
   - `UCA035`，数字字面量对应的数字形参不是与它大小相同的 `BY VALUE` 二进制整数（HRLHLHEXAM02）：按没有原型时那样传递。
   - `UCA036`，不带 `BY SIZE` 的 `DELIMITED` 形参的实参全是空格：x"00" 是它的第一个字符。
-  - `UCA037`，不带 `AS` 的字面量 `CALL`，其名称只有程序原型（`IS PROTOTYPE`）才有（HRLHLHPDF804、HRLHLHPDFX02）：不检查。
-  - 测试：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`，每个代码一个测试。
+  - `UCA037`，字面量 `CALL` 的程序原型（`IS PROTOTYPE`）写明了 `CALL` 没有写明的内容（调用约定、`BY VALUE` 或 `BY REFERENCE`、数字的大小），或者含有 `DELIMITED`、`ANY` 或 `REPEATED`；页面只对调用原型说明这两种情况（HRLHLHDPF602）：`CALL` 像从调用原型那样取得这些内容。
+  - 测试：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`，每个代码一个测试；程序原型见 `apps/cobaltite-cli/tests/prototype_cases.txt`。
 - `UCA040`（MF）：`CALL` 一个不返回值的运行时系统例程时，`RETURNING` 或 `GIVING` 之后的数据项。“It is an error to specify the GIVING phrase for a called program that does not return a value”（HRLHLHPDF804），没有页面说明这时数据项的内容。检索记录见[证据](evidence/README.md#returning-of-a-call-of-a-run-time-routine)。
   - 涉及的例程：单元测试、DL/I、Pro*COBOL 的 SQLLIB、OpenTP1、MQI 的例程，以及 `X"AF"`。任何方言的程序调用它们时都适用。
   - 默认在执行 `CALL` 时、例程做任何事之前拒绝；`CALL X"AF"` 在运行之前拒绝。

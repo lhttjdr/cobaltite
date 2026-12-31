@@ -164,7 +164,7 @@ What the `CALL` takes from the prototype (HRLHLHDPF602):
 - A formal parameter which is omitted is passed on to a `DELIMITED` parameter as omitted (HRLHLHPDF60L, general rule 1c); no copy is made.
 - The data flow and the checks of `CALL` use the phrases of the prototype too.
 
-What is checked before anything runs: the convention, the phrase, the number of the arguments, their description, `DELIMITED`, and `RETURNING` on both sides or on neither.
+What is checked before anything runs, with a call prototype and with a program prototype: the convention, the phrase, the number of the arguments, their description, `DELIMITED`, and `RETURNING` on both sides or on neither.
 
 - A `CALL` which does not fit is the point `UCA030`, refused by default, with the number of the message of the compiler where it has one (`COBCH1056` to `COBCH1061`, `COBCH1964`). The compiler gives an error of level E and makes code all the same (HHCLCHCALL12), which no page describes.
 - `RETURNING` of a group fits a group with the same items in the same order, whatever their names.
@@ -181,13 +181,22 @@ The directive `PROTOTYPE` (HRCDRHCDIR7K) sets how strict the check is:
 | --- | --- |
 | `RELAXED`, the default | as above |
 | `NORMAL` | a binary item `BY VALUE` or after `RETURNING` of another size or usage than in the prototype does not fit |
-| `STRICT` | as `NORMAL`, and the `CALL` takes nothing from the prototype: the phrases and the size of a literal follow the rules without one, and a `CALL` which names no call convention does not fit. An argument for a `DELIMITED` parameter is refused, as the page does not tell whether the copy is made |
-| `REQUIRED` | a `CALL` with a literal without a call prototype in the source is an error too (COBCH1956), the point `UCA030`; with `INFO` or `WARNING` it is none. `OPTIONAL` is the default |
-| `SEVERE` | what does not fit is refused at every level of `--unspecified`, as no program is made. With `INFO`, `WARNING` and `ERROR`, the default, it is `UCA030`. `UCA034` and `UCA035` follow their level with every severity, as no page tells whether they are errors |
+| `STRICT` | as `NORMAL`, and the `CALL` takes nothing from the prototype: the phrases and the size of a literal follow the rules without one, and a `CALL` which names no call convention does not fit a call prototype. An argument for a `DELIMITED` parameter is refused, as the page does not tell whether the copy is made |
+| `REQUIRED` | a `CALL` with a literal without a call prototype or a program prototype in the source is an error too (COBCH1956), the point `UCA030`; with `INFO` or `WARNING` it is none. `OPTIONAL` is the default |
+| `SEVERE` | what does not fit is refused at every level of `--unspecified`, as no program is made. With `INFO`, `WARNING` and `ERROR`, the default, it is `UCA030`; with `INFO` and `WARNING` what does not fit a program prototype runs, and `check` tells it (CAL002). `UCA034` and `UCA035` follow their level with every severity, as no page tells whether they are errors |
 
 `REQUIRED`, `OPTIONAL` and the severity are taken from Visual COBOL and Enterprise Developer 6.0 (level 21) on, as the pages before have the level alone.
 
-Program prototypes (`PROGRAM-ID. X IS PROTOTYPE.`, HRLHLHPDFX02) are used by `CALL name AS X`, `CALL X` and, for a contained or common program, `CALL "name" AS NESTED` (HRLHLHPDF804), from level 12 on:
+**A `CALL` with a literal is checked against the program prototype (`PROGRAM-ID. X IS PROTOTYPE.`, HRLHLHPDFX02) of that name too.** The compiler does so (article 27962 of the Rocket community,, Visual COBOL, with its sources and messages). What to do about each message is in [the guide on calls](../../using/calls.md#a-call-beside-a-program-prototype).
+
+- The name is the literal after `AS` in the `PROGRAM-ID`, else its own name (HRLHLHPDFX02). A `CALL` of an item is not checked (HRLHLHPDF804), nor one which reaches a contained program.
+- What counts is the `LINKAGE SECTION` and the header, not an `ENTRY` (HRLHLHPDF101). Without a `PROCEDURE DIVISION` nothing is compared.
+- A call prototype of the same name decides (HRLHLHPDFX02, format 3); what does not fit the program prototype is then told by `check` and `lint`.
+- The `CALL` takes nothing from a program prototype: a page tells that only of a call prototype (HRLHLHDPF602). One which would be another `CALL` with it is `UCA037`, and so is a header with `DELIMITED`, `ANY` or `REPEATED`.
+- What cannot be compared before the run, such as `X10(1:N)`, a numeric literal `BY REFERENCE` or `OPTIONAL` in the header, runs, and `check` and `lint` tell it (CAL002).
+- At a level below 12, whose books do not have `IS PROTOTYPE`, it is read and checked in the same way; only `--strict` refuses it.
+
+Program prototypes are also used by `CALL name AS X`, `CALL X` and, for a contained or common program, `CALL "name" AS NESTED` (HRLHLHPDF804), from level 12 on:
 
 - `X` is in a program-specifier (`PROGRAM X`) of the `REPOSITORY` paragraph. It stands for the program itself or one around it, a program prototype of the source, or a program before this one in the source (HRLHLHPDF206). `CALL X` calls the program of the literal after `AS` in the `PROGRAM-ID` of the prototype, or else `X`.
 - The call convention is that of the header.
