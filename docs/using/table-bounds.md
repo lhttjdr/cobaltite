@@ -103,6 +103,30 @@ A record which is a table itself, and an elementary item with `OCCURS 1` in the 
 - It displays `E`, the second character of `r(2)`, and then `Y`, the third of the 4 bytes which `g` passes.
 - Without the line `subtract 2 from i.` the run ends after `E`: `E goes up to byte 5, but the program was called with something of 4 bytes`.
 
+## NOBOUND before SSRANGE
+
+**`SSRANGE` after `NOBOUND` turns the check of subscripts on again, in every version.** To leave it off, write `NOBOUND` after `SSRANGE`.
+
+```cobol
+      $SET NOBOUND NOBOUNDOPT SSRANGE"1"
+       identification division.
+       program-id. ordered.
+       data division.
+       working-storage section.
+       01 g.
+          03 e        pic x occurs 3.
+          03 behind   pic x(3) value "XYZ".
+       01 i           pic 9 value 5.
+       procedure division.
+           display e(i)
+           goback.
+```
+
+- The run ends: `a subscript of E is 5, and has to be from 1 to 3`.
+- With `$SET SSRANGE"1" NOBOUND NOBOUNDOPT` as the first line it displays `Y`.
+- The page of `SSRANGE` says that it sets `BOUND` immediately, in 6.0 as in the other versions (HRCDRHCDIR6Q).
+- A user [reports](https://community.rocketsoftware.com/rocket-visual-cobol-28/nobound-and-ssrange-setting-in-cobol-version-7-0-21240) that a program with this order goes on in Visual COBOL 6.0 and ends with error 153 in 7.0. Cobaltite follows the page, so such a program ends with `MF:VC-6.0` too: change the order. [What was searched](../evidence/README.md#mf-nobound-before-ssrange).
+
 ## In translated Java
 
 **Java from an earlier version can go on with a wrong element, without a message, in every dialect. Java now ends the run there, as `cobaltite run` does.** Translate again, and replace the classes of the runtime (`Cobol.java` and the others) together with those of the programs.
@@ -143,4 +167,4 @@ For Micro Focus with `BOUND`, a subscript which leaves its own range, but not th
 ## What to do
 
 - If a subscript has to stay in its own range, check it in the program: `if i > 3 …`. No directive does so for a table in another one.
-- If the program relies on what is behind a table, set both `NOBOUND` and `NOBOUNDOPT`.
+- If the program relies on what is behind a table, set both `NOBOUND` and `NOBOUNDOPT`, after any `SSRANGE`.
