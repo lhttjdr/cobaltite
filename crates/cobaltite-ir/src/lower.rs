@@ -387,12 +387,31 @@ pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> st
     lower_as(model, options, debugs, false)
 }
 
+/// As [`lower_debugging`], with the points which lowering accepted also for a program whose lowering failed: they are not
+/// in a [`Program`], and tell what would be done where it was accepted (as UAR012 with another function which is refused).
+pub fn lower_debugging_noting(model: &sem::Model, options: Options, debugs: bool) -> (std::result::Result<Vec<Program>, Vec<Error>>, Vec<cobaltite_rules::unspecified::Notice>) {
+    let mut lost = Vec::new();
+    let lowering = lower_as_noting(model, options, debugs, false, &mut lost);
+    (lowering, lost)
+}
+
 /// As [`lower_debugging`], of a source whose first program is a test suite of Micro Focus, see [`Program::is_suite`].
 pub fn lower_suite(model: &sem::Model, options: Options, debugs: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
     lower_as(model, options, debugs, true)
 }
 
+/// As [`lower_suite`], with what [`lower_debugging_noting`] adds.
+pub fn lower_suite_noting(model: &sem::Model, options: Options, debugs: bool) -> (std::result::Result<Vec<Program>, Vec<Error>>, Vec<cobaltite_rules::unspecified::Notice>) {
+    let mut lost = Vec::new();
+    let lowering = lower_as_noting(model, options, debugs, true, &mut lost);
+    (lowering, lost)
+}
+
 fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
+    lower_as_noting(model, options, debugs, has_suite, &mut Vec::new())
+}
+
+fn lower_as_noting(model: &sem::Model, options: Options, debugs: bool, has_suite: bool, lost: &mut Vec<cobaltite_rules::unspecified::Notice>) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
     let addresses = Rc::new(crate::one_storage::Addresses::of(model));
     let known = |settings: &cobaltite_rules::options::Settings| {
@@ -491,10 +510,19 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
             },
             (lowered, _) => lowered,
         };
+        let failed_notices = match &lowered {
+            Err(_) => lowerer.as_ref().map(|l| l.unspecified_notices()).unwrap_or_default(),
+            Ok(_) => Vec::new(),
+        };
         known.push(lowerer.map(Rc::new));
         match lowered {
             Ok(p) => out.push(p),
             Err(all) => {
+                for notice in failed_notices {
+                    if !lost.iter().any(|n| n.code == notice.code) {
+                        lost.push(notice);
+                    }
+                }
                 // What is in a program is in the one which contains it as well.
                 for e in all {
                     if !errors.contains(&e) {

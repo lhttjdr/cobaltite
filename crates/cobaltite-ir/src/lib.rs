@@ -95,7 +95,7 @@ pub use calls::{beyond_system_area, check_main_program, check_parameter_count, c
 pub use taking::{taken, Ask, EntryParameter, Taken, Takes};
 pub use syntax::{copies, end_of_statements, source_place, Copies};
 pub use data::Datum;
-pub use lower::{binary_repr, join, lower, lower_debugging, lower_suite, Options};
+pub use lower::{binary_repr, join, lower, lower_debugging, lower_debugging_noting, lower_suite, lower_suite_noting, Options};
 pub use cobaltite_runtime::letters::InCapitals;
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm, XmlItems};

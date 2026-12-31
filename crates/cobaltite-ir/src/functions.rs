@@ -604,10 +604,22 @@ impl Lowerer<'_> {
                 None => return unsupported(node),
             },
         };
-        if function.is_approximate() && self.rules.precision == Precision::Forty {
-            let place = format!("not supported: {name}, as it is not known which digits it has for Micro Focus");
-            if let Err(text) = self.decide("UAR012", &place) {
-                return error(node, text);
+        if self.rules.precision == Precision::Forty {
+            if function.is_trigonometric() {
+                return error(
+                    node,
+                    format!("not supported: {name}, whose result for Micro Focus is COMP-2 (pzm1742953020927, HRLHLHCLANU038), which is not implemented yet"),
+                );
+            }
+            if function.is_untold_approximation() {
+                let place = if function == NumberFunction::Random {
+                    "not supported: RANDOM, as no page tells which numbers it gives for Micro Focus".to_string()
+                } else {
+                    format!("not supported: {name}, as no page tells how many of its 39 digits are right for Micro Focus")
+                };
+                if let Err(text) = self.decide("UAR012", &place) {
+                    return error(node, text);
+                }
             }
         }
         let takes_day = matches!(function, NumberFunction::DateOfInteger | NumberFunction::DayOfInteger);

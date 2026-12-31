@@ -596,7 +596,12 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   bytes which it was made from, as a `MOVE` of a group can give it some which no result has.
 - **Functions without an exact result**, such as `SQRT`, are in `Functions.java`, with the digits which the
   interpreter has for GnuCOBOL: up to 96 of them, computed as in `elementary.rs`. `HexFloat` takes the same series, and
-  rounds them to its own digits.
+  rounds them to its own digits. For Micro Focus each result of the thirteen functions (`SQRT`, `EXP`, `EXP10`, `LOG`,
+  `LOG10`, `MEAN`, `MEDIAN`, `MIDRANGE`, `VARIANCE`, `STANDARD-DEVIATION`, `ANNUITY`, `PRESENT-VALUE` and `RANDOM`) is
+  computed in the register of 40 digits, in `Functions.mfMean`, `mfMedian`, `mfMidrange`, `mfVariance`,
+  `mfStandardDeviation`, `mfAnnuity`, `mfPresentValue` and `mfPresentValueOfAll` (with `Cobol.forty` and
+  `Cobol.fortyQuotient`), and the elementary functions as above cut to 40 digits by `Cobol.forty`; every one of the
+  thirteen is cut to 39 digits by `Cobol.thirtyNine`. The other Micro Focus arithmetic stays cut to 40 digits.
 - **Powers** whose exponent is not an integer literal are `Functions.power` for GnuCOBOL, with all digits for an
   integer exponent and otherwise those of a function, as in `exact.rs`. A negative number to a power with decimals
   is a `Functions.NoPower`, which is caught as division by zero is. With `ON SIZE ERROR` the statement is in a

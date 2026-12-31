@@ -2853,3 +2853,15 @@ Searched:
 - All HTML books in `reference/micro-focus` for the four usage names together with a byte size or `サイズ`: only the USAGE clause, the data description rules and the SET, START, WAIT and OPEN page names; no size. The same pages on amc.rocketsoftware.co.jp (`SE51/lhpdf40r.htm`, `VC80/VS2017/HRLHLHPDF40Q.html`) and the Server Express 2.0, 2.2 and 4.0 SP2 books have no size either.
 - Examples read: `mtsync.htm` of Server Express 4.0 SP2 (`01 table-mutex usage mutex-pointer.` with `open`, `set ... to on`, `close`; no size); `mtwrit.htm` of Server Express 4.0 SP2 (`01 sub-handle usage thread-pointer.` passed `by value` to `CBL_THREAD_IDDATA_GET`; no size for the sync pointers); the whitepaper "COBOL によるマルチスレッドアプリケーション" of Visual COBOL (thread-pointer items with `START`/`WAIT`; no size).
 - Web, in English and Japanese, on Yahoo! JAPAN (Bing gave unrelated pages, DuckDuckGo asked for a captcha): queries with `EVENT-POINTER`, `MUTEX-POINTER`, `MONITOR-POINTER`, `SEMAPHORE-POINTER` and `USAGE`, `size`, `bytes`, `サイズ`, `バイト`, and `site:community.rocketsoftware.com`, `site:docs.rocketsoftware.com`: only the manual pages named above, and a Rocket community thread, "A simple example of multi-threading in COBOL" (2189), whose program declares `01 ws-scr-mutex mutex-pointer external.` and passes no size. Nothing gives a size.
+
+<a id="approximate-functions-digits"></a>
+
+## Micro Focus: the digits of an approximate numeric function (UAR012)
+
+Question: how many of the 39 digits of SQRT, LOG, VARIANCE, ANNUITY and the other approximate functions are right, and which numbers does RANDOM give? No page tells either; the representation and the register are told.
+
+- **The representation pages**: `pzm1742953020927` (Visual COBOL 12.0, English) and `HRLHLHCLANU038` (Enterprise Developer 2.1, English): "Otherwise, as `PIC SV9(39)ES9(4)`" for every integer or numeric function which is not trigonometric and has no COMP-2 argument.
+- **The register**: `zqh1742953045959` and `HRLHLPDF603S005`: each intermediate result is truncated to 40 digits.
+- **The function pages**: `qah1742952186436` (SQRT), `ylg1742952184056` (LOG), `rdz1742952184136` (LOG10), `usa1742952182536` (EXP), `ldy1742952188172` (EXP10), `qyt1742952186537` (VARIANCE), `mks1742952180891` (STANDARD-DEVIATION), `jse1742952185620` (ANNUITY) and `hkx1742952185720` (RANDOM) tell no digits; `smh1742952184402`, `fzh1742952184503` and `alv1742952184588` (MEAN, MEDIAN, MIDRANGE) define those three; only E and PI have their 18 decimals (`xjn1742952182451`, `jaz1742952185536`).
+- **Tried without a result**: a grep of `SV9(39)` in the books of `reference/micro-focus` (only the representation pages and numeric literals), and the examples of the function pages, none of which prints the digits of SQRT or MEAN.
+- **On the web**, in English, Japanese and Chinese: Yahoo! JAPAN in the three languages; DuckDuckGo gave 403; Bing had no readable hits; WebSearch with community.rocketsoftware.com alone; Wayback gave 429; microfocus.com gave 403; Google was not tried.

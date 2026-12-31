@@ -4392,6 +4392,15 @@ final class Cobol {
         return value.round(FORTY).setScale(value.scale());
     }
 
+    /** Micro Focus with ARITHMETIC"MF": the first 39 digits of a numeric function result, wherever the point is
+     * (HRLHLHCLANU038, pzm1742953020927). */
+    static final MathContext THIRTY_NINE = new MathContext(39, RoundingMode.DOWN);
+
+    /** The first 39 digits of a function result which can have more of them, with the decimals it had. */
+    static BigDecimal thirtyNine(BigDecimal value) {
+        return value.round(THIRTY_NINE).setScale(value.scale());
+    }
+
     /** A quotient with its first 40 digits. */
     static BigDecimal fortyQuotient(BigDecimal a, BigDecimal b) {
         return a.divide(b, FORTY);
