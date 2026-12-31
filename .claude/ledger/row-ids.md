@@ -232,3 +232,29 @@
 | MDR | 629 to 642 | T1150 slice 1 |
 | GRF | 143 to 146 | T1150 slice 1 |
 | CALLS | 1785 to 1792 | T1286 |
+| UAR | 041 to 053 | T1155 slice 1 rows (UAR028 point; 028-040 free) |
+| UXJ | 043 to 047 | T1155 slice 1 |
+| USQ | 146 to 150 | T1155 slice 3 |
+| USQ | 151 to 159 | T0955 slices |
+| USQ | 160, 161 (points: CUR-VNAMEL cut; DESCRIBE OUTPUT above MAX) | T0955 |
+| HIT | 205 to 359 | T1181 slices (200-204 are T1257 in batch 302) |
+| MFL | 035 to 055 | T1146 |
+| XJO | 001 to 060 | T0918 xml/json rows |
+| XMLF | 001 to 020 | T0918 xml file syntax |
+| THR | 001 to 040 | T0918 threads |
+| JVM | 001 to 080 | T0918 jvm-cobol |
+| OTP | 107 to 125 | T0613 S1 |
+| UAR | 028 (point) | T1155 slice 1 |
+| UAR | 041 to 053 | T1155 slice 1 rows |
+| STF | 397 | T1155 slice 1 |
+| HIT | 360 to 379 | T1251 S1-S3 new rows (171-190 are T0614 rows) |
+| CALLS | 1793 to 1810 | T1134 CHAIN |
+| MFN | 001 to 060 | T0504 file naming |
+| UFI | 070 to 090 | T0504 file naming |
+| CALLS | 1811 to 1824 | T1135 Java LINKAGE address (unlink, RETURNING/GIVING ADDRESS OF) |
+| LKP | 205 to 208 | T1135 |
+| MLM | 180 to 184 | T1135 |
+| MDR | 643 to 644 | T1135 |
+| CALLS | 1825 to 1845 | T1134 CHAIN extra rows |
+| LKP | 209 to 222 | T1139 S1 new rows |
+| CALLS | 1846 to 1869 | T1134 CHAIN rows (design review and code review) |

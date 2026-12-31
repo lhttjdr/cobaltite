@@ -1,0 +1,52 @@
+T1155 unit loop targeted tests on d85704351 (pool, cargo test --locked --no-fail-fast):
+=== gnucobol approximations
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-interp/48f2057fb99c18c5/out/gnucobol-48f2057fb99c18c5)
+
+running 1 test
+test approximations ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 79 filtered out; finished in 0.07s
+
+=== java unspecified
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/e8e0734f929a3904/out/unspecified-e8e0734f929a3904)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/e8e0734f929a3904/out/unspecified-e8e0734f929a3904)
+
+running 2 tests
+test unspecified_java_is_generated_from_the_registry ... ok
+test java_decides_as_rust_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.63s
+
+=== micro_focus UAR012 + exact
+test approximate_functions_uar012_hrlhlpdf603s005_hrlhlhpdf70f_hrlhlhpdf715 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 248 filtered out; finished in 0.48s
+test exact_functions_over_39_digits_are_unchanged ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 248 filtered out; finished in 0.12s
+test mean_median_midrange_39_digits_pzm1742953020927_hrlhlhclanu038 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 248 filtered out; finished in 0.14s
+test floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhclanu038_hrcdrhcdir8c ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 248 filtered out; finished in 0.21s
+=== guide UAR012
+test the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 12.30s
+=== table + STF
+test the_table_has_the_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
+10 of 329 cases (COBALTITE_CASES)
+test strings_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 11.46s
+=== strings_dialects guide
+test the_guide_on_strings_of_other_dialects_ibm_p466_p467_p627_iso_vi_136_a_67 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 9.63s
+=== check_for UAR-053
+test all_refusals_of_a_program_udt042_hrlhlhpdf60a_udt043_hrlhlhpdfc07 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 2.09s
+=== done
+pool-run: sccache: Compile requests 3 Cache hits 0 Cache misses 1 Non-cacheable calls 2 
+
+[exited with code 0]
+
+cobaltite-interp --test micro_focus (full, from precheck): 244 passed, 0 failed, 5 ignored
+cobaltite-cli --lib --test check_for --test strings_cases --test strings_dialects (full, from precheck): 69 passed, 0 failed (4 binaries, strings_cases all 329 cases)

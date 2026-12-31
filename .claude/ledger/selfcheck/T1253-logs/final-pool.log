@@ -1,0 +1,208 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0508aae2e6869b639 (2 other runs there)
+pool-run: t1256-usage starts from the build of none
+   Compiling sha2 v0.10.9
+   Compiling anstream v1.0.1
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 20.18s
+  Executable tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0e9a52b2132614b4/out/gc_comp5_characters-0e9a52b2132614b4)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0e9a52b2132614b4/out/gc_comp5_characters-0e9a52b2132614b4)
+
+running 5 tests
+test selection::selection_of_cases ... ok
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+test graph_of_gc_xn_comp5 ... ok
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+test check_and_lint_of_gc_xn_comp5 ... ok
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 3.46s
+test the_guide_on_gc_xn_comp5 ... ok
+test cases ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.07s
+
+===ADD
+pool-run: 1 build(s) running (t0504 ); waiting
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 0.95s
+  Executable tests/gc_add_below_zero.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3517785328d34669/out/gc_add_below_zero-3517785328d34669)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/gc_add_below_zero.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3517785328d34669/out/gc_add_below_zero-3517785328d34669)
+
+running 3 tests
+test selection::selection_of_cases ... ok
+17 of 104 cases (COBALTITE_CASES)
+test rows_match_cases ... ok
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [optimized] target(s) in 0.17s
+test cases ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.70s
+
+===GOLDEN
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling anstyle v1.0.15
+   Compiling cpufeatures v0.2.17
+   Compiling signal-hook-mio v0.2.5
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling colorchoice v1.0.6
+   Compiling anstyle-query v1.1.6
+   Compiling digest v0.10.7
+   Compiling same-file v1.0.6
+   Compiling flate2 v1.1.11
+   Compiling derive_more-impl v2.1.1
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling anstream v1.0.1
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling sha2 v0.10.9
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling derive_more v2.1.1
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 1m 46s
+  Executable tests/golden.rs (/home/ubuntu/t/release/build/cobaltite-cli/3b4740990e0e9d50/out/golden-3b4740990e0e9d50)
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.12s
+     Running tests/golden.rs (/home/ubuntu/t/release/build/cobaltite-cli/3b4740990e0e9d50/out/golden-3b4740990e0e9d50)
+
+running 3 tests
+koopa.tsv: 1 of 1 files checked, 0 differ
+koopa_free.tsv: 1 of 1 files checked, 0 differ
+test koopa_samples ... ok
+cobol85.tsv: 510 of 510 files checked, 0 differ
+cobol85_pp.tsv: 459 of 459 files checked, 0 differ
+test cobol85 ... ok
+test cobol85_preprocessing ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.21s
+
+===SEM
+test counts_behind_a_table_and_of_all_p206_hrlhlhpdf40f ... ok
+test records_of_read_hrlhlhpdfb02_and_return_hrlhlhpdfb04 ... ok
+test names_after_returning_hrlhlhpdf804 ... ok
+test items_used_too_early ... ok
+test sql_statements_read_the_flags_of_the_oraca_8_18_8_19 ... ok
+test same_area_of_a_file_named_record1_hrlhlhpdf20a ... ok
+test operands_of_invoke_hrlhlhpdf90d_hrlhlhdpf602 ... ok
+test time_out_of_accept_hrlhlhpdf801 ... ok
+test use_sets_no_file_status_hrlhlhpdfc0c ... ok
+test the_name_of_a_file_by_file_id_hrlhlhpdf40s ... ok
+test item_after_returning_hrlhlhdpf602_hhmxchmixl19 ... ok
+test start_of_a_thread_writes_its_status_and_handle_fku0q6e4gsbdnxs7loaihg ... ok
+test data_of_invoke_as_clintr0k_opfwin_18_2_2 ... ok
+test remarks_beside_locators_13_5 ... ok
+test what_a_loop_evaluates_later ... ok
+test what_stands_before_as_of_invoke_hrlhlhpdf90d ... ok
+test locators_which_into_fills_13_5 ... ok
+test storage_given_away_hrlhlhdpf60ru031 ... ok
+test values_never_used ... ok
+test names_after_a_group_hrlhlhclanu045f001 ... ok
+test old_contents_of_accept_hrlhlhpdf801_uiadcf ... ok
+test old_contents_which_accept_does_not_show_hrlhlhpdf801_hrlhlhdmso01u909 ... ok
+test an_sqlda_without_a_colon_sc27_8859_p1985 ... ok
+test operands_which_share_storage_hrlhlhdpf60ru031 ... ok
+test records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05 ... ok
+
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+     Running tests/water.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/73850c4b17575a51/out/water-73850c4b17575a51)
+
+running 2 tests
+test known_clauses ... ok
+test clauses_which_are_not_known ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/with_data.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/0494302f45edb6d8/out/with_data-0494302f45edb6d8)
+
+running 1 test
+test only_the_source_of_the_class_is_parsed_hrlhlhooxt04 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+   Doc-tests cobaltite_interp
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cobaltite_semantics
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 4 targets failed:
+    `-p cobaltite-interp --test debugging`
+    `-p cobaltite-interp --test micro_focus_probes`
+    `-p cobaltite-interp --test sql`
+    `-p cobaltite-semantics --test types`
+pool-run: sccache: Compile requests 442 Cache hits 243 Cache misses 27 Non-cacheable calls 159 
+done

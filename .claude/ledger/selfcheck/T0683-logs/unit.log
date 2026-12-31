@@ -1,0 +1,11 @@
+=== T0683 unit loop: copy_before_program alone (2279cec3b)
+     Running tests/copy_before_program.rs (/home/ubuntu/t/debug/build/cobaltite-cli/81a46d1ee440dfa3/out/copy_before_program-81a46d1ee440dfa3)
+
+running 4 tests
+    Finished `dev` profile [optimized] target(s) in 0.23s
+test copy_before_program_is_read_mlf_120 ... ok
+test program_id_behind_unread_copy_mlf_121 ... ok
+test copy_before_identification_division_mlf_122 ... ok
+test other_shapes_keep_their_result_mlf_123 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.01s

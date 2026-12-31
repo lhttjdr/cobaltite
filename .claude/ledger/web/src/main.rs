@@ -313,6 +313,10 @@ impl Board {
                 failed.push(self.draw_networks().await);
             }
             if turn.is_multiple_of(30) {
+                let ledger = self.ledger.clone();
+                tokio::task::spawn_blocking(move || {
+                    let _ = std::process::Command::new("python3").arg("-I").arg("burn.py").current_dir(&ledger).output();
+                });
                 failed.push(self.read_times().await);
                 let board = self.clone();
                 tokio::spawn(async move { tell(board.read_pool().await) });

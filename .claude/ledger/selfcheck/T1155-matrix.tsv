@@ -1,0 +1,34 @@
+what	where	size_or_state	dialect_and_level	answer
+MEAN, MEDIAN, MIDRANGE	run	values <= 38 digits, even count, signed, decimals	MF, default	UAR-041, UAR-046 (STF-148)
+MEAN, MEDIAN, MIDRANGE	compiled	values <= 38 digits, even count, signed, decimals	MF, default	UAR-041, UAR-046
+MEAN, MEDIAN, MIDRANGE	Java	values <= 38 digits, even count, signed, decimals	MF, default	UAR-041, UAR-046
+MEAN(0 0 1) = 1/3	run, compiled, Java	39 significant digits (38 on main gave 1.0000 at unguaranteed; 40 would give 0.0100)	MF, default and UAR012=unguaranteed	UAR-041
+MEAN, MEDIAN, MIDRANGE	run, compiled, Java	subscript ALL of a table (STF-148 extended), computed arguments	MF, default	UAR-046
+MEAN(1 2 5) * 3 into PIC 9	run, compiled, Java	39th digit cut vs ROUNDED (7 vs 8)	MF, default	UAR-043
+reference modification A(MEAN(1 2):1)	run, compiled, Java	non-integer start in floating point	MF, default	UAR-049
+SQRT, LOG, LOG10, EXP, EXP10, VARIANCE, STANDARD-DEVIATION, ANNUITY, PRESENT-VALUE, RANDOM	run	refused before the run	MF, default and measured	UAR-045
+SQRT, LOG, LOG10, EXP, EXP10, VARIANCE, STANDARD-DEVIATION, ANNUITY, PRESENT-VALUE, RANDOM	compiled and Java	refused at lowering before translation	MF, default and measured	UAR-045
+SQRT, LOG, LOG10, EXP, EXP10, VARIANCE, STANDARD-DEVIATION, ANNUITY, PRESENT-VALUE, RANDOM	run, compiled, Java	accepted with one warning UAR012 naming 39-digits, 39-digit results	MF, UAR012=unguaranteed	UAR-045, UAR-051
+SQRT(2) probe (SQRT(2)-1)*10**38 ROUNDED	run, compiled, Java	39 vs 40 digits at the 38th digit (...856 vs ...857)	MF, UAR012=unguaranteed	UAR-042
+ANNUITY(0 3) probe (1-annuity*3)*10**38	run, compiled, Java	39 digits in the 40-digit register (01000 vs 10000)	MF, UAR012=unguaranteed	UAR-045
+VARIANCE(0 0 1) probe (1-variance*9/2)*10**38	run, compiled, Java	39 digits in the 40-digit register (01000 vs 00500)	MF, UAR012=unguaranteed	UAR-045
+PRESENT-VALUE(0.1 1) probe (1-pv*1.1)*10**38	run, compiled, Java	39 digits in the 40-digit register (00100 vs 10000)	MF, UAR012=unguaranteed	UAR-045
+RANDOM	run, compiled, Java	15 decimals, unchanged by the 39-digit cut; with and without seed	MF, UAR012=unguaranteed	UAR-051
+SIN, COS, TAN, ASIN, ACOS, ATAN	run, compiled, Java	refused at lowering at every level, nothing shown	MF, default, measured, unguaranteed	UAR-044
+SIN, COS, TAN, ASIN, ACOS, ATAN	run	program that ran at UAR012=unguaranteed on main now stops	MF, UAR012=unguaranteed	UAR-044
+function with COMP-2 argument (SIN, SQRT, MEAN)	run, compiled, Java	refused as on main: UAR001 or the function's COMP-2 message; no COMP-2-valued function result	MF, default and UAR001=unguaranteed	UAR-047
+COMPUTE F = FUNCTION SIN(1), F COMP-2	run, compiled, Java	refused at every level by the COMP-2 result	MF, default and unguaranteed	UAR-044, UAR-047
+exact function SUM over 39 digits (11 x 38 nines / 11)	run, compiled, Java	unchanged from main (38 nines, silent); not a point of slice 1, a separate task decides it	MF, default	none: exact functions over 39 digits are unchanged in slice 1 (separate task)
+E, PI	run, compiled, Java	18-digit values, no UAR012 notice	MF, default	UAR-052
+NUMVAL-F	run, compiled, Java	not UAR012; unchanged	MF, default	none: not a point of UAR012 (GUID-5166B535), tested by STF-196 and strings_cases
+MEAN(1 2 4) * 3	run	IBM 7.0000, GnuCOBOL 6.9999 unchanged	IBM, GnuCOBOL	UAR-050
+MEAN(1 2 4) * 3	compiled, Java	same predicate and result as run; no named test runs this IBM/GnuCOBOL program in these ways	IBM, GnuCOBOL	UAR-050
+MEAN(1 2 4), SQRT(2), SIN(1)	check --for run,compile,java, check alone, lint, graph	default and measured: SQRT UAR012 error, SIN not-executable error, MEAN nothing; unguaranteed: SQRT one warning, SIN still not-executable error, MEAN nothing; check alone nothing; lint unaffected (no --unspecified); graph unchanged	MF, default, measured, unguaranteed	UAR-053, UAR-044, UAR-045
+MEAN(1 2 4), SQRT(2), SIN(1)	check --json --for at UAR012=measured and UAR012=unguaranteed	measured: UAR012 error and trig not-executable for run/compile/java; unguaranteed: UAR012 warning one, trig not-executable error	MF, measured, unguaranteed	UAR-053, UAR-044, UAR-045
+graph/analyze at UAR012=measured and unguaranteed	graph	no node or use changes: graph reads no function values or policy	MF, measured, unguaranteed	none: graph reads control flow and items (crates/cobaltite-graph/src/control.rs); no policy level enters
+lint with --unspecified	lint	refused option: --unspecified is for check, run, test, ir, java and compile only	all	none: CLI option set, unchanged by this design
+functions of ARITHMETIC"VSC2"/OSVS	run, compiled, Java	precision is not Forty; UAR012 does not apply as today	MF other ARITHMETIC	none: UAR012 and the representation page apply at ARITHMETIC"MF" (Precision::Forty) only
+check --json --for run,compile,java	check	SQRT unspecified UAR012 for three, SIN not-executable for three, MEAN nothing	MF, default	UAR-053
+check alone and lint	check and lint	no UAR012 or refusal; exit 0	MF, default	UAR-053
+graph / analyze	graph	no node or use changes: graph does not read function values	MF, default	none: graph reads control flow and items, no function evaluation (crates/cobaltite-graph/src/control.rs; design/strings-functions.md)
+docs and registry (en, zh, ja)	docs, registry, Java	UAR012 values 39-digits; guide section; compatibility rows; inventory; Unspecified.java regenerated	MF	UAR-041, UAR-045, UAR-053

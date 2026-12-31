@@ -1,0 +1,49 @@
+form/operand	dialect/level	data/storage	way	today (main, tried)	after	rows
+layout/picture forms (all six + actual/assumed point, both sign styles)	MF, all levels	elementary WORKING-STORAGE	run	refused: not supported: A has the picture ...	runs; sizes 10/10/10/9/8/21	MFL-035; MFL-036
+layout/picture forms	MF, all levels	elementary LINKAGE, OCCURS, REDEFINES, RENAMES, SIGN, SYNCHRONIZED	run	refused used; unused runs	layout runs; SIGN/SYNC documentary; OCCURS/REDEFINES/RENAMES allowed	MFL-035
+layout/picture forms	MF, all levels	group containing A; text REDEFINES (redef.cbl)	run	redef.cbl runs bytes	runs bytes; group MOVE bytes	MFL-049; MFL-050
+layout/picture forms	IBM, GC	elementary used	run	refused: not supported: A has the picture -9.9(3)E-99	unchanged same words	MFL-055
+MF-only gate	GC --rules MF; MF --rules GC	elementary used	run	GC+MF: MF form check and surroundings; MF+GC: neither	same gate; MF surroundings accepted only	MFL-055
+JUSTIFIED	MF	elementary unused (just.cbl)	run	exit 0, shows X	refused at compile (HRLHLHPDF40G); stops program that ran	MFL-041
+JUSTIFIED	IBM, GC	elementary unused	run	exit 0, shows X	unchanged	MFL-041; MFL-055
+BLANK WHEN ZERO / COMP-3 on external picture	MF	elementary	run	refused clause message	unchanged	MFL-035
+VALUE exact text (DAT-151)	MF	elementary	run, compiled, Java, check	refused: has the picture	+1.250E+02 then 0125.0	DAT-151; MFL-039
+VALUE numeric/floating/ZERO/SPACES/inexact text	MF	elementary	run, compiled, Java, check	refused: has the picture	not yet at compile, VALUE words	MFL-040
+VALUE external picture	IBM, GC	elementary	run	refused: has the picture	unchanged	MFL-055
+MOVE numeric literal/item/numeric-edited -> external float (NUM-096)	MF	elementary	run, compiled, Java	refused: has the picture	exact runs; bytes per 40G/CLANU036	MFL-037; NUM-096
+MOVE internal float COMP-1/COMP-2 -> external float	MF	elementary	run, compiled, Java	refused: has the picture	exact runs (12.5, 0.00125); cut/round or f32/f64 differ -> not yet Fault	MFL-046
+MOVE zero (literal, ZERO, item, external bytes)	MF	elementary	run, compiled, Java	refused: has the picture	not yet Fault before target changes	MFL-042
+MOVE more significant digits than significand (1.2345 to 4)	MF	elementary	run, compiled, Java	refused: has the picture	1.234, 1200 run; 1.2345, 12345 not yet Fault	MFL-043
+MOVE 16-digit picture: 0.1, 1234567890123456; 4-digit 0.00125	MF	elementary	run, compiled, Java	refused: has the picture	f32/f64 differ not yet Fault; agreeing values run	MFL-044
+MOVE 1E+100, 1E-101, 4E+38, 3E+38	MF	elementary	run, compiled, Java	refused: has the picture	exponent/overflow not yet Fault; 3E+38 runs	MFL-045
+MOVE external float -> number/numeric-edited (NUM-097)	MF	elementary	run, compiled, Java	refused: has the picture	00125000 / 00000012, cut as CLANU036	MFL-038; NUM-097
+MOVE external float -> internal float COMP-1/COMP-2	MF	elementary	run, compiled, Java	refused: has the picture	12.5 runs; 0.1 to COMP-2 not yet Fault; to COMP-1 runs	MFL-047
+MOVE external float -> number with invalid bytes	MF	elementary, REDEFINES text changed	run, compiled, Java	refused: has the picture	not yet Fault, target unchanged	MFL-048
+MOVE external float -> external float	MF	elementary, points/signs differ	run, compiled, Java	refused: has the picture	exact runs; more digits not yet Fault	MFL-049
+MOVE elementary alphanumeric/alphanumeric-edited <-> external float	MF	elementary, both directions	run, compiled, Java, check	refused: has the picture	not yet compile refusal before bytes change	MFL-050
+MOVE group <-> external float; group containing it	MF	group, redefined text	run	redef.cbl runs; used item refused	runs bytes (A02 non-elementary move)	MFL-049; MFL-050
+DISPLAY external float	MF	elementary	run, compiled, Java	refused: has the picture	stored bytes as is	MFL-036; MFL-051
+reference modification A(2:3) send and receive	MF	elementary refmod	run, compiled, Java	refused: has the picture	alphanumeric of same size (45F005)	MFL-051
+class condition	MF	elementary	run, check	refused: has the picture	refused per HRLHLHPDF60H	MFL-053
+ADD/SUBTRACT/MULTIPLY/DIVIDE/REMAINDER/COMPUTE	MF	elementary	run, compiled, Java, check	refused: has the picture	not yet compile refusal	MFL-052
+comparison/IF/EVALUATE, 88 test; 88 definition unused	MF	elementary with 88	run, compiled, Java	refused used; 88 unused runs	not yet compile; 88 definition and unused run (40R, 60I)	MFL-053; MFL-055
+SEARCH/SEARCH ALL, ACCEPT, INSPECT, SORT/MERGE KEY, INITIALIZE, STRING/UNSTRING, intrinsic, CALL BY VALUE	MF	elementary, table, LINKAGE	run, compiled, Java	refused: has the picture	not yet compile (pages cited)	MFL-053
+JSON/XML GENERATE, EXEC SQL host variable, SCREEN item, REPORT WRITER	MF	elementary	run, compiled, Java	refused: has the picture	not yet at compile/description	MFL-053; MFL-055
+CALL BY REFERENCE/BY CONTENT of external float	MF	elementary, LINKAGE, prototype	run, compiled, Java	refused: has the picture	layout bytes passed; callee writes bytes; later MOVE parses	MFL-054
+prototype / formal picture +9.9(3)E+99 in LINKAGE	MF	LINKAGE, prototype	run, compiled, Java	refused: has the picture	same kind and MOVE rules	MFL-054
+READ INTO / WRITE FROM elementary external float; group	MF	file record, elementary	run, compiled, Java	refused: has the picture	group bytes run; elementary MOVE rules (not yet one way)	MFL-054
+check --for run,compile,java; plain check; lint; graph/flow/uses/layout	MF	elementary and group	check, graph	plain check none; --for refused 1 each; layout 10/9; flow/uses accept	--for reports new compile not-yet words; lint/graph unchanged; layout unchanged	MFL-055; DAT-152; DAT-153
+check/lint	IBM, GC	elementary	check	plain none; --for refused	unchanged	MFL-055
+guide examples for JUSTIFIED and each not-yet refusal	MF	docs/using/floating-moves.md en, zh, ja	run, compiled, Java, check	JUSTIFIED runs today; refusals say has the picture	tested examples; affected program named	MFL-041; MFL-050; MFL-055
+MOVE CORRESPONDING group containing A to group with text field	MF, all levels	groups, elementary corresponding items	run, compiled, Java, check	refused: has the picture	pair is elementary: text pair not yet with MOVE message; external<->external exact runs by rules	MFL-049; MFL-050
+SET condition-name TO TRUE/FALSE on an 88 of A	MF, all levels	88 with numeric VALUE 12.5 and with text VALUE "+1.250E+02"	run, compiled, Java, check	refused: has the picture	TO TRUE numeric VALUE runs exact; text VALUE refused not yet with MOVE message; TO FALSE not yet; testing 88 slice 2	MFL-037; MFL-050; MFL-053
+MOVE SPACES to A	MF, all levels	elementary	run, compiled, Java, check	refused: has the picture	not yet at compile with elementary text MOVE message	MFL-050; MFL-040
+INITIALIZE of elementary A, of a group or table containing A, and REPLACING	MF, all levels	elementary, group, table	run, compiled, Java, check	refused: has the picture	not yet at compile; guard descends groups/tables before zero_or_space	MFL-053
+EXEC SQL host variable elementary, group or table containing A	MF, all levels	elementary, group, table host	run, compiled, Java, check	refused: has the picture	not yet at backend-independent external_float_host guard naming the item (Oracle, OpenESQL/ODBC, DB2, HiRDB, none)	MFL-053; MFL-055
+JSON/XML GENERATE item A or group containing A	MF, all levels	elementary, group	run, compiled, Java, check	refused: has the picture	not yet at markup ExternalFloat arm (recursion reaches group items)	MFL-053
+Intrinsic function TRIM, UPPER-CASE, SUM, LENGTH with A (text and numeric arguments)	MF, all levels	elementary	run, compiled, Java, check	refused: has the picture	not yet in function_with_arguments; characters_of explicit arm; TRIM cannot run on bytes	MFL-053
+CALL SQLADR with A as field indicator	MF, all levels	elementary	run, compiled, Java, check	refused: has the picture	sqladr_indicator unchanged (not binary); CALL with external float by reference/content bytes runs	MFL-054; MFL-055
+MOVE tie 125 to 2-digit picture and 16-digit external copy of 0.1	MF, all levels	elementary 2-digit / 16-digit	run, compiled, Java	refused: has the picture	half-away cut!=round refuses 125; step 4 refuses 16-digit copy of 0.1; exact copy 12.5/125 runs	MFL-043; MFL-049
+EXEC SQL group host with A in SELECT/INTO/FETCH/INSERT VALUES	MF, all levels	group, table	run, compiled, Java, check	refused: has the picture	not yet at no_host_variable per expanded element before Host built	MFL-053
+MOVE 1.2341 to 4 digits and 124 to 2 digits (tail below half a unit)	MF, all levels	elementary +9.9(3)E+99 and +9.9E+99	run, compiled, Java, check	refused: has the picture	runs as +1.234E+00 and +1.2E+02; cut and half-away round agree; 1.2345 and 125 (tail >= half) refuse	MFL-043
+EXEC SQL host variable under OpenESQL/ODBC, DB2, HiRDB or no precompiler	MF, all levels	elementary and group host containing A	run, compiled, Java, check	refused: has the picture	not yet at external_float_host independent of Oracle, names the item	MFL-053; MFL-055

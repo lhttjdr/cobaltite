@@ -1,0 +1,53 @@
+
+
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.09s
+  Executable tests/opentp1.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4262a105349163e3/out/opentp1-4262a105349163e3)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/opentp1.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4262a105349163e3/out/opentp1-4262a105349163e3)
+
+running 1 test
+test any_length_service_program_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 112 filtered out; finished in 0.10s
+
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 11.50s
+  Executable tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95d55e0eda5e7be3/out/graph-95d55e0eda5e7be3)
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95d55e0eda5e7be3/out/graph-95d55e0eda5e7be3)
+
+running 1 test
+test any_length_graph ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 0.28s
+
+pool-run: 1 build(s) running (t1134 ); waiting
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 6.66s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.18s
+test any_length_as_the_guide_tells_hrlhlhpdf403 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.83s
+
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/c849fab5004ec95a/out/cobaltite_ir-c849fab5004ec95a)
+
+running 1 test
+test any_length::tests::copies_do_not_take_the_greatest_length ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.15s
+
+pool-run: sccache: Compile requests 3 Cache hits 0 Cache misses 0 Non-cacheable calls 3 

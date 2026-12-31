@@ -1,0 +1,27 @@
+===TYPES
+test what_differs ... ok
+test a_part_in_a_subscript_changes_no_finding_hrlhlhclanu045f005 ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.01s
+
+===PROBES
+running 2 tests
+test every_rule_of_micro_focus_is_tested ... ok
+test probes_of_micro_focus ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+===GNUC
+
+running 1 test
+test literals_of_add ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.04s
+
+===SQL
+
+running 1 test
+test arithmetic_with_what_binary_items_hold_4_5_hrlhlhclanu943 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 500 filtered out; finished in 0.13s
+

@@ -1,0 +1,61 @@
+=== USES ===
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/3b1e915ac9b30e5f/out/uses-3b1e915ac9b30e5f)
+
+running 53 tests
+test condition_of_filler ... ok
+test descriptor_item_of_a_host_variable_named_ref ... ok
+test descriptor_ref_of_pro_cobol ... ok
+test descriptors_of_pro_cobol ... ok
+test gnucobol_initializes ... ok
+test functions ... ok
+test condition_names ... ok
+test corresponding_items ... ok
+test cursors ... ok
+test incomplete ... ok
+test a_value_left_for_the_next_event_of_xml_parse ... ok
+test item_after_giving_of_call_rm ... ok
+test groups ... ok
+test host_variables_without_a_colon ... ok
+test initialize_replacing_by_category_hrlhlhpdf90b ... ok
+test host_variables_of_plsql_and_call ... ok
+test files ... ok
+test item_of_disk_from_is_used_hrlhlhpdf209 ... ok
+test how_statements_use_names ... ok
+test assign_to_dynamic_reads_the_item_hrlhlhpdf209 ... ok
+test host_variables_of_a_prepared_statement ... ok
+test items_of_files_hrlhlhpdfb02_hrlhlhpdf40i ... ok
+test items_of_perform_hrlhlhpdfb01 ... ok
+test names_after_returning_hrlhlhpdf804 ... ok
+test items_of_json_null_c5huvfm3_redtprn24lllig_ro5pkrtyxxpyrfrc_2cbqw ... ok
+test items_never_given_a_value ... ok
+test records_of_read_hrlhlhpdfb02_and_return_hrlhlhpdfb04 ... ok
+test embedded ... ok
+test arguments_in_parentheses_hrlhlhclanu045f009_guid_6b8bb4bf ... ok
+test parts_of_a_split_key_hrlhlhpdf209_hrlhlhpdfc05_and_delete_file_hrlhlhpdf80c ... ok
+test item_after_returning_hrlhlhdpf602_hhmxchmixl19 ... ok
+test same_area_of_a_file_named_record1_hrlhlhpdf20a ... ok
+test sql_statements_read_the_flags_of_the_oraca_8_18_8_19 ... ok
+test data_of_invoke_as_clintr0k_opfwin_18_2_2 ... ok
+test use_sets_no_file_status_hrlhlhpdfc0c ... ok
+test the_name_of_a_file_by_file_id_hrlhlhpdf40s ... ok
+test names_after_a_group_hrlhlhclanu045f001 ... ok
+test counts_behind_a_table_and_of_all_p206_hrlhlhpdf40f ... ok
+test start_of_a_thread_writes_its_status_and_handle_fku0q6e4gsbdnxs7loaihg ... ok
+test time_out_of_accept_hrlhlhpdf801 ... ok
+test items_used_too_early ... ok
+test remarks_beside_locators_13_5 ... ok
+test operands_of_invoke_hrlhlhpdf90d_hrlhlhdpf602 ... ok
+test storage_given_away_hrlhlhdpf60ru031 ... ok
+test what_stands_before_as_of_invoke_hrlhlhpdf90d ... ok
+test what_a_loop_evaluates_later ... ok
+test values_never_used ... ok
+test old_contents_of_accept_hrlhlhpdf801_uiadcf ... ok
+test locators_which_into_fills_13_5 ... ok
+test old_contents_which_accept_does_not_show_hrlhlhpdf801_hrlhlhdmso01u909 ... ok
+test an_sqlda_without_a_colon_sc27_8859_p1985 ... ok
+test records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05 ... ok
+test operands_which_share_storage_hrlhlhdpf60ru031 ... ok
+
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+

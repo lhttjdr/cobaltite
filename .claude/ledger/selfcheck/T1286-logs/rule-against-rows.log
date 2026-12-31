@@ -306,7 +306,7 @@ ROW CALLS-1306: read: design/mf-names-of-programs.md; matrix line; unchanged or 
 ROW CALLS-1307: unreached.cbl quoted: read (CALL never reached; same program as 1281); no warning follows from open_letters Nil
 ROW CALLS-1308: see command output below "NameOfSet SET literal, default/unguaranteed/measured": default exit 3 with UCA082 at the SET; unguaranteed exit 3, warning UCA082 (reached 1 times) and P is called, but there was no program "SUB" when SET gave it the address (HRLHLHPDFC03) at CALL P; measured exit 3, words tell no source may be measured
 ROW CALLS-1309: see command output below "NameOfSet SET phrase, default (refusal)" and "unguaranteed": default exit 3 with UCA082 at the SET; unguaranteed exit 3, warning UCA082 (reached 1 times) and HRLHLHPDFC03 at CALL P (phrase not reached); measured as SET literal
-ROW CALLS-1310: read: measured has no source (call_cases/name_letters.rs measured_has_no_source); default refuse shown by fold-lower-set-capitals exit3 UCA082
+ROW CALLS-1310: see command output below "NameOfSet SET literal, measured": exit 3, nothing shown, words tell measured was asked but no source may be measured for MF; measured has no source (call_cases/name_letters.rs measured_has_no_source); default refuse fold-lower-set-capitals exit 3 UCA082
 ROW CALLS-1317: name-with-hyphen.cbl quoted -> exit0 s-1 N=1|none
 ROW CALLS-1331: truncated-short.cbl quoted -> exit0 abcdefgh N=1
 ROW CALLS-1332: read: folded NameOfSet warning from fold-lower-set-capitals default (exit3 UCA082); no warning for CASE programs from today.log (second.cbl stops at run not check); test update named
@@ -330,12 +330,12 @@ ROW CALLS-1786: p1657 -> exit0 none|none
 ROW CALLS-1787: p1658 literal and p1658i item -> exit3 sub N=1 then there is no program "SUB"
 ROW CALLS-1788: p1659 -> exit0 sub N=1|sub N=2|sub N=1; p1659m cancel main -> exit0 back
 ROW CALLS-1789: p1660 -> exit0 sub N=1|sub N=2; p1660c/p1660ci SUB -> exit3 HRLHLHPDFC03
-ROW CALLS-1790: p1661a -> exit0 F|T warning; p1661i -> exit0 T warning reached 1 times; p1661c -> exit0 F|F; Java not yet in condition
+ROW CALLS-1790: p1661a -> exit0 F|T warning; p1661i -> exit0 T warning reached 1 times; p1661c -> exit0 F|F; Java p1661c --format FREE translated and ran F|F (run exit 0); Java yes (PGA-076)
 ROW CALLS-1791: p1662b.cbl quoted -> exit0 lower|upper; p1662 unguaranteed -> exit0 sub N=1|sub N=2 no warning; Java p1662b run exit0 lower|upper
 ROW PGA-073: read/run equivalent p1661a ADDRESS sub F; compiled read; Java read
 ROW PGA-074: p1661a ADDRESS SUB T warning; exit0
 ROW PGA-075: p1661i item SUB T warning reached 1 times; exit0
-ROW PGA-076: p1661c conditions F|F; exit0; Java not yet in condition
+ROW PGA-076: p1661c conditions F|F; exit0; Java p1661c --format FREE translated and ran F|F (run exit 0); Java yes
 ROW PGA-110: q_entry-and-program-like contained/outer; read: CALL sub contained inner; ADDRESS sub outer; CALL P outer
 ROW GRF-111: read: graph_cases.rs GRF-111 updated in post-304 tree; wording row updated
 ROW PRT-052: prt.cbl quoted with default unguaranteed -> exit0 1234|5678|1234 UDT074+URR020; Java quoted translate+run exit0 same

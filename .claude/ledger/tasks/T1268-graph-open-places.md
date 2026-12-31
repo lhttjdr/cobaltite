@@ -2,7 +2,7 @@
 id: T1268
 title: "Graph: every place of the grammar without an answer is told as unknown: form (slice 4 of T1187)"
 short: "流程图：没分析到的位置一律标明未知"
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 7
@@ -52,6 +52,12 @@ Design in design/reads.md on t1187-graph. First count how many of the 271 places
 - 2026-12-31 07:09 runtime-engineer: code in worktree: uses.rs Place/by_place, WAIT grammar, resolve pictureClause, forbidden SUPPRESS, graph forms_unknown + FORMAT 28, SORT/MERGE roles, forms walker/tests, docs graph guide format/is form; pool empty since 07:05 so walker dump still waits for a machine
 
 
+- 2026-12-31 08:23 runtime-engineer: walker rewritten per rule (level + DFS); forms tests, cli t1268 tests and guide docs (graph, unused-values, data-descriptions en/zh/ja) written; waiting for pool run to generate forms data and run tests
+
+- 2026-12-31 10:03 runtime-engineer: RDS-013..030 in forms.rs pass 11/12 (rds_012 fixed for DLI option fact, rerun queued); forms data generated from the real walker (413 place paths, 99 open, 775 answers, 349 forms lines); cli t1268 tests written queued for pool
+
+- 2026-12-31 10:55 runtime-engineer: RDS-012..030 green; t1268 35/37 then fixed SET LENGTH UP arm and REWRITE RETRY syntax; docs tests 11/11; broad pool run (t1268, semantics forms/uses/dataflow/forbidden/names/typedef/types/model, cli reads/graph/graph_cases/graph_warnings/flow_trace) queued
+
 ## Study
 
 studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-logs/count.txt.
@@ -63,3 +69,12 @@ studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-l
 - 2026-12-31 00:45: return 4 findings 1-5 answered in 61af99356 (koopa-rs-t1268-places): ADVANCING of WRITE/SEND is writeStatement/identifier and sendStatement/integer (read, matrix row 142), not mnemonicName; DFL-1079 and the guide row removed and answers-by-page rows 434/592 corrected; DFL-1076 expected labelled for the 8 programs; PIC/LOCALE guide row added (DAT001 for a MOVE to N gone, undefined N told); INVOKE NAMED B guide row removed; NoUse counts 27 in all, 8 with a use/any today (6 any + 2 write; the 2 read were the lines Ref, other places); round3-check and rule-against-rows regenerated; docs tests 11/11
 - 2026-12-31 01:05: return 5 findings 1-3 answered in 04ea83247 (koopa-rs-t1268-places): ACCEPT FROM WINDOW target A is any too (any:A, any:B and form; all win-* forms run); PIC/LOCALE guide row split by dialect (DEPENDING ON GC; LOCALE SIZE GC, ILE, Hitachi, ISO 2002+; DAT001 for MOVE to N gone after any:N, undefined N told); matrix citations fixed (INVOKE USING NAMED RDS-022/RDS-025; send/write mnemonicName RDS-029); round3-check.log regenerated with ILE/ISO syntax; docs tests 11/11
 - 2026-12-31 01:20: return 6 only point answered in 190d38512 (koopa-rs-t1268-places): LOCALE SIZE guide row and matrix row 1267 now tell DAT003 for a read of N elsewhere unset (ILE, Hitachi, ISO 2002+; GC none) disappearing after any:N; round3-check.log shows the runs; docs tests 11/11
+
+## Result
+- commits: 1b734d679 (Graph: places without an answer are form in unknown (format 28)), 0efca8d2d (Graph: keep answers of today for managed members, ENTRY and ACCEPT UPDATE; tests and tables)
+- tests: semantics forms 12/12, uses 53/53, whole crate green; cli t1268 37/37, graph_cases 57/57, flow_trace 48/48, reads 9/9, graph calls 3/3; parser diagrams syntax_diagram_overview 1/1 no docs diff; golden full 3/3; docs tests 11/11; precheck commit/text/check/clippy/rules ok (results fails on base Java CobolSql duplicate; interp debugging/openesql and graph password test pre-existing on base, fixed on main)
+- logs: selfcheck/T1268-logs/tests.log, unit.log, suites.log, precheck-control.log, control.log
+- proof: selfcheck/T1268-code.tsv (whole by gate.py)
+- Affected: JSON PARSE ... SUPPRESS a CONSTANT item and ACCEPT FROM a CONSTANT item are no longer refused; ENTER ... OF a CONSTANT item no longer refused; docs/using/data-descriptions.md (en, zh, ja) tells old and new
+- time: 05:59 → 12:21 (6 h 20 min, wait of the pool not counted)
+- 2026-12-31 12:21 runtime-engineer: code submitted for review
