@@ -2,6 +2,8 @@
 //! `lint` (rows DFL-1012 to 1027, 1032 to 1034, 1050 to 1054, 1064 to 1067, 1073 to 1080; RDS-021,
 //! 023, 024, 027).
 
+mod native;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -111,6 +113,63 @@ fn check_status(spec: &str, source: &str, command: &str) -> (Option<i32>, String
     let done = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--project"]).arg(&dir).arg(dir.join("src")).current_dir(&dir).output().unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     (done.status.code(), format!("{}{}", String::from_utf8_lossy(&done.stdout), String::from_utf8_lossy(&done.stderr)))
+}
+
+/// The exit status and the output of a program `M` with `run`, compiled and as Java; without LLVM it is not compiled.
+fn three_ways(dialect: &str, source: &str) -> Vec<(&'static str, (Option<i32>, String))> {
+    let dir = folder("three-ways");
+    let file = dir.join("m.cbl");
+    std::fs::write(&file, source).unwrap();
+    let done = |mut command: Command| {
+        let o = command.current_dir(&dir).output().unwrap();
+        (o.status.code(), format!("{}{}", String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), if o.status.success() { String::new() } else { String::from_utf8_lossy(&o.stderr).into_owned() }))
+    };
+    let cobaltite = |command: &str| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.args([command, "--format", "free", "--dialect", dialect]);
+        c
+    };
+    let mut run = cobaltite("run");
+    run.arg(&file);
+    let mut all = vec![("run", done(run))];
+    match native::options() {
+        Ok(native) => {
+            let executable = dir.join("program");
+            let mut compile = cobaltite("compile");
+            compile.args(native).arg(&file).arg("-o").arg(&executable);
+            let made = done(compile);
+            all.push(("compiled", if made.0 == Some(0) { done(Command::new(&executable)) } else { made }));
+        }
+        Err(why) => eprintln!("Skipped: {why}."),
+    }
+    let classes = dir.join("java");
+    let mut java = cobaltite("java");
+    java.arg(&file).arg("-o").arg(&classes);
+    let made = done(java);
+    all.push(("java", if made.0 != Some(0) {
+        made
+    } else {
+        let mut sources = Vec::new();
+        let mut folders = vec![classes.clone()];
+        while let Some(f) = folders.pop() {
+            for entry in std::fs::read_dir(f).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    folders.push(path);
+                } else if path.extension().is_some_and(|e| e == "java") {
+                    sources.push(path);
+                }
+            }
+        }
+        let mut javac = Command::new("javac");
+        javac.args(["-encoding", "UTF-8", "-nowarn", "-d"]).arg(&classes).args(&sources);
+        let made = done(javac);
+        let mut start = Command::new("java");
+        start.arg("-cp").arg(&classes).arg("M");
+        if made.0 == Some(0) { done(start) } else { made }
+    }));
+    let _ = std::fs::remove_dir_all(&dir);
+    all
 }
 
 fn line_of(source: &str, needle: &str) -> u32 {
@@ -1081,9 +1140,15 @@ fn dfl_1115_length_of_a_name_in_set_to_is_used() {
         let out = check(spec, &src, "lint");
         assert!(!out.contains("DAT010"), "{spec}: {out}");
     }
-    // The name was not looked up before, so `run` refused the program as with an item which is not defined.
-    let out = check_status("MF", &src, "run");
-    assert!(out.0 == Some(0) && out.1.contains("0004"), "{out:?}");
+    // The name was not looked up before, so each way refused the program as with an item which is not defined. SET of an
+    // index-name as well.
+    let data = "01 A PIC X(7) VALUE \"a\". 01 TG. 05 TT PIC X(3) OCCURS 5 INDEXED BY IX. 01 N PIC 9(4).";
+    let src = simple(data, "SET N TO LENGTH OF A.\nDISPLAY N.\nSET IX TO LENGTH OF TT(1).\nSET N TO IX.\nDISPLAY N.").replace("PROGRAM-ID. T.", "PROGRAM-ID. M.");
+    for dialect in ["MF", "IBM", "GC"] {
+        for (way, out) in three_ways(dialect, &src) {
+            assert!(out.0 == Some(0) && out.1 == "0007\n0003\n", "{dialect} {way}: {out:?}");
+        }
+    }
 }
 
 #[test]
