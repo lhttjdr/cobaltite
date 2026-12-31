@@ -2687,6 +2687,7 @@ fn beside_function(name: &str) -> String {
     match name {
         "ADDUP" | "PUREF" => two("    COMPUTE R = P + Q.\n"),
         "BUMP" => two("    ADD 1 TO Q.\n    MOVE P TO R.\n"),
+        "BUMPX" => with(&two("    ADD 1 TO Q.\n    MOVE \"ABCD\" TO R.\n"), &[("01 R PIC 9(5).\n", "01 R PIC X(4).\n")]),
         "IDLE" => two("    COMPUTE R = P + 1.\n"),
         "COND" => with(&two("    MOVE P TO R.\n    IF QBIG ADD 100 TO R.\n"), &[("01 Q PIC 9(4).\n", "01 Q PIC 9(4).\n   88 QBIG VALUE 20 THRU 9999.\n")]),
         "ONE" => one("PIC 9(4)", "    COMPUTE R = P + 1.\n"),
@@ -2716,7 +2717,7 @@ const BESIDE_ITEMS: &str = "01 G.\n   05 X PIC 9(4) VALUE 12.\n01 V REDEFINES G 
 /// A program with these statements, behind the functions which they and `behind` name: a program S, of which none is one of the source itself.
 fn beside_program(statements: &str, behind: &str) -> String {
     // A function which another one refers to stands in front of it.
-    let all = ["ADDUP", "PUREF", "BUMP", "IDLE", "COND", "ONE", "OVER", "TXT", "NTXT", "CTXT", "SHOW", "CHANGE", "TEMP", "LOOP", "TWICE", "TWICE1", "VIA", "VIAB", "GIVER", "CALLER", "CITEM"];
+    let all = ["ADDUP", "PUREF", "BUMP", "BUMPX", "IDLE", "COND", "ONE", "OVER", "TXT", "NTXT", "CTXT", "SHOW", "CHANGE", "TEMP", "LOOP", "TWICE", "TWICE1", "VIA", "VIAB", "GIVER", "CALLER", "CITEM"];
     let names = |text: &str| -> BTreeSet<&str> {
         let words: BTreeSet<&str> = text.split(|c: char| !c.is_ascii_alphanumeric()).collect();
         all.into_iter().filter(|n| words.contains(n) && text.contains(&format!("{n} ("))).collect()
@@ -2779,8 +2780,8 @@ fn beside_each_other() {
         ("COMPUTE T (I) = ONE (I)", "TS", "00020002000300040005"),
         ("MOVE ONE (I2) TO T (I)", "TS", "00020002000300040005"),
         ("MOVE NTXT (J) TO A (J:1)", "A", "WAYZ"),
-        ("MOVE ONE (I) TO I T (I)", "TS", "00010002000300040005"),
-        ("DIVIDE 100 BY ONE (I) GIVING Z REMAINDER T (I)", "TS", "00000002000300040005"),
+        ("MOVE 9 TO T (2).\n    MOVE ONE (I) TO I T (I)", "I \" \" TS", "0002 00010002000300040005"),
+        ("DIVIDE 100 BY ONE (I) GIVING Z REMAINDER T (I)", "Z \" \" TS", "00050 00000002000300040005"),
     ] {
         cases.push(on("MUF-447", statement, shows, Runs(result)));
     }
@@ -2819,7 +2820,7 @@ fn beside_each_other() {
         ("COMPUTE Z = TWICE1 (X)", "Z", "00026"),
         ("DISPLAY TXT (A) NTXT (X) TXT (A)", "", "WXYZABCDWXYZ"),
         ("ADD ONE (X) ONE (Y) TO X Y", "X \" \" Y", "0056 0074"),
-        ("DIVIDE ONE (Y) BY ONE (I) GIVING Z REMAINDER T (I)", "TS", "00010002000300040005"),
+        ("MOVE 9 TO T (1).\n    DIVIDE ONE (Y) BY ONE (I) GIVING Z REMAINDER T (I)", "Z \" \" TS", "00015 00010002000300040005"),
     ] {
         cases.push(on("MUF-449", statement, shows, Runs(result)));
     }
@@ -2912,7 +2913,7 @@ fn beside_a_link() {
     let (given, given_y) = ("MOVE PUREF (X K) TO Z", "MOVE COND (X Y) TO Z");
     // MUF-453: it stands beside literals, and beside items if its function only computes.
     for (before, statement, shows, ends) in [
-        (given, "COMPUTE Z = PUREF (X)".to_string(), "Z", Runs("00016")),
+        (given, "MOVE 0 TO Z.\n    COMPUTE Z = PUREF (X)".to_string(), "Z", Runs("00016")),
         (given, "COMPUTE Z = PUREF (X) * 2 + 1".to_string(), "Z", Runs("00033")),
         (given, "COMPUTE K = PUREF (X)".to_string(), "K", Runs("0016")),
         (given, "MOVE PUREF (X) TO T (2)".to_string(), "TS", Runs("00010016000300040005")),
@@ -2949,9 +2950,9 @@ fn beside_a_link() {
         (given, "MOVE PUREF (X) TO J.\n    COMPUTE Z = Y + J".to_string(), "Z", Runs("00046")),
         (given, "MOVE PUREF (X K) TO T (J)".to_string(), "TS", Runs("00010016000300040005")),
         (given, yes_or_no("PUREF (X K) = 1 OR CHANGE (Y)"), "", Runs("NO")),
-        (given, format!("MOVE PUREF (X) TO J.\n    {}", yes_or_no("J = 1 OR PUREF (Y K)")), "", Runs("NO")),
+        (given, format!("MOVE PUREF (X) TO J.\n    {}", yes_or_no("J = 1 OR PUREF (Y K)")), "J", Runs("NO\n0016")),
         (given, yes_or_no("IDLE (X K) = 1 OR CHANGE (Y)"), "", Runs("NO")),
-        (given, format!("MOVE IDLE (X) TO J.\n    {}", yes_or_no("J = 1 OR CHANGE (Y)")), "", Runs("NO")),
+        (given, format!("MOVE IDLE (X) TO J.\n    {}", yes_or_no("J = 1 OR CHANGE (Y)")), "J", Runs("NO\n0013")),
         (given, evaluate("Y WHEN PUREF (X K) DISPLAY \"A\" WHEN OTHER DISPLAY \"B\""), "", Runs("B")),
         (given, evaluate("PUREF (X K) WHEN CHANGE (Y) DISPLAY \"A\" WHEN 16 DISPLAY \"B\""), "", Runs("B")),
     ] {
@@ -2968,7 +2969,7 @@ fn beside_a_link() {
         (evaluate("PUREF (X K) WHEN 1 DISPLAY \"A\" WHEN GIVER (X) DISPLAY \"B\" WHEN 16 DISPLAY \"C\""), Refused("not supported yet: the functions PUREF and GIVER in one statement")),
         // The same with the way out, and in two simple conditions.
         ("MOVE PUREF (X K) TO J.\n    COMPUTE Z = J + PUREF (Y K2).\n    DISPLAY Z".to_string(), Runs("00096\n00062")),
-        (format!("MOVE PUREF (X K) TO J.\n    {}", yes_or_no("J = 1 OR PUREF (Y K2)")), Runs("NO\n00062")),
+        (format!("MOVE PUREF (X K) TO J.\n    {}.\n    DISPLAY J", yes_or_no("J = 1 OR PUREF (Y K2)")), Runs("NO\n0016\n00062")),
         (format!("MOVE PUREF (Y K2) TO J.\n    {}", evaluate("16 WHEN 16 DISPLAY \"A\" WHEN J DISPLAY \"B\"")), Runs("A\n00062")),
         (yes_or_no("PUREF (X K) = 1 OR PUREF (Y K2) = 80"), Runs("YES\n00062")),
     ] {
@@ -2998,12 +2999,12 @@ fn beside_a_link() {
         (bumped, "COMPUTE Z = Y + BUMP (X)".to_string(), "Z", &String::new(), left_out("BUMP", "BUMP", "Y")),
         (bumped, "COMPUTE Z = K + CALLER (X)".to_string(), "Z", bumps, calls("CALLER", "K")),
         // The ways out.
-        (given, format!("MOVE VIA (X) TO J.\n    {}", yes_or_no("J = 1 OR CHANGE (K)")), "", &String::new(), Runs("NO")),
-        (given, format!("MOVE GIVER (X) TO J.\n    {}", yes_or_no("J = 1 OR PUREF (Y)")), "", &String::new(), Runs("NO")),
+        (given, format!("MOVE VIA (X) TO J.\n    {}", yes_or_no("J = 1 OR CHANGE (K)")), "J", &String::new(), Runs("NO\n0104")),
+        (given, format!("MOVE GIVER (X) TO J.\n    {}", yes_or_no("J = 1 OR PUREF (Y)")), "J", &String::new(), Runs("NO\n0200")),
         // The first MOVE alone leaves J beside CALLER, which the next message says.
         (given, format!("MOVE PUREF (X) TO J.\n    {}", yes_or_no("J = 1 OR CALLER (Y)")), "", gives, calls("CALLER", "J")),
-        (given, format!("MOVE PUREF (X) TO J.\n    MOVE CALLER (Y) TO K2.\n    {}", yes_or_no("J = 1 OR K2")), "", gives, Runs("NO")),
-        (given, format!("MOVE CALLER (Y) TO J.\n    {}", yes_or_no("ONE (X) = 1 OR J")), "", none, Runs("NO")),
+        (given, format!("MOVE PUREF (X) TO J.\n    MOVE CALLER (Y) TO K2.\n    {}", yes_or_no("J = 1 OR K2")), "J \" \" K2", gives, Runs("NO\n0016 0001")),
+        (given, format!("MOVE CALLER (Y) TO J.\n    {}", yes_or_no("ONE (X) = 1 OR J")), "J", none, Runs("NO\n0001")),
         (given, "MOVE CALLER (X) TO J.\n    COMPUTE Z = Y + J".to_string(), "Z", none, Runs("00031")),
         (bumped, "COMPUTE Z = Y + BUMP (X K)".to_string(), "Z", &String::new(), Runs("00042")),
         (bumped, "MOVE VIAB (X) TO J.\n    COMPUTE Z = K + J".to_string(), "Z", &String::new(), Runs("00106")),
@@ -3016,7 +3017,7 @@ fn beside_a_link() {
         ("COMPUTE Z = C + BUMP (X)".to_string(), "Z", Runs("00017")),
         ("COMPUTE Z = BUMP (X) + FUNCTION MAX (1 2)".to_string(), "Z", Runs("00014")),
         ("MOVE BUMP (X) TO T (2)".to_string(), "TS", Runs("00010012000300040005")),
-        ("DIVIDE BUMP (X) BY 5 GIVING Z REMAINDER J".to_string(), "Z \" \" J", Runs("00002 0002")),
+        ("MOVE 9 TO J.\n    DIVIDE BUMP (X) BY 5 GIVING Z REMAINDER J".to_string(), "Z \" \" J", Runs("00002 0002")),
         (evaluate("BUMP (X) ALSO Y WHEN 12 ALSO 30 DISPLAY \"A\""), "", Runs("A")),
         (evaluate("F-ON WHEN BUMP (X) = 12 DISPLAY \"A\""), "", Runs("A")),
         ("COMPUTE Z = BUMP (X) + FUNCTION MAX (Y 2)".to_string(), "Z", left_out("BUMP", "BUMP", "Y")),
@@ -3028,6 +3029,10 @@ fn beside_a_link() {
     ] {
         cases.push(sticky("MUF-454", &format!("{bumped}.\n    SET IX TO 2"), &statement, shows, "", ends));
     }
+    // The modifier behind the function itself is no argument: K tells which character, and the function changes it.
+    let bumpx = "MOVE 1 TO K.\n    MOVE BUMPX (X K) TO A";
+    cases.push(sticky("MUF-454", bumpx, "DISPLAY BUMPX (X) (K:1)", "", "", left_out("BUMPX", "BUMPX", "K")));
+    cases.push(sticky("MUF-454", bumpx, "MOVE BUMPX (X) TO A.\n    DISPLAY A (K:1)", "", "", Runs("C")));
     // A method which the program enters by INVOKE.
     let invokes = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Acc IS CLASS \"acc\".\nPROCEDURE DIVISION.\n    INVOKE Acc \"go\".\n    EXIT PROGRAM.\nEND PROGRAM S.\n\
         CLASS-ID. Acc INHERITS FROM Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    FUNCTION BUMP.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Acc IS CLASS \"acc\"\n    Base IS CLASS \"base\".\nCLASS-OBJECT.\nMETHOD-ID. \"go\".\n\
