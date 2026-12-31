@@ -314,7 +314,7 @@ These have to go on running, or have to run, whatever is refused beside them.
 | GOBACK, or the end of the text, of the first program | what it gives back, else its RETURN-CODE |
 | STOP RUN | RETURN-CODE of the program which has the statement, whatever the first one has (HRLHLHPDFC06) |
 | STOP RUN GIVING | the number given |
-| A run-time error | 3, whatever RETURN-CODE has |
+| A run-time error | whatever RETURN-CODE has: for Micro Focus 255, on Windows 32; for the others 3 ([exit-status.md](exit-status.md)) |
 
 On UNIX the system keeps the low 8 bits. Windows takes the whole number: `run` gives it with `std::process::exit` at the very end (`run::ended`), as `ExitCode` has only 8 bits; compiled programs and Java give the number to the system on both. The page leaves the size of the number to the system (HRLHLHPDFC06: as by a `MOVE` of RETURN-CODE to a `COMP-5` item whose size the operating environment decides):
 
