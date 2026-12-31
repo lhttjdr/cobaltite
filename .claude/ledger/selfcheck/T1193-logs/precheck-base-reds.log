@@ -1,10 +1,10 @@
 === precheck ===
-commit   ok        6 s
-text     ok        2 s
-check    ok      126 s
-clippy   ok       65 s
-rules    ok       22 s
-results  FAILED  347 s
+commit   ok        0 s
+text     ok        0 s
+check    ok        6 s
+clippy   ok       28 s
+rules    ok       10 s
+results  FAILED  189 s
     generated::MF unstring packed ElementByExpression from display-signed Alone with T low (MF)
     generated::MF unstring packed ElementByItem from comp-5-unsigned Field (MF)
     generated::MF unstring packed-unsigned ElementByItem from comp-x ElementByExpression (MF)
@@ -65,48 +65,39 @@ results  FAILED  347 s
   crates/cobaltite-semantics/tests/understood.rs::hitachi#499d7e9f (HITACHI) and 108 more of it: messages changed: refused - 1d6f51 - -> refused - fbad4f -
   crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#8a7866c0 (IBM): messages changed: 3 - 6031c0 - -> 3 - 818963 -
   run gives another result for 331 programs. If it is meant, tell in the guide who is affected, and in a commit message in one line: Changed-results: <dialect, file or file::test>, ...: <why, or the page of the guide>
-tests    FAILED  230 s
+tests    FAILED  192 s
   test answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc1742952483983 ... FAILED
   test answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041 ... FAILED
   test dynamic_statements ... FAILED
   test with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041 ... FAILED
-  thread 'answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc1742952483983' (2379296) panicked at crates/cobaltite-interp/tests/sql/cases.rs:38:132:
+  thread 'answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc1742952483983' (454224) panicked at crates/cobaltite-interp/tests/sql/cases.rs:38:132:
   ["GI is ambiguous: it has 2 definitions", "GI is ambiguous", "GI is ambiguous"]
   note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
   
   ---- answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041 stdout ----
-  thread 'answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041' (2379300) panicked at crates/cobaltite-interp/tests/sql/cases.rs:38:132:
+  thread 'answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041' (454228) panicked at crates/cobaltite-interp/tests/sql/cases.rs:38:132:
   ["R is ambiguous: it has 2 definitions", "R is ambiguous"]
   
   ---- dynamic_statements stdout ----
   
-  thread 'dynamic_statements' (2379426) panicked at crates/cobaltite-interp/tests/sql/cases.rs:442:5:
+  thread 'dynamic_statements' (454344) panicked at crates/cobaltite-interp/tests/sql/cases.rs:442:5:
   ["not supported: '***' || :Q"]
   
   ---- with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041 stdout ----
   
-  thread 'with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041' (2380010) panicked at crates/cobaltite-interp/tests/sql/cases.rs:38:132:
+  thread 'with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041' (454671) panicked at crates/cobaltite-interp/tests/sql/cases.rs:38:132:
   ["GI is ambiguous: it has 2 definitions", "GI is ambiguous"]
   
   
   failures:
-  test result: FAILED. 500 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.01s
+  test result: FAILED. 500 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.05s
   error: test failed, to rerun pass `-p cobaltite-interp --test sql`
   error: 1 target failed:
-  test when::tests::the_first_receiver_with_a_turn_hrlhlhdpf60ru032_hrlhlhpdfc03 ... FAILED
-  thread 'when::tests::the_first_receiver_with_a_turn_hrlhlhdpf60ru032_hrlhlhpdfc03' (2381351) panicked at crates/cobaltite-ir/src/when.rs:842:120:
-  [Error { position: Position { file: None, line: 16, column: 45, copied_at: None }, text: "K cannot hold 10, 1 more than the size of W, as the POINTER of STRING has to (HRLHLHPDFC07)" }]
-  IDENTIFICATION DIVISION.
-  PROGRAM-ID. T.
-  DATA DIVISION.
-  test result: FAILED. 25 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
-  error: test failed, to rerun pass `-p cobaltite-ir --lib`
-  error: 1 target failed:
 
-precheck of 10b94ad35 against 74da1ac17: FAILED: results tests (798 s)
+precheck of e84c59336 against 10b94ad35: FAILED: results tests (425 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results FAILED, tests FAILED
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 55633 programs, 49475 of them in the list, 1124 changed, 1 vary by the list, in 302 s
+  run results: 55634 programs, 49475 of them in the list, 1124 changed, 1 vary by the list, in 170 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 57 GC, 3 HITACHI, 1 HITACHI64, 3820 IBM, 1100 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 5 RM
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 165 ISO, 115 ISO:2002, 62 ISO:2014, 4 ISO:2023
@@ -921,7 +912,4 @@ precheck of 10b94ad35 against 74da1ac17: FAILED: results tests (798 s)
   cargo test -p cobaltite-cli --test data_cases: 43 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-description --lib: 109 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-interp --test sql: 500 passed, 4 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-ir --lib: 25 passed, 1 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-semantics --test forbidden: 17 passed, 0 failed, 0 ignored (1 binaries)
 precheck rc=1
-pool-run: sccache: Compile requests 265 Cache hits 0 Cache misses 7 Non-cacheable calls 258 

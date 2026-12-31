@@ -52,6 +52,8 @@ Design in design/reads.md on t1187-graph. First count how many of the 271 places
 - 2026-12-31 07:09 runtime-engineer: code in worktree: uses.rs Place/by_place, WAIT grammar, resolve pictureClause, forbidden SUPPRESS, graph forms_unknown + FORMAT 28, SORT/MERGE roles, forms walker/tests, docs graph guide format/is form; pool empty since 07:05 so walker dump still waits for a machine
 
 
+- 2026-12-31 08:23 runtime-engineer: walker rewritten per rule (level + DFS); forms tests, cli t1268 tests and guide docs (graph, unused-values, data-descriptions en/zh/ja) written; waiting for pool run to generate forms data and run tests
+
 ## Study
 
 studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-logs/count.txt.

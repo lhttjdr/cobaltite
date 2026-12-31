@@ -1,0 +1,38 @@
+# T0504 S1 design: today's binary (2026-12-30 12:41, main d1f24ca23) on the mapping cases (probe2.sh)
+oc41 $file1 dd_file1       | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+oc41 $file1 $file1         | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+oc41 $file1 file1          | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+oc41 $ alone               | /tmp/t0504/design/p.cbl:14:5: not supported: the file $, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+oc41 $dir/f dd_dir         | /tmp/t0504/design/p.cbl:14:5: not supported: the file $dir/f, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+oc41 x/$y dd_x             | /tmp/t0504/design/p.cbl:14:5: not supported: the file x/$y, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+oc41 x$y none              | 35
+oc41 x$y dd_x              | 35
+oc41 x$y dd_x$y            | 35
+oc41 ext UT-Z $Z           | /tmp/t0504/design/p.cbl:14:5: not supported: the file UT-Z, assigned to EXTERNAL with a hyphen, and no variable of Z maps it: of such a name "only the last element of the filename following the final hyphen is 
+oc41 ext UT-Z $Z Z         | 00
+abc
+oc41 list INPUT            | /tmp/t0504/design/p.cbl:14:5: not supported: the file dir/f, whose environment variable for dir has several paths, /a;/b; (BKFHFHNAMES009)
+oc41 $ list                | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+oc41 $ pipe                | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+oc41 list OUTPUT           | /tmp/t0504/design/p.cbl:14:5: not supported: the file dir/f, whose environment variable for dir has several paths, /a;/b; (BKFHFHNAMES009)
+oc41 & value               | /tmp/t0504/design/p.cbl:14:5: not supported: OPEN INPUT of the file F, whose folder is not there (UFI055 unspecified.files.open-in-missing-folder, unknown: the status of an OPEN of a file which it does not make
+oc41 $ & value             | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+32 $file1 $file1           | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, as $file1 is set: with $ the page searches for "dd_file1" "then "$file1"", without telling what that variable holds (ch 11, p. 51 of the System Refe
+32 ext UT-Z $Z             | /tmp/t0504/design/p.cbl:14:5: not supported: the file UT-Z, assigned to EXTERNAL, as $Z is set: the page lists "$filename environment variables" among the mappings of such a file without telling what they hold 
+32 ext UT-Z $Z Z           | /tmp/t0504/design/p.cbl:14:5: not supported: the file UT-Z, assigned to EXTERNAL, as $Z is set: the page lists "$filename environment variables" among the mappings of such a file without telling what they hold 
+32 $dd_file1 list          | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, with $, as dd_file1 has several paths, /a:/b: forcing the mapping "is supported only when mapping is to a file-name. It is not supported to a direct
+32 $dd_file1 pipe          | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, as dd_file1 is <ls, which sets up a pipe (ch 11, p. 51 of the System Reference Vol 1 of COBOL 3.2, B2433-90044), which is not done here
+L10 $x none                | /tmp/t0504/design/p.cbl:14:5: not supported: the file $x, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+L10 $file1 dd_file1        | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+L10 ext UT-Z $Z            | /tmp/t0504/design/p.cbl:14:5: not supported: the file UT-Z, assigned to EXTERNAL with a hyphen, and no variable of Z maps it: of such a name "only the last element of the filename following the final hyphen is 
+32 $file1 file1            | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, as file1 is set: with $ the page searches for "dd_file1" "then "$file1"", without telling what that variable holds (ch 11, p. 51 of the System Refer
+vc23 $file1 file1          | 00
+abc
+# probe3.sh: programs that run today
+OC-4.1 EXTERNAL UT-Z with $Z=t.txt and Z=f.txt (today reads Z):
+00
+xyz
+OC-4.1 x$y with file x$y in cwd and dd_x=env3 (today reads x$y):
+00
+xy 
+# study probes c1 (run, compiled, Java), c2 (run, Java), c3/c12/c18 (run, Java) in studies/T0504.md section 3

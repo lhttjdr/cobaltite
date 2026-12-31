@@ -1,0 +1,28 @@
+what	where it goes	description / state	dialect / level	row
+CBLDCRPC OPEN/CLOSE/CALL to services answered by the description (bytes or status)	run, compiled: same execute; Java: refused [opentp1]; check/lint/graph: generic CALL, no OpenTP1 diagnostic	S1 description (no requests/program/MCF/files)	MF (no dialect rule; GC/IBM same shared code)	OTP-008 to OTP-019, OTP-114
+CBLDCRPC CALL to a service program (program = ...)	run: executes; compiled: D2 refusal before start; Java: refused; check/lint/graph: generic	non-S1 description (service Program)	MF	OTP-107, OTP-027, OTP-035
+CBLDCADM COMPLETE	run, compiled: same execute; Java: refused; check/lint/graph: generic	S1	MF	OTP-012
+CBLDCTRN BEGIN/COMMIT/ROLLBACK/INFO	run, compiled: same execute; Java: refused; check/lint/graph: generic	S1	MF	OTP-020, OTP-021, OTP-022, OTP-023, OTP-117
+CBLDCLCK GET/RELALL/RELNAME	run, compiled: same execute; Java: refused; check/lint/graph: generic	S1	MF	OTP-024
+CBLDCLOG PRINT and CBLDCJNL UJPUT	run, compiled: same lines to stderr at the call; Java: refused; check/lint/graph: generic	S1	MF	OTP-039, OTP-040, OTP-120
+CBLDCDAM/CBLDCTAM without dam/tam keys, or dam = [] / tam = []	run, compiled: shared data::execute status/refusal; Java: refused; check/lint/graph: generic	S1 (no host file)	MF	OTP-118, OTP-119, OTP-066
+CBLDCDAM/CBLDCTAM with a [[opentp1.dam]] or [[opentp1.tam]] entry (including missing or unreadable file)	run: uses the host file; compiled: D2 refusal before start (S2), no file opened/read; Java: refused; check/lint/graph: generic	non-S1 description (file)	MF	OTP-107, OTP-113, OTP-042 to OTP-066
+CBLDCMCF OPEN/CLOSE without MCF keys	run, compiled: statuses 00000/70901/70900/72016/72028 as run; Java: refused; check/lint/graph: generic	S1 (Mcf default)	MF	OTP-119
+CBLDCMCF MAINLOOP without mcf-messages, or in a transaction; CBLDCRSV MAINLOOP without requests	run, compiled: same refusal at the call; Java: refused; check/lint/graph: generic	S1	MF	OTP-010, OTP-118
+CBLDCMCF with mcf-applications/mcf-terminals/mcf-messages/mcf-events	run: MHP; compiled: D2 refusal before start (S3b); Java: refused; check/lint/graph: generic	non-S1 description (Mcf != default)	MF	OTP-067 to OTP-083, OTP-107
+TPCALL to services answered by the description; xatmi.records	run, compiled: shared xatmi::execute; Java: refused; check/lint/graph: generic	S1	MF	OTP-087, OTP-108, OTP-125
+TPCALL to a program service; TPSVCSTART/TPRETURN services	run: service process; compiled: D2 refusal before start (S3a); Java: refused; check/lint/graph: generic	non-S1 description (Xatmi Program)	MF	OTP-088 to OTP-094, OTP-107
+TXOPEN/TXBEGIN/TXCOMMIT/TXROLLBACK/TXINFORM/TXSET*; CBLDCTRN with TX	run, compiled: shared tx.rs; Java: refused; check/lint/graph: generic	S1	MF	OTP-084, OTP-085, OTP-125, OTP-115
+Literal CALL of a refused program (18 programs, Does::Refused/NotYet)	run, compiled: refused before start at CALL position; Java: refused [opentp1]; check/lint/graph: generic	S1 description	MF	OTP-003, OTP-110
+CALL by item of a refused program	run, compiled: refused at the call with the refused-program text; Java: refused; check/lint/graph: generic	S1	MF	OTP-005, OTP-111
+Refused request code	run, compiled: refused at the call with page; Java: refused; check/lint/graph: generic	S1	MF	OTP-005, OTP-019
+EBCDIC run unit (CHARSET"EBCDIC") with [opentp1]	run, compiled: refused before start, file:0:0 (compiled), PCBL0027; Java: refuses [opentp1]; check/lint/graph: no change	S1	MF	OTP-007, OTP-109, OTP-113
+UTP001-005, 024, 025 at default and --unspecified levels	run, compiled: same refusal text, reached/told warnings; policy of the caller program; Java: refused; check/lint/graph: generic	S1	MF, level refuse/measured/unguaranteed	OTP-011, OTP-115, OTP-116
+UTP032, 033, 034 (MHP/SPP service context)	run: MCF/SPP; compiled: D2 refusal before start because MCF/requests/service program; Java: refused; check/lint/graph: generic	non-S1 description	MF	OTP-099, OTP-100, OTP-103, OTP-105, OTP-107
+Description outside S1: requests (also []), program answer, MCF key, dam/tam entry	run: executes; compiled: D2 refusal before start, whole text; Java: refused; check/lint/graph: generic	non-S1	MF	OTP-001, OTP-107
+No [opentp1]; [[calls]] answers a name of OpenTP1	run, compiled: no OpenTP1 hook or description answers as today; Java: as today; check/lint/graph: generic	no description	MF/other	OTP-004, OTP-112
+Descriptions with wrong keys/values/services	run, compiled: refused at description reading, same message; Java: refused; check/lint/graph: n/a	S1 or non-S1	MF	OTP-041, OTP-121, OTP-107
+SET P TO ENTRY/ADDRESS OF PROGRAM CBLDCRPC	run, compiled: no_call/no_address as run with S1; without [opentp1] as today; Java: refuses [opentp1]; check/lint/graph: unchanged	S1	MF	OTP-122, PGA-161
+Pre-run order with [mq] and [opentp1]; Meta version 55 to 56	run, compiled: mq refused; S1: opentp1 refused (EBCDIC, literals), Files::new (no file), mq open; non-S1: mq open then D2 refusal; both before texts_in_ebcdic; old Meta refused at start; Java: n/a; check/lint/graph: n/a	S1 and non-S1	MF	OTP-113, OTP-124
+Next::Service/Xatmi/MainLoop/McfMainLoop in the compiled hook	none: unreachable with an S1 description (D2 refuses descriptions that need a process, page PCBL0029/PCBL0114/PCBL0129); code fails with internal error, no panic	S1	MF	OTP-123
+Dialect HITACHI	run, compiled: refused whole by HITACHI-run.toml before OpenTP1 (PCBL pages are for MF tests); Java: same as today; check/lint/graph: unchanged	any [opentp1]	HITACHI	none: run refuses the dialect as a whole (T0614); OpenTP1 tests use --dialect MF

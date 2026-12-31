@@ -1,0 +1,22 @@
+pool-run: another run of t1145-any-length is under way; waiting
+pool-run: took i-07b1f5893076ae67f (1 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.17s
+test any_length_as_the_guide_tells_hrlhlhpdf403 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.76s
+
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.20s
+test data_cases has been running for over 60 seconds
+test data_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 46 filtered out; finished in 115.20s
+
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

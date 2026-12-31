@@ -1,0 +1,36 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-07b1f5893076ae67f (2 other runs there)
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 38.14s
+  Executable tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0e9a52b2132614b4/out/gc_comp5_characters-0e9a52b2132614b4)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0e9a52b2132614b4/out/gc_comp5_characters-0e9a52b2132614b4)
+
+running 2 tests
+test selection::selection_of_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.44s
+
+=== NUM-731 ===
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.16s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+
+running 1 test
+1 of 662 cases (COBALTITE_CASES)
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test arithmetic_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 4.46s
+
+pool-run: sccache: Compile requests 5 Cache hits 0 Cache misses 2 Non-cacheable calls 3 

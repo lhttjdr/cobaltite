@@ -11,8 +11,8 @@ estimate_h: 3
 depends: []
 claims: []
 progress: 30
-actual_min: 93
-updated: 2026-12-30 21:15
+actual_min: 182
+updated: 2026-12-31 08:30
 ---
 
 ## Brief
@@ -20,7 +20,7 @@ updated: 2026-12-30 21:15
 PIC 9(4) COMP-5, N = 0, SUBTRACT 1 FROM N: cobc 3.2 gives 65535, run and Java 1. ADD -3 to 1: 65534, ours 2; SET N DOWN BY 1: 65535, ours 1; SUBTRACT CORRESPONDING 65533, ours 3. COMPUTE and GIVING agree with cobc. Measured values: ~/.cobaltite/scratch-moved/T1253-review/negative.log. Measure too: other sizes, signed items, COMP-X, COMP, INDEX, ON SIZE ERROR, binary-truncate no, other -std. GC dialects alone: Micro Focus follows its page. Before T1253.
 
 ## Time
-- 2026-12-31 07:01 → (open) runtime-engineer
+- 2026-12-31 07:01 → 2026-12-31 08:30 runtime-engineer (89 min)
 - 2026-12-30 20:57 → 2026-12-30 21:15 feasibility-checker (18 min)
 - 2026-12-30 20:11 → 2026-12-30 20:44 feasibility-checker (33 min)
 - 2026-12-30 19:18 → 2026-12-30 20:00 feasibility-checker (42 min)
@@ -32,3 +32,7 @@ PIC 9(4) COMP-5, N = 0, SUBTRACT 1 FROM N: cobc 3.2 gives 65535, run and Java 1.
 - 2026-12-30 20:47 PM: cut: rules 1, 1a, 2 here; NOT ON SIZE ERROR alone is T1283 (stays as today until then). P15: bs2000 gets its rule for COMP (cut to the picture) in the same commit, first; no right result changes there.
 - 2026-12-30 21:01 PM: no new work is begun (user): after what runs now it waits.
 - 2026-12-30 21:15 feasibility-checker: design handed over: 3a62b3363, NUM-740 to 768 without 760; rule 3 cut out for T1283, which is not begun (its text and rows: 67fad53ba, design/probes/gc-add-below-zero/not-alone.txt)
+- 2026-12-31 07:06 runtime-engineer: took over the uncommitted code (41 files, no commit): 48 files with GC+BS2000 rule set, literals-of-add, rules 1/1a/2 in ir/runtime/llvm/java, docs en/zh/ja, cases NUM-740 to 768 without 760; fixed compile of tests/files.rs, probe NOT_MEASURED, hash regeneration, rules in Fujitsu/Hitachi/ISO; docs tests 11 green, rules tests green locally
+- 2026-12-31 07:20 runtime-engineer: pool tests: gc_add_below_zero 93 cases with run/compiled/Java; found COMP-1/COMP-2 DISPLAY exponent differs from cobc 3.2 (ours E+08, cobc E+8): fixed Floating::display and Cobol.show, updated gnucobol.rs/floating tests, guide row in three languages; fixed NUM-758/751 expectations and Java refusal words, harness program class name and path; commit 4b2a94051 in t1256-usage
+- 2026-12-31 07:44 runtime-engineer: pool green on 4b2a94051: gc_add_below_zero 2 passed (93 cases), runtime lib 301, interp gnucobol 80; Java runtime compilation on the pool JDK fails on a base warning of the tested branch (Cobol.java:307 Left.append from side-t1221, -Xlint:all -Werror), not T1270; being checked with a test-only javac wrapper
+- 2026-12-31 08:25 runtime-engineer: code gate submitted (proof whole): commit 4b2a94051; green: gc_add_below_zero 2/2 (93 blocks), arithmetic_cases guide test, runtime lib 301, interp gnucobol 80, rules and docs tests locally; Java gnucobol test on the pool JDK is blocked by a base warning Cobol.java:307 (side-t1221 Left.append, -Xlint:all -Werror), not T1270. Session closed; code review and unit loop next.
