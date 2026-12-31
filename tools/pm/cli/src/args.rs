@@ -144,8 +144,36 @@ pub enum Command {
         #[arg(long)]
         parent: Option<String>,
     },
-    /// Issues with these words in their title
-    Find { words: String },
+    /// Where words stand, in issues, logs, reviews, studies, docs, designs: `SELEC` finds SELECT too
+    Find {
+        #[arg(required = true)]
+        words: Vec<String>,
+        /// issue, task or page; or log, comment, review, sprint, study, integration, finding, cases, estimates, record, doc, evidence, design, row, rule
+        #[arg(long)]
+        kind: Option<String>,
+        /// project, research, design or manual; an id; a path. In one text each place is told
+        #[arg(long = "in", value_name = "WHERE")]
+        within: Option<String>,
+        /// Of the docs: en, zh, ja
+        #[arg(long)]
+        lang: Option<String>,
+        /// Changed on this day or later: 2026-12-30
+        #[arg(long, value_name = "DAY")]
+        since: Option<String>,
+    },
+    /// Where an issue, task, file or row of a table is named
+    Named { id: String },
+    /// A doc, study, issue or task: its headings; the text below one of them; some lines; with --all everything
+    Page {
+        /// docs/using/input/README.md, studies/T1213.md, T1213
+        page: String,
+        /// Or the id of a row in a table of cases
+        #[arg(conflicts_with = "lines")]
+        heading: Option<String>,
+        /// 40-90
+        #[arg(long)]
+        lines: Option<String>,
+    },
     /// What was changed and why: of an item, or by a user
     History { of: String },
     /// The comments of an item

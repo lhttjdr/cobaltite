@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type Node, type Page, usePage, useSpaces } from "./api/knowledge";
 import { type Heading, PageText } from "./markdown";
 import { Names } from "./links";
+import { Lacking } from "./search";
 import { IdLink, State, when } from "./ui";
 
 const WRITE = "切换之后才能在这里写：现在以 git 和台账里的文件为准";
@@ -242,6 +243,7 @@ export function KnowledgePage() {
   return (
     <main className="wiki">
       <nav className="tree" aria-label="页面">
+        <Lacking of={spaces.data} />
         {spaces.data ? spaces.data.spaces.map((s) => <Branch key={s.id} node={s} path={inTree} />) : !spaces.error && <Loader size="sm" aria-label="正在读取" />}
       </nav>
       {failed && !(path ? page.data : spaces.data) ? (

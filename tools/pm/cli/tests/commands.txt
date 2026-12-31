@@ -55,10 +55,50 @@ in work and not through all tasks: 0
 $ pm list --state todo
 T0001      todo               0 %     4 h  线程
 T0002      todo               0 %     - h  Java parity
+# index
 $ pm find parity
-T0002      todo               0 %     - h  Java parity
-$ pm find nothing-has-this
-nothing found
+T0002:1  Java parity  (issue, todo)
+$ pm find 编译 缓存 --kind page
+docs/locks.md:6  Locks › Result  (doc, 12-30)
+    一个编译缓存
+$ pm find none --kind log
+nothing found: none is in none of these texts
+$ pm find locks nothing-has-this
+nothing found: locks is in 1; nothing-has-this is in none of these texts
+$ pm find a --kind letters
+letters is no kind: log, comment, review, sprint, study, integration, finding, cases, estimates, record, doc, evidence, design, row, rule, page.
+[1]
+$ pm find result --in docs/locks.md
+docs/locks.md:3  Locks › Result  (doc, 12-30)
+docs/locks.md:5  Locks › Result  (doc, 12-30)
+$ pm named T0002
+T0002  Java parity
+docs/locks.md:2  Locks  (doc, 12-30): of files, as T0002 has them
+$ pm named T0777
+T0777 is not known.
+[1]
+$ pm page docs/locks.md
+docs/locks.md  Locks  (doc, main <commit>, 6 lines)
+     1  Locks
+     3    Result (1)
+     5    Result (2)
+$ pm page docs/locks.md result
+docs/locks.md has 2 headings "result": name one of them, or its lines.
+  line 3: Result (1)
+  line 5: Result (2)
+[1]
+$ pm page docs/locks.md "Result (2)"
+## Result
+一个编译缓存
+$ pm page docs/locks.md --lines 2-3
+of files, as T0002 has them
+## Result
+$ pm page T0002
+T0002  Java parity  (issue, database, 1 lines)
+     1  T0002 Java parity
+$ pm page docs/none.md
+docs/none.md is no text which is shown here: docs/, design/, .claude/rules/, .claude/skills/, and of the ledger studies/, it/, found.md and estimates.md.
+[1]
 
 # An author
 $ pm -t {R0001} dispatch T0001.design --role internal-designer

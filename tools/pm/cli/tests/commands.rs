@@ -23,6 +23,7 @@ fn git(at: &Path, words: &[&str]) {
         .arg(at)
         .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
         .args(words)
+        .env("GIT_COMMITTER_DATE", "2026-12-30T12:00:00Z")
         .output()
         .unwrap();
     assert!(done.status.success(), "{words:?}: {done:?}");
@@ -58,6 +59,10 @@ impl World {
             }
         }
         std::fs::create_dir_all(repository.join(".claude/ledger/selfcheck")).unwrap();
+        std::fs::create_dir_all(repository.join("docs")).unwrap();
+        let doc =
+            "# Locks\nof files, as T0002 has them\n## Result\nnone\n## Result\n一个编译缓存\n";
+        std::fs::write(repository.join("docs/locks.md"), doc).unwrap();
         git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
         git(&repository, &["add", "."]);
         git(&repository, &["commit", "-qm", "The first commit"]);
@@ -261,7 +266,9 @@ fn all_commands(world: &World) -> BTreeSet<String> {
 }
 
 /// Those which only read, and the one with which a session of the PM begins.
-const WITHOUT_TOKEN: [&str; 19] = [
+const WITHOUT_TOKEN: [&str; 21] = [
+    "named",
+    "page",
     "tests",
     "machines",
     "machine watch",
@@ -288,12 +295,15 @@ fn same_each_time(text: &str, folder: &Path) -> String {
     let commit = Command::new("git")
         .arg("-C")
         .arg(folder.join("repository"))
-        .args(["log", "-1", "--format=%h"])
+        .args(["log", "-1", "--format=%h %H"])
         .output()
         .unwrap();
-    let commit = String::from_utf8(commit.stdout).unwrap();
+    let commits = String::from_utf8(commit.stdout).unwrap();
+    let (commit, long) = commits.split_once(' ').unwrap();
+    let long = long.trim()[..10].to_owned();
     let text = text
         .replace(&folder.display().to_string(), "{folder}")
+        .replace(&long, "<commit>")
         .replace(commit.trim(), "<commit>");
     // The minutes a machine has left go on while the session runs.
     let left = |line: &str| match line.split_once(" min left") {
@@ -338,7 +348,7 @@ fn same_each_time(text: &str, folder: &Path) -> String {
 /// the standard input, `human T0005 through` and
 /// `human says T0001 …` are what the human does on the screen, `[1]` is the exit code when it is not 0. `# run <issue> <command>` leaves the report of a test run
 /// which ended with 101; `# machines i-1:8` is a report with these loads,
-/// after which the service looks for problems.
+/// after which the service looks for problems. `# index` brings the search up to date.
 ///
 /// Each command with a token is given without it first, where tokens lie about: it changes nothing.
 #[test]
@@ -359,6 +369,9 @@ fn a_session_of_each_command() {
             }
             if let Some(machines) = line.strip_prefix("# machines ") {
                 world.report(machines);
+            }
+            if line == "# index" {
+                world.service.renew_index(true).unwrap();
             }
             if let Some(name) = line.strip_prefix("# asks for a machine: ") {
                 let ask = json!({ "request": format!("1-{name}"), "worktree": format!("/w/koopa-rs-{name}"), "command": "cargo test" });
@@ -683,4 +696,44 @@ fn a_service_which_says_nothing_is_away() {
         err.contains("Try again.") && begun.elapsed() < Duration::from_secs(20),
         "{err}"
     );
+}
+
+/// An answer to an agent costs at most 2.5 KB, however much there is.
+#[test]
+fn few_lines_of_many_hits() {
+    let world = World::new();
+    let docs = world.folder.path().join("repository/docs");
+    for n in 0..200 {
+        let line = "增量编译的缓存放在哪里 ".repeat(40);
+        let doc = format!("# {n} {}\n## 缓存\n{line}T0001\n", "很长的标题".repeat(30));
+        std::fs::write(docs.join(format!("{n}.md")), doc).unwrap();
+    }
+    git(&world.folder.path().join("repository"), &["add", "."]);
+    git(
+        &world.folder.path().join("repository"),
+        &["commit", "-qm", "b"],
+    );
+    world.service.renew_index(true).unwrap();
+    let found = world.done("find 缓存");
+    assert!(
+        found.len() <= 2500 && found.lines().count() > 6,
+        "{}: {found}",
+        found.len()
+    );
+    assert!(
+        found
+            .lines()
+            .last()
+            .unwrap()
+            .contains("more; of all: page 201"),
+        "{found}"
+    );
+    assert!(world.done("find 缓存 --all").lines().count() > 390);
+    // Of a page nothing but its headings, unless more is asked for.
+    let page = world.done("page docs/7.md");
+    assert!(
+        !page.contains("增量编译") && page.contains("缓存"),
+        "{page}"
+    );
+    assert!(world.done("page docs/7.md --all").contains("增量编译"));
 }

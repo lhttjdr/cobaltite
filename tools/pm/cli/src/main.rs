@@ -121,7 +121,26 @@ fn strings<'v>(value: &'v Value, name: &str) -> Vec<&'v str> {
         .collect()
 }
 
+/// An address with those of its questions which have an answer.
+fn question(path: &str, asked: &[(&str, Option<String>)]) -> String {
+    let words: Vec<_> = asked
+        .iter()
+        .filter_map(|(name, value)| Some(format!("{name}={}", part(value.as_ref()?))))
+        .collect();
+    format!("{path}?{}", words.join("&"))
+}
+
 impl Pm {
+    /// The answer as JSON, or lines which say themselves what they leave out.
+    fn lines(&self, answer: &Value, lines: impl FnOnce() -> Done<Vec<String>>) -> Done {
+        if self.json {
+            show::out(&answer.to_string());
+        } else {
+            lines()?.iter().for_each(|l| show::out(l));
+        }
+        Ok(())
+    }
+
     /// A change: the answer as JSON, or one line.
     fn change(
         &self,
@@ -380,7 +399,25 @@ impl Pm {
             Command::List { state, user, sprint, delivery, kind, parent } => {
                 self.list(&[("state", state), ("user", user), ("sprint", sprint), ("delivery", delivery), ("kind", Some(kind)), ("parent", parent)])
             }
-            Command::Find { words } => self.list(&[("q", Some(words)), ("kind", Some("issue".into()))]),
+            Command::Find { words, kind, within, lang, since } => {
+                let most = self.all.then(|| "200".to_owned());
+                let group = if matches!(kind.as_deref(), Some("issue" | "task" | "page")) { "kind" } else { "what" };
+                let path = question("/api/find", &[("q", Some(words.join(" "))), (group, kind), ("in", within), ("first", Some("question".into())), ("lang", lang), ("since", since), ("most", most)]);
+                let found = self.client.get(&path)?;
+                self.lines(&found, || Ok(show::found(&found, self.clock()?, self.all)))
+            }
+            Command::Named { id } => {
+                let found = self.client.get(&question("/api/named", &[("of", Some(id.clone()))]))?;
+                self.lines(&found, || Ok(show::named(&found, self.clock()?, self.all)))
+            }
+            Command::Page { page, heading, lines } => {
+                let one = |yes: bool| yes.then(|| "1".to_owned());
+                let part_of_it = heading.is_some() || lines.is_some();
+                let (all, headings) = (one(self.all && !part_of_it), one(!self.all && !part_of_it));
+                let address = format!("/api/docs/{}", page.split('/').map(part).collect::<Vec<_>>().join("/"));
+                let found = self.client.get(&question(&address, &[("part", heading), ("lines", lines), ("all", all), ("headings", headings)]))?;
+                self.lines(&found, || Ok(show::page(&found, self.clock()?)))
+            }
             Command::History { of } => self.history(&of),
             Command::Comments { id } => self.read(&format!("/api/items/{}?with=comments", part(&id)), 40, &format!("comments {id}"), |i, clock, _| show::comments(i, clock)).map(drop),
             Command::Team { role, retired } => {
@@ -541,11 +578,7 @@ impl Pm {
     }
 
     fn list(&self, filters: &[(&str, Option<String>)]) -> Done {
-        let words: Vec<_> = filters
-            .iter()
-            .filter_map(|(name, value)| Some(format!("{name}={}", part(value.as_ref()?))))
-            .collect();
-        let path = format!("/api/items?{}", words.join("&"));
+        let path = question("/api/items", filters);
         if !self.all || self.json {
             return self
                 .read(&path, 40, "list …", |found, _, _| show::list(found))

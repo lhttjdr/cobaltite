@@ -1047,6 +1047,184 @@ pub fn brief(b: &Value, clock: Clock, token: &str, cut: &Cut) -> Vec<String> {
     lines
 }
 
+/// What an answer to `find` and `named` costs at most, in bytes; one line about the index or the name comes on top of it.
+const ANSWER: usize = 2400;
+
+/// At most so many characters, with a sign that there are more.
+fn cut(text: &str, most: usize) -> String {
+    if text.chars().count() <= most {
+        return text.to_owned();
+    }
+    let shown: String = text.chars().take(most - 1).collect();
+    format!("{shown}…")
+}
+
+/// `T1213:45  Threads › Result  (review, done, 12-30, 3 places)`
+fn place(hit: &Value, clock: Clock) -> String {
+    let heading = match word(hit, "heading") {
+        "" => String::new(),
+        heading => format!(" › {}", cut(heading, 80)),
+    };
+    let places = hit["places"].as_i64().unwrap_or(1);
+    let mut facts = vec![word(hit, "what").to_owned(), word(hit, "state").to_owned()];
+    if hit["at"].is_i64() {
+        facts.push(clock.day(&hit["at"])[..5].to_owned());
+    }
+    if places > 1 {
+        facts.push(format!("{places} places"));
+    }
+    facts.retain(|f| !f.is_empty());
+    let title = cut(word(hit, "title"), 80);
+    let (id, line) = (word(hit, "id"), &hit["line"]);
+    format!("{id}:{line}  {title}{heading}  ({})", facts.join(", "))
+}
+
+/// So many of the entries as an answer may hold, and a last line about the rest.
+fn few(
+    entries: Vec<String>,
+    count: usize,
+    all: bool,
+    rest: impl Fn(usize) -> String,
+) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut bytes = rest(count).len() + 1;
+    for entry in entries {
+        bytes += entry.len() + 1;
+        if bytes > ANSWER && !all {
+            break;
+        }
+        lines.push(entry);
+    }
+    let more = count.saturating_sub(lines.len());
+    if more > 0 {
+        lines.push(rest(more));
+    }
+    lines
+}
+
+pub fn found(f: &Value, clock: Clock, all: bool) -> Vec<String> {
+    let groups = array(f, "groups");
+    let count_of = |g: &Value| g["count"].as_u64().unwrap_or(0) as usize;
+    let count = groups.iter().map(count_of).sum();
+    let mut lines = if count == 0 {
+        let words = array(f, "alone").iter().map(|w| match w["texts"].as_u64() {
+            Some(0) | None => format!("{} is in none of these texts", word(w, "word")),
+            Some(n) => format!("{} is in {n}", word(w, "word")),
+        });
+        let words = cut(&words.collect::<Vec<_>>().join("; "), 600);
+        vec![if words.is_empty() {
+            "What is searched? Give a word.".into()
+        } else {
+            format!("nothing found: {words}")
+        }]
+    } else {
+        // The best first, whatever it is.
+        let mut hits: Vec<_> = groups.iter().flat_map(|g| array(g, "hits")).collect();
+        hits.sort_by_key(|h| h["order"].as_i64());
+        let told = |h: &&Value| match word(h, "text") {
+            "" => place(h, clock),
+            text => format!("{}\n    {text}", place(h, clock)),
+        };
+        let kinds: Vec<_> = groups
+            .iter()
+            .filter(|g| count_of(g) > 0)
+            .map(|g| format!("{} {}", word(g, "kind"), count_of(g)))
+            .collect();
+        let how = if all { "" } else { "; more with --all" };
+        few(hits.iter().map(told).collect(), count, all, |more| {
+            format!(
+                "… {more} more; of all: {}. Narrow it with --kind, --in, --since{how}",
+                kinds.join(", ")
+            )
+        })
+    };
+    if f["whole"] == false {
+        lines.push("The index is being built: not everything is in it yet.".into());
+    }
+    if f["behind"].is_object() {
+        let (since, why) = (
+            clock.day(&f["behind"]["since"]),
+            cut(word(&f["behind"], "why"), 200),
+        );
+        lines.push(format!("The index knows nothing newer than {since}: {why}"));
+    }
+    lines
+}
+
+pub fn named(n: &Value, clock: Clock, all: bool) -> Vec<String> {
+    let count = n["count"].as_u64().unwrap_or(0) as usize;
+    let head = format!("{}  {}", word(n, "id"), cut(word(n, "title"), 120));
+    if count == 0 {
+        return vec![head, "named nowhere".into()];
+    }
+    let most = if all { 160 } else { 100 };
+    let places = array(n, "named").iter();
+    let places = places.map(|p| format!("{}: {}", place(p, clock), cut(word(p, "text"), most)));
+    let mut lines = few(places.collect(), count, all, |more| {
+        format!("… {more} more{}", if all { "" } else { ": --all" })
+    });
+    lines.insert(0, head);
+    lines
+}
+
+/// So many headings are told; of a longer page those of the higher levels.
+const HEADINGS: usize = 60;
+
+pub fn page(p: &Value, clock: Clock) -> Vec<String> {
+    if let Some(text) = p["text"].as_str() {
+        return vec![text.to_owned()];
+    }
+    let mut facts = vec![
+        word(p, "kind").to_owned(),
+        word(p, "source").to_owned(),
+        format!("{} lines", p["lines"]),
+    ];
+    if p["at"].is_i64() {
+        facts.push(clock.day(&p["at"]));
+    }
+    let mut lines = vec![format!(
+        "{}  {}  ({})",
+        word(p, "id"),
+        word(p, "title"),
+        facts.join(", ")
+    )];
+    let headings = array(p, "headings");
+    let level = |h: &Value| h["level"].as_i64().unwrap_or(1);
+    let deepest = (1..=6)
+        .rev()
+        .find(|l| headings.iter().filter(|h| level(h) <= *l).count() <= HEADINGS);
+    let deepest = deepest.unwrap_or(1);
+    for h in headings.iter().filter(|h| level(h) <= deepest) {
+        let step = "  ".repeat(level(h).max(1) as usize - 1);
+        lines.push(format!(
+            "{:>6}  {step}{}",
+            h["line"].to_string(),
+            cut(word(h, "name"), 120)
+        ));
+    }
+    let left = headings.iter().filter(|h| level(h) > deepest).count();
+    if left > 0 {
+        lines.push(format!(
+            "… {left} lower headings are left out: pm find … --in {}, or --json",
+            word(p, "id")
+        ));
+    }
+    if let Some(rows) = p["rows"].as_object() {
+        lines.push(format!(
+            "columns: {}",
+            word(p, "columns").replace('\t', ", ")
+        ));
+        let id = |name: &str| rows[name].as_str().unwrap_or("-");
+        lines.push(format!(
+            "{} rows, {} to {}",
+            rows["count"],
+            id("first"),
+            id("last")
+        ));
+    }
+    lines
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
