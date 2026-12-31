@@ -19179,7 +19179,7 @@ fn select_into_host_tables_open_esql_ahi1742952516498() {
     // WHERE which finds no row.
     let where_stmt = "SELECT K INTO :NUMS FROM T WHERE K > 10";
     let where_none = answer(where_stmt, "rows = []");
-    assert_eq!(run(&where_none, &format!("SQL{{{where_stmt}}} {show}")), ("+0000000100 02000 [  ] +0000000000 +0000+0000+0000\n".into(), Ok(0)));
+    assert_eq!(run(&where_none, &format!("MOVE 0 TO NUMS(1) NUMS(2) NUMS(3). SQL{{{where_stmt}}} {show}")), ("+0000000100 02000 [  ] +0000000000 +0000+0000+0000\n".into(), Ok(0)));
     // WITH ... SELECT ... INTO is a SELECT.
     let with_stmt = "WITH X AS (SELECT K FROM T) SELECT K INTO :NUMS FROM X";
     let with4 = answer(with_stmt, "rows = [[1], [2], [3], [4]]");
