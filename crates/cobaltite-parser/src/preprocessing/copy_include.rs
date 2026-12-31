@@ -13,7 +13,7 @@ use cobaltite_cobol::{is_built_in, library_folders, locate_in_library, next_to_t
 use cobaltite_core::data::DialectUse;
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::sources::{line_endings, AsReplacing, LineSplitter, ListSource, Source, StackOfSources, Unseen};
-use cobaltite_core::trees::Tree;
+use cobaltite_core::trees::{library_include, Tree};
 use cobaltite_core::{Data, Position, Replaced, Tag};
 
 use cobaltite_cobol::sources::ReplacingPhrase;
@@ -391,7 +391,7 @@ impl CopyInclude {
                     self.problems.push(Problem::of_tree(basis_not_taken(text.trim(), dialect), t));
                     return false;
                 }
-                let Some(statement) = directive.descendant(&["mf", "inc"]).or_else(|| directive.descendant(&["mf", "include"])) else { return false };
+                let Some(statement) = library_include(&directive) else { return false };
                 let Some(replaced) = replaced(&statement) else { return false };
                 (statement, replaced)
             }

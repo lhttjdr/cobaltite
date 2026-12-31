@@ -619,6 +619,27 @@ pub fn is_left(node: &Tree) -> bool {
     }
 }
 
+/// Whether a node is an EXEC SQL INCLUDE of a member which was not applied. The items of SQLCA and SQLDA are known without it.
+pub fn is_include(node: &Tree) -> bool {
+    if !node.is_node_named("execSQLStatement") || node.is_applied() {
+        return false;
+    }
+    let text = node.program_text();
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let is = |i: usize, all: &[&str]| words.get(i).is_some_and(|w| all.iter().any(|a| w.eq_ignore_ascii_case(a)));
+    is(0, &["EXEC", "EXECUTE"]) && is(1, &["SQL"]) && is(2, &["INCLUDE"]) && !is(3, &["SQLCA", "SQLDA"])
+}
+
+/// [MF] The `-INC` or `++INCLUDE` statement of a directive (HRLHLHCOMP0G to 0I), applied or not.
+pub fn library_include(directive: &Rc<Tree>) -> Option<Rc<Tree>> {
+    directive.descendant(&["mf", "inc"]).or_else(|| directive.descendant(&["mf", "include"]))
+}
+
+/// Whether a node is a block from EXEC to END-EXEC.
+pub fn is_block(node: &Tree) -> bool {
+    node.name().is_some_and(|name| BLOCKS.contains(&name))
+}
+
 /// The nodes of the blocks from EXEC to END-EXEC.
 const BLOCKS: [&str; 5] = ["execSQLStatement", "execCICSStatement", "execDLIStatement", "execHTMLStatement", "execTextDataStatement"];
 

@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 
 use cobaltite_core::sources::{Source, Unseen};
-use cobaltite_core::trees::Tree;
+use cobaltite_core::trees::{library_include, Tree};
 use cobaltite_core::{Data, Tag, TokenRef};
 use cobaltite_grammars::dialects::{as_directive, Dialect};
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
@@ -377,7 +377,7 @@ fn statement_which_copied(d: &Data) -> Option<String> {
         return Some(text(t));
     }
     let directive = as_directive(t)?;
-    let include = directive.descendant(&["mf", "inc"]).or_else(|| directive.descendant(&["mf", "include"]))?;
+    let include = library_include(&directive)?;
     include.copybook().is_some().then(|| text(&include))
 }
 

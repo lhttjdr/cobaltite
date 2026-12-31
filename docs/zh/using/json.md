@@ -104,6 +104,7 @@
 | `check.syntax.unparsable` | 文件无法解析 |
 | `check.syntax.copybook-part` | 无法单独读取的 copybook：它是描述项或语句的一部分，或者有错误 |
 | `check.syntax.skipped` | 语法不认识、被跳过的子句 |
+| `check.syntax.not-understood` | 描述项中语法不认识、被跳过的文本 |
 | `check.preprocessing.problem` | 预处理的问题，例如找不到 copybook，或者没有读取 `COPY`、`REPLACE` 和 `EXEC SQL INCLUDE` 语句 |
 | `check.encoding.bytes` | 源程序、copybook 或成员中不是其编码字符的字节 |
 | `check.source.lone-cr` | 不结束行的 CR，其后同一行还有文字 |
@@ -268,7 +269,7 @@
 
 `check --json --for run,compile,java` 还会报告这三个命令在执行之前拒绝的全部内容。三个命令可以只写其中几个。什么都不会执行，也不需要 clang 和 javac。
 
-- 不加 `--for` 时，check 只做分析：不能执行的内容不影响它的结果和退出码。
+- 不加 `--for` 时，check 只做分析：不能执行的内容不影响它的结果和退出码，除非 check 自己就能发现，例如[它不认识的描述项文本](source-units.md#a-copybook-which-is-a-part-of-an-entry)。
 - 加了 `--for` 时，每个拒绝都是 `error`，退出码为 1。代理可以在运行程序之前把它们全部改好，或者设置策略（[unspecified-behaviour.md](../unspecified-behaviour.md)）。
 - `--for` 必须和 `--json` 一起用。
 

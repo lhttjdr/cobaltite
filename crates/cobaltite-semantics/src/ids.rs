@@ -19,6 +19,7 @@ ids! {
     SYNTAX_UNPARSABLE = "check.syntax.unparsable", "the file could not be parsed";
     SYNTAX_COPYBOOK_PART = "check.syntax.copybook-part", "a copybook which cannot be read alone, as it is a part of an entry or a statement, or has a mistake";
     SYNTAX_SKIPPED = "check.syntax.skipped", "a clause which the grammar does not know, and skips";
+    SYNTAX_NOT_UNDERSTOOD = "check.syntax.not-understood", "text of a data entry which the grammar does not know, and skips";
     PREPROCESSING = "check.preprocessing.problem", "a problem of the preprocessor, such as a missing copybook";
     ENCODING_BYTES = "check.encoding.bytes", "bytes of a source, copybook or member which are no character of its encoding";
     SOURCE_LONE_CR = "check.source.lone-cr", "a CR which ends no line, with text after it on its line";

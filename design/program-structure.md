@@ -87,8 +87,8 @@ A data description entry or a constant entry with text which the grammar skips (
 **The first place which was not done** is found once for the tree, in the order of its tokens, by `first_not_done` beside `skipped_entries`. The grammar can leave such a statement anywhere: as a node, as skipped text (in SPECIAL-NAMES, inside an entry) or as tokens of no node of their own (a REPLACE before FD), so neither `gaps` nor the skipped runs are asked. It is the earliest of:
 
 - a node for which `is_left` holds (`cobaltite_core::trees`: COPY, REPLACE, COPY in a block of EXEC);
-- an EXEC SQL INCLUDE which was not applied, other than of SQLCA and SQLDA: `is_include`, which moves from `cobaltite-parser/src/preprocessing/left.rs` to `trees.rs` and is asked by both;
-- a `-INC` or `++INCLUDE` which was not applied: `library_include(node)` in `trees.rs`, the `mf`/`inc` or `mf`/`include` statement of a directive, which `take_all` of `cobaltite-semantics/src/options.rs`, `copy_include.rs` and `old_copy.rs` of the parser ask in place of their own lookup; not applied is `!is_applied()`. This holds without LIBRARIAN or PANVALET, and at level 1 without preprocessing, as no file was taken;
+- an EXEC SQL INCLUDE which was not applied, other than of SQLCA and SQLDA: `is_include` in `trees.rs`, which `statements_not_read` of `cobaltite-parser/src/preprocessing/left.rs` asks too;
+- a `-INC` or `++INCLUDE` which was not applied: `library_include(node)` in `trees.rs`, the `mf`/`inc` or `mf`/`include` statement of a directive, which `take_all` of `cobaltite-semantics/src/options.rs`, `copy_include.rs` and `old_copy.rs` of the parser ask too; not applied is `!is_applied()`. This holds without LIBRARIAN or PANVALET, and at level 1 without preprocessing, as no file was taken;
 - among the other tokens of program text which are no comment, in any letters: `REPLACE` with no `OFF` behind it (HRLHLHCOMP03: it changes the text behind it); `COPY` with a name (a word or a literal, not `RESOURCE`) behind it; `EXEC` or `EXECUTE`, `SQL`, `INCLUDE` and a name other than SQLCA and SQLDA.
 
 The words of these do not count:
@@ -97,10 +97,10 @@ The words of these do not count:
 - **EXEC statements which IGNOREEXEC makes comments** (GUID-BD48A3B0) are not in the tree: the parser takes them out (`Dialect::drop_ignored_exec`, the list which `statements_not_read` asks as `ignored_exec`).
 - **An applied COPY or REPLACE statement** (the nodes in it are looked at), and **a block from EXEC to END-EXEC which is a node of its own**, where only the first two points count: `REPLACE` is a function of SQL there.
 
-`COPY` alone, `INCLUDE` alone, `COPY-X` and `"COPY"` count for nothing.
+`COPY` alone, `INCLUDE` alone, `COPY-X`, `MY_COPY T1`, `REPLACE_A` and `"COPY"` count for nothing: `_` and `#` are tokens of their own, so the words beside one are parts of another word.
 
 - **The words and the place are those of the lowering** (`lower.rs`, `prototypes.rs`): `check --for` merges an error with that of the command by place and text, and the lowering, which also gives each certain issue of the model, tells it once. An uncertain one is not merged: `--for` has it beside the error of the command.
-- **A name with `#`** (`01 Y# PIC X.`) is told by `number_signs::check` alone: the `retain` there takes `SYNTAX_NOT_UNDERSTOOD` away where the entry around the issue's node has one of the `#` signs of the word. The entry, not the leaf: the skipped text can begin elsewhere than at the sign.
+- **A name with `#`** (`01 Y# PIC X.`) is told by `number_signs::check` alone: the `retain` there takes `SYNTAX_NOT_UNDERSTOOD` away where the entry around the issue's node has one of the `#` signs of the word. The entry, not the leaf: the skipped text can begin elsewhere than at the sign (`01 A?B# PIC X.`).
 - **The line of the layout stays** (`the length of N is not known: part of this entry was not understood`, uncertain). A constant, a condition name and level 66 have none: there this line alone tells of the entry, certain or not.
 - **`check --for`:** the error gets `refused_by`, and the other refusals of the commands in that source are withheld, as in any source with an error of `check`. For an item used in two statements each command has `refused` 1 and `withheld` 3.
 - **The editor and the desktop application** have it through `semantics::messages`, for a copybook at the COPY with a link. No translation in `apps/cobaltite-gui/src/i18n`, as for `run`.

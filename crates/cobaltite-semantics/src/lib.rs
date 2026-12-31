@@ -89,7 +89,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use cobaltite_core::trees::Tree;
+use cobaltite_core::trees::{is_block, is_include, library_include, Tree};
 
 pub use options::names_terminal_format;
 pub use flow::Flow;
@@ -1210,6 +1210,115 @@ fn skipped_clauses(tree: &Rc<Tree>, model: &mut Model) {
     }
 }
 
+fn is_data_entry(node: &Tree) -> bool {
+    node.is_node_named("dataDescriptionEntry") || node.is_node_named("constantEntry")
+}
+
+/// The data description or constant entry which has the node, or is it.
+pub(crate) fn data_entry(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+    std::iter::successors(Some(node.clone()), |n| n.parent()).find(|n| is_data_entry(n))
+}
+
+/// Text of data entries which the grammar skipped, in the words and at the place of the lowering, once for each place of a source: a
+/// copybook copied twice has it twice. An error, unless a COPY, REPLACE or include which was not done stands in the entry or before it: its
+/// text could have changed the entry (HRLHLHCOMP02, HRLHLHCOMP03; design/program-structure.md, "Text skipped in a data entry").
+fn skipped_entries(tree: &Rc<Tree>, model: &mut Model) {
+    let all: Vec<_> = syntax::not_understood(tree).into_iter().filter_map(|n| data_entry(&n.within).map(|entry| (n, entry))).collect();
+    if all.is_empty() {
+        return;
+    }
+    let order = Order::of(tree);
+    let mut told = HashSet::new();
+    for (n, entry) in all {
+        let owner = std::iter::successors(Some(n.within.clone()), |n| n.parent()).find_map(|n| model.programs.iter().position(|p| Rc::ptr_eq(&p.node, &n)));
+        let Some(owner) = owner else { continue };
+        let text = format!("not understood: {}{}", n.text(), n.advice());
+        let start = n.tokens[0].start();
+        if !told.insert((start.resource().cloned(), start.linenumber, start.column(), text.clone())) {
+            continue;
+        }
+        let certainty = if order.is_before_what_was_not_done(&entry) { Certainty::Sure } else { Certainty::Unsure };
+        let at = n.within.find(&n.tokens[0]).expect("the skipped text is in the node which has it");
+        model.programs[owner].issue(certainty, ids::SYNTAX_NOT_UNDERSTOOD, &at, text);
+    }
+}
+
+/// The data entries of a source and the first statement in it which was not done, by the number of tokens before them.
+#[derive(Default)]
+struct Order {
+    tokens: usize,
+    /// Behind the last token of each entry.
+    ends: HashMap<*const Tree, usize>,
+    first_not_done: Option<usize>,
+    /// The words and symbols which can be those of a statement which the grammar left.
+    words: Vec<Word>,
+}
+
+struct Word {
+    at: usize,
+    text: String,
+    /// Whether it follows the token before it without a space.
+    touches: bool,
+}
+
+impl Order {
+    fn of(tree: &Rc<Tree>) -> Order {
+        let mut order = Order::default();
+        order.walk(tree, true, &mut false);
+        let first = first_not_done(&order.words);
+        order.first_not_done = order.first_not_done.into_iter().chain(first).min();
+        order
+    }
+
+    fn is_before_what_was_not_done(&self, entry: &Rc<Tree>) -> bool {
+        self.first_not_done.is_none_or(|first| self.ends[&Rc::as_ptr(entry)] <= first)
+    }
+
+    /// `has_words`: whether a REPLACE, COPY or INCLUDE among the tokens here is a statement which was left. `touches`: whether no space
+    /// is before the next token.
+    fn walk(&mut self, node: &Rc<Tree>, has_words: bool, touches: &mut bool) {
+        if let Some(t) = node.token() {
+            if has_words {
+                let is_word = syntax::counts(t);
+                if is_word {
+                    self.words.push(Word { at: self.tokens, text: t.text().to_string(), touches: *touches });
+                }
+                *touches = is_word;
+            }
+            self.tokens += 1;
+            return;
+        }
+        let is_library = node.is_node_named("directive") && library_include(node).is_some_and(|include| !include.is_applied());
+        if is_library || is_left(node) || is_include(node) {
+            self.first_not_done.get_or_insert(self.tokens);
+        }
+        // What is done here has words of its own, and REPLACE is a function of SQL.
+        let has_own = node.is_applied() || is_block(node) || number_signs::is_comment_text(node);
+        for c in node.children() {
+            self.walk(&c, has_words && !has_own, touches);
+        }
+        if is_data_entry(node) {
+            self.ends.insert(Rc::as_ptr(node), self.tokens);
+        }
+    }
+}
+
+/// The first COPY, REPLACE or EXEC SQL INCLUDE which the grammar left as words: in text which it skips, or in no node of their own, as a
+/// REPLACE before an FD.
+fn first_not_done(words: &[Word]) -> Option<usize> {
+    // `_` and `#` are tokens of their own: MY_COPY and REPLACE#1 are other words.
+    let joins = |i: usize| words.get(i).is_some_and(|w| matches!(&*w.text, "_" | "#"));
+    let is_whole = |i: usize| !(words[i].touches && joins(i - 1)) && !(joins(i + 1) && words[i + 1].touches);
+    let is = |i: usize, all: &[&str]| words.get(i).is_some_and(|w| is_whole(i) && all.iter().any(|a| w.text.eq_ignore_ascii_case(a)));
+    let is_name = |i: usize| words.get(i).is_some_and(|w| w.text.starts_with(|c: char| c.is_alphanumeric() || matches!(c, '"' | '\'')));
+    let is_left = |&i: &usize| {
+        is(i, &["REPLACE"]) && !is(i + 1, &["OFF"])
+            || is(i, &["COPY"]) && is_name(i + 1) && !is(i + 1, &["RESOURCE"])
+            || is(i, &["EXEC", "EXECUTE"]) && is(i + 1, &["SQL"]) && is(i + 2, &["INCLUDE"]) && is_name(i + 3) && !is(i + 3, &["SQLCA", "SQLDA"])
+    };
+    (0..words.len()).find(is_left).map(|i| words[i].at)
+}
+
 /// [MF] The values of the constants of the programs around one which it can use, the nearest first (HRLHLHCLANU909).
 fn constants_around(programs: &[Program], id: ProgramId) -> HashMap<String, String> {
     let mut out = HashMap::new();
@@ -1238,6 +1347,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     pointer_coercion::to_coercions(&model);
     user_functions::names(&mut model);
     skipped_clauses(tree, &mut model);
+    skipped_entries(tree, &mut model);
     cobsql::refuse(&mut model, tree, &options.directives);
     let mut areas_comp5 = Vec::new();
     if options.pro_cobol {

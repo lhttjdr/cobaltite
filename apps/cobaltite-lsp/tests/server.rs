@@ -1168,6 +1168,32 @@ fn a_copybook_which_is_a_part_is_information_hrlhlhcomp02() {
     }
 }
 
+/// STR-338 (HRLHLHCOMP02): text of a data entry which is not understood is an error in the editor, for one in a copybook at the COPY with a link to its line; behind
+/// a COPY which was not read it is a warning.
+#[test]
+fn a_mistake_in_a_data_entry_is_told_hrlhlhcomp02() {
+    let toml = "[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n\n[copybooks]\npaths = [\"copy\"]\n";
+    let program = |entries: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{entries}PROCEDURE DIVISION.\nGOBACK.\n");
+    let valu = "01 N PIC X(4) VALU \"A\".\n";
+    let (copied, own, behind) = (program("01 N\nCOPY PART.\n"), program(valu), program(&format!("COPY NOTHERE.\n{valu}")));
+    let folder = Folder::new("mistake-entry", &[("cobaltite.toml", toml), ("copy/PART.cpy", "PIC X(20) VALU \"A\".\n"), ("src/C.cbl", &copied), ("src/O.cbl", &own), ("src/B.cbl", &behind)]);
+    let editor = Editor::new(Some(&folder), json!({}));
+    for (file, text, severity, start) in [("src/C.cbl", &copied, 1, "5:0"), ("src/O.cbl", &own, 1, "4:19"), ("src/B.cbl", &behind, 2, "5:19")] {
+        let uri = folder.uri(file);
+        editor.open(&uri, text);
+        let (_, found) = editor.diagnostics(&uri);
+        let told: Vec<&Value> = found.iter().filter(|d| d["message"].as_str().unwrap().contains("not understood: \"A\"")).collect();
+        let [one] = told[..] else { panic!("{file}: {found:?}") };
+        assert!(one["severity"] == severity && show(&one["range"]).starts_with(&format!("{start}-")), "{file}: {one}");
+        if file == "src/C.cbl" {
+            assert!(one["message"].as_str().unwrap().contains("PART.cpy, line 1: "), "{one}");
+            let related = &one["relatedInformation"][0]["location"];
+            assert!(same_file(related["uri"].as_str().unwrap(), &folder.0.join("copy/PART.cpy")) && related["range"]["start"]["line"] == 0, "{one}");
+        }
+    }
+    editor.stop();
+}
+
 /// STR-244 (HRLHLHPDF101): text before a program is an error at its place, a source without a program has a warning, and a copybook
 /// nothing.
 #[test]

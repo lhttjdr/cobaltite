@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cobaltite_core::data::TokenRef;
-use cobaltite_core::trees::Tree;
+use cobaltite_core::trees::{library_include, Tree};
 use cobaltite_rules::directives::Directives;
 use cobaltite_rules::options::{Line, Place, Settings};
 use cobaltite_rules::Rules;
@@ -225,7 +225,7 @@ impl OptionsSoFar {
         // which the preprocessing did not apply leaves the program without that text, as a COPY statement
         // without its copybook; without LIBRARIAN or PANVALET Micro Focus does not recognise it and gives an
         // error (HRCDRHCDIR8W, 93). Why it was not applied is in the problems of the preprocessing.
-        if let Some(include) = directive.descendant(&["mf", "inc"]).or_else(|| directive.descendant(&["mf", "include"])) {
+        if let Some(include) = library_include(directive) {
             if !include.is_applied() {
                 let text = include.all_text();
                 let text = text.trim();

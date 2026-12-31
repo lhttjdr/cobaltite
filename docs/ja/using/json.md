@@ -104,6 +104,7 @@
 | `check.syntax.unparsable` | ファイルを解析できない |
 | `check.syntax.copybook-part` | 単独で読めない copybook：記述項や文の一部であるか、誤りがある |
 | `check.syntax.skipped` | 文法が知らず、読み飛ばす句 |
+| `check.syntax.not-understood` | 記述項の中の、文法が知らず読み飛ばすテキスト |
 | `check.preprocessing.problem` | 前処理の問題。copybook が見つからない、`COPY`、`REPLACE`、`EXEC SQL INCLUDE` 文を読んでいないなど |
 | `check.encoding.bytes` | ソース、copybook またはメンバーの中で、その符号化の文字でないバイト |
 | `check.source.lone-cr` | 行を終えない CR で、同じ行のその後に文字があるもの |
@@ -268,7 +269,7 @@
 
 `check --json --for run,compile,java` は、この 3 つのコマンドが実行の前に拒否するものもすべて報告します。一部のコマンドだけを書くこともできます。何も実行されず、clang も javac も要りません。
 
-- `--for` がなければ、check は解析だけをします。実行できないものがあっても、結果と終了コードは変わりません。
+- `--for` がなければ check は解析だけをします。実行できない内容は結果と終了コードを変えません。ただし check 自身が見つけるもの（[理解できない記述項のテキスト](source-units.md#a-copybook-which-is-a-part-of-an-entry)など）は別です。
 - `--for` があれば、拒否は `error` で、終了コードは 1 です。エージェントは、プログラムを実行する前にすべてを直すか、ポリシーを設定できます（[unspecified-behaviour.md](../unspecified-behaviour.md)）。
 - `--for` には `--json` が必要です。
 

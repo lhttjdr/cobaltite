@@ -92,7 +92,9 @@ cobaltite check --dialect MF --preprocess src
 
 このコマンドは何も出さず、状態 0 で終わります。`--json` には、重大度が `info`、ID が `check.syntax.copybook-part` の診断が一つあり、位置は構文解析器が止まったところです。
 
-- **単独では、誤りがあるかどうか区別できません。** プログラムを `--preprocess` を付けて調べるか、`--project` で調べてください。`--project` は、`expand = false` でなければ copybook を読みます。文の誤り（`MVOE 2 TO A.` など）は、それを複写するプログラムのエラーになります。記述項の誤り（`PIC X(20) VALU "A".` など）は、プログラムでは `uncertain` にとどまり、状態は 0 です：`the length of CUSTNAME is not known: part of this entry was not understood`。位置はプログラムの記述項です。`run` は拒否し、copybook の中の位置を示します：`src/NAMEPIC.cpy:1:27: not understood: "A"`。
+- **単独では、誤りがあるかどうか区別できません。** プログラムを `--preprocess` を付けて調べるか、`--project` で調べてください。`--project` は、`expand = false` でなければ copybook を読みます。文の誤り（`MVOE 2 TO A.` など）は、それを複写するプログラムのエラーになります。記述項の誤り（`PIC X(20) VALU "A".` など）も同じです。`check` と `lint` は copybook の中の位置を `run` と同じ文言で示します：`src/NAMEPIC.cpy:1:27: problem: not understood: "A"`。続いて、プログラムの記述項の位置に `uncertain` として `the length of CUSTNAME is not known: part of this entry was not understood` が出ます。二回複写した copybook は一回だけ示します。
+- **理解できない記述項のテキストがあると、`check` と `lint` は 1 で終わります。** プログラム自体でも copybook でも同じです。`check` の失敗で止まるスクリプトは、こうしたプログラムで止まります。`run` もこれらを拒否します。これは誤りか、Cobaltite がまだ受け付けない書き方（マネージ COBOL の `01 D type "System.DateTime".` など）です。誤りは直してください。正しい書き方でも実行や変換はできません。そのプログラムを `check` に渡すソースから外すか、`--json` を読むビルドで ID `check.syntax.not-understood` を無視してください。
+- **`uncertain` にとどまり状態が 0 になるのは**、実行されなかった `COPY`、`REPLACE`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` が記述項の中か前にある場合です。そのテキストで記述項が正しくなる可能性があります。`--preprocess` と copybook のフォルダーを指定してください。
 - **`--preprocess` がないと** copybook を読みません。状態は 0 で、`CUST.cbl` に警告が出ます：`COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here`。
 - **copybook とみなすもの：** copybook の拡張子（`.cpy`）を持つファイル、または `COPY` が探すフォルダーにあって `PROGRAM-ID` のないファイルです。そのフォルダーは、`-I` と `[copybooks]` のもの、それに COBCPY のある方言では COBCPY のもので、`COBOPT` や `COPYPATH` で設定したものも含みます。ほかのファイルは、解析できなければエラーです。
 - **今もエラーになるもの：** 解析できず、プログラム、クラス、関数などのソース単位の始まりがある copybook です。始まりとは、`PROCEDURE DIVISION USING A.` のような部の見出しか、`PROGRAM-ID` のような段落です。Micro Focus のプログラムには、ほかの見出しは要りません（HRLHLHPDF101）。

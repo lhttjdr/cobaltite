@@ -110,6 +110,7 @@ not by the text.
 | `check.syntax.unparsable` | the file could not be parsed |
 | `check.syntax.copybook-part` | a copybook which cannot be read alone, as it is a part of an entry or a statement, or has a mistake |
 | `check.syntax.skipped` | a clause which the grammar does not know, and skips |
+| `check.syntax.not-understood` | text of a data entry which the grammar does not know, and skips |
 | `check.preprocessing.problem` | a problem of the preprocessor, such as a missing copybook, or `COPY`, `REPLACE` and `EXEC SQL INCLUDE` statements which were not read |
 | `check.encoding.bytes` | bytes of a source, copybook or member which are no character of its encoding |
 | `check.source.lone-cr` | a CR which ends no line, with text after it on its line |
@@ -274,7 +275,7 @@ The code travels in the text of the error, which the resolver wrote. The interpr
 
 `check --json --for run,compile,java` also tells everything which these commands refuse before anything is executed. Any of the three can be named alone. Nothing is executed, and neither clang nor javac is needed.
 
-- Without `--for`, check only analyses: what cannot be executed does not change its result or its exit code.
+- Without `--for`, check only analyses: what cannot be executed does not change its result or its exit code, unless check finds it itself, as [text of a data entry which it does not understand](source-units.md#a-copybook-which-is-a-part-of-an-entry).
 - With `--for`, a refusal is an `error` and gives exit code 1. An agent fixes all of them, or sets the policy ([unspecified-behaviour.md](../unspecified-behaviour.md)), before it runs the program.
 - `--for` needs `--json`.
 
