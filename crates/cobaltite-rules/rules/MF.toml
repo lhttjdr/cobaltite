@@ -60,6 +60,9 @@ unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
 # HRLHLHPDF40Q: BINARY (n) takes n bytes, fewer or more than the digits need;
 # IBMCOMP makes it the next whole word ("next-word", options.rs).
 given-bytes = true
+# The number of a group is that of each binary item in it without one, also of an item with a USAGE clause (HRLHLHPDF40Q).
+# DIALECT"RM" has it otherwise (directive-sets/MF.toml).
+group-bytes = "binary-items"
 
 [storage.comp-5]
 signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
@@ -280,6 +283,7 @@ constant-powers-and-bits = true
 "types.texts-in-binary-groups" = "manual"
 "types.renames-of-renames" = "manual"
 "storage.binary.given-bytes" = "manual"
+"storage.binary.group-bytes" = "manual"
 "storage.embedded-sign" = "manual"
 "storage.default-sign" = "manual"
 "storage.charset" = "manual"

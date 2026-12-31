@@ -1,0 +1,85 @@
+Today on main binary 2026-12-30 12:41 (before slice 1a), --format FREE. Each probe: run, check, check --json --for run,compile,java, and dialect IBM/GC for a used item.
+[unused] run MF: exit 0 X | What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+[unused] check MF: exit 0 
+[just] run MF: exit 0 X | What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+[just] check MF: exit 0 
+[redef] run MF: exit 0 HELLO12345 | What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+[redef] check MF: exit 0 
+[88only] run MF: exit 0 X | What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+[88only] check MF: exit 0 
+[disp] run MF: exit 1 probes/disp.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[disp] check MF: exit 0 
+[valnum] run MF: exit 1 probes/valnum.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[valnum] check MF: exit 0 
+[valzero] run MF: exit 1 probes/valzero.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[valzero] check MF: exit 0 
+[valinexact] run MF: exit 1 probes/valinexact.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[valinexact] check MF: exit 0 
+[move_in] run MF: exit 1 probes/move_in.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[move_in] check MF: exit 0 
+[move_in_zero] run MF: exit 1 probes/move_in_zero.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[move_in_zero] check MF: exit 0 
+[move_in_more] run MF: exit 1 probes/move_in_more.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[move_in_more] check MF: exit 0 
+[move_in_bigexp] run MF: exit 1 probes/move_in_bigexp.cbl:7:6: a floating-point literal needs a point, and has 16 digits and 2 for the exponent at most | probes/move_in_bigexp.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[move_in_bigexp] check MF: exit 0 
+[move_in_float] run MF: exit 1 probes/move_in_float.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[move_in_float] check MF: exit 0 
+[move_out] run MF: exit 1 probes/move_out.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[move_out] check MF: exit 0 
+[move_out_bad] run MF: exit 1 probes/move_out_bad.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[move_out_bad] check MF: exit 0 
+[move_ext_ext] run MF: exit 1 probes/move_ext_ext.cbl:5:1: not supported: A has the picture +9.9(3)E+99 | probes/move_ext_ext.cbl:6:1: not supported: B has the picture +9.9(3)E+99
+[move_ext_ext] check MF: exit 0 
+[move_text_in] run MF: exit 1 probes/move_text_in.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[move_text_in] check MF: exit 0 /tmp/t1146/probes/move_text_in.cbl:7:17: remark: "HELLO" is not a number, but it is moved to a, which is floating point [DAT007]
+[move_text_out] run MF: exit 1 probes/move_text_out.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[move_text_out] check MF: exit 0 /tmp/t1146/probes/move_text_out.cbl:8:26: remark: a is floating point, which not all compilers can move to x, which is alphanumeric [PRT001]
+[group_move] run MF: exit 0 +1.250E+0212 | What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+[group_move] check MF: exit 0 
+[refmod] run MF: exit 1 probes/refmod.cbl:5:1: not supported: A has the picture -9.9(3)E-99
+[refmod] check MF: exit 0 
+[refmod_in] run MF: exit 1 probes/refmod_in.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[refmod_in] check MF: exit 0 
+[class] run MF: exit 1 probes/class.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[class] check MF: exit 0 /tmp/t1146/probes/class.cbl:7:4: remark: A is used, but never given a value [DAT003]
+[add] run MF: exit 1 probes/add.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[add] check MF: exit 0 /tmp/t1146/probes/add.cbl:8:10: remark: A is used, but never given a value [DAT003]
+[compare] run MF: exit 1 probes/compare.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[compare] check MF: exit 0 /tmp/t1146/probes/compare.cbl:8:4: remark: A is used, but never given a value [DAT003] | /tmp/t1146/probes/compare.cbl:8:8: remark: B is used, but never given a value [DAT003]
+[test88] run MF: exit 1 probes/test88.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[test88] check MF: exit 0 /tmp/t1146/probes/test88.cbl:8:4: remark: A is used, but never given a value [DAT003]
+[search] run MF: exit 1 probes/search.cbl:8:8: E has no index, which SEARCH needs
+[search] check MF: exit 0 /tmp/t1146/probes/search.cbl:8:8: remark: E is used, but never given a value [DAT003]
+[accept] run MF: exit 1 probes/accept.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[accept] check MF: exit 0 
+[inspect] run MF: exit 1 probes/inspect.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[inspect] check MF: exit 0 /tmp/t1146/probes/inspect.cbl:8:9: remark: A is used, but never given a value [DAT003] | /tmp/t1146/probes/inspect.cbl:8:20: remark: C is used, but never given a value [DAT003]
+[initialize] run MF: exit 1 probes/initialize.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[initialize] check MF: exit 0 
+[string] run MF: exit 1 probes/string.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[string] check MF: exit 0 /tmp/t1146/probes/string.cbl:8:23: remark: a is floating point, which not all compilers can use in STRING [PRT001]
+[unstring] run MF: exit 1 probes/unstring.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[unstring] check MF: exit 0 
+[function] run MF: exit 1 probes/function.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[function] check MF: exit 0 
+[call_ref] run MF: exit 1 probes/call_ref.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[call_ref] check MF: exit 0 
+[call_val] run MF: exit 1 probes/call_val.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[call_val] check MF: exit 0 
+[linkage_pic] run MF: exit 1 probes/linkage_pic.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[linkage_pic] check MF: exit 0 /tmp/t1146/probes/linkage_pic.cbl:7:9: remark: A is used, but never given a value [DAT003]
+[blank] run MF: exit 1 probes/blank.cbl:5:22: A cannot have BLANK WHEN ZERO, as its picture +9.9(3)E+99 is neither numeric nor numeric-edited: leave the clause out, or write the picture of a number, such as ZZ9 (HRLHLHPDF404, HRLHLHPDF40Q)
+[blank] check MF: exit 1 /tmp/t1146/probes/blank.cbl:5:22: problem: A cannot have BLANK WHEN ZERO, as its picture +9.9(3)E+99 is neither numeric nor numeric-edited: leave the clause out, or write the picture of a number, such as ZZ9 (HRLHLHPDF404, HRLHLHPDF40Q)
+[occurs] run MF: exit 0 000000020 | What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+[occurs] check MF: exit 0 
+[disp] run IBM: exit 1 probes/disp.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[disp] run GC: exit 1 probes/disp.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[move_in] run IBM: exit 1 probes/move_in.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[move_in] run GC: exit 1 probes/move_in.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[move_out] run IBM: exit 1 probes/move_out.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[move_out] run GC: exit 1 probes/move_out.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[unused] run IBM: exit 0 X
+[unused] run GC: exit 1 probes/unused.cbl:5:1: not supported: A has the picture +9.9(3)E+99
+[redef] run IBM: exit 0 HELLO12345
+[redef] run GC: exit 1 probes/redef.cbl:5:1: not supported: A has the picture +9.9(3)E+99

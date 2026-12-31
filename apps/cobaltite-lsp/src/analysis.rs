@@ -277,18 +277,19 @@ impl Analysis {
     }
 
     /// The name of the program which the statement at a position calls, if it
-    /// is in a literal.
-    pub fn called_at(&self, position: Position) -> Option<&str> {
+    /// is in a literal, with the programs around that one if it is contained in this file.
+    pub fn called_at(&self, position: Position) -> Option<(&str, Option<&[String]>)> {
         let offset = self.text.offset(position);
         let call = self.entry()?.calls.iter().find(|c| self.is_at(&c.place, offset))?;
-        call.programs.first().filter(|_| call.text.starts_with(['"', '\''])).map(String::as_str)
+        let name = call.programs.first().filter(|_| call.text.starts_with(['"', '\'']))?;
+        Some((name, call.around(name)))
     }
 
-    /// Where the programs and ENTRY statements with a name are, if programs
-    /// `from_outside` can call them, or else those in the file itself.
-    pub fn programs(&self, uri: &Url, name: &str, from_outside: bool) -> Vec<Location> {
+    /// Where the separate programs and ENTRY statements with a name are, which every program can
+    /// call, or else the contained one with these programs `around` it.
+    pub fn programs(&self, uri: &Url, name: &str, around: Option<&[String]>) -> Vec<Location> {
         let all = self.entry().into_iter().flat_map(|e| &e.programs);
-        let named = all.filter(|p| p.name == name && !(from_outside && p.is_nested));
+        let named = all.filter(|p| p.name == name && around.map_or(!p.is_nested, |around| p.is_nested && p.around == around));
         let mut on_disk = OnDisk::new(&self.settings);
         named.filter_map(|p| self.location_of(uri, &p.place, &mut on_disk)).collect()
     }

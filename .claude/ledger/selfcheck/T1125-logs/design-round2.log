@@ -1,0 +1,256 @@
+# round 2, target/debug/cobaltite of 12-30 12:41; programs in ~/.cobaltite/scratch-moved/T1125-design/r2: z old K 0, w only the old TN known, o only the new; R run, C compiled, J Java
+## run GC MF IBM
+talz | GC: a subscript of TN is 0, and has to be from 1 to 3~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: a subscript of TN is 0, and has to be from 1 to 3~ | 
+talw | GC: AFTER 2|1   |   |   |111|pqr|-~ | MF: AFTER 2|1   |   |   |111|pqr|-~ | IBM: AFTER 2|1   |   |   |111|pqr|-~ | 
+talo | GC: TN is used, but what is in it is not known, as it comes fr | MF: TN is used, but what is in it is not known, as it comes fr | IBM: TN is used, but what is in it is not known, as it comes fr | 
+talpz | GC: a subscript of TN is 0, and has to be from 1 to 3~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: a subscript of TN is 0, and has to be from 1 to 3~ | 
+talpw | GC: a subscript of E is 0, and has to be from 1 to 3~ | MF: AFTER 2|1   |   |   |311|pqr|-~ | IBM: AFTER 2|1   |   |   |311|pqr|-~ | 
+talpo | GC: TN is used, but what is in it is not known, as it comes fr | MF: TN is used, but what is in it is not known, as it comes fr | IBM: TN is used, but what is in it is not known, as it comes fr | 
+utaz | GC: a subscript of TN is 0, and has to be from 1 to 3~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: a subscript of TN is 0, and has to be from 1 to 3~ | 
+utaw | GC: AFTER 2|1   |7  |   |111|pqr|-~ | MF: AFTER 2|1   |7  |   |111|pqr|-~ | IBM: AFTER 2|1   |7  |   |111|pqr|-~ | 
+utao | GC: TN is used, but what is in it is not known, as it comes fr | MF: TN is used, but what is in it is not known, as it comes fr | IBM: TN is used, but what is in it is not known, as it comes fr | 
+utoz | GC: a subscript of TN is 0, and has to be from 1 to 3~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: a subscript of TN is 0, and has to be from 1 to 3~ | 
+utow | GC: a subscript of EX is 0, and has to be from 1 to 3~ | MF: AFTER 2|1   |   |   |111|7qr|-~ | IBM: AFTER 2|1   |   |   |111|7qr|-~ | 
+utoo | GC: TN is used, but what is in it is not known, as it comes fr | MF: TN is used, but what is in it is not known, as it comes fr | IBM: TN is used, but what is in it is not known, as it comes fr | 
+udlz | GC: a subscript of TN is 0, and has to be from 1 to 3~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: a subscript of TN is 0, and has to be from 1 to 3~ | 
+udlw | GC: a subscript of EX is 0, and has to be from 1 to 3~ | MF: AFTER 2|1   |7  |   |111|,qr|-~ | IBM: AFTER 2|1   |7  |   |111|,qr|-~ | 
+udlo | GC: TN is used, but what is in it is not known, as it comes fr | MF: TN is used, but what is in it is not known, as it comes fr | IBM: TN is used, but what is in it is not known, as it comes fr | 
+uctz | GC: a subscript of TN is 0, and has to be from 1 to 3~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: a subscript of TN is 0, and has to be from 1 to 3~ | 
+uctw | GC: a subscript of E is 0, and has to be from 1 to 3~ | MF: AFTER 2|1   |7  |   |611|pqr|-~ | IBM: AFTER 2|1   |7  |   |611|pqr|-~ | 
+ucto | GC: TN is used, but what is in it is not known, as it comes fr | MF: TN is used, but what is in it is not known, as it comes fr | IBM: TN is used, but what is in it is not known, as it comes fr | 
+ucnz | GC: a subscript of TN is 0, and has to be from 1 to 3~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: a subscript of TN is 0, and has to be from 1 to 3~ | 
+ucnw | GC: a subscript of EX is 0, and has to be from 1 to 3~ | MF: AFTER 2|1   |xy |   |111|7qr|-~ | IBM: AFTER 2|1   |xy |   |111|7qr|-~ | 
+ucno | GC: TN is used, but what is in it is not known, as it comes fr | MF: TN is used, but what is in it is not known, as it comes fr | IBM: TN is used, but what is in it is not known, as it comes fr | 
+udkz | GC: a subscript of TN is 0, and has to be from 1 to 3~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: a subscript of TN is 0, and has to be from 1 to 3~ | 
+udkw | GC: a subscript of EX is 0, and has to be from 1 to 3~ | MF: AFTER 2|1   |x  |   |111|7qr|-~ | IBM: AFTER 2|1   |x  |   |111|7qr|-~ | 
+udko | GC: TN is used, but what is in it is not known, as it comes fr | MF: TN is used, but what is in it is not known, as it comes fr | IBM: TN is used, but what is in it is not known, as it comes fr | 
+strz | GC: not supported: the literal ""~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: not supported: the literal ""~ | 
+strw | GC: not supported: the literal ""~ | MF: AFTER 1|2p  |   |   |111|pqr|-~ | IBM: not supported: the literal ""~ | 
+stro | GC: not supported: the literal ""~ | MF: TN is used, but what is in it is not known, as it comes fr | IBM: not supported: the literal ""~ | 
+stdz | GC: a subscript of TN is 0, and has to be from 1 to 3~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: a subscript of TN is 0, and has to be from 1 to 3~ | 
+stdw | GC: a subscript of EX is 0, and has to be from 1 to 3~ | MF: AFTER 1|2xqz|   |   |111|pqr|-~ | IBM: AFTER 1|2xqz|   |   |111|pqr|-~ | 
+stdo | GC: TN is used, but what is in it is not known, as it comes fr | MF: TN is used, but what is in it is not known, as it comes fr | IBM: TN is used, but what is in it is not known, as it comes fr | 
+movz | GC: not supported: the literal ""~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: not supported: the literal ""~ | 
+movw | GC: not supported: the literal ""~ | MF: TN does not have a valid number in it, but X"00" (error 16 | IBM: not supported: the literal ""~ | 
+movo | GC: not supported: the literal ""~ | MF: TN is used, but what is in it is not known, as it comes fr | IBM: not supported: the literal ""~ | 
+mopz | GC: a subscript of TN is 0, and has to be from 1 to 3~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: a subscript of TN is 0, and has to be from 1 to 3~ | 
+mopw | GC: W(0:1) is not within its 8 characters~ | MF: TN does not have a valid number in it, but X"00" (error 16 | IBM: TN does not have a valid number in it, but X"00"~ | 
+mopo | GC: TN is used, but what is in it is not known, as it comes fr | MF: TN is used, but what is in it is not known, as it comes fr | IBM: TN is used, but what is in it is not known, as it comes fr | 
+addz | GC: not supported: the literal ""~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: not supported: the literal ""~ | 
+addw | GC: not supported: the literal ""~ | MF: TN does not have a valid number in it, but X"00" (error 16 | IBM: not supported: the literal ""~ | 
+addo | GC: not supported: the literal ""~ | MF: TN is used, but what is in it is not known, as it comes fr | IBM: not supported: the literal ""~ | 
+utv | GC: TN is used, but what is in it is not known, as it comes fr | MF: not supported: UNSTRING with TN and TN, which share storag | IBM: not supported: UNSTRING with TN and TN, which share storag | 
+stv | GC: not supported: the literal ""~ | MF: T is a group, but the target of STRING has to be an elemen | IBM: not supported: the literal ""~ | 
+unc | GC: TN is used, but what is in it is not known, as it comes fr | MF: TN is used, but what is in it is not known, as it comes fr | IBM: TN is used, but what is in it is not known, as it comes fr | 
+stc | GC: not supported: the literal ""~ | MF: TN is used, but what is in it is not known, as it comes fr | IBM: not supported: the literal ""~ | 
+unn | GC: a subscript of E is 0, and has to be from 1 to 3~ | MF: a subscript of E is 0, and has to be from 1 to 3~ | IBM: a subscript of E is 0, and has to be from 1 to 3~ | 
+stn | GC: not supported: the literal ""~ | MF: a subscript of EX is 0, and has to be from 1 to 3~ | IBM: not supported: the literal ""~ | 
+taln | GC: a subscript of E is 0, and has to be from 1 to 3~ | MF: a subscript of E is 0, and has to be from 1 to 3~ | IBM: a subscript of E is 0, and has to be from 1 to 3~ | 
+strz | GC: a subscript of TN is 0, and has to be from 1 to 3~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: a subscript of TN is 0, and has to be from 1 to 3~ | 
+strw | GC: a subscript of EX is 0, and has to be from 1 to 3~ | MF: AFTER 1|2p  |   |   |111|pqr|-~ | IBM: AFTER 1|2p  |   |   |111|pqr|-~ | 
+stro | GC: TN is used, but what is in it is not known, as it comes fr | MF: TN is used, but what is in it is not known, as it comes fr | IBM: TN is used, but what is in it is not known, as it comes fr | 
+movz | GC: a subscript of TN is 0, and has to be from 1 to 3~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: a subscript of TN is 0, and has to be from 1 to 3~ | 
+movw | GC: a subscript of EX is 0, and has to be from 1 to 3~ | MF: TN does not have a valid number in it, but X"00" (error 16 | IBM: TN does not have a valid number in it, but X"00"~ | 
+movo | GC: TN is used, but what is in it is not known, as it comes fr | MF: TN is used, but what is in it is not known, as it comes fr | IBM: TN is used, but what is in it is not known, as it comes fr | 
+addz | GC: a subscript of TN is 0, and has to be from 1 to 3~ | MF: a subscript of TN is 0, and has to be from 1 to 3~ | IBM: a subscript of TN is 0, and has to be from 1 to 3~ | 
+addw | GC: a subscript of E is 0, and has to be from 1 to 3~ | MF: TN does not have a valid number in it, but X"00" (error 16 | IBM: TN does not have a valid number in it, but X"00"~ | 
+addo | GC: TN is used, but what is in it is not known, as it comes fr | MF: TN is used, but what is in it is not known, as it comes fr | IBM: TN is used, but what is in it is not known, as it comes fr | 
+stv | GC: TN is used, but what is in it is not known, as it comes fr | MF: T is a group, but the target of STRING has to be an elemen | IBM: not supported: STRING with TN and T, which share storage,  | 
+stc | GC: TN is used, but what is in it is not known, as it comes fr | MF: TN is used, but what is in it is not known, as it comes fr | IBM: TN is used, but what is in it is not known, as it comes fr | 
+stn | GC: AFTER 0|2q  |   |   |111|pqr|-~ | MF: a subscript of EX is 0, and has to be from 1 to 3~ | IBM: a subscript of EX is 0, and has to be from 1 to 3~ | 
+## Java GC
+addo GC J: AFTER 2|1   |   |   |211|pqr|-~-- status 0~
+addw GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+addz GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+mopo GC J: AFTER 2|1   |   |   |111|pqr|-~-- status 0~
+mopw GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+mopz GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+movo GC J: AFTER 2|1   |   |   |111|2qr|-~-- status 0~
+movw GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+movz GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+stc GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+stdo GC J: not supported in Java: STRING into KX, which is also one of the items it uses~-- java refuses, status 1~
+stdw GC J: not supported in Java: STRING into KX, which is also one of the items it uses~-- java refuses, status 1~
+stdz GC J: not supported in Java: STRING into KX, which is also one of the items it uses~-- java refuses, status 1~
+stn GC J: not supported in Java: STRING into KX, which is also one of the items it uses~-- java refuses, status 1~
+stro GC J: not supported in Java: STRING into KX, which is also one of the items it uses~-- java refuses, status 1~
+strw GC J: not supported in Java: STRING into KX, which is also one of the items it uses~-- java refuses, status 1~
+strz GC J: not supported in Java: STRING into KX, which is also one of the items it uses~-- java refuses, status 1~
+stv GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+taln GC J: AFTER 2|0   |   |   |121|pqr|-~-- status 0~
+talo GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+talpo GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+talpw GC J: a subscript of TN or E is 0, and has to be from 1 to 3~-- status 3~
+talpz GC J: a subscript of TN or E is 0, and has to be from 1 to 3~-- status 3~
+talw GC J: AFTER 2|1   |   |   |111|pqr|-~-- status 0~
+talz GC J: AFTER 2|0   |   |   |111|pqr|-~-- status 0~
+ucno GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+ucnw GC J: a subscript of TN or EX is 0, and has to be from 1 to 3~-- status 3~
+ucnz GC J: a subscript of TN or EX is 0, and has to be from 1 to 3~-- status 3~
+ucto GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+uctw GC J: a subscript of TN or E is 0, and has to be from 1 to 3~-- status 3~
+uctz GC J: a subscript of TN or E is 0, and has to be from 1 to 3~-- status 3~
+udko GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+udkw GC J: a subscript of TN or EX is 0, and has to be from 1 to 3~-- status 3~
+udkz GC J: a subscript of TN or EX is 0, and has to be from 1 to 3~-- status 3~
+udlo GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+udlw GC J: a subscript of TN or EX is 0, and has to be from 1 to 3~-- status 3~
+udlz GC J: a subscript of TN or EX is 0, and has to be from 1 to 3~-- status 3~
+unc GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+unn GC J: AFTER 2|0   |   |   |131|p7r|-~-- status 0~
+utao GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+utaw GC J: AFTER 2|1   |7  |   |111|pqr|-~-- status 0~
+utaz GC J: AFTER 2|0   |7  |   |111|pqr|-~-- status 0~
+utoo GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+utow GC J: a subscript of TN or EX is 0, and has to be from 1 to 3~-- status 3~
+utoz GC J: a subscript of TN or EX is 0, and has to be from 1 to 3~-- status 3~
+utv GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+## SET ADDRESS OF, ALLOCATE (p), SQLCA copy (q)
+p1 MF C: NM is used, but it has no address~
+p1 MF J: E1 SET~E2 NULL~AFTER~-- status 0~
+p1 MF R: NM is used, but it has no address~
+p2 MF C: E1 SET~E2 NULL~AFTER~
+p2 MF J: E1 SET~E2 NULL~AFTER~-- status 0~
+p2 MF R: E1 SET~E2 NULL~AFTER~
+p3 MF C: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put int
+p3 MF J: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.cal
+p3 MF R: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put int
+p4 MF C: ND is used, but it has no address~
+p4 MF J: E1 SET~E2 NULL~AFTER~-- status 0~
+p4 MF R: ND is used, but it has no address~
+p5 MF C: ND is used, but it has no address~
+p5 MF J: E1 SET~E2 NULL~AFTER~-- status 0~
+p5 MF R: ND is used, but it has no address~
+p6 MF C: TD is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put int
+p6 MF J: TD is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.cal
+p6 MF R: TD is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put int
+p7 MF C: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put int
+p7 MF J: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.cal
+p7 MF R: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put int
+p8 MF C: a subscript of E is 0, and has to be from 1 to 3~
+p8 MF J: a subscript of E is 0, and has to be from 1 to 3~-- status 3~
+p8 MF R: a subscript of E is 0, and has to be from 1 to 3~
+qaddw GC C: AFTER 3|2   |   |111|pqr~
+qaddw GC J: warning: the SQLCA goes as a whole to a copy or to another program. SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled, nor is SQLERRD(2
+qaddw GC R: AFTER 3|2   |   |111|pqr~
+qstro GC C: TN is used, but what is in it is not known, as it comes from the description of the input, which has no `row-c
+qstro GC J: not supported in Java: STRING into KX, which is also one of the items it uses~-- java refuses, status 1~
+qstro GC R: TN is used, but what is in it is not known, as it comes from the description of the input, which has no `row-c
+qstrw GC C: a subscript of EX is 0, and has to be from 1 to 3~
+qstrw GC J: not supported in Java: STRING into KX, which is also one of the items it uses~-- java refuses, status 1~
+qstrw GC R: a subscript of EX is 0, and has to be from 1 to 3~
+qtalw GC C: AFTER 3|2   |   |111|pqr~
+qtalw GC J: warning: the SQLCA goes as a whole to a copy or to another program. SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled, nor is SQLERRD(2
+qtalw GC R: AFTER 3|2   |   |111|pqr~
+qtalz GC C: a subscript of TN is 0, and has to be from 1 to 6~
+qtalz GC J: warning: the SQLCA goes as a whole to a copy or to another program. SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled, nor is SQLERRD(2
+qtalz GC R: a subscript of TN is 0, and has to be from 1 to 6~
+qutaw GC C: AFTER 3|1   |7  |111|pqr~
+qutaw GC J: warning: the SQLCA goes as a whole to a copy or to another program. SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled, nor is SQLERRD(2
+qutaw GC R: AFTER 3|1   |7  |111|pqr~
+qutaz GC C: a subscript of TN is 0, and has to be from 1 to 6~
+qutaz GC J: warning: the SQLCA goes as a whole to a copy or to another program. SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled, nor is SQLERRD(2
+qutaz GC R: a subscript of TN is 0, and has to be from 1 to 6~
+qutoo GC C: TN is used, but what is in it is not known, as it comes from the description of the input, which has no `row-c
+qutoo GC J: warning: the SQLCA goes as a whole to a copy or to another program. SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled, nor is SQLERRD(2
+qutoo GC R: TN is used, but what is in it is not known, as it comes from the description of the input, which has no `row-c
+qutow GC C: a subscript of EX is 0, and has to be from 1 to 3~
+qutow GC J: warning: the SQLCA goes as a whole to a copy or to another program. SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled, nor is SQLERRD(2
+qutow GC R: a subscript of EX is 0, and has to be from 1 to 3~
+## counts (c), IBM short record (h), Java with MF
+cmov GC C: not supported in compiled programs: `rest = "unknown"` for the parameter T~
+cmov GC J: AFTER 2|2 |   ~-- status 0~
+cmov GC R: N1 is used, but what is in it is not known, as it comes from the parameter T, of which the description of the 
+cmov MF C: not supported in compiled programs: `rest = "unknown"` for the parameter T~
+cmov MF J: AFTER 2|2 |   ~-- status 0~
+cmov MF R: N1 is used, but what is in it is not known, as it comes from the parameter T, of which the description of the 
+cstr GC C: not supported in compiled programs: `rest = "unknown"` for the parameter T~
+cstr GC J: not supported in Java: STRING into N1, which is a number~-- java refuses, status 1~
+cstr GC R: N1 is used, but what is in it is not known, as it comes from the parameter T, of which the description of the 
+cstx GC C: not supported in compiled programs: `rest = "unknown"` for the parameter T~
+cstx GC J: not supported in Java: STRING into T, which is also one of the items it uses~-- java refuses, status 1~
+cstx GC R: N1 is used, but what is in it is not known, as it comes from the parameter T, of which the description of the 
+ctal GC C: not supported in compiled programs: `rest = "unknown"` for the parameter T~
+ctal GC J: N1 is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+ctal GC R: N1 is used, but what is in it is not known, as it comes from the parameter T, of which the description of the 
+cuns GC C: not supported in compiled programs: `rest = "unknown"` for the parameter T~
+cuns GC J: N1 is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+cuns GC R: N1 is used, but what is in it is not known, as it comes from the parameter T, of which the description of the 
+hstro IBM C: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Languag
+hstro IBM J: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from O
+hstro IBM R: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Languag
+hstrw IBM C: AFTER 1|2p  |   |pqr~
+hstrw IBM J: AFTER 1|2p  |   |pqr~-- status 0~
+hstrw IBM R: AFTER 1|2p  |   |pqr~
+htalo IBM C: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Languag
+htalo IBM J: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from O
+htalo IBM R: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Languag
+htalw IBM C: AFTER 2|1   |   |pqr~
+htalw IBM J: AFTER 2|1   |   |pqr~-- status 0~
+htalw IBM R: AFTER 2|1   |   |pqr~
+hutoo IBM C: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Languag
+hutoo IBM J: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from O
+hutoo IBM R: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Languag
+hutow IBM C: AFTER 2|1   |   |7qr~
+hutow IBM J: AFTER 2|1   |   |7qr~-- status 0~
+hutow IBM R: AFTER 2|1   |   |7qr~
+qaddw GC J: SQLERRD is used, but what is in it is not known, as it comes from the description of the input, which has no `row-count` for DELETE FROM T1~-- status 
+qtalw GC J: SQLERRD is used, but what is in it is not known, as it comes from the description of the input, which has no `row-count` for DELETE FROM T1~-- status 
+qtalz GC J: SQLERRD is used, but what is in it is not known, as it comes from the description of the input, which has no `row-count` for DELETE FROM T1~-- status 
+qutaw GC J: SQLERRD is used, but what is in it is not known, as it comes from the description of the input, which has no `row-count` for DELETE FROM T1~-- status 
+qutaz GC J: SQLERRD is used, but what is in it is not known, as it comes from the description of the input, which has no `row-count` for DELETE FROM T1~-- status 
+qutoo GC J: AFTER 2|3   |   |111|7qr~-- status 0~
+qutow GC J: SQLERRD is used, but what is in it is not known, as it comes from the description of the input, which has no `row-count` for DELETE FROM T1~-- status 
+stdw MF J: AFTER 1|2xqz|   |   |111|pqr|-~-- status 0~
+stro MF J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+strw MF J: AFTER 1|2p  |   |   |111|pqr|-~-- status 0~
+talo MF J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+talpw MF J: AFTER 2|1   |   |   |311|pqr|-~-- status 0~
+talw MF J: AFTER 2|1   |   |   |111|pqr|-~-- status 0~
+ucnw MF J: AFTER 2|1   |xy |   |111|7qr|-~-- status 0~
+uctw MF J: AFTER 2|1   |7  |   |611|pqr|-~-- status 0~
+udlw MF J: AFTER 2|1   |7  |   |111|,qr|-~-- status 0~
+utaw MF J: AFTER 2|1   |7  |   |111|pqr|-~-- status 0~
+utoo MF J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+utow MF J: AFTER 2|1   |   |   |111|7qr|-~-- status 0~
+## TALLYING and REPLACING (tar), GENERATE (xml, jso), a value given before (ao), part and count in a short record (bp, bc), part MF (mop); cobc 3.2 with each byte known (cb)
+tarz GC R: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the 
+tarz GC J: a subscript of TN or EX is 0, and has to be from 1 to 3~-- status 3~
+tarw GC R: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the 
+tarw GC J: a subscript of TN or EX is 0, and has to be from 1 to 3~-- status 3~
+taro GC R: ppb     ~AFTER 2|1   |   |   |111|pqr|-~
+taro GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+talv GC R: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the 
+talv GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+xmlz MF R: a subscript of TN is 0, and has to be from 1 to 3~
+xmlz MF J: a subscript of TN or E is 0, and has to be from 1 to 3~-- status 3~
+xmlw MF R: TN does not have a valid number in it, but X"00" (error 163, COBRT163: the characters of a numeric item do not
+xmlw MF J: <R><F>2</F></R>111111111111111111111111111111111111111111111~AFTER 001500010001~-- status 0~
+jsoz MF R: a subscript of TN is 0, and has to be from 1 to 3~
+jsoz MF J: a subscript of TN or E is 0, and has to be from 1 to 3~-- status 3~
+jsow MF R: TN does not have a valid number in it, but X"00" (error 163, COBRT163: the characters of a numeric item do not
+jsow MF J: {"R":{"F":2}}11111111111111111111111111111111111111111111111~AFTER 001300010001~-- status 0~
+xmlc MF R: a subscript of E is 0, and has to be from 1 to 3~
+xmlc MF C: a subscript of E is 0, and has to be from 1 to 3~
+xmlc MF J: <R><F>2</F></R>111111111111111111111111111111111111111111111~AFTER 001500010001~-- status 0~
+ao MF R: E1 SET~AFTER~
+ao MF C: E1 SET~AFTER~
+ao MF J: E1 SET~AFTER~-- status 0~
+bp IBM R: TX(4:3) is not within its 5 characters~
+bp IBM C: TX(4:3) is not within its 5 characters~
+bc IBM R: the number of occurrences in TW is 9, and has to be from 1 to 3~
+bc IBM C: the number of occurrences in TW is 9, and has to be from 1 to 3~
+mopz MF J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+mopw MF J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+mopo MF J: AFTER 2|1   |   |   |111|pqr|-~-- status 0~
+tarw MF J: ppb     ~AFTER 2|1   |   |   |111|pqr|-~-- status 0~
+taro MF J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+utv cobc: IN~4~AFTER 0|0   |7  |   |111|pqr|-~
+stv cobc: IN~122~AFTER 0|0   |   |   |111|pqr|-~
+talw cobc: IN~AFTER 2|1   |   |   |111|pqr|-~
+utaw cobc: IN~AFTER 2|1   |7  |   |111|pqr|-~
+utow cobc: IN~AFTER 2|1   |   |   |111|pq7|-~
+udlw cobc: IN~AFTER 2|1   |7  |   |111|pq,|-~
+uctw cobc: IN~AFTER 2|1   |7  |   |116|pqr|-~
+strw cobc: IN~AFTER 1|2r  |   |   |111|pqr|-~
+stdw cobc: IN~AFTER 1|2xqz|   |   |111|pqr|-~

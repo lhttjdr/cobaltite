@@ -1,0 +1,32 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0e0a139cdb83655ae (2 other runs there)
+commit   ok        0 s
+text     ok        1 s
+check    ok       77 s
+clippy   ok       53 s
+rules    ok       46 s
+tests    FAILED  116 s
+  test passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph ... FAILED
+  thread 'passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph' (839499) panicked at apps/cobaltite-cli/tests/graph.rs:601:9:
+  EXEC SQL INSERT INTO T VALUES (ENCRYPTBYPASSPHRASE('***', :NAME, 1, 'A')) END-EXEC: [("statement:P//#1", "EXEC SQL CREATE LOGIN L WITH PASSWORD = '***' END-EXEC", None), ("statement:P//#10", "EXEC SQL CREATE MASTER KEY ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#100", "EXEC SQL CALL SYSPROC.DSNLEUSR('***', '***', '***', '***', '***', :NAME) END-EXEC", None), ("statement:P//#101", "EXEC SQL EXECUTE IMMEDIATE 'SET ENCRYPTION PASSWORD = ''***''' END-EXEC", None), ("statement:P//#102", "EXEC SQL SET ENCRYPTION PASSWORD = :Q END-EXEC", None), ("statement:P//#103", "EXEC SQL SET
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  
+  
+  test result: FAILED. 130 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 81.79s
+  error: test failed, to rerun pass `-p cobaltite-cli --test graph`
+  test rows_and_lines_agree ... FAILED
+  thread 'rows_and_lines_agree' (863335) panicked at apps/cobaltite-cli/tests/graph_cases.rs:319:5:
+  DFL-970: ok, 0 programs, lines []
+  DFL-971: ok, 0 programs, lines []
+  DFL-1073: no expectation or no page: ours: the room is from the item's least place to its end at the greatest counts; a count changed does not join A with TAIL
+  DFL-1074: no expectation or no page: ours: the room of an occurrence with literal subscripts and of an item behind nested tables
+  test result: FAILED. 60 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 26.17s
+  error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+  error: 2 targets failed:
+
+precheck of 68215bfb9 against e5815863e: FAILED: tests (294 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests FAILED
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test graph --test graph_cases: 190 passed, 2 failed, 3 ignored (2 binaries)
+pool-run: sccache: Compile requests 988 Cache hits 458 Cache misses 11 Non-cacheable calls 508 

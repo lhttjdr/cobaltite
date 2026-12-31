@@ -1,0 +1,158 @@
+41-01 | $file1 with dd_file1 | model=('path', '/x/t.txt') | expected=('path', '/x/t.txt') | ok
+41-02 | $file1 with dd_file1 and $file1: dd_ first | model=('path', '/a') | expected=('path', '/a') | ok
+41-03 | $file1 with only $file1 | model=('path', '/b') | expected=('path', '/b') | ok
+41-04 | $file1 with only file1: refused MFN-026 | model=('refuse', 'with $, as file1 is set: 2.3.5 of fhname (Object COBOL 4.1) searches for the environment variable dd_file1 then "$file1" and does not search for file1, while later pages look for file1 (HHFLCHNAME06, mgfile)') | expected=('refuse', 'does not search for file1') | ok
+41-05 | $file1 with no variable: status 35 | model=('status', '35') | expected=('status', '35') | ok
+41-06 | $file1 with dd_file1 list: refused MFN-008 | model=('refuse', 'not supported: the file $file1, whose environment variable dd_file1 is a;b: forcing the mapping with $ "is supported only when mapping is to a file-name. It is not supported to a directory path list, pipes or to split index and data-names" (2.3.5 of fhname, Object COBOL 4.1)') | expected=('refuse', 'It is not supported to a directory path list, pipes or to split index and data-names') | ok
+41-07 | $file1 with dd_file1 pipe: refused MFN-008 | model=('refuse', 'not supported: the file $file1, whose environment variable dd_file1 is <ls: forcing the mapping with $ "is supported only when mapping is to a file-name. It is not supported to a directory path list, pipes or to split index and data-names" (2.3.5 of fhname, Object COBOL 4.1)') | expected=('refuse', 'pipes or to split index and data-names') | ok
+41-08 | $file1 with dd_file1 &: refused MFN-008 | model=('refuse', 'not supported: the file $file1, whose environment variable dd_file1 is &/a&/b: forcing the mapping with $ "is supported only when mapping is to a file-name. It is not supported to a directory path list, pipes or to split index and data-names" (2.3.5 of fhname, Object COBOL 4.1)') | expected=('refuse', 'split index and data-names') | ok
+41-09 | $ alone: refused MFN-027 | model=('refuse', 'with $ before what is no one file name: 2.3.5 of fhname (Object COBOL 4.1) tells of $ before a file name, as "$file1", which 2.3 takes as one element, and no page tells what $ before a separator or alone does') | expected=('refuse', 'no page tells what $ before') | ok
+41-10 | $dir/f: refused MFN-027 | model=('refuse', 'with $ before what is no one file name: 2.3.5 of fhname (Object COBOL 4.1) tells of $ before a file name, as "$file1", which 2.3 takes as one element, and no page tells what $ before a separator or alone does') | expected=('refuse', 'no page tells what $ before') | ok
+41-11 | $dir\f on Windows: refused MFN-027 | model=('refuse', 'with $ before what is no one file name: 2.3.5 of fhname (Object COBOL 4.1) tells of $ before a file name, as "$file1", which 2.3 takes as one element, and no page tells what $ before a separator or alone does') | expected=('refuse', 'no page tells what $ before') | ok
+41-12 | x/$y with dd_x: $y stays | model=('path', '/a/$y') | expected=('path', '/a/$y') | ok
+41-13 | x/$y without dd_x: unchanged | model=('path', 'x/$y') | expected=('path', 'x/$y') | ok
+41-14 | x$y with dd_x: unchanged (dd_x not used) | model=('path', 'x$y') | expected=('path', 'x$y') | ok
+41-15 | x$y with dd_x$y: mapped | model=('path', '/d') | expected=('path', '/d') | ok
+41-16 | EXTERNAL UT-Z with $Z | model=('path', '/z') | expected=('path', '/z') | ok
+41-17 | EXTERNAL UT-Z with $Z and Z: $Z first | model=('path', '/z') | expected=('path', '/z') | ok
+41-18 | EXTERNAL UT-Z with dd_Z and $Z: dd_Z first | model=('path', '/d') | expected=('path', '/d') | ok
+41-19 | EXTERNAL UT-Z nothing maps: refused | model=('refuse', 'assigned to EXTERNAL with a hyphen, and no variable of Z maps it: of such a name only the last element following the final hyphen is significant') | expected=('refuse', 'final hyphen') | ok
+41-20 | EXTERNAL UT-$Z nothing maps: hyphen refusal | model=('refuse', 'assigned to EXTERNAL with a hyphen, and no variable of $Z maps it: of such a name only the last element following the final hyphen is significant') | expected=('refuse', 'final hyphen') | ok
+41-21 | dir/f dd=/a;/b; INPUT file in /b | model=('path', '/b/f') | expected=('path', '/b/f') | ok
+41-22 | dir/f dd=/a;/b; INPUT file in none | model=('path', '/a/f') | expected=('path', '/a/f') | ok
+41-23 | dir/f dd=/a;/b; OUTPUT file in /b (searched) | model=('path', '/b/f') | expected=('path', '/b/f') | ok
+41-24 | dir/f dd=/a;/b; OUTPUT file in none | model=('path', '/a/f') | expected=('path', '/a/f') | ok
+41-25 | dir/f dd=/a;/b; EXTEND file in /b | model=('path', '/b/f') | expected=('path', '/b/f') | ok
+41-26 | dir/f dd=/a;/b; I-O file in /b | model=('path', '/b/f') | expected=('path', '/b/f') | ok
+41-27 | dir/f dd=/a;/b; file in cwd only: refused MFN-035 | model=('refuse', 'which is in none of the paths /a/f;/b/f, but is f: the list ends with an empty entry, as "dd_dir=/a/b;/c/d;" does, and the page does not tell whether it stands for the current directory (2.3.1 of fhname, Object COBOL 4.1; BKFHFHNAMES009)') | expected=('refuse', '(2.3.1 of fhname, Object COBOL 4.1; BKFHFHNAMES009)') | ok
+41-28 | F dd_F=a;b with COBDATA: refused MFN-030 | model=('refuse', 'whose environment variable has several paths, a;b, of which a has no separator, while COBDATA is set: the pages do not tell whether COBDATA applies to the paths of a list (2.3.1, 2.3.7 of fhname (Object COBOL 4.1); BKFHFHNAMES009, HRENRHENVV01)') | expected=('refuse', '(2.3.1, 2.3.7 of fhname (Object COBOL 4.1); BKFHFHNAMES009, HRENRHENVV01)') | ok
+41-29 | dir/f dd=/a;/b; with COBDATA: list chosen, COBDATA ignored | model=('path', '/b/f') | expected=('path', '/b/f') | ok
+41-30 | dir/f dd=/a;/b; with COBDATA, file in none | model=('path', '/a/f') | expected=('path', '/a/f') | ok
+41-31 | dir/f dd=;/b empty before last: refused, 2.3.1 words | model=('refuse', 'whose environment variable for dir has several paths, ;/b, with an empty one before the last: Object COBOL 4.1 gives the current folder there (2.3.1 of fhname), which is not done here') | expected=('refuse', 'Object COBOL 4.1 gives the current folder there (2.3.1 of fhname), which is not done here') | ok
+41-32 | dir/f dd=/a;/b no trailing: two paths | model=('list', ['/a/f', '/b/f'], None) | expected=('list', ['/a/f', '/b/f'], None) | ok
+41-33 | $file.PNT with dd_file_PNT: period is _ | model=('path', '/d') | expected=('path', '/d') | ok
+41-34 | $file.PNT with $file_PNT: period is _ | model=('path', '/s') | expected=('path', '/s') | ok
+41-35 | $file1 empty dd_file1: status 35 | model=('status', '35') | expected=('status', '35') | ok
+41-36 | $file1 with $file1=a;b: refused MFN-008 | model=('refuse', 'not supported: the file $file1, whose environment variable $file1 is a;b: forcing the mapping with $ "is supported only when mapping is to a file-name. It is not supported to a directory path list, pipes or to split index and data-names" (2.3.5 of fhname, Object COBOL 4.1)') | expected=('refuse', 'directory path list, pipes or to split index') | ok
+41-37 | $file1 dd_ and DD_ differ: refused MFN-025 | model=('refuse', 'as dd_file1 and DD_file1 are both set, to different paths') | expected=('refuse', 'both set') | ok
+41-38 | $file1 dd_ and DD_ same: maps | model=('path', '/a') | expected=('path', '/a') | ok
+41-39 | K dd_K and DD_K differ: refused MFN-025 | model=('refuse', 'as dd_K and DD_K are both set, to different paths') | expected=('refuse', 'both set') | ok
+41-40 | file1 unchanged without variable | model=('path', 'file1') | expected=('path', 'file1') | ok
+41-41 | dir/f /a;/b; ACU with COBDATA: refused DIALECT ACU | model=('refuse', 'and the program is compiled with DIALECT"ACU"') | expected=('refuse', 'DIALECT"ACU"') | ok
+41-42 | dir/f dd_dir=/a;/lib.lbr: refused library | model=('refuse', 'library .lbr (BKFHFHNAMES010), which is not done here') | expected=('refuse', '.lbr') | ok
+41-43 | dir/f dd_dir=<ls: refused pipe not done here | model=('refuse', 'whose environment variable for dir sets up a pipe') | expected=('refuse', 'sets up a pipe') | ok
+41-44 | dir/SUB/n dd_dir and dd_SUB lists: only first element | model=('list', ['/a/SUB/n', '/b/SUB/n'], 'SUB/n') | expected=('list', ['/a/SUB/n', '/b/SUB/n'], 'SUB/n') | ok
+41-45 | dir/f dd=/a;/b; OPEN I-O file in none: first path | model=('path', '/a/f') | expected=('path', '/a/f') | ok
+41-46 | dir/f dd=/a;/b; OPEN EXTEND file in none: first path | model=('path', '/a/f') | expected=('path', '/a/f') | ok
+O-01 | LEVEL-9 $file1 dd_file1: refused old words | model=('refuse', 'with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)') | expected=('refuse', 'with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)') | ok
+O-02 | LEVEL-9 $file1 no variable: refused, not status 35 | model=('refuse', 'with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)') | expected=('refuse', 'tells nothing (2.3 of fhname)') | ok
+O-03 | LEVEL-9 x/$y dd_x: refused old words | model=('refuse', 'with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)') | expected=('refuse', 'tells nothing (2.3 of fhname)') | ok
+O-04 | LEVEL-9 dir/f dd=/a;/b;: refused several paths | model=('refuse', 'whose environment variable for dir has several paths, /a;/b; (BKFHFHNAMES009)') | expected=('refuse', 'has several paths, /a;/b; (BKFHFHNAMES009)') | ok
+O-05 | LEVEL-9 dir/f dd=<ls: refused pipe old words | model=('refuse', 'whose environment variable for dir sets up a pipe, ... not done here for Object COBOL 4.1') | expected=('refuse', 'sets up a pipe') | ok
+O-06 | LEVEL-9 external Z with $Z only: literal Z (35 on OPEN) | model=('path', 'Z') | expected=('path', 'Z') | ok
+O-07 | LEVEL-9 external Z with $Z and Z: maps Z | model=('path', 'f.txt') | expected=('path', 'f.txt') | ok
+32-01 | $file1 dd_file1 a:b: refused, path list not supported to $ | model=('refuse', 'with $, as dd_file1 has several paths, a:b: forcing the mapping "is supported only when mapping is to a file-name. It is not supported to a directory path list" (ch 11, p. 51 of the System Reference Vol 1 of COBOL 3.2, B2433-90044)') | expected=('refuse', 'directory path list') | ok
+32-02 | $file1 dd_file1 a:b none readable: refused | model=('refuse', 'with $, as dd_file1 has several paths, a:b: forcing the mapping "is supported only when mapping is to a file-name. It is not supported to a directory path list" (ch 11, p. 51 of the System Reference Vol 1 of COBOL 3.2, B2433-90044)') | expected=('refuse', 'directory path list') | ok
+32-03 | $file1 only file1: refused MFN-026 | model=('refuse', 'with $, as file1 is set: the page searches for the environment variable dd_file1 then "$file1" and does not search for file1 (ch 11, p. 51 of the System Reference Vol 1 of COBOL 3.2, B2433-90044), while later pages look for file1 (HHFLCHNAME06, mgfile)') | expected=('refuse', 'does not search for file1') | ok
+32-04 | $file1 dd_file1 <ls: refused sentence | model=('refuse', 'with $, as dd_file1 is <ls: forcing the mapping "is supported only when mapping is to a file-name. It is not supported to a directory path list, pipes or to split index and data-names" (ch 11, p. 51 of the System Reference Vol 1 of COBOL 3.2, B2433-90044)') | expected=('refuse', 'directory path list, pipes or to split index and data-names') | ok
+32-05 | $file1 dd_file1 &/a&/b: refused sentence | model=('refuse', 'with $, as dd_file1 is &/a&/b: forcing the mapping "is supported only when mapping is to a file-name. It is not supported to a directory path list, pipes or to split index and data-names" (ch 11, p. 51 of the System Reference Vol 1 of COBOL 3.2, B2433-90044)') | expected=('refuse', 'split index and data-names') | ok
+32-06 | $file1 $file1=x: maps | model=('path', 'x') | expected=('path', 'x') | ok
+32-07 | $file1 $file1=a:b: refused, list to $ | model=('refuse', 'with $, as $file1 has several paths, a:b: forcing the mapping "is supported only when mapping is to a file-name. It is not supported to a directory path list" (ch 11, p. 51 of the System Reference Vol 1 of COBOL 3.2, B2433-90044)') | expected=('refuse', 'directory path list') | ok
+32-08 | $file1 $file1=a;b: one path (colon only) | model=('path', 'a;b') | expected=('path', 'a;b') | ok
+32-09 | EXTERNAL UT-Z $Z: maps | model=('path', 'x') | expected=('path', 'x') | ok
+32-10 | EXTERNAL UT-Z $Z and Z: $Z first | model=('path', 'x') | expected=('path', 'x') | ok
+32-11 | EXTERNAL UT-Z dd_Z and $Z: dd_Z first | model=('path', 'd') | expected=('path', 'd') | ok
+32-12 | EXTERNAL UT-Z nothing maps: refused | model=('refuse', 'final hyphen') | expected=('refuse', 'final hyphen') | ok
+32-13 | $ alone: refused MFN-027 | model=('refuse', 'with $ before what is no file-name: the page tells of $ only before one, as "$file1"') | expected=('refuse', 'no file-name') | ok
+32-14 | $file1 no var: status 35 | model=('status', '35') | expected=('status', '35') | ok
+10-01 | $x no variable: status 35 | model=('status', '35') | expected=('status', '35') | ok
+10-02 | $file1 dd_file1: same path | model=('path', '/a') | expected=('path', '/a') | ok
+10-03 | $file1 $file1: same path | model=('path', '/a') | expected=('path', '/a') | ok
+10-04 | EXTERNAL UT-Z $Z: same path | model=('path', '/z') | expected=('path', '/z') | ok
+10-05 | $file1 dd_file1 a;b: 3.2 one path, 4.1 list: product | model=('refuse', 'not supported: the file $file1, whose environment variable dd_file1 is a;b: forcing the mapping with $ "is supported only when mapping is to a file-name. It is not supported to a directory path list, pipes or to split index and data-names" (2.3.5 of fhname, Object COBOL 4.1); name the product, as MF:COBOL-3.2 or MF:OC-4.1') | expected=('refuse', 'name the product, as MF:COBOL-3.2 or MF:OC-4.1') | ok
+10-06 | $file1 dd_file1 a:b: 3.2 list, 4.1 one path: product | model=('refuse', 'with $, as dd_file1 has several paths, a:b: forcing the mapping "is supported only when mapping is to a file-name. It is not supported to a directory path list" (ch 11, p. 51 of the System Reference Vol 1 of COBOL 3.2, B2433-90044); name the product, as MF:COBOL-3.2 or MF:OC-4.1') | expected=('refuse', 'name the product, as') | ok
+J-01 | Java mirror: $file1 dd_file1 | java=('path', '/x') | ok
+J-02 | Java mirror: $file1 $file1 | java=('path', '/b') | ok
+J-03 | Java mirror: $file1 no variable | java=('status', '35') | ok
+J-04 | Java mirror: $file1 only file1 | java=('refuse', '026 file1') | ok
+J-05 | Java mirror: $file1 list | java=('refuse', '2.3.5 sentence') | ok
+J-06 | Java mirror: $ alone | java=('refuse', 'with $ before what is no one file name: no page tells what $ before a separator or alone does') | ok
+J-07 | Java mirror: x/$y dd_x | java=('path', '/a/$y') | ok
+J-08 | Java mirror: EXTERNAL UT-Z $Z | java=('path', '/z') | ok
+J-09 | Java mirror: EXTERNAL UT-Z $Z and Z | java=('path', '/z') | ok
+J-10 | Java mirror: dir/f list | java=('list', ['/a/f', '/b/f'], 'f') | ok
+J-11 | Java mirror: dir/f list no trailing | java=('list', ['/a/f', '/b/f'], None) | ok
+J-12 | Java mirror: file1 unchanged | java=('path', 'file1') | ok
+matrix row 1 | $file1, dd_file1 | MF OC-4.1 | run | 00, reads dd_file1 target | model cases 41-01 all ok
+matrix row 2 | $file1, dd_file1 | MF OC-4.1 | compiled | runs, same result | model cases 41-01 all ok
+matrix row 3 | $file1, dd_file1 | MF OC-4.1 | java | runs, same result | model cases 41-01,J-01 all ok
+matrix row 4 | $file1, DD_file1 | MF OC-4.1 | run (unit read) | maps; dd_ before DD_; both differ refused (MFN-025) | model cases 41-01,41-37,41-38 all ok
+matrix row 5 | $file1, dd_file1 and $file1 | MF OC-4.1 | run (unit) | dd_file1 before $file1 | model cases 41-02 all ok
+matrix row 6 | $file1, only $file1 | MF OC-4.1 | run/compiled/java | maps $file1 value | model cases 41-03 all ok
+matrix row 7 | $file1, only file1 | MF OC-4.1 | run/compiled/java | refused, new MFN-026 words (point) | model cases 41-04,J-04 all ok
+matrix row 8 | $file1, only file1 | MF VC-2.3-U2 | run | unchanged (later version) | model cases no mapping change (read/limit/none as stated)
+matrix row 9 | $file1, no variable | MF OC-4.1 | run/compiled/java | status 35, no file made | model cases 41-05,J-03 all ok
+matrix row 10 | $file1, no variable | MF OC-4.1 | run/java | status 35, no file made | model cases 41-05 all ok
+matrix row 11 | $file1, no variable | MF OC-4.1 | run/java | status 35, no file made | model cases 41-05 all ok
+matrix row 12 | $file1, no variable | MF OC-4.1 | run/java | status 35, nothing deleted | model cases 41-05 all ok
+matrix row 13 | $file1, no variable | MF OC-4.1 | run/java | refused: CALL CBL_OPEN_FILE of a name which the mapping of file names gives no place, which is no file | model cases 41-05 all ok
+matrix row 14 | $file1, no variable | MF OC-4.1 | run/java | status 35, no file made | model cases 41-05 all ok
+matrix row 15 | $file1, empty dd_file1 | MF OC-4.1 | run (unit) | status 35 (empty is unset) | model cases 41-35 all ok
+matrix row 16 | $file1, dd_file1 list a;b | MF OC-4.1 | run/compiled/java | refused, sentence of 2.3.5 | model cases 41-06,J-05 all ok
+matrix row 17 | $file1, dd_file1 pipe <ls | MF OC-4.1 | run/java | refused, sentence of 2.3.5 | model cases 41-07 all ok
+matrix row 18 | $file1, dd_file1 &/a&/b | MF OC-4.1 | run/java | refused, sentence of 2.3.5 (split index) | model cases 41-08 all ok
+matrix row 19 | $file1, $file1 list/pipe/& | MF OC-4.1 | run/java | refused, sentence of 2.3.5 | model cases 41-36,41-06 all ok
+matrix row 20 | $ alone | MF OC-4.1 | run/compiled/java | refused, new MFN-027 words | model cases 41-09,J-06 all ok
+matrix row 21 | $dir/f, dd_dir | MF OC-4.1 | run/compiled/java | refused, new MFN-027 words | model cases 41-10 all ok
+matrix row 22 | $dir/f with backslash on Windows | MF OC-4.1 Windows | run (unit read) | refused, new MFN-027 words | model cases 41-11 all ok
+matrix row 23 | x/$y, dd_x or not | MF OC-4.1 | run/java | $y stays; dd_x maps first element; without dd_x x/$y | model cases 41-12,J-07,41-13 all ok
+matrix row 24 | x$y, dd_x$y or not | MF OC-4.1 | run (probe read) | unchanged: only leading $ special | model cases 41-14,41-15 all ok
+matrix row 25 | $file.PNT, dd_file_PNT | MF OC-4.1 | run (unit read) | maps by dd_file_PNT (period is _) | model cases 41-33,41-34 all ok
+matrix row 26 | x/$y, $y element | MF OC-4.1 | compiled | read: same assigned_os_path as run | model cases no mapping change (read/limit/none as stated)
+matrix row 27 | $file1, dd_file1 on Windows | MF OC-4.1 Windows | run (unit read) | maps as on UNIX; $file1 has no separator | model cases 41-01 all ok
+matrix row 28 | EXTERNAL UT-Z, $Z | MF OC-4.1 | run/java | maps $Z | model cases 41-16,J-08 all ok
+matrix row 29 | EXTERNAL UT-Z, $Z and Z | MF OC-4.1 | run/java | $Z before Z | model cases 41-17,J-09 all ok
+matrix row 30 | EXTERNAL UT-Z, dd_Z and $Z | MF OC-4.1 | run/java | dd_Z before $Z | model cases 41-18 all ok
+matrix row 31 | EXTERNAL UT-Z, $Z | MF COBOL-3.2 | run/compiled(read)/java no | maps $Z; Java refuses 3.2 translation | model cases 32-09 all ok
+matrix row 32 | EXTERNAL UT-$Z, nothing maps | MF OC-4.1 | run (unit read) | unchanged: line 2 does not start with $; hyphen refusal | model cases 41-20 all ok
+matrix row 33 | dir/f, dd_dir=/a;/b;, file in b | MF OC-4.1 | run/compiled/java | /b/f | model cases 41-21,J-10 all ok
+matrix row 34 | dir/f, dd_dir=/a;/b;, file in none | MF OC-4.1 | run/java | 35 | model cases 41-22 all ok
+matrix row 35 | dir/f, dd_dir=/a;/b, file in b | MF OC-4.1 | run/java | /b/f | model cases 41-32 all ok
+matrix row 36 | dir/f, dd_dir=/a;/b;, file in cwd only | MF OC-4.1 | run/java | refused, MFN-035 words naming 2.3.1 | model cases 41-27 all ok
+matrix row 37 | dir/f, dd_dir=;/b, empty middle | MF OC-4.1 | run/compiled/java | refused: Object COBOL 4.1 gives current folder (not done here) | model cases 41-31 all ok
+matrix row 38 | dir/f, dd_dir=/a;/b; and COBDATA | MF OC-4.1 | run/java | list chosen, COBDATA not applied; absolute paths have separator | model cases 41-29 all ok
+matrix row 39 | F, dd_F=a;b (one element) and COBDATA | MF OC-4.1 | run/java | refused MFN-030 with 2.3.1/2.3.7 named | model cases 41-28 all ok
+matrix row 40 | dir/f, dd_dir=/a;/b; ACU and COBDATA | MF OC-4.1 ACU | run | refused, DIALECT ACU words with 2.3.1/2.3.7 | model cases 41-41 all ok
+matrix row 41 | dir/f, dd_dir list with .lbr | MF OC-4.1 | run (unit read) | refused: library .lbr not done here | model cases 41-42 all ok
+matrix row 42 | dir/f, dd_dir pipe <ls | MF OC-4.1 | run (unit read) | unchanged | model cases 41-43 all ok
+matrix row 43 | dir/SUB/n, dd_dir and dd_SUB both lists | MF OC-4.1 | run (unit read) | only first element mapped: dd_SUB ignored, dd_dir list gives /a/SUB/n, /b/SUB/n | model cases 41-44 all ok
+matrix row 44 | dir/f, dd_dir=/a;/b;, OPEN OUTPUT file in b | MF OC-4.1 | run/compiled/java | /b/f written; /a/f not made | model cases 41-23 all ok
+matrix row 45 | dir/f, dd_dir=/a;/b;, OPEN OUTPUT file in none | MF OC-4.1 | run/compiled/java | /a/f made | model cases 41-24 all ok
+matrix row 46 | dir/f, dd_dir=/a;/b;, OPEN EXTEND file in b | MF OC-4.1 | run/compiled/java | /b/f extended | model cases 41-25 all ok
+matrix row 47 | dir/f, dd_dir=/a;/b;, OPEN I-O file in b | MF OC-4.1 | run/compiled/java | /b/f opened I-O | model cases 41-26 all ok
+matrix row 48 | dir/f, dd_dir=/a;/b;, list search in unit | MF OC-4.1 | run (unit) | output_searched(ObjectCobol)=Some(true): present path chosen when not searched | model cases 41-23,41-24 all ok
+matrix row 49 | $x, no variable | MF LEVEL-10 | run/compiled(read)/java no | status 35 (both sides) | model cases 10-01 all ok
+matrix row 50 | $file1, dd_file1 | MF LEVEL-10 | run | both map it: runs | model cases 10-02 all ok
+matrix row 51 | $file1, $file1 | MF LEVEL-10 | run | both map it: runs | model cases 10-03 all ok
+matrix row 52 | EXTERNAL UT-Z, $Z | MF LEVEL-10 | run | both map $Z: runs | model cases 10-04 all ok
+matrix row 53 | $file1, dd_file1 list a;b | MF LEVEL-10 | run | refused: name the product (3.2 single path against 4.1 list) | model cases 10-05 all ok
+matrix row 54 | $file1, dd_file1 a:b | MF COBOL-3.2 | run | unchanged | model cases 32-01 all ok
+matrix row 55 | $file1, dd_file1 pipe | MF COBOL-3.2 | run | refused, sentence of p. 51 | model cases 32-04 all ok
+matrix row 56 | $file1, dd_file1 list via $file1 set | MF COBOL-3.2 | run (unit read) | maps single path; list a:b refused sentence of p. 51 | model cases 32-07 all ok
+matrix row 57 | EXTERNAL UT-Z, $Z and Z | MF COBOL-3.2 | run | $Z before Z | model cases 32-10 all ok
+matrix row 58 | $dir/f, $ alone | MF COBOL-3.2 | run | unchanged | model cases 32-13 all ok
+matrix row 59 | $file1, only file1 | MF COBOL-3.2 | run | refused, new MFN-026 words | model cases 32-03 all ok
+matrix row 60 | $file1 from a data item | MF OC-4.1 | run/compiled/java | same as literal; item value bytes mapped | model cases 41-01 all ok
+matrix row 61 | $file1 from a table element / REDEFINES / LINKAGE item | MF OC-4.1 | run (read) | same mapping: bytes of the name in IR; no branch on section/table/redefines | model cases no mapping change (read/limit/none as stated)
+matrix row 62 | $file1 with dd_file1 a device (stdout) | MF OC-4.1 | run (read) | device chosen after mapping, as 3.2 | model cases no mapping change (read/limit/none as stated)
+matrix row 63 | any name form | MF all | check/lint/graph/format | no change | model cases no mapping change (read/limit/none as stated)
+matrix row 64 | any name form | MF OC-4.1 | Java 3.2 syntax | unchanged: Java does not translate 3.2 | model cases no mapping change (read/limit/none as stated)
+matrix row 65 | $file1, dd_file1 / $file1 / no variable | MF:LEVEL-9 (and LEVEL-5) | run/java | unchanged: same refusal, older branch of object_cobol_mapped; not status 35 | model cases O-01,O-02 all ok
+matrix row 66 | x/$y, dd_x | MF:LEVEL-9 | run/java | unchanged: same refusal | model cases O-03 all ok
+matrix row 67 | dir/f, dd_dir=/a;/b; | MF:LEVEL-9 | run/java | unchanged: same refusal, no list | model cases O-04 all ok
+matrix row 68 | dir/f, dd_dir pipe <ls | MF:LEVEL-9 | run (unit read) | unchanged: same refusal | model cases O-05 all ok
+matrix row 69 | EXTERNAL UT-Z, $Z only | MF:LEVEL-9 | run/java | unchanged: opens literal Z, $Z not looked at | model cases O-06 all ok
+matrix row 70 | EXTERNAL UT-Z, Z only / $Z and Z | MF:LEVEL-9 | run/java | unchanged: maps Z, plain variable only | model cases O-07 all ok
+matrix row 71 | dir/f, dd_dir=/a;/b;, OPEN I-O file in none | MF OC-4.1 | run/compiled/java | /a/f is made (2.3.1: I/O, OUTPUT or EXTEND) | model cases 41-45 all ok
+matrix row 72 | dir/f, dd_dir=/a;/b;, OPEN EXTEND file in none | MF OC-4.1 | run/compiled/java | /a/f is made (2.3.1: I/O, OUTPUT or EXTEND creates in first path) | model cases 41-46 all ok
+RESULT: ok (73 model cases, 12 Java mirror cases, 72 matrix rows)

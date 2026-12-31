@@ -1,0 +1,111 @@
+== classification
+new rows: 7
+  new gc (none) rules.storage.group_binary_bytes
+  new ibm (none) rules.storage.group_binary_bytes
+  new iso (none) rules.storage.group_binary_bytes
+  new mf (none) rules.known.storage.binary.group-bytes.evidence
+  new mf (none) rules.known.storage.binary.group-bytes.file
+  new mf (none) rules.known.storage.binary.group-bytes.value
+  new mf (none) rules.storage.group_binary_bytes
+changed alone: 2 [('mf', 'DIALECT"RM"'), ('mf', 'DIALECT"rm"')]
+changed under: 2 [('mf', 'DIALECT"RM"'), ('mf', 'DIALECT"rm"')]
+changed after: 26
+  after mf DIALECT"ACU"
+  after mf DIALECT"ANS85"
+  after mf DIALECT"ANS85" DIALECT"MF"
+  after mf DIALECT"ANS85" DIALECT"ROCKET"
+  after mf DIALECT"ANS85" TRUNCCALLNAME"10"
+  after mf DIALECT"COB370"
+  after mf DIALECT"COB371"
+  after mf DIALECT"COB372"
+  after mf DIALECT"COBOL370"
+  after mf DIALECT"COBOL371"
+  after mf DIALECT"COBOL372"
+  after mf DIALECT"ENTCOBOL"
+  after mf DIALECT"ENTCOBOL" DISPSIGN"SEP"
+  after mf DIALECT"ENTCOBOL" NOINDD NOOUTDD
+  after mf DIALECT"MF"
+  after mf DIALECT"OS390"
+  after mf DIALECT"RM"
+  after mf DIALECT"ROCKET"
+  after mf DIALECT"VSC23"
+  after mf DIALECT"VSC24"
+  after mf DIALECT"mf"
+  after mf DIALECT"rm"
+  after mf FASTINIT DIALECT"MF"
+  after mf NOFASTINIT DIALECT"MF"
+  after mf SIGN"MF" DIALECT"MF" ARITHMETIC"MF" PERFORM-TYPE"MF" FLAG"MF"
+  after mf SPZERO DIALECT"MF"
+gone: []
+blocks old/new: 171828 171828
+differing blocks: 4266
+
+=== after rows whose after hash changed: differing blocks by course ===
+mf DIALECT"ACU": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"ANS85": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"ANS85" DIALECT"MF": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"ANS85" DIALECT"ROCKET": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"ANS85" TRUNCCALLNAME"10": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"COB370": after-blocks=10 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"COB371": after-blocks=10 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"COB372": after-blocks=10 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"COBOL370": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"COBOL371": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"COBOL372": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"ENTCOBOL": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"ENTCOBOL" DISPSIGN"SEP": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"ENTCOBOL" NOINDD NOOUTDD: after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"MF": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"OS390": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"RM": after-blocks=1178 value-courses=['ACU', 'DIALECT"ACU"', 'DIALECT"ANS85"', 'DIALECT"BS2000"', 'DIALECT"BS2000-OFFLOAD"', 'DIALECT"COB370"', 'DIALECT"COB371"', 'DIALECT"COB372"', 'DIALECT"COBOL370"', 'DIALECT"COBOL371"', 'DIALECT"COBOL372"', 'DIALECT"DOSVS"', 'DIALECT"ENTCOBOL"', 'DIALECT"ISO2002"', 'DIALECT"MF"', 'DIALECT"MVS"', 'DIALECT"NOSUCH"', 'DIALECT"OS390"', 'DIALECT"OSVS"', 'DIALECT"ROCKET"', 'DIALECT"SAA1"', 'DIALECT"SAA2"', 'DIALECT"VSC21"', 'DIALECT"VSC22"', 'DIALECT"VSC23"', 'DIALECT"VSC24"', 'IBMCOMP', 'INTLEVEL"4"', 'NCHAR', 'P64', 'RM'] provenance-only-courses-without-RM=[] other=[]
+mf DIALECT"ROCKET": after-blocks=16 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"VSC23": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"VSC24": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"mf": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf DIALECT"rm": after-blocks=1216 value-courses=['ACU', 'DIALECT"ACU"', 'DIALECT"ANS85"', 'DIALECT"BS2000"', 'DIALECT"BS2000-OFFLOAD"', 'DIALECT"COB370"', 'DIALECT"COB371"', 'DIALECT"COB372"', 'DIALECT"COBOL370"', 'DIALECT"COBOL371"', 'DIALECT"COBOL372"', 'DIALECT"DOSVS"', 'DIALECT"ENTCOBOL"', 'DIALECT"ISO2002"', 'DIALECT"MF"', 'DIALECT"MVS"', 'DIALECT"NOSUCH"', 'DIALECT"OS390"', 'DIALECT"OSVS"', 'DIALECT"ROCKET"', 'DIALECT"SAA1"', 'DIALECT"SAA2"', 'DIALECT"VSC21"', 'DIALECT"VSC22"', 'DIALECT"VSC23"', 'DIALECT"VSC24"', 'IBMCOMP', 'INTLEVEL"4"', 'NCHAR', 'P64', 'RM'] provenance-only-courses-without-RM=[] other=[]
+mf FASTINIT DIALECT"MF": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf NOFASTINIT DIALECT"MF": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf SIGN"MF" DIALECT"MF" ARITHMETIC"MF" PERFORM-TYPE"MF" FLAG"MF": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+mf SPZERO DIALECT"MF": after-blocks=78 value-courses=['DIALECT"RM"'] provenance-only-courses-without-RM=['DIALECT"ACU"'] other=[]
+rows with value changes in courses without DIALECT"RM" in the label, or unclassified lines: [('mf', 'DIALECT"rm"')]
+
+=== differing blocks in after sections whose label has no DIALECT"RM" ===
+  course after ACU: 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after ACU, Outside
+  course after DIALECT"ACU": 826 blocks, kinds ['provenance'], e.g. mf DIALECT"ACU": MF after DIALECT"ACU", Outside
+  course after DIALECT"ACU": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"ACU", Outside
+  course after DIALECT"ANS85": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"ANS85", Outside
+  course after DIALECT"BS2000": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"BS2000", Outside
+  course after DIALECT"BS2000-OFFLOAD": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"BS2000-OFFLOAD", Outside
+  course after DIALECT"COB370": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"COB370", Outside
+  course after DIALECT"COB371": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"COB371", Outside
+  course after DIALECT"COB372": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"COB372", Outside
+  course after DIALECT"COBOL370": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"COBOL370", Outside
+  course after DIALECT"COBOL371": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"COBOL371", Outside
+  course after DIALECT"COBOL372": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"COBOL372", Outside
+  course after DIALECT"DOSVS": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"DOSVS", Outside
+  course after DIALECT"ENTCOBOL": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"ENTCOBOL", Outside
+  course after DIALECT"ISO2002": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"ISO2002", Outside
+  course after DIALECT"MF": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"MF", Outside
+  course after DIALECT"MVS": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"MVS", Outside
+  course after DIALECT"NOSUCH": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"NOSUCH", Outside
+  course after DIALECT"OS390": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"OS390", Outside
+  course after DIALECT"OSVS": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"OSVS", Outside
+  course after DIALECT"ROCKET": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"ROCKET", Outside
+  course after DIALECT"SAA1": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"SAA1", Outside
+  course after DIALECT"SAA2": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"SAA2", Outside
+  course after DIALECT"VSC21": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"VSC21", Outside
+  course after DIALECT"VSC22": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"VSC22", Outside
+  course after DIALECT"VSC23": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"VSC23", Outside
+  course after DIALECT"VSC24": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after DIALECT"VSC24", Outside
+  course after IBMCOMP: 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after IBMCOMP, Outside
+  course after INTLEVEL"4": 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after INTLEVEL"4", Outside
+  course after NCHAR: 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after NCHAR, Outside
+  course after P64: 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after P64, Outside
+  course after RM: 38 blocks, kinds ['provenance', 'value'], e.g. mf DIALECT"rm": MF after RM, Outside
+provenance-only columns (no other kinds): ['DIALECT"ACU"']
+provenance lines in base sample block (old): ['rules.known.names.assign-devices.file: "DIALECT\\"ACU\\""']
+provenance lines in base sample block (new): ['rules.known.names.assign-devices.file: "DIALECT\\"ACU\\""', 'rules.known.storage.binary.group-bytes.file: "DIALECT\\"ACU\\""']
+differing options without a changed hashes row: []
+== done
+pool-run: sccache: Compile requests 18 Cache hits 9 Cache misses 0 Non-cacheable calls 8 
+exit 0

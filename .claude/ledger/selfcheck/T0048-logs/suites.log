@@ -1,0 +1,4 @@
+commit 45dfbcc38, on the commit (flow_trace, format, graph_warnings with COBALTITE_CASES=undefined-call-* of tests/compile):
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.52s
+test result: ok. 60 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.45s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.13s

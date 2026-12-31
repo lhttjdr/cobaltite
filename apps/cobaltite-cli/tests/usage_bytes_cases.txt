@@ -1,0 +1,920 @@
+=== UBY-001 RM/COBOL: the number of a group is for its items without a USAGE clause (RM/COBOL Language Reference 12, p. 141)
+--- options --dialect rm
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G BINARY (4).
+   05 A PIC 9(2).
+   05 B PIC 9(2) BINARY.
+   05 C PIC 9(2) BINARY (3).
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF G TO L DISPLAY "G " L
+MOVE LENGTH OF A TO L DISPLAY "A " L
+MOVE LENGTH OF B TO L DISPLAY "B " L
+MOVE LENGTH OF C TO L DISPLAY "C " L
+MOVE 7 TO A MOVE 8 TO B MOVE 9 TO C
+MOVE A TO L DISPLAY L MOVE B TO L DISPLAY L MOVE C TO L DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+G 0009
+A 0004
+B 0002
+C 0003
+0007
+0008
+0009
+--- items
+G=9 A=4 B=2 C=3 L
+=== UBY-002 RM/COBOL: a group with a USAGE and no number ends that of the group around it (RM/COBOL Language Reference 12, p. 141)
+--- options --dialect rm
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G BINARY (4).
+   05 H BINARY.
+      10 A PIC 9(2).
+      10 B PIC 9(2) BINARY.
+   05 C PIC 9(2).
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF G TO L DISPLAY "G " L
+MOVE LENGTH OF H TO L DISPLAY "H " L
+MOVE LENGTH OF A TO L DISPLAY "A " L
+MOVE LENGTH OF B TO L DISPLAY "B " L
+MOVE LENGTH OF C TO L DISPLAY "C " L
+STOP RUN.
+END PROGRAM M.
+--- out
+G 0008
+H 0004
+A 0002
+B 0002
+C 0004
+--- items
+G=8 H=4 A=2 B=2 C=4 L
+=== UBY-003 RM/COBOL: a group without a USAGE passes the number on (RM/COBOL Language Reference 12, p. 141)
+--- options --dialect rm
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G COMP-5 (8).
+   05 H.
+      10 A PIC 9(2).
+      10 B PIC 9(2) COMP-5.
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF G TO L DISPLAY "G " L
+MOVE LENGTH OF H TO L DISPLAY "H " L
+STOP RUN.
+END PROGRAM M.
+--- out
+G 0010
+H 0010
+--- items
+G=10 H=10 A=8 B=2 L
+=== UBY-004 RM/COBOL: a group with COMP-4 (1), and tables in it (RM/COBOL Language Reference 12, p. 141)
+--- options --dialect rm
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G COMP-4 (1).
+   05 A PIC 9(2) OCCURS 3.
+   05 B PIC 9(5) COMP-4 OCCURS 3.
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF G TO L DISPLAY "G " L
+MOVE LENGTH OF A (1) TO L DISPLAY "A (1) " L
+MOVE LENGTH OF B (1) TO L DISPLAY "B (1) " L
+STOP RUN.
+END PROGRAM M.
+--- out
+G 0015
+A (1) 0001
+B (1) 0004
+--- items
+G=15 A=1 B=4 L
+=== UBY-005 RM/COBOL: the two bytes of COMP-1 at a group are for its items without a USAGE clause (ours: the page has its rule for COMP-4, COMP-5 and BINARY at the group (RM/COBOL Language Reference 12, p. 141))
+--- options --dialect rm
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G COMP-1.
+   05 A PIC 9(4).
+   05 B PIC 9(9) BINARY.
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF G TO L DISPLAY "G " L
+MOVE LENGTH OF A TO L DISPLAY "A " L
+MOVE LENGTH OF B TO L DISPLAY "B " L
+STOP RUN.
+END PROGRAM M.
+--- out
+G 0006
+A 0002
+B 0004
+--- items
+G=6 A=2 B=4 L
+=== UBY-006 the storage of DIALECT"RM": a file whose record has a group with a number, written and read again (HRLHLHDRMF01U909 (VC 11.0 ja))
+--- options --rules {rules}/dialect-rm-storage-mf.toml
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO DISK "u.dat" ORGANIZATION SEQUENTIAL.
+SELECT Q ASSIGN TO DISK "u.dat" ORGANIZATION SEQUENTIAL.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 G BINARY (4).
+   05 A PIC 9(2).
+   05 B PIC 9(2) BINARY.
+   05 C PIC 9(2) BINARY (3).
+FD Q.
+01 X PIC X(9).
+WORKING-STORAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+OPEN OUTPUT F
+MOVE 1 TO A MOVE 2 TO B MOVE 3 TO C WRITE G
+MOVE 11 TO A MOVE 12 TO B MOVE 13 TO C WRITE G
+CLOSE F
+OPEN INPUT F
+READ F AT END DISPLAY "END" END-READ
+MOVE A TO L DISPLAY L MOVE B TO L DISPLAY L MOVE C TO L DISPLAY L
+READ F AT END DISPLAY "END" END-READ
+MOVE A TO L DISPLAY L MOVE B TO L DISPLAY L MOVE C TO L DISPLAY L
+CLOSE F
+OPEN INPUT Q
+READ Q AT END DISPLAY "END" END-READ
+IF X = X"000000010002000003" DISPLAY "FIRST" END-IF
+READ Q AT END DISPLAY "END" END-READ
+IF X = X"0000000B000C00000D" DISPLAY "SECOND" END-IF
+READ Q AT END DISPLAY "END" END-READ
+CLOSE Q
+STOP RUN.
+END PROGRAM M.
+--- out
+0001
+0002
+0003
+0011
+0012
+0013
+FIRST
+SECOND
+END
+--- items
+G=9 A=4 B=2 C=3 X=9 L
+=== UBY-007 the storage of DIALECT"RM": the groups of UBY-001 to UBY-004 (HRLHLHDRMF01U909 (VC 11.0 ja))
+--- options --rules {rules}/dialect-rm-storage-mf.toml
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G1 BINARY (4).
+   05 A1 PIC 9(2).
+   05 B1 PIC 9(2) BINARY.
+   05 C1 PIC 9(2) BINARY (3).
+01 G2 BINARY (4).
+   05 H2 BINARY.
+      10 A2 PIC 9(2).
+      10 B2 PIC 9(2) BINARY.
+   05 C2 PIC 9(2).
+01 G3 COMP-5 (8).
+   05 H3.
+      10 A3 PIC 9(2).
+      10 B3 PIC 9(2) COMP-5.
+01 G4 COMP-4 (1).
+   05 A4 PIC 9(2) OCCURS 3.
+   05 B4 PIC 9(5) COMP-4 OCCURS 3.
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF G1 TO L DISPLAY "G1 " L
+MOVE LENGTH OF B1 TO L DISPLAY "B1 " L
+MOVE LENGTH OF G2 TO L DISPLAY "G2 " L
+MOVE LENGTH OF A2 TO L DISPLAY "A2 " L
+MOVE LENGTH OF B2 TO L DISPLAY "B2 " L
+MOVE LENGTH OF C2 TO L DISPLAY "C2 " L
+MOVE LENGTH OF G3 TO L DISPLAY "G3 " L
+MOVE LENGTH OF A3 TO L DISPLAY "A3 " L
+MOVE LENGTH OF B3 TO L DISPLAY "B3 " L
+MOVE LENGTH OF G4 TO L DISPLAY "G4 " L
+MOVE LENGTH OF B4 (1) TO L DISPLAY "B4 (1) " L
+MOVE 7 TO B1 A2 B3 A4 (3) MOVE 98765 TO B4 (2)
+MOVE B3 TO L DISPLAY B1 " " A2 " " L " " A4 (3) " " B4 (2)
+STOP RUN.
+END PROGRAM M.
+--- out
+G1 0009
+B1 0002
+G2 0008
+A2 0002
+B2 0002
+C2 0004
+G3 0010
+A3 0008
+B3 0002
+G4 0015
+B4 (1) 0004
+07 07 0007 07 98765
+--- items
+G1=9 A1=4 B1=2 C1=3 G2=8 H2=4 A2=2 B2=2 C2=4 G3=10 H3=10 A3=8 B3=2 G4=15 A4=1 B4=4 L
+=== UBY-009 DIALECT"MF" behind DIALECT"RM": the number of a group is for each binary item without one (HRLHLHPDF40Q (ED 7.0 en))
+--- options --format FIXED
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING
+      $SET DIALECT"RM" DIALECT"MF"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 G BINARY (4).
+          05 A PIC 9(2).
+          05 B PIC 9(2) BINARY.
+          05 C PIC 9(2) BINARY (3).
+       01 L PIC 9(4).
+       PROCEDURE DIVISION.
+       MOVE LENGTH OF G TO L DISPLAY "G " L UPON CONSOLE
+       MOVE LENGTH OF B TO L DISPLAY "B " L UPON CONSOLE
+       STOP RUN.
+       END PROGRAM M.
+--- out
+G 0011
+B 0004
+--- items
+G=11 A=4 B=4 C=3 L
+=== UBY-011 RM/COBOL: a redefinition of the group has the bytes of its items in turn (RM/COBOL Language Reference 12, p. 141)
+--- options --dialect rm
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G BINARY (4).
+   05 A PIC 9(2).
+   05 B PIC 9(2) BINARY.
+   05 C PIC 9(2) BINARY (3).
+01 R REDEFINES G PIC X(9).
+PROCEDURE DIVISION.
+MOVE 1 TO A MOVE 2 TO B MOVE 3 TO C
+IF R = X"000000010002000003" DISPLAY "BYTES" ELSE DISPLAY "OTHER" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+BYTES
+--- items
+G=9 A=4 B=2 C=3 R=9
+=== UBY-012 RM/COBOL: a group with fewer bytes than an item with a USAGE of its own needs (RM/COBOL Language Reference 12, p. 141)
+--- options --dialect rm
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G BINARY (1).
+   05 N PIC 9(4) BINARY.
+01 E PIC 9(9).
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF G TO L DISPLAY "G " L
+MOVE 1234 TO N MOVE N TO E DISPLAY E
+STOP RUN.
+END PROGRAM M.
+--- out
+G 0002
+000001234
+--- items
+G=2 N=2 E L
+=== UBY-013 RM/COBOL: a group with COMP-1 and an item of nine digits with a USAGE of its own (ours: the page has its rule for COMP-4, COMP-5 and BINARY at the group (RM/COBOL Language Reference 12, p. 141))
+--- options --dialect rm
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G COMP-1.
+   05 N PIC 9(9) BINARY.
+01 E PIC 9(9).
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF G TO L DISPLAY "G " L
+MOVE 1234 TO N MOVE N TO E DISPLAY E
+STOP RUN.
+END PROGRAM M.
+--- out
+G 0004
+000001234
+--- items
+G=4 N=4 E L
+=== UBY-015 the storage of DIALECT"RM": an item behind one with the number of the group as RECORD KEY, as key of SORT and in SEARCH ALL (HRLHLHDRMF01U909 (VC 11.0 ja))
+--- options --rules {rules}/dialect-rm-storage-mf.toml
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO DISK "k.dat" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K.
+SELECT S ASSIGN TO "s.tmp".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R BINARY (4).
+   05 A PIC 9(2).
+   05 K PIC 9(4) BINARY.
+SD S.
+01 T BINARY (4).
+   05 SA PIC 9(2).
+   05 SK PIC 9(4) BINARY.
+WORKING-STORAGE SECTION.
+01 U BINARY (4).
+   05 V OCCURS 3 ASCENDING KEY VK INDEXED I.
+      10 VK PIC 9(4) BINARY.
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+M-1.
+OPEN OUTPUT F
+MOVE 1 TO A MOVE 300 TO K WRITE R INVALID KEY DISPLAY "INVALID" END-WRITE
+MOVE 2 TO A MOVE 4 TO K WRITE R INVALID KEY DISPLAY "INVALID" END-WRITE
+CLOSE F
+OPEN INPUT F
+READ F NEXT AT END DISPLAY "END" END-READ
+MOVE K TO L DISPLAY L
+READ F NEXT AT END DISPLAY "END" END-READ
+MOVE K TO L DISPLAY L
+CLOSE F
+SORT S ON ASCENDING KEY SK INPUT PROCEDURE M-2 OUTPUT PROCEDURE M-3
+MOVE 1 TO VK (1) MOVE 300 TO VK (2) MOVE 400 TO VK (3)
+SEARCH ALL V AT END DISPLAY "NONE" WHEN VK (I) = 300 DISPLAY "FOUND" END-SEARCH
+MOVE LENGTH OF U TO L DISPLAY L
+STOP RUN.
+M-2.
+MOVE 1 TO SA MOVE 300 TO SK RELEASE T
+MOVE 2 TO SA MOVE 4 TO SK RELEASE T.
+M-3.
+PERFORM 2 TIMES
+   RETURN S AT END DISPLAY "END" END-RETURN
+   MOVE SK TO L DISPLAY L
+END-PERFORM.
+M-4.
+STOP RUN.
+END PROGRAM M.
+--- out
+0004
+0300
+0004
+0300
+FOUND
+0006
+--- items
+R=6 A=4 K=2 T=6 SA=4 SK=2 U=6 V=2 VK=2 L
+=== UBY-016 RM/COBOL: MOVE of the group to an item which is longer (RM/COBOL Language Reference 12, p. 141)
+--- options --dialect rm
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G BINARY (4).
+   05 A PIC 9(2).
+   05 B PIC 9(4) BINARY.
+01 X PIC X(8).
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF G TO L DISPLAY "G " L
+MOVE 1 TO A MOVE 1234 TO B MOVE ALL "." TO X
+MOVE G TO X
+IF X = X"0000000104D22020" DISPLAY "BYTES" ELSE DISPLAY "OTHER" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+G 0006
+BYTES
+--- items
+G=6 A=4 B=2 X=8 L
+=== UBY-017 the storage of DIALECT"RM": the group as the parameter of a CALL, described alike in both programs (HRLHLHDRMF01U909 (VC 11.0 ja))
+--- options --rules {rules}/dialect-rm-storage-mf.toml
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G BINARY (4).
+   05 A PIC 9(2).
+   05 B PIC 9(4) BINARY.
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF G TO L DISPLAY "G " L
+MOVE 1 TO A MOVE 1234 TO B
+CALL "S" USING G
+MOVE B TO L DISPLAY L
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E PIC 9(4).
+01 D PIC 9(4).
+LINKAGE SECTION.
+01 G BINARY (4).
+   05 A PIC 9(2).
+   05 B PIC 9(4) BINARY.
+PROCEDURE DIVISION USING G.
+MOVE A TO E MOVE B TO D DISPLAY "S " E " " D
+MOVE 77 TO B
+GOBACK.
+END PROGRAM S.
+--- out
+G 0006
+S 0001 1234
+0077
+--- items
+G=6 A=4 B=2 L
+=== UBY-018 Micro Focus without a directive: the number of a group is for each binary item without one (HRLHLHPDF40Q (ED 7.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G BINARY (4).
+   05 A PIC 9(2).
+   05 B PIC 9(2) BINARY.
+   05 C PIC 9(2) BINARY (3).
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF G TO L DISPLAY "G " L UPON CONSOLE
+MOVE LENGTH OF B TO L DISPLAY "B " L UPON CONSOLE
+STOP RUN.
+END PROGRAM M.
+--- out
+G 0011
+B 0004
+--- items
+G=11 A=4 B=4 C=3 L
+=== UBY-019 RM/COBOL: a file whose record has a group with a number, without rules for files (ours: no rule tells how RM/COBOL reads and writes a file)
+--- options --dialect rm
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO DISK "u.dat" ORGANIZATION SEQUENTIAL.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 G BINARY (4).
+   05 A PIC 9(2).
+   05 B PIC 9(2) BINARY.
+   05 C PIC 9(2) BINARY (3).
+PROCEDURE DIVISION.
+DISPLAY "RUNS"
+OPEN OUTPUT F
+MOVE 1 TO A MOVE 2 TO B MOVE 3 TO C WRITE G
+CLOSE F
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+it is not known how RM executes the file F
+=== UBY-021 a group with COMP (4), BINARY (4) and COMP-4 (4): a number and texts in it (HRLHLHPDF40Q (ED 7.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G1 COMP (4).
+   05 N1 PIC S9(4).
+   05 X1 PIC X(3).
+   05 A1 PIC A(3).
+   05 Z1 PIC ZZ9.
+   05 E1 PIC XX/XX.
+01 G2 BINARY (4).
+   05 N2 PIC S9(4).
+   05 X2 PIC X(3).
+   05 A2 PIC A(3).
+   05 Z2 PIC ZZ9.
+   05 E2 PIC XX/XX.
+01 G3 COMP-4 (4).
+   05 N3 PIC S9(4).
+   05 X3 PIC X(3).
+   05 A3 PIC A(3).
+   05 Z3 PIC ZZ9.
+   05 E3 PIC XX/XX.
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF N1 TO L DISPLAY L
+MOVE "abc" TO X1 MOVE "abc" TO A1 MOVE 7 TO Z1 MOVE 1234 TO E1
+MOVE "abc" TO X2 MOVE "abc" TO A2 MOVE 7 TO Z2 MOVE 1234 TO E2
+MOVE "abc" TO X3 MOVE "abc" TO A3 MOVE 7 TO Z3 MOVE 1234 TO E3
+DISPLAY X1 " " A1 " " Z1 " " E1
+DISPLAY X2 " " A2 " " Z2 " " E2
+DISPLAY X3 " " A3 " " Z3 " " E3
+STOP RUN.
+END PROGRAM M.
+--- out
+0004
+abc abc   7 12/34
+abc abc   7 12/34
+abc abc   7 12/34
+--- items
+G1=18 N1=4 X1=3 A1=3 Z1=3 E1=5 G2=18 N2=4 G3=18 N3=4 L=4
+=== UBY-022 a group with COMP-5 (4): a number, A(3), ZZ9 and XX/XX in it (HRLHLHPDF40Q (ED 7.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G COMP-5 (4).
+   05 N PIC S9(4).
+   05 A PIC A(3).
+   05 Z PIC ZZ9.
+   05 E PIC XX/XX.
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF N TO L DISPLAY L
+MOVE "abc" TO A MOVE 7 TO Z MOVE 1234 TO E
+DISPLAY A " " Z " " E
+STOP RUN.
+END PROGRAM M.
+--- out
+0004
+abc   7 12/34
+--- items
+G=15 N=4 A=3 Z=3 E=5 L=4
+=== UBY-023 PIC X in a group with COMP-5 (4), and PIC X(4) COMP-5 (4) (ours: no page tells whether the picture or the number gives the bytes)
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G COMP-5 (4).
+   05 X PIC X(2).
+01 Y PIC X(4) COMP-5 (4).
+PROCEDURE DIVISION.
+DISPLAY "BEFORE"
+DISPLAY X
+DISPLAY Y
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+USAGE COMP-5 (4) needs a numeric picture
+=== UBY-024 PIC X(4) COMP (4), used and not used (HRLHLHPDF40Q (ED 7.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4) COMP (4).
+01 B PIC X(4) COMP (4).
+PROCEDURE DIVISION.
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+USAGE COMP (4) needs a numeric picture, not X(4)
+=== UBY-025 S9(9) COMP-X in a group with COMP-5 (8) (HRLHLHPDF40Q (ED 7.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G COMP-5 (8).
+   05 N PIC S9(9) COMP-X.
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF N TO L DISPLAY L
+MOVE LENGTH OF G TO L DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+0004
+0004
+--- items
+G=4 N=4 L=4
+=== UBY-026 a group in a group with a number, and the nearest group with a number counts (HRLHLHPDF40Q (ED 7.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G COMP (4).
+   05 H COMP (2).
+      10 N PIC S9(4).
+   05 M PIC S9(4) COMP.
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF N TO L DISPLAY L
+MOVE LENGTH OF M TO L DISPLAY L
+MOVE LENGTH OF G TO L DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+0002
+0004
+0006
+--- items
+G=6 H=2 N=2 M=4 L=4
+=== UBY-033 a number of bytes from a level 78 constant and from CONSTANT of a directive (HRLHLHPDF40R (ED 7.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET CONSTANT K(4)
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 S VALUE 4.
+01 A PIC S9(9) COMP (S).
+01 B PIC S9(9) COMP-4 (S).
+01 C PIC S9(9) BINARY (S).
+01 D PIC S9(9) COMP-5 (S).
+01 E PIC S9(9) COMP (K).
+01 G1 COMP (S).
+   05 N1 PIC S9(9).
+01 G2 COMP-4 (S).
+   05 N2 PIC S9(9).
+01 G3 BINARY (S).
+   05 N3 PIC S9(9).
+01 G4 COMP-5 (S).
+   05 N4 PIC S9(9).
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF A TO L DISPLAY L
+MOVE LENGTH OF B TO L DISPLAY L
+MOVE LENGTH OF C TO L DISPLAY L
+MOVE LENGTH OF D TO L DISPLAY L
+MOVE LENGTH OF E TO L DISPLAY L
+MOVE LENGTH OF G1 TO L DISPLAY L
+MOVE LENGTH OF N1 TO L DISPLAY L
+MOVE LENGTH OF G2 TO L DISPLAY L
+MOVE LENGTH OF N2 TO L DISPLAY L
+MOVE LENGTH OF G3 TO L DISPLAY L
+MOVE LENGTH OF N3 TO L DISPLAY L
+MOVE LENGTH OF G4 TO L DISPLAY L
+MOVE LENGTH OF N4 TO L DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+0004
+0004
+0004
+0004
+0004
+0004
+0004
+0004
+0004
+0004
+0004
+0004
+0004
+--- items
+A=4 B=4 C=4 D=4 E=4 G1=4 N1=4 G2=4 N2=4 G3=4 N3=4 G4=4 N4=4 L=4
+=== UBY-036 S9(9) COMP (16) and COMP-5 (16): MOVE, ADD, DISPLAY (HRLHLHPDF40Q (ED 7.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC S9(9) COMP (16).
+01 M PIC S9(9) COMP-5 (16).
+01 L PIC 9(4).
+PROCEDURE DIVISION.
+MOVE LENGTH OF N TO L DISPLAY L
+MOVE 5 TO N M ADD 1 TO N M DISPLAY N " " M
+STOP RUN.
+END PROGRAM M.
+--- out
+0016
++000000006 +0000000006
+--- items
+N=16 M=16 L=4
+=== UBY-055 9(5) moved to S9(9) COMP (2): no DAT006, and UDT046 where it runs (HRLHLHPDF40Q (ED 7.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(5) VALUE 99999.
+01 N PIC S9(9) COMP (2).
+PROCEDURE DIVISION.
+MOVE X TO N
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+has USAGE COMP (2), with fewer bytes than its picture needs
+=== UBY-090 a parameter that is used: S9(9) COMP (2) and COMP-5 (2) (HRLHLHPDF40Q (ED 7.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 L PIC 9(4) VALUE 1.
+PROCEDURE DIVISION.
+CALL "S1" USING L
+CALL "S2" USING L
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S1.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC S9(9) COMP (2).
+PROCEDURE DIVISION USING P.
+DISPLAY P
+GOBACK.
+END PROGRAM S1.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S2.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC S9(9) COMP-5 (2).
+PROCEDURE DIVISION USING P.
+DISPLAY P
+GOBACK.
+END PROGRAM S2.
+--- out
+--- told
+has USAGE COMP (2), with fewer bytes than its picture needs
+=== UBY-091 RM/COBOL: a COMP-1 item of five digits is UDT046, as two bytes do not hold them (RM/COBOL Language Reference 12, p. 120, 142)
+--- options --dialect rm
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R91.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(5) COMP-1.
+01 T.
+   05 E PIC X OCCURS 1 TO 5 DEPENDING ON CNT.
+PROCEDURE DIVISION.
+MOVE 3 TO CNT
+MOVE 1 TO A
+STOP RUN.
+END PROGRAM R91.
+--- out
+--- told
+has USAGE COMP-1, with fewer bytes than its picture needs
+=== UBY-092 NOTRUNC: MOVE 12345 to S9(4) COMP (2) and COMP-5 (2) (HRCDRHCDIR73 (VC 11.0 ja))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) by the rule run.binary = "bytes"; with TRUNC it is translated
+$SET NOTRUNC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC S9(4) COMP (2).
+01 B PIC S9(4) COMP-5 (2).
+01 E PIC -(17)9.
+PROCEDURE DIVISION.
+MOVE 12345 TO A
+MOVE 12345 TO B
+MOVE A TO E DISPLAY E
+MOVE B TO E DISPLAY E
+DISPLAY A " " B
+STOP RUN.
+END PROGRAM M.
+--- out
+             12345
+             12345
++12345 +12345
+--- items
+A=2 B=2 E=18
+=== UBY-093 TRUNC: MOVE 12345 to S9(4) COMP (2) and COMP-5 (2) (HRCDRHCDIR73 (VC 11.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET TRUNC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC S9(4) COMP (2).
+01 B PIC S9(4) COMP-5 (2).
+01 E PIC -(17)9.
+PROCEDURE DIVISION.
+MOVE 12345 TO A
+MOVE 12345 TO B
+MOVE A TO E DISPLAY E
+MOVE B TO E DISPLAY E
+DISPLAY A " " B
+STOP RUN.
+END PROGRAM M.
+--- out
+              2345
+             12345
++2345 +12345
+--- items
+A=2 B=2 E=18
+=== UBY-094 IBMCOMP: an item of COMP (3) and a parameter of COMP (4), by a program prototype (HRLHLHPDF40Q (ED 7.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET IBMCOMP
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S IS PROTOTYPE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC S9(9) COMP (4).
+PROCEDURE DIVISION USING P.
+END PROGRAM S.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    PROGRAM S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC S9(9) COMP (3) VALUE 5.
+PROCEDURE DIVISION.
+CALL S USING N
+DISPLAY "OK"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC S9(9) COMP (4).
+PROCEDURE DIVISION USING P.
+DISPLAY P
+GOBACK.
+END PROGRAM S.
+--- out
++000000005
+OK
+--- items
+N=4
+=== UBY-095 MAKESYN "COMP-5" = "COMP" and S9(4) COMP (2) (HRCDRHCDIR4C (VC 11.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET MAKESYN "COMP-5" = "COMP"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC S9(4) COMP (2).
+01 E PIC -(17)9.
+PROCEDURE DIVISION.
+MOVE 12345 TO A
+MOVE A TO E DISPLAY E
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+             12345
++12345
+--- items
+A=2 E=18
+=== UBY-096 EXTERNAL items of two programs, COMP (4) and BINARY(4) (HRLHLHPDF409 (ED 2.1 en); HRLHLHPDF40Q (ED 7.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC S9(9) COMP (4) EXTERNAL.
+PROCEDURE DIVISION.
+MOVE 5 TO X
+CALL "S"
+DISPLAY X
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC S9(9) BINARY(4) EXTERNAL.
+PROCEDURE DIVISION.
+DISPLAY X
+MOVE 6 TO X
+GOBACK.
+END PROGRAM S.
+--- out
++000000005
++000000006
+--- items
+X=4

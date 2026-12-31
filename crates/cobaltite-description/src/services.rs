@@ -85,7 +85,8 @@ pub fn returning_from(name: &str, item: &str, policy: &Policy) -> Result<Notice,
 }
 
 /// [MF] Why a CALL of `name` with the call convention 1024 is refused, if it is a routine of the run-time system: the point
-/// UCA021 (HHMXCHMIXL19). So is one of its library which is executed.
+/// UCA021 (HHMXCHMIXL19). So is one of its library which is executed: only for that the text has a way out, as the CALL which it
+/// names executes the routine. The others need more, such as Pro*COBOL or a test case, and with it there may be "no program".
 pub fn refused_with_1024(name: &str, policy: &Policy) -> Option<String> {
     let name = name.trim_matches([' ', '\0']);
     let of_library = cobaltite_rules::libraries::executed(Some(cobaltite_rules::libraries::Library::MicroFocus), name).is_some();
@@ -93,8 +94,13 @@ pub fn refused_with_1024(name: &str, policy: &Policy) -> Option<String> {
         return None;
     }
     let place = format!("not supported: CALL {}, a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19)", cobaltite_rules::libraries::shown(name));
+    let way_out = if of_library {
+        format!("; with CALL-CONVENTION 0 IS STD in SPECIAL-NAMES, CALL STD {} calls it by the standard call convention", cobaltite_rules::libraries::shown(name))
+    } else {
+        String::new()
+    };
     Some(match registry().decide("UCA021", policy) {
-        Decision::Refuse(r) => r.with(&place),
+        Decision::Refuse(r) => r.with(&format!("{place}{way_out}")),
         Decision::Accept { notice, .. } => unreachable!("{} has no value to accept", notice.code),
     })
 }

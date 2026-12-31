@@ -1,0 +1,523 @@
+T1268 round 3: today with /home/demo/Workspaces/koopa-rs/target/debug/cobaltite (main checkout, 2026-12-30 12:41).
+Each case C has the statement; Z has CONTINUE at its place, with the same before and after.
+"check +" is a report of C which Z lacks; "check -" one of Z which C lacks (so it is what CONTINUE gives, the state after NoUse where the statement no longer uses that item).
+Graph lines are the USES (and unknown) of the statement C, only C. `a:A` means `any`; `(i)` implicit is not printed here.
+
+## finding 1 (round 4): ADVANCING of WRITE/SEND parses the lines Ref (read), not mnemonicName
+== no-use-write-adv-write | MF 
+   stmt: WRITE R1 AFTER ADVANCING A. before: MOVE "x" TO A.
+   graph: MOVE [('A', 'write', None)]
+   graph: WRITE [('A', 'read', None), ('FS1', 'write', True), ('R1', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check - remark: A is given a value, but it is never used [DAT001]
+== no-use-send-adv-write | MF 
+   stmt: SEND CDO FROM B WITH EMI AFTER ADVANCING A. before: MOVE "x" TO A.
+   graph: MOVE [('A', 'write', None)]
+   graph: SEND [('A', 'read', None), ('B', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + problem: CDO is not defined
+   check + remark: B is used, but never given a value [DAT003]
+   check - remark: A is given a value, but it is never used [DAT001]
+== no-use-write-adv-read | MF 
+   stmt: WRITE R1 AFTER ADVANCING A. after: DISPLAY A.
+   graph: WRITE [('A', 'read', None), ('FS1', 'write', True), ('R1', 'read', None)]
+   graph: DISPLAY [('A', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+== no-use-send-adv-read | MF 
+   stmt: SEND CDO FROM B WITH EMI AFTER ADVANCING A. after: DISPLAY A.
+   graph: SEND [('A', 'read', None), ('B', 'read', None)]
+   graph: DISPLAY [('A', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + problem: CDO is not defined
+   check + remark: B is used, but never given a value [DAT003]
+
+## finding 1: NoUse places (today vs after NoUse = Z)
+== no-use-exhibit-write | MF+MS  directives=MS
+   stmt: EXHIBIT A UPON B. before: MOVE "x" TO B.
+   graph: MOVE [('B', 'write', None)]
+   graph: EXHIBIT [('A', 'read', None), ('B', 'any', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: A is used, but never given a value [DAT003]
+   check - remark: B is given a value, but it is never used [DAT001]
+== no-use-exhibit-read | MF+MS  directives=MS
+   stmt: EXHIBIT A UPON B. after: DISPLAY B.
+   graph: EXHIBIT [('A', 'read', None), ('B', 'any', None)]
+   graph: DISPLAY [('B', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: A is used, but never given a value [DAT003]
+   check - remark: B is used, but never given a value [DAT003]
+== no-use-reply-write | HITACHI 
+   stmt: REPLY A UPON B. before: MOVE "x" TO B.
+   graph: MOVE [('B', 'write', None)]
+   graph: REPLY [('A', 'any', None), ('B', 'any', None)]
+   graph: STOP []
+   graph: EXIT []
+   check - remark: B is given a value, but it is never used [DAT001]
+== no-use-reply-read | HITACHI 
+   stmt: REPLY A UPON B. after: DISPLAY B.
+   graph: REPLY [('A', 'any', None), ('B', 'any', None)]
+   graph: DISPLAY [('B', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check - remark: B is used, but never given a value [DAT003]
+== no-use-call-of-write | TANDEM 
+   stmt: CALL "S" OF B USING A. before: MOVE "x" TO B.
+   graph: MOVE [('B', 'write', None)]
+   graph: CALL [('A', 'update', None), ('B', 'any', None)] unknown=not-found
+   graph: STOP []
+   graph: EXIT []
+   check - remark: B is given a value, but it is never used [DAT001]
+== no-use-call-of-read | TANDEM 
+   stmt: CALL "S" OF B USING A. after: DISPLAY B.
+   graph: CALL [('A', 'update', None), ('B', 'any', None)] unknown=not-found
+   graph: DISPLAY [('B', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check - remark: B is used, but never given a value [DAT003]
+== no-use-generate-write | MF 
+   stmt: GENERATE N. before: MOVE 1 TO N.
+   graph: MOVE [('N', 'write', None)]
+   graph: GENERATE [('N', 'any', None)] unknown=file
+   graph: STOP []
+   graph: EXIT []
+   check - remark: N is given a value, but it is never used [DAT001]
+== no-use-generate-read | MF 
+   stmt: GENERATE N. after: DISPLAY N.
+   graph: GENERATE [('N', 'any', None)] unknown=file
+   graph: DISPLAY [('N', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check - remark: N is used, but never given a value [DAT003]
+== no-use-call-conv-write | MF 
+   stmt: CALL N "S". before: MOVE 1 TO N.
+   graph: MOVE [('N', 'write', None)]
+   graph: CALL [('N', 'any', None)] unknown=not-found
+   graph: STOP []
+   graph: EXIT []
+   check - remark: N is given a value, but it is never used [DAT001]
+== no-use-call-conv-read | MF 
+   stmt: CALL N "S". after: DISPLAY N.
+   graph: CALL [('N', 'any', None)] unknown=not-found
+   graph: DISPLAY [('N', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check - remark: N is used, but never given a value [DAT003]
+== no-use-entry-conv-write | MF 
+   stmt: ENTRY N "E1". before: MOVE 1 TO N.
+   graph: MOVE [('N', 'write', None)]
+   graph: ENTRY [('N', 'any', None)]
+   graph: STOP []
+   graph: EXIT []
+   check - remark: N is given a value, but it is never used [DAT001]
+== no-use-entry-conv-read | MF 
+   stmt: ENTRY N "E1". after: DISPLAY N.
+   graph: ENTRY [('N', 'any', None)]
+   graph: DISPLAY [('N', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check - remark: N is used, but never given a value [DAT003]
+== no-use-enter-none | TANDEM 
+   stmt: ENTER C "f" OF B USING A.
+   graph: ENTER [('A', 'any', None), ('B', 'write', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: B is given a value, but it is never used [DAT001]
+== no-use-enter-gc-none | GC 
+   stmt: ENTER C "f" OF B USING A.
+   graph: ENTER [('A', 'any', None), ('B', 'write', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: B is given a value, but it is never used [DAT001]
+== no-use-enter-write | TANDEM 
+   stmt: ENTER C "f" OF B USING A. before: MOVE "x" TO B.
+   graph: MOVE [('B', 'write', None)]
+   graph: ENTER [('A', 'any', None), ('B', 'write', None)]
+   graph: STOP []
+   graph: EXIT []
+== no-use-enter-gc-write | GC 
+   stmt: ENTER C "f" OF B USING A. before: MOVE "x" TO B.
+   graph: MOVE [('B', 'write', None)]
+   graph: ENTER [('A', 'any', None), ('B', 'write', None)]
+   graph: STOP []
+   graph: EXIT []
+== no-use-enter-read | TANDEM 
+   stmt: ENTER C "f" OF B USING A. after: DISPLAY B.
+   graph: ENTER [('A', 'any', None), ('B', 'write', None)]
+   graph: DISPLAY [('B', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check - remark: B is used, but never given a value [DAT003]
+== no-use-enter-gc-read | GC 
+   stmt: ENTER C "f" OF B USING A. after: DISPLAY B.
+   graph: ENTER [('A', 'any', None), ('B', 'write', None)]
+   graph: DISPLAY [('B', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+== no-use-indicators | ILE 
+   stmt: START F2 INDICATORS ARE B.
+   graph: START [('B', 'read', None), ('FS2', 'write', True), ('R2.A2', 'any', True), ('R2.K2', 'read', True)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: B is used, but never given a value [DAT003]
+== no-use-invoke-exc | FUJITSU 
+   stmt: INVOKE OB "m" ON EXCEPTION N CONTINUE.
+   graph: INVOKE [('N', 'read', None), ('OB', 'read', None)]
+   graph: CONTINUE []
+   graph: STOP []
+   graph: EXIT []
+   check + remark: N is used, but never given a value [DAT003]
+== no-use-invoke-exc-ret | FUJITSU 
+   stmt: INVOKE OB "m" RETURNING M ON EXCEPTION N CONTINUE.
+   graph: INVOKE [('M', 'write', None), ('N', 'write', None), ('OB', 'read', None)]
+   graph: CONTINUE []
+   graph: STOP []
+   graph: EXIT []
+   check + remark: M is given a value, but it is never used [DAT001]
+   check + remark: N is given a value, but it is never used [DAT001]
+== no-use-start-exc-read | MF 
+   stmt: START "S" USING B2 ON EXCEPTION N CONTINUE.
+   graph: START [('B2', 'read', None), ('N', 'read', None)]
+   graph: CONTINUE []
+   graph: STOP []
+   graph: EXIT []
+   check + remark: B2 is used, but never given a value [DAT003]
+   check + remark: N is used, but never given a value [DAT003]
+== no-use-start-exc-write | MF 
+   stmt: START "S" USING B2 RETURNING M ON EXCEPTION N CONTINUE.
+   graph: START [('B2', 'read', None), ('M', 'write', None), ('N', 'write', None)]
+   graph: CONTINUE []
+   graph: STOP []
+   graph: EXIT []
+   check + remark: B2 is used, but never given a value [DAT003]
+   check + remark: M is given a value, but it is never used [DAT001]
+   check + remark: N is given a value, but it is never used [DAT001]
+
+## finding 2: constant-receiver refusals (new and lost)
+== const-setlen-to | MF 
+   stmt: SET LENGTH OF L TO 3. after: DISPLAY L.
+   graph: SET [('L', 'read', None)]
+   graph: DISPLAY [('L', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+== const-setlen-up | MF 
+   stmt: SET LENGTH OF L UP BY 2. after: DISPLAY L.
+   graph: SET [('L', 'read', None)]
+   graph: DISPLAY [('L', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+== const-setsize-to | MF 
+   stmt: SET SIZE OF L TO 4. after: DISPLAY L.
+   graph: SET [('L', 'write', None)]
+   graph: DISPLAY [('L', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + problem: L cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move L to another item and change that
+== const-accept-from | MF 
+   stmt: ACCEPT A FROM BC. after: DISPLAY BC.
+   graph: ACCEPT [('A', 'write', None), ('BC', 'write', None)]
+   graph: DISPLAY [('BC', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + problem: BC cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move BC to another item and change that
+   check + remark: A is given a value, but it is never used [DAT001]
+== const-enter | TANDEM 
+   stmt: ENTER C "f" OF BC USING A. after: DISPLAY BC.
+   graph: ENTER [('A', 'any', None), ('BC', 'write', None)]
+   graph: DISPLAY [('BC', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + problem: BC cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move BC to another item and change that
+== const-suppress | MF 
+   stmt: JSON PARSE DOCU INTO G2 SUPPRESS X2 OF G2. after: DISPLAY G2.
+   graph: JSON [('DOCU', 'read', None), ('G2', 'write', None), ('G2.X2', 'write', None)]
+   graph: DISPLAY [('G2', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + problem: G2 cannot be given a value, as X2 in it, whose type T1 is described with CONSTANT, would change (HRLHLHPDF40Q): leave CONSTANT out of the type, or change the other items of G2
+   check + problem: X2 cannot be given a value, as its type T1 is described with CONSTANT (HRLHLHPDF40Q): leave CONSTANT out of the type, or move X2 to another item and change that
+   check + remark: DOCU is used, but never given a value [DAT003]
+   check - remark: G2 is used, but never given a value [DAT003]
+== const-no-suppress | MF 
+   stmt: JSON PARSE DOCU INTO G2. after: DISPLAY G2.
+   graph: JSON [('DOCU', 'read', None), ('G2', 'write', None)]
+   graph: DISPLAY [('G2', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + problem: G2 cannot be given a value, as X2 in it, whose type T1 is described with CONSTANT, would change (HRLHLHPDF40Q): leave CONSTANT out of the type, or change the other items of G2
+   check + remark: DOCU is used, but never given a value [DAT003]
+   check - remark: G2 is used, but never given a value [DAT003]
+== const-start-exc-ret | MF 
+   stmt: START "S" USING B2 RETURNING M ON EXCEPTION KN CONTINUE. after: DISPLAY KN.
+   graph: START [('B2', 'read', None), ('KN', 'write', None), ('M', 'write', None)]
+   graph: CONTINUE []
+   graph: DISPLAY [('KN', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + problem: KN cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move KN to another item and change that
+   check + remark: B2 is used, but never given a value [DAT003]
+   check + remark: M is given a value, but it is never used [DAT001]
+== const-start-exc-noret | MF 
+   stmt: START "S" USING B2 ON EXCEPTION KN CONTINUE. after: DISPLAY KN.
+   graph: START [('B2', 'read', None), ('KN', 'read', None)]
+   graph: CONTINUE []
+   graph: DISPLAY [('KN', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: B2 is used, but never given a value [DAT003]
+== const-match-write | MF 
+   stmt: MOVE 1 TO KN.
+   graph: MOVE [('KN', 'write', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + problem: KN cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move KN to another item and change that
+   check + remark: KN is given a value, but it is never used [DAT001]
+== const-cursor-today | RM 
+   stmt: ACCEPT A LINE 1 CURSOR M.
+   graph: ACCEPT [('A', 'write', None), ('M', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: A is given a value, but it is never used [DAT001]
+   check + remark: M is used, but never given a value [DAT003]
+== const-pointer-today | MF 
+   stmt: STRING A DELIMITED BY SIZE INTO B WITH POINTER M.
+   graph: STRING [('A', 'read', None), ('B', 'write', None), ('M', 'update', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: A is used, but never given a value [DAT003]
+   check + remark: B is given a value, but it is never used [DAT001]
+   check + remark: M is used, but never given a value [DAT003]
+== const-onexception-today | RM 
+   stmt: ACCEPT A LINE 1 ON EXCEPTION M CONTINUE.
+   graph: ACCEPT [('A', 'write', None), ('M', 'read', None)]
+   graph: CONTINUE []
+   graph: STOP []
+   graph: EXIT []
+   check + remark: A is given a value, but it is never used [DAT001]
+   check + remark: M is used, but never given a value [DAT003]
+== const-setlen-eq-update | MF 
+   stmt: SET SIZE OF L UP BY 2. after: DISPLAY L.
+   graph: SET [('L', 'update', None)]
+   graph: DISPLAY [('L', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + problem: L cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move L to another item and change that
+== const-cursor-eq-readwrite | MF 
+   stmt: STRING A DELIMITED BY SIZE INTO B WITH POINTER MC.
+   graph: STRING [('A', 'read', None), ('B', 'write', None), ('MC', 'update', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + problem: MC cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move MC to another item and change that
+   check + remark: A is used, but never given a value [DAT003]
+   check + remark: B is given a value, but it is never used [DAT001]
+== const-onexception-eq-write | MF 
+   stmt: MOVE 1 TO MC.
+   graph: MOVE [('MC', 'write', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + problem: MC cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move MC to another item and change that
+   check + remark: MC is given a value, but it is never used [DAT001]
+== const-read-today | MF 
+   stmt: DISPLAY BC.
+   graph: DISPLAY [('BC', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+== const-any-today | MF 
+   stmt: CALL "S" USING BC.
+   graph: CALL [('BC', 'update', None)] unknown=not-found
+   graph: STOP []
+   graph: EXIT []
+
+## finding 3 (round 4): PIC ... DEPENDING ON / LOCALE SIZE (not looked up today; DAT001 for a MOVE to N)
+== pic-depending | GC 
+   stmt: ACCEPT A WITH PIC X(5) DEPENDING ON N.
+   graph: ACCEPT [('A', 'write', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: A is given a value, but it is never used [DAT001]
+== pic-depending-undefined | GC 
+   stmt: ACCEPT A WITH PIC X(5) DEPENDING ON NOPE.
+   graph: ACCEPT [('A', 'write', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: A is given a value, but it is never used [DAT001]
+== pic-move-dependent | GC 
+   stmt: DISPLAY A WITH PIC X(5) DEPENDING ON N. before: MOVE 1 TO N.
+   graph: MOVE [('N', 'write', None)]
+   graph: DISPLAY [('A', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+== pic-locale-move | GC 
+   stmt: ACCEPT A WITH PIC X(5) LOCALE SIZE IS N. before: MOVE 1 TO N.
+   graph: MOVE [('N', 'write', None)]
+   graph: ACCEPT [('A', 'write', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: A is given a value, but it is never used [DAT001]
+
+## finding 4: ADDRESS OF PROGRAM of GC is Read today; ADDRESS OF PROCEDURE and ADDRESS IN are Any
+== addr-gc-program | GC 
+   stmt: CALL "S" USING BY VALUE ADDRESS OF PROGRAM A.
+   graph: CALL [('A', 'read', None)] unknown=not-found
+   graph: STOP []
+   graph: EXIT []
+== addr-gc-procedure | GC 
+   stmt: CALL "S" USING BY VALUE ADDRESS OF PROCEDURE A.
+   graph: CALL [('A', 'any', None)] unknown=not-found
+   graph: STOP []
+   graph: EXIT []
+== addr-gc-chain-procedure | GC 
+   stmt: CHAIN "S" USING ADDRESS OF PROCEDURE A.
+   graph: CHAIN [('A', 'any', None)]
+   graph: STOP []
+   graph: EXIT []
+== addr-rm-set-in | RM 
+   stmt: SET P1 TO ADDRESS IN A.
+   graph: SET [('A', 'any', None), ('P1', 'write', None)]
+   graph: STOP []
+   graph: EXIT []
+
+## finding 5: WRITE/SEND AFTER ADVANCING today read
+== adv-write-a | MF 
+   stmt: WRITE R1 AFTER ADVANCING A.
+   graph: WRITE [('A', 'read', None), ('FS1', 'write', True), ('R1', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: A is used, but never given a value [DAT003]
+== adv-send-b | MF 
+   stmt: SEND CDO FROM B WITH EMI AFTER ADVANCING A.
+   graph: SEND [('A', 'read', None), ('B', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + problem: CDO is not defined
+   check + remark: A is used, but never given a value [DAT003]
+   check + remark: B is used, but never given a value [DAT003]
+
+## finding 6: acceptFromWindow (all forms) and Hitachi SET had Any by an arm today
+== hitachi-window | HITACHI 
+   stmt: ACCEPT A FROM WINDOW FIRST FIELD IS B.
+   graph: ACCEPT [('A', 'any', None), ('B', 'any', None)]
+   graph: STOP []
+   graph: EXIT []
+== win-auto | HITACHI 
+   stmt: ACCEPT A FROM WINDOW AUTO-SHIFT B.
+   graph: ACCEPT [('A', 'any', None), ('B', 'any', None)]
+   graph: STOP []
+   graph: EXIT []
+== win-helpcol | HITACHI 
+   stmt: ACCEPT A FROM WINDOW HELP COLUMN IS B.
+   graph: ACCEPT [('A', 'any', None), ('B', 'any', None)]
+   graph: STOP []
+   graph: EXIT []
+== win-helpline | HITACHI 
+   stmt: ACCEPT A FROM WINDOW HELP LINE IS B THRU C.
+   graph: ACCEPT [('A', 'any', None), ('B', 'any', None), ('C', 'any', None)]
+   graph: STOP []
+   graph: EXIT []
+== win-none | HITACHI 
+   stmt: ACCEPT A FROM WINDOW.
+   graph: ACCEPT [('A', 'any', None)]
+   graph: STOP []
+   graph: EXIT []
+== hitachi-set-with | HITACHI 
+   stmt: SET A TO B WITH C.
+   graph: SET [('A', 'any', None), ('B', 'any', None), ('C', 'any', None)]
+   graph: STOP []
+   graph: EXIT []
+
+## open and new arms: check and graph of today
+== new-retry-noval | MF 
+   stmt: READ F2 RETRY N TIMES.
+   graph: READ [('FS2', 'write', True), ('N', 'any', None), ('R2', 'write', True), ('R2.A2', 'any', True), ('R2.K2', 'read', True)]
+   graph: STOP []
+   graph: EXIT []
+== new-retry-value | MF 
+   stmt: READ F2 RETRY N TIMES. before: MOVE 3 TO N.
+   graph: MOVE [('N', 'write', None)]
+   graph: READ [('FS2', 'write', True), ('N', 'any', None), ('R2', 'write', True), ('R2.A2', 'any', True), ('R2.K2', 'read', True)]
+   graph: STOP []
+   graph: EXIT []
+   check - remark: N is given a value, but it is never used [DAT001]
+== new-wait-pointer | MF 
+   stmt: WAIT FOR P1 RETURNING A STATUS N. after: DISPLAY A N.
+   graph: WAIT [('A', 'any', None), ('N', 'any', None)]
+   graph: DISPLAY [('A', 'read', None), ('N', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check - remark: A is used, but never given a value [DAT003]
+   check - remark: N is used, but never given a value [DAT003]
+== new-catch | MF 
+   stmt: TRY MOVE A TO B CATCH OB END-TRY. after: DISPLAY OB.
+   graph: TRY [('OB', 'any', None)]
+   graph: MOVE [('A', 'read', None), ('B', 'write', None)]
+   graph: DISPLAY [('OB', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: A is used, but never given a value [DAT003]
+   check + remark: B is given a value, but it is never used [DAT001]
+== new-set-length-normal | MF 
+   stmt: SET LENGTH OF A TO N. after: DISPLAY A.
+   graph: SET [('A', 'length', None), ('N', 'read', None)]
+   graph: DISPLAY [('A', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: N is used, but never given a value [DAT003]
+== new-set-length-normal-noread | MF 
+   stmt: SET LENGTH OF A TO N.
+   graph: SET [('A', 'length', None), ('N', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: N is used, but never given a value [DAT003]
+== new-set-size-update | MF 
+   stmt: SET SIZE OF A UP BY N. after: DISPLAY A.
+   graph: SET [('A', 'update', None), ('N', 'read', None)]
+   graph: DISPLAY [('A', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: N is used, but never given a value [DAT003]
+== new-set-size-update-noread | MF 
+   stmt: SET SIZE OF A UP BY N.
+   graph: SET [('A', 'update', None), ('N', 'read', None)]
+   graph: STOP []
+   graph: EXIT []
+   check + remark: A is given a value, but it is never used [DAT001]
+   check + remark: N is used, but never given a value [DAT003]
+
+## finding 3 (round 4/5): direct check of the PIC/LOCALE programs today (gc)
+   pic_locale.cbl:31:1: uncertain: the length of DL is not known: it has DYNAMIC LENGTH, so its length varies at run time
+   pic_locale.cbl:40:11: remark: N is given a value, but it is never used [DAT001]
+   pic_locale.cbl:41:12: remark: A is given a value, but it is never used [DAT001]
+   pic_locale_read.cbl:31:1: uncertain: the length of DL is not known: it has DYNAMIC LENGTH, so its length varies at run time
+   pic_moving.cbl:31:1: uncertain: the length of DL is not known: it has DYNAMIC LENGTH, so its length varies at run time
+   pic_moving.cbl:40:11: remark: N is given a value, but it is never used [DAT001]
+
+## finding 3 (round 4/5): direct check of the PIC/LOCALE programs today (ile)
+   pic_locale.cbl:31:1: uncertain: the length of DL is not known: it has DYNAMIC LENGTH, so its length varies at run time
+   pic_locale.cbl:40:11: remark: N is given a value, but it is never used [DAT001]
+   pic_locale.cbl:41:13: remark: A is used, but never given a value [DAT003]
+   pic_locale_read.cbl:31:1: uncertain: the length of DL is not known: it has DYNAMIC LENGTH, so its length varies at run time
+   pic_locale_read.cbl:40:9: remark: A is used, but never given a value [DAT003]
+   pic_locale_read.cbl:41:13: remark: N is used, but never given a value [DAT003]
+
+## finding 3 (round 4/5): direct check of the PIC/LOCALE programs today (hitachi)
+   pic_locale.cbl:31:1: uncertain: the length of DL is not known: it has DYNAMIC LENGTH, so its length varies at run time
+   pic_locale.cbl:40:11: remark: N is given a value, but it is never used [DAT001]
+   pic_locale.cbl:41:13: remark: A is used, but never given a value [DAT003]
+   pic_locale_read.cbl:31:1: uncertain: the length of DL is not known: it has DYNAMIC LENGTH, so its length varies at run time
+   pic_locale_read.cbl:40:9: remark: A is used, but never given a value [DAT003]
+   pic_locale_read.cbl:41:13: remark: N is used, but never given a value [DAT003]
+
+## finding 3 (round 4/5): direct check of the PIC/LOCALE programs today (iso:2002)
+   pic_locale.cbl:31:1: uncertain: the length of DL is not known: it has DYNAMIC LENGTH, so its length varies at run time
+   pic_locale.cbl:40:11: remark: N is given a value, but it is never used [DAT001]
+   pic_locale.cbl:41:13: remark: A is used, but never given a value [DAT003]
+   pic_locale_read.cbl:31:1: uncertain: the length of DL is not known: it has DYNAMIC LENGTH, so its length varies at run time
+   pic_locale_read.cbl:40:9: remark: A is used, but never given a value [DAT003]
+   pic_locale_read.cbl:41:13: remark: N is used, but never given a value [DAT003]
+   pic_locale.cbl: warning: The storage rules of ISO standard COBOL 2002 are not known: give them with `rules` in cobaltite.toml, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). check uses the built-in ones of the dialect, which may lay out data otherwise at this version.
+   pic_locale_read.cbl: warning: The storage rules of ISO standard COBOL 2002 are not known: give them with `rules` in cobaltite.toml, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). check uses the built-in ones of the dialect, which may lay out data otherwise at this version.

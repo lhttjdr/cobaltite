@@ -4,7 +4,7 @@
 
 この文書は英語版 [`docs/ai/graph-export/units.md`](../../../ai/graph-export/units.md) の翻訳です。正式なのは英語版です。
 
-[グラフ出力：制御フローとデータフローの JSON lines（形式 26）](README.md) の一部です。関連：[文書の目次](../../README.md#文書の目次)
+[グラフ出力：制御フローとデータフローの JSON lines（形式 28）](README.md) の一部です。関連：[文書の目次](../../README.md#文書の目次)
 
 ## 単位、キー、マニフェスト
 
@@ -54,7 +54,7 @@
 
 ```json
 {
-  "format": 26,
+  "format": 28,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,

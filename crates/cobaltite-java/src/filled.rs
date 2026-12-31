@@ -69,9 +69,9 @@ impl Translator<'_> {
         let p = self.program;
         let (given, is_read_inside) = self.given_to_others();
         let mut filled = p.filled.borrow_mut();
-        let is_mf = self.ir.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
+        let keeps_sign = self.ir.rules.sign_of_zero != cobaltite_rules::SignOfZero::Dropped;
         for item in p.own_items.clone() {
-            if number_of_item(p, item).is_none_or(|n| n.repr != Repr::Binary && !(is_mf && n.has_sign_of_zero())) {
+            if number_of_item(p, item).is_none_or(|n| n.repr != Repr::Binary && !(keeps_sign && n.has_sign_of_zero())) {
                 continue;
             }
             let chain = self.fields.chain(p, item);
@@ -81,13 +81,13 @@ impl Translator<'_> {
                 filled.insert(item);
             }
         }
-        if is_mf {
+        if keeps_sign {
             self.find_signed_zeros(&mut filled);
         }
     }
 
-    /// [MF] Adds the items which a MOVE or an arithmetic statement can set to zero with the sign of a negative number
-    /// (HRLHLHDPF60RS005): those which get fewer digits than a number can have, and those which get such a zero by MOVE.
+    /// Adds the items which a MOVE or an arithmetic statement can set to zero with the sign of a negative number ([MF] HRLHLHDPF60RS005;
+    /// [HI] 3021-3-602-50, p. 837): those which get fewer digits than a number can have, and those which get such a zero by MOVE.
     fn find_signed_zeros(&self, found: &mut HashSet<ItemId>) {
         loop {
             let before = found.len();
@@ -137,7 +137,7 @@ impl Translator<'_> {
             Operand::Item(p) => p,
             _ => return false,
         };
-        let Some(n) = number_of(p) else { return p.is_float() || p.kind.numeric_editing().is_some_and(|e| e.has_sign()) };
+        let Some(n) = number_of(p) else { return p.is_float() || p.kind.zero_sign() == cobaltite_runtime::ZeroSign::Shown };
         let is_cut = n.scale > to.scale || n.digits as i32 - n.scale > to.digits as i32 - to.scale || !n.has_sign_of_zero();
         // An item of a program around this one is not looked at.
         let has_it = || self.own_description(p).is_none_or(|i| found.contains(&i));

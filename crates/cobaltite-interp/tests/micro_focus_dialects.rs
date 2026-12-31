@@ -453,7 +453,8 @@ const SIGNED: &str = "01 Z PIC S9(3) VALUE -12.\n01 F PIC S9(3) SIGN LEADING VAL
 
 /// DISPSIGN (GUID-D16C5A95) with the dialects of the IBM mainframe: with COMPAT, the default, the sign is shown unformatted as on
 /// the mainframe, as a letter for the last digit; with SEP always in front. Before 4.0, which has no DISPSIGN, and without such
-/// a dialect the sign is separate (HRLHLHPDF80D).
+/// a dialect the sign is separate (HRLHLHPDF80D), but at 3.0 a dialect of the mainframe has one of USAGE DISPLAY as it is stored (release
+/// notes of Visual COBOL 3.0, 2879364). COMP-3 with a sign and such a dialect before 4.0 is the point UDT078 (KB 2315).
 #[test]
 fn signs_with_dispsign_guid_d16c5a95() {
     let program = |set: &str, items: &str| fixed(set, SIGNED, &items.split(' ').map(|i| format!("    DISPLAY {i} UPON CONSOLE")).collect::<Vec<_>>().join("\n"));
@@ -469,9 +470,15 @@ fn signs_with_dispsign_guid_d16c5a95() {
             assert_eq!(shown(at(&program(&format!("DISPSIGN\"SEP\" DIALECT\"{dialect}\""), all), syntax)), sep, "{syntax} {dialect}");
         }
     }
-    for (syntax, set, binary) in [("MF:VC-2.2", "DIALECT\"ENTCOBOL\"", "-01234"), ("MF:VC-3.0", "DIALECT\"ENTCOBOL\"", "-01234"), ("MF", "DISPSIGN\"SEP\"", "-1234"), ("MF", "DIALECT\"ENTCOBOL\" DIALECT\"MF\"", "-1234")] {
-        assert_eq!(shown(at(&program(set, "Z L B U V"), syntax)), format!("012-\n-007\n{binary}\n008\n015+\n"), "{syntax} {set}");
-        refused(at(&program(set, "K"), syntax), "not supported: DISPLAY of K, as it is not known what is shown of COMP-3 with a sign");
+    for (syntax, set) in [("MF", "DISPSIGN\"SEP\""), ("MF", "DIALECT\"ENTCOBOL\" DIALECT\"MF\"")] {
+        assert_eq!(shown(at(&program(set, all), syntax)), "012-\n-012\n-007\n-1234\n-045\n+045\n008\n015+\n", "{syntax} {set}");
+    }
+    for (syntax, wanted) in [("MF:VC-2.2", "012-\n-012\n-007\n-01234\n008\n015+\n"), ("MF:VC-3.0", "01K\n}12\n-007\n-01234\n008\n01E\n")] {
+        let set = "DIALECT\"ENTCOBOL\"";
+        assert_eq!(shown(at(&program(set, "Z F L B U V"), syntax)), wanted, "{syntax}");
+        for item in ["K", "Q"] {
+            refused(at(&program(set, item), syntax), &format!("not supported: DISPLAY of {item}, COMP-3 with a sign, with a directive or dialect of the IBM mainframe"));
+        }
     }
 }
 

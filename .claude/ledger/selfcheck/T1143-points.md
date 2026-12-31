@@ -20,3 +20,5 @@ P14 Slice 2: a result with OCCURS DEPENDING ON of which only the occurrences the
 P16 (review 1) Each caller of is_plain_group with a PIC X result, before and after: DBCS comparison, DBSPACE"MIXED" (`IF F (X) = SPACES`, result X"8140"), ZEROLENGTHFALSE, MOVE. What stops or changes is told in design and guide, each with a row.
 P17 (review 1) A group result passed to a CALL in F (slice 1b with 1d): behind INITIALIZE with a FILLER, and behind MOVE SPACES. A row each.
 P18 (review 1) The pairs of ADD CORRESPONDING in `uses` and the graph have a row, not only run, compiled and Java.
+- P19 (review of the code, could have been named before) CORRESPONDING with PIC X(n) COMP-5 and COMP-X in each dialect which has the usage: does the lowering take the item as a number too? GnuCOBOL: cobc adds the pair.
+- P20 (review 2 of the code) A remedy which gives another description: has it the same bytes? PIC X(n) COMP-5 is not PIC 9(n) COMP-5 with the same n.

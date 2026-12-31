@@ -64,7 +64,7 @@ A block has an **origin** (`ALLOCATE`, GETMAIN, these routines) and an **owner**
 | `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` ([dli.md](dli.md#the-accessor)) | the same accessor, through `Executes::argument_bytes` of `crates/cobaltite-description/src/dli/exec.rs` | not yet: Java refuses these CALLs |
 | The routines of Pro*COBOL and of the unit tests | the same accessor, over the places of their arguments (`call_oracle`, `call_unit_test`; `cbl_oracle_call`, `cbl_unit_fail`, `cbl_unit_fail_z`) | `m.bytes` of `CobolSql`, which checks already; `CobolUnit` gets the area and the name of the item in place of its text (`crates/cobaltite-java/src/unit.rs`) |
 
-- **What it refuses:** unknown bytes (`UCA072` and the others of `Unknown`) and undefined ones (`Marks`, as `UCA052`), with the reason of the first such byte.
+- **What it refuses:** unknown bytes (`UCA072` and the others of `Unknown`) and undefined ones (`Marks`, as `UCA059`), with the reason of the first such byte.
 - **A text up to its end** is looked at from the left, byte by byte in what is known. If the end is there, what follows is not looked at. If a byte which is not known comes first, it is refused. The byte of the end is given too, as split and locate need it. `end` is one of:
   - a name: a space outside quotation marks, or `x"00"` anywhere, as `name_of` has it. The byte behind a closing quotation mark is needed, as a second one would go on;
   - `x"00"` alone: split and locate with the flag for it, `MFU_ASSERT_FAIL_Z`;

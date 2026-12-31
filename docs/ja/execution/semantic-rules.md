@@ -63,6 +63,14 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 
 この例の数値は Micro Focus で確認していません。そのため、そのような内蔵のファイルはありません。
 
+`[storage.binary]` の `group-bytes` は、`01 G BINARY (4)` のような集団項目の `USAGE` のバイト数が、その中のどの項目に及ぶかを表します：
+
+- `"binary-items"`：自分のバイト数がない 2 進項目すべて。`MF` の値です（HRLHLHPDF40Q）。
+- `"items-without-usage"`：`USAGE` 句がなく、`USAGE` のあるより近い集団項目の中にもない項目だけ。`RM` の値で（RM/COBOL Language Reference 12、141 ページ）、`DIALECT"RM"` もこれを設定します（HRLHLHDRMF01U909）。
+- この規則がなければ、そのような集団項目の中で `USAGE` がありバイト数のない項目の長さはわかりません。その下にある `USAGE` 句のない項目の長さも同じです。
+
+これで何が変わるか：[利用者の手引き](../using/other-results.md#rmcobol-での集団項目のバイト数)。
+
 使い方：`cobaltite layout --rules our-mf.toml PROG.CBL`、または `cobaltite.toml` の `[source]` か `[[override]]` の中に `rules = ["our-mf.toml"]` と書きます。どちらも `GC, GC+MF` のような内蔵ファイルの名前も受け付けます。`cobaltite rules --rules our-mf.toml` は、そのとき有効なすべての規則を表示します：それぞれの値、それがどのようにわかったか、それがどのファイルから来たか、そしてどれが値を持たないか。
 
 `format = 1` は各ファイルに必要です。ファイルの意味が以前と変わる場合はこの番号が上がるので、古いファイルが誤って読まれることはありません。より大きい番号のファイルは、新しいバージョンの Cobaltite が必要であるというメッセージとともに拒否されます。
@@ -70,7 +78,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 ### 原則
 
 1. **内蔵の方言もそのようなファイルです**。形式が私たち自身に必要なことを表せないなら、それは十分ではありません。
-2. **わからないものはわからないままです**。ファイルもそれが拡張するファイルも述べていないものは、わからないものとして報告され、推測されることはありません。`"unknown"` は継承した値を取り消します。
+2. **わからないものはわからないままです**。ファイルもそれが拡張するファイルも述べていないものは、わからないものとして報告され、推測されることはありません。`"unknown"` は継承した値を取り消します。`run` の下の三つの規則は、ほかを継承しないファイルや、これらの規則を持たない `FUJITSU`、`common` を継承するファイルでは[書かなくても値を持ちます](../using/rule-files.md#どの値が使われるか)。
 3. **誤りはエラーです**。知らないキーや値は、`cobaltite.toml` と同じように、その行とともに報告されます。
 4. **値は全体として置き換えられます**。上の `signed` のような表は一つの値です。もしマージされたら、親の大きさが新しいものの間に残ってしまいます。[`move` と `compare`](#転記と比較) の行は値ではありません：それぞれの組が一つの規則です。
 
@@ -115,7 +123,8 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 - **継承したものにも使えます**。そのため、親の規則がこの環境について測定されたものだと述べることができます。ファイルが規則を変更すると、親がそれについて述べたことはもう有効ではありません。
 - 値を持たないものに対する根拠はエラーです。
 - 述べられていないものは `cobaltite rules` で `-` と表示され、わかっているものとして使われます。出所を記録していない内蔵ファイルの規則の一部も同様です。
-- `"open"` は、何かをコンパイラに委ねている規格、または結果が予測できないと述べているマニュアルのためのものです：値は可能なものの一つです。`layout` と `check` にとっては `assumed` と同じです。`run` はこれらを挙げません。
+- `"standard"` は、規格から取った値のためのものです：ベンダーのマニュアルがコンパイラはその規格に従うと述べ、マニュアル自体には記述がない場合です。どこでも `manual` と同じ扱いで、違いを示すのは `cobaltite rules` だけです。
+- `"open"` は、何かをコンパイラに委ねている規格、または結果が予測できないと述べているマニュアルのためのものです：値は可能なものの一つです。`layout` と `check` にとっては `assumed` と同じです。`run` はこれらを挙げません。GnuCOBOL の値で、cobc が場合によって違うことを実測したものにも使い、その場合をファイルに書きます（`run.sign-of-zero`）。
 
 `assumed` の規則から導かれることは確かではありません：
 
@@ -123,9 +132,34 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 | --- | --- |
 | `layout` | 位置や長さがそれに、または複数バイトの文字を含む通貨文字列の長さ（[UDT066](../unspecified-behaviour.md#登録済みの点)）に依存する項目のオフセットの後に `!` |
 | `check` | それに依存する問題は不確かで、そう述べる |
-| `run`、`compile` | `storage` と `run` にあるものを挙げる。それぞれがプログラムの動作を変えうるため。`run.moved-floats` は、プログラムが `MOVE` や `VALUE` などで `COMP-1` または `COMP-2` 項目に数値を入れる場合だけ |
+| `run`、`compile`、`java` | `storage` と `run` にあるものを[挙げる](../using/rule-files.md#仮定にすぎない規則)。それぞれがプログラムの動作を変えうるため。`run.moved-floats` は、プログラムが `MOVE` や `VALUE` などで `COMP-1` または `COMP-2` 項目に数値を入れる場合だけ。[4 つの規則](#micro-focus-の仮定の規則)は、マニュアルが述べていない部分を使う場合だけ |
 
 それらに依存するものを見つけるために、プログラムはそれらがわかっていないものとしてもう一度分析されます。そのとき違うものが、それらに依存しています。そのため、このために独自のコードを必要とする規則はありません。
+
+### Micro Focus の仮定の規則
+
+Micro Focus では、マニュアルが述べていない部分をプログラムが使う場合にだけ、`run`、`compile`、`java` がその規則を「仮定にすぎない」ものとして挙げます。11.0 以降（`--dialect MF` は 12.0）のプログラムで、文字、`USAGE DISPLAY` の数値、ファイル状態を表示するだけのものには、このメッセージは出ません。
+
+| 規則 | 挙げる場合 | マニュアルにあるので挙げない場合 |
+| --- | --- | --- |
+| `run.byte-order` | `COMP-5`、`BINARY-LONG` など、ポインタ、`USAGE INDEX` があるプログラム。`COMP-5` としての `RETURN-CODE`（`RTNCODE-TYPE"COMP5"`）を使うもの。`ADDRESS OF` を `CALL` の引数にするもの。`BY VALUE` の引数やパラメーターがあるもの。`CALL`、手続き部の見出し、`GOBACK`、`EXIT PROGRAM`、`STOP RUN` の `GIVING` または `RETURNING` があるもの。クラスとオブジェクト（ハッシュ値と、クラス ライブラリのメソッドに渡す数）があるもの。長さや 2 進数のフィールドを自分で持つ SQL（`VARCHAR` 型の `EXEC SQL VAR`、SQLDA、`ALLOCATE DESCRIPTOR`、`SQL TYPE`、`GEN-SQLCA`）があるもの。機械を x86 または x86-64 とみなす | これらの機械での値。Windows でも Linux でも同じ：Object COBOL 4.1 の `prenvi`、wsr1742952511382。ほかの機械では異なることがある（bhx1742953021833） |
+| `run.program-names` | `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`、`LINK`、`XCTL`、`WHENEVER ... DO CALL`、クラス `entryCallback` のいずれかがあるプログラム：大文字と小文字を区別しない。つまり `NOCASE` | `platform = "windows"` のとき、指令 `CASE` または `NOCASE` があるとき、レベル 15 まで（HRCDRHCDIR1R、cyadir）。2.1 から 2.2 Update 1 は除く：そのページは `CASE` で、環境を示していない |
+| `run.display-comp-5` | 符号のない `COMP-5` や `BINARY-LONG` など、小数のあるもの、4 桁でも 9 桁でもないものの `DISPLAY` または `EXHIBIT`。2 バイト以上か小数のある `COMP-X` のものも | `S9(4)` と `S9(9)`：Object COBOL 4.1 の `prh2cp`、kft1742952402734、vlkfnvUf_D5mIsajCK~khA。`PIC X COMP-X`：mzy1742953323607 |
+| `run.display-numbers` | ほかの用途の数の `DISPLAY` または `EXHIBIT`：`COMP`、`BINARY`、`COMP-3`、`COMP-6`、`COMP-1`、`COMP-2`、`RETURN-CODE` などの特殊レジスタ。11.0 より前では、符号が `SEPARATE` でない `USAGE DISPLAY` も（3.0 のメインフレームの方言を除く） | それ以外の `USAGE DISPLAY`：11.0 のリリース ノート（9 ページ）、gwe1742953112886_2、HRLHLHPDF80D。`9(9)` である `LENGTH OF`（HRLHLHCLANU020） |
+
+プログラムを Windows で実行する場合は、次の規則ファイルでそれを示すと、初めの 2 つは挙げられなくなります：
+
+```toml
+format = 1
+name = "our-machine"
+extends = ["MF"]
+platform = "windows"
+
+[run]
+byte-order = "little-endian"
+```
+
+ほかの機械については [Solaris の Micro Focus COBOL 3.2J](#solaris-の-micro-focus-cobol-32j) を参照してください。`platform = "unix"` でも名前は `NOCASE` のままです。2.2 Update 2 からページの UNIX での既定は `CASE` なので、それでコンパイルしているプログラムには指令 `CASE` を書いてください。
 
 ### 規則がないとき
 
@@ -513,6 +547,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 - `arithmetic = "os-vs"`：OS/VS COBOL の中間結果（GC26-3857-3 の付録 D）で、Micro Focus の `ARITHMETIC"OSVS"` のためのものです。[compatibility.md](../dialects/compatibility/options.md#ソース中のオプション) を参照してください。これと一緒に `max-digits` は 18 にすべきです。
 - `display-numbers = "sign-in-front"`：`DISPLAY` は符号を独立した文字として表示します。`DISPSIGN(SEP)` のためのものです。
 - `display-numbers = "micro-focus-compat"` と `"micro-focus-sep"`：`"micro-focus"` と同じで、符号は最後の数字の中か前に付きます。IBM メインフレームの方言での Micro Focus の `DISPSIGN"COMPAT"` と `"SEP"` のためのものです（GUID-D16C5A95）。
+- `display-numbers = "micro-focus-comp-3-compat"` と `"micro-focus-as-stored"`：`"micro-focus"` と同じで、`DISPSIGN` のない IBM メインフレームの指令と方言のためのものです。どちらでも符号付きの `COMP-3` は登録された点 [`UDT078`](../unspecified-behaviour.md#登録済みの点) です。後のほうは 3.0 のもので、`USAGE DISPLAY` の数字に含まれる符号を格納されているまま表示します（Visual COBOL 3.0 のリリースノート、2879364）。
 - `integer-dates = "lilian"`：関数の 1 日目は 1601 年 1 月 1 日ではなく 1582 年 10 月 15 日です。`INTDATE(LILIAN)` のためのものです。
 - `quote = "apostrophe"`：表意定数 `QUOTE` が何であるか。`APOST` のためのものです。
 
@@ -540,7 +575,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
 ここにあるすべてのマニュアルを調べても、Micro Focus についてまだわからないもの：
 
 - 別のプログラムの中のプログラムが自分の `SORT-RETURN` を持つかどうか（`sort.sort-return`）。最も外側のプログラムで `GLOBAL` とされるのは `JSON-CODE` と `JSON-STATUS` だけです（HRLHLHCLANU020）。
-- `DISPLAY` が `COMP-3`、分離していない `SIGN LEADING`、`COMP-X` の符号をどこに置くか：分離した符号を持つことしか述べられていません（HRLHLHPDF80D、古い本もすべて同じ規則）。
+- 符号付きの、`COMP"UNPACKED"` での `COMP` と `COMP2"DECIMAL"` での `COMP-2` について `DISPLAY` が何を表示するか：分離した符号を持つことしか述べられていません（HRLHLHPDF80D）。
 - `COMP-1` と `COMP-2` が 40 桁の演算にどう加わるか、整数でない指数を含めて、また `SQRT` のような関数の精度。これらは 6 から 7 桁、15 から 16 桁の IEEE の数で（Object COBOL 4.1 の Programmer's Guide 1.4、HP MPE/iX の User Guide）、指数は 2 桁だけです（Server Express 2.0 の Programmer's Guide 1.3）、浮動小数点の演算の結果は常に丸められます（Net Express 4.0 の lrpdf6）が、どの精度で演算するかは述べられていません。これは登録済みの点 `UAR001` で、受け取り側項目では[違いが出る場合](../unspecified-behaviour.md)だけ問題になります：`--unspecified UAR001=unguaranteed` では 40 桁のレジスタを使い、項目は正確な値で入り、浮動小数点の受取り側は最も近い数に丸めます（[根拠](../evidence/micro-focus.md#mf-floating-items)）。
 
 これらに依存するプログラムは拒否されます。USAGE `DISPLAY` の正の数の末尾に `+` が付くことは、分離した符号から推論したもので、そのとおりに行います。
@@ -683,13 +718,13 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - ほかは `"error"` で、どちらも 35 です。`NOOPTIONAL-FILE` でもそうです（BKCGCGRMCIS002F015、Enterprise Developer 2.3 Update 1）。
 - `display-numbers = "micro-focus"`：`DISPLAY` が数値について何を表示するか。
   - 小数点はありません。
-  - 2 進数は、符号を持ちうる場合は前に符号を持ち、`+` も表示します。USAGE `DISPLAY` のものは末尾に持ちます：`12345-`。
-  - `COMP` はその PICTURE の桁数を、`COMP-5` はそれより 1 つ多い桁数を持ちます：`PIC S9(9)` の 512 は `+000000512` または `+0000000512` です。
+  - 2 進数と `COMP-3` は、符号を持ちうる場合は前に符号を持ち、`+` も表示します。USAGE `DISPLAY` のものは末尾に持ち（`12345-`）、`SIGN LEADING` では前に持ちます（gwe1742953112886）。[影響を受けるプログラムと対処](../using/numbers.md#display-signs)。
+  - `COMP` はその PICTURE の桁数を、`COMP-5` はそれより 1 つ多い桁数を持ちます：`PIC S9(9)` の 512 は `+000000512` または `+0000000512` です。`COMP-X` は符号なしの `COMP-5` と同じ表示です（HRLHLHCLANU943）。
   - `COMP-1` と `COMP-2` は指数を持ちます：` .15000000E 01`。
   - `PIC X(n) COMP-5` は、USAGE 句がそれと同じとする整数項目の桁数を持ち、1 から 8 バイトでそれぞれ "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" です（Net Express 3.0 から 4.0 の lrpdf4、HRLHLHPDF40Q）。したがって `PIC X(4) COMP-5` は `PIC 9(9) COMP-5` と同じく 10 桁を表示します。項目を文字に転記するときや文字と比較するときも同じ桁数で、それより上の桁は失われます：`X(5) COMP-X` の 1099511627775 を `PIC X(13)` に転記すると `099511627775 ` になります（[証拠](../../evidence/micro-focus.md#mf-binary-beyond-picture)）。PICTURE が数字の場合を述べるページはありません。`PIC 9(n) COMP-5`、`COMP-X`、`NOTRUNC` の `COMP`、または集団項目を通してバイトを入れた `COMP` の値が PICTURE より多い桁を持つときは、その文で拒否します（[UAR013](../unspecified-behaviour.md#登録済みの点)、[対処](../using/numbers.md)）。PIC X COMP-X の項目は状態 254 と 255 を受け取るので（Server Express 2.0 の pracon）、項目はそのバイトが保持できるすべての値を保持します。9 から 16 バイトは 21、24、26、28、31、33、36、38 桁です（4.0 からの HRLHLHPDF40Q）。8 バイトは 3.0 までは 18 桁です。4.0 以降の HRLHLHPDF40Q は 18 と 19 の両方を挙げているので、`PIC X(8)` の `COMP-X` や `COMP-5` の文字への `MOVE` と文字との比較は、実行の前に拒否します（[UAR021](../unspecified-behaviour.md#登録済みの点)）。
 - [MF] `MOVE` や算術文が負の数の桁を切ってゼロにしても、符号は残ります（HRLHLHDPF60RS005）。`-0.04` は `PIC S9` では `0-`、`PIC ---9` では `  -0` です。符号付きの `DISPLAY`、`NATIONAL`、`COMP-3` の項目と、符号を表示する編集項目が符号を残し、2 進項目は残しません。影響を受けるプログラムは[使い方](../using/numbers.md#負の符号を持つゼロ)にあります。
 
-マニュアルが述べているのは最後のものと、符号が独立していることだけです。残りはベンダーのフォーラムで見られたもので、[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) にその場所があります。符号付きの `COMP-3` と `COMP-X` について何が表示されるかはまだわかっていません。これらや、`-1.5` のような定数の `DISPLAY` を持つプログラムは拒否されます。それらも実行するには、何を表示するかを指定します：
+マニュアルが述べているのは、最後のもの、符号が独立していること、USAGE `DISPLAY` の数の符号の位置がデータ定義によること（gwe1742953112886_2、11.0 から）、`S9(4)` と `S9(9) COMP-5` の桁数（Object COBOL 4.1 の `prh2cp`、kft1742952402734）です。残りはベンダーのフォーラムで見られたもので、[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) にその場所があります。`COMP-3` の符号が前に付くことは実行結果の印刷に基づくので（[証拠](../../evidence/micro-focus.md#mf-display-signs)）、それを表示するプログラムではこの規則を仮定として挙げます。`-1.5` のような定数の `DISPLAY` を持つプログラムは拒否されます。それらも実行するには、何を表示するかを指定します：
 
 ```toml
 format = 1
@@ -702,6 +737,22 @@ display-comp-5 = "as-described"
 ```
 
 レベル 12 まで（`syntax = "MF:LEVEL-12"`）は、これがなくても通信モジュールがあります。それより後のレベルでこれを必要とするプログラムでは、`communication = "standard"` を追加します。
+
+### Hitachi COBOL2002
+
+**Hitachi COBOL2002 のプログラムはまだ実行できません**。`HITACHI-run.toml` に値のある規則は少なく、`run`、`compile`、`java` は全体を拒否します（[使い方](../using/hitachi.md)）。次は、他の方言と異なることになる規則、または合う値のない規則です。値のない規則に依存するものは、規則の名前、ページ、代わりの書き方を示して拒否することになります。
+
+- `binary-byte-order = "big-endian"`：`BINARY`、`COMP`、`COMP-4` は最上位バイトが先で、IBM、Micro Focus、RM/COBOL、GnuCOBOL 用です。`byte-order` は `COMP-5` のものです。Hitachi COBOL2002 は Linux と Windows で最下位バイトが先で（3021-3-602-50、824 ページ）、これを表す値はありません。規則ファイルの `"big-endian"` は `-BigEndian,Bin` でコンパイルするプログラム用です。
+- `stop-with-text = "shown"`：定数を持つ `STOP` は、それを標準出力に表示し、標準入力の 1 行を待ちます。Hitachi COBOL2002 では定数はメッセージとともに標準エラー出力に出ます（3021-3-602-50、225 ページ）。これを表す値はありません。
+- `sign-of-zero`：負の数の桁が切り捨てられてゼロになるとき、`USAGE DISPLAY` または `COMP-3` の符号付き項目が負号を保つかどうか。数としてはいつもゼロです。
+  - `"kept"`：どの文でも保ちます。Micro Focus 用です（HRLHLHDPF60RS005）。
+  - `"dropped"`：IBM、RM/COBOL、GnuCOBOL 用です。GnuCOBOL では `USAGE DISPLAY` の項目どうしの `MOVE` は `zoned-moves = "by-characters"` により異なります。cobc 3.2 は、先頭の桁が切り捨てられるもっと多くの場合に符号を保ちます（実測）。
+  - `"kept-by-move"`：`MOVE` は符号を保ち、編集項目はゼロを正として受け取り、算術文は [URR071](../unspecified-behaviour.md#登録済みの点) の点です。Hitachi COBOL2002 用です（3021-3-602-50、837、838 ページ）。オプション `-MinusZero` は `"dropped"` にあたります。
+  - 1 回の実行に二つの方言のプログラムがあるときは、文のあるプログラムの規則に従います。
+- `string-operands = "no-parts-of-target"`：`"no-parts"` と同じですが、`UNSTRING S(4:)` のように `UNSTRING` は項目の一部を分解できます。`STRING` の送り先には引き続き部分参照を付けられません（ISO/IEC FCD 1989:2001、542、551 ページ）。
+- `abbreviated-not` には値がありません。`>=` と `<=` の前の `NOT` が、後の作用対象が引き継ぐ演算子に属するかどうかは、資料に二通りの記述があり、`<>` について述べる Hitachi のページはありません。`A NOT >= C AND D` と `A NOT >= (B OR C)` は拒否します。`A NOT >= D` と `NOT A >= C OR D` はどちらでも同じです。
+- `display-numbers` には値がありません。`DISPLAY` が数をどう表示するかは [URR070](../unspecified-behaviour.md#登録済みの点) の点です。
+- `files.write-without-advancing` と `files.lines-of-page`：依存するのは `ADVANCING`、`LINAGE`、`END-OF-PAGE` だけなので、これらのない規則ファイルでも他のプログラムはすべて実行できます。
 
 ### Micro Focus の 2 バイト環境
 
@@ -740,7 +791,7 @@ byte-order = "big-endian"
 - `COMP`、`BINARY`、`COMP-X` はどの規則でも上位バイトが先です（"In COBOL, the highest order byte is always first"、Sun 版 COBOL 3.2 の `changes.1`）。
 - `platform = "unix"` は UNIX のコピーブック拡張子と名前を、大文字小文字を区別して与えます。さらに `LINE SEQUENTIAL` ファイルの行末を x"0A" にし（BKFHFHORGSS005）、`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプションを読みます（GUID-BC811861）。Cobaltite を動かすマシンにかかわらずそうなります。
 - このファイルがあれば、`run.byte-order` は仮定にすぎない規則として報告されなくなります。
-- `DISPLAY` は `COMP-5` を既定の規則のときと同じに表示します。このときバイトは `COMP-X` と同じですが、`COMP-X` の `DISPLAY` は引き続き拒否されます（`run.display-numbers`）。
+- `DISPLAY` は `COMP-5` を既定の規則のときと同じに表示します。このときバイトは `COMP-X` と同じで、符号なしの `COMP-X` の表示も同じです。
 - テスト：`crates/cobaltite-interp/tests/micro_focus_solaris.rs`。コンパイルしたプログラムは `apps/cobaltite-cli/tests/inline` の `mf-solaris` で `cobaltite run` と照合します。
 - `platform` による行末と `COBOPT` のテスト：`crates/cobaltite-interp/tests/micro_focus.rs` と `crates/cobaltite-java/tests/micro_focus.rs` の `line_ends_by_the_platform_bkfhfhorgss005` と `lines_without_platform_refused_bkfhfhorgss005`、`apps/cobaltite-cli/tests/compile/line-ends-{windows,unix,unset}-mf.cbl`、`crates/cobaltite-rules/src/directives.rs` の `cobopt_and_cobopt_of_the_system`、`crates/cobaltite-project/tests/platform_cache.rs`。
 
@@ -775,7 +826,7 @@ byte-order = "big-endian"
 
 **まずお使いのコンパイラのライセンスを確認してください**：これが許されるかどうか、また結果を公開してよいかどうか。私たちがこれらのプログラムを実行するのは GnuCOBOL だけで、その `-std=ibm` と `-std=mf` でも実行します。IBM、Micro Focus、Fujitsu、Hitachi のコンパイラでは[実行しません](../dialects/compatibility/README.md#比較していないコンパイラ)。それらの内蔵の規則は文書だけによるものです。
 
-最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の規則の大部分について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`finding-programs`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、cobc 3.2 で手で測ったサイズエラーの四つ `size-error-decimal`、`size-error-binary`、`size-error-bytes`、`not-on-size-error-alone`、`zoned-moves`（GC-run.toml を参照）、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration`、文を別に測った `json-and-xml` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
+最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の規則の大部分について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`finding-programs`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、cobc 3.2 で手で測ったサイズエラーの四つ `size-error-decimal`、`size-error-binary`、`size-error-bytes`、`not-on-size-error-alone`、`zoned-moves`（GC-run.toml を参照）、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration`、cobc 3.2 で手で測った `binary-byte-order` と `stop-with-text`、`sign-of-zero`、文を別に測った `json-and-xml` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on

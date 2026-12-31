@@ -257,8 +257,9 @@ impl Editing {
             return false;
         }
         let value = (value % range).to_i128().expect("a number which fits its field");
-        // [MF] The sign is moved independently of the digits which are cut (HRLHLHDPF60RS005).
-        let minus = crate::number::zero_keeps_its_sign() && crate::number::is_below_zero(&number);
+        // [MF] The sign is moved independently of the digits which are cut (HRLHLHDPF60RS005). [HI] What is left is "positive or zero"
+        // (ISO/IEC FCD 1989:2001, pp. 330 and 331).
+        let minus = crate::number::zero_is_edited_with_sign() && crate::number::is_below_zero(&number);
         bytes.copy_from_slice(&self.edit_signed(Decimal::new(value, self.scale), minus));
         true
     }
@@ -308,7 +309,7 @@ impl Editing {
     fn number_by_symbols(&self, bytes: &[u8]) -> Result<Decimal, Fault> {
         let (value, negative) = self.signed_by_symbols(bytes)?;
         // [MF] No page tells whether de-editing gives a zero which is shown with a minus sign the sign too.
-        if negative && value.is_zero() && crate::number::zero_keeps_its_sign() {
+        if negative && value.is_zero() {
             crate::number::negative_zero_edited()?;
         }
         Ok(value)
@@ -406,7 +407,7 @@ impl Editing {
     }
 
     pub(crate) fn edit_number(&self, number: Decimal) -> Vec<u8> {
-        self.edit_signed(number, crate::number::zero_keeps_its_sign() && number.is_negative())
+        self.edit_signed(number, crate::number::zero_is_edited_with_sign() && number.is_negative())
     }
 
     /// The same; `minus`: with the sign of a negative number, also if the digits which are left are zero.

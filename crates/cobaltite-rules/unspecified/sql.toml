@@ -1118,6 +1118,57 @@ values = ["comp-5"]
 value = "comp-5"
 why = "the USAGE stands in the text which Pro*COBOL reads, and it takes such an entry without an error (README of 11.1, bug 616243)"
 
+[USQ142]
+name = "unspecified.sql.sqlda-order-of-bytes"
+class = "unknown"
+scope = "SQL"
+what = "in which order the bytes of an integer, of a length item of level 49 and of an indicator which is sent are behind an SQLDA of OPEN, EXECUTE and FETCH, with little-endian rules and the precompiler of HiRDB or none told"
+searched = "OpenESQL, cck1742952470485 of Visual COBOL 12.0 (COMP-5, and flags in SQLTYPE for COMP), and Db2, Table 33 and Indicator Variables in COBOL of the Db2 7 Application Development Guide (COMP-5), which tell it of these precompilers alone; the HiRDB Version 10 UAP Development Guide, 8.2.11 and Appendix B.1, which tells it for data codes of its own, whose SQLDA is not executed yet; without a precompiler no page can apply; the web in English, Japanese and Chinese on 2026-12-30 (docs/evidence/sql.md, points of EXEC SQL, USQ142)"
+values = ["comp-5"]
+
+# The precompiler decides, so no value is measured.
+[USQ142.unguaranteed]
+value = "comp-5"
+why = "COMP-5, the order of the machine, is what OpenESQL and Db2 have there; a COMP item has its bytes swapped then"
+
+[USQ143]
+name = "unspecified.sql.openesql-sqlda-length"
+class = "unknown"
+scope = "MF"
+what = "the length of 448 and 456 of level 49 behind an SQLVAR of OpenESQL with little-endian rules, in a release before Server Express 2.0 or without a release of Micro Focus, or with 8192 in every release"
+searched = "dbdtyp.htm and dbdata.htm of Server Express 2.0 and 2.0.11 SP1; dbdtyp.htm and dbdata.htm of Server Express 2.2 SP1 (454/455 for fixed-length character); dbdtyp.htm of Net Express 4.0, 5.0 and 5.0 WS3 and of Server Express 4.0 SP2 and 5.0; classic/dbdata.htm of Server Express 4.0 SP2 (454/455 for fixed-length character); rhesql18.htm of Server Express 5.1 (the table of MF:NE-5.1); HRDBRHESQL18 of Enterprise Developer 2.1 to 2.3 (448/449 with a length COMP-5; 452/453; 492/493) and of 3.0 to 5.0 (no items); fnw1742952544182 of 11.0 and 12.0 (names and values only, ESQL-CHAR 452 and ESQL-CHAR-FIXED 454); BKDBDBDTYP of 2.1 to 2.2 Update 1 and BKDBDBDTYPU015; fhsqld.htm of Object COBOL 4.1 (with no SQLTYPE table; the levels before it have no page) and dbdtyp.htm of Net Express 3.0 and 3.1 (no SQLTYPE table); xmk1742952487196 of Visual COBOL 12.0 (the length item is COMP or COMP-5); cck1742952470485 (8192 is for a host variable defined as COMP, 4096 for the indicator, nothing on a group with a length); Visual COBOL 11.0 ja BKDBDBDATAS021 and BKDBDBDATAS022; SQL Option Help rhsqda04.htm of Server Express 4.0 SP2 and 5.0 is not the OpenESQL table (SQL Option is a separate product and its XDB database; dbintr.htm names the three preprocessors separately). The point is for the releases before Server Express 2.0 and for 8192 in every release; from 3.0 on the SQLDA pages are silent and the older books count (evidence.md), so the releases from Server Express 2.0 on settle the length as COMP-5; the fixed-length character code of the table differs: 454/455 in Server Express 2.2 and in the table of Server Express 4.0 SP2 (also for Net Express 4.0 and 5.0, Server Express 4.0 SP1 and 5.0, ours there), 452/453 in the other settled releases, and no table before Server Express 2.0; the web in English, Japanese and Chinese on 2026-12-30 (docs/evidence/sql.md, points of EXEC SQL, USQ143)"
+values = ["comp-5"]
+
+# Micro Focus may not be measured.
+[USQ143.unguaranteed]
+value = "comp-5"
+why = "by analogy with an integer: COMP-5 without a flag, and COMP with 8192"
+
+[USQ144]
+name = "unspecified.sql.cobsql-item-with-number-of-bytes"
+class = "unknown"
+scope = "SQL"
+what = "whether COBSQL (PREPROCESS(cobsql)) converts a binary item with a number of bytes, such as COMP (4), COMP-4 (4) or BINARY (4), to COMP-5"
+searched = "Visual COBOL 12.0 fcx1742952535182 (\"all variables in Working-Storage defined as COMP or COMP-4 are converted to COMP-5\") and wsr1742952511382 (\"Oracle converts all COMP, BINARY or COMP-4 data items to COMP-5\", with DECLARE_SECTION=NO), which name no item with a number of bytes; HRLHLHPDF40Q, which has the number, says nothing of COBSQL; docs/evidence/sql.md, points of EXEC SQL, USQ144"
+values = ["big-endian"]
+
+# Oracle's precompiler decides, so no value is measured.
+[USQ144.unguaranteed]
+value = "big-endian"
+why = "the item stays as it is described, with the highest byte first: DISPLAY shows a digit less than for COMP-5, and a number which does not fit the picture is cut; the values of host variables are the same"
+
+[USQ145]
+name = "unspecified.sql.sqladr-length-with-number-of-bytes"
+class = "unknown"
+scope = "SQL"
+what = "whether the precompiler makes the length at the start of a buffer of CALL \"SQLADR\" COMP-5 where it is a binary item with a number of bytes, such as COMP (2), COMP-4 (2) or BINARY (2)"
+searched = "Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C (\"Oracle libraries expect binary numbers to be stored in Little Endian format\"), and Getting Started for Windows 10.2, A96113-04, 2-2 (COMP5=YES converts \"all COMP data items\"), which name no item with a number of bytes; docs/evidence/sql.md, points of EXEC SQL, USQ145"
+values = ["machine-order"]
+
+[USQ145.unguaranteed]
+value = "machine-order"
+why = "SQLLIB gets the bytes as they are and reads them in the order of the machine: a length of 1 is 256 for it"
+
 # Two codes of OpenESQL itself, for which no source may be measured.
 [USQ130]
 name = "unspecified.sql.openesql-no-current-connection"

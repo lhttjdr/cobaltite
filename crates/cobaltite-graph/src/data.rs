@@ -10,11 +10,12 @@ use cobaltite_core::trees::Tree;
 use cobaltite_semantics::assigned::FileName;
 use cobaltite_semantics::dataflow::files_by_step;
 use cobaltite_semantics::flow::{StepId, StepKind};
-use cobaltite_semantics::{counted_from_outside, first_there, leaves_its_table, share_storage, Access, Definition, Model, Outcome, Program, Section, Target, Use};
+use cobaltite_semantics::{counted_from_outside, first_there, leaves_its_table, share_storage, Access, Definition, Model, Moved, Outcome, Program, Section, Target, Use};
 use serde_json::json;
 
 use super::{Graph, Places};
 use crate::control::{Cfg, Node};
+use crate::moved::{Order, When};
 use crate::pieces::{counted_from, initialized_runs, is_one_place, meet, named, Bytes, Cuts};
 
 /// `with_reaches` false leaves out the reaching definitions (`Definitions`, `DEFINES_INTO`, `REACHES`),
@@ -47,11 +48,12 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
     // The programs for which what is there in a later call is not told.
     let mut left: BTreeSet<usize> = BTreeSet::new();
     let never = if with_reaches { never_executed(model, cfgs) } else { HashSet::new() };
-    let mut between = if with_reaches { crate::shared::reaches(model, cfgs, &by_program, data_ids, shared, (&again, calls), &mut left) } else { Vec::new() };
+    let moved = if with_reaches { cobaltite_semantics::moved(model) } else { model.programs.iter().map(|_| HashMap::new()).collect() };
+    let mut between = if with_reaches { crate::shared::reaches(model, cfgs, &by_program, data_ids, (shared, addresses, &moved), (&again, calls), &mut left) } else { Vec::new() };
     for (q, list) in by_program.iter().enumerate() {
         uses(g, places, model, &cfgs[q], list, data_ids);
         if with_reaches {
-            let pairs = |is_called: bool| reaches(model, q, &cfgs[q], list, (shared, addresses), &again, is_called);
+            let pairs = |is_called: bool| reaches(model, q, &cfgs[q], list, (shared, addresses, &moved, &calls[q]), &again, is_called);
             let found = pairs(again.is_called(q));
             if again.may_be_called(q) && pairs(true) != found || crate::again::may_come_round(model, q, calls, &again) && has_kept(model, q, &again) {
                 left.insert(q);
@@ -711,10 +713,12 @@ pub(crate) struct Def {
     /// Written by the name of an item of the linkage section, for which the storage from `item` on is after SET ADDRESS OF:
     /// its program, the item, and whether it is not known where in the record it begins.
     pub by: Option<(usize, usize, bool)>,
+    /// When in its statement, for an item which a count moves ([`crate::moved`]).
+    pub when: When,
 }
 
-/// A read: the node, the program of the item, the item, and the bytes, if they are known.
-pub(crate) type Read = (usize, usize, usize, Option<Bytes>);
+/// A read: the node, the program of the item, the item, the bytes, if they are known, and when in its statement.
+pub(crate) type Read = (usize, usize, usize, Option<Bytes>, When);
 
 /// The reads of a program, by the item and the statement, with the writes which reach them.
 pub(crate) type Into<'a> = BTreeMap<(&'a String, &'a String), BTreeSet<&'a String>>;
@@ -724,7 +728,7 @@ pub(crate) fn node_index(cfg: &Cfg) -> HashMap<Node, usize> {
 }
 
 /// The writes of the statements of a program, and its reads. Both in order, each once.
-pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], spans_of: &mut HashMap<usize, Vec<(usize, usize)>>) -> (Vec<Def>, Vec<Read>) {
+pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], spans_of: &mut HashMap<usize, Vec<(usize, usize)>>, is_ordered: bool) -> (Vec<Def>, Vec<Read>) {
     let flow = &model.programs[q].flow;
     let stores = |u: &Use| match u.step.map(|s| &flow.steps[s].kind) {
         // What a statement sets after the procedures it performs, and the item which a PERFORM varies the most often, before its
@@ -753,6 +757,16 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
     let beside = std::cell::OnceCell::new();
     let mut defs: Vec<Def> = Vec::new();
     let mut reads: Vec<Read> = Vec::new();
+    let mut order = Order::new(is_ordered);
+    // The names which each step writes.
+    let mut written: HashMap<StepId, Vec<Rc<Tree>>> = HashMap::new();
+    if is_ordered {
+        for (_, u) in list.iter().filter(|(_, u)| !u.implicit && !matches!(u.access, Access::Read | Access::Length)) {
+            if let Some(step) = u.step {
+                written.entry(step).or_default().push(u.node.clone());
+            }
+        }
+    }
     // The records which WRITE and REWRITE FROM fill: the keys in them are read after that, so no earlier write reaches these.
     let mut filled: HashMap<Option<usize>, Vec<(usize, usize)>> = HashMap::new();
     for (owner, u) in list.iter().filter(|(_, u)| !u.implicit && u.access == Access::Write) {
@@ -776,6 +790,7 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
             Some(Some(crate::mq::Direction::InputOutput)) => (Access::Update, false),
             None => (u.access, u.access == Access::Any && (u.argument.is_some() || u.in_out)),
         };
+        let (read_when, write_when) = u.step.map_or((When::Free, When::Free), |step| order.of(&flow.steps[step], u, &|| written.get(&step).cloned().unwrap_or_default()));
         let p = &model.programs[*owner];
         let all = crate::shared::range(p, u.item).filter(|(from, to)| from < to);
         // What is called gets the address, and can go to the other elements.
@@ -787,7 +802,7 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
             let kills = is_stored && is_whole || is_set;
             let sets = at.is_some() && (is_stored && (is_whole || is_part) || is_set && is_whole);
             let first = spans_of.entry(*owner).or_insert_with(|| spans(p))[u.item].0;
-            let def = Def { owner: *owner, root: storage_root(p, u.item), first, node: n, item: u.item, kills, at, sets, by: None };
+            let def = Def { owner: *owner, root: storage_root(p, u.item), first, node: n, item: u.item, kills, at, sets, by: None, when: write_when };
             let runs = at.filter(|_| sets).and_then(|at| initialized_runs(p, &model.programs[q], u, at));
             let is_group = |t: &Rc<Tree>| t.has_child("initializeStatement") && p.items[u.item].is_group();
             // Not a part by reference modification.
@@ -823,7 +838,7 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
                 _ => vec![all],
             };
             for at in places {
-                reads.extend(std::iter::once(n).chain(again).map(|n| (n, *owner, u.item, at)));
+                reads.extend(std::iter::once(n).chain(again).map(|n| (n, *owner, u.item, at, read_when)));
             }
         }
         // A known field of a structure of the MQI passed whole, which the call reads: what
@@ -831,7 +846,7 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
         // are those of the argument, above.
         for f in mq_fields(model, *owner, u) {
             if f.direction != crate::mq::Direction::Output {
-                reads.push((n, *owner, f.item, crate::shared::range(p, f.item).filter(|(from, to)| from < to)));
+                reads.push((n, *owner, f.item, crate::shared::range(p, f.item).filter(|(from, to)| from < to), When::Free));
             }
         }
     }
@@ -842,6 +857,9 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
     (defs, reads)
 }
 
+/// What the flow of data in one program asks of the others: the storage which they can name, the addresses, the items which a count moves, and the CALLs.
+type Around<'a> = (&'a crate::shared::Shared, &'a crate::address::Addresses, &'a [HashMap<usize, Moved>], &'a [cobaltite_semantics::calls::Local]);
+
 /// Reaching definitions: a write reaches a read of storage it shares if some path between them
 /// leaves some of the bytes which both have as that write made them.
 ///
@@ -851,13 +869,16 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
 /// program with large records has many. A read looks only at the bits of its own storage.
 /// Gives the node of the write, that of the read, and the program and the number of the item read. `is_called`: the program is
 /// called again, so what it leaves is there at its entries.
-fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, addresses): (&crate::shared::Shared, &crate::address::Addresses), again: &crate::again::Again, is_called: bool) -> BTreeSet<(usize, usize, usize, usize)> {
+fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, addresses, moved, calls): Around, again: &crate::again::Again, is_called: bool) -> BTreeSet<(usize, usize, usize, usize)> {
     let index = node_index(cfg);
     let mut spans_of: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
-    let (mut defs, mut reads) = events(model, q, cfg, list, &mut spans_of);
+    let is_ordered = moved.iter().any(|m| !m.is_empty());
+    let (mut defs, mut reads) = events(model, q, cfg, list, &mut spans_of, is_ordered);
+    // The changes of a count are asked for before its storage is left out here.
+    let of_all = if is_ordered { defs.clone() } else { Vec::new() };
     // What other programs can name is done for all programs together.
     defs.retain(|d| !shared.has(d.owner, d.root));
-    reads.retain(|&(_, owner, item, _)| !shared.has(owner, storage_root(&model.programs[owner], item)));
+    reads.retain(|&(_, owner, item, _, _)| !shared.has(owner, storage_root(&model.programs[owner], item)));
     // What is written by the name of an item of the linkage section is also in the items whose address it has: it goes on
     // there when that name gets another address.
     let standing = addresses.places(q, cfg, &|record, entry| is_called && again.keeps_link(model, q, record, entry));
@@ -867,7 +888,7 @@ fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, 
         .flat_map(|d| {
             stands_for(d.node, (d.owner, d.root)).map(|x| {
                 let root = storage_root(&model.programs[x.owner], x.item);
-                Def { owner: x.owner, root, first: usize::MAX, node: d.node, item: x.item, kills: false, at: bytes_there(&model.programs[x.owner], x.item, x.moved, d.at), sets: false, by: Some((d.owner, d.item, x.moved)) }
+                Def { owner: x.owner, root, first: usize::MAX, node: d.node, item: x.item, kills: false, at: bytes_there(&model.programs[x.owner], x.item, x.moved, d.at), sets: false, by: Some((d.owner, d.item, x.moved)), when: d.when }
             })
         })
         .collect();
@@ -876,29 +897,9 @@ fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, 
     if defs.is_empty() || reads.is_empty() {
         return BTreeSet::new();
     }
-    let pieces = Bits::new(&defs);
-    let storage = &pieces.storage;
     // The last nodes are from the end of one call to the start of the next, one for each entry.
     let next_calls: Vec<(usize, StepId)> = model.programs[q].flow.entries.iter().enumerate().map(|(i, &e)| (cfg.nodes.len() + i, e)).collect();
     let n = cfg.nodes.len() + next_calls.len();
-    let mut gen: Vec<Vec<usize>> = vec![Vec::new(); n];
-    let mut kill: Vec<Vec<(usize, usize)>> = vec![Vec::new(); n];
-    for (bit, &(d, _)) in pieces.list.iter().enumerate() {
-        gen[defs[d].node].push(bit);
-    }
-    // Those of the same node are in `gen` as well, which wins.
-    for def in &defs {
-        pieces.ended(&defs, def, &spans_of, &mut kill[def.node]);
-    }
-    for (node, x) in cfg.nodes.iter().enumerate() {
-        let Node::Statement(step) = *x else { continue };
-        for range in addresses.renewed(q, step).filter_map(|record| storage.get(&record)) {
-            runs_of((range.from..range.to).filter(|&bit| defs[pieces.list[bit].0].by.is_none()), &mut kill[node]);
-        }
-    }
-    for &(next_call, entry) in &next_calls {
-        kill[next_call].extend(storage.iter().filter(|((owner, root), _)| !again.is_kept(model, *owner, *root, entry)).map(|(_, range)| (range.from, range.to)));
-    }
     let mut preds: Vec<Vec<usize>> = vec![Vec::new(); n];
     let mut succs: Vec<Vec<usize>> = vec![Vec::new(); n];
     for (a, b) in &cfg.edges {
@@ -920,6 +921,7 @@ fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, 
             }
         }
     }
+    let statement = |node: usize| cfg.of_node(cfg.nodes[node]);
     // Reverse postorder, from the nodes nothing leads to, then from any not reached.
     let mut order: Vec<usize> = Vec::with_capacity(n);
     let mut seen = vec![false; n];
@@ -947,11 +949,72 @@ fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, 
     for (i, &x) in order.iter().enumerate() {
         rank[x] = i;
     }
+    let mut pairs: BTreeSet<(usize, usize, usize, usize)> = BTreeSet::new();
+    let moving: BTreeSet<(usize, usize)> = {
+        let of_reads = reads.iter().map(|&(_, owner, item, ..)| (owner, item));
+        let of_defs = defs.iter().flat_map(|d| [Some((d.owner, d.item)), d.by.map(|b| (b.0, b.1))]).flatten();
+        // Of an item by whose name another storage is used, that too.
+        let own = |(owner, item): (usize, usize)| (owner, storage_root(&model.programs[owner], item));
+        let by_name = defs.iter().filter(|d| d.by.is_some_and(|b| moved[b.0].contains_key(&b.1))).map(|d| (d.owner, d.root));
+        let by_read = reads.iter().filter(|r| moved[r.1].contains_key(&r.2)).flat_map(|r| stands_for(r.0, own((r.1, r.2))).map(|x| own((x.owner, x.item))).collect::<Vec<_>>());
+        of_reads.chain(of_defs).filter(|(owner, item)| moved[*owner].contains_key(item)).map(own).chain(by_name).chain(by_read).collect()
+    };
+    if !moving.is_empty() {
+        let first_nodes: HashSet<usize> = cfg.entries.values().flatten().filter_map(|x| index.get(x).copied()).collect();
+        let ways = crate::moved::Ways { preds: &preds, succs: &succs, order: &order, entries: &first_nodes };
+        let changes = changes_of_counts(model, q, cfg, (shared, addresses, moved, calls), again, (&of_all, &defs), &stands_for, if is_called { &next_calls } else { &[] });
+        for &(owner, root) in &moving {
+            let p = &model.programs[owner];
+            let own: Vec<Def> = defs.iter().filter(|d| (d.owner, d.root) == (owner, root)).copied().collect();
+            let mut readers = Vec::new();
+            for read in reads.iter().filter(|r| statement(r.0).is_some()) {
+                let (node, of, item, at, _) = *read;
+                let record = (of, storage_root(&model.programs[of], item));
+                if record == (owner, root) {
+                    readers.push(crate::moved::reader(model, moved, *read, at, None));
+                }
+                for x in stands_for(node, record).filter(|x| (x.owner, storage_root(&model.programs[x.owner], x.item)) == (owner, root)) {
+                    readers.push(crate::moved::reader(model, moved, *read, bytes_there(p, x.item, x.moved, at), Some((x.owner, x.item))));
+                }
+            }
+            let mut renewed: Vec<(usize, crate::moved::Renewed)> = next_calls.iter().filter(|(_, entry)| !again.is_kept(model, owner, root, *entry)).map(|x| (x.0, crate::moved::Renewed::All)).collect();
+            renewed.extend(cfg.nodes.iter().enumerate().filter(|(_, x)| matches!(x, Node::Statement(step) if addresses.renewed(q, *step).any(|r| r == (owner, root)))).map(|(node, _)| (node, crate::moved::Renewed::OwnNames)));
+            let of_storage: BTreeSet<crate::moved::Count> = moved[owner].iter().filter(|(&i, _)| storage_root(p, i) == root).flat_map(|(_, m)| m.counts.iter().copied())
+                .chain(own.iter().filter_map(|d| d.by).filter_map(|b| moved[b.0].get(&b.1)).flat_map(|m| m.counts.iter().copied()))
+                .chain(readers.iter().flat_map(|r| r.spot.counts.iter().copied())).collect();
+            let changes = of_storage.into_iter().filter_map(|c| Some((c, changes.get(&c)?.iter().copied().collect()))).collect();
+            let spans = spans_of.entry(owner).or_insert_with(|| spans(p));
+            let storage = crate::moved::Storage { model, moved, spans, defs: own, reads: readers, changes, renewed };
+            pairs.extend(crate::moved::reaches(&storage, &ways, MOST_WORDS));
+        }
+        defs.retain(|d| !moving.contains(&(d.owner, d.root)));
+        if defs.is_empty() {
+            return pairs;
+        }
+    }
+    let pieces = Bits::new(&defs);
+    let storage = &pieces.storage;
+    let mut gen: Vec<Vec<usize>> = vec![Vec::new(); n];
+    let mut kill: Vec<Vec<(usize, usize)>> = vec![Vec::new(); n];
+    for (bit, &(d, _)) in pieces.list.iter().enumerate() {
+        gen[defs[d].node].push(bit);
+    }
+    // Those of the same node are in `gen` as well, which wins.
+    for def in &defs {
+        pieces.ended(&defs, def, &spans_of, &mut kill[def.node]);
+    }
+    for (node, x) in cfg.nodes.iter().enumerate() {
+        let Node::Statement(step) = *x else { continue };
+        for range in addresses.renewed(q, step).filter_map(|record| storage.get(&record)) {
+            runs_of((range.from..range.to).filter(|&bit| defs[pieces.list[bit].0].by.is_none()), &mut kill[node]);
+        }
+    }
+    for &(next_call, entry) in &next_calls {
+        kill[next_call].extend(storage.iter().filter(|((owner, root), _)| !again.is_kept(model, *owner, *root, entry)).map(|(_, range)| (range.from, range.to)));
+    }
     let words = pieces.list.len().div_ceil(64);
     let most = (MOST_WORDS / n.max(1)).max(1);
-    let statement = |node: usize| cfg.of_node(cfg.nodes[node]);
     let mut share: HashMap<(usize, usize, usize), bool> = HashMap::new();
-    let mut pairs: BTreeSet<(usize, usize, usize, usize)> = BTreeSet::new();
     for chunk in (0..words).step_by(most) {
         let words = most.min(words - chunk);
         // The bits of this round, counted from its first one.
@@ -999,7 +1062,7 @@ fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, 
                 }
             }
         }
-        for &(node, owner, item, read) in &reads {
+        for &(node, owner, item, read, _) in &reads {
             if statement(node).is_none() {
                 continue;
             }
@@ -1036,6 +1099,55 @@ fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, 
         }
     }
     pairs
+}
+
+/// Where each count of a table changes in a program (design/dataflow.md, "The nodes which change a count"). `defs`: the writes by the names in the
+/// program, those of shared storage too, and those with what an item of the linkage section stands for; `next_calls`: the nodes from the end of a call to
+/// the next one.
+#[allow(clippy::too_many_arguments)]
+fn changes_of_counts<P: Iterator<Item = crate::address::Place>>(model: &Model, q: usize, cfg: &Cfg, (shared, addresses, moved, calls): Around, again: &crate::again::Again, (own, all): (&[Def], &[Def]), stands_for: &dyn Fn(usize, (usize, usize)) -> P, next_calls: &[(usize, StepId)]) -> crate::moved::Changes {
+    let counts: BTreeSet<crate::moved::Count> = moved.iter().flat_map(HashMap::values).flat_map(|m| m.counts.iter().copied()).collect();
+    let mut out: crate::moved::Changes = HashMap::new();
+    for (owner, item) in counts {
+        let p = &model.programs[owner];
+        let root = storage_root(p, item);
+        let bytes = crate::shared::range(p, item);
+        let mut nodes: BTreeSet<(usize, When)> = BTreeSet::new();
+        for d in own.iter().chain(all.iter().filter(|d| d.by.is_some())) {
+            let is_same = d.owner == owner && share_storage(p, d.item, item) && !matches!((d.at, bytes), (Some(a), Some(b)) if !meet(a, b));
+            // The count is in a record of the linkage section which stands for what is written.
+            let stands = || d.node < cfg.nodes.len() && stands_for(d.node, (owner, root)).any(|x| (x.owner, storage_root(&model.programs[x.owner], x.item)) == (d.owner, d.root));
+            if is_same || stands() {
+                nodes.insert((d.node, d.when));
+            }
+        }
+        for (node, x) in cfg.nodes.iter().enumerate() {
+            let Node::Statement(step) = *x else { continue };
+            let is_given = addresses.given_at(q, step).any(|record| record == (owner, root));
+            // What is called can change it by its own name.
+            let is_called = shared.has(owner, root) && (calls.iter().any(|c| c.step == step) || again.leaving(q).contains(&step));
+            if is_given || is_called {
+                nodes.insert((node, When::Free));
+            }
+        }
+        for &(node, entry) in next_calls {
+            if !stays_until_next_call(model, shared, again, (owner, item), entry) {
+                nodes.insert((node, When::Free));
+            }
+        }
+        if !nodes.is_empty() {
+            out.insert((owner, item), nodes);
+        }
+    }
+    out
+}
+
+/// Whether a count has the same value at the start of the next call of its program: it is in WORKING-STORAGE or in a file of the program, no other one
+/// can name it, and it is not new in each call, as in an INITIAL program.
+pub(crate) fn stays_until_next_call(model: &Model, shared: &crate::shared::Shared, again: &crate::again::Again, (owner, item): (usize, usize), entry: StepId) -> bool {
+    let p = &model.programs[owner];
+    let root = storage_root(p, item);
+    matches!(p.items[root].section, Section::WorkingStorage | Section::File) && !shared.has(owner, root) && again.is_kept(model, owner, root, entry)
 }
 
 /// The most words of bits which the data flow holds at a time, over all nodes: 256 MB.

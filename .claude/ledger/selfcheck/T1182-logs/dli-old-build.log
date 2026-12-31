@@ -1,0 +1,297 @@
+DIFF dli-120 
+   got  GHU  [  ] 001AAA      |
+        REPL [  ]
+        REPL [DJ]
+        PCB2 GU   [  ] 001XXX      |
+        DLET [DJ]
+        PCB2 GU   [  ] 001XXX      | 
+   err  
+DIFF dli-121 
+   got  GHU  [  ] 001AAA      |
+        REPL [  ]
+        DLET [DJ]
+        DLET [DJ]
+        GHU  [  ] 002BBB      |
+        DLET [  ]
+        DLET [DJ] 
+   err  
+DIFF dli-122 
+   got  GHU  [  ] 001AAA      |
+        REPL [DA]
+        REPL [DJ]
+        PCB2 GU   [  ] 001AAA      | 
+   err  
+DIFF dli-123 
+   got  GHU  [  ] NOTE-1
+        REPL [V1]
+        REPL [DJ]
+        GU   [  ] NOTE-1| 
+   err  
+ok   dli-124
+DIFF dli-125 
+   got  GHU  [  ] 001AAA0001AA|
+        REPL [  ]
+        PCB2 GU   [  ] 001AAA0001YY|
+        REPL [DJ]
+        PCB2 GU   [  ] 001AAA0001YY| 
+   err  
+ok   dli-126
+DIFF dli-127 
+   got  GHU  [  ] 001AAA      |
+        GN   [AC]
+        REPL [  ]
+        GHU  [  ] 001XXX      |
+        ISRT [AJ]
+        REPL [  ] 
+   err  
+DIFF dli-127-am 
+   got  GHU  [  ] 001AAA      |
+        GN   [AM]
+        REPL [  ] 
+   err  
+DIFF dli-128 
+   got  GHU  [  ] 001AAA      |
+        PCB2 GN   [  ] 001AAA      |
+        REPL [  ]
+        REPL [DJ] 
+   err  
+ok   dli-129
+ok   dli-130
+ok   dli-131
+ok   dli-132-repl
+ok   dli-132-dlet
+DIFF dli-133-behind 
+   got  GHU  [  ] 001AAA      |
+        REPL [  ] 
+   err  m.cbl:9:19: R is used, but READ left it undefined, as the record of F1 was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+ok   dli-133-in
+ok   dli-140-first
+ok   dli-140-last
+ok   dli-141-first
+ok   dli-141-last
+ok   dli-142-last
+ok   dli-142-default
+DIFF dli-143 
+   got  ISRT [  ]
+        ISRT [  ]
+        ALL 10aaa 20new 20bbb 20ccc 20ddd 30eee notex note1 note2 note3. 
+   err  
+DIFF dli-144 
+   got  GU   [  ] 20bbb       |
+        GN   [  ] 20ccc       |
+        ISRT [  ]
+        GU   [  ] note1       |
+        GN   [  ] note2       |
+        ISRT [  ]
+        ALL 10aaa 20bbb 20ccc 20new 20ddd 30eee note1 note2 notex note3. 
+   err  
+DIFF dli-145 
+   got  GU   [  ] 20bbb       |
+        GN   [  ] 20ccc       |
+        ISRT [  ]
+        GU   [  ] note1       |
+        GN   [  ] note2       |
+        ISRT [  ]
+        ALL 10aaa 20bbb 20ccc 20new 20ddd 30eee note1 note2 notex note3. 
+   err  
+DIFF dli-146-key 
+   got  GU   [  ] 20bbb       |
+        GN   [  ] 20ccc       |
+        ISRT [  ] 
+   err  
+DIFF dli-146-no-key 
+   got  ISRT [  ] 
+   err  
+ok   dli-147
+ok   dli-148
+DIFF dli-149-first 
+   got  GU   [  ] 20bbb       |
+        GN   [  ] 20ccc       |
+        ISRT [  ]
+        ALL 10aaa 20bbb 20ccc 20new sub-n 20ddd 30eee note1 note2 note3. 
+   err  
+DIFF dli-149-last 
+   got  ISRT [  ]
+        ALL 10aaa 20new sub-n 20bbb 20ccc 20ddd 30eee note1 note2 note3. 
+   err  
+ok   dli-150-last
+ok   dli-150-first
+ok   dli-151-hidam-first
+ok   dli-151-hidam-last
+ok   dli-151-phidam-first
+ok   dli-151-phidam-last
+ok   dli-151-hisam-first
+ok   dli-151-hisam-last
+DIFF dli-152-first 
+   got  ISRT [  ]
+        ROOTS 001AAA 001BBB 001new. 
+   err  
+DIFF dli-152-here 
+   got  ISRT [  ]
+        ROOTS 001AAA 001BBB 001new. 
+   err  
+DIFF dli-152-code 
+   got  GU   [  ] 001AAA      |
+        GN   [  ] 001BBB      |
+        ISRT [  ]
+        ROOTS 001AAA 001BBB 001new. 
+   err  
+ok   dli-153-last
+ok   dli-153-code
+ok   dli-154
+DIFF dli-155-first 
+   got    |20bbb |
+          |20ccc |
+          |
+        ALL 10aaa 20bbb 20ccc 20new 20ddd 30eee note1 note2 note3. 
+   err  
+DIFF dli-155-last 
+   got    |20bbb |
+          |20ccc |
+          |
+        ALL 10aaa 20bbb 20ccc 20new 20ddd 30eee note1 note2 note3. 
+   err  
+DIFF dli-155-rule 
+   got    |20bbb |
+          |20ccc |
+          |
+        ALL 10aaa 20new 20bbb 20ccc 20ddd 30eee note1 note2 note3. 
+   err  
+ok   dli-156-first
+ok   dli-156-last
+DIFF dli-200-first 
+   got  ISRT [  ]
+        ISRT [  ]
+        ALL 10aaa 20new 20bbb 20ccc 20ddd 30eee notex note1 note2 note3. 
+   err  
+ok   dli-200-last
+ok   dli-200-alone
+ok   dli-200-unique
+DIFF dli-201-first 
+   got  ISRT [  ]
+        ROOTS 001AAA 001BBB 001new. 
+   err  
+DIFF dli-201-code 
+   got  ISRT [  ]
+        ROOTS 001AAA 001BBB 001new. 
+   err  
+ok   dli-201-last
+DIFF dli-202-here 
+   got  ISRT [  ]
+        ROOTS 001AAA 001BBB 001new. 
+   err  
+ok   dli-202-first
+DIFF dli-160 
+   got  GU   [  ] 002BBB      |
+        ISRT [  ]
+        GNP  [GK] NOTE2       | 
+   err  
+ok   dli-161-one
+ok   dli-161-two
+DIFF dli-162-twin 
+   got  GU   [  ] 0001AA      |
+        ISRT [  ]
+        GNP  [GE] 
+   err  
+DIFF dli-162-child 
+   got  GU   [  ] 0001AA      |
+        ISRT [  ]
+        GNP  [GE] 
+   err  
+DIFF dli-162-root 
+   got  GU   [  ] 001AAA      |
+        ISRT [  ]
+        GNP  [GE] 
+   err  
+ok   dli-163-ii
+ok   dli-163-ge
+ok   dli-164
+DIFF dli-165 
+   got  GU   [  ] 002BBB      |
+        ISRT [  ]
+        GNP  [  ] NOTE2       |
+        LEVEL 02 NOTE     001| 
+   err  
+DIFF dli-166-before 
+   got  GU   [  ] i1          |
+        ISRT [  ] 
+   err  thread '<unnamed>' (1614650) panicked at crates/cobaltite-description/src/dli/exec.rs:336:46:
+range end index 2 out of range for slice of length 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+DIFF dli-166-behind 
+   got  GU   [  ] i1          |
+        ISRT [  ] 
+   err  thread '<unnamed>' (1614684) panicked at crates/cobaltite-description/src/dli/exec.rs:336:46:
+range end index 2 out of range for slice of length 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+ok   dli-167
+DIFF dli-168 
+   got    |002BBB|
+          |
+        GK|NOTE2 | 
+   err  
+ok   dli-169
+DIFF dli-170 
+   got  GU   [  ] 002BBB      |
+        ISRT [AJ]
+        GN   [  ] NOTE2       | 
+   err  
+DIFF dli-171 
+   got  ISRT [AJ] 
+   err  
+dli-172-120 JAVA m.cbl:7:35: not supported in Java: passing on PCB1, a formal parameter which can be omitted here, as the program which is called then finds it omitted (HRLHLHPDF60L, general rule 1c), which Java does 
+DIFF dli-172-120 
+   got  GHU  [  ] 001AAA      |
+        REPL [  ]
+        REPL [DJ]
+        PCB2 GU   [  ] 001XXX      |
+        DLET [DJ]
+        PCB2 GU   [  ] 001XXX      | 
+   err  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+dli-172-170 JAVA m.cbl:7:34: not supported in Java: passing on PCB1, a formal parameter which can be omitted here, as the program which is called then finds it omitted (HRLHLHPDF60L, general rule 1c), which Java does 
+DIFF dli-172-170 
+   got  GU   [  ] 002BBB      |
+        ISRT [AJ]
+        GN   [  ] NOTE2       | 
+   err  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+DIFF dli-173-gu 
+   got  GU   [GE]
+        GNP  [GP] 
+   err  
+DIFF dli-173-gn 
+   got  GU   [  ] 001AAA      |
+        GN   [GE]
+        GNP  [GP] 
+   err  
+DIFF dli-174-gu 
+   got  GU   [GE]
+        GNP  [GP]
+        GNP  [GP] 
+   err  
+DIFF dli-174-gnp 
+   got  GU   [  ] 001AAA      |
+        GNP  [GE]
+        GNP  [GK] NOTE1       |
+        GNP  [GE] 
+   err  
+ok   dli-175-not-there
+ok   dli-175-without
+DIFF dli-176 
+   got  GE|      | 
+   err  m.cbl:8:19: the program ends with the abend U1041: the status GP after EXEC DLI GNP USING PCB(1) SEGMENT(NOTE) INTO(A)
+DIFF dli-177 
+   got  GU   [  ] 002BBB      |
+        ISRT [  ]
+        GNP  [GE]
+        LEVEL 02 ORDER    0010009|
+        GNP  [  ] NOTE2       |
+        LEVEL 02 NOTE     001| 
+   err  
+ok   dli-178
+DIFF dli-179 
+   got  GU   [  ] i1          |
+        ISRT [  ] 
+   err  thread '<unnamed>' (1615203) panicked at crates/cobaltite-description/src/dli/exec.rs:336:46:
+range end index 2 out of range for slice of length 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+44 45

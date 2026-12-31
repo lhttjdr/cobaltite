@@ -1,0 +1,47 @@
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/reads.rs (/home/ubuntu/t/debug/build/cobaltite-cli/254e8a9b05dc2b04/out/reads-254e8a9b05dc2b04)
+
+running 9 tests
+test a_part_of_a_statement_without_an_answer_needs_a_line ... ok
+test selection::selection_of_cases ... ok
+test a_use_with_another_access_is_found ... ok
+test a_file_which_cannot_be_written_is_told ... ok
+test a_use_taken_out_is_found ... ok
+test what_a_statement_does_not_use_is_not_asked_for ... ok
+test a_register_is_asked_for_where_the_source_names_it ... ok
+test the_known_lines_cover_only_their_programs ... ok
+test the_graph_has_what_the_lowered_programs_use ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.61s
+
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 2 tests
+test three_ways_worker ... ignored, a process of three_ways
+    Finished `dev` profile [optimized] target(s) in 0.10s
+three_ways: 297 of 50554 programs of the tests, in 17 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 297 programs: 59 refused by run too, 224 compiled, 126 in Java, 3 differ, in 18 s
+three_ways: 14 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 36 tests followed only in part, as they have too many steps
+three_ways: 1143 tests in which no program is found
+three_ways: 297 of 60449 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 26 filtered out; finished in 18.22s
+
+commit   ok        0 s
+text     ok        0 s
+check    ok        2 s
+clippy   ok       22 s
+rules    ok        8 s
+tests    ok       10 s
+
+precheck of 6372ff2ce against 9a24b7f48: ok (42 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test reads: 9 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-interp --test count_items: 9 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 47 Cache hits 0 Cache misses 0 Non-cacheable calls 47 

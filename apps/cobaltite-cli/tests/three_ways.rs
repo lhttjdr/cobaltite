@@ -996,7 +996,11 @@ fn ids_of_the_graphs_of_the_case_tables() {
         let mut files = case.source.split("*>file ");
         fs::write(project.join("src/m.cbl"), files.next().unwrap()).unwrap();
         for (name, text) in files.map(|f| f.split_once('\n').unwrap()) {
-            fs::write(project.join("src").join(name.trim()), text).unwrap();
+            let path = project.join("src").join(name.trim());
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent).unwrap();
+            }
+            fs::write(path, text).unwrap();
         }
         let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--compress", "none", "--project"]).arg(&project).arg("-o").arg(&out).output().unwrap();
         let graph = fs::read_to_string(out.join("graph.ndjson"));

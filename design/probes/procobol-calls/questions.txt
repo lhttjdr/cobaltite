@@ -1,0 +1,59 @@
+BANNER_FULL
+--------------------------------------------------------------------------------
+Oracle AI Database 26ai Free Release 23.26.4.0.0 - Develop, Learn, and Run for F
+ree
+Version 23.26.4.0.0
+
+
+1 row selected.
+
+
+Package created.
+
+
+Package body created.
+
+071 weak, expression: compiles
+071 strong IN, expression: compiles
+071 strong IN, variables: compiles
+071 strong OUT, expression: ORA-06550: line 1, column 60:
+PLS-00363: expression
+'TO_NUMBER(0)' cannot be used as an assignment target
+071 strong OUT, variables: compiles
+072 DECODE, block: ORA-06550: line 1, column 51:
+PLS-00204: function or
+pseudo-column 'DECODE' may be used inside a SQL statement only
+072 VSIZE, block: ORA-06550: line 1, column 51:
+PLS-00204: function or
+pseudo-column 'VSIZE' may be used inside a SQL statement only
+
+PL/SQL procedure successfully completed.
+
+
+PL/SQL procedure successfully completed.
+
+072 CALL with DECODE, then with VSIZE
+TWO ran with 2zz
+
+Call completed.
+
+TWO ran with 2zz
+
+Call completed.
+
+071 CALL with a bind variable REFCURSOR of a strong type
+
+PL/SQL procedure successfully completed.
+
+
+Call completed.
+
+
+       :B1
+----------
+	 7
+
+1 row selected.
+
+
+Package dropped.

@@ -987,3 +987,48 @@ Median of |factor - 1|: 0.19. Passed at the first review: design 0 of 3, code 0 
 - Memory: the debug lane had 313 JVMs at once and 1 GB left; it gets 16 GB of swap by itself now.
 
 - 2026-12-30 12:28 user: the 17 old wish tasks (T0014 T0026 T0030 T0045 T0050 T0052 T0053 T0062 T0064 T0067 T0329 T0439 T0584 T0585 T0586 T0699 T0700) are NOT closed; do not ask again.
+
+### Batch 301, pushed 2026-12-30 16:03 (c7a885a17)
+
+| Task | Estimate h | Actual min | Factor | Reviews |
+| --- | --- | --- | --- | --- |
+| T1123 | 4.5 | 150 | 0.56 | return / return / pass |
+| T1127 | 3 | 296 | 1.64 | return x 5 (design), 3 (code), 2 (unit) |
+| T1171 | 1 | 82 | 1.37 | return / return / pass |
+| T1175 | 3 | 90 | 0.50 | return / pass |
+| T1176 | 1.5 | 103 | 1.14 | return / return / pass |
+| T1177 | 3 | 77 | 0.43 | pass / return / return / pass |
+
+- Median distance of the factor from 1: 0.47. Tasks on a common root (T1127) take longer than said, tasks on tests and tables (T1175, T1177) half.
+- From the end of the full test (14:33) to the push 90 minutes: 28 the last fix, 25 a retest which did not start because the disk was full and then shared its machine, 20 the usage limit of the model (all agents stood from about 15:20 to 15:40). Change: a retest of a batch gets a machine of its own, and finished folders are cleaned before the full test, not after a refusal.
+- The full test had five red ones, two of them faults of the product, both found by three_ways and source_units; each had passed its own unit test. Cause of both: programs of another task's table. The joined tree gets the whole tables and three_ways of its area before the full test (batch 302: done at once, one red found within 15 minutes).
+
+### Batch 305, pushed 2026-12-31 13:00 (b5e9126f3; 17 tasks closed, tree e6eefb1fa code + 2 docs commits)
+
+| Task | Estimate h | Actual min | Factor | Reviews |
+| --- | --- | --- | --- | --- |
+| T1187 | 1.5 | 168 | 1.87 | design x 7, code returns, pass |
+| T1188 | 4.5 | 206 | 0.76 | return / return / pass |
+| T1190 | 1.5 | 251 | 2.79 | return / pass |
+| T1191 | 2.5 | 24 | 0.16 | pass |
+| T1194 | 2 | 339 | 2.83 | return / pass |
+| T1226 | 1.25 | n/a | n/a | return / pass |
+| T1227 | 2.5 | 110 | 0.73 | return / pass |
+| T1230 | 0.5 | n/a | n/a | return / pass |
+| T1236 | 7.5 | 195 | 0.43 | returns / pass |
+| T1250 | 5 | 482 | 1.61 | design returns, code returns, pass |
+| T1256 | 6 | 268 | 0.74 | code, unit returns |
+| T1257 | 3 | 303 | 1.68 | code returns |
+| T1258 | 2 | 303 | 2.52 | code returns |
+| T1260 | 4 | 392 | 1.63 | code, unit returns |
+| T1261 | 1 | 134 | 2.23 | return / pass |
+| T1269 | 1.5 | 136 | 1.51 | return / pass |
+| T1271 | n/a | n/a | n/a | code returns x 7, unit return |
+
+## Retrospective of batch 305 (2026-12-31 13:00)
+
+- Median distance of the factor from 1 (14 tasks with numbers): 0.62. Small tasks about a rule or a message (T1194, T1190, T1258, T1261, T1187) took 1.9 to 2.8 times the estimate: each has several fronts (Rust, Java, documented words, case rows). T1191 and T1236 were over-estimated.
+- From the green full test (11:14) to the push (13:02): 108 minutes for three integration evidences that the merged tree lacked: ODBC suite (37 + 99 tests, 5 min with cache), the ignored release cost test (237 s), and `precheck.sh` on the merged tree. The last ran its tests step 3936 s on one 16-core machine because the whole batch touches every crate; a `--no-tests` copy would have taken 9 min and a 32-core machine half the time. Next sprint: run the integration cases' commands while the docs check runs, not after it; use `precheck.sh --no-tests` when only docs changed after the full test; use a 32-core machine or the 4 machines of the full test.
+- The full merge test took six runs: 1 red of 13 (join faults, fixed in the merge), 1 real red (Java KeyedFile length fallback from T1227's base), and 3 lost to Spot reclaims or the 900 s per-binary watchdog. `pool-merge.sh` now starts a new machine for a lost one and forwards PM_LIMIT (not needed in the green run 6, used later).
+- Returns: 106 return events recorded on the day across tasks of 303/304/305/306; T1271 alone had 7 code returns and T1187 7 design returns (large tasks cut too late, reviews each time finding one more untrue row or sentence).
+- Lesson for briefs: design and code checks must name the statement lists outside the slice (T1146), the shared name helper (T1134 CHAIN item), and the level-88 rule (T1253 COMP-5) before coding starts.

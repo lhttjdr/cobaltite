@@ -1,0 +1,210 @@
+1246-valid FROM file 303132332020303132332020303120202020
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1246-valid MOVE file 303132332020303132332020303120202020
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1248-acu FROM file 87d61287d612
+    == run | on | -- status 0 | == java | 16:1: not supported in Java: MOVE to S, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets | 17:1: not supported in Java: storing a large number in R, which is COMP-5 | 18:1: not supported in Java: storing a large number in R, which is COMP-5 | -- java refuses, status 1 | == compiled | on | -- status 0
+1248-acu MOVE file 078700078700
+    == run | on | -- status 0 | == java | 16:1: not supported in Java: MOVE to S, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets | 17:1: not supported in Java: MOVE to R, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets | 19:1: not supported in Java: MOVE to R, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets | -- java refuses, status 1 | == compiled | on | -- status 0
+1249-acu-group FROM file 87d612
+    == run | on | -- status 0 | == java | 17:1: not supported in Java: MOVE to S, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets | -- java refuses, status 1 | == compiled | on | -- status 0
+1249-acu-group MOVE file 87d612
+    == run | on | -- status 0 | == java | 17:1: not supported in Java: MOVE to S, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets | -- java refuses, status 1 | == compiled | on | -- status 0
+1252-alpha-ibm FROM file 
+    == run | 17:1: S does not have a valid number in it, but X"61626364" | -- status 3 | == java | 17:1: 'abcd' is not a number | -- status 3 | == compiled | -- status 3 | 17:1: S does not have a valid number in it, but X"61626364"
+1252-alpha-ibm MOVE file -
+    == run | 17:11: S is alphabetic, so it cannot be moved to R, which is numeric | -- status 1 | == java | 17:11: S is alphabetic, so it cannot be moved to R, which is numeric | -- java refuses, status 1 | == compiled | 17:11: S is alphabetic, so it cannot be moved to R, which is numeric
+1252-alpha-mf FROM file 
+    == run | 17:1: S does not have a valid number in it, but X"61626364" (error 163, COBRT163: the characters of a numeric item do not agree with its picture) | -- status 3 | == java | 17:1: 'abcd' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture) | -- status 3 | == compiled | -- status 3 | 17:1: S does not have a valid number in it, but X"61626364" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+1252-alpha-mf MOVE file -
+    == run | 17:11: S is alphabetic, so it cannot be moved to R, which is numeric | -- status 1 | == java | 17:11: S is alphabetic, so it cannot be moved to R, which is numeric | -- java refuses, status 1 | == compiled | 17:11: S is alphabetic, so it cannot be moved to R, which is numeric
+1252-alpha-gc FROM file 
+    == run | 17:1: not supported: a MOVE of characters which are no number to an integer of USAGE DISPLAY: cobc 3.2 leaves some of their digits or zero there, by rules which are not followed (docs/dialects/compatibility/exe | -- status 3 | == java | 17:1: not supported: a MOVE of characters which are no number to an integer of USAGE DISPLAY: cobc 3.2 leaves some of their digits or zero there, by rules which are not followed (docs/dialects/compatibility/exe | -- status 3 | == compiled | -- status 3 | 17:1: not supported: a MOVE of characters which are no number to an integer of USAGE DISPLAY: cobc 3.2 leaves some of their digits or zero there, by rules which are not followed (docs/dialects/compatibility/exe
+1252-alpha-gc MOVE file -
+    == run | 17:11: S is alphabetic, so it cannot be moved to R, which is numeric | -- status 1 | == java | 17:11: S is alphabetic, so it cannot be moved to R, which is numeric | -- java refuses, status 1 | == compiled | 17:11: S is alphabetic, so it cannot be moved to R, which is numeric
+1252-alpha-iso FROM file 
+    == run | 17:1: S does not have a valid number in it, but X"61626364" | -- status 3 | == java | 17:1: 'abcd' is not a number | -- status 3 | == compiled | -- status 3 | 17:1: S does not have a valid number in it, but X"61626364"
+1252-alpha-iso MOVE file 
+    == run | 17:1: S does not have a valid number in it, but X"61626364" | -- status 3 | == java | 17:1: 'abcd' is not a number | -- status 3 | == compiled | -- status 3 | 17:1: S does not have a valid number in it, but X"61626364"
+1255-toA-ibm FROM file 3030313220202031322e3030313220202020352020202020303030303030
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1255-toA-ibm MOVE file -
+    == run | 18:11: S is numeric, so it cannot be moved to R, which is alphabetic | 20:11: E is numeric-edited, so it cannot be moved to R, which is alphabetic | 22:12: 12 is numeric, so it cannot be moved to R, which is alphabetic | 24:12: -5 is numeric, so it cannot be moved to R, which is alphabetic | 26:14: ZERO is numeric, so it cannot be moved to R, which is alphabetic | -- status 1 | == java | 18:11: S is numeric, so it cannot be moved to R, which is alphabetic | 20:11: E is numeric-edited, so it cannot be moved to R, which is alphabetic | 22:12: 12 is numeric, so it cannot be moved to R, which is alphabetic | 24:12: -5 is numeric, so it cannot be moved to R, which is alphabetic | 26:14: ZERO is numeric, so it cannot be moved to R, which is alphabetic | -- java refuses, status 1 | == compiled | 18:11: S is numeric, so it cannot be moved to R, which is alphabetic | 20:11: E is numeric-edited, so it cannot be moved to R, which is alphabetic | 22:12: 12 is numeric, so it cannot be moved to R, which is alphabetic | 24:12: -5 is numeric, so it cannot be moved to R, which is alphabetic | 26:14: ZERO is numeric, so it cannot be moved to R, which is alphabetic
+1255-toA-mf FROM file 3030313220202031322e3030313220202020352020202020303030303030
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1255-toA-mf MOVE file -
+    == run | 18:11: S is numeric, so it cannot be moved to R, which is alphabetic | 20:11: E is numeric-edited, so it cannot be moved to R, which is alphabetic | 22:12: 12 is numeric, so it cannot be moved to R, which is alphabetic | 24:12: -5 is numeric, so it cannot be moved to R, which is alphabetic | 26:14: ZERO is numeric, so it cannot be moved to R, which is alphabetic | -- status 1 | == java | 18:11: S is numeric, so it cannot be moved to R, which is alphabetic | 20:11: E is numeric-edited, so it cannot be moved to R, which is alphabetic | 22:12: 12 is numeric, so it cannot be moved to R, which is alphabetic | 24:12: -5 is numeric, so it cannot be moved to R, which is alphabetic | 26:14: ZERO is numeric, so it cannot be moved to R, which is alphabetic | -- java refuses, status 1 | == compiled | 18:11: S is numeric, so it cannot be moved to R, which is alphabetic | 20:11: E is numeric-edited, so it cannot be moved to R, which is alphabetic | 22:12: 12 is numeric, so it cannot be moved to R, which is alphabetic | 24:12: -5 is numeric, so it cannot be moved to R, which is alphabetic | 26:14: ZERO is numeric, so it cannot be moved to R, which is alphabetic
+1255-toA-gc FROM file 3030313220202031322e3030313220202020352020202020303030303030
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1255-toA-gc MOVE file -
+    == run | 18:11: S is numeric, so it cannot be moved to R, which is alphabetic | 20:11: E is numeric-edited, so it cannot be moved to R, which is alphabetic | 22:12: 12 is numeric, so it cannot be moved to R, which is alphabetic | 24:12: -5 is numeric, so it cannot be moved to R, which is alphabetic | 26:14: ZERO is numeric, so it cannot be moved to R, which is alphabetic | -- status 1 | == java | 18:11: S is numeric, so it cannot be moved to R, which is alphabetic | 20:11: E is numeric-edited, so it cannot be moved to R, which is alphabetic | 22:12: 12 is numeric, so it cannot be moved to R, which is alphabetic | 24:12: -5 is numeric, so it cannot be moved to R, which is alphabetic | 26:14: ZERO is numeric, so it cannot be moved to R, which is alphabetic | -- java refuses, status 1 | == compiled | 18:11: S is numeric, so it cannot be moved to R, which is alphabetic | 20:11: E is numeric-edited, so it cannot be moved to R, which is alphabetic | 22:12: 12 is numeric, so it cannot be moved to R, which is alphabetic | 24:12: -5 is numeric, so it cannot be moved to R, which is alphabetic | 26:14: ZERO is numeric, so it cannot be moved to R, which is alphabetic
+1255-toA-iso FROM file 3030313220202031322e3030313220202020352020202020303030303030
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1255-toA-iso MOVE file -
+    == run | 22:12: 12 is numeric, so it cannot be moved to R, which is alphabetic | 24:12: -5 is numeric, so it cannot be moved to R, which is alphabetic | 26:14: ZERO is numeric, so it cannot be moved to R, which is alphabetic | -- status 1 | == java | 22:12: 12 is numeric, so it cannot be moved to R, which is alphabetic | 24:12: -5 is numeric, so it cannot be moved to R, which is alphabetic | 26:14: ZERO is numeric, so it cannot be moved to R, which is alphabetic | -- java refuses, status 1 | == compiled | 22:12: 12 is numeric, so it cannot be moved to R, which is alphabetic | 24:12: -5 is numeric, so it cannot be moved to R, which is alphabetic | 26:14: ZERO is numeric, so it cannot be moved to R, which is alphabetic
+1257-index-ibm FROM file 303030303030303030303030
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1257-index-ibm MOVE file -
+    == run | 20:11: S is an index, so it cannot be moved to R, which is alphanumeric | 22:12: IX is an index, so it cannot be moved to R, which is alphanumeric | -- status 1 | == java | 20:11: S is an index, so it cannot be moved to R, which is alphanumeric | 22:12: IX is an index, so it cannot be moved to R, which is alphanumeric | -- java refuses, status 1 | == compiled | 20:11: S is an index, so it cannot be moved to R, which is alphanumeric | 22:12: IX is an index, so it cannot be moved to R, which is alphanumeric
+1257-index-mf FROM file 303030303030303030303030
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1257-index-mf MOVE file -
+    == run | 20:11: S is an index, so it cannot be moved to R, which is alphanumeric | 22:12: IX is an index, so it cannot be moved to R, which is alphanumeric | 20:6: S is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02) | 22:6: IX is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02) | -- status 1 | == java | 20:11: S is an index, so it cannot be moved to R, which is alphanumeric | 22:12: IX is an index, so it cannot be moved to R, which is alphanumeric | 20:6: S is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02) | 22:6: IX is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02) | -- java refuses, status 1 | == compiled | 20:11: S is an index, so it cannot be moved to R, which is alphanumeric | 22:12: IX is an index, so it cannot be moved to R, which is alphanumeric | 20:6: S is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02) | 22:6: IX is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02)
+1257-index-gc FROM file 303030303030303030303030
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1257-index-gc MOVE file 303030303030303030303030
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1257-index-iso FROM file 303030303030303030303030
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1257-index-iso MOVE file 303030303030303030303030
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1260-bit FROM file -
+    == run | 17:14: not supported: S here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, cond | -- status 1 | == java | 17:14: not supported: S here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, cond | -- java refuses, status 1 | == compiled | 17:14: not supported: S here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, cond
+1260-bit MOVE file 3130313030313031
+    == run | on | -- status 0 | == java | 12:1: not supported in Java yet: S has USAGE BIT (HRLHLHPDF40Q) | -- java refuses, status 1 | == compiled | 12:1: not supported when compiling: S has USAGE BIT (HRLHLHPDF40Q)
+1261-dbcs FROM file -
+    == run | 16:14: not supported: the DBCS literal G'AB' here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE, CALL and CANCEL, ASSIGN, LENGTH and BYTE-LENGTH | 17:14: not supported: the DBCS literal N'AB' here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE, CALL and CANCEL, ASSIGN, LENGTH and BYTE-LENGTH | -- status 1 | == java | 16:14: not supported: the DBCS literal G'AB' here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE, CALL and CANCEL, ASSIGN, LENGTH and BYTE-LENGTH | 17:14: not supported: the DBCS literal N'AB' here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE, CALL and CANCEL, ASSIGN, LENGTH and BYTE-LENGTH | -- java refuses, status 1 | == compiled | 16:14: not supported: the DBCS literal G'AB' here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE, CALL and CANCEL, ASSIGN, LENGTH and BYTE-LENGTH | 17:14: not supported: the DBCS literal N'AB' here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE, CALL and CANCEL, ASSIGN, LENGTH and BYTE-LENGTH
+1261-dbcs MOVE file -
+    == run | 16:6: G'AB' is not a DBCS literal, as 'A' has not two bytes in ShiftJis, or more than one sequence of them: with DBCHECK, the default, this is error 1048 (HRCDRHCDIR2H) | 18:6: N'AB' is not a DBCS literal, as 'A' has not two bytes in ShiftJis, or more than one sequence of them: with DBCHECK, the default, this is error 1048 (HRCDRHCDIR2H) | -- status 1 | == java | 16:6: G'AB' is not a DBCS literal, as 'A' has not two bytes in ShiftJis, or more than one sequence of them: with DBCHECK, the default, this is error 1048 (HRCDRHCDIR2H) | 18:6: N'AB' is not a DBCS literal, as 'A' has not two bytes in ShiftJis, or more than one sequence of them: with DBCHECK, the default, this is error 1048 (HRCDRHCDIR2H) | -- java refuses, status 1 | == compiled | 16:6: G'AB' is not a DBCS literal, as 'A' has not two bytes in ShiftJis, or more than one sequence of them: with DBCHECK, the default, this is error 1048 (HRCDRHCDIR2H) | 18:6: N'AB' is not a DBCS literal, as 'A' has not two bytes in ShiftJis, or more than one sequence of them: with DBCHECK, the default, this is error 1048 (HRCDRHCDIR2H)
+1262-function-ibm FROM file -
+    == run | 16:14: not supported: FUNCTION LENGTH(S) | 17:14: not supported: FUNCTION MAX(3 2.5) | -- status 1 | == java | 16:14: not supported: FUNCTION LENGTH(S) | 17:14: not supported: FUNCTION MAX(3 2.5) | -- java refuses, status 1 | == compiled | 16:14: not supported: FUNCTION LENGTH(S) | 17:14: not supported: FUNCTION MAX(3 2.5)
+1262-function-ibm MOVE file 3030313030303033
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1262-function-mf FROM file -
+    == run | 16:14: not supported: FUNCTION LENGTH(S) | 17:14: not supported: FUNCTION MAX(3 2.5) | -- status 1 | == java | 16:14: not supported: FUNCTION LENGTH(S) | 17:14: not supported: FUNCTION MAX(3 2.5) | -- java refuses, status 1 | == compiled | 16:14: not supported: FUNCTION LENGTH(S) | 17:14: not supported: FUNCTION MAX(3 2.5)
+1262-function-mf MOVE file 3030313030303033
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1262-function-gc FROM file -
+    == run | 17:14: not supported: FUNCTION MAX(3 2.5) | -- status 1 | == java | 17:14: not supported: FUNCTION MAX(3 2.5) | -- java refuses, status 1 | == compiled | 17:14: not supported: FUNCTION MAX(3 2.5)
+1262-function-gc MOVE file 3030313030303033
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1262-function-iso FROM file -
+    == run | 17:14: not supported: FUNCTION MAX(3 2.5) | -- status 1 | == java | 17:14: not supported: FUNCTION MAX(3 2.5) | -- java refuses, status 1 | == compiled | 17:14: not supported: FUNCTION MAX(3 2.5)
+1262-function-iso MOVE file 3030313030303033
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1262x-function-toX-ibm FROM file -
+    == run | 16:14: not supported: FUNCTION LENGTH(S) | -- status 1 | == java | 16:14: not supported: FUNCTION LENGTH(S) | -- java refuses, status 1 | == compiled | 16:14: not supported: FUNCTION LENGTH(S)
+1262x-function-toX-ibm MOVE file -
+    == run | 16:28: not supported: moving the number from a function to R | -- status 1 | == java | 16:28: not supported: moving the number from a function to R | -- java refuses, status 1 | == compiled | 16:28: not supported: moving the number from a function to R
+1262x-function-toX-gc FROM file 31302020
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1262x-function-toX-gc MOVE file 31302020
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1262y-lengthof FROM file 30303130
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1262y-lengthof MOVE file 30303130
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1265-noioconv FROM file 61626364
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1265-noioconv MOVE file -
+    == run | 17:11: S is alphabetic, so it cannot be moved to R, which is numeric | -- status 1 | == java | 17:11: S is alphabetic, so it cannot be moved to R, which is numeric | -- java refuses, status 1 | == compiled | 17:11: S is alphabetic, so it cannot be moved to R, which is numeric
+1283-c78 FROM file 3030313230303030
+    == run | 19:1: warning: "AB" does not represent an integer, so zero is moved to R (HRLHLHPDFA02) | on | -- status 0 | == java | 19:1: warning: "AB" does not represent an integer, so zero is moved to R (HRLHLHPDFA02) | on | -- status 0 | == compiled | 19:1: warning: "AB" does not represent an integer, so zero is moved to R (HRLHLHPDFA02) | on | -- status 0
+1283-c78 MOVE file 3030313230303030
+    == run | 20:1: warning: 'AB' does not represent an integer, so zero is moved to R (HRLHLHPDFA02) | on | -- status 0 | == java | 20:1: warning: 'AB' does not represent an integer, so zero is moved to R (HRLHLHPDFA02) | on | -- status 0 | == compiled | 20:1: warning: 'AB' does not represent an integer, so zero is moved to R (HRLHLHPDFA02) | on | -- status 0
+1284-odo FROM file 000a0000353132333435
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1284-odo MOVE file 000a0000353132333435
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+1285-binlong FROM file -
+    == run | 17:14: S cannot be moved to R: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02) | -- status 1 | == java | 17:14: S cannot be moved to R: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02) | -- java refuses, status 1 | == compiled | 17:14: S cannot be moved to R: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)
+1285-binlong MOVE file -
+    == run | 17:11: S cannot be moved to R: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02) | -- status 1 | == java | 17:11: S cannot be moved to R: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02) | -- java refuses, status 1 | == compiled | 17:11: S cannot be moved to R: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)
+d7-FROM --dialect MF --directives DBCS(3) --encoding Shift_JIS file -
+    == run | 16:14: not supported: the DBCS literal G'ï¼¡ï¼¢' here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE, CALL and CANCEL, ASSIGN, LENGTH and BYTE-LENGTH | 17:14: not supported: the DBCS literal N'ï¼¡ï¼¢' here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE, CALL and CANCEL, ASSIGN, LENGTH and BYTE-LENGTH | -- status 1 | == java | 16:14: not supported: the DBCS literal G'ï¼¡ï¼¢' here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE, CALL and CANCEL, ASSIGN, LENGTH and BYTE-LENGTH | 17:14: not supported: the DBCS literal N'ï¼¡ï¼¢' here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE, CALL and CANCEL, ASSIGN, LENGTH and BYTE-LENGTH | -- java refuses, status 1 | == compiled | 16:14: not supported: the DBCS literal G'ï¼¡ï¼¢' here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE, CALL and CANCEL, ASSIGN, LENGTH and BYTE-LENGTH | 17:14: not supported: the DBCS literal N'ï¼¡ï¼¢' here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE, CALL and CANCEL, ASSIGN, LENGTH and BYTE-LENGTH
+d7-MOVE --dialect MF --directives DBCS(3) --encoding Shift_JIS file 82608261814081408260826181408140
+    == run | on | -- status 0 | == java | 10:1: not supported in Java: R, which has DBCS characters | -- java refuses, status 1 | == compiled | on | -- status 0
+num-REWRITE-FROM --dialect MF --directives HOST-NUMMOVE file 316132622020
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+acu-REWRITE-FROM --dialect MF --directives TRUNC"ACU" file 87d612
+    == run | on | -- status 0 | == java | 16:1: not supported in Java: MOVE to R, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets | 21:1: not supported in Java: storing a large number in R, which is COMP-5 | -- java refuses, status 1 | == compiled | on | -- status 0
+num-REWRITE-MOVE --dialect MF --directives HOST-NUMMOVE file 666972737420
+    == run | 23:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number | -- status 3 | == java | 23:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number | -- status 3 | == compiled | -- status 3 | 23:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+acu-REWRITE-MOVE --dialect MF --directives TRUNC"ACU" file 078700
+    == run | on | -- status 0 | == java | 16:1: not supported in Java: MOVE to R, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets | 21:1: not supported in Java: MOVE to R, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets | -- java refuses, status 1 | == compiled | on | -- status 0
+num-RELEASE-FROM --dialect MF --directives HOST-NUMMOVE file 316132622020
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+acu-RELEASE-FROM --dialect MF --directives TRUNC"ACU" file 87d61220
+    == run | on | -- status 0 | == java | 22:1: not supported in Java: storing a large number in R, which is COMP-5 | -- java refuses, status 1 | == compiled | on | -- status 0
+num-RELEASE-MOVE --dialect MF --directives HOST-NUMMOVE file -
+    == run | 24:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number | -- status 3 | == java | 24:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number | -- status 3 | == compiled | -- status 3 | 24:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+acu-RELEASE-MOVE --dialect MF --directives TRUNC"ACU" file 07870020
+    == run | on | -- status 0 | == java | 22:1: not supported in Java: MOVE to R, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets | -- java refuses, status 1 | == compiled | on | -- status 0
+num-J-FROM --dialect MF --directives HOST-NUMMOVE file 202031613262
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+num-J-MOVE --dialect MF --directives HOST-NUMMOVE file 
+    == run | 18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number | -- status 3 | == java | 18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number | -- status 3 | == compiled | -- status 3 | 18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+num-grp-FROM --dialect MF --directives HOST-NUMMOVE file 316132622020
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+num-grp-MOVE --dialect MF --directives HOST-NUMMOVE file 
+    == run | 19:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number | -- status 3 | == java | 19:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number | -- status 3 | == compiled | -- status 3 | 19:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+num-num-FROM --dialect MF --directives HOST-NUMMOVE file 
+    == run | 18:1: S does not have a valid number in it, but X"31613262" (error 163, COBRT163: the characters of a numeric item do not agree with its picture) | -- status 3 | == java | '1a2b' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture) | -- status 3 | == compiled | -- status 3 | 18:1: S does not have a valid number in it, but X"31613262" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+num-num-MOVE --dialect MF --directives HOST-NUMMOVE file 
+    == run | 18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number | -- status 3 | == java | 18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number | -- status 3 | == compiled | -- status 3 | 18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+num-ed-FROM --dialect MF --directives HOST-NUMMOVE file 
+    == run | 18:1: S does not have a valid number in it, but X"31613262" (error 163, COBRT163: the characters of a numeric item do not agree with its picture) | -- status 3 | == java | '1a2b' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture) | -- status 3 | == compiled | -- status 3 | 18:1: S does not have a valid number in it, but X"31613262" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+num-ed-MOVE --dialect MF --directives HOST-NUMMOVE file 
+    == run | 18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number | -- status 3 | == java | 18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number | -- status 3 | == compiled | -- status 3 | 18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+sh-mv --dialect MF --directives TRUNC"ACU" file -
+    == run | on | -- status 0 | == java | 17:1: not supported in Java: MOVE to S, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets | -- java refuses, status 1 | == compiled | on | -- status 0
+sh-mv --dialect MF --directives TRUNC file -
+    == run | 17:1: not supported: MOVE with S2 and S, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that share | -- status 3 | == java | 17:1: not supported: MOVE with S2 and S, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that share | -- status 3 | == compiled | -- status 3 | 17:1: not supported: MOVE with S2 and S, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that share
+sh-self --dialect MF --directives TRUNC"ACU" file -
+    == run | +000005 | on | -- status 0 | == java | 16:1: not supported in Java: MOVE to S, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets | 17:1: not supported in Java: MOVE to S, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets | -- java refuses, status 1 | == compiled | +000005 | on | -- status 0
+sh-self --dialect MF --directives TRUNC file -
+    == run | +000005 | on | -- status 0 | == java | +000005 | on | -- status 0 | == compiled | +000005 | on | -- status 0
+sh-corr --dialect MF --directives TRUNC"ACU" file -
+    == run | +000005 | on | -- status 0 | == java | 16:1: not supported in Java: MOVE to S, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets | -- java refuses, status 1 | == compiled | +000005 | on | -- status 0
+sh-corr --dialect MF --directives TRUNC file -
+    == run | +000005 | on | -- status 0 | == java | +000005 | on | -- status 0 | == compiled | +000005 | on | -- status 0
+sh-from --dialect MF --directives TRUNC"ACU" file 
+    == run | 18:1: not supported: WRITE with R2 and R, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shar | -- status 3 | == java | 18:1: not supported: WRITE with R2 and R, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shar | -- status 3 | == compiled | -- status 3 | 18:1: not supported: WRITE with R2 and R, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shar
+sh-into --dialect MF --directives TRUNC"ACU" file 313233
+    == run | 25:1: not supported: READ with Q and Q, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares | -- status 3 | == java | 25:1: not supported: READ with Q and Q, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares | -- status 3 | == compiled | -- status 3 | 25:1: not supported: READ with Q and Q, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares
+rem-int-FROM --dialect IBM file 30313233
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+rem-int-MOVE --dialect IBM file 30313233
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+rem-A-FROM --dialect IBM file 3030313220202031322e3030313220202020352020202020303030303030
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+rem-A-MOVE --dialect IBM file 3030313220202031322e3030313220202020352020202020303030303030
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+rem-dec-FROM --dialect IBM file 30313233
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+rem-dec-MOVE --dialect IBM file 30313233
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+rem-fun --dialect IBM file 30303130
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+nn-from --dialect MF --directives NOIOCONV HOST-NUMMOVE file 316132622020
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+nn-into --dialect MF --directives NOIOCONV HOST-NUMMOVE file 31613262
+    == run | 1a2b  . | -- status 0 | == java | 1a2b  . | -- status 0 | == compiled | 1a2b  . | -- status 0
+nn-into2 --dialect MF --directives NOIOCONV HOST-NUMMOVE file 31613262
+    == run | 1a2b  . | -- status 0 | == java | 1a2b  . | -- status 0 | == compiled | 1a2b  . | -- status 0
+nn-grp --dialect MF --directives NOIOCONV HOST-NUMMOVE file 316132622020
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+no-obj --dialect MF --directives NOIOCONV file 0000000020202020
+    == run | on | -- status 0 | == java | /home/demo/.cobaltite/try.VD43Np/M.java:27: error: incompatible types: long cannot be converted to String |         f.write(o); |                 ^ | 1 error | == compiled | on | -- status 0
+no-ptr --dialect MF --directives NOIOCONV file -
+    == run | 17:14: P is an address, and cannot be used here | -- status 1 | == java | 17:14: P is an address, and cannot be used here | -- java refuses, status 1 | == compiled | 17:14: P is an address, and cannot be used here
+no-lit --dialect MF --directives NOIOCONV file 31322020
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+no-j --dialect MF --directives NOIOCONV file 202030313233
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+no-readj --dialect MF --directives NOIOCONV file 31323334
+    == run | 1234    . | -- status 0 | == java | 1234    . | -- status 0 | == compiled | 1234    . | -- status 0
+ix-ibm --dialect IBM file 30303032
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+ix-mf --dialect MF file 30303032
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+num-rem --dialect MF --directives HOST-NUMMOVE file 316132622020
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+ov-rem --dialect MF --directives TRUNC"ACU" file -
+    == run | +000123 | on | -- status 0 | == java | 19:1: not supported in Java: MOVE to S, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets | -- java refuses, status 1 | == compiled | +000123 | on | -- status 0
+strict-rem --dialect IBM --strict file 616220202020
+    == run | on | -- status 0 | == java | on | -- status 0 | == compiled | on | -- status 0
+acu-rem --dialect MF --directives TRUNC"ACU" file 87d61200
+    == run | +01234567 | -- status 0 | == java | +01234567 | -- status 0 | == compiled | +01234567 | -- status 0
+nojust --dialect IBM file 0008000031323334
+    == run | 1234    . | -- status 0 | == java | 1234    . | -- status 0 | == compiled | 1234    . | -- status 0

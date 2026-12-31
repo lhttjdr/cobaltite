@@ -31,6 +31,8 @@ pub struct Activation {
     pub arguments: Vec<Argument>,
     /// `(2:3)` behind the arguments.
     pub modifier: Option<Rc<Tree>>,
+    /// The function has a CALL, or refers to a function which has one: a program can run before it comes back.
+    pub can_call: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -70,9 +72,10 @@ pub struct Parameter {
 pub const MOST_PARAMETERS: usize = 62;
 
 /// The statements which a function can have, by the names of the grammar.
-pub const TAKEN_IN_FUNCTION: [&str; 22] = [
+pub const TAKEN_IN_FUNCTION: [&str; 23] = [
     "addStatement",
     "alterStatement",
+    "callStatement",
     "computeStatement",
     "continueStatement",
     "displayStatement",
@@ -344,8 +347,17 @@ pub(crate) fn check(model: &mut Model, options: &Options) {
         let starts = [format!("{name} is not defined"), format!("{name} is ambiguous")];
         model.programs[id].issues.retain(|i| !([ids::NAMES_UNDEFINED, ids::NAMES_AMBIGUOUS].contains(&i.id) && starts.iter().any(|s| i.text.starts_with(s))));
     }
+    // A function stands in front of the units which refer to it, so its own answer is there when it is asked for.
+    let mut can_call: HashMap<ProgramId, bool> = HashMap::new();
+    for &f in &functions {
+        let mut has_call = false;
+        own(&model.programs[f].node, &mut |n| has_call |= n.is_node_named("callStatement"));
+        let refers = found.activations.iter().any(|(id, a)| *id == f && can_call.get(&a.function) == Some(&true));
+        can_call.insert(f, has_call || refers);
+    }
     for (id, activation) in found.activations {
-        model.programs[id].activations.push(activation);
+        let can_call = can_call.get(&activation.function) == Some(&true);
+        model.programs[id].activations.push(Activation { can_call, ..activation });
     }
 }
 
@@ -500,7 +512,7 @@ fn description(i: &DataItem) -> String {
         Some(p) => format!("PIC {}", p.text),
         None => String::new(),
     };
-    let usage = usage_text(&i.usage);
+    let usage = with_bytes(i);
     if !usage.is_empty() && !i.is_group() {
         out = format!("{out} {usage}").trim().to_string();
     }
@@ -519,8 +531,14 @@ fn has_sign_clause(i: &DataItem) -> bool {
     i.node.has_child("signClause")
 }
 
+/// The usage with the number of bytes, if it has one: `COMP (4)`.
+fn with_bytes(i: &DataItem) -> String {
+    let usage = usage_text(&i.usage);
+    i.usage_bytes.map_or_else(|| usage.clone(), |bytes| format!("{usage} ({bytes})"))
+}
+
 /// `COMP` and the others; nothing for DISPLAY.
-fn usage_text(usage: &Usage) -> String {
+pub(crate) fn usage_text(usage: &Usage) -> String {
     match usage {
         Usage::Display => "",
         Usage::Display1 => "DISPLAY-1",
@@ -542,8 +560,9 @@ fn usage_text(usage: &Usage) -> String {
     .to_string()
 }
 
-/// What keeps a record from being a parameter or, with `is_result`, the returning item: "a group", "COMP-1" and so on.
-fn kind_refused(i: &DataItem, is_result: bool) -> Option<String> {
+/// What keeps a record from being a parameter or the returning item: "a group", "COMP-1" and so on.
+fn kind_refused(p: &Program, item: ItemId) -> Option<String> {
+    let i = &p.items[item];
     let of = |text: &str| Some(text.to_string());
     if i.section != Section::Linkage {
         return of("not in LINKAGE");
@@ -576,18 +595,27 @@ fn kind_refused(i: &DataItem, is_result: bool) -> Option<String> {
         Some(Category::Boolean) => return of("boolean"),
         Some(Category::Numeric | Category::Alphanumeric) => {}
         None if matches!(i.usage, Usage::Display) => return of("without a PICTURE"),
-        None => return Some(usage_text(&i.usage)),
+        None => {}
     }
-    let is_number = i.picture.as_ref().is_some_and(|p| p.category == Category::Numeric);
-    let is_taken = match &i.usage {
-        Usage::Display => true,
-        Usage::Binary | Usage::NativeBinary | Usage::Packed => is_number && !is_result,
-        _ => false,
-    };
-    if !is_taken {
-        return Some(usage_text(&i.usage));
+    // A number of any binary or packed usage; PIC X(2) COMP-X is one too.
+    let is_taken = i.usage == Usage::Display || p.is_number(item) && !matches!(i.usage, Usage::Float | Usage::Double | Usage::Decimal);
+    (!is_taken).then(|| with_bytes(i))
+}
+
+/// The same of the returning item, which can be a group, whatever is in it: but for those named here. A pointer in it is told by the gate for
+/// the data of the function.
+fn result_refused(p: &Program, item: ItemId) -> Option<String> {
+    let i = &p.items[item];
+    if !i.is_group() || i.section != Section::Linkage || i.level != 1 {
+        return kind_refused(p, item);
     }
-    None
+    let has_bit = |x: usize| p.items[x].usage == Usage::Bit && p.record_of(x) == item;
+    match () {
+        _ if i.national_group => Some("a national group".into()),
+        _ if i.bit_group || (0..p.items.len()).any(has_bit) => Some("a group with BIT".into()),
+        _ if p.is_unbounded(item) => Some("a group with OCCURS UNBOUNDED".into()),
+        _ => None,
+    }
 }
 
 /// The clauses which keep it from being one.
@@ -707,8 +735,9 @@ impl Unit<'_> {
                 continue;
             }
             // The name has an error of its own if it is none.
-            let Some(i) = q.item.map(|i| &p.items[i]) else { continue };
-            if let Some(kind) = kind_refused(i, false) {
+            let Some(item) = q.item else { continue };
+            let i = &p.items[item];
+            if let Some(kind) = kind_refused(p, item) {
                 let what = if kind == "a group" { format!("with the group {}", q.name) } else { format!("with {}, which is {kind}", q.name) };
                 self.not_yet(&q.node, name, &what, "describe the parameter as an elementary number or as PIC X in LINKAGE");
             } else if let Some(clause) = clause_refused(i) {
@@ -747,9 +776,9 @@ impl Unit<'_> {
         let own = name_of(&node);
         let is_level_88 = p.conditions.iter().any(|c| p.record_of(c.item) == r);
         let twin = p.items.iter().enumerate().find(|(v, i)| *v != r && i.parent.is_none() && i.redefines.is_some() && first_of(p, *v) == first_of(p, r) && !known.iter().any(|(_, k)| k == v));
-        if let Some(kind) = kind_refused(i, true) {
-            self.not_yet(&node, name, &format!("gives back {own}, which is {kind}"), "describe the returning item as a number in DISPLAY or as PIC X");
-        } else if let Some(clause) = clause_refused(i) {
+        if let Some(kind) = result_refused(p, r) {
+            self.not_yet(&node, name, &format!("gives back {own}, which is {kind}"), "describe the returning item as a number, as PIC X or as a group");
+        } else if let Some(clause) = clause_refused(i).filter(|_| !i.is_group()) {
             self.not_yet(&node, name, &format!("gives back {own}, which {clause}"), "describe the returning item without the clause");
         } else if is_level_88 {
             self.not_yet(&node, name, &format!("gives back {own}, which has a level 88"), "compare it with the values");
@@ -1180,13 +1209,13 @@ impl Unit<'_> {
         }
         let arguments = self.arguments(node, w, function);
         self.result(node, w, function, &statement, refused_before);
-        self.found.activations.push((self.id, Activation { node: node.clone(), statement, function, name: name.clone(), arguments, modifier: w.modifier.clone() }));
+        self.found.activations.push((self.id, Activation { node: node.clone(), statement, function, name: name.clone(), arguments, modifier: w.modifier.clone(), can_call: false }));
     }
 
     /// The class of the result where it stands.
     fn result(&mut self, node: &Rc<Tree>, w: &Written, function: ProgramId, statement: &Rc<Tree>, refused_before: usize) {
         let f = &self.model.programs[function];
-        let is_number = header(f).returning.and_then(|(_, i)| i).is_some_and(|i| f.items[i].picture.as_ref().is_some_and(|p| p.category == Category::Numeric));
+        let is_number = header(f).returning.and_then(|(_, i)| i).is_some_and(|i| f.is_number(i));
         if !is_number || self.found.refused.len() + self.found.issues.len() != refused_before {
             return;
         }
@@ -1219,7 +1248,7 @@ impl Unit<'_> {
         let mut out = Vec::new();
         for (a, q) in w.arguments.iter().zip(&header.parameters) {
             let Some(parameter) = q.item else { continue };
-            let is_taken = kind_refused(&f.items[parameter], false).is_none() && !q.by_value;
+            let is_taken = kind_refused(f, parameter).is_none() && !q.by_value;
             if let Some(way) = self.argument(a, name, function, q, parameter, is_taken) {
                 out.push(Argument { node: a.clone(), way, parameter });
             } else {
@@ -1233,7 +1262,7 @@ impl Unit<'_> {
     /// How an argument is passed. `is_taken`: whether the gate takes the parameter; if not, the argument is only looked at.
     fn argument(&mut self, a: &Rc<Tree>, name: &str, function: ProgramId, q: &Parameter, parameter: ItemId, is_taken: bool) -> Option<Way> {
         let f = &self.model.programs[function];
-        let is_number = f.items[parameter].picture.as_ref().is_some_and(|p| p.category == Category::Numeric);
+        let is_number = f.is_number(parameter);
         let written_as = |n: &Rc<Tree>| text_of(n).to_uppercase();
         let one = alone(a);
         let kind = one.name().unwrap_or_default();
@@ -1329,7 +1358,7 @@ impl Unit<'_> {
                 description(i),
                 q.name,
                 description(&f.items[parameter]),
-                if is_number { "give an expression, as in (X + 0), or MOVE it to an item described as the parameter" } else { "MOVE it to an item described as the parameter, and give that" }
+                if is_number && owner.is_number(item) { "give an expression, as in (X + 0), or MOVE it to an item described as the parameter" } else { "MOVE it to an item described as the parameter, and give that" }
             );
             self.wrong(a, ids::FUNCTIONS_ARGUMENT, text);
             return None;

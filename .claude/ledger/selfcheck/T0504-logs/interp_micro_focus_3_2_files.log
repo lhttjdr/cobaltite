@@ -1,0 +1,34 @@
+===INTERP_32
+pool-run: 1 build(s) running (t1134 ); waiting
+pool-run: building now
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 11.25s
+  Executable tests/micro_focus_3_2_files.rs (/home/ubuntu/t/debug/build/cobaltite-interp/99e795ecc7f3b0b3/out/micro_focus_3_2_files-99e795ecc7f3b0b3)
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/micro_focus_3_2_files.rs (/home/ubuntu/t/debug/build/cobaltite-interp/99e795ecc7f3b0b3/out/micro_focus_3_2_files-99e795ecc7f3b0b3)
+
+running 7 tests
+test cobconfig_of_cobol_3_2_run ... ignored
+test cobconfig_of_level_10_without_platform_bb243390046_15153_19 ... ok
+test refused_by_cobol_3_2_bb243390044_15145_51 ... ok
+test mapped_by_cobol_3_2_bb243390044_15145_51 ... ok
+test cobconfig_of_cobol_3_2_bb243390046_15153_19 ... ok
+test isam_open_key_check_of_cobol_3_2_language_reference_58_80_85 ... ok
+test tunables_of_cobol_3_2_when_run_bb243390046_15153_19 ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.09s
+

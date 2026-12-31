@@ -1,0 +1,5 @@
+53 rows of 53
+OK 1615 MF MOVE "SUBB" TO K (1:4) | SUBB | are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names | want 
+OK 1615 IBM MOVE "SUBB" TO K (1:4) | SUBB |  | want 
+OK 1615 GC MOVE "SUBB" TO K (1:4) | SUBB |  | want 
+wrong 0

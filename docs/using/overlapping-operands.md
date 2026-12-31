@@ -178,12 +178,9 @@ This program shows `NO PIECES` and `0007`, as the `DIVIDE` does not come to the 
            GOBACK.
 ```
 
-Not yet so, and the program stops with the message for what is missing, in Java `a record is used, but it has no address` without the name of the item:
+The same holds for [`STRING` and `UNSTRING`](string-subscripts.md#an-operand-which-is-not-there).
 
-- in Java for the items which `STRING` sends and into which `UNSTRING` puts something: all of them are looked for when the statement begins;
-- in compiled programs for an item without an address in the value of a `COMPUTE`, behind a division by zero.
-
-There, ask before the statement: `IF ADDRESS OF L NOT = NULL` for an address, `IF K > 0` for a subscript.
+Not yet so in compiled programs for an item without an address in the value of a `COMPUTE`, behind a division by zero: the program stops with the message for what is missing. There, ask before the statement: `IF ADDRESS OF L NOT = NULL`.
 
 ## An own item which comes back as a parameter
 

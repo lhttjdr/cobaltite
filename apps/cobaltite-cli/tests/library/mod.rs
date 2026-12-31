@@ -12,7 +12,7 @@
 //! `yes`, `no` or `refused` for Java (`no`: it needs an answer of `[[calls]]`, which Java does not take; `refused`: it is not
 //! translated, for the reason of `--- java`; `stops`: only in Java it stops, for that reason, after it displayed `--- java out`).
 //! `accept UCA042` runs it with `--unspecified UCA042=unguaranteed`, `accept UFI039,UFI040` with both. `compiled no`: it is refused before the run, by `compile` or by the compiled program before it
-//! displays anything, for the reason of `--- told`. `format`, `sql`, `preprocess yes` and `precompiler` are options of the command. Then come the source, `--- input` (the description of the input), `--- out` (what the program displays),
+//! displays anything, for the reason of `--- told`. `rules A,B` gives these files of rules. `format`, `sql`, `preprocess yes` and `precompiler` are options of the command. Then come the source, `--- input` (the description of the input), `--- out` (what the program displays),
 //! `--- warned` (the warnings before the first statement, one a line, or `nothing`), `--- told` (why the run stops) and
 //! `--- java` (the same in Java). Where Windows does something else than UNIX by the page: `--- windows status` with the status, `--- windows out` and
 //! `--- windows told`; `--- left` has the files which are there after each run, `<name>=<contents>` or `<name> missing`; and `--- windows has` with lines `<text> => <text>` for what its program and its description have there instead.
@@ -44,6 +44,8 @@ pub struct Case {
     /// FREE without a word.
     pub format: String,
     pub sql: Option<String>,
+    /// The files of `--rules`.
+    pub rules: Option<String>,
     pub preprocess: bool,
     /// An option of Pro*COBOL.
     pub precompiler: Option<String>,
@@ -104,6 +106,7 @@ pub fn cases(files: &[&str]) -> Vec<Case> {
             encoding: fact("encoding"),
             format: fact("format").unwrap_or_else(|| "FREE".into()),
             sql: fact("sql"),
+            rules: fact("rules"),
             preprocess: fact("preprocess").is_some(),
             precompiler: fact("precompiler"),
             accept: fact("accept"),
@@ -139,6 +142,9 @@ pub fn cobaltite(command: &str, case: &Case, folder: &Path) -> Command {
     c.arg(command).args(["--format", &case.format, "--dialect", &case.dialect]);
     if let Some(sql) = &case.sql {
         c.args(["--sql", sql]);
+    }
+    for rules in case.rules.iter().flat_map(|all| all.split(',')) {
+        c.args(["--rules", rules]);
     }
     if case.preprocess {
         c.arg("--preprocess");

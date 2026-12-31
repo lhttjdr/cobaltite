@@ -552,6 +552,14 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
                 continue;
             }
         }
+        // [MF] PROBE45 shows COMP-3 alone, whose sign the values of Micro Focus have in front, or in a digit.
+        if let (Some(v), "display-numbers", Some(shown)) = (&value, key, base.run.shown.filter(|s| s.follows_micro_focus())) {
+            let has = if shown == crate::Shown::MicroFocusCompat || shown.has_comp_3_as_compat() { "as-stored" } else { "digits-and-sign" };
+            if v.as_str() == Some(has) {
+                same.push(format!("run.{key}"));
+                continue;
+            }
+        }
         let mut run = base.run;
         run.set(key, value.as_ref()).map_err(|e| format!("run.{key} {e}"))?;
         // Nothing can be told of what has no value.

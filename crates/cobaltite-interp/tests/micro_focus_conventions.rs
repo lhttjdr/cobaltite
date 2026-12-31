@@ -233,10 +233,16 @@ fn returning_address_of_with_1024_uca020_hrlhlhpdf804() {
 
 /// UCA021: the routines of the run-time system, whose convention no page tells but for those which 12.0 names
 /// (iik1742952253329): refused before the run where the CALL has a literal, else where it is executed; with a named 0 they are called.
+/// Only for a routine of the library the message names that way (MLT-068): SQLADR and the others need more than the convention.
 #[test]
 fn routines_of_the_run_time_system_with_1024_uca021_iik1742952253329() {
     for routine in ["SQLADR", "SQLGLM", "CBLTDLI", "AIBTDLI", "MQCONN", "CBLDCRPC", "MFU_ASSERT_FAIL", "CBL_TOUPPER", "CBL_XOR"] {
-        let place = format!("not supported: CALL \"{routine}\", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19)");
+        let way_out = if routine.starts_with("CBL_") {
+            format!("; with CALL-CONVENTION 0 IS STD in SPECIAL-NAMES, CALL STD \"{routine}\" calls it by the standard call convention")
+        } else {
+            String::new()
+        };
+        let place = format!("not supported: CALL \"{routine}\", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19){way_out} (UCA021 ");
         let main = program("MAIN", "", DATA, "", &format!("    DISPLAY 'start'\n    CALL '{routine}' USING R A\n    STOP RUN."));
         refused_at(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}")], "", &place, "UCA021", &["unguaranteed"]);
         let data = DATA.replace("X(8) VALUE 'SUB'", &format!("X(16) VALUE '{routine}'"));
@@ -245,7 +251,7 @@ fn routines_of_the_run_time_system_with_1024_uca021_iik1742952253329() {
     }
     let data = "WORKING-STORAGE SECTION.\n01 F PIC 99 COMP-X VALUE 1.\n01 G.\n  05 G1 PIC X(4).";
     let main = program("MAIN", "", data, "", "    DISPLAY 'start'\n    CALL X\"AF\" USING F G\n    STOP RUN.");
-    refused_at(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}")], "", "not supported: CALL X\"AF\", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19)", "UCA021", &["unguaranteed"]);
+    refused_at(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}")], "", "not supported: CALL X\"AF\", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19) (UCA021 ", "UCA021", &["unguaranteed"]);
     let named = program("MAIN", "CALL-CONVENTION 0 IS STD", data, "", "    CALL STD X\"AF\" USING F G\n    STOP RUN.");
     assert!(lowered(&[&format!("$SET DEFAULTCALLS\"1024\"\n{named}")], &[]).is_ok());
     // A name which is none of them is no program, as with the standard convention.
@@ -277,12 +283,12 @@ fn returning_of_x_af_uca040_hrclrhcall6w_hrlhlhpdf804() {
 fn methods_and_cics_with_1024_uca021_hrlhlhpdf90d() {
     let set = "$SET DEFAULTCALLS\"1024\"\n";
     let client = "PROGRAM-ID. MAIN.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Greeter IS CLASS \"greeter\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    DISPLAY 'start'\n    INVOKE Greeter \"new\" RETURNING G\n    STOP RUN.\n";
-    refused_at(&[&format!("{set}{client}")], "", "not supported: INVOKE with RETURNING with the call convention 1024 (HHMXCHMIXL19)", "UCA021", &["unguaranteed"]);
+    refused_at(&[&format!("{set}{client}")], "", "not supported: INVOKE with RETURNING with the call convention 1024 (HHMXCHMIXL19) (UCA021 ", "UCA021", &["unguaranteed"]);
     let class = "CLASS-ID. Greeter INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Greeter IS CLASS \"greeter\"\n    Base IS CLASS \"base\".\nCLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nMETHOD-ID. \"m\".\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION RETURNING L.\n    MOVE 'x' TO L\n    EXIT METHOD.\nEND METHOD \"m\".\nEND OBJECT.\nEND CLASS Greeter.\n";
     assert!(lowered(&[class], &[]).is_ok(), "{:?}", lowered(&[class], &[]).map(|_| ()));
-    refused_at(&[&format!("{set}{class}")], "", "not supported: RETURNING in the header of a method with the call convention 1024 (HHMXCHMIXL19)", "UCA021", &["unguaranteed"]);
+    refused_at(&[&format!("{set}{class}")], "", "not supported: RETURNING in the header of a method with the call convention 1024 (HHMXCHMIXL19) (UCA021 ", "UCA021", &["unguaranteed"]);
     let cics = |header: &str| program("MAIN", "", "LINKAGE SECTION.\n01 LR PIC 9(5).", header, "    EXEC CICS RETURN END-EXEC.");
-    refused_at(&[&format!("{set}{}", cics(" RETURNING LR"))], "", "not supported: RETURNING in the header of a program for CICS with the call convention 1024 (HHMXCHMIXL19)", "UCA021", &["UCA021=unguaranteed"]);
+    refused_at(&[&format!("{set}{}", cics(" RETURNING LR"))], "", "not supported: RETURNING in the header of a program for CICS with the call convention 1024 (HHMXCHMIXL19) (UCA021 ", "UCA021", &["UCA021=unguaranteed"]);
     assert!(lowered(&[&format!("{set}{}", cics(""))], &[]).is_ok());
 }
 

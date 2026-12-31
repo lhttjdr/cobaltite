@@ -89,8 +89,8 @@ pub use formatted::{DateForm, DateTimeFormat, Moment, TimeForm, Zone};
 pub use floating::{as_oracle, compare_floating, nearest_to_zero, Floating};
 pub use moves::{class_test, comp_overflow_text, comp_overflows, comp_overflows_by_move, compare, compare_for, compare_mixed, may_be_between, binary_digits, display_as, display_computed, figurative_bytes, forward_overlap, move_overlapping, moved_over, move_to, mixed_equal, zoned_move_refused, zoned_moves_by_characters, zoned_overlap_refused, zoned_source_after_move, nchar_converted, relation_holds, Class, Figurative, Half, Mixed, Source, Style};
 pub use national::{change_case, characters_of_national, national, national_figurative, reverse};
-pub use running::{running_again, set_commas, set_running, set_unspecified, RunningAgain};
-pub use number::{beyond_picture_text, is_little, negative_zero_text, set_micro_focus_numbers, set_nearest_floats, set_unused_half, set_invalid_zoned, set_spaces_zero, set_zoned_moves, unpacked_text, unused_half_text, with_nearest_floats, InvalidZoned, UnusedHalf, ZonedMoves, Number, Repr, SignPlace, Signs};
+pub use running::{running_again, set_commas, set_running, set_signs_of_zero, set_unspecified, RunningAgain};
+pub use number::{beyond_picture_text, is_little, negative_zero_text, sign_of_zero_text, SIGN_OF_ZERO, set_micro_focus_numbers, set_nearest_floats, set_unused_half, set_invalid_zoned, set_spaces_zero, set_zoned_moves, unpacked_text, unused_half_text, with_nearest_floats, InvalidZoned, UnusedHalf, ZonedMoves, Number, Repr, SignPlace, Signs};
 pub use pointer::Pointer;
 
 use std::fmt;
@@ -168,7 +168,27 @@ pub enum Kind {
     Object,
 }
 
+/// What an item makes of the minus sign of a number below zero which is cut to zero, by the rule `run.sign-of-zero`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ZeroSign {
+    /// It has none: no sign in the picture, a binary number, floating point, or characters.
+    None,
+    /// Its bytes can have it: a number of USAGE DISPLAY, COMP-3 and the like with a sign.
+    Stored,
+    /// It is numeric-edited and shows a sign.
+    Shown,
+}
+
 impl Kind {
+    /// The one place which tells it for each kind of receiver.
+    pub fn zero_sign(&self) -> ZeroSign {
+        match self {
+            Kind::Number(n) if n.has_sign_of_zero() => ZeroSign::Stored,
+            Kind::Edited(e) | Kind::NationalEdited(e) if e.is_numeric && e.has_sign() => ZeroSign::Shown,
+            _ => ZeroSign::None,
+        }
+    }
+
     /// Whether STRING, UNSTRING and INSPECT take its characters two bytes at a time: national ones,
     /// and those of class DBCS, whose counts and pointers are in DBCS characters (HRLHLHDBCS15,
     /// HRLHLHDBCS19, HRLHLHDBCS1A).
@@ -275,6 +295,9 @@ pub enum Fault {
     /// [MF] Zero with the sign of a negative number is moved to or from a numeric-edited item, of which the pages do not tell
     /// whether it counts as negative (UAR022): see [`number::negative_zero_text`].
     NegativeZero,
+    /// [HI] An arithmetic statement stores a number below zero which is cut to zero, where the program looks at the bytes of the item
+    /// and no page tells whether its sign stays (URR071): see [`number::sign_of_zero_text`].
+    SignOfZero,
     /// A binary item of 16 bytes without a sign has a number of 2 ** 127 or more, for which [`Decimal`] has no room; the
     /// text is [`HIGHEST_BIT`].
     HighestBit,
@@ -367,6 +390,7 @@ impl fmt::Display for Fault {
             Fault::NoPlace { byte, against } => write!(f, "{}", collation::no_place_in_relation_text(*byte, *against)),
             Fault::UnusedHalf { half, is_comp_6 } => write!(f, "{}", number::unused_half_text(*half, *is_comp_6)),
             Fault::NegativeZero => write!(f, "{}", number::negative_zero_text()),
+            Fault::SignOfZero => write!(f, "{}", number::sign_of_zero_text()),
             Fault::HighestBit => write!(f, "{HIGHEST_BIT}"),
             Fault::SpacesWithSpzero(how) => write!(
                 f,

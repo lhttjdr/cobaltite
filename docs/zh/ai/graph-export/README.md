@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 26）
+# 图导出：控制流与数据流的 JSON lines（格式 28）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 26。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 28。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -149,7 +149,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 程序在 ID 里的名字是它的 PROGRAM-ID、CLASS-ID 等，大写，前面是包含它的程序的名字。没有这样的名字、或名字相同的程序，按下面的规则命名。`run` 的覆盖率用同样的名字（[coverage.md](../../execution/coverage.md#文件)）。
 
 - 类的工厂、对象和类对象（Micro Focus 的 `CLASS-OBJECT`，Object COBOL 4.1 lrooxt 的 17.4）为 `FACTORY`、`OBJECT` 和 `CLASS-OBJECT`；使用 `SELF` 或类对象数据的类的 `PROCEDURE DIVISION`，以及没有 `CLASS-OBJECT` 段而有 `LOCAL-STORAGE SECTION` 的类的 `PROCEDURE DIVISION`，为其中的 `INITIALIZATION`（`ACCOUNT/CLASS-OBJECT/INITIALIZATION`，Server Express 2.0 opclap 的 11.4.2）；Micro Focus 的索引器为 `INDEXER` 加参数（见下）。什么也没给出名字的程序按其种类命名（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`），所以没有 ID 以 `/` 结尾。
-- 方法为名字加签名：参数的类型，包括 USING 的参数和方法名之后括号里的参数，每个写作 `[V:|O:|PARAMS:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT、PARAMS，不带 AS 时也一样；组项为 `G<字节数>`，大小未知时为 `G?`：见[存储规则未知](#存储规则未知)，或缺失的 copybook），如 `show(V:S9(9):BINARY,V:X)`。RETURNING 不在其中，与 Enterprise COBOL 的签名相同（6.4 Language Reference，"Method signature" 第 111 页，"Method overloading" 第 112 页）。所以增加、删除或移动一个重载不会改变其他 ID。
+- 方法为名字加签名：参数的类型，包括 USING 的参数和方法名之后括号里的参数，每个写作 `[V:|O:|PARAMS:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT、PARAMS，不带 AS 时也一样；组项为 `G<字节数>`，大小未知时为 `G?`：见[存储规则未知](#存储规则未知)，或缺失的 copybook），如 `show(V:S9(9):BINARY,V:X)`。`COMP`、`COMP-4` 和 `BINARY` 在那里都是 `BINARY`，`COMP-5` 是 `COMP-5`；带字节数的参数把字节数写在用法之后：`show(V:S9(9):BINARY(4))`。RETURNING 不在其中，与 Enterprise COBOL 的签名相同（6.4 Language Reference，"Method signature" 第 111 页，"Method overloading" 第 112 页）。所以增加、删除或移动一个重载不会改变其他 ID。
   - 带 `AS` 的参数用其后所写的类型代替 picture，写成大写，OCCURS 的每一维写作 `[n]` 或 `[ANY]`：`show(V:STRING,O:BINARY-LONG UNSIGNED,PARAMS:STRING[ANY])`。类型按所写的样子：`AS TYPE X` 和 `AS X` 的 ID 不同，因为单独的 `X` 可以是 REPOSITORY 中代表另一类型的类名；`BINARY-LONG` 和 `BINARY-LONG SIGNED` 的也不同。
   - 没有写传递方式时，括号里的参数为 BY VALUE；USING 的参数为 BY REFERENCE（没有字母），但在 `EXTENSION` 方法中为 BY VALUE（Visual COBOL 12.0 的 Method Signature）。改变这一默认值的 `METHODDEFAULT"value"` 被拒绝。
   - USING 中写的传递方式一直有效到下一个；括号里的只对自己的参数有效：`(REFERENCE A AS STRING B AS STRING)` 是 `show(STRING,V:STRING)`。同一页两种读法都说得通（[证据](../../evidence/README.md#micro-focus方法头括号中的传递方式)）；这里只决定 ID。
@@ -222,8 +222,9 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 `EXEC SQL CONNECT` 的 `text` 中，密码在语法的每种形式中都写作 `***`，这样的语句没有 `bytes`。含有 `CONNECT` 的外层语句（如 `IF`、`EVALUATE` 或内联 `PERFORM`）的 `text` 也是如此。`CONNECT` 中语法不认识的部分也写作 `***`。测试 `passwords_of_connect_are_not_in_the_graph_bcj1764777205979`、`passwords_of_nested_connects_are_not_in_the_graph_bcj1764777205979`。
 
 - Oracle 其他带密码的语句也写作 `***`，包括 `EXECUTE IMMEDIATE`、`PREPARE` 或语句块的字面量中的语句：`IDENTIFIED BY`、`ALTER USER` 的 `REPLACE`，以及 `ADMINISTER KEY MANAGEMENT` 和可插拔数据库的密码与密钥。测试 `passwords_of_statements_of_oracle_are_not_in_the_graph`。
+- SQL Server 和 Db2 语句的密码也是如此，例如 `CREATE LOGIN`、`SET ENCRYPTION PASSWORD` 和 `sp_setapprole`（[有哪些](../../using/input/sql.md#语句中的密码)）。测试 `passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`。较早版本的 Cobaltite 写出的格式 25 的图可能含有这些密码：如果您的程序中有这样的语句，请用 `analyze -o` 重新写底层，删除旧的图文件，并重新导入数据库。
 - 格式 16 及以前的图可能含有 `CONNECT` 的密码，格式 23 及以前的图可能含有其他语句的密码。用 `analyze -o` 重新写底层：旧格式的底层会被拒绝。请删除旧的图文件，并重新导入数据库。
-- 只隐藏 `EXEC SQL` 中的密码。程序移到项目中的密码仍在那条 `MOVE` 的 `text` 中。其他数据库自己的语句（如 SQL Server 的 `CREATE LOGIN`）的密码尚未隐藏。
+- 只隐藏 `EXEC SQL` 中的密码。程序移到项目中的密码仍在那条 `MOVE` 的 `text` 中。
 
 ## 边
 
@@ -317,7 +318,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
     - INTO 和 `:=` 的目标、函数的结果、`OUT` 绑定是 `write`；USING 的绑定不写方向时是 `IN`，即 `read`；
     - 只由一个宿主变量构成的实参（连同指示变量）是 `update`，因为只有过程知道它的方向；`IN OUT` 绑定和游标变量也一样；
     - 是表达式的实参（如 `P(:A + 1)`）和宿主表的下标是 `read`；
-    - `EXECUTE ... USING` 的宿主变量，在预备的文本可能给它们赋值时是 `update`（Pro*COBOL Programmer's Guide 10.2，9-22）：PL/SQL 块、CALL、RETURNING，或文件中不是字面量的文本。否则是 `read`；Db2 和 OpenESQL 总是 `read`；
+    - `EXECUTE ... USING` 的宿主变量，在预备的文本可能给它们赋值时是 `update`（Pro*COBOL Programmer's Guide 10.2，9-22）：PL/SQL 块、CALL、RETURNING，或文件中不是字面量的文本。否则是 `read`；Db2 总是 `read`。对 OpenESQL，只有带 `OUT`、`OUTPUT`、`INOUT` 或 `? =` 的调用（Visual COBOL 12.0 的 cdz1742952471651），或文件中不是字面量的文本，才给出值。这种调用的游标的 `CLOSE` 给 `OPEN ... USING` 的宿主变量的值不显示；
     - 在 OpenESQL 中，CALL 的参数按所写的方向，不写时是输入；EXECSP 的参数只有写了 OUT 或 OUTPUT 才是输出（Visual COBOL 11.0，HRDBRHESQL04、HRDBRHESQL0F）；
     - 它们都不终止更早的写：语句可能失败，也可能执行不到赋值；
   - INDEXED BY 的索引名自成一个 `DataItem`，带 `usage: index-name` 和 `index_of`（其表的 ID），没有 `level`、`offset` 和 `length`，因为它不属于记录（HRLHLHPDF40F）。SET、PERFORM VARYING 和下标像使用数据项一样使用它。SEARCH 读写该表的索引，VARYING 写的是同一个表的索引时则读写那个索引，带 `implicit`；SEARCH ALL 不读之前的值（HRLHLHPDFC01）；
@@ -365,11 +366,11 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 从屏幕接收而没有 UPDATE 的 ACCEPT 写它的项；在 Micro Focus 程序中还有一条带 `implicit` 的 `read`：在输入任何内容之前，字段先显示项中的内容（HRLHLHPDF801；这是默认设置，见 Server Express 4.0 SP2 的 uiadcf）。有 UPDATE 时为 `update`。有指令 MS 时没有这条 `read`，因为字段从空格开始（HRLHLHDMSO01U909）；有 SECURE 或 NO-ECHO 时也没有，因为只显示空格（HRLHLHPDF50Q）。ADISCTRL 中不先显示字段的设置不被读取，所以那时也有这条 `read`。
 - CRT STATUS 的项由从屏幕接收的 ACCEPT 写入（HRLHLHPDF205）。在 Micro Focus 程序中，它们是：接收屏幕的 ACCEPT，带位置、FROM CRT、WITH、MODE IS BLOCK 或异常短语的 ACCEPT，以及有 CONSOLE IS CRT 时其他格式 1 的 ACCEPT（HRLHLHPDF801）。`F1 AT P1`（P1 是指针）中的 AT 不是位置（la9sNSuv1cVrJ577_SFSKA）。
 - 特殊寄存器 RETURN-CODE 是带 `special_register: true` 而没有位置的 `DataItem`，即最外层程序的 `data:PROG/RETURN-CODE`，条件是该程序或其中的程序点名了这个寄存器；对 Micro Focus 则是每个点名它的程序各有一个。没有点名的程序没有它。
-  - CALL 隐式地写它，并终止之前的写：程序得到被调程序留在自己寄存器中的值（HRLHLHPDF804）。有 RETURNING 或 GIVING 时不写；RM/COBOL 的 GIVING 除外，它只是多一个实参（Language Reference 12，pp. 21、283）。
+  - CALL 隐式地写它，并终止之前的写：程序得到被调程序留在自己寄存器中的值（HRLHLHPDF804）。有 RETURNING 或 GIVING 时，在由该项返回值的方言中不写：Micro Focus、IBM、ILE、Fujitsu、Hitachi、2002 年起的标准；在 RM/COBOL 中写，因为 GIVING 只是多一个实参（Language Reference 12，pp. 21、283）；规则把 `by_value` 的 giving 设为按引用时也写。在用自己的规则的 GnuCOBOL、ACUCOBOL-GT、NonStop COBOL、1985 年的标准中不写。
   - CALL 带 ON EXCEPTION 或 ON OVERFLOW，或被调程序未知时，之前的值也是可能的来源。以 OMITTED 作为反馈代码调用 Language Environment 服务（`CALL "CEEDAYS" USING ... OMITTED`）之后也是如此（Enterprise COBOL 6.4 Programming Guide，p. 790）。
   - 在 IBM 的程序中，执行 EXEC SQL 之后 RETURN-CODE “might not be valid”（同一手册，p. 509）：该语句写它，之前的值也是可能的来源，`unknown` 中有 `return-code`。
   - Micro Focus 的逻辑例程（如 `CBL_AND`）不改变它（HRCLRHCALL0E），带第 2 位的调用约定也不改变它（HHMXCHMIXL19）。
-  - 没有自带值的 GOBACK、EXIT PROGRAM 和 STOP RUN 隐式地读它。
+  - 没有自带值的 GOBACK、EXIT PROGRAM 和 STOP RUN 隐式地读它。STOP RUN 在有 RETURNING 或 GIVING 的首部时也读它；在由该项返回值的方言中，GOBACK 和 EXIT PROGRAM 不读它。
   - 可能设置它的 CALL 在每个程序中都带 `sets_return_code: true`，没有点名该寄存器的程序也是如此。没有它的 CALL 不改变该寄存器。
   - `Program` 可能把该寄存器的值交给调用者或运行环境，而图中没有语句读它时，带 `hands_on_return_code: true`：它没有点名该寄存器却有这样的 CALL 或 EXEC SQL，或者它不经 GOBACK、EXIT PROGRAM 或 STOP RUN 就到达末尾。这样就能沿 `CALLS` 从设置值的程序追到读取它的程序。
   - 对 Micro Focus，内含程序有自己的寄存器 `data:PROG/INNER/RETURN-CODE`（HRLHLHCLANU020）：它留在那里的值通过 CALL 到达外层程序。
@@ -396,7 +397,13 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - Db2 或 OpenESQL 的 SQLDA，带不带冒号都一样：DESCRIBE 和 PREPARE INTO 填写它并保留 SQLN，为 `update`；OPEN、FETCH 和 EXECUTE（包括 INTO DESCRIPTOR）为 `read`（Db2 12 for z/OS SQL Reference SC27-8859-02，pp. 1979、1981、1985、2165）。后三者使用其地址所指的内容，图中没有：`unknown` 中有 `address`。
 - 使用含 OCCURS DEPENDING ON 表的组项的语句，也隐式地读 DEPENDING ON 的项：它取的是“操作开始时”的出现次数（HRLHLHPDF40F）。对表本身的 SEARCH 和 SORT 也是如此。
   - 表所在位置的下标 ALL 也是如此，如 `FUNCTION SUM(T(ALL))`：它代表当时存在的各次出现（HRLHLHPDF791；Enterprise COBOL 6.4 Language Reference SC27-8713-03，p. 503）。Micro Focus 的 JSON GENERATE 和 JSON PARSE 中省略最后一个下标的表同样如此。
-  - 记录中位于该表之后的项，如果出现次数会使它移动，也读 DEPENDING ON 的项：Micro Focus 使用 ODOSLIDE 时（HRLHLHPDF40F）和 IBM（SC27-8713-03，p. 206），除只取长度外的每次使用都是如此。Cobaltite 的规则尚未登记某方言中该项是否移动时（Fujitsu、Hitachi、RM/COBOL、1985 年标准、不带 `-std` 的 GnuCOBOL），也有这条读，因为位置可能由该次数决定。元素中含有带 DEPENDING ON 的表时，外层表的元素也是如此。新的次数使该项对应另一些字节，这一点没有边：请查看到达该次数的写。
+  - 记录中位于该表之后的项，如果出现次数会使它移动，也读 DEPENDING ON 的项：Micro Focus 使用 ODOSLIDE 时（HRLHLHPDF40F）和 IBM（SC27-8713-03，p. 206），除只取长度外的每次使用都是如此。Cobaltite 的规则尚未登记某方言中该项是否移动时（Fujitsu、Hitachi、RM/COBOL、1985 年标准、不带 `-std` 的 GnuCOBOL），也有这条读，因为位置可能由该次数决定。元素中含有带 DEPENDING ON 的表时，外层表的元素也是如此。
+  - **出现次数改变后，该项对应另一些字节，`REACHES` 从写到这些字节的语句指向它**，即使写时用的是另一个名字：TAIL 位于 T 之后、N 为 T 计数时，`MOVE "3" TO T(3). MOVE 2 TO N. DISPLAY TAIL.` 显示第一个 MOVE 写的内容。反过来，表也得到写给该项的内容。写 N 的语句没有指向该项的边：请查看到达 N 的写。可能有某些边在任何一次运行中都不出现：
+    - 不跟踪 N 的值，只看该项可能在的位置；
+    - 在一条改变 N 的语句内，只知道 MOVE、SET、INITIALIZE 和算术语句的接收项以及只取一次的发送项的先后；使用 CORRESPONDING 时和对其他操作数不知道；
+    - 对 GLOBAL 和 EXTERNAL 的项不看语句的先后：文件中对 N 的每次改变都算在每次写和读上；
+    - 记录中有 SYNCHRONIZED 的项、假定的项（假定规则或 UDT066，不只大小）、`USAGE BIT` 的项或布局未知时：SYNCHRONIZED 的项及其同组中后面的项没有最小位置，所以其后被移动项的 room 仍为 ANYWHERE，表之前的写仍能到达它；它之前的项和包含它的组保留计算出的最小位置，组的 room 只在组自身的布局为假定、位或未知时为 ANYWHERE。假定、`USAGE BIT` 或布局未知的项，其 room 为 ANYWHERE；表中的项取最外层表的 room，所以干净外表内的 `USAGE BIT` 表取外表的 room。REDEFINES 从被重定义的项的位置开始，若更长则延伸到后面的项，所以仍计算 room。
+    - 多条路径汇合处（如 IF 之后或循环中），以及一条记录中有多个这样的次数时。
   - 该项在组内而组只接收值时不读：此时使用组的最大长度。
   - 该项在组外时，写该组只在最少出现次数以内终止前面的写：其余元素可能不在计数之内，保留原来的值。
   - 以 BY REFERENCE 传递的组不读：被调程序有自己的描述。
@@ -464,11 +471,23 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - **CALL：**
   - `CALLS` 从 CALL 语句指向被调程序，带 `static`（字面量目标为 true）和 `via`（`call`、`link`、`xctl`、`start`）；
   - `PASSES` 从每个实参指向被调程序或 ENTRY 的 USING 里同一位置的形参，带 `order`（从 1）、`passing`（`reference`、`content`、`value`、`commarea`）和 `statement`（CALL 的 ID）；
-  - 对 Micro Focus，`PASSES` 还把 CALL 的 RETURNING 或 GIVING 之后的项与被调程序头部的 RETURNING 项双向连接，`order` 为 0，`passing` 为 `returning`。头部没有 RETURNING 的程序没有这种边：该项得到它的 RETURN-CODE，或 GOBACK GIVING 指定的值（HRLHLHPDF804）。调用约定不同的程序之间也没有，因为没有资料说明被调程序此时得到什么；
+  - `PASSES` 还把 CALL 的 RETURNING 或 GIVING 之后的项与被调程序头部的相应项连接，`order` 为 0，`passing` 为 `returning`。返回什么由源程序的方言决定；头部的项是否 `returning` 由设置的规则决定：源程序是 Micro Focus 而以另一种方言的规则代替时，`result_of_call` 为 Storage 但没有 `returning`，所以没有 `PASSES`，而有 `parameter`（RIF-107）：
+
+    | 方言 | `PASSES` | 头部没有这样的项时 |
+    | --- | --- | --- |
+    | Micro Focus | 有 `returning`（Micro Focus 的规则）时双向；以另一种方言的规则代替时没有 `returning`：没有 `PASSES`，有 `parameter`（RIF-107）。两者是同一存储（HRLHLHDPF602） | 没有，也不说明：该项得到程序的 RETURN-CODE，或 GOBACK GIVING 指定的值（HRLHLHPDF804） |
+    | RM/COBOL | 双向：它只是多一个实参（Language Reference 12，第 283 页） | 没有，也不说明：该短语被忽略（第 190 页） |
+    | IBM、ILE COBOL、Fujitsu、Hitachi、2002 年起的标准 | 只从程序指向 CALL，带 `back: true`（Enterprise COBOL 6.4 Language Reference SC27-8713-03，第 323 页） | 没有，CALL 的 `unknown` 中有 `parameter` |
+    | GnuCOBOL、ACUCOBOL-GT、NonStop COBOL、1985 年的标准 | 没有，并有 `parameter`：没有资料说明返回什么 | 相同 |
+
+    - 源程序是 Micro Focus、规则是另一种方言且 `syntax = "MF"` 时没有这种边，并有 `parameter`，因为这时没有 `returning`；以下情况也没有这种边，并有 `parameter`：两个程序的方言做法不同；Micro Focus 的调用约定不同，或约定为 1024 而只有一方有 RETURNING；带 RETURNING 的 ENTRY。
+    - 被调程序工作存储节或文件节中第 01 或 77 层的形参是一份副本：`PASSES` 只从实参单向指向它，没有 `back`，也没有 `parameter`。在首部 RETURNING 或 GIVING 之后的项，或不是第 01 或 77 层的形参，不是其连接节记录的，没有 `PASSES`，CALL 的 `unknown` 中有 `parameter`。
+    - 首部是缺失的 COPY 时没有 `PASSES`；CALL 带 RETURNING 或 GIVING 之后的项或数据项实参时，`unknown` 中有 `parameter`；两者都没有，或只有字面量时，什么都不写。
+    - GOBACK 没有对头部该项的 `USES`：边从该项开始。INVOKE 尚没有这种 `PASSES`，因为方法没有与其 INVOKE 连接。
   - BY REFERENCE 的实参和 COMMAREA 是双向传递的：返回边带 `back: true`；
   - WORKING-STORAGE 或 FILE SECTION 中的参数是一份副本（Micro Focus），所以即使是 BY REFERENCE，也没有带 `back: true` 的边；
   - 一个语句在多条 CALLS 边里，或一对项在多条 PASSES 边里时，ID 里用方括号带上区分：`PASSES[<语句 ID>#<order>]`；程序把自己的参数传给自己时，返回边在序号后带 `<`：`PASSES[<语句 ID>#<order><]`；
-  - 名字指哪个程序按名字的作用域决定，与 `cobaltite run` 相同（HRLHLHCLANU008、HRLHLHPDF804；Enterprise COBOL 6.4 Language Reference, pp. 86, 87）：先是调用方所含的程序，再由内向外是外围各程序所含的程序，最后是独立的程序和 ENTRY 名；对于 Micro Focus，只有没有程序叫该名字时才算 ENTRY，与 `cobaltite run` 相同：手册允许 CALL 使用这两种名字（HRLHLHPDF804），但没有说明先后。Micro Focus 使用 `CASE`（HRCDRHCDIR1R）时，独立的程序或 ENTRY 只有大小写与 CALL 相同才会连接，与 `cobaltite run` 相同；id 仍用大写。不带引号的 PROGRAM-ID，其名字可能是原样，也可能是大写（`UCA082`），两种读法找到的都会连接；把这一点设为 `unguaranteed` 时，名字按原样。Micro Focus 与其他方言之间，每个名字按自己文件的规则。数据项里的名字不知道大小写：所有同名的都会连接，程序旁边的 ENTRY 也是，带 `ambiguous`。外围程序所含的程序只有带 COMMON、或就是调用方自身时才算；对于 Micro Focus，嵌套程序自身及其内部的程序只有在它是递归程序时才能找到它；GnuCOBOL 总能找到（cobc 3.2）；Enterprise COBOL 不允许嵌套程序递归（p. 102）。因此，别的文件里的嵌套程序不会从其容器之外被调用，也不会与同名的独立程序一起成为 `ambiguous`。CICS 的 LINK 和 XCTL 只到独立的程序；
+  - 名字指哪个程序按名字的作用域决定，与 `cobaltite run` 相同（HRLHLHCLANU008、HRLHLHPDF804；Enterprise COBOL 6.4 Language Reference, pp. 86, 87）：先是调用方所含的程序，再由内向外是外围各程序所含的程序，最后是独立的程序和 ENTRY 名；对于 Micro Focus，只有没有程序叫该名字时才算 ENTRY，与 `cobaltite run` 相同：手册允许 CALL 使用这两种名字（HRLHLHPDF804），但没有说明先后。Micro Focus 使用 `CASE`（HRCDRHCDIR1R）时，独立的程序或 ENTRY 只有大小写与 CALL 相同才会连接，与 `cobaltite run` 相同；id 仍用大写。不带引号的 PROGRAM-ID，其名字可能是原样，也可能是大写（`UCA082`），两种读法找到的都会连接；把这一点设为 `unguaranteed` 时，名字按原样。Micro Focus 与其他方言之间，每个名字按自己文件的规则。数据项里的名字与字面量一样计算大小写：Micro Focus 使用 `CASE` 时，独立的程序或 ENTRY 只有大小写相同才会连接，一个数据项中的 `"sub"` 和 `"SUB"` 各连接一次；只有一种写法找到多个程序时才带 `ambiguous`。外围程序所含的程序只有带 COMMON、或就是调用方自身时才算；对于 Micro Focus，嵌套程序自身及其内部的程序只有在它是递归程序时才能找到它；GnuCOBOL 总能找到（cobc 3.2）；Enterprise COBOL 不允许嵌套程序递归（p. 102）。因此，别的文件里的嵌套程序不会从其容器之外被调用，也不会与同名的独立程序一起成为 `ambiguous`。CICS 的 LINK 和 XCTL 只到独立的程序；
   - 所有单元里都没有的、或调用方不能引用其名字的被调程序，是一个 `found: false` 的 `Program`；CALLS 边不输出，该语句带 `unknown`：`not-found`；
   - 同一作用域中不止一个程序以该名字进入时（项目的几个文件里 PROGRAM-ID 相同的程序，见 [程序的名字](#程序的名字)，或几个程序的同一 ENTRY 名，或 Micro Focus 以外的一个程序和一个 ENTRY），到每一个都有 CALLS 边，带 `ambiguous: true`，并有到各自 USING 的 PASSES：运行单元载入哪一个取决于构建和载入方式，源代码里看不出。
 - **文件：**
@@ -616,6 +635,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `use-global`：内含程序的输入输出语句，外层程序的 USE GLOBAL 过程可能处理它（HRLHLHPDFC0C）：没有到该过程的 `declarative` 边，也没有经过它的 `REACHES`；
   - `use-reporting`：会执行 USE BEFORE REPORTING 过程的 GENERATE 或 TERMINATE（HRLHLHRWRI11）：没有到该过程的边，也没有经过它的 `REACHES`；
   - `not-found`：被调程序不在项目里，或嵌套在别的程序中而此处不能引用其名字的 CALL；
+  - `parameter`：CALL 把数据项传给名字没有定义、属于外层程序或属于被调程序但不是 01 或 77 层的形参，或用 RETURNING、GIVING 对应首部的数据项，而后者不是被调程序连接节的记录（属于被调程序的工作存储节或文件节，或不是 01 或 77 层）。被调程序工作存储节或文件节中第 01 或 77 层的形参是一份副本，有单向的 `PASSES`，没有 `parameter`。以下情况也有：CALL 带 RETURNING 或 GIVING 之后的项或数据项实参，而被调程序的首部是缺失的 COPY；以及 CALL 的 RETURNING 或 GIVING 之后的项不知道得到什么（见“程序之间的边”中的 `PASSES`）。不知道对该数据项做了什么，也没有 `PASSES`；
   - `user-function`：引用用户函数（Micro Focus 的 `FUNCTION-ID`）的语句：没有到该函数的边，也不说明函数如何改变它的实参；
   - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE，或给它地址的 EXEC CICS：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）。在 Pro\*COBOL 中还有使用 SQLDA 的语句，以及使用 REF、或描述符可能带 REF 而名称在数据项中的语句；Db2 和 OpenESQL 中是使用 SQLDA 的 OPEN、FETCH 和 EXECUTE；
   - `oraca-text`：有 ORACA=YES 时，OPEN、CLOSE、ROLLBACK 这样的语句，没有手册页说明 ORACA 是否保存它的文本（8-20）；
@@ -644,30 +664,73 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 **旧格式的基础层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 和 `apps/cobaltite-cli/tests/graph_warnings.rs` 的用例测试）。
 
-最后一行是格式 26 新增的，其余是格式 25 新增的。
+关于程序返回什么的三行、数据项中的名字一行和数据项调用几行是格式 28 新增的，`parameter` 一行是格式 27 新增的，`CASE` 一行是格式 26 新增的，其余是格式 25 新增的。
 
-| 源程序中 | 旧的图 | 格式 26 的图 |
+| 源程序中 | 旧的图 | 格式 28 的图 |
 | --- | --- | --- |
 | 可能超出连接节数据项的 `L(1:N)`（Micro Focus） | 不说明 | 该语句的 `unknown` 中有 `linkage-memory` |
 | 数据项传给 `CALL`、方法、按引用的节或用户函数，或取其 `ADDRESS OF`，它的存储中还有其他数据项，并且项目中有内容可能越出数据项（Micro Focus） | 不说明 | 该语句和其他数据项的 `unknown` 中有 `linkage-memory` |
 | 引用用户函数，即 `FUNCTION-ID`（Micro Focus） | 不说明 | 语句的 `unknown` 中有 `user-function`，按引用传递的实参为 `update` |
 | `INVOKE A AS C "m"`，A 不是对象引用（Micro Focus） | `read` | `update`；A 同时是实参或 RETURNING 的项时，`unknown` 中有 `alias` |
 | 有 `CASE` 或两种方言的文件，而 `CALL` 的名字与程序或 `ENTRY` 的大小写不同（Micro Focus） | 有指向它的 `CALLS` 和 `PASSES` | 没有，语句带 `not-found`；`"sub"` 和 `"SUB"` 中只连接运行时调用的那个 |
+| 首部 RETURNING、GIVING 之后的项，不是被调程序连接节的记录 | 没有 `PASSES`，也不说明 | CALL 的 `unknown` 中有 `parameter` |
+| 两个程序的方言做法不同的 `CALL ... RETURNING` 或 `GIVING`，以及 Micro Focus 中双方不一致时 | 该项没有 `PASSES`，也不说明 | CALL 的 `unknown` 中有 `parameter`（见“程序之间的边”） |
+| 不是被调程序 01 或 77 层数据项的形参，或首部 RETURNING、GIVING 之后的此类名字 | 没有 `PASSES`，也没有说明 | CALL 的 `unknown` 中有 `parameter` |
+| 有 `CASE`，`CALL` 的数据项中的名字大小写不同，或有两种写法（Micro Focus） | `CALLS` 和 `PASSES` 指向任何大小写的同名程序 | 指向与数据项大小写相同的程序，没有时为 `not-found`；数据项有 `"sub"` 和 `"SUB"` 时指向每一个 |
 
-结果得到更正时，格式号不变（[单元](units.md#单元键与清单)）。所以两个格式 26 的图也可能不同，取决于写出它们的 Cobaltite 版本；每个单元的键含有该版本，因此上层会包含有变化的单元。
+| 源程序中 | 方言 | 旧的图 | 格式 28 的图 |
+| --- | --- | --- | --- |
+| 双方都有 RETURNING 或 GIVING | IBM、Fujitsu、Hitachi；以 IBM 规则代替的 ISO:2002、ISO:2014、ISO:2023 | 该项没有 `PASSES`，也不说明 | 从程序指向 CALL |
+| 同上 | RM/COBOL | 同上 | 双向 |
+| 同上 | GnuCOBOL、1985 年的标准 | 同上 | 没有 `PASSES`，有 `parameter` |
+| 同上 | 以 Micro Focus 规则代替的 ILE COBOL，以及 ISO:2002、ISO:2014、ISO:2023 | 双向 | 只从程序指向 CALL |
+| 同上 | 以 Micro Focus 规则代替的 ACUCOBOL-GT、NonStop COBOL | 双向 | 没有，有 `parameter` |
+| CALL 有该短语而首部没有 | IBM、Fujitsu、Hitachi、GnuCOBOL、1985 年的标准，以 Micro Focus 规则代替的 ILE、ACUCOBOL-GT、NonStop COBOL，以及以 IBM 规则代替的 ISO:2002、ISO:2014、ISO:2023 | 该项没有 `PASSES`，也不说明 | 相同，并有 `parameter` |
+| 同上 | Micro Focus、RM/COBOL | 同上 | 同上 |
+| 带 RETURNING 的 ENTRY 被带 RETURNING 的 CALL 调用 | Micro Focus | 同上 | 同上，并有 `parameter` |
+| 首部 RETURNING 之后是工作存储节的项，CALL 带 RETURNING | 所有方言 | 该项没有 `PASSES`，也不说明 | 相同，并有 `parameter` |
+| 首部是缺失副本的 COPY，CALL 带数据项 | 所有方言 | 没有 `PASSES`，也不说明 | 相同，并有 `parameter` |
+| 首部只有 `GIVING Q`，`CALL "SUB" USING A` | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年的标准，以及以 IBM 规则代替的 ISO:2002、ISO:2014、ISO:2023 | Q 与 A 之间有 `PASSES`；`check`：“SUB uses 4 bytes of Q, but A has only 1 byte”，状态 1 | 没有；CAL002，备注，状态 0 |
+| 首部只有 `GIVING Q`，`CALL "SUB" GIVING R` 或 `CALL "SUB"` | 同上 | `check`：“SUB uses its parameter Q, which is not given”，状态 1 | `check` 什么都不说明，状态 0；`CALL "SUB" GIVING R` 的 PASSES 同上，GnuCOBOL 和 1985 年的标准还有 `parameter`；`CALL "SUB"` 图中什么都不说明 |
+| 首部只有 RETURNING，工作存储节的项在两次调用之间保留 | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年的标准，以及以 IBM 规则代替的 ISO:2002、ISO:2014、ISO:2023 | `next-call` | 从一次调用到下一次调用的边 |
+| 首部只有 GIVING，同上 | 所有方言 | 有这些边 | 有这些边 |
+| 首部有 RETURNING，或有 USING 和 GIVING；GOBACK、EXIT PROGRAM | RM/COBOL、GnuCOBOL、1985 年的标准，以及以 Micro Focus 或 IBM 规则代替的同上 | 不读 RETURN-CODE | 读取，并有到它的 `REACHES` |
+| 首部有 RETURNING 或 GIVING；同上 | 以 Micro Focus 规则代替的 ACUCOBOL-GT、NonStop COBOL | 不读 | 读取 |
+| 首部只有 `GIVING Q`；同上 | IBM、Fujitsu、Hitachi、以 IBM 规则代替的 ILE 和 ISO:2002、ISO:2014、ISO:2023 | 读取，并有到它的 `REACHES` | 没有 |
+| 首部只有 `GIVING Q`；同上 | RM/COBOL、GnuCOBOL | 读取 | 读取 |
+| 首部只有 `GIVING Q`；同上 | 1985 年的标准，以及以 Micro Focus 规则代替的 RM/COBOL、GnuCOBOL、ACUCOBOL-GT、NonStop COBOL | 不读 | 读取 |
+| 不写 RETURN-CODE 的程序，其中 CALL 可能设置它，用 GOBACK 或在程序末尾结束 | 首部带 RETURNING Q 的 RM/COBOL、GnuCOBOL、1985 年的标准，以及以 IBM 规则代替的 ACUCOBOL-GT、NonStop COBOL | `hands_on_return_code` 为假 | 真 |
+| 同上 | 首部带 GIVING Q 的 IBM、Fujitsu、Hitachi、ISO:2002、ISO:2014、ISO:2023，以及以 IBM 规则代替的 ILE | 真 | 假 |
+| 同上 | 首部带 GIVING Q 的 RM/COBOL、GnuCOBOL、1985 年的标准；首部带 GIVING Q 且以 IBM 规则代替的 ACUCOBOL-GT、NonStop COBOL | 真 | 真 |
+
+NonStop COBOL 和 1985 年的标准没有 GOBACK：对它们，关于 GOBACK 的行适用于 EXIT PROGRAM。GnuCOBOL 接受首部的 RETURNING，但不接受 GIVING（cobc 3.2：“syntax error, unexpected GIVING”）：Cobaltite 会读取，所以 GnuCOBOL 的首部带 GIVING 的行所对应的是 cobc 拒绝的源程序。
+
+旧图中的值取自代替的规则，而不是源方言。`dialect = "ibm"`、`rules = ["MF"]` 时源是 Micro Focus（未设 `syntax` 时语法也由规则给出）；`syntax = "IBM"`、`rules = ["MF"]` 时源是 IBM 而由 Micro Focus 的规则代替：旧图取 Micro Focus 的行，格式 28 的图给出从程序到 CALL 的一个 `PASSES`、带该短语的 CALL 与不带的首部给出 `parameter`、`CALL "SUB" GIVING R` 为 Q 到 R、`GIVING Q` 单独为 CAL002 状态 0、没有 `next-call`、GOBACK 不读 RETURN-CODE。以 IBM 规则代替 ACUCOBOL-GT 或 NonStop COBOL 时旧图取 IBM 的行，格式 28 的图给出没有 `PASSES` 而有 `parameter`、CAL002 状态 0、`CALL "SUB" GIVING R` 时 `check` 什么都不说明、状态 0，图中给出 `parameter`，没有 `next-call`、任何首部的 GOBACK 都读 RETURN-CODE。ISO:2002、ISO:2014、ISO:2023 以 IBM 的规则读取（一个 `PASSES`、CAL002 状态 0、`GIVING Q` 单独的 GOBACK 不读、没有 next-call）；旧图中 `GIVING Q` 单独的 GOBACK 对 GnuCOBOL 读取，对 1985 年的标准不读；现在两者都读。源程序是 Micro Focus、规则是另一种方言且 `syntax = "MF"` 时旧图取规则的线；格式 28 的图有 Storage 而没有 `returning`，所以结果项给出 `parameter`，`GIVING Q` 单独给出 CAL002 状态 0，`CALL "SUB" GIVING R` 给出 `parameter` 且 `check` 状态 0，带 RETURNING 的首部没有 next-call，`GIVING Q` 单独的 GOBACK 不读 RETURN-CODE。
+
+结果得到更正时，格式号不变（[单元](units.md#单元键与清单)）。所以两个格式 28 的图也可能不同，取决于写出它们的 Cobaltite 版本；每个单元的键含有该版本，因此上层会包含有变化的单元。
 
 | 源程序中 | 旧版 Cobaltite | 现在 |
 | --- | --- | --- |
 | Db2 或 OpenESQL 的 EXEC SQL 中的 SQLDA | `any`，不带冒号时没有 `USES` | DESCRIBE 和 PREPARE 为 `update`；OPEN、FETCH 和 EXECUTE 为 `read`，`unknown` 中有 `address`；不带冒号时相同 |
+| OpenESQL 的 `EXECUTE ... USING :A` | `read` | 文本能给出值时为 `update`：带 `OUT`、`OUTPUT`、`INOUT` 或 `? =` 的调用，或不是字面量的文本（[见上文](#数据流)） |
 | 带 INTO 的 `SELECT`、`FETCH` 或 `RETURNING`，目标是定位符或 SQL-ROWID（Pro\*COBOL） | `write` | `update` |
 | 没有 UPDATE、SECURE 和 NO-ECHO 的 `ACCEPT X AT 0101`，以及其他从屏幕接收数据项的 ACCEPT（Micro Focus） | `write` | `write`，以及带 `implicit` 的 `read` 和它的 `REACHES`；该值可能是前一次调用留下的时，程序有 `next-call` |
 | `FUNCTION SUM(T(ALL))`，T 有 DEPENDING ON，以及 JSON GENERATE 和 JSON PARSE 中省略最后一个下标的 T（Micro Focus） | 没有计数项的 `USES` | 带 `implicit` 的 `read`，以及它的 `REACHES` |
 | 位于带 DEPENDING ON 的表之后的项：使用 ODOSLIDE（Micro Focus）时、IBM，以及 Cobaltite 的规则尚未登记它是否移动的方言（Fujitsu、Hitachi、RM/COBOL、1985 年标准、GnuCOBOL） | 没有计数项的 `USES` | 带 `implicit` 的 `read`，以及它的 `REACHES` |
+| 同一项，在写和读之间出现次数改变时 | 没有来自以另一名字写到这些字节的 `REACHES`，而对它的后一次写会终止在另一位置的前一次写 | 有来自此时这些字节内容的 `REACHES` |
+| 元素中含有这种表的表的元素，如 `C(2 1)`，与记录的另一种描述并存时，即使次数从不改变 | 按最大次数计算字节：没有指向其实际位置上的项的 `REACHES`，而写它会终止在另一位置的前一次写 | 有指向它可能所在位置的每个项的 `REACHES`，写它不按位置终止任何写 |
+| 这样的项为 GLOBAL 或 EXTERNAL 并被写两次，而次数在文件中任何地方改变，或次数为 EXTERNAL 时 | 只有后一次写到达读 | 两次写都到达 |
 | 有 CRT STATUS 时的 `ACCEPT F1 AT P1`，P1 是指针（Micro Focus） | CRT STATUS 被写 | 不被写 |
 | 可能是另一程序的退出程序的程序中的 HANDLE ABEND RESET | 不说明 | `unknown` 中有 `abend-program` |
 | `CALL "INN"`，INN 嵌套在别的程序中，调用方不能引用其名字 | 有到嵌套的 INN 的 `CALLS` 和 `PASSES`；另有独立的 INN 或 `ENTRY "INN"` 时带 `ambiguous`；同名的库例程被遮住 | 不再到嵌套的那一个：到独立的 INN，否则到有 `ENTRY "INN"` 的程序，否则到该名字的 `Routine`（如 `CBL_TOUPPER`）；都没有时 `unknown` 中有 `not-found`，并有 `found: false` 的 `Program` INN |
 | 含有 INN 的程序中的 `CALL "INN"`，别处另有独立的 INN 或 `ENTRY "INN"` | 到每一个都有 `CALLS` 和 `PASSES`，带 `ambiguous` | 只到所含的那一个 |
 | `CALL "INN"`，有独立的程序 INN，另一程序中又有 `ENTRY "INN"`（Micro Focus） | 到两者都有 `CALLS` 和 `PASSES`，带 `ambiguous` | 只到程序 INN |
+| `PROGRAM-ID` 的字面量末尾有空格的程序，例如 `"INN "`，以及 `CALL "INN"` | `entries` 中带有空格，该 CALL 没有到它的 `CALLS`，而是 `not-found` | `entries` 中是 `INN`，`CALLS` 到达它，与执行时调用的相同（[对嵌套程序的调用](../../using/contained-calls.md)） |
+| `CALL` 的数据项得到 `MOVE "B" TO I (4:1)`，即同一位置的部分 | `CALLS` 指向程序 B | `CALLS` 指向数据项带有该部分时的名称，如 SUBA 和 SUBB |
+| `CALL` 的数据项得到两个位置的部分，或集团的前缀和后缀都会改变（`VALUE SPACES` 时也是） | `CALLS` 指向所有能拼出名称的程序 | 没有 `CALLS`；语句的 `unknown` 含有 `call-target` |
+| `CALL` 的数据项重定义带 `VALUE` 的数据项 | 没有指向该 `VALUE` 的程序的 `CALLS` | 也有指向它的 `CALLS` |
+| `CALL` 重定义其值的表中的小写名称，`NOCASE`（Micro Focus）、IBM、GnuCOBOL | `unknown` 含有 `not-found` | `CALLS` 指向任何大小写的同名程序 |
+
 
 格式 24 把 Oracle 语句中的密码写作 `***`（[密码](#密码)），另有下面第二个表中的差别。
 

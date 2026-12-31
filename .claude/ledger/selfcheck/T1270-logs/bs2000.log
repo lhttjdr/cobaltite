@@ -1,0 +1,85 @@
+# cut comp: GC+MVS OTHER, own set ok
+   cobc    '03456 +03456 03456 00056 57920|09999 +09999|00001 -00001|00001|se|00001|' 0
+   GC+MVS  '57920 -07616 57920 57920 57920|34463 -31073|00001 -00001|10001|40007|' 0
+   own set '03456 +03456 03456 00056 57920|09999 +09999|00001 -00001|00001|se|00001|' 0
+# sizes: GC+MVS ok, own set ok
+# no value: GC+MVS ok, own set ok
+# display: GC+MVS OTHER, own set ok
+   cobc    '005-|-00005|-005|00005|00150-|-00005|00005|-005|-00015|1.5|-1.5|+00005|00000|' 0
+   GC+MVS  '005-|-00005|-005|00005|00150-|-00005|00005|-005|-00015|1.5|-1.5|+00005|40000|' 0
+   own set '005-|-00005|-005|00005|00150-|-00005|00005|-005|-00015|1.5|-1.5|+00005|00000|' 0
+# zero sign: GC+MVS OTHER, own set OTHER
+   cobc    '3030|000C|3070|3070|3070|' 0
+   GC+MVS  '3030|000C|3070|3030|3030|' 0
+   own set '3030|000C|3070|3030|3030|' 0
+# move display: GC+MVS ok, own set ok
+# move ed display: GC+MVS ok, own set ok
+# move back display: GC+MVS refused, own set refused
+   cobc    '0007+|0000+|' 0
+   GC+MVS  REF 9:16: not supported: a MOVE of characters which are no number to an integer of USAGE DISPLAY: cobc 3.2 leaves some of their digits or zero there, by r
+   own set REF 9:16: not supported: a MOVE of characters which are no number to an integer of USAGE DISPLAY: cobc 3.2 leaves some of their digits or zero there, by r
+# move comp: GC+MVS ok, own set ok
+# move ed comp: GC+MVS ok, own set ok
+# move back comp: GC+MVS ok, own set ok
+# move comp-3: GC+MVS ok, own set ok
+# move ed comp-3: GC+MVS ok, own set ok
+# move back comp-3: GC+MVS ok, own set ok
+# move comp-5: GC+MVS ok, own set ok
+# move ed comp-5: GC+MVS ok, own set ok
+# move back comp-5: GC+MVS ok, own set ok
+# move v: GC+MVS refused, own set refused
+   cobc    '0150  .|' 0
+   GC+MVS  REF 10:11: X cannot receive a number with decimals
+   own set REF 10:11: X cannot receive a number with decimals
+# move ed v: GC+MVS refused, own set refused
+   cobc    '01/50.|' 0
+   GC+MVS  REF 8:11: Y cannot receive a number with decimals
+   own set REF 8:11: Y cannot receive a number with decimals
+# move back v: GC+MVS ok, own set ok
+# move comp-1: GC+MVS refused, own set refused
+   cobc    '15    .|' 0
+   GC+MVS  REF 10:11: not supported: this MOVE to X, as only numbers are moved to and from floating point
+   own set REF 10:11: not supported: this MOVE to X, as only numbers are moved to and from floating point
+# move ed comp-1: GC+MVS refused, own set refused
+   cobc    '15/  .|' 0
+   GC+MVS  REF 8:11: not supported: this MOVE to Y, as only numbers are moved to and from floating point
+   own set REF 8:11: not supported: this MOVE to Y, as only numbers are moved to and from floating point
+# move back comp-1: GC+MVS refused, own set refused
+   cobc    '7000|1200|' 0
+   GC+MVS  REF 8:11: not supported: this MOVE to N, as only numbers are moved to and from floating point ; 9:26: not supported: this MOVE to N, as only numbers are m
+   own set REF 8:11: not supported: this MOVE to N, as only numbers are moved to and from floating point ; 9:26: not supported: this MOVE to N, as only numbers are m
+# perform: GC+MVS ok, own set ok
+# perform2: GC+MVS OTHER, own set ok
+   cobc    'a|c|b|c|b|x|' 0
+   GC+MVS  'a|c|b|x|' 0
+   own set 'a|c|b|c|b|x|' 0
+# odo: GC+MVS refused, own set refused
+   cobc    '+0000000004 70712020|707120200000|' 0
+   GC+MVS  REF 10:39: not supported: length of T
+   own set REF 10:39: not supported: length of T
+# arith: GC+MVS ok, own set ok
+# compare: GC+MVS ok, own set ok
+# return code: GC+MVS ok, own set ok
+# size error: GC+MVS OTHER, own set ok
+   cobc    '100001010110|se|100001010110|' 0
+   GC+MVS  '100011010110|se|100031010110|' 0
+   own set '100001010110|se|100001010110|' 0
+# accept: GC+MVS ok, own set ok
+# initialize: GC+MVS ok, own set ok
+# string: GC+MVS ok, own set ok
+# call by value: GC+MVS ok, own set ok
+# assign word: GC+MVS ok, own set ok
+# assign literal: GC+MVS ok, own set ok
+# assign plain: GC+MVS ok, own set ok
+# all comp: GC+MVS OTHER, own set OTHER
+   cobc    '00010|00009|-09991|0000000004|            9|9991  .|        10000|00000|z|06789|00000|00042|' 0
+   GC+MVS  '00010|10009|-24455|0000000004|        10009|4455  .|        10000|00000|z|52501|00000|00042|' 0
+   own set ENDLESS
+# all comp-4: GC+MVS OTHER, own set OTHER
+   cobc    '00010|00009|-09991|0000000004|            9|9991  .|        10000|00000|z|06789|00000|00042|' 0
+   GC+MVS  '00010|10009|-24455|0000000004|        10009|4455  .|        10000|00000|z|52501|00000|00042|' 0
+   own set ENDLESS
+# all binary: GC+MVS OTHER, own set OTHER
+   cobc    '00010|00009|-09991|0000000004|            9|9991  .|        10000|00000|z|06789|00000|00042|' 0
+   GC+MVS  '00010|10009|-24455|0000000004|        10009|4455  .|        10000|00000|z|52501|00000|00042|' 0
+   own set ENDLESS

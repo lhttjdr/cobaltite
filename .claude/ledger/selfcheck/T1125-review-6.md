@@ -1,0 +1,13 @@
+# T1125, one rule: a mark goes only where and when a value is stored (uncommitted, on 55d83e377)
+Read: section 5 "Where marks are taken away", section 9, CHK-138 to 149, `stored_into`, `end_forgotten`, `forget_changed` and the stores. Tried with the binary of main of 12-30 12:41 (before the change); of the new code nothing was run. Programs: ~/.cobaltite/scratch-moved/T1125-review/ (X0, XP, XC, XF, XI, PS0, PS1).
+
+**Verdict: the rule is right, and points 1 to 3 of review 5 are answered (CHK-140, 144 to 147). The table is not complete: two statements still drop all marks in silence and are not named. Name them (1, 2), correct 3, and it passes; no rule changes.**
+
+1. **`claim`: XML PARSE.** The table has "JSON and XML: at the store". Its END (`End::XmlEvent`) is in neither `end_is_followed` nor `called`, and `end_forgotten` gives `None`: `forget_own`. XP (IBM, short record): behind `XML PARSE` the undefined E(1) is compared without a stop, run and compiled; without the statement it stops (X0). The new code has the same lines. JSON and XML GENERATE are right by reading (`Markup` in `stored_into`).
+2. **`reader`: PERFORM of a section with parameters (Micro Focus).** `SaveFrame` and `RestoreFrame` are not followed and give `None`. PS1: `perform a(3)` behind ACCEPT ... FROM ENVIRONMENT without the variable, then `display g`: goes on, run and compiled; without the PERFORM it stops (PS0).
+   Both belong into the line "all marks of the program go before the statement" and to T1228, with a `defect` row each. The list there is best made from the arms with `None` in `stored_into` and `end_forgotten`, not from memory.
+3. **`claim`: Java and ACCEPT from the file of INDD.** "It gets a value or the run ends" is not true at the end of that file: only the bytes filled get a value, as the same line says for run. Java drops the marks of the whole item before (by reading, undefined.rs:254, strings.rs:1028; reached with HOSTFD only). Say it as a defect, or define behind the statement.
+4. Section 9 says "names all marks of the program go": right, and it covers 1 and 2 once they are in the table. No row shows that line today: XC (CANCEL, silent) can be the one.
+
+Right: STRING, UNSTRING and INSPECT have nothing to take (all receiving items are asked before; XI). The stores define in run and compiled programs for ACCEPT, SET of pointers, ALLOCATE. CALL without RETURNING keeps the other marks (XF). CHK-146 and 147 tell the state until T0048 is joined.
+SET UP BY of a pointer needs no "not yet": it has one item, which was asked before and is defined in `put_address`; `PointBy` can go to `stored_into`. A proposal, not a condition.

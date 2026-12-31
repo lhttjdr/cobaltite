@@ -245,6 +245,7 @@ not by the text.
 | `run.program.not-given` | `ADDRESS OF PROGRAM` of a program which was not given, so that its value is `NULL` ([program-names.md](program-names.md#address-of-program)); from `run`, `test`, and `check` with `--for run` or `compile`; `compile` and `java` tell the same text |
 | `run.program.routine-address` | `SET ... TO ENTRY` of a routine of the run-time system, such as `MQCONN`, which no pointer can call, so that a `CALL` of this address ends the run ([program-names.md](program-names.md#set-to-entry-of-a-routine)); from `run`, `test`, and `check` with `--for run` or `compile`; `compile` and `java` tell the same text |
 | `run.input.unused` | what the description of the input has, and the program did not need |
+| `run.sql.sqlda-order` | an item or an indicator behind an SQLDA of OpenESQL or Db2 whose bytes are taken in the other order, as SQLTYPE is for another `USAGE` ([openesql.md](input/openesql.md#sqlda-order-of-bytes)); from `run` and `test` |
 | `run.sql.not-done` | what an SQL statement asked for beside its result, and was not done, as a trace |
 
 ## Behaviour no manual settles
@@ -258,7 +259,7 @@ A point where no manual settles what a program does is a diagnostic of kind `uns
 
 - `name`: the name of the point, `unspecified.<area>.<name>`.
 - `class`: `undefined`, `unspecified` or `unknown`.
-- `level`: the level which the policy asked for: `refuse`, `measured` or `unguaranteed`. A point refused at `measured` or `unguaranteed`, as it has no value for that level, has that level and severity `error`.
+- `level`: the level which holds for the point: `refuse`, `measured` or `unguaranteed`. It is that of the policy, or the default of the point where the policy says nothing, as `unguaranteed` for `USC053`. A point refused at `measured` or `unguaranteed`, as it has no value for that level, has that level and severity `error`.
 - `source`: `{"name", "version"}` of the source of a measured value, such as `{"name": "ibm-mq", "version": "9.4"}`; else `null`.
 - `position`: where the point was decided. A point accepted while the sources are read or lowered has only the file, without a line.
 
@@ -480,7 +481,7 @@ in the SQLCA, after the error map of OpenESQL (ERRORMAP), if there is one.
   - Both are `null` for a statement which got no outcome: the description of the input did not
     have what it needs, or only part of the text of the statement was known. The run then ends with
     `error`, as `failure` tells.
-- `last_error`: the last statement which ended with SQLCODE below 0, else `null`. A password in it is `***`: that of a `CONNECT`, and those of the statements of Oracle ([Passwords](input/sql.md#passwords-in-the-statements-of-oracle)).
+- `last_error`: the last statement which ended with SQLCODE below 0, else `null`. A password in it is `***`: that of a `CONNECT`, and those of the statements of Oracle, SQL Server and Db2 ([Passwords](input/sql.md#passwords-in-statements)).
   - `message`: SQLERRMC, `null` if none was given.
   - `statement`: its text, as it is in the program but for that password.
   - `position`: where it is, as for a run-time error, with `copy`.

@@ -1,0 +1,138 @@
+5-4 subtract 9(4)                            default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract s9(4)                           default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 add -s9(4)                               default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract 9(9)                            default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract s9(9)                           default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 add -s9(9)                               default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract 9(10)                           default ok     '00003\n' 0 
+5-4 subtract s9(10)                          default ok     '00003\n' 0 
+5-4 add -s9(10)                              default ok     '00003\n' 0 
+5-4 subtract 9(18)                           default ok     '00003\n' 0 
+5-4 subtract 9(4) comp-3                     default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract s9(9) comp-3                    default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 add -s9(9) comp-3                        default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract s9(10) comp-3                   default ok     '00003\n' 0 
+5-4 add -s9(10) comp-3                       default ok     '00003\n' 0 
+5-4 subtract s9(18) comp-3                   default ok     '00003\n' 0 
+5-4 add -s9(18) comp-3                       default ok     '00003\n' 0 
+5-4 subtract 9(4) comp                       default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract s9(9) comp                      default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 add -s9(9) comp                          default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract s9(10) comp                     default ok     '00003\n' 0 
+5-4 add -s9(10) comp                         default ok     '00003\n' 0 
+5-4 subtract 9(2) comp-5                     default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract 9(4) comp-5                     default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract s9(4) comp-5                    default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 add -s9(4) comp-5                        default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract 9(9) comp-5                     default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract s9(9) comp-5                    default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 add -s9(9) comp-5                        default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract 9(10) comp-5                    default ok     '00003\n' 0 
+5-4 subtract s9(18) comp-5                   default ok     '00003\n' 0 
+5-4 add -s9(18) comp-5                       default ok     '00003\n' 0 
+5-4 subtract s9(4)v9                         default ok     '00003\n' 0 
+5-4 add -s9(4)v9                             default ok     '00003\n' 0 
+5-4 subtract s9(4)v9 comp-3                  default ok     '00003\n' 0 
+5-4 add -s9(4)v9 comp-3                      default ok     '00003\n' 0 
+5-4 subtract s9(4)pp                         default ok     '00002\n' 0 
+5-4 add -s9(4)pp                             default ok     '00002\n' 0 
+5-4 subtract s9(4) sign leading separate     default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 add -s9(4) sign leading separate         default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract x(2)                            default refuse REF  'D' is not numeric | REF 8:34: D is alphanumeric, so it cannot be used in arithmetic ; 8:34: D is not
+5-4 subtract z9                              default refuse REF  'D' is not numeric | REF 8:34: D is numeric-edited, so it cannot be used in arithmetic ; 8:34: D is n
+5-4 subtract comp-1                          default ok     '00003\n' 0 
+5-4 subtract comp-2                          default ok     '00003\n' 0 
+5-4 subtract index                           default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract binary-char unsigned            default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract binary-short unsigned           default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract binary-long unsigned            default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract binary-long                     default WRONG  '65533\n' 0 | '00003\n' 0
+5-4 subtract binary-double                   default ok     '00003\n' 0 
+5-4 subtract comp-6                          default WRONG  '65533\n' 0 | '00003\n' 0
+5-9 subtract 9(4)                            default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract s9(4)                           default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 add -s9(4)                               default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract 9(9)                            default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract s9(9)                           default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 add -s9(9)                               default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract 9(10)                           default ok     '0000000003\n' 0 
+5-9 subtract s9(10)                          default ok     '0000000003\n' 0 
+5-9 add -s9(10)                              default ok     '0000000003\n' 0 
+5-9 subtract 9(18)                           default ok     '0000000003\n' 0 
+5-9 subtract 9(4) comp-3                     default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract s9(9) comp-3                    default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 add -s9(9) comp-3                        default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract s9(10) comp-3                   default ok     '0000000003\n' 0 
+5-9 add -s9(10) comp-3                       default ok     '0000000003\n' 0 
+5-9 subtract s9(18) comp-3                   default ok     '0000000003\n' 0 
+5-9 add -s9(18) comp-3                       default ok     '0000000003\n' 0 
+5-9 subtract 9(4) comp                       default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract s9(9) comp                      default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 add -s9(9) comp                          default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract s9(10) comp                     default ok     '0000000003\n' 0 
+5-9 add -s9(10) comp                         default ok     '0000000003\n' 0 
+5-9 subtract 9(2) comp-5                     default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract 9(4) comp-5                     default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract s9(4) comp-5                    default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 add -s9(4) comp-5                        default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract 9(9) comp-5                     default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract s9(9) comp-5                    default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 add -s9(9) comp-5                        default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract 9(10) comp-5                    default ok     '0000000003\n' 0 
+5-9 subtract s9(18) comp-5                   default ok     '0000000003\n' 0 
+5-9 add -s9(18) comp-5                       default ok     '0000000003\n' 0 
+5-9 subtract s9(4)v9                         default ok     '0000000003\n' 0 
+5-9 add -s9(4)v9                             default ok     '0000000003\n' 0 
+5-9 subtract s9(4)v9 comp-3                  default ok     '0000000003\n' 0 
+5-9 add -s9(4)v9 comp-3                      default ok     '0000000003\n' 0 
+5-9 subtract s9(4)pp                         default ok     '0000000002\n' 0 
+5-9 add -s9(4)pp                             default ok     '0000000002\n' 0 
+5-9 subtract s9(4) sign leading separate     default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 add -s9(4) sign leading separate         default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract x(2)                            default refuse REF  'D' is not numeric | REF 8:34: D is alphanumeric, so it cannot be used in arithmetic ; 8:34: D is not
+5-9 subtract z9                              default refuse REF  'D' is not numeric | REF 8:34: D is numeric-edited, so it cannot be used in arithmetic ; 8:34: D is n
+5-9 subtract comp-1                          default ok     '0000000003\n' 0 
+5-9 subtract comp-2                          default ok     '0000000003\n' 0 
+5-9 subtract index                           default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract binary-char unsigned            default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract binary-short unsigned           default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract binary-long unsigned            default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract binary-long                     default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-9 subtract binary-double                   default ok     '0000000003\n' 0 
+5-9 subtract comp-6                          default WRONG  '4294967293\n' 0 | '0000000003\n' 0
+5-18 subtract 9(4)                           default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract s9(4)                          default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract 9(9)                           default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract s9(9)                          default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract 9(10)                          default ok     '00000000000000000003\n' 0 
+5-18 subtract s9(10)                         default ok     '00000000000000000003\n' 0 
+5-18 subtract 9(18)                          default ok     '00000000000000000003\n' 0 
+5-18 subtract 9(4) comp-3                    default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract s9(9) comp-3                   default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract s9(10) comp-3                  default ok     '00000000000000000003\n' 0 
+5-18 subtract s9(18) comp-3                  default ok     '00000000000000000003\n' 0 
+5-18 subtract 9(4) comp                      default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract s9(9) comp                     default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract s9(10) comp                    default ok     '00000000000000000003\n' 0 
+5-18 subtract 9(2) comp-5                    default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract 9(4) comp-5                    default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract s9(4) comp-5                   default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract 9(9) comp-5                    default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract s9(9) comp-5                   default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract 9(10) comp-5                   default ok     '00000000000000000003\n' 0 
+5-18 subtract s9(18) comp-5                  default ok     '00000000000000000003\n' 0 
+5-18 subtract s9(4)v9                        default ok     '00000000000000000003\n' 0 
+5-18 subtract s9(4)v9 comp-3                 default ok     '00000000000000000003\n' 0 
+5-18 subtract s9(4)pp                        default ok     '00000000000000000002\n' 0 
+5-18 subtract s9(4) sign leading separate    default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract x(2)                           default refuse REF  'D' is not numeric | REF 8:34: D is alphanumeric, so it cannot be used in arithmetic ; 8:34: D is not
+5-18 subtract z9                             default refuse REF  'D' is not numeric | REF 8:34: D is numeric-edited, so it cannot be used in arithmetic ; 8:34: D is n
+5-18 subtract comp-1                         default ok     '00000000000000000003\n' 0 
+5-18 subtract comp-2                         default ok     '00000000000000000003\n' 0 
+5-18 subtract index                          default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract binary-char unsigned           default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract binary-short unsigned          default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract binary-long unsigned           default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract binary-long                    default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0
+5-18 subtract binary-double                  default ok     '00000000000000000003\n' 0 
+5-18 subtract comp-6                         default WRONG  '18446744073709551613\n' 0 | '00000000000000000003\n' 0

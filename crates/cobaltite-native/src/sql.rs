@@ -246,6 +246,11 @@ impl Memory for Storage<'_> {
         Ok(Spot::At { ptr: range.start, size, kind, name: name.to_string(), step: None, held: None })
     }
 
+    fn number_at(&self, pointer: &Spot, size: usize) -> Result<Vec<addresses::RecordNumber>, Wrong> {
+        let Kind::Pointer(p) = self.kind(pointer) else { unreachable!("it is a pointer") };
+        Ok(self.addresses.addresses.numbers_at(p.get(self.bytes(pointer)?), size))
+    }
+
     fn lasting(&self, p: &Spot, occurs: Option<u64>) -> Result<Spot, Wrong> {
         // A place of this statement is by its number in it, which is another place in the
         // next: the place at its address stays, as the storage of the program does not move. It can be gone.

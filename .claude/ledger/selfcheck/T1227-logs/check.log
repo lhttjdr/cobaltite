@@ -1,0 +1,12 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0092a60435f5f4496 (4 other runs there)
+pool-run: t1227-calls starts from the build of c0ba18f03
+    Checking cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+    Checking cobaltite-lsp v0.1.0 (/home/ubuntu/src/apps/cobaltite-lsp)
+    Checking cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Checking cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Checking cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+    Checking cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 37.20s
+pool-run: sccache: Compile requests 212 Cache hits 0 Cache misses 5 Non-cacheable calls 207 

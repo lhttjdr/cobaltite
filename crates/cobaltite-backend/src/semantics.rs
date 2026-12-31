@@ -22,9 +22,10 @@ use crate::convert::Retained;
 
 pub fn model(retained: &Retained, rules: Arc<Rules>) -> Model {
     let hirdb = retained.sql == SqlPrecompiler::HiRdb;
+    let db2 = retained.sql == SqlPrecompiler::Db2;
     let pro_cobol = retained.sql == SqlPrecompiler::Oracle;
     let open_esql = retained.sql == SqlPrecompiler::OpenEsql;
-    let options = Options { rules, hirdb, pro_cobol, open_esql, oracle: retained.oracle, initialized: false, transactions: retained.transactions.clone(), directives: retained.directives.clone(), byte_order_mark: None, source_bytes: retained.source_bytes.clone(), encoding: Some(retained.encoding.clone()) };
+    let options = Options { rules, hirdb, db2, pro_cobol, open_esql, oracle: retained.oracle, initialized: false, transactions: retained.transactions.clone(), directives: retained.directives.clone(), byte_order_mark: None, source_bytes: retained.source_bytes.clone(), encoding: Some(retained.encoding.clone()) };
     let mut model = retained.tree.as_ref().map(|t| analyze(t, options)).unwrap_or_default();
     retained.tell(&mut model);
     model

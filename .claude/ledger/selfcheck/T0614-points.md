@@ -37,3 +37,9 @@ P21 The record area after a READ that failed or came to the end is undefined (S 
 P22 STOP with a literal: H 225 has stderr and KCCC2003R-I; main writes the literal to stdout and goes on.
 P23 Usual forms whose rule has no value: USE ON INPUT, OUTPUT, I-O, EXTEND (run.files.declaratives-after-close), INITIALIZE of a group with DEPENDING ON, SAME RECORD AREA, ORD and CHAR: each a row and a reason, or a value from S. LOCK MODE, OPEN WITH LOCK and status 93 (H 190 to 195).
 P24 Each commit alone: with which rule file do the rows run while HITACHI is refused as a whole (lines 1 to 6), and which row turns red when a later line gives the value?
+
+Added by the code review (2026-12-30); P25 to P27 could have been named before
+
+P25 A rule taken out of the flag of Micro Focus: what does a program of Micro Focus called by one of IBM do now at every place that reads it, UAR022 too? A user's rule file with all keys of yesterday and no `extends`: which programs stop, which change without a word (edited receiver), and which page tells the line to add (rule-files.md)?
+P26 With `sign-of-zero = "dropped"` and `binary-byte-order = "big-endian"` together: USAGE INDEX and BINARY-LONG. `MOVE A TO RETURN-CODE` as the only use. `NOT <>` and `NOT UNEQUAL TO`.
+P27 While HITACHI is refused as a whole: does each sentence of semantic-rules.md, unspecified-behaviour.md and using/hitachi.md hold for somebody who tries it today?

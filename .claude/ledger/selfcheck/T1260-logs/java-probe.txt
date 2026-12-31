@@ -1,0 +1,9 @@
+in: -1 by 1, -1 by 1
+out: 0 by 2, 0 by 2
+no right: 0 by 2, 0 by 1
+not there: -2 by 3, -2 by 2
+doubt: 0 by 3, 0 by 2
+lost: error 3113 by 1, error 3113 by 1
+literal: -2 by 2, -2 by 2
+kept null null true null false
+1 by 0, 1 by 0; -1 by 0, -1 by 0; -1 by 2, -1 by 2; 0 by 0, 0 by 0

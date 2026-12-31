@@ -1,0 +1,7 @@
+seed 1 {'too large': 109, 'refused by cobc': 171, 'abs like the rule': 264, 'bits like the rule': 54, 'not read (COMP-1 of two bytes)': 1, 'abs UNLIKE': 1}
+   ('comp-2', 'ibm', ('subtract', '7', ''), -2147483648, 'start', 90, 'cobc', -2147483558.0, 'rule', 2147483738)
+seed 2 {'refused by cobc': 191, 'abs like the rule': 255, 'bits like the rule': 71, 'too large': 83}
+seed 3 {'too large': 111, 'refused by cobc': 174, 'abs like the rule': 252, 'bits like the rule': 59, 'abs UNLIKE': 1, 'not read (COMP-1 of two bytes)': 3}
+   ('9(10)', 'mf', ('subtract', '7', ''), -2147483648, 'start', 90, 'cobc', 2147483558, 'rule', 2147483738)
+seed 4 {'too large': 115, 'refused by cobc': 163, 'abs like the rule': 251, 'bits like the rule': 71}
+seed 11 {'abs like the rule': 298, 'too large': 123, 'refused by cobc': 211, 'bits like the rule': 65, 'not read (COMP-1 of two bytes)': 3}

@@ -486,16 +486,19 @@ impl<'a> Lowerer<'a> {
             "fillPhrase" | "trailingSignPhrase" | "justificationPhrase" => {}
             // What is in the item is always shown first, but with MS, see `accept_on_screen`.
             "updatePhrase" if text == "UPDATE" => o.field.updates = true,
-            "promptPhrase" => match &nodes(n)[..] {
-                // The character is not known, so it is shown as a space.
-                [] => {}
-                [c] => match self.operand(c)? {
-                    Operand::Text(t) if t.len() == 1 => o.field.prompt = Some(t[0]),
-                    Operand::Figurative(f) => o.field.prompt = figurative_bytes(&f, 1).first().copied(),
+            "promptPhrase" => {
+                o.field.has_prompt = true;
+                match &nodes(n)[..] {
+                    // The character is not known, so it is shown as a space.
+                    [] => {}
+                    [c] => match self.operand(c)? {
+                        Operand::Text(t) if t.len() == 1 => o.field.prompt = Some(t[0]),
+                        Operand::Figurative(f) => o.field.prompt = figurative_bytes(&f, 1).first().copied(),
+                        _ => return unsupported(n),
+                    },
                     _ => return unsupported(n),
-                },
-                _ => return unsupported(n),
-            },
+                }
+            }
             "foregroundPhrase" | "foregroundColorClause" => o.colours.foreground = Some(self.colour(n)?),
             "backgroundPhrase" | "backgroundColorClause" => o.colours.background = Some(self.colour(n)?),
             // With OLDBLANKLINE of Micro Focus BLANK LINE is as ERASE EOL (HRCDRHCDIR4O).
@@ -656,6 +659,8 @@ impl<'a> Lowerer<'a> {
                     let mut own = options.clone();
                     own.field.skips |= i < last;
                     own.has_bell &= i == 0;
+                    // MS: "PROMPT" is on for each ACCEPT (HRLHLHDMSO01U909).
+                    own.field.has_prompt |= self.program.settings.ms;
                     // MS: without UPDATE the field is shown as spaces first (HRLHLHDMSO01U909). What
                     // a number then gets is not told.
                     if self.program.settings.ms && !own.field.updates {
@@ -1218,6 +1223,8 @@ impl<'a> Lowerer<'a> {
                         return error(&e.node, self.de_edit_refusal(&text));
                     }
                     options.field.shows_zero = self.is_by_pages();
+                    // On for each item of the Screen Section, also without the clause (HRLHLHPDF50N).
+                    options.field.has_prompt = true;
                     // None of these does anything here.
                     (options.blank, options.erase, options.has_bell) = (None, None, false);
                     What::Field(Box::new(Input { place: place.clone(), to: vec![target], options: options.field }))

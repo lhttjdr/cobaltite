@@ -79,7 +79,7 @@ What the interpreter (`plsql = "interpreter"`) keeps in step with the database o
 - A column with a time zone goes into a DATE or TIMESTAMP variable only with a format of the session which has all its parts. Not yet with others, as the driver gives the offset and not the name of the time zone.
 - After a CONNECT without a database the settings which an ALTER SESSION before it changed stay unknown.
 - ORA-06512 has the line, but not the name of a unit of the program.
-- EXECUTE IMMEDIATE of a CALL of a unit of the program is refused.
+- Inside a block, EXECUTE IMMEDIATE of a CALL of a unit of the program is refused; the program's own EXECUTE IMMEDIATE of it runs the CALL.
 - A package without a body is refused also where it has no subprogram.
 - Messages of errors are in English, whatever NLS_LANGUAGE is: not yet.
 - A unit made by EXECUTE IMMEDIATE in a block is made in the database, so that the interpreter refuses its use.

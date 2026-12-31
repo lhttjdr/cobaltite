@@ -1,0 +1,431 @@
+statement	form and operand	dialect	what is compared	new or --base	today	answer
+MOVE	MOVE to T(3), T(4), then the count goes down, DISPLAY of the item behind the table	IBM; MF with ODOSLIDE	REACHES	new	run shows bytes of T(3) and T(4); no edge from their writes (own/ODO3)	DFL-993, DFL-994
+MOVE	two writes of the item behind the table with two counts, then DISPLAY	IBM; MF with ODOSLIDE	REACHES	new	run shows bytes of both; the second write ends the first (own/ODO1)	DFL-996
+MOVE	the count has no write but its VALUE	IBM; MF with ODOSLIDE	REACHES	new	nothing moves	DFL-998
+element of the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+element of the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: neither moves, as before; DFL-1006 if the elements do
+element of the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+element of the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+element of the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-993, DFL-994
+element of the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+element of the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+element of the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-1010
+element of the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+element of the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+element of the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+element of the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+item behind the table, the same item	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+item behind the table, the same item	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995
+item behind the table, the same item	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+item behind the table, the same item	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+item behind the table, the same item	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-996
+item behind the table, the same item	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+item behind the table, the same item	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+item behind the table, the same item	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-1010
+item behind the table, the same item	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+item behind the table, the same item	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+item behind the table, the same item	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+item behind the table, the same item	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+another item behind it	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+another item behind it	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995
+another item behind it	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+another item behind it	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+another item behind it	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-1000
+another item behind it	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+another item behind it	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+another item behind it	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-1010
+another item behind it	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+another item behind it	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+another item behind it	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+another item behind it	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+group with table and what follows	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+group with table and what follows	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-1002
+group with table and what follows	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+group with table and what follows	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+group with table and what follows	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-1002
+group with table and what follows	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+group with table and what follows	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+group with table and what follows	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-1002
+group with table and what follows	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+group with table and what follows	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+group with table and what follows	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+group with table and what follows	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+item before the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+item before the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+item before the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+item before the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+item before the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+item before the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+item before the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+item before the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+element of the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+element of the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: neither moves, as before; DFL-1006 if the elements do, DFL-1004
+element of the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+element of the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+element of the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-993, DFL-994, DFL-1004
+element of the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+element of the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+element of the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1010, DFL-1004
+element of the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+element of the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+element of the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+element of the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+item behind the table, the same item	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+item behind the table, the same item	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995, DFL-1004
+item behind the table, the same item	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+item behind the table, the same item	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+item behind the table, the same item	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-996, DFL-1004
+item behind the table, the same item	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+item behind the table, the same item	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+item behind the table, the same item	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1010, DFL-1004
+item behind the table, the same item	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+item behind the table, the same item	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+item behind the table, the same item	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+item behind the table, the same item	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+another item behind it	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+another item behind it	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995, DFL-1004
+another item behind it	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+another item behind it	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+another item behind it	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1000, DFL-1004
+another item behind it	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+another item behind it	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+another item behind it	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1010, DFL-1004
+another item behind it	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+another item behind it	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+another item behind it	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+another item behind it	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+group with table and what follows	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+group with table and what follows	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1002, DFL-1004
+group with table and what follows	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+group with table and what follows	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+group with table and what follows	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1002, DFL-1004
+group with table and what follows	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+group with table and what follows	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+group with table and what follows	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1002, DFL-1004
+group with table and what follows	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+group with table and what follows	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+group with table and what follows	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+group with table and what follows	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+item before the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+item before the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+item before the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+item before the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+item before the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+item before the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+item before the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+item before the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+element of the table	element of the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+element of the table	element of the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+element of the table	element of the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+element of the table	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+element of the table	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+element of the table	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+element of the table	the whole group	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+element of the table	the whole group	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+element of the table	the whole group	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+element of the table	item before the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+element of the table	item before the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+element of the table	item before the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item behind the table, the same item	element of the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item behind the table, the same item	element of the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item behind the table, the same item	element of the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item behind the table, the same item	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item behind the table, the same item	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item behind the table, the same item	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item behind the table, the same item	the whole group	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item behind the table, the same item	the whole group	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item behind the table, the same item	the whole group	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item behind the table, the same item	item before the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item behind the table, the same item	item before the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item behind the table, the same item	item before the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+another item behind it	element of the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+another item behind it	element of the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+another item behind it	element of the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+another item behind it	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+another item behind it	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+another item behind it	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+another item behind it	the whole group	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+another item behind it	the whole group	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+another item behind it	the whole group	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+another item behind it	item before the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+another item behind it	item before the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+another item behind it	item before the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+group with table and what follows	element of the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+group with table and what follows	element of the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+group with table and what follows	element of the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+group with table and what follows	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+group with table and what follows	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+group with table and what follows	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+group with table and what follows	the whole group	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+group with table and what follows	the whole group	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+group with table and what follows	the whole group	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+group with table and what follows	item before the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+group with table and what follows	item before the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+group with table and what follows	item before the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item before the table	element of the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item before the table	element of the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item before the table	element of the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item before the table	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item before the table	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item before the table	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item before the table	the whole group	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item before the table	the whole group	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item before the table	the whole group	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item before the table	item before the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item before the table	item before the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item before the table	item before the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+element of the table	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+element of the table	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+element of the table	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+element of the table	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+element of the table	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+element of the table	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+element of the table	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+element of the table	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+element of the table	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+element of the table	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+element of the table	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+element of the table	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item behind the table, the same item	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item behind the table, the same item	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item behind the table, the same item	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item behind the table, the same item	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item behind the table, the same item	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item behind the table, the same item	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item behind the table, the same item	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item behind the table, the same item	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item behind the table, the same item	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item behind the table, the same item	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item behind the table, the same item	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item behind the table, the same item	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+another item behind it	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+another item behind it	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+another item behind it	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+another item behind it	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+another item behind it	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+another item behind it	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+another item behind it	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+another item behind it	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+another item behind it	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+another item behind it	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+another item behind it	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+another item behind it	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+group with table and what follows	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+group with table and what follows	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+group with table and what follows	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+group with table and what follows	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+group with table and what follows	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+group with table and what follows	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+group with table and what follows	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+group with table and what follows	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+group with table and what follows	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+group with table and what follows	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+group with table and what follows	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+group with table and what follows	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item before the table	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item before the table	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item before the table	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item before the table	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item before the table	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item before the table	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item before the table	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item before the table	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item before the table	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item before the table	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item before the table	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item before the table	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+element of the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+element of the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: neither moves, as before; DFL-1006 if the elements do, DFL-1007
+element of the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+element of the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+element of the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-993, DFL-994, DFL-1007
+element of the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+element of the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+element of the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-1010, DFL-1007
+element of the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+element of the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+element of the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+element of the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item behind the table, the same item	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+item behind the table, the same item	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995, DFL-1007
+item behind the table, the same item	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+item behind the table, the same item	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+item behind the table, the same item	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-996, DFL-1007
+item behind the table, the same item	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+item behind the table, the same item	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+item behind the table, the same item	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-1010, DFL-1007
+item behind the table, the same item	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+item behind the table, the same item	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item behind the table, the same item	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+item behind the table, the same item	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+another item behind it	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+another item behind it	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995, DFL-1007
+another item behind it	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+another item behind it	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+another item behind it	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-1000, DFL-1007
+another item behind it	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+another item behind it	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+another item behind it	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-1010, DFL-1007
+another item behind it	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+another item behind it	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+another item behind it	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+another item behind it	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+group with table and what follows	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+group with table and what follows	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-1002, DFL-1007
+group with table and what follows	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+group with table and what follows	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+group with table and what follows	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-1002, DFL-1007
+group with table and what follows	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+group with table and what follows	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+group with table and what follows	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-1002, DFL-1007
+group with table and what follows	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+group with table and what follows	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+group with table and what follows	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+group with table and what follows	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+item before the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+item before the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+item before the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+item before the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+element of the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+element of the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: neither moves, as before; DFL-1006 if the elements do, DFL-1007, DFL-1004
+element of the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+element of the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+element of the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-993, DFL-994, DFL-1007, DFL-1004
+element of the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+element of the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+element of the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1010, DFL-1007, DFL-1004
+element of the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+element of the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+element of the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+element of the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item behind the table, the same item	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+item behind the table, the same item	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995, DFL-1007, DFL-1004
+item behind the table, the same item	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+item behind the table, the same item	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+item behind the table, the same item	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-996, DFL-1007, DFL-1004
+item behind the table, the same item	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+item behind the table, the same item	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+item behind the table, the same item	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1010, DFL-1007, DFL-1004
+item behind the table, the same item	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+item behind the table, the same item	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item behind the table, the same item	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+item behind the table, the same item	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+another item behind it	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+another item behind it	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995, DFL-1007, DFL-1004
+another item behind it	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+another item behind it	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+another item behind it	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1000, DFL-1007, DFL-1004
+another item behind it	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+another item behind it	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+another item behind it	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1010, DFL-1007, DFL-1004
+another item behind it	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+another item behind it	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+another item behind it	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+another item behind it	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+group with table and what follows	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+group with table and what follows	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1002, DFL-1007, DFL-1004
+group with table and what follows	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+group with table and what follows	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+group with table and what follows	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1002, DFL-1007, DFL-1004
+group with table and what follows	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+group with table and what follows	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+group with table and what follows	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1002, DFL-1007, DFL-1004
+group with table and what follows	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+group with table and what follows	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+group with table and what follows	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+group with table and what follows	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+item before the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+item before the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+item before the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+item before the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+the count is changed by	MOVE, arithmetic	IBM; MF ODOSLIDE	REACHES	new	missing	DFL-993
+the count is changed by	ACCEPT, READ, group, SET ADDRESS OF, CALL BY REFERENCE	IBM; MF ODOSLIDE	REACHES	new	missing	DFL-1003
+the count is changed by	PERFORM VARYING	IBM; MF ODOSLIDE	REACHES	new	missing	DFL-1001
+the count is changed by	a contained program	IBM; MF ODOSLIDE	REACHES	new	missing	DFL-1004, DFL-1005
+the count is changed by	between two calls	IBM; MF ODOSLIDE	REACHES	new	missing	DFL-1009
+the count is changed by	the same statement	IBM; MF ODOSLIDE	REACHES	new	missing	DFL-1008
+reader	check	IBM; MF ODOSLIDE	remarks	new	T is never used	DFL-1011
+reader	lint	IBM; MF ODOSLIDE	remarks	new	T is never used	DFL-1011
+MOVE, SET, INITIALIZE, arithmetic	one statement: write, then count	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1028, DFL-1039
+MOVE, SET, INITIALIZE, arithmetic	one statement: write, then count	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1028, DFL-1039, DFL-1041
+MOVE, SET, INITIALIZE, arithmetic	one statement: count, then write	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1035
+MOVE, SET, INITIALIZE, arithmetic	one statement: count, then write	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1035, DFL-1041
+arithmetic	one statement: count, then update read	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1008
+arithmetic	one statement: count, then update read	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1008, DFL-1041
+arithmetic	one statement: update read, then count	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1040
+arithmetic	one statement: update read, then count	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1040, DFL-1041
+MOVE	one statement: sender read, then count and another receiver	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1030
+MOVE	one statement: sender read, then count and another receiver	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1030, DFL-1041
+CALL BY REFERENCE	one statement: item, count	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1036
+CALL BY REFERENCE	one statement: item, count	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1036, DFL-1041
+CALL BY REFERENCE	one statement: count, item	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1037
+CALL BY REFERENCE	one statement: count, item	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1037, DFL-1041
+UNSTRING, READ INTO, others	one statement: item and count	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1038
+UNSTRING, READ INTO, others	one statement: item and count	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1038, DFL-1041
+the count which changes is that	of the table before the item	IBM; MF ODOSLIDE	REACHES	new	not tried before the return	DFL-993
+the count which changes is that	of a table behind both items	IBM; MF ODOSLIDE	REACHES	new	not tried before the return	DFL-1029
+the count which changes is that	of both tables before TAIL2	IBM; MF ODOSLIDE	REACHES	new	not tried before the return	DFL-1029
+the count which changes is that	of a table in another record of the FD	IBM; MF ODOSLIDE	REACHES	new	not tried before the return	DFL-1029
+a large record	300 items, 3000 writes	all	time and memory	new	not tried before the return	DFL-1031
+SEARCH VARYING	after its own change: WHEN read again	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1042
+SEARCH VARYING	after its own change: WHEN read again	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1042, DFL-1041
+MOVE, ADD, SUBTRACT CORRESPONDING	after its own change: receivers	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1043
+MOVE, ADD, SUBTRACT CORRESPONDING	after its own change: receivers	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1043, DFL-1041
+MOVE, ADD, SUBTRACT CORRESPONDING	after its own change: sender of a later pair	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1047
+MOVE, ADD, SUBTRACT CORRESPONDING	after its own change: sender of a later pair	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1047, DFL-1041
+INSPECT TALLYING REPLACING	after its own change: the item for the second part	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1044
+INSPECT TALLYING REPLACING	after its own change: the item for the second part	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1044, DFL-1041
+PERFORM VARYING	after its own change: FROM and BY after AFTER	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1045
+PERFORM VARYING	after its own change: FROM and BY after AFTER	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1045, DFL-1041
+PERFORM VARYING	after its own change: UNTIL; what a round adds	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1001: nodes of their own
+PERFORM VARYING	after its own change: UNTIL; what a round adds	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1001: nodes of their own, DFL-1041
+INITIALIZE REPLACING	after its own change: the value for a later receiver	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1046
+INITIALIZE REPLACING	after its own change: the value for a later receiver	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1046, DFL-1041
+STRING, UNSTRING	after its own change: POINTER, COUNT, TALLYING, a target; what comes behind	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1048
+STRING, UNSTRING	after its own change: POINTER, COUNT, TALLYING, a target; what comes behind	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1048, DFL-1041
+MOVE, COMPUTE, CALL, WRITE FROM	after its own change: what is sent once	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1030, DFL-1049
+MOVE, COMPUTE, CALL, WRITE FROM	after its own change: what is sent once	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1030, DFL-1049, DFL-1041
+each other statement	after its own change: a read of its own	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1048: both sets, as nothing names it
+each other statement	after its own change: a read of its own	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1048: both sets, as nothing names it, DFL-1041
+a loop with a change, two writes and a read	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1060
+a write in a round after a change	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1061
+two ways which meet, a change on one	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1060; flows of model.py
+level 66: over the table; of an item behind it	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1059
+subscript of a receiver before and behind the count	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1055
+ADVANCING, FROM	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1056
+SET with several groups, RM	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1057
+next call of an INITIAL program	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1058
+address of the count: known, not known	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1003, DFL-1062
+three counts in one record: time	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1031
+a sure write in a statement without an order	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1063
+the same item written again after the change, by its own name	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1068, DFL-996
+the item written after what the table got, by another name	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1059
+an item in an element and a redefinition, no change: read	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1069
+the same: what a write ends	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1072
+GLOBAL table, count in LINKAGE, next call	GLOBAL	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1070
+GLOBAL table, address of the count not known	GLOBAL	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1071
+a statement without an order and its own write	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1044

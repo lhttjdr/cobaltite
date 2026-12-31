@@ -1,0 +1,3 @@
+# programs of other tests with one of the 71 directives, REMAINDER or SWITCH-TYPE in $SET, by file: each was read; all before the first line of code (COMP1 of GnuCOBOL in tests/options.rs apart, another dialect)
+apps/cobaltite-cli/tests: arithmetic_cases.txt, compile/command-line-linkage*-mf.cbl, compile/*-start-by-type-mf.cbl, copybooks.rs 786, source_cases.json 5803, structure_cases.txt 3927, table_cases.txt 7055 and 7101, unspecified.rs 348
+crates: interp ebcdic.rs 461, micro_focus.rs 582, 3790 to 3799, 3962 to 3968, micro_focus_defaults.rs 119 to 125; java micro_focus.rs 1477, 1567, 1670, pointers.rs 153; semantics model.rs 859 to 986, options.rs 743; parser dialects.rs, issues.rs, reserved.rs; grammars dialects.rs

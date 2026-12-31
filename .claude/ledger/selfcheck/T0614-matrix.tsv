@@ -1,0 +1,315 @@
+rule	what is used	where it goes	dialect	way	rows
+arithmetic	DIVIDE, /	statement	HITACHI, HITACHI64	run	HIT-003
+arithmetic	DIVIDE, /	statement	HITACHI, HITACHI64	compiled	HIT-003
+arithmetic	DIVIDE, /	statement	HITACHI, HITACHI64	java	HIT-003
+arithmetic	DIVIDE REMAINDER	statement	HITACHI, HITACHI64	run	HIT-004
+arithmetic	DIVIDE REMAINDER	statement	HITACHI, HITACHI64	compiled	HIT-004
+arithmetic	DIVIDE REMAINDER	statement	HITACHI, HITACHI64	java	HIT-004
+arithmetic	/	condition	HITACHI, HITACHI64	run	HIT-003
+arithmetic	/	condition	HITACHI, HITACHI64	compiled	HIT-003
+arithmetic	/	condition	HITACHI, HITACHI64	java	HIT-003
+arithmetic	**	COMPUTE, IF, argument	HITACHI, HITACHI64	run	HIT-005
+arithmetic	**	COMPUTE, IF, argument	HITACHI, HITACHI64	compiled	HIT-005
+arithmetic	**	COMPUTE, IF, argument	HITACHI, HITACHI64	java	HIT-005
+arithmetic	product over 30 digits	statement	HITACHI, HITACHI64	run	HIT-007
+arithmetic	product over 30 digits	statement	HITACHI, HITACHI64	compiled	HIT-007
+arithmetic	product over 30 digits	statement	HITACHI, HITACHI64	java	HIT-007
+arithmetic	function of a number	MOVE, COMPUTE	HITACHI, HITACHI64	run	HIT-008
+arithmetic	function of a number	MOVE, COMPUTE	HITACHI, HITACHI64	compiled	HIT-008
+arithmetic	function of a number	MOVE, COMPUTE	HITACHI, HITACHI64	java	HIT-008
+arithmetic	product with a decimal literal	COMPUTE	HITACHI, HITACHI64	run	HIT-009
+arithmetic	product with a decimal literal	COMPUTE	HITACHI, HITACHI64	compiled	HIT-009
+arithmetic	product with a decimal literal	COMPUTE	HITACHI, HITACHI64	java	HIT-009
+arithmetic	**	COMPUTE	RM	run	HIT-006
+arithmetic	**	COMPUTE	RM	compiled	HIT-006
+arithmetic	**	COMPUTE	RM	java	HIT-006
+arithmetic	/ and **	any	IBM, MF, GC, ISO	all ways	none: they have run.arithmetic, nothing of the rule is asked
+binary-byte-order	BINARY, COMP, COMP-4	WORKING-STORAGE	HITACHI, HITACHI64	run	HIT-010
+binary-byte-order	BINARY, COMP, COMP-4	WORKING-STORAGE	HITACHI, HITACHI64	compiled	HIT-010
+binary-byte-order	BINARY, COMP, COMP-4	WORKING-STORAGE	HITACHI, HITACHI64	java	HIT-010
+binary-byte-order	COMP	LINKAGE, table, TYPE, file record	HITACHI, HITACHI64	run	HIT-011
+binary-byte-order	COMP	LINKAGE, table, TYPE, file record	HITACHI, HITACHI64	compiled	HIT-011
+binary-byte-order	COMP	LINKAGE, table, TYPE, file record	HITACHI, HITACHI64	java	HIT-011
+binary-byte-order	BINARY-LONG, -SHORT, -DOUBLE	WORKING-STORAGE	HITACHI, HITACHI64	run	HIT-012
+binary-byte-order	BINARY-LONG, -SHORT, -DOUBLE	WORKING-STORAGE	HITACHI, HITACHI64	compiled	HIT-012
+binary-byte-order	BINARY-LONG, -SHORT, -DOUBLE	WORKING-STORAGE	HITACHI, HITACHI64	java	HIT-012
+binary-byte-order	COMP-5, COMP-X	WORKING-STORAGE	HITACHI, HITACHI64	run	HIT-013
+binary-byte-order	COMP-5, COMP-X	WORKING-STORAGE	HITACHI, HITACHI64	compiled	HIT-013
+binary-byte-order	COMP-5, COMP-X	WORKING-STORAGE	HITACHI, HITACHI64	java	HIT-013
+binary-byte-order	COMP not named	group	HITACHI, HITACHI64	run	HIT-014
+binary-byte-order	COMP not named	group	HITACHI, HITACHI64	compiled	HIT-014
+binary-byte-order	COMP not named	group	HITACHI, HITACHI64	java	HIT-014
+binary-byte-order	index-name, INDEX, RETURN-CODE	SET, SEARCH, subscript	HITACHI, HITACHI64	run	HIT-016
+binary-byte-order	index-name, INDEX, RETURN-CODE	SET, SEARCH, subscript	HITACHI, HITACHI64	compiled	HIT-016
+binary-byte-order	index-name, INDEX, RETURN-CODE	SET, SEARCH, subscript	HITACHI, HITACHI64	java	HIT-016
+binary-byte-order	COMP with the key in a rule file	REDEFINES	HITACHI, HITACHI64	run	HIT-015
+binary-byte-order	COMP with the key in a rule file	REDEFINES	HITACHI, HITACHI64	compiled	HIT-015
+binary-byte-order	COMP with the key in a rule file	REDEFINES	HITACHI, HITACHI64	java	none: refused there as not yet, HIT-015
+binary-byte-order	BINARY	REDEFINES	IBM, MF, GC, ISO:1985	run	HIT-017
+binary-byte-order	BINARY	REDEFINES	IBM, MF, GC, ISO:1985	compiled	HIT-017
+binary-byte-order	BINARY	REDEFINES	IBM, MF, GC, ISO:1985	java	HIT-017
+binary-byte-order	COMP	REDEFINES	rule file without the key	run	HIT-187
+binary-byte-order	COMP	REDEFINES	rule file without the key	compiled	HIT-187
+binary-byte-order	COMP	REDEFINES	rule file without the key	java	HIT-187
+binary-byte-order	COMP	item	rule file which calls it unknown, with and without extends	run	HIT-196
+binary-byte-order	COMP	item	rule file which calls it unknown, with and without extends	compiled	HIT-196
+binary-byte-order	COMP	item	rule file which calls it unknown, with and without extends	java	HIT-196
+binary-byte-order	COMP as the parameter of a call prototype	CALL	MF without the key	all ways	relaxed_binary_items_by_value_hrcdrhcdir7k_hhclchcall14 (lowering, which the three ways share)
+binary-byte-order	BINARY-LONG with the key in a rule file	bytes	HITACHI, HITACHI64	run	HIT-188
+binary-byte-order	BINARY-LONG with the key in a rule file	bytes	HITACHI, HITACHI64	compiled	HIT-188
+binary-byte-order	BINARY-LONG with the key in a rule file	bytes	HITACHI, HITACHI64	java	HIT-188
+stop-with-text	STOP literal	statement	HITACHI, HITACHI64	run	HIT-056
+stop-with-text	STOP literal	statement	HITACHI, HITACHI64	compiled	HIT-056
+stop-with-text	STOP literal	statement	HITACHI, HITACHI64	java	HIT-056
+stop-with-text	STOP literal	statement	IBM, MF, GC	run	HIT-068
+stop-with-text	STOP literal	statement	IBM, MF, GC	compiled	HIT-068
+stop-with-text	STOP literal	statement	IBM, MF, GC	java	HIT-068
+stop-with-text	STOP literal	statement	rule file without the key	run	HIT-187
+stop-with-text	STOP literal	statement	rule file without the key	compiled	HIT-187
+stop-with-text	STOP literal	statement	rule file without the key	java	HIT-187
+stop-with-text	STOP literal	statement	rule file which calls it unknown	run	HIT-196
+stop-with-text	STOP literal	statement	rule file which calls it unknown	compiled	HIT-196
+stop-with-text	STOP literal	statement	rule file which calls it unknown	java	HIT-196
+lines and pages	ADVANCING, LINAGE	statement, clause	rule file without the keys	run	HIT-019
+lines and pages	ADVANCING, LINAGE	statement, clause	rule file without the keys	compiled	HIT-019
+lines and pages	ADVANCING, LINAGE	statement, clause	rule file without the keys	java	HIT-019
+lines and pages	ADVANCING, LINAGE, POSITIONING, REPORT	statement, clause	HITACHI, HITACHI64	all ways	none: every file is refused by FILE_RULES first; HIT-113 and 114 in T1251
+sign-of-zero	MOVE item, digits cut	group, REDEFINES, part	HITACHI, HITACHI64	run	HIT-020
+sign-of-zero	MOVE item, digits cut	group, REDEFINES, part	HITACHI, HITACHI64	compiled	HIT-020
+sign-of-zero	MOVE item, digits cut	group, REDEFINES, part	HITACHI, HITACHI64	java	HIT-020
+sign-of-zero	MOVE to COMP-3	group, REDEFINES	HITACHI, HITACHI64	run	HIT-021
+sign-of-zero	MOVE to COMP-3	group, REDEFINES	HITACHI, HITACHI64	compiled	HIT-021
+sign-of-zero	MOVE to COMP-3	group, REDEFINES	HITACHI, HITACHI64	java	HIT-021
+sign-of-zero	MOVE literal and item, decimals cut	group	HITACHI, HITACHI64	run	HIT-023
+sign-of-zero	MOVE literal and item, decimals cut	group	HITACHI, HITACHI64	compiled	HIT-023
+sign-of-zero	MOVE literal and item, decimals cut	group	HITACHI, HITACHI64	java	HIT-023
+sign-of-zero	MOVE	arithmetic, comparison, sign, NUMERIC	HITACHI, HITACHI64	run	HIT-024
+sign-of-zero	MOVE	arithmetic, comparison, sign, NUMERIC	HITACHI, HITACHI64	compiled	HIT-024
+sign-of-zero	MOVE	arithmetic, comparison, sign, NUMERIC	HITACHI, HITACHI64	java	HIT-024
+sign-of-zero	MOVE	edited item	HITACHI, HITACHI64	run	HIT-025
+sign-of-zero	MOVE	edited item	HITACHI, HITACHI64	compiled	HIT-025
+sign-of-zero	MOVE	edited item	HITACHI, HITACHI64	java	HIT-025
+sign-of-zero	MOVE of such a zero	signed, unsigned, X	HITACHI, HITACHI64	run	HIT-026
+sign-of-zero	MOVE of such a zero	signed, unsigned, X	HITACHI, HITACHI64	compiled	HIT-026
+sign-of-zero	MOVE of such a zero	signed, unsigned, X	HITACHI, HITACHI64	java	HIT-026
+sign-of-zero	MOVE, then MOVE to the group	group	HITACHI, HITACHI64	run	HIT-034
+sign-of-zero	MOVE, then MOVE to the group	group	HITACHI, HITACHI64	compiled	HIT-034
+sign-of-zero	MOVE, then MOVE to the group	group	HITACHI, HITACHI64	java	HIT-034
+sign-of-zero	MOVE, SIGN LEADING and SEPARATE	group	HITACHI, HITACHI64	run	HIT-040
+sign-of-zero	MOVE, SIGN LEADING and SEPARATE	group	HITACHI, HITACHI64	compiled	HIT-040
+sign-of-zero	MOVE, SIGN LEADING and SEPARATE	group	HITACHI, HITACHI64	java	HIT-040
+sign-of-zero	COMPUTE	group	HITACHI, HITACHI64	run	HIT-027
+sign-of-zero	COMPUTE	group	HITACHI, HITACHI64	compiled	HIT-027
+sign-of-zero	COMPUTE	group	HITACHI, HITACHI64	java	HIT-027
+sign-of-zero	COMPUTE accepted	group, REDEFINES	HITACHI, HITACHI64	run	HIT-028
+sign-of-zero	COMPUTE accepted	group, REDEFINES	HITACHI, HITACHI64	compiled	HIT-028
+sign-of-zero	COMPUTE accepted	group, REDEFINES	HITACHI, HITACHI64	java	HIT-028
+sign-of-zero	COMPUTE	only as a number	HITACHI, HITACHI64	run	HIT-029
+sign-of-zero	COMPUTE	only as a number	HITACHI, HITACHI64	compiled	HIT-029
+sign-of-zero	COMPUTE	only as a number	HITACHI, HITACHI64	java	HIT-029
+sign-of-zero	ADD, SUBTRACT, MULTIPLY, VARYING, ROUNDED	group	HITACHI, HITACHI64	run	HIT-030
+sign-of-zero	ADD, SUBTRACT, MULTIPLY, VARYING, ROUNDED	group	HITACHI, HITACHI64	compiled	HIT-030
+sign-of-zero	ADD, SUBTRACT, MULTIPLY, VARYING, ROUNDED	group	HITACHI, HITACHI64	java	HIT-030
+sign-of-zero	COMPUTE, digits in front cut, ON SIZE ERROR or not	group	HITACHI, HITACHI64	run	HIT-031
+sign-of-zero	COMPUTE, digits in front cut, ON SIZE ERROR or not	group	HITACHI, HITACHI64	compiled	HIT-031
+sign-of-zero	COMPUTE, digits in front cut, ON SIZE ERROR or not	group	HITACHI, HITACHI64	java	HIT-031
+sign-of-zero	ADD to two receivers	one is looked at	HITACHI, HITACHI64	run	HIT-032
+sign-of-zero	ADD to two receivers	one is looked at	HITACHI, HITACHI64	compiled	HIT-032
+sign-of-zero	ADD to two receivers	one is looked at	HITACHI, HITACHI64	java	HIT-032
+sign-of-zero	COMPUTE	table, GLOBAL, MOVE to group or signed item, REDEFINES	HITACHI, HITACHI64	run	HIT-033
+sign-of-zero	COMPUTE	table, GLOBAL, MOVE to group or signed item, REDEFINES	HITACHI, HITACHI64	compiled	HIT-033
+sign-of-zero	COMPUTE	table, GLOBAL, MOVE to group or signed item, REDEFINES	HITACHI, HITACHI64	java	HIT-033
+sign-of-zero	COMPUTE, SIGN LEADING and SEPARATE	group, MOVE to a group	HITACHI, HITACHI64	run	HIT-041
+sign-of-zero	COMPUTE, SIGN LEADING and SEPARATE	group, MOVE to a group	HITACHI, HITACHI64	compiled	HIT-041
+sign-of-zero	COMPUTE, SIGN LEADING and SEPARATE	group, MOVE to a group	HITACHI, HITACHI64	java	HIT-041
+sign-of-zero	negative number	SIGN LEADING, SEPARATE, TRAILING	HITACHI, HITACHI64	run	HIT-059
+sign-of-zero	negative number	SIGN LEADING, SEPARATE, TRAILING	HITACHI, HITACHI64	compiled	HIT-059
+sign-of-zero	negative number	SIGN LEADING, SEPARATE, TRAILING	HITACHI, HITACHI64	java	HIT-059
+sign-of-zero	MOVE and COMPUTE, dropped	REDEFINES	HITACHI, HITACHI64	run	HIT-171
+sign-of-zero	MOVE and COMPUTE, dropped	REDEFINES	HITACHI, HITACHI64	compiled	HIT-171
+sign-of-zero	MOVE and COMPUTE, dropped	REDEFINES	HITACHI, HITACHI64	java	HIT-171
+sign-of-zero	USAGE INDEX	REDEFINES compared; group moved	HITACHI, HITACHI64	run	HIT-037, HIT-038
+sign-of-zero	USAGE INDEX	REDEFINES compared; group moved	HITACHI, HITACHI64	compiled	HIT-037, HIT-038
+sign-of-zero	USAGE INDEX	REDEFINES compared; group moved	HITACHI, HITACHI64	java	HIT-037, HIT-038
+sign-of-zero	MOVE, COMPUTE	record of a file	HITACHI, HITACHI64	all ways	none: files are refused until T1251; HIT-022
+sign-of-zero	MOVE, COMPUTE	group	MF, IBM	run	HIT-035
+sign-of-zero	MOVE, COMPUTE	group	MF, IBM	compiled	HIT-035
+sign-of-zero	MOVE, COMPUTE	group	MF, IBM	java	HIT-035
+sign-of-zero	MOVE	group	IBM with MF in one run	run	HIT-036
+sign-of-zero	MOVE	group	IBM with MF in one run	compiled	none: refused there as not yet, HIT-036
+sign-of-zero	MOVE	group	IBM with MF in one run	java	HIT-036
+sign-of-zero	every program	any	rule file which calls it unknown: IBM, MF, HITACHI	run	HIT-196
+sign-of-zero	every program	any	rule file which calls it unknown: IBM, MF, HITACHI	compiled	HIT-196
+sign-of-zero	every program	any	rule file which calls it unknown: IBM, MF, HITACHI	java	HIT-196
+sign-of-zero	MOVE	group	rule file which extends IBM, environment of Micro Focus	run	HIT-197
+sign-of-zero	MOVE	group	rule file which extends IBM, environment of Micro Focus	compiled	HIT-197
+sign-of-zero	MOVE	group	rule file which extends IBM, environment of Micro Focus	java	HIT-197
+sign-of-zero	which value holds	every environment, own value, unknown, syntax of Hitachi, extends common or FUJITSU	rule file without the key	all ways	rules_which_a_file_of_a_user_leaves_out (HIT-198)
+sign-of-zero	DIVIDE	any	HITACHI, HITACHI64	all ways	none: division is refused, HIT-003
+string-operands	part as target of STRING	statement	HITACHI, HITACHI64	run	HIT-042
+string-operands	part as target of STRING	statement	HITACHI, HITACHI64	compiled	HIT-042
+string-operands	part as target of STRING	statement	HITACHI, HITACHI64	java	HIT-042
+string-operands	part taken apart by UNSTRING	statement	HITACHI, HITACHI64	run	HIT-043
+string-operands	part taken apart by UNSTRING	statement	HITACHI, HITACHI64	compiled	HIT-043
+string-operands	part taken apart by UNSTRING	statement	HITACHI, HITACHI64	java	HIT-043
+string-operands	POINTER too small, COUNT without DELIMITED BY	statement	HITACHI, HITACHI64	run	HIT-044
+string-operands	POINTER too small, COUNT without DELIMITED BY	statement	HITACHI, HITACHI64	compiled	HIT-044
+string-operands	POINTER too small, COUNT without DELIMITED BY	statement	HITACHI, HITACHI64	java	HIT-044
+string-operands	POINTER, OVERFLOW, DELIMITER, COUNT, function	statement	HITACHI, HITACHI64	run	HIT-046
+string-operands	POINTER, OVERFLOW, DELIMITER, COUNT, function	statement	HITACHI, HITACHI64	compiled	HIT-046
+string-operands	POINTER, OVERFLOW, DELIMITER, COUNT, function	statement	HITACHI, HITACHI64	java	HIT-046
+string-operands	part as target, part taken apart	statement	ISO:1985, RM	run	HIT-045
+string-operands	part as target, part taken apart	statement	ISO:1985, RM	compiled	HIT-045
+string-operands	part as target, part taken apart	statement	ISO:1985, RM	java	HIT-045
+string-operands	part as target of STRING	check, lint	HITACHI, HITACHI64	all ways	check_and_lint_tell_the_operands_of_string (HIT-042, 043, 044)
+display-numbers	unsigned DISPLAY item	DISPLAY	HITACHI, HITACHI64	run	HIT-047
+display-numbers	unsigned DISPLAY item	DISPLAY	HITACHI, HITACHI64	compiled	HIT-047
+display-numbers	unsigned DISPLAY item	DISPLAY	HITACHI, HITACHI64	java	HIT-047
+display-numbers	table, qualified, UPON, COMP-3, P, RETURN-CODE	DISPLAY	HITACHI, HITACHI64	run	HIT-048
+display-numbers	table, qualified, UPON, COMP-3, P, RETURN-CODE	DISPLAY	HITACHI, HITACHI64	compiled	HIT-048
+display-numbers	table, qualified, UPON, COMP-3, P, RETURN-CODE	DISPLAY	HITACHI, HITACHI64	java	HIT-048
+display-numbers	signed and unsigned, accepted	DISPLAY	HITACHI, HITACHI64	run	HIT-049
+display-numbers	signed and unsigned, accepted	DISPLAY	HITACHI, HITACHI64	compiled	HIT-049
+display-numbers	signed and unsigned, accepted	DISPLAY	HITACHI, HITACHI64	java	HIT-049
+display-numbers	LENGTH, LENGTH OF, literal; also accepted	DISPLAY	HITACHI, HITACHI64	run	HIT-050
+display-numbers	LENGTH, LENGTH OF, literal; also accepted	DISPLAY	HITACHI, HITACHI64	compiled	HIT-050
+display-numbers	LENGTH, LENGTH OF, literal; also accepted	DISPLAY	HITACHI, HITACHI64	java	HIT-050
+display-numbers	literal with sign or decimals	DISPLAY	HITACHI, HITACHI64	run	HIT-051
+display-numbers	literal with sign or decimals	DISPLAY	HITACHI, HITACHI64	compiled	HIT-051
+display-numbers	literal with sign or decimals	DISPLAY	HITACHI, HITACHI64	java	HIT-051
+display-numbers	text, edited, group, function of characters	DISPLAY	HITACHI, HITACHI64	run	HIT-052, HIT-054
+display-numbers	text, edited, group, function of characters	DISPLAY	HITACHI, HITACHI64	compiled	HIT-052, HIT-054
+display-numbers	text, edited, group, function of characters	DISPLAY	HITACHI, HITACHI64	java	HIT-052, HIT-054
+display-numbers	MAX of numbers	DISPLAY	HITACHI, HITACHI64	run	HIT-053
+display-numbers	MAX of numbers	DISPLAY	HITACHI, HITACHI64	compiled	HIT-053
+display-numbers	MAX of numbers	DISPLAY	HITACHI, HITACHI64	java	HIT-053
+display-numbers	zero with a sign, accepted	DISPLAY	HITACHI, HITACHI64	run	HIT-057
+display-numbers	zero with a sign, accepted	DISPLAY	HITACHI, HITACHI64	compiled	HIT-057
+display-numbers	zero with a sign, accepted	DISPLAY	HITACHI, HITACHI64	java	none: refused there as not yet, HIT-057
+display-numbers	item	STOP, EXHIBIT	HITACHI, HITACHI64	run	HIT-058
+display-numbers	item	STOP, EXHIBIT	HITACHI, HITACHI64	compiled	HIT-058
+display-numbers	item	STOP, EXHIBIT	HITACHI, HITACHI64	java	HIT-058
+display-numbers	signed	DISPLAY	RM	run	HIT-055
+display-numbers	signed	DISPLAY	RM	compiled	HIT-055
+display-numbers	signed	DISPLAY	RM	java	HIT-055
+abbreviated-not	NOT >= where both readings agree	IF	HITACHI, HITACHI64	run	HIT-060, HIT-066
+abbreviated-not	NOT >= where both readings agree	IF	HITACHI, HITACHI64	compiled	HIT-060, HIT-066
+abbreviated-not	NOT >= where both readings agree	IF	HITACHI, HITACHI64	java	HIT-060, HIT-066
+abbreviated-not	NOT >, <, =	IF	HITACHI, HITACHI64	run	HIT-061
+abbreviated-not	NOT >, <, =	IF	HITACHI, HITACHI64	compiled	HIT-061
+abbreviated-not	NOT >, <, =	IF	HITACHI, HITACHI64	java	HIT-061
+abbreviated-not	NOT >= taken over; words; <=	IF	HITACHI, HITACHI64	run	HIT-062, HIT-063
+abbreviated-not	NOT >= taken over; words; <=	IF	HITACHI, HITACHI64	compiled	HIT-062, HIT-063
+abbreviated-not	NOT >= taken over; words; <=	IF	HITACHI, HITACHI64	java	HIT-062, HIT-063
+abbreviated-not	NOT >= before a parenthesis	IF	HITACHI, HITACHI64	run	HIT-064
+abbreviated-not	NOT >= before a parenthesis	IF	HITACHI, HITACHI64	compiled	HIT-064
+abbreviated-not	NOT >= before a parenthesis	IF	HITACHI, HITACHI64	java	HIT-064
+abbreviated-not	NOT >= taken over	PERFORM UNTIL, SEARCH, EVALUATE	HITACHI, HITACHI64	run	HIT-065
+abbreviated-not	NOT >= taken over	PERFORM UNTIL, SEARCH, EVALUATE	HITACHI, HITACHI64	compiled	HIT-065
+abbreviated-not	NOT >= taken over	PERFORM UNTIL, SEARCH, EVALUATE	HITACHI, HITACHI64	java	HIT-065
+abbreviated-not	NOT >= taken over	IF	IBM, MF, GC	run	HIT-067
+abbreviated-not	NOT >= taken over	IF	IBM, MF, GC	compiled	HIT-067
+abbreviated-not	NOT >= taken over	IF	IBM, MF, GC	java	HIT-067
+abbreviated-not	NOT >= taken over	IF	rule file without the key	run	HIT-069
+abbreviated-not	NOT >= taken over	IF	rule file without the key	compiled	HIT-069
+abbreviated-not	NOT >= taken over	IF	rule file without the key	java	HIT-069
+all new keys	MOVE and DISPLAY of texts	program	rule file without the keys	run	HIT-018
+all new keys	MOVE and DISPLAY of texts	program	rule file without the keys	compiled	HIT-018
+all new keys	MOVE and DISPLAY of texts	program	rule file without the keys	java	HIT-018
+sign-of-zero, by kind of receiver	DISPLAY with a sign	MOVE of a cut number, of an item from a group; group shown	rule file of IBM without the key	run	HIT-039
+sign-of-zero, by kind of receiver	DISPLAY with a sign	MOVE of a cut number, of an item from a group; group shown	rule file of IBM without the key	compiled	HIT-039
+sign-of-zero, by kind of receiver	DISPLAY with a sign	MOVE of a cut number, of an item from a group; group shown	rule file of IBM without the key	java	HIT-039
+sign-of-zero, by kind of receiver	edited with a sign	MOVE of a cut number	rule file of IBM without the key	run	HIT-039
+sign-of-zero, by kind of receiver	edited with a sign	MOVE of a cut number	rule file of IBM without the key	compiled	HIT-039
+sign-of-zero, by kind of receiver	edited with a sign	MOVE of a cut number	rule file of IBM without the key	java	HIT-039
+sign-of-zero, by kind of receiver	DISPLAY, COMP-3 with a sign	MOVE of an item from a group or REDEFINES; bytes	rule file of MF without the key	run	HIT-185
+sign-of-zero, by kind of receiver	DISPLAY, COMP-3 with a sign	MOVE of an item from a group or REDEFINES; bytes	rule file of MF without the key	compiled	HIT-185
+sign-of-zero, by kind of receiver	DISPLAY, COMP-3 with a sign	MOVE of an item from a group or REDEFINES; bytes	rule file of MF without the key	java	HIT-185
+sign-of-zero, by kind of receiver	DISPLAY with a sign	DISPLAY of an item from a group	rule file of MF without the key	run	HIT-185
+sign-of-zero, by kind of receiver	DISPLAY with a sign	DISPLAY of an item from a group	rule file of MF without the key	compiled	HIT-185
+sign-of-zero, by kind of receiver	DISPLAY with a sign	DISPLAY of an item from a group	rule file of MF without the key	java	HIT-185
+sign-of-zero, by kind of receiver	edited with a sign	MOVE of a cut number, of an item from a group; as the sender	rule file of MF without the key	run	HIT-185
+sign-of-zero, by kind of receiver	edited with a sign	MOVE of a cut number, of an item from a group; as the sender	rule file of MF without the key	compiled	HIT-185
+sign-of-zero, by kind of receiver	edited with a sign	MOVE of a cut number, of an item from a group; as the sender	rule file of MF without the key	java	HIT-185
+sign-of-zero, by kind of receiver	edited with a sign	MOVE of an item from the VALUE of its group	rule file of MF without the key	all ways	HIT-199 (a defect of Java, there on main too)
+sign-of-zero, by kind of receiver	DISPLAY with a sign	MOVE of a cut number	the key in the file; another environment	run	HIT-187, HIT-186
+sign-of-zero, by kind of receiver	DISPLAY with a sign	MOVE of a cut number	the key in the file; another environment	compiled	HIT-187, HIT-186
+sign-of-zero, by kind of receiver	DISPLAY with a sign	MOVE of a cut number	the key in the file; another environment	java	HIT-187, HIT-186
+sign-of-zero, by kind of receiver	binary, RETURN-CODE	MOVE	HITACHI, HITACHI64	run	HIT-190
+sign-of-zero, by kind of receiver	binary, RETURN-CODE	MOVE	HITACHI, HITACHI64	compiled	HIT-190
+sign-of-zero, by kind of receiver	binary, RETURN-CODE	MOVE	HITACHI, HITACHI64	java	HIT-190
+sign-of-zero, by kind of receiver	national-edited, national number	MOVE	rule file of MF without the key	all ways	none: national items are refused for Micro Focus; Kind::zero_sign takes them with the edited ones
+sign-of-zero, by kind of receiver	group	MOVE	HITACHI, HITACHI64	run	HIT-041
+sign-of-zero, by kind of receiver	group	MOVE	HITACHI, HITACHI64	compiled	HIT-041
+sign-of-zero, by kind of receiver	group	MOVE	HITACHI, HITACHI64	java	HIT-041
+sign-of-zero, by kind of receiver	edited with a sign	MOVE	MF called by IBM	all ways	the_sign_of_zero_in_a_run_of_two_dialects (HIT-184), run and Java; compile refuses the two together
+sign-of-zero, by kind of receiver	DISPLAY, COMP-3, edited	called program	IBM called by MF	all ways	none: a program of Micro Focus cannot call one of another dialect (calls.rs, system_area)
+rule file of a user with all keys of yesterday	COMP	program	IBM	run	HIT-187
+rule file of a user with all keys of yesterday	COMP	program	IBM	compiled	HIT-187
+rule file of a user with all keys of yesterday	COMP	program	IBM	java	HIT-187
+rule file of a user with all keys of yesterday	STOP literal	program	IBM	run	HIT-187
+rule file of a user with all keys of yesterday	STOP literal	program	IBM	compiled	HIT-187
+rule file of a user with all keys of yesterday	STOP literal	program	IBM	java	HIT-187
+rule file of a user with all keys of yesterday	sign of a zero	program	IBM	run	HIT-039
+rule file of a user with all keys of yesterday	sign of a zero	program	IBM	compiled	HIT-039
+rule file of a user with all keys of yesterday	sign of a zero	program	IBM	java	HIT-039
+rule file of a user with all keys of yesterday	sign of a zero	program	MF	run	HIT-185
+rule file of a user with all keys of yesterday	sign of a zero	program	MF	compiled	HIT-185
+rule file of a user with all keys of yesterday	sign of a zero	program	MF	java	HIT-185
+rule file of a user with all keys of yesterday	sign of a zero, environment of another dialect	program	IBM, MF	run	HIT-186
+rule file of a user with all keys of yesterday	sign of a zero, environment of another dialect	program	IBM, MF	compiled	HIT-186
+rule file of a user with all keys of yesterday	sign of a zero, environment of another dialect	program	IBM, MF	java	HIT-186
+rule file of a user with all keys of yesterday	none of these	program	IBM	run	HIT-018
+rule file of a user with all keys of yesterday	none of these	program	IBM	compiled	HIT-018
+rule file of a user with all keys of yesterday	none of these	program	IBM	java	HIT-018
+rule file of a user with all keys of yesterday	a value of its own	program	IBM, MF	run	HIT-187
+rule file of a user with all keys of yesterday	a value of its own	program	IBM, MF	compiled	HIT-187
+rule file of a user with all keys of yesterday	a value of its own	program	IBM, MF	java	HIT-187
+form of native items	USAGE INDEX, BINARY-LONG, -SHORT, -DOUBLE	REDEFINES, group	HITACHI, HITACHI64, both options	run	HIT-188
+form of native items	USAGE INDEX, BINARY-LONG, -SHORT, -DOUBLE	REDEFINES, group	HITACHI, HITACHI64, both options	compiled	HIT-188
+form of native items	USAGE INDEX, BINARY-LONG, -SHORT, -DOUBLE	REDEFINES, group	HITACHI, HITACHI64, both options	java	HIT-188
+form of native items	the same	as numbers, to edited items	HITACHI, HITACHI64	run	HIT-189
+form of native items	the same	as numbers, to edited items	HITACHI, HITACHI64	compiled	HIT-189
+form of native items	the same	as numbers, to edited items	HITACHI, HITACHI64	java	HIT-189
+form of native items	BINARY-LONG	MOVE to DISPLAY and COMP-3 with a sign	HITACHI, HITACHI64	run	HIT-195
+form of native items	BINARY-LONG	MOVE to DISPLAY and COMP-3 with a sign	HITACHI, HITACHI64	compiled	HIT-195
+form of native items	BINARY-LONG	MOVE to DISPLAY and COMP-3 with a sign	HITACHI, HITACHI64	java	HIT-195
+form of native items	USAGE INDEX	REDEFINES	IBM, MF, GC	run	HIT-194
+form of native items	USAGE INDEX	REDEFINES	IBM, MF, GC	compiled	HIT-194
+form of native items	USAGE INDEX	REDEFINES	IBM, MF, GC	java	HIT-194
+abbreviated-not	NOT <>, NOT UNEQUAL TO	IF	HITACHI, HITACHI64	run	HIT-191
+abbreviated-not	NOT <>, NOT UNEQUAL TO	IF	HITACHI, HITACHI64	compiled	HIT-191
+abbreviated-not	NOT <>, NOT UNEQUAL TO	IF	HITACHI, HITACHI64	java	HIT-191
+abbreviated-not	NOT <>	IF	IBM, MF, GC	run	HIT-192
+abbreviated-not	NOT <>	IF	IBM, MF, GC	compiled	HIT-192
+abbreviated-not	NOT <>	IF	IBM, MF, GC	java	HIT-192
+abbreviated-not	NOT >= taken over	IF	RM	run	HIT-179
+abbreviated-not	NOT >= taken over	IF	RM	compiled	HIT-179
+abbreviated-not	NOT >= taken over	IF	RM	java	none: refused there as not yet, HIT-179
+display-numbers	signed, accepted	DISPLAY	HITACHI, HITACHI64	run	HIT-181
+display-numbers	signed, accepted	DISPLAY	HITACHI, HITACHI64	compiled	HIT-181
+display-numbers	signed, accepted	DISPLAY	HITACHI, HITACHI64	java	none: refused there as not yet, HIT-181
+display-numbers	unsigned	DISPLAY	RM	run	HIT-178
+display-numbers	unsigned	DISPLAY	RM	compiled	HIT-178
+display-numbers	unsigned	DISPLAY	RM	java	none: refused there as not yet, HIT-178
+level measured	URR070, URR071	DISPLAY, COMPUTE	HITACHI, HITACHI64	run	HIT-183
+level measured	URR070, URR071	DISPLAY, COMPUTE	HITACHI, HITACHI64	compiled	HIT-183
+level measured	URR070, URR071	DISPLAY, COMPUTE	HITACHI, HITACHI64	java	HIT-183
+string-operands	number in REVERSE, UPPER-CASE, LOWER-CASE	run, check, lint	HITACHI, HITACHI64	run	HIT-182
+string-operands	number in REVERSE, UPPER-CASE, LOWER-CASE	run, check, lint	HITACHI, HITACHI64	compiled	HIT-182
+string-operands	number in REVERSE, UPPER-CASE, LOWER-CASE	run, check, lint	HITACHI, HITACHI64	java	HIT-182
+stop-with-text	STOP literal	statement	RM	run	HIT-180
+stop-with-text	STOP literal	statement	RM	compiled	HIT-180
+stop-with-text	STOP literal	statement	RM	java	none: refused there as not yet, HIT-180
+binary-byte-order	BINARY	REDEFINES	RM; GC+IBM, GC+MF	run	HIT-172, HIT-173
+binary-byte-order	BINARY	REDEFINES	RM; GC+IBM, GC+MF	compiled	HIT-172, HIT-173
+binary-byte-order	BINARY	REDEFINES	RM; GC+IBM, GC+MF	java	none: refused there as not yet, HIT-172, HIT-173
+sign-of-zero	MOVE	part of the number	HITACHI, HITACHI64	run	HIT-174
+sign-of-zero	MOVE	part of the number	HITACHI, HITACHI64	compiled	HIT-174
+sign-of-zero	MOVE	part of the number	HITACHI, HITACHI64	java	none: refused there as not yet, HIT-174
+sign-of-zero	MOVE, COMPUTE	group	RM	run	HIT-175
+sign-of-zero	MOVE, COMPUTE	group	RM	compiled	HIT-175
+sign-of-zero	MOVE, COMPUTE	group	RM	java	none: refused there as not yet, HIT-175
+sign-of-zero	MOVE, COMPUTE	group	GC	all ways	HIT-176, HIT-177 (defects, measured)
+guide	hitachi.md	each command it names	HITACHI, HITACHI64	all ways	the_guide_on_hitachi (HIT-193)
+evidence	standard; another word	[evidence] of a rule file	a file of a user	all ways	the_standard_is_evidence (HIT-002)

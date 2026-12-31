@@ -1,5 +1,5 @@
 // The open project: its files and index, kept up to date as files change.
-import { api, errorText, type ConfigProblem, type FileIndex, type Message, type Place, type ProjectFile, type ProjectInfo, type SkippedEntry } from "./api";
+import { api, errorText, type CallEntry, type ConfigProblem, type FileIndex, type Message, type Place, type ProgramEntry, type ProjectFile, type ProjectInfo, type SkippedEntry } from "./api";
 import { t } from "./i18n";
 import { basename, isBuiltIn, pathKey } from "./paths";
 
@@ -22,6 +22,14 @@ export const messagesOf = (e: FileIndex): Message[] => [...e.row.messages, ...e.
 
 /** Whether it counts as a problem: an information, as of a copybook which cannot be read alone, does not. */
 export const isProblem = (m: Message): boolean => m.severity !== "info";
+
+/** A program with those around it, OUTER/INNER, as `find` takes it. */
+export const programLabel = (p: ProgramEntry): string => [...p.around, p.name].join("/");
+
+/** The programs around the one which a name of a call goes to, or null if that is no contained program. */
+function aroundOf(call: CallEntry, name: string): string | null {
+  return call.contained.find((c) => c.name === name)?.around.join("/") ?? null;
+}
 
 export const problemsOf = (e: FileIndex): Message[] => messagesOf(e).filter(isProblem);
 
@@ -159,13 +167,22 @@ export class Project {
     return this.index.get(path) ?? this.index.get(this.fileAt(path)?.path ?? "");
   }
 
-  /** Where programs and entry points with a name are. */
-  definers(name: string): At[] {
-    return this.collect((e) => e.programs.filter((p) => p.name === name));
+  /** The programs and entry points which a call in a file goes to: a contained one of that file, or the separate ones of the name. */
+  definers(file: string, call: CallEntry): (At & { program: ProgramEntry })[] {
+    const own = this.entry(file);
+    return call.programs.flatMap((name) => {
+      const around = aroundOf(call, name);
+      return this.collect((e) => e.programs.filter((p) => p.name === name
+        && (around === null ? !p.is_nested : e === own && p.is_nested && p.around.join("/") === around)), (program) => ({ program }));
+    });
   }
 
-  callers(name: string): (At & { text: string })[] {
-    return this.collect((e) => e.calls.filter((c) => c.programs.includes(name)), (c) => ({ text: c.text }));
+  /** The calls which go to a program of a file: only those of the file itself reach a contained one. */
+  callers(file: string, program: ProgramEntry): (At & { text: string })[] {
+    const own = this.entry(file);
+    const around = program.is_nested ? program.around.join("/") : null;
+    return this.collect((e) => e.calls.filter((c) => c.programs.includes(program.name)
+      && aroundOf(c, program.name) === around && (around === null || e === own)), (c) => ({ text: c.text }));
   }
 
   usersOf(copybook: string): At[] {

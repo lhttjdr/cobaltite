@@ -2815,3 +2815,27 @@ Where does the text go, if the header `ENVIRONMENT DIVISION` is left out? Behind
   - IBM: Language Reference 6.4 and 6.5 and Programming Guide 6.5 of Enterprise COBOL (only the code of the character in tables), COBOL for Linux on x86 1.2, COBOL/400 V3R0M5, ILE COBOL 6.1, 7.3 and 7.5.
   - The standards: X3.23-1985 (FIPS 21-2), X3.23a-1989, X3.23b-1993, the drafts of 2001, 2009 and 2010 and the samples of 2014 and 2023.
   - HPE COBOL for TNS/E and TNS/X.
+
+## Hitachi: the sign of a result cut to zero
+
+The section on `-MinusZero` of COBOL2002 使用の手引 手引編 (3021-3-602-50, pp. 837 and 838) gives -0 for `COMPUTE A = B - 0.1` with B = 0 and adds that the result is not always -0 (演算結果が必ず-0になるとは限りません). No page tells on what that depends, so it is the point `URR071`.
+
+- **The same example and note** in four other editions: 3021-3-602-20, 3021-3-600-40, 3021-3-601-50 and 3020-3-D61-40. COBOL85 has the option as `-Dz` (3021-3-600-30).
+- **Certain in these pages:** a `MOVE` keeps the sign (example 2); with `-MinusZero` each result is +0; as a number -0 is 0, and only the bytes and `DISPLAY` show it.
+- **Searched without a result:** the whole text of 3021-3-602-50, 3021-3-605-60 and 3020-3-D45-Q0 for 負の符号を持つゼロ, ゼロの符号 and -0; the pages on the differences from VOS3 COBOL85 (3021-3-605-40, 3020-3-D45-Q0).
+- **On the web**, in Japanese, English and Chinese (負のゼロ, マイナスゼロ, `-MinusZero`, `-Dz`, COMPUTE; Qiita, teratail, OKWAVE, 知恵袋, Hatena, Zenn, GitHub): only the manuals of Hitachi, and results about other compilers. comp.lang.cobol to 2013 has nothing on it.
+
+## IBM: SORT and MERGE of a file whose records are shorter than the one record of the SD
+
+Question: what do the bytes hold behind a shorter record of `USING` which `SORT` or `MERGE` releases to an `SD` with records of one length, and what `RETURN` then gives.
+
+Result: no page of Enterprise COBOL tells it. The standard which it supports does: the record "is space filled on the right ... when that record is released". One other compiler of IBM has the same. No page contradicts.
+
+- X3.23-1985: XI-17, `SORT`, general rule 1; XI-20, rule 13 (`GIVING`); `MERGE`, general rule 2 and rule 12.
+- Micro Focus, the same sentences: HRLHLHPDFC04, HRLHLHPDFA01 (ED 2.1 en).
+- ILE COBOL for IBM i, Programmer's Guide 7.5 and the page "Sorting variable length records" of IBM i 7.6: "Sort records will be padded with blanks when: The minimum record length of the input file record is less than the minimum record length of the sort file record".
+- Enterprise COBOL 6.5 Language Reference: pp. 411 and 466, the input records "must not be greater than the largest record"; p. 444, undefined contents beyond the current record, of an `SD` with several record descriptions; p. 805, ISO 1989:1985.
+- Read without a result, for the words pad, fill, shorter, fewer and blank near `SORT`, `MERGE` and `RELEASE`: Enterprise COBOL 6.5 Language Reference, Programming, Migration and Customization Guide; 4.2 Language Reference and Programming Guide; COBOL for OS/390 & VM 2.2 Language Reference and Programming Guide; COBOL for VSE/ESA 1.1, OS/VS COBOL 2.4, DOS Full ANS COBOL; COBOL for Linux 1.2 Language Reference and Programming Guide.
+- On the web, read without a result: `SORT` of Enterprise COBOL 6.3, `SORT` and `MERGE` of COBOL for AIX 5.1, the pages on sorting of COBOL for Linux 1.1 and 1.2 and of Enterprise COBOL 6.3 and 6.4 (ibm.com/docs, English, Japanese and Chinese).
+- Searched in English, Japanese and Chinese: Yahoo! JAPAN answered; Google, Bing and DuckDuckGo gave no list of results. Two pages of ibmmainframes.com (about52711, about38465) did not open.
+- Examples: none shows a short record in a sort file of one length.

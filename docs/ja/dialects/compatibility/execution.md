@@ -382,7 +382,7 @@ GnuCOBOL では、文字を数へ `MOVE` すると cobc 3.2 と同じ数にな�
 - 数字以外を含む文字定数は、`USAGE DISPLAY` の整数と `COMP-3` へは実行前に拒否します。cobc は定数の文字をそのまま置きます。
 - `DECIMAL-POINT IS COMMA` ではコンマが小数点になり、ピリオドは無視されます。実行を始めたプログラムではなく、文のあるプログラムの句に従います。
 - `COMP-1` と `COMP-2` へは、各文字を下位 4 ビットによって 1 桁の数字とみなします。
-- `READ INTO` と `RETURN INTO` は、レコードの記述にかかわらず、レコードの文字をこの方法で転記します。
+- `READ INTO` と `RETURN INTO` は、レコードの記述にかかわらず、集団項目でも、レコードの文字をこの方法で転記します。
 
 `cobaltite run` とコンパイルしたプログラムはこのとおりに動きます（cobaltite-interp のテスト `zoned_moves`、`zoned_moves_to_characters` と `zoned_moves_refused`、`tests/compile/zoned-moves-gc.cbl`）。Java ができることはそれより少なくなります（cobaltite-java の `zoned_moves`）：
 
@@ -1298,7 +1298,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `ALTER` | ✔ `DEPENDING ON` を持つ `GO TO` のものは不可（cobc 3.2 は許す）。IBM と規格では、50 以降の節は、別の番号の節から制御が来るたびに最初の状態になる。ただしそれらの中の `PERFORM` から戻ってくる場合を除く。GnuCOBOL ではそれまでの状態のまま |
 | `STRING`、`UNSTRING`、`INSPECT` | ✔ IBM、ISO 1985、Micro Focus では、`STRING` と `UNSTRING` は添字、部分参照、長さ、関数を最初に一度だけ評価します。GnuCOBOL では cobc 3.2 と同じです。`INSPECT TALLYING` も同様で、RM/COBOL は IBM と同じです（[ガイド](../../using/string-subscripts.md)）。`INSPECT TALLYING` の項目は関数でもかまいません。`TRAILING` のある `INSPECT` は、Micro Focus のレベル 16 以降（HRLHLHPDF90C、書き方 5）と GnuCOBOL で使えます。`BEFORE` と `AFTER` を末尾から数える RM/COBOL 12 のものは使えません。Micro Focus では、マニュアルが禁じる書き方は受け付けない：集団項目への `STRING`、テキストに対して小さすぎる `POINTER`、`DELIMITED BY` のない `DELIMITER IN` と `COUNT IN`。IBM、ISO 1985、RM/COBOL では、それぞれのページが禁じる書き方は受け付けない。ISO 1985 と RM/COBOL では、項目の一部を `STRING` の受け取り側や `UNSTRING` の送り出し側にできない（[直し方](../../using/strings-functions.md)）。関数の `UNSTRING` は Micro Focus、IBM、ISO 1985、GnuCOBOL、どの `USAGE` の数への `UNSTRING` も Micro Focus と GnuCOBOL で使える。Micro Focus と IBM では、記憶域を共有する作用対象をデフォルトで拒否する。マニュアルが結果は定義されないとしているため（`URR061`、HRLHLHDPF60RU031。`MOVE`、算術、`INITIALIZE`、`INTO`、`FROM` も同じ。[続くもの](../../using/overlapping-operands.md)） |
 | `SEARCH`、`SEARCH ALL` | ✔ 文のない `WHEN`、および出現数を持つ項目を `VARYING` するものは不可 |
-| `DISPLAY` | ✔ Micro Focus では、符号付きの `COMP-3`、独立していない `SIGN LEADING`、`COMP-X` は不可。ただし 4.0 から、[メインフレームの方言](option-effects.md#実行できるメインフレームの方言)では符号付きの `COMP-3` と `SIGN LEADING` も可 |
+| `DISPLAY` | ✔ Micro Focus では、符号付きの `COMP-X` は不可。[メインフレームの指令と、4.0 より前のその方言](../../using/numbers.md#メインフレームの指令と-comp-3)では、符号付きの `COMP-3` も不可（`UDT078`） |
 | `CALL`、`CANCEL`、入れ子プログラム、`LOCAL-STORAGE` | ✔ 与えられたソース間で。その他は `--input` の記述どおり |
 | 最初のプログラムのパラメータ | ✔ `--input` の記述どおり。`PARM` としても |
 | Micro Focus の `ENTRY` | ◐ 一番外側のプログラムの中で、そのプログラム自体が呼ばれた後に。`USING` 付きも可。見出しと違う呼び出し規則のもの、前の文から制御が来るときはサポートしません。[mfunit.md](../../execution/mfunit.md#entry) を参照 |
@@ -1341,7 +1341,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | 数値を返す関数の `DISPLAY` | ✔ GnuCOBOL について；IBM のマニュアルにはない |
 | その他の組込み関数 | ✘ |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目 | ✔ |
-| Micro Focus の `BINARY (n)`、`COMP-5 (n)` など、n バイトのもの。`IBMCOMP` では次の語のバイト数（2、4、8、16） | ◐ そのバイトが PICTURE のすべての値を保持できる場合は、ほかの 2 進項目と同じ；バイトがそれより少ない場合、収まらない数がどうなるかはどのページにもない（HRLHLHPDF40Q） |
+| Micro Focus の `BINARY (n)`、`COMP-5 (n)` など、n バイトのもの。`IBMCOMP` では次の語のバイト数（2、4、8、16） | ◐ そのバイトが PICTURE のすべての値を保持できる場合は、ほかの 2 進項目と同じ；バイトがそれより少ない場合、収まらない数がどうなるかはどのページにもない（HRLHLHPDF40Q）；バイト数のある集団項目の中のテキスト項目（英字、英数字、編集項目）は `DISPLAY` |
 | Micro Focus の式を持つレベル 78 定数 | ◐ 整数と、前に記述した定数。外側のプログラムの `GLOBAL` の定数も使える（同じ名前の定数がこのプログラムの後ろにあれば [UDT077](../../unspecified-behaviour.md#登録済みの点)）。左から右へ計算し、`LEVEL78-PREC` があれば算術式の順序で計算する（[options.md](options.md#level78-prec)）。11.0 からは `**`、`B-AND`、`B-OR`、`B-XOR` も使えるが、`B-NOT` は使えない。ほかに `OCCURS` のない項目（集団項目は次の項目で完結してから。[ガイド](../../using/data-descriptions.md#集団項目の長さ)）または定数の `LENGTH OF` と `SIZE OF`（定数の後の `PICTURE` が必要とする所でも計算する。`PIC X(L)` など、その項目がそこで完結している場合。テスト `length_of_an_item_in_a_picture_hrlhlhpdf40r`）、および `LINKAGE SECTION` または `EXTERNAL` レコードの項目の `NEXT` と `START OF`。そのときはそのレベル 01 項目から数える（HRLHLHPDF40R、HRLHLHEXAM0B）。それ以外では `DATA DIVISION` の先頭から数えるが、そのレコードがどこにあるかは書かれていないので、同じレコードの中の 2 つのそうしたオフセットの差だけを計算する。`NEXT - START OF R` などで、レコード自体の配置は決まっているからである（Personal COBOL 1.1 の `widget.cbl`）；`OCCURS` を持つ項目の `LENGTH OF` が 1 回分の長さかどうかも書かれていない。これらは定数を使う箇所（PICTURE、OCCURS、VALUE 句も含む）で登録簿の点 UDT047 と UDT048 として拒否される（テスト `constants_with_offsets_outside_linkage_and_lengths_of_tables_are_points_udt047_udt048_hrlhlhpdf40r`）。`DATE-COMPILED` はコンパイルを開始した日付で、YYYYMMDD 形式（5.0 から 11.0 の HRLHLHPDF40R）。ここでは解析の日付で、`run`、`java`、コンパイラーはまず解析を行う。環境変数 `SOURCE_DATE_EPOCH`（1970 年からの秒数、UTC）が設定されていればその日付。索引キャッシュはそれを使う単位をその日付も含めたキーで保つ（テスト `date_compiled_in_a_constant_hrlhlhpdf40r`）。3.0、4.0、2.3 Update 2 のページにはないので、厳密モードは 5.0 より前ではこれを報告する（テスト `micro_focus_date_compiled_in_a_constant_from_5_0_hrlhlhpdf40r`） |
 | Micro Focus の算術式の `B-AND`、`B-OR`、`B-XOR`、`B-EXOR`、`B-NOT` | ◐ 符号のない 8 バイトまでの `COMP-5` と `COMP-X` の項目と数字定数。ほかの作用対象は、ページが許していないか、ビットを述べるページがないので拒否する（[ガイド](../../using/bitwise.md)）。`ARITHMETIC"OSVS"` では拒否する |
 | `COMP-1`、`COMP-2` | ✔ ただし関数が整数を必要とする場所、`REMAINDER`、GnuCOBOL での `ROUNDED` は不可 |
@@ -1361,7 +1361,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `EXEC SQL`。`PREPARE`、`EXECUTE`、カーソルも | ◐ `--input` 付きでのみ。それが[返すもの](../../using/input/sql.md#sql)を持つ。Db2 の `FINAL TABLE (INSERT ...)` からの `SELECT` も実行し、内側のホスト変数を渡す（SQL Reference SC27-8859-02、1055 ページ） |
 | 複数行の、または次の行以外の `FETCH`、複数行の `INSERT`、`UPDATE`、`DELETE`、ホスト変数としての表 | ◐ [`--input` 付きで](../../using/input/sql.md#複数の行と次でない行) |
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ Db2 の `SQLDA` について。`INPUT` とラベルは不可 |
-| 記述子付きの `OPEN`、`FETCH`、`EXECUTE` | ◐ ポインタを伴う Db2 の `SQLDA` について。`SQLTYPE` 448、452、456、480、484、492、496、500、504。ホスト変数配列は `FETCH` の行セットと `FOR n ROWS` 付きの `EXECUTE` で可。コンパイルしたプログラムは IBM の 480（16 進）を拒否する |
+| 記述子付きの `OPEN`、`FETCH`、`EXECUTE` | ◐ ポインタを伴う Db2 の `SQLDA` について。`SQLTYPE` 448、452、454、456、480、484、492、496、500、504。OpenESQL では COMP の項目に 8192、COMP の標識変数に 4096 を足したものも可（[バイト順](../../using/input/openesql.md#sqlda-order-of-bytes)、点 `USQ142` と `USQ143`）。448 と 456 の長さは Server Express 2.0 から COMP-5 で、それより前と 8192 を付けたときは点 `USQ143`。ホスト変数配列は `FETCH` の行セットと `FOR n ROWS` 付きの `EXECUTE` で可。コンパイルしたプログラムは IBM の 480（16 進）を拒否する |
 | プロシージャの結果セット | ✘ |
 | `EXEC CICS` | ◐ `--input` 付きでのみ；[一般的なコマンド](../../execution/cics.md#コマンド)。`START` が開始するタスクは一つずつ、Cobaltite 独自の順序で実行される。API リファレンスが順序を CICS に任せているため。記述のリモートシステムの `SYSID` を持つファイルとキューのコマンドは、そのシステムのファイルとキューにシップされる。そこへの `START` は書き出されるだけで、`LINK` と `CANCEL` は拒否される（[機能シップ](../../execution/cics.md#function-shipping)）。コンテナは IANA の名前か CCSID のコードページと `CONVERTST(NOCONVERT)` を受け付け、CCSID が変わるデータは拒否される。ただし UTF-16 の CCSID 1200、1201、1202 の間は変換する（[コンテナの変換](../../execution/cics.md#conversion-of-containers)）。`CHARSET"EBCDIC"` では、文字が名前と CICS の設定するテキストだけのコマンドだけを EIB を EBCDIC にして実行し、記述だけが伝えるプログラムへの `LINK` と `XCTL` も実行して、その値を EBCDIC に変換して入れます。残りは拒否します（[CHARSET"EBCDIC"](../../execution/cics.md#charsetebcdic)） |
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ `--input` 付きでのみ。それが PCB、データベース、メッセージを持つ；[一般的な呼び出しとコマンド](../../execution/dli.md#呼び出しとコマンド) |

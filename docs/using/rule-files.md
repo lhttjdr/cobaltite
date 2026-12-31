@@ -78,6 +78,16 @@ With it `QUOTE` is an apostrophe, `$SET OUR-TRACE` is passed over, and `$SET OUR
 - **A value without `since` holds at every release**, also where it is the one which Cobaltite has for the last release. For a rule that differs by release, put it under `since` if it is not meant for the older ones.
 - **`syntax = "MF:NE-3.0"` in a file gives the rules that the file does not name their values at that release.** Check this in a file which names a release there and relied on the values of the last one.
 - **If no file extends a dialect, only the rules which the files name are there.** A program which needs another one is refused before the run, with the name of the rule: `there is no rule for run.json-all-suppressed` for [`JSON GENERATE` with `SUPPRESS`](json-null.md#a-rule-file-without-json-all-suppressed), `run.external-record-names` for [an `EXTERNAL` record with `AS`](calls.md#a-rule-file-without-external-record-names).
+  - Three rules under `[run]` can be left out. This is what holds then:
+
+    | The rule | Without it |
+    | --- | --- |
+    | `binary-byte-order` | `"big-endian"`: `BINARY`, `COMP` and `COMP-4` have the highest byte first |
+    | `stop-with-text` | `"shown"`: `STOP` with a literal shows it |
+    | `sign-of-zero` | `"kept"` if the file has `environment = "micro-focus"`, otherwise `"dropped"`: whether a number below zero whose digits are cut to zero keeps its minus sign |
+
+  - A file with `syntax = "HITACHI"` has to name them, as Hitachi COBOL2002 does something else for each. With `"unknown"` a rule is not known, as any other.
+  - **A file which extends a dialect has the `sign-of-zero` of that dialect, also if it gives another `environment`.** If yours extends `IBM` and has `environment = "micro-focus"`, add `sign-of-zero = "kept"` for zeros with a minus sign. `FUJITSU` and `common` have none of the three rules, so for a file which extends one of these the table holds.
 - An option, such as a directive in the source, counts before all files.
   - `P64` and `INTLEVEL` of Micro Focus only tell how many digits a binary item can have. Sizes of COMP, COMP-5 or COMP-X in your file which are not the built-in ones stay as they are, also for the number of digits. `IBMCOMP` and `NOIBMCOMP` tell the bytes and replace them.
 
@@ -97,3 +107,17 @@ cobaltite rules --rules our.toml --dialect MF:VC-2.3-U2-OURS --why run.quote
 - The kind of evidence goes with the value: `[evidence]` of your file tells how its own values are known, and that of a rule which it only inherits. A value of a built-in file keeps its own.
 - The key is a rule (`run.quote`), a section (`storage`) or a directive of Micro Focus (`CHECKDIV`).
 - `--json` gives the same as [JSON](json.md#the-document-of-rules---why). `--project` is refused with it, as the files of a project can have different rules.
+
+## Rules which are only assumed
+
+**A program can depend on a rule which no page of the vendor tells. `run`, `compile` and `java` then name it on the error output:**
+
+```text
+What the program does may depend on rules which are only assumed: run.moved-floats
+```
+
+- It is no error: the program runs or is made, the exit status is the same, and the line is neither in the compiled program nor in the Java code.
+- `run` tells it before the first statement, `compile` and `java` when they translate. `test` tells it once, and with `--json` it is an entry of the kind `assumed`.
+- With the dialects of IBM it comes for a program which gives a `COMP-1` or `COMP-2` item a number by `MOVE` or `VALUE`, with those of Micro Focus for a program which uses [one of four rules](../execution/semantic-rules.md#assumed-rules-of-micro-focus) where no page tells, such as `CALL`, pointers, `COMP-5` or `DISPLAY` of `COMP`, and with RM/COBOL where the order of the bytes counts. The rules of GnuCOBOL are measured, so it does not come there.
+- An earlier Cobaltite did not tell it with `java`. A script which takes any text on the error output for a failure has to look at the exit status instead.
+- If you know the value from your handbook or your compiler, put it into a rule file with its evidence, as above. The rule is then not named any more.

@@ -587,11 +587,21 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   - Evidence: `BY REFERENCE` the item "occupies the same storage area as the data item in the called
     program", and `BY CONTENT` the program called gets its value ("CALL statement", pp. 320 and 321).
     No program called checks what its `LINKAGE` items have, so it cannot carry the marks.
-  - The program called can reach more, and the whole record is used then: `BY REFERENCE` the rest of
-    the record of an argument, also through its address, as `ADDRESS OF` is never of a record area
-    ("ADDRESS OF", p. 19); and the records of `GLOBAL` files, which a contained program uses as its own.
-    So passing part of such a record `BY REFERENCE`, or calling with undefined bytes in a `GLOBAL`
-    record, is the error too.
+  - What is after an argument `BY REFERENCE` in its record is used only if the program called has a
+    longer parameter: both "must describe the same number of character positions" (p. 320).
+    - The run stops at the `CALL`, before the program is entered, if bytes there are undefined which
+      the parameter has. The longest description counts: records which redefine the parameter, and the
+      most occurrences of `OCCURS DEPENDING ON`; `OCCURS UNBOUNDED` reaches the end of the record.
+    - A parameter passed on is asked for at the `CALL` which passes it on.
+    - Where `[[calls]]` of a description or MQ answers the `CALL`, the rest of the record counts
+      as used, as it is not known how much of it they use. DL/I where it is executed asks only for
+      the bytes its page tells the program to fill ([an I/O area which is filled in part](../../using/input/README.md#an-io-area-which-is-filled-in-part)).
+    - A program which is not there uses nothing: `ON EXCEPTION` is done, or the run ends as there is
+      no such program.
+    - Java does not do so yet: it takes the whole record as used, and stops at each `CALL` with a part
+      of a record which has undefined bytes.
+  - A `CALL` also uses the records of `GLOBAL` files, whatever it calls, as a contained program uses
+    them as its own. So calling with undefined bytes in a `GLOBAL` record is the error too.
   - A run in which a program takes or sets the address of a `LINKAGE` item and a `CALL` passes an item
     of such a record `BY REFERENCE` is refused before it starts: the program called could keep the
     address and read the record in a later call, which is not followed.
@@ -601,8 +611,9 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   - `INVOKE` and `EXEC CICS LINK` or `XCTL` with `COMMAREA` are calls too. `INVOKE` passes its
     arguments `BY VALUE` (p. 363), so they are used and none of their marks is forgotten; the
     `COMMAREA` is passed as `BY REFERENCE` (LINK, p. 391 of the CICS TS 5.3 Application Programming
-    Reference), so it is used, its marks are forgotten after `LINK`, and it counts for the refusal
-    of kept addresses above.
+    Reference), so it is used with the whole record it is in, its marks are forgotten after `LINK`, and it
+    counts for the refusal of kept addresses above. A program which passes its own `DFHCOMMAREA` on uses
+    as many bytes as `LENGTH` tells.
   - Other `EXEC CICS` commands, `EXEC DLI` and `EXEC SQL` hand data over too, so what they send is
     checked, like an argument. None of them forgets marks in advance: what CICS, DL/I or SQL puts
     into storage loses its marks where it is put, and only there.
@@ -630,21 +641,21 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
       variable with the text of a dynamic statement is checked whole, `VARCHAR` too. Output host
       variables are not checked, and a host variable which gets nothing (a `NULL`, `NOT FOUND`,
       `COMMIT`) keeps its marks.
-  - After the `CALL` only the marks of its `BY REFERENCE` arguments and its `RETURNING` item are
-    forgotten: the rest of a record which was passed in part stays undefined.
+  - At the `CALL` only the marks of its `BY REFERENCE` arguments are forgotten: the rest of a record
+    which was passed in part stays undefined. The `RETURNING` item is defined when it gets its value. With
+    `ON EXCEPTION` or `ON OVERFLOW` it "is not changed" (p. 323), and stays undefined. In Java it counts as
+    defined there, not yet as with `run`, so its bytes are shown.
   - The marks of a record which is `GLOBAL`, `EXTERNAL` or of a `GLOBAL` file, or whose address a
     statement takes, stay too, though another program can change it: a later use of its undefined
     bytes is refused rather than let through.
   - A program with a `CALL` still carries no marks with `MOVE`.
-  - What the program called puts after the end of its argument, into the rest of the record, keeps the
-    marks: a later use of those bytes is refused.
 - What `ACCEPT ... FROM ENVIRONMENT` of Micro Focus leaves undefined is not carried either:
   HRLHLHPDF801 says only that the item is undefined, so a `MOVE` of it is the error.
 - Only the program's own items in the record area, and the items to which a `MOVE` carries its bytes, are
   checked, not those which point there, and only for files whose records can be shorter than the area by
   their descriptions.
 - The bytes themselves are spaces,
-  which is what a program sees where it is not told. `READ ... INTO` moves only the record which was read,
+  which is what a program sees where it is not told. `READ ... INTO` of characters or of a group moves only the record which was read,
   so the rest of the item which gets it has spaces, as `MOVE` pads it.
 - Java checks the places of a statement
   at its start, so a `PERFORM VARYING` whose `FROM` or `BY` uses such an item is not translated.

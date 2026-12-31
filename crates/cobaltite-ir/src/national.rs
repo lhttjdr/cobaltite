@@ -543,6 +543,9 @@ impl Lowerer<'_> {
         if place.part.is_some() || *place.kind != Kind::Text {
             return false;
         }
+        if let Some(is_group) = self.result_is_group(place) {
+            return is_group;
+        }
         place.item.is_none_or(|i| {
             let item = &self.owner(place).program.items[i];
             item.is_group() || item.renames.is_some_and(|(first, last)| first != last)

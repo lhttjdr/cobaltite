@@ -40,7 +40,6 @@ pub(crate) const fn nine(error: u8) -> u16 {
 
 /// What a point of the registry says after the name of the routine; Java has the same texts.
 pub const OVER_THE_END: &str = "which read fewer bytes than byte-count, up to the end of the file, and whose status is used";
-pub const SIZE_ONLY: &str = "with flags 128, whose buffer is used after it";
 pub const FAILED: &str = "which failed, and whose status is used other than in a comparison with 0";
 pub const GAP: &str = "with a file-offset behind the end of the file";
 pub const COBOL_OPEN: &str = "of a file which the run has open by a COBOL OPEN";
@@ -73,8 +72,7 @@ pub struct Done {
     pub status: Status,
 }
 
-/// An argument of which no page tells whether it is as before: the buffer of CBL_READ_FILE with flags 128 (UCA052), and the details
-/// of a file which does not exist (UCA059).
+/// An argument of which no page tells whether it is as before: the details of a file which does not exist (UCA059).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UntoldBuffer {
     /// The parameter; none before it is BY VALUE.
@@ -447,7 +445,8 @@ impl Call<'_> {
             let size = h.file.metadata()?.len();
             if is_size {
                 let changed = vec![Changed { which: 1, start: 0, bytes: size.to_be_bytes().to_vec() }];
-                return Ok(Done { changed, untold_buffer: Some(UntoldBuffer { which: 4, code: "UCA052", place: place(self.e, SIZE_ONLY) }), status: Status::Number(0) });
+                // The buffer is as before (community.rocketsoftware.com, article 18676).
+                return Ok(Done { changed, ..number(0) });
             }
             if offset >= size {
                 return Ok(number(AT_END));
@@ -628,7 +627,7 @@ mod tests {
         assert_eq!(f.read(&h, 5, 5, 0, 8).unwrap(), Done { changed: vec![Changed { which: 4, start: 0, bytes: b"WORLD".to_vec() }], ..number(0) });
         assert_eq!(f.read(&h, 3, 0, 0, 8).unwrap().status, Status::Number(0));
         let size = f.read(&h, 9, 0, 128, 8).unwrap();
-        assert_eq!((size.changed, size.untold_buffer.is_some()), (vec![Changed { which: 1, start: 0, bytes: 10u64.to_be_bytes().to_vec() }], true));
+        assert_eq!(size, Done { changed: vec![Changed { which: 1, start: 0, bytes: 10u64.to_be_bytes().to_vec() }], ..number(0) });
         assert_eq!(f.call("CBL_FLUSH_FILE", &[&h]), Ok(number(0)));
         assert_eq!(f.write(&h, 3, b"").map(|d| d.status), Ok(Status::Number(0)));
         assert_eq!(f.write(&h, 6, b"").map(|d| d.status), Ok(Status::Number(0)));

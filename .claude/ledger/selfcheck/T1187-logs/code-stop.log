@@ -1,0 +1,28 @@
+# python3 -I selfcheck/T1187-logs/between_model.py: the rule between of design/dataflow.md, a model, no product code
+DFL-996: by count (design): read at 6: [2, 4] expected [2, 4] ok
+DFL-996: by change: read at 6: [2, 4] expected [2, 4] ok
+DFL-997: by count (design): read at 4: [2, 3] expected [3] WRONG
+DFL-997: by count (design): read at 6: [2, 3] expected [3] WRONG
+DFL-997: by change: read at 4: [3] expected [3] ok
+DFL-997: by change: read at 6: [3] expected [3] ok
+DFL-998 (no change): by count (design): read at 4: [3] expected [3] ok
+DFL-998 (no change): by change: read at 4: [3] expected [3] ok
+DFL-1010 (read by G): by count (design): read at 5: [2, 4] expected [2, 4] ok
+DFL-1010 (read by G): by change: read at 5: [2, 4] expected [2, 4] ok
+4000 random programs with branches and loops, seed 1: an edge lost: {'count': 0, 'change': 0}; an edge too much: {'count': 487, 'change': 319}
+
+# cobaltite layout --dialect IBM (main, built 2026-12-30 12:41), the table of DFL-1006 and level 66
+PROGRAM P1006
+  offset  length  occurs  item
+       0       1          01 M                             PIC 9
+       0       1          01 N                             PIC 9
+       0      21          01 G
+       0       7       3    05 E                           OCCURS 3
+       0       1       5      10 C                         PIC X OCCURS 1 TO 5 DEPENDING ON M
+      5~       2              10 K                         PIC X(2)
+       0       8          01 H
+       0       1            05 A                           PIC X
+       1       1       5    05 T                           PIC X OCCURS 2 TO 5 DEPENDING ON N
+      6~       2            05 TAIL                        PIC X(2)
+       0       6            66 R1                          RENAMES A THRU T
+      6~       2            66 R2                          RENAMES TAIL

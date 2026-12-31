@@ -1,0 +1,12 @@
+## MF:NE-3.1 eval-obj
+pa/eval-obj.cbl:15:21: not supported: ADDRESS OF PROGRAM "S" at level 11 of Micro Focus, as it came with Net Express 4.0 and Server Express 4.0 (level 12): the Language Reference of Net Express 3.1 and Server Express 2.2 SP1 does not have it (lrclan)
+pa/eval-obj.cbl:17:28: not supported: ADDRESS OF PROGRAM "S" at level 11 of Micro Focus, as it came with Net Express 4.0 and Server Express 4.0 (level 12): the Language Reference of Net Express 3.1 and Server Express 2.2 SP1 does not have it (lrclan)
+## MF:NE-3.1 eval-subj
+pa/eval-subj.cbl:15:21: not supported: ADDRESS OF PROGRAM "S" at level 11 of Micro Focus, as it came with Net Express 4.0 and Server Express 4.0 (level 12): the Language Reference of Net Express 3.1 and Server Express 2.2 SP1 does not have it (lrclan)
+pa/eval-subj.cbl:17:21: not supported: ADDRESS OF PROGRAM "S" at level 11 of Micro Focus, as it came with Net Express 4.0 and Server Express 4.0 (level 12): the Language Reference of Net Express 3.1 and Server Express 2.2 SP1 does not have it (lrclan)
+## MF:NE-4.0 eval-obj
+T
+END
+## MF:NE-4.0 eval-subj
+T
+END

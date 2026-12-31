@@ -1,0 +1,28 @@
+== comp
+a
+         4
+== java
+a
+         4
+-- status 0
+== comp (4)
+a
+         4
+== java
+a
+         4
+-- status 0
+== comp-5
+a
+         4
+== java
+a
+         4
+-- status 0
+== comp-5 (4)
+a
+         4
+== java
+a
+         4
+-- status 0

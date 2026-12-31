@@ -714,7 +714,8 @@ fn ibm_rest_of_area_kept_between_calls() {
 /// BY CONTENT gets a copy ("CALL statement", pp. 320 and 321 of the Language Reference of 6.4), and
 /// no program called checks what its LINKAGE items have; so passing bytes which READ left undefined
 /// ("READ statement notes") is the error. After the CALL only the marks of what the program called
-/// can change are forgotten: the rest of the record stays undefined.
+/// can change are forgotten: the rest of the record stays undefined. What is after an argument is not used
+/// by a parameter of its length, as both "must describe the same number of character positions" (p. 320).
 #[test]
 fn ibm_rest_of_area_passed_by_call() {
     let long = "with-a-name-so-long-that-the-names-of-its-files-go-past-column-72";
@@ -724,7 +725,8 @@ fn ibm_rest_of_area_passed_by_call() {
     let cases = [
         ("CALL 'SUB' USING R", undefined.clone()),
         ("CALL 'SUB' USING BY CONTENT R", undefined.clone()),
-        ("CALL 'SUB' USING R(1:3)\n    DISPLAY 'NO'", cobaltite_ir::undefined::message("F", "F")),
+        ("CALL 'SUB' USING R(1:3)\n    DISPLAY R", format!("CALLED ABC\n{undefined}")),
+        ("CALL 'SUB' USING R(2:2)\n    DISPLAY 'NO'", cobaltite_runtime::undefined::text_behind("R", "SUB", "K", "F")),
         ("CALL 'SUB' USING BY CONTENT R(1:3)\n    DISPLAY R(4:1)", format!("CALLED ABC\n{undefined}")),
         ("CALL 'SUB' USING W\n    DISPLAY W '|'\n    DISPLAY R(3:2)", format!("CALLED XYZ\nXYZ|\n{undefined}")),
     ];
@@ -756,7 +758,8 @@ fn ibm_rest_of_area_passed_with_addresses() {
         ("", "CALL 'SUB' USING BY CONTENT ADDRESS OF W R", undefined.clone()),
         ("", "CALL 'SUB' USING BY CONTENT ADDRESS OF W R(1:3)\n    DISPLAY R", format!("CALLED ABC\n{undefined}")),
         ("", "CALL 'SUB' USING OMITTED BY CONTENT R(1:3)\n    DISPLAY R", format!("CALLED ABC\n{undefined}")),
-        ("", "CALL 'SUB' USING OMITTED R(1:3)", cobaltite_ir::undefined::message("F", "F")),
+        ("", "CALL 'SUB' USING OMITTED R(1:3)\n    DISPLAY R", format!("CALLED ABC\n{undefined}")),
+        ("", "CALL 'SUB' USING OMITTED R(2:2)", cobaltite_runtime::undefined::text_behind("R", "SUB", "K", "F")),
         (" IS GLOBAL", "CALL 'SUB' USING OMITTED BY CONTENT R(1:3)", cobaltite_ir::undefined::message("F", "F")),
     ];
     for (global, procedure, expected) in cases {
@@ -798,6 +801,36 @@ fn ibm_rest_of_area_global_and_returning() {
         shows(IBM, &source, &expected);
     }
     std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// A routine which is not executed reads nothing: its refusal comes, and not the bytes after the argument, which READ left undefined (Programming
+/// Guide of 6.4, p. 825 of the PDF).
+#[test]
+fn ibm_rest_of_area_passed_to_a_routine_which_is_not_executed() {
+    let long = "with-a-name-so-long-that-the-names-of-its-files-go-past-column-72";
+    let folder = std::env::temp_dir().join(format!("cobaltite-options-{}-routine-{long}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO\n    '@/r'\n    FILE STATUS S.\n\
+         DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\nPROCEDURE DIVISION.\n\
+         \x20   OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\n    OPEN INPUT F READ F\n    CALL 'CEELOCT' USING R(1:3) R(1:3) R(1:3)\n    GOBACK.";
+    let source: String = text.replace('@', folder.to_str().unwrap()).lines().map(|l| continued(&format!("       {l}")) + "\n").collect();
+    let programs = lowered(IBM, &source).unwrap();
+    match run(&programs, &mut Vec::new(), &mut Vec::new()) {
+        Err(Failure::Program { text, .. }) => assert!(text.starts_with("not supported: CALL \"CEELOCT\", a routine of the libraries of IBM"), "{text}"),
+        other => panic!("{other:?}"),
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// ENTRY with parameters is not executed for IBM (docs/dialects/compatibility), so no CALL of an entry point asks for the bytes after an
+/// argument ("ENTRY statement" and "CALL statement", p. 320 of the Language Reference of 6.4).
+#[test]
+fn ibm_entry_with_parameters_refused_before_the_run() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n    DISPLAY 'NO'\n    CALL 'SUB' USING S\n    CALL 'ENT' USING S\n    GOBACK.\nEND PROGRAM T.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC XX.\n01 B PIC X(6).\nPROCEDURE DIVISION USING A.\n    GOBACK.\n    ENTRY 'ENT' USING B.\n    GOBACK.\nEND PROGRAM SUB.";
+    let source: String = source.lines().map(|l| format!("       {l}\n")).collect();
+    let errors = lowered(IBM, &source).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: ENTRY 'ENT' USING B")), "{errors:?}");
 }
 
 /// A program called can keep the address of a LINKAGE item ("ADDRESS OF", p. 19 of the Language

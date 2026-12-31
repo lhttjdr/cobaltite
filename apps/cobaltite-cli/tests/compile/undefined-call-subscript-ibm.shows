@@ -1,0 +1,3 @@
+exit Some(3)
+I is used, but READ left it undefined, as the record of F was shorter
+!SUB 

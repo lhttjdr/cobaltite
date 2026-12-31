@@ -225,7 +225,7 @@ fn files(folder: &Path) -> BTreeMap<String, Vec<u8>> {
     all
 }
 
-/// Without the note on the rules which are only assumed, which `compile` tells when it compiles and `java` does not tell,
+/// Without the note on the rules which are only assumed, which `compile` and `java` tell when they translate, not when the program runs,
 /// and with the names of the sources as they were given, and without the name of the folder, which each way has for itself.
 fn told(errors: &[u8], folder: &Path) -> Vec<u8> {
     let text: String = errors.iter().map(|b| *b as char).collect();

@@ -8,7 +8,7 @@ use cobaltite_rules::{AfterTable, Bits, Boundaries, Placing, Rules};
 use crate::calls::text_in;
 use crate::picture::PictureSettings;
 use crate::picture::Category;
-use crate::storage::{has_untold_boundary, is_binary, null_byte_before, size_of, sync_alignment, NoSize, MOST_BITS};
+use crate::storage::{bytes_from_text, has_untold_boundary, is_binary, null_byte_before, size_of_item, size_of_item_named, sync_alignment, NoSize, MOST_BITS};
 use crate::syntax::{control_literal, has_text, name_of, EMPTY_LITERAL};
 use crate::*;
 use crate::ids;
@@ -221,8 +221,17 @@ impl Layouter<'_> {
         if item.picture.is_none() && !item.usage.is_self_describing(self.rules) && node.has_child("pictureClause") {
             return None; // Reported when parsing the picture.
         }
-        let size = size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules).ok();
-        if let Some(size) = size.filter(|&size| item.synchronized && has_untold_boundary(&item.usage, size, self.rules)) {
+        if self.lacks_bytes_of_group(id) {
+            let text = format!(
+                "the length of {name} is not known: the rules of {} do not tell whether the number of bytes of its group is for an item with a USAGE \
+                 clause too (storage.binary.group-bytes)",
+                self.rules.name
+            );
+            self.p.issue(Certainty::Unsure, ids::LAYOUT_LENGTH, &node, text);
+            return None;
+        }
+        let size = size_of_item(item, self.rules).ok();
+        if let Some(size) = size.filter(|&size| item.synchronized && has_untold_boundary(&item.usage, item.usage_bytes, size, self.rules)) {
             let place = format!("not supported: {name}, a binary item of {size} bytes with SYNCHRONIZED and IBMCOMP");
             let text = self.untold("UDT051", &place);
             self.p.issue(Certainty::Sure, ids::LAYOUT_ALIGNMENT, &node, text);
@@ -249,7 +258,9 @@ impl Layouter<'_> {
             self.p.issue(Certainty::Unsure, ids::LAYOUT_LENGTH, &node, text);
             return None;
         }
-        match size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules) {
+        // The message names the USAGE as the program writes it (design/usage-bytes.md, "The text of a message").
+        let written = self.p.usage_text(id);
+        match size_of_item_named(item, self.rules, Some(&written)) {
             Ok(n) if item.utf32 && item.picture.as_ref().is_some_and(|p| p.is_national()) => Some(2 * n),
             Ok(n) => Some(n),
             Err(e) => {
@@ -264,12 +275,29 @@ impl Layouter<'_> {
                     NoSize::Wrong(t) => (true, t),
                     NoSize::Unknown(t) => (false, t),
                 };
-                let sure = is_wrong && self.p.gaps.is_empty() && !matches!(item.usage, Usage::Other(_));
+                // A number of bytes such as 17 is wrong by its page; of the other usages without rules here nothing is sure.
+                let is_unknown = matches!(&item.usage, Usage::Other(u) if bytes_from_text(u).is_none());
+                let sure = is_wrong && self.p.gaps.is_empty() && !is_unknown;
                 let certainty = if sure { Certainty::Sure } else { Certainty::Unsure };
                 self.p.issue(certainty, ids::LAYOUT_LENGTH, &node, format!("the length of {name} is not known: {text}"));
                 None
             }
         }
+    }
+
+    /// Whether its bytes depend on `storage.binary.group-bytes`, which the rules do not have: it, or the nearest group with a USAGE clause,
+    /// is COMP, COMP-4, BINARY or COMP-5 without a number, and a group around that has one.
+    fn lacks_bytes_of_group(&self, id: ItemId) -> bool {
+        if self.rules.storage.group_binary_bytes.is_some() {
+            return false;
+        }
+        let up = std::iter::successors(Some(id), |&i| self.p.items[i].parent).map(|i| &self.p.items[i]);
+        let mut written = up.filter(|i| i.node.has_child("usageClause")).peekable();
+        let is_plain = |i: &&DataItem| matches!(i.usage, Usage::Binary | Usage::NativeBinary) && i.usage_bytes.is_none();
+        if !written.peek().is_some_and(is_plain) {
+            return false;
+        }
+        written.find(|i| !is_plain(i)).is_some_and(|i| i.usage_bytes.is_some())
     }
 
     /// `01 A VALUE "abc".` has the picture `X(3)` for some compilers.
@@ -324,7 +352,7 @@ impl Layouter<'_> {
         if !is_right || !self.goes_on_even_byte(id) {
             return 0;
         }
-        size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules).unwrap_or(0) % 2
+        size_of_item(item, self.rules).unwrap_or(0) % 2
     }
 
     /// Reports what cannot be laid out with [`Boundaries::Even`] in an item of this size. An item without a layout, and
@@ -665,7 +693,7 @@ impl Layouter<'_> {
             return match item.is_group() {
                 _ if !is_known => None,
                 true if item.bit_group && self.bit_problem(id).is_none() => self.bit_places(id, first).map(|(_, bits)| bits),
-                false if item.usage == Usage::Bit && !self.is_even() && size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules).is_ok() => {
+                false if item.usage == Usage::Bit && !self.is_even() && size_of_item(item, self.rules).is_ok() => {
                     item.picture.as_ref().map(|p| p.positions as u64)
                 }
                 _ => None,
@@ -680,7 +708,7 @@ impl Layouter<'_> {
             && !item.synchronized
             && !item.is_group()
             && item.occurs.is_none_or(|o| o.max.is_some() && !o.variable && with_tables)
-            && size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules).is_ok();
+            && size_of_item(item, self.rules).is_ok();
         if packs { item.picture.as_ref().map(|p| p.positions as u64) } else { None }
     }
 
@@ -804,7 +832,7 @@ impl Layouter<'_> {
                 return wrong(format!("{} in it is not of USAGE BIT with a picture of 1, which the items in one with GROUP-USAGE BIT have to be", name(i)));
             } else if item.picture.is_some() || !item.node.has_child("pictureClause") {
                 // A picture which is wrong by itself is reported where it is read.
-                if let Err(NoSize::Wrong(why)) = size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules) {
+                if let Err(NoSize::Wrong(why)) = size_of_item(item, self.rules) {
                     return Some((ids::LAYOUT_LENGTH, format!("the length of {} is not known, as that of {} in it is not: {why}", name(id), name(i))));
                 }
             }
@@ -862,7 +890,7 @@ impl Layouter<'_> {
                 return format!("not supported: {name}, with SYNCHRONIZED and ACUSYNC, as no page tells what that does with the SYNCHRONIZED of RM/COBOL (GUID-363C40C7)");
             }
             if most != 0 && self.goes_by_mfsync(&item.usage) {
-                let size = size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules).unwrap_or(0);
+                let size = size_of_item(item, self.rules).unwrap_or(0);
                 let why = match size {
                     2 | 4 | 8 => "as no page tells which boundary it has with IBMCOMP or a dialect which aligns by other rules".to_string(),
                     _ => format!("as its page has only the boundaries of items of 2, 4 and 8 bytes, and this one has {size}"),
@@ -875,7 +903,7 @@ impl Layouter<'_> {
 
     /// [MF] Whether MFSYNC tells the boundary of an item of this usage: "comp/comp-x/comp-5 sync" (HRCDRHCDIR83).
     fn goes_by_mfsync(&self, usage: &Usage) -> bool {
-        matches!(usage, Usage::Binary | Usage::NativeBinary | Usage::CompX) || usage.given_bytes().is_some()
+        matches!(usage, Usage::Binary | Usage::NativeBinary | Usage::CompX)
     }
 
     /// [MF] The boundary of an item with SYNCHRONIZED by MFSYNC, which puts one of 2, 4 or 8 bytes on a boundary of its size, up to
@@ -887,7 +915,7 @@ impl Layouter<'_> {
         if sync.boundaries != Some(Boundaries::ByUsage) || is_by_ibmcomp && most != 8 {
             return None;
         }
-        match size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules) {
+        match size_of_item(item, self.rules) {
             Ok(1) => Some(1),
             Ok(size @ (2 | 4 | 8)) => Some(size.min(most)),
             Ok(_) => None,
@@ -912,7 +940,7 @@ impl Layouter<'_> {
         if !is_binary(&item.usage) {
             return Some(Ok(1));
         }
-        let size = match size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules) {
+        let size = match size_of_item(item, self.rules) {
             Ok(size) => size,
             Err(_) => return Some(Ok(1)), // That is reported by itself.
         };
@@ -942,7 +970,7 @@ impl Layouter<'_> {
         match self.rules.storage.sync.boundaries {
             Some(Boundaries::ByUsage) => {}
             Some(Boundaries::Even) if !self.goes_on_even_byte(id) => return Some(1),
-            Some(Boundaries::Even) => return sync_alignment(&item.usage, 0, self.rules),
+            Some(Boundaries::Even) => return sync_alignment(&item.usage, item.usage_bytes, 0, self.rules),
             // Those with the clause, and USAGE INDEX, which can be aligned without it.
             None if item.synchronized || item.usage == Usage::Index => return None,
             None => return Some(1),
@@ -957,9 +985,9 @@ impl Layouter<'_> {
                 None => return None,
             }
         }
-        match size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules) {
+        match size_of_item(item, self.rules) {
             // Without slack bytes it does not matter how they are placed.
-            Ok(size) => sync_alignment(&item.usage, size, self.rules).filter(|&a| a == 1 || self.rules.storage.placing.is_some()),
+            Ok(size) => sync_alignment(&item.usage, item.usage_bytes, size, self.rules).filter(|&a| a == 1 || self.rules.storage.placing.is_some()),
             Err(_) => Some(1), // That is reported by itself.
         }
     }

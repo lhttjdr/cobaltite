@@ -14,6 +14,8 @@ interpreter against them without a terminal.
 It needs cobc with curses (`cobc --info` says "extended screen I/O"), tmux and Python 3.
 A program ends after at most 60 seconds, and files are limited in size.
 
+`timeout-keys.sh` measures when an `ACCEPT` with `TIMEOUT` ends after a key; `timeout-keys.out` is what it wrote.
+
 ## Cases
 
 `cases.txt` has one case after each line `## NAME`. A line `@PART text` begins a part,
@@ -27,7 +29,7 @@ and lines after it which do not begin with `@` or `##` belong to it.
 - `@keys` – what is typed, in stages divided by `|`. Text is typed as it is; keys have
   names in braces: `{Enter}`, `{Tab}`, `{BackTab}`, `{Left}`, `{Right}`, `{Up}`, `{Down}`,
   `{Home}`, `{End}`, `{Backspace}`, `{Delete}`, `{Insert}`, `{Esc}`, `{PgUp}`, `{PgDn}`,
-  `{space}`, `{F1}` to `{F24}` (`{F13}` is shift with F1).
+  `{space}`, `{F1}` to `{F24}` (`{F13}` is shift with F1), and `{CtrlHome}`, `{CtrlEnd}`, `{CtrlT}`.
 - `@env` – settings of the environment for the program, such as `COB_SCREEN_EXCEPTIONS=Y`.
 - `@wait` – seconds to wait after the first stage (for `TIMEOUT`).
 - `@flags` – more options for cobc.

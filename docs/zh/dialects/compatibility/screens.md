@@ -32,7 +32,7 @@
 - `ACCEPT` 因从最后一个字段继续前进而结束（如 `AUTO`）之后的 `CRT STATUS`：Language Reference 给出字符 1（"PIC 9 DISPLAY"），"Adis" 一书给出数字 1（BKCICIADISS031、032）。
 - 码值小于 32 的字符的 `DISPLAY`（用于清除的那些除外）："Adis" 一书显示该码值的字符，例如 7 显示为菱形，"or in some environments a space"（BKCICIADISS011）。
 
-这些拒绝，以及下面窗口语法和 Adis 缓冲区的拒绝，都是“手册未确定的行为”登记表中的点，`USC003` 到 `USC046`，以及 `USC048` 到 `USC052`（[unspecified-behaviour.md](../../unspecified-behaviour.md)）。消息保留原来的文字，并加上代码和查找过的地方。除下面的 `USC051` 和 `USC052` 外，`[unspecified]` 或 `--unspecified` 的任何级别都不接受它们，因为都没有来源，也没有记录的选择（测试见 `crates/cobaltite-interp/tests/unspecified_screens.rs` 和 `crates/cobaltite-rules/tests/unspecified_screens.rs`）。
+这些拒绝，以及下面窗口语法和 Adis 缓冲区的拒绝，都是“手册未确定的行为”登记表中的点，`USC003` 到 `USC046`，以及 `USC048` 到 `USC054`（[unspecified-behaviour.md](../../unspecified-behaviour.md)）。消息保留原来的文字，并加上代码和查找过的地方。除下面的 `USC051` 到 `USC054` 外，`[unspecified]` 或 `--unspecified` 的任何级别都不接受它们，因为都没有来源，也没有记录的选择；`USC053` 和 `USC054` 默认继续执行，并给出警告（测试见 `crates/cobaltite-interp/tests/unspecified_screens.rs` 和 `crates/cobaltite-rules/tests/unspecified_screens.rs`）。
 
 这两处分歧都出现在同一版本之内，而不是版本之间。Object COBOL 4.1 和 Server Express 4.0 SP2 各自的 Language Reference（lrpdf2）和 Adis 一书（uiadis）之间就有这两处分歧，Visual COBOL 8.0 和 11.0（HRLHLHPDF205 与 BKCICIADISS018、032）也是如此。Visual COBOL 和 Enterprise Developer 3.0 至 11.0、Net Express 3.0 至 4.0、Server Express 2.0 和 2.2 SP1 的 Language Reference 写法相同。microfocus.com 上 Visual COBOL 2.3 至 5.0 的英文页面与这些一致。用 "Micro Focus "CRT STATUS" "auto-skip" last field key-code-1 value 1" 和 "Micro Focus "CURSOR IS" ACCEPT position "does not correspond" input field "next such field" Adis "first field"" 做了搜索，没有找到能确定任何一处的页面。
 
@@ -44,6 +44,14 @@
 - 组中每个基本项目各是一个字段，`FILLER` 只占位置：屏幕上那里原有的内容保持不变（BKCICIADISS013、015）。
 - `AT` 的位置在屏幕之外时，屏幕上移一行；组中超出屏幕的行丢失（BKCICIADISS021）。
 - 项目在屏幕上占的列数等于其字节数（EUC 等 DBCS 编码中存储大小与显示大小不同的字符除外），二进制项目按存储的字节显示，`9(4) COMP` 占两列；带 `COMP"UNPACKED"` 的 `COMP` 数据项在屏幕上 `DISPLAY` 时被拒绝（HRLHLHPDF80D）。只有 ANSI 的 `DISPLAY` 先把数字转换为 `USAGE DISPLAY`（BKCICIADISS008、009）。
+
+其他按键具有 Adis 按键的默认功能（Enterprise Developer 7.0 的 BKCICIADISS043；各版本之间没有差别），`run` 和编译后的程序都是如此。每个键的作用，以及哪些结果与早期的 Cobaltite 不同：见[用户指南](../../using/screens.md#按键把光标移到哪里)。用例见 [design/cases/screens.tsv](../../../../design/cases/screens.tsv)；Java 没有屏幕。
+
+- Up 和 Down 保持所在的列，Backtab 先移到字段的开头，Home 立即移到第一个字段，End 依次移到行末、字段末尾和最后一个字段。Undo 恢复光标进入字段或行时的内容。
+- 对 End、Undo 和清除键来说，跨多行的字段中的每一行自成一个字段（Server Express 4.0 SP2 的 uiadis，General Data Entry）。
+- 按键因系统而异（Windows 见 BKCICIADISS042，UNIX 见 uiadis）：切换插入模式的键在 Windows 上是 Insert，在 UNIX 上是 Ctrl+T，UNIX 上的 Insert 会被忽略。
+- 页面未说明之处采用的解读，每一种在运行之后给出一条警告，设为 `refuse` 时拒绝：带 `PROMPT` 时，部分填写的字段中按键能到的最后位置在文本之后，即第一个提示字符处（`USC053`）；Undo 之后光标在它进入字段或行的位置（`USC054`）。
+- 还没有而被忽略的键：Terminate program（Ctrl+K）、Change case（Ctrl+F）、Retype character（Ctrl+Y；UNIX 上为 Ctrl+R）、Insert character（Ctrl+O；UNIX 上为 Insert 和 Ctrl+V）、Restore character（Ctrl+R；UNIX 上为 Ctrl+U）、Clear to end of screen 和 Clear screen（Ctrl+End、Ctrl+Home；UNIX 上为 Ctrl+D、Ctrl+E）、Start of field（UNIX 上为 Ctrl+W），以及 UNIX 上用于 Backtab 和 End 的 Ctrl+L 和 Ctrl+O。`X"AF"` 不能给键指定其他功能。
 
 Backspace 和 Delete 按页面所述使用 Adis 的恢复缓冲区和溢出缓冲区，后进先出（Server Express 4.0 SP2 的 `uikeyc` 中 Standard Adis Key Functions 的 Backspace Character、Delete Character、Insert Single Character 和各清除功能；Visual COBOL 11.0 BKCICIADISS043 的功能 14）。每条规则都有测试固定（`crates/cobaltite-runtime/src/screen.rs`、`crates/cobaltite-interp/tests/screens.rs`）。
 
@@ -110,7 +118,9 @@ ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 
 
 ## GnuCOBOL 的屏幕
 
-在 `--dialect GC` 下，用于屏幕的 `ACCEPT` 和 `DISPLAY` 以及 `SCREEN SECTION` 按 cobc 3.2 在 curses 和默认配置下的做法执行。这些都不是来自手册：用 cobc 编译了 413 个小程序，在 25 行 80 列的终端中执行，并向其中键入按键。[tools/screens](../../../../tools/screens/README.md) 中有这些程序、驱动程序以及观察到的结果：每组按键之后屏幕上的内容及其颜色、光标和响铃，以及之后的数据项、`CRT STATUS` 和 `CURSOR`。一个不用终端的测试执行同样的程序并进行比较，每个程序要么行为相同，要么被拒绝：287 个相同，117 个被拒绝，9 个依赖于环境设置，例如 `COB_SCREEN_ESC`，这些设置不会被读取。使用 `GC+IBM` 和 `GC+MF` 时会被拒绝，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同。编译后的程序也执行这些内容。
+在 `--dialect GC` 下，用于屏幕的 `ACCEPT` 和 `DISPLAY` 以及 `SCREEN SECTION` 按 cobc 3.2 在 curses 和默认配置下的做法执行。这些都不是来自手册：用 cobc 编译了 400 多个小程序，在 25 行 80 列的终端中执行，并向其中键入按键。[tools/screens](../../../../tools/screens/README.md) 中有这些程序、驱动程序以及观察到的结果：每组按键之后屏幕上的内容及其颜色、光标和响铃，以及之后的数据项、`CRT STATUS` 和 `CURSOR`。一个不用终端的测试执行同样的程序并进行比较，每个程序要么行为相同，要么被拒绝：大多数相同，少数依赖于环境设置，例如 `COB_SCREEN_ESC`，这些设置不会被读取。使用 `GC+IBM` 和 `GC+MF` 时会被拒绝，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同。编译后的程序也执行这些内容。
+
+- 在终端上，Ctrl+Home、Ctrl+End 和 Ctrl+T 只响铃，并使 `TIMEOUT` 重新计时，与 cobc 3.2 相同（用例 `w01a` 到 `w02c`，`timeout-keys.out`）。在每个系统上切换插入模式的键都是 Insert。
 
 支持的有：
 

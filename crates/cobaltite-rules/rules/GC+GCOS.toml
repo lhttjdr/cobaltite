@@ -6,6 +6,8 @@ format = 1
 name = "GC+GCOS"
 
 [run]
+# As GC-run.toml has it, which is not what cobc 3.2 does: so it is not said to be measured below.
+sign-of-zero = "dropped"
 data-without-value = "low-values"
 display-numbers = "digits-and-sign"
 independent-segments = "initial"
@@ -54,4 +56,5 @@ COMPUTATIONAL-15 = { alias = "FLOAT-EXTENDED" }
 "storage.binary" = "measured"
 "names.words" = "measured"
 "run" = "measured"
+"run.sign-of-zero" = "open"
 "move" = "measured"

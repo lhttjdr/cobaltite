@@ -1,0 +1,10 @@
+# T1269 (cut out of T1223), branch t1236-names
+claim	P12: UCA052: leaves the buffer in all three: byte_files.rs:460 puts only which 1; Java leavesBuffer marks alone. UCA059 stays: rows MLM-116, 139, 147, 149, 150 take the details of CBL_CHECK_FILE_EXIST as their unknown bytes	crates/cobaltite-runtime/src/byte_files.rs:460 crates/cobaltite-java/src/CobolByteFiles.java:532
+refusal	P13: UCA021: the remedy as the message says it, with run: "or", status 0; Java refuses the convention itself; compiled open. Not for INVOKE and a header	studies/T1223.md
+told	P12, P13: search UCA052 and UCA021 in docs, design, inventory: library-routines.md:262, unspecified-behaviour.md:235 and 850, inventory:688, en, zh, ja; case table mf-library-memory.tsv: MLM-116, 139, 147, 149, 150	tasks/T1269-cbl-read-128-1024.md
+reader	P12: untold_buffer in runtime byte_files.rs:72, 241, 460, whole_files.rs:205 (UCA059 stays), interp library.rs:247, native library.rs:298 to 317, ir library.rs:176 and undefined.rs:306, java library.rs:298: grep untold_buffer, ReadFile in crates; only ReadFile leaves	crates/cobaltite-ir/src/library.rs:176
+reader	P13: refused_with_1024: description services.rs:89; called by interp lib.rs:229 and 1235, native programs.rs:423; conventions.rs:119 (INVOKE, header) keeps its own words: grep UCA021	crates/cobaltite-description/src/services.rs:89
+when	P12: flags 128 alone (byte_files.rs:435), all versions with the routine; without it the buffer is filled as today. P13: convention 1024 alone, routine of the run-time system	crates/cobaltite-runtime/src/byte_files.rs:435
+valid	P13: CALL STD "CBL_OR" and CALL STD N with DEFAULTCALLS"1024" run and give "or"; tried with run by the reviewer too; compiled open, first in the pool	selfcheck/T1223-design.tsv
+control	P12: flags 0 in place of 128: the buffer is filled as today, byte_files.rs:469. The mark of UCA059 dropped: MLM-116 to 150 turn red	design/cases/mf-library-memory.tsv
+question	"a retired code: who still names it": tests, tables, docs, unit_test.rs:463, the list in java library.rs: in the points file	selfcheck/T1269-points.md

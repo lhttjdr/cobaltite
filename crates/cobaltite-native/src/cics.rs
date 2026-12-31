@@ -13,11 +13,11 @@
 use std::collections::BTreeSet;
 use std::io::Write;
 
-use cobaltite_description::cics::exec::{eib, has, Commands, Containers, Control, Done, Executes, Exit, Maps, Raise, Spools, State, Stop, Store, Stores, Taken, Target, Tasks, Webs};
+use cobaltite_description::cics::exec::{eib, has, option, Commands, Containers, Control, Done, Executes, Exit, Maps, Raise, Spools, State, Stop, Store, Stores, Taken, Target, Tasks, Webs};
 use cobaltite_description::executing::Problem;
 use cobaltite_description::given::{self, Item};
 use cobaltite_description::{Description, Does, ItemName, Value as Given};
-use cobaltite_runtime::cics::{CicsCommand, Command, Parts, EIB_SIZE};
+use cobaltite_runtime::cics::{CicsCommand, Command, Parts, Value, EIB_SIZE};
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::pointer as addresses;
 use cobaltite_runtime::statements;
@@ -584,6 +584,16 @@ impl Run<'_> {
         }
     }
 
+    /// READ must not have left undefined what LINK and XCTL pass, as many bytes as LENGTH tells: as the interpreter's `commarea_is_defined`.
+    fn commarea_is_defined(&self, c: &Command<Compiled>, commarea: Option<(usize, usize)>) -> Result<(), Problem> {
+        if let (Some((at, length)), Some(Value::Area(a))) = (commarea, option(c, "COMMAREA")) {
+            if let Some(file) = self.ctx().undefined.left_by_read(at, length) {
+                return Err(Problem::Text(cobaltite_runtime::undefined::text(&self.meta.places[*a as usize].name, file)));
+            }
+        }
+        Ok(())
+    }
+
     /// The program which LINK and XCTL start. `None` if the description tells what it did.
     fn program_for(&mut self, c: &Command<Compiled>, commarea: Option<(usize, usize)>) -> Done<Option<usize>> {
         let name = self.name_in(c, "PROGRAM")?.unwrap_or_default();
@@ -607,6 +617,7 @@ impl Run<'_> {
     /// LINK: the program starts a new level. The function after the LINK calls it.
     fn link(&mut self, c: &Command<Compiled>) -> Done<Option<i32>> {
         let commarea = self.commarea_in(c)?;
+        self.commarea_is_defined(c, commarea)?;
         let channel = self.channel_for(c, "CHANNEL", false)?;
         let Some(id) = self.program_for(c, commarea)? else { return Ok(None) };
         let invoked_by = self.link_level().map_or(String::new(), |l| self.program_of(l));
@@ -622,6 +633,7 @@ impl Run<'_> {
     fn transfer(&mut self, c: &Command<Compiled>) -> Done<Option<i32>> {
         let channel = self.channel_for(c, "CHANNEL", false)?;
         let commarea = self.commarea_in(c)?;
+        self.commarea_is_defined(c, commarea)?;
         let Some(id) = self.program_for(c, commarea)? else {
             // It does not come back here, but where it would go.
             return Ok(Some(self.comes_back()?));

@@ -1,0 +1,33 @@
+RM cu1 | ACCEPT A LINE N CURSOR M | read:M read:N write:A | want want both M (LRM12 p.261) 
+RM cu2 | ACCEPT A LINE N CURSOR M ON EXCEPTION O CONTINUE | read:M read:N read:O write:A ;  | want w:O 
+MF cu3 | ACCEPT A AT LINE N CURSOR M | read:M read:N write:A | want parse? 
+MF e2 | EXHIBIT NAMED A N | read:A read:N | want r 
+MF i1 | INVOKE P1 "m" USING BY VALUE LENGTH OF A RETURNING INTO M | length:A read:P1 update:M | want w:M? 
+MF i2 | INVOKE P1 "m" RETURNING M | read:P1 update:M | want w:M? 
+MF i3 | INVOKE P1 "m" GIVING M | read:P1 update:M | want w:M? 
+MF m1 | MOVE A TO B 5 C | read:A write:B | want  
+MF u1 | UNSTRING DOCU INTO A B C TALLYING N | read:DOCU update:N write:A write:B write:C | want  
+MF dd | DISPLAY A UPON CONSOLE | read:A | want  
+MF al | ALLOCATE L1 | any:L1 | want any 
+MF g1 | SET P1 TO ENTRY A | read:A write:P1 | want  
+MF sr | SEARCH T VARYING N AT END CONTINUE WHEN T(N) = A CONTINUE END-SEARCH | read:A read:N read:TG.T update(i):IX update:N ;  ;  | want  
+MF se | SEARCH ALL KT WHEN KK(KX) = A CONTINUE END-SEARCH | read:A read:KG.KT read:KG.KT.KK write(i):KX ;  | want  
+MF cc | CALL A USING B GIVING N ON EXCEPTION CONTINUE END-CALL | read:A update:B update:N ;  | want  
+MF st | START F2 KEY >= K2 INVALID KEY CONTINUE END-START | any(i):R2.A2 read:R2.K2 write(i):FS2 ;  | want  
+MF wr | WRITE R1 FROM A AFTER ADVANCING N LINES | read:A read:N write(i):FS1 write:R1 | want  
+MF pf | PERFORM Q-P WITH TEST AFTER VARYING N FROM M BY O UNTIL N > Q | read:M read:N read:O read:Q update:N write:N | want  
+MF ex | EXIT PERFORM |  | want  
+MF in | INITIALIZE G1 REPLACING ALPHANUMERIC BY A | read:A write:G1.X write:G1.Y | want  
+MF mg | MERGE S1 ON ASCENDING KEY SK1 USING F1 F4 GIVING F3 | any(i):L4 any(i):LN4 any(i):RK3 read:SR1.SK1 write(i):FS1 write(i):FS3 | want  
+GC cu4 | ACCEPT A LINE N ON EXCEPTION O CONTINUE | read:N read:O write:A ;  | want - 
+GC cu5 | ACCEPT A LINE N CURSOR M | read:M read:N write:A | want - 
+GC v1 | VALIDATE A | any:A | want  
+IBM j1 | JSON GENERATE DOCU FROM G1 COUNT N NAME OF X IS "x" SUPPRESS Y WHEN SPACES | read:G1 write:DOCU write:N | want r:G1 
+IBM x1 | XML GENERATE DOCU FROM G1 COUNT N NAME OF X IS "x" TYPE OF Y IS ATTRIBUTE SUPPRESS X WHEN SPACES | read:G1 write:DOCU write:N | want r 
+IBM x2 | XML GENERATE DOCU FROM G1 COUNT N SUPPRESS EVERY NONNUMERIC WHEN SPACES | read:G1 write:DOCU write:N | want r 
+IBM x3 | XML PARSE DOCU PROCESSING PROCEDURE Q-P | read:DOCU | want r 
+IBM j2 | JSON PARSE DOCU INTO G1 NAME OF X IS "x" SUPPRESS Y | read:DOCU write:G1 write:G1.Y | want r 
+IBM s1 | STRING A B DELIMITED BY SIZE INTO DOCU | read:A read:B write:DOCU | want r 
+IBM d1 | EXEC DLI GU USING PCB(1) SEGMENT(PA) INTO(R1) WHERE(K1=A) END-EXEC | read:A write:R1 | want  
+IBM d2 | EXEC DLI GN USING PCB(N) SEGMENT((A)) INTO(B) SEGLENGTH(M) END-EXEC | read:A read:M read:N write:B | want  
+IBM e1 | EXHIBIT NAMED A N | read:A read:N | want r 

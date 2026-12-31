@@ -1,0 +1,70 @@
+Exception ignored while finalizing file <_io.TextIOWrapper name=6 encoding='UTF-8'>:
+Traceback (most recent call last):
+    os.chmod(f+'/OPS.dat',0o444); print('failed OPEN:        ',a.all('FI GO')); b=S(k,f); print('  other INPUT',b.all('FI FR1 FC')); b.end(); print('  rest',a.all('FC')); os.chmod(f+'/OPS.dat',0o644)
+BrokenPipeError: [Errno 32] Broken pipe
+== IBM:6.4
+made 00 00 00 00
+weaken after CLOSE:  00 00 00
+  other INPUT 00 001old 00
+  other I-O 93 ('', 0)
+  rest 001old 00
+failed OPEN:         00 37
+  other INPUT 00 001old 00
+  rest 00
+two names of one run: 00 00 00 00 00 00 00 001one 002two 00 ('', 0)
+hard links:           00 00 00 00 00 00 00 00 00 00 00 001one 002two 00 00 001one 002two 00 ('', 0)
+['OPS.dat', 'hard.dat']
+== ISO:1985
+made 00 00 00 00
+weaken after CLOSE:  00 00 00
+  other INPUT 00 001old 00
+  other I-O END ('ISO/s/OPS.cbl:27:42: not supported: OPEN I-O of the file F (OPS.dat), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, ', 3)
+  rest 001old 00
+failed OPEN:         00 37
+  other INPUT 00 001old 00
+  rest 00
+two names of one run: 00 00 00 00 00 00 00 001one 002two 00 ('', 0)
+hard links:           00 00 00 00 00 00 00 00 00 00 00 001one 002two 00 00 001one 002two 00 ('', 0)
+['OPS.dat', 'hard.dat']
+== GC
+made 00 00 00 00
+weaken after CLOSE:  00 00 00
+  other INPUT 00 001old 00
+  other I-O 61 ('', 0)
+  rest 001old 00
+failed OPEN:         00 37
+  other INPUT 00 001old 00
+  rest 00
+two names of one run: 00 00 00 00 00 00 00 001old 002two 00 ('', 0)
+hard links:           00 00 00 00 00 00 00 00 00 00 00 001old 002two 00 00 001old 002two 00 ('', 0)
+['OPS.dat', 'hard.dat']
+== rel GC
+ B 00
+ A 00 61 49 42 00 ('', 0)
+ B 00 00 00 00 ('', 0)
+ then 00 001old 002two 00 ('', 0)
+== rel IBM:6.4
+ B 00
+ A 00 93 49 42 00 ('', 0)
+ B 00 00 00 00 ('', 0)
+ then 00 001old 002two 00 ('', 0)
+== rel ISO:1985
+ B 00
+ A 00 END END END END ('relISOl/s/OPS.cbl:38:42: not supported: OPEN I-O of the file G (hard.dat), which another run has open: X3.23-1985 leaves the status for that to the implementor ', 3)
+ B 00 00 00 00 ('', 0)
+ then 00 001old 002two 00 ('', 0)
+== idx GC
+ B 00
+ A 00 61 49 42 00 ('', 0)
+ B 00 00 00 00 ('', 0)
+ then 00 001old 002two 00 ('', 0)
+== idx IBM:6.4
+ B 00
+ A 00 93 49 42 00 ('', 0)
+ B 00 00 00 00 ('', 0)
+ then 00 001old 002two 00 ('', 0)
+== idx ISO:1985
+ B 00
+ A 00 END END END END ('idxISOl/s/OPS.cbl:38:42: not supported: OPEN I-O of the file G (hard.dat), which another run has open: X3.23-1985 leaves the status for that to the implementor ', 3)
+ B 00 00 00 00 ('', 0)
+ then 00 001old 002two 00 ('', 0)

@@ -1,0 +1,32 @@
+pool-run: took i-07b1f5893076ae67f (1 other runs there)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.06s
+  Executable tests/gc_add_below_zero.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3517785328d34669/out/gc_add_below_zero-3517785328d34669)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/gc_add_below_zero.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3517785328d34669/out/gc_add_below_zero-3517785328d34669)
+
+running 2 tests
+test selection::selection_of_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.71s
+
+=== runtime lib ===
+test one_path::tests::sequential_reader_beside_a_writer_hrlhlhpdfa07 ... ok
+test one_path::tests::sequential_file_of_two_runs_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdf611 ... ok
+test one_path::tests::sequential_file_for_one_run_hrlhlhpdf209_hrlhlhpdfa07 ... ok
+test one_path::tests::two_runs_by_the_table_hrlhlhpdfa07_hrcdrhcdir1f_bkfhfhshafs012 ... ok
+test one_path::tests::a_gate_which_stays_closed_hrlhlhpdfa07 ... ok
+
+test result: ok. 301 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.38s
+
+=== interp gnucobol ===
+test zoned_moves ... ok
+test orders_of_characters ... ok
+test optional_files ... ok
+test displaying_functions ... ok
+test displaying_more_functions ... ok
+
+test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+

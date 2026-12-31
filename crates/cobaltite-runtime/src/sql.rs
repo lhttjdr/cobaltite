@@ -332,6 +332,34 @@ pub struct Descriptor<P> {
     /// COMP-1 and COMP-2 of the program are binary floating point, not hexadecimal: what
     /// SQLTYPE 480 is in it.
     pub binary_floats: bool,
+    /// In which order of bytes the integers behind SQLDATA and SQLIND are.
+    pub order: SqldaOrder,
+    /// Whether the length item of level 49 of SQLTYPE 448 and 456 is COMP-5 in this release: true for `Db2`, and for `OpenEsql`
+    /// where the rules are Micro Focus from Server Express 2.0 on; false where it is the point USQ143 (design/openesql-sqlda.md).
+    pub settled_length: bool,
+    /// The SQLTYPE of a fixed-length character item of this release's table: 452, or 454 in the group of Server Express 2.2 and
+    /// Server Express 4.0 SP2; 452 for Db2 and rules without a release of Micro Focus (design/openesql-sqlda.md).
+    pub fixed_length_code: u16,
+}
+
+/// The ID of the warning of an item behind an SQLDA whose bytes are in the other order (`cobaltite_semantics::ids::RUN_SQLDA_ORDER`).
+pub const SQLDA_ORDER: &str = "run.sql.sqlda-order";
+
+/// In which order of bytes OPEN, EXECUTE and FETCH take the integers which an SQLDA describes, the length item of level 49 and
+/// the indicator. The precompiler decides, not the dialect (design/openesql-sqlda.md).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SqldaOrder {
+    /// The rules are big-endian: COMP and COMP-5 are one, whatever the precompiler is.
+    Big,
+    /// COMP-5, and COMP where SQLTYPE has 8192, or 4096 for the indicator (cck1742952470485 of Visual COBOL 12.0).
+    OpenEsql,
+    /// COMP-5 (Table 33 and "Indicator Variables in COBOL" of the Db2 7 Application Development Guide, db2a0180.htm and
+    /// db2a0179.htm). There are no flags.
+    Db2,
+    /// HiRDB has data codes of its own (UAP Development Guide, 8.2.11 and Appendix B.1), and its SQLDA is not executed yet: the point USQ142.
+    HiRdb,
+    /// No precompiler is told: the point USQ142.
+    Open,
 }
 
 /// An SQLDA of Oracle dynamic SQL Method 4, which the program declares in COBOL (Pro*COBOL
@@ -468,6 +496,35 @@ pub struct Host<P> {
     /// not for each column (Pro*COBOL Programmer's Guide 10.2, 7-16): the point USQ139.
     #[serde(default)]
     pub shares_indicator: bool,
+    /// Which way its value goes in a call of a stored procedure of OpenESQL. It belongs to the use, not to the item: one item can
+    /// stand for two parameters, each with a way and an indicator of its own; the items of a group have that of the group.
+    #[serde(default)]
+    pub way: HostWay,
+}
+
+/// See [`Host::way`]: the word behind the parameter, IN or INPUT without one (CALL, iaq1742951816041 of Visual COBOL 12.0; EXECSP,
+/// gmc1742952483983).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum HostWay {
+    #[default]
+    In,
+    /// OUT and OUTPUT.
+    Out,
+    InOut,
+    /// The host variable before `=`, which gets the result.
+    Result,
+}
+
+impl HostWay {
+    /// Whether it gets a value back.
+    pub fn comes_back(self) -> bool {
+        self != HostWay::In
+    }
+
+    /// Whether its value before the call is sent.
+    pub fn is_sent(self) -> bool {
+        matches!(self, HostWay::In | HostWay::InOut)
+    }
 }
 
 /// See [`Host::form`]. The pages are those of Visual COBOL 12.0.
@@ -517,6 +574,7 @@ impl<P: Occurrence> Host<P> {
             binary: self.binary,
             form: self.form,
             shares_indicator: self.shares_indicator,
+            way: self.way,
         }
     }
 }
@@ -1198,6 +1256,9 @@ impl<P> Descriptor<P> {
             data: self.data.as_ref().map(|(d, i)| (f(d), f(i))),
             codes: self.codes.as_ref().map(&mut *f),
             binary_floats: self.binary_floats,
+            order: self.order,
+            settled_length: self.settled_length,
+            fixed_length_code: self.fixed_length_code,
         }
     }
 }
@@ -1224,6 +1285,7 @@ impl<P> Host<P> {
             binary: self.binary,
             form: self.form,
             shares_indicator: self.shares_indicator,
+            way: self.way,
         }
     }
 }

@@ -1,0 +1,21 @@
+g1 oracle:11.2 MF run 0 [AB   ] / in.toml: not used: the answer in line 2 / in.toml: not used: the answer in line 6 / in.toml: not used: the answer in line 14
+g2 oracle:11.2 MF run 0 [AB   ] / in.toml: not used: the answer in line 2 / in.toml: not used: the answer in line 6 / in.toml: not used: the answer in line 10
+g3 oracle:11.2 MF run 0 [AB   ] / in.toml: not used: the answer in line 6 / in.toml: not used: the answer in line 10 / in.toml: not used: the answer in line 14
+g4 oracle:11.2 MF run 3 g4.cbl:9:12: the answer in line 2 of the description of the input needs `sqlcode`, as there are less rows than in the tables / in.toml: not used: the answer in line 6 / in.toml: not used: the answer in line 10 / in.toml: not used: the answer in line 14
+g5 oracle:11.2 MF check 1 g5.cbl: error: 7:27: Incomplete parse. Last successful match: dataDescriptionEntry < recordDescriptionEntry < workingStorageSection < body < dataDivision < programDefinition < sourceUnit < compilationGroup. / g5.cbl: warning: /home/demo/.cobaltite/scratch-moved/T1190/p/g5.cbl: line 8: END-EXEC goes 
+g6 oracle:11.2 MF check 0 /home/demo/.cobaltite/scratch-moved/T1190/p/g6.cbl:8:30: remark: A is used, but never given a value [DAT003]
+g7 oracle:11.2 MF check 0 /home/demo/.cobaltite/scratch-moved/T1190/p/g7.cbl:8:37: remark: A is used, but never given a value [DAT003]
+g8 oracle:11.2 MF check 0 /home/demo/.cobaltite/scratch-moved/T1190/p/g8.cbl:7:21: uncertain: B is a whole record, which not all compilers can rename
+g8 oracle:11.2 MF run 0 [AB   ] / in.toml: not used: the answer in line 6 / in.toml: not used: the answer in line 10 / in.toml: not used: the answer in line 14
+g1 oracle:12.1 MF run 0 [AB   ] / in.toml: not used: the answer in line 2 / in.toml: not used: the answer in line 6 / in.toml: not used: the answer in line 14
+g2 oracle:12.1 MF run 0 [AB   ] / in.toml: not used: the answer in line 2 / in.toml: not used: the answer in line 6 / in.toml: not used: the answer in line 10
+g3 oracle:12.1 MF run 0 [AB   ] / in.toml: not used: the answer in line 6 / in.toml: not used: the answer in line 10 / in.toml: not used: the answer in line 14
+g4 oracle:12.1 MF run 3 g4.cbl:9:12: the answer in line 2 of the description of the input needs `sqlcode`, as there are less rows than in the tables / in.toml: not used: the answer in line 6 / in.toml: not used: the answer in line 10 / in.toml: not used: the answer in line 14
+g5 oracle:12.1 MF check 1 g5.cbl: error: 7:27: Incomplete parse. Last successful match: dataDescriptionEntry < recordDescriptionEntry < workingStorageSection < body < dataDivision < programDefinition < sourceUnit < compilationGroup. / g5.cbl: warning: /home/demo/.cobaltite/scratch-moved/T1190/p/g5.cbl: line 8: END-EXEC goes 
+g6 oracle:12.1 MF check 0 /home/demo/.cobaltite/scratch-moved/T1190/p/g6.cbl:8:30: remark: A is used, but never given a value [DAT003]
+g7 oracle:12.1 MF check 0 /home/demo/.cobaltite/scratch-moved/T1190/p/g7.cbl:8:37: remark: A is used, but never given a value [DAT003]
+g8 oracle:12.1 MF check 0 /home/demo/.cobaltite/scratch-moved/T1190/p/g8.cbl:7:21: uncertain: B is a whole record, which not all compilers can rename
+g8 oracle:12.1 MF run 0 [AB   ] / in.toml: not used: the answer in line 6 / in.toml: not used: the answer in line 10 / in.toml: not used: the answer in line 14
+h1 openesql MF check 0 
+h1 db2 MF check 0 
+h1 hirdb MF check 0 

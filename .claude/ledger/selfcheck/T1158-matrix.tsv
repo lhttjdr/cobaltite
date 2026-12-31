@@ -1,0 +1,119 @@
+rule	what or where	size or state	dialect and level	way	rows
+VALUE in a redefinition	section WORKING-STORAGE	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-122, 814, 819 to 824
+VALUE in a group with VALUE	section WORKING-STORAGE	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-138, 834, 838, 872
+VALUE in EXTERNAL	section WORKING-STORAGE	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-238, 843, 848
+EXTERNAL out of place	section WORKING-STORAGE	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-240, 241, 330, 851, 854, 868, 869
+VALUE in a redefinition	section LOCAL-STORAGE	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-825
+VALUE in a group with VALUE	section LOCAL-STORAGE	any	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_group_with_value
+VALUE in EXTERNAL	section LOCAL-STORAGE	any	MF	semantics, which all ways read	none: EXTERNAL is refused there (HRLHLHPDF306), told by the fourth rule
+EXTERNAL out of place	section LOCAL-STORAGE	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-254, STR-196
+VALUE in a redefinition	section LINKAGE	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-826
+VALUE in a group with VALUE	section LINKAGE	any	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_group_with_value
+VALUE in EXTERNAL	section LINKAGE	any	MF	semantics, which all ways read	none: EXTERNAL is refused there (HRLHLHPDF402), told by the fourth rule
+EXTERNAL out of place	section LINKAGE	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-852
+VALUE in a redefinition	section FILE	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-827
+VALUE in a group with VALUE	section FILE	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-840
+VALUE in EXTERNAL	section FILE	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-846
+EXTERNAL out of place	section FILE	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-853
+VALUE in a redefinition	section THREAD-LOCAL-STORAGE	any	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_redefinition
+VALUE in a group with VALUE	section THREAD-LOCAL-STORAGE	any	MF	semantics, which all ways read	none: read in forbidden.rs: value() asks for no section, so it goes as in Working-Storage
+VALUE in EXTERNAL	section THREAD-LOCAL-STORAGE	any	MF	semantics, which all ways read	none: EXTERNAL is refused there (HRLHLHPDF304), DAT-329
+EXTERNAL out of place	section THREAD-LOCAL-STORAGE	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-329
+VALUE in a redefinition	section COMMUNICATION	any	MF	semantics, which all ways read	none: read in forbidden.rs: value() asks for no section, so it goes as in Working-Storage; the valid record behind a CD: unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_redefinition
+VALUE in a group with VALUE	section COMMUNICATION	any	MF	semantics, which all ways read	none: read in forbidden.rs: value() asks for no section, so it goes as in Working-Storage
+VALUE in EXTERNAL	section COMMUNICATION	any	MF	semantics, which all ways read	none: as LINKAGE
+EXTERNAL out of place	section COMMUNICATION	any	MF	semantics, which all ways read	none: read: the same branch as LINKAGE
+VALUE in a redefinition	section method, WORKING-STORAGE	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-871
+VALUE in a group with VALUE	section method, WORKING-STORAGE	any	MF	semantics, which all ways read	none: read: is_for lets methods in for all four rules alike
+VALUE in EXTERNAL	section method, WORKING-STORAGE	any	MF	semantics, which all ways read	none: as the cell on its left
+EXTERNAL out of place	section method, WORKING-STORAGE	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-870 (valid)
+VALUE in a redefinition	section class or instance data	any	MF	semantics, which all ways read	none: is_for leaves it out; not looked for in the pages here
+VALUE in a group with VALUE	section class or instance data	any	MF	semantics, which all ways read	none: the same
+VALUE in EXTERNAL	section class or instance data	any	MF	semantics, which all ways read	none: the same
+EXTERNAL out of place	section class or instance data	any	MF	semantics, which all ways read	none: not yet, told in design and compatibility README (HRLHLHPDF409)
+VALUE in a redefinition	first item characters, item with VALUE characters	same bytes, first item without a value	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-871, 820; remedy DAT-865
+VALUE in a redefinition	first item characters, item with VALUE COMP	same bytes, first item without a value	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-860; remedy DAT-863
+VALUE in a redefinition	first item characters, item with VALUE COMP-1	same bytes, first item without a value	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-861; remedy DAT-863
+VALUE in a redefinition	first item characters, item with VALUE COMP-3	same bytes, first item without a value	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-862; remedy DAT-863
+VALUE in a redefinition	first item characters, item with VALUE number, DISPLAY	same bytes, first item without a value	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_redefinition; remedy DAT-832
+VALUE in a redefinition	first item characters, item with VALUE pointer	same bytes, first item without a value	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-824; remedy DAT-863
+VALUE in a redefinition	first item COMP, item with VALUE characters	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item COMP, item with VALUE COMP	same bytes, first item without a value	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_redefinition
+VALUE in a redefinition	first item COMP, item with VALUE COMP-1	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item COMP, item with VALUE COMP-3	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item COMP, item with VALUE number, DISPLAY	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item COMP, item with VALUE pointer	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item COMP-1, item with VALUE characters	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item COMP-1, item with VALUE COMP	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item COMP-1, item with VALUE COMP-1	same bytes, first item without a value	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_redefinition
+VALUE in a redefinition	first item COMP-1, item with VALUE COMP-3	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item COMP-1, item with VALUE number, DISPLAY	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item COMP-1, item with VALUE pointer	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item COMP-3, item with VALUE characters	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item COMP-3, item with VALUE COMP	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item COMP-3, item with VALUE COMP-1	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item COMP-3, item with VALUE COMP-3	same bytes, first item without a value	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-866; remedy DAT-867
+VALUE in a redefinition	first item COMP-3, item with VALUE number, DISPLAY	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item COMP-3, item with VALUE pointer	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item number, DISPLAY, item with VALUE characters	same bytes, first item without a value	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_redefinition
+VALUE in a redefinition	first item number, DISPLAY, item with VALUE COMP	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item number, DISPLAY, item with VALUE COMP-1	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item number, DISPLAY, item with VALUE COMP-3	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item number, DISPLAY, item with VALUE number, DISPLAY	same bytes, first item without a value	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_redefinition
+VALUE in a redefinition	first item number, DISPLAY, item with VALUE pointer	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item pointer, item with VALUE characters	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item pointer, item with VALUE COMP	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item pointer, item with VALUE COMP-1	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item pointer, item with VALUE COMP-3	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item pointer, item with VALUE number, DISPLAY	same bytes, first item without a value	MF	semantics, which all ways read	none: read: is_alike is false for two USAGEs or for a number beside characters, so it gets MOVE or SET, which does not depend on the first item
+VALUE in a redefinition	first item pointer, item with VALUE pointer	same bytes, first item without a value	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_redefinition
+VALUE in a redefinition	what to do	all bytes have a first value	MF	semantics, which all ways read	DAT-814, 819, 821, 822, 823
+VALUE in a redefinition	what to do	part of them has, the item lies on the other part	MF	semantics, which all ways read	DAT-864; remedy DAT-865
+VALUE in a redefinition	what to do	part of them has, the item lies on both	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_redefinition
+VALUE in a redefinition	what to do	item shorter than the first	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_redefinition
+VALUE in a redefinition	what to do	item longer than the first	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_redefinition
+VALUE in a redefinition	what to do	item in a table, or with OCCURS	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_redefinition; DAT-821, 822
+VALUE in a redefinition	what to do	both in one table	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_redefinition
+VALUE in a redefinition	what to do	first item with a type	MF	semantics, which all ways read	DAT-830, 832; unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_redefinition
+VALUE in a redefinition	what to do	first item EXTERNAL	MF	semantics, which all ways read	DAT-848
+VALUE in a redefinition	what to do	group around the first with VALUE	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_group_with_value
+VALUE in a redefinition	what to do	item without a name	MF	semantics, which all ways read	DAT-823; unit test crates/cobaltite-semantics/tests/forbidden.rs::a_value_in_a_redefinition
+VALUE in a group with VALUE	what to do	one group	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-138, 834; remedies DAT-835, 836
+VALUE in a group with VALUE	what to do	two groups	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-872; remedy DAT-873
+VALUE in a group with VALUE	what to do	group in a table	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-838
+VALUE in a group with VALUE	what to do	items COMP, JUSTIFIED, SYNCHRONIZED without VALUE (valid by decision)	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-139, 140, 333
+EXTERNAL out of place	two faults: level and name	any	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::an_external_clause_out_of_its_place
+EXTERNAL out of place	two faults: level and THREAD-LOCAL	any	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::an_external_clause_out_of_its_place
+EXTERNAL out of place	two faults: level and REDEFINES	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-869
+EXTERNAL out of place	two faults: level and section	any	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::an_external_clause_out_of_its_place
+EXTERNAL out of place	two faults: name and THREAD-LOCAL	any	MF	semantics, which all ways read	none: read: unfit_external joins the words of each fault independently; tried for other pairs
+EXTERNAL out of place	two faults: name and REDEFINES	any	MF	run, compiled, Java, check: refused the same; graph n/a	DAT-868
+EXTERNAL out of place	two faults: name and section	any	MF	semantics, which all ways read	none: read: unfit_external joins the words of each fault independently; tried for other pairs
+EXTERNAL out of place	two faults: THREAD-LOCAL and REDEFINES	any	MF	semantics, which all ways read	none: read: REDEFINES is told first, whatever else the entry has
+EXTERNAL out of place	two faults: THREAD-LOCAL and section	any	MF	semantics, which all ways read	none: read: unfit_external joins the words of each fault independently; tried for other pairs
+EXTERNAL out of place	two faults: REDEFINES and section	any	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::an_external_clause_out_of_its_place
+VALUE in a redefinition	level	any	MF:VC-2.1, the oldest row level	run, compiled, Java, check: refused the same; graph n/a	DAT-831
+VALUE in a redefinition	other dialects	any	IBM, GC, ISO:1985, RM, FUJITSU: as before	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::other_dialects_are_as_before
+VALUE in a redefinition	other dialects	any	MF with DIALECT"ACU"	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::other_dialects_are_as_before
+VALUE in a redefinition	other dialects	any	HITACHI, NonStop, ILE and the rest	semantics	none: read: is_for asks for the family Micro Focus
+VALUE in a redefinition	beside a missing copybook	any	MF	semantics, which all ways read	DAT-829; unit test crates/cobaltite-semantics/tests/forbidden.rs::beside_a_gap_nothing_is_sure
+VALUE in a redefinition	lint	any	MF	lint	forbidden_forms_are_told_once (DAT-122, 814, 138, 238, 240)
+VALUE in a group with VALUE	level	any	MF:VC-2.1, the oldest row level	run, compiled, Java, check: refused the same; graph n/a	DAT-841
+VALUE in a group with VALUE	other dialects	any	IBM, GC, ISO:1985, RM, FUJITSU: as before	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::other_dialects_are_as_before
+VALUE in a group with VALUE	other dialects	any	MF with DIALECT"ACU"	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::other_dialects_are_as_before
+VALUE in a group with VALUE	other dialects	any	HITACHI, NonStop, ILE and the rest	semantics	none: read: is_for asks for the family Micro Focus
+VALUE in a group with VALUE	beside a missing copybook	any	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::beside_a_gap_nothing_is_sure
+VALUE in a group with VALUE	lint	any	MF	lint	forbidden_forms_are_told_once (DAT-122, 814, 138, 238, 240)
+VALUE in EXTERNAL	level	any	MF:VC-2.1, the oldest row level	run, compiled, Java, check: refused the same; graph n/a	DAT-849
+VALUE in EXTERNAL	other dialects	any	IBM, GC, ISO:1985, RM, FUJITSU: as before	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::other_dialects_are_as_before
+VALUE in EXTERNAL	other dialects	any	MF with DIALECT"ACU"	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::other_dialects_are_as_before
+VALUE in EXTERNAL	other dialects	any	HITACHI, NonStop, ILE and the rest	semantics	none: read: is_for asks for the family Micro Focus
+VALUE in EXTERNAL	beside a missing copybook	any	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::beside_a_gap_nothing_is_sure
+VALUE in EXTERNAL	lint	any	MF	lint	forbidden_forms_are_told_once (DAT-122, 814, 138, 238, 240)
+EXTERNAL out of place	level	any	MF:VC-2.1, the oldest row level	run, compiled, Java, check: refused the same; graph n/a	DAT-859
+EXTERNAL out of place	other dialects	any	IBM, GC, ISO:1985, RM, FUJITSU: as before	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::other_dialects_are_as_before; DAT-858
+EXTERNAL out of place	other dialects	any	MF with DIALECT"ACU"	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::other_dialects_are_as_before
+EXTERNAL out of place	other dialects	any	HITACHI, NonStop, ILE and the rest	semantics	none: read: is_for asks for the family Micro Focus
+EXTERNAL out of place	beside a missing copybook	any	MF	semantics, which all ways read	unit test crates/cobaltite-semantics/tests/forbidden.rs::beside_a_gap_nothing_is_sure
+EXTERNAL out of place	lint	any	MF	lint	forbidden_forms_are_told_once (DAT-122, 814, 138, 238, 240)
+EXTERNAL out of place	section THREAD-LOCAL-STORAGE of a method	any	MF	semantics	none: not tried: the section is not carried out for methods yet (build.rs, walk), and this rule tells nothing there

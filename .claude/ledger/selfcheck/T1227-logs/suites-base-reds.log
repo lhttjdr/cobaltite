@@ -1,0 +1,757 @@
+pool-run: took i-0cf817116765b1558 (2 other runs there)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.46s
+  Executable tests/policy_of_file.rs (/home/ubuntu/t/debug/build/cobaltite-cli/34246c256cc920ae/out/policy_of_file-34246c256cc920ae)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/policy_of_file.rs (/home/ubuntu/t/debug/build/cobaltite-cli/34246c256cc920ae/out/policy_of_file-34246c256cc920ae)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test external_file_of_two_dialects_ufi020_ufi030_bkfhfhnames015 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 14.80s
+
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 14 tests
+test selection::selection_of_cases ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test the_guide_on_move_measured ... ok
+test table_and_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.20s
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+test the_guide_on_return_code_of_another_dialect ... ok
+test mixed_dialects_cases ... ok
+
+thread 'contained_cases' (917020) panicked at apps/cobaltite-cli/tests/call_cases.rs:403:5:
+1 of 96 cases differ:
+calls-1537 the item of the CALL has no address (HRLHLHDPF602)
+java: right now; write `yes` in the case and change its row in the table
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test contained_cases ... FAILED
+test address_cases has been running for over 60 seconds
+test call_cases has been running for over 60 seconds
+test linkage_part_cases has been running for over 60 seconds
+test name_letters_cases has been running for over 60 seconds
+test own_part_cases has been running for over 60 seconds
+test shared_storage_cases has been running for over 60 seconds
+test address_cases ... ok
+
+thread 'own_part_cases' (917026) panicked at apps/cobaltite-cli/tests/call_cases.rs:403:5:
+1 of 128 cases differ:
+owp-036-start a function in the start of the own part of the argument (HRLHLHDPF602 HRLHLHCLANU045F005)
+run: Some(1)
+/home/ubuntu/t/tmp/own_part_cases-917015/owp-036-start/m.cbl:22:16: not supported: W (FUNCTION NUMVAL (P (1:1)):3) as an argument of CALL of S, which has a call prototype, as it is not known before the run whether it is at least as long as the parameter L (HRLHLHDPF602)
+
+compiled: Some(1)
+/home/ubuntu/t/tmp/own_part_cases-917015/owp-036-start/m.cbl:22:16: not supported: W (FUNCTION NUMVAL (P (1:1)):3) as an argument of CALL of S, which has a call prototype, as it is not known before the run whether it is at least as long as the parameter L (HRLHLHDPF602)
+
+java is not yet done in the case, and it is not refused with "not supported in Java: CALL with a part of W, which the program changes": Some(1)
+/home/ubuntu/t/tmp/own_part_cases-917015/owp-036-start/m.cbl:22:16: not supported: W (FUNCTION NUMVAL (P (1:1)):3) as an argument of CALL of S, which has a call prototype, as it is not known before the run whether it is at least as long as the parameter L (HRLHLHDPF602)
+test own_part_cases ... FAILED
+test name_letters_cases ... ok
+test linkage_part_cases ... ok
+test shared_storage_cases ... ok
+test call_cases ... ok
+
+failures:
+
+failures:
+    contained_cases
+    own_part_cases
+
+test result: FAILED. 12 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 175.48s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test call_cases`
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.17s
+  Executable tests/library_routines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/660a241f7ab06474/out/library_routines-660a241f7ab06474)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/library_routines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/660a241f7ab06474/out/library_routines-660a241f7ab06474)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test programs_of_two_dialects ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.91s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 11.26s
+  Executable tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6a6e0b0fc7ceb3fa/out/two_runs-6a6e0b0fc7ceb3fa)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6a6e0b0fc7ceb3fa/out/two_runs-6a6e0b0fc7ceb3fa)
+
+running 51 tests
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test dialects::a_device_and_an_optional_file_which_is_not_there ... ok
+test dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07 ... ok
+test dialects::one_store::only_duplicates_differ_ix_11_ix_4 ... ok
+test a_link_stays_one_in_other_dialects ... ok
+test dialects::exception_functions_of_gnucobol_after_61 ... ok
+test dialects::one_store::a_file_which_is_converted ... ok
+test dialects::one_store::an_open_with_other_keys_keeps_no_reader_out_ix_11 ... ok
+test dialects::one_store::both_write_records_ix_4 ... ok
+test dialects::one_store::other_attributes_of_a_file_which_is_closed ... ok
+test dialects::one_store::a_reader_in_sequence_finds_the_changes_ix_33 ... ok
+test dialects::one_store::output_twice_and_a_third_open ... ok
+test dialects::one_store::other_attributes_beside_an_open_file_ix_11_xvii_75 ... ok
+test dialects::one_store::output_beside_one_which_can_write ... ok
+test dialects::one_store::a_reader_finds_the_new_record_sc23_6855_02_ix_33 ... ok
+test dialects::one_store::a_file_which_is_read_and_written_anew ... ok
+test dialects::one_store::both_changes_are_kept_sc23_6855_02_ix_33 ... ok
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 ... ok
+test dialects::an_older_version_keeps_the_file_alone_ufi024_fhmusr_6_2_2 ... ok
+test dialects::clauses_of_gnucobol_change_nothing ... ok
+test dialects::a_sequential_file_of_gnucobol_takes_no_lock ... ok
+test dialects::an_open_which_fails_keeps_no_reader_out_ufi024 ... ok
+test dialects::a_killed_run_keeps_nobody_out ... ok
+test dialects::a_reader_which_writes_too_beside_another_reader_sc23_6855_02 ... ok
+test dialects::two_files_of_one_run_on_an_indexed_file_of_gnucobol ... ok
+test dialects::a_folder_in_which_no_lock_can_be_made ... ok
+test dialects::one_store::alternate_keys_in_another_order_ix_11_xvii_76 ... ok
+test dialects::the_rules_tell_the_status_and_not_the_dialect ... ok
+test dialects::one_store::a_relative_file_which_is_read_and_written_anew ... ok
+test dialects::one_store::the_program_of_the_guide_for_two_selects ... ok
+test dialects::one_store::two_hard_links_in_one_run_sc23_6855_02_ix_33 ... ok
+test dialects::one_store::a_hard_link_to_write_beside_another_reader ... FAILED
+test dialects::updates_of_two_runs_sc23_6855_02 ... ok
+test dialects::an_external_file_sc23_6855_02 ... ok
+test dialects::other_names_of_the_file ... ok
+test dialects::a_file_which_may_only_be_read ... ok
+test dialects::two_files_of_one_run_relative_ix_33 ... ok
+test dialects::one_store::a_record_which_the_other_select_deleted_ufi028 ... ok
+test dialects::a_file_which_is_left_open_sc23_6855_02 ... ok
+test dialects::modes_of_two_runs_sc23_6855_02 ... ok
+test dialects::without_a_status_and_with_a_use_procedure ... ok
+test dialects::the_lock_goes_with_the_last_file_of_the_run ... ok
+test dialects::one_store::every_pair_of_opens_in_one_run_ix_11_xvii_75 ... FAILED
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 ... ok
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... ok
+test dialects::a_shared_file_which_micro_focus_changed_and_left_open_hrlhlhpdfa07 ... ok
+test dialects::sort_with_a_file_of_another_run_and_a_use_procedure ... ok
+test dialects::sort_with_a_file_of_another_run ... ok
+test dialects::the_program_of_the_guide_for_a_file_of_another_run ... ok
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... ok
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... ok
+test dialects::an_older_version_of_micro_focus_beside_a_file_of_its_run_ufi024 ... ok
+
+failures:
+
+---- dialects::one_store::a_hard_link_to_write_beside_another_reader stdout ----
+Held for 409 ms: Run
+Held for 162 ms: Run
+Held for 245 ms: Run
+Held for 206 ms: Run
+Held for 394 ms: Run
+Held for 189 ms: Run
+Held for 183 ms: Compiled
+Held for 258 ms: Compiled
+Held for 458 ms: Run
+Held for 661 ms: Compiled
+Held for 711 ms: Run
+Held for 241 ms: Compiled
+Held for 1559 ms: Java
+Held for 797 ms: Compiled
+Held for 795 ms: Compiled
+Held for 1568 ms: Run
+Held for 1434 ms: Run
+Held for 2245 ms: Java
+Held for 2566 ms: Compiled
+Held for 1426 ms: Run
+Held for 1619 ms: Run
+Held for 2582 ms: Run
+Held for 1064 ms: Compiled
+Held for 1917 ms: Run
+Held for 2091 ms: Java
+Held for 3665 ms: Compiled
+Held for 2060 ms: Run
+Held for 1494 ms: Run
+Held for 383 ms: Compiled
+Held for 1692 ms: Run
+Held for 4543 ms: Run
+Held for 4487 ms: Java
+Held for 1470 ms: Run
+Held for 451 ms: Compiled
+Held for 631 ms: Compiled
+Held for 5119 ms: Run
+Held for 543 ms: Compiled
+Held for 2915 ms: Java
+Held for 3602 ms: Java
+Held for 5433 ms: Run
+Held for 541 ms: Compiled
+Held for 1911 ms: Run
+Held for 2059 ms: Compiled
+Held for 5755 ms: Java
+Held for 6101 ms: Compiled
+Held for 2260 ms: Run
+Held for 540 ms: Compiled
+Held for 2184 ms: Run
+Held for 722 ms: Compiled
+Held for 687 ms: Compiled
+Held for 1536 ms: Run
+Held for 303 ms: Compiled
+Held for 465 ms: Compiled
+Held for 3361 ms: Java
+Held for 3413 ms: Run
+Held for 1162 ms: Java
+Held for 3538 ms: Java
+Held for 2171 ms: Compiled
+Held for 7414 ms: Java
+Held for 7512 ms: Java
+Held for 372 ms: Run
+Held for 1438 ms: Run
+Held for 257 ms: Compiled
+Held for 1233 ms: Run
+Held for 326 ms: Compiled
+Held for 5303 ms: Run
+Held for 1796 ms: Java
+Held for 3479 ms: Compiled
+Held for 183 ms: Compiled
+Held for 233 ms: Compiled
+Held for 226 ms: Compiled
+Held for 930 ms: Compiled
+Held for 2752 ms: Java
+Held for 356 ms: Compiled
+Held for 1602 ms: Run
+Held for 1287 ms: Run
+Held for 1091 ms: Run
+Held for 2857 ms: Run
+Held for 1911 ms: Java
+Held for 1624 ms: Java
+Held for 1582 ms: Run
+Held for 4827 ms: Run
+Held for 1325 ms: Java
+Held for 4170 ms: Compiled
+Held for 846 ms: Java
+Held for 1237 ms: Run
+
+thread '<unnamed>' (1116722) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Run: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/275/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 1459 ms: Run
+Held for 175 ms: Compiled
+
+thread '<unnamed>' (1116725) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Compiled: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/276/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 388 ms: Compiled
+Held for 311 ms: Compiled
+Held for 809 ms: Run
+Held for 1576 ms: Java
+Held for 569 ms: Run
+
+thread '<unnamed>' (1116716) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Run: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/275/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 857 ms: Compiled
+Held for 3304 ms: Compiled
+Held for 480 ms: Compiled
+Held for 1255 ms: Run
+Held for 2166 ms: Run
+Held for 271 ms: Compiled
+
+thread '<unnamed>' (1116714) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Compiled: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/276/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 2290 ms: Run
+Held for 1860 ms: Java
+Held for 2943 ms: Java
+Held for 1320 ms: Java
+Held for 1706 ms: Java
+Held for 1574 ms: Java
+Held for 5896 ms: Java
+Held for 871 ms: Run
+Held for 5868 ms: Java
+Held for 3684 ms: Java
+Held for 1584 ms: Java
+Held for 4396 ms: Java
+Held for 1689 ms: Java
+
+thread '<unnamed>' (1116726) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Java: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/277/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 1963 ms: Compiled
+Held for 2122 ms: Java
+Held for 1359 ms: Java
+
+thread '<unnamed>' (1116721) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Java: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/277/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 1678 ms: Java
+Held for 2549 ms: Run
+Held for 1852 ms: Java
+Held for 3672 ms: Compiled
+Held for 4659 ms: Run
+Held for 2820 ms: Java
+Held for 188 ms: Compiled
+
+thread '<unnamed>' (1116724) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Compiled: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/276/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 1886 ms: Java
+Held for 5100 ms: Compiled
+Held for 1065 ms: Java
+
+thread '<unnamed>' (1116728) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Java: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/277/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 2135 ms: Java
+Held for 167 ms: Compiled
+
+thread '<unnamed>' (1116719) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Compiled: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/352/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 421 ms: Compiled
+Held for 1404 ms: Run
+
+thread '<unnamed>' (1116720) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Run: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/275/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 1531 ms: Java
+Held for 2878 ms: Java
+Held for 4723 ms: Run
+Held for 981 ms: Run
+
+thread '<unnamed>' (1116717) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Run: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/278/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 1165 ms: Compiled
+Held for 173 ms: Compiled
+
+thread '<unnamed>' (1116718) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Compiled: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/352/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 1788 ms: Run
+Held for 1620 ms: Java
+Held for 1527 ms: Run
+
+thread '<unnamed>' (1116723) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Run: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/278/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 2561 ms: Run
+Held for 5439 ms: Java
+Held for 1156 ms: Java
+
+thread '<unnamed>' (1116727) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Java: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/357/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 2234 ms: Run
+Held for 1215 ms: Java
+
+thread '<unnamed>' (1116729) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Java: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/357/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 1396 ms: Compiled
+Held for 650 ms: Run
+
+thread '<unnamed>' (1116713) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:172:5:
+ISO:1985 Run: GU: /home/ubuntu/t/tmp/two-runs-made-1103769/278/T.cbl:67:10: not supported: OPEN I-O of the file G (hard), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it
+
+Held for 1908 ms: Java
+
+---- dialects::one_store::every_pair_of_opens_in_one_run_ix_11_xvii_75 stdout ----
+Held for 242 ms: Compiled
+Held for 313 ms: Run
+Held for 326 ms: Run
+Held for 331 ms: Run
+Held for 384 ms: Run
+Held for 373 ms: Run
+Held for 397 ms: Run
+Held for 185 ms: Compiled
+Held for 189 ms: Compiled
+Held for 183 ms: Compiled
+Held for 190 ms: Compiled
+Held for 261 ms: Run
+
+thread '<unnamed>' (1104775) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: GC, indexed-longer, data, Run: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+Held for 116 ms: Run
+Held for 268 ms: Run
+Held for 168 ms: Compiled
+
+thread '<unnamed>' (1104776) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: GC, indexed-longer, hard, Run: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+Held for 116 ms: Run
+Held for 198 ms: Compiled
+
+thread '<unnamed>' (1104767) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: GC, indexed-longer, data, Compiled: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+Held for 30 ms: Compiled
+Held for 184 ms: Compiled
+
+thread '<unnamed>' (1104779) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: GC, indexed-longer, hard, Compiled: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+Held for 32 ms: Compiled
+Held for 227 ms: Run
+Held for 118 ms: Compiled
+Held for 194 ms: Run
+Held for 114 ms: Compiled
+
+thread '<unnamed>' (1104771) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: GC, indexed-longer, data, Java: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+Held for 402 ms: Java
+
+thread '<unnamed>' (1104768) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: GC, indexed-longer, hard, Java: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+Held for 722 ms: Java
+Held for 1161 ms: Java
+Held for 1124 ms: Java
+Held for 1486 ms: Java
+Held for 1650 ms: Java
+Held for 1583 ms: Java
+Held for 1745 ms: Java
+Held for 930 ms: Run
+Held for 514 ms: Compiled
+Held for 1945 ms: Java
+Held for 1774 ms: Java
+Held for 1707 ms: Java
+Held for 485 ms: Run
+Held for 1534 ms: Java
+Held for 701 ms: Run
+Held for 827 ms: Run
+Held for 1046 ms: Run
+Held for 798 ms: Compiled
+Held for 589 ms: Compiled
+Held for 661 ms: Compiled
+Held for 474 ms: Compiled
+Held for 598 ms: Run
+
+thread '<unnamed>' (1104770) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: IBM:6.4, indexed-longer, data, Compiled: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+Held for 210 ms: Compiled
+
+thread '<unnamed>' (1104777) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: IBM:6.4, indexed-longer, data, Run: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+Held for 659 ms: Run
+Held for 1413 ms: Java
+
+thread '<unnamed>' (1104820) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: IBM:6.4, indexed-longer, data, Java: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+Held for 1073 ms: Java
+
+thread '<unnamed>' (1104769) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: IBM:6.4, indexed-longer, hard, Run: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+Held for 1783 ms: Run
+Held for 4250 ms: Compiled
+Held for 8053 ms: Java
+
+thread '<unnamed>' (1104781) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: IBM:6.4, indexed-longer, hard, Compiled: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+Held for 407 ms: Compiled
+Held for 8360 ms: Java
+Held for 8536 ms: Java
+Held for 8911 ms: Java
+Held for 1227 ms: Compiled
+Held for 3322 ms: Run
+Held for 5711 ms: Java
+Held for 2561 ms: Run
+Held for 1552 ms: Compiled
+Held for 961 ms: Compiled
+Held for 1222 ms: Run
+Held for 4576 ms: Java
+Held for 2553 ms: Java
+Held for 1326 ms: Run
+
+thread '<unnamed>' (1104774) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: IBM:6.4, indexed-longer, hard, Java: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+Held for 1582 ms: Java
+Held for 548 ms: Compiled
+Held for 1009 ms: Run
+Held for 2672 ms: Java
+Held for 1422 ms: Run
+Held for 478 ms: Compiled
+Held for 1057 ms: Java
+Held for 502 ms: Compiled
+Held for 353 ms: Compiled
+Held for 539 ms: Run
+Held for 300 ms: Run
+Held for 1111 ms: Java
+Held for 917 ms: Java
+Held for 939 ms: Java
+
+thread '<unnamed>' (1104780) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: ISO:1985, indexed-longer, data, Run: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+Held for 180 ms: Run
+
+thread '<unnamed>' (1104786) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: ISO:1985, indexed-longer, data, Compiled: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+Held for 50 ms: Compiled
+Held for 275 ms: Compiled
+
+thread '<unnamed>' (1104772) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: ISO:1985, indexed-longer, data, Java: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+Held for 430 ms: Java
+Held for 2898 ms: Java
+
+thread '<unnamed>' (1104766) panicked at apps/cobaltite-cli/tests/two_runs/one_store.rs:327:21:
+assertion `left == right` failed: ISO:1985, indexed-longer, hard, Run: I and I
+  left: "00, 39, 00, 42"
+ right: "00, 00, 00, 00"
+Held for 255 ms: Run
+
+
+failures:
+    dialects::one_store::a_hard_link_to_write_beside_another_reader
+    dialects::one_store::every_pair_of_opens_in_one_run_ix_11_xvii_75
+
+test result: FAILED. 49 passed; 2 failed; 0 ignored; 0 measured; 110 filtered out; finished in 52.39s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test two_runs`
+error: 1 target failed:
+    `-p cobaltite-cli --test two_runs`
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling serde_json v1.0.157
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 51.20s
+  Executable tests/mixed_sources.rs (/home/ubuntu/t/debug/build/cobaltite-java/8e7dbdf9da3893be/out/mixed_sources-8e7dbdf9da3893be)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/mixed_sources.rs (/home/ubuntu/t/debug/build/cobaltite-java/8e7dbdf9da3893be/out/mixed_sources-8e7dbdf9da3893be)
+
+running 9 tests
+test an_unknown_encoding_is_an_error ... ok
+test what_all_classes_together_tell_has_its_source_udt058_hrlhlhpdfx06 ... ok
+test programs_started_from_elsewhere_need_the_same_rules_of_the_run ... ok
+test the_run_moves_numbers_by_the_program_it_starts_with ... ok
+test each_source_by_its_dialect ... FAILED
+test each_source_in_its_encoding ... FAILED
+test a_program_of_runs_with_different_rules_is_refused ... FAILED
+test a_class_which_is_invoked_has_the_rules_of_the_run ... FAILED
+test the_run_reads_numbers_by_the_program_it_starts_with ... FAILED
+
+failures:
+
+---- each_source_by_its_dialect stdout ----
+
+thread 'each_source_by_its_dialect' (1196050) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1196043:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- each_source_in_its_encoding stdout ----
+
+thread 'each_source_in_its_encoding' (1196051) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1196043:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- a_program_of_runs_with_different_rules_is_refused stdout ----
+
+thread 'a_program_of_runs_with_different_rules_is_refused' (1196048) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1196043:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- a_class_which_is_invoked_has_the_rules_of_the_run stdout ----
+
+thread 'a_class_which_is_invoked_has_the_rules_of_the_run' (1196047) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1196043:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- the_run_reads_numbers_by_the_program_it_starts_with stdout ----
+
+thread 'the_run_reads_numbers_by_the_program_it_starts_with' (1196054) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1196043:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+
+failures:
+    a_class_which_is_invoked_has_the_rules_of_the_run
+    a_program_of_runs_with_different_rules_is_refused
+    each_source_by_its_dialect
+    each_source_in_its_encoding
+    the_run_reads_numbers_by_the_program_it_starts_with
+
+test result: FAILED. 4 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.19s
+
+error: test failed, to rerun pass `-p cobaltite-java --test mixed_sources`
+error: 1 target failed:
+    `-p cobaltite-java --test mixed_sources`
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.75s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+
+running 4 tests
+test selection::a_name_without_a_program_is_an_error ... ok
+test selection::names_of_a_selection ... ok
+test selection::what_a_case_tells_is_no_finding ... ok
+test selection::programs_of_the_case_tables ... FAILED
+
+failures:
+
+---- selection::programs_of_the_case_tables stdout ----
+
+thread 'selection::programs_of_the_case_tables' (1214757) panicked at apps/cobaltite-cli/tests/three_ways/selection.rs:507:5:
+nothing is compared for a case without its program: ["apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-001", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-002", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-003", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-004", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-005", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-006", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-007", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-008", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-009", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-010", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-011", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-012", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-013", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-014", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-016", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-015", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-017", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-018", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-019", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-020", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-021", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-022", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-023", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-024", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-025", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-026", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-032", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-033", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-039", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-040", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-041", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-046", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-042", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-043", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-047", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-050", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-051", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-052", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-053", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-054", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-044", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-045", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-062", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-063", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-064", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-065", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-066", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-067", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-068", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-069", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-085", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-086", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-087", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-027", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-028", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-029", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-030", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-031", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-035", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-034", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-036", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-037", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-038", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-055", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-056", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-088", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-089", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-090", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-057", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-061", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-058", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-059", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-060", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-048", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-049", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-091", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-092", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-093", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-094", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-095", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-096", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-098", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-099", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-100", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-101", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-102", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-103", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-104", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-105", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-106", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-107", "apps/cobaltite-cli/tests/debugging_lines_cases.txt::DBL-108"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    selection::programs_of_the_case_tables
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+error: 1 target failed:
+    `-p cobaltite-cli --test three_ways`
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.36s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test the_guide_on_other_results ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 46.51s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.56s
+  Executable tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c756a0138621f9c1/out/hitachi_cases-c756a0138621f9c1)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c756a0138621f9c1/out/hitachi_cases-c756a0138621f9c1)
+
+running 8 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test every_row_has_its_programs ... ok
+test the_guide_on_rule_files_which_leave_rules_out ... ok
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test the_guide_on_hitachi ... ok
+test check_and_lint_tell_the_operands_of_string ... ok
+test the_sign_of_zero_in_a_run_of_two_dialects ... ok
+test hitachi_cases ... FAILED
+
+failures:
+
+---- hitachi_cases stdout ----
+
+thread 'hitachi_cases' (1257784) panicked at apps/cobaltite-cli/tests/hitachi_cases.rs:228:5:
+1 of 173 cases differ:
+HIT-196b the same for Hitachi COBOL2002 (3021-3-602-50, p. 837)
+HITACHI: run: it does not tell "there is no rule for run.sign-of-zero": Some(1)
+../m.cbl:0:0: it is not known how case executes programs: there are no rules for run.arithmetic, run.comp-5 and 41 others
+
+HITACHI: compiled: it does not tell "there is no rule for run.sign-of-zero": Some(1)
+../m.cbl:0:0: it is not known how case executes programs: there are no rules for run.arithmetic, run.comp-5 and 41 others
+
+HITACHI: java: it does not tell "there is no rule for run.sign-of-zero": Some(1)
+../m.cbl:0:0: it is not known how case executes programs: there are no rules for run.arithmetic, run.comp-5 and 41 others
+
+HITACHI64: run: it does not tell "there is no rule for run.sign-of-zero": Some(1)
+../m.cbl:0:0: it is not known how case executes programs: there are no rules for run.arithmetic, run.comp-5 and 41 others
+
+HITACHI64: compiled: it does not tell "there is no rule for run.sign-of-zero": Some(1)
+../m.cbl:0:0: it is not known how case executes programs: there are no rules for run.arithmetic, run.comp-5 and 41 others
+
+HITACHI64: java: it does not tell "there is no rule for run.sign-of-zero": Some(1)
+../m.cbl:0:0: it is not known how case executes programs: there are no rules for run.arithmetic, run.comp-5 and 41 others
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    hitachi_cases
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.34s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test hitachi_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test hitachi_cases`
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.08s
+  Executable tests/address_beside_parameters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/be8c47c6a8571d3f/out/address_beside_parameters-be8c47c6a8571d3f)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/address_beside_parameters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/be8c47c6a8571d3f/out/address_beside_parameters-be8c47c6a8571d3f)
+
+running 7 tests
+test the_length_of_an_address_which_is_not_known_hrcdrhcdir92 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test check_for_tells_the_refusals_and_check_and_lint_do_not_p264 ... ok
+test the_other_refusals_stay_their_own_hrlhlhdpf602_hrlhlhpdf90d ... ok
+test an_address_which_another_program_sets_is_refused_at_each_level_hrlhlhpdf804 ... ok
+test sticky_linkage_and_one_parameter_hrcdrhcdir6s_hrlhlhpdf40k ... ok
+test the_point_uca078_and_its_warning_hrlhlhpdfc03 ... ok
+test the_guide_on_an_address_beside_parameters_hrlhlhpdfc03 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.31s
+
+pool-run: sccache: Compile requests 31 Cache hits 15 Cache misses 3 Non-cacheable calls 12 

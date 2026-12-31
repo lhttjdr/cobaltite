@@ -24,3 +24,4 @@ Test of a finished page: could somebody who has never spoken to you write the co
 ## The table of combinations
 
 - Write `selfcheck/T####-matrix.tsv` before the page and the rows (skill `task-work`, "The table of combinations comes first"); `gate.py` takes no design without it.
+- Before the hand-over run every row against the rule itself: as a model, with a rule file, or with generated Java changed by hand. The log goes to `selfcheck/T####-logs/rule-against-rows.log`; a row which could not be run says why. Two passed designs were refuted by their own rows when the code began (T1187, T1226).

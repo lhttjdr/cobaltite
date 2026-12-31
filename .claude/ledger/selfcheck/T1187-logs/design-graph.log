@@ -1,0 +1,542 @@
+== ../own/RETC ibm
+8 MOVE USES write=R |  | 
+9 CALL USES update=A write=R |  | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RETC/A data:RETS/A {'id': 'data:RETC/A PASSES data:RETS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETS/A data:RETC/A {'back': True, 'id': 'data:RETS/A PASSES data:RETC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETC/A data:RETS/A {'id': 'data:RETC/A PASSES data:RETS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETS/A data:RETC/A {'back': True, 'id': 'data:RETS/A PASSES data:RETC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+== ../own/RETC rm
+8 MOVE USES write=R |  | 
+9 CALL USES update=A update=R | R<8 | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RETC/A data:RETS/A {'id': 'data:RETC/A PASSES data:RETS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETS/A data:RETC/A {'back': True, 'id': 'data:RETS/A PASSES data:RETC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETC/A data:RETS/A {'id': 'data:RETC/A PASSES data:RETS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETS/A data:RETC/A {'back': True, 'id': 'data:RETS/A PASSES data:RETC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+== ../own/RETC mf
+8 MOVE USES write=R |  | 
+9 CALL USES update=A update=R | R<8 | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RETC/A data:RETS/A {'id': 'data:RETC/A PASSES data:RETS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETC/R data:RETS/Q {'id': 'data:RETC/R PASSES data:RETS/Q', 'order': 0, 'passing': 'returning', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETS/A data:RETC/A {'back': True, 'id': 'data:RETS/A PASSES data:RETC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETS/Q data:RETC/R {'back': True, 'id': 'data:RETS/Q PASSES data:RETC/R', 'order': 0, 'passing': 'returning', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETC/A data:RETS/A {'id': 'data:RETC/A PASSES data:RETS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETC/R data:RETS/Q {'id': 'data:RETC/R PASSES data:RETS/Q', 'order': 0, 'passing': 'returning', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETS/A data:RETC/A {'back': True, 'id': 'data:RETS/A PASSES data:RETC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETS/Q data:RETC/R {'back': True, 'id': 'data:RETS/Q PASSES data:RETC/R', 'order': 0, 'passing': 'returning', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+== ../own/RETC gc
+8 MOVE USES write=R |  | 
+9 CALL USES update=A write=R |  | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RETC/A data:RETS/A {'id': 'data:RETC/A PASSES data:RETS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETS/A data:RETC/A {'back': True, 'id': 'data:RETS/A PASSES data:RETC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETC/A data:RETS/A {'id': 'data:RETC/A PASSES data:RETS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETS/A data:RETC/A {'back': True, 'id': 'data:RETS/A PASSES data:RETC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+== ../own/RETC fujitsu
+8 MOVE USES write=R |  | 
+9 CALL USES update=A write=R |  | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RETC/A data:RETS/A {'id': 'data:RETC/A PASSES data:RETS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETS/A data:RETC/A {'back': True, 'id': 'data:RETS/A PASSES data:RETC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETC/A data:RETS/A {'id': 'data:RETC/A PASSES data:RETS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETS/A data:RETC/A {'back': True, 'id': 'data:RETS/A PASSES data:RETC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+== ../own/RETC hitachi
+8 MOVE USES write=R |  | 
+9 CALL USES update=A write=R |  | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RETC/A data:RETS/A {'id': 'data:RETC/A PASSES data:RETS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETS/A data:RETC/A {'back': True, 'id': 'data:RETS/A PASSES data:RETC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETC/A data:RETS/A {'id': 'data:RETC/A PASSES data:RETS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+PASSES data:RETS/A data:RETC/A {'back': True, 'id': 'data:RETS/A PASSES data:RETC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RETC//#2', 'unit': 'links'}
+== ../own/RMG ibm
+8 MOVE USES write=R |  | 
+9 CALL USES update=A write=R |  | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RMGC/A data:RMGS/A {'id': 'data:RMGC/A PASSES data:RMGS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGS/A data:RMGC/A {'back': True, 'id': 'data:RMGS/A PASSES data:RMGC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGC/A data:RMGS/A {'id': 'data:RMGC/A PASSES data:RMGS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGS/A data:RMGC/A {'back': True, 'id': 'data:RMGS/A PASSES data:RMGC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+== ../own/RMG rm
+8 MOVE USES write=R |  | 
+9 CALL USES update=A update=R | R<8 | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RMGC/A data:RMGS/A {'id': 'data:RMGC/A PASSES data:RMGS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGS/A data:RMGC/A {'back': True, 'id': 'data:RMGS/A PASSES data:RMGC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGC/A data:RMGS/A {'id': 'data:RMGC/A PASSES data:RMGS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGS/A data:RMGC/A {'back': True, 'id': 'data:RMGS/A PASSES data:RMGC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+== ../own/RMG mf
+8 MOVE USES write=R |  | 
+9 CALL USES update=A update=R | R<8 | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RMGC/A data:RMGS/A {'id': 'data:RMGC/A PASSES data:RMGS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGC/R data:RMGS/Q {'id': 'data:RMGC/R PASSES data:RMGS/Q', 'order': 0, 'passing': 'returning', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGS/A data:RMGC/A {'back': True, 'id': 'data:RMGS/A PASSES data:RMGC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGS/Q data:RMGC/R {'back': True, 'id': 'data:RMGS/Q PASSES data:RMGC/R', 'order': 0, 'passing': 'returning', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGC/A data:RMGS/A {'id': 'data:RMGC/A PASSES data:RMGS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGC/R data:RMGS/Q {'id': 'data:RMGC/R PASSES data:RMGS/Q', 'order': 0, 'passing': 'returning', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGS/A data:RMGC/A {'back': True, 'id': 'data:RMGS/A PASSES data:RMGC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGS/Q data:RMGC/R {'back': True, 'id': 'data:RMGS/Q PASSES data:RMGC/R', 'order': 0, 'passing': 'returning', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+== ../own/RMG gc
+8 MOVE USES write=R |  | 
+9 CALL USES update=A write=R |  | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RMGC/A data:RMGS/A {'id': 'data:RMGC/A PASSES data:RMGS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGS/A data:RMGC/A {'back': True, 'id': 'data:RMGS/A PASSES data:RMGC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGC/A data:RMGS/A {'id': 'data:RMGC/A PASSES data:RMGS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGS/A data:RMGC/A {'back': True, 'id': 'data:RMGS/A PASSES data:RMGC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+== ../own/RMG fujitsu
+8 MOVE USES write=R |  | 
+9 CALL USES update=A write=R |  | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RMGC/A data:RMGS/A {'id': 'data:RMGC/A PASSES data:RMGS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGS/A data:RMGC/A {'back': True, 'id': 'data:RMGS/A PASSES data:RMGC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGC/A data:RMGS/A {'id': 'data:RMGC/A PASSES data:RMGS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGS/A data:RMGC/A {'back': True, 'id': 'data:RMGS/A PASSES data:RMGC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+== ../own/RMG hitachi
+8 MOVE USES write=R |  | 
+9 CALL USES update=A write=R |  | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RMGC/A data:RMGS/A {'id': 'data:RMGC/A PASSES data:RMGS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGS/A data:RMGC/A {'back': True, 'id': 'data:RMGS/A PASSES data:RMGC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGC/A data:RMGS/A {'id': 'data:RMGC/A PASSES data:RMGS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+PASSES data:RMGS/A data:RMGC/A {'back': True, 'id': 'data:RMGS/A PASSES data:RMGC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMGC//#2', 'unit': 'links'}
+== ../own/RMH ibm
+8 MOVE USES write=R |  | 
+9 CALL USES update=A write=R |  | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RMHC/A data:RMHS/A {'id': 'data:RMHC/A PASSES data:RMHS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHS/A data:RMHC/A {'back': True, 'id': 'data:RMHS/A PASSES data:RMHC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHC/A data:RMHS/A {'id': 'data:RMHC/A PASSES data:RMHS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHS/A data:RMHC/A {'back': True, 'id': 'data:RMHS/A PASSES data:RMHC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+== ../own/RMH rm
+8 MOVE USES write=R |  | 
+9 CALL USES update=A update=R | R<8 | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RMHC/A data:RMHS/A {'id': 'data:RMHC/A PASSES data:RMHS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHS/A data:RMHC/A {'back': True, 'id': 'data:RMHS/A PASSES data:RMHC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHC/A data:RMHS/A {'id': 'data:RMHC/A PASSES data:RMHS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHS/A data:RMHC/A {'back': True, 'id': 'data:RMHS/A PASSES data:RMHC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+== ../own/RMH mf
+8 MOVE USES write=R |  | 
+9 CALL USES update=A update=R | R<8 | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RMHC/A data:RMHS/A {'id': 'data:RMHC/A PASSES data:RMHS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHC/R data:RMHS/Q {'id': 'data:RMHC/R PASSES data:RMHS/Q', 'order': 0, 'passing': 'returning', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHS/A data:RMHC/A {'back': True, 'id': 'data:RMHS/A PASSES data:RMHC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHS/Q data:RMHC/R {'back': True, 'id': 'data:RMHS/Q PASSES data:RMHC/R', 'order': 0, 'passing': 'returning', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHC/A data:RMHS/A {'id': 'data:RMHC/A PASSES data:RMHS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHC/R data:RMHS/Q {'id': 'data:RMHC/R PASSES data:RMHS/Q', 'order': 0, 'passing': 'returning', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHS/A data:RMHC/A {'back': True, 'id': 'data:RMHS/A PASSES data:RMHC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHS/Q data:RMHC/R {'back': True, 'id': 'data:RMHS/Q PASSES data:RMHC/R', 'order': 0, 'passing': 'returning', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+== ../own/RMH gc
+8 MOVE USES write=R |  | 
+9 CALL USES update=A write=R |  | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RMHC/A data:RMHS/A {'id': 'data:RMHC/A PASSES data:RMHS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHS/A data:RMHC/A {'back': True, 'id': 'data:RMHS/A PASSES data:RMHC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHC/A data:RMHS/A {'id': 'data:RMHC/A PASSES data:RMHS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHS/A data:RMHC/A {'back': True, 'id': 'data:RMHS/A PASSES data:RMHC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+== ../own/RMH fujitsu
+8 MOVE USES write=R |  | 
+9 CALL USES update=A write=R |  | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RMHC/A data:RMHS/A {'id': 'data:RMHC/A PASSES data:RMHS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHS/A data:RMHC/A {'back': True, 'id': 'data:RMHS/A PASSES data:RMHC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHC/A data:RMHS/A {'id': 'data:RMHC/A PASSES data:RMHS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHS/A data:RMHC/A {'back': True, 'id': 'data:RMHS/A PASSES data:RMHC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+== ../own/RMH hitachi
+8 MOVE USES write=R |  | 
+9 CALL USES update=A write=R |  | 
+10 DISPLAY USES read=R | R<8 R<9 | 
+11 STOP USES  |  | 
+20 MOVE USES write=Q |  | 
+21 GOBACK USES  |  | 
+PASSES data:RMHC/A data:RMHS/A {'id': 'data:RMHC/A PASSES data:RMHS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHS/A data:RMHC/A {'back': True, 'id': 'data:RMHS/A PASSES data:RMHC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHC/A data:RMHS/A {'id': 'data:RMHC/A PASSES data:RMHS/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+PASSES data:RMHS/A data:RMHC/A {'back': True, 'id': 'data:RMHS/A PASSES data:RMHC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:RMHC//#2', 'unit': 'links'}
+== one ibm
+11 CALL USES update=A write=R |  | 
+12 CALL USES update=A | A<11 | 
+13 CALL USES update=A write=G.T read=I | A<11 A<12 | 
+14 CALL USES update=R write=R | R<11 | 
+15 DISPLAY USES read=R | R<11 R<14 | 
+16 STOP USES  |  | 
+24 GOBACK USES  |  | 
+33 MOVE USES write=Q |  | 
+34 GOBACK USES  |  | 
+PASSES data:ONEC/A data:WITHOUT/A {'id': 'data:ONEC/A PASSES data:WITHOUT/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#2#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#3#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:ONEC/R data:WITHR/A {'id': 'data:ONEC/R PASSES data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:WITHOUT/A data:ONEC/A {'back': True, 'id': 'data:WITHOUT/A PASSES data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#2#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#3#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/R {'back': True, 'id': 'data:WITHR/A PASSES data:ONEC/R', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHOUT/A {'id': 'data:ONEC/A PASSES data:WITHOUT/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#2#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#3#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:ONEC/R data:WITHR/A {'id': 'data:ONEC/R PASSES data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:WITHOUT/A data:ONEC/A {'back': True, 'id': 'data:WITHOUT/A PASSES data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#2#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#3#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/R {'back': True, 'id': 'data:WITHR/A PASSES data:ONEC/R', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+== one rm
+11 CALL USES update=A update=R |  | 
+12 CALL USES update=A | A<11 | 
+13 CALL USES update=A update=G.T read=I | A<11 A<12 | 
+14 CALL USES update=R | R<11 | ['alias']
+15 DISPLAY USES read=R | R<11 R<14 | 
+16 STOP USES  |  | 
+24 GOBACK USES  |  | 
+33 MOVE USES write=Q |  | 
+34 GOBACK USES  |  | 
+PASSES data:ONEC/A data:WITHOUT/A {'id': 'data:ONEC/A PASSES data:WITHOUT/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#2#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#3#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:ONEC/R data:WITHR/A {'id': 'data:ONEC/R PASSES data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:WITHOUT/A data:ONEC/A {'back': True, 'id': 'data:WITHOUT/A PASSES data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#2#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#3#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/R {'back': True, 'id': 'data:WITHR/A PASSES data:ONEC/R', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHOUT/A {'id': 'data:ONEC/A PASSES data:WITHOUT/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#2#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#3#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:ONEC/R data:WITHR/A {'id': 'data:ONEC/R PASSES data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:WITHOUT/A data:ONEC/A {'back': True, 'id': 'data:WITHOUT/A PASSES data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#2#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#3#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/R {'back': True, 'id': 'data:WITHR/A PASSES data:ONEC/R', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+== one mf
+11 CALL USES update=A update=R |  | 
+12 CALL USES update=A | A<11 | 
+13 CALL USES update=A update=G.T read=I | A<11 A<12 | 
+14 CALL USES update=R | R<11 | ['alias']
+15 DISPLAY USES read=R | R<11 R<14 | 
+16 STOP USES  |  | 
+24 GOBACK USES  |  | 
+33 MOVE USES write=Q |  | 
+34 GOBACK USES  |  | 
+PASSES data:ONEC/A data:WITHOUT/A {'id': 'data:ONEC/A PASSES data:WITHOUT/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#2#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#3#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:ONEC/G.T data:WITHR/Q {'id': 'data:ONEC/G.T PASSES data:WITHR/Q', 'order': 0, 'passing': 'returning', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:ONEC/R data:WITHR/A {'id': 'data:ONEC/R PASSES data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:ONEC/R data:WITHR/Q {'id': 'data:ONEC/R PASSES data:WITHR/Q', 'order': 0, 'passing': 'returning', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:WITHOUT/A data:ONEC/A {'back': True, 'id': 'data:WITHOUT/A PASSES data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#2#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#3#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/R {'back': True, 'id': 'data:WITHR/A PASSES data:ONEC/R', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:WITHR/Q data:ONEC/G.T {'back': True, 'id': 'data:WITHR/Q PASSES data:ONEC/G.T', 'order': 0, 'passing': 'returning', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:WITHR/Q data:ONEC/R {'back': True, 'id': 'data:WITHR/Q PASSES data:ONEC/R', 'order': 0, 'passing': 'returning', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHOUT/A {'id': 'data:ONEC/A PASSES data:WITHOUT/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#2#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#3#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:ONEC/G.T data:WITHR/Q {'id': 'data:ONEC/G.T PASSES data:WITHR/Q', 'order': 0, 'passing': 'returning', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:ONEC/R data:WITHR/A {'id': 'data:ONEC/R PASSES data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:ONEC/R data:WITHR/Q {'id': 'data:ONEC/R PASSES data:WITHR/Q', 'order': 0, 'passing': 'returning', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:WITHOUT/A data:ONEC/A {'back': True, 'id': 'data:WITHOUT/A PASSES data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#2#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#3#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/R {'back': True, 'id': 'data:WITHR/A PASSES data:ONEC/R', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:WITHR/Q data:ONEC/G.T {'back': True, 'id': 'data:WITHR/Q PASSES data:ONEC/G.T', 'order': 0, 'passing': 'returning', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:WITHR/Q data:ONEC/R {'back': True, 'id': 'data:WITHR/Q PASSES data:ONEC/R', 'order': 0, 'passing': 'returning', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+== one gc
+11 CALL USES update=A write=R |  | 
+12 CALL USES update=A | A<11 | 
+13 CALL USES update=A write=G.T read=I | A<11 A<12 | 
+14 CALL USES update=R write=R | R<11 | 
+15 DISPLAY USES read=R | R<11 R<14 | 
+16 STOP USES  |  | 
+24 GOBACK USES  |  | 
+33 MOVE USES write=Q |  | 
+34 GOBACK USES  |  | 
+PASSES data:ONEC/A data:WITHOUT/A {'id': 'data:ONEC/A PASSES data:WITHOUT/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#2#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#3#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:ONEC/R data:WITHR/A {'id': 'data:ONEC/R PASSES data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:WITHOUT/A data:ONEC/A {'back': True, 'id': 'data:WITHOUT/A PASSES data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#2#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#3#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/R {'back': True, 'id': 'data:WITHR/A PASSES data:ONEC/R', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHOUT/A {'id': 'data:ONEC/A PASSES data:WITHOUT/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#2#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#3#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:ONEC/R data:WITHR/A {'id': 'data:ONEC/R PASSES data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:WITHOUT/A data:ONEC/A {'back': True, 'id': 'data:WITHOUT/A PASSES data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#2#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#3#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/R {'back': True, 'id': 'data:WITHR/A PASSES data:ONEC/R', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+== one fujitsu
+11 CALL USES update=A write=R |  | 
+12 CALL USES update=A | A<11 | 
+13 CALL USES update=A write=G.T read=I | A<11 A<12 | 
+14 CALL USES update=R write=R | R<11 | 
+15 DISPLAY USES read=R | R<11 R<14 | 
+16 STOP USES  |  | 
+24 GOBACK USES  |  | 
+33 MOVE USES write=Q |  | 
+34 GOBACK USES  |  | 
+PASSES data:ONEC/A data:WITHOUT/A {'id': 'data:ONEC/A PASSES data:WITHOUT/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#2#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#3#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:ONEC/R data:WITHR/A {'id': 'data:ONEC/R PASSES data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:WITHOUT/A data:ONEC/A {'back': True, 'id': 'data:WITHOUT/A PASSES data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#2#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#3#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/R {'back': True, 'id': 'data:WITHR/A PASSES data:ONEC/R', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHOUT/A {'id': 'data:ONEC/A PASSES data:WITHOUT/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#2#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#3#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:ONEC/R data:WITHR/A {'id': 'data:ONEC/R PASSES data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:WITHOUT/A data:ONEC/A {'back': True, 'id': 'data:WITHOUT/A PASSES data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#2#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#3#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/R {'back': True, 'id': 'data:WITHR/A PASSES data:ONEC/R', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+== one hitachi
+11 CALL USES update=A write=R |  | 
+12 CALL USES update=A | A<11 | 
+13 CALL USES update=A write=G.T read=I | A<11 A<12 | 
+14 CALL USES update=R write=R | R<11 | 
+15 DISPLAY USES read=R | R<11 R<14 | 
+16 STOP USES  |  | 
+24 GOBACK USES  |  | 
+33 MOVE USES write=Q |  | 
+34 GOBACK USES  |  | 
+PASSES data:ONEC/A data:WITHOUT/A {'id': 'data:ONEC/A PASSES data:WITHOUT/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#2#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#3#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:ONEC/R data:WITHR/A {'id': 'data:ONEC/R PASSES data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:WITHOUT/A data:ONEC/A {'back': True, 'id': 'data:WITHOUT/A PASSES data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#2#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#3#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/R {'back': True, 'id': 'data:WITHR/A PASSES data:ONEC/R', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHOUT/A {'id': 'data:ONEC/A PASSES data:WITHOUT/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#2#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:ONEC/A data:WITHR/A {'id': 'data:ONEC/A PASSES[statement:ONEC//#3#1] data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:ONEC/R data:WITHR/A {'id': 'data:ONEC/R PASSES data:WITHR/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+PASSES data:WITHOUT/A data:ONEC/A {'back': True, 'id': 'data:WITHOUT/A PASSES data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#1', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#2#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#2', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/A {'back': True, 'id': 'data:WITHR/A PASSES[statement:ONEC//#3#1] data:ONEC/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#3', 'unit': 'links'}
+PASSES data:WITHR/A data:ONEC/R {'back': True, 'id': 'data:WITHR/A PASSES data:ONEC/R', 'order': 1, 'passing': 'reference', 'statement': 'statement:ONEC//#4', 'unit': 'links'}
+== hg2 ibm
+8 CALL USES update=A write=R |  | 
+9 DISPLAY USES read=R | R<8 | 
+10 STOP USES  |  | 
+18 MOVE USES write=Q |  | 
+19 GOBACK USES  |  | 
+PASSES data:H2C/A data:H2S/Q {'id': 'data:H2C/A PASSES data:H2S/Q', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2S/Q data:H2C/A {'back': True, 'id': 'data:H2S/Q PASSES data:H2C/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2C/A data:H2S/Q {'id': 'data:H2C/A PASSES data:H2S/Q', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2S/Q data:H2C/A {'back': True, 'id': 'data:H2S/Q PASSES data:H2C/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+== hg2 rm
+8 CALL USES update=A update=R |  | 
+9 DISPLAY USES read=R | R<8 | 
+10 STOP USES  |  | 
+18 MOVE USES write=Q |  | 
+19 GOBACK USES  |  | 
+PASSES data:H2C/A data:H2S/Q {'id': 'data:H2C/A PASSES data:H2S/Q', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2S/Q data:H2C/A {'back': True, 'id': 'data:H2S/Q PASSES data:H2C/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2C/A data:H2S/Q {'id': 'data:H2C/A PASSES data:H2S/Q', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2S/Q data:H2C/A {'back': True, 'id': 'data:H2S/Q PASSES data:H2C/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+== hg2 mf
+8 CALL USES update=A update=R |  | 
+9 DISPLAY USES read=R | R<8 | 
+10 STOP USES  |  | 
+18 MOVE USES write=Q |  | 
+19 GOBACK USES  |  | 
+PASSES data:H2C/R data:H2S/Q {'id': 'data:H2C/R PASSES data:H2S/Q', 'order': 0, 'passing': 'returning', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2S/Q data:H2C/R {'back': True, 'id': 'data:H2S/Q PASSES data:H2C/R', 'order': 0, 'passing': 'returning', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2C/R data:H2S/Q {'id': 'data:H2C/R PASSES data:H2S/Q', 'order': 0, 'passing': 'returning', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2S/Q data:H2C/R {'back': True, 'id': 'data:H2S/Q PASSES data:H2C/R', 'order': 0, 'passing': 'returning', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+== hg2 gc
+8 CALL USES update=A write=R |  | 
+9 DISPLAY USES read=R | R<8 | 
+10 STOP USES  |  | 
+18 MOVE USES write=Q |  | 
+19 GOBACK USES  |  | 
+PASSES data:H2C/A data:H2S/Q {'id': 'data:H2C/A PASSES data:H2S/Q', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2S/Q data:H2C/A {'back': True, 'id': 'data:H2S/Q PASSES data:H2C/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2C/A data:H2S/Q {'id': 'data:H2C/A PASSES data:H2S/Q', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2S/Q data:H2C/A {'back': True, 'id': 'data:H2S/Q PASSES data:H2C/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+== hg2 fujitsu
+8 CALL USES update=A write=R |  | 
+9 DISPLAY USES read=R | R<8 | 
+10 STOP USES  |  | 
+18 MOVE USES write=Q |  | 
+19 GOBACK USES  |  | 
+PASSES data:H2C/A data:H2S/Q {'id': 'data:H2C/A PASSES data:H2S/Q', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2S/Q data:H2C/A {'back': True, 'id': 'data:H2S/Q PASSES data:H2C/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2C/A data:H2S/Q {'id': 'data:H2C/A PASSES data:H2S/Q', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2S/Q data:H2C/A {'back': True, 'id': 'data:H2S/Q PASSES data:H2C/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+== hg2 hitachi
+8 CALL USES update=A write=R |  | 
+9 DISPLAY USES read=R | R<8 | 
+10 STOP USES  |  | 
+18 MOVE USES write=Q |  | 
+19 GOBACK USES  |  | 
+PASSES data:H2C/A data:H2S/Q {'id': 'data:H2C/A PASSES data:H2S/Q', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2S/Q data:H2C/A {'back': True, 'id': 'data:H2S/Q PASSES data:H2C/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2C/A data:H2S/Q {'id': 'data:H2C/A PASSES data:H2S/Q', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+PASSES data:H2S/Q data:H2C/A {'back': True, 'id': 'data:H2S/Q PASSES data:H2C/A', 'order': 1, 'passing': 'reference', 'statement': 'statement:H2C//#1', 'unit': 'links'}
+== ODO4 ibm
+14 MOVE USES write=G.A |  | 
+15 MOVE USES write=G.T |  | 
+16 MOVE USES write=G.T |  | 
+17 MOVE USES write=G.T |  | 
+18 MOVE USES write=G.T |  | 
+19 MOVE USES write=G.TAIL2 |  | 
+20 MOVE USES write=N |  | 
+21 DISPLAY USES read=G.TAIL |  | 
+22 MOVE USES write=G.TAIL |  | 
+23 MOVE USES write=G.TAIL |  | 
+24 DISPLAY USES read=G.TAIL | G.TAIL<23 | 
+25 DISPLAY USES read=G.A | G.A<14 | 
+26 DISPLAY USES read=GR | GR<17 GR<19 GR<23 | 
+27 MOVE USES write=N |  | 
+28 DISPLAY USES read=G.T | G.T<17 | 
+29 DISPLAY USES read=G.T | G.T<15 | 
+30 STOP USES  |  | 
+== ODO4 rm
+14 MOVE USES write=G.A |  | 
+15 MOVE USES write=G.T |  | 
+16 MOVE USES write=G.T |  | 
+17 MOVE USES write=G.T |  | 
+18 MOVE USES write=G.T |  | 
+19 MOVE USES write=G.TAIL2 |  | 
+20 MOVE USES write=N |  | 
+21 DISPLAY USES read=G.TAIL |  | 
+22 MOVE USES write=G.TAIL |  | 
+23 MOVE USES write=G.TAIL |  | 
+24 DISPLAY USES read=G.TAIL | G.TAIL<23 | 
+25 DISPLAY USES read=G.A | G.A<14 | 
+26 DISPLAY USES read=GR | GR<17 GR<19 GR<23 | 
+27 MOVE USES write=N |  | 
+28 DISPLAY USES read=G.T | G.T<17 | 
+29 DISPLAY USES read=G.T | G.T<15 | 
+30 STOP USES  |  | 
+== ODO4 mf
+14 MOVE USES write=G.A |  | 
+15 MOVE USES write=G.T |  | 
+16 MOVE USES write=G.T |  | 
+17 MOVE USES write=G.T |  | 
+18 MOVE USES write=G.T |  | 
+19 MOVE USES write=G.TAIL2 |  | 
+20 MOVE USES write=N |  | 
+21 DISPLAY USES read=G.TAIL |  | 
+22 MOVE USES write=G.TAIL |  | 
+23 MOVE USES write=G.TAIL |  | 
+24 DISPLAY USES read=G.TAIL | G.TAIL<23 | 
+25 DISPLAY USES read=G.A | G.A<14 | 
+26 DISPLAY USES read=GR | GR<17 | 
+27 MOVE USES write=N |  | 
+28 DISPLAY USES read=G.T | G.T<17 | 
+29 DISPLAY USES read=G.T | G.T<15 | 
+30 STOP USES  |  | 
+== ODO4 gc
+14 MOVE USES write=G.A |  | 
+15 MOVE USES write=G.T |  | 
+16 MOVE USES write=G.T |  | 
+17 MOVE USES write=G.T |  | 
+18 MOVE USES write=G.T |  | 
+19 MOVE USES write=G.TAIL2 |  | 
+20 MOVE USES write=N |  | 
+21 DISPLAY USES read=G.TAIL |  | 
+22 MOVE USES write=G.TAIL |  | 
+23 MOVE USES write=G.TAIL |  | 
+24 DISPLAY USES read=G.TAIL | G.TAIL<23 | 
+25 DISPLAY USES read=G.A | G.A<14 | 
+26 DISPLAY USES read=GR | GR<17 GR<19 GR<23 | 
+27 MOVE USES write=N |  | 
+28 DISPLAY USES read=G.T | G.T<17 | 
+29 DISPLAY USES read=G.T | G.T<15 | 
+30 STOP USES  |  | 
+== ODO4 fujitsu
+14 MOVE USES write=G.A |  | 
+15 MOVE USES write=G.T |  | 
+16 MOVE USES write=G.T |  | 
+17 MOVE USES write=G.T |  | 
+18 MOVE USES write=G.T |  | 
+19 MOVE USES write=G.TAIL2 |  | 
+20 MOVE USES write=N |  | 
+21 DISPLAY USES read=G.TAIL |  | 
+22 MOVE USES write=G.TAIL |  | 
+23 MOVE USES write=G.TAIL |  | 
+24 DISPLAY USES read=G.TAIL | G.TAIL<23 | 
+25 DISPLAY USES read=G.A | G.A<14 | 
+26 DISPLAY USES read=GR | GR<17 GR<19 GR<23 | 
+27 MOVE USES write=N |  | 
+28 DISPLAY USES read=G.T | G.T<17 | 
+29 DISPLAY USES read=G.T | G.T<15 | 
+30 STOP USES  |  | 
+== ODO4 hitachi
+14 MOVE USES write=G.A |  | 
+15 MOVE USES write=G.T |  | 
+16 MOVE USES write=G.T |  | 
+17 MOVE USES write=G.T |  | 
+18 MOVE USES write=G.T |  | 
+19 MOVE USES write=G.TAIL2 |  | 
+20 MOVE USES write=N |  | 
+21 DISPLAY USES read=G.TAIL |  | 
+22 MOVE USES write=G.TAIL |  | 
+23 MOVE USES write=G.TAIL |  | 
+24 DISPLAY USES read=G.TAIL | G.TAIL<23 | 
+25 DISPLAY USES read=G.A | G.A<14 | 
+26 DISPLAY USES read=GR | GR<17 GR<19 GR<23 | 
+27 MOVE USES write=N |  | 
+28 DISPLAY USES read=G.T | G.T<17 | 
+29 DISPLAY USES read=G.T | G.T<15 | 
+30 STOP USES  |  | 

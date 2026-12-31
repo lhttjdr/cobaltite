@@ -133,6 +133,11 @@ fn after_looks(look: &Option<String>, code: &str) -> Vec<String> {
     look.iter().map(|l| format!("Cobol.done({l})")).chain([code.to_string()]).collect()
 }
 
+/// READ and RETURN, whose INTO is a MOVE.
+fn is_read(s: &Tree) -> bool {
+    s.is_node_named("readStatement") || s.is_node_named("returnStatement")
+}
+
 impl<'a> Translator<'a> {
     // -- methods and sentences -----------------------------------------------
 
@@ -295,6 +300,29 @@ impl<'a> Translator<'a> {
         Ok(reach)
     }
 
+    /// The MOVE of INTO of READ and RETURN, as [`Self::move_statement`] has a written one. `sends`: writes the move of a sender which is not in the
+    /// storage of the program, or only a part of it.
+    pub(crate) fn moves_of_into(&mut self, moves: &[&'a Operation], s: &Rc<Tree>, mut sends: impl FnMut(&mut Self, &'a Operand, &'a Place) -> Result<bool>) -> Result<()> {
+        for &o in moves {
+            match o {
+                Operation::Fail(text) if text.starts_with(cobaltite_ir::RETURN_CODE_BEYOND) => self.return_code_beyond(text, s)?,
+                // The guard is written with the move, as in `move_statement`.
+                Operation::Fail(_) if self.program.settings_at(s).host_num_move => {}
+                Operation::Move { from, to } => {
+                    if let [t] = to.as_slice() {
+                        if sends(self, from, t)? {
+                            continue;
+                        }
+                    }
+                    self.declare_number_for_return_code(o)?;
+                    self.operation(o, s)?;
+                }
+                _ => return unsupported(s),
+            }
+        }
+        Ok(())
+    }
+
     /// The operations of a MOVE, part by part (`held.rs`).
     fn move_statement(&mut self, s: &Rc<Tree>) -> Result<()> {
         let parts = self.statement_parts(s);
@@ -450,7 +478,7 @@ impl<'a> Translator<'a> {
                 let is_kept = self.is_kept(from);
                 let taken = if is_kept { None } else { self.take_not_known_for(from, to)? };
                 // [MF] HOST-NUMMOVE (HRCDRHCDIR8U): the guard of `check_moved` of the IR, written with the MOVE.
-                if !is_kept && s.is_node_named("moveStatement") {
+                if !is_kept && (s.is_node_named("moveStatement") || is_read(s)) {
                     if let Some(guard) = self.host_num_move_guard(from, s)? {
                         self.method.line(guard);
                     }
@@ -1079,8 +1107,9 @@ impl<'a> Translator<'a> {
         if self.is_hexadecimal(value, stores) {
             return self.compute_hexadecimal(value, stores);
         }
-        if let [Store { to, rounded, with: None }] = stores {
+        if let [Store { to, rounded, with: None, asks_sign_of_zero }] = stores {
             return self.unless_zero(&[value], |t| {
+                t.asks_sign_of_zero = *asks_sign_of_zero;
                 let code = t.assignment(to, value, *rounded)?;
                 t.method.line(code + ";");
                 Ok(())
@@ -1097,6 +1126,7 @@ impl<'a> Translator<'a> {
                 let values: Vec<_> = with.into_iter().chain((stores.len() == 1).then_some(value)).collect();
                 let own: Vec<_> = with.into_iter().collect();
                 t.unless_any_is_zero(&values, &own, &own, |t| {
+                    t.asks_sign_of_zero = s.asks_sign_of_zero;
                     let code = t.assignment(&s.to, with.unwrap_or(&same), s.rounded)?;
                     t.method.line(code + ";");
                     Ok(())
@@ -1390,6 +1420,7 @@ impl<'a> Translator<'a> {
         let half = self.has_no_half(&t.to)?;
         // The half byte is zero there, so that the store is the usual one.
         let unchecked = Unchecked::new(self.unchecked.bits() & !(Unchecked::ADDS_SINGLE | Unchecked::ADDS_SMALL));
+        self.asks_sign_of_zero = t.asks_sign_of_zero;
         let store = self.undefined_by(unchecked, |c| c.assignment(&t.to, t.with.as_ref().unwrap_or(&same), t.rounded))? + ";";
         Ok(match half {
             Some(half) => format!("if ({half}) {store}"),
@@ -1477,6 +1508,7 @@ impl<'a> Translator<'a> {
         } + t.rounded as u32;
         let keeps_sign = self.keeps_sign(&t.to);
         let value = self.computed_for(t.with.as_ref().unwrap_or(same), decimals, keeps_sign)?;
+        self.asks_sign_of_zero = t.asks_sign_of_zero;
         let (test, store) = self.checked_value(value, &t.to, t.rounded, s)?;
         Ok((self.fits_with_half(test, &t.to)?, store))
     }
@@ -1485,6 +1517,7 @@ impl<'a> Translator<'a> {
     /// which is not COMP-5, or numeric-edited without P, and the statement which
     /// stores it. What computes it is written before.
     fn checked_value(&mut self, value: Num, to: &Place, rounded: bool, s: &Rc<Tree>) -> Result<(String, String)> {
+        let asks = std::mem::take(&mut self.asks_sign_of_zero);
         if number_of(to).is_none() && floating_of(to).is_none() {
             // A numeric-edited item: its digits before the point have to be enough.
             let Some(decimals) = self.edited_decimals(to) else { return unsupported(s) };
@@ -1508,7 +1541,8 @@ impl<'a> Translator<'a> {
             self.method.line(format!("{} {name} = {};", value.kind.name(), value.code));
             let test = format!("Cobol.fits({name}, {})", digits.digits);
             let result = Num::new(name, PRIMARY, value.kind, value.max.min(largest_stored(&digits, max)), 0, value.can_be_negative);
-            let store = assigned(&self.path(to)?, &self.stored_as(result, to, digits, kind, max, false)?) + ";";
+            let code = self.stored_as(result, to, digits, kind, max, false)?;
+            let store = assigned(&self.path(to)?, &self.with_sign_asked(code, to, asks)) + ";";
             return Ok((test, store));
         }
         let Some((_, max)) = self.field_type_of(&n, to) else { return unsupported(s) };
@@ -1518,7 +1552,8 @@ impl<'a> Translator<'a> {
         let test = format!("Cobol.fits({name}, {})", n.digits as i32 - n.scale);
         let fitting = largest_stored(&n, max) / crate::numbers::power(n.scale as u32 - value.scale);
         let result = Num::new(name, PRIMARY, value.kind, value.max.min(fitting), value.scale, value.can_be_negative);
-        let store = assigned(&self.path(to)?, &self.stored(result, to, false)?) + ";";
+        let code = self.stored(result, to, false)?;
+        let store = assigned(&self.path(to)?, &self.with_sign_asked(code, to, asks)) + ";";
         Ok((test, store))
     }
 
@@ -2491,7 +2526,7 @@ impl<'a> Translator<'a> {
             _ => None,
         });
         let is_step = |e: &Expression| matches!(e, Expression::Binary { .. });
-        let (Some((from, target, _)), Some((step, _, adds))) = (operations.next(), operations.find(|o| is_step(o.0))) else {
+        let (Some((from, target, _)), Some((step, stepped, adds))) = (operations.next(), operations.find(|o| is_step(o.0))) else {
             return unsupported(v);
         };
         let target = return_code.unwrap_or(&target.to);
@@ -2539,7 +2574,10 @@ impl<'a> Translator<'a> {
         self.limit = limit.map(|l| (path, l));
         let step = match &untold {
             Some(why) => self.checked_return_code(target, step, why),
-            None => self.undefined_by(adds, |t| t.assignment(target, step, false)),
+            None => {
+                self.asks_sign_of_zero = stepped.asks_sign_of_zero;
+                self.undefined_by(adds, |t| t.assignment(target, step, false))
+            }
         };
         self.limit = None;
         let go_on = self.go_on(until)?;

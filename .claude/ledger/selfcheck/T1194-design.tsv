@@ -1,0 +1,15 @@
+reader	P2 P19 who asks "is it only read": grep raw_reads, table_reads, raw_kept, compiles_blocks; the interpreter tells it after its one compilation, which has the real Sql	crates/cobaltite-description/src/sql/to_database.rs:2181 crates/cobaltite-description/src/sql/to_database.rs:2223 crates/cobaltite-description/src/sql/to_database.rs:2024 crates/cobaltite-description/src/sql/oracle.rs:853 crates/cobaltite-description/src/sql/interpreted.rs:1777 ; joined in executed_call, executed_block and the loop
+reader	P12 P21 Java: rawReads before, readsEmpty after a block, calledBack of a CALL: one function modeOf, no bind asked twice	crates/cobaltite-java/src/CobolDatabase.java:6045 crates/cobaltite-java/src/CobolDatabase.java:2512 crates/cobaltite-java/src/CobolDatabase.java:2814 crates/cobaltite-java/src/CobolDatabase.java:5928 ; PCN-059, PCN-026
+reader	P6 P18 the interpreter knows the modes by the text	crates/cobaltite-plsql/src/run.rs:13354 crates/cobaltite-plsql/src/run.rs:4653 ~/.cobaltite/scratch-moved/T1194/run-s.txt ; PCN-043, PCN-044, PCN-056
+valid	P9 P10 OUT, IN OUT, := NULL stay blanks and -1405	~/.cobaltite/scratch-moved/T1194/run-varchar2.txt ~/.cobaltite/scratch-moved/T1194/run-s.txt PCN-044, PCN-050
+valid	P19 a block with FOR R IN (SELECT ...) beside P_IN(:V:I): blanks today; its answers are taken once	~/.cobaltite/scratch-moved/T1260/rev/loop.cbl PCN-058
+valid	P13 P20 CHARF, numbers, VARYING, PIC N; VAR STRING, CHARZ, VARCHAR, LONG VARCHAR are -1405 today with an empty text	~/.cobaltite/scratch-moved/T1194/run-charf.txt ~/.cobaltite/scratch-moved/T1260/run-var.txt PCN-051, PCN-053
+refusal	none: the task refuses nothing new	no refusal added
+claim	P1 P3 the state of today of each row	~/.cobaltite/scratch-moved/T1194/run-varchar2.txt ~/.cobaltite/scratch-moved/T1194/runq.txt ~/.cobaltite/scratch-moved/T1194/run-s.txt ~/.cobaltite/scratch-moved/T1194/run-u.txt
+claim	P11 with a database an empty text to a parameter IN is right already, run, compiled by one code and Java: the study said -1405 by reading	apps/cobaltite-cli/tests/oracle.rs:8233 (blank-in, in, indicator, dynamic: KEPT); no question is added
+claim	P14 the reading for NULL is ours; for an empty text it is measured what the client leaves	design/procobol-calls-and-nulls.md
+when	P7 interpreter only, with and without connect; Pro*COBOL	design page, "Only read"; PCN-055
+told	P15 pages which tell the state before	docs/using/input/sqlca.md:193 and the table below it, zh and ja 195; design/procobol-host-variables.md:69; corrected with the code
+control	each condition by its row	bind kept where it does not give: PCN-045; read_binds: PCN-040; set after the own block: PCN-056; bind_order: PCN-057; no second compilation: PCN-058
+cause	first return: a claim about the database taken from reading while a committed measurement had it, and a second compilation whose Sql was not looked at	searched tests/oracle.rs for "empty": T0662 has blocks; the design has no second compilation of a block now
+question	P4 P5 P8 P16 P17 forms, one item twice, tables, prepared CALL, indicator 0	PCN-042, PCN-044, PCN-041, PCN-001, PCN-048

@@ -1,0 +1,12 @@
+# pool runs on i-07b1/i-04fc of branch t0613 commit f9e9d066a (base main)
+test tests::old_meta_version_is_refused ... ok
+test compiled_opentp1_xatmi_tx_matches_run_pcbl0168_pcbl0179_pcbl0182_pcbl0183 ... ok
+test compiled_opentp1_matches_run_pcbl0114_pcbl0124_pcbl0034_pcbl0139_pcbl0069_pcbl0073_pcbl0063 ... ok
+test compiled_opentp1_policy_is_the_callers_utp001_utp005_utp024_utp025 ... ok
+test compiled_opentp1_xatmi_tx_matches_run_pcbl0168_pcbl0179_pcbl0182_pcbl0183 ... ok
+test compiled_programs_refuse_opentp1_pcbl0124 ... ok
+test a_routine_is_executed_for_a_call_of_its_name_pcbl0124 ... ok
+test compiled_opentp1_refuses_before_the_run_pcbl0027_pcbl0036_pcbl0166 ... ok
+test compiled_opentp1_no_file_calls_match_run_pcbl0039_pcbl0132_pcbl0077_pcbl0081_pcbl0129 ... ok
+# compiled_opentp1_call_by_item_and_without_opentp1_pcbl0125_pcbl0114_pcbl0036 ... ok (foreground run on i-0a90b7ceb58ef44f0, 1.20s)
+# compiled_opentp1_pre_run_order_mq_pcbl0027 ... ok (foreground run on i-0a90b7ceb58ef44f0, 1.73s)

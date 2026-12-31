@@ -114,6 +114,9 @@ fn arithmetic() {
     check(N, "COMPUTE M = - (2 + 1) * 2 ** 3 DISPLAY M.", "-024.00\n");
     check(N, "DIVIDE -7 BY 2 GIVING M REMAINDER N DISPLAY M ' ' N.", "-003.50 000\n");
     check(N, "DIVIDE 7 BY 2 GIVING N ROUNDED REMAINDER M DISPLAY N M.", "004+001.00\n");
+    // A negative quotient for an item without a sign: the page does not tell the remainder (p. 347 of 6.5), so run.remainder is open; the quotient
+    // keeps its sign here (HRCDRHCDIR96 on the compilers of IBM).
+    check(N, "DIVIDE -7 BY 2 GIVING N REMAINDER M DISPLAY N M.", "003-001.00\n");
     // The addends are added up once.
     check(N, "MOVE 5 TO N MOVE 1 TO M ADD 1 N TO N M DISPLAY N M.", "011+007.00\n");
     check(N, "DIVIDE 1 BY 0 GIVING N ON SIZE ERROR DISPLAY 'SE' NOT ON SIZE ERROR DISPLAY 'OK' END-DIVIDE.", "SE\n");

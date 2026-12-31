@@ -1,0 +1,102 @@
+cobc cells: like the rule 97280 | too large for the receiver, not judged by it 7936 | unlike 1128
+unlike:
+   ('9(10) comp-3', 'CUB', 'add', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-3', 'CUB', 'add', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-3', 'CUB', 'add', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-3', 'CUB', 'subtract', '', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-3', 'CUB', 'subtract', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-3', 'CUB', 'subtract', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-3', 'CUB', 'subtract', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-3', 'DU1', 'subtract', '', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-3', 'DU7', 'subtract', '', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-3', 'DUB', 'add', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-3', 'DUB', 'add', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-3', 'DUB', 'add', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-3', 'DUB', 'subtract', '', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-3', 'DUB', 'subtract', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-3', 'DUB', 'subtract', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-3', 'DUB', 'subtract', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-6', 'CUB', 'add', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-6', 'CUB', 'add', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-6', 'CUB', 'add', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-6', 'CUB', 'subtract', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-6', 'CUB', 'subtract', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-6', 'CUB', 'subtract', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-6', 'DUB', 'add', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-6', 'DUB', 'add', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-6', 'DUB', 'add', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-6', 'DUB', 'subtract', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-6', 'DUB', 'subtract', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(10) comp-6', 'DUB', 'subtract', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'CUB', 'add', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'CUB', 'add', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'CUB', 'add', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'CUB', 'subtract', '', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'CUB', 'subtract', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'CUB', 'subtract', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'CUB', 'subtract', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'DU1', 'subtract', '', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'DU7', 'subtract', '', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'DUB', 'add', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'DUB', 'add', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'DUB', 'add', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'DUB', 'subtract', '', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'DUB', 'subtract', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'DUB', 'subtract', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-3', 'DUB', 'subtract', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-6', 'CUB', 'add', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-6', 'CUB', 'add', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-6', 'CUB', 'add', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-6', 'CUB', 'subtract', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-6', 'CUB', 'subtract', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-6', 'CUB', 'subtract', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-6', 'DUB', 'add', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-6', 'DUB', 'add', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-6', 'DUB', 'add', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-6', 'DUB', 'subtract', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-6', 'DUB', 'subtract', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(12) comp-6', 'DUB', 'subtract', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('9(18) comp', '-7', 'varying', '', 'gcos') 1
+   ('9(18) comp', 'DS', 'varying', '', 'gcos') 1
+   ('9(2) comp', '-7', 'varying', '', 'gcos') 1
+   ('9(2) comp', 'DS', 'varying', '', 'gcos') 1
+   ('9(4) comp', '-7', 'varying', '', 'gcos') 1
+   ('9(4) comp', 'DS', 'varying', '', 'gcos') 1
+   ('9(9) comp', '-7', 'varying', '', 'gcos') 1
+   ('9(9) comp', 'DS', 'varying', '', 'gcos') 1
+   ('9v99', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('9v99 binary', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('9v99 comp', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('9v99 comp-3', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('9v99 comp-4', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('9v99 comp-5', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('9v99 comp-6', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('9v99 comp-x', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('comp-1', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('comp-2', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('s9(18) comp-3', 'CUB', 'add', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9(18) comp-3', 'CUB', 'add', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9(18) comp-3', 'CUB', 'add', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9(18) comp-3', 'CUB', 'subtract', '', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9(18) comp-3', 'CUB', 'subtract', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9(18) comp-3', 'CUB', 'subtract', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9(18) comp-3', 'CUB', 'subtract', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9(18) comp-3', 'DU1', 'subtract', '', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9(18) comp-3', 'DU7', 'subtract', '', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9(18) comp-3', 'DUB', 'add', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9(18) comp-3', 'DUB', 'add', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9(18) comp-3', 'DUB', 'add', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9(18) comp-3', 'DUB', 'subtract', '', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9(18) comp-3', 'DUB', 'subtract', 'not', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9(18) comp-3', 'DUB', 'subtract', 'on', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9(18) comp-3', 'DUB', 'subtract', 'rounded', 'acu,bs2000,default,ibm,mf,mvs,realia,rm') 1
+   ('s9v99', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('s9v99 binary', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('s9v99 comp', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('s9v99 comp-3', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('s9v99 comp-4', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('s9v99 comp-5', 'two operands', '*', '*', 'ibm,mvs') 8
+   ('s9v99 comp-x', 'two operands', '*', '*', 'ibm,mvs') 8
+{'wrong today, right by the rule': 2562, 'right today, right by the rule': 45208, 'size: same': 7491, 'size: OTHER': 373, 'refused today': 21302, 'wrong today, wrong by the rule': 824}
+right today and wrong then: [] 0
+too large, other than cobc today: [(('9(2) comp-5', '2147483648', 'subtract', 'not', 'GC'), 1), (('9(2) comp-5', '2147483648', 'subtract', 'not', 'GC,GC+MF'), 1), (('9(2) comp-5', '2147483648', 'subtract', 'not', 'GC,GC+IBM'), 1), (('9(2) comp-5', '2147483648', 'subtract', 'not', 'GC,GC+MVS'), 1), (('9(2) comp-5', '2147483648', 'subtract', 'not', 'GC,GC+RM'), 1), (('9(4) comp-5', '2147483648', 'subtract', 'not', 'GC'), 1), (('9(4) comp-5', '2147483648', 'subtract', 'not', 'GC,GC+MF'), 1), (('9(4) comp-5', '2147483648', 'subtract', 'not', 'GC,GC+IBM'), 1), (('9(4) comp-5', '2147483648', 'subtract', 'not', 'GC,GC+MVS'), 1), (('9(4) comp-5', '2147483648', 'subtract', 'not', 'GC,GC+RM'), 1), (('s9(9) comp-5', '2147483648', 'add', 'not', 'GC'), 1), (('s9(9) comp-5', '2147483648', 'add', 'not', 'GC,GC+MF'), 1), (('s9(9) comp-5', '2147483648', 'add', 'not', 'GC,GC+IBM'), 1), (('s9(9) comp-5', '2147483648', 'add', 'not', 'GC,GC+MVS'), 1), (('s9(9) comp-5', '2147483648', 'add', 'not', 'GC,GC+RM'), 1), (('9(4)v99 comp-5', 'DUB', 'subtract', '', 'GC'), 1), (('9(4)v99 comp-5', 'DUB', 'subtract', 'not', 'GC'), 1), (('9(4)v99 comp-5', 'CUB', 'subtract', '', 'GC'), 1), (('9(4)v99 comp-5', 'CUB', 'subtract', 'not', 'GC'), 1), (('9(4)v99 comp-5', '2147483648', 'subtract', 'not', 'GC'), 1), (('9(4)v99 comp-5', 'DUB', 'add', '', 'GC'), 1), (('9(4)v99 comp-5', 'DUB', 'add', 'not', 'GC'), 1), (('9(4)v99 comp-5', 'CUB', 'add', '', 'GC'), 1), (('9(4)v99 comp-5', 'CUB', 'add', 'not', 'GC'), 1), (('9(4)v99 comp-5', 'DUB', 'subtract', '', 'GC,GC+MF'), 1), (('9(4)v99 comp-5', 'DUB', 'subtract', 'not', 'GC,GC+MF'), 1), (('9(4)v99 comp-5', 'CUB', 'subtract', '', 'GC,GC+MF'), 1), (('9(4)v99 comp-5', 'CUB', 'subtract', 'not', 'GC,GC+MF'), 1), (('9(4)v99 comp-5', '2147483648', 'subtract', 'not', 'GC,GC+MF'), 1), (('9(4)v99 comp-5', 'DUB', 'add', '', 'GC,GC+MF'), 1), (('9(4)v99 comp-5', 'DUB', 'add', 'not', 'GC,GC+MF'), 1), (('9(4)v99 comp-5', 'CUB', 'add', '', 'GC,GC+MF'), 1), (('9(4)v99 comp-5', 'CUB', 'add', 'not', 'GC,GC+MF'), 1), (('9(4)v99 comp-5', 'DUB', 'subtract', '', 'GC,GC+IBM'), 1), (('9(4)v99 comp-5', 'DUB', 'subtract', 'not', 'GC,GC+IBM'), 1), (('9(4)v99 comp-5', 'CUB', 'subtract', '', 'GC,GC+IBM'), 1), (('9(4)v99 comp-5', 'CUB', 'subtract', 'not', 'GC,GC+IBM'), 1), (('9(4)v99 comp-5', '2147483648', 'subtract', 'not', 'GC,GC+IBM'), 1), (('9(4)v99 comp-5', 'DUB', 'add', '', 'GC,GC+IBM'), 1), (('9(4)v99 comp-5', 'DUB', 'add', 'not', 'GC,GC+IBM'), 1), (('9(4)v99 comp-5', 'CUB', 'add', '', 'GC,GC+IBM'), 1), (('9(4)v99 comp-5', 'CUB', 'add', 'not', 'GC,GC+IBM'), 1), (('9(4)v99 comp-5', 'DUB', 'subtract', '', 'GC,GC+MVS'), 1), (('9(4)v99 comp-5', 'DUB', 'subtract', 'not', 'GC,GC+MVS'), 1), (('9(4)v99 comp-5', 'CUB', 'subtract', '', 'GC,GC+MVS'), 1), (('9(4)v99 comp-5', 'CUB', 'subtract', 'not', 'GC,GC+MVS'), 1), (('9(4)v99 comp-5', '2147483648', 'subtract', 'not', 'GC,GC+MVS'), 1), (('9(4)v99 comp-5', 'DUB', 'add', '', 'GC,GC+MVS'), 1), (('9(4)v99 comp-5', 'DUB', 'add', 'not', 'GC,GC+MVS'), 1), (('9(4)v99 comp-5', 'CUB', 'add', '', 'GC,GC+MVS'), 1), (('9(4)v99 comp-5', 'CUB', 'add', 'not', 'GC,GC+MVS'), 1), (('9(4)v99 comp-5', 'DUB', 'subtract', '', 'GC,GC+RM'), 1), (('9(4)v99 comp-5', 'DUB', 'subtract', 'not', 'GC,GC+RM'), 1), (('9(4)v99 comp-5', 'CUB', 'subtract', '', 'GC,GC+RM'), 1), (('9(4)v99 comp-5', 'CUB', 'subtract', 'not', 'GC,GC+RM'), 1), (('9(4)v99 comp-5', '2147483648', 'subtract', 'not', 'GC,GC+RM'), 1), (('9(4)v99 comp-5', 'DUB', 'add', '', 'GC,GC+RM'), 1), (('9(4)v99 comp-5', 'DUB', 'add', 'not', 'GC,GC+RM'), 1), (('9(4)v99 comp-5', 'CUB', 'add', '', 'GC,GC+RM'), 1), (('9(4)v99 comp-5', 'CUB', 'add', 'not', 'GC,GC+RM'), 1)]

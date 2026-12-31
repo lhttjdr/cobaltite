@@ -1,0 +1,28 @@
+118 programs
+edge CALL      {'1': 58, 'not known': 78, '0': 518}
+edge EVALUATE  {'0': 2277, '1': 176, 'not known': 218}
+edge IF        {'0': 2450, '1': 307, 'not known': 217}
+edge PERFORM   {'0': 1982, 'not known': 493, '1': 95}
+edge READ      {'0': 638, 'not known': 168, '1': 38}
+edge other     {'0': 1194, '1': 71, 'not known': 183}
+paragraph      {'1': 698, '0': 947, 'not known': 330}
+section        {'not known': 558, '0': 130, '1': 152}
+statement      {'1': 2557, 'no code': 1072, '0': 10505, 'not known': 241}
+zeros told 20641 ones 4152
+0 wrong
+## the programs of round 4 again
+110 programs
+edge CALL      {'0': 402, '1': 48, 'not known': 66}
+edge EVALUATE  {'0': 2069, '1': 127, 'not known': 176}
+edge IF        {'0': 2176, '1': 212, 'not known': 160}
+edge PERFORM   {'0': 1870, 'not known': 319, '1': 73}
+edge READ      {'0': 552, 'not known': 110, '1': 28}
+edge other     {'0': 1104, '1': 67, 'not known': 149}
+paragraph      {'1': 507, '0': 788, 'not known': 158}
+section        {'not known': 287, '0': 145, '1': 110}
+statement      {'1': 1858, 'no code': 913, '0': 9342, 'not known': 176}
+zeros told 18448 ones 3030
+0 wrong
+MUT=alter: 10 wrong
+MUT=empty: 6 wrong
+MUT=section: 179 wrong
