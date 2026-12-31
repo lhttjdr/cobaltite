@@ -7,7 +7,7 @@ import { Meter, usd } from "./pool";
 import { age, IdLink, Loaded, Person, State } from "./ui";
 
 const Box = ({ title, count, more, children }: { title: string; count?: number; more?: ReactNode; children: ReactNode }) => (
-  <section className="panel" aria-label={title}>
+  <section className="panel list-panel" aria-label={title}>
     <h2 className="split">
       <span>
         {title} {count != null && <span className="muted">{count}</span>}

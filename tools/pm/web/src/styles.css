@@ -151,7 +151,7 @@ nav a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
 .plain { list-style: none; margin: 0; padding: 0; }
 .plain li + li { margin-top: 3px; }
 .plain.pad { padding: 10px 14px; }
-.two .panel:not(.list-panel) > h2 { padding: 0; border: 0; }
+.two:not(.home) .panel:not(.list-panel) > h2 { padding: 0; border: 0; }
 .two .list-panel { padding: 0; }
 .two .list-panel > h2 { margin: 0; }
 .load { position: relative; min-width: 200px; }
@@ -256,8 +256,6 @@ nav a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
 }
 
 .two.home { gap: 20px; grid-template-columns: minmax(0, 1fr) 370px; }
-.home .panel { padding: 0; }
-.home .panel > h2 { margin: 0; }
 .split { display: flex; justify-content: space-between; align-items: center; }
 .split a { font-size: 13px; font-weight: 400; }
 .inside { padding: 11px 14px; margin: 0; }
