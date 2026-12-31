@@ -186,8 +186,6 @@ crates/cobaltite-ir/src/any_length.rs	@calls cli:data_cases interp:micro_focus j
 crates/cobaltite-ir/src/chains.rs	@calls cli:guide_chains cli:check_for
 crates/cobaltite-ir/src/external_float.rs	@arithmetic cli:data_cases cli:call_cases
 crates/cobaltite-ir/src/activations.rs	@calls
-crates/cobaltite-ir/src/behind.rs	cli:call_cases java:starting_values
-crates/cobaltite-ir/src/places.rs	@languagejava java:starting_values java:markup
 crates/cobaltite-java/src/areas.rs	java:pointers java:files_and_calls java:starting_values
 crates/cobaltite-java/src/assigned.rs	@languagejava
 crates/cobaltite-java/src/calls.rs	@calls cli:library_routines_java

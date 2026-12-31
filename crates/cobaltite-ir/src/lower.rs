@@ -152,12 +152,7 @@ pub(crate) struct Lowerer<'a> {
     /// which are not parameters.
     pub(crate) records: HashMap<ItemId, (Area, usize)>,
     /// Where records of the program itself end, by where they start.
-    pub(crate) extents: HashMap<usize, usize>,
-    /// Which bytes of the storage have got a first value, that of a VALUE or of data without one: the others are 0, see `behind.rs`.
-    pub(crate) given: Vec<std::ops::Range<usize>>,
-    /// What the bytes behind the first description of a record get, see `behind.rs`: `run.data-without-value`, where that is one byte, in the
-    /// characters of the program.
-    pub(crate) first_byte: Option<u8>,
+    extents: HashMap<usize, usize>,
     pub externals: Vec<External>,
     pub based: Vec<Based>,
     /// [MF] The names which stand for the storage at the address in a pointer: the record of
@@ -579,7 +574,6 @@ fn lower_as_noting(model: &sem::Model, options: Options, debugs: bool, has_suite
         }
     }
     if errors.is_empty() {
-        crate::behind::fill(&mut out, model, &places, &known);
         Ok(out)
     } else {
         Err(errors)
@@ -713,8 +707,6 @@ fn program<'a>(
         outcomes: p.references.iter().map(|r| (Rc::as_ptr(&r.node), &r.outcome)).collect(),
         records: HashMap::new(),
         extents: HashMap::new(),
-        given: Vec::new(),
-        first_byte: None,
         based: Vec::new(),
         dereferenced: HashMap::new(),
         uses_pointers: Cell::new(false),
@@ -1038,7 +1030,6 @@ fn program<'a>(
     let mut memory = vec![0; l.size];
     for (address, bytes) in values {
         memory[address..address + bytes.len()].copy_from_slice(&bytes);
-        l.given.push(address..address + bytes.len());
     }
     l.put_bit_values(&mut memory);
     let mut records: Vec<_> = l.extents.iter().map(|(&start, &end)| start..end).collect();
@@ -2250,11 +2241,15 @@ impl<'a> Lowerer<'a> {
             FirstValue::LowValues | FirstValue::Initialized => {}
             FirstValue::Spaces | FirstValue::Byte(_) => {
                 let byte = self.rules.first_value.byte(charset::local).unwrap_or_default();
-                // cobc 3.2 leaves X"00" there, with each -std (SHS-178 to 180).
-                self.first_byte = Some(byte).filter(|_| self.rules.surroundings != cobaltite_rules::Surroundings::GnuCobol);
                 let records = self.records.iter().filter(|(&i, r)| r.0 == Area::Own && p.items[i].file.is_none() && p.items[i].redefines.is_none());
+                // Also what is behind the first description, where a longer one redefines the record: DEFAULTBYTE initializes "each
+                // undefined byte" of the Working-Storage Section (HRCDRHCDIR2L). Not for GnuCOBOL: cobc 3.2 has X"00" there with
+                // each -std (design/probes/shared-storage/behind-3.2.txt).
+                let is_all = self.rules.surroundings != cobaltite_rules::Surroundings::GnuCobol;
                 for (&i, r) in records {
-                    out.push((r.1, vec![byte; p.items[i].layout.map_or(0, |l| l.total() as usize)]));
+                    let first = p.items[i].layout.map_or(0, |l| l.total() as usize);
+                    let size = if is_all { self.extents.get(&r.1).map_or(first, |end| end - r.1) } else { first };
+                    out.push((r.1, vec![byte; size]));
                 }
                 // [MF] "Internal data items in the File Section are initialized in accordance with the setting of the DEFAULTBYTE
                 // Compiler directive" (HRLHLHCPRO01U052): the whole record area, which the RECORD clause can make longer than each
@@ -2267,10 +2262,15 @@ impl<'a> Lowerer<'a> {
                         out.push((r.1, vec![byte; size.min(self.size - r.1)]));
                     }
                 }
-                // [MF] The null bytes of COMP-6"1", also in the record area of a file.
+                // [MF] The null bytes of COMP-6"1", also in the record area of a file. "The padding byte [...] is therefore included in any
+                // redefinition of group fields" (compatibility-guide-32 of COBOL for UNIX, HP MPE/iX 5.0): in one it is this one's where
+                // it lies behind what is redefined, whose own bytes stay.
                 for (i, item) in p.items.iter().enumerate() {
                     let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own);
-                    let is_redefined = std::iter::successors(Some(i), |&i| p.items[i].parent).any(|i| p.items[i].redefines.is_some());
+                    let at = item.layout.map_or(0, |l| l.offset);
+                    let first = |i: ItemId| std::iter::successors(p.items[i].redefines, |&i| p.items[i].redefines).last();
+                    let is_of_first = |i: ItemId| first(i).is_some_and(|f| p.items[f].layout.is_none_or(|l| at <= l.offset + l.total()));
+                    let is_redefined = std::iter::successors(Some(i), |&i| p.items[i].parent).any(is_of_first);
                     if !is_own || is_redefined || item.parent.is_none() || !sem::storage::null_byte_before(item, &p.settings.rules) {
                         continue;
                     }

@@ -2,7 +2,6 @@
 
 use std::rc::Rc;
 
-pub(crate) use cobaltite_ir::places::{literal, reaches_record};
 use cobaltite_ir::{Area, Every, Expression, Operator, Place};
 use cobaltite_runtime::statements::Reach;
 use cobaltite_runtime::{Floating, Kind, Number, Repr};
@@ -14,6 +13,12 @@ use crate::numbers::{Num, Type, ADDITIVE, PRIMARY, UNARY};
 use crate::rules::by_rule;
 use crate::syntax::Result;
 use crate::{Error, Translator};
+
+/// [MF] Whether the subscripts of a place can lead to anything in its record: with NOBOUND and NOBOUNDOPT, unless all are literals
+/// (HRCDRHCDIR1I).
+pub(crate) fn reaches_record(p: &Place) -> bool {
+    p.subscripts.iter().any(|s| s.within.is_some_and(|w| w.reach == Reach::Record)) && p.subscripts.iter().any(|s| literal(&s.value).is_none())
+}
 
 /// [MF] Whether the subscripts of a place can lead out of the range of one of them: also with BOUND, in a table of tables, where "only
 /// the composite subscript is checked" (HRCDRHCDIR1H).
@@ -348,6 +353,13 @@ impl Translator<'_> {
             n.kind = Type::Int;
         }
         n
+    }
+}
+
+pub(crate) fn literal(e: &Expression) -> Option<i128> {
+    match e {
+        Expression::Number(n) => n.to_integer(),
+        _ => None,
     }
 }
 

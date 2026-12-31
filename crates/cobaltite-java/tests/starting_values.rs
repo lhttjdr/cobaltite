@@ -145,8 +145,8 @@ fn behind_the_first_description_hrcdrhcdir2l() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
-/// Under NOBOUND and NOBOUNDOPT a subscript can reach behind the table: the record is one which a subscript reaches, so the storage
-/// stays behind the first description (X"00", as with run), not the byte of the rule (HRCDRHCDIR2L).
+/// Under NOBOUND and NOBOUNDOPT a subscript can reach behind the table: the bytes there are those of DEFAULTBYTE too, "each undefined
+/// byte" (HRCDRHCDIR2L).
 #[test]
 fn behind_a_record_which_a_subscript_reaches_hrcdrhcdir2l() {
     let data = "01 G.\n 05 E PIC X OCCURS 2.\n01 R REDEFINES G PIC X(6).\n01 I PIC 9 VALUE 3.";
@@ -155,10 +155,11 @@ fn behind_a_record_which_a_subscript_reaches_hrcdrhcdir2l() {
         source(
             "NOBOUNDBEHIND",
             data,
-            "IF R(3:2) = LOW-VALUES DISPLAY 'ZERO' ELSE DISPLAY 'OTHER' END-IF. IF I = 0 DISPLAY E(I) END-IF. STOP RUN.",
+            "IF R(3:2) = SPACES DISPLAY 'SPACES' ELSE DISPLAY 'OTHER' END-IF. IF I = 0 DISPLAY E(I) END-IF. STOP RUN.",
         )
     );
-    check_groups_by("behind-nobound", &[vec![program]], &[], Dialect::MicroFocus);
+    check_groups_by("behind-nobound", &[vec![program.clone()]], &[], Dialect::MicroFocus);
+    assert_eq!(java_shown("behind-nobound-shown", &[vec![program]], Dialect::MicroFocus), ["SPACES\n"]);
 }
 
 /// Where the start of the record is not known (a parameter of the first program), spaces stay behind the first description, even where

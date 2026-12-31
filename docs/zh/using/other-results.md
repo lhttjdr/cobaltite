@@ -28,7 +28,7 @@
 | Java：商的 `PICTURE` 中有 `P` 的 [`DIVIDE … REMAINDER`](#商中有-p-时的余数) | 余数不同 | 按商中实际保存的值求余数 | 重新翻译 |
 | Java：作为整体使用的组，其中[一个数字项被另一个项重新定义](#java-中组的初值)，而程序没有使用这两个项的名称 | 组中的这个位置是零 | 是组的 `VALUE` 的字符；没有 `VALUE` 时是没有 `VALUE` 的数据的字节，与 `run` 相同 | 重新翻译 |
 | Java：[重新定义较短的项的项](#java-中组的初值)，而程序使用了两者或整个组；以及第一个记录比另一个记录短的文件的记录区 | 较长的项中，第一个项末尾之后的部分开始时是空格 | 是组的 `VALUE` 的末尾；没有 `VALUE` 时是 `run.data-without-value` 的字节（空格或 `DEFAULTBYTE` 的字节；IBM 为 X"00"），GnuCOBOL 为 X"00" | 重新翻译 |
-| Micro Focus 和 RM/COBOL（Java 中仅限程序没有使用较短记录的名称时）：[层级 01 或 77 的记录被较长的记录重新定义](#behind-a-record-of-data)，而程序在设置之前读取第一个记录末尾之后的部分 | 该处是 X"00" | 是 `run.data-without-value` 的字节：空格或 `DEFAULTBYTE` 的字节 | 重新编译和翻译。需要 X"00" 时，先把 `LOW-VALUES` 传送到该部分 |
+| Micro Focus 和 RM/COBOL（Java 中仅限程序没有使用较短记录的名称，或有 `NOBOUND` 与 `NOBOUNDOPT` 时）：[层级 01 或 77 的记录被较长的记录重新定义](#behind-a-record-of-data)，而程序在设置之前读取第一个记录末尾之后的部分 | 该处是 X"00" | 是 `run.data-without-value` 的字节：空格或 `DEFAULTBYTE` 的字节 | 重新编译和翻译。需要 X"00" 时，先把 `LOW-VALUES` 传送到该部分 |
 | Java，使用 `GC+MF`、`GC+ACU` 或 `GC+RM` 规则的 GnuCOBOL：[同样的记录](#behind-a-record-of-data)，而程序使用了两个记录的名称 | 该处是空格 | 是 X"00"，与 `run` 和 cobc 3.2 相同 | 重新翻译。需要空格时，先把空格传送到该部分 |
 | Java，规则保留零的符号时（默认 Micro Focus；`run.sign-of-zero`）：[数字项从组的 `VALUE` 得到的带负号的零](#java-中组的初值)，例如 `VALUE "000p"`，组中有 `PIC S9(4)` | 负号丢失，没有消息 | `MOVE` 到另一个数字项时负号一起传送；`MOVE` 到显示符号的编辑项时运行停止（`UAR022`），与 `run` 相同 | 重新翻译。不需要符号时，先对该项执行 `ADD 0` |
 | `run`、编译后的程序和 Java，使用 IBM 大型机方言，或使用 Micro Focus 和 `ARITHMETIC"OSVS"`、`"VSC2"`、`"ENTCOBOL"` 或 `"OS390"`：[同一语句](#商中有-p-时的余数) | 按整个商求余数 | 按商中实际保存的值求余数 | 重新编译和翻译。需要整个商时，把商放入没有 `P` 的项 |
@@ -518,7 +518,7 @@ AB12XY99
 ```
 
 - 没有 `VALUE` 时，这些字节是没有 `VALUE` 的数据的字节，例如 IBM 的 X"00"。它们可能写入文件：第一个记录 4 字节、第二个记录 8 字节，而程序只设置前 4 字节时，`WRITE` 第二个记录以前在后面写空格，现在写 X"00"，与 `run` 相同。需要空格时，请先把空格传送到较长的记录。
-- 对于没有 `VALUE` 的数据记录，除带有 `VALUE` 的数据项的字节外，后面是 `run.data-without-value` 的字节：Micro Focus 和 RM/COBOL 为空格；给出 `DEFAULTBYTE` 时为该字节（HRCDRHCDIR2L，例如 `DEFAULTBYTE"64"` 为 X"4040"）；IBM 为 X"00"。GnuCOBOL 使用任何一组规则时都是 X"00"，即使没有 `VALUE` 的数据是空格（cobc 3.2，`-std=mf`、`acu` 和 `rm`）。`run`、编译的程序和 Java 相同。例外：Micro Focus 有下标能到达第一个描述之后时（`NOBOUND` 与 `NOBOUNDOPT`），仍是 X"00"；起始位置未知时（第一个程序的参数或地址处的记录），Java 中是空格。
+- 对于没有 `VALUE` 的数据记录，除带有 `VALUE` 的数据项的字节外，后面是 `run.data-without-value` 的字节：Micro Focus 和 RM/COBOL 为空格；给出 `DEFAULTBYTE` 时为该字节（HRCDRHCDIR2L，例如 `DEFAULTBYTE"64"` 为 X"4040"）；IBM 为 X"00"。GnuCOBOL 使用任何一组规则时都是 X"00"，即使没有 `VALUE` 的数据是空格（cobc 3.2，`-std=mf`、`acu` 和 `rm`）。`run`、编译的程序和 Java 相同。例外：起始位置未知时（第一个程序的参数或地址处的记录），Java 中是空格。
 - 程序把组作为整体使用，而没有使用较长的项的名称时，Java 会拒绝，尚未实现：`a part of it only by the item which REDEFINES it, or not at all`。
 
 规则保留零的符号时（默认 Micro Focus；`run.sign-of-zero`），带负号的零保留负号（[数字](numbers.md#带负号的零)）。`000p` 在 `PIC S9(4)` 中就是这样的零：
@@ -576,6 +576,7 @@ SPACES
 
 - 用 `--dialect IBM` 和 `GC` 时显示 `LOW-VALUES`；Micro Focus 使用 `DEFAULTBYTE"0"` 时也是如此。
 - 只有在设置这些字节之前读取它们的程序才受影响：比较它们、传送或写出较长的记录，或用其中的数字项计算。这样的数字项与任何没有 `VALUE` 的数字项一样，会使运行以 `error 163` 停止。
+- 有 `NOBOUND` 与 `NOBOUNDOPT` 时也相同，下标越过表到达这些字节时也是如此。
 - 需要 X"00" 时，请在使用这些字节之前写 `MOVE LOW-VALUES TO LONGER(5:2)`。
 
 ## 索引名的初始值

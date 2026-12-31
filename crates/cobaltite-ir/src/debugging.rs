@@ -661,7 +661,6 @@ impl Lowerer<'_> {
     fn debug(&mut self, section: ProcedureId, name: &str, subscripts: Vec<Expression>, contents: Operand, s: &Tree) {
         let d = self.debugging.clone().expect("it has the section");
         let (start, back, after) = (self.block(), self.block(), self.block());
-        [start, back].iter().for_each(|&b| self.blocks[b].debugging = true);
         self.end(End::Branch { condition: Condition::Debugging, yes: start, no: after }, s, start);
         let copy = |l: &mut Self, from: Operand, to: &Place| l.add(Operation::Move { from, to: vec![to.clone()] }, s);
         let pairs = [(&d.last_line, &d.kept[0]), (&d.cause, &d.kept[1])];

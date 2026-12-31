@@ -181,7 +181,7 @@ impl Lowerer<'_> {
 
     pub fn block(&mut self) -> BlockId {
         let spaces_zero = self.spaces_zero.unwrap_or(false);
-        self.blocks.push(Block { operations: Vec::new(), end: End::Stop { given: None }, end_position: Position::default(), segment: self.segment, spaces_zero, debugging: self.is_debugging });
+        self.blocks.push(Block { operations: Vec::new(), end: End::Stop { given: None }, end_position: Position::default(), segment: self.segment, spaces_zero });
         self.blocks.len() - 1
     }
 

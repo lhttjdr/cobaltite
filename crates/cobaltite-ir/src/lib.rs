@@ -16,7 +16,6 @@ pub mod hostfd;
 pub mod programs;
 pub mod undefined;
 pub mod activations;
-mod behind;
 mod any_length;
 pub mod unknown;
 pub mod unused_half;
@@ -58,7 +57,6 @@ mod one_storage;
 mod operands;
 mod os_vs;
 mod outside;
-pub mod places;
 mod pointers;
 pub use pointers::pointer_size;
 mod prototypes;
@@ -757,8 +755,6 @@ pub struct Block {
     /// [MF] Its statements were compiled with SPZERO: a space in a numeric item of USAGE DISPLAY whose value they use is
     /// the digit 0 (HRCDRHCDIR64), see `cobaltite_runtime::set_spaces_zero`. Blocks are split where it changes.
     pub spaces_zero: bool,
-    /// It is run only while a section with USE FOR DEBUGGING is, or copies what that sees: Java has no such block, see [`places`].
-    pub debugging: bool,
 }
 
 #[derive(Debug)]
