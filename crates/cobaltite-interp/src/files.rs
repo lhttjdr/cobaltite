@@ -10,7 +10,7 @@ use cobaltite_ir::{externals, Advance, Argument, Closing, Condition, Declarative
 use cobaltite_runtime::connection::{self, Connection};
 use cobaltite_runtime::files::{self, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
-use cobaltite_runtime::record_locks::{self, ReadLock};
+use cobaltite_runtime::record_locks::{self, ReadLocking};
 use cobaltite_runtime::Decimal;
 
 use cobaltite_runtime::sorting::Work as Sort;
@@ -623,7 +623,7 @@ impl<'a> Machine<'a> {
         connection::key_size(self.evaluate(size)?.to_integer(), length, &file.name, &program.unspecified).map_err(Problem::Text)
     }
 
-    pub(crate) fn read(&mut self, id: FileId, by: Reading, handled: bool, lock: ReadLock) -> Result1<()> {
+    pub(crate) fn read(&mut self, id: FileId, by: Reading, handled: bool, lock: ReadLocking) -> Result1<()> {
         let file = &self.programs[self.current.program].files[id];
         let range = self.range(&file.record)?;
         let mut record = self.memory.peek(range.clone()).to_vec();

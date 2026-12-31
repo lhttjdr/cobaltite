@@ -1028,6 +1028,9 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 需要等待的 `READ` 被拒绝，因为持有锁的文件在同一个运行中，永远不可能释放它：`WITH WAIT`（HRLHLHPDFB03）；使用 `RETRYLOCK`（`RM` 也会设定它）时，则是每个 `READ`（HRCDRHCDIR5P）。`RETRYLOCK` 对下列文件无效，其 `READ` 与没有它时一样为 9/068；针对打开方式的 `USE`（如 `ON INPUT`）不算指名该文件：
   - 从 2.3 Update 1 起：在使用 `RM` 的程序中，有 `FILE STATUS` 并且有指名该文件的 `USE` 的文件。三者缺一不可。到级别 18 为止，`FILE STATUS` 与 `RM` 一起使用会被拒绝，所以只有从 3.0（级别 19）起的程序才能三者兼有。
   - 在 Server Express 中以及到 2.3 为止：没有 `FILE STATUS` 的文件，或有指名该文件的 `USE` 的文件。
+- 每条 `READ` 按源程序中它之前的最后一个 `RETRYLOCK` 或 `NORETRYLOCK` 执行（HRCDRHCDIR5P、HHBUCHCOMP08）。两个程序都有该文件时，以哪一个的 `FILE STATUS` 和 `USE` 为准，没有页面说明，下面是本项目的规定（[证据](../../../evidence/README.md)）：
+  - `GLOBAL`：`USE` 写在描述该文件的程序中才算，有没有 `GLOBAL` 都一样。写在被包含的程序中的不算。
+  - `EXTERNAL`：以含有 `READ` 的程序的 `FILE STATUS`、`USE` 和指令为准。
 - 使用 `MS` 时 `WAIT` 只作说明（HRLHLHDMSO01U915）。
 - 状态的第二个字节是数值 68，即 X"44"。没有 `FILE STATUS` 和声明部分时，运行以 `failed with the status 9/068` 结束。
 

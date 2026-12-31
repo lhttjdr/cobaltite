@@ -267,6 +267,8 @@ class CobolFile {
     private boolean isForSort;
     /** What {@link #reading} says for the READ which comes next, and the record which the last one found locked by another file. */
     ReadLock phrase = ReadLock.NONE;
+    /** RETRYLOCK has the READ which comes next repeated until its record is free (HRCDRHCDIR5P). */
+    boolean retries;
     String lockedRecord;
     /** What a sequential file has with the others on its path, and how many records others had replaced at its last READ. */
     private Together together = new Together();
@@ -833,7 +835,7 @@ class CobolFile {
     enum ReadLock { NONE, NO_LOCK, LOCK, WAIT, IGNORE }
 
     /** How a file locks its records which is not line sequential, as `RecordLocks` of cobaltite-runtime, which tells the rules and their pages. */
-    record RecordLocks(Locks by, boolean isMultiple, boolean onWrite, boolean detects, boolean retries) {
+    record RecordLocks(Locks by, boolean isMultiple, boolean onWrite, boolean detects) {
 
         /** Whether a READ with this phrase locks the record. */
         boolean byRead(boolean isInputOutput, ReadLock phrase) {
@@ -855,8 +857,8 @@ class CobolFile {
      * open with it. As `is_shared_as` of cobaltite-runtime, if
      * the file is open together with another one and it is not known any more which locks count, the run is refused.
      */
-    CobolFile locksRecords(Locks by, boolean isMultiple, boolean onWrite, boolean detects, boolean retries) {
-        RecordLocks own = new RecordLocks(by, isMultiple, onWrite, detects, retries);
+    CobolFile locksRecords(Locks by, boolean isMultiple, boolean onWrite, boolean detects) {
+        RecordLocks own = new RecordLocks(by, isMultiple, onWrite, detects);
         if (locksRecords.contains(own)) {
             return this;
         }
@@ -910,7 +912,7 @@ class CobolFile {
 
     /** As `programs_differ` of cobaltite-runtime. */
     private static String programsDiffer(String name) {
-        return "AUTOLOCK, FILESHARE, RM, MS, WRITELOCK, DETECTLOCK, RETRYLOCK or the LOCKING or LOCK MODE clause is not the same in the programs which have"
+        return "AUTOLOCK, FILESHARE, RM, MS, WRITELOCK, DETECTLOCK or the LOCKING or LOCK MODE clause is not the same in the programs which have"
                 + " the EXTERNAL file " + name + ", and no page tells by which of them its records are locked (HRLHLHPDF409, HRLHLHPDF209)";
     }
 
@@ -1025,7 +1027,13 @@ class CobolFile {
 
     /** The READ which comes next has this phrase for locks. */
     CobolFile reading(ReadLock lock) {
+        return reading(lock, false);
+    }
+
+    /** The same, and {@code isRepeated} if it waits by RETRYLOCK. */
+    CobolFile reading(ReadLock lock, boolean isRepeated) {
         phrase = lock;
+        retries = isRepeated;
         return this;
     }
 
@@ -1314,7 +1322,7 @@ class CobolFile {
         if (phrase == ReadLock.WAIT) {
             throw refusedRecord("READ", " WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)");
         }
-        if (locks.retries()) {
+        if (retries) {
             throw refusedRecord("READ", ": another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever"
                     + " (HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068");
         }
@@ -1417,7 +1425,7 @@ class CobolFile {
             status = RECORD_LOCKED;
             lockedRecord = record;
             // "until no lock is found" (HRFLRHEXFH1T): the other run can free it.
-            isWaiting = !isLockedHere && (phrase == ReadLock.WAIT || locks.retries());
+            isWaiting = !isLockedHere && (phrase == ReadLock.WAIT || retries);
             return null;
         }
         recordAt = at;
@@ -1642,7 +1650,7 @@ class CobolFile {
     /** As `locks` of `OnePath` in cobaltite-runtime: with the LOCKING of the OPEN itself, or null. */
     private java.util.List<RecordLocks> locksWith(Boolean isManual) {
         return isManual == null ? java.util.List.copyOf(locksRecords) : locksRecords.stream()
-                .map(l -> new RecordLocks(isManual ? Locks.MANUAL : Locks.AUTOMATIC, isManual, l.onWrite(), l.detects(), l.retries())).distinct().toList();
+                .map(l -> new RecordLocks(isManual ? Locks.MANUAL : Locks.AUTOMATIC, isManual, l.onWrite(), l.detects())).distinct().toList();
     }
 
     /** At an OPEN, after {@link #isLockedAt}: `can_be_shared` of cobaltite-runtime. */
@@ -6718,7 +6726,7 @@ class CobolFile {
                 record = readOnce();
             }
         } finally {
-            phrase = ReadLock.NONE;
+            reading(ReadLock.NONE);
         }
         done("reading", status, true);
         return record;

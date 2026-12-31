@@ -45,7 +45,7 @@ use cobaltite_runtime::keyed::Start;
 use cobaltite_runtime::performs::{end_of_stack, too_deep, Ends, KeptFrames, MOST_PERFORMS};
 use cobaltite_runtime::sorting::{self, Lengths, Work};
 use cobaltite_runtime::output::Characters;
-use cobaltite_runtime::record_locks::{self, ReadLock};
+use cobaltite_runtime::record_locks::{self, ReadLock, ReadLocking};
 use cobaltite_runtime::statements::{self, NotAccepted};
 use cobaltite_runtime::{
     class_test, compare_floating, compare_for, figurative_bytes, forward_overlap, move_overlapping, move_to, nearest_to_zero, zoned_overlap_refused, zoned_source_after_move, Arithmetic, Class, Decimal, Exact, Fault, Float, Form,
@@ -2371,16 +2371,19 @@ pub const NEXT: u32 = 0;
 pub const PREVIOUS: u32 = 1;
 pub const BY_KEY: u32 = 2;
 
-/// READ: the next record, the one before, or by the key `key`. `lock` is its phrase for locks, in the order of [`ReadLock`].
+/// READ: the next record, the one before, or by the key `key`. `lock` is its phrase for locks, in the order of [`ReadLock`],
+/// and `retries` whether RETRYLOCK has it repeated.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas, by: u32, key: u32, handled: bool, lock: u32) {
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas, by: u32, key: u32, handled: bool, lock: u32, retries: bool) {
     let (ctx, areas) = (&mut *ctx, &*areas);
     let by = match by {
         NEXT => Reading::Next,
         PREVIOUS => Reading::Previous,
         _ => Reading::Key(key as usize),
     };
-    let lock = [ReadLock::None, ReadLock::NoLock, ReadLock::Lock, ReadLock::Wait, ReadLock::Ignore][lock as usize];
+    let phrase = [ReadLock::None, ReadLock::NoLock, ReadLock::Lock, ReadLock::Wait, ReadLock::Ignore][lock as usize];
+    let lock = ReadLocking { phrase, retries };
     // As the interpreter: the record area first.
     let size = ctx.meta.files[file as usize].shape.largest;
     let at = ctx.record(areas);
@@ -3374,8 +3377,8 @@ mod tests {
     /// OTP-124: the version of a compiled program, and why a program compiled for the one before does not start.
     #[test]
     fn old_meta_version_is_refused() {
-        assert_eq!(VERSION, 58);
-        assert_eq!(check_meta_version(57), Err("the program was compiled for version 57 of the runtime, which is 58".to_string()));
-        assert_eq!(check_meta_version(58), Ok(()));
+        assert_eq!(VERSION, 59);
+        assert_eq!(check_meta_version(58), Err("the program was compiled for version 58 of the runtime, which is 59".to_string()));
+        assert_eq!(check_meta_version(59), Ok(()));
     }
 }

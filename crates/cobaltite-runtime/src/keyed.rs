@@ -28,7 +28,7 @@ use crate::file_keys::{self, FileKeys};
 use crate::headed::{Headed, FILE_HEADER};
 use crate::files::{self, FileRules, OpenMode, Organization, Status, AT_END, BROKEN_INDEX, OK, RECORD_LOCKED, RECORD_ZERO, WAS_MISSING};
 use crate::one_path::{KeyedLayout, LockedBy};
-use crate::record_locks::{Doubt, ReadLock, RecordLocks, Table};
+use crate::record_locks::{Doubt, ReadLocking, RecordLocks, Table};
 use crate::run_records::{self, Area, Entry, RunRecords};
 use cobaltite_rules::unspecified::{Decision, Refusal};
 
@@ -667,8 +667,8 @@ pub struct KeyedFile {
     has_one_store: bool,
     /// [MF] How it locks its records, if it does: see [`KeyedFile::with_locks`].
     locks: Option<RecordLocks>,
-    /// [MF] The phrase for locks of the READ which is executed.
-    phrase: ReadLock,
+    /// [MF] What the READ which is executed does about locks.
+    reading: ReadLocking,
     /// What it is called in the program, and the path of the last OPEN, for [`KeyedFile::take_unsaved`].
     called: Option<(String, PathBuf)>,
     unsaved: Option<String>,
@@ -760,7 +760,7 @@ impl KeyedFile {
             is_unlocked: false,
             has_one_store: false,
             locks: None,
-            phrase: ReadLock::None,
+            reading: ReadLocking::default(),
             called: None,
             unsaved: None,
             puts_through: false,
@@ -1284,7 +1284,7 @@ impl KeyedFile {
 
     /// Whether a READ may wait for another run: WITH WAIT, or RETRYLOCK.
     fn waiting_possible(&self) -> bool {
-        self.phrase == ReadLock::Wait || self.locks.is_some_and(|l| l.retries)
+        self.locks.is_some() && self.reading.waits().is_some()
     }
 
     /// Whether the open file has a side file with changes which this run reads and adds to: shared with another run, or the changes of a killed
@@ -2519,9 +2519,9 @@ impl KeyedFile {
 
     // -- locks for records ---------------------------------------------------
 
-    /// [MF] The next READs have this phrase for locks.
-    pub(crate) fn with_phrase(&mut self, phrase: ReadLock) {
-        self.phrase = phrase;
+    /// [MF] The next READs do this about locks.
+    pub(crate) fn with_locking(&mut self, reading: ReadLocking) {
+        self.reading = reading;
     }
 
     /// [MF] After an I/O other than START: where it failed, no page tells whether the lock of a file which locks one record is still there.
@@ -2611,7 +2611,7 @@ impl KeyedFile {
     fn meets_lock(&mut self, key: &[u8]) -> io::Result<LockSeen> {
         let Some(locks) = self.locks else { return Ok(LockSeen::Nobody) };
         let mut open = self.open.take().expect("is open");
-        let seen = if locks.looks(open.mode, self.phrase) {
+        let seen = if locks.looks(open.mode, self.reading.phrase) {
             self.locked_by(&mut open, key)
         } else {
             Ok(LockSeen::Nobody)
@@ -2997,8 +2997,7 @@ impl KeyedFile {
     /// READ gives this record. Where another file has locked it the area has it too, and the position stays at it, so that READ NEXT comes to it again
     /// (BKFHFHSHAFS010, HRLHLHPDFB03).
     fn give(&mut self, key: Vec<u8>, area: &mut [u8], repeats: bool) -> (Status, usize, Option<u64>) {
-        let phrase = self.phrase;
-        let locks = self.locks;
+        let reading = self.reading;
         let seen = match self.meets_lock(&key) {
             Ok(seen) => seen,
             Err(_) => return (FAILED, 0, None),
@@ -3017,13 +3016,8 @@ impl KeyedFile {
             LockSeen::Nobody => {}
             LockSeen::File => {
                 open.state = State::Found;
-                let stopped = match phrase {
-                    ReadLock::Wait => Some(Stopped::Waits(true)),
-                    _ if locks.is_some_and(|l| l.retries) => Some(Stopped::Waits(false)),
-                    _ => None,
-                };
                 if open.stopped.is_none() {
-                    open.stopped = stopped;
+                    open.stopped = reading.waits().map(Stopped::Waits);
                 }
                 self.open = Some(open);
                 // Whether the RELATIVE KEY gets it is asked by who reads: UFI037.
@@ -3031,7 +3025,7 @@ impl KeyedFile {
             }
             LockSeen::Run => {
                 open.state = State::Found;
-                if phrase == ReadLock::Wait || locks.is_some_and(|l| l.retries) {
+                if reading.waits().is_some() {
                     self.waiting = true;
                 }
                 self.open = Some(open);
@@ -3049,7 +3043,7 @@ impl KeyedFile {
             if !locks.is_multiple {
                 table.free_all(open.id);
             }
-            if let Some(doubt) = locks.by_read(open.mode, phrase) {
+            if let Some(doubt) = locks.by_read(open.mode, reading.phrase) {
                 table.lock(&key, open.id, doubt);
             }
         }

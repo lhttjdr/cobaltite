@@ -11,7 +11,7 @@ use cobaltite_rules::unspecified::{registry, Decision};
 use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::files::{OpenMode, Organization, PlainRecord};
 use cobaltite_runtime::one_path::{Locking, Shares};
-use cobaltite_runtime::record_locks::{Locks, ReadLock};
+use cobaltite_runtime::record_locks::{Locks, ReadLock, ReadLocking};
 use cobaltite_runtime::{Kind, UnusedHalf};
 use cobaltite_semantics::{Category, Definition, ItemId};
 
@@ -122,7 +122,7 @@ impl<'a> Translator<'a> {
             Locks::Automatic => "AUTOMATIC",
             Locks::Unknown => "UNKNOWN",
         };
-        format!(".locksRecords(CobolFile.Locks.{by}, {}, {}, {}, {})", l.is_multiple, l.on_write, l.detects, l.retries)
+        format!(".locksRecords(CobolFile.Locks.{by}, {}, {}, {})", l.is_multiple, l.on_write, l.detects)
     }
 
     /// How a file is shared.
@@ -964,7 +964,7 @@ impl<'a> Translator<'a> {
         let (file, by, handled, lock, of_sort) = match operations.first().copied() {
             Some(&Operation::Read { file, by, handled, lock, .. }) => (file, by, handled, lock, false),
             // That there are no more is not an error.
-            Some(&Operation::Return { file }) => (file, Reading::Next, true, ReadLock::None, true),
+            Some(&Operation::Return { file }) => (file, Reading::Next, true, ReadLocking::default(), true),
             _ => return unsupported(s),
         };
         let into = self.for_into(&operations[1..], file, s);
@@ -1095,16 +1095,20 @@ impl<'a> Translator<'a> {
         Ok(reach)
     }
 
-    /// [MF] The phrase of a READ for locks, and the RELATIVE KEY, at which a READ NEXT or PREVIOUS of a locked record looks: UFI037.
-    fn locking_read(&mut self, file: FileId, by: Reading, lock: ReadLock) -> Result<String> {
-        let lock = match lock {
-            ReadLock::None => None,
-            ReadLock::NoLock => Some("NO_LOCK"),
-            ReadLock::Lock => Some("LOCK"),
-            ReadLock::Wait => Some("WAIT"),
-            ReadLock::Ignore => Some("IGNORE"),
+    /// [MF] The phrase of a READ for locks, whether it waits by RETRYLOCK, and the RELATIVE KEY, at which a READ NEXT or PREVIOUS of a locked record looks: UFI037.
+    fn locking_read(&mut self, file: FileId, by: Reading, lock: ReadLocking) -> Result<String> {
+        let phrase = match lock.phrase {
+            ReadLock::None => "NONE",
+            ReadLock::NoLock => "NO_LOCK",
+            ReadLock::Lock => "LOCK",
+            ReadLock::Wait => "WAIT",
+            ReadLock::Ignore => "IGNORE",
         };
-        let mut out = lock.map_or(String::new(), |l| format!("reading(CobolFile.ReadLock.{l})."));
+        let mut out = match lock.waits() {
+            Some(false) => format!("reading(CobolFile.ReadLock.{phrase}, true)."),
+            _ if lock.phrase == ReadLock::None => String::new(),
+            _ => format!("reading(CobolFile.ReadLock.{phrase})."),
+        };
         if !matches!(by, Reading::Key(_)) {
             if let Some(number) = self.relative_key(file)? {
                 let followed = self.followed_number(file, by)?.map_or(String::new(), |f| format!(", {f}"));

@@ -138,6 +138,8 @@
 | 同じ場合の、[添字の項目の後にある 2 進の受け取り側](#receivers-and-subscripts-while-bytes-are-not-known)。`ADD 1 TO K TN(K)` など。Micro Focus では `SET ADDRESS OF NM E(TN(1)) TO PT` も（これは Java でも） | バイトにあった内容で続いた | 止まる：`TN is used, but what is in it is not known`、または `READ left it undefined` | 文の前に項目に値を入れる。`SET ADDRESS OF` は 3 つの文に分ける |
 | IBM メインフレームの方言で短いレコードの後、および `HOSTFD` 付きの Micro Focus で短いレコードの後か変数がない `ACCEPT ... FROM ENVIRONMENT` の後：[一方がもう一方を動かすポインターの `SET`、または `RETURNING` の項目が何も受け取らない `CALL` や `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known) の後で、そのようなバイトを使う | 一部の場合はバイトの中身のまま続いた | 後で使うところで止まる | 使う前にそのバイトに値を入れる |
 | Micro Focus：[ポインターの `SET ... UP BY` か `DOWN BY` があるプログラム](#receivers-and-subscripts-while-bytes-are-not-known) | 変数がない `ACCEPT ... FROM ENVIRONMENT` の後、`SET` より後の使用は続いた。`HOSTFD` では、短いレコードが未定義のまま残したバイトの `MOVE` で止まった | 使うところで止まる。多くのプログラムでは `MOVE` は続き、そこから埋められた内容を使うところで止まる | この節の二つの例を参照 |
+| Micro Focus：[内側のプログラムの前に `RETRYLOCK` がある](directives.md#プログラムの途中の指令)が外側の前にはなく、`GLOBAL` ファイルのロックされたレコードを読むもの | `READ` は 9/068 になった | 待つ。同じ実行のファイルがロックしているときは、実行が止まる | 内側のプログラムの前に `$SET NORETRYLOCK` を書く |
+| Micro Focus：その逆で、外側のプログラムの前に `RETRYLOCK`、[内側の前に `NORETRYLOCK`](directives.md#プログラムの途中の指令) があるもの | `READ` は待つか、実行が止まった | 9/068 | 内側のプログラムの前に `$SET RETRYLOCK` を書く |
 
 ## 30 桁を超える途中の結果
 

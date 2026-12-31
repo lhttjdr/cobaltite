@@ -869,9 +869,10 @@ pub enum Operation {
     /// [MF] DELETE FILE: removes the file itself.
     DeleteFile { file: FileId },
     /// Fails at the end of the file, or if there is no such record. `handled`:
-    /// there is a phrase for it, AT END or INVALID KEY; so in what follows. `lock`: the phrase for locks, of Micro Focus.
+    /// there is a phrase for it, AT END or INVALID KEY; so in what follows. `lock`: the phrase for locks, of Micro Focus, and whether RETRYLOCK
+    /// has it wait.
     /// `is_named`: KEY names the key.
-    Read { file: FileId, by: Reading, handled: bool, lock: cobaltite_runtime::record_locks::ReadLock, is_named: bool },
+    Read { file: FileId, by: Reading, handled: bool, lock: cobaltite_runtime::record_locks::ReadLocking, is_named: bool },
     /// `before`: advances after the line is written, not before.
     Write { file: FileId, record: Place, advance: Option<Advance>, before: bool, handled: bool },
     /// For a report: goes so many lines on from the one which was printed last,

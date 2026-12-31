@@ -1102,7 +1102,7 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 | `LOCK MODE IS AUTOMATIC` | 00 | 同じ。`LOCK ON MULTIPLE RECORDS` があれば読んだものすべて。`UNLOCK`、`COMMIT`、`ROLLBACK`、`CLOSE` まで |
 | `LOCK MODE IS MANUAL` | 00 | `WITH LOCK` か `WITH KEPT LOCK` で読んだものだけ |
 | `WRITELOCK`（`FILESHARE` も設定する） | ない場合と同じ | 書いたものも。ただし `LOCK ON MULTIPLE RECORDS` がある場合だけ |
-| `RETRYLOCK`（`RM` も設定する） | ない場合と同じ | 同じ。`READ` はロックされたレコードを待ち、そこで実行が終わる（下を参照） |
+| `RETRYLOCK`（`RM` も設定する） | ない場合と同じ | 同じ。それより後ろの `READ` はロックされたレコードを待ち、そこで実行が終わる（下を参照） |
 
 ロックされたレコードに対して、もう一方のファイルの `READ`、`REWRITE`、`DELETE` は 9/068 になり、何も書きません。`FILE STATUS` のないプログラムは `failed with the status 9/068` で終わります。**`AT END` だけを調べる `READ NEXT` のループは終わりません**。9/068 はファイルの終わりではなく、次の `READ NEXT` はまた同じレコードに来るからです。
 
@@ -1111,7 +1111,7 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 - **読むだけのファイル**。`INPUT` で開き、`WITH IGNORE LOCK` で読みます。ロックされたレコードも読めます。索引ファイルと、順に読む相対ファイルで使えます。文を変えたくない場合は、プログラムを `NODETECTLOCK` でコンパイルします。何もロックしない `READ` は、ロックされたレコードも読むようになります。
 - **レコードを変更するファイル**。`LOCK MODE IS MANUAL` を設定し、`WITH LOCK` で読み、下の例のように `X"3944"` を調べます。1 つの実行の中でやり直しても効果はありません。ロックは、もう一方のファイルが次の文を実行するまで残るからです。`REWRITE` はレコードのロックを解除します。
 - **ファイルを独占する**。`LOCK MODE IS EXCLUSIVE` を設定するか、句と指令を外します（`NOAUTOLOCK`、`NOFILESHARE`）。2 つ目の `OPEN` は 9/065 になり、`READ` が 9/068 になることはありません。
-- **`RETRYLOCK` か `RM` を使う場合**。その後に `NORETRYLOCK` を付けます。`FILE STATUS` と、そのファイルを指定した `USE` があるプログラムでは、次の 2 つの場合は `READ` が待たないので不要です。3.0（レベル 19）以降の `RM` と、2.3 までの `RETRYLOCK` です。レベル 18 までは `RM` での `FILE STATUS` を拒否します。
+- **`RETRYLOCK` か `RM` を使う場合**。その後に `NORETRYLOCK` を付けます。`FILE STATUS` と、そのファイルを指定した `USE` があるプログラムでは、次の 2 つの場合は `READ` が待たないので不要です。3.0（レベル 19）以降の `RM` と、2.3 までの `RETRYLOCK` です。レベル 18 までは `RM` での `FILE STATUS` を拒否します。どの `READ` も、その前にある最後の指令に従います：[一部の `READ` だけの `RETRYLOCK`](../directives.md#プログラムの途中の指令)。
 
 ```cobol
        SELECT CUSTOMERS ASSIGN TO "customers.dat"

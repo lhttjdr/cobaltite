@@ -77,7 +77,7 @@ Cases: MDR-404, MDR-490, MDR-600 to MDR-606, MDR-645 to MDR-658. "When a READ st
 
 **`Operation::Read` tells whether this `READ` waits; the description of the file no longer does.**
 
-- `ReadLocking { phrase: ReadLock, retries: bool }` of `runtime/src/record_locks.rs` (`Copy`, `Default`: no phrase, no wait) takes the place of `ReadLock` as `lock` of `Operation::Read`, in `read_locking` and `with_phrase` of `connection.rs`, `files.rs` and `keyed.rs`, and in the field of the open file. The two are one value, so what clears the phrase behind a `READ` clears the other too.
+- `ReadLocking { phrase: ReadLock, retries: bool }` of `runtime/src/record_locks.rs` (`Copy`, `Default`: no phrase, no wait) takes the place of `ReadLock` as `lock` of `Operation::Read`, in `read_locking` and `with_locking` of `connection.rs`, `files.rs` and `keyed.rs`, and in the field of the open file. The two are one value, so what clears the phrase behind a `READ` clears the other too.
 - **`ReadLocking::waits() -> Option<bool>`** is the only question: `Some(true)` for `WITH WAIT`, `Some(false)` for `RETRYLOCK`, else `None`. The four places ask it: `after_reading` of `files.rs`; `waiting_possible` and the two arms of `give` in `keyed.rs`. `by_read` and `looks` get the phrase as before, so `WITH IGNORE LOCK` does not look and never waits (MDR-656d).
 - **`RecordLocks` loses `retries`.** It is compared as a whole between the programs with one `EXTERNAL` file, and `RETRYLOCK` is no longer in it: such programs run, each `READ` by its own program (MDR-652, 653). `programs_differ` loses the word `RETRYLOCK`, in Rust and Java. It is in the meta of compiled programs: `VERSION` goes up by one.
 

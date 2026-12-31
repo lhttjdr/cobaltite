@@ -1149,7 +1149,7 @@ What a program does by what is set for its files. Each of the two files has to a
 | `LOCK MODE IS AUTOMATIC` | 00 | the same. With `LOCK ON MULTIPLE RECORDS` all which were read, until `UNLOCK`, `COMMIT`, `ROLLBACK` or `CLOSE` |
 | `LOCK MODE IS MANUAL` | 00 | only those read `WITH LOCK` or `WITH KEPT LOCK` |
 | `WRITELOCK`, also set by `FILESHARE` | as without it | those written too, but only with `LOCK ON MULTIPLE RECORDS` |
-| `RETRYLOCK`, also set by `RM` | as without it | the same; a `READ` waits for a locked record, which ends the run, see below |
+| `RETRYLOCK`, also set by `RM` | as without it | the same; a `READ` behind it waits for a locked record, which ends the run, see below |
 
 What the other file gets for a locked record: `READ`, `REWRITE` and `DELETE` have 9/068, and nothing is written. A program without `FILE STATUS` ends with `failed with the status 9/068`. **A loop with `READ NEXT` which only asks for `AT END` never ends**: 9/068 is not the end of the file, and the next `READ NEXT` comes to the same record.
 
@@ -1158,7 +1158,7 @@ What to set:
 - **A file which only reads.** Open it `INPUT` and read `WITH IGNORE LOCK`: it reads locked records too. That is for indexed files, and for relative ones read in sequence. To change no statement, compile the program with `NODETECTLOCK`: each `READ` which locks nothing then reads locked records.
 - **A file which changes records.** Set `LOCK MODE IS MANUAL`, read `WITH LOCK`, and ask for `X"3944"`, as below. Trying again does not help inside one run: the lock stays until the other file has its next statement. `REWRITE` frees the record.
 - **To have the file alone.** Set `LOCK MODE IS EXCLUSIVE`, or leave out the clause and the directives (`NOAUTOLOCK`, `NOFILESHARE`). The second `OPEN` then has 9/065, and no `READ` has 9/068.
-- **With `RETRYLOCK` or `RM`.** Add `NORETRYLOCK` after it. A program with `FILE STATUS` and a `USE` which names the file does not need that in two cases, as its `READ` does not wait: with `RM` from 3.0 (level 19) on, and with `RETRYLOCK` up to 2.3. Up to level 18 `FILE STATUS` with `RM` is refused.
+- **With `RETRYLOCK` or `RM`.** Add `NORETRYLOCK` after it. A program with `FILE STATUS` and a `USE` which names the file does not need that in two cases, as its `READ` does not wait: with `RM` from 3.0 (level 19) on, and with `RETRYLOCK` up to 2.3. Up to level 18 `FILE STATUS` with `RM` is refused. Each `READ` goes by the last directive before it: [`RETRYLOCK` for some `READ`s only](../directives.md#directives-in-the-middle-of-a-program).
 
 ```cobol
        SELECT CUSTOMERS ASSIGN TO "customers.dat"
