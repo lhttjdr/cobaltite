@@ -1,4 +1,4 @@
-# The rule built by hand into the Java which main's binary made (des/model.py): Cobol, CobolFile, KeyedFile, the calls of checking. Row = program without w: w209 is CHK-209; w235 is CHK-234, w239 CHK-235, w238 CHK-237, w193 CHK-193. Text shortened.
+# The rule built by hand into the Java which main's binary made (des/model.py): Cobol, CobolFile, KeyedFile, the calls of checking. Row = program without w: w209 is CHK-209; w235 is CHK-234, w239 the FILLER under an item which redefines (CHK-235 is now n_redg and n_redf, below), w238 CHK-237, w193 CHK-193. Text shortened.
 w209|0|end|warning: M writes bytes without a value to the file F (reached 2 times)|f.dat:b'BB      BB      '
 w210|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'BB      '
 w211|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x08BB        '
@@ -46,3 +46,23 @@ CHK-228: LINE SEQUENTIAL ran without a platform, which stops for another reason;
 CHK-232: not by the model: RELEASE is not touched; as CHK-177 of T1228
 CHK-236: main writes the own length there (T1217 is in 308): no mark is met; the area is written on this branch, by record_bytes with whole
 CHK-238: not by the model: JSON of tell_of_run, as for run.program.not-given
+# after return 1: only bytes without the name of an elementary item
+CHK-239	n_ix|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_ix.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD|f.dat:b''
+CHK-240a	n_ixi|0|end||f.dat:b'    \x00\x00\x00\x00'
+CHK-240b	not run by the model
+CHK-241a	n_ixs|0|end||f.dat:b'\x00\x00\x00\x00\x00\x00\x00\x00'
+CHK-241b	i_ixw|0|end||FDD:b'\x08\x00\x00\x00\x00\x00\x00\x00    \x00\x00\x00\x00'
+CHK-242	n_red|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_red.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTF|f.dat:b''
+CHK-243	i_ptr|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/i_ptr.cbl:26:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement|FDD:b'\x04\x00\x00\x00\x00\x00\x00\x00ab  \x00\x00\x00\x00'
+CHK-244	i_sync|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|FDD:b'\x0c\x00\x00\x00\x00\x00\x00\x00aa      \x00\x00\x00\x01'
+CHK-245	n_88|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_88.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD|f.dat:b''
+CHK-246	n_grp|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'aa      '
+CHK-247	n_66|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'aa  bb  '
+CHK-248	n_88s javac j/M.java:49: error: cannot find symbol
+CHK-235a	n_redg|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_redg.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOST|f.dat:b''
+CHK-235b	n_redf|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'aa      '
+no row	n_con|not translated|me/demo/.cobaltite/scratch-moved/T1273/des/p/n_con.cbl:22:7: not supported: R, as it does not have storage of its own, nor is it a parameter
+CHK-240: Java puts x00 into IX at INITIALIZE, on main too (its generated initialize() has put(1, 8)); run and compiled stop
+CHK-243, 240b: IBM goes on in run on main; it stops by T1228, whose INITIALIZE leaves the marks (line of defines taken out by hand)
+CHK-248: Java does not compile, a known defect (three_ways/differences.tsv, condition_of_filler)
+no row for CONSTANT: a record of a file cannot have such a type (n_con: refused by run, compiled and Java)

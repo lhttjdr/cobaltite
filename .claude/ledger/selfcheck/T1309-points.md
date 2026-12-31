@@ -26,3 +26,7 @@ Added by the second design review (e7f334e409, passed), for the coder:
 
 P17 No MOVE was built yet (A1): run DAT-940 to 945 in the three ways first. If `Point` from a MOVE differs from that of SET, it goes back to the design.
 P18 DAT-973 to 975 pin SET as it is: their expected results are in selfcheck/T1309-logs/set-as.log and must be the same after the change, words too.
+
+Design review of the addition DAT-976 (7a85decf4d), 2027-01-01, passed; gate.py takes no second pass while the design counts as passed:
+
+P19 The page refuses both: "the types must match" (orn0QZ4XgkL2ETAB_kfGIw), and AS is "changing the type of a pointer", of a receiver too: `set p1 as type2 to address of grp2` "would produce syntax errors without the AS" (SxqxYvQ3NfNo9YB4zwNvCw). In `SET Q2 P2 AS TYPE1 TO P1` Q2 has no AS and stays KIND2, as in `SET Q2 TO P1`, refused before. Words as DAT-948. The code was not reviewed here.

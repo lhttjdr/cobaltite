@@ -2,7 +2,7 @@
 id: T1328
 title: SET ADDRESS OF an item whose storage is a RETURNING item or a parameter of a method
 short: "IBM 方法：用到传值参数的地址时改写了别的数据"
-state: doing
+state: blocked
 priority: high
 size: M
 estimate_h: 1.5
@@ -24,6 +24,8 @@ Also, from the design review of T1135 (2026-12-31), a valid Micro Focus program 
 Then Java for methods (cut out of T1135): the matrix STICKY-LINKAGE (none, "1", "2"; by value, by reference) x address asked or set x set at each INVOKE or the first only; with STICKY-LINKAGE "1"/"2" and L set at the first INVOKE only, run keeps the link, Java stops at the second.
 
 ## Log
+
+- 2027-01-01 01:47 pm: paused: design of slice 1 half done in koopa-rs-t1328; goes on when the new board (T1297) shows the live tasks (first priority of the user)
 
 - 2026-12-31 22:49 task-investigator: studies/T1328.md written. S1 (IBM, wrong data, 0.8 h) can be done alone now; S2 methods by the rules of programs, S3 Java, S4 RETURNING, together 7.8 h. Trials: ~/.cobaltite/scratch-moved/T1328/.
 - 2027-01-01 00:10 feasibility-checker: PASS for S1 (base batch308, with the IBM half of one_storage.rs) and S2 (after T1135 too, else Java gives classes which do not compile). studies/T1328.md section 9; selfcheck/T1328-points.md P1-P15; trial ~/.cobaltite/scratch-moved/T1328fc.

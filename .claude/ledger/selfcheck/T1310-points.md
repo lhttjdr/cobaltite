@@ -28,3 +28,8 @@ Added by the second design review (c68c50b48a, passed), for the coder:
 P18 The first step of the code is the web search for UOO134, recorded in docs/evidence. Finds it a page, the rows FILES-1548 and 1549 and the words go back to the design. No refusal is committed before it.
 P19 "Before" in the row on WITH DATA is not whole: a file in BOTH paragraphs with record areas of one length runs right today though both classes use their data (`mirboth`, round2.log: 5 8 1 2, then 5 9), and is refused now. Correct the sentence "right only where one of the two classes used its data" in the design and in the guide (en, zh, ja).
 P20 MFC-056 has two programs: EXTERNAL is refused by Java (`mirext`), the class body runs there (`mirbody`). Two rows, or the test names the way of each.
+
+Added by the code review of 197f6be373:
+
+P21 (missed before) A USE procedure of a method, for the file by name and for a mode, with two objects of which one has the file open: which object's connector chooses it? Row in the three ways. (Tried in review: right in all three.)
+P22 (missed before) "finalize" closes "without FILE STATUS" (design, "The end of an object"): a row in which a method puts "zz" into the status item, sends "finalize" to SELF and shows it: "zz". (Tried in review: right in all three.)

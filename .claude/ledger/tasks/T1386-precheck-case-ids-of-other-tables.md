@@ -2,15 +2,15 @@
 id: T1386
 title: Tool: precheck and tests-for give the changed case ids to every table; a table without one of them ends red
 short: 工具：precheck 把用例编号发给没有它们的表，误报红
-state: todo
+state: running
 priority: high
 size: S
 estimate_h: 1
-owner: -
-worktree:
-branch:
+owner: runtime-engineer
+worktree: ../koopa-rs-t1386
+branch: t1386
 depends: []
-claims: []
+claims: [tools/dev/precheck.sh, tools/dev/tests-for.py, apps/cobaltite-cli/tests/selection/mod.rs]
 progress: 0
 batch: -
 ---

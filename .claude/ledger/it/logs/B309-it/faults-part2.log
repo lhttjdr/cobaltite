@@ -109,3 +109,20 @@ RED    (edges) a CALLS is lost: go.sh 405-graph ends with 1
               ! CALLS ['M//#3 > SUB', 'M//#8 > SUB', 'M//#9 > RATE-OF'], expected ['M//#1 > SUB', 'M//#3 > SUB', 'M//#8 > SUB', 'M//#9 > RATE-OF']
         TOTAL 1 runs, judged 1, equal 0, different 1
         GO: FAILED
+RED    (notes) ! for ?: the program which is not given is told as always there: go.sh 405-level ends with 1
+        DIFF  405-level J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+              ! notes ['note: CANCEL of SUB is left out, as it is not among the given programs', 'note: what to do if sub cannot be called is left out, as it is always there', 'note: what to do if SUB cannot be called is left out, as it is always there', 'note: what t
+        TOTAL 3 runs, judged 3, equal 2, different 1
+        GO: FAILED
+RED    (notes) ~ is lost: go.sh 405-level ends with 1
+        DIFF  405-level J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+              ! notes ['note: what to do if sub cannot be called is left out, as it is always there', 'note: CALL of SUB, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it', 'note: what to do if ra
+        TOTAL 3 runs, judged 3, equal 2, different 1
+        GO: FAILED
+RED    (notes) the letters of a name in a note: go.sh 405-level ends with 1
+        DIFF  405-level J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+              ! notes ['note: CANCEL of SUB is left out, as it is not among the given programs', 'note: what to do if SUB cannot be called is left out, as it is always there', 'note: CALL of SUB, which is not among the given programs, does what cobaltite run does with
+        TOTAL 3 runs, judged 3, equal 2, different 1
+        GO: FAILED
+FAULTS: all red
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

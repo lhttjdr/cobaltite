@@ -56,9 +56,6 @@ bytes not known (new memory, NULL)	behind the record	any	00	all	java	none: anoth
 OPEN with HOSTFD	FILLER of the record	all items filled	00	MF	run	CHK-230, CHK-237
 OPEN with HOSTFD	FILLER of the record	all items filled	00	MF	compiled	CHK-230, CHK-237
 OPEN with HOSTFD	FILLER of the record	all items filled	00	MF	java	CHK-230, CHK-237
-OPEN with HOSTFD	FILLER under an item which redefines	00	00	MF	run	CHK-235
-OPEN with HOSTFD	FILLER under an item which redefines	00	00	MF	compiled	CHK-235
-OPEN with HOSTFD	FILLER under an item which redefines	00	00	MF	java	CHK-235
 OPEN with HOSTFD	FILLER and a named item	one item without a value	stops	MF	run	CHK-231
 OPEN with HOSTFD	FILLER and a named item	one item without a value	stops	MF	compiled	CHK-231
 OPEN with HOSTFD	FILLER and a named item	one item without a value	stops	MF	java	CHK-231
@@ -106,3 +103,27 @@ any	any	any	any	GC, ISO, RM, HITACHI, FUJITSU	java	none: no marks of files in th
 any	any	any	before the run	MF, IBM	check	none: a mark is known only in the run; the list of checks is of what stops
 any	any	any	before the run	MF, IBM	lint	none: a mark is known only in the run; the list of checks is of what stops
 any	any	any	before the run	MF, IBM	graph	none: a mark is known only in the run; the list of checks is of what stops
+OPEN with HOSTFD	index data item	value only for the others; INITIALIZE; a value	stops, stops, 00	MF	run	CHK-239, CHK-240, CHK-241
+OPEN with HOSTFD	index data item	value only for the others; INITIALIZE; a value	stops, stops, 00	MF	compiled	CHK-239, CHK-240, CHK-241
+OPEN with HOSTFD	index data item	value only for the others; INITIALIZE; a value	stops, stops, 00	MF	java	CHK-239, CHK-240, CHK-241
+READ of a shorter record	index data item, pointer	INITIALIZE; MOVE SPACES before it	stops, 00	IBM	run	CHK-240, CHK-241, CHK-243
+READ of a shorter record	index data item, pointer	INITIALIZE; MOVE SPACES before it	stops, 00	IBM	compiled	CHK-240, CHK-241, CHK-243
+READ of a shorter record	index data item, pointer	INITIALIZE; MOVE SPACES before it	stops, 00	IBM	java	CHK-240, CHK-241, CHK-243
+OPEN with HOSTFD	an item which redefines: longer; on a FILLER; itself FILLER	value only for the others	stops, stops, 00	MF	run	CHK-242, CHK-235
+OPEN with HOSTFD	an item which redefines: longer; on a FILLER; itself FILLER	value only for the others	stops, stops, 00	MF	compiled	CHK-242, CHK-235
+OPEN with HOSTFD	an item which redefines: longer; on a FILLER; itself FILLER	value only for the others	stops, stops, 00	MF	java	CHK-242, CHK-235
+READ of a shorter record	slack bytes	all items filled	00	IBM	run	CHK-244
+READ of a shorter record	slack bytes	all items filled	00	IBM	compiled	CHK-244
+READ of a shorter record	slack bytes	all items filled	00	IBM	java	CHK-244
+OPEN with HOSTFD	FILLER with a level 88	no value; SET TO TRUE	stops, 00	MF	run	CHK-245, CHK-248
+OPEN with HOSTFD	FILLER with a level 88	no value; SET TO TRUE	stops, 00	MF	compiled	CHK-245, CHK-248
+OPEN with HOSTFD	FILLER with a level 88	no value; SET TO TRUE	stops, 00	MF	java	CHK-245, CHK-248
+OPEN with HOSTFD	FILLER under a named group; under a level 66	all items filled	00	MF	run	CHK-246, CHK-247
+OPEN with HOSTFD	FILLER under a named group; under a level 66	all items filled	00	MF	compiled	CHK-246, CHK-247
+OPEN with HOSTFD	FILLER under a named group; under a level 66	all items filled	00	MF	java	CHK-246, CHK-247
+OPEN with HOSTFD	item of a type with CONSTANT	any	any	MF	run	none: a record of a file cannot have one, the type has to stand in WORKING-STORAGE or LINKAGE (rule-against-rows.log, n_con)
+OPEN with HOSTFD	item of a type with CONSTANT	any	any	MF	compiled	none: a record of a file cannot have one, the type has to stand in WORKING-STORAGE or LINKAGE (rule-against-rows.log, n_con)
+OPEN with HOSTFD	item of a type with CONSTANT	any	any	MF	java	none: a record of a file cannot have one, the type has to stand in WORKING-STORAGE or LINKAGE (rule-against-rows.log, n_con)
+OPEN with HOSTFD	object reference	any	any	MF	run	none: a name counts whatever its usage; the row for a usage which INITIALIZE passes over is CHK-239
+OPEN with HOSTFD	object reference	any	any	MF	compiled	none: a name counts whatever its usage; the row for a usage which INITIALIZE passes over is CHK-239
+OPEN with HOSTFD	object reference	any	any	MF	java	none: a name counts whatever its usage; the row for a usage which INITIALIZE passes over is CHK-239

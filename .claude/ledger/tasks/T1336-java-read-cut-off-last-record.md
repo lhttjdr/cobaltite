@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1334
 branch: t1334
 depends: []
 claims: []
-progress: 70
+progress: 90
 batch: -
 ---
 
@@ -29,9 +29,15 @@ Found by the design of T1317: ISO 1985 (similar with GnuCOBOL): run and compiled
 ## Time
 
 - 2026-12-31 22:29 → 2026-12-31 23:16 internal-designer (design; the three tasks T1334, T1336, T1291 together, 47 min)
-- 2026-12-31 23:30 → (open) java-engineer (code of T1291, T1334, T1336 in one session from 23:29)
+- 2026-12-31 23:30 → 2027-01-01 00:35 java-engineer (66 min, for T1291, T1334, T1336 together)
+- 2027-01-01 00:51 → 2027-01-01 01:41 java-engineer (50 min, for the three together, most of it waiting for the pool)
 
 ## Result
+
+- Commit f76ca79290 in t1334. Java goes on after a cut-off last record, for GnuCOBOL and ISO 1985. A fault of the first version (a contained program, index of a file of the outer one) was found by three_ways and corrected: FILES-1519 e, f. An elementary number as record was added to FILES-1525 and the design; SORT puts the kept area aside in write(long, String).
+- Affected: Java programs of the two dialects which ended there; told in docs/using/other-results.md.
+- Tests (raw logs in selfcheck/T1336-logs): precheck of f76ca7929 against 6433c349e: ok, all steps; 35 further results green, none red; three_ways 2241 programs of the task, none wrong.
+- Found: a record which is one POINTER alone gives Java which javac refuses, on main too. NIST in Java was not run here.
 
 ## Notes for others
 - 2026-12-31 22:15 pm: decisions: root (Z) is T1371 (cobc's rule in all ways); T1291 for Hitachi, IBM and Micro Focus; (K), T1336 and T1291 on one branch with three commits; the random tests take new first numbers for each delivery (COBALTITE_SEED), noted in the delivery's it file.

@@ -13,7 +13,7 @@ branch: t1334
 parent: T1251
 depends: [T1251]
 claims: []
-progress: 70
+progress: 90
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -31,9 +31,15 @@ From T1251 S1 (Hitachi execution rules lines 7+8): Java puts the sign in front f
 ## Time
 
 - 2026-12-31 22:29 → 2026-12-31 23:16 internal-designer (design; the three tasks T1334, T1336, T1291 together, 47 min)
-- 2026-12-31 23:30 → (open) java-engineer (code of T1291, T1334, T1336 in one session from 23:29)
+- 2026-12-31 23:30 → 2027-01-01 00:35 java-engineer (66 min, for T1291, T1334, T1336 together)
+- 2027-01-01 00:51 → 2027-01-01 01:41 java-engineer (50 min, for the three together, most of it waiting for the pool)
 
 ## Result
+
+- Commit ded0b14c95 in t1334. Java shows the sign in front for DISPSIGN"SEP", DISPSIGN(SEP) and URR070; a separate sign which is none ends the run (Micro Focus without a dialect and with ROCKET showed +012).
+- Affected: Java, Micro Focus: DISPLAY of a separate sign which is neither + nor - stopped being shown as +; told in docs/using/other-results.md (MDN-088). Programs which were refused run.
+- Tests (raw logs in selfcheck/T1291-logs): precheck of f76ca7929 against 6433c349e: ok, all steps; 35 further results green, none red; three_ways 2241 programs of the task, none wrong.
+- Found: ISO:1985 has the same fault in Java (showField): X' 012' as S9(3) SIGN LEADING SEPARATE is shown as +012, run stops.
 
 ## Notes for others
 - 2026-12-31 22:15 pm: decisions: root (Z) is T1371 (cobc's rule in all ways); T1291 for Hitachi, IBM and Micro Focus; (K), T1336 and T1291 on one branch with three commits; the random tests take new first numbers for each delivery (COBALTITE_SEED), noted in the delivery's it file.

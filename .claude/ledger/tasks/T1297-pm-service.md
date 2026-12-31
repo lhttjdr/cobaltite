@@ -160,3 +160,8 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 
 - States, transitions, who may do them, their conditions and the board column of each state stand in `tools/pm/workflow.toml`; a workflow per kind of work, otherwise the default one. Permissions stay in `roles.toml`.
 - For the design (after the mock-up is approved): the file is checked when it is loaded (unknown state, state without a way out, no start or end: the old one stays in force and the fault is told); a state still used by tasks cannot be removed without naming its successor; the API and `pm` refuse a transition that the file does not have.
+
+### User, 2027-01-01 01:46: the new board and the PM service come first of all
+
+- Reason: they must be proved with real work while there is work; after the development is over nothing is left to prove them with.
+- Order now: (1) design of the new model (issue, tasks by kind of work, states, workflow.toml); (2) workflow.toml, model, import from the ledger and read API, in koopa-rs-t1297-board; (3) board, backlog and issue screens on the live data, at once after the user's yes to the mock-up; (4) the switch. Files (1g-1) and search (7a) after the board.

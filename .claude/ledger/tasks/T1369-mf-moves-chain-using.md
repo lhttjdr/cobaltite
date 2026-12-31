@@ -21,6 +21,8 @@ Slice 3 of studies/T1272.md.
 
 ## Log
 
+- 2027-01-01 01:47 pm: checked: its test run in the pool goes on since 01:19
+
 - 2026-12-31 22:25 feasibility-checker: feasibility: PASS; one free function in the ir crate, taken out of move_to (no call of move_to possible); more wrong data (sign lost, COMP-3), and CHAIN "T" USING Q P gives def/def in run only; estimate 5 h; "Checked" in studies/T1305.md
 - 2026-12-31 23:19 internal-designer: design 86401539dd in t1369 (design/calls.md "The values of CHAIN USING", design/move-arithmetic.md), rows CALLS-2010 to 2042; 572 pairs of kinds as CHAIN and as MOVE; found beside the study: the table of kinds (PIC A), the length of OCCURS DEPENDING ON, a called program which chains back is wrong in compiled too
 - 2026-12-31 23:34 internal-designer: design again, f68173cae3: each stop held against the table of HRLHLHPDFA02 (NotInMove goes on), level 66 a group for MOVE too but not GnuCOBOL (cobc 3.2 measured), remedies with sign, decimals, group; new rows CALLS-2043 to 2045, NUM-786 to 789

@@ -1,0 +1,5 @@
+pool-run: took i-0121b1d0f9d482502: emptiest of 1: load 96 of 96, 2 runs
+pool-run: t1385 starts from the build of none
+commit   ok        1 s
+text     ok        5 s
+check    ok       26 s

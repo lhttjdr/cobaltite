@@ -14,3 +14,4 @@ told	P11 the row of other-results.md in en, zh, ja, with the record which cobc l
 control	P10 random.rs is not changed; keyed runs green with the seeds 1, 1001, 2001 and 3001, of which 1001 and 2001 were red	selfcheck/T1334-logs/tests.log
 control	knows_position before the question of the sequential state: FILES-1506; contains_key in it: FILES-1503; conflict: FILES-1502; the missing record: FILES-1500; the key in the record and not that which was read: 2p in FILES-1502	by reading
 question	cases.md, files: position behind a failed statement, two alternate keys, each ACCESS, without FILE STATUS, another dialect: FILES-1500 to 1508	selfcheck/T1334-logs/tests.log
+told	results_of_run: no program of the list has another result, so no line Changed-results is needed	selfcheck/T1334-logs/precheck.log

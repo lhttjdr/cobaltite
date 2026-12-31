@@ -21,6 +21,7 @@ phases: [study, design, code, unit]
 KB 14751, RC 9583: 'the return code is always 255' (studies/points-web/arithmetic-data-run.md:94). Scripts around a program see it. Study: compiled, run and Java apart (3 of cobaltite run tells tools that nothing was executed or that a run-time error ended it: docs and AI loop), other releases and Windows, STOP RUN and RETURN-CODE stay.
 
 ## Time
+- 2027-01-01 01:38 → (open) engineer (code, after the return)
 - 2027-01-01 00:51 → 01:31 engineer (code, after the usage limit; 42 min)
 - 2026-12-31 21:16 → 00:35 engineer (code; 199 min, about 110 of them waiting for a pool machine)
 - 2026-12-31 13:48 → 14:00 task-investigator (12 min)

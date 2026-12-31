@@ -30,7 +30,7 @@ Found by T0048 slice 1 (task file, Notes for others). Undefined bytes are then s
 - 2026-12-31 23:48 internal-designer: after return 1 (495aa13ae4): P15: what finds an item of a screen statement is asked where it is found, by one list (`finds`) for all statements; CHK-203 to 208.
 - 2026-12-31 23:51 runtime-engineer: code begun; batch308 joined into t1228 (61b6111022), clean
 - 2027-01-01 00:25 runtime-engineer: code, guide (en, zh, ja) and 64 case programs written, not committed. First pool run: 55 of 70 programs right, the rest were the programs themselves but for one: Java shows the rest of a shorter record in a line of a report (CHK-172b, c), as the operations of a report stand at no statement; corrected with one helper for sections and reports. Two rows of the design cannot be reached and are changed: OCCURS DEPENDING ON and a subscripted CURSOR are refused for the screen before the run (CHK-203, 205). Second run (interp, java, results_of_run, cli) begun. Progress 70: steps code, cases, guide done; open: suites, results, precheck, self-check.
-- 2027-01-01 01:20 runtime-engineer: committed 97eb2e9e0b (code, guide, rows), f32a8569a3 (batch308 again), 2e24edf94c (comments). Session stopped by the usage limit 00:36 to 00:51.
+- 2027-01-01 01:20 runtime-engineer: committed 5e29308fb8 (code, guide, rows), 678790ab67 (batch308 again), 196355ba8a (comments). Session stopped by the usage limit 00:36 to 00:51.
 
 ## Time
 - 2026-12-31 23:50 → (open) runtime-engineer
@@ -38,7 +38,7 @@ Found by T0048 slice 1 (task file, Notes for others). Undefined bytes are then s
 ## Result
 
 - **Done:** each statement takes the marks of what it stores; forget_own, own_watched, forget_changed, end_forgotten, forget_reads, Cobol.forget are gone. Rows CHK-152 to 154 and 169 to 208: 64 programs, run, compiled and Java where it has the statement.
-- **Commits (branch t1228):** 97eb2e9e0b, f32a8569a3 (join), 2e24edf94c.
+- **Commits (branch t1228):** 5e29308fb8, 678790ab67 (join), 196355ba8a, 50afee04b8 (told results, no file; on top of T1207).
 - **Not in the design, changed there:** a line of a report in Java showed the rest of a shorter record too (CHK-172b, c), same cause as the argument of a section; one helper `defined_before_part`. OCCURS DEPENDING ON and CURSOR within the ACCEPT are refused for the screen before the run, so CHK-203 and 205 have other forms. `List::found` keeps its own walk, as it notes what is only read as a number.
 - **Affected:** programs which use undefined bytes after SORT, CANCEL, FREE, XML PARSE, a report, INITIALIZE, a section with parameters or on the screen went on and now stop; docs/using/other-results.md, "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements" (en, zh, ja), with the ways out, tested. Of the programs in the tests three newly stop, CHK-152, 153 and 154, the rows whose defect this corrects (XML PARSE, a PERFORM with parameters, CANCEL, and then a use of undefined bytes); 5 name SR in place of R in the message. All in Changed-results.
 - **Tests:** selfcheck/T1228-logs. **Docs:** other-results.md, national-dbcs.md, native.md in three languages; design/checks-of-operations.md.

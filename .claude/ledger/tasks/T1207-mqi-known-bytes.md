@@ -27,7 +27,7 @@ Slice B of studies/T1141.md (section 3): MQINQ by its selectors, output-only fie
 - 2026-12-31 23:38 internal-designer: design in the same branch t1228 (097793083b): design/mqi.md, new table design/cases/mqi.tsv, MQI-001 to 045. Fields which the pages call ignored, beside those of the study: Context, Timeout, WaitInterval, Signal1 and 2, AlternateUserId, DynamicQName of MQPUT1, MsgId and CorrelId with the NEW options, group fields with LOGICAL_ORDER, MQGMO_UNLOCK. Model of fields and filler: 51 results agree with the rows. First step of the code: mq.sh of T1228-fc (programs with marks did not reach the CALL yet).
 - 2026-12-31 23:48 internal-designer: after return 1 (495aa13ae4): P13, P14: DataLength and Hobj get the filler, Hconn after a failed MQCONN is not known; MQI-046 to 051. Filler now negative in both byte orders, as Expiry can exceed 999 999 999. Newly stops: a use of Hconn after a failed MQCONN.
 - 2027-01-01 00:25 runtime-engineer: code, guide, unit tests, 104 programs and the stand-in client written in a scratch worktree koopa-rs-t1228-mq (mine, detached, goes when both are committed), first run queued. Progress 60.
-- 2027-01-01 01:20 runtime-engineer: committed cc4502fa02, behind T1228. With the queue manager: 25 of 25 of mq_mode, MQI-044 included.
+- 2027-01-01 01:20 runtime-engineer: committed 5c23a3c69d, behind T1228. With the queue manager: 25 of 25 of mq_mode, MQI-044 included.
 
 ## Time
 - 2026-12-31 23:50 → (open) runtime-engineer (after T1228 in the same session)
@@ -35,7 +35,7 @@ Slice B of studies/T1141.md (section 3): MQINQ by its selectors, output-only fie
 ## Result
 
 - **Done:** a CALL of the MQI asks for the fields and bytes which its page tells the program to fill; what the client wrote is found by a filler and is known. Rows MQI-001 to 051: 104 programs with a stand-in client, run and compiled; unit tests of each field with and without its option.
-- **Commit (branch t1228):** cc4502fa02.
+- **Commit (branch t1228):** 5c23a3c69d.
 - **Affected:** programs which stopped at such a CALL go on. A use of Hconn after a failed MQCONN or MQCONNX stops; DataLength and Hobj keep what they had after a failure (they got 0). docs/execution/communication.md, "The bytes which a call uses", and two lines of docs/using/other-results.md (en, zh, ja).
 - **Measured (MQI-044):** the C client 9.4.5.1 writes 0 into the excess integers of MQINQ, which p. 689 has unchanged; they are known then. In the row, the design and docs/evidence/cics-mq.md.
 - **Not in the design, changed there:** OpenTP1 keeps `bytes()` in a trait of its own, WholeArguments. Where no text of the run has MQCONN (a name read from a file) compiled programs cannot follow Hconn, so run and compiled both leave the item as it was.

@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1334
 branch: t1334
 depends: []
 claims: []
-progress: 70
+progress: 90
 batch: -
 ---
 
@@ -29,9 +29,15 @@ On main too (found with delivery 307): cargo test -p cobaltite-java --test rando
 ## Time
 
 - 2026-12-31 22:29 → 2026-12-31 23:16 internal-designer (design; the three tasks T1334, T1336, T1291 together, 47 min)
-- 2026-12-31 23:30 → (open) java-engineer (code of T1291, T1334, T1336 in one session from 23:29)
+- 2026-12-31 23:30 → 2027-01-01 00:35 java-engineer (66 min, for T1291, T1334, T1336 together)
+- 2027-01-01 00:51 → 2027-01-01 01:41 java-engineer (50 min, for the three together, most of it waiting for the pool)
 
 ## Result
+
+- Commit 7e9b4892e5 in t1334. REWRITE of GnuCOBOL which would double a key: 22, by one question in keyed.rs and KeyedFile.java; random keyed is green with the seeds 1, 1001, 2001, 3001.
+- Affected: GnuCOBOL programs which look for 21 after such a REWRITE; told in docs/using/other-results.md. No program of results_of_run changed.
+- Tests (raw logs in selfcheck/T1334-logs): precheck of f76ca7929 against 6433c349e: ok, all steps; 35 further results green, none red; three_ways 2241 programs of the task, none wrong.
+- Open: FILES-1504 stays a defect, marked wrong in the three ways; seed 9001 of data is T1371.
 
 ## Notes for others
 - 2026-12-31 22:15 pm: decisions: root (Z) is T1371 (cobc's rule in all ways); T1291 for Hitachi, IBM and Micro Focus; (K), T1336 and T1291 on one branch with three commits; the random tests take new first numbers for each delivery (COBALTITE_SEED), noted in the delivery's it file.

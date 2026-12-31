@@ -14,9 +14,9 @@ parent: T1223
 sprint: 306
 depends: [T0997, T1149, T1223]
 claims: []
-commits: [eded90289, 528331864, af394082b]
-progress: 48
-actual_min: 33
+commits: [eded90289, 528331864, af394082b, 140e69e852]
+progress: 75
+actual_min: 273
 updated: 2027-01-01 01:33
 kind: code
 phases: [study, design, code, unit]
@@ -38,8 +38,9 @@ Slice 3 of studies/T0997.md: affected programs, tests and guide pages are listed
 - 2026-12-31 22:10 runtime-engineer: joined tree t1150-2 is one commit fd83f2977 on main (branches t1150, t1150-2-steps kept); found by precheck+binaries and fixed: T1286 had dropped "=== " of calls-001; T1223 file-name cases and MDR-491 assumed NOCASE default; CALLS-1564 now calls sub by file name (no UCA082), CHAIN "SUB" ends the run; precheck test step fails on a selection across call_cases tables (tools defect); precheck --no-tests and workspace tests running
 - 2027-01-01 00:53 runtime-engineer: workspace run of fd83f2977 (4 red targets: DIALECT programs not behind column 7, guide examples of levels without storage rules, WHENEVER sql test in Java, CALLS-1429 unquoted name) corrected; rebased on batch308 e7adb9f6de as one commit 07dd626e59 (old: t1150-2-before308); precheck against batch308 and the red tests running
 - 2027-01-01 01:14 runtime-engineer: on batch308: precheck of 07dd626e5 ok; sql (interp, java), given_away, name_letters, file_names, directive_cases green; corrected $SET column in CALLS-1782 programs, the cobol.dir example (NOCASE without $SET) and the zh/ja program-names fences; amended, precheck and the two targets running
+- 2027-01-01 01:42 runtime-engineer: 140e69e852: precheck against e7adb9f6de ok; call_cases 16/16, guide_program_names 11/11 (tests.log); proof whole; code submitted
 ## Time
-- 2026-12-31 14:00 → (open) runtime-engineer
+- 2026-12-31 14:00 → 2027-01-01 01:42 runtime-engineer (paused several times; about 4 h of work)
 - 2026-12-31 13:04 → 13:24 internal-designer (20 min)
 - 2026-12-31 13:41 → 13:47 internal-designer (6 min)
 - 2026-12-31 13:54 → 13:58 internal-designer (4 min)
@@ -47,7 +48,7 @@ Slice 3 of studies/T0997.md: affected programs, tests and guide pages are listed
 - 2026-12-31 06:20 → 06:21 task-investigator (1 min)
 
 ## Result
-Code (loop 2): branch t1150-2, one commit on batch308 e7adb9f6de (includes the code of T1286, on which this task is built). Precheck against e7adb9f6de ok (--no-tests; its test step gives one COBALTITE_CASES list to every table of call_cases). Tests: selfcheck/T1150-logs/tests.log. A workspace run of the commit before the corrections (fd83f2977) had 4 red targets, all corrected and run again.
+Code (loop 2): branch t1150-2, one commit on batch308 e7adb9f6de (includes the code of T1286, on which this task is built): 140e69e852. Precheck against e7adb9f6de ok (--no-tests; its test step gives one COBALTITE_CASES list to every table of call_cases). Tests: selfcheck/T1150-logs/tests.log. A workspace run of the commit before the corrections (fd83f2977) had 4 red targets, all corrected and run again.
 Affected: Micro Focus, platform unix, level 16 or later or MF alone, without CASE, NOCASE or a rule value: program names are case sensitive (a CALL, CANCEL, SET TO ENTRY or ADDRESS OF PROGRAM in other letters finds nothing); $SET NOCASE behind the first statement is refused. With CASE (also written) a name without quotation marks is as written, no UCA082. What to set: NOCASE, or the same letters. docs/using/program-names.md (en, zh, ja), "The default on UNIX", tested by guide_program_names.
 Open: find, export, SCP003, SCP004 and the language server search still take names in any letters; Windows and no platform are later slices.
 

@@ -31,6 +31,7 @@ Found by T1178, on main: with MF and no platform given, run executes both branch
 - 2027-01-01 00:46 grammar-engineer: second run: 140 binaries green (cobol, grammars, parser, backend, semantics, interp, lsp, cli), STR-364 alone red.
 - 2027-01-01 01:23 grammar-engineer: golden full green; results_of_run: 59567 programs of the list, 0 changed. STR-364 taken from delivery 309 (4e794a3a96).
 - 2027-01-01 01:39 grammar-engineer: 3598c1be06 committed on the join 0ec1cfb81c; precheck of the commit ok (commit, text, check, clippy, rules, results, tests).
+- 2027-01-01 01:50 grammar-engineer: P18: cause removed. A reader gets the text of one platform only if it asks (Platforms::One, AllOrOne), the default is all branches without a fallback, and first_which_parses returns Read, #[must_use]. By this list more places were found than P18 names, which read UNIX alone without a word: layout, flow, uses, rules, the index, the overview, sources of classes, a copybook by itself; and the error of a source which parses on neither platform. All corrected, rows MIF-087 to 089.
 
 ## Time
 
@@ -39,6 +40,7 @@ Found by T1178, on main: with MF and no platform given, run executes both branch
 - 2026-12-31 23:24 → 2026-12-31 23:38 internal-designer (T1323 and T1331 together)
 - 2026-12-31 23:42 → 2027-01-01 00:45 grammar-engineer (63 min; ended by the usage limit)
 - 2027-01-01 01:07 → 2027-01-01 01:42 grammar-engineer (35 min)
+- 2027-01-01 01:43 → (open) grammar-engineer
 
 ## Result
 
