@@ -1369,6 +1369,9 @@ pub struct Place {
     /// CONVERTING, UPDATE, TO, UP or DOWN behind it, a CORRESPONDING phrase, the address of a
     /// program, the length of an item.
     pub facts: std::collections::BTreeSet<&'static str>,
+    /// What a mark of the grammar (`%read`, `%write` and the like) says of the name, the innermost one; Read below a subscript,
+    /// an expression and the like in the marked part. Cobol.kg has none: a user's own grammar gives them.
+    pub mark: Option<Access>,
 }
 
 /// What a statement does with a name: it uses it, or on purpose not.
@@ -1541,13 +1544,17 @@ pub fn place(node: &Rc<Tree>) -> Place {
             }
         }
     }
+    let mark = path.iter().rposition(|n| n.access().is_some()).map(|i| {
+        let is_value = path[i + 1..].iter().any(|n| n.name().is_some_and(|name| VALUES.contains(&name)));
+        if is_value { Access::Read } else { path[i].access().unwrap_or(Access::Any) }
+    });
     let words = path_words(&path);
     let at = path.iter().enumerate().skip(1).find(|(_, n)| n.name().is_some_and(is_name_kind)).map(|(i, _)| i);
     let (number, next, phrase) = match at {
         Some(i) => (number_before(&path[i - 1], &path[i]), next_word(&path[i - 1], &path[i]), (1..=i).rev().map(|j| phrase_before(&path[j - 1], &path[j])).find(|w| !w.is_empty()).unwrap_or_default()),
         None => (1, None, Vec::new()),
     };
-    Place { rules, words, phrase, number, next, facts }
+    Place { rules, words, phrase, number, next, facts, mark }
 }
 
 /// Whether the name is the one of a `child` rule directly in `parent`, and in no subscript of it.
@@ -1576,6 +1583,17 @@ pub fn by_place(place: &Place) -> Option<Answer> {
     // `SET OB::P TO 5` (GUID-DC9A6B61) and in `P OF OB`.
     if rules.iter().rev().nth(1).is_some_and(|n| n == "qualifier") || fact("MEMBER_OWNER") {
         return uses(Read);
+    }
+    // The length of an item is its length, not its value.
+    let last_len = rules.iter().rposition(|n| ["lengthOf", "byteLengthOf", "lengthOfLiteral", "rmSpecialRegister"].contains(&n.as_str()));
+    let last_sub = rules.iter().rposition(|n| ["subscript", "referenceModifier"].contains(&n.as_str()));
+    let is_measured = (fact("LENGTH") || last_len.is_some_and(|l| last_sub.is_none_or(|s| l > s)))
+        && kind != "execDLIStatement"
+        && !(kind == "setStatement" && fact("LENGTH") && !within(&["lengthOf", "byteLengthOf"]));
+    // A mark of a user's grammar counts instead of what is said below (docs/execution/semantic-rules.md), but for what is told
+    // above and for lengths, addresses, and the arguments and indices of managed code.
+    if let Some(mark) = p.mark.filter(|_| !is_measured && !within(&["managedArguments", "index", "addressOf", "pointedAt"])) {
+        return uses(mark);
     }
     // A name which no phrase of the screen takes stands directly in the phrases of an entry: what is behind a parameter of
     // a copybook which was not replaced. No page tells what is done with it.
@@ -1609,16 +1627,11 @@ pub fn by_place(place: &Place) -> Option<Answer> {
         }
         return uses(if in_after(&["addressOf", "pointedAt"]) || is_passed && !in_after(&VALUES) { Any } else { Read });
     }
-    // The length of an item is its length, not its value. [MF] SET LENGTH OF stands before this: the item itself is set.
+    // [MF] SET LENGTH OF stands before this: the item itself is set.
     if kind == "setStatement" && top == "lengthOf" {
         return uses(Update);
     }
-    let last_len = rules.iter().rposition(|n| ["lengthOf", "byteLengthOf", "lengthOfLiteral", "rmSpecialRegister"].contains(&n.as_str()));
-    let last_sub = rules.iter().rposition(|n| ["subscript", "referenceModifier"].contains(&n.as_str()));
-    if (fact("LENGTH") || last_len.is_some_and(|l| last_sub.is_none_or(|s| l > s)))
-        && kind != "execDLIStatement"
-        && !(kind == "setStatement" && fact("LENGTH") && !within(&["lengthOf", "byteLengthOf"]))
-    {
+    if is_measured {
         return uses(Length);
     }
     // [MF] The content of the item is the name of a program (HRLHLHCLANU045F012); after ADDRESS OF an item its address is used.
