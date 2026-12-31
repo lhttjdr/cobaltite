@@ -1,0 +1,249 @@
+ok  MUF-052 pl_link run: 00013|0013 0030
+ok  MUF-052 pl_link compiled: 00013|0013 0030
+ok  MUF-052 pl_table run: 00031|0012 0031
+ok  MUF-052 pl_table compiled: 00031|0012 0031
+ok  MUF-052 pl_redef run: 00013|0013
+ok  MUF-052 pl_redef compiled: 00013|0013
+ok  MUF-052 pl_based run: 00013 0013
+ok  MUF-052 pl_based compiled: 00013 0013
+ok  MUF-052 pl_file run: 00013 0013|00014 0014|0014|00015
+ok  MUF-052 pl_file compiled: 00013 0013|00014 0014|0014|00015
+ok  MUF-052 pl_samearea run: 00013 0013
+ok  MUF-052 pl_samearea compiled: 00013 0013
+ok  MUF-052 pl_extfile run: 00013 0013
+ok  MUF-052 pl_extfile compiled: 00013 0013
+ok  MUF-052 pl_ext run: 00013|0013
+ok  MUF-052 pl_ext compiled: 00013|0013
+ok  MUF-052 pl_glob run: 00013 0013|00014|00013|0014 0013|0013
+ok  MUF-052 pl_glob compiled: 00013 0013|00014|00013|0014 0013|0013
+ok  MUF-052 pl_local run: 00013 0013
+ok  MUF-052 pl_local compiled: 00013 0013
+ok  MUF-052 pl_localglob run: 00013|0013
+ok  MUF-052 pl_localglob compiled: 00013|0013
+ok  MUF-052 pl_qual run: 00013 0004 0013
+ok  MUF-052 pl_qual compiled: 00013 0004 0013
+ok  MUF-052 pl_conds run: NO|YES|0014
+ok  MUF-052 pl_conds compiled: NO|YES|0014
+ok  MUF-436 pl_passon run: 00013 0013
+ok  MUF-436 pl_passon compiled: 00013 0013
+ok  MUF-436 pl_ownr run: 00014 0012
+ok  MUF-436 pl_ownr compiled: 00014 0012
+ok  MUF-436 pl_ownr0 run: 23:5: not supported: the returning item R of the function OWNR0 is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 unspecified.calls.user-function-without-a-result-mf, unknown
+ok  MUF-436 pl_ownr0 compiled: 23:5: not supported: the returning item R of the function OWNR0 is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 unspecified.calls.user-function-without-a-result-mf, unknown
+ok  MUF-436 pl_notgiven run: 00013|8:5: P is used, but the program was called without it
+ok  MUF-436 pl_notgiven compiled: 00013|8:5: P is used, but the program was called without it
+ok  MUF-436 gr_subit run: 00008 ab0008WXYZ
+ok  MUF-436 gr_subit compiled: 00008 ab0008WXYZ
+ok  MUF-437 pl_localagain run: in 0005|out 00014 0014
+ok  MUF-437 pl_localagain compiled: in 0005|out 00014 0014
+ok  MUF-437 ob_method run: 00013 0013|0012
+ok  MUF-437 ob_method compiled: 00013 0013|0012
+ok  MUF-437 ob_link run: 00025 0012|0013
+ok  MUF-437 ob_link compiled: 00025 0012|0013
+ok  MUF-438 rn_y run: 00043|0013 0030
+ok  MUF-438 rn_y compiled: 00043|0013 0030
+ok  MUF-438 rn_recv run: 0043|0014|0016|0016 0030
+ok  MUF-438 rn_recv compiled: 0043|0014|0016|0016 0030
+ok  MUF-438 rn_pure run: 00043|00054|00044|0012 0030
+ok  MUF-438 rn_pure compiled: 00043|00054|00044|0012 0030
+ok  MUF-438 rn_two run: 00044|0013 0030
+ok  MUF-438 rn_two compiled: 00044|0013 0030
+ok  MUF-438 rn_content run: 00017|0013 0030
+ok  MUF-438 rn_content compiled: 00017|0013 0030
+ok  MUF-438 rn_based run: 00035
+ok  MUF-438 rn_based compiled: 00035
+ok  MUF-438 rn_localunit run: 00043|00015
+ok  MUF-438 rn_localunit compiled: 00043|00015
+ok  MUF-438 rn_file_other run: 00043 0013
+ok  MUF-438 rn_file_other compiled: 00043 0013
+ok  MUF-438 rn_ext2 run: 00016
+ok  MUF-438 rn_ext2 compiled: 00016
+ok  MUF-438 rn_ext2part run: 00012
+ok  MUF-438 rn_ext2part compiled: 00012
+ok  MUF-438 rn_rc run: 00010+|+000000000
+ok  MUF-438 rn_rc compiled: 00010+|+000000000
+ok  MUF-439 rc_linkop run: 43:17: not supported yet: the function CHANGE can change the operand LB beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_linkop compiled: 43:17: not supported yet: the function CHANGE can change the operand LB beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_linkrecv run: 43:24: not supported yet: the function CHANGE can change the receiver LB, which is an operand too; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_linkrecv compiled: 43:24: not supported yet: the function CHANGE can change the receiver LB, which is an operand too; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_two run: 53:22: not supported yet: the function CHANGE can change the operand LB beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_two compiled: 53:22: not supported yet: the function CHANGE can change the operand LB beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_given run: 44:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_given compiled: 44:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_again run: 39:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_again compiled: 39:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_ext run: 35:17: not supported yet: the function CHANGE can change the operand E beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_ext compiled: 35:17: not supported yet: the function CHANGE can change the operand E beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_extrecv run: 35:24: not supported yet: the function CHANGE can change the receiver E, which is an operand too; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_extrecv compiled: 35:24: not supported yet: the function CHANGE can change the receiver E, which is an operand too; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_exttell run: 37:25: not supported yet: the function CHANGE can change E, which tells where the receiver T (E) is; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_exttell compiled: 37:25: not supported yet: the function CHANGE can change E, which tells where the receiver T (E) is; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_glob run: 46:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_glob compiled: 46:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_index run: 34:8: not supported yet: the function CHIX can change the operand IX beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_index compiled: 34:8: not supported yet: the function CHIX can change the operand IX beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_rcinner run: 33:17: not supported yet: the function CHIX can change the operand RETURN-CODE beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_rcinner compiled: 33:17: not supported yet: the function CHIX can change the operand RETURN-CODE beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_based run: 33:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_based compiled: 33:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_file2 run: 40:17: not supported yet: the function CHANGE can change the operand FR beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_file2 compiled: 40:17: not supported yet: the function CHANGE can change the operand FR beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_samearea run: 41:17: not supported yet: the function CHANGE can change the operand FR beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_samearea compiled: 41:17: not supported yet: the function CHANGE can change the operand FR beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_ext2desc run: 33:17: not supported yet: the function CHANGE can change the operand E1 beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 rc_ext2desc compiled: 33:17: not supported yet: the function CHANGE can change the operand E1 beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-439 seq_again1 run: 00010
+ok  MUF-439 seq_again1 compiled: 00010
+ok  MUF-439 seq_again2 run: 00009
+ok  MUF-439 seq_again2 compiled: 00009
+ok  MUF-439 seq_ext1 run: 00010
+ok  MUF-439 seq_ext1 compiled: 00010
+ok  MUF-439 seq_ext2 run: 00009
+ok  MUF-439 seq_ext2 compiled: 00009
+ok  MUF-439 seq_glob1 run: 00010
+ok  MUF-439 seq_glob1 compiled: 00010
+ok  MUF-439 seq_glob2 run: 00009
+ok  MUF-439 seq_glob2 compiled: 00009
+ok  MUF-439 seq_index1 run: 00000
+ok  MUF-439 seq_index1 compiled: 00000
+ok  MUF-439 seq_index2 run: 00001
+ok  MUF-439 seq_index2 compiled: 00001
+ok  MUF-440 ot_report run: 41:54: not supported yet: the function CHANGE with SC as argument, which is no data item but a report group; give an item of WORKING-STORAGE with its value
+ok  MUF-440 ot_report compiled: 41:54: not supported yet: the function CHANGE with SC as argument, which is no data item but a report group; give an item of WORKING-STORAGE with its value
+ok  MUF-440 ot_screen run: 32:25: not supported yet: the function CHANGE with SF as argument, which is no data item but a screen item; give an item of WORKING-STORAGE with its value
+ok  MUF-440 ot_screen compiled: 32:25: not supported yet: the function CHANGE with SF as argument, which is no data item but a screen item; give an item of WORKING-STORAGE with its value
+ok  MUF-440 ot_block run: 30:23: not supported yet: the function CHBL with BL as argument, which is declared in the procedure division; MOVE it to an item of WORKING-STORAGE, and give that
+ok  MUF-440 ot_block compiled: 30:23: not supported yet: the function CHBL with BL as argument, which is declared in the procedure division; MOVE it to an item of WORKING-STORAGE, and give that
+ok  MUF-440 ot_report_fix run: 00013
+ok  MUF-440 ot_report_fix compiled: 00013
+ok  MUF-440 ot_screen_fix run: 00013
+ok  MUF-440 ot_screen_fix compiled: 00013
+ok  MUF-440 ot_block_fix run: 00001
+ok  MUF-440 ot_block_fix compiled: 00001
+ok  MUF-440 pl_hostfd run: 40:5: not supported: FR is passed BY REFERENCE, whose record area is there only while the file FF is open (HOSTFD, HRCDRHCDIR8S), as the program called can change part of it; --unspecified UFI039=unguaranteed UFI040=unguaranteed UFI041=unguaranteed accepts it,
+ok  MUF-440 pl_hostfd compiled: 40:5: not supported: FR is passed BY REFERENCE, whose record area is there only while the file FF is open (HOSTFD, HRCDRHCDIR8S), as the program called can change part of it; --unspecified UFI039=unguaranteed UFI040=unguaranteed UFI041=unguaranteed accepts it,
+ok  MUF-440 nb_link run: 44:22: not supported yet: the function ONE beside LT (I), whose subscript is not checked with NOBOUNDOPT; give BOUND
+ok  MUF-440 nb_link compiled: 44:22: not supported yet: the function ONE beside LT (I), whose subscript is not checked with NOBOUNDOPT; give BOUND
+ok  MUF-044 gr_ok run: ab0007 ab0008WXYZ|8WXYZ *    8WXYZ|ab0007 zzzzzzWXYZ|cd0009 cd0010QRST
+ok  MUF-044 gr_ok compiled: ab0007 ab0008WXYZ|8WXYZ *    8WXYZ|ab0007 zzzzzzWXYZ|cd0009 cd0010QRST
+ok  MUF-044 gr_short run: 35:18: H has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-044 gr_short compiled: 35:18: H has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-044 gr_short_fix run: ab000
+ok  MUF-044 gr_short_fix compiled: ab000
+ok  MUF-044 gr_elem run: .2222 row1..1111*    .2222
+ok  MUF-044 gr_elem compiled: .2222 row1..1111*    .2222
+ok  MUF-044 gr_elemshort run: 48:18: OXR has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-044 gr_elemshort compiled: 48:18: OXR has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-044 gr_link run: LA0001|EE0020 EE0021ZZ|LA0002ZZ
+ok  MUF-044 gr_link compiled: LA0001|EE0020 EE0021ZZ|LA0002ZZ
+ok  MUF-045 gr_shortx run: 37:15: X3 has 3 bytes, fewer than the 6 of the parameter G of CHG: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-045 gr_shortx compiled: 37:15: X3 has 3 bytes, fewer than the 6 of the parameter G of CHG: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-046 gr_fornum run: 34:23: H is described as a group, and the parameter P of NUM4 as PIC 9(4): where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-046 gr_fornum compiled: 34:23: H is described as a group, and the parameter P of NUM4 as PIC 9(4): where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-046 gr_numfor run: 37:15: N4 is described as PIC 9(4), and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-046 gr_numfor compiled: 37:15: N4 is described as PIC 9(4), and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-046 gr_editfor run: 37:15: NE is described as PIC ZZZ,ZZ9.99, and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-046 gr_editfor compiled: 37:15: NE is described as PIC ZZZ,ZZ9.99, and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-046 gr_alphafor run: 37:15: AL is described as PIC A(8), and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-046 gr_alphafor compiled: 37:15: AL is described as PIC A(8), and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-046 gr_natfor run: 37:15: NN is described as PIC N(8) NATIONAL, and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-046 gr_natfor compiled: 37:15: NN is described as PIC N(8) NATIONAL, and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-046 gr_numfor_fix run: 0005  
+ok  MUF-046 gr_numfor_fix compiled: 0005  
+ok  MUF-047 gr_lit run: [Q     ]|[QQ0050]|[      ]|[000000]|[5     ]|[AB    ]
+ok  MUF-047 gr_lit compiled: [Q     ]|[QQ0050]|[      ]|[000000]|[5     ]|[AB    ]
+ok  MUF-047 gr_expr run: 36:14: N4 + 1 is an arithmetic expression, and the parameter G of TX is no number (a group): it cannot be computed for it (HRLHLHPDF620S005); MOVE it to an item described as the parameter, and give that
+ok  MUF-047 gr_expr compiled: 36:14: N4 + 1 is an arithmetic expression, and the parameter G of TX is no number (a group): it cannot be computed for it (HRLHLHPDF620S005); MOVE it to an item described as the parameter, and give that
+ok  MUF-441 gr_table run: 00109 0901030006
+ok  MUF-441 gr_table compiled: 00109 0901030006
+ok  MUF-441 gp_idx run: [      ]
+ok  MUF-441 gp_idx compiled: [      ]
+ok  MUF-441 gp_sign run: [      ]
+ok  MUF-441 gp_sign compiled: [      ]
+ok  MUF-442 gr_beside run: 37:17: not supported yet: the function CHNG can change the operand H2 beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-442 gr_beside compiled: 37:17: not supported yet: the function CHNG can change the operand H2 beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-442 gr_behind run: 37:13: not supported yet: the function TXG can change the operand H3 beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-442 gr_behind compiled: 37:13: not supported yet: the function TXG can change the operand H3 beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-442 od_count run: 46:44: not supported yet: the function CTX can change the operand N beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-442 od_count compiled: 46:44: not supported yet: the function CTX can change the operand N beside it; MOVE its result to an item in a statement before, and use the item
+ok  MUF-442 gr_beside_pure run: 00015|ab0007WXYZ
+ok  MUF-442 gr_beside_pure compiled: 00015|ab0007WXYZ
+ok  MUF-243 od_ten run: cddee|*    cddee next|UVWXY
+ok  MUF-243 od_ten compiled: cddee|*    cddee next|UVWXY
+ok  MUF-243 od_six run: aabbcc
+ok  MUF-243 od_six compiled: aabbcc
+ok  MUF-243 od_twelve run: 48:18: O has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-243 od_twelve compiled: 48:18: O has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-243 od_x6 run: aabbcc|zzzzzzddee
+ok  MUF-243 od_x6 compiled: aabbcc|zzzzzzddee
+ok  MUF-443 os_ten run: 51:15: not supported yet: the function TEN with O as argument, as it is not known before the run whether it is at least as long as the parameter G (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-443 os_ten compiled: 51:15: not supported yet: the function TEN with O as argument, as it is not known before the run whether it is at least as long as the parameter G (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-443 os_twelve run: 49:18: O has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-443 os_twelve compiled: 49:18: O has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+ok  MUF-443 os_enough run: abcdef
+ok  MUF-443 os_enough compiled: abcdef
+ok  MUF-444 ca_ten run: [aabbccddee]|*         
+ok  MUF-444 ca_ten compiled: [aabbccddee]|*         
+ok  MUF-444 ca_twelve run: 31:19: O cannot be passed for the parameter G in a CALL of PX by its header: it has 10 bytes, fewer than the 12 of the parameter (HRLHLHPDF620S002)
+ok  MUF-444 ca_twelve compiled: 31:19: O cannot be passed for the parameter G in a CALL of PX by its header: it has 10 bytes, fewer than the 12 of the parameter (HRLHLHPDF620S002)
+ok  MUF-444 ca_two run: [aa]|* bbccddee
+ok  MUF-444 ca_two compiled: [aa]|* bbccddee
+ok  MUF-444 ca_content run: [aabb      ]|aabbccddee
+ok  MUF-444 ca_content compiled: [aabb      ]|aabbccddee
+ok  MUF-444 ca_slide run: 32:19: not supported: O for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+ok  MUF-444 ca_slide compiled: 32:19: not supported: O for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+ok  MUF-444 ca_slide12 run: 32:19: O cannot be passed for the parameter G in a CALL of PX by its header: it has 10 bytes, fewer than the 12 of the parameter (HRLHLHPDF620S002)
+ok  MUF-444 ca_slide12 compiled: 32:19: O cannot be passed for the parameter G in a CALL of PX by its header: it has 10 bytes, fewer than the 12 of the parameter (HRLHLHPDF620S002)
+ok  MUF-444 ca_part run: 31:19: not supported: O (1:N) for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+ok  MUF-444 ca_part compiled: 31:19: not supported: O (1:N) for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+ok  MUF-444 cj_2 run: [aa]|[aa]|aabbccddee
+ok  MUF-444 cj_2 compiled: [aa]|[aa]|aabbccddee
+ok  MUF-444 cj_6 run: 30:30: not supported: O for the parameter G in a CALL of PX by its header, as the parameter is JUSTIFIED, and the length of the group varies
+ok  MUF-444 cj_6 compiled: 30:30: not supported: O for the parameter G in a CALL of PX by its header, as the parameter is JUSTIFIED, and the length of the group varies
+ok  MUF-444 cj_10 run: 30:30: not supported: O for the parameter G in a CALL of PX by its header, as the parameter is JUSTIFIED, and the length of the group varies
+ok  MUF-444 cj_10 compiled: 30:30: not supported: O for the parameter G in a CALL of PX by its header, as the parameter is JUSTIFIED, and the length of the group varies
+ok  MUF-444 cj_1 run: 30:30: not supported: O for the parameter G in a CALL of PX by its header, as the parameter is JUSTIFIED and shorter than the group
+ok  MUF-444 cj_1 compiled: 30:30: not supported: O for the parameter G in a CALL of PX by its header, as the parameter is JUSTIFIED and shorter than the group
+ok  MUF-444 cj_ref2 run: [aa]|aabbccddee
+ok  MUF-444 cj_ref2 compiled: [aa]|aabbccddee
+ok  MUF-445 gp_odo run: 9:26: not supported yet: the function BAD with G, which is a group with OCCURS DEPENDING ON; describe the parameter as a number, as PIC X or as a group in LINKAGE
+ok  MUF-445 gp_odo compiled: 9:26: not supported yet: the function BAD with G, which is a group with OCCURS DEPENDING ON; describe the parameter as a number, as PIC X or as a group in LINKAGE
+ok  MUF-445 gp_nat run: 8:26: not supported yet: the function BAD with G, which is a national group; describe the parameter as a number, as PIC X or as a group in LINKAGE
+ok  MUF-445 gp_nat compiled: 8:26: not supported yet: the function BAD with G, which is a national group; describe the parameter as a number, as PIC X or as a group in LINKAGE
+ok  MUF-445 gp_bit run: 8:26: not supported yet: the function BAD with G, which is a group with BIT; describe the parameter as a number, as PIC X or as a group in LINKAGE
+ok  MUF-445 gp_bit compiled: 8:26: not supported yet: the function BAD with G, which is a group with BIT; describe the parameter as a number, as PIC X or as a group in LINKAGE
+ok  MUF-445 gp_unb run: 9:26: not supported yet: the function BAD with G, which is a group with OCCURS UNBOUNDED; describe the parameter as a number, as PIC X or as a group in LINKAGE
+ok  MUF-445 gp_unb compiled: 9:26: not supported yet: the function BAD with G, which is a group with OCCURS UNBOUNDED; describe the parameter as a number, as PIC X or as a group in LINKAGE
+ok  MUF-445 gp_ptr run: 6:3: not supported yet: the function BAD has the pointer GP; keep it in the program, and pass the data as an argument
+ok  MUF-445 gp_ptr compiled: 6:3: not supported yet: the function BAD has the pointer GP; keep it in the program, and pass the data as an argument
+ok  MUF-431 and 432 (rule 3 of slice 2a, which these places do not change) st_zkeep_linkage run: 28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+ok  MUF-431 and 432 (rule 3 of slice 2a, which these places do not change) st_zkeep_linkage compiled: 28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+ok  MUF-431 and 432 (rule 3 of slice 2a, which these places do not change) st_zkeep_external run: 28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+ok  MUF-431 and 432 (rule 3 of slice 2a, which these places do not change) st_zkeep_external compiled: 28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+ok  MUF-431 and 432 (rule 3 of slice 2a, which these places do not change) st_zkeep_global run: 28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+ok  MUF-431 and 432 (rule 3 of slice 2a, which these places do not change) st_zkeep_global compiled: 28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+ok  MUF-431 and 432 (rule 3 of slice 2a, which these places do not change) st_zkeep_own run: 28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+ok  MUF-431 and 432 (rule 3 of slice 2a, which these places do not change) st_zkeep_own compiled: 28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item|#### tail|H
+ok  MUF-431 and 432 (rule 3 of slice 2a, which these places do not change) st_zkeep_outer run: 42:24: not supported yet: the function KEEP beside OTHER1, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item|43:24:
+ok  MUF-431 and 432 (rule 3 of slice 2a, which these places do not change) st_zkeep_outer compiled: 42:24: not supported yet: the function KEEP beside OTHER1, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item|43:24:
+ok  MUF-431 and 432 (rule 3 of slice 2a, which these places do not change) st_through run: 45:24: not supported yet: the function WRAP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+ok  MUF-431 and 432 (rule 3 of slice 2a, which these places do not change) st_through compiled: 45:24: not supported yet: the function WRAP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+ok  ways out, as the messages say fx_linkop run: 00043|0013 0030
+ok  ways out, as the messages say fx_linkop compiled: 00043|0013 0030
+ok  ways out, as the messages say fx_given run: 00017|0013 0030
+ok  ways out, as the messages say fx_given compiled: 00017|0013 0030
+ok  ways out, as the messages say fx_recv run: 0013 0043
+ok  ways out, as the messages say fx_recv compiled: 0013 0043
+ok  ways out, as the messages say fx_nobound run: 00013|0012 0030
+ok  ways out, as the messages say fx_nobound compiled: 00013|0012 0030
+ok  ways out, as the messages say fx_slide run: cddee
+ok  ways out, as the messages say fx_slide compiled: cddee
+ok  ways out, as the messages say fx_fornum run: 00012
+ok  ways out, as the messages say fx_fornum compiled: 00012
+ok  the guide gd_1 run: IN0042|OR0008|QU0002|IN0042 EUR
+ok  the guide gd_1 compiled: IN0042|OR0008|QU0002|IN0042 EUR
+ok  the guide gd_2 run: 37:17: not supported yet: the function TAKE can change the operand E beside it; MOVE its result to an item in a statement before, and use the item
+ok  the guide gd_2 compiled: 37:17: not supported yet: the function TAKE can change the operand E beside it; MOVE its result to an item in a statement before, and use the item
+ok  the guide gd_3 run: 0016|0027
+ok  the guide gd_3 compiled: 0016|0027
+248 results of 124 programs, 0 against their row

@@ -54,6 +54,7 @@ Decisions of the PM on section 8 of studies/T1306.md (2026-12-31 18:00):
 - 2027-01-01 01:07 → 2027-01-01 02:25 runtime-engineer (78 min)
 - 2027-01-01 02:50 → 2027-01-01 03:24 runtime-engineer (return 1; 34 min)
 - 2027-01-01 03:30 → 2027-01-01 04:56 runtime-engineer (return 2; 86 min, about half of it waiting for the pool)
+- 2027-01-01 05:53 → 2027-01-01 06:45 runtime-engineer (return of the design, 52 min)
 
 ## Result
 
@@ -73,5 +74,9 @@ Found: where an INCLUDE is missing between two programs behind a COPY, the parse
 Return 2 answered: a560513617, 17a3740c1. One search in the text (written_in) finds every COPY, INCLUDE and REPLACE; each find has an edge or an entry; the one warning counts them, also behind an error, and REPLACE before an FD (this replaces the note on REPLACE below). Rows GRI-033, 046 changed, 047, 048, 054, 057, 058 new. Design steps 2, 4, 6. Time for 48,000 items: search 0.16 s, places 0.19 s of 25 s on a loaded machine.
 Affected beside return 1: check and lint without preprocessing give the warning "was not read" also for a source which cannot be parsed, for a COPY in a comment-entry of IBM and for a REPLACE before an FD; status as before.
 
+Return of the design (P22 to P24) answered: 221aeb056f joins batch310 (e2476ef2b1), 027254a17b the rule, dbd8baa441 golden, f6e4047ff1 the DOSVS sentence of the guide (tip). COPY in a comment-entry is text by the page of the dialect: Micro Focus but with OSVS or DOSVS, IBM, ILE, GnuCOBOL (measured), ISO 1985, Fujitsu (B1WD-3442-06, PDF p. 445), RM/COBOL (12, p. 53), NonStop (p. 525), and without a dialect; done for ACUCOBOL-GT, Hitachi and ISO from 2002. CPR-092, 093, GRI-039, 047, 049, 058, CPL-038. Golden and NIST at full size: one file changes, SM103A, which has COPY behind SECURITY; its corrected row was changed.
+Affected: run and check of programs with AUTHOR. COPY X. in these dialects but Micro Focus without OSVS and DOSVS, and Micro Focus with DOSVS, which now does the COPY; docs/using/copybooks.md, "A COPY in a comment-entry", and other-results.md.
+
 ## Notes for others
+- For T1323 (design/copy-replace.md, "In a comment-entry"): the page of Hitachi which it cites for REPLACE, 3021-3-602-50 PDF p. 807, says so only with -Compati85,IDParag. Not changed here.
 - 2027-01-01 01:07 pm: T1316 and T1178 have passed: code given out, for delivery 310.
