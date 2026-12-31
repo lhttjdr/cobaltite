@@ -16,7 +16,7 @@ valid	P8 check and lint on arguments from LINKAGE, FILE, EXTERNAL, GLOBAL, LOCAL
 valid	P10 argument with DEPENDING ON: greatest length equal, longer and shorter, count inside and outside, ODOSLIDE with the least enough, between, greatest too short; parameter with it refused	selfcheck/T1338-logs/open.log od_*, os_*, gp_odo; rows MUF-243, 443, 445
 valid	JUSTIFIED parameter by content in CALL ... AS whose length is the least one: runs today and goes on	selfcheck/T1338-logs/open.log cj_2; row MUF-444
 valid	the tests of today on the open tree: 40 of 42 and 43 of 44 stay green, the red ones are the forms which go (MUF-281 six, MUF-393 one, VSHORT)	selfcheck/T1338-logs/tests-of-today-on-the-open-tree.log
-valid	random programs: 6500 with the rule, no accepted statement whose orders differ	selfcheck/T1338-logs/rule-model.log
+valid	random programs: 6500 with the rule, and 3000 on the tree with the common answer: no accepted statement whose orders differ	selfcheck/T1338-logs/rule-model.log, selfcheck/T1338-logs/rule-model-2.log
 refusal	P12 other places: report group, screen item, item of DECLARE; words by name; each remedy tried. A CD: no program of Micro Focus with one runs, so its remedy cannot be tried	selfcheck/T1338-logs/open.log ot_*; row MUF-440
 refusal	HRLHLHPDF620S002: no text, too short, length not known; remedies tried	selfcheck/T1338-logs/open.log gr_short_fix, gr_numfor_fix, fx_fornum, fx_slide; rows MUF-044 to 046, 443
 refusal	operand and receiver beside an argument which can be any storage; the MOVE tried	selfcheck/T1338-logs/open.log fx_linkop, fx_given, fx_recv, seq_*1; row MUF-439
