@@ -88,9 +88,68 @@ def pool(issues):
                 recent=sorted(recent, key=lambda r: -r["ended"])[:30], ended=len(recent), today=[dict(machine=k, runs=v[0], hours=round(v[1], 2)) for k, v in sorted(total.items(), key=lambda x: -x[1][1])])
 
 
+USED = {}
+
+
+def used():
+    """The usage files, each read again only when it changed: (head, {day: [input, output, cache_read, cache_write, tool uses, answers with an unknown count]})."""
+    for f in glob.glob(HOME + "/pm/usage/*.jsonl"):
+        at = os.path.getmtime(f)
+        if f in USED and USED[f][0] == at: continue
+        try:
+            with open(f, encoding="utf8") as lines: first, *rest = map(json.loads, lines)
+        except (OSError, ValueError): continue
+        by = {}
+        for a in rest:
+            if not a.get("at"): continue
+            n = by.setdefault(day_of(datetime.fromisoformat(a["at"].replace("Z", "+00:00")).timestamp()), [0] * 6)
+            for i, k in enumerate((*COUNTS, "tool_uses")):
+                if isinstance(a.get(k), int): n[i] += a[k]
+                elif k in COUNTS: n[5] += 1
+        USED[f] = (at, first, by)
+    return [(h, by) for _, h, by in USED.values()]
+
+
+def run_hours(day):
+    """Hours of runs on a day by what they belong to, as cost.py: one without an end counts only while it can still run."""
+    a, b, now, by = midnight(day), next_day(day), time.time(), collections.Counter()
+    for r in rows("select task, name, worktree, began, ended, gone from test_run where began < ? and (ended > ? or ended is null)", b, a):
+        end = r["ended"] or (now if r["gone"] is None and now - r["began"] < 4 * 3600 else None)
+        if end and min(end, b) > max(r["began"], a): by[of(r["task"], r["name"], r["worktree"])] += (min(end, b) - max(r["began"], a)) / 3600
+    return by
+
+
+def cost(day, issues, roles):
+    use, money, today = used(), spent(), day_of(time.time())
+    out = collections.Counter()
+    for _, by in use:
+        for d, n in by.items(): out[d] += n[1]
+    days = sorted(set(out) | set(money) | {today})
+    if day not in days: day = today
+    hours = run_hours(day); all_ = sum(hours.values()); usd = money.get(day)
+    items, by_role, total, agents, unknown = {}, {}, [0] * 5, 0, 0
+    for h, by in use:
+        n = by.get(day)
+        if not n or not any(n): continue
+        agents += 1; unknown += n[5]; role = h.get("role") or "unknown"
+        r = by_role.setdefault(role, dict(id=role, label=roles.get(role), agents=0, output=0, cache_read=0, tool_uses=0))
+        for k, v in dict(agents=1, output=n[1], cache_read=n[2], tool_uses=n[4]).items(): r[k] += v
+        for i in range(5): total[i] += n[i]
+        names = h.get("tasks") or [""]
+        for t in names:
+            x = items.setdefault(t, [0, 0, 0])
+            for i, k in enumerate((1, 2, 4)): x[i] += n[k] / len(names)
+    rows_ = [dict(titled(i, issues), hours=round(hours[i], 2) if i in hours else None, usd=round(usd * hours[i] / all_, 3) if usd is not None and i in hours else None,
+                  **{k: round(items[i][n]) if i in items else None for n, k in enumerate(("output", "cache_read", "tool_uses"))}) for i in set(items) | set(hours)]
+    rows_.sort(key=lambda r: -((r["hours"] or 0) / (all_ or 1) + (r["output"] or 0) / (total[1] or 1)))
+    return dict(day=day, today=day == today, days=[dict(day=d, usd=money.get(d), output=out.get(d)) for d in days], limit=LIMITS["day"], usd=usd, hours=round(all_, 1) if hours else None, agents=agents,
+                **dict(zip((*COUNTS, "tool_uses"), total)), unknown=unknown, items=rows_, roles=sorted(by_role.values(), key=lambda r: -r["output"]))
+
+
 def answer(url, data, base, roles, ledger):
     u = urlsplit(url); q = {k: v[0] for k, v in parse_qs(u.query).items()}
     if u.path == "/api/pool": found = pool(data()[0]["issues"])
+    elif u.path == "/api/cost": found = cost(q.get("day"), data()[0]["issues"], roles)
     else: return None
     found["from"] = found.pop("from_", None)
     d, change = data()

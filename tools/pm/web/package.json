@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build --outDir node_modules/.build --emptyOutDir && mkdir -p dist && cp -r node_modules/.build/. dist/",
     "test": "vitest run",
-    "e2e": "vite build && playwright test"
+    "e2e": "npm run build && playwright test"
   },
   "dependencies": {
     "@atlaskit/pragmatic-drag-and-drop": "^4.0.2",
