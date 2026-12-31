@@ -495,6 +495,34 @@ fn the_remarks_of_these_rows_with_check_and_lint() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// The programs which `call_cases.rs::own_part_cases` runs (HRLHLHCLANU045F005): `check` has nothing against those which run, and tells of the
+/// others what stops them. The lowering alone refuses an expression as a subscript of IBM (OWP-008) and a part with REPLACING (OWP-017).
+#[test]
+fn own_part_cases_with_check() {
+    let folder = folder("own-part-cases");
+    std::fs::write(folder.join("unix-mf.toml"), "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n[storage]\naddress = 4\n").unwrap();
+    let cases = include_str!("own_part_cases.txt").replace('\r', "");
+    for case in cases.split("=== ").skip(1) {
+        let (title, rest) = case.split_once('\n').unwrap();
+        let (facts, rest) = rest.split_once('\n').unwrap();
+        let facts: Vec<&str> = facts.split(' ').collect();
+        let (source, end) = rest.split_once("--- out\n").unwrap();
+        // The words of what Java does not do yet stand before the program.
+        let source = source.split_inclusive('\n').filter(|l| !l.starts_with("--- not yet ")).collect::<String>();
+        let told = end.split_once("--- told\n").map(|(_, told)| told.trim_end());
+        let rules: &[&str] = if facts[4] == "MF" { &["--rules", "unix-mf.toml"] } else { &[] };
+        let (_, shown) = shown_of(&folder, &[&["check", "--dialect", facts[4], "--format", "free"], rules, &["SHOW.cbl"]].concat(), &source);
+        let is_clean = !shown.contains(": problem: ") && !shown.contains(": uncertain: ");
+        let is_right = match told {
+            _ if facts.contains(&"wrong") => continue,
+            Some(told) if !title.starts_with("owp-008") && !title.starts_with("owp-017") => shown.contains(told),
+            _ => is_clean,
+        };
+        assert!(is_right, "{title}: {shown}");
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
 /// Rows of design/cases/own-part.tsv (HRLHLHCLANU045F005) with the commands, for Micro Focus, IBM and GnuCOBOL: `own_part_checks.txt` has all
 /// that `check` tells of each program, and its status. `lint` tells the same at the same lines, beside its remarks on style.
 #[test]
@@ -533,28 +561,6 @@ fn own_part_checks() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     let wrong: Vec<&str> = rows.iter().map(String::as_str).filter(|r| !named.contains(r)).chain(named.iter().copied().filter(|n| !rows.iter().any(|r| r == n))).collect();
     assert!(wrong.is_empty(), "only in the cases or only in the table: {wrong:?}");
-
-    // The programs which `call_cases.rs::own_part_cases` runs: `check` has nothing against those which run, and tells of the others what
-    // stops them. The lowering alone refuses an expression as a subscript of IBM (OWP-008) and a part with REPLACING (OWP-017).
-    let cases = include_str!("own_part_cases.txt").replace('\r', "");
-    for case in cases.split("=== ").skip(1) {
-        let (title, rest) = case.split_once('\n').unwrap();
-        let (facts, rest) = rest.split_once('\n').unwrap();
-        let facts: Vec<&str> = facts.split(' ').collect();
-        let (source, end) = rest.split_once("--- out\n").unwrap();
-        // The words of what Java does not do yet stand before the program.
-        let source = source.split_inclusive('\n').filter(|l| !l.starts_with("--- not yet ")).collect::<String>();
-        let told = end.split_once("--- told\n").map(|(_, told)| told.trim_end());
-        let rules: &[&str] = if facts[4] == "MF" { &["--rules", "unix-mf.toml"] } else { &[] };
-        let (_, shown) = shown_of(&folder, &[&["check", "--dialect", facts[4], "--format", "free"], rules, &["SHOW.cbl"]].concat(), &source);
-        let is_clean = !shown.contains(": problem: ") && !shown.contains(": uncertain: ");
-        let is_right = match told {
-            _ if facts.contains(&"wrong") => continue,
-            Some(told) if !title.starts_with("owp-008") && !title.starts_with("owp-017") => shown.contains(told),
-            _ => is_clean,
-        };
-        assert!(is_right, "{title}: {shown}");
-    }
 
     // OWP-047 and 048 in the graph: whether the routine can reach the item behind its argument is `unknown` there.
     let project = folder.join("prj");
