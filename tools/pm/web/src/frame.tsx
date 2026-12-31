@@ -3,8 +3,15 @@ import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 const MENU = [
+  { to: "/home", label: "首页", icon: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
   { to: "/backlog", label: "待办清单", icon: "M4 6h16M4 12h16M4 18h10" },
   { to: "/board", label: "Sprint 看板", icon: "M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z" },
+  { to: "/time", label: "时间线", icon: "M3 6h9M8 12h9M13 18h8" },
+  { label: "报表", icon: "M4 20V10M10 20V4M16 20v-7M21 20H3" },
+  { to: "/cost", label: "成本" },
+  { to: "/pool", label: "测试机" },
+  { to: "/pages", label: "知识", icon: "M5 3h10l4 4v14H5zM14 3v5h5M8 13h8M8 17h6" },
+  { to: "/workflow", label: "工作流", icon: "M4 4h7v5H4zM13 15h7v5h-7zM7.5 9v8.5H13" },
 ] as const;
 
 const Icon = ({ d }: { d: string }) => (
@@ -34,12 +41,19 @@ export function Frame() {
       <aside>
         <div className="brand">Cobaltite</div>
         <nav aria-label="主菜单">
-          {MENU.map((m) => (
-            <Link key={m.to} to={m.to} activeProps={{ className: "on" }}>
-              <Icon d={m.icon} />
-              {m.label}
-            </Link>
-          ))}
+          {MENU.map((m) =>
+            "to" in m ? (
+              <Link key={m.to} to={m.to} className={"icon" in m ? undefined : "under"} activeProps={{ className: "on" }}>
+                {"icon" in m && <Icon d={m.icon} />}
+                {m.label}
+              </Link>
+            ) : (
+              <span key={m.label} className="group">
+                <Icon d={m.icon} />
+                {m.label}
+              </span>
+            ),
+          )}
         </nav>
       </aside>
       <div className="right">

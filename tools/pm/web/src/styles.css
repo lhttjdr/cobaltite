@@ -16,8 +16,9 @@ code { font: 12.5px ui-monospace, "Noto Sans Mono", monospace; background: var(-
 .frame { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 100vh; }
 .frame > aside { background: var(--side); border-right: 1px solid var(--line); padding: 13px 10px; position: sticky; top: 0; height: 100vh; }
 .brand { font-weight: 600; font-size: 15px; padding: 0 9px 14px; }
-nav a { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 4px; color: inherit; }
+nav a, nav .group { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 4px; color: inherit; }
 nav a:hover { background: var(--hover); text-decoration: none; }
+nav a.under { padding-left: 36px; font-size: 13px; }
 nav a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
 .right > header { display: flex; justify-content: space-between; align-items: center; height: 48px; padding: 0 24px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 4; }
 .page { padding: 16px 24px 48px; }
