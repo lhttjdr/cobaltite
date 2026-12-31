@@ -1,18 +1,24 @@
-pool-run: waiting, place 1: 2 machines full, 1 machine held for b310, 1 machine under a full test, 1 machine without a free place
-pool-run: took i-05d8e7c61401a68db (4 other runs there)
+pool-run: waiting, place 6: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310; before it: t1285, t1390, t1232ctl, t1379, t1262
+pool-run: waiting, place 5: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310; before it: t1390, t1232ctl, t1379, t1262
+pool-run: waiting, place 3: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310; before it: t1379, t1262
+pool-run: waiting, place 1: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-02bb2d3df670dd040 (5 other runs there)
 pool-run: t1317 starts from the build of none
-commit   ok        0 s
-text     ok        5 s
-check    ok       61 s
-clippy   ok       37 s
-rules    ok       28 s
-results  ok      346 s
-tests    ok      128 s
+commit   ok        1 s
+text     ok       16 s
+check    ok       59 s
+clippy   ok       35 s
+rules    ok       34 s
+results  ok      254 s
+tests    FAILED  412 s
+  error: only 5 GB free on the machine, 8 are needed; nothing was built. Remove finished tasks: pool-run.sh --clean <machine> <name>
 
-precheck of 7eec5e7bd against c8ad3b605: ok (605 s)
-  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
+precheck of f224d8cd4 against 7eec5e7bd: FAILED: tests (817 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests FAILED
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 64804 programs, 59347 of them in the list, 3368 changed, 1 vary by the list, in 302 s
+  run results: 64805 programs, 59347 of them in the list, 3368 changed, 1 vary by the list, in 214 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 2 FUJITSU, 85 GC, 5 HITACHI, 1 HITACHI64, 3901 IBM, 13 ISO:1985, 1196 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 12 RM
   run results: left out, a dialect which is not known: 1 IBM:6.5, 11 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 716 ISO, 867 ISO:2002, 74 ISO:2014, 16 ISO:2023
@@ -1839,7 +1845,16 @@ precheck of 7eec5e7bd against c8ad3b605: ok (605 s)
     apps/cobaltite-cli/tests/program_address_cases.txt::PGA-110 (MF)
     apps/cobaltite-cli/tests/program_address_cases.txt::PGA-158 (MF)
     apps/cobaltite-cli/tests/program_address_cases.txt::PGA-175 (MF)
-  cargo test -p cobaltite-ir --lib: 29 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-rules --lib: 192 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test file_cases: 49 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-semantics --lib: 48 passed, 0 failed, 0 ignored (1 binaries)
-pool-run: sccache: Compile requests 1198 Cache hits 586 Cache misses 24 Non-cacheable calls 570 
+  cargo test -p cobaltite-cli --test plain_write -- rows_and_programs_are_the_same: 0 passed, 0 failed, 0 ignored (0 binaries)
+pool-run: sccache: Compile requests 1201 Cache hits 599 Cache misses 14 Non-cacheable calls 570 
+pool-run: waiting, place 7: 1 machine ending too soon for a run of 20 minutes, 2 machines held for b310, 1 machine held for b311, 1 machine starting, 1 machine with a full disk, 1 machine without an answer; before it: t1272-controls, t1379, t1228, t1338, t1340b, t1402
+pool-run: waiting, place 6: 1 machine ending too soon for a run of 20 minutes, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311, 1 machine starting, 1 machine with a full disk, 1 machine without an answer; before it: t1379, t1228, t1338, t1340b, t1402
+pool-run: waiting, place 3: 1 machine full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311, 1 machine starting, 2 machines without an answer; before it: t1340b, t1402
+pool-run: waiting, place 2: 1 machine full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311, 1 machine starting, 2 machines without an answer; before it: t1402
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 33 of 96, 4 runs
+test rows_and_programs_are_the_same ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

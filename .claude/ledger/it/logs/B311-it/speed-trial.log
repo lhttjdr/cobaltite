@@ -17,3 +17,15 @@ drwxrwxrwt 105 root   root       24576 Dec 31 23:29 ..
 -rw-r-----   1 ubuntu ubuntu 104374134 Dec 31 23:29 libcobaltite_native.a
 f5ddf0bfe Trial tree: a bracket of file_cases.rs
 check big.cbl: 310 23,218,586,680, 311 23,216,697,627, -0.01 % equal  ANOTHER OUTPUT (0, '/check-big-310/big.cbl:1997:33: remark: N498 is used before it is given a value [DAT002]\n/tmp/count311-uhb82bcj/check-big-310/big.cbl:2000:33: remark: N499 is used before it is given a value [DAT002]\n') (0, '/check-big-311/big.cbl:1997:33: remark: N498 is used before it is given a value [DAT002]\n/tmp/count311-uhb82bcj/check-big-311/big.cbl:2000:33: remark: N499 is used before it is given a value [DAT002]\n')
+analyze big.cbl: 310 71,331,697,245, 311 71,668,924,149, +0.47 % equal
+run PLAIN: 310 1,508,501,768, 311 1,507,412,044, -0.07 % equal
+compiled PLAIN: 310 503,514,359, 311 503,157,841, -0.07 % equal
+run NEW: 310 2,102,327,733, 311 2,101,012,803, -0.06 % equal
+compiled NEW: 310 733,859,006, 311 733,862,132, +0.00 % equal
+run SHORTS: 310 618,484,347, 311 617,693,645, -0.13 % equal
+compiled SHORTS: 310 76,914,908, 311 77,017,439, +0.13 % equal
+run FUNCS: 310 1,620,495,053, 311 1,615,983,364, -0.28 % equal
+compiled FUNCS: 310 656,214,230, 311 658,017,733, +0.27 % equal
+COUNTS: 1 to be looked at
+== counts 1
+== speed 1

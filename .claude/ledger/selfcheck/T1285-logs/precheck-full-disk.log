@@ -1,0 +1,13 @@
+pool-run: waiting, place 9: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310, 1 machine held for b311; before it: t1338, t1379, t1390ctl, t1262, t1340b, t1328-base, t1350u, t1390
+pool-run: waiting, place 6: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310, 1 machine held for b311; before it: t1262, t1340b, t1328-base, t1350u, t1390
+pool-run: waiting, place 5: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310, 1 machine held for b311; before it: t1340b, t1328-base, t1350u, t1390
+pool-run: waiting, place 3: 2 machines ending too soon for a run of 20 minutes, 2 machines held for b310, 1 machine held for b311, 1 machine with a full disk; before it: t1350u, t1390
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 92 of 96, 4 runs
+exit 1
+commit   ok        0 s
+text     ok        8 s
+check    FAILED   17 s
+
+precheck of 7e8003c3d against 67a61fee4: FAILED: check (26 s)
+PRE done
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

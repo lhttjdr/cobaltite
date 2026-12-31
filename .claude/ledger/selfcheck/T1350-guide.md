@@ -11,20 +11,30 @@
 
 ## New part of calls.md, `### The index of a table in LOCAL-STORAGE or LINKAGE`
 
-**In a program which can call itself, each CALL has its own index for a table in the `LOCAL-STORAGE SECTION` or `LINKAGE SECTION`, and the index has no value until the CALL does a `SET`.** For Micro Focus such a program is one with a `LOCAL-STORAGE SECTION`, also if it never calls itself (HRLHLHPDF40F); for IBM one with `RECURSIVE`, and a method (Enterprise COBOL 6.4 Language Reference, p. 203: "you must set the value of the index on every entry"). A table in `LOCAL-STORAGE` counts in every program.
+**In a program which can call itself, each CALL has its own index for a table in the `LOCAL-STORAGE SECTION` or `LINKAGE SECTION`, and the index has no value until the CALL gives it one.** For Micro Focus such a program is one with a `LOCAL-STORAGE SECTION`, also if it never calls itself (HRLHLHPDF40F; without a value: HRLHLHCPRO01U052, and `DEFAULTBYTE` does not reach it: HRLHLHPDF306); for IBM one with `RECURSIVE`, and a method (Enterprise COBOL 6.4 Language Reference, pp. 74 and 203). A table in `LOCAL-STORAGE` counts in every program. `SET … TO`, `PERFORM VARYING` and `SEARCH ALL` give a value; `SET … UP BY` does not.
 
-Example: the program `keep` (CTL-387) with `SET X UP BY 1` in the second CALL. It shows `1` and stops:
+**What happens where the CALL has not given the index a value:**
+
+| Use | What you see |
+| --- | --- |
+| `SEARCH`, and a subscript outside of the table | the run stops with the message below |
+| any other use, as `SET N TO X`, `IF X > 5`, `PERFORM UNTIL X > 5`, `SET X UP BY 1` | a warning with the same text, `run.data.undefined-bytes`, once for each place; the run goes on with a number which no program can count on |
+
+Example 1, a program which goes on where the last CALL ended (CTL-387): the source, then the output `1`, the warning for `SET X UP BY 1`, and the message for `T(X)`:
 
     the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
 
-Then the two ways out, each as a changed line with its output:
-- each CALL begins at 1: `SET X TO 1` at the start (1, 1, 1);
-- the place is to be kept from one CALL to the next: `01 KEPT PIC 9(5) VALUE 1.` in WORKING-STORAGE, `SET X TO KEPT` at the start and `SET KEPT TO X` before GOBACK (1, 2, 3).
+The way out keeps the number in WORKING-STORAGE: `01 KEPT PIC 9(5) VALUE 1.`, `SET X TO KEPT` at the start and `SET KEPT TO X` before GOBACK. It shows 1, 2, 3.
+
+Example 2, `SEARCH` without a `SET` before it (CTL-392): the source, the message at `SEARCH`, and the changed line `SET X TO 1` before it, with the output.
 
 | Who is affected | An earlier Cobaltite | Now | What to do |
 | --- | --- | --- | --- |
-| Micro Focus with a `LOCAL-STORAGE SECTION`, IBM with `RECURSIVE`: the index of a table in `LOCAL-STORAGE` or `LINKAGE` is SET in one CALL and used in the next one | It kept its value | Micro Focus: the run stops with the message above, and `SEARCH` executes `AT END` at once, without a message. IBM: the index is 0 at the start; `SET X UP BY 1` gives 1 | `SET` it at the start of each CALL, or keep the number in WORKING-STORAGE |
-| GnuCOBOL: the same with a table in `LOCAL-STORAGE` | It kept its value | 1 at the start of each CALL, as with cobc 3.2 | the same |
+| Micro Focus with a `LOCAL-STORAGE SECTION`, IBM with `RECURSIVE`: the index of a table in `LOCAL-STORAGE` or `LINKAGE` is SET in one CALL and used in the next one | It kept its value | The run stops at `SEARCH` and at a subscript outside of the table; every other use is told by a warning, and has another number than before | `SET` it at the start of each CALL, or keep the number in WORKING-STORAGE |
+| The same programs, which use such an index before the first `SET` of the first CALL | `SEARCH` executed `AT END` (Micro Focus) or stopped at `WHEN` (IBM); others went on without a word | `SEARCH` stops with the message; the others are told | the same |
+| GnuCOBOL: an index of a table in `LOCAL-STORAGE` which is SET in one CALL and used in the next one | It kept its value | 1 at the start of each CALL, as with cobc 3.2; nothing is told | the same |
 | Micro Focus and IBM: a program or method which calls itself, and uses the index of such a table behind the CALL | It had the index of the inner CALL | It has its own | nothing |
 | The same with `PERFORM … TIMES` around the CALL, in `run` and compiled programs | It ended after the round of the inner CALL | All its rounds are executed | nothing |
 | Micro Focus: the same with two sections used as functions in one expression, or with a section which performs itself, in `run` and compiled programs | The result or the parameter of the inner CALL | Its own | nothing |
+
+`docs/using/json.md`, `run.data.undefined-bytes`: "a use of bytes … , or of an index which was not SET in this call", with the link to this part.

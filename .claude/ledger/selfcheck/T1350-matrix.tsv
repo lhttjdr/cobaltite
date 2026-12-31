@@ -651,3 +651,36 @@ any place	CANCEL of the program itself	program MF	run, compiled, Java	none: refu
 copies and result of a function of the user	recursion of the function	function MF	run, compiled, Java	none: refused as today, a function has one activation (T1352)
 any place with pointers	called again	program MF, IBM	run, compiled, Java	none: refused as today, F_secc in selfcheck/T1350-logs/sweep.tsv
 index of LINKAGE with THREAD	called again after it came back	program IBM	run, compiled, Java	none: a program with THREAD needs RECURSIVE (Enterprise COBOL 6.4 Language Reference, p. 103), CTL-376
+index without SET, SET N TO X	first CALL	program MF	run, compiled, Java	CTL-415: the byte of the look is 0 at the start of each call, the first one too
+index without SET, SET N TO X	first CALL	program IBM	run, compiled, Java	CTL-415: the byte of the look is 0 at the start of each call, the first one too
+index without SET, SET N TO X	later CALL	program MF	run, compiled, Java	CTL-415
+index without SET, SET N TO X	later CALL	program IBM	run, compiled, Java	CTL-415
+index without SET, IF, EVALUATE, behind a false AND	first CALL	program MF	run, compiled, Java	CTL-416: the byte of the look is 0 at the start of each call, the first one too
+index without SET, IF, EVALUATE, behind a false AND	first CALL	program IBM	run, compiled, Java	CTL-416: the byte of the look is 0 at the start of each call, the first one too
+index without SET, IF, EVALUATE, behind a false AND	later CALL	program MF	run, compiled, Java	CTL-416
+index without SET, IF, EVALUATE, behind a false AND	later CALL	program IBM	run, compiled, Java	CTL-416
+index without SET, PERFORM UNTIL, FROM of VARYING	first CALL	program MF	run, compiled, Java	CTL-417: the byte of the look is 0 at the start of each call, the first one too
+index without SET, PERFORM UNTIL, FROM of VARYING	first CALL	program IBM	run, compiled, Java	CTL-417: the byte of the look is 0 at the start of each call, the first one too
+index without SET, PERFORM UNTIL, FROM of VARYING	later CALL	program MF	run, compiled, Java	CTL-417
+index without SET, PERFORM UNTIL, FROM of VARYING	later CALL	program IBM	run, compiled, Java	CTL-417
+index without SET, SET UP BY, SET Y TO X	first CALL	program MF	run, compiled, Java	CTL-418: the byte of the look is 0 at the start of each call, the first one too
+index without SET, SET UP BY, SET Y TO X	first CALL	program IBM	run, compiled, Java	CTL-418: the byte of the look is 0 at the start of each call, the first one too
+index without SET, SET UP BY, SET Y TO X	later CALL	program MF	run, compiled, Java	CTL-418
+index without SET, SET UP BY, SET Y TO X	later CALL	program IBM	run, compiled, Java	CTL-418
+index without SET, subscript outside	first CALL	program MF	run, compiled, Java	CTL-387, CTL-388, CTL-389, CTL-390: the byte of the look is 0 at the start of each call, the first one too
+index without SET, subscript outside	first CALL	program IBM	run, compiled, Java	CTL-387, CTL-388, CTL-389, CTL-390: the byte of the look is 0 at the start of each call, the first one too
+index without SET, subscript outside	later CALL	program MF	run, compiled, Java	CTL-387, CTL-388, CTL-389, CTL-390
+index without SET, subscript outside	later CALL	program IBM	run, compiled, Java	CTL-387, CTL-388, CTL-389, CTL-390
+index without SET, subscript inside	first CALL	program MF	run, compiled, Java	CTL-389, CTL-419: the byte of the look is 0 at the start of each call, the first one too
+index without SET, subscript inside	first CALL	program IBM	run, compiled, Java	CTL-389, CTL-419: the byte of the look is 0 at the start of each call, the first one too
+index without SET, subscript inside	later CALL	program MF	run, compiled, Java	CTL-389, CTL-419
+index without SET, subscript inside	later CALL	program IBM	run, compiled, Java	CTL-389, CTL-419
+index without SET, SEARCH	first CALL	program MF	run, compiled, Java	CTL-392, CTL-419, CTL-421: the byte of the look is 0 at the start of each call, the first one too
+index without SET, SEARCH	first CALL	program IBM	run, compiled, Java	CTL-392, CTL-419, CTL-421: the byte of the look is 0 at the start of each call, the first one too
+index without SET, SEARCH	later CALL	program MF	run, compiled, Java	CTL-392, CTL-419, CTL-421
+index without SET, SEARCH	later CALL	program IBM	run, compiled, Java	CTL-392, CTL-419, CTL-421
+index which has a value on every way	all uses	program MF, IBM	run, compiled, Java	CTL-420
+index without SET	all uses	program GC	run, compiled, Java	CTL-422: it is 1
+index without SET, GLOBAL	contained program	program MF	run, compiled, Java	CTL-423
+index without SET	run --json	program MF	run, compiled	CTL-424
+index without SET	other dialects with LOCAL-STORAGE	HITACHI and others	all	none: run.recursion is none there, and no page was looked up: as today, nothing told

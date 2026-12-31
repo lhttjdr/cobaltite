@@ -25,7 +25,11 @@ phases: [design, code, unit]
 
 ## Log
 
+- 2027-01-01 08:55 runtime-engineer: code and tests committed, 20b3e81ea8 on t1338, behind the join of batch310 (07ad625399) c7669ce691. Green: shared_storage_cases (the new rows), graph_cases 69/69, user_function_cases (3 tests of it), uses 55/55. P17: DAT001 and DAT003 do not change in 14 programs for each of four dialects; DAT010 is told less, as with SAME RECORD AREA (SHS-250, guide). Not done: precheck, controls.log, selfcheck, submit.
+
 ## Time
+
+- 2027-01-01 08:16 → (open) runtime-engineer (code)
 
 ## Result
 
