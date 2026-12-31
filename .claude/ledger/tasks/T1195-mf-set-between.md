@@ -2,7 +2,7 @@
 id: T1195
 title: "Micro Focus: $SET between statements, first SWITCH-TYPE, REMAINDER, RETRYLOCK"
 short: "Micro Focus：语句之间的 $SET 被拒绝"
-state: doing
+state: merge-queue
 priority: high
 size: M
 estimate_h: 5
@@ -112,3 +112,4 @@ $R any $W 'cargo test --locked --no-fail-fast -p cobaltite-rules; cargo test --l
 3. All rows of directives, once: `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test directive_cases -- --nocapture --exact directive_cases'`
 4. The table of options gets its hashes anew (before 2, or `options::dump` is red there): `$R any $W 'COBALTITE_WRITE_OPTIONS_DUMP=1 cargo test --locked -p cobaltite-rules --lib options::dump 1>&2; tar -cf - crates/cobaltite-rules/tests/options_dump' | tar -xf - -C $W`, then read the diff of `hashes.tsv`: only the lines of the 71 directives, REMAINDER in SX and LEVEL-11, and NOLNKALIGN and the like may differ.
 5. After these are green: commit with `Changed-results:` lines for the programs which `results_of_run` names, then `$R any $W 'tools/dev/precheck.sh c917c3a22'`.
+- 2026-12-31 16:40 pm: unit PASSED (fe2e259d4 on t1195-set-2; never join t1195-set).

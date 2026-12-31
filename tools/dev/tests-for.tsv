@@ -261,7 +261,7 @@ crates/cobaltite-parser/	parser cli:check_for
 crates/cobaltite-plsql	@plsql
 crates/cobaltite-project/	project cli:project cli:settings
 crates/cobaltite-rules/	@rules
-crates/cobaltite-rules/directive	@rules @directives
+crates/cobaltite-rules/directive	@rules @directives cli:help cli:json
 crates/cobaltite-rules/libraries.tsv	@rules @library
 crates/cobaltite-rules/rules/	@rules cli:help
 crates/cobaltite-rules/dialects/	@rules cli:help
