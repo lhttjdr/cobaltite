@@ -2,7 +2,7 @@
 id: T1254
 title: "WRITE, REWRITE and RELEASE FROM go through the functions of a written MOVE (HOST-NUMMOVE, TRUNC"ACU", check_moved, cut_comp_5)"
 short: "Micro Focus：WRITE FROM 与普通 MOVE 不一致"
-state: doing
+state: merge-queue
 priority: high
 size: S
 estimate_h: 5
@@ -12,8 +12,8 @@ depends: [T0948]
 claims: []
 worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
-progress: 98
-updated: 2026-12-31 16:41
+progress: 97
+updated: 2026-12-31 16:51
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -42,6 +42,7 @@ Found by reading in T0948; not tried. Same proof as into_moves.rs: FROM against 
 - 2026-12-31 15:17 runtime-engineer: precheck of 3661c70a5 against 36deb7891 ok (2822 s; tests ok, results ok; one look-again note FILES-1243 answered in the proof). Code submitted at the gate. Next: code review (rules-reviewer), then unit.
 - 2026-12-31 15:36 runtime-engineer: return 2 (P27 to P30) corrected in 09cf1483e; golden full 510/510 and 459/459, NIST 5/5, semantics+interp 2543/0, parser+grammars 510/0 (logs suites.log); code resubmitted. Open for the unit loop: tests of the whole branch once more are in selfcheck/T1254-logs.
 - 2026-12-31 16:41 runtime-engineer: code passed on 09cf1483e (15:37). b36706a38: guide sentence on URR061 with NOIOCONV. Precheck of b36706a38 against 36deb7891 ok (1363 s), URR061 seen. Unit submitted. Two pool runs were lost (session restart; i-055 with 3 GB free).
+- 2026-12-31 16:51 runtime-engineer: unit returned to code (tests and rows only). 1a512f7e8: diagonal in all settings, check for each sender of 1252/1265, FILES-1251e, three-way warning test, rows 1261/1287; mdn-074 ok. Code resubmitted. After its pass: unit again (no product code changed since b36706a38).
 
 ## Time
 
@@ -66,7 +67,8 @@ Found by reading in T0948; not tried. Same proof as into_moves.rs: FROM against 
 
 ## Result
 
-- Branch t1226-justified, worktree /home/demo/Workspaces/koopa-rs-t1226-justified, tip b36706a38 (bb160e1ea, 3661c70a5, 09cf1483e, b36706a38) on main 36deb7891. It replaces 912bb4904, fe1dcb949 and e572b054a (kept in b305-union-old).
+- Branch t1226-justified, worktree /home/demo/Workspaces/koopa-rs-t1226-justified, tip 1a512f7e8 (bb160e1ea, 3661c70a5, 09cf1483e, b36706a38, 1a512f7e8) on main 36deb7891. It replaces 912bb4904, fe1dcb949 and e572b054a (kept in b305-union-old).
 - WRITE, REWRITE and RELEASE FROM go through move_one; Java cuts TRUNC"ACU" itself; index-name to group writes its number's bytes; E3 marks a literal after FROM for IBM and ISO:1985; rows 1243 to 1269, 1280 to 1289, 1296, 1340 to 1344; guide write-from.md en/zh/ja. National to number in Java is that of main.
 - Tests: precheck against 36deb7891 ok; cli (evaluate_when, file_cases, from_moves, into_moves) 59/59; ir 24/24; java lib and micro_focus 176/176; semantics lib 46/46. Golden full 3/3 (0 differ), NIST 5/5, semantics and interp 2543/0 on 3661c70a5; parser and grammars 510/0 on 09cf1483e.
 - Affected: IBM, ISO:1985, Micro Focus, GnuCOBOL, see docs/using/write-from.md "Who is affected" (en, zh, ja; test from_as_the_guide_tells). No untold result of run.
+- 2026-12-31 16:53 pm: unit PASSED (1a512f7e8 on t1226-justified). The delivery runs NIST with run, compiled and Java, three_ways whole, and the java and cli tests listed by the test reviewer (gates.tsv).

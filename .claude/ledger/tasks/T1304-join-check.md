@@ -2,7 +2,7 @@
 id: T1304
 title: Join check: a script for each merge, and typed calls of native functions
 short: 尽早发现合并冲突：合并检查脚本与接口公告
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 4
@@ -31,3 +31,5 @@ User 2026-12-31: problems of a delivery are found too late, in the full test. (1
 - 2026-12-31 16:39 pm: (6) the commonest return of today: a row says `yes` for a way which no test drives (T1203, T1213, T1223, before them T1227). precheck only notes it ("look again"), with false alarms where a test calls through a helper. Make it exact enough to be red: the cases of a table say their ways themselves, so a `yes` whose program has no case line with that way, and no named test which calls it, fails.
 - 2026-12-31 16:42 pm: (7) coverage_of_java_is_that_of_run (new in delivery 306) runs all programs once more under the same lock as three_ways, so the lane passed its 1800 s; the limit is 3000 s now. Give it a lane of its own on the machine which is ready first (release, 581 s), about 10 minutes less for each full test.
 - 2026-12-31 16:44 pm: (8) a change of directive_cases.txt does not make tests-for.py or the precheck name the test directive_cases (T1254, MDN-074); see whether other tables have the same gap.
+- 2026-12-31 16:57 pm: (9) a line `Changed-results: MF: ...` (e915fbdd8 and others) names a whole dialect, so the results step of precheck cannot catch an untold change of any program of it until the list is replaced; the list was last replaced at batch 301. precheck refuses a bare dialect of a new commit unless the dialect did not run before; the delivery replaces results.tsv each time and tools/dev/results-between.py (new) compares its full test with that of the delivery before.
+- 2026-12-31 17:08 pm: (10) tests-for.tsv lists `-p cobaltite-cli --lib -- reading::`, which runs no test (the test is in main.rs: --bins); a command which runs 0 tests has to be an error. (11) a quick check which is cut off by a lost Spot machine goes on with the suites it has not done, on another machine.

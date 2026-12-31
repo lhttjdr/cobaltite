@@ -1,0 +1,286 @@
+# The rule as a throwaway patch (rule-patch-3.py) on 0f42a7005, pool, 2026-12-31; the control asks by_place of 0f42a7005 word for word. Replaces the log of the third pass, which left out that two statements were not parsed.
+## 1 statements: 364 lines of forms.tsv and the 71 of forms-new.tsv
+--- not parsed: 0 []
+--- parsed and compared: 435
+--- lines whose uses differ
+FUJITSU | INVOKE OB "m" ON EXCEPTION N CONTINUE | exp a:N r:OB | got a:N form r:OB 
+FUJITSU | INVOKE OB "m" USING BY CONTENT A ON EXCEPTION N CONTINUE | exp a:N r:A r:OB | got a:N form r:A r:OB 
+FUJITSU | INVOKE OB "m" USING BY CONTENT A RETURNING M ON EXCEPTION N CONTINUE | exp a:N r:A r:OB w:M | got a:N form r:A r:OB w:M 
+GC | ACCEPT A WITH PIC X(5) DEPENDING ON N | exp a:N w:A | got a:N form w:A 
+GC | ACCEPT A WITH PIC X(5) LOCALE SIZE IS N | exp a:N w:A | got a:N form w:A 
+GC | DISPLAY A WITH PIC X(5) DEPENDING ON N | exp a:N r:A | got a:N form r:A 
+GC | ENTER C "f" OF B USING A | exp r:A | got a:A 
+GC | ENTER C "f" USING A N + 1 GIVING M | exp r:A r:N w:M | got a:A r:N w:M 
+HITACHI | ACCEPT A FROM B FIRST FIELD IS C | exp a:A a:C r:B | got a:A a:C form r:B 
+HITACHI | REPLY A UPON B | exp a:A | got a:A form 
+HITACHI | SET A TO B WITH C | exp a:A a:B a:C | got a:A a:B a:C form 
+HITACHI | SET B WITH C TO A | exp a:A a:B a:C | got a:A a:B a:C form 
+HITACHI | SET FIELD A TO ATTRIBUTE | exp a:A | got a:A form 
+IBM | INVOKE OB "m" ON EXCEPTION N CONTINUE | exp a:N r:OB | got a:N form r:OB 
+ILE | START F2 FORMAT IS A STARTING AT LINE N TERMINAL IS B INDICATORS ARE C NULL-MAP IS D | exp a:C ia:A2 ir:K2 iw:FS2 r:A r:B r:D r:N | got a:C form ia:A2 ir:K2 iw:FS2 r:A r:B r:D r:N 
+ILE | START F2 INDICATORS ARE B | exp a:B ia:A2 ir:K2 iw:FS2 | got a:B form ia:A2 ir:K2 iw:FS2 
+MF | PERFORM Q-P VARYING N FROM 1 BY 1 UNTIL N > M AFTER O FROM 1 BY Q + 1 UNTIL O > 3 | exp r:M r:N r:O w:N w:O | got r:M r:N r:O r:Q u:N u:O w:N w:O 
+MF | PERFORM Q-P VARYING N FROM 1 BY 1 UNTIL N > M AFTER O FROM 1 BY Q UNTIL O > 3 | exp r:M r:N r:O w:N w:O | got r:M r:N r:O r:Q u:N u:O w:N w:O 
+MF | START A USING B ON EXCEPTION N CONTINUE | exp a:N r:A r:B | got a:N form r:A r:B 
+MF | START A USING B RETURNING M ON EXCEPTION N CONTINUE | exp a:N r:A r:B w:M | got a:N form r:A r:B w:M 
+MF | USE FOR DEBUGGING ON A | exp  | got a:A 
+TANDEM | ENTER C "f" OF B USING A | exp r:A | got a:A 
+--- DIFF ways
+--- one key and facts, more than one answer
+invokeStatement invokeStatement/identifier ('INVOKE AWAIT', 1, '') {'read', 'any'}
+invokeStatement invokeStatement/identifier ('INVOKE AWAIT', 1, 'PROGRAM_ADDRESS') {'read', 'any'}
+invokeStatement invokeStatement/identifier ('INVOKE', 1, '') {'read', 'any'}
+invokeStatement invokeStatement/identifier ('INVOKE', 1, 'PROGRAM_ADDRESS') {'read', 'any'}
+--- one Ref, answered and none
+places 712 open 152 answered 560 unshown 163
+## 2 RDS-031: old = arms of 0f42a7005, new = arms of the design
+statements parsed: 435 not parsed (BAD): 0
+old | EARLIER | freeStatement/identifier | update -> any | 6 | ADDRESS 1, after ADDRESS OF
+old | EARLIER | freeStatement/qualifiedDataName | update -> any | 6 | ADDRESS 1, after ADDRESS OF
+old | EARLIER | invokeStatement/identifier | any -> - | 142 | BY REFERENCE 1, after NAMED
+old | EARLIER | invokeStatement/identifier | read -> - | 464 | BY VALUE 1, after NAMED
+old | EARLIER | invokeStatement/identifier | write -> - | 24 | GIVING INTO 1, after NAMED
+old | EARLIER | invokeStatement/integer | read -> - | 320 | SIZE 1, after NAMED
+old | EARLIER | receiveStatement/identifier | - -> read | 12 | SIZE IN 1, after BEFORE
+old | EARLIER | receiveStatement/numeric/integer | - -> read | 6 | SIZE IN 1, after BEFORE
+old | EARLIER | rewriteStatement/formatPhrase/identifier | - -> read | 4 | FORMAT IS 1, after KEY
+old | EARLIER | rewriteStatement/indicatorsPhrase/identifier | - -> read | 18 | INDIC ARE 1, after KEY
+old | EARLIER | rewriteStatement/nullMapPhrase/identifier | - -> read | 8 | NULL-KEY-MAP IS 1, after KEY
+old | EARLIER | rewriteStatement/rollingPhrase/identifier | - -> read | 12 | DOWN 1, after KEY
+old | EARLIER | rewriteStatement/startingPhrase/identifier | - -> read | 4 | AT LINE 1, after KEY
+old | EARLIER | rewriteStatement/terminalPhrase/identifier | - -> read | 4 | TERMINAL IS 1, after KEY
+old | EARLIER | setStatement/identifier | write -> update | 568 | LENGTH OF 1, after SET SIZE
+old | EARLIER | setStatement/qualifiedDataName | write -> update | 344 | CONTENT OF 2, after SET SIZE
+old | EARLIER | waitStatement/identifier | - -> write | 18 | BEFORE TIME 1, after STATUS
+old | EARLIER | writeStatement/formatPhrase/identifier | - -> read | 16 | FORMAT IS 1, after KEY
+old | EARLIER | writeStatement/indicatorsPhrase/identifier | - -> read | 72 | INDIC ARE 1, after KEY
+old | EARLIER | writeStatement/nullMapPhrase/identifier | - -> read | 32 | NULL-KEY-MAP IS 1, after KEY
+old | EARLIER | writeStatement/rollingPhrase/identifier | - -> read | 48 | DOWN 1, after KEY
+old | EARLIER | writeStatement/startingPhrase/identifier | - -> read | 16 | AT LINE 1, after KEY
+old | EARLIER | writeStatement/terminalPhrase/identifier | - -> read | 16 | TERMINAL IS 1, after KEY
+old | WAYS | callStatement/giving/addressOf/identifier | more than one answer | 9 | ADDRESS IN 1: {("any", "CALL AS GIVING ADDRESS IN"), ("any", "CALL AS NESTED GIVING ADDRESS IN"), ("any", "CALL AS NESTED RETURNIN
+old | WAYS | callStatement/using/byContent/arg/addressOf/identifier | more than one answer | 12 | ADDRESS IN 1: {("any", "CALL AS NESTED USING BY CONTENT ADDRESS IN"), ("any", "CALL AS NESTED USING CONTENT ADDRESS IN"), ("any", 
+old | WAYS | callStatement/using/byReference/arg/addressOf/identifier | more than one answer | 12 | ADDRESS IN 1: {("any", "CALL AS NESTED USING ADDRESS IN"), ("any", "CALL AS NESTED USING BY REFERENCE ADDRESS IN"), ("any", "CALL 
+old | WAYS | callStatement/using/byValue/arg/addressOf/identifier | more than one answer | 6 | ADDRESS IN 1: {("any", "CALL AS NESTED USING BY VALUE ADDRESS IN"), ("any", "CALL AS NESTED USING VALUE ADDRESS IN"), ("any", "CAL
+old | WAYS | rewriteStatement/formatPhrase/identifier | more than one answer | 4 | FORMAT IS 1: {("-", "REWRITE FILE FORMAT IS"), ("-", "REWRITE FORMAT IS"), ("read", "REWRITE KEY FORMAT IS"), ("read", "REWRITE KE
+old | WAYS | rewriteStatement/indicatorsPhrase/identifier | more than one answer | 18 | INDIC ARE 1: {("-", "REWRITE FILE INDIC ARE"), ("-", "REWRITE INDIC ARE"), ("read", "REWRITE KEY INDIC ARE"), ("read", "REWRITE KE
+old | WAYS | rewriteStatement/nullMapPhrase/identifier | more than one answer | 8 | NULL-KEY-MAP IS 1: {("-", "REWRITE FILE NULL-KEY-MAP IS"), ("-", "REWRITE NULL-KEY-MAP IS"), ("read", "REWRITE KEY IS NULL-KEY-MAP
+old | WAYS | rewriteStatement/rollingPhrase/identifier | more than one answer | 12 | DOWN 1: {("-", "REWRITE FILE ROLLING THROUGH DOWN"), ("-", "REWRITE ROLLING THROUGH DOWN"), ("read", "REWRITE KEY IS ROLLING THROU
+old | WAYS | rewriteStatement/startingPhrase/identifier | more than one answer | 4 | AT LINE 1: {("-", "REWRITE FILE STARTING AT LINE"), ("-", "REWRITE STARTING AT LINE"), ("read", "REWRITE KEY IS STARTING AT LINE")
+old | WAYS | rewriteStatement/terminalPhrase/identifier | more than one answer | 4 | TERMINAL IS 1: {("-", "REWRITE FILE TERMINAL IS"), ("-", "REWRITE TERMINAL IS"), ("read", "REWRITE KEY IS TERMINAL IS"), ("read", 
+old | WAYS | writeStatement/formatPhrase/identifier | more than one answer | 4 | FORMAT IS 1: {("-", "WRITE FILE FORMAT IS"), ("-", "WRITE FORMAT IS"), ("read", "WRITE KEY ALL FORMAT IS"), ("read", "WRITE KEY FO
+old | WAYS | writeStatement/indicatorsPhrase/identifier | more than one answer | 18 | INDIC ARE 1: {("-", "WRITE FILE INDIC ARE"), ("-", "WRITE INDIC ARE"), ("read", "WRITE KEY ALL INDIC ARE"), ("read", "WRITE KEY IN
+old | WAYS | writeStatement/nullMapPhrase/identifier | more than one answer | 8 | NULL-KEY-MAP IS 1: {("-", "WRITE FILE NULL-KEY-MAP IS"), ("-", "WRITE NULL-KEY-MAP IS"), ("read", "WRITE KEY ALL NULL-KEY-MAP IS")
+old | WAYS | writeStatement/rollingPhrase/identifier | more than one answer | 12 | DOWN 1: {("-", "WRITE FILE ROLLING THROUGH DOWN"), ("-", "WRITE ROLLING THROUGH DOWN"), ("read", "WRITE KEY ALL ROLLING THROUGH DO
+old | WAYS | writeStatement/startingPhrase/identifier | more than one answer | 4 | AT LINE 1: {("-", "WRITE FILE STARTING AT LINE"), ("-", "WRITE STARTING AT LINE"), ("read", "WRITE KEY ALL STARTING AT LINE"), ("r
+old | WAYS | writeStatement/terminalPhrase/identifier | more than one answer | 4 | TERMINAL IS 1: {("-", "WRITE FILE TERMINAL IS"), ("-", "WRITE TERMINAL IS"), ("read", "WRITE KEY ALL TERMINAL IS"), ("read", "WRIT
+new: none
+## 3 rows with the rule; limit.1 to 3 are the forms of Known limits, not parsed
+ROWS
+== DFL-1054 ACU RECEIVE A FROM THREAD H BEFORE TIME N.
+   8 RECEIVE any:A any:H read:N unknown ['form']
+   check 8:37: remark: N is used, but never given a value [DAT003]
+== DFL-1101.1 ACU RECEIVE A FROM THREAD H BEFORE TIME N STATUS IN S SIZE IN M THREAD IN H2.|DISPLAY S M.
+   8 RECEIVE any:A any:H any:H2 any:M any:S read:N unknown ['form']
+   9 DISPLAY read:M read:S unknown None
+   check 8:37: remark: N is used, but never given a value [DAT003]
+== DFL-1101.2 ACU RECEIVE A FROM LAST THREAD THREAD IN H2 STATUS IN S SIZE IN M BEFORE TIME N.|DISPLAY S M.
+   8 RECEIVE any:A any:H2 any:M any:S read:N unknown ['form']
+   9 DISPLAY read:M read:S unknown None
+   check 8:75: remark: N is used, but never given a value [DAT003]
+== DFL-1102.1 ACU WAIT FOR LAST THREAD STATUS IN S BEFORE TIME N.|DISPLAY S M.
+   8 WAIT any:N write:S unknown ['form']
+   9 DISPLAY read:M read:S unknown None
+   check 9:11: remark: M is used, but never given a value [DAT003]
+== DFL-1102.2 ACU WAIT FOR LAST THREAD BEFORE TIME N STATUS IN S.|DISPLAY S M.
+   8 WAIT any:N write:S unknown ['form']
+   9 DISPLAY read:M read:S unknown None
+   check 9:11: remark: M is used, but never given a value [DAT003]
+== DFL-1102.3 ACU WAIT FOR ANY THREAD THREAD IN H2 STATUS IN S SIZE IN M.|DISPLAY S M.
+   8 WAIT any:H2 any:M write:S unknown ['form']
+   9 DISPLAY read:M read:S unknown None
+== DFL-1102.4 ACU WAIT FOR LAST THREAD STATUS IN S.|DISPLAY S M.
+   8 WAIT write:S unknown None
+   9 DISPLAY read:M read:S unknown None
+   check 9:11: remark: M is used, but never given a value [DAT003]
+== DFL-1103.1 TANDEM ENTER C "f" USING A.|DISPLAY A.
+   8 ENTER any:A unknown None
+   9 DISPLAY read:A unknown None
+== DFL-1103.2 TANDEM ENTER C "f" USING T(N) A(1:M) X OF G.
+   8 ENTER any:A any:T any:X read:M read:N unknown None
+   check 8:21: remark: N is used, but never given a value [DAT003]
+   check 8:28: remark: M is used, but never given a value [DAT003]
+== DFL-1103.3 TANDEM ENTER C "f" USING N + 1 (M) - O GIVING Q.
+   8 ENTER read:M read:N read:O write:Q unknown None
+   check 8:19: remark: N is used, but never given a value [DAT003]
+   check 8:26: remark: M is used, but never given a value [DAT003]
+   check 8:31: remark: O is used, but never given a value [DAT003]
+   check 8:40: remark: Q is given a value, but it is never used [DAT001]
+== DFL-1103.4 TANDEM ENTER C "f" USING KB.
+   8 ENTER any:KB unknown None
+== DFL-1103.1g GCT ENTER C "f" USING A.|DISPLAY A.
+   8 ENTER any:A unknown None
+   9 DISPLAY read:A unknown None
+== DFL-1103.2g GCT ENTER C "f" USING T(N) A(1:M) X OF G.
+   8 ENTER any:A any:T any:X read:M read:N unknown None
+   check 8:21: remark: N is used, but never given a value [DAT003]
+   check 8:28: remark: M is used, but never given a value [DAT003]
+== DFL-1103.3g GCT ENTER C "f" USING N + 1 (M) - O GIVING Q.
+   8 ENTER read:M read:N read:O write:Q unknown None
+   check 8:19: remark: N is used, but never given a value [DAT003]
+   check 8:26: remark: M is used, but never given a value [DAT003]
+   check 8:31: remark: O is used, but never given a value [DAT003]
+   check 8:40: remark: Q is given a value, but it is never used [DAT001]
+== DFL-1107.1 TANDEM ENTER C "f" USING FUNCTION UPPER-CASE(A) B.
+   8 ENTER any:B read:A unknown None
+   check 8:39: remark: A is used, but never given a value [DAT003]
+== DFL-1107.2 GCT ENTER C "f" USING FUNCTION UPPER-CASE(A) B.
+   8 ENTER any:B read:A unknown None
+   check 8:39: remark: A is used, but never given a value [DAT003]
+== DFL-1107.3 TANDEM ENTER C "f" USING FUNCTION LENGTH(A) B.
+   8 ENTER any:B length:A unknown None
+== DFL-1108.1 MF PERFORM Q-S (FUNCTION UPPER-CASE(A) B).|Q-S SECTION.|Q-T.|EXIT.
+   8 PERFORM any:B read:A unknown None
+   check 8:34: remark: A is used, but never given a value [DAT003]
+== DFL-1108.2 MF PERFORM Q-S (A N + 1).|Q-S SECTION.|Q-T.|EXIT.
+   8 PERFORM any:A read:N unknown None
+   check 8:16: remark: N is used, but never given a value [DAT003]
+== DFL-1104.1 RM CALL PROGRAM "S" USING ADDRESS OF A.
+   8 CALL any:A unknown ['not-found']
+== DFL-1104.2 MF FREE ADDRESS OF LB P1.
+   8 FREE any:LB update:P1 unknown None
+== DFL-1104.3 MF FREE P1 ADDRESS OF LB.
+   8 FREE any:LB update:P1 unknown None
+== DFL-1104.4 MF SET SIZE OF DL N TO 3.
+   8 SET update:DL write:N unknown None
+   check 8:16: remark: N is given a value, but it is never used [DAT001]
+== DFL-1104.5 MF SET SIZE OF DL N UP BY 3.
+   8 SET update:DL update:N unknown None
+   check 8:16: remark: N is given a value, but it is never used [DAT001]
+== DFL-1104.6 RM SET N TO 1 M UP BY 2.
+   8 SET update:M write:N unknown None
+   check 8:5: remark: N is given a value, but it is never used [DAT001]
+   check 8:12: remark: M is given a value, but it is never used [DAT001]
+== DFL-1105.1 HITACHI INVOKE OB "m" USING BY CONTENT A NAMED B.
+   8 INVOKE read:A read:B read:OB unknown None
+   check 8:34: problem: NAMED is not defined
+   check 8:32: remark: A is used, but never given a value [DAT003]
+   check 8:40: remark: B is used, but never given a value [DAT003]
+== DFL-1105.2 HITACHI INVOKE OB "m" USING BY VALUE 5 NAMED B.
+   8 INVOKE read:B read:OB unknown None
+   check 8:32: problem: NAMED is not defined
+   check 8:38: remark: B is used, but never given a value [DAT003]
+== DFL-1105.3 HITACHI INVOKE OB "m" USING A NAMED B.
+   8 INVOKE read:OB update:A update:B unknown None
+   check 8:23: problem: NAMED is not defined
+== DFL-1106.1 HITACHI REPLY A UPON WINDOW.
+   8 REPLY any:A unknown ['form']
+== DFL-1106.2 HITACHI REPLY A UPON B.
+   8 REPLY any:A unknown ['form']
+== limit.1 ACU RECEIVE A FROM THREAD H BEFORE TIME NW OF WG.
+   check  error: 8:43: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < procedureDivision < programDefinition < sourceUnit < compilationGroup. The t
+== limit.2 ACU RECEIVE A FROM THREAD H BEFORE TIME NW(2).
+   check  error: 8:37: Incomplete parse. Last successful match: cobolWord < justAName < integerConstant < integer < numeric < receiveStatement < statement < sentence < paragraph <
+== limit.3 ACU RECEIVE A FROM THREAD H SIZE IN NW(2) BEFORE TIME N.
+   check  error: 8:33: Incomplete parse. Last successful match: cobolWord < justAName < integerConstant < integer < numeric < receiveStatement < statement < sentence < paragraph <
+DUMPBEGIN
+## 4 the same rows today, binary of main of 2026-12-30
+== DFL-1054 ACU RECEIVE A FROM THREAD H BEFORE TIME N.
+   8 RECEIVE any:A any:H any:N unknown None
+== DFL-1101.1 ACU RECEIVE A FROM THREAD H BEFORE TIME N STATUS IN S SIZE IN M THREAD IN H2.|DISPLAY S M.
+   8 RECEIVE any:A any:H any:H2 any:M any:N any:S unknown None
+   9 DISPLAY read:M read:S unknown None
+== DFL-1101.2 ACU RECEIVE A FROM LAST THREAD THREAD IN H2 STATUS IN S SIZE IN M BEFORE TIME N.|DISPLAY S M.
+   8 RECEIVE any:A any:H2 any:M any:N any:S unknown None
+   9 DISPLAY read:M read:S unknown None
+== DFL-1102.1 ACU WAIT FOR LAST THREAD STATUS IN S BEFORE TIME N.|DISPLAY S M.
+   8 WAIT any:N any:S unknown None
+   9 DISPLAY read:M read:S unknown None
+   check 9:11: remark: M is used, but never given a value [DAT003]
+== DFL-1102.2 ACU WAIT FOR LAST THREAD BEFORE TIME N STATUS IN S.|DISPLAY S M.
+   8 WAIT any:N any:S unknown None
+   9 DISPLAY read:M read:S unknown None
+   check 9:11: remark: M is used, but never given a value [DAT003]
+== DFL-1102.3 ACU WAIT FOR ANY THREAD THREAD IN H2 STATUS IN S SIZE IN M.|DISPLAY S M.
+   8 WAIT any:H2 any:M any:S unknown None
+   9 DISPLAY read:M read:S unknown None
+== DFL-1102.4 ACU WAIT FOR LAST THREAD STATUS IN S.|DISPLAY S M.
+   8 WAIT any:S unknown None
+   9 DISPLAY read:M read:S unknown None
+   check 9:11: remark: M is used, but never given a value [DAT003]
+== DFL-1103.1 TANDEM ENTER C "f" USING A.|DISPLAY A.
+   8 ENTER any:A unknown None
+   9 DISPLAY read:A unknown None
+== DFL-1103.2 TANDEM ENTER C "f" USING T(N) A(1:M) X OF G.
+   8 ENTER any:A any:T any:X read:M read:N unknown None
+   check 8:21: remark: N is used, but never given a value [DAT003]
+   check 8:28: remark: M is used, but never given a value [DAT003]
+== DFL-1103.3 TANDEM ENTER C "f" USING N + 1 (M) - O GIVING Q.
+   8 ENTER read:M read:N read:O write:Q unknown None
+   check 8:19: remark: N is used, but never given a value [DAT003]
+   check 8:26: remark: M is used, but never given a value [DAT003]
+   check 8:31: remark: O is used, but never given a value [DAT003]
+   check 8:40: remark: Q is given a value, but it is never used [DAT001]
+== DFL-1103.4 TANDEM ENTER C "f" USING KB.
+   8 ENTER any:KB unknown None
+== DFL-1103.1g GCT ENTER C "f" USING A.|DISPLAY A.
+   8 ENTER any:A unknown None
+   9 DISPLAY read:A unknown None
+== DFL-1103.2g GCT ENTER C "f" USING T(N) A(1:M) X OF G.
+   8 ENTER any:A any:T any:X read:M read:N unknown None
+   check 8:21: remark: N is used, but never given a value [DAT003]
+   check 8:28: remark: M is used, but never given a value [DAT003]
+== DFL-1103.3g GCT ENTER C "f" USING N + 1 (M) - O GIVING Q.
+   8 ENTER read:M read:N read:O write:Q unknown None
+   check 8:19: remark: N is used, but never given a value [DAT003]
+   check 8:26: remark: M is used, but never given a value [DAT003]
+   check 8:31: remark: O is used, but never given a value [DAT003]
+   check 8:40: remark: Q is given a value, but it is never used [DAT001]
+== DFL-1107.1 TANDEM ENTER C "f" USING FUNCTION UPPER-CASE(A) B.
+   8 ENTER any:A any:B unknown None
+== DFL-1107.2 GCT ENTER C "f" USING FUNCTION UPPER-CASE(A) B.
+   8 ENTER any:A any:B unknown None
+== DFL-1107.3 TANDEM ENTER C "f" USING FUNCTION LENGTH(A) B.
+   8 ENTER any:B length:A unknown None
+== DFL-1108.1 MF PERFORM Q-S (FUNCTION UPPER-CASE(A) B).|Q-S SECTION.|Q-T.|EXIT.
+   8 PERFORM any:A any:B unknown None
+== DFL-1108.2 MF PERFORM Q-S (A N + 1).|Q-S SECTION.|Q-T.|EXIT.
+   8 PERFORM any:A any:N unknown None
+== DFL-1104.1 RM CALL PROGRAM "S" USING ADDRESS OF A.
+   8 CALL any:A unknown ['not-found']
+== DFL-1104.2 MF FREE ADDRESS OF LB P1.
+   8 FREE any:LB update:P1 unknown None
+== DFL-1104.3 MF FREE P1 ADDRESS OF LB.
+   8 FREE any:LB update:P1 unknown None
+== DFL-1104.4 MF SET SIZE OF DL N TO 3.
+   8 SET write:DL write:N unknown None
+   check 8:16: remark: N is given a value, but it is never used [DAT001]
+== DFL-1104.5 MF SET SIZE OF DL N UP BY 3.
+   8 SET update:DL update:N unknown None
+   check 8:16: remark: N is given a value, but it is never used [DAT001]
+== DFL-1104.6 RM SET N TO 1 M UP BY 2.
+   8 SET update:M write:N unknown None
+   check 8:5: remark: N is given a value, but it is never used [DAT001]
+   check 8:12: remark: M is given a value, but it is never used [DAT001]
+== DFL-1105.1 HITACHI INVOKE OB "m" USING BY CONTENT A NAMED B.
+   8 INVOKE read:A read:B read:OB unknown None
+   check 8:34: problem: NAMED is not defined
+   check 8:32: remark: A is used, but never given a value [DAT003]
+   check 8:40: remark: B is used, but never given a value [DAT003]
+== DFL-1105.2 HITACHI INVOKE OB "m" USING BY VALUE 5 NAMED B.
+   8 INVOKE read:B read:OB unknown None
+   check 8:32: problem: NAMED is not defined
+   check 8:38: remark: B is used, but never given a value [DAT003]
+== DFL-1105.3 HITACHI INVOKE OB "m" USING A NAMED B.
+   8 INVOKE read:OB update:A update:B unknown None
+   check 8:23: problem: NAMED is not defined
+== DFL-1106.1 HITACHI REPLY A UPON WINDOW.
+   8 REPLY any:A unknown None
+== DFL-1106.2 HITACHI REPLY A UPON B.
+   8 REPLY any:A any:B unknown None
+== limit.1 ACU RECEIVE A FROM THREAD H BEFORE TIME NW OF WG.
+   check  error: 8:43: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < procedureDivision < programDefinition < sourceUnit < compilationGroup. The t
+== limit.2 ACU RECEIVE A FROM THREAD H BEFORE TIME NW(2).
+   check  error: 8:37: Incomplete parse. Last successful match: cobolWord < justAName < integerConstant < integer < numeric < receiveStatement < statement < sentence < paragraph <
+== limit.3 ACU RECEIVE A FROM THREAD H SIZE IN NW(2) BEFORE TIME N.
+   check  error: 8:33: Incomplete parse. Last successful match: cobolWord < justAName < integerConstant < integer < numeric < receiveStatement < statement < sentence < paragraph <

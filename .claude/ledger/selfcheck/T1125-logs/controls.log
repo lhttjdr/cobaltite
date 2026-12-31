@@ -1,0 +1,235 @@
+pool-run: took i-001216566d0cecb48 (0 other runs there)
+patching file crates/cobaltite-interp/src/files.rs
+Hunk #1 succeeded at 806 (offset 1 line).
+Hunk #2 succeeded at 836 (offset 1 line).
+patching file crates/cobaltite-interp/src/lib.rs
+Hunk #1 succeeded at 2775 (offset 297 lines).
+patching file crates/cobaltite-interp/src/mq.rs
+patching file crates/cobaltite-interp/src/pointers.rs
+Hunk #1 succeeded at 214 (offset 27 lines).
+patching file crates/cobaltite-ir/src/checks.rs
+Hunk #1 succeeded at 539 (offset 38 lines).
+Hunk #2 succeeded at 613 (offset 38 lines).
+patching file crates/cobaltite-ir/src/when.rs
+patching file crates/cobaltite-llvm/src/emit/undefined.rs
+Hunk #1 succeeded at 311 (offset 54 lines).
+patching file crates/cobaltite-llvm/src/emit.rs
+Hunk #1 succeeded at 2312 (offset 84 lines).
+patching file crates/cobaltite-native/src/lib.rs
+Hunk #1 succeeded at 964 (offset 72 lines).
+    Finished `dev` profile [optimized] target(s) in 1m 26s
+### MUT=noB CHK-030,CHK-031,CHK-032,CHK-034,CHK-047,CHK-082,CHK-118,CHK-119
+10 of 11 cases differ:
+CHK-031 add-turn-unknown: ADD 1 TO K TN(K), K = 1, TN(2) has none (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(0)
+in
+00001
+--
+CHK-032 add-turn-none: ADD 1 TO K TN(K), K = 0, no TN has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(0)
+in
+after 1 0007 111    
+--
+CHK-034 subtract-turn-known: SUBTRACT 1 FROM K TN(K), K = 2, TN(1) has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.program-names
+--
+CHK-047 third-receiver-turn: ADD 1 TO J TN(1) TN(J), TN(2) has no value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(0)
+in
+after 0 0007 111    
+--
+CHK-082a short-add-turn-undefined: only the TN of the old K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(0)
+in
+after 2 0007    
+--
+CHK-082b short-subtract-turn-undefined: only the TN of the old K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(0)
+in
+after 1 0007    
+--
+CHK-082c short-multiply-turn-undefined: only the TN of the old K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(0)
+in
+after 2 0007    
+--
+CHK-082d short-divide-turn-undefined: only the TN of the old K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(0)
+in
+after 1 0007    
+--
+CHK-118 address-turn-new: SET ADDRESS OF NM E(TN(1) + 1) TO PT, NM has no address before (HRLHLHPDFC03, HRCLRHCALL1B)
+run: Some(0)
+in
+e1 set
+--
+CHK-119 address-turn-moved: the same, NM is at OLD before, where each TN is 1 (HRLHLHPDFC03, HRCLRHCALL1B)
+run: Some(0)
+in
+e1 set
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 23.05s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+### MUT=noA CHK-029,CHK-051,CHK-062,CHK-070,CHK-078,CHK-086
+4 of 7 cases differ:
+CHK-051 behind-division-zero: COMPUTE C = 1 / K + E(K) ON SIZE ERROR, K = 0 (HRLHLHPDF60T)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+--
+CHK-062 missing-hides-nothing: E(K) is not there and TN(2) behind it is not known (HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+--
+CHK-086a short-behind-division: COMPUTE C = 1 / K + E(K) ON SIZE ERROR, K = 0 (Language Reference of Enterprise COBOL 6.4, pp. 296 and 297)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-2660149/CHK-086a/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+--
+CHK-086b short-division-without-phrase: the same without ON SIZE ERROR (Language Reference of Enterprise COBOL 6.4, pp. 296 and 297)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-2660149/CHK-086b/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 4.81s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+### MUT=allA CHK-122,CHK-132
+1 of 4 cases differ:
+CHK-122a allocate-returning: ALLOCATE ND RETURNING E(TD(1) + 1), ND has no address before (HRLHLHPDFC03, HRCLRHCALL1B)
+run is marked wrong and holds
+compiled is marked wrong and holds
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 4.55s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+### MUT=noQ2 CHK-118,CHK-119,CHK-120,CHK-121,CHK-124
+4 of 5 cases differ:
+CHK-118 address-turn-new: SET ADDRESS OF NM E(TN(1) + 1) TO PT, NM has no address before (HRLHLHPDFC03, HRCLRHCALL1B)
+run: Some(0)
+in
+e1 set
+--
+CHK-119 address-turn-moved: the same, NM is at OLD before, where each TN is 1 (HRLHLHPDFC03, HRCLRHCALL1B)
+run: Some(0)
+in
+e1 set
+--
+CHK-120 address-turn-known: SET ADDRESS OF NM E(TN(1)) TO ADDRESS OF OLD, NM is at the new memory before (HRLHLHPDFC03, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+--
+CHK-124 two-addresses: SET ADDRESS OF ND ADDRESS OF NM E(TD(1)) TO PT, ND is at OLD (HRLHLHPDFC03, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 4.73s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+### MUT=noRem CHK-040,CHK-041,CHK-084,CHK-085
+4 of 8 cases differ:
+CHK-040 remainder-turn-known: REMAINDER E(TN(K)), GIVING K, TN of the new K has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+--
+CHK-041 remainder-turn-unknown: REMAINDER E(TN(K)), GIVING K, only TN of the old K has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+--
+CHK-084b short-remainder-turn-undefined: only TN(1) has a value, K = 1 and then 2 (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-2660927/CHK-084b/m.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+--
+CHK-085b short-remainder-turn-known: only TN(2) has a value, 3 (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-2660927/CHK-085b/m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM man
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 4.83s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+### MUT=random CHK-087
+1 of 1 cases differ:
+CHK-087 look-takes-no-random-number: E(FUNCTION INTEGER(FUNCTION RANDOM * 3) + 1) behind a shorter record (ours: what is elsewhere in storage must not change what a statement does)
+run: Some(0)
+in
+0002
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 3.90s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+### MUT=name CHK-075
+1 of 1 cases differ:
+CHK-075 name-not-there: CALL PX(K) USING E(2), K = 0, E(2) was left undefined (Language Reference of Enterprise COBOL 6.4, pp. 320 and 429)
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-2661463/CHK-075/m.cbl:24:1: a subscript of PX is 0, and has to be from 1 to 3
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 4.43s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+### MUT=inline CHK-030,CHK-031,CHK-035,CHK-047
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 4.69s
+
+### MUT=forget CHK-142
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 4.47s
+
+### MUT=noPut CHK-143,CHK-145
+3 of 3 cases differ:
+CHK-143a short-pointer-moved: SET Q1 TP(N + 1) TO NULL, N redefines Q1 and is 3: TP(4) is not there before, TP(1) gets the address (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-2661876/CHK-143a/m.cbl:27:1: TP is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manu
+--
+CHK-143b short-pointer-keeps-marks: the same, and then TP(2), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-2661876/CHK-143b/m.cbl:27:1: TP is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manu
+--
+CHK-145 short-pointer-old-place-keeps-marks: SET Q1 TP(N + 1) TO NULL, N = 1: TP(2) is there before and gets nothing (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-2661876/CHK-145/m.cbl:27:1: TP is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manua
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 4.49s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+### MUT=before CHK-145,CHK-140
+1 of 2 cases differ:
+CHK-145 short-pointer-old-place-keeps-marks: SET Q1 TP(N + 1) TO NULL, N = 1: TP(2) is there before and gets nothing (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(0)
+in
+1 null
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 4.47s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+### MUT=mqNever
+thread 'arguments_are_looked_for_only_while_some_bytes_are_not_known_pcbl0114_hrclrhcall1b' (2662198) panicked at apps/cobaltite-cli/tests/opentp1.rs:3872:9:
+  left: (true, "BEFORE\n00302\nAFTER\n")
+ right: (false, "BEFORE\n")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.15s
+### MUT=mqAlways
+thread 'arguments_are_looked_for_only_while_some_bytes_are_not_known_pcbl0114_hrclrhcall1b' (2662231) panicked at apps/cobaltite-cli/tests/opentp1.rs:3872:9:
+  left: (false, "BEFORE\n")
+ right: (true, "BEFORE\n00302\nAFTER\n")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.08s
+### probe MUT=noA
+8 of 805 programs do something else while some bytes are not known:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 33 filtered out; finished in 2.88s
+### probe MUT=noB
+35 programs are wrong:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 33 filtered out; finished in 2.91s
+pool-run: sccache: Compile requests 117 Cache hits 0 Cache misses 7 Non-cacheable calls 110 
