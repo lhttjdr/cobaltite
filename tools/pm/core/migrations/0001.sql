@@ -71,7 +71,7 @@ CREATE TABLE item (
 ) STRICT;
 CREATE INDEX item_parent ON item (parent, position);
 CREATE INDEX item_state ON item (kind, state);
-CREATE UNIQUE INDEX one_running ON item (kind) WHERE state IN ('active', 'open'); -- one sprint, one delivery
+CREATE UNIQUE INDEX one_running ON item (kind) WHERE kind = 'sprint' AND state = 'active' OR kind = 'delivery' AND state = 'open';
 
 -- State, title and texts of a sprint and of a delivery stand in item, as those of a task do; their steps lie below it.
 CREATE TABLE sprint (
@@ -101,6 +101,7 @@ CREATE TABLE task (
   template_version INTEGER,
   role_wanted TEXT,
   priority TEXT CHECK (priority IN ('high', 'medium', 'low')),
+  priority_told TEXT, -- the words of the user who named it: no figure changes it
   first TEXT,
   small INTEGER NOT NULL DEFAULT 0 CHECK (small IN (0, 1)),
   size TEXT CHECK (size IN ('XS', 'S', 'M', 'L', 'XL')),
@@ -200,6 +201,7 @@ CREATE TABLE review (
   verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'return')),
   text TEXT NOT NULL,
   fault_step TEXT REFERENCES step (item),
+  fault TEXT, -- of an integration test: 'T0001:code join'
   cause TEXT,
   at INTEGER,
   CHECK (kind = 'first' OR (round IS NOT NULL AND at IS NOT NULL))

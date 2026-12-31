@@ -1133,6 +1133,12 @@ async fn a_sprint_and_a_delivery_by_their_addresses() {
             .0,
         200
     );
+    send(
+        Method::POST,
+        "/api/items/T0001/join",
+        json!({ "commit": "abd" }),
+    )
+    .await;
     assert_eq!(
         send(
             Method::POST,

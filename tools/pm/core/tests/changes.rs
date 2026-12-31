@@ -296,28 +296,28 @@ fn every_request() -> Vec<(&'static str, Request)> {
         ("server", Request::Clock {}),
         ("pm", state("T0003", TaskState::Doing, None)),
         (
-            "pm",
+            "human",
             Request::Skip {
                 step: "T0003.1".into(),
                 why: "a".into(),
             },
         ),
         (
-            "pm",
+            "human",
             Request::Skip {
                 step: "T0003.2".into(),
                 why: "a".into(),
             },
         ),
         (
-            "pm",
+            "human",
             Request::Skip {
                 step: "T0003.3".into(),
                 why: "a".into(),
             },
         ),
         (
-            "pm",
+            "human",
             Request::Skip {
                 step: "T0003.4".into(),
                 why: "a".into(),
@@ -351,6 +351,13 @@ fn every_request() -> Vec<(&'static str, Request)> {
         ),
         (
             "pm",
+            Request::Join {
+                task: "T0003".into(),
+                commit: "abe".into(),
+            },
+        ),
+        (
+            "pm",
             Request::AddToDelivery {
                 delivery: "B001".into(),
                 task: "T0003".into(),
@@ -370,14 +377,14 @@ fn every_request() -> Vec<(&'static str, Request)> {
             },
         ),
         (
-            "pm",
+            "human",
             Request::Skip {
                 step: "B002.1".into(),
                 why: "a".into(),
             },
         ),
         (
-            "pm",
+            "human",
             Request::Skip {
                 step: "B002.2".into(),
                 why: "a".into(),

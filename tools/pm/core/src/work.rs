@@ -242,6 +242,17 @@ fn end_session(tx: &mut Tx<'_>, user: &str, noticed: bool) -> Result<bool> {
     Ok(!open.is_empty())
 }
 
+/// Ends the working time at a step whose work has to begin again; its people stay.
+pub(crate) fn end_sessions_at(tx: &mut Tx<'_>, step: &str) -> Result<()> {
+    for assignment in tx.query(
+        "SELECT user FROM assignment WHERE step = ?1 AND until IS NULL",
+        &[&step],
+    )? {
+        end_session(tx, text(&assignment, "user"), false)?;
+    }
+    Ok(())
+}
+
 fn begin_session(tx: &mut Tx<'_>, who: &Actor, step: &str) -> Result<()> {
     let number = tx.next_number("session")?;
     tx.insert("session", json!({ "number": number, "user": who.user, "run": who.run, "step": step, "from": tx.now, "source": "pm" }))
@@ -615,7 +626,7 @@ fn fits(place: &Place, duty: Duty, role: &str) -> Result<()> {
 }
 
 /// What must hold before anybody writes at a step.
-fn may_begin(tx: &Tx<'_>, place: &Place) -> Result<()> {
+pub(crate) fn may_begin(tx: &Tx<'_>, place: &Place) -> Result<()> {
     in_order(place, "begun")?;
     cause_is_known(tx, place)?;
     if !place.is("task") {
@@ -1440,6 +1451,12 @@ fn give_back_tasks(
     }
     // First the test itself, so that the returns of the tasks find it returned and leave its author at it.
     let mut done = finish_return(tx, roles, who, place, place.at, place.at, points)?;
+    let number = tx.next_number("review")? - 1;
+    tx.update(
+        "review",
+        json!({ "number": number }),
+        json!({ "fault": faults.split_whitespace().collect::<Vec<_>>().join(" ") }),
+    )?;
     let mut reopened = done.more["reopened"]
         .as_array()
         .cloned()
@@ -1557,13 +1574,28 @@ pub(crate) fn skip(
 ) -> Result<Done> {
     let place = Place::of(tx, step)?;
     reason(why)?;
-    // What was begun is somebody's work: only the human leaves it out.
-    let human = user["kind"] == json!("human");
-    if place.state() != "todo" && !(human && !OVER.contains(&place.state())) {
-        return Err(bad_step(
-            &place,
-            "only a step in todo is left out; the human may leave out one which was begun",
-        ));
+    // A review or a test is not left out by the one who waits for it: the PM leaves out what the template names for a small
+    // task, and nothing of a delivery.
+    if user["kind"] != json!("human") {
+        if !(place.is("task") && place.definition(place.at)?.skip_if_small && place.small()) {
+            return refuse(
+                Code::NotAllowed,
+                format!(
+                    "{} may not leave out {}: only the study of a small task (pm set {} small=true), as the template says. The human may leave out any step.",
+                    text(user, "id"),
+                    place.name(),
+                    place.task_id()
+                ),
+            );
+        }
+        if place.state() != "todo" {
+            return Err(bad_step(
+                &place,
+                "only a step in todo is left out; the human may leave out one which was begun",
+            ));
+        }
+    } else if OVER.contains(&place.state()) {
+        return Err(bad_step(&place, "it is over"));
     }
     release_all(tx, roles, step, "the step is left out")?;
     tx.set_item(step, json!({ "state": "skipped", "skipped_reason": why }))?;

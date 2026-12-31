@@ -104,6 +104,15 @@ fn add(tx: &mut Tx<'_>, day: &str, goal: Option<&str>) -> Result<()> {
     )
 }
 
+/// A new sprint, not for a day which is over.
+fn plan(tx: &mut Tx<'_>, day: &str, goal: Option<&str>) -> Result<()> {
+    let today = day_of(tx, tx.now)?;
+    if times(tx, day)?.is_some() && *day < *today {
+        return Err(bad(format!("{day} is over; today's sprint is {today}.")));
+    }
+    add(tx, day, goal)
+}
+
 pub(crate) fn set_goal(
     tx: &mut Tx<'_>,
     user: &Fields,
@@ -113,11 +122,7 @@ pub(crate) fn set_goal(
 ) -> Result<Done> {
     not_empty("goal", goal)?;
     if tx.row("item", json!({ "id": day }))?.is_none() {
-        let today = day_of(tx, tx.now)?;
-        if times(tx, day)?.is_some() && *day < *today {
-            return Err(bad(format!("{day} is over; today's sprint is {today}.")));
-        }
-        add(tx, day, Some(goal))?;
+        plan(tx, day, Some(goal))?;
         return Ok(of_item(day, Some(1)));
     }
     let sprint = the_sprint(tx, day)?;
@@ -146,11 +151,23 @@ pub(crate) fn told_words(told: &str) -> String {
     format!("told to the PM: {told}")
 }
 
-/// A task of a running sprint changes only with a reason.
-fn scope(tx: &Tx<'_>, sprint: &Fields, why: Option<&str>) -> Result<bool> {
+/// How a sprint takes a change of its tasks.
+enum Scope {
+    /// Planned: it is only a plan.
+    Plan,
+    /// It runs, and its goal is not written yet: still a free choice.
+    Free,
+    /// It runs: with a reason.
+    Runs,
+}
+
+fn scope(tx: &Tx<'_>, sprint: &Fields, why: Option<&str>) -> Result<Scope> {
     over(sprint)?;
     if sprint["state"] != json!("active") {
-        return Ok(false);
+        return Ok(Scope::Plan);
+    }
+    if sprint["goal"].is_null() {
+        return Ok(Scope::Free);
     }
     if why.is_none_or(|w| w.trim().is_empty()) {
         let since = tx.clock(sprint["from"].as_i64().unwrap_or(0))?;
@@ -163,7 +180,7 @@ fn scope(tx: &Tx<'_>, sprint: &Fields, why: Option<&str>) -> Result<bool> {
             ),
         );
     }
-    Ok(true)
+    Ok(Scope::Runs)
 }
 
 pub(crate) fn choose(
@@ -173,6 +190,10 @@ pub(crate) fn choose(
     task: &str,
     why: Option<&str>,
 ) -> Result<Done> {
+    // The tasks can be chosen before the goal is written.
+    if tx.row("item", json!({ "id": day }))?.is_none() {
+        plan(tx, day, None)?;
+    }
     let sprint = the_sprint(tx, day)?;
     let item = the_item(tx, task)?;
     if item["kind"] != json!("task") {
@@ -191,7 +212,7 @@ pub(crate) fn choose(
     if row.as_ref().is_some_and(|r| r["outcome"].is_null()) {
         return Ok(of_item(task, None)); // chosen already
     }
-    let runs = scope(tx, &sprint, why)?;
+    let scope = scope(tx, &sprint, why)?;
     if row.is_some() {
         // Taken out before, and in again.
         tx.update(
@@ -200,13 +221,17 @@ pub(crate) fn choose(
             json!({ "outcome": null, "reason": why }),
         )?;
     } else {
-        let chosen = if runs { "later" } else { "start" };
+        let chosen = if matches!(scope, Scope::Runs) {
+            "later"
+        } else {
+            "start"
+        };
         tx.insert(
             "sprint_task",
             json!({ "sprint": day, "task": task, "chosen": chosen, "by": who.user, "reason": why }),
         )?;
     }
-    if runs {
+    if !matches!(scope, Scope::Plan) {
         tx.set_item(task, json!({ "sprint": day }))?;
     }
     Ok(Done {
@@ -218,21 +243,24 @@ pub(crate) fn choose(
 pub(crate) fn unchoose(tx: &mut Tx<'_>, day: &str, task: &str, why: Option<&str>) -> Result<Done> {
     let sprint = the_sprint(tx, day)?;
     let key = json!({ "sprint": day, "task": task });
-    let Some(row) = tx
+    if tx
         .row("sprint_task", key.clone())?
-        .filter(|r| r["outcome"].is_null())
-    else {
+        .is_none_or(|r| !r["outcome"].is_null())
+    {
         return refuse(Code::NotFound, format!("{task} is not chosen for {day}."));
-    };
-    if scope(tx, &sprint, why)? {
+    }
+    let scope = scope(tx, &sprint, why)?;
+    if matches!(scope, Scope::Runs) {
         tx.update(
             "sprint_task",
             key,
             json!({ "outcome": "back", "reason": why }),
         )?;
-        tx.set_item(text(&row, "task"), json!({ "sprint": null }))?;
     } else {
         tx.delete("sprint_task", key)?;
+    }
+    if !matches!(scope, Scope::Plan) {
+        tx.set_item(task, json!({ "sprint": null }))?;
     }
     Ok(Done {
         reason: why.map(Into::into),

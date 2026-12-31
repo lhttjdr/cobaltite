@@ -367,6 +367,37 @@ fn a_sprint_without_a_goal_and_a_service_that_was_away() {
     );
 }
 
+/// 09:00 has come and nothing was planned: until the first goal is written, the choice is free.
+#[test]
+fn the_plan_of_a_day_is_made_in_the_day() {
+    let mut test = Test::new();
+    (0..3).for_each(|_| drop(test.add_task(json!({}))));
+    test.at("2027-01-01 10:00");
+    // The tasks first, then the goal.
+    test.done("pm", choose("2027-01-01", "T0001", None));
+    test.at("2027-01-01 10:01");
+    test.done("pm", choose("2027-01-01", "T0002", None));
+    test.done("pm", choose("2027-01-01", "T0003", None));
+    test.done("pm", unchoose("2027-01-01", "T0003", None));
+    assert_eq!(
+        (
+            &test.item("T0002", &[])["sprint"],
+            &test.item("T0003", &[])["sprint"]
+        ),
+        (&json!("2027-01-01"), &Value::Null)
+    );
+    test.done("pm", goal("2027-01-01", "a", None));
+    assert_eq!(
+        test.refused("pm", choose("2027-01-01", "T0003", None))
+            .error,
+        Code::SprintScope
+    );
+    assert_eq!(
+        test.figures("2027-01-01"),
+        "chosen 2, added 0, done 0, done_of_chosen 0, done_not_chosen 0, back 0, dropped 0, completion 0"
+    );
+}
+
 #[test]
 fn after_a_sprint_come_its_report_and_the_retrospective() {
     let mut test = Test::with_task();
@@ -389,6 +420,14 @@ fn after_a_sprint_come_its_report_and_the_retrospective() {
     let (report, retro) = ("2027-01-01.1", "2027-01-01.2");
     assert_eq!(test.refused("pm", dispatch(retro)).error, Code::StepOrder);
     // The report is the PM's own, without a dispatch.
+    test.later(1200);
+    assert_eq!(
+        test.lines(),
+        [
+            "GOAL 2027-01-02: the running sprint has no goal: pm sprint goal".into(),
+            format!("REPORT {report}: yours: pm start {report}, then the text and pm submit")
+        ]
+    );
     test.done("pm", start(report));
     test.done(
         "pm",
@@ -401,7 +440,7 @@ fn after_a_sprint_come_its_report_and_the_retrospective() {
     test.done("pm", submit(report));
     assert!(
         test.lines().contains(&format!(
-            "NOBODY {retro}: in work, and its next step has no author; report passed 09:00"
+            "NOBODY {retro}: in work, and its next step has no author; report passed 09:20"
         )),
         "{:?}",
         test.lines()
@@ -696,6 +735,8 @@ fn a_change_after_the_integration_test_makes_it_due_again() {
     test.write("T0001.4", "runtime-engineer");
     test.review("T0001.4");
     test.done("pm", state("T0001", TaskState::MergeQueue, None));
+    // It was changed under the test, which begins again.
+    test.done("merge-a", start("B001.2"));
     assert_eq!(
         test.refused("merge-a", submit_test("B001", &CONFIRMED))
             .message,
@@ -714,7 +755,14 @@ fn a_change_after_the_integration_test_makes_it_due_again() {
     test.done("pm", take_out("B001", "T0002", "x_test"));
     assert_eq!(test.states("B001"), "done todo");
     test.tested("B001");
-    // One more needs its cases.
+    // One more needs its cases. It was taken out red: it is joined again first.
+    test.done(
+        "pm",
+        Request::Join {
+            task: "T0002".into(),
+            commit: "fee".into(),
+        },
+    );
     test.done(
         "pm",
         Request::AddToDelivery {
@@ -799,6 +847,55 @@ fn the_pm_takes_a_task_of_a_delivery_back() {
     );
 }
 
+/// What nobody has tested is not pushed: the PM cannot leave out a step of a delivery.
+#[test]
+fn the_pm_leaves_out_nothing_of_a_delivery() {
+    let mut test = Test::new();
+    test.add_task(json!({}));
+    test.ready("T0001");
+    test.done("pm", open(&[]));
+    let skip = |n: usize| Request::Skip {
+        step: format!("B001.{n}"),
+        why: "a".into(),
+    };
+    for n in [1, 2] {
+        assert_eq!(test.refused("pm", skip(n)).error, Code::NotAllowed);
+    }
+    assert_eq!(
+        test.refused("pm", push("B001")).error,
+        Code::DeliveryUnfinished
+    );
+    for n in [1, 2] {
+        test.done("human", skip(n));
+    }
+    test.done("pm", push("B001"));
+}
+
+/// The test begins again when a task changes under it; who is at it stays.
+#[test]
+fn a_test_under_way_begins_again_when_a_task_changes() {
+    let mut test = Test::new();
+    (0..2).for_each(|_| drop(test.add_task(json!({}))));
+    test.ready("T0001");
+    test.ready("T0002");
+    test.done("pm", open(&[]));
+    test.cases("B001");
+    test.done("pm", dispatch("B001.2"));
+    test.done("merge-a", start("B001.2"));
+    test.done("pm", take_out("B001", "T0002", "x_test"));
+    assert_eq!(
+        (test.states("B001"), &test.team("merge-a")["step"]),
+        ("done todo".into(), &json!("B001.2"))
+    );
+    assert_eq!(
+        test.refused("merge-a", submit_test("B001", &CONFIRMED))
+            .error,
+        Code::BadTransition
+    );
+    test.done("merge-a", start("B001.2"));
+    test.done("merge-a", submit_test("B001", &CONFIRMED));
+}
+
 #[test]
 fn a_red_integration_test_goes_back_to_the_tasks_at_fault() {
     let mut test = Test::new();
@@ -860,6 +957,13 @@ fn a_red_integration_test_goes_back_to_the_tasks_at_fault() {
         .unwrap()["text"]
         .clone();
     assert_eq!(review, "integration test of B001: row 3 is wrong");
+    let fault = test.item("B001.2", &["reviews"])["reviews"]
+        .as_array()
+        .unwrap()
+        .last()
+        .unwrap()["fault"]
+        .clone();
+    assert_eq!(fault, "T0001:code T0002:design join");
     test.tables();
 }
 
@@ -891,6 +995,19 @@ fn a_red_task_leaves_the_delivery_and_keeps_its_red() {
             &Value::Null,
             "done done done done".into()
         )
+    );
+    // It says so by itself, and no delivery takes it as it is.
+    assert!(test.lines().contains(&"RED T0001: taken out of B001: x_test (a fraction); repair it (pm reopen), then join it again".into()), "{:?}", test.lines());
+    assert_eq!(
+        test.refused(
+            "pm",
+            Request::AddToDelivery {
+                delivery: "B001".into(),
+                task: "T0001".into()
+            }
+        )
+        .message,
+        "T0001 is not joined into next."
     );
     // The end of the sprint keeps it as well.
     test.at("2027-01-02 09:00");
@@ -1037,8 +1154,40 @@ fn the_order_of_work() {
         "pm",
         set("T0006", json!({ "version": 4, "estimate_h": null })),
     );
-    assert_eq!(ready(&test), ["T0005", "T0006"]);
-    assert_eq!(next(&test)["ready"][1]["missing"], json!(["estimate"]));
+    let refused = |test: &Test| {
+        next(test)["refused"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| {
+                format!(
+                    "{} {}",
+                    r["id"].as_str().unwrap(),
+                    r["error"].as_str().unwrap()
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    // The study of T0001 meets no claim yet: only its code would.
+    assert_eq!(ready(&test), ["T0005", "T0001"]);
+    assert_eq!(
+        refused(&test),
+        [
+            "T0002 depends_open",
+            "T0004 depends_open",
+            "T0006 estimate_missing"
+        ]
+    );
+    // A dependency of the step counts as one of the task.
+    test.done(
+        "pm",
+        Request::AddDepend {
+            item: "T0005.1".into(),
+            on: "T0003".into(),
+            kind: DependKind::Finish,
+        },
+    );
+    assert_eq!(ready(&test), ["T0001"]);
     assert_eq!(next(&test)["in_work"][0]["action"], "study-a writes study");
 
     for (marks, message) in [
@@ -1082,8 +1231,35 @@ fn a_push_sets_the_priorities_which_follow_from_the_points() {
     assert_eq!(
         priorities,
         ["high", "low", "high", "medium"],
-        "not what the user named, nor what has no marks"
+        "not what the user put first, nor what has no marks"
     );
+    // A priority which the user named stays, also when the PM was told of it.
+    for (n, (user, told)) in [("human", None), ("pm", Some("this is high")), ("pm", None)]
+        .into_iter()
+        .enumerate()
+    {
+        let id = test.add_task(json!({}));
+        test.done("pm", mark(&id, [2, 2, 2, 2, 2]));
+        test.done(
+            user,
+            set(
+                &id,
+                json!({ "version": 2, "priority": "high", "told": told }),
+            ),
+        );
+        assert_eq!(
+            test.item(&id, &[])["priority_told"],
+            [json!("用户"), json!("this is high"), Value::Null][n]
+        );
+    }
+    test.ready("T0005");
+    test.done("pm", open(&[]));
+    test.cases("B002");
+    test.tested("B002");
+    test.done("pm", push("B002"));
+    let priorities = ["T0006", "T0007", "T0008"]
+        .map(|t| test.item(t, &[])["priority"].as_str().unwrap().to_owned());
+    assert_eq!(priorities, ["high", "high", "low"]);
 }
 
 #[test]
@@ -1231,8 +1407,7 @@ fn what_the_pm_sees_when_it_wakes() {
     test.done("pm", state("T0004", TaskState::Dropped, Some("a")));
     assert!(
         test.lines().contains(
-            &"RESUME T0006: what it waited for is over: pm state T0006 doing (the machines first)"
-                .into()
+            &"RESUME T0006: T0004 is dropped: pm state T0006 doing (the machines first)".into()
         ),
         "{:?}",
         test.lines()
@@ -1249,6 +1424,23 @@ fn what_the_pm_sees_when_it_wakes() {
         "{:?}",
         test.lines()
     );
+}
+
+/// Nobody can take the next step, because another task has its paths: the line says so.
+#[test]
+fn a_claim_which_stands_in_the_way_is_named() {
+    let mut test = Test::new();
+    (0..2).for_each(|_| drop(test.add_task(json!({}))));
+    test.through("T0001", 2);
+    test.through("T0002", 2);
+    test.done("pm", dispatch_as("T0001.3", "runtime-engineer"));
+    test.done("pm", claim("T0001", "crates/T0002/src"));
+    let line = test
+        .lines()
+        .into_iter()
+        .find(|l| l.starts_with("NOBODY T0002.3"))
+        .unwrap();
+    assert!(line.ends_with("; not yet: crates/T0002/src is claimed by T0001 (runtime-a). Wait for it, or exempt it: pm waive T0002 claim_overlap --why \"…\"."), "{line}");
 }
 
 #[test]
@@ -1288,7 +1480,9 @@ fn a_paused_task_waits_for_a_delivery_too() {
         },
     );
     assert!(
-        test.lines().iter().any(|l| l.starts_with("RESUME T0002")),
+        test.lines().contains(
+            &"RESUME T0002: B001 is given up: pm state T0002 doing (after the push)".into()
+        ),
         "{:?}",
         test.lines()
     );

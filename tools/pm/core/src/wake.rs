@@ -1,7 +1,7 @@
 //! What the PM has to see now: `pm wake`, `pm next`, the figures of a sprint and of a delivery (DESIGN.md, 4.4, 6.1, 6.2).
 
 use crate::agents::Agents;
-use crate::claims::overlap;
+
 use crate::delivery::number_of;
 use crate::points::{self, Points};
 use crate::rows::{Fields, field_versions, query};
@@ -200,9 +200,9 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
 }
 
 /// The kinds of lines, the most urgent first. What waits on purpose comes last.
-const KINDS: [&str; 14] = [
-    "BLOCKED", "RESUME", "DEAD-RUN", "LOST", "STALE", "BOX", "CAUSE", "RETURNED", "REVIEW",
-    "NOBODY", "CLOSE", "JOIN", "GOAL", "PAUSED",
+const KINDS: [&str; 16] = [
+    "BLOCKED", "RESUME", "DEAD-RUN", "LOST", "STALE", "BOX", "RED", "CAUSE", "RETURNED", "REVIEW",
+    "NOBODY", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
 ];
 
 struct Lines(Vec<Value>);
@@ -241,15 +241,19 @@ impl Reader {
 
     /// What a task waits for: open dependencies, and open tasks which were cut from it. And whether something it waited
     /// for has ended since a moment.
-    fn waits(&self, task: &str, since: i64) -> Result<(Vec<String>, bool)> {
+    fn waits(&self, task: &str, since: i64) -> Result<(Vec<String>, Vec<String>)> {
         let sql = "SELECT i.* FROM depends d JOIN item i ON i.id = d.on_item WHERE d.item = ?1 AND d.kind = 'finish'
             UNION SELECT i.* FROM item i WHERE i.kind = 'task' AND (i.parent = ?1 OR i.parent IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step'))";
-        let (mut open, mut ended) = (Vec::new(), false);
+        let (mut open, mut ended) = (Vec::new(), Vec::new());
         for on in self.rows(sql, &[&task])? {
             if !OVER.contains(&text(&on, "state")) {
                 open.push(format!("{} ({})", text(&on, "id"), text(&on, "state")));
             } else if set_at(self.connection(), &on, "state")? >= since {
-                ended = true;
+                ended.push(format!(
+                    "{} is {}",
+                    text(&on, "id"),
+                    text(&on, "state").replace('_', " ")
+                ));
             }
         }
         open.sort();
@@ -306,6 +310,18 @@ impl Reader {
             .flatten()
             .filter(|u| u["state"] == "working")
         {
+            // The PM has no agent to look at: what is its own is told as such.
+            if user["role"] == "pm" {
+                let step = user["step"].as_str().unwrap_or_default();
+                lines.add(
+                    "REPORT",
+                    step,
+                    "report",
+                    user["since"].as_i64().unwrap_or(0),
+                    format!("yours: pm start {step}, then the text and pm submit"),
+                );
+                continue;
+            }
             let word = |name: &str| user[name].as_str().unwrap_or_default();
             let (id, step) = (word("id"), word("step"));
             let task = step.split_once('.').map_or(step, |(task, _)| task);
@@ -373,13 +389,14 @@ impl Reader {
                     owner.since,
                     format!("{why}; waits for {}", open.join(", ")),
                 );
-            } else if ended {
+            } else if !ended.is_empty() {
+                // How it ended counts: a delivery that was given up is no push.
                 lines.add(
                     "RESUME",
                     id,
                     "",
                     owner.since,
-                    format!("what it waited for is over: pm state {id} doing ({why})"),
+                    format!("{}: pm state {id} doing ({why})", ended.join(", ")),
                 );
             } else {
                 lines.add("BLOCKED", id, "", owner.since, why);
@@ -402,7 +419,23 @@ impl Reader {
             }
         }
         if owner.state == "merge-queue" {
-            if owner.row["joined_commit"].is_null() {
+            let red = "SELECT * FROM delivery_task WHERE task = ?1 AND outcome = 'taken_out' AND red <> '' AND repeat <> '' ORDER BY delivery DESC LIMIT 1";
+            if owner.row["joined_commit"].is_null()
+                && let Some(red) = self.rows(red, &[id])?.first()
+            {
+                lines.add(
+                    "RED",
+                    id,
+                    "",
+                    owner.since,
+                    format!(
+                        "taken out of {}: {} ({}); repair it (pm reopen), then join it again",
+                        text(red, "delivery"),
+                        text(red, "red"),
+                        text(red, "cause")
+                    ),
+                );
+            } else if owner.row["joined_commit"].is_null() {
                 lines.add(
                     "JOIN",
                     id,
@@ -511,7 +544,7 @@ impl Reader {
             let (open, _) = if owner.kind == "task" {
                 self.waits(id, 0)?
             } else {
-                (Vec::new(), false)
+                (Vec::new(), Vec::new())
             };
             let passed = owner.passed();
             let since = passed
@@ -540,15 +573,37 @@ impl Reader {
                     &step.id,
                     &step.key,
                     since,
-                    format!("in work, and its next step has no author{after}{was}"),
+                    format!(
+                        "in work, and its next step has no author{after}{was}{}",
+                        self.stands_in_the_way(&step.id)?
+                    ),
                 );
             }
         }
         Ok(())
     }
 
-    /// `{in_work, ready, not_through}`: what is to be done next at each task in work, and which tasks can start, both in
-    /// the order of the points. With a delivery only its tasks.
+    /// Why nobody can be dispatched there now: `; not yet: crates/x/** is claimed by …`
+    fn stands_in_the_way(&self, step: &str) -> Result<String> {
+        let refused = self.refused(step)?;
+        Ok(refused
+            .map(|r| format!("; not yet: {}", r.message))
+            .unwrap_or_default())
+    }
+
+    /// What the dispatch of an author would answer now, by the same rules.
+    fn refused(&self, step: &str) -> Result<Option<Refusal>> {
+        let outside = crate::rows::Outside::default();
+        let tx = crate::rows::Tx::look(self.connection(), &outside, 0)?;
+        let place = crate::work::Place::of(&tx, step)?;
+        match crate::work::may_begin(&tx, &place) {
+            Err(refusal) if refusal.error == Code::Internal => Err(refusal),
+            answer => Ok(answer.err()),
+        }
+    }
+
+    /// `{in_work, ready, refused, not_through}`: what is to be done next at each task in work, which tasks can start, and
+    /// which a dispatch would refuse and why; all in the order of the points. With a delivery only its tasks.
     pub fn next(&self, delivery: Option<&str>) -> Result<Value> {
         let _moment = self
             .connection()
@@ -592,46 +647,34 @@ impl Reader {
             entry.insert("action".into(), json!(action));
             entry
         };
-        let (mut in_work, mut ready) = (Vec::new(), Vec::new());
+        let (mut in_work, mut ready, mut refused) = (Vec::new(), Vec::new(), Vec::new());
         let mut not_through = 0;
         for task in order.iter().filter(|p| wanted(&p.id)) {
             if let Some(owner) = owners.get(&task.id) {
                 not_through += i64::from(owner.state != "merge-queue");
                 in_work.push(entry(task, action(owner)));
-            } else if inside.is_none() && self.waits(&task.id, 0)?.0.is_empty() {
-                let mut entry = entry(task, "dispatch".into());
-                let (missing, taken) = self.obstacles(&task.id)?;
-                if taken.is_empty() {
-                    entry.insert("missing".into(), json!(missing));
-                    ready.push(entry);
+            } else if inside.is_none() {
+                let sql = "SELECT id FROM item WHERE parent = ?1 AND kind = 'step' AND state NOT IN ('done', 'skipped') ORDER BY position LIMIT 1";
+                let Some(step) = self.rows(sql, &[&task.id])?.pop() else {
+                    ready.push(entry(
+                        task,
+                        "put it into work: all its steps are over".into(),
+                    ));
+                    continue;
+                };
+                match self.refused(text(&step, "id"))? {
+                    None => ready.push(entry(task, "dispatch".into())),
+                    Some(refusal) => {
+                        let mut entry = entry(task, refusal.message);
+                        entry.insert("error".into(), json!(refusal.error));
+                        refused.push(entry);
+                    }
                 }
             }
         }
-        Ok(json!({ "in_work": in_work, "ready": ready, "not_through": not_through }))
-    }
-
-    /// What a dispatch would ask for, and who has its paths.
-    fn obstacles(&self, task: &str) -> Result<(Vec<&'static str>, Vec<String>)> {
-        let own = self.rows("SELECT pattern FROM claim WHERE task = ?1", &[&task])?;
-        let mut missing = Vec::new();
-        if self
-            .rows(
-                "SELECT 1 AS x FROM task WHERE item = ?1 AND estimate_h IS NOT NULL",
-                &[&task],
-            )?
-            .is_empty()
-        {
-            missing.push("estimate");
-        }
-        if own.is_empty() {
-            missing.push("claims");
-        }
-        let others = self.rows("SELECT c.task, c.pattern FROM claim c JOIN item i ON i.id = c.task WHERE i.state = 'doing' AND c.task <> ?1", &[&task])?;
-        let taken = others.iter().filter(|o| {
-            own.iter()
-                .any(|c| overlap(text(c, "pattern"), text(o, "pattern")))
-        });
-        Ok((missing, taken.map(|o| text(o, "task").to_owned()).collect()))
+        Ok(
+            json!({ "in_work": in_work, "ready": ready, "refused": refused, "not_through": not_through }),
+        )
     }
 
     /// A sprint with its figures. For one which is planned: what could be chosen, in the order of the points.

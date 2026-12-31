@@ -183,7 +183,7 @@ A role is a set of permissions, in `tools/pm/roles.toml`. The server checks each
 | Create tasks, groups, estimates, dependencies | yes | yes | yes | no | no | no | no |
 | Change the state of a task | yes | yes | no | no | no | no | no |
 | Open a passed step again, without a verdict (4.2) | yes | yes, with a reason | no | no | no | no | no |
-| Leave out a step which was begun | yes | no: only one in `todo` | no | no | no | no | no |
+| Leave out a step | yes, any, with a reason | only the study of a small task, before it is begun; none of a delivery | no | no | no | no | no |
 | Assign, withdraw, resume; add and retire users | yes | yes | no | no | no | no | no |
 | Goal and tasks of a sprint; open, change and push a delivery | yes | yes | no | no | no | no | no |
 | Cancel a sprint; change its goal while it runs | yes | only as told by the user | no | no | no | no | no |
@@ -247,7 +247,7 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 | `user` | id, kind (human, agent, system), name, role, active, created, retired, retire_reason | |
 | `run` | id, user, agent_id, token_hash, started, last_activity, ended, end_reason | At most one open run for a user |
 | `item` | id, kind (group, task, step, sprint, delivery), parent, position, title, short (Chinese), state, version, field_versions | All kinds of work. `field_versions`: for each field the version and the change in which it was set last (7.4) |
-| `task` | item, template, template_version, role_wanted, priority, first (words of the user), small, size, estimate_raw_h, estimate_h, estimate_low_h, estimate_high_h, imported_min, sprint, delivery, joined_commit, worktree, branch, started, finished | One for each item of kind task |
+| `task` | item, template, template_version, role_wanted, priority, priority_told (the words of the user who named it), first (words of the user), small, size, estimate_raw_h, estimate_h, estimate_low_h, estimate_high_h, imported_min, sprint, delivery, joined_commit, worktree, branch, started, finished | One for each item of kind task |
 | `step` | item, key, round, submitted_by, skipped_reason | One for each item of kind step |
 | `assignment` | user, step, duty, since, until, end_reason | At most one open author for a step; at most one open assignment for a specialist |
 | `session` | user, run, step, from, to, minutes, source | Working time |
@@ -256,7 +256,7 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 | `section` | item, position, name, text, version, changed | Long Markdown: 3.4. The key is item and position, since an old task has a heading twice (11.3). `changed`: number of its last change |
 | `entry` | number, item, at, user, run, kind (log, comment), text, version, edited, withdrawn, answers | Short dated texts (4.7). `answers` is the comment it replies to. Earlier texts of a comment are in `change` |
 | `mention` | entry, user or item, read_at | One row for each name in a comment; empty again when the comment is edited |
-| `review` | number, kind (`step`, `first`), item, delivery, round, user, verdict, text, fault_step, cause, at | Each pass and each return of a step. `first`: a line of `returns.tsv` (11.1), at the task and its delivery, without round and time |
+| `review` | number, kind (`step`, `first`), item, delivery, round, user, verdict, text, fault_step, fault, cause, at | Each pass and each return of a step. `first`: a line of `returns.tsv` (11.1), at the task and its delivery, without round and time. `fault`: what the return of an integration test named, `T0001:code join` |
 | `link` | item, kind (file, commit, branch, page, url), target, label | |
 | `sprint` | item (date), goal, from, to, reached, reason, template_version | One day. Its state (planned, active, closed, cancelled) stands in `item`, its report and retrospective are sections |
 | `sprint_task` | sprint, task, chosen (at the start, later, not), by, reason, outcome (done, back, dropped), delivery, red, cause | A task has one row in each sprint it was in. This shows what went back |
@@ -335,7 +335,7 @@ States of a step:
 | From | By | To |
 | --- | --- | --- |
 | `todo` | `pm start` | `doing` |
-| `todo` | the PM leaves it out, with a reason | `skipped` |
+| `todo` | the PM leaves it out: only a step with `skip_if_small` of a small task, and none of a delivery. No review, no test and no integration test can be left out by the one who waits for it | `skipped` |
 | any but `done` | the human leaves it out, with a reason | `skipped` |
 | `doing` | `pm submit` | `review`; `done` if the template names no reviewer |
 | `doing`, `returned` | `pm block "<reason>"` | `blocked` |
@@ -419,7 +419,7 @@ After the Scrum Guide 2020 (`.claude/skills/pm-methods/references/scrum-guide-20
 - **Length**: one day, 09:00 to 09:00. The id is the date it starts, `2027-01-01`. The next one begins at once; the server changes over by itself.
 - **Plan**: before the start the PM writes one Sprint Goal and chooses the tasks. The server proposes them in the order of the points, as many as the last three sprints finished in the middle. Begun work usually stands high and is proposed again.
 - **The first sprint** begins on the day for which the first goal was written; from then on one follows the other. A day on which the service was not there at any time gets no sprint, unless it was planned: then it is closed, and its tasks go back.
-- **While it runs**: the goal stands. Tasks may be added or taken out with a reason; the sprint shows what was chosen at the start and what came later.
+- **While it runs**: the goal stands. Until the first goal is written the choice of tasks is free; from then on tasks may be added or taken out with a reason; the sprint shows what was chosen at the start and what came later.
 - **End**: each task that is not `done` goes back to the backlog, with the sprint it comes from, its last red and the cause. The server does this at 09:00; it is a change of place, not of state (4.1).
 - **After the end**: two steps from the template `sprint`: the report to the user by the PM, which has it without a dispatch, and then the retrospective by `coach`. A cancelled sprint has them too.
 - **Afterwards**: the closed sprint shows its goal and whether it was reached (the PM says so, the user can correct it), what was done and in which delivery, and what went back.
@@ -443,6 +443,7 @@ A delivery is one joining of what is through, one full test and one push. It nev
 - **Steps**: integration cases and integration test, from the template `delivery` (section 5).
 - **Take a task out** (`pm delivery remove`): keeps red, cause and command in the task; its steps stay as they are, and the delivery goes on.
 - **Push** (`pm delivery push B307 --commit <sha>`): records the push which `merge-tester` made, after `pm check B307 --push` ended with 0. Its tasks become `done`, in the sprint that runs at that moment.
+- **A task that was taken out** is red: its `joined_commit` is empty, `pm wake` names it as `RED` with its cause, and no delivery takes it before it was joined again.
 - **Add a task** (`pm delivery add`): cases and test are to be done again. After a task was taken out only the test is.
 - **Joined** is what was joined: when a step of a task is opened again, `joined_commit` is empty until it is joined once more.
 - **Give up**: with a reason; all tasks lose the mark and stay in `merge-queue`.
@@ -454,7 +455,7 @@ A delivery is one joining of what is through, one full test and one push. It nev
 | Hard stop after 4 to 6 hours: what is not green is taken out | Warning `BOX`; the PM takes out |
 | The five questions for taking out a red task | Stay in the README: they are judgement |
 | Compile check of Rust and of the generated Java before the full test; docs of the whole read; precheck clean; output of the full test read | Points to confirm in the template (`confirm_missing`) |
-| What a task changes after the integration test opens it again | Rule: a submit, a return, or what the PM opens or blocks in a task of the delivery sets an integration test which has passed, or waits for its review, to `todo` |
+| What a task changes after the integration test opens it again | Rule: a submit, a return, or what the PM opens or blocks in a task of the delivery sets an integration test which has passed, waits for its review or is under way to `todo`; who is at work at it stays, and begins again |
 | Changed cases open the test again | Rule: a submit or a return of the integration cases does the same |
 | Rolling integration: a task that is through is joined into `next` at once | Done by `merge-tester`. The task shows the commit of the join (`pm link <commit> --joined`); through without a join is in `pm wake` as `JOIN` |
 | More than 5 tasks wait for their push: no new study or design | Warning in 6.2 |
@@ -639,7 +640,7 @@ The service records, computes and warns. It starts no agent and no machine, move
 | What | How | Shown |
 | --- | --- | --- |
 | **Next action** | From the state of the steps: author missing, reviewer missing, returned and nobody at it, all passed, hard stop over | `pm next`, reviews |
-| **Ready to dispatch** | `todo`, dependencies done, no overlap of claims; in the order of the points | `pm next`, planning |
+| **Ready to dispatch** | `todo`, and the dispatch of its next step would not be refused now, by the same rules; those it would refuse stand apart with the reason. In the order of the points | `pm next`, planning |
 | **Points** | `3.0 C + 2.5 M + 2.0 R + 1.5 G + 1.0 U`, floors, inheritance over dependencies, size factor: the formula of `priority.md`, with one change (below). The parts are shown with the sum | everywhere |
 | **M, met again** | Proposed from the number of findings and causes linked to the task. A person sets it | marks |
 | **Progress** | The weight of the last step done (10, 40, 75, 95, 100) | board, reports |
@@ -654,7 +655,7 @@ The service records, computes and warns. It starts no agent and no machine, move
 
 **The raw estimate is kept.** Today only the corrected figure is stored and compared with the actual time. A factor computed from corrected figures moves towards 1 and undoes itself. Imported tasks have no raw figure; their stored one is used until 10 new tasks of that kind have ended, and the screen says so.
 
-**Wake list**, one line each, the most urgent first. Slice 1 has `BLOCKED`, `RESUME`, `DEAD-RUN`, `LOST`, `STALE`, `BOX`, `CAUSE`, `RETURNED`, `REVIEW`, `NOBODY`, `CLOSE`, `JOIN`, `GOAL`, `PAUSED`, the two about the service (`FOREIGN`, `BACKUP`), and three counts: tasks in work, tasks through and not pushed, steps waiting for a review. The others come with the slice of their subject (section 13):
+**Wake list**, one line each, the most urgent first. Slice 1 has `BLOCKED`, `RESUME`, `DEAD-RUN`, `LOST`, `STALE`, `BOX`, `RED`, `CAUSE`, `RETURNED`, `REVIEW`, `NOBODY`, `CLOSE`, `JOIN`, `GOAL`, `REPORT`, `PAUSED`, the two about the service (`FOREIGN`, `BACKUP`), and three counts: tasks in work, tasks through and not pushed, steps waiting for a review. The others come with the slice of their subject (section 13):
 
 | Kind | When |
 | --- | --- |
@@ -663,9 +664,11 @@ The service records, computes and warns. It starts no agent and no machine, move
 | `LOST` | An agent ended before its hand-over, or was never started: `pm resume` |
 | `STALE` | A step is `doing`, for 120 minutes its user showed no activity, and no test run of its task waits or runs |
 | `DEAD-RUN` | An agent waits for a test run which was killed, for example by a restart of the session: its last report file has no end, the process is gone, and the agent did nothing for 10 minutes after it asked. While such a run lives, its agent is not `STALE` |
-| `RESUME` | What a paused task waited for is over |
+| `RESUME` | What a paused task waited for is over; with how it ended, since a delivery that was given up is no push |
+| `RED` | A task was taken out of a delivery and not joined again since |
+| `REPORT` | The report of an ended sprint, which is the PM's own work |
 | `PAUSED` | A task which waits on purpose, or for its dependencies and parts, with the reason. Stands last |
-| `NOBODY` | A task, delivery or ended sprint in work whose next step has no author; with the time at which the step before was passed. On the day of the count 15 of 25 tasks in work had a next step without a record |
+| `NOBODY` | A task, delivery or ended sprint in work whose next step has no author; with the time at which the step before was passed, and with what a dispatch would refuse now, such as a claim. On the day of the count 15 of 25 tasks in work had a next step without a record |
 | `REVIEW` | Submitted, no reviewer assigned |
 | `RETURNED` | Returned, nobody at it; with the number of returns |
 | `CAUSE` | Second return without a common cause |

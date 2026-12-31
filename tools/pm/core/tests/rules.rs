@@ -351,7 +351,7 @@ fn cases() -> Vec<Case> {
             |_| {},
             |_| {
                 Some((
-                    "pm",
+                    "human",
                     Request::Skip {
                         step: "T0001.1".into(),
                         why: "a".into(),
@@ -663,7 +663,7 @@ fn cases() -> Vec<Case> {
             |t| drop(t.through("T0001", 3)),
             |t| {
                 t.done(
-                    "pm",
+                    "human",
                     Request::Skip {
                         step: "T0001.4".into(),
                         why: "a".into(),

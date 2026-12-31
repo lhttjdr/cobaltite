@@ -42,7 +42,7 @@ pub(crate) fn apply(
         Request::NewRun { user } => work::resume(tx, roles, user),
         Request::LinkRun { run, agent } => work::link_run(tx, run, agent),
         Request::NewTask { task } => new_task(tx, task),
-        Request::SetFields { item, set } => set_fields(tx, item, set),
+        Request::SetFields { item, set } => set_fields(tx, who, item, set),
         Request::SetState {
             item,
             to,
@@ -279,7 +279,7 @@ const OF_TASKS: [(&str, Form); 11] = [
     ("branch", Form::Text),
 ];
 
-fn set_fields(tx: &mut Tx<'_>, id: &str, set: &SetFields) -> Result<Done> {
+fn set_fields(tx: &mut Tx<'_>, who: &Actor, id: &str, set: &SetFields) -> Result<Done> {
     let item = the_item(tx, id)?;
     if !matches!(item["kind"].as_str(), Some("task" | "step" | "group")) {
         return Err(bad(format!(
@@ -357,6 +357,12 @@ fn set_fields(tx: &mut Tx<'_>, id: &str, set: &SetFields) -> Result<Done> {
         the_item(tx, parent)?;
         // The parent waits for its parts.
         work::no_circle(tx, parent, id)?;
+    }
+    if new.contains_key("priority") {
+        // Named by the user: by the human itself, or told to the PM.
+        let told = set.told.clone().filter(|t| !t.trim().is_empty());
+        let told = told.or_else(|| (who.user == "human").then(|| "用户".to_owned()));
+        new.insert("priority_told".into(), json!(told));
     }
     tx.set_item(id, Value::Object(new))?;
     let version = the_item(tx, id)?["version"].as_i64();

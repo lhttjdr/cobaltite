@@ -238,14 +238,17 @@ fn too_many(tasks: usize) -> Vec<String> {
     }
 }
 
-/// What is in a delivery became another: a test which has passed, or waits for its review, has tested something else.
+/// What is in a delivery became another: a test which has passed, waits for its review or is under way has tested something
+/// else. Who is at work at it stays, and begins again.
 fn test_again(tx: &mut Tx<'_>, roles: &Roles, place: &Place, from: usize) -> Result<()> {
     for step in &place.steps[from..] {
-        if matches!(text(step, "state"), "done" | "review") {
-            let id = text(step, "id");
-            release_all(tx, roles, id, "a task of the delivery was changed")?;
-            tx.set_item(id, json!({ "state": "todo" }))?;
+        let id = text(step, "id");
+        match text(step, "state") {
+            "done" | "review" => release_all(tx, roles, id, "a task of the delivery was changed")?,
+            "doing" => crate::work::end_sessions_at(tx, id)?,
+            _ => continue,
         }
+        tx.set_item(id, json!({ "state": "todo" }))?;
     }
     Ok(())
 }
@@ -321,6 +324,8 @@ pub(crate) fn take_out(
         );
     }
     leave(tx, delivery, task, taken)?;
+    // It is red: before another delivery takes it, it is repaired and joined again.
+    tx.set_item(task, json!({ "joined_commit": null }))?;
     test_again(tx, roles, &place, the_test(&place))?;
     Ok(Done {
         reason: Some(taken.red.clone()),

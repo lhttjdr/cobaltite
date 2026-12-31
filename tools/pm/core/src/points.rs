@@ -242,12 +242,18 @@ pub(crate) fn set_first(
     })
 }
 
-/// high, medium and low follow from the points. What the user put first, and what has no points, stays as it is.
+/// high, medium and low follow from the points. What the user put first or named, and what has no points, stays as it is.
 pub(crate) fn set_priorities(tx: &mut Tx<'_>) -> Result<()> {
     for task in of(tx.connection())? {
         let (Some(points), None) = (task.points, &task.first) else {
             continue;
         };
+        if tx
+            .row("task", json!({ "item": task.id }))?
+            .is_some_and(|t| !t["priority_told"].is_null())
+        {
+            continue;
+        }
         let priority = if points >= 55.0 {
             "high"
         } else if points >= 35.0 {

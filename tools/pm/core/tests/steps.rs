@@ -24,7 +24,7 @@ fn at(state: &str) -> Test {
     let step = "T0001.1";
     if state == "skipped" {
         test.done(
-            "pm",
+            "human",
             Request::Skip {
                 step: step.into(),
                 why: "a".into(),
@@ -94,12 +94,18 @@ fn each_state_of_a_step_and_what_follows() {
             &[("review", "returned"), ("done", "returned")],
         ),
         (
-            "pm",
+            "human",
             Request::Skip {
                 step: step.into(),
                 why: "a".into(),
             },
-            &[("todo", "skipped")],
+            &[
+                ("todo", "skipped"),
+                ("doing", "skipped"),
+                ("review", "skipped"),
+                ("returned", "skipped"),
+                ("blocked", "skipped"),
+            ],
         ),
     ];
     for from in [
@@ -146,7 +152,7 @@ fn each_state_of_a_task_and_what_follows() {
         if from == Todo {
             (1..=4).for_each(|n| {
                 drop(test.done(
-                    "pm",
+                    "human",
                     Request::Skip {
                         step: format!("T0001.{n}"),
                         why: "a".into(),
@@ -571,7 +577,7 @@ fn only_the_human_leaves_out_what_was_begun() {
         step: "T0001.1".into(),
         why: "known".into(),
     };
-    assert_eq!(test.refused("pm", skip.clone()).error, Code::BadTransition);
+    assert_eq!(test.refused("pm", skip.clone()).error, Code::NotAllowed);
     test.done("human", skip.clone());
     assert_eq!(
         (test.states("T0001"), &test.team("study-a")["state"]),
@@ -591,6 +597,33 @@ fn only_the_human_leaves_out_what_was_begun() {
         Code::BadTransition,
         "it has passed"
     );
+}
+
+/// The PM leaves out only what the template names for a small task: no review and no test waits for its good will.
+#[test]
+fn the_pm_leaves_out_only_the_study_of_a_small_task() {
+    let mut test = Test::with_task();
+    let skip = |n: usize| Request::Skip {
+        step: format!("T0001.{n}"),
+        why: "a".into(),
+    };
+    for n in 1..=4 {
+        assert_eq!(test.refused("pm", skip(n)).error, Code::NotAllowed, "{n}");
+    }
+    test.done("pm", set("T0001", json!({ "version": 2, "small": true })));
+    test.done("pm", skip(1));
+    for n in 2..=4 {
+        let refused = test.refused("pm", skip(n));
+        assert!(
+            refused.message.contains(": only the study of a small task"),
+            "{refused}"
+        );
+    }
+    for n in 2..=4 {
+        test.done("human", skip(n));
+    }
+    test.done("pm", state("T0001", TaskState::Doing, None));
+    test.done("pm", state("T0001", TaskState::MergeQueue, None));
 }
 
 #[test]

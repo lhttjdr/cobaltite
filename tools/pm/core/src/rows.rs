@@ -197,9 +197,26 @@ pub(crate) struct Outside {
     pub agents: Agents,
 }
 
+/// Where a change is written, or only looked at.
+enum Base<'a> {
+    Change(Transaction<'a>),
+    Look(&'a Connection),
+}
+
+impl std::ops::Deref for Base<'_> {
+    type Target = Connection;
+
+    fn deref(&self) -> &Connection {
+        match self {
+            Base::Change(transaction) => transaction,
+            Base::Look(connection) => connection,
+        }
+    }
+}
+
 /// One change under way. Rows are written only by `insert`, `update`, `set_item` and `delete`, which note each of them.
 pub(crate) struct Tx<'a> {
-    transaction: Transaction<'a>,
+    transaction: Base<'a>,
     outside: &'a Outside,
     /// Number of this change in the history.
     pub seq: i64,
@@ -221,10 +238,27 @@ impl<'a> Tx<'a> {
             })
             .map_err(internal)?;
         let rows_before = transaction.total_changes();
+        let transaction = Base::Change(transaction);
+
         Ok(Tx {
             transaction,
             outside,
             seq,
+            now,
+            rows_before,
+            noted: Vec::new(),
+            items: BTreeSet::new(),
+            raised: HashSet::new(),
+        })
+    }
+
+    /// Only looks: for the rules on a connection which reads. Nothing can be written there.
+    pub fn look(connection: &'a Connection, outside: &'a Outside, now: i64) -> Result<Tx<'a>> {
+        let (transaction, rows_before) = (Base::Look(connection), connection.total_changes());
+        Ok(Tx {
+            transaction,
+            outside,
+            seq: 0,
             now,
             rows_before,
             noted: Vec::new(),
@@ -441,7 +475,10 @@ impl<'a> Tx<'a> {
             Some(&change),
             true,
         )?;
-        self.transaction.commit().map_err(internal)
+        match self.transaction {
+            Base::Change(transaction) => transaction.commit().map_err(internal),
+            Base::Look(_) => Err(internal("a change on a connection which only looks")),
+        }
     }
 }
 

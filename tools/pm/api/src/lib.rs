@@ -218,6 +218,9 @@ pub struct SetFields {
     pub version: Option<i64>,
     #[serde(default)]
     pub why: Option<String>,
+    /// The words of the user, when it is the user who names the priority.
+    #[serde(default)]
+    pub told: Option<String>,
     #[serde(flatten)]
     pub fields: Map<String, Value>,
 }
