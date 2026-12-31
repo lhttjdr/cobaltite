@@ -786,7 +786,7 @@ impl Executes for Run<'_> {
     }
 
     fn bytes_mut(&mut self, at: usize, length: usize) -> &mut [u8] {
-        // What CICS puts there is not undefined any more, and only that (`undefined::end_forgotten`).
+        // What CICS puts there is not undefined any more, and only that.
         self.ctx_mut().undefined.defines(at as *const u8, length as u64);
         // SAFETY: as `bytes`.
         unsafe { bytes_mut(at as *mut u8, length as u64) }
