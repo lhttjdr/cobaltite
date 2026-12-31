@@ -1083,3 +1083,22 @@ fn ids_of_the_graphs_of_the_case_tables() {
     eprintln!("ids of the graphs of {} programs", cases.len());
     assert!(cases.len() > 600 && wrong.is_empty(), "{} of {} programs:\n{}", wrong.len(), cases.len(), wrong.join("\n"));
 }
+
+/// A program which only calls itself has a class without `main`: the note of `cobaltite java` is taken as a refusal of Java, for
+/// `not_yet.tsv`, and nothing is wrong besides.
+#[test]
+fn a_class_which_cannot_start_is_not_yet() {
+    if let Err(why) = native::options() {
+        return eprintln!("Skipped: {why}.");
+    }
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("no-main-{}", std::process::id()));
+    let kit = Kit::new(&work);
+    let mut server = compiler::Server::start(&work.join("runtime"), 0, false);
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. deep RECURSIVE.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 L PIC 9.\nPROCEDURE DIVISION.\n    ADD 1 TO K.\n    IF K < 3 CALL 'DEEP'.\n    DISPLAY K.\n    GOBACK.\n";
+    let case = Case { id: "a".into(), sources: vec![source.into()], dialect: "MF".into(), is_only_read: false, is_only_run: false, is_only_ids: false, rules: None, is_only_covered: false };
+    let outcome = kit.commands(&mut server, &case, 0);
+    assert_eq!((outcome.differs, outcome.silent), (Vec::new(), vec!["java".to_string()]), "{}", outcome.shown);
+    assert!(matches!(outcome.refused.as_slice(), [(way, why)] if way == "java" && why.contains("no class has a main and none can start a run")), "{:?}", outcome.refused);
+    drop(server);
+    let _ = fs::remove_dir_all(&work);
+}

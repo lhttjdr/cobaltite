@@ -397,10 +397,16 @@ impl Kit {
         Ok(output(&mut java, &folder, Some(&here.join("in"))).map(|o| did(o, before, &folder)))
     }
 
-    /// Compiles the classes in this folder which are not those of the runtime, and gives the name of that which starts the run.
-    fn compiled(&self, server: &mut compiler::Server, classes: &Path, case: &Case, number: usize) -> Result<String, String> {
+    /// Compiles the classes in this folder which are not those of the runtime, and gives their sources.
+    fn javac(&self, server: &mut compiler::Server, classes: &Path, number: usize) -> Result<Vec<PathBuf>, String> {
         let sources: Vec<PathBuf> = fs::read_dir(classes).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java") && !self.of_runtime.contains(&*p.file_name().unwrap().to_string_lossy())).collect();
         server.request(number, &self.runtime, classes, &sources)?;
+        Ok(sources)
+    }
+
+    /// Compiles the classes in this folder which are not those of the runtime, and gives the name of that which starts the run.
+    fn compiled(&self, server: &mut compiler::Server, classes: &Path, case: &Case, number: usize) -> Result<String, String> {
+        let sources = self.javac(server, classes, number)?;
         let started: Vec<String> = sources.iter().filter(|s| fs::read_to_string(s).unwrap().contains("public static void main(")).map(|s| s.file_stem().unwrap().to_string_lossy().into_owned()).collect();
         let simple = |s: &str| s.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_uppercase();
         let upper = case.sources[0].to_uppercase();
@@ -453,11 +459,16 @@ impl Kit {
         }
         let made = output(command("java").args(["-o", "../classes"]).args(case.names()), &here.join("java"), None);
         let is_refused = made.as_ref().is_some_and(|m| m.status.code() == Some(1) && !is_broken(&m.stderr));
-        // The note of a program which only itself calls: its class has no `main`, so there is nothing to start. As a refusal, for `not_yet.tsv`.
+        // The note that no class has a `main`: there is nothing to start. As a refusal, for `not_yet.tsv`; javac has the classes all the same.
         let no_main = made.as_ref().map(|m| String::from_utf8_lossy(&m.stderr).into_owned()).and_then(|e| e.lines().find(|l| l.contains(": note: ") && l.contains(NO_MAIN)).map(String::from));
         if let Some(note) = no_main.filter(|_| !not_run) {
-            result.outcome.refused.push(("java".to_string(), without_position(&note).to_string()));
-            result.outcome.silent.push("java".to_string());
+            match self.javac(server, &here.join("classes"), number) {
+                Ok(_) => {
+                    result.outcome.refused.push(("java".to_string(), without_position(&note).to_string()));
+                    result.outcome.silent.push("java".to_string());
+                }
+                Err(why) => result.tell("java", "not made", &why),
+            }
         } else if !(not_run && is_refused) && result.is_made("java", made.as_ref()) {
             if not_run {
                 result.accepts();
@@ -600,7 +611,7 @@ impl<'a> Found<'a> {
 }
 
 /// Words of the note of `cobaltite java` on a class which cannot start a run.
-const NO_MAIN: &str = "its class has no main and cannot start a run";
+const NO_MAIN: &str = "no class has a main and none can start a run";
 
 /// The `<file>:<line>:<column>` before a message, if there is one, and the message.
 pub fn position(message: &str) -> (Option<&str>, &str) {

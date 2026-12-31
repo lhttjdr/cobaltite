@@ -768,8 +768,10 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
         let mut classes = inner.remove(&t.id).unwrap_or_default();
         classes.reverse();
         let body = [declarations.0, procedures, declarations.1, classes.concat()].concat();
-        if t.id == 0 && world.calls_only_itself && matches!(t.ir.unit, ir::Unit::Program) {
-            let text = format!("{} calls itself, so its class has no main and cannot start a run; start it by a program which calls it", t.ir.name.to_uppercase());
+        // The first program, which `run` starts, is called by a program of the run, and so is every other one. Not of a test
+        // suite, whose driver has the `main`.
+        if t.id == 0 && !options.unit_test && matches!(t.ir.unit, ir::Unit::Program) && (0..world.all.len()).all(|i| !world.starts(i)) {
+            let text = format!("{} is called by a program of the run, so no class has a main and none can start a run; start it by a program which calls it", t.ir.name.to_uppercase());
             t.notes.extend(t.refused(&text));
         }
         notes_inside.append(&mut t.notes);
