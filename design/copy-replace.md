@@ -40,7 +40,7 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
   | Micro Focus | text; done with OSVS and DOSVS | HRLHLHCOMP02, by the marks ANS85 and OSVS; DOS/VS COBOL is as OS/VS COBOL but for what HRLHLHDDVS01 lists |
   | IBM | text | "If the word COPY appears in a comment-entry, or in the place where a comment-entry can appear, it is considered part of the comment-entry": Enterprise COBOL 6.4 Language Reference, p. 692; the same in each one from COBOL for OS/390 2.2 to 6.5 |
   | ILE COBOL | text | the same sentence: 7.5 Language Reference, p. 537 |
-  | ISO 1985 | text | X3.23-1985, XII-2, rule 10 |
+  | ISO 1985 | text | X3.23-1985, XII-2, rule 10; SM103A of the NIST suite has `COPY K3SNA.` behind `SECURITY.`, whose text is no comment |
   | NonStop | text | HPE COBOL Manual for TNS/E and TNS/X, p. 525 |
   | Fujitsu | text | "語COPYを注記項、注記行または文字定数の中に書いた場合、語COPYは、それらを構成する文字列の一部とみなされます": B1WD-3442-06, PDF page 445, rule 13; the same in B1WD-1361-03 and -06 |
   | RM/COBOL | text | "A COPY or REPLACE statement within a comment-entry is considered part of the comment-entry": 12 Language Reference Manual, p. 53; the same in 7.5 to 9 |

@@ -72,6 +72,8 @@ fn grammars() -> Arc<Grammars> {
 ///   484: COPY is reserved and no computer-name. The keywords in scope are those of each rule,
 ///   not of each name; Java keys them by name (Scoped.addAllKeywordsInScopeTo), so that only the
 ///   first of the rules named `body` counted and COPY was taken as the computer-name (T0548);
+/// * SM103A with preprocessing: `COPY K3SNA.` behind SECURITY is text of the comment-entry (X3.23-1985, XII-2, rule 10), so its three lines are
+///   not copied;
 /// * KP010: a word of about 340 characters, alone, which Java's limit of 31 refused
 ///   at its start; words have no limit in the parser now, as each dialect has its own,
 ///   so it still cannot be parsed, but only after the word;
