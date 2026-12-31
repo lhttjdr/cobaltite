@@ -177,8 +177,6 @@ java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-pointer-i
 java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-recursive-same-ibm.cbl#4ec55f53	not yet in Java: a CALL uses the whole record of its argument, whatever is called, so it stops there
 java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-relative-ibm.cbl#a02bec04	not yet in Java: a CALL uses the whole record of its argument, whatever is called, so it stops there
 java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-returning-ibm.cbl#a061bb38	not yet in Java: a CALL uses the whole record of its argument, whatever is called, so it stops there
-java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-returning-none-ibm.cbl#e90ff48a	not yet in Java: a CALL which finds no program takes the item of RETURNING as defined, so its undefined bytes are shown
-java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-returning-none-using-ibm.cbl#2e61be1c	not yet in Java: a CALL which finds no program takes the item of RETURNING as defined, so its undefined bytes are shown
 java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-same-ibm.cbl#38bf2fe7	not yet in Java: a CALL uses the whole record of its argument, whatever is called, so it stops there
 java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-two-ibm.cbl#786c08cb	not yet in Java: a CALL uses the whole record of its argument, whatever is called, so it stops there
 java out+errors	crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area_passed_by_call#92c67004	not yet in Java: a CALL uses the whole record of its argument, whatever is called, so it stops there
