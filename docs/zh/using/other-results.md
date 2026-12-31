@@ -45,7 +45,7 @@
 | Micro Focus 和 RM/COBOL（Java 中仅限程序没有使用较短记录的名称，或有 `NOBOUND` 与 `NOBOUNDOPT` 时）：[层级 01 或 77 的记录被较长的记录重新定义](#behind-a-record-of-data)，而程序在设置之前读取第一个记录末尾之后的部分 | 该处是 X"00" | 是 `run.data-without-value` 的字节：空格或 `DEFAULTBYTE` 的字节 | 重新编译和翻译。需要 X"00" 时，先把 `LOW-VALUES` 传送到该部分 |
 | Java，使用 `GC+MF`、`GC+ACU` 或 `GC+RM` 规则的 GnuCOBOL：[同样的记录](#behind-a-record-of-data)，而程序使用了两个记录的名称 | 该处是空格 | 是 X"00"，与 `run` 和 cobc 3.2 相同 | 重新翻译。需要空格时，先把空格传送到该部分 |
 | Java，规则保留零的符号时（默认 Micro Focus；`run.sign-of-zero`）：[数字项从组的 `VALUE` 得到的带负号的零](#java-中组的初值)，例如 `VALUE "000p"`，组中有 `PIC S9(4)` | 负号丢失，没有消息 | `MOVE` 到另一个数字项时负号一起传送；`MOVE` 到显示符号的编辑项时运行停止（`UAR022`），与 `run` 相同 | 重新翻译。不需要符号时，先对该项执行 `ADD 0` |
-| Java，Micro Focus：`DISPLAY` 带 `SIGN … SEPARATE` 的数，而其符号既不是 `+` 也不是 `-`，例如经 `REDEFINES` 或组项得到的空格 | 显示时带 `+`：`+012` | 程序以错误 163 结束，与 `run` 相同 | 在那里写入符号，或在 `DISPLAY` 之前用 `IF … NUMERIC` 检查 |
+| Java，Micro Focus：`DISPLAY` 带 `SIGN … SEPARATE` 的数，而其符号既不是 `+` 也不是 `-`，例如经 `REDEFINES` 或组项得到的空格 | 显示时带 `+`：`+012` | 程序以错误 163 结束，与 `run` 相同。如果各位数字也是空格，例如从未赋值时，三种方式都显示空格并继续运行 | 在那里写入符号，或在 `DISPLAY` 之前用 `IF … NUMERIC` 检查 |
 | `run`、编译后的程序和 Java，使用 IBM 大型机方言，或使用 Micro Focus 和 `ARITHMETIC"OSVS"`、`"VSC2"`、`"ENTCOBOL"` 或 `"OS390"`：[同一语句](#商中有-p-时的余数) | 按整个商求余数 | 按商中实际保存的值求余数 | 重新编译和翻译。需要整个商时，把商放入没有 `P` 的项 |
 | IBM 大型机方言：带 `ROUNDED` 或商为数字编辑项的[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR026`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
 | 使用 `REMAINDER"2"` 的 Micro Focus：[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR025`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |

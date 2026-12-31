@@ -1,6 +1,6 @@
 # 运行的状态被拒绝时（Micro Focus）
 
-Cobaltite 拒绝 `STOP RUN` 或 `GOBACK` 的 `GIVING` 或 `RETURNING` 之后的数据项时，应该修改或设置什么。
+Cobaltite 拒绝 `STOP RUN` 或 `GOBACK` 的 `GIVING` 或 `RETURNING` 之后的数据项时，应该修改或设置什么。另外，[Micro Focus 的运行时错误以 255 结束](#a-run-time-error-ends-with-255)，不再是 3。
 
 相关：[GIVING 之后可以写什么，附依据](../dialects/compatibility/execution.md) · [手册没有确定的行为](../unspecified-behaviour.md) · [文档目录](../README.md#文档目录)
 

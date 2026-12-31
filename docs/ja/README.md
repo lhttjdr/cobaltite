@@ -24,7 +24,7 @@
 - [何も実行しないソース](using/source-units.md)：プログラムの前にテキストがある Micro Focus のソースが拒否されるとき、またはプログラムがないときに、何を直すか。記述項の一部だけの copybook の調べ方と、理解できない記述項のテキストを `check` と `lint` がどう扱うかも。
 - [コンパイラのライブラリのルーチン](using/library-routines.md)：Cobaltite にないルーチン（`PC_PRINT_FILE`、`X"91"`、`CEEDAYS` など）をプログラムが呼ぶときに何をするか、`CBL_ALLOC_MEM` のメモリをどう使うか、以前のビルドと何が違うか。
 - [Java での呼び出し](using/java-calls.md)：Java へ変換し直すと結果が変わるプログラムと、呼び出しが拒否されるときに直すこと。
-- [status](using/status.md)：Micro Focus の `STOP RUN` や `GOBACK` の `GIVING` の後の項目が拒否されるとき、何を直し、何を設定するか。また、以前の Cobaltite と違うテスト スイートの結果と、Java に翻訳したプログラムの終了コード。Micro Focus の値のない `EXTERNAL` レコードとファイルのレコード領域が何で始まるかも説明します。
+- [status](using/status.md)：Micro Focus の `STOP RUN` や `GOBACK` の `GIVING` の後の項目が拒否されるとき、何を直し、何を設定するか。また、以前の Cobaltite と違うテスト スイートの結果と、Java に翻訳したプログラムの終了コード。Micro Focus の実行時エラーの終了コード 255 と、値のない `EXTERNAL` レコードとファイルのレコード領域が何で始まるかも説明します。
 - [返される値](using/returning.md)：`CALL` や `INVOKE` の `RETURNING` や `GIVING` の後の項目や `RETURN-CODE` が以前の版と違う理由と、書き方。
 - [ユーザー関数](using/functions.md)：Micro Focus のプログラムがソースの関数（`FUNCTION-ID`）を参照する方法、条件や `EVALUATE` の中の関数がいつ有効になるか、拒否されたときの書き方。
 - [methods](using/methods.md)：Micro Focus の `METHOD-ID` の句や `OPERATOR-ID` が拒否されるとき、代わりに何を書くか。

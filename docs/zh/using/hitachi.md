@@ -136,4 +136,4 @@ sign-of-zero = "dropped"
 
 用 `cobaltite rules --rules our-run.toml --dialect HITACHI64 --why run.binary-byte-order` 检查它。
 
-**限制。** 在文件末尾或出错后的 `READ` 之后记录区是未定义的；使用它的程序得到最后一条记录，没有提示。记录只有 5 字节时写 `RECORD CONTAINS 5 TO 8` 会被拒绝。另一个运行已打开的文件不会被拒绝为状态 93。含有 `USAGE INDEX`、`BINARY-LONG` 等的组项不能被移动、比较或显示。对含有 `OCCURS DEPENDING ON` 表且表后有内容的组项执行 `INITIALIZE` 会被拒绝。带 `SAMENDIO` 或 `SAMAADV` 的 `CBLD_<file>` 不会被读取。Java 拒绝位于 `OCCURS DEPENDING ON` 表之后的项、在 `URR070` 下 `DISPLAY` 有符号的项、表的 `SORT`，以及向带 `OCCURS DEPENDING ON` 的组项 `STRING` 或 `UNSTRING`；它对字节不是数字的项给出的消息与 `run` 和编译的程序不同。
+**限制。** 在文件末尾或出错后的 `READ` 之后记录区是未定义的；使用它的程序得到最后一条记录，没有提示。记录只有 5 字节时写 `RECORD CONTAINS 5 TO 8` 会被拒绝。另一个运行已打开的文件不会被拒绝为状态 93。含有 `USAGE INDEX`、`BINARY-LONG` 等的组项不能被移动、比较或显示。对含有 `OCCURS DEPENDING ON` 表且表后有内容的组项执行 `INITIALIZE` 会被拒绝。带 `SAMENDIO` 或 `SAMAADV` 的 `CBLD_<file>` 不会被读取。Java 拒绝位于 `OCCURS DEPENDING ON` 表之后的项、表的 `SORT`，以及向带 `OCCURS DEPENDING ON` 的组项 `STRING` 或 `UNSTRING`；它对字节不是数字的项给出的消息与 `run` 和编译的程序不同。
