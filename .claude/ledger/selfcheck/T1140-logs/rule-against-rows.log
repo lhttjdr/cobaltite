@@ -16,7 +16,7 @@ CALLS-1186	IBM both_b_only	model: status 0: B 5678	row: status 0: B 5678	agree
 CALLS-1187	IBM both_use_a default	model: refused: not supported: the address of B, as the parameters A and B have one storage by REDEFINES: no page tells where each of them is then (UCA078 ...)	row: refused: not supported: the address of B, as the parameters A and B have one storage by REDEFINES: no page tells where each of them is then (UCA078 ...)	agree
 CALLS-1188	IBM two_redef	model: status 0: B WXYZ	row: status 0: B WXYZ	agree
 CALLS-1188	IBM two_redef_use_c UCA078	model: refused: not supported: the address of B, as the parameters B and C have one storage by REDEFINES: no page tells where each of them is then (UCA078 ...)	row: refused: not supported: the address of B, as the parameters B and C have one storage by REDEFINES: no page tells where each of them is then (UCA078 ...)	agree
-CALLS-1189	IBM set A b_param	model: status 0: A WXYZ B WXYZ	row: status 0: A 1234 B 1234	MISMATCH
+CALLS-1189	IBM set A b_param	model: status 0: A 1234 B 1234	row: status 0: A 1234 B 1234	agree
 CALLS-1189	MF set B then A	model: status 0: A abcd B abcd	row: status 0: A abcd B abcd	agree
 CALLS-1190	IBM alloc a_param	model: status 0: A new4 B new4	row: status 0: A new4 B new4	agree
 CALLS-1191	IBM alloc b_param	model: status 0: B new4	row: status 0: B new4	agree
@@ -30,7 +30,6 @@ CALLS-1195	MF returning Java	model: refused: not supported in Java: ADDRESS OF B
 CALLS-1196	IBM sub1	model: refused: the address of B1 cannot be set: it has to be a whole record, one of the LINKAGE SECTION	row: refused: the address of B1 cannot be set: it has to be a whole record, one of the LINKAGE SECTION	agree
 CALLS-1197	IBM ws	model: refused: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION	row: refused: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION	agree
 CALLS-1197	GC ws	model: refused: the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION	row: refused: the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION	agree
-CALLS-1860	skip	model: status 0: B WXYZ	row: status 0: ok	MISMATCH
 CALLS-1870	GC a_param elem	model: status 0: A 1234 B 1234	row: status 0: A 1234 B 1234	agree
 CALLS-1870	GC a_param group	model: status 0: A 1234 B 1234	row: status 0: A 1234 B 1234	agree
 CALLS-1870	GC a_param table	model: status 0: A 1234 B 14	row: status 0: A 1234 B 14	agree
@@ -44,7 +43,7 @@ CALLS-1876	GC alloc a_param	model: refused: B has to be BASED for ALLOCATE	row: 
 CALLS-1877	GC alloc b_param	model: refused: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2); B has to be BASED for ALLOCATE	row: refused: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2); B has to be BASED for ALLOCATE	agree
 CALLS-1878	GC alloc neither	model: refused: B has to be BASED for ALLOCATE	row: refused: B has to be BASED for ALLOCATE	agree
 CALLS-1879	GC b_param	model: refused: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)	row: refused: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)	agree
-CALLS-1880	GC both_b_only	model: status 0: B 5678	row: refused: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)	MISMATCH
+CALLS-1880	GC both_b_only	model: refused: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)	row: refused: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)	agree
 CALLS-1881	GC both_use_a	model: refused: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)	row: refused: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)	agree
 CALLS-1882	GC two_redef	model: refused: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)	row: refused: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)	agree
 CALLS-1883	GC two_redef_use_c	model: refused: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2); not supported: C, as it does not have storage of its own, nor is it a parameter	row: refused: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2); not supported: C, as it does not have storage of its own, nor is it a parameter	agree
@@ -57,7 +56,18 @@ CALLS-1892	GC b_param set A	model: refused: B after USING has REDEFINES, which a
 CALLS-1893	GC neither set A	model: status 0: A WXYZ B WXYZ	row: status 0: A WXYZ B WXYZ	agree
 CALLS-1894	GC a_param long	model: status 0: A 12 B 1234	row: status 0: A 12 B 1234	agree
 CALLS-1895	GC a_param group B1	model: status 0: A 1234 B 1234	row: status 0: A 1234 B 1234	agree
-CALLS-1898	IBM alloc neither	model: status 0: B WXYZ	row: status 0: B new4	MISMATCH
-CALLS-1898	MF alloc neither	model: status 0: B WXYZ	row: status 0: B new4	MISMATCH
+CALLS-1898	IBM alloc neither	model: status 0: B new4	row: status 0: B new4	agree
+CALLS-1898	MF alloc neither	model: status 0: B new4	row: status 0: B new4	agree
 CALLS-1899	GC ws	model: refused: the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION	row: refused: the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION	agree
-SUMMARY: 62 subcases, 5 mismatches
+CALLS-1197	IBM ws	model: refused: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION	row: refused: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION	agree
+CALLS-1197	IBM ws_plain	model: refused: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION	row: refused: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION	agree
+CALLS-1198	IBM check a_param	model: status 0: no refusal	row: status 0: no refusal	agree
+CALLS-1198	MF check ws	model: refused: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION	row: refused: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION	agree
+CALLS-1199	graph	model: graph: W reaches DISPLAY through B, no unknown	row: graph: W reaches DISPLAY through B, no unknown	agree
+CALLS-1889	GC check a_param	model: status 0: no refusal	row: status 0: no refusal	agree
+CALLS-1890	GC check ws	model: refused: the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION	row: refused: the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION	agree
+CALLS-1891	GC ws	model: refused: the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION	row: refused: the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION	agree
+CALLS-1891	GC ws_plain	model: refused: the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION	row: refused: the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION	agree
+CALLS-1896	GC null	model: run ends: B is used, but it has no address	row: run ends: B is used, but it has no address	agree
+CALLS-1897	GC byref plain	model: status 0: A abcd C WXYZ	row: status 0: A abcd C WXYZ	agree
+SUMMARY: 72 subcases, 0 mismatches

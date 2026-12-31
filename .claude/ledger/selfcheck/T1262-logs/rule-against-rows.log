@@ -1,0 +1,106 @@
+DFL-1080 PASS args=--dialect MF file=dfl994-mf-slide.cbl note=DFL-993 facts; moved map as IBM (rules may move)
+  today (binary 12-30): [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+  used_by_read=['T'] sources_of={'TAIL': ['T']}
+  model after: []
+  row expected: []
+DFL-1082 PASS args=--dialect GC file=dfl993.cbl note=DFL-993 facts; moved map as IBM (rules may move)
+  today (binary 12-30): [('T is given a value, but it is never used', 'DAT001')]
+  used_by_read=['T'] sources_of={'TAIL': ['T']}
+  model after: []
+  row expected: []
+DFL-1083 PASS args=--dialect ISO:1985 file=dfl993.cbl note=DFL-993 facts; moved map as IBM (rules may move)
+  today (binary 12-30): [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+  used_by_read=['T'] sources_of={'TAIL': ['T']}
+  model after: []
+  row expected: []
+DFL-1096 PASS args=--dialect MF --rules GC+MF file=dfl993.cbl note=DFL-993 facts; moved map as IBM (rules may move)
+  today (binary 12-30): [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+  used_by_read=['T'] sources_of={'TAIL': ['T']}
+  model after: []
+  row expected: []
+DFL-1081 PASS args=--dialect MF file=dfl993.cbl note=moved(model) empty: moved_what_follows false
+  today (binary 12-30): [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+  used_by_read=[] sources_of={}
+  model after: [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+  row expected: [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+DFL-1084 PASS args=--dialect IBM file=rev995.cbl note=
+  today (binary 12-30): [('TAIL is given a value, but it is never used', 'DAT001'), ('T is used, but never given a value', 'DAT003'), ('A is used, but never given a value', 'DAT003')]
+  used_by_read=['TAIL'] sources_of={'T': ['TAIL']}
+  model after: [('A is used, but never given a value', 'DAT003')]
+  row expected: [('A is used, but never given a value', 'DAT003')]
+DFL-1085 PASS args=--dialect IBM file=dfl1000.cbl note=
+  today (binary 12-30): [('TAIL2 is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+  used_by_read=['TAIL2'] sources_of={'TAIL': ['TAIL2']}
+  model after: []
+  row expected: []
+DFL-1086 PASS args=--dialect IBM file=dfl1001.cbl note=
+  today (binary 12-30): [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+  used_by_read=['T'] sources_of={'TAIL': ['T']}
+  model after: []
+  row expected: []
+DFL-1087 PASS args=--dialect IBM file=dfl1006.cbl note=
+  today (binary 12-30): [('K is used, but never given a value', 'DAT003')]
+  used_by_read=['C'] sources_of={'K': ['C']}
+  model after: []
+  row expected: []
+DFL-1088 PASS args=--dialect IBM file=t1ctl.cbl note=
+  today (binary 12-30): [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+  used_by_read=[] sources_of={}
+  model after: [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+  row expected: [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+DFL-1089 PASS args=--dialect IBM file=nochange.cbl note=
+  today (binary 12-30): [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+  used_by_read=[] sources_of={}
+  model after: [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+  row expected: [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+DFL-1090 PASS args=--dialect IBM file=min1002.cbl note=
+  today (binary 12-30): [('T is given a value, but it is never used', 'DAT001'), ('X is used, but never given a value', 'DAT003')]
+  used_by_read=[] sources_of={}
+  model after: [('T is given a value, but it is never used', 'DAT001'), ('X is used, but never given a value', 'DAT003')]
+  row expected: [('T is given a value, but it is never used', 'DAT001'), ('X is used, but never given a value', 'DAT003')]
+DFL-1091 PASS args=--dialect IBM file=group1068.cbl note=
+  today (binary 12-30): []
+  used_by_read=[] sources_of={}
+  model after: []
+  row expected: []
+DFL-1092 PASS args=--dialect IBM file=accept.cbl note=
+  today (binary 12-30): [('T is given a value, but it is never used', 'DAT001')]
+  used_by_read=['T'] sources_of={'TAIL': ['T']}
+  model after: []
+  row expected: []
+DFL-1093 PASS args=--dialect IBM file=dfl1010.cbl note=
+  today (binary 12-30): []
+  used_by_read=[] sources_of={}
+  model after: []
+  row expected: []
+DFL-1094 PASS args=--dialect IBM file=dat002.cbl note=order: first read not after source; second after
+  today (binary 12-30): [('TAIL is used, but never given a value', 'DAT003'), ('T is given a value, but it is never used', 'DAT001')]
+  used_by_read=['T'] sources_of={'TAIL': ['T']}
+  model after: [('TAIL is used before it is given a value', 'DAT002')]
+  row expected: [('TAIL is used before it is given a value', 'DAT002')]
+DFL-1095 PASS args=--dialect IBM file=parent2.cbl note=
+  today (binary 12-30): [('TAIL is used, but never given a value', 'DAT003')]
+  used_by_read=['G'] sources_of={'TAIL': ['G']}
+  model after: []
+  row expected: []
+DFL-1097 PASS args=--dialect IBM file=fd1069.cbl note=
+  today (binary 12-30): []
+  used_by_read=[] sources_of={}
+  model after: []
+  row expected: []
+DFL-1098 PASS args=--dialect IBM file=linkage.cbl note=not is_own: no pairs
+  today (binary 12-30): []
+  used_by_read=[] sources_of={}
+  model after: []
+  row expected: []
+DFL-1099 PASS args=--dialect IBM file=calln.cbl note=S2: N changed by CALL (Access::Any), no direct change step
+  today (binary 12-30): [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+  used_by_read=[] sources_of={}
+  model after: [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+  row expected: [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+DFL-1100 PASS args=--dialect IBM file=dfl1008n.cbl note=same-statement change counted before read; TAIL update is not a covering write of T
+  today (binary 12-30): [('T is given a value, but it is never used', 'DAT001'), ('TAIL is given a value, but it is never used', 'DAT001')]
+  used_by_read=['T'] sources_of={'TAIL': ['T']}
+  model after: [('TAIL is given a value, but it is never used', 'DAT001')]
+  row expected: [('TAIL is given a value, but it is never used', 'DAT001')]
+21 of 21 rows PASS

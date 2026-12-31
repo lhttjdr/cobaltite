@@ -2436,3 +2436,177 @@ test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 110 tests
      Running tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/676dd59c8b95e1fd/out/two_runs-676dd59c8b95e1fd)
     Finished `dev` profile [optimized] target(s) in 1.97s
+test a_file_replaced_between_two_readers_hrlhlhcpro01u019 ... ok
+test a_copy_in_the_folder_of_all_follows_no_link_hrlhlhpdfa07 ... ok
+test a_corrupt_index_with_statuses_of_rm_cobol_ufi061_bkcgcgrmscs003 ... ok
+test a_file_with_changes_of_a_later_version_is_not_opened_hrlhlhpdfa07 ... ok
+test a_link_stays_one_in_other_dialects ... ok
+test a_killed_run_keeps_nobody_out_bkfhfhshafs002 ... ok
+test a_full_disk_leaves_a_file_with_two_names_bkfhfhfstas008 ... ok
+test a_file_which_another_run_made_meanwhile_hrlhlhpdfb03_hrlhlhpdfa07 ... ok
+test a_file_which_is_made_has_its_keys_from_the_open_on_hrlhlhglos01 ... ok
+test a_gate_which_stays_closed_keeps_no_writer_out_hrlhlhpdfa07 ... ok
+test a_note_of_another_user_hrlhlhpdfa07 ... ok
+test a_line_which_was_taken_back_moves_no_page_hrcdrhcdir7d ... ok
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+test a_read_waits_for_another_run_hrlhlhpdfb03_hrcdrhcdir5p_hrflrhexfh1t ... ok
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+test a_reader_finds_what_another_run_replaces_hrlhlhpdfa07_hrlhlhpdfb07 ... ok
+test a_long_name_or_a_closed_lock_file_warns ... ok
+test a_full_disk_at_close_leaves_the_changes_of_a_keyed_file_bkfhfhfstas008 ... ok
+test a_cobdir_with_several_paths_bkfhfhcnfgu002 has been running for over 60 seconds
+test a_data_file_which_has_the_changes_beside_it_already_hrlhlhpdfa07 has been running for over 60 seconds
+test a_file_of_two_closed_keeps_the_lock_bkfhfhshafs012_hrcdrhcdir1f has been running for over 60 seconds
+test a_file_written_in_place_is_broken_off_hrlhlhpdfa07 has been running for over 60 seconds
+test a_folder_which_cannot_be_written has been running for over 60 seconds
+test a_full_disk_at_close_bkfhfhfstas008_hrerrhrerr09 has been running for over 60 seconds
+test a_full_disk_with_statuses_of_rm_cobol_ufi061_bkcgcgrmscs003 has been running for over 60 seconds
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+test a_reader_of_the_run_which_is_closed_last_saves_the_changes_hrlhlhcpro01u019_hrlhlhpdf209 ... ok
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+test a_file_written_in_place_is_broken_off_hrlhlhpdfa07 ... ok
+test a_read_of_a_keyed_file_waits_for_another_run_hrlhlhpdfb03_hrcdrhcdir5p_hrflrhexfh1t ... ok
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+test a_file_of_two_closed_keeps_the_lock_bkfhfhshafs012_hrcdrhcdir1f ... ok
+test a_data_file_which_has_the_changes_beside_it_already_hrlhlhpdfa07 ... ok
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+test a_full_disk_with_statuses_of_rm_cobol_ufi061_bkcgcgrmscs003 ... ok
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-2426414/IND-Run-without/data.cobaltite-records: Is a directory (os error 21)
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-2426414/REL-Run-without/data.cobaltite-records: Is a directory (os error 21)
+test a_record_of_a_keyed_file_locked_by_another_run_bkfhfhshafs010_bkfhfhshafs012_hrlhlhpdfb03_hrlhlhpdfb07 ... ok
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+test a_run_that_comes_later_reads_the_side_file_hrlhlhpdfa07 ... ok
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+test a_reader_beside_runs_which_extend_finds_whole_records_hrlhlhpdfb03_hrlhlhpdf611 ... ok
+test a_run_which_stops_in_the_middle_keeps_others_waiting_hrlhlhpdfb03 ... ok
+test a_killed_run_keeps_the_changes_of_a_keyed_file_hrlhlhpdfa07 has been running for over 60 seconds
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-2426414/IND-Compiled-without/data.cobaltite-records: Is a directory (os error 21)
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-2426414/REL-Compiled-without/data.cobaltite-records: Is a directory (os error 21)
+test a_killed_run_keeps_the_changes_of_a_keyed_file_hrlhlhpdfa07 ... ok
+test a_second_select_does_not_free_the_lock_of_another_run_bkfhfhshafs010_hrlhlhpdfb03 ... ok
+test a_second_select_leaves_nothing_beside_the_file_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test a_second_select_whose_changes_were_removed_is_refused_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test a_reader_which_writes_too_has_the_file_alone_ufi024_fhmusr_6_2_2 has been running for over 60 seconds
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+test a_record_deleted_by_another_run_keyed_ufi028_hrlhlhpdfb07_hrlhlhpdf80b has been running for over 60 seconds
+test a_record_locked_by_a_third_file_is_locked_for_another_run_bkfhfhshafs010_hrlhlhpdf808_hrlhlhpdfb06_hrlhlhpdfc0a_bkfhfhshafs008 has been running for over 60 seconds
+test a_record_deleted_by_another_run_keyed_ufi028_hrlhlhpdfb07_hrlhlhpdf80b ... ok
+test a_record_which_another_run_has_locked_bkfhfhshafs010_bkfhfhshafs012_hrlhlhpdfb03_hrlhlhpdfb07_hrlhlhpdfc0a_hrcdrhcdir2n_bkfhfhshafs011 has been running for over 60 seconds
+test a_reader_which_writes_too_has_the_file_alone_ufi024_fhmusr_6_2_2 ... ok
+test a_cobdir_with_several_paths_bkfhfhcnfgu002 ... ok
+test a_second_run_with_other_keys_hrlhlpdf613u907_hrcdrhcdir3z ... ok
+test a_record_locked_by_a_third_file_is_locked_for_another_run_bkfhfhshafs010_hrlhlhpdf808_hrlhlhpdfb06_hrlhlhpdfc0a_bkfhfhshafs008 ... ok
+test a_side_file_error_at_read_write_and_start_hrlhlhpdfa07 ... ok
+test a_shared_reader_leaves_a_half_entry_uncut_hrlhlhpdfa07 ... ok
+test a_second_select_beside_a_run_which_was_first_or_without_locks_for_records_hrlhlhcpro01u019_hrlhlhpdfa07 has been running for over 60 seconds
+test a_wrong_checksum_of_the_side_file_hrlhlhpdfa07 ... ok
+test an_external_file_writes_through_by_one_program_hrcdrhcdir7d_yza1742952086742 ... ok
+test a_second_select_reads_the_changes_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-2426414/REL-Java-without/data.cobaltite-records: java.nio.file.FileSystemException: /home/ubuntu/t/tmp/two-runs-keyed-second-first-2426414/REL-Java-without/data.cobaltite-records: Is a directory
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-2426414/IND-Java-without/data.cobaltite-records: java.nio.file.FileSystemException: /home/ubuntu/t/tmp/two-runs-keyed-second-first-2426414/IND-Java-without/data.cobaltite-records: Is a directory
+test a_full_disk_at_close_bkfhfhfstas008_hrerrhrerr09 ... ok
+test cobconfig_with_several_paths_in_cobdir_hrrtrhrtcf01 ... ok
+test a_second_select_reads_varying_records_and_alternate_keys_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test a_second_select_beside_a_run_which_was_first_or_without_locks_for_records_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test another_value_of_writethru_is_refused_hrflrhexfh26_hrflrhexfh0p_guid_040699e3 ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+test a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26 has been running for over 60 seconds
+What the program does may depend on rules which are only assumed: run.program-names
+test a_record_which_another_run_has_locked_bkfhfhshafs010_bkfhfhshafs012_hrlhlhpdfb03_hrlhlhpdfb07_hrlhlhpdfc0a_hrcdrhcdir2n_bkfhfhshafs011 ... ok
+test exclusive_by_other_names_in_one_run_hrlhlhpdf61f_hrlhlhcpro01u019 ... ok
+test leftover_entries_of_another_description_hrlhlhpdfa07 ... ok
+test extend_beside_two_readers_of_which_one_shares_with_readers_hrlhlhpdfa07 ... ok
+test changes_whose_file_was_removed_and_made_anew_are_told_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test a_suppressed_key_of_two_runs_fhmisc_hrlhlhpdf209_hrlhlhpdfa07 ... ok
+test delete_file_which_another_run_has_open_ufi069_hrlhlhpdf80c ... ok
+test changes_are_in_the_file_at_once_hrcdrhcdir7d_deo1742953124871 ... ok
+test extend_with_sharing_between_runs_ufi025_hrlhlhpdfa07 ... ok
+test many_with_autolock_at_once_hrlhlhpdfa07_hrcdrhcdir1f ... ok
+test changes_which_cannot_be_read_refuse_the_open_hrlhlhpdfa07 ... ok
+test changes_beside_a_keyed_file_which_another_run_cannot_take_hrlhlhpdfa07 ... ok
+test lock_mode_and_sharing_between_runs_hrlhlhpdf209_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v ... ok
+test no_program_with_noans85_runs_bkfhfhfstas008_hrcdrhcdir18 ... ok
+test byte_stream_files_in_two_runs_hrclrhcall3g_hrflrhfsta02 has been running for over 60 seconds
+test many_runs_extend_one_sequential_file_hrlhlhpdfb03_hrlhlhpdf611_hrcdrhcdir1f ... ok
+test older_versions_look_at_other_runs_fhmusr_6_2_same_proc_excl_detection ... ok
+test modes_of_two_runs_bkfhfhshafs002_hrlhlhpdfa07 ... ok
+test files_of_one_run_in_every_order_read_the_changes_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07_hrlhlhpdf805 has been running for over 60 seconds
+test hard_links_are_one_file_between_runs_hrlhlhpdfa07 has been running for over 60 seconds
+test a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26 ... ok
+test many_runs_at_once_lose_nothing_bkfhfhshafs002 ... ok
+test lost_changes_are_not_written_over_those_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test readers_of_one_indexed_file_hrlhlhcpro01u019 ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+test other_dialects_are_as_before ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+What the program does may depend on rules which are only assumed: run.program-names
+What the program does may depend on rules which are only assumed: run.program-names
+test files_of_one_run_in_every_order_read_the_changes_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07_hrlhlhpdf805 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-namesWhat the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+test records_of_two_files_which_cannot_be_saved_hrcdrhcdir1f ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.program-names
+What the program does may depend on rules which are only assumed: run.program-names
+test lock_mode_of_lines_is_documentary_hrlhlhpdf209_hrcdrhcdir5r_hrlhlhpdf611_hrcdrhcdir1f has been running for over 60 seconds
+test locking_is_exclusive_of_ms_between_runs_hrlhlhpdf61f_hrlhlhdmso01u913_hrlhlhdmso01u914 has been running for over 60 seconds
+test marks_of_hard_links_which_cannot_be_used_hrlhlhpdfa07 ... ok
+test one_which_fails_keeps_no_reader_out_hrlhlhpdfa07 ... ok
+test programs_which_differ_and_cannot_be_told_hrlhlhpdf409_hrlhlhpdf209 ... ok
+test hard_links_are_one_file_between_runs_hrlhlhpdfa07 ... ok
+test byte_stream_files_in_two_runs_hrclrhcall3g_hrflrhfsta02 ... ok
+test records_which_two_runs_cannot_share_hrlhlhpdfa07_hrlhlhpdf409_hrlhlhpdf209 ... ok
+test rm_between_runs_hrcdrhcdir5r ... ok
+test record_areas_of_the_guide_hrcdrhcdir8s ... ok
+test sort_using_a_file_of_another_run_hrlhlhcpro01u019 ... ok
+test one_file_by_other_names_hrlhlhcpro01u019 has been running for over 60 seconds
+test something_else_with_the_name_of_the_changes_stays_hrlhlhpdfa07 ... ok
+test the_counter_of_the_guide_hrlhlhpdfb03_hrlhlhpdfa07_bkfhfhshafs008 ... ok
+test shared_between_runs_open_together_hrcdrhcdir1f_hrcdrhcdir36_hrlhlhdmso01u913 ... ok
+test one_file_by_other_names_hrlhlhcpro01u019 ... ok
+test the_full_disk_of_the_guide_bkfhfhfstas008_hrcdrhcdir7d_hrerrhrerr09 ... ok
+test rm_between_runs_with_a_sequential_file_hrcdrhcdir5r_hrlhlhpdf611 ... ok
+test the_message_of_the_guide_for_an_indexed_file_hrlhlhpdfa07 ... ok
+test sequential_file_for_one_run_hrlhlhpdf209_hrlhlhpdfa07 ... ok
+test two_descriptions_of_one_keyed_file_with_left_changes_hrcdrhcdir1f ... ok
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+test a_folder_which_cannot_be_written ... ok
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+test two_names_of_a_file_in_two_runs_hrlhlhpdfa07_hrlhlhpdfb07 ... ok
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.program-names
+test unknown_sharing_is_refused_hrcdrhcdir1f ... ok
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+test sequential_lock_mode_between_runs_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdf611 ... ok
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+test sequential_file_of_a_run_which_was_first_hrlhlhpdf209_hrlhlhpdfa07 has been running for over 60 seconds
+What the program does may depend on rules which are only assumed: run.program-names
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+warning: other runs are not kept from the file F (data) while it is open, so what one of them writes can be lost: no lock can be had at /home/ubuntu/t/tmp/two-runs-no-lock-2426414/data-Run/data.cobaltite-lock: the file is not empty, so it is not one of these locks
+test lock_mode_of_lines_is_documentary_hrlhlhpdf209_hrcdrhcdir5r_hrlhlhpdf611_hrcdrhcdir1f ... ok
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.program-names
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+test without_a_lock_a_sequential_file_warns_hrlhlhpdfa07 ... ok

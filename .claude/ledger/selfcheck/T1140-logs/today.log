@@ -195,3 +195,9 @@ compile ws_redef.cbl ibm: ws_redef.cbl:9:16: not supported: setting the address 
 compile ws_redef.cbl gc: ws_redef.cbl:9:16: not supported: setting the address of B, as it has REDEFINES|
 compile alloc_a_param.cbl gc: alloc_a_param.cbl:18:10: not supported: setting the address of B, as it has REDEFINES|
 compile byref_a_param.cbl ibm: byref_a_param.cbl:18:40: not supported: setting the address of B, as it has REDEFINES|
+run design/sub1.cbl ibm: design/sub1.cbl:20:23: the address of B1 cannot be set: it has to be a whole record, one of the LINKAGE SECTION|
+run design/sub1.cbl mf: design/sub1.cbl:20:23: the address of B1 cannot be set: it has to be a whole record, one of the LINKAGE SECTION|
+run design/sub1.cbl gc: design/sub1.cbl:20:23: the address of B1 cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION|
+run design/ls_redef.cbl ibm: design/ls_redef.cbl:10:23: not supported: setting the address of B, as it has REDEFINES|
+run design/ls_redef.cbl mf: design/ls_redef.cbl:10:23: not supported: setting the address of B, as it has REDEFINES|
+run design/ls_redef.cbl gc: design/ls_redef.cbl:10:23: not supported: setting the address of B, as it has REDEFINES|

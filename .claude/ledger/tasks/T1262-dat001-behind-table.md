@@ -9,8 +9,9 @@ estimate_h: 4.5
 parent: T1187
 depends: [T1187]
 claims: []
-progress: 20
-updated: 2026-12-31 13:36
+progress: 45
+updated: 2026-12-31 13:54
+actual_min: 35
 ---
 
 ## Brief
@@ -20,11 +21,18 @@ Row DFL-1011 of the design of T1187 (defect).
 ## Time
 - 2026-12-31 13:19 → 2026-12-31 13:30 task-investigator (11 min)
 - 2026-12-31 13:30 → 2026-12-31 13:36 feasibility-checker (6 min)
+- 2026-12-31 13:36 → 2026-12-31 13:54 internal-designer (18 min)
 
 ## Log
 - 2026-12-31 13:30 task-investigator: loop 0 study `studies/T1262.md` (70 lines): 15 trials with the 12-30 12:41 binary (`~/.cobaltite/scratch-moved/T1262`); defect is in both directions (DAT001 and DAT003) for IBM, MF ODOSLIDE, GC, FUJITSU; controls (NOODOSLIDE, no count change, literal T(1), DFL-1002 overwrite) stay true; code places named (uses.rs Judge::facts/remarks/sharing/overlap, counts.rs moved/room, graph moved.rs); no manual search needed (pages SC27-8713-03 p. 206, HRLHLHPDF40F; warnings are ours); 12 assumptions A1-A12; size: 1.5 h too low, S1 4-5 h (M), S2 +3-4 h, exact graph-solver reuse L; decisions D1-D5. Blocked on claims: T1268 and T1242 (doing) claim semantics/src/uses.rs, docs/using/unused-values.md, design/cases. Gate: study submitted. Progress 15% (study written).
 - 2026-12-31 13:30 pm: study PM decisions: D1 both directions DAT001+DAT003 (same root); D2 graph reachability match; D3 unknown dialects treated as may-move (withhold remark); D4 small rule in semantics now, one-walk root as follow-up; D5 code waits T1268 merge into next and T1242 code; DFL 1080-1100 registered; estimate 1.5 -> 4.5 h, M.
+- 2026-12-31 13:54 internal-designer: loop 1 design handed in, 1d440229b on t1262 (base origin/main 013ca5a52; next d1f24ca23 older, main taken). design/dataflow.md new section plus design/cases/dataflow.tsv rows DFL-1011 defect->ok, DFL-993/994/995/1000/1001/1006/1007 extended, DFL-1080..1100 added; selfcheck/T1262-matrix.tsv (23 combinations), selfcheck/T1262-design.tsv (proof whole), selfcheck/T1262-logs/rule-against-rows.log (model 21/21 rows PASS, binary 12-30 today). docs tests (docs_contents, manual_pages, design_cases) green locally. Guide side only specified, not edited (no product code/tests/docs in design loop; code waits T1268/T1242 per D5). Progress 45% (design documents written; code loop open).
 - 2026-12-31 13:36 feasibility-checker: worktree t1262 fast-forwarded `bf24e61ef` -> `df48e206d` (origin/main; only `.claude/ledger` differs, no product diff). Checked A1-A12 in study `Checked`: A1/A2/A4/A5/A7/A8/A9/A10 proved by code read + existing main binary trials (`check`/`lint` dfl993-ibm DAT001 `21:26`, DAT003 `21:89`, run `34`; GC/FUJITSU false remarks; `uses` on dfl1001 shows PERFORM VARYING count as set); A2 stronger than study: graph `data.rs:51` calls `cobaltite_semantics::moved(model)`; A3 proved with nuance (CLI has graph dep, lint/semantics do not); A6 proved for S1 direct changes, open for S2 (graph `data.rs:1108-1140` uses cfg/addresses/calls/again absent in semantics); A11 policy; A12 known. Notes: `check_for.rs:635` guide test asserts 6 cobol blocks; `Judge::new` test call sites `uses.rs:2419,2450` and `remarks_by_walks` need sync; `part` byte extraction is in graph not semantics; T itself not in `moved`. Size 4.5 h M feasible but tight. Verdict PASS; points in `selfcheck/T1262-points.md`. Progress 20%.
+
+## Where it stands
+- But: design files in t1262 (1d440229b); uncommitted: none in t1262.
+- Next: design review; then code loop waiting for T1268 merge into next and T1242 code (D5).
+- Touched design/dataflow.md and design/cases/dataflow.tsv, inside T1268's broad claims; no product code, tests or docs edited.
 
 ## Result (study / feasibility check)
 - Verdict: PASS (go on S1; design can start; code waits T1268/T1242 claims, D5).

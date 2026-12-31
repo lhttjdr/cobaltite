@@ -183,28 +183,34 @@ function wbs(T, S, ui) {
     if (p) { if (!kids.has(p)) kids.set(p, []); kids.get(p).push(t); }
   }
   for (const L of kids.values()) L.sort(byPoints);
-  const roots = T.filter(t => !(t.parent && openIds.has(t.parent))).sort((a, b) => (kids.has(b.id) ? 1 : 0) - (kids.has(a.id) ? 1 : 0) || byPoints(a, b));
+  const roots = T.filter(t => !(t.parent && openIds.has(t.parent))).sort(byPoints);
   const collapsed = new Set(ui.collapsed || []);
+  // A task's children are its four process sub-tasks (调查/设计/实装/测试). A slice cut out of a task B is placed under
+  // the sub-task where it was cut (the task file's split_at:; default design), so no slice stands beside the four steps.
   const row = (t, depth) => {
     const [b, kind] = badge(t), n = kids.get(t.id) || [];
     const sum = n.reduce((a, c) => a + (c.est || 0), 0);
     const g = t.gates || {}, r = t.returns || {};
-    const subs = Object.entries(STEPS).map(([k, name]) => {
-      const st = g[k] || 'open', [m, c] = MARKS[st] || MARKS.open, back = r[k] || 0;
-      const text = st === 'passed' ? '已完成' : st === 'submitted' ? '等审查' : st === 'returned' ? '退回修改' : '待办';
-      return `<tr class="sub" data-id="${esc(t.id)}"><td style="padding-left:${10 + (depth + 1) * 18 + 14}px">└ ${name}</td>` +
-        `<td>子任务（${k}）</td><td class="${c}">${m} ${text}${back ? `，退回 ${back} 次` : ''}</td><td></td><td></td><td></td></tr>`;
-    }).join('');
-    const mark = (n.length || subs) ? `<button class="tw" data-toggle="${esc(t.id)}" title="${collapsed.has(t.id) ? '展开' : '折叠'}">${collapsed.has(t.id) ? '▸' : '▾'}</button>` : (depth ? '└ ' : '');
-    return `<tr data-id="${esc(t.id)}"><td style="padding-left:${10 + depth * 18}px">${mark}${esc(t.id)}</td>` +
-      `<td>${esc(t.short)}${n.length ? ` <small>（${n.length} 个子任务/子节点）</small>` : ''}</td>` +
+    const shut = collapsed.has(t.id);
+    const mark = `<button class="tw" data-toggle="${esc(t.id)}" title="${shut ? '展开' : '折叠'}">${shut ? '▸' : '▾'}</button>`;
+    let out = `<tr data-id="${esc(t.id)}"><td style="padding-left:${10 + depth * 18}px">${mark}${esc(t.id)}</td>` +
+      `<td>${esc(t.short)}${n.length ? ` <small>（拆出 ${n.length} 个切片）</small>` : ''}</td>` +
       `<td>${b ? `<span class="${kind}">${b}</span>` : ''}</td>` +
       `<td class="n">${t.est ? t.est + ' h' : ''}</td>` +
       `<td class="n">${n.length ? sum.toFixed(1) + ' h' : ''}</td>` +
-      `<td>${esc(t.deps.join(' '))}</td></tr>` + (collapsed.has(t.id) ? '' : n.map(c => row(c, depth + 1)).join('') + subs);
+      `<td>${esc(t.deps.join(' '))}</td></tr>`;
+    if (shut) return out;
+    for (const [k, name] of Object.entries(STEPS)) {
+      const st = g[k] || 'open', [m, c] = MARKS[st] || MARKS.open, back = r[k] || 0;
+      const text = st === 'passed' ? '已完成' : st === 'submitted' ? '等审查' : st === 'returned' ? '退回修改' : '待办';
+      out += `<tr class="sub" data-id="${esc(t.id)}"><td style="padding-left:${10 + (depth + 1) * 18}px">└ ${name}</td>` +
+        `<td>工序子任务（${k}）</td><td class="${c}">${m} ${text}${back ? `，退回 ${back} 次` : ''}</td><td></td><td></td><td></td></tr>`;
+      for (const ch of n.filter(x => (x.split_at || 'design') === k)) out += row(ch, depth + 2);
+    }
+    return out;
   };
   const head = '<thead><tr><th>编号</th><th>内容</th><th>流程状态</th><th class="n">估算</th><th class="n">子项合计</th><th>依赖</th></tr></thead>';
-  return `<p class="note">任务拆分树：每个任务下有它自己的子任务（调查/设计/实装/测试，状态与退回次数来自账本 gates）和拆分出的子任务（切片，来自任务文件的 parent:），都可逐级折叠。共 ${T.length} 个打开任务。</p>` +
+  return `<p class="note">任务拆分树：每个任务的子节点是它的四道工序子任务（调查/设计/实装/测试）；在某道工序里拆出来的切片（任务文件的 parent: 与 split_at:，默认 design）挂在那道工序下面，不与四道工序并列。可逐级折叠。共 ${T.length} 个打开任务。</p>` +
     `<div class="chart" style="padding:0"><table>${head}<tbody>${roots.map(t => row(t, 0)).join('')}</tbody></table></div>`;
 }
 const MAKE = {kanban, wbs, gantt, burn, table, batches, done, aoe: () => network('aoe'), aov: () => network('aov')};

@@ -1,0 +1,46 @@
+# T1135 design: each row tried against the rule before code.
+# Binary: /home/demo/Workspaces/koopa-rs/target/debug/cobaltite (2026-12-30 12:41, code 707dea593).
+# Worktree t1135 base 36deb7891 (merged origin/main). Scratch: /tmp/t1135-design.
+# For rows whose Java part is new code, the design loop cannot run the not-yet-written Java transl or: run/compiled/IR/runtime behaviour was tried with the binary, and the Java rule was checked by reading the named sites (and by generated Java of the existing refusal path). Each line says so; none is left unrun silently.
+
+## S1 unlink and named check
+CALLS-1811 keep.cbl default: `cobaltite run --dialect MF --format FREE keep.cbl` -> "set abc", "1", exit 3, `keep.cbl:28:3: L is used, but it has no address`.
+CALLS-1812 keep1/keep2 (STICKY-LINKAGE"1"/"2"): run -> "set abc", "1", "abc", "2", exit 0 (both directives).
+CALLS-1813 param.cbl (redefined parameter not passed; display before SET): default -> "1234", "1", exit 3 `B is used, but it has no address`; STICKY-LINKAGE"2" -> "1234", "1", "abcd", "2", exit 0.
+CALLS-1814 relink.cbl (two CALLs, different arguments): run -> "abcd", "1234", exit 0.
+CALLS-1815 cancel.cbl default: run -> "set abc", "1", exit 3 `L is used, but it has no address`.
+CALLS-1816 initial2.cbl (INITIAL + STICKY-LINKAGE"2"): run -> "set abc", "1", exit 3 `L is used, but it has no address`.
+CALLS-1817 callback.cbl (entryCallback twice, LINKAGE record set first invoke only): run -> "first abc", exit 3 `L is used, but it has no address`.
+CALLS-1818 retnull.cbl (CALL RETURNING ADDRESS OF with W giving NULL): run -> "null", exit 3 `A is used, but it has no address`.
+CALLS-1819 hdrret.cbl (header PROCEDURE DIVISION RETURNING P): run -> "WXYZ", exit 0.
+CALLS-1820 hdrretnull.cbl: run -> "null", exit 3 `A is used, but it has no address`.
+CALLS-1821 hdrret2.cbl (redefines parameter, header RETURNING): run -> "WXYZWXYZ", exit 0.
+CALLS-1822 ptrret.cbl (plain POINTER item with header RETURNING Q): run -> "www", exit 0.
+CALLS-1823 cond.cbl: run -> "null", exit 3 `L is used, but it has no address` (IF ADDRESS OF L = NULL status 0; IF L = "abc" named).
+CALLS-1824 forms: routine.cbl `CALL "CBL_TOUPPER" USING L BY VALUE 1` with L unset -> exit 3 `L is used, but it has no address`; file form read from SHS-064-mf (READ F INTO L AT END status 0) and READ reached stops named (existing case); DISPLAY/MOVE/STRING/UNSTRING/COMPUTE from SHS-058/059/060/061/125/120 (status 0 as run; reached named); CALL USING L argument named from CALLS-532/CALLS-1824 rule.
+  Not run in design: Java output of new code. Rule checked by reading calls.rs:2354,3022,3199, pointers.rs:168,309,418, areas.rs:834,1027,1115, Cobol.java:6805,6826,7622 and generated Java out2/out3/out6 (old binary, sticky2 for a main program): accessors `l()`/`setL()` call `lArea.get/put`; view class L has `l1()`, `setL1`, `l2()`, `t(i)` and field `final L l = new L(lArea)`; `lArea.pointTo` for SET ADDRESS OF; `Cobol.addressIn(lArea, lArea, "L", false)` for ADDRESS OF; `lArea.part(1,2).text()` for a reference-modified data use.
+  IBM/GC rows: none changed; `messages.tsv:13`, `messages.tsv:27` stay (read).
+
+## S1 name check lazy neighbours (tried by existing cases; not changed)
+SHS-058/059/060/061/120/125: shared_storage_cases.txt marks status 0 java yes; cases at lines 1, 97, 229, 317, 1633, 2217 (MF) and IBM at 25,130,250,340,1658,2238; existing test java output uses lazy Area.storage; rule: checkAddress hook only inside characters()/now(), and generated Java calls the accessor inside the existing `if (!string.overflows())` / `if (pieces.hasNext())` / after division test (read strings.rs:450-470, 709-760; undefined.rs; unknown.rs). SHS-120-reached-mf expected told "up to byte 99" (line 1697) still matches characters() generic message because l has an address (w 4 bytes) and checkAddress passes; messages.tsv:27 stays.
+
+## S2 rows (existing cases now refused by ADDRESS OF)
+CALLS-096, CALLS-1250, CALLS-1250-giving, LKP-001, MLM-003: today Java refuses `not supported in Java: ADDRESS OF ...` (study §3 second pass; lines places.rs:84 via calls.rs:2354/3005); run output measured: calls-096 'www', calls-1250 'WXYZWXYZ', calls-1250-giving 'WXYZWXYZ', lkp-001 'Contents of new area: Hello! + 58 spaces', mlm-003 'end'. Hand-modified generated Java not needed: the missing code is 3 small sites; rule read at calls.rs:2354, give_returning 3022, take_back 3199, based_at pointers.rs:168.
+CALLS-1819/1820/1821/1822 run tried above (hdrret, hdrretnull, hdrret2, ptrret).
+CALLS-1824 CALL USING ADDRESS OF L (S3): today refused `ADDRESS OF L` at calls.rs:3005 (study, 8 cases); our change does not touch value_for/pass, so still refused.
+LKP-205 (lkp-001 with STICKY-LINKAGE"2"): study second pass with sticky2 hit `ADDRESS OF CALL-AREA` (S2); run with `$set`... not tried here beyond lkp-001 default; expected same output as LKP-001 by HRLHLHEXAM04.
+P64 mask: p64ret.cbl `$set p64` with run -> refused for missing platform rule (`it is not known how MF executes programs: there is no rule for run.return-code...`); so the 8-byte-address branch is checked by reading (size < 8 ? mask : area, calls.rs:2356-2357), not a new row.
+
+## Affected non-T1135 cases found by searching the refusal words
+openesql_sqlda_cases.txt lines 4149,4183,4218,4254,4289,4324,4381,4416,4453 (9 cases osd-029-* and osd-031-*): `--- java which each call of Micro Focus unlinks without STICKY-LINKAGE`. Expanded osd-029-called-openesql with `$set sticky-linkage"2"` (bypassing the unlink refusal) translated with the binary without other refusal; compiled and ran with old Java: printed `sent 11`, while case has `sent 22`; old binary is older than batch 305 (code 707dea593 vs 36deb7891); the code loop must run the 9 cases in Java (openesql_sqlda.rs::order_of_bytes_behind_an_sqlda) after S1 and report any remaining SQLDA difference as a finding. In the design table they are rows OSD-029/031 (already java yes; case marks changed java refused -> java yes).
+MLM-131/132: unit_test.rs:421,455 has `$set case sticky-linkage"2"` only for the suite; each entry body `memory` does `set address of g to p` after CBL_ALLOC_MEM (unit_test.rs:430-434); to be removed and run in run/compiled/java.
+MLM-180 run tried: mlm180.cbl -> "Hello!", exit 3 `CALL-AREA is used, but its address is not that of any storage, or of storage which is gone`.
+OSD-031 cancel/local: case `told` is substring `its address is not that of any storage, or of storage which is gone`; hasStorage combined message contains it (read).
+
+## Out of scope / unchanged rows
+S3 cases CALLS-078, 297, 1135, 1160-as-1135, 1269-passed, 1271-passed, 1271-passed-b, 1275: stay refused `ADDRESS OF ` (not_yet.tsv:29 stays).
+calls-1160-as-1151: stays refused; the words become passed_on_text (calls.rs:3729) `passing on B, a formal parameter which can be omitted here, as the program which is called then finds it omitted (HRLHLHPDF60L, general rule 1c), which Java does not do yet` (study second pass observed this refusal after the unlink refusal was off).
+MDR-089: run output "aa", "1", told "has no address" (directive_cases.txt:1530-1558); after S1 stopping at `ent` with LINK-1 named (read MDR-089 program + tell_addresses/run unlink order).
+MDR-090/091: already java yes (directive_cases.txt:1564,1601).
+MDR-446/447 kept copies: keep_links_to_copies refusal in lib.rs unchanged; not unlinked records.
+Recursive with LINKAGE: recur.cbl with run -> `recur.cbl:27:3: not supported: S is called again before it came back, and it uses pointers`; no valid row uses it.
