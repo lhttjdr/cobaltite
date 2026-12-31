@@ -289,9 +289,8 @@ fn files_without_names() {
     check_groups_by("nameless-gc", &groups, &[], Dialect::GnuCobol);
 }
 
-/// A record which one description of a relative file wrote, read by another one whose area is
-/// smaller: cobc 3.2 gives the part which fits, with 00, and IBM gives 04, as for a record of
-/// another length. The standard has the statuses of IBM, and the area of GnuCOBOL.
+/// A relative file which the run has open by a description with records of 8 characters is not opened by one with 4 (Enterprise COBOL 6.5 Programming Guide, p. 207;
+/// X3.23-1985, VIII-4, IX-5, XVII-75): 39, and READ 47, in IBM and ISO 1985; GnuCOBOL ends the run. Java does as Rust.
 #[test]
 fn records_longer_than_the_area() {
     let select = "SELECT C ASSIGN TO '@/two' ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY N FILE STATUS FS.\n\
