@@ -2952,3 +2952,13 @@ Only RM/COBOL tells what a line with `D` before the clause `WITH DEBUGGING MODE`
 | Hitachi | 3021-3-602-50, PDF pages 751, 768, 784, 885; 3020-3-d45-q0, PDF page 428 | nothing on the place; the option decides |
 
 The web was not searched, as the page of RM/COBOL answers the question and the other dialects either have a rule or are not executed.
+
+<a id="hitachi-end-of-replace"></a>
+## Hitachi: where a REPLACE ends
+
+Question: does a `REPLACE` of COBOL2002 or COBOL85 of Hitachi hold up to the end of its program or of the source?
+
+Result: not told here. The page is 3.2.3 of the book "COBOL2002 言語 標準仕様編", which is not in `reference/hitachi` and was not found online.
+
+- Read, each text with `REPLACE`: 3020-3-D45-Q0 and 3021-3-605-40, -50 and -60 (言語 拡張仕様編), which refer to that book; 3021-3-602-30, -40 and -50 (使用の手引). The last three say that a REPLACE in a comment-entry is a comment (3021-3-602-50, PDF page 807), and nothing of its end. No example has a REPLACE and two programs.
+- The web, with a browser: Yahoo! JAPAN, `COBOL2002 言語 標準仕様編 "REPLACE文" 翻訳群` and `site:itpfdoc.hitachi.co.jp COBOL "REPLACE文"`: pages of the same guides and of the extensions, not that book.
