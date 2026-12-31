@@ -99,6 +99,8 @@ size-error-binary = "bytes"
 size-error-bytes = "undefined"
 # "If the SIZE ERROR phrase is not specified ... the NOT SIZE ERROR phrase, if specified, is ignored" (LRM p. 202).
 not-on-size-error-alone = "no-phrase"
+# Several literals in one operand are added together (the general rule; used only by GnuCOBOL).
+literals-of-add = "together"
 # DISPLAY shows COMP-5 as other numbers (LRM p. 306).
 display-comp-5 = "as-described"
 # On Intel machines the bytes of COMP-5 have the lowest first (LRM p. 144).
@@ -224,6 +226,7 @@ return-after-end = "error"
 "run.size-error-binary" = "manual"
 "run.size-error-bytes" = "manual"
 "run.not-on-size-error-alone" = "manual"
+"run.literals-of-add" = "manual"
 "run.display-comp-5" = "manual"
 # On Intel machines; other machines are not told of.
 "run.byte-order" = "assumed"

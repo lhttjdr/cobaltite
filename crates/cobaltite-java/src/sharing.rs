@@ -919,3 +919,12 @@ pub(crate) fn parameter_of(p: &Program, lowered: &ir::Program, n: usize) -> Opti
             && item.name.as_ref().is_some_and(|x| x.eq_ignore_ascii_case(name))
     })
 }
+
+/// The item of a parameter which [`parameter_of`] does not have, as it is no record: R of `01 G. 05 R` in USING R.
+pub(crate) fn item_of_no_record(p: &Program, lowered: &ir::Program, n: usize) -> Option<ItemId> {
+    let name = lowered.parameters.get(n)?;
+    p.own_items.clone().find(|&i| {
+        let item = &p.items[i];
+        item.section == cobaltite_semantics::Section::Linkage && item.name.as_ref().is_some_and(|x| x.eq_ignore_ascii_case(name))
+    })
+}

@@ -55,8 +55,9 @@ Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少�
 | `a subscript of … is …: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too …` | 程序有 `NOBOUND` 或设定它的指令，而下标指到表之外 | [改正下标，或查看这些指令的作用](table-bounds.md) |
 | `not supported: opening …, an indexed file, whose SELECT has IDXFORMAT"0" and this statement IDXFORMAT"3" …` | `IDXFORMAT` 或 `FILETYPE` 位于 `SELECT` 和 `OPEN` 之间 | [在 `SELECT` 之前设置](#程序中间的指令) |
 | `not supported: opening …, an indexed file, whose SELECT has KEYCHECK and this statement NOKEYCHECK …` | `KEYCHECK` 或 `NOKEYCHECK` 位于 `SELECT` 和打开文件的语句之间 | [在 `SELECT` 之前设置](#程序中间的指令) |
-| `not supported: the option … behind the first statement of a program: its page lets it be in any $SET …` | 这里 `SWITCH-TYPE` 和 `REMAINDER` 对整个程序只有一个值 | 如果它是给整个程序的，[在第一条语句之前设置](#程序中间的指令) |
-| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | 这里 `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64` 对整个程序只有一个值 | 如果它是给整个程序的，[在程序之前设置](#程序中间的指令) |
+| `not supported: … with SWITCH-TYPE"2", as … is used with SWITCH-TYPE"1": a program has one kind of switches here …` | `SWITCH-TYPE` 改成另一个值，而它前后都有语句使用开关；这里一个程序只有一种开关 | [放到第一条这种语句之前，或最后一条之后](#程序中间的指令) |
+| `not supported: the option …, which is not before the first line of COBOL code …` | 该指令必须写在 `IDENTIFICATION DIVISION` 之前，即使它不改变任何结果 | [移动该行，或删除](#程序中间的指令) |
+| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | 这里 `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64` 对整个程序只有一个值。不改变设置的指令会被接受，例如在 `CASE` 为默认值（UNIX 上从级别 16 起，[程序名](program-names.md#the-default-on-unix)）的程序内写 `$SET CASE` | 如果它是给整个程序的，[在程序之前设置](#程序中间的指令)。在 UNIX 上从级别 16 起 `CASE` 为默认值时，程序之前或程序之外设置的 `NOCASE` 胜过默认值 |
 | `not supported: …, a COMP-6 item of 11 digits or more with COMP-6"1" …` | 这样的数据项之前有一个空字节，而没有页面说明它在表中、文件记录中或该数据项重定义另一种数据项时是否计入 | 如果数据是压缩十进制，去掉 `COMP-6"1"`；否则把数据项放进一个组：`05 T OCCURS 2.`，其中 `10 A PIC 9(11) COMP-6.` |
 | `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | 带 `SYNC` 的数据项是别的大小，例如 3 个字节 | 让该项为 2、4 或 8 个字节，或去掉 `SYNC`：`NOMFSYNC` 对所有项有同样的作用 |
 | `not supported: …, with SYNCHRONIZED and ACUSYNC, … (UDI081 …` | 使用 `ACUSYNC` 时，没有页面说明超过 8 字节的项的边界，也没有说明 `MFSYNC` 的值更小时、或所重定义的项不在该边界上时的边界 | [写 `MFSYNC"8"`，或把填充写成一个项](#使用-acusync-时的-sync) |
@@ -719,7 +720,61 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 ```
 
 - **`KEYCHECK` 影响谁：** 在索引文件的 `SELECT` 和 `OPEN` 之间有 `$SET NOKEYCHECK` 或 `KEYCHECK` 的程序。它在 `OPEN` 处停止；把指令移到 `SELECT` 之前。
-- **在程序之内尚未支持：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64`；以及第一条语句之后的 `SWITCH-TYPE` 和 `REMAINDER`。
+- **在程序之内尚未支持：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64`；位于两条使用开关的语句之间的 `SWITCH-TYPE`，以及位于同一文件的两条 `READ` 语句之间的 `RETRYLOCK`。写在程序内但不改变设置的指令会被接受，例如在 `CASE` 为默认值（UNIX 上从级别 16 起，[程序名](program-names.md#the-default-on-unix)）时写 `$SET CASE`；在那里写 `$SET NOCASE` 会改变默认值并被拒绝：请在程序之前或在程序之外设置 `NOCASE`，例如在 `cobol.dir`、`cobaltite.toml` 或 `--directives` 中。
+
+**`REMAINDER` 和 `SWITCH-TYPE` 与其他指令一样，从其 `$SET` 处起生效**（HRCDRHCDIR96、HRCDRHCDIR6V）：每条 `DIVIDE` 按源程序中它之前的最后一个 `REMAINDER` 计算。程序把这两个指令之一写在第一条语句之后，以前会被拒绝，现在可以运行。`SWITCH-TYPE` 改成另一个值，而它前后都有语句使用开关时，仍然拒绝。请把 `$SET` 放到第一条这种语句之前，或最后一条之后。同一个文件的两条 `READ` 语句之间的 `RETRYLOCK` 仍然被拒绝。
+
+**必须写在最前面的指令，放在第一行代码之后会被拒绝，即使它不改变任何结果**（HRCDRHCDIR0X、HHBUCHCOMP08）。下列写法以前在那里无提示地通过，现在会使程序停止：
+
+- `NOACU`、`ACUUNDERSCORE`、`NOACUUNDERSCORE`、`NOCHECKREFMOD`、`COLLECTION`、`COLLECTION"…"`、`NOCOLLECTION`、`NOCOMMAND-LINE-LINKAGE`、`NOCOMS85`、`COPYSEARCH"MF"`、`COPYSEARCH"RM"`、`COPYSEARCH"RM-EXPANDED"`、`NODISPLAYAT`、`DPC-IN-DATA"XML"`、`EBC-COL-SEQ"1"`、`FASTINIT`、`GNTLITLINKSTD`、`NOGNTLITLINKSTD`、`NOHOSTRW`、`NOILCLR`、`NOILCUTPREFIX`、`NOILOPTIMIZEDATA`、`NOILSMARTLINKAGE`、`NOILSMARTRESTRICT`、`NOILSMARTSERIAL`、`NOINIT-BY-TYPE`、`INITPTR`、`JAVA-CALLABLE`、`NOJAVA-CALLABLE`、`NOJVMDECIMAL`、`NOMAINFRAME-FLOATING-POINT`、`NOMANAGED-FNC-PARAM-BY`、`METHODDEFAULT"REFERENCE"`、`NLS-CURRENCY-LENGTH"…"`、`NONUMPROC`、`NORMFILEERRORS`、`RTNCODE-TYPE"COMP"`、`NOSIGNDISCARD`、`SORTTYPE"DFSORT"`、`XMLPARSE"XMLSS"`
+- 从 11.0 起 `NOJVMCLASSPATH`、`NOJVMTARGET`、`NOILSTRINGLOAD`，从 12.0 起 `NOSYNC`。`NOJVMTARGET` 和 `NOILSTRINGLOAD` 在 11.0 之前、`NOSYNC` 在 12.0 之前照旧接受：现有手册没有说它们必须写在最前面。
+- 到 4.0 为止 `NOCALLMCS` 和 `COMS85`
+- 到 2.3 Update 2 为止 `NOFASTINIT`、`NOHOSTSIGNS` 和 `NOTRUNCALLNAME`
+- 到 2.2 Update 2 为止 `COMP5-BYTE-ORDER"NATIVE"`
+
+2.3 之前的版本没有 `NLS-CURRENCY-LENGTH"…"` 的页面，在那里照旧接受它。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TOTALS.
+       PROCEDURE DIVISION.
+           DISPLAY "done".
+      $SET NOCOMS85
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF TOTALS.cbl
+```
+
+```
+not supported: the option NOCOMS85, which is not before the first line of COBOL code (HRCDRHCDIR22: "$SET: 初期", Initial, HRCDRHCDIR0X)
+```
+
+处理办法：把该行移到 `IDENTIFICATION DIVISION` 之前，或删除。这些指令的其他写法以前在那里就会被拒绝。`NOJVMCLASSPATH` 在 2.1 至 10.0 与下一段的指令一样，不能写进 `$SET`，会被接受并给出 `PRT003`。
+
+**页面不允许写在 `$SET` 里的指令会被接受，由 `check` 和 `lint` 提示**（`PRT003`）：`COBIDY`、`CONFIRM`、`COPYLBR`、`DATE`、`ECHOALL`、`ERRLIST`、`FCD3`、`FLAGSINEDIT`、`IDYSRCPATH`、`NOILINCREMENTALBUILD`、`INT`、`NOLNKALIGN`、`PREPLIST`、`PROFILE`、`REFNO`、`TIME`、`VERBOSE`、`NOWB`、`NOWB2`、`NOWB3`、`NODOTNET`、`NOILGEN`、`NOJVMGEN`。另外还有 10.0 及更早版本的 `NOJVMCLASSPATH`（从 11.0 起 `JVMCLASSPATH` 必须写在第一行代码之前），以及写法 `LIST"filename"`、`LIST()`、`PRINT"filename"` 和 `PRINT()`；不带目标名的 `LIST`、`NOLIST`、`PRINT` 和 `NOPRINT` 可以出现在任何位置。`check` 给出提示（remark），状态为 0；`lint` 给出警告，状态为 1。它们在这里都不改变程序的行为：删除该行，改用 `--directives` 给出，或[关闭该规则](lint.md)。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TIMED.
+       PROCEDURE DIVISION.
+           DISPLAY "done".
+      $SET TIME
+           STOP RUN.
+```
+
+```
+cobaltite lint --dialect MF TIMED.cbl
+```
+
+```
+the directive TIME in the source is taken here, but its page does not let it be in $SET (HRCDRHCDIR70): leave it out, or give it with --directives
+```
+
+**写在程序开头之后的 `PROGID-INT-NAME` 会使程序停止，早期的 Cobaltite 在那里无提示地接受它：** `not supported: the option PROGID-INT-NAME, which is not before the first program`。请把它移到 `IDENTIFICATION DIVISION` 之前，或删除：它改变 [`CALL` 查找文件所用的名字](program-names.md#a-program-called-by-the-name-of-its-file)。带名字的 `INT`、`GNT` 和 `OBJ` 也改变这个名字，但只有写在 `IDENTIFICATION DIVISION` 之前或用 `--directives` 给出时才改变；写在其后时，程序可以运行，文件保留原来的名字。对源程序中的 `INT` 给出 `PRT003`，对 `GNT` 和 `OBJ` 不提示。
+
+**Server Express（`MF:SX-2.0` 至 `MF:SX-5.0`，以及代表 2.2 的 `MF:LEVEL-11`）：`REMAINDER` 必须写在最前面**（cyadir），放在第一行代码之后会被拒绝。不改变任何结果、以前在那里可以运行的 `REMAINDER"1"` 也是如此：请删除它，或移到 `IDENTIFICATION DIVISION` 之前。`DIVIDE` 的结果不变：默认值是 `REMAINDER"1"`。
 
 ## 比 IDENTIFIERLEN 长的名称
 
@@ -1163,6 +1218,8 @@ ibmcomp
 | `platform = "windows"` | 4 字节 |
 | 没有 `platform` | 4 字节，大小会显现的程序被拒绝 |
 | 指令 `P64`、`NOP64` 或 `RTNCODE-SIZE`，由 `DIALECT` 设置的也算（`DIALECT"MF"` 设置 `RTNCODE-SIZE"4"`） | 按指令 |
+
+`platform = "unix"` 还会使程序名从级别 16 起和只写 `MF` 时默认采用 `CASE`（[UNIX 上的默认值](program-names.md#the-default-on-unix)）。
 
 大小会在这些地方显现：指针或 `RETURN-CODE` 的 `LENGTH OF`；含有指针的组被显示、移动、比较、写出或传递；重定义指针的数据项；`BY VALUE` 的 5 至 8 字节；作为 `CALL` 实参的 `RETURN-CODE`；`RETURN-CODE` 与组之间的 `MOVE`；超出 4 字节的 `RETURN-CODE`。下面的程序被拒绝，消息为 `not supported: NODE, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, …`
 

@@ -1,0 +1,4186 @@
+=== FILES-1360 org 
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1360 org organization sequential
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1360 org organization record sequential
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization record sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1360 org organization binary sequential
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization binary sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1360 phrase after page
+--- dialect MF told 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r 
+move "BB" to r write r after page
+close f
+
+stop run.
+
+=== FILES-1360 phrase first after page
+--- dialect MF told 22
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r after page
+move "BB" to r write r 
+close f
+
+stop run.
+
+=== FILES-1360 phrase before page
+--- dialect MF told 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r 
+move "BB" to r write r before page
+close f
+
+stop run.
+
+=== FILES-1360 phrase first before page
+--- dialect MF told 22
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r before page
+move "BB" to r write r 
+close f
+
+stop run.
+
+=== FILES-1360 phrase after 0
+--- dialect MF told 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r 
+move "BB" to r write r after 0
+close f
+
+stop run.
+
+=== FILES-1360 phrase first after 0
+--- dialect MF told 22
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r after 0
+move "BB" to r write r 
+close f
+
+stop run.
+
+=== FILES-1360 phrase before 0
+--- dialect MF told 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r 
+move "BB" to r write r before 0
+close f
+
+stop run.
+
+=== FILES-1360 phrase first before 0
+--- dialect MF told 22
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r before 0
+move "BB" to r write r 
+close f
+
+stop run.
+
+=== FILES-1360 phrase before 2 lines
+--- dialect MF told 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r 
+move "BB" to r write r before 2 lines
+close f
+
+stop run.
+
+=== FILES-1360 phrase first before 2 lines
+--- dialect MF told 22
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r before 2 lines
+move "BB" to r write r 
+close f
+
+stop run.
+
+=== FILES-1360 phrase after n
+--- dialect MF told 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r 
+move "BB" to r write r after n
+close f
+
+stop run.
+
+=== FILES-1360 phrase first after n
+--- dialect MF told 22
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r after n
+move "BB" to r write r 
+close f
+
+stop run.
+
+=== FILES-1360 phrase after top-of-form
+--- dialect MF told 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r 
+move "BB" to r write r after top-of-form
+close f
+
+stop run.
+
+=== FILES-1360 phrase first after top-of-form
+--- dialect MF told 22
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r after top-of-form
+move "BB" to r write r 
+close f
+
+stop run.
+
+=== FILES-1360 phrase before advancing 1 line
+--- dialect MF told 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r 
+move "BB" to r write r before advancing 1 line
+close f
+
+stop run.
+
+=== FILES-1360 phrase first before advancing 1 line
+--- dialect MF told 22
+--- source
+
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names. c01 is top-of-form.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r before advancing 1 line
+move "BB" to r write r 
+close f
+
+stop run.
+
+=== FILES-1361 phrase never reached
+--- dialect MF told 19 20
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r 
+move "BB" to r write r 
+close f
+stop run.
+never.
+write r after 1.
+
+stop run.
+
+=== FILES-1361 plain in a loop with test after
+--- dialect MF told 20
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+perform with test after until n = 2
+move "AA" to r write r from r-after
+end-perform
+write r after 1
+close f
+
+stop run.
+
+=== FILES-1362 only plain, FROM R-AFTER
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r from r-after 
+move "BB" to r write r from r-after 
+close f
+
+stop run.
+
+=== FILES-1362 all with the phrase
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r after page
+move "BB" to r write r after 1
+close f
+
+stop run.
+
+=== FILES-1362 plain G, phrase F
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+select g assign to "g.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+fd g.
+01 r2 pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f g
+write r after 1
+move "AA" to r2 write r2
+close f g
+
+stop run.
+
+=== FILES-1363 line sequential
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization line sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1363 seqline 
+--- dialect MF told none
+--- source
+$set sequential"line"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1363 seqline organization sequential
+--- dialect MF told none
+--- source
+$set sequential"line"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1364 seqline organization record sequential
+--- dialect MF told 19 21
+--- source
+$set sequential"line"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization record sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1364 seqline organization binary sequential
+--- dialect MF told 19 21
+--- source
+$set sequential"line"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization binary sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1363 rm 
+--- dialect MF told none
+--- source
+$set rm
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1363 rm organization sequential
+--- dialect MF told none
+--- source
+$set rm
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1364 rm organization record sequential
+--- dialect MF told 19 21
+--- source
+$set rm
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization record sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1364 rm organization binary sequential
+--- dialect MF told 19 21
+--- source
+$set rm
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization binary sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1364 rmansi 
+--- dialect MF told 19 21
+--- source
+$set rm"ansi"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1364 rmansi organization sequential
+--- dialect MF told 19 21
+--- source
+$set rm"ansi"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1364 rmansi organization record sequential
+--- dialect MF told 19 21
+--- source
+$set rm"ansi"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization record sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1363 rmansi organization binary sequential
+--- dialect MF told none
+--- source
+$set rm"ansi"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization binary sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1365 printer "o.dat"
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to printer "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1365 printer-1 "o.dat"
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to printer-1 "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1365 printer
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to printer.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1365 line advancing file "o.dat"
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to line advancing file "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1365 external line advancing file odat
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to external line advancing file odat.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1365 seqadv 
+--- dialect MF told none
+--- source
+$set sequential"advancing"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1365 seqadv organization sequential
+--- dialect MF told none
+--- source
+$set sequential"advancing"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1364 seqadv organization record sequential
+--- dialect MF told 19 21
+--- source
+$set sequential"advancing"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization record sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1364 seqadv organization binary sequential
+--- dialect MF told 19 21
+--- level UFI054=unguaranteed and UFI054=refuse, by [unspecified] of a project
+--- source
+$set sequential"advancing"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization binary sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1366 linage
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f linage is 10.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1367 recording mode v
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f recording mode v.
+01 r pic x(4). 01 r2 pic x(2).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1367 record is varying in size from 2 to 4 characters
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f record is varying in size from 2 to 4 characters.
+01 r pic x(4). 01 r2 pic x(2).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1367 odo below a group
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r. 02 r1 pic x(2). 02 g. 03 t pic x occurs 1 to 4 depending on n.
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1367 odo in the second record
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+01 r2. 02 r1 pic x(2). 02 g. 03 t pic x occurs 1 to 4 depending on n.
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1368 recording mode f, odo
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f recording mode f.
+01 r. 02 r1 pic x(2). 02 g. 03 t pic x occurs 1 to 4 depending on n.
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1368 record contains 2 to 4
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f record contains 2 to 4.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1368 recording mode f
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f recording mode f.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1368 two lengths
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4). 01 r2 pic x(8).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1369 recmode v
+--- dialect MF told none
+--- source
+$set recmode"v"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1369 recmode osvs
+--- dialect MF told none
+--- source
+$set recmode"osvs"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1369 recmode rmcobol
+--- dialect MF told none
+--- source
+$set recmode"rmcobol"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1369 recmode f
+--- dialect MF told 19 21
+--- source
+$set recmode"f"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1369 charset ebcdic
+--- dialect MF told none
+--- source
+$set charset"ebcdic"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1369 dialect entcobol
+--- dialect MF told none
+--- source
+$set dialect"entcobol" sourceformat"free"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1370 MF keyboard
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to keyboard "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1370 MF:COBOL-3.2 keyboard
+--- dialect MF:COBOL-3.2 told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to keyboard "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1370 MF:NE-5.1 keyboard
+--- dialect MF:NE-5.1 told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to keyboard "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1370 MF:VC-2.3-U2 keyboard
+--- dialect MF:VC-2.3-U2 told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to keyboard "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1370 MF:OC-4.1 display
+--- dialect MF:OC-4.1 told none
+--- level UFI029=unguaranteed and UFI029=refuse, by [unspecified] of a project
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to display "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1370 MF:OC-4.1 plain name
+--- dialect MF:OC-4.1 told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1370 MF:SX-2.0 display
+--- dialect MF:SX-2.0 told none
+--- level UFI029=unguaranteed and UFI029=refuse, by [unspecified] of a project
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to display "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1370 MF:SX-2.0 plain name
+--- dialect MF:SX-2.0 told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1370 MF:SX-4.0-SP2 display
+--- dialect MF:SX-4.0-SP2 told none
+--- level UFI029=unguaranteed and UFI029=refuse, by [unspecified] of a project
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to display "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1370 MF:SX-4.0-SP2 plain name
+--- dialect MF:SX-4.0-SP2 told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1370 MF:SX-5.0 display
+--- dialect MF:SX-5.0 told none
+--- level UFI029=unguaranteed and UFI029=refuse, by [unspecified] of a project
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to display "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1370 MF:SX-5.0 plain name
+--- dialect MF:SX-5.0 told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name /dev/stdout
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "/dev/stdout".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name //dev/stdout
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "//dev/stdout".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name /tmp/../dev/stdout
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "/tmp/../dev/stdout".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name LPT1
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "LPT1".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name lpt2
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "lpt2".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name sub/LPT1
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "sub/LPT1".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name :CO:
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to ":CO:".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name stdout
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "stdout".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name stderr
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "stderr".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name >cat
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to ">cat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name |cat
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "|cat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name <cat
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "<cat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name CON
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "CON".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name nul
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "nul".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name COM1
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "COM1".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name LPT3
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "LPT3".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 name stdout 
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "stdout ".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1372 external lpt1
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to external lpt1.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1372 external x-lpt1
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to external x-lpt1.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1372 file-id lpt1
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f value of file-id "LPT1".
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1372 disk, file-id /dev/stdout
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to disk.
+data division.
+file section.
+fd f value of file-id "/dev/stdout".
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1372 disk, file named lpt1
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select lpt1 assign to disk.
+data division.
+file section.
+fd lpt1 .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output lpt1
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close lpt1
+
+stop run.
+
+=== FILES-1373 name LPT1.txt
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "LPT1.txt".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 name /device/a
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "/device/a".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 name dev/a
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "dev/a".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 name /tmp/dev/a
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "/tmp/dev/a".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 name xstdout
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "xstdout".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 name COM
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "COM".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 name /dev/../tmp/a
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "/dev/../tmp/a".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 file-id o.dat over LPT1
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "LPT1".
+data division.
+file section.
+fd f value of file-id "o.dat".
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 assign w
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to w.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 assign dynamic w
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to dynamic w.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 assign disk "o.dat"
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to disk "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 assign disk
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to disk.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 assign file "o.dat"
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to file "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 assign external odat
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to external odat.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1374 global, plain outside
+--- dialect MF told 19
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f global.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+call "u"
+close f
+
+stop run.
+identification division.
+program-id. u.
+procedure division.
+write r after 1.
+end program u.
+end program t.
+
+=== FILES-1374 global, plain inside
+--- dialect MF told 27
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f global.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+write r after 1
+call "u"
+close f
+
+stop run.
+identification division.
+program-id. u.
+procedure division.
+move "AA" to r write r.
+end program u.
+end program t.
+
+=== FILES-1374 global, own file of the inner program
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f global.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+call "u"
+close f
+
+stop run.
+identification division.
+program-id. u.
+environment division.
+input-output section.
+file-control.
+select f assign to "i.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+write r after 1.
+end program u.
+end program t.
+
+=== FILES-1374 R OF F beside R OF G
+--- dialect MF told 22
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+select g assign to "g.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+fd g.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f g
+move "AA" to r of f write r of f
+write r of f after 1
+move "GG" to r of g write r of g
+close f g
+
+stop run.
+
+=== FILES-1375 external, plain first
+--- dialect MF told 19
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+call "u"
+close f
+
+stop run.
+end program t.
+
+identification division.
+program-id. u.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+write r after 1
+goback.
+end program u.
+
+=== FILES-1375 external, phrase first
+--- dialect MF told 42
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+write r after 1
+call "u"
+close f
+
+stop run.
+end program t.
+
+identification division.
+program-id. u.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+move "AA" to r write r
+goback.
+end program u.
+
+=== FILES-1375 external, other case
+--- dialect MF told 19
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+call "u"
+close f
+
+stop run.
+end program t.
+
+identification division.
+program-id. u.
+environment division.
+input-output section.
+file-control.
+select F assign to "o.dat".
+data division.
+file section.
+fd F external.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+write r after 1
+goback.
+end program u.
+
+=== FILES-1375 external, mode v
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+call "u"
+close f
+
+stop run.
+end program t.
+
+identification division.
+program-id. u.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f external recording mode v.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+write r after 1
+goback.
+end program u.
+
+=== FILES-1375 not external in the other
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+call "u"
+close f
+
+stop run.
+end program t.
+
+identification division.
+program-id. u.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+write r after 1
+goback.
+end program u.
+
+=== FILES-1376 dialect GC
+--- dialect GC told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1376 dialect IBM
+--- dialect IBM told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1376 dialect ISO:1985
+--- dialect ISO:1985 told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1376 dialect RM
+--- dialect RM told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1376 DIALECT RM
+--- dialect MF told none
+--- source
+$set dialect"rm"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization record sequential.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1377 tab
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after tab
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1377 formfeed
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after formfeed
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1378 remedy: all AFTER
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r after advancing 1 line
+move "BB" to r write r after page
+close f
+
+stop run.
+
+=== FILES-1378 remedy: all BEFORE
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r before advancing 1 line
+move "BB" to r write r before 1
+close f
+
+stop run.
+
+=== FILES-1378 remedy: LINE ADVANCING FILE before a literal
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to line advancing file "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1378 remedy: LINE ADVANCING FILE before an item
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to line advancing file w.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1378 remedy: LINE ADVANCING FILE after DYNAMIC
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to dynamic line advancing file w.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1378 remedy: LINE ADVANCING FILE after EXTERNAL
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to external line advancing file odat.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 MF:OC-4.1 name >rep
+--- dialect MF:OC-4.1 told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to ">rep".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 MF:SX-2.0 name >rep
+--- dialect MF:SX-2.0 told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to ">rep".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1371 MF:VC-2.1 name >rep
+--- dialect MF:VC-2.1 told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to ">rep".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 MF:COBOL-3.2 name >rep
+--- dialect MF:COBOL-3.2 told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to ">rep".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 MF:LEVEL-10 name >rep
+--- dialect MF:LEVEL-10 told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to ">rep".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1361 plain in END-OF-PAGE of another file
+--- dialect MF told 24
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+select g assign to "g.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+fd g linage is 2.
+01 r2 pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f g
+write r2
+write r2 at end-of-page
+move "CC" to r write r
+end-write
+write r after 1
+close f g
+
+stop run.
+
+=== FILES-1366 report
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f report is rr.
+01 r pic x(4).
+report section.
+rd rr.
+01 d type detail line plus 1. 02 column 1 pic x value "x".
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1373 assign disk from w
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to disk from w.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1378 remedy: DISK FROM, all AFTER
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to disk from w.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r after advancing 1 line
+move "BB" to r write r after page
+close f
+
+stop run.
+
+=== FILES-1374 a file in a method of a class
+--- dialect MF told 31
+--- source
+identification division.
+program-id. t.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "m1"
+stop run.
+end program t.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+method-id. "m1".
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat".
+data division.
+file section.
+fd g.
+01 r pic x(4).
+procedure division.
+open output g
+move "AA" to r write r 
+move "BB" to r write r after 1
+close g
+exit method.
+end method "m1".
+end object.
+end class C.
+
+=== FILES-1374 a file in a method, all with the phrase
+--- dialect MF told none
+--- source
+identification division.
+program-id. t.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "m1"
+stop run.
+end program t.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+method-id. "m1".
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat".
+data division.
+file section.
+fd g.
+01 r pic x(4).
+procedure division.
+open output g
+move "AA" to r write r after 1
+move "BB" to r write r after 1
+close g
+exit method.
+end method "m1".
+end object.
+end class C.
+

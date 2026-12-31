@@ -195,7 +195,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 - 問い合わせ、ブロック、CALL のどれでも同じです。ブロックが読むだけのホスト変数や、IN のパラメータに渡すホスト変数には NULL は返りません。標識変数を -1 にして NULL として送ったものは、元の文字のままです（tests/oracle/hostnull-in）。PL/SQL が NULL として扱う空のテキストも同じです。標識変数がなければ SQLCODE は 0 で、0 の標識変数は 0 のままです。データベース、PL/SQL のインタプリタ、Java のどれでも同じで、PREPARE した `CALL` でもそうです（tests/oracle/precall）。ホスト表の要素を NULL として送ったときも、ブロックがその表を読むだけか、表やその要素を IN のパラメータにだけ渡すなら、元の文字のままです。ブロックの中に 1 か所でもその表に書き込むところがあれば、NULL として送った要素はすべて空白になります（tests/oracle/hostnull-in-tab）。
 - FETCH で NULL を受け取った後は、テキストではなく標識変数を調べてください。CHARF の項目には前の行のテキストが残っています。
 - STRING や CHARZ の項目を読むプログラムは、`INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE` のように最初の X'00' を探してください。その後ろに意味はありません。
-- `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変数にできます（12.1 のリリースノート、バグ 9266470）。テキストは左に置かれ、後ろは空白です。この種の項目での位置を述べたページはなく、4-4 と 4-24 からの推論です。8.0.5 ～ 11.2 の Pro\*COBOL は PCB-00214 で拒否し、Cobaltite も `--sql oracle:8.0.5` ～ `oracle:11.2` では拒否します：[対処](#justified-host-variables)。右に寄せる方法も同じです。
+- `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変数にできます（12.1 のリリースノート、バグ 9266470）。テキストは左に置かれ、後ろは空白です。この種の項目での位置を述べたページはなく、4-4 と 4-24 からの推論です。8.0.5 ～ 11.2 の Pro\*COBOL は PCB-00214 で拒否し、Cobaltite も `--sql oracle:8.0.5` ～ `oracle:11.2` では拒否します：[対処](#justified-host-variables)。そこにある方法で、項目のテキストを右に寄せることもできます。もう一度記述した集団項目と `VARCHAR` では、12.1 と同じく左に置かれます。
 - 空白だけの `PIC N` は、NULL ではなく空白を 1 つ送ります（4-30）。
 - SQLDA のバッファでも、データ型 VARCHAR2（1）は NULL で空白になります（4-8、11-12）。
 - テスト：tests/oracle/hostnull-picx、hostnull-var、hostnull-in、hostnull-in-tab、hoststring、hostjust、hostpicn-blank、`texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`、`oracle_method_4_cut_text_warns_8_8_8_9_4_20`。
@@ -204,7 +204,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 
 ### JUSTIFIED の付いたホスト変数
 
-**`--sql oracle:8.0.5` ～ `oracle:11.2`、またはプロジェクトの `pro-cobol` でその版を指定した場合、SQL が `JUSTIFIED` の付いた項目を使うプログラムは実行前に止まります。** 以前は動いていました。版を指定しない場合、1.8 の場合、12.1 以降の場合は変わりません。実際に 12.1 以降でプリコンパイルしているなら、その版を指定してください：`--sql oracle:12.1`。SQL が集団項目を使うときは、その中の項目も対象です。ただし、集団項目が一つの値（`VARCHAR`、または `EXEC SQL VAR` で型を付けた集団項目）のとき、項目自身の記述項に `JUSTIFIED` がないとき（型の項目または集団項目、`SAME AS` の項目）、または項目が別の項目を再定義するときは対象外です。
+**`--sql oracle:8.0.5` ～ `oracle:11.2`、またはプロジェクトの `pro-cobol` でその版を指定した場合、SQL が `JUSTIFIED` の付いた項目を使うプログラムは実行前に止まります。** 以前は動いていました。版を指定しない場合、1.8 の場合、12.1 以降の場合は変わりません。実際に 12.1 以降でプリコンパイルしているなら、その版を指定してください：`--sql oracle:12.1`。SQL が集団項目を使うときは、その中の項目も対象です。ただし、集団項目が一つの値（`PIC X(n) VARYING`、または `EXEC SQL VAR` で型を付けた集団項目）のとき、項目自身の記述項に `JUSTIFIED` がないとき（型の項目または集団項目、`SAME AS` の項目）、または項目が別の項目を再定義するときは対象外です。
 
 ```cobol
        01 A PIC X(5) JUSTIFIED RIGHT.
@@ -259,7 +259,7 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 ```
 
 - **一つの文が、ある所で読み、別の所で入れる場合：** それぞれに項目を用意します。
-- **集団項目：** `A` の位置にこの句のない項目を置いた集団をもう一つ記述し、SQL ではそれを使います。項目ごとに転記し、文の前にも転記してください。そうすれば、NULL を受けた項目は元の値を保ちます。
+- **集団項目：** [もう一度記述します](#justified-groups)。転記は要らず、テキストは左に置かれます。テキストを右に寄せるには、`A` の位置にこの句のない項目を置き、自分の記憶域を持つ集団項目をもう一つ記述して、項目ごとに転記します。文の前にも転記してください。そうすれば、NULL を受けた項目は元の値を保ちます。その中の `VARCHAR` は一つの集団として転記し、数値の項目には転記の前に値を入れておきます。
 - **`EXEC SQL VAR`、`ARRAYLEN`、宣言節**に `A` があれば、新しい項目に書き換えます。
 
 **ホスト表：** この句のない表を用意し、届いた行の要素ごとに同じことをします。最後の行は SQLCODE 1403 と一緒に届くので、ループの前の判定は `IF SQLCODE = 0 OR 1403` です。`IF SQLCODE = 0` では、その行が何の知らせもなく失われます。
@@ -291,6 +291,38 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 - `FETCH` の後の行数は、`SQLERRD(3)` から、同じカーソルの前回の `FETCH` の後の値を引いた数です。`SQLERRD(3)` はそのカーソルのそれまでの行をすべて数えるからです（7-6）。`OPEN` のたびに、その後で 0 を `BEFORE-IT` に転記してください。
 - `SELECT` の後の行数は `SQLERRD(3)` そのものです。
 - SQL が読む表には `VARYING` を付けず、文の前に `MOVE A (I) TO A-SQL (I)` で要素ごとに転記します。
+
+<a id="justified-groups"></a>
+
+**SQL が集団項目を使う場合と、レベル 49 の二つの項目からなる `VARCHAR`**（`VARCHAR=YES`）の場合：その記憶域を、この句のない同じ内容でもう一度記述し、SQL ではその集団項目を使います。`OCCURS` のない集団項目なら、すぐ後ろに `REDEFINES` を書きます。
+
+```cobol
+       01 G.
+         05 NUM         PIC X(3).
+         05 A.
+           49 A-LEN     PIC S9(4) COMP.
+           49 A-TXT     PIC X(5) JUSTIFIED RIGHT.
+       01 G-SQL REDEFINES G.
+         05 NUM-SQL     PIC X(3).
+         05 A-SQL.
+           49 A-SQL-LEN PIC S9(4) COMP.
+           49 A-SQL-TXT PIC X(5).
+...
+           EXEC SQL SELECT ENO, ENAME INTO :G-SQL FROM EMP
+           END-EXEC.
+```
+
+- どちらも同じ記憶域なので、転記は要りません。`G` は 12.1 と同じ内容になります。テキストは左に置かれ、`VARCHAR` の長さは `A-LEN` に入ります。行がないとき、エラーのとき、そして既定の `PICX=CHARF` で NULL のときは、元の値のままです。
+- もう一度記述するのは SQL が書いている集団項目です。`:A` なら `A`、`:G` なら `G` です。二つ目はレベル番号を同じにして、一つ目のすぐ後ろに置きます。`VALUE`、`EXTERNAL`、`INDEXED BY` は一つ目だけに書き、`GLOBAL` は両方に書きます。その集団項目自身が別の項目を再定義しているなら、二つ目もその項目を再定義します。
+- COBOL ではどの記述項でも再定義できるわけではないので、次の三つは書き方が違います。
+
+| SQL が書いているもの | 書き方 | 理由 |
+| --- | --- | --- |
+| 表：`OCCURS` のある集団項目 | その外側の集団項目を再定義する。`01 T.` の中に `05 A OCCURS 3.` があれば、`01 T-SQL REDEFINES T.` と `05 A-SQL OCCURS 3.` | 再定義される項目自身には `OCCURS` を書けない（Enterprise COBOL 6.4 Language Reference、p. 225。Micro Focus HRLHLHPDF40K では拡張） |
+| `FILE SECTION` のレベル 01 のレコード、またはその中の表 | その後ろに、`REDEFINES` のないレベル 01 のレコードをもう一つ書く：`01 A-SQL.` | 一つのファイルのレコードは同じ記憶域で、`REDEFINES` は使えない（p. 226。HRLHLHPDF40K では拡張） |
+| レベル 01 の表、または名前のない集団項目の中の表 | まず表を名前のある集団項目に入れる。たとえば `01 T.` の中の `05 A OCCURS 3.`。その後は表と同じ。プログラムの残りは変わらない | レベル 01 には `OCCURS` を書けず（p. 201。HRLHLHPDF40F では拡張）、`FILLER` は再定義できない |
+
+- `EXEC SQL VAR` で `A` に型を付けた場合、この句のある `VARCHAR` はどの版でもまだサポートしていません。
 
 ## 数値とテキストの結果が変わるプログラム
 

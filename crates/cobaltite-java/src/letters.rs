@@ -19,7 +19,7 @@ pub(crate) fn refused(programs: &[ir::Program]) -> Vec<(usize, Position, String)
                     let is_dynamic = by == By::Cancel || !p.calls_statically;
                     findings(programs, &p.rules, i, &Wanted { name: &name, in_capitals, by, is_dynamic }).len() > 1
                 }),
-                Operand::Item(item) if matches!(&*item.kind, cobaltite_runtime::Kind::Text) => cobaltite_runtime::letters::has_open_names(programs),
+                Operand::Item(item) if matches!(&*item.kind, cobaltite_runtime::Kind::Text) => matches!(by, By::Entry | By::Address) && p.rules.program_names == cobaltite_rules::ProgramNames::LowerCase,
                 _ => false,
             };
             if is_doubt || letters.is_some_and(|l| l.prototype.is_some()) {
@@ -46,8 +46,13 @@ pub(crate) fn refused(programs: &[ir::Program]) -> Vec<(usize, Position, String)
     out
 }
 
-/// What `main` does first where a name is open: nothing is settled yet, whatever a run before in the same JVM had.
+/// What `main` does first where a name is open, or a file has a name of its own: nothing is settled yet, whatever a run before in the same JVM had.
 pub(crate) fn start(world: &World, id: usize) -> Option<String> {
     let own = if world.is_open(id) { format!("\"{}\"", world.classes[id]) } else { String::new() };
-    world.has_open_names().then(|| format!("        Cobol.Letters.start({own});"))
+    let letters = world.has_open_names().then(|| format!("        Cobol.Letters.start({own});"));
+    // By which name each program is there whose file has another one (UCA083).
+    let there = if world.has_file(id) { format!("\"{}\"", world.classes[id]) } else { String::new() };
+    let files = world.has_files().then(|| format!("        Cobol.LoadedAs.start({there});"));
+    let lines: Vec<String> = letters.into_iter().chain(files).collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
 }

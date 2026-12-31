@@ -1,0 +1,879 @@
+pool-run: took i-01708e42b0b4ba351 (2 other runs there)
+    Finished `test` profile [optimized] target(s) in 7.39s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 4.87s
+142 of 1479 cases (COBALTITE_CASES)
+
+thread 'file_cases' (1032524) panicked at apps/cobaltite-cli/tests/file_cases.rs:300:5:
+78 of 142 cases differ:
+CHK-029 subscript-of-new-value: ADD 1 TO K E(K), K = 0, while some memory is not known (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-029/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-029/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-030 add-turn-known: ADD 1 TO K TN(K), K = 0, TN(1) has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-030/m.cbl:24:17: a subscript of TN is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-030/m.cbl:24:17: a subscript of TN is 0, and has to be from 1 to 3
+
+
+CHK-031 add-turn-unknown: ADD 1 TO K TN(K), K = 1, TN(2) has none (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(0)
+in
+00001
+after 2 0007 111    
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.program-names
+
+compiled: Some(0)
+in
+00001
+after 2 0007 111    
+
+
+CHK-032 add-turn-none: ADD 1 TO K TN(K), K = 0, no TN has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-032/m.cbl:24:1: a subscript of TN is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-032/m.cbl:24:1: a subscript of TN is 0, and has to be from 1 to 3
+
+
+CHK-033 add-turn-size-error: the same with ON SIZE ERROR, which is not done (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(0)
+in
+after 2 0007 111    
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+
+compiled: Some(0)
+in
+after 2 0007 111    
+
+
+CHK-034 subtract-turn-known: SUBTRACT 1 FROM K TN(K), K = 2, TN(1) has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-034/m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-034/m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+
+CHK-035 subtract-turn-unknown: SUBTRACT 1 FROM K TN(K), K = 2, only TN(2) has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(0)
+in
+65535
+after 1 0007 111    
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.program-names
+
+compiled: Some(0)
+in
+65535
+after 1 0007 111    
+
+
+CHK-036 multiply-turn-known: MULTIPLY 2 BY K TN(K), K = 1, TN(2) has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-036/m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-036/m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+
+CHK-037 multiply-turn-unknown: MULTIPLY 2 BY K TN(K), K = 1, only TN(1) has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(0)
+in
+after 2 0007 111    
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+
+compiled: Some(0)
+in
+after 2 0007 111    
+
+
+CHK-038 divide-turn-known: DIVIDE 2 INTO K TN(K), K = 2, TN(1) has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-038/m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-038/m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+
+CHK-039 divide-turn-unknown: DIVIDE 2 INTO K TN(K), K = 2, only TN(2) has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(0)
+in
+after 1 0007 111    
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+
+compiled: Some(0)
+in
+after 1 0007 111    
+
+
+CHK-040 remainder-turn-known: REMAINDER E(TN(K)), GIVING K, TN of the new K has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-040/m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-040/m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+
+CHK-041 remainder-turn-unknown: REMAINDER E(TN(K)), GIVING K, only TN of the old K has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-041/m.cbl:24:29: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-041/m.cbl:24:29: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-042 compute-turn-known: COMPUTE K E(TN(K)) = 2, TN of the new K has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-042/m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-042/m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+
+CHK-043 compute-turn-unknown: COMPUTE K E(TN(K)) = 2, only TN of the old K has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-043/m.cbl:24:29: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-043/m.cbl:24:29: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-044 move-turn-known: MOVE 2 TO K E(TN(K)), TN of the new K has a value (HRLHLHPDFA02, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-044/m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-044/m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+
+CHK-045 move-turn-unknown: MOVE 2 TO K E(TN(K)), only TN of the old K has a value (HRLHLHPDFA02, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-045/m.cbl:24:29: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-045/m.cbl:24:29: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-046a first-gives-subscript-move: MOVE 2 TO TN(1) E(TN(1)), the first receiver gives TN(1) its value (HRLHLHPDFA02, HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-046a/m.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-046a/m.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+
+CHK-046b first-gives-subscript-compute: COMPUTE TN(1) E(TN(1)) = 2 (HRLHLHPDFA02, HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-046b/m.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-046b/m.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+
+CHK-047 third-receiver-turn: ADD 1 TO J TN(1) TN(J), TN(2) has no value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+run: Some(0)
+in
+after 0 0007 111    
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+
+compiled: Some(0)
+in
+after 0 0007 111    
+
+
+CHK-051 behind-division-zero: COMPUTE C = 1 / K + E(K) ON SIZE ERROR, K = 0 (HRLHLHPDF60T)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-051/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-051/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-052 behind-division-beyond: E(K + 4) behind the division by zero (HRLHLHPDF60T)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-052/m.cbl:24:1: a subscript of E is 4, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-052/m.cbl:24:1: a subscript of E is 4, and has to be from 1 to 3
+
+
+CHK-053 behind-division-digits: E(X), X has z, behind the division by zero (HRLHLHPDF60T)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-053/m.cbl:24:1: X does not have a valid number in it, but X"7A" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-053/m.cbl:24:1: X does not have a valid number in it, but X"7A" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+
+
+CHK-054 behind-division-part: W(K:1) behind the division by zero (HRLHLHPDF60T)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-054/m.cbl:24:1: W(0:1) is not within its 8 characters
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-054/m.cbl:24:1: W(0:1) is not within its 8 characters
+
+
+CHK-055 behind-division-count: a group with OCCURS DEPENDING ON VN = 9 behind the division by zero (HRLHLHPDF60T)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-055/m.cbl:24:1: the number of occurrences in V is 9, and has to be from 0 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-055/m.cbl:24:1: the number of occurrences in V is 9, and has to be from 0 to 3
+
+
+CHK-056 behind-division-address: Q without an address behind the division by zero (HRLHLHPDF60T)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-056/m.cbl:25:1: Q is used, but it has no address
+
+
+CHK-058 division-without-phrase: COMPUTE C = 1 / K + E(K) without ON SIZE ERROR stops for the division (HRCDRHCDIR1U)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-058/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-058/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-061 quotient-with-turn: DIVIDE 5 BY K GIVING C E(TN(2)) ON SIZE ERROR, K = 0 (HRLHLHDPF60RU032)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-061/m.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-061/m.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+
+CHK-062 missing-hides-nothing: E(K) is not there and TN(2) behind it is not known (HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-062/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-062/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-063 string-number: STRING of 6 characters and E(K), K = 0, INTO A of 3 (HRLHLHPDFC07)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-063/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-063/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-064 string-delimiter: a delimiter E(K), K = 0, behind the overflow (HRLHLHPDFC07)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-064/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-064/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-070 call-not-there: CALL "NOSUCH" USING E(K) ON EXCEPTION, K = 0 (HRLHLHPDF804)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-070/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-070/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-075 name-not-there: CALL PX(K) USING E(2), K = 0, E(2) was left undefined (Language Reference of Enterprise COBOL 6.4, pp. 320 and 429)
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-075/m.cbl:24:1: a subscript of PX is 0, and has to be from 1 to 3
+
+
+CHK-076 two-errors: COMPUTE C = X + E(K): X, which has z, is come to first (ours: what is elsewhere in storage must not change what a statement does)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-076/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-076/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-077 pointer-turn: SET Q1 TP(TN(N + 1)) TO NULL, N redefines the pointer Q1 (HRCLRHCALL1B)
+run: Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-077/m.cbl:18:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+compiled: Some(3)
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-077/m.cbl:18:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+
+CHK-078 short-subscript-of-new-value: ADD 1 TO K E(K), K = 0, behind a shorter record (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-078/m.cbl:24:16: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-078/m.cbl:24:16: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-079 short-unstring: UNSTRING of one piece INTO A EX(K), K = 0 (Language Reference of Enterprise COBOL 6.4, p. 471)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-079/m.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-079/m.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+
+
+CHK-080 short-string: STRING of 6 characters and EX(K), K = 0, INTO A of 3 (Language Reference of Enterprise COBOL 6.4, p. 459)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-080/m.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-080/m.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+
+
+CHK-081 short-add-turn-known: ADD 1 TO K TN(K), K = 0, TN(1) has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-081/m.cbl:24:17: a subscript of TN is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-081/m.cbl:24:17: a subscript of TN is 0, and has to be from 1 to 3
+
+
+CHK-082a short-add-turn-undefined: only the TN of the old K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(0)
+in
+after 2 0007    
+
+compiled: Some(0)
+in
+after 2 0007    
+
+
+CHK-082b short-subtract-turn-undefined: only the TN of the old K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(0)
+in
+after 1 0007    
+
+compiled: Some(0)
+in
+after 1 0007    
+
+
+CHK-082c short-multiply-turn-undefined: only the TN of the old K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(0)
+in
+after 2 0007    
+
+compiled: Some(0)
+in
+after 2 0007    
+
+
+CHK-082d short-divide-turn-undefined: only the TN of the old K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(0)
+in
+after 1 0007    
+
+compiled: Some(0)
+in
+after 1 0007    
+
+
+CHK-083a short-subtract-turn-known: only the TN of the new K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-083a/m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-083a/m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+
+CHK-083b short-multiply-turn-known: only the TN of the new K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-083b/m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-083b/m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+
+CHK-083c short-divide-turn-known: only the TN of the new K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-083c/m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-083c/m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+
+CHK-084a short-compute-turn-undefined: only TN(1) has a value, K = 1 and then 2 (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-084a/m.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-084a/m.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+
+
+CHK-084b short-remainder-turn-undefined: only TN(1) has a value, K = 1 and then 2 (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-084b/m.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-084b/m.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+
+
+CHK-084c short-move-turn-undefined: only TN(1) has a value, K = 1 and then 2 (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-084c/m.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-084c/m.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+
+
+CHK-085a short-compute-turn-known: only TN(2) has a value, 3 (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-085a/m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-085a/m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+
+CHK-085b short-remainder-turn-known: only TN(2) has a value, 3 (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-085b/m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-085b/m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+
+CHK-085c short-move-turn-known: only TN(2) has a value, 3 (Language Reference of Enterprise COBOL 6.4, p. 298)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-085c/m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-085c/m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+
+CHK-086a short-behind-division: COMPUTE C = 1 / K + E(K) ON SIZE ERROR, K = 0 (Language Reference of Enterprise COBOL 6.4, pp. 296 and 297)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-086a/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-086a/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-086b short-division-without-phrase: the same without ON SIZE ERROR (Language Reference of Enterprise COBOL 6.4, pp. 296 and 297)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-086b/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-086b/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-087 look-takes-no-random-number: E(FUNCTION INTEGER(FUNCTION RANDOM * 3) + 1) behind a shorter record (ours: what is elsewhere in storage must not change what a statement does)
+run: Some(0)
+in
+0002
+after 0 1540    
+
+compiled: Some(0)
+in
+0002
+after 0 1540    
+
+
+CHK-089 hostfd-subscript-of-new-value: ADD 1 TO K E(K), K = 0, with HOSTFD (HRCDRHCDIR8S, HRLHLHDPF60RU032)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-089/m.cbl:25:16: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-089/m.cbl:25:16: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-090 environment-variable-not-there: ACCEPT EX(3) FROM ENVIRONMENT, then ADD 1 TO K E(K), K = 0 (HRLHLHPDF801, HRLHLHDPF60RU032)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-090/m.cbl:12:1: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-090/m.cbl:12:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-091a copy-of-sqlca-mf: a copy of the SQLCA without a row count, then ADD 1 TO K E(K), K = 0 (HRLHLHDPF60RU032)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-091a/m.cbl:14:6: warning: the SQLCA goes as a whole to a copy or to another program. SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled, nor is SQLERRD(2) except by a FETCH which tells the rows of a static cursor (Db2 12 for z/OS SQL Reference, SC27-8859-02, Table 236, p. 2423): the copy holds what the program had in them. After some statements SQLSTATE and SQLERRD(3) can be not known: the program then ends where something looks at them, in the copy too. Nothing has to be done if the copy is only asked for SQLCODE and what is always known; otherwise give `sqlstate` and `row-count` in the answers of the description of the input
+What the program does may depend on rules which are only assumed: run.byte-order
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-091a/m.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-091a/m.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-091b copy-of-sqlca-ibm: a copy of the SQLCA without a row count, then ADD 1 TO K E(K), K = 0 (HRLHLHDPF60RU032)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-091b/m.cbl:14:6: warning: the SQLCA goes as a whole to a copy or to another program. SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled, nor is SQLERRD(2) except by a FETCH which tells the rows of a static cursor (Db2 12 for z/OS SQL Reference, SC27-8859-02, Table 236, p. 2423): the copy holds what the program had in them. After some statements SQLSTATE and SQLERRD(3) can be not known: the program then ends where something looks at them, in the copy too. Nothing has to be done if the copy is only asked for SQLCODE and what is always known; otherwise give `sqlstate` and `row-count` in the answers of the description of the input
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-091b/m.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-091b/m.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-092 into-of-a-block: SELECT INTO of a PL/SQL block which finds two rows, then ADD 1 TO K E(K), K = 0 (HRLHLHDPF60RU032)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-092/m.cbl:14:8: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-092/m.cbl:14:8: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-093a null-without-indicator-yes: UNSAFE_NULL=YES, a NULL for NAME, then ADD 1 TO K E(K), K = 0 (HRLHLHDPF60RU032)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-093a/m.cbl:13:8: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-093a/m.cbl:13:8: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-098 short-call-not-there: CALL "NOSUCH" USING E(K) ON EXCEPTION, K = 0: nothing reaches the record (Language Reference of Enterprise COBOL 6.4, pp. 320 and 429)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-098/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-098/m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-118 address-turn-new: SET ADDRESS OF NM E(TN(1) + 1) TO PT, NM has no address before (HRLHLHPDFC03, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-118/m.cbl:16:1: NM is used, but it has no address
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-118/m.cbl:16:1: NM is used, but it has no address
+
+java: Some(0)
+in
+e1 set
+e2 null
+
+
+CHK-119 address-turn-moved: the same, NM is at OLD before, where each TN is 1 (HRLHLHPDFC03, HRCLRHCALL1B)
+run: Some(0)
+in
+e1 set
+e2 null
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+
+compiled: Some(0)
+in
+e1 set
+e2 null
+
+java: Some(0)
+in
+e1 set
+e2 null
+
+
+CHK-120 address-turn-known: SET ADDRESS OF NM E(TN(1)) TO ADDRESS OF OLD, NM is at the new memory before (HRLHLHPDFC03, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-120/m.cbl:17:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-120/m.cbl:17:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+java: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-120/m.cbl:17:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to any value" (HRCLRHCALL1B)); [unspecified] in cobaltite.toml or --unspecified UCA072=<level> accepts it with unguaranteed)
+
+
+CHK-121 address-turn-first: SET ADDRESS OF ND E(TD(1)) TO ADDRESS OF OLD, ND has no address before (HRLHLHPDFC03, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-121/m.cbl:16:1: ND is used, but it has no address
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-121/m.cbl:16:1: ND is used, but it has no address
+
+
+CHK-124 two-addresses: SET ADDRESS OF ND ADDRESS OF NM E(TD(1)) TO PT, ND is at OLD (HRLHLHPDFC03, HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-124/m.cbl:17:1: a subscript of E is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-124/m.cbl:17:1: a subscript of E is 0, and has to be from 1 to 3
+
+java: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-124/m.cbl:17:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-139 short-pointer-turn-undefined: SET Q1 TP(TN(N + 1)) TO NULL, N redefines Q1 and is 2, only TN(3) has a value (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-139/m.cbl:28:29: a subscript of TP is 8224, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-139/m.cbl:28:29: a subscript of TP is 8224, and has to be from 1 to 3
+
+
+CHK-140 short-pointer-turn-known: the same, only TN(1) has a value (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-140/m.cbl:28:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-140/m.cbl:28:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+java: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-140/m.cbl:28:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+
+CHK-141 short-unstring-keeps-marks: CHK-079, and then DISPLAY TN(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-141/m.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-141/m.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+
+java: Some(0)
+in
+abc
+8224
+after 0 0007 abc
+
+
+CHK-142 short-returning-keeps-marks: CHK-138, and then DISPLAY TN(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+java: Some(0)
+in
+exc
+8224
+after 0 0007    
+
+
+CHK-143a short-pointer-moved: SET Q1 TP(N + 1) TO NULL, N redefines Q1 and is 3: TP(4) is not there before, TP(1) gets the address (Language Reference of Enterprise COBOL 6.4, p. 429)
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-143a/m.cbl:26:13: a subscript of TP is 4, and has to be from 1 to 3
+
+
+CHK-143b short-pointer-keeps-marks: the same, and then TP(2), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(0)
+in
+1 null
+after 0 0007    
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-143b/m.cbl:26:13: a subscript of TP is 4, and has to be from 1 to 3
+
+java: Some(0)
+in
+1 null
+after 0 0007    
+
+
+CHK-144 accepted-returning-keeps-marks: ACCEPT GX FROM ENVIRONMENT without the variable, CALL "NOSUCH" RETURNING EX(K) ON EXCEPTION, K = 0, then DISPLAY GX (HRLHLHPDF801)
+run: Some(0)
+exc
+[            ]
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+
+compiled: Some(3)
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-144/m.cbl:11:1: a subscript of EX is 0, and has to be from 1 to 3
+
+
+CHK-145 short-pointer-old-place-keeps-marks: SET Q1 TP(N + 1) TO NULL, N = 1: TP(2) is there before and gets nothing (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-145/m.cbl:27:1: TP is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-145/m.cbl:27:1: TP is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+java: Some(0)
+in
+1 null
+2 set
+after 0 0007    
+
+
+CHK-151 short-initialize-own-subscript: INITIALIZE G(M(2)), M(2) is 2 and in G(2) (Language Reference of Enterprise COBOL 6.4, p. 429)
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-151/m.cbl:24:16: a subscript of G is 0, and has to be from 1 to 3
+
+
+CHK-155 accepted-pointer-up: SET PT UP BY 1, and then G, which ACCEPT left undefined (HRLHLHPDF801)
+run: Some(0)
+[            ]
+What the program does may depend on rules which are only assumed: run.byte-order
+
+compiled: Some(0)
+[            ]
+
+
+CHK-156 set-up-by-move-carries: with HOSTFD, after a shorter record: SET PT UP BY 1, MOVE UR TO H, DISPLAY H(1:2), then H(3:2) (HRCDRHCDIR8S, HRLHLHPDF801)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-156/m.cbl:23:1: not supported: UR is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record which READ gave, where that is shorter (run.files.rest-of-area) is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-rest-of-area: READ of Enterprise Developer 2.1 (HRLHLHPDFB02) calls the contents of the data items which lie beyond the range of the current data record undefined, and that of Visual COBOL 2.3 Update 2 (HRLHLHPDFB03) too; no page tells what is there); [unspecified] in cobaltite.toml or --unspecified UFI041=<level> accepts it with unguaranteed)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-156/m.cbl:23:1: not supported: UR is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record which READ gave, where that is shorter (run.files.rest-of-area) is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-rest-of-area: READ of Enterprise Developer 2.1 (HRLHLHPDFB02) calls the contents of the data items which lie beyond the range of the current data record undefined, and that of Visual COBOL 2.3 Update 2 (HRLHLHPDFB03) too; no page tells what is there); [unspecified] in cobaltite.toml or --unspecified UFI041=<level> accepts it with unguaranteed)
+
+java: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1032523/CHK-156/m.cbl:23:1: not supported: UR is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record which READ gave, where that is shorter (run.files.rest-of-area) is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-rest-of-area: READ of Enterprise Developer 2.1 (HRLHLHPDFB02) calls the contents of the data items which lie beyond the range of the current data record undefined, and that of Visual COBOL 2.3 Update 2 (HRLHLHPDFB03) too; no page tells what is there); [unspecified] in cobaltite.toml or --unspecified UFI041=<level> accepts it with unguaranteed)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test file_cases ... FAILED
+
+failures:
+
+failures:
+    file_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 35.29s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+pool-run: sccache: Compile requests 18 Cache hits 16 Cache misses 0 Non-cacheable calls 2 

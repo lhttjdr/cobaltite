@@ -769,13 +769,13 @@ def step_java_coverage(rn, project, phase, jacoco):
         if not (project / src).exists():
             continue
         deps = [d for d in deps if (project / d).exists()]
-        execf, dump = rn.out / f"java-{phase}-{suite}.exec", rn.out / f"java-{phase}-{suite}-classes"
-        for x in (execf, dump):
+        execf, dump, record = rn.out / f"java-{phase}-{suite}.exec", rn.out / f"java-{phase}-{suite}-classes", rn.out / f"java-{phase}-{suite}.record"
+        for x in (execf, dump, record):
             if x.is_dir():
                 shutil.rmtree(x)
             elif x.exists():
                 x.unlink()
-        env = {"JAVA_TOOL_OPTIONS": f"-javaagent:{agent}=destfile={execf},append=true,classdumpdir={dump}"}
+        env = {"JAVA_TOOL_OPTIONS": f"-javaagent:{agent}=destfile={execf},append=true,classdumpdir={dump} -Dcobaltite.record={record}"}
         r = rn.run(["test", "--java", "--json", "--project", ".", "-report:noprintfile", src, *deps], env=env)
         doc = rn.json_of(r)
         e = {"suite": suite, "exit": r["exit"], "secs": r["secs"], "summary": doc.get("summary") if doc else None}
@@ -796,8 +796,8 @@ def step_java_coverage(rn, project, phase, jacoco):
                 e["classes"] = lines
                 # JaCoCo's report mapped back to the COBOL lines, as the file run --coverage writes.
                 mapped = rn.out / f"java-{phase}-{suite}-mapped.json"
-                mo = rn.run(["coverage", "jacoco", str(xml), str(dump), "-o", str(mapped), "--project", ".", src, *deps])
-                me = {"exit": mo["exit"], "secs": mo["secs"]}
+                mo = rn.run(["coverage", "jacoco", str(xml), str(dump), "--record", str(record), "-o", str(mapped), "--project", ".", src, *deps])
+                me = {"exit": mo["exit"], "secs": mo["secs"], "not_known": not_known(mo["stderr"])}
                 if mo["exit"] == 0 and mapped.exists():
                     mp = json.loads(mapped.read_text())
                     me.update({"programs": len(mp.get("programs", [])), "statements": sum(len(x.get("statements", [])) for x in mp.get("programs", [])), "executed": sum(1 for x in mp.get("programs", []) for s in x.get("statements", []) if s.get("count")), "procedures": sum(len(x.get("procedures", [])) for x in mp.get("programs", [])), "branches": sum(len(x.get("branches", [])) for x in mp.get("programs", [])), "positions": coverage_analysis(mp, project)})
@@ -895,8 +895,9 @@ def step_layout(rn, project, phase, analyze_full):
 
 
 def drop_files_section(text):
-    """A description of the input without [files]: what a program translated to Java takes (it finds the
-    files by environment variables, DD_<name> of Micro Focus), with the answers of SQL."""
+    """A description of the input without [files] and with other-files = "environment": what a program
+    translated to Java takes (it finds the files by environment variables, DD_<name> of Micro Focus),
+    with the answers of SQL."""
     out, skip = [], False
     for line in text.splitlines(True):
         s = line.strip()
@@ -909,15 +910,27 @@ def drop_files_section(text):
             else:
                 continue
         out.append(line)
+    if not any(l.strip().startswith("other-files") for l in out):
+        out.insert(0, 'other-files = "environment"\n')
     return "".join(out)
+
+
+def not_known(stderr):
+    """How many statements, edges, sections and paragraphs `coverage jacoco` does not know, by the reason which it gives."""
+    out = {}
+    for line in stderr.splitlines():
+        m = re.match(r".*?: not known: (.*?)\. (.*)", line)
+        if m:
+            n = sum(int(c.split(" ")[0]) for c in m[1].split(", "))
+            out[m[2]] = out.get(m[2], 0) + n
+    return out
 
 
 def compare_jacoco(mapped, cov, java_sources):
     """The statements, procedures and branches which `cobaltite coverage jacoco` mapped to COBOL against
     those of `run --coverage` (docs/execution/coverage.md, Java): JaCoCo tells whether, so a count of run is
     compared as 1 if it is more than 0. What is in the mapped file must be in the run's with the same
-    count; what the run has and the mapped file not must have no Java code of its own in the generated
-    Java, or its own place is in COBOL_LINES. Branches which are not known are left out by design."""
+    count. What the run has and the mapped file not is not known, by the reasons which the command gives (`not_known`)."""
     runs = {p["id"]: p for p in cov.get("programs", [])}
     javas = {p["id"]: p for p in mapped.get("programs", [])}
     res = {"programs": len(javas), "matched": {}, "count_differs": {}, "missing_with_java_code": {}, "examples_with_java_code": [], "missing_without_java_code": {}, "missing_procedures": [], "decisions_in_mapped": sum(len(p.get("decisions", []) or []) for p in javas.values()), "issues": []}
@@ -996,14 +1009,15 @@ def step_java_batch(rn, project, phase, jacoco, run_step):
         return out
     desc = rn.out / f"ORD001-java-{phase}.toml"
     desc.write_text(drop_files_section((project / "input/ORD001.toml").read_text()))
-    execf = rn.out / f"jrun-{phase}.exec"
-    if execf.exists():
-        execf.unlink()
+    execf, record = rn.out / f"jrun-{phase}.exec", rn.out / f"jrun-{phase}.record"
+    for x in (execf, record):
+        if x.exists():
+            x.unlink()
     report_file = rn.out / f"report-java-{phase}.txt"
     env = os.environ.copy()
     env.update({"COBALTITE_INPUT": str(desc), "dd_ORDERIN": str(project / "data/orders.dat"), "dd_REPORTOUT": str(report_file)})
     start = now()
-    p = subprocess.run(["java", f"-javaagent:{agent}=destfile={execf},append=true", "-Xss64m", "-cp", str(sem), main], cwd=str(project), env=env, capture_output=True, text=True, timeout=600)
+    p = subprocess.run(["java", f"-javaagent:{agent}=destfile={execf},append=true", f"-Dcobaltite.record={record}", "-Xss64m", "-cp", str(sem), main], cwd=str(project), env=env, capture_output=True, text=True, timeout=600)
     out["run"] = {"exit": p.returncode, "secs": round(now() - start, 3), "output_sha256": hashlib.sha256(p.stdout.encode()).hexdigest()[:16], "same_output_as_run": hashlib.sha256(p.stdout.encode()).hexdigest()[:16] == run_step.get("output_sha256")}
     if p.stderr.strip():
         out["run"]["stderr"] = p.stderr.strip().splitlines()[-2:]
@@ -1020,8 +1034,8 @@ def step_java_batch(rn, project, phase, jacoco, run_step):
     mapped = rn.out / f"jacoco-mapped-{phase}.json"
     if mapped.exists():
         mapped.unlink()
-    m = rn.run(["coverage", "jacoco", str(xml), str(sem), "-o", str(mapped), "--project", ".", *batch])
-    out["map"] = {"exit": m["exit"], "secs": m["secs"]}
+    m = rn.run(["coverage", "jacoco", str(xml), str(sem), "--record", str(record), "-o", str(mapped), "--project", ".", *batch])
+    out["map"] = {"exit": m["exit"], "secs": m["secs"], "not_known": not_known(m["stderr"])}
     if m["exit"] != 0 or not mapped.exists():
         out["map"]["stderr"] = m["stderr"].strip()[:300]
         return out

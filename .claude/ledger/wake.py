@@ -104,6 +104,37 @@ starters.sort()
 for est, t, sh, wt in starters[:8]:
     out.append(f"DISPATCH       {t} est {est:g} h {sh} {'[' + wt + ']' if wt else ''}")
 
+# Keeps the token counts of the agents, before their transcripts go (tools/pm/recorders).
+try:
+    import subprocess
+    subprocess.run(['python3', '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../tools/pm/recorders/usage.py')], timeout=60, capture_output=True)
+except Exception as e:
+    print('usage.py:', e)
+
+# The test machines: the PM service says what is wrong and what to do about it (tools/pm/DESIGN.md, 6.3). When it is away, the last lines of
+# pool-watch.log and the age of the measurement stand here. It was dead for 4 hours on 2026-12-31 and nobody knew.
+try:
+    import json
+    import urllib.request
+    server = os.environ.get('COBALTITE_PM_SERVER', '127.0.0.1:8766')
+    with urllib.request.urlopen(f'http://{server}/api/machines/problems', timeout=2) as answer:
+        problems = [f"MACHINE        {p['number']} {p['kind']}: {p['words']} -> {p['action']}" for p in json.load(answer)['problems']]
+    out += problems
+except Exception as e:
+    out.append(f"MACHINE        the PM service does not answer ({e}): systemctl --user restart pm-server")
+    pool = os.environ.get('COBALTITE_HOME', os.path.expanduser('~/.cobaltite'))
+    try:
+        old = time.time() - os.path.getmtime(f'{pool}/pool-load.tsv')
+    except OSError:
+        old = 1e9
+    if old > 300:
+        out.append(f"NO-LOAD        pool-load.tsv is {old / 60:.0f} min old: systemctl --user restart pm-pool-report")
+    try:
+        lines = open(f'{pool}/logs/pool-watch.log', errors='replace').read().splitlines()[-6:]
+    except OSError:
+        lines = []
+    out += [f"POOL           {l}" for l in lines]
+
 print(f"wake {time.strftime('%Y-%m-%d %H:%M')}: {len(out)} lines (stale after {STALE_MIN} min)")
 for line in out:
     print(line)

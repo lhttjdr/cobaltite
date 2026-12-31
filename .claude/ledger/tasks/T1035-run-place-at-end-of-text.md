@@ -12,6 +12,8 @@ branch:
 depends: [T0953]
 claims: [crates/cobaltite-interp]
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

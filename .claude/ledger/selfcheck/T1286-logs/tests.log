@@ -1,0 +1,114 @@
+$ cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases name_letters_cases / call_cases selected / data_cases program_address_cases rows_and_programs / program_address pga_107
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test name_letters_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 22.15s
+
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.14s
+22 of 957 cases (COBALTITE_CASES)
+test call_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 9.70s
+
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test program_address_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 45 filtered out; finished in 29.60s
+
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 1 test
+test rows_and_programs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 45 filtered out; finished in 0.02s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.08s
+  Executable tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b18ea2d27c545eaa/out/program_address-b18ea2d27c545eaa)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b18ea2d27c545eaa/out/program_address-b18ea2d27c545eaa)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test pga_107_has_the_levels_hrcdrhcdir3f_hrcdrhcdir1r ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 11.08s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
+EXIT:0
+Running tests/guide_program_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/fe1a0a98e7d288b9/out/guide_program_names-fe1a0a98e7d288b9)
+
+running 10 tests
+test address_of_program_hrlhlhclanu045f012 ... ok
+test a_rule_file_without_the_rule_hrlhlhpdfx02 ... ok
+test graph_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805 ... ok
+test arguments_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test as_with_the_name_of_another_program_hrlhlhpdfx02_hrlhlhclanu008 ... ok
+test names_after_as_hrlhlhpdfx02 ... ok
+test a_contained_program_which_calls_its_own_name_hrlhlhclanu008 ... ok
+test a_routine_of_the_run_time_system_hrlhlhpdfc03 ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.51s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.29s
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test whenever_do_call_settles_the_letters_8_12_hrcdrhcdir1r ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 5.31s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 0.88s
+  Executable tests/dli_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9e6a63f6f9a3cabc/out/dli_cases-9e6a63f6f9a3cabc)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/dli_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9e6a63f6f9a3cabc/out/dli_cases-9e6a63f6f9a3cabc)
+
+running 1 test
+test rows_and_programs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+pool-run: sccache: Compile requests 182 Cache hits 135 Cache misses 0 Non-cacheable calls 41 
+EXIT:0
+running 21 tests
+    Finished `dev` profile [optimized] target(s) in 0.48s
+test check_joins_a_program_prototype_by_its_letters_hrlhlhpdf804_hrlhlhpdfx02 ... ok
+test java_finds_the_programs_of_all_files_hrlhlhclanu005 ... ok
+test check_names_the_point_of_the_program_which_is_found_hrcdrhcdir1r_hrlhlhdpf602 ... ok
+test accepted_and_then_checked_hrlhlhpdf804 ... ok
+test check_joins_other_programs_in_any_letters_hrlhlhpdfx02 ... ok
+test measured_has_no_source_hrlhlhclanu005 ... ok
+test program_prototype_without_as_calls_its_word_hrlhlhpdf804 ... ok
+test two_programs_and_a_routine_hrlhlhclanu008 ... ok
+test active_with_the_point_accepted_clentr01 ... ok
+test description_which_answers_the_name_hrcdrhcdir1r ... ok
+test letters_in_the_words_of_the_remark_hrcdrhcdir1r ... ok
+test qualified_argument_with_case_hrcdrhcdir1r ... ok
+test lint_of_a_call_which_finds_no_program_hrcdrhcdir1r ... ok
+test addresses_by_the_letters_of_an_item_hrlhlhpdfc03_hrlhlhclanu045f012 ... ok
+test check_knows_what_answers_a_name_hrcdrhcdir1r ... ok
+test an_item_with_two_spellings_of_one_program_hrlhlhpdfx02_hrcdrhcdir3f ... ok
+test check_tells_before_the_run_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test description_without_the_name_and_a_phrase_hrcdrhcdir1r ... ok
+test java_refuses_an_accepted_name_in_an_item_only_for_a_lower_case_set_hrcdrhcdir3f ... ok
+test check_joins_what_the_run_calls_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f ... ok
+test accepted_names_are_as_they_are_written_hrcdrhcdir1r ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.64s

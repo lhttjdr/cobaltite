@@ -2,9 +2,10 @@
 
 use std::ops::Range;
 
-use cobaltite_ir::{unknown, End, Operation, Place, TextCall};
+use cobaltite_ir::checks::{self, Moment};
+use cobaltite_ir::{unknown, End, Place, TextCall};
 
-use crate::{Machine, Problem, Result1};
+use crate::{Machine, Problem, Result1, Turns};
 
 impl Machine<'_> {
     /// Of what a function gives, the parts which are not known, from its start, with why: as the
@@ -20,23 +21,39 @@ impl Machine<'_> {
 
 impl<'a> Machine<'a> {
     /// Ends the program if an operation uses bytes which are not known. MOVE of characters to
-    /// characters does not use those it moves, but its subscripts.
-    pub(crate) fn check_known_in(&self, operation: &Operation) -> Result1<()> {
+    /// characters does not use those it moves, but its subscripts. Of a receiver with a turn that is asked when it comes.
+    pub(crate) fn check_known_in(&self, turns: Turns, moment: Moment) -> Result1<()> {
         if self.unknown.is_empty() {
             return Ok(());
         }
-        let places = unknown::checked(operation, &self.programs[self.current.program]);
-        self.check_known(&places)
+        let places = unknown::checked(turns.operation, &self.programs[self.current.program], turns.first, moment);
+        self.check_known_places(&places, checks::passes_over(turns.operation, self.rules()))
     }
 
+    /// Ends the program if some bytes of these places are not known. A place which cannot be found says nothing here: what uses it
+    /// finds it again, and tells that.
     pub(crate) fn check_known(&self, places: &[&Place]) -> Result1<()> {
+        self.check_known_places(places, true)
+    }
+
+    /// The same; without `passes_over` such a place ends the program ([`checks::passes_over`]).
+    pub(crate) fn check_known_places(&self, places: &[&Place], passes_over: bool) -> Result1<()> {
         if self.unknown.is_empty() {
             return Ok(());
         }
         for p in places {
-            self.unknown.check(self.range(p)?, &p.name).map_err(Problem::Text)?;
+            if let Some(range) = self.range_to_look_at(p, passes_over)? {
+                self.unknown.check(range, &p.name).map_err(Problem::Text)?;
+            }
         }
         Ok(())
+    }
+
+    pub(crate) fn range_to_look_at(&self, place: &Place, passes_over: bool) -> Result1<Option<Range<usize>>> {
+        match passes_over {
+            true => self.range_if_there(place),
+            false => self.range(place).map(Some),
+        }
     }
 
     /// Ends the program if these bytes, which it reads as `name`, are not known.
@@ -66,7 +83,7 @@ impl<'a> Machine<'a> {
         match end {
             // What goes back is looked at where a program gets it (`given_back`).
             End::Leave { .. } => Ok(()),
-            _ => self.check_known(&unknown::end_places(end, &self.programs[self.current.program])),
+            _ => self.check_known_places(&unknown::end_places(end, &self.programs[self.current.program]), checks::end_passes_over(end)),
         }
     }
 }

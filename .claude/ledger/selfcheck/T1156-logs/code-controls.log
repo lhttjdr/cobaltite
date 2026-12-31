@@ -1,0 +1,78 @@
+pool-run: waiting, place 2: 2 machines full, 1 machine held for b308, 1 machine held for trial-t1297; before it: b308des
+pool-run: took i-0836dfa850d0363d1: emptiest of 1: load 0 of 96, 2 runs
+pool-run: t1156-mut starts from the build of none
+=== MUT=0 none
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.15s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 53.05s
+=== MUT=1 GC
+shs-213-stu-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+shs-213-stt-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+shs-213-sqa-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+shs-213-sqb-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 5.33s
+=== MUT=2 unit
+thread 'shared::tests::a_common_set_asks_and_holds_nothing_hrlhlhpdfc03' (2391123) panicked at crates/cobaltite-ir/src/shared.rs:710:13:
+assertion `left == right` failed: SET IX TO IX
+  left: [(0, 1), (0, 1)]
+ right: [(0, 0), (0, 0)]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.07s
+=== MUT=8 unit
+thread 'shared::tests::a_common_set_asks_and_holds_nothing_hrlhlhpdfc03' (2391149) panicked at crates/cobaltite-ir/src/shared.rs:710:13:
+assertion `left == right` failed: SET IX UP BY 1
+  left: [(1, 0), (1, 0)]
+ right: [(0, 0), (0, 0)]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.07s
+=== MUT=10 unit
+thread 'shared::tests::a_common_set_asks_and_holds_nothing_hrlhlhpdfc03' (2391175) panicked at crates/cobaltite-ir/src/shared.rs:722:13:
+Ibm: [(Move { from: Number(Decimal { value: 5, scale: 0 }, 1), to: [Place { name: "CC", area: Own, address: 11, size: 1, kind: Number(Number { repr: Zoned(Last), digits: 1, scale: 0, signed: false, signs: Ascii }), subscripts: [], cut: None, slides: None, part: None, item: Some(2) }] }, Position { file: None, line: 18, column: 1, copied_at: None }), (Shares { statement: "SET", pairs: [Pair { a: Place { name: "P", area: Own, address: 20, size: 4, kind: Pointer(Pointer { is_little: false, of_program: false }), subscripts: [], cut: None, slides: None, part: None, item: Some(4) }, b: Place { name: "P2", area: Own, address: 20, size: 4, kind: Pointer(Pointer { is_little: false, of_program: false }), subscripts: [], cut: None, slides: None, part: None, item: Some(5) }, allows: Nothing, late: None }] }, Position { file: None, line: 18, column: 1, copied_at: None }), (Point { to: [Place { name: "P2", area: Own, address: 20, size: 4, kind: Pointer(Pointer { is_little: false, of_program: false }), subscripts: [], cut: None, slides: None, part: None, item: Some(5) }], at: In(Place { name: "P", area: Own, address: 20, size: 4, kind: Pointer(Pointer { is_little: false, of_program: false }), subscripts: [], cut: None, slides: None, part: None, item: Some(4) }) }, Position { file: None, line: 18, column: 1, copied_at: None })]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.16s
+=== MUT=3 MF
+shs-205-stc-mf a pointer is found at its turn, and is the sender then (HRLHLHDPF60RU031)
+shs-218-sdk-mf a pointer is found at its turn (ISO/IEC FCD 1989:2001, PDF p. 550)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 4.36s
+=== MUT=4 is_moved
+shs-226-svq-ibm the same subscript with a pointer of its own among the receivers (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
+shs-226-svr-ibm the same subscript with a pointer of its own among the receivers (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 4.16s
+=== MUT=5 is_moved
+shs-224-svn-ibm no page tells which record NEXT-P is in (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 4.18s
+=== MUT=6 registers
+shs-208-svn-mf at its turn the receiver is in the record which holds the sender (HRLHLHDPF60RU031, HRLHLHPDFC03)
+shs-209-svo-mf at its turn the receiver is in another record (HRLHLHDPF60RU031, HRLHLHPDFC03)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 4.41s
+=== MUT=7 before
+shs-191-stl-mf at its turn the receiver is the sender (HRLHLHDPF60RU031, HRLHLHPDFC03)
+shs-191-stl-ibm at its turn the receiver is the sender (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+shs-192-stm-mf at its turn the receiver is no longer the sender (HRLHLHDPF60RU031, HRLHLHPDFC03)
+shs-192-stm-ibm at its turn the receiver is no longer the sender (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 5.05s
+=== MUT=9 items
+shs-211-stu-mf the second of three index data items overlaps the sender (HRLHLHDPF60RU031, HRLHLHPDFC03)
+shs-211-stu-ibm the second of three index data items overlaps the sender (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+shs-211-stu-mf-accepted the later receiver gets the value of the beginning: the point accepted (HRLHLHDPF60RU031, HRLHLHPDFC03)
+shs-211-stu-ibm-accepted the later receiver gets the value of the beginning: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+shs-217-sqb-mf the sender is a receiver by its other entry (HRLHLHDPF60RU031, HRLHLHPDFC03)
+shs-217-sqb-ibm the sender is a receiver by its other entry (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 5.27s
+=== MUT=11 Java
+running 1 test
+shs-215-groups-mf a condition-name before it in the statement is set first (HRLHLHPDFC03)
+java: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 4.90s
+=== MUT=12 Java
+running 1 test
+shs-215-digits-mf a number of 20 digits (HRLHLHPDFC03)
+java: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-2397847/shs-215-digits-mf/m.cbl:14:1: not supported in Java: a subscript, a position or a length which the statement changes, of an item with P in its PICTURE or with more than 18 digits
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 5.08s
+=== MUT=13 Java
+running 1 test
+shs-191-stl-mf at its turn the receiver is the sender (HRLHLHDPF60RU031, HRLHLHPDFC03)
+java: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-2399837/shs-191-stl-mf/m.cbl:16:1: not supported in Java: SET whose receivers were translated without asking whether they share storage, which is an internal error
+shs-191-stl-ibm at its turn the receiver is the sender (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+java: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-2399837/shs-191-stl-ibm/m.cbl:16:1: not supported in Java: SET whose receivers were translated without asking whether they share storage, which is an internal error
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 4.41s
+pool-run: sccache: Compile requests 196 Cache hits 118 Cache misses 30 Non-cacheable calls 41 

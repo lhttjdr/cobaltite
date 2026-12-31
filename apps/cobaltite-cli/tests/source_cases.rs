@@ -197,9 +197,6 @@ fn old_copy_in_check_lint_and_the_graph_hrcdrhcdir90() {
         // Before the program is analysed, and so also by the graph.
         let is_of_stage = case["told"].as_str().is_some_and(|t| t.starts_with(": ") || t.starts_with("not supported: COPY"));
         let mut faults = Vec::new();
-        // What `check` says of this program without OLDCOPY too, not yet right: it reads debugging lines as comments, also WITH
-        // DEBUGGING MODE.
-        let known = (id == "OLC-082b").then_some("OLD is not defined");
         // lint has no --unspecified.
         for command in ["check", "lint"].into_iter().filter(|c| *c == "check" || !options.contains(&"--unspecified")) {
             let o = cobaltite(&[&[command, "a.cbl", "--dialect", "MF", "--preprocess", "-I", "."], &options[..]].concat());
@@ -209,7 +206,6 @@ fn old_copy_in_check_lint_and_the_graph_hrcdrhcdir90() {
                 Some(t) if t.starts_with("something is missing here") => told.contains("Missing copybook MISSING"),
                 Some(t) if id.starts_with("OLC-057") => told.contains(t) && told.contains(": warning: not supported: COPY RED with OLDCOPY"),
                 Some(_) => is_told(case, &told) && (!is_of_stage || told.contains(": warning: not supported: COPY ")),
-                None if known.is_some() => told.contains(known.expect("it is some")) && !told.contains("with OLDCOPY"),
                 None => is_told(case, &told) && !told.contains(": problem: ") && !told.contains(": uncertain: ") && !told.contains("with OLDCOPY"),
             };
             faults.extend((!holds).then(|| format!("{id} {command}: {:?}\n{told}", o.status.code())));

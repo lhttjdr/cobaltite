@@ -1,0 +1,140 @@
+# T1285 today: main binary /home/demo/Workspaces/koopa-rs/target/debug/cobaltite (2026-12-30 12:41:43.593979737 +0900), base bed10cfb0 (origin/main), 2026-12-31 14:21
+# Programs under /tmp/claude-1000/s/880630107846/scratchpad/t1285/design/trials; check --format FREE --dialect MF --json, analyze --project
+
+## check (json) literal forms with MOVE+used (valid calls): expected unchanged after fix
+x80: 0 []
+x80sq: 0 []
+x8000: 0 []
+x00: 0 []
+num128: 0 []
+h80: 0 []
+zero: 0 []
+item: 0 []
+const78: 0 []
+utf8: 0 []
+
+## check (json) buffer no value / MOVE / VALUE rows today
+after: 0 []
+before: 0 [('DAT002', 'BUF is used before it is given a value', 10, 13)]
+move_unused: 0 [('DAT001', 'BUF is given a value, but it is never used', 10, 21)]
+move_used: 0 []
+bc_buf_x80: 0 [('CAL002', 'CALL "CBL_READ_FILE" changes only a copy of buf, which is passed for buffer: what it gives is lost', 10, 10)]
+bc_buf_x00: 0 [('CAL002', 'CALL "CBL_READ_FILE" changes only a copy of buf, which is passed for buffer: what it gives is lost', 10, 10)]
+bc_buf_item: 0 [('CAL002', 'CALL "CBL_READ_FILE" changes only a copy of buf, which is passed for buffer: what it gives is lost', 11, 10)]
+bc_buf_128: 0 [('CAL002', 'CALL "CBL_READ_FILE" changes only a copy of buf, which is passed for buffer: what it gives is lost', 10, 10)]
+bc_off_x80: 0 []
+bc_off_x00: 0 []
+bc_off_item: 0 []
+bc_off_n128: 0 []
+behind: 0 []
+val_call_only: 0 []
+group_after: 0 []
+cntafter (p/src): 0 [('DAT003', 'CNT is used, but never given a value', 11, 13)]
+cntbefore2 (p/src): 0 [('DAT003', 'CNT is used, but never given a value', 10, 13)]
+cnt_val_call_only: 0 []
+cnt_noval_call_only: 0 []
+cnt_move_display: 0 []
+cnt_move_unused: 0 [('DAT001', 'CNT is given a value, but it is never used', 10, 15)]
+cnt_value_display: 0 []
+
+## check (json) MAIN+SUB through P: sub_x80 (buffer), sub_cnt (byte-count model), sub_x00
+sub_x80: 0 []
+sub_cnt: 0 [('DAT003', 'A is used, but never given a value', 8, 13)]
+sub_x00: 0 []
+
+## check (json) EBCDIC, GC, IBM, own program of the name, refused CALL, name in item
+ebcdic: 1 [('check.calls.routine', 'CALL "CBL_READ_FILE" with CHARSET"EBCDIC", with which this routine is not supported (HRCLRHCALL04); it is refused')]
+when/gc (GC): 0 [('CAL003', 'CALL "CBL_READ_FILE": a routine of the GnuCOBOL library (cobc --list-system, GnuCOBOL 3.2), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION')]
+when/ibm (IBM): 1 [('check.layout.length', 'the length of H is not known: USAGE COMP needs a numeric picture, not X(4)'), ('check.layout.length', 'the length of OFF is not known: IBM has no COMP-X'), ('check.layout.length', 'the length of CNT is not known: IBM has no COMP-X')]
+when/own (MF): 0 [('CAL002', 'CBL_READ_FILE has only 1 parameter, but gets 5 arguments')]
+when/refused (MF): 1 [('check.calls.missing', 'CALL "CBL_READ_FILE" with 4 of the 5 parameters of its page: file-handle, file-offset, byte-count, flags, buffer (HRCLRHCALL3K); it is refused')]
+nameitem: 0 []
+
+## check text output (for guide format) on cntafter analogue
+/tmp/claude-1000/s/880630107846/scratchpad/t1285/design/p/src/cntafter.cbl:11:13: remark: CNT is used, but never given a value [DAT003]
+exit=0
+
+## lint (json) of cntafter analogue (byte-count model of DAT003 warning exit 1)
+1 [('DAT003', 'warning', 'CNT is used, but never given a value', 12, 13)]
+bc_buf_x00: 1 [('SCP001', 'info', 'CALL is not ended by END-CALL'), ('CAL002', 'warning', 'CALL "CBL_READ_FILE" changes only a copy of buf, which is passed for buffer: what it gives is lost')]
+
+## graph edges today
+lit/x80: USES#2=[('BUF', 'write'), ('H', 'read'), ('OFF', 'write')] DEFINES_INTO#2=['DEFINES_INTO:#2']
+lit/x80sq: USES#2=[('BUF', 'write'), ('H', 'read'), ('OFF', 'write')] DEFINES_INTO#2=['DEFINES_INTO:#2']
+lit/x8000: USES#2=[('BUF', 'write'), ('H', 'read'), ('OFF', 'write')] DEFINES_INTO#2=['DEFINES_INTO:#2']
+lit/x00: USES#2=[('BUF', 'write'), ('CNT', 'read'), ('H', 'read'), ('OFF', 'read')] DEFINES_INTO#2=['DEFINES_INTO:#2']
+lit/num128: USES#2=[('BUF', 'write'), ('CNT', 'read'), ('H', 'read'), ('OFF', 'read')] DEFINES_INTO#2=['DEFINES_INTO:#2']
+lit/h80: USES#2=[('BUF', 'write'), ('CNT', 'read'), ('H', 'read'), ('OFF', 'read')] DEFINES_INTO#2=['DEFINES_INTO:#2']
+lit/zero: USES#2=[('BUF', 'write'), ('CNT', 'read'), ('H', 'read'), ('OFF', 'read')] DEFINES_INTO#2=['DEFINES_INTO:#2']
+lit/item: USES#2=[('BUF', 'write'), ('CNT', 'read'), ('FL', 'read'), ('H', 'read'), ('OFF', 'update')] DEFINES_INTO#2=['DEFINES_INTO:#2']
+lit/const78: USES#2=[('BUF', 'write'), ('CNT', 'read'), ('H', 'read'), ('OFF', 'update')] DEFINES_INTO#2=['DEFINES_INTO:#2']
+lit/utf8: USES#2=[('BUF', 'write'), ('CNT', 'read'), ('H', 'read'), ('OFF', 'update')] DEFINES_INTO#2=['DEFINES_INTO:#2']
+g1 (MOVE+CALL X80+DISPLAY):
+  ('USES', 'statement:M//#1', 'data:M/BUF', 'write')
+  ('USES', 'statement:M//#2', 'data:M/BUF', 'write')
+  ('USES', 'statement:M//#2', 'data:M/H', 'read')
+  ('USES', 'statement:M//#2', 'data:M/OFF', 'write')
+  ('USES', 'statement:M//#3', 'data:M/BUF', 'read')
+  ('DEFINES_INTO', 'statement:M//#1', 'definitions:M/BUF#bad32e6a1422bbda', None)
+  ('DEFINES_INTO', 'statement:M//#2', 'definitions:M/BUF#bad32e6a1422bbda', None)
+  ('REACHES', 'definitions:M/BUF#bad32e6a1422bbda', 'statement:M//#3', None)
+gcnt (CNT neutral model, MOVE 5 TO CNT+CALL X80+DISPLAY, BUF still written today):
+  ('USES', 'statement:M//#1', 'data:M/CNT', 'write')
+  ('USES', 'statement:M//#2', 'data:M/BUF', 'write')
+  ('USES', 'statement:M//#2', 'data:M/H', 'read')
+  ('USES', 'statement:M//#2', 'data:M/OFF', 'write')
+  ('USES', 'statement:M//#3', 'data:M/CNT', 'read')
+  ('DEFINES_INTO', 'statement:M//#1', 'definitions:M/CNT#9f5f8235b2f846a5', None)
+  ('REACHES', 'definitions:M/CNT#9f5f8235b2f846a5', 'statement:M//#3', None)
+forms/refmod: USES#1=[('BUF', 'write'), ('H', 'read'), ('OFF', 'write')]
+forms/group: USES#1=[('BUF', 'write'), ('H', 'read'), ('OFF', 'write')]
+forms/table: USES#1=[('BUF.B', 'write'), ('H', 'read'), ('I', 'read'), ('OFF', 'write')]
+subg/x80:
+  ('USES', 'statement:MAIN//#1', 'data:MAIN/A', 'update', None)
+  ('USES', 'statement:MAIN//#2', 'data:MAIN/A', 'read', None)
+  ('USES', 'statement:SUB//#1', 'data:SUB/H', 'read', None)
+  ('USES', 'statement:SUB//#1', 'data:SUB/OFF', 'write', None)
+  ('USES', 'statement:SUB//#1', 'data:SUB/P', 'write', None)
+  ('PASSES', 'data:MAIN/A', 'data:SUB/P', None, None)
+  ('PASSES', 'data:SUB/P', 'data:MAIN/A', None, True)
+subg/cnt:
+  ('USES', 'statement:MAIN//#1', 'data:MAIN/A', 'update', None)
+  ('USES', 'statement:MAIN//#2', 'data:MAIN/A', 'read', None)
+  ('USES', 'statement:SUB//#1', 'data:SUB/BUF', 'write', None)
+  ('USES', 'statement:SUB//#1', 'data:SUB/H', 'read', None)
+  ('USES', 'statement:SUB//#1', 'data:SUB/OFF', 'write', None)
+  ('PASSES', 'data:MAIN/A', 'data:SUB/P', None, None)
+  ('PASSES', 'data:SUB/P', 'data:MAIN/A', None, True)
+subg/x00:
+  ('USES', 'statement:MAIN//#1', 'data:MAIN/A', 'update', None)
+  ('USES', 'statement:MAIN//#2', 'data:MAIN/A', 'read', None)
+  ('USES', 'statement:SUB//#1', 'data:SUB/CNT', 'read', None)
+  ('USES', 'statement:SUB//#1', 'data:SUB/H', 'read', None)
+  ('USES', 'statement:SUB//#1', 'data:SUB/OFF', 'read', None)
+  ('USES', 'statement:SUB//#1', 'data:SUB/P', 'write', None)
+  ('PASSES', 'data:MAIN/A', 'data:SUB/P', None, None)
+  ('PASSES', 'data:SUB/P', 'data:MAIN/A', None, True)
+when/gc: USES#1=[('BUF', 'write')] CALLS#1=[]
+when/ibm: USES#1=[('BUF', 'write')] CALLS#1=[]
+when/own: USES#1=[('BUF', 'update'), ('CNT', 'update'), ('H', 'update'), ('OFF', 'update')] CALLS#1=['program:M/CBL_READ_FILE']
+when/refused: USES#1=[('CNT', 'update'), ('H', 'update'), ('OFF', 'update')] CALLS#1=['routine:CBL_READ_FILE']
+bcg (BY CONTENT buffer X80):
+[('BUF', 'read'), ('H', 'read'), ('OFF', 'write')]
+extra/bcflags (flags BY CONTENT X80) and extra/nameitem (name in item X80):
+bcflags [('BUF', 'write'), ('H', 'read'), ('OFF', 'write')] ['routine:CBL_READ_FILE']
+nameitem [('BUF', 'write'), ('H', 'read'), ('NM', 'read'), ('OFF', 'write')] ['routine:CBL_READ_FILE']
+
+## uses CLI today
+PROGRAM M
+  01 H                                        set or used: 10
+  01 OFF                                      set or used: 10
+  01 CNT                                      set or used: 10
+  01 BUF                                      used: 11  set or used: 10
+exit=0
+
+## p2 grp (group buffer today)
+[('BUF', 'write'), ('H', 'read'), ('OFF', 'write')]
+
+## corrected graph statement #2 for when/gc and when/ibm (CALL; #1 there is MOVE)
+when/gc CALL #2: USES=[('BUF', 'update'), ('CNT', 'update'), ('H', 'update'), ('OFF', 'update')] CALLS=['routine:CBL_READ_FILE']
+when/ibm CALL #2: USES=[('BUF', 'update'), ('CNT', 'update'), ('H', 'update'), ('OFF', 'update')] CALLS=[]

@@ -12,6 +12,8 @@ worktree: ../koopa-rs-t0355-mq-mock-code
 branch: t0355-mq-mock-code
 depends: T0345
 claims: MQ runtime and its tests (see T0151 for the files)
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

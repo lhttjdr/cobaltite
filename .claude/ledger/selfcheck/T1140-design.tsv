@@ -1,0 +1,70 @@
+reader	P1 every way to give a record an address goes through register_for	../../../koopa-rs-t1140/crates/cobaltite-ir/src/pointers.rs:191 ../../../koopa-rs-t1140/crates/cobaltite-ir/src/pointers.rs:225 ../../../koopa-rs-t1140/crates/cobaltite-ir/src/pointers.rs:678 ../../../koopa-rs-t1140/crates/cobaltite-ir/src/cics.rs:1058 ; five callers named in ../../../koopa-rs-t1140/design/calls.md
+reader	P2 P15 the place of a redefining record is chosen in one place, and data use refused in one	../../../koopa-rs-t1140/crates/cobaltite-ir/src/lower.rs:1876-1899 (shared, then based) and ../../../koopa-rs-t1140/crates/cobaltite-ir/src/one_storage.rs:358 is_only_asked_for
+reader	P11 the graph needs no code: storage_root follows REDEFINES to the first item	../../../koopa-rs-t1140/crates/cobaltite-graph/src/address.rs ; CALLS-1199
+reader	P7 P13 Java and compiled read Based::records; Java unlink refusal for MF without a parameter stays (T1135)	../../../koopa-rs-t1140/crates/cobaltite-java/src/lib.rs:667 ; rows CALLS-1184 1189 1898 1910 1911
+valid	P2 P4 P15 P17 GnuCOBOL: one address for the storage, every item usable; 84 cells against cobc, 0 mismatches	selfcheck/T1140-logs/storage-model.log selfcheck/T1140-logs/cobc.log
+valid	P3 slice 1 and GnuCOBOL sharing ship in one branch, so no false whole-record message between them	selfcheck/T1140-logs/code-cases.log
+valid	P1 P5 P6 P9 P10 IBM and MF forms which run stay: SET A, parameter A, ALLOCATE, BY REFERENCE, several parameters	selfcheck/T1140-logs/code-cases.log (ee09f02f74)
+valid	P13 programs on main: a storage where no statement gives an address is laid out as before (design step 4); A set with a redefining parameter only read is not newly refused	../../../koopa-rs-t1140/design/calls.md ; selfcheck/T1140-logs/precheck.log
+refusal	P5 data use of an item which is not of the second row of the table, only B given (p. 264); remedy SET ADDRESS OF it too	selfcheck/T1140-logs/code-cases.log CALLS-1189 ; row ../../../koopa-rs-t1140/design/cases/calls.tsv CALLS-1912
+refusal	P8 the whole-record message, also for WORKING-STORAGE and LOCAL-STORAGE	selfcheck/T1140-logs/code-cases.log CALLS-1197 1899
+refusal	P16 A after RETURNING or a parameter of a method: messages of their own; remedy a separate LINKAGE record	selfcheck/T1140-logs/remedies.log ; rows ../../../koopa-rs-t1140/design/cases/calls.tsv CALLS-1922 1923
+refusal	P4 GnuCOBOL header refusal and ALLOCATE needs BASED	selfcheck/T1140-logs/code-cases.log CALLS-1876 1879
+when	P2 P15 one Based for the further redefiners: IBM and MF only where a statement gives some record an address; GnuCOBOL wherever a record is addressed	../../../koopa-rs-t1140/design/calls.md steps 3 to 5; without the first condition messages of programs on main change
+when	P6 UCA078 is counted as on main, nothing added	selfcheck/T1140-logs/probe-main.tsv openA ; selfcheck/T1140-logs/probe-branch.tsv r1917
+told	P12 rows which told the old rule: 1883 1900 (no storage message for GnuCOBOL), 1187 (Java with UCA078 alone), 1896 (source); design claim of a split removed; guide test still asserts the two old storage messages, to change with the code	../../../koopa-rs-t1140/design/cases/calls.tsv ; ../../../koopa-rs-t1140/design/calls.md ; ../../../koopa-rs-t1140/apps/cobaltite-cli/tests/address_beside_parameters.rs
+control	P15 the shared Based of further redefiners	none: no code yet; red without it: ../../../koopa-rs-t1140/design/cases/calls.tsv CALLS-1910 1911 1914 1916
+control	P17 is_addressed, not sets, in the GnuCOBOL condition	none: no code yet; red with sets: ../../../koopa-rs-t1140/design/cases/calls.tsv CALLS-1918
+control	the condition that a statement gives an address (IBM, MF)	none: without it the D message of a program which only reads B and D changes its name; ../../../koopa-rs-t1140/design/calls.md step 4
+control	is_only_asked_for also for a storage without a parameter	none: no code yet; red without it: ../../../koopa-rs-t1140/design/cases/calls.tsv CALLS-1912
+question	P14 size: about 1 h of code and tests more	none: estimate; ../../../koopa-rs-t1140/crates/cobaltite-ir/src/lower.rs, ../../../koopa-rs-t1140/crates/cobaltite-ir/src/one_storage.rs, ../../../koopa-rs-t1140/crates/cobaltite-ir/src/pointers.rs
+reader	P15 held.rs shares(): items of one pointer are then in one area and compared by overlap, so no change	../../../koopa-rs-t1140/crates/cobaltite-ir/src/held.rs:458-481
+cause	sentences about what main, cobc or a page does were written without a try; the rule for a storage was asked per item	every such sentence is a claim line here with its output or page passage: selfcheck/T1140-logs/pages-read.log selfcheck/T1140-logs/probe-main.tsv selfcheck/T1140-logs/probe-cobc.tsv
+claim	design/calls.md: SET ADDRESS OF a level 01 or 77 of LINKAGE, p. 443	selfcheck/T1140-logs/pages-read.log lr-p443
+claim	design/calls.md: formats 3 and 4 of HRLHLHPDFC03	selfcheck/T1140-logs/pages-read.log HRLHLHPDFC03
+claim	design/calls.md: a storage is one area: p. 225; HRLHLHPDF40K	selfcheck/T1140-logs/pages-read.log lr-p225 HRLHLHPDF40K
+claim	design/calls.md, guide en zh ja: usable items: p. 264 and HRLHLHPDF307	selfcheck/T1140-logs/pages-read.log lr-p264 HRLHLHPDF307
+claim	design/calls.md: SET(ADDRESS OF) of EXEC CICS sets the address register, p. 30	selfcheck/T1140-logs/pages-read.log cics.txt
+claim	design/calls.md: Micro Focus RETURNING or GIVING ADDRESS OF acts as a SET, HRLHLHPDF804	selfcheck/T1140-logs/pages-read.log HRLHLHPDF804
+claim	design/calls.md: ALLOCATE gives new storage as if by SET, p. 313	selfcheck/T1140-logs/pages-read.log lr-p313
+claim	design/calls.md, guide en zh ja: IBM keeps the address from the CALL before, but not with INITIAL, RECURSIVE, THREAD, methods: p. 18, PG p. 16	selfcheck/T1140-logs/pages-read.log lr-p18 pg-p16
+claim	design/calls.md: after CANCEL the special registers start anew, p. 18	selfcheck/T1140-logs/pages-read.log lr-p18
+claim	design/calls.md, guide en zh ja: STICKY-LINKAGE HRCDRHCDIR6S	selfcheck/T1140-logs/pages-read.log HRCDRHCDIR6S
+claim	rows: CICS APG pp. 30, 799 (CALLS-1194)	selfcheck/T1140-logs/pages-read.log cics.txt
+claim	design/calls.md, rows: cobc: one address for the storage, every item usable	selfcheck/T1140-logs/probe-cobc.tsv m_ lines; selfcheck/T1140-logs/storage-model.log 126 cells 0 mismatches
+claim	design/calls.md, rows: cobc: address only asked gives Q null, status 0; DISPLAY A ends by a signal (CALLS-1918)	selfcheck/T1140-logs/probe-cobc.tsv r1918g r1918u
+claim	rows: cobc: B and D vvvv vvvv, equal, D WXYZ (CALLS-1910 1911 1913)	selfcheck/T1140-logs/probe-cobc.tsv r1910 r1910p r1911 r1913
+claim	rows: cobc: G REDEFINES B refused with -std=default, one storage with -std=ibm and mf (CALLS-1915)	selfcheck/T1140-logs/probe-cobc.tsv m_*_setG_*
+claim	rows, guide en zh ja: cobc -std=default: target of ALLOCATE must have BASED clause; -std=ibm and mf run it	selfcheck/T1140-logs/probe-cobc.tsv r1914
+claim	rows: cobc ends DISPLAY B after ADDRESS OF B by a signal (CALLS-1924)	selfcheck/T1140-logs/probe-cobc.tsv gcnameB
+claim	design/calls.md, guide en zh ja: cobc keeps the address at a second CALL, also with INITIAL; a parameter is back at its argument	selfcheck/T1140-logs/probe-cobc.tsv second_initial_B second_plain_B second_plain_param
+claim	matrix: cobc: RETURNING of a program is an invalid field, FUNCTION-ID returns, class-id is not supported	selfcheck/T1140-logs/probe-cobc.tsv ret_A ret_B func_A func_B meth_A
+claim	rows: cobc refuses a parameter with REDEFINES (CALLS-1879 to 1884, 1892, 1900)	selfcheck/T1140-logs/probe-cobc.tsv openA r1916; selfcheck/T1140-logs/cobc.log
+claim	rows: cobc on CALLS-1870 to 1878 and 1885 to 1895, as their sources say	selfcheck/T1140-logs/cobc.log
+claim	rows: cobc -std=ibm -debug names 'a' (accessed by 'b') (CALLS-1896)	selfcheck/T1140-logs/cobc.log
+claim	rows: cobc refuses SET ADDRESS OF an item of WORKING-STORAGE (CALLS-1891)	selfcheck/T1140-logs/probe-cobc.tsv ws
+claim	design/calls.md, rows: main already refuses SET A and ADDRESS OF B with USING B C by UCA078, IBM and MF, and accepted shows one address (CALLS-1919)	selfcheck/T1140-logs/probe-main.tsv openA; selfcheck/T1140-logs/probe-uca-t1140-main.tsv
+claim	rows: SET D with ADDRESS OF B is UCA078, accepted equal (CALLS-1917)	selfcheck/T1140-logs/probe-branch.tsv r1917; selfcheck/T1140-logs/probe-uca-koopa-rs-t1140.tsv
+claim	rows: the code gives WXYZ vvvv, NULL; shows A after B set and ADDRESS OF A; refuses D (CALLS-1910 to 1913, 1916)	selfcheck/T1140-logs/probe-branch.tsv r1910 r1911 r1912a r1912b r1913 r1916
+claim	rows: DISPLAY A after ADDRESS OF B alone is refused already (CALLS-1912 third program, 1918)	selfcheck/T1140-logs/probe-main.tsv r1912c r1918g
+claim	rows: the code leaves ALLOCATE B with storage of its own (CALLS-1914)	selfcheck/T1140-logs/probe-branch.tsv r1914
+claim	design/calls.md, rows, guide en zh ja: the GnuCOBOL message names B on main (CALLS-1924)	selfcheck/T1140-logs/probe-main.tsv gcnameB
+claim	rows: the code calls B no whole record after RETURNING and in a method (CALLS-1922 1923)	selfcheck/T1140-logs/probe-branch.tsv ret_B; selfcheck/T1140-logs/probe-meth-branch.tsv ibm_see_B mf_see_B
+claim	design/calls.md, guide en zh ja: SET ADDRESS OF A after RETURNING has its own message	selfcheck/T1140-logs/probe-main.tsv ret_A
+claim	design/calls.md, guide en zh ja: Micro Focus: SET ADDRESS OF a method parameter A runs and B follows	selfcheck/T1140-logs/probe-meth-main.tsv mf_see_A
+claim	design/calls.md: an IBM method with SET ADDRESS OF a BY VALUE parameter: the parameter has no value from the ENTRY on, before the SET is reached; without the SET it has	selfcheck/T1140-logs/return3.log
+claim	design/calls.md: user functions: MF refuses RETURNING A redefined at the header; IBM and GnuCOBOL do not execute them	selfcheck/T1140-logs/probe-main.tsv func_A func_B
+claim	design/calls.md: GnuCOBOL RETURNING is refused at the header	selfcheck/T1140-logs/probe-main.tsv ret_B
+claim	design/calls.md, guide en zh ja, rows: main keeps the address for IBM with RECURSIVE, THREAD, after CANCEL and in a method (CALLS-1925)	selfcheck/T1140-logs/probe-main.tsv second_recursive_A second_thread_A second_cancel_A; selfcheck/T1140-logs/probe-meth-main.tsv ibm_twicels
+claim	design, guide, rows: INITIAL: NULL in IBM, MF and GnuCOBOL on main; cobc keeps (CALLS-1926)	selfcheck/T1140-logs/probe-main.tsv second_initial_A; selfcheck/T1140-logs/probe-cobc.tsv second_initial_A
+claim	design/calls.md, guide en zh ja: plain program: IBM and GnuCOBOL keep, MF NULL (CALLS-1921)	selfcheck/T1140-logs/probe-main.tsv second_plain_A; selfcheck/T1140-logs/probe-branch.tsv second_plain_B
+claim	design/calls.md, guide en zh ja, rows: a parameter is at its argument at the second CALL (CALLS-1920)	selfcheck/T1140-logs/probe-branch.tsv second_plain_param
+claim	rows, guide en zh ja: Java refuses MF without a parameter with the unlink message (CALLS-1184 1189 1898 1910 1911 1914)	selfcheck/T1140-logs/probe-branch.tsv java-mf r1910 r1911 r1914; selfcheck/T1140-logs/code-cases.log
+claim	design/calls.md, guide en zh ja: Java refuses BY REFERENCE ADDRESS OF B, RETURNING/GIVING and EXEC CICS (CALLS-1192 1194 1195)	selfcheck/T1140-logs/code-cases.log; selfcheck/T1140-logs/unit.log
+claim	design/calls.md, rows: compiled programs refuse a MF CALL with UCA067 accepted (CALLS-1186 to 1188)	selfcheck/T1140-logs/code-cases.log
+claim	guide en zh ja, rows: WORKING-STORAGE and LOCAL-STORAGE: main said has REDEFINES, the code says whole record (CALLS-1197 1899)	selfcheck/T1140-logs/probe-main.tsv ws; selfcheck/T1140-logs/probe-branch.tsv ws
+claim	design/calls.md: held.rs, lib.rs and one_storage.rs as named	../../../koopa-rs-t1140/crates/cobaltite-ir/src/held.rs:458-481 ; ../../../koopa-rs-t1140/crates/cobaltite-java/src/lib.rs:667 ; ../../../koopa-rs-t1140/crates/cobaltite-ir/src/one_storage.rs:358
+cause	a rule about an address was asked per item, the address is that of the storage (second return)	grep is_addressed and addresses in ../../../koopa-rs-t1140/crates/cobaltite-ir/src/one_storage.rs ../../../koopa-rs-t1140/crates/cobaltite-ir/src/lower.rs ../../../koopa-rs-t1140/crates/cobaltite-ir/src/held.rs
+claim	design, guide, rows: GnuCOBOL after CANCEL: Cobaltite NULL, cobc keeps (CALLS-1926)	selfcheck/T1140-logs/return3.log
+claim	rows 1917 1919: Java tells UCA078 at the default and refuses the header once accepted (CALLS-935)	selfcheck/T1140-logs/return3.log openA
+cause	the output of the probes was not read to its end (third return)	selfcheck/T1140-logs/return3.log selfcheck/T1140-logs/probe-main.tsv ; every GnuCOBOL row of second CALL and the method probes read again

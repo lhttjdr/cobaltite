@@ -108,7 +108,7 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
 
 fn end_refused(end: &End) -> Option<(&'static str, String)> {
     let what = match end {
-        End::Jump(_) | End::Branch { .. } | End::Altered { .. } | End::Switch { .. } | End::Perform { .. } | End::Return { .. } | End::Call { .. } | End::Activate { .. } | End::Leave { .. } | End::Stop { .. } | End::Declare { .. } | End::StopSort { .. } => {
+        End::Jump(_) | End::Branch { .. } | End::Altered { .. } | End::Switch { .. } | End::Perform { .. } | End::Return { .. } | End::Call { .. } | End::Chain { .. } | End::Activate { .. } | End::Leave { .. } | End::Stop { .. } | End::Declare { .. } | End::StopSort { .. } => {
             return None;
         }
         End::Cics { command, .. } => return cics_refused(command).map(|what| (what, cics_not_yet(what))),

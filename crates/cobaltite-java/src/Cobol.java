@@ -31,8 +31,311 @@ final class Cobol {
     private Cobol() {
     }
 
+    // -- what an exception leaves, for coverage -------------------------------
+
+    /** An exception without a stack trace of its own, which notes the lines on the stack where it is made ({@link Left#here}). */
+    interface Noted {
+    }
+
+    /**
+     * The lines of the translated classes which an exception left, for `cobaltite coverage jacoco` (design/coverage.md, "The record"): JaCoCo does not
+     * tell them from lines which were not executed. Only in a run with the property cobaltite.record, the file to which they are appended.
+     */
+    static final class Left {
+        /** The first line of the file. */
+        private static final String HEADER = "cobaltite record 1";
+        private static final String FILE = System.getProperty("cobaltite.record");
+        private static final long START = System.currentTimeMillis();
+        /** Whether each class was made from COBOL, and those which were loaded or on the stack. */
+        private static final java.util.Map<Class<?>, Boolean> TRANSLATED = new java.util.HashMap<>();
+        private static final java.util.Set<Class<?>> CLASSES = new java.util.LinkedHashSet<>();
+        private static final java.util.Set<String> LINES = new java.util.LinkedHashSet<>();
+        /** Why the record is not whole, the first reason. */
+        private static String why;
+        /** The run came to its end: what follows is only its exit. */
+        private static volatile boolean isEnded;
+
+        private Left() {
+        }
+
+        /**
+         * When the runtime is loaded: by the first statement of `main`, or by a static block of the class with it, which is made before.
+         */
+        private static void start() {
+            if (FILE == null) {
+                return;
+            }
+            StackWalker.StackFrame[] first = new StackWalker.StackFrame[1];
+            walker().forEach(f -> first[0] = f);
+            if (first[0] == null || !isStart(first[0].getDeclaringClass(), first[0].getMethodName())) {
+                why = "other-main";
+            } else if (isTranslated(first[0].getDeclaringClass())) {
+                CLASSES.add(first[0].getDeclaringClass());
+            }
+            if (Thread.getDefaultUncaughtExceptionHandler() == null) {
+                // As the JVM tells it.
+                Thread.setDefaultUncaughtExceptionHandler((thread, e) -> {
+                    of(e);
+                    System.err.print("Exception in thread \"" + thread.getName() + "\" ");
+                    e.printStackTrace();
+                });
+            }
+            Runtime.getRuntime().addShutdownHook(new Thread(Left::write));
+        }
+
+        /** Whether this method at the bottom of the stack starts a program as cobaltite writes it, or a test case of a suite. */
+        private static boolean isStart(Class<?> c, String method) {
+            if (c.getName().equals("CobaltiteUnitTest")) {
+                return method.equals("main");
+            }
+            if (!isTranslated(c) || !method.equals("main") && !(method.equals("<clinit>") && isStarted(c))) {
+                return false;
+            }
+            try {
+                c.getDeclaredMethod("main", String[].class);
+                return true;
+            } catch (NoSuchMethodException e) {
+                return false;
+            }
+        }
+
+        /**
+         * Whether the command line of the JVM names this class. Its static block at the bottom of the stack does not tell it: the JVM makes a class
+         * also before the `main` of one which extends it, and that `main` can take an exception.
+         */
+        private static boolean isStarted(Class<?> c) {
+            return System.getProperty("sun.java.command", "").split(" ", 2)[0].equals(c.getName());
+        }
+
+        private static StackWalker walker() {
+            return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+        }
+
+        /** The object of the program of this class is made. */
+        static void loaded(String program) {
+            if (FILE != null) {
+                synchronized (Left.class) {
+                    named(program);
+                }
+            }
+        }
+
+        /** The run comes to its end. */
+        static void ends() {
+            isEnded = true;
+        }
+
+        /** The lines on the stack are executed, and an exception leaves some of them. */
+        static void here() {
+            if (FILE != null) {
+                noteHere();
+            }
+        }
+
+        private static synchronized void noteHere() {
+            walker().forEach(f -> executed(f.getDeclaringClass(), f.getLineNumber()));
+        }
+
+        /** The lines on the stack when this error was made. */
+        static void of(Throwable error) {
+            if (FILE != null) {
+                note(error);
+            }
+        }
+
+        private static synchronized void note(Throwable error) {
+            for (Throwable e = error; e != null; e = e.getCause()) {
+                // The stack or the memory is full: the JVM gives such an error 32 frames at most or none, whatever is set, and there may be no
+                // memory to note more.
+                if (e instanceof java.lang.VirtualMachineError) {
+                    because("full");
+                    return;
+                }
+            }
+            long depth = depth();
+            for (Throwable e = error; e != null; e = e.getCause()) {
+                StackTraceElement[] trace = e.getStackTrace();
+                // One which is checked stays within the runtime.
+                boolean isUnchecked = e instanceof RuntimeException || e instanceof java.lang.Error;
+                if (trace.length == 0 && isUnchecked && !(e instanceof Noted)) {
+                    because("no-trace");
+                } else if (depth < 0 || depth > 0 && trace.length >= depth) {
+                    because("cut");
+                }
+                for (StackTraceElement f : trace) {
+                    Class<?> c = named(f.getClassName());
+                    if (c != null) {
+                        executed(c, f.getLineNumber());
+                    }
+                }
+            }
+        }
+
+        private static void because(String reason) {
+            why = why == null ? reason : why;
+        }
+
+        /** The class of this name if it was made from COBOL, which is then noted. */
+        private static Class<?> named(String name) {
+            try {
+                Class<?> c = Class.forName(name, false, Cobol.class.getClassLoader());
+                if (isTranslated(c)) {
+                    CLASSES.add(c);
+                    return c;
+                }
+            } catch (ClassNotFoundException | LinkageError e) {
+                // One of another loader is none of these.
+            }
+            return null;
+        }
+
+        private static void executed(Class<?> c, int line) {
+            if (line > 0 && isTranslated(c)) {
+                CLASSES.add(c);
+                LINES.add(c.getName() + " " + line);
+            }
+        }
+
+        /** Whether it, or the class around it, has the lines of COBOL. */
+        private static boolean isTranslated(Class<?> c) {
+            Boolean known = TRANSLATED.get(c);
+            if (known == null) {
+                Class<?> outer = c;
+                while (outer.getEnclosingClass() != null) {
+                    outer = outer.getEnclosingClass();
+                }
+                try {
+                    outer.getDeclaredField("COBOL_LINES");
+                    known = true;
+                } catch (NoSuchFieldException e) {
+                    known = false;
+                }
+                TRANSLATED.put(c, known);
+            }
+            return known;
+        }
+
+        /** The most frames of a stack trace; 0 for all, less if it is not told. */
+        private static long depth() {
+            try {
+                return Long.parseLong(java.lang.management.ManagementFactory.getPlatformMXBean(com.sun.management.HotSpotDiagnosticMXBean.class)
+                        .getVMOption("MaxJavaStackTraceDepth").getValue());
+            } catch (RuntimeException | LinkageError e) {
+                return -1;
+            }
+        }
+
+        /** The id of the session in which JaCoCo counts, or null without its agent. */
+        private static String session() {
+            try {
+                Object agent = Class.forName("org.jacoco.agent.rt.RT").getMethod("getAgent").invoke(null);
+                return (String) Class.forName("org.jacoco.agent.rt.IAgent").getMethod("getSessionId").invoke(agent);
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                return null;
+            }
+        }
+
+        /** Whether the agent writes its counts once, as the JVM ends. */
+        private static boolean isWrittenAtTheEnd() {
+            try {
+                for (String argument : java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments()) {
+                    String jar = argument.split("=", 2)[0];
+                    if (argument.startsWith("-javaagent:") && jar.substring(jar.lastIndexOf('/') + 1).contains("jacoco")) {
+                        List<String> options = List.of((argument + "=").split("=", 2)[1].replaceAll("=$", "").split(","));
+                        return options.stream().noneMatch(o -> o.startsWith("output=") && !o.equals("output=file") || o.equals("jmx=true"));
+                    }
+                }
+            } catch (RuntimeException | LinkageError e) {
+                // It is not known.
+            }
+            return false;
+        }
+
+        /** Whether a program still runs: the JVM is ended from outside. */
+        private static boolean isRunning() {
+            for (var one : Thread.getAllStackTraces().entrySet()) {
+                if (one.getKey() != Thread.currentThread()) {
+                    for (StackTraceElement f : one.getValue()) {
+                        if (named(f.getClassName()) != null) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static synchronized void write() {
+            if (!isEnded && isRunning()) {
+                because("running");
+            }
+            String session = session();
+            if (session != null && !isWrittenAtTheEnd()) {
+                because("dumped");
+            }
+            StringBuilder out = new StringBuilder("run " + (session == null ? "-" : session.replaceAll("\\s", "_")) + " " + (why == null ? "whole" : why) + " " + START + " " + System.currentTimeMillis() + "\n");
+            for (Class<?> c : CLASSES.toArray(new Class<?>[0])) {
+                tell(c, out);
+            }
+            LINES.forEach(l -> out.append("at ").append(l).append('\n'));
+            append(out.toString());
+        }
+
+        /** A class, and those in it, which have a program each or its data. */
+        private static void tell(Class<?> c, StringBuilder out) {
+            String hash = "-";
+            boolean isMeasured = false;
+            try (java.io.InputStream in = c.getResourceAsStream(c.getName().substring(c.getName().lastIndexOf('.') + 1) + ".class")) {
+                if (in != null) {
+                    hash = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(in.readAllBytes()));
+                }
+                isMeasured = Arrays.stream(c.getDeclaredMethods()).anyMatch(m -> m.getName().equals("$jacocoInit"));
+            } catch (IOException | java.security.NoSuchAlgorithmException | LinkageError e) {
+                hash = "-";
+            }
+            String line = "loaded " + c.getName() + " " + hash + (isMeasured ? " measured\n" : " left-out\n");
+            if (out.indexOf(line) < 0) {
+                out.append(line);
+            }
+            for (Class<?> inner : c.getDeclaredClasses()) {
+                tell(inner, out);
+            }
+        }
+
+        private static void append(String text) {
+            var options = java.util.EnumSet.of(java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.READ, java.nio.file.StandardOpenOption.WRITE);
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options)) {
+                var lock = channel.lock();
+                try {
+                    byte[] header = (HEADER + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    java.nio.ByteBuffer first = java.nio.ByteBuffer.allocate(header.length);
+                    while (first.hasRemaining() && channel.read(first, first.position()) >= 0) {
+                        // Until it is full.
+                    }
+                    if (first.position() > 0 && !Arrays.equals(first.array(), header)) {
+                        System.err.println(FILE + ": not a record of cobaltite, so it was left as it is, and what exceptions left was not written");
+                        return;
+                    }
+                    java.nio.ByteBuffer all = java.nio.ByteBuffer.wrap(((first.position() == 0 ? HEADER + "\n" : "") + text).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    long at = channel.size();
+                    while (all.hasRemaining()) {
+                        at += channel.write(all, at);
+                    }
+                } finally {
+                    lock.release();
+                }
+            } catch (IOException | RuntimeException e) {
+                System.err.println(FILE + ": " + e);
+            }
+        }
+    }
+
+    static {
+        Left.start();
+    }
+
     /** Ends the run from anywhere in it. */
-    static final class StopRun extends RuntimeException {
+    static final class StopRun extends RuntimeException implements Noted {
         private static final long serialVersionUID = 1L;
 
         /**
@@ -54,6 +357,7 @@ final class Cobol {
 
         private StopRun(int code, boolean isOfLibrary) {
             super("STOP RUN", null, false, false);
+            Left.here();
             this.code = code;
             this.isOfLibrary = isOfLibrary;
         }
@@ -73,6 +377,7 @@ final class Cobol {
 
     /** The end of a run: the system gets this code. */
     static void ends(int code) {
+        Left.ends();
         ended = code;
         if (exits && code != 0) {
             System.exit(code);
@@ -80,11 +385,12 @@ final class Cobol {
     }
 
     /** Goes back to the program which called this one. */
-    static final class GoBack extends RuntimeException {
+    static final class GoBack extends RuntimeException implements Noted {
         private static final long serialVersionUID = 1L;
 
         GoBack() {
             super("GOBACK", null, false, false);
+            Left.here();
         }
     }
 
@@ -109,13 +415,14 @@ final class Cobol {
         }
 
         /** Control goes back to a PERFORM which others are within. */
-        static final class ComesBack extends RuntimeException {
+        static final class ComesBack extends RuntimeException implements Noted {
             private static final long serialVersionUID = 1L;
 
             final transient Active to;
 
             private ComesBack(Active to) {
                 super("PERFORM", null, false, false);
+                Left.here();
                 this.to = to;
             }
         }
@@ -263,13 +570,14 @@ final class Cobol {
     }
 
     /** Control came to where the PERFORM with this number ends, which comes back: those which were executed after it are ended. */
-    static final class CameBack extends RuntimeException {
+    static final class CameBack extends RuntimeException implements Noted {
         private static final long serialVersionUID = 1L;
 
         final int at;
 
         CameBack(int at) {
             super("the end of another PERFORM", null, false, false);
+            Left.here();
             this.at = at;
         }
     }
@@ -314,11 +622,12 @@ final class Cobol {
     static boolean exits = true;
 
     /** A run-time error, told as `cobaltite run` tells it, when the JVM goes on. */
-    static final class Failed extends RuntimeException {
+    static final class Failed extends RuntimeException implements Noted {
         private static final long serialVersionUID = 1L;
 
         Failed(String text) {
             super(text, null, false, false);
+            Left.here();
         }
 
         @Override
@@ -491,6 +800,8 @@ final class Cobol {
 
     /** Ends the run after a run-time error, as `cobaltite run` does: it is told, and the exit code is 3. */
     static void failed(RuntimeException e) {
+        Left.of(e);
+        Left.ends();
         String text = (e instanceof NotClosed ? "" : where(e)) + told(e);
         if (!exits) {
             throw new Failed(text);
@@ -535,6 +846,7 @@ final class Cobol {
                 program.run();
             } catch (Throwable e) {
                 end[0] = e;
+                Left.of(e);
             }
         }, "main", 512L << 20);
         thread.start();
@@ -545,11 +857,13 @@ final class Cobol {
         }
         String called = end[0] instanceof java.lang.VirtualMachineError ? calledAgain(end[0].getStackTrace(), recursive) : null;
         if (called != null) {
+            Left.ends();
             System.out.flush();
             System.err.println(called + " is called again before it came back, and there is no room for one more call: too many of them have not come back");
             System.exit(3);
         }
         if (end[0] instanceof java.lang.StackOverflowError) {
+            Left.ends();
             System.out.flush();
             System.err.println("PERFORM or CALL nested too deeply: the stack of the Java machine is full; a GO TO out of the range of a PERFORM leaves it active (error 154)");
             System.exit(3);
@@ -737,6 +1051,7 @@ final class Cobol {
     /** The object of the program of this class is made. */
     static void loaded(String program) {
         LOADED.add(program);
+        Left.loaded(program);
     }
 
     /**
@@ -2093,6 +2408,75 @@ final class Cobol {
     }
 
     /**
+     * [MF] By which name a program is there whose file has a name of its own: "own", or "file" after a CALL by the name of the file. Two names for one file
+     * are the point UCA083, whose text each call brings, as `one_name` of cobaltite_runtime::programs.
+     */
+    static final class LoadedAs {
+        private static final java.util.Map<String, String> THERE = new java.util.HashMap<>();
+
+        private LoadedAs() {
+        }
+
+        /** A run starts, with this program if its file has a name of its own. */
+        static void start(String... program) {
+            THERE.clear();
+            for (String p : program) {
+                THERE.put(p, "own");
+            }
+        }
+
+        /** Before a CALL by the name of the program. */
+        static void calls(String program, String text) {
+            only(program, "own", text);
+            THERE.put(program, "own");
+        }
+
+        /** Before a CALL by a pointer, which finds it by whichever name it is there. */
+        static void callsByPointer(String program) {
+            THERE.putIfAbsent(program, "own");
+        }
+
+        /** Before a CALL by the name of the file. */
+        static void callsFile(String program, String text) {
+            only(program, "file", text);
+            THERE.put(program, "file");
+        }
+
+        /** Before a CANCEL by the name of the program. */
+        static void cancels(String program, String text) {
+            only(program, "own", text);
+            THERE.remove(program);
+        }
+
+        /** Before a CANCEL by the name of the file: whether the program is there. */
+        static boolean cancelsFile(String program, String text) {
+            only(program, "file", text);
+            return THERE.remove(program) != null;
+        }
+
+        private static void only(String program, String name, String text) {
+            String there = THERE.get(program);
+            if (there != null && !there.equals(name)) {
+                throw new IllegalStateException(text);
+            }
+        }
+
+        /**
+         * Whether a name in an item, which nothing else has, is that of this file: as `by_file` of cobaltite-runtime, `routine` tells the
+         * names of a routine of the library or of the run-time system; `fold`: "u" where a CALL of a literal is in capitals, "l" in small
+         * letters, or ""; `anyLetters`: on Windows where letters do not count.
+         */
+        static boolean isFile(String name, String file, String fold, boolean anyLetters, java.util.function.Predicate<String> routine) {
+            String n = Cobol.trimmedName(name);
+            if (routine.test(n)) {
+                return false;
+            }
+            String wanted = fold.equals("u") ? Cobol.upperCase(n) : fold.equals("l") ? Cobol.lowerCase(n) : n;
+            return anyLetters ? wanted.toUpperCase(java.util.Locale.ROOT).equals(file.toUpperCase(java.util.Locale.ROOT)) : wanted.equals(file);
+        }
+    }
+
+    /**
      * [MF] The two readings of a program name without quotation marks with CASE: the point UCA082, as `cobaltite_runtime::letters` has it. The
      * texts and what each reading finds come from the translation.
      */
@@ -3194,6 +3578,7 @@ final class Cobol {
         if (file != null && !file.isEmpty()) {
             System.err.println("not supported: COBCONFIGJVM names " + file + ", the Java properties file of the run-time tuners of JVM COBOL"
                     + " (HRRTRHRTCF01), and no page tells the names of its properties");
+            Left.ends();
             System.exit(3);
         }
     }
@@ -4209,6 +4594,26 @@ final class Cobol {
         return show(BigDecimal.valueOf(value), picture);
     }
 
+    /** A binary item cut to its picture: its last digits, with the sign of the whole value as runtime `display` gives. */
+    static String showCut(long value, long limit, String picture) {
+        return showCut(BigDecimal.valueOf(value), limit, picture);
+    }
+
+    static String showCut(BigDecimal value, long limit, String picture) {
+        String all = expand(withoutSign(picture));
+        int point = all.indexOf('V');
+        int decimals = point < 0 ? 0 : all.length() - point - 1;
+        int count = point < 0 ? all.length() : all.length() - 1;
+        // The field can have fewer decimals than the picture: 0.07 for V999.
+        BigInteger unscaled = value.setScale(decimals, RoundingMode.DOWN).unscaledValue().abs().remainder(BigInteger.valueOf(limit));
+        String digits = unscaled.toString();
+        digits = "0".repeat(Math.max(0, count - digits.length())) + digits;
+        String sign = hasMinus(value) ? "-" : "+";
+        int before = digits.length() - decimals;
+        String shown = digits.substring(0, before) + (decimals > 0 ? "." + digits.substring(before) : "");
+        return picture.startsWith("S") ? sign + shown : picture.endsWith("+") ? shown + sign : shown;
+    }
+
     static String show(BigDecimal value, String picture) {
         String all = expand(withoutSign(picture));
         int point = all.indexOf('V');
@@ -4223,15 +4628,51 @@ final class Cobol {
         return picture.startsWith("S") ? sign + shown : picture.endsWith("+") ? shown + sign : shown;
     }
 
+    static String showScaled(long value, String picture, int scale) {
+        return show(BigDecimal.valueOf(value, scale), picture);
+    }
+
+    /** [GC] The raw bytes of a native number field, as characters, in the order of the machine. */
+    static String nativeRaw(long value, int size, boolean isLittle) {
+        byte[] bytes = new byte[size];
+        for (int i = 0; i < size; i++) {
+            bytes[isLittle ? i : size - 1 - i] = (byte) (value >>> (8 * i));
+        }
+        return new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1);
+    }
+
+    static String nativeRaw(BigDecimal value, int size, boolean isLittle) {
+        return nativeRaw(value.toBigInteger().longValue(), size, isLittle);
+    }
+
+    static String nativeRaw(BigInteger value, int size, boolean isLittle) {
+        return nativeRaw(value.longValue(), size, isLittle);
+    }
+
+    /** [GC] The bytes of a COMP-5 number as its digits, cut to this many when asked. */
+    static String nativeDigits(String bytes, int digits, boolean truncate, boolean isLittle) {
+        BigInteger value = BigInteger.ZERO;
+        if (isLittle) {
+            for (int i = 0; i < bytes.length(); i++) {
+                value = value.add(BigInteger.valueOf(bytes.charAt(i) & 0xFF).shiftLeft(8 * i));
+            }
+        } else {
+            for (int i = 0; i < bytes.length(); i++) {
+                value = value.shiftLeft(8).add(BigInteger.valueOf(bytes.charAt(i) & 0xFF));
+            }
+        }
+        if (truncate) {
+            value = value.mod(BigInteger.TEN.pow(digits));
+        }
+        String text = value.toString();
+        return "0".repeat(Math.max(0, digits - text.length())) + text;
+    }
+
     /**
      * As DISPLAY shows a number with P in its picture: {@code value} is what its field holds (its digits, with
      * the sign), and the picture has the zeros which P stands for, or the point before them (S99P as S999,
      * PP99 as V9999).
      */
-    static String showScaled(long value, String picture, int scale) {
-        return show(BigDecimal.valueOf(value, scale), picture);
-    }
-
     static String showScaled(BigDecimal value, String picture, int scale) {
         return show(value.movePointLeft(scale), picture);
     }
@@ -4392,6 +4833,15 @@ final class Cobol {
         return value.round(FORTY).setScale(value.scale());
     }
 
+    /** Micro Focus with ARITHMETIC"MF": the first 39 digits of a numeric function result, wherever the point is
+     * (HRLHLHCLANU038, pzm1742953020927). */
+    static final MathContext THIRTY_NINE = new MathContext(39, RoundingMode.DOWN);
+
+    /** The first 39 digits of a function result which can have more of them, with the decimals it had. */
+    static BigDecimal thirtyNine(BigDecimal value) {
+        return value.round(THIRTY_NINE).setScale(value.scale());
+    }
+
     /** A quotient with its first 40 digits. */
     static BigDecimal fortyQuotient(BigDecimal a, BigDecimal b) {
         return a.divide(b, FORTY);
@@ -4507,7 +4957,7 @@ final class Cobol {
         }
         String all = number.unscaledValue().abs().toString();
         String shown = all.length() == 1 ? all : all.charAt(0) + "." + all.substring(1);
-        String power = (Math.abs(exponent) < 10 ? "0" : "") + Math.abs(exponent);
+        String power = Integer.toString(Math.abs(exponent));
         return (value.signum() < 0 ? "-" : "") + shown + "E" + (exponent < 0 ? "-" : "+") + power;
     }
 
@@ -4740,14 +5190,33 @@ final class Cobol {
         decide(negativeZeroEdited, "not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005)");
     }
 
+    /**
+     * Whether an item without a VALUE has its X'00' told when its bytes are read as a number, because run.data-without-value
+     * is only assumed (3021-3-602-50, p. 358). The main method sets it.
+     */
+    private static boolean firstValueUntold;
+
+    static void firstValueUntold(boolean yes) {
+        firstValueUntold = yes;
+    }
+
+    /** The suffix of {@code not_a_number} of cobaltite-runtime when the bytes are all X'00' and the rule is only assumed. */
+    private static String firstValueUntoldSuffix(boolean allZero) {
+        return allZero && firstValueUntold
+                ? " (X'00' is what an item without a VALUE has here: 3021-3-602-50, p. 358, does not tell its content)"
+                : "";
+    }
+
     /** The error for a field which is not a number. */
     static NumberFormatException notANumber(String field) {
-        return new NumberFormatException("'" + field + "' is not a number" + error163());
+        return new NumberFormatException("'" + field + "' is not a number" + error163()
+                + firstValueUntoldSuffix(field.chars().allMatch(c -> c == '\0')));
     }
 
     /** The same for the bytes of a packed number, in hexadecimal, as `not_a_number` of cobaltite-runtime. */
     private static NumberFormatException notPacked(String name, String bytes) {
-        return new NumberFormatException(name + " does not have a valid number in it, but X\"" + bytes.toUpperCase(java.util.Locale.ROOT) + "\"" + error163());
+        return new NumberFormatException(name + " does not have a valid number in it, but X\"" + bytes.toUpperCase(java.util.Locale.ROOT) + "\""
+                + error163() + firstValueUntoldSuffix(bytes.chars().allMatch(c -> c == '0')));
     }
 
     /** What follows in the message where it is run-time error 163, also for packed numbers. */
@@ -6042,15 +6511,13 @@ final class Cobol {
         return found == null || definedWithZero(found, name);
     }
 
-    /** Before a statement which changes `area`: its marks are forgotten, or all of `owner` if there is no such place (`forget_changed`). */
-    static void definesIfFound(Supplier<Area> area, String owner) {
+    /** Before a statement which changes `area`: its marks are forgotten. If there is no such place all marks stay (`forget_places`). */
+    static void definesIfFound(Supplier<Area> area) {
         if (undefined.isEmpty() && unknown.isEmpty()) {
             return;
         }
         Area found = areaIfFound(area);
-        if (found == null) {
-            undefined.removeIf(u -> owner.equals(u.owner) && u.point == null);
-        } else {
+        if (found != null) {
             defines(found);
         }
     }
@@ -6488,6 +6955,8 @@ final class Cobol {
         private boolean isPassed;
         /** The address which SET ADDRESS OF gave a record where a pointer says. */
         private long address;
+        /** [MF] The address of this record is that of a copy made for a call BY CONTENT or of a literal. */
+        private boolean fromCopy;
         /** That address is not that of any storage which there is. */
         private boolean nowhere;
         /**
@@ -6508,12 +6977,23 @@ final class Cobol {
          * used, as in the interpreter. It need not fit there.
          */
         final void pointTo(long address) {
+            pointTo(address, false);
+        }
+
+        /** The same, for the address of a copy made for a call BY CONTENT or of a literal, or of one not a copy. */
+        final void pointTo(long address, boolean copy) {
             this.address = address;
+            fromCopy = copy;
             pieceFirst = -1;
             Addresses.Piece piece = address == 0 ? null : Addresses.at(address);
             nowhere = address != 0 && piece == null;
             of = piece == null ? null : piece.root();
             start = piece == null ? 0 : piece.start() + (int) (address - piece.first());
+        }
+
+        /** [MF] Whether its address is that of a copy made for a call BY CONTENT or of a literal. */
+        final boolean fromCopy() {
+            return fromCopy;
         }
 
         /** Its address, if a pointer gave it one: 0 if not. */
@@ -14397,6 +14877,9 @@ final class Cobol {
         /** The programs which an entryCallback can call by its name, as the INVOKE which sends "invoke", "active" or "finalize" finds them. */
         static java.util.function.Function<String, Entered> entries = name -> null;
 
+        /** For "invoke": notes by which name the program which `entries` gave is there, or finds the one whose file has the name (LoadedAs). */
+        static java.util.function.BiFunction<String, Entered, Entered> files = (name, found) -> found;
+
         /** The byte order of COMP-5 of the program which sends a message to a SortedCollection or with INVOKE ... AS. */
         static boolean isLittle;
 
@@ -14810,7 +15293,7 @@ final class Cobol {
             String which = receiver != 0 ? "Callback" : "entryCallback";
             Entered entered;
             if (receiver == 0) {
-                entered = entries.apply(message);
+                entered = files.apply(message, entries.apply(message));
                 if (entered == null) {
                     throw fail("not supported: \"invoke\" of an entryCallback for " + q(message) + ", which is not a program of this run");
                 }
@@ -16825,4 +17308,309 @@ final class Cobol {
             return kind.name;
         }
     }
+    // -- [MF] external floating-point items (HRLHLHPDF40G, HRLHLHPDFA02) --------------------------
+
+    /** [MF] The picture of an external floating-point item: digits, those before the point, and the signs. */
+    static final class ExtFloat {
+        final int digits;
+        final int before;
+        final boolean point;
+        final boolean plus;
+        final boolean expPlus;
+
+        ExtFloat(int digits, int before, boolean point, boolean plus, boolean expPlus) {
+            this.digits = digits;
+            this.before = before;
+            this.point = point;
+            this.plus = plus;
+            this.expPlus = expPlus;
+        }
+
+        int size() {
+            return digits + 5 + (point ? 1 : 0);
+        }
+
+        private static String nines(int n) {
+            return n == 0 ? "" : n == 1 ? "9" : "9(" + n + ")";
+        }
+
+        String picture() {
+            return (plus ? "+" : "-") + nines(before) + (point ? "." : "V") + nines(digits - before) + "E" + (expPlus ? "+" : "-") + "99";
+        }
+    }
+
+    private static String extDescribe(char c) {
+        if (c >= 0x20 && c <= 0x7e) {
+            return "'" + c + "'";
+        }
+        return String.format("x\"%02X\"", (int) c);
+    }
+
+    private static IllegalStateException extFail(String text) {
+        return new IllegalStateException(text);
+    }
+
+    private static String extInvalid(String bytes, ExtFloat f, String from, String why) {
+        StringBuilder shown = new StringBuilder();
+        for (int i = 0; i < bytes.length(); i++) {
+            char c = bytes.charAt(i);
+            shown.append(c >= 0x20 && c <= 0x7e ? c : '?');
+        }
+        return "not yet: MOVE from the external floating-point item " + from + ", whose bytes " + shown + " are not those of its picture " + f.picture() + ": " + why;
+    }
+
+    /** The value of the bytes of an external floating-point item, or the refusal of bytes which are not its form (or are zero). */
+    private static BigDecimal extParse(String bytes, ExtFloat f, String from) {
+        if (bytes.length() != f.size()) {
+            throw extFail(extInvalid(bytes, f, from, "its length is " + bytes.length() + ", not " + f.size() + " bytes"));
+        }
+        int at = 0;
+        char sign = bytes.charAt(at++);
+        boolean negative;
+        if (sign == '+') {
+            if (!f.plus) {
+                throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(sign) + " in its sign position"));
+            }
+            negative = false;
+        } else if (sign == '-') {
+            negative = true;
+        } else if (sign == ' ' && !f.plus) {
+            negative = false;
+        } else {
+            throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(sign) + " in its sign position"));
+        }
+        StringBuilder significand = new StringBuilder();
+        boolean any = false;
+        for (int i = 0; i < f.before; i++) {
+            char b = bytes.charAt(at++);
+            if (b < '0' || b > '9') {
+                throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(b) + " in a digit position"));
+            }
+            any |= b != '0';
+            significand.append(b);
+        }
+        if (f.point) {
+            char b = bytes.charAt(at++);
+            if (b != '.') {
+                throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(b) + " in the position of the decimal point"));
+            }
+        }
+        for (int i = f.before; i < f.digits; i++) {
+            char b = bytes.charAt(at++);
+            if (b < '0' || b > '9') {
+                throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(b) + " in a digit position"));
+            }
+            any |= b != '0';
+            significand.append(b);
+        }
+        char e = bytes.charAt(at++);
+        if (e != 'E') {
+            throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(e) + " where the picture has E"));
+        }
+        char expSign = bytes.charAt(at++);
+        boolean exponentNegative;
+        if (expSign == '+') {
+            if (!f.expPlus) {
+                throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(expSign) + " in the sign position of the exponent"));
+            }
+            exponentNegative = false;
+        } else if (expSign == '-') {
+            exponentNegative = true;
+        } else if (expSign == ' ' && !f.expPlus) {
+            exponentNegative = false;
+        } else {
+            throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(expSign) + " in the sign position of the exponent"));
+        }
+        int exponent = 0;
+        for (int i = 0; i < 2; i++) {
+            char b = bytes.charAt(at++);
+            if (b < '0' || b > '9') {
+                throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(b) + " in an exponent digit position"));
+            }
+            exponent = exponent * 10 + (b - '0');
+        }
+        if (exponentNegative) {
+            exponent = -exponent;
+        }
+        if (!any) {
+            throw extFail("not yet: MOVE from the external floating-point item " + from + ", which is zero: no page tells the value or the sign of zero");
+        }
+        BigInteger value = new BigInteger(significand.toString());
+        if (negative) {
+            value = value.negate();
+        }
+        return new BigDecimal(value, (f.digits - f.before) - exponent);
+    }
+
+    private static String formatDecimal(BigDecimal v) {
+        String s = v.toPlainString();
+        int point = s.indexOf('.');
+        if (point >= 0) {
+            int end = s.length();
+            while (end > point + 1 && s.charAt(end - 1) == '0') {
+                end--;
+            }
+            if (end == point + 1) {
+                end = point;
+            }
+            s = s.substring(0, end);
+        }
+        return s;
+    }
+
+    private static String extRoundedDigits(BigDecimal exact, int n) {
+        BigDecimal abs = exact.abs();
+        String unscaled = abs.unscaledValue().toString();
+        if (abs.scale() < 0) {
+            unscaled = unscaled + "0".repeat(-abs.scale());
+        }
+        char[] out = new char[n];
+        for (int i = 0; i < n; i++) {
+            out[i] = i < unscaled.length() ? unscaled.charAt(i) : '0';
+        }
+        char next = n < unscaled.length() ? unscaled.charAt(n) : '0';
+        if (next >= '5') {
+            int i = n - 1;
+            while (i >= 0) {
+                if (out[i] < '9') {
+                    out[i]++;
+                    break;
+                }
+                out[i] = '0';
+                i--;
+            }
+            if (i < 0) {
+                return "1" + new String(out);
+            }
+        }
+        return new String(out);
+    }
+
+    private static String externalFrom(BigDecimal value, ExtFloat to, String label, String toName) {
+        if (value.signum() == 0) {
+            throw extFail("not yet: MOVE of zero to the external floating-point item " + toName + ": no page tells the digits or the sign of zero");
+        }
+        BigDecimal abs = value.abs();
+        String unscaled = abs.unscaledValue().toString();
+        int scale = abs.scale();
+        String digits;
+        int exponent;
+        if (scale < 0) {
+            digits = unscaled + "0".repeat(-scale);
+            exponent = digits.length() - 1;
+        } else {
+            digits = unscaled;
+            exponent = digits.length() - 1 - scale;
+        }
+        StringBuilder cut = new StringBuilder();
+        for (int i = 0; i < to.digits; i++) {
+            cut.append(i < digits.length() ? digits.charAt(i) : '0');
+        }
+        char discarded = to.digits < digits.length() ? digits.charAt(to.digits) : '0';
+        if (discarded >= '5') {
+            throw extFail("not yet: MOVE of " + label + " to " + toName + ", which has " + to.digits + " digit positions: the last digit would be cut or rounded, and no page tells which");
+        }
+        int e = exponent + 1 - to.before;
+        if (e < -99 || e > 99) {
+            throw extFail("not yet: MOVE of a value to " + toName + ": the exponent must be a PIC 99 (HRLHLHPDF40G)");
+        }
+        float shortValue = value.floatValue();
+        double longValue = value.doubleValue();
+        String[] names = {"COMP-1", "COMP-2"};
+        for (int i = 0; i < 2; i++) {
+            boolean finite = i == 0 ? Float.isFinite(shortValue) : Double.isFinite(longValue);
+            boolean zero = i == 0 ? shortValue == 0.0f : longValue == 0.0;
+            if (!finite) {
+                throw extFail("not yet: MOVE of a value to " + toName + ": overflow (" + names[i] + ")");
+            }
+            if (zero) {
+                throw extFail("not yet: MOVE of a value to " + toName + ": underflow (" + names[i] + ")");
+            }
+            BigDecimal exact = i == 0 ? FastExt.shortExact(shortValue) : FastExt.longExact(longValue);
+            if (!extRoundedDigits(exact, to.digits).equals(cut.toString())) {
+                throw extFail("not yet: MOVE of a value to " + toName + ", whose picture " + to.picture() + " has " + to.digits
+                        + " digits: COMP-1 and COMP-2 do not give the same digits, and no page tells which is the equivalent internal floating-point value (HRLHLHPDFA02)");
+            }
+        }
+        StringBuilder out = new StringBuilder();
+        out.append(value.signum() < 0 ? '-' : to.plus ? '+' : ' ');
+        for (int i = 0; i < to.digits; i++) {
+            if (i == to.before && to.point) {
+                out.append('.');
+            }
+            out.append(cut.charAt(i));
+        }
+        if (to.point && to.before == to.digits) {
+            out.append('.');
+        }
+        out.append('E');
+        out.append(e < 0 ? '-' : to.expPlus ? '+' : ' ');
+        int absE = Math.abs(e);
+        out.append((char) ('0' + absE / 10));
+        out.append((char) ('0' + absE % 10));
+        return out.toString();
+    }
+
+    /** A small holder of the exact expansions of a float and a double, which `externalFrom` checks. */
+    static final class FastExt {
+        static BigDecimal shortExact(float value) {
+            return new BigDecimal((double) value);
+        }
+
+        static BigDecimal longExact(double value) {
+            return new BigDecimal(value);
+        }
+    }
+
+    static String externalFromNumber(BigDecimal value, ExtFloat to, String toName) {
+        return externalFrom(value, to, formatDecimal(value), toName);
+    }
+
+    static String externalFromFloat32(float value, ExtFloat to, String toName) {
+        return externalFrom(new BigDecimal((double) value), to, plainDecimal(Float.toString(value)), toName);
+    }
+
+    static String externalFromFloat64(double value, ExtFloat to, String toName) {
+        return externalFrom(new BigDecimal(value), to, plainDecimal(Double.toString(value)), toName);
+    }
+
+    /** The shortest digits which identify a float or double, in plain decimal without a trailing `.0`, as Rust's Display writes them. */
+    private static String plainDecimal(String text) {
+        if (text.equals("0.0") || text.equals("-0.0")) {
+            return text.startsWith("-") ? "-0" : "0";
+        }
+        return new BigDecimal(text).stripTrailingZeros().toPlainString();
+    }
+
+    static String externalFromExternal(String bytes, ExtFloat from, ExtFloat to, String fromName, String toName) {
+        BigDecimal value = extParse(bytes, from, fromName);
+        return externalFrom(value, to, "a value", toName);
+    }
+
+    static BigDecimal externalToNumber(String bytes, ExtFloat from, String fromName, String toName) {
+        return extParse(bytes, from, fromName);
+    }
+
+    static float externalToComp1(String bytes, ExtFloat from, String fromName, String toName) {
+        BigDecimal value = extParse(bytes, from, fromName);
+        float direct = (float) finite(value.floatValue());
+        float via = (float) value.doubleValue();
+        if (Float.floatToRawIntBits(direct) != Float.floatToRawIntBits(via)) {
+            throw extFail("not yet: MOVE from " + fromName + " to the internal floating-point item " + toName
+                    + ": no page tells whether the equivalent internal value is COMP-1 or COMP-2 (HRLHLHPDFA02)");
+        }
+        return direct;
+    }
+
+    static double externalToComp2(String bytes, ExtFloat from, String fromName, String toName) {
+        BigDecimal value = extParse(bytes, from, fromName);
+        double direct = finite(value.doubleValue());
+        double via = (double) value.floatValue();
+        if (Double.doubleToRawLongBits(direct) != Double.doubleToRawLongBits(via)) {
+            throw extFail("not yet: MOVE from " + fromName + " to the internal floating-point item " + toName
+                    + ": no page tells whether the equivalent internal value is COMP-1 or COMP-2 (HRLHLHPDFA02)");
+        }
+        return direct;
+    }
+
 }

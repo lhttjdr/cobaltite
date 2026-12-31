@@ -11,6 +11,8 @@ use std::collections::BTreeSet;
 use std::io::Write;
 use std::ops::Range;
 
+use cobaltite_runtime::programs::ByName;
+
 use cobaltite_ir::{
     Address, Area, Argument, BlockId, Cics, CicsCommand, CicsValue, Expression, InProgram, Operand, Passing, Place, EIB,
     EIB_SIZE,
@@ -55,6 +57,7 @@ struct Level<'a> {
     invoked_by: String,
     /// Of the level before: a program which is there twice has its data twice.
     loaded: Vec<Option<Loaded>>,
+    there_by: Vec<Option<ByName>>,
     externals: Vec<(&'a External, usize)>,
     length: i128,
     /// The current channel of its programs.
@@ -208,7 +211,7 @@ impl<'a> Machine<'a> {
         self.eib_number("EIBCALEN", length);
         let start = self.memory.len();
         let level = Level {
-            depth: 0, start, command: None, commarea, invoked_by: String::new(), loaded: Vec::new(), externals: Vec::new(), length: 0, channel: None,
+            depth: 0, start, command: None, commarea, invoked_by: String::new(), loaded: Vec::new(), there_by: Vec::new(), externals: Vec::new(), length: 0, channel: None,
         };
         self.cics.levels.push(level);
         self.tell_addresses()
@@ -402,6 +405,7 @@ impl<'a> Machine<'a> {
             commarea: commarea.clone(),
             invoked_by,
             loaded: std::mem::replace(&mut self.loaded, fresh),
+            there_by: std::mem::replace(&mut self.there_by, vec![None; self.programs.len()]),
             externals: std::mem::take(&mut self.externals),
             length: self.length_of_commarea(),
             channel,
@@ -421,6 +425,7 @@ impl<'a> Machine<'a> {
     /// A program as it starts, with new data.
     fn enters(&mut self, id: usize, commarea: Option<Range<usize>>, then: BlockId) -> Result1<Frame<'a>> {
         self.entered(id)?;
+        self.there_by[id] = Some(ByName::Own);
         let base = self.load(id)?;
         let length = commarea.as_ref().map_or(0, |c| c.len() as i128);
         self.eib_number("EIBCALEN", length);
@@ -468,6 +473,7 @@ impl<'a> Machine<'a> {
             None => commarea,
         };
         self.loaded = self.programs.iter().map(|_| None).collect();
+        self.there_by = vec![None; self.programs.len()];
         self.externals.clear();
         let then = self.current.then;
         self.current = self.enters(id, commarea.clone(), then)?;
@@ -507,7 +513,7 @@ impl<'a> Machine<'a> {
     /// it.
     fn unwind(&mut self, depth: usize) {
         while let Some(l) = self.cics.levels.pop_if(|l| l.depth > depth) {
-            (self.loaded, self.externals) = (l.loaded, l.externals);
+            (self.loaded, self.there_by, self.externals) = (l.loaded, l.there_by, l.externals);
             self.leave_channels(self.cics.levels.len(), None);
             self.give_up_memory(l.start);
             self.eib_number("EIBCALEN", l.length);

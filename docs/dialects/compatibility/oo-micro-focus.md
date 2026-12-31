@@ -124,7 +124,7 @@ Refused:
 - `METHOD-ID` with `PUBLIC`, `PRIVATE`, `PROTECTED`, `INTERNAL`, `FINAL`, `OVERRIDE` and `SYNC`, and with `STATIC` in the `CLASS-OBJECT` paragraph (HRLHLHPDFX06).
 - `C::N`, `TYPE C::N` and `N OF C` in the methods of the class `C`, also with subscripts: its item `N` with `STATIC`, or its constant of level 78 (HRLHLHCLANU911, GUID-CF8F85BD, GUID-AD6B1202); `SELF::N` and `SELF::"N"`: the item of the object (GUID-C5989ABA). Refused, as no page has them: `C::"N"`, and a reference modifier or a condition-name after `C::` or `SELF::`. An item of another class, `D::N`, not yet: refused. Refused too: an item of the `CLASS-OBJECT` or `OBJECT` paragraph by the name of the class.
   - They change nothing in a correct program: they tell who may invoke or override the method, and a method is found by its name from the class of the object on, with `OVERRIDE` or without.
-  - `SYNC`, "equivalent to wrapping the whole method in a SYNC statement", keeps other threads out, and a program has only one: `START` of a thread (HRLHLHPDFC05) and ThreadedCallback (clmclb02) are refused, and there are no `CBL_THREAD_…` routines (test `micro_focus_starts_no_threads_hrlhlhpdfc05`). The `SYNC` statement itself is refused.
+  - `SYNC`, "equivalent to wrapping the whole method in a SYNC statement", keeps other threads out, and a program has only one: `START` of a thread (HRLHLHPDFC05) and ThreadedCallback (clmclb02) are refused (test `micro_focus_starts_no_threads_hrlhlhpdfc05`), and so are the other statements and the library routines of threads ([which](execution.md#pointers)). The `SYNC` statement itself is refused.
   - Not checked: that a program keeps to them, such as an `INVOKE` of a `PRIVATE` method from another class, or an `OVERRIDE` without such a method in a superclass.
   - Test `micro_focus_method_modifiers_which_change_nothing_hrlhlhpdfx06`, and `oo-method-modifiers-mf` compiled and in Java.
 - `ABSTRACT` in `METHOD-ID` (HRLHLHPDFX06), with an empty `PROCEDURE DIVISION` or none.
@@ -1057,7 +1057,7 @@ Also executed:
 - `getReceiver` (clcalb04), `getParameter` (clentr07);
 - `equal`, by the receiver and the message, which have no case, or by the entry-point (clcalb02, clentr04);
 - `active`, whether the method for the receiver or the program is executing (clentr01);
-- with `CASE` and a `PROGRAM-ID` without quotation marks, `active` and `finalize` of an entryCallback are refused with `UCA082` where the answer depends on the letters of the name, see [small letters with CASE](../../using/program-names.md#small-letters-with-case);
+- with `CASE` (also the default on UNIX from level 16 and with `MF` alone), `active` and `finalize` of an entryCallback ask by the name as it is written: `active` of `sub` is true for `"sub"`, false for `"SUB"`, see [small letters with CASE](../../using/program-names.md#small-letters-with-case);
 - `finalize` (clcalb03, clentr05).
 
 The methods for dependents are those of Dependent, as for the collections.

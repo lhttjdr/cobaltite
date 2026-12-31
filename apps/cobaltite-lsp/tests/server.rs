@@ -363,6 +363,46 @@ fn follows_changes_in_the_editor_and_on_disk() {
     e.stop();
 }
 
+/// Debugging lines are program text WITH DEBUGGING MODE (HRLHLHPDF203): the item on one is defined. The clause taken out, and written again: what is
+/// told is what is told of the text opened anew.
+#[test]
+fn debugging_lines_follow_the_clause_hrlhlhpdf203() {
+    let program = "       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 1.
+      D01 X PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           MOVE X TO N
+      D    ADD 1 TO N
+      D    PERFORM P1
+           DISPLAY N
+           STOP RUN.
+       P1.
+           DISPLAY \"P1\".
+";
+    let without = program.replace(" WITH DEBUGGING MODE", "");
+    let f = Folder::new("debugging", &[("cobaltite.toml", "[source]\ndialect = \"mf\"\nformat = \"fixed\"\n"), ("a.cbl", program), ("b.cbl", &without)]);
+    let e = Editor::new(Some(&f), json!({}));
+    let texts = |found: Vec<Value>| found.iter().map(|d| d["message"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let uri = f.uri("a.cbl");
+    e.open(&uri, program);
+    let first = texts(e.diagnostics(&uri).1);
+    assert!(!first.iter().any(|t| t.contains("X is not defined") || t.contains("never executed")), "{first:?}");
+    e.change(&uri, 2, &without);
+    let second = texts(e.diagnostics(&uri).1);
+    assert!(second.iter().any(|t| t.contains("X is not defined")), "{second:?}");
+    let other = f.uri("b.cbl");
+    e.open(&other, &without);
+    assert_eq!(texts(e.diagnostics(&other).1), second);
+    e.change(&uri, 3, program);
+    assert_eq!(texts(e.diagnostics(&uri).1), first);
+    e.stop();
+}
+
 /// An edited configuration file of Pro*COBOL (Programmer's Guide 26, 14.8.8) counts for an open program also where it is
 /// the only one of the project, so that no file is read from disk; and where both were saved together.
 #[test]
@@ -1166,6 +1206,54 @@ fn a_copybook_which_is_a_part_is_information_hrlhlhcomp02() {
         }
         editor.stop();
     }
+}
+
+/// STR-338 (HRLHLHCOMP02): text of a data entry which is not understood is an error in the editor, for one in a copybook at the COPY with a link to its line; behind
+/// a COPY which was not read it is a warning.
+#[test]
+fn a_mistake_in_a_data_entry_is_told_hrlhlhcomp02() {
+    let toml = "[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n\n[copybooks]\npaths = [\"copy\"]\n";
+    let program = |entries: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{entries}PROCEDURE DIVISION.\nGOBACK.\n");
+    let valu = "01 N PIC X(4) VALU \"A\".\n";
+    let (copied, own, behind) = (program("01 N\nCOPY PART.\n"), program(valu), program(&format!("COPY NOTHERE.\n{valu}")));
+    let folder = Folder::new("mistake-entry", &[("cobaltite.toml", toml), ("copy/PART.cpy", "PIC X(20) VALU \"A\".\n"), ("src/C.cbl", &copied), ("src/O.cbl", &own), ("src/B.cbl", &behind)]);
+    let editor = Editor::new(Some(&folder), json!({}));
+    for (file, text, severity, start) in [("src/C.cbl", &copied, 1, "5:0"), ("src/O.cbl", &own, 1, "4:19"), ("src/B.cbl", &behind, 2, "5:19")] {
+        let uri = folder.uri(file);
+        editor.open(&uri, text);
+        let (_, found) = editor.diagnostics(&uri);
+        let told: Vec<&Value> = found.iter().filter(|d| d["message"].as_str().unwrap().contains("not understood: \"A\"")).collect();
+        let [one] = told[..] else { panic!("{file}: {found:?}") };
+        assert!(one["severity"] == severity && show(&one["range"]).starts_with(&format!("{start}-")), "{file}: {one}");
+        if file == "src/C.cbl" {
+            assert!(one["message"].as_str().unwrap().contains("PART.cpy, line 1: "), "{one}");
+            let related = &one["relatedInformation"][0]["location"];
+            assert!(same_file(related["uri"].as_str().unwrap(), &folder.0.join("copy/PART.cpy")) && related["range"]["start"]["line"] == 0, "{one}");
+        }
+    }
+    editor.stop();
+}
+
+/// STR-370 (HRLHLHCOMP0N): the editor parses a changed source again with what it kept: the message is uncertain only as long as the condition before the
+/// entry has no value.
+#[test]
+fn a_condition_which_gets_its_value_in_the_editor_hrlhlhcomp0n() {
+    let toml = "[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n";
+    let program = |constant: &str| format!("{constant}\n$IF A = 1\n*> ONE\n$END\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC X(4) VALU \"A\".\nPROCEDURE DIVISION.\nGOBACK.\n");
+    let (without, with) = (program("*> NONE"), program("$SET CONSTANT A(1)"));
+    let folder = Folder::new("condition-kept", &[("cobaltite.toml", toml), ("src/P.cbl", &without)]);
+    let editor = Editor::new(Some(&folder), json!({}));
+    let uri = folder.uri("src/P.cbl");
+    editor.open(&uri, &without);
+    for (version, text, severity) in [(1, &without, 2), (2, &with, 1), (3, &without, 2)] {
+        if version > 1 {
+            editor.change(&uri, version, text);
+        }
+        let (_, found) = editor.diagnostics(&uri);
+        let told: Vec<&Value> = found.iter().filter(|d| d["message"].as_str().unwrap().contains("not understood: \"A\"")).map(|d| &d["severity"]).collect();
+        assert_eq!(told, [&json!(severity)], "{version}: {found:?}");
+    }
+    editor.stop();
 }
 
 /// STR-244 (HRLHLHPDF101): text before a program is an error at its place, a source without a program has a warning, and a copybook

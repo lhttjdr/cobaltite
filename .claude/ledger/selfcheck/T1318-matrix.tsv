@@ -1,0 +1,101 @@
+program of the trial	dialect	clause of the file	constant	SELECT	today, in run, compiled and Java	with the rule (trial build), in run, compiled and Java	rows
+1460	MF	-	number or none	assign to "o.dat " organization sequential; assign to "o.dat" organization sequential	run, compiled: exit 0 ABCD. / [o.dat]=41424344(4) || java: exit 3 @25:8: opening G (o.dat) failed with the status 35 / [o.dat  ]=41424344(4)	all three: exit 0 ABCD. / [o.dat]=41424344(4)	FILES-1460
+1481	IBM	-	number or none	assign to "o.dat " organization sequential; assign to "o.dat" organization sequential	run, compiled: exit 0 ABCD. / [o.dat]=41424344(4) || java: exit 3 @25:8: opening G (o.dat) failed with the status 35 / [o.dat  ]=41424344(4)	all three: exit 0 ABCD. / [o.dat]=41424344(4)	FILES-1460
+1482	ISO:1985	-	number or none	assign to "o.dat " organization sequential; assign to "o.dat" organization sequential	run, compiled: exit 0 ABCD. / [o.dat]=41424344(4) || java: exit 3 @25:8: opening G (o.dat) failed with the status 35 / [o.dat  ]=41424344(4)	all three: exit 0 ABCD. / [o.dat]=41424344(4)	FILES-1460
+1483	GC	-	number or none	assign to "o.dat " organization sequential; assign to "o.dat" organization sequential	run, compiled: exit 0 ABCD. / [o.dat]=41424344(4) || java: exit 3 @25:8: opening G (o.dat) failed with the status 35 / [o.dat  ]=41424344(4)	all three: exit 0 ABCD. / [o.dat]=41424344(4)	FILES-1460
+1461	MF	-	number or none	assign to z"o0.dat" organization sequential; assign to x"6f312e646174200020" organization sequential; assign to "o2.dat" & x"00" organization sequential	run, compiled: exit 0 [o0.dat]=41424344(4) [o1.dat]=41424344(4) [o2.dat]=41424344(4) || java: exit 3 @25:8: opening F0 (o0.dat\0) failed with the status 30 /	all three: exit 0 [o0.dat]=41424344(4) [o1.dat]=41424344(4) [o2.dat]=41424344(4)	FILES-1461
+1462a	MF	-	number or none	assign to "stdout " organization sequential	run, compiled: exit 0 ABCD || java: exit 0 [stdout ]=41424344(4)	all three: exit 0 ABCD	FILES-1462
+1462b	MF	-	number or none	assign to z"stdout" organization sequential	run, compiled: exit 0 ABCD || java: exit 3 @18:8: opening F (stdout\0) failed with the status 30 /	all three: exit 0 ABCD	FILES-1462
+1462c	MF	-	number or none	assign to ":co: " organization sequential	run, compiled: exit 0 ABCD || java: exit 0 [:CO: ]=41424344(4)	all three: exit 0 ABCD	FILES-1462
+1462p	MF	-	number or none	assign to "stdout" organization sequential	all three: exit 0 ABCD	all three: exit 0 ABCD	FILES-1462
+1463a	MF	-	number or none	assign to "myf " organization sequential	run, compiled: exit 0 [mapped.dat]=41424344(4) || java: exit 0 [myf ]=41424344(4)	all three: exit 0 [mapped.dat]=41424344(4)	FILES-1463
+1463b	MF	-	number or none	assign to "myf " organization sequential	run, compiled: exit 0 [mapped.dat]=41424344(4) || java: exit 0 [myf ]=41424344(4)	all three: exit 0 [mapped.dat]=41424344(4)	FILES-1463
+1463c	MF	-	number or none	assign to "myf " organization sequential	run, compiled: exit 0 [myf]=41424344(4) || java: exit 0 [myf ]=41424344(4)	all three: exit 0 [myf]=41424344(4)	FILES-1463
+1463g	GC	-	number or none	assign to "myf " organization sequential	run, compiled: exit 0 [mapped.dat]=41424344(4) || java: exit 0 [myf ]=41424344(4)	all three: exit 0 [mapped.dat]=41424344(4)	FILES-1463
+1463i	IBM	-	number or none	assign to "myf " organization sequential	run, compiled: exit 0 [mapped.dat]=41424344(4) || java: exit 0 [MYF ]=41424344(4)	all three: exit 0 [mapped.dat]=41424344(4)	FILES-1463
+1464	MF	-	number or none	assign to '"o.dat" ' organization sequential	run, compiled: exit 0 [o.dat]=41424344(4) || java: exit 3 @18:8: not supported: the file "o.dat" , whose quotes, ", do not enclose it (HRRTRHRTCF11,	all three: exit 0 [o.dat]=41424344(4)	FILES-1464
+1465	MF	-	number or none	assign to " " organization sequential file status st	run, compiled: exit 3 @19:8: not supported: opening F, as its name is only spaces, and it is not known what the || java: exit 0 00 / 00 / 00 / [  ]=20202020(4)	all three: exit 3 @19:8: not supported: opening F, as its name is only spaces, and it is not known what the	FILES-1465
+1465i	MF	-	number or none	assign to " " organization sequential file status st	run, compiled: exit 3 @19:8: not supported: opening F, as its name is only spaces, and it is not known what the || java: exit 0 35 / 42 /	all three: exit 3 @19:8: not supported: opening F, as its name is only spaces, and it is not known what the	FILES-1465
+1465n	MF	-	number or none	assign to " " organization sequential	run, compiled: exit 3 @18:8: not supported: opening F, as its name is only spaces, and it is not known what the || java: exit 0 [  ]=41424344(4)	all three: exit 3 @18:8: not supported: opening F, as its name is only spaces, and it is not known what the	FILES-1465
+1468	IBM	-	number or none	assign to " " organization sequential file status st	run, compiled: exit 3 @19:8: not supported: opening F, as its name is only spaces, and it is not known what the || java: exit 0 00 / 00 / 00 / [  ]=00000000(4)	all three: exit 3 @19:8: not supported: opening F, as its name is only spaces, and it is not known what the	FILES-1465
+1468i	IBM	-	number or none	assign to " " organization sequential file status st	run, compiled: exit 3 @19:8: not supported: opening F, as its name is only spaces, and it is not known what the || java: exit 0 35 / 42 /	all three: exit 3 @19:8: not supported: opening F, as its name is only spaces, and it is not known what the	FILES-1465
+1468n	IBM	-	number or none	assign to " " organization sequential	run, compiled: exit 3 @18:8: not supported: opening F, as its name is only spaces, and it is not known what the || java: exit 0 [  ]=41424344(4)	all three: exit 3 @18:8: not supported: opening F, as its name is only spaces, and it is not known what the	FILES-1465
+1469	ISO:1985	-	number or none	assign to " " organization sequential file status st	run, compiled: exit 3 @19:8: not supported: opening F, as its name is only spaces, and it is not known what the || java: exit 0 00 / 00 / 00 / [  ]=00000000(4)	all three: exit 3 @19:8: not supported: opening F, as its name is only spaces, and it is not known what the	FILES-1465
+1469i	ISO:1985	-	number or none	assign to " " organization sequential file status st	run, compiled: exit 3 @19:8: not supported: opening F, as its name is only spaces, and it is not known what the || java: exit 0 35 / 42 /	all three: exit 3 @19:8: not supported: opening F, as its name is only spaces, and it is not known what the	FILES-1465
+1469n	ISO:1985	-	number or none	assign to " " organization sequential	run, compiled: exit 3 @18:8: not supported: opening F, as its name is only spaces, and it is not known what the || java: exit 0 [  ]=41424344(4)	all three: exit 3 @18:8: not supported: opening F, as its name is only spaces, and it is not known what the	FILES-1465
+1467	MF	-	number or none	assign to " " organization sequential	run, compiled: exit 3 @18:8: not supported: deleting F, as its name is only spaces, and it is not known what the || java: exit 3 @18:8: deleting F (  ) failed with the status 35 /	all three: exit 3 @18:8: not supported: deleting F, as its name is only spaces, and it is not known what the	FILES-1467
+1471	MF	-	number or none	assign to z" " organization sequential	run, compiled: exit 3 @18:8: not supported: opening F, as its name is only spaces, and it is not known what the || java: exit 3 @18:8: opening F (  \0) failed with the status 30 /	all three: exit 3 @18:8: not supported: opening F, as its name is only spaces, and it is not known what the	FILES-1467
+1470	GC	-	number or none	assign to " " organization sequential file status st	run, compiled: exit 0 31 / 48 / 42 / || java: exit 0 00 / 00 / 00 / [  ]=00000000(4)	all three: exit 0 31 / 48 / 42 /	FILES-1470
+1470i	GC	-	number or none	assign to " " organization sequential file status st	run, compiled: exit 0 31 / 42 / || java: exit 0 35 / 42 /	all three: exit 0 31 / 42 /	FILES-1470
+1470n	GC	-	number or none	assign to " " organization sequential	run, compiled: exit 3 @18:8: opening F () failed with the status 31 / || java: exit 0 [  ]=41424344(4)	all three: exit 3 @18:8: opening F () failed with the status 31 /	FILES-1470
+1472a	MF	-	number or none	assign to " o.dat " organization sequential	run, compiled: exit 0 [ o.dat]=41424344(4) || java: exit 0 [ o.dat ]=41424344(4)	all three: exit 0 [ o.dat]=41424344(4)	FILES-1472
+1472b	MF	-	number or none	assign to "a b " organization sequential	run, compiled: exit 0 [a b]=41424344(4) || java: exit 0 [a b ]=41424344(4)	all three: exit 0 [a b]=41424344(4)	FILES-1472
+1472c	GC	-	number or none	assign to "a b " organization sequential	run, compiled: exit 0 [a b]=41424344(4) || java: exit 0 [a b ]=41424344(4)	all three: exit 0 [a b]=41424344(4)	FILES-1472
+1473	MF	value of file-id "o.dat "	number or none	assign to "x.dat" organization sequential	run: exit 0 @12:30: warning: the file F has the name in its VALUE OF FILE-ID, "o.dat ", and not the on [o.dat]=41424344(4) || compiled: exit 0 [o.dat]=41424344(4) || java: exit 0 [o.dat ]=41424344(4)	run: exit 0 @12:30: warning: the file F has the name in its VALUE OF FILE-ID, "o.dat ", and not the on [o.dat]=41424344(4) || compiled, java: exit 0 [o.dat]=41424344(4)	FILES-1473
+1474a	MF	-	number or none	assign to disk "o.dat " organization sequential	run, compiled: exit 0 [o.dat]=41424344(4) || java: exit 0 [o.dat ]=41424344(4)	all three: exit 0 [o.dat]=41424344(4)	FILES-1474
+1474b	MF	-	number or none	assign to printer "o.dat " organization sequential	run, compiled: exit 0 [o.dat]=0d0a414243440d(7) || java: exit 0 [o.dat ]=0d0a414243440d(7)	all three: exit 0 [o.dat]=0d0a414243440d(7)	FILES-1474
+1474c	MF	-	number or none	assign to line advancing file "o.dat " organization sequential	run, compiled: exit 0 [o.dat]=0d0a414243440d(7) || java: exit 0 [o.dat ]=0d0a414243440d(7)	all three: exit 0 [o.dat]=0d0a414243440d(7)	FILES-1474
+1474d	MF, UNIX	-	number or none	assign to "o.dat " organization line sequential	run, compiled: exit 0 [o.dat]=414243440a(5) || java: exit 0 [o.dat ]=414243440a(5)	all three: exit 0 [o.dat]=414243440a(5)	FILES-1474
+1475a	MF	-	number or none	assign to "o.dat " organization indexed record key r	run, compiled: exit 0 [o.dat]=636f62616c7469746520696e..(79) || java: exit 0 [o.dat ]=636f62616c7469746520696e..(79)	all three: exit 0 [o.dat]=636f62616c7469746520696e..(79)	FILES-1475
+1475b	MF	-	number or none	assign to "o.dat " organization relative	run, compiled: exit 0 [o.dat]=040000000000000041424344(12) || java: exit 0 [o.dat ]=040000000000000041424344(12)	all three: exit 0 [o.dat]=040000000000000041424344(12)	FILES-1475
+1476	MF	external	number or none	assign to "o.dat " organization sequential	run, compiled: exit 0 [o.dat]=41424344(4) || java: exit 0 [o.dat ]=41424344(4)	all three: exit 0 [o.dat]=41424344(4)	FILES-1475
+1477	MF	-	number or none	assign to "o.dat " organization sequential file status st	run, compiled: exit 0 00 / || java: exit 0 35 / [o.dat]=41424344(4)	all three: exit 0 00 /	FILES-1477
+1478	MF	-	number or none	assign to "o.dat " organization sequential; assign to "g.dat " organization sequential; assign to "s.tmp "	run, compiled: exit 0 [g.dat]=4141414144444444(8) [o.dat]=4444444441414141(8) || java: exit 0 [g.dat ]=4141414144444444(8) [o.dat ]=4444444441414141(8)	all three: exit 0 [g.dat]=4141414144444444(8) [o.dat]=4444444441414141(8)	FILES-1478
+1479	MF	-	number or none	assign to "o.dat " organization sequential	run, compiled: exit 0 00000 / [o.dat]=41424344(4) || java: exit 0 14605 / [o.dat ]=41424344(4)	all three: exit 0 00000 / [o.dat]=41424344(4)	FILES-1479
+1480	MF	-	number or none	assign to "no.dat " organization sequential	run, compiled: exit 3 @18:8: opening F (no.dat) failed with the status 35 / || java: exit 3 @18:8: opening F (no.dat ) failed with the status 35 /	all three: exit 3 @18:8: opening F (no.dat) failed with the status 35 /	FILES-1480
+1480-GC	GC	-	number or none	assign to "no.dat " organization sequential	run, compiled: exit 3 @18:8: opening F (no.dat) failed with the status 35 / || java: exit 3 @18:8: opening F (no.dat ) failed with the status 35 /	all three: exit 3 @18:8: opening F (no.dat) failed with the status 35 /	FILES-1480
+1480-IBM	IBM	-	number or none	assign to "no.dat " organization sequential	run, compiled: exit 3 @18:8: opening F (no.dat) failed with the status 35 / || java: exit 3 @18:8: opening F (no.dat ) failed with the status 35 /	all three: exit 3 @18:8: opening F (no.dat) failed with the status 35 /	FILES-1480
+1480-ISO	ISO:1985	-	number or none	assign to "no.dat " organization sequential	run, compiled: exit 3 @18:8: opening F (no.dat) failed with the status 35 / || java: exit 3 @18:8: opening F (no.dat ) failed with the status 35 /	all three: exit 3 @18:8: opening F (no.dat) failed with the status 35 /	FILES-1480
+1484	MF	-	number or none	assign to "日本.dat " organization sequential	all three: exit 0 [日本.dat]=41424344(4)	all three: exit 0 [日本.dat]=41424344(4)	FILES-1484
+1484g	MF	-	number or none	assign to g"o.dat " organization sequential	all three: exit 1 @7:27: not supported: the DBCS literal g"o.dat ", as the default of DBCS is DBCS"3" on Win	all three: exit 1 @7:27: not supported: the DBCS literal g"o.dat ", as the default of DBCS is DBCS"3" on Win	none: as N"..."
+1484n	MF	-	number or none	assign to n"o.dat " organization sequential	all three: exit 1 @7:27: not supported: the DBCS literal n"o.dat ", as the default of DBCS is DBCS"3" on Win	all three: exit 1 @7:27: not supported: the DBCS literal n"o.dat ", as the default of DBCS is DBCS"3" on Win	none: N"..." needs a DBCS or NODBCS directive before it is a name (HRCDRHCDIR2I), as today in all three ways
+1484u	MF, UNIX	-	number or none	assign to n"o.dat " organization sequential	all three: exit 1 @7:27: not supported: the DBCS literal n"o.dat ", as on UNIX the page of DBCS gives NODBCS	all three: exit 1 @7:27: not supported: the DBCS literal n"o.dat ", as on UNIX the page of DBCS gives NODBCS	none: as N"..."
+1485	MF	-	number or none	assign to disk from nm organization sequential	all three: exit 0 [f]=41424344(4)	all three: exit 0 [f]=41424344(4)	FILES-1484
+1486	MF	external	number or none	assign to "o.dat " organization sequential; assign to "o.dat" organization sequential	run, compiled: exit 3 @21:8: not supported: what it is assigned to is not the same for the EXTERNAL file F in M [o.dat]=41424344(4) || java: exit 1 @30:15: not supported in Java: the EXTERNAL file F, as its description is not the same in	run, compiled: exit 3 @21:8: not supported: what it is assigned to is not the same for the EXTERNAL file F in M [o.dat]=41424344(4) || java: exit 1 @30:15: not supported in Java: the EXTERNAL file F, as its description is not the same in	FILES-1486
+1489	MF	-	number or none	assign to "lpt1 " organization sequential	run, compiled: exit 3 @18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14 || java: exit 0 [LPT1 ]=0a414243440a414243440a(11)	all three: exit 3 @18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14	FILES-1489
+1489p	MF	-	number or none	assign to "lpt1" organization sequential	all three: exit 3 @18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14	all three: exit 3 @18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14	FILES-1489
+1489u	MF, UNIX	-	number or none	assign to "lpt1 " organization sequential	run, compiled: exit 0 [LPT1]=0a414243440a414243440a(11) || java: exit 0 [LPT1 ]=0a414243440a414243440a(11)	all three: exit 0 [LPT1]=0a414243440a414243440a(11)	FILES-1489
+1489v	MF, UNIX	-	number or none	assign to "lpt1" organization sequential	all three: exit 0 [LPT1]=0a414243440a414243440a(11)	all three: exit 0 [LPT1]=0a414243440a414243440a(11)	FILES-1489
+graph	mf			'"o.dat"'	'file:o.dat' None	'file:o.dat' None	GRF-147
+graph	mf			'"o.dat  "'	'file:o.dat  ' None	'file:o.dat' None	GRF-147
+graph	mf			'z"o.dat"'	'file:z"o.dat' None	'file:o.dat' None	GRF-148
+graph	mf			'x"6F2E64617400"'	'file:x"6F2E64617400' None	'file:o.dat' None	GRF-148
+graph	mf			'"o.dat" & x"00"'	'file:o.dat" & x"00' None	'file:o.dat' None	GRF-148
+graph	mf			"'o.dat '"	'file:o.dat ' None	'file:o.dat' None	GRF-147
+graph	mf			'disk "o.dat "'	'file:o.dat ' None	'file:o.dat' None	GRF-147
+graph	mf			'printer "o.dat "'	'file:o.dat ' None	'file:o.dat' None	GRF-147
+graph	mf			'"  "'	'file:  ' None	None ['assign']	GRF-149
+graph	mf			'z" "'	'file:z" ' None	None ['assign']	GRF-149
+graph	mf			'" o.dat "'	'file: o.dat ' None	'file: o.dat' None	GRF-150
+graph	mf			'"a b "'	'file:a b ' None	'file:a b' None	GRF-150
+graph	mf			'"it\'\'s"'	"file:it's" None	"file:it''s" None	GRF-151
+graph	mf			"'it''s'"	"file:it's" None	"file:it's" None	GRF-151
+graph	mf			'"say ""x"""'	'file:say "x' None	'file:say "x"' None	GRF-151
+graph	mf			'x"82A0"'	'file:x"82A0' None	'file:x"82A0"' None	GRF-152
+graph	mf			'n"o.dat "'	'file:n"o.dat ' None	'file:o.dat' None	none: N and G are a name or not by the directives, and run refuses it without DBCS (HRCDRHCDIR2I): the text stays, GRF-152 (the trial build still took the characters)
+graph	mf			'"o.dat " "p.dat"'	'file:o.dat ' None	'file:o.dat' None	GRF-147
+graph	mf			'external o-dat'	'file:DAT' None	'file:DAT' None	none: a word, as today (files_assigned_to_words)
+graph	mf			'"日本 "'	'file:日本 ' None	'file:日本' None	GRF-151
+graph	mf			'\'"o.dat" \''	'file:"o.dat" ' None	'file:"o.dat"' None	none: quotation marks within the literal, a known limit of the design page
+graph	mf			'"O.DAT"'	'file:O.DAT' None	'file:O.DAT' None	GRF-150
+graph	mf			'"x.dat"'	'file:o.dat ' None	'file:o.dat' None	GRF-147
+graph	gc			'"o.dat"'	'file:o.dat' None	'file:o.dat' None	GRF-153
+graph	gc			'"o.dat "'	'file:o.dat ' None	'file:o.dat' None	GRF-153
+graph	gc			'z"o.dat"'	'file:z"o.dat' None	'file:o.dat' None	GRF-153
+graph	gc			'"o.dat" & x"00"'	'file:o.dat" & x"00' None	'file:o.dat' None	GRF-153
+graph	gc			'"  "'	'file:  ' None	None ['assign']	GRF-153
+graph	ibm			'"ODAT"'	'file:ODAT' None	'file:ODAT' None	GRF-153
+graph	ibm			'"ODAT "'	'file:ODAT ' None	'file:ODAT' None	GRF-153
+graph	ibm			'odat'	'file:ODAT' None	'file:ODAT' None	GRF-153
+graph	ibm			'ut-s-odat'	'file:ODAT' None	'file:ODAT' None	GRF-153
+graph	iso-1985			'"o.dat"'	'file:o.dat' None	'file:o.dat' None	GRF-153
+graph	iso-1985			'"o.dat "'	'file:o.dat ' None	'file:o.dat' None	GRF-153
+1460 in Java, before and after	all			the guide: mv	35 for "o.dat" while the file is "o.dat  "	ABCD with the name o.dat	FILES-1487
+plain_write.rs with the trial	MF			the names of FILES-1371, 1373	as the rows	as the rows: 6 tests ok (existing-tests-with-the-trial.log)	GRF-155
+graph, tree of main	hitachi			"'o.dat'"	'file:o.dat' None	'file:o.dat' None	GRF-154
+graph, tree of main	hitachi			"'o.dat '"	'file:o.dat ' None	'file:o.dat' None	GRF-154
+graph, tree of main	hitachi			"'o.dat rest'"	'file:o.dat rest' None	'file:o.dat' None	GRF-154
+graph, tree of main	hitachi			"' e.dat'"	'file: e.dat' None	None ['assign']	GRF-154
+graph, tree of main	hitachi			"'  '"	'file:  ' None	None ['assign']	GRF-154
+graph, tree of main	hitachi			"x'6F2E64617400'"	"file:x'6F2E64617400" None	'file:o.dat' None	GRF-154
+HITACHI	Hitachi			literal	cut at the first space or x"00" on main	the same: 21845 names, none differs (hit/Hit.java)	FILES-1488

@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: T0491
 claims: MF diagram specs before 3.0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

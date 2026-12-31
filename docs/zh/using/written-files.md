@@ -17,6 +17,7 @@
 | `test` | 文本报告、JUnit 报告，使用 `--coverage` 时还有覆盖率文件 | 是这类文件 |
 | `coverage report --format html` | `index.html`、`f0.html` 等 | 是这类报告 |
 | `coverage merge`、`coverage dump`、`coverage jacoco`、`run --coverage`、`COBALTITE_COVERAGE` | 覆盖率文件 | 是覆盖率文件 |
+| 带 `-Dcobaltite.record=<file>` 的 Java 程序 | [记录](../execution/coverage.md#运行时写下记录)，每次运行追加到其中 | 是这样的记录；否则运行给出提示并继续 |
 | `compile -o <program>` | 程序；使用 `--emit-llvm` 时为 `<program>.ll` | 是程序；是 cobaltite 的 LLVM IR |
 | `sql -o`、`probe <files> -o`、其他格式的 `coverage report -o` | 指定的文件 | 总是覆盖，除非命令要读取它 |
 | `format` | 源文件 | 总是覆盖，这正是它的用途。`--check` 不写任何文件 |

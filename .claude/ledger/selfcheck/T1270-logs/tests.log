@@ -1,28 +1,162 @@
-    Finished `test` profile [optimized + debuginfo] target(s) in 0.12s
-     Running tests/gc_comp5_characters.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1256-usage/debug/build/cobaltite-cli/cd1b5939579cf453/out/gc_comp5_characters-cd1b5939579cf453)
+Compiling proc-macro2 v1.0.107
+   Compiling cfg-if v1.0.5
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling core_detect v1.0.0
+   Compiling serde v1.0.230
+   Compiling autocfg v1.5.1
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling libc v0.2.191
+   Compiling winnow v1.0.5
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling iana-time-zone v0.1.65
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling num-traits v0.2.19
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling regex-syntax v0.8.12
+   Compiling log v0.4.35
+   Compiling libm v0.2.16
+   Compiling zmij v1.0.23
+   Compiling version_check v0.9.5
+   Compiling indexmap v2.14.2
+   Compiling serde_json v1.0.157
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling signal-hook v0.3.18
+   Compiling aho-corasick v1.1.5
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling tinyvec v1.13.3
+   Compiling generic-array v0.14.7
+   Compiling convert_case v0.10.0
+   Compiling smallvec v1.16.6
+   Compiling unicode-normalization v0.1.26
+   Compiling thiserror v2.0.21
+   Compiling itoa v1.0.19
+   Compiling rustix v1.1.6
+   Compiling pxfm v0.1.30
+   Compiling lock_api v0.4.14
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling bstr v1.14.0
+   Compiling encoding_rs v0.8.44
+   Compiling crc32fast v1.5.6
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling simd-adler32 v0.3.10
+   Compiling utf8parse v0.2.2
+   Compiling syn v3.0.10
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling num-bigint v0.4.8
+   Compiling syn v2.0.119
+   Compiling document-features v0.2.12
+   Compiling adler2 v2.0.1
+   Compiling anstyle-parse v1.0.1
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling miniz_oxide v0.9.1
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling anstyle-query v1.1.6
+   Compiling regex v1.13.2
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling globset v0.4.22
+   Compiling cpufeatures v0.2.17
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.15
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling signal-hook-mio v0.2.5
+   Compiling colorchoice v1.0.6
+   Compiling flate2 v1.1.11
+   Compiling same-file v1.0.6
+   Compiling derive_more-impl v2.1.1
+   Compiling digest v0.10.7
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling anstream v1.0.1
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling sha2 v0.10.9
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 21s
+  Executable tests/gc_add_below_zero.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3517785328d34669/out/gc_add_below_zero-3517785328d34669)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/gc_add_below_zero.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3517785328d34669/out/gc_add_below_zero-3517785328d34669)
+
+running 3 tests
+test selection::selection_of_cases ... ok
+test rows_match_cases ... ok
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 5.42s
+test cases ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 43.59s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.28s
+  Executable tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0e9a52b2132614b4/out/gc_comp5_characters-0e9a52b2132614b4)
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0e9a52b2132614b4/out/gc_comp5_characters-0e9a52b2132614b4)
 
 running 6 tests
 test selection::selection_of_cases ... ok
-    Finished `dev` profile [optimized + debuginfo] target(s) in 0.11s
+    Finished `dev` profile [optimized] target(s) in 0.19s
 test graph_of_gc_xn_comp5 ... ok
 test the_guide_on_gc_xn_comp5_refusals ... ok
 test check_and_lint_of_gc_xn_comp5 ... ok
 test the_guide_on_gc_xn_comp5 ... ok
 test cases ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.28s
-
-===ADD
-   Compiling cobaltite-cli v0.1.0 (/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli)
-    Finished `test` profile [optimized + debuginfo] target(s) in 1.85s
-     Running tests/gc_add_below_zero.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1256-usage/debug/build/cobaltite-cli/9fd84bbaf4bad9a1/out/gc_add_below_zero-9fd84bbaf4bad9a1)
-
-running 3 tests
-test selection::selection_of_cases ... ok
-20 of 107 cases (COBALTITE_CASES)
-test rows_match_cases ... ok
-    Finished `dev` profile [optimized + debuginfo] target(s) in 0.13s
-test cases ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.57s
-
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.87s

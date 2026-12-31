@@ -1,0 +1,267 @@
+T1140: cobc 3.2 measured (GC), -std=default, output of compiled programs and errors
+== a_param
+run: A 1234 B 1234|
+== one_param_redef
+run: A WXYZ B WXYZ|
+== neither_use_a
+run: A WXYZ B WXYZ|
+== neither
+run: B WXYZ|
+== both_b_only
+cobc error: both_b_only.cbl:18: error: 'b' REDEFINES field not allowed here|
+== both_use_a
+cobc error: both_use_a.cbl:18: error: 'b' REDEFINES field not allowed here|
+== two_redef
+cobc error: two_redef.cbl:19: error: 'b' REDEFINES field not allowed here|two_redef.cbl:19: error: 'c' REDEFINES field not allowed here|
+== two_redef_use_c
+cobc error: two_redef_use_c.cbl:19: error: 'b' REDEFINES field not allowed here|two_redef_use_c.cbl:19: error: 'c' REDEFINES field not allowed here|
+== b_param
+cobc error: b_param.cbl:17: error: 'b' REDEFINES field not allowed here|
+== b_param_use_a
+cobc error: b_param_use_a.cbl:17: error: 'b' REDEFINES field not allowed here|
+== alloc_a_param
+cobc error: alloc_a_param.cbl:18: error: target of ALLOCATE must have BASED clause|
+== alloc_b_param
+cobc error: alloc_b_param.cbl:17: error: 'b' REDEFINES field not allowed here|alloc_b_param.cbl:18: error: target of ALLOCATE must have BASED clause|
+== byref_a_param
+run: A abcd B abcd|
+== design/a_group
+run: A 1234 B 1234|
+== design/a_table
+run: A 1234 B 14|
+== design/a_d
+run: A 1234 B 1234 D 1234|
+== design/a_long
+run: A 12 B 1234|
+== design/a_b1
+run: B1 12|
+== design/read_b
+run: A abcd B abcd|
+== design/set_b_set_a
+run: A abcd B abcd|
+== design/move_a
+run: 1 abcd abcd|2 1234 1234|3 1234 1234|
+== design/set_a_moves_b
+run: A WXYZ B WXYZ|
+== design/one_before
+run: 1 abcd abcd|2 WXYZ WXYZ|3 1234 1234|
+== design/alloc_neither
+cobc error: design/alloc_neither.cbl:21: error: target of ALLOCATE must have BASED clause|
+== design/a_param
+== gc/g_byref (study)
+A abcd B abcd|
+== gc/g_based_redef (study)
+gc/g_based_redef.cbl:16: error: 'b' BASED not allowed with REDEFINES
+== design/a_group_b1b2
+run: |
+== design/a_group_b1b2
+run: B1 12 B2 34|
+== design/byref_plain_d
+run: A abcd D 1234|
+== 2026-12-31 design return 1 of the code: raw cobc 3.2 runs (programs: ~/.cobaltite/scratch-moved/T1140/cobc and T1140-review)
+$ cobc -x -free -std=ibm -debug calls1896.cbl && ./a.out
+libcob: calls1896.cbl:22: error: LINKAGE item 'a' (accessed by 'b') not passed by caller
+
+ Last statement of "S" was DISPLAY at line 22 of calls1896.cbl
+	ENTRY S at calls1896.cbl:21
+ Last statement of "M" was CALL at line 9 of calls1896.cbl
+	ENTRY M at calls1896.cbl:9
+ Started by ./calls1896.exe
+status 1
+== p17g -std=default
+Q null
+status 0
+== p17g -std=ibm
+Q null
+status 0
+== p17g -std=mf
+Q null
+status 0
+== p17u -std=default
+Q null
+
+attempt to reference invalid memory address (signal)
+
+
+ Last statement of "S" unknown
+ Last statement of "M" unknown
+ Started by ./p17u-default.exe
+status 139
+== p17u -std=ibm
+Q null
+
+attempt to reference invalid memory address (signal)
+
+
+ Last statement of "S" unknown
+ Last statement of "M" unknown
+ Started by ./p17u-ibm.exe
+status 139
+== p17u -std=mf
+Q null
+
+attempt to reference invalid memory address (signal)
+
+
+ Last statement of "S" unknown
+ Last statement of "M" unknown
+ Started by ./p17u-mf.exe
+status 139
+== second_call -std=default
+0 abcd abcd
+1 WXYZ WXYZ
+0 abcd abcd
+1 abcd abcd
+status 0
+== second_call -std=ibm
+0 abcd abcd
+1 WXYZ WXYZ
+0 abcd abcd
+1 abcd abcd
+status 0
+== second_call -std=mf
+0 abcd abcd
+1 WXYZ WXYZ
+0 abcd abcd
+1 abcd abcd
+status 0
+== second_neither -std=default
+1 WXYZ WXYZ
+1 WXYZ WXYZ
+status 0
+== second_neither -std=ibm
+1 WXYZ WXYZ
+1 WXYZ WXYZ
+status 0
+== second_neither -std=mf
+1 WXYZ WXYZ
+1 WXYZ WXYZ
+status 0
+== ret-BB.cbl
+/home/demo/.cobaltite/scratch-moved/T1140-review/ret-BB.cbl:9: warning: program RETURNING is not implemented [-Wpending]
+    7 |        01 AA PIC X(4).
+    8 |        01 BB REDEFINES AA PIC X(4).
+== matrix of one storage: stand_op_read <tab> output (gen.py)
+param_setB_B	B=WXYZ
+param_setB_D	D=WXYZ
+param_setB_A	A=WXYZ
+param_setB_G	G=WXYZ
+param_setB_atD	@D=set
+param_setB_atB	@B=set
+param_setB_atA	@A=set
+param_setB-setD_B	B=vvvv
+param_setB-setD_D	D=vvvv
+param_setB-setD_A	A=vvvv
+param_setB-setD_G	G=vvvv
+param_setB-setD_atD	@D=set
+param_setB-setD_atB	@B=set
+param_setB-setD_atA	@A=set
+param_setG_B	B=WXYZ
+param_setG_D	D=WXYZ
+param_setG_A	A=WXYZ
+param_setG_G	G=WXYZ
+param_setG_atD	@D=set
+param_setG_atB	@B=set
+param_setG_atA	@A=set
+param_setA_B	B=WXYZ
+param_setA_D	D=WXYZ
+param_setA_A	A=WXYZ
+param_setA_G	G=WXYZ
+param_setA_atD	@D=set
+param_setA_atB	@B=set
+param_setA_atA	@A=set
+param_askB_B	@B=set | B=abcd
+param_askB_D	@B=set | D=abcd
+param_askB_A	@B=set | A=abcd
+param_askB_G	@B=set | G=abcd
+param_askB_atD	@B=set | @D=set
+param_askB_atB	@B=set | @B=set
+param_askB_atA	@B=set | @A=set
+used_setB_B	B=WXYZ
+used_setB_D	D=WXYZ
+used_setB_A	A=WXYZ
+used_setB_G	G=WXYZ
+used_setB_atD	@D=set
+used_setB_atB	@B=set
+used_setB_atA	@A=set
+used_setB-setD_B	B=vvvv
+used_setB-setD_D	D=vvvv
+used_setB-setD_A	A=vvvv
+used_setB-setD_G	G=vvvv
+used_setB-setD_atD	@D=set
+used_setB-setD_atB	@B=set
+used_setB-setD_atA	@A=set
+used_setG_B	B=WXYZ
+used_setG_D	D=WXYZ
+used_setG_A	A=WXYZ
+used_setG_G	G=WXYZ
+used_setG_atD	@D=set
+used_setG_atB	@B=set
+used_setG_atA	@A=set
+used_setA_B	B=WXYZ
+used_setA_D	D=WXYZ
+used_setA_A	A=WXYZ
+used_setA_G	G=WXYZ
+used_setA_atD	@D=set
+used_setA_atB	@B=set
+used_setA_atA	@A=set
+used_askB_B	@B=null [status -11]
+used_askB_D	@B=null [status -11]
+used_askB_A	@B=null [status -11]
+used_askB_G	@B=null [status -11]
+used_askB_atD	@B=null | @D=null
+used_askB_atB	@B=null | @B=null
+used_askB_atA	@B=null | @A=null
+unused_setB_B	B=WXYZ
+unused_setB_D	D=WXYZ
+unused_setB_A	A=WXYZ
+unused_setB_G	G=WXYZ
+unused_setB_atD	@D=set
+unused_setB_atB	@B=set
+unused_setB_atA	@A=set
+unused_setB-setD_B	B=vvvv
+unused_setB-setD_D	D=vvvv
+unused_setB-setD_A	A=vvvv
+unused_setB-setD_G	G=vvvv
+unused_setB-setD_atD	@D=set
+unused_setB-setD_atB	@B=set
+unused_setB-setD_atA	@A=set
+unused_setG_B	B=WXYZ
+unused_setG_D	D=WXYZ
+unused_setG_A	A=WXYZ
+unused_setG_G	G=WXYZ
+unused_setG_atD	@D=set
+unused_setG_atB	@B=set
+unused_setG_atA	@A=set
+unused_setA_B	B=WXYZ
+unused_setA_D	D=WXYZ
+unused_setA_A	A=WXYZ
+unused_setA_G	G=WXYZ
+unused_setA_atD	@D=set
+unused_setA_atB	@B=set
+unused_setA_atA	@A=set
+unused_askB_B	@B=null [status -11]
+unused_askB_D	@B=null [status -11]
+unused_askB_A	@B=null [status -11]
+unused_askB_G	@B=null [status -11]
+unused_askB_atD	@B=null | @D=null
+unused_askB_atB	@B=null | @B=null
+unused_askB_atA	@B=null | @A=null
+== two_set.cbl -std=default
+1 WXYZ
+2 vvvv vvvv
+1 WXYZ
+2 vvvv vvvv
+status 0
+== set_b_read_d.cbl -std=default
+D SET
+D SET
+status 0
+== d_used.cbl -std=default
+1 WXYZ WXYZ
+1 WXYZ WXYZ
+status 0
+== read_b_use_a.cbl -std=default
+B NULL
+B NULL
+status 0

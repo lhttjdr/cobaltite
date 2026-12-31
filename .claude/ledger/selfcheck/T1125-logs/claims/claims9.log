@@ -1,0 +1,18 @@
+pool-run: took i-01708e42b0b4ba351 (2 other runs there)
+pool-run: t1125-2 starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 13.07s
+bin /home/ubuntu/t/debug/cobaltite /home/ubuntu/t/debug/libcobaltite_native.a
+7b384b8d4 T1125: one list of the checks of an operation for run, compiled programs and Java
+=== accept-screen.mf
+-- run
+in
+--- screen for ACCEPT 1, cursor at 1,1 ---
+---
+m.cbl:11:1: value 1 of `keys` in the description of the input does not end this ACCEPT
+-- compiled
+in
+m.cbl:11:1: this needs a screen: a terminal, or `keys` in a description of the input
+-- java
+/tmp/tmp.xz1a27vVen/m.cbl:9:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+/tmp/tmp.xz1a27vVen/m.cbl:11:1: not supported in Java: ACCEPT on the screen
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

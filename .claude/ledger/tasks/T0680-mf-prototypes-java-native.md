@@ -7,6 +7,8 @@ owner: java-engineer
 size: S
 estimate_h: 0.8
 depends: [T0679]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

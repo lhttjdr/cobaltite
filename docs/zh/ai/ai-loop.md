@@ -23,14 +23,13 @@ AI 开发 COBOL 时把 `cobaltite` 当作反馈：改代码，然后读 `check -
 写出变化单元的增量上层图（改一个程序写 1/24 个单元，改一个 copybook 写 7 个，删除或新增程序各写 2 个）。编译后的程序计数
 （含决策）与解释器完全一致。图中 DataItem 的 `offset` 和 `length` 在每个阶段的每一项都与 `cobaltite layout` 一致；批处理在
 Java 中运行的 JaCoCo 报告经 `coverage jacoco` 映射后，所列的每条语句、过程、分支与 `run --coverage` 的计数一致（生成的项目中
-268 条语句、11 个过程、55 个分支，无一不同）。图按格式 9 计数：每个阶段 `analyze --level control` 都是全量图去掉 REACHES 边
+242 条语句、11 个过程、56 个分支，无一不同）。图按格式 9 计数：每个阶段 `analyze --level control` 都是全量图去掉 REACHES 边
 （3499 行减到 3013 行，即 486 条 REACHES），`--level summary` 都是全量图裁到接口和骨架（234 行），SQL005 的字面量
 `EXECUTE IMMEDIATE` 有到 `table:AUDIT_LOG` 和 `column:AUDIT_LOG.SEQ_NO` 的 WRITES、READS 边。每个阶段 `analyze --program <名字>` 都写出一个程序单元的
 完整图——该单元的行、它用到的共享顶点和单元内做出的连接——与全量图中该单元的部分一致，不含其它单元的内容。`check`、`lint`、
 `run`、`test` 的 JSON 文档在每个阶段都能解析，docs/using/json.md 给出的字段齐全（ID、严重级别、种类、文本、位置和复制链，`run` 的
 结束状态、返回码、失败信息和 SQL 摘要，测试用例及其摘要）；文件大小也已记录：`check --json` 670 字节、`lint --json` 669、
-`run --json` 1327，生成的项目中 `test --json` 三个套为 1002、888、910，copybook 改坏时为 4630、4629、15521、8867。调试版下每一阶段 24 到
-34 秒；不算 Java 运行（每阶段 12 到 20 秒）为 11 到 14 秒。演练发现以下缺陷，均已修复：
+`run --json` 1327，生成的项目中 `test --json` 三个套为 1002、888、910，copybook 改坏时为 4630、4629、15521、8867。调试版下每一阶段 15.1 到 16.9 秒（copybook 改坏时为 8.6 秒）；不算 Java 运行（每阶段 10.5 到 12.2 秒）为 4 到 5 秒。演练发现以下缺陷，均已修复：
 
 | 问题 | 归属 | 状态 |
 |---|---|---|
@@ -81,12 +80,11 @@ copybook 目录，并关闭两条 `[lint]` 规则（隐式作用域结束的风�
 6. 对全部程序 `cobaltite compile --project . --coverage`，再带 `COBALTITE_INPUT=input/ORD001.toml` 和
    `COBALTITE_COVERAGE` 运行该程序，把计数与 `run` 的比较
 7. 每个套带 JaCoCo agent 运行 `cobaltite test --java --json`
-   （`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=...`），
+   （`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=... -Dcobaltite.record=...`），
    对实际运行的类执行 `java -jar org.jacoco.cli-0.8.16-nodeps.jar report`，再执行
-   `cobaltite coverage jacoco <report.xml> <classes> -o <file> --project . <suite> <其调用的程序>`，把 JaCoCo 的报告映回 COBOL 行
+   `cobaltite coverage jacoco <report.xml> <classes> --record <file> -o <file> --project . <suite> <其调用的程序>`，把 JaCoCo 的报告映回 COBOL 行
 8. 批处理在 Java 中运行：`cobaltite java --project . --classes -o <dir>` 翻译不是测试套的 21 个程序；程序带 JaCoCo agent、
-   去掉 `[files]` 的输入描述（`COBALTITE_INPUT`）和 Micro Focus 读取的文件环境变量 `dd_ORDERIN`、`dd_REPORTOUT` 在 Java 中
-   运行；然后 `org.jacoco.cli report` 和 `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <这 21 个程序>`，
+   去掉 `[files]` 并带 `other-files = "environment"` 的输入描述（`COBALTITE_INPUT`）和 Micro Focus 读取的文件环境变量 `dd_ORDERIN`、`dd_REPORTOUT` 在 Java 中运行；然后 `org.jacoco.cli report` 和 `cobaltite coverage jacoco <report.xml> <dir> --record <file> -o <file> --project . <这 21 个程序>`，
    把映射计数与同一程序、同一输入的 `run --coverage` 比较
 9. `cobaltite analyze --project . -o <dir>`（`graph.ndjson.gz`，单元文件 `units/<unit>.cgu.gz`）；有上一阶段时再运行
    `analyze --base <上一阶段>/manifest.json --apply-sql`，写出 `upsert.jsonl.gz`、`delete.jsonl` 和 `apply.sql`
@@ -162,13 +160,13 @@ EC2 构建机（c7a.32xlarge）上的调试版，单位秒；一条命令第一�
 | `test --json`，一个套 | 0.50 到 0.55 |
 | `compile --coverage`（全部 24 个程序，用 clang） | 1.83 到 1.92（拒绝时 0.68） |
 | 编译后的程序，加 `COBALTITE_COVERAGE` | 0.008 到 0.009 |
-| 带 JaCoCo agent 的 `test --java --json`，一个套 | 3.52 到 3.87 |
-| `org.jacoco.cli report`，一个套 | 0.80 到 0.84 |
-| `coverage jacoco`，一个套 | 0.57 到 0.63 |
-| `java --classes`（批处理的 21 个程序，javac） | 2.70 到 2.74（copybook 改坏时 0.64） |
-| 批处理在 Java 中运行（带 `COBALTITE_INPUT`） | 0.42 到 0.43 |
-| 批处理的 `org.jacoco.cli report` | 0.41 到 0.43 |
-| 批处理的 `coverage jacoco` | 0.67 到 0.68 |
+| 带 JaCoCo agent 的 `test --java --json`，一个套 | 2.0 到 3.7 |
+| `org.jacoco.cli report`，一个套 | 0.20 到 0.42 |
+| `coverage jacoco`，一个套 | 0.17 到 0.27 |
+| `java --classes`（批处理的 21 个程序，javac） | 0.93 到 1.38（copybook 改坏时 0.28） |
+| 批处理在 Java 中运行（带 `COBALTITE_INPUT`） | 0.58 到 0.60 |
+| 批处理的 `org.jacoco.cli report` | 0.49 到 0.54 |
+| 批处理的 `coverage jacoco` | 0.40 到 0.41 |
 | `analyze`（全量：24 个单元，3499 行） | 0.54 到 0.56 |
 | `analyze --base`（以上一阶段的完整分析为基准） | 0.54 到 0.55 |
 | `analyze --level control` | 0.55 |
@@ -179,8 +177,8 @@ EC2 构建机（c7a.32xlarge）上的调试版，单位秒；一条命令第一�
 | `schema.sql`（165 条语句） | 0.71 |
 | 上层的 `apply.sql` | 0.15 到 2.33 |
 | 一条 ArcadeDB 查询 | 0.001 到 0.002 |
-| 一个阶段 | 24.1 到 34.3 |
-| 全部 7 个阶段 | 223.1 |
+| 一个阶段 | 15.1 到 16.9（copybook 改坏时 8.6） |
+| 全部 7 个阶段 | 103 |
 
 容器已带设置运行时 ArcadeDB 启动 0.08 秒。`apply.sql` 耗时随上层大小变化：改一个程序 90 条语句（0.15 秒），删除程序 458 条
 （0.61 秒），六七个单元 1666 到 1805 条（1.1 到 2.3 秒）。
@@ -221,35 +219,26 @@ MC/DC 向量）、11 个过程。546 个位置全有 `file`、`line`、`column`�
 （agent `4325ec32eef129534b61041814d25ec88e3023ce`，命令行 `00718402b9bf534b3c8dceb66408b3c568907e64`），
 许可为 Eclipse Public License 2.0：
 
-    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes" \
+    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes -Dcobaltite.record=out/TESTMATH.record" \
       cobaltite test --java --json --project . -report:noprintfile src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
     java -jar org.jacoco.cli-0.8.16-nodeps.jar report out/TESTMATH.exec --classfiles out/TESTMATH-classes \
       --sourcefiles . --xml out/TESTMATH.xml
-    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes -o out/TESTMATH-mapped.json \
+    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes --record out/TESTMATH.record -o out/TESTMATH-mapped.json \
       --project . src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
 
-- 三个套在 Java 中与解释器一样通过（4、3、3 个用例），每套 3.5 到 4.0 秒（javac，加上每个用例一个 JVM）。
+- 三个套在 Java 中与解释器一样通过（4、3、3 个用例），每套 2.0 到 3.7 秒（javac，加上每个用例一个 JVM）。
 - `classdumpdir` 保留实际运行的类：`test --java` 在结束时删除编译目录，而 JaCoCo 和 `coverage jacoco` 需要同样的类文件。每个套
   单独出报告，因为各套运行时类同名。
 - JaCoCo 自己的报告统计 Java 类的行和分支（`Util001.java` 之类，如 UTIL001 18 行中覆盖 14 行、3 个分支中覆盖 2 个，ORD007
   43 行中覆盖 42 行）：它不读 `test --java` 和 `java --classes` 写进每个类的 JSR-45 SMAP（`*S COBOL`、
   `+ 1 src/common/UTIL001.cbl`）。
-- `cobaltite coverage jacoco` 读取该 XML 报告和目录中类的 SMAP，写出与 `run --coverage` 相同格式的覆盖率文件，带 COBOL 的
-  id、位置和哈希。对三个套分别得到 3、4、5 个程序，42、39、106 条语句（执行 30、27、92 条），0、0、1 个过程，12、13、19 个
-  分支，各用 0.57 到 0.63 秒；54、52、126 个位置都有 `file`、`line`、`column`、`copy`。计数只有 1 或 0（JaCoCo 只说是否执行，
-  不说次数），文件没有决策。
-- 批处理以与 `run` 相同的输入在 Java 中运行，输出（204 字节，哈希相同）和报表文件都相同。`cobaltite java --project . --classes`
-  翻译它的 21 个程序用 2.70 到 2.74 秒；Java 运行 0.42 到 0.43 秒，`org.jacoco.cli report` 0.41 到 0.43 秒，`coverage jacoco`
-  0.67 到 0.68 秒。映射文件有 21 个程序、268 条语句（执行 231 条）、11 个过程、55 个分支（SQL005 的字面量 `EXECUTE IMMEDIATE`
-  是其中一条语句）；334 个位置都有 `file`、`line`、`column`、`copy`，`copy/FOOTER.cpy` 的 6 个有复制链。
-  - 运行需要去掉 `[files]` 的输入描述（Java 程序拒绝 `[files]`）：SQL 回答从 `COBALTITE_INPUT` 读取，文件由 Micro Focus 为
-    ASSIGN 后的名字读取的环境变量 `dd_ORDERIN`、`dd_REPORTOUT` 给出。
-- 与同一程序、同一输入的 `run --coverage` 比较（JaCoCo 只说是否，所以 `run` 的计数大于 0 按 1 比较），映射文件列出的每一条都
-  在且计数相同：268/268 条语句、11/11 个过程、55/55 个分支，无一不同；批处理能运行的每个阶段都如此（删除 ORD009 后为 262 条
-  语句）。`run` 有而映射文件没有的：
-  - 10 条没有自身 Java 代码的语句（4 条 `CONTINUE`、6 条 `GOBACK`），按 docs/execution/coverage.md 省略；
-  - 10 个带 Java 代码的分支，都是执行过的 `IF` 无 `ELSE` 时的 `false` 边，以及 9 个无代码的边（`loop-exit`、`WHEN` 等），
-    按 docs/execution/coverage.md 省略。
+- `cobaltite coverage jacoco` 读取该 XML 报告和目录中类的 SMAP，写出与 `run --coverage` 相同格式的覆盖率文件，带 COBOL 的 id、位置和哈希。对三个套分别得到 3、4、5 个程序，28、26、92 条语句（全部执行：28、26、92 条），0、0、1 个过程，4、3、8 个分支，各用 0.17 到 0.27 秒；32、29、101 个位置都有 `file`、`line`、`column`、`copy`。套中没有覆盖到的都未知（它的类不保留 `.java` 文本，见 docs/execution/coverage.md），所以文件只列出执行过的。计数只有 1 或 0（JaCoCo 只说是否执行，不说次数），文件没有决策。
+- 批处理以与 `run` 相同的输入在 Java 中运行，输出（204 字节，哈希相同）和报表文件都相同。`cobaltite java --project . --classes` 翻译它的 21 个程序用 0.93 到 1.38 秒；Java 运行 0.58 到 0.60 秒，`org.jacoco.cli report` 0.49 到 0.54 秒，`coverage jacoco` 0.40 到 0.41 秒。映射文件有 21 个程序、242 条语句（执行 213 条）、11 个过程、56 个分支（SQL005 的字面量 `EXECUTE IMMEDIATE` 是其中一条语句）；309 个位置都有 `file`、`line`、`column`、`copy`，`copy/FOOTER.cpy` 的 5 个有复制链。
+  - 运行使用去掉 `[files]` 并带 `other-files = "environment"` 的输入描述：SQL 回答从 `COBALTITE_INPUT` 读取，文件由 Micro Focus 为 ASSIGN 后的名字读取的环境变量 `dd_ORDERIN`、`dd_REPORTOUT` 给出。
+- 与同一程序、同一输入的 `run --coverage` 比较（JaCoCo 只说是否，所以 `run` 的计数大于 0 按 1 比较），映射文件列出的每一条都在且计数相同：242/242 条语句、11/11 个过程、56/56 个分支，无一不同；批处理能运行的每个阶段都如此（删除 ORD009 后为 236 条语句）。`run` 有而映射文件没有的都是未知：
+  - 34 条没有自身 Java 代码的语句（如 `CONTINUE`、`GOBACK`），按 docs/execution/coverage.md 省略；
+  - 3 个无 Java 代码的边，以及 14 个带 Java 代码的边（`loop-exit`、`WHEN`、执行过的 `IF` 无 `ELSE` 时的 `false` 边）：没有 Java 行说明是否走过；
+  - 2 条语句和 1 个边位于异常离开的段落；
   - 映射文件没有决策：JaCoCo 没有 C2 和 MC/DC。
 - 样例 packed 项加 `VALUE 0`，是为上表中 Java 的缺陷加的。第 141 批起，该缺陷的复现（没有 `VALUE` 的 packed 项由被调程序赋值）
   在 Java 中与解释器一样通过；样例没有在去掉这一绕行后再跑。

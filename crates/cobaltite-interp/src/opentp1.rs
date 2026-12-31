@@ -44,6 +44,7 @@ impl<'a> Machine<'a> {
         if self.described.as_ref().is_some_and(|d| d.description.calls.iter().any(|c| c.program.trim().eq_ignore_ascii_case(name.trim()))) {
             return Ok(false);
         }
+        self.look_for_arguments(arguments)?;
         // A CALL by a literal of such a program was refused before the run started; this one is
         // by an identifier.
         if let Some(text) = opentp1::refused_program(name) {
@@ -334,6 +335,7 @@ impl<'a> Machine<'a> {
 
     /// Executes the program `id` as a service program, until it comes back.
     fn run_service(&mut self, id: usize, parameters: Vec<Option<std::ops::Range<usize>>>, what: &str) -> Result1<()> {
+        cobaltite_ir::check_called_by_system(&self.programs[id], what, self.policy()).map_err(Problem::Text)?;
         let depth = self.callers.len();
         let entry = self.enter_program(id, parameters, Vec::new(), Some(&Returning::Nothing), 0)?;
         let outer = self.serving.replace(depth);
@@ -589,8 +591,7 @@ pub(crate) fn refused_call(programs: &[cobaltite_ir::Program], o: &OpenTp1, desc
     use cobaltite_ir::programs::can_find;
     use cobaltite_runtime::programs::By;
     if programs.first().is_some_and(|p| p.ebcdic) {
-        let text = "not supported: [opentp1] in a run unit whose data are EBCDIC (CHARSET\"EBCDIC\"): the run reads and sets the request and status codes of OpenTP1 (3000-3-D55-A0 PCBL0027) as characters of ASCII only; nothing was executed";
-        return Some((0, cobaltite_ir::Position::default(), text.to_string()));
+        return Some((0, cobaltite_ir::Position::default(), opentp1::EBCDIC.to_string()));
     }
     if let Some((i, text)) = refused_service(programs, o) {
         return Some((i, cobaltite_ir::Position::default(), text));

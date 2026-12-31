@@ -1,0 +1,18 @@
+    Finished `dev` profile [optimized] target(s) in 0.20s
+bin /home/ubuntu/t/debug/cobaltite /home/ubuntu/t/debug/libcobaltite_native.a
+556f24cf3 T1125: one list of the checks of an operation for run, compiled programs and Java
+=== w1-ibminvoke.ibm
+-- run
+in
+exc
+538976288
+after
+-- compiled
+m.cbl:0:0: not supported when compiling: object-oriented COBOL of IBM
+m.cbl:43:5: not supported when compiling: object-oriented COBOL of IBM
+m.cbl:23:5: not supported when compiling: object-oriented COBOL of IBM
+-- java
+/tmp/tmp.aNRfJ5Kk57/m.cbl:1:1: not supported in Java: INVOKE and object references
+/tmp/tmp.aNRfJ5Kk57/m.cbl:32:1: not supported in Java: classes and methods
+/tmp/tmp.aNRfJ5Kk57/m.cbl:38:1: not supported in Java: classes and methods
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

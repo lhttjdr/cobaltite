@@ -258,8 +258,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   the notes of 12.0, which tell that from then on a `MOVE` to a `COMP-5` item cuts the number in decimal (page 23 of
   the Cumulative Changes).
   - It sets `run.comp-5-moves = "picture"`: a `MOVE`, also `MOVE CORRESPONDING` and the `MOVE`
-    of a function, cuts the number to the digits of the picture of a `COMP-5` item; arithmetic does not. `cobaltite java`
-    does not translate such a `MOVE` yet; the message names the item and the rule.
+    of a function, `INTO` of `READ` and `RETURN` and `FROM` of `WRITE`, `REWRITE` and `RELEASE`, cuts the number to the
+    digits of the picture of a `COMP-5` item, also in Java; arithmetic does not. A group is moved with its bytes.
   - For `COMP`,
     `BINARY` and `COMP-4` no page of Micro Focus tells what it does. ACUCOBOL-GT without truncation options has "full
     ANSI COBOL rules", each item holding numbers up to its picture (Truncation Options, BKUSUSCOMPUS2.2.10.1 of extend
@@ -420,8 +420,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     (see `DIALECT` below).
   - `THREAD-POINTER` is as long as an address (note ⁶).
   - No manual here tells the sizes of
-    `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER`, so items with them
-    are refused. Searched: the Language Reference of
+    `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER`, so a program
+    which has an item with one of them is not executed, and `check` says `uncertain`. Searched: the Language Reference of
     Object COBOL 4.1, Server Express 2.0 and 4.0 SP2, Net Express 3.0 and 5.0, Visual COBOL and Enterprise Developer 3.0
     to 11.0; on the web for those names with "Micro Focus" and "bytes", and for "P64" with "pointer"; a
     newer HRLHLHCLANU945 there gives 4 bytes in 32-bit and 8 in 64-bit for pointers and procedure-pointers, and nothing
@@ -697,11 +697,13 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - Taken without effect: the directives which their pages give for .NET or JVM COBOL only (`ILGEN` and the other
     `IL` ones, `JVMGEN`, `JVMCLASSPATH`, `JVMDECIMAL`, `JVMTARGET`, `MANAGED-FNC-PARAM-BY`) with `NO`; without it they
     are refused, as programs here are not compiled to such code. `FASTLINK`, `FIXOPT`, `INTLEVEL` (but for the number of digits, above), `LOCALCOUNT`,
-    `PROGID-INT-NAME` and `JAVA-CALLABLE`, which are for the object code, the intermediate code or a class for Java to
+    and `JAVA-CALLABLE`, which are for the object code, the intermediate code or a class for Java to
     call the program. `SHARE-OUTDD`, with which several threads can write to the file
     of `OUTDD` (HRCDRHCDIR82): a program has one thread here, and another run which writes to the file at the same time gets the status 9/065 with it
     as without it. Those which only count for what is refused in any case:
-    `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`).
+    `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`). With `PROGID-INT-NAME`
+    (HRCDRHCDIR9H) the program has no file name of its own, so a `CALL` or `CANCEL` by the name of its source file finds nothing
+    ([program names](../../using/program-names.md#a-program-called-by-the-name-of-its-file)).
   - Refused, each with why: `WB`, `WB2`, `WB3` and `LNKALIGN`, which their pages do not allow in the source; `USE`,
     which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS` and `KEYCOMPRESS` other than `"0"`,
     `IDXFORMAT` without a value and `"2"` (the others but `"0"`, `"8"` and `"21"` where an indexed file is opened, see
@@ -767,7 +769,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   and so is such a name after a sentence without its period, for which the page only tells that the message is less
   severe. Without it sentences can start in area A as well.
 - `HOST-NUMMOVE` and `HOST-NUMCOMPARE` of Micro Focus (HRCDRHCDIR8U, 8T): a `MOVE` from a numeric item of
-  `USAGE DISPLAY`, and a comparison with one, stop the program when its characters are not a valid number. The pages
+  `USAGE DISPLAY`, also by `INTO` of `READ` and `RETURN` and by `FROM` of `WRITE`, `REWRITE` and `RELEASE`, and a
+  comparison with one, stop the program when its characters are not a valid number. The pages
   only tell that they are like the mainframe for "a subset" of such moves and comparisons, not "100%", and in the same
   words both that they avoid run-time error 163 and that they give it where the mainframe has S0C7. Valid numbers are
   moved and compared as without them. An item in an arithmetic expression of the comparison counts too, one in the
@@ -866,7 +869,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   | `RDW` (HRCDRHCDIR95) | the `FD` entries after it |
   | `KEYCHECK` (HRCDRHCDIR3Z) | the `SELECT` clauses after it. A statement which opens the file with another setting than its `SELECT` has is refused, as no page tells which of the two counts |
   | `RETRYLOCK` (HRCDRHCDIR5P) | the `READ` statements after it. `READ` statements with and without it for one file are refused: not yet |
-  | `SWITCH-TYPE` (HRCDRHCDIR6V), `REMAINDER` (HRCDRHCDIR96) | the whole program, if it is before the first statement; behind it refused: not yet |
+  | `REMAINDER` (HRCDRHCDIR96) | the `DIVIDE` statements after it. In Server Express only before the first line of code (cyadir) |
+  | `SWITCH-TYPE` (HRCDRHCDIR6V) | the statements after it. A program whose statements use switches before and after one with another value is refused: not yet |
 
   `CASE` (HRCDRHCDIR1R), `FLAG` (HRCDRHCDIR39), `FLAGAS` (HRCDRHCDIR3A), `SAA` (HRCDRHCDIR97), `OOCTRL` (HRCDRHCDIR4U) and `P64` (HRCDRHCDIR92) can be anywhere too, but
   within a program they are refused: not yet, as each of them is one for the whole program or the whole source here.
@@ -1168,6 +1172,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   do not find each other by name, as on a system whose file names have case.
 - `CASE` of Micro Focus (HRCDRHCDIR1R): the letters count in the names of programs that are not in others, and of
   `ENTRY` (`run.program-names = "same-case-outside"`). They never count in the names of contained programs (HRLHLHPDFX02 of Enterprise Developer 2.1).
+  - It is the default with `platform = "unix"` from level 16 and with `MF` alone; else `NOCASE` is ([what changes](../../using/program-names.md#the-default-on-unix)).
   - With `FOLD-CALL-NAME` the names of `CALL`, `CANCEL`, `ENTRY` and `PROGRAM-ID` are folded as without `CASE`. The name in
     `SET … TO ENTRY` stays as it is written (HRCDRHCDIR3F), and is compared with the folded names (`"upper-case-but-set"`, `"lower-case-but-set"`).
   - The names go by the directives of the file with the statement, those of `ENTRY` too.

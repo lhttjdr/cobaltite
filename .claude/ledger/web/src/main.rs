@@ -99,10 +99,12 @@ fn task(text: &str) -> Option<Map<String, Value>> {
     let deps: Vec<&str> = depends.split(|c: char| !c.is_ascii_alphanumeric()).filter(|d| is_id(d)).collect();
     let p0 = field("parent");
     let parent = if p0.is_empty() { field("epic") } else { p0 };
+    let sp0 = field("sprint");
+    let sprint = if sp0.is_empty() { field("batch") } else { sp0 };
     let value = json!({
         "id": id, "title": title, "short": short, "state": field("state").split(' ').next(), "priority": field("priority"),
         "batch": field("batch"), "owner": field("owner"), "est": number("estimate_h"), "progress": number("progress").min(100.0), "deps": deps,
-        "parent": parent,
+        "parent": parent, "sprint": sprint, "from_sprint": field("from_sprint"),
     });
     value.as_object().cloned()
 }

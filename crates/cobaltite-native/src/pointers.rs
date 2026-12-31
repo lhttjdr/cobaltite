@@ -135,7 +135,7 @@ impl Ctx {
 
     pub(crate) fn put(&mut self, ptr: *mut u8, len: u64, is_little: bool, address: u64, name: u32) {
         let pointer = Pointer { is_little, of_program: false };
-        self.undefined.knows(ptr, len);
+        self.undefined.defines(ptr, len);
         // SAFETY: the item of a pointer.
         if !pointer.put(unsafe { bytes_mut(ptr, len) }, address) {
             let text = addresses::no_more_addresses(self.text(name));
@@ -200,6 +200,17 @@ pub unsafe extern "C" fn cbl_based(ctx: &mut Ctx, address: u64, name: u32, len: 
             std::ptr::null_mut()
         }
     }
+}
+
+/// The same for a look which passes over a record which is not there: null then, and nothing is told.
+///
+/// # Safety
+/// `len` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_based_there(ctx: &mut Ctx, address: u64, name: u32, len: *mut u64) -> *mut u8 {
+    let Ok(range) = ctx.storage.addresses.storage_at(address, ctx.text(name)) else { return std::ptr::null_mut() };
+    *len = range.len() as u64;
+    range.start as *mut u8
 }
 
 /// An item goes beyond the storage at the address of its record.

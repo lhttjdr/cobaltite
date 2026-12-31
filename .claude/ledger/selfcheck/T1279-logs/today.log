@@ -1,0 +1,51 @@
+MF conv run 3 | A~ | conv.cbl:11:8: N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+MF conv compiled 3 | A~ | conv.cbl:11:8: N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+MF conv java 3 | A~ | '   ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+MF lost run 3 | A~ | lost.cbl:14:8: not supported: writing F, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), and the rules do not tell the platform
+MF lost compiled 3 | A~ | lost.cbl:14:8: not supported: writing F, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), and the rules do not tell the platform
+MF lost java 3 | A~ | lost.cbl:14:8: not supported: writing F, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), and the rules do not tell the platform
+MF opn run 3 | A~ | opn.cbl:13:8: opening F (nofile.dat) failed with the status 35
+MF opn compiled 3 | A~ | opn.cbl:13:8: opening F (nofile.dat) failed with the status 35
+MF opn java 3 | A~ | opn.cbl:13:8: opening F (nofile.dat) failed with the status 35
+MF pipe run 3 | A~ | pipe.cbl:13:8: not supported: the file >false, whose name starts a process, >false (BKFHFHNAMES012), a command of UNIX or of Windows, and the platform is not known: set `
+MF pipe compiled 3 | A~ | pipe.cbl:13:8: not supported: the file >false, whose name starts a process, >false (BKFHFHNAMES012), a command of UNIX or of Windows, and the platform is not known: set `
+MF pipe java 3 | A~ | pipe.cbl:13:8: not supported: the file >false, whose name starts a process, >false (BKFHFHNAMES012), a command of UNIX or of Windows, and the platform is not known: set `
+--rules unix.toml lost run 3 | A~ | F could not be written
+--rules unix.toml lost compiled 3 | A~ | F could not be written
+--rules unix.toml lost java 3 | A~ | F could not be written
+--rules unix.toml pipe run 3 | A~ | pipe.cbl:14:8: writing F (>false) failed with the status 9/042
+--rules unix.toml pipe compiled 3 | A~ | not supported: closing the file F, whose command false, which has done its work and does it again when the program is run again, ended with the exit code 1 (UFI020 unspec
+--rules unix.toml pipe java 3 | A~ | pipe.cbl:14:8: writing F (>false) failed with the status 9/042
+--rules unix.toml stopg run 3 |  | 
+--rules unix.toml stopg compiled 3 |  | 
+--rules unix.toml stopg java 3 |  | 
+--rules unix.toml neg run 255 |  | 
+--rules unix.toml neg compiled 255 |  | 
+--rules unix.toml neg java 255 |  | 
+--rules unix.toml hello run 3 |  | hello.cbl:4:8: not supported: CALL "CBL_ERROR_PROC", a routine of the Micro Focus library (HRCLRHCALL1U, Enterprise Developer 11.0), which Cobaltite does not have. It is 
+--rules unix.toml hello compiled 3 |  | hello.cbl:4:8: not supported: CALL "CBL_ERROR_PROC", a routine of the Micro Focus library (HRCLRHCALL1U, Enterprise Developer 11.0), which Cobaltite does not have. It is 
+--rules unix.toml hello java 3 |  | hello.cbl:4:8: not supported: CALL "CBL_ERROR_PROC", a routine of the Micro Focus library (HRCLRHCALL1U, Enterprise Developer 11.0), which Cobaltite does not have. It is 
+--rules unix.toml drive run 3 | A~ | drive.cbl:14:8: RECU is called again before it came back, and there is no room for one more call: too many of them have not come back
+--rules unix.toml drive compiled 3 | A~ | drive.cbl:14:8: RECU is called again before it came back, and there is no room for one more call: too many of them have not come back
+--rules unix.toml drive java 3 | A~ | RECU is called again before it came back, and there is no room for one more call: too many of them have not come back
+--rules unix.toml sub run 3 | A~B~ | sub.cbl:19:8: a subscript of E is 5, and has to be from 1 to 3
+--rules unix.toml sub compiled 3 | A~B~ | sub.cbl:19:8: a subscript of E is 5, and has to be from 1 to 3
+--rules unix.toml sub java 3 | A~B~ | sub.cbl:19:8: a subscript of E is 5, and has to be from 1 to 3
+--rules unix.toml gobk run 1 |  | gobk.cbl:8:22: RC after GIVING has to have the 8 bytes of the system area
+--rules unix.toml gobk compiled refused | gobk.cbl:8:22: RC after GIVING has to have the 8 bytes of the system area
+--rules unix.toml gobk java refused | gobk.cbl:8:22: RC after GIVING has to have the 8 bytes of the system area
+--rules unix.toml cond run 0 | A~caught~ | 
+--rules unix.toml cond compiled 0 | A~caught~ | 
+--rules unix.toml cond java 0 | A~caught~ | 
+--rules unix.toml conv run 3 | A~ | conv.cbl:11:8: N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+--rules unix.toml conv compiled 3 | A~ | conv.cbl:11:8: N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+--rules unix.toml conv java 3 | A~ | '   ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+--rules windows.toml conv run 3 | A~ | conv.cbl:11:8: N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+--rules windows.toml conv compiled 3 | A~ | conv.cbl:11:8: N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+--rules windows.toml conv java 3 | A~ | '   ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+--rules unix.toml noc run 3 | A~ | noc.cbl:11:8: a subscript of E is 50, and has to be from 1 to 3: with NOBOUND it reaches what is in the same record, and what is outside of that is not known (HRCDRHCDIR1
+--rules unix.toml noc compiled 3 | A~ | noc.cbl:11:8: a subscript of E is 50, and has to be from 1 to 3: with NOBOUND it reaches what is in the same record, and what is outside of that is not known (HRCDRHCDIR1
+--rules unix.toml noc java 3 | A~ | noc.cbl:11:8: a subscript of E is 50, and has to be from 1 to 3: with NOBOUND it reaches what is in the same record, and what is outside of that is not known (HRCDRHCDIR1
+--rules unix.toml null run 3 | A~ | null.cbl:9:8: P is called, but there was no program "MQCONN" when SET gave it the address (HRLHLHPDFC03)
+--rules unix.toml null compiled 3 | A~ | null.cbl:9:8: P is called, but there was no program "MQCONN" when SET gave it the address (HRLHLHPDFC03)
+--rules unix.toml null java 3 | A~ | null.cbl:9:8: P is called, but there was no program "MQCONN" when SET gave it the address (HRLHLHPDFC03)

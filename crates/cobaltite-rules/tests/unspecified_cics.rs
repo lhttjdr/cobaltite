@@ -50,14 +50,25 @@ const POINTS: &[(&str, &str)] = &[
     ("UCI050", "dfhp4_webwritehttpheader"),
     ("UCI051", "dfhp4_link"),
     ("UCI052", "dfhp4_address"),
+    ("UCI053", "SC34-7401-00"),
+    ("UCI054", "SC34-7402-00"),
+    ("UCI056", "SC33-0512-1"),
     ("UDL004", "SC18-7811-02"),
+    ("UDL005", "SH20-9026-4"),
 ];
+
+/// Those which a page calls unpredictable; no page settles the others.
+const UNDEFINED: &[&str] = &["UCI054"];
+
+fn class_of(code: &str) -> Class {
+    if UNDEFINED.contains(&code) { Class::Undefined } else { Class::Unknown }
+}
 
 /// The codes the inventory (T0356) proposed which are no points: limits of Cobaltite, what the description of
 /// the input does not tell, and the abend of DL/I which CICS/MVS 2.1.2 Messages and Codes (SC33-0514-2) gives.
 const RETIRED: &[&str] = &["UCI008", "UCI011", "UCI012", "UCI024", "UCI025", "UCI026", "UCI027", "UCI028", "UCI038", "UDL001", "UDL002", "UDL003"];
 
-/// The registry has these points of CICS and DL/I, each of its scope and the class unknown, with
+/// The registry has these points of CICS and DL/I, each of its scope and class, with
 /// its search record in docs/evidence/cics-mq.md and the page searched; and the retired codes.
 #[test]
 fn points_of_cics_and_dli_are_these() {
@@ -67,7 +78,7 @@ fn points_of_cics_and_dli_are_these() {
     for (code, page) in POINTS {
         let p = all.point(code).unwrap();
         let scope = if code.starts_with("UDL") { "DLI" } else { "CICS" };
-        assert_eq!((p.scope.as_str(), p.class), (scope, Class::Unknown), "{code}");
+        assert_eq!((p.scope.as_str(), p.class), (scope, class_of(code)), "{code}");
         let (doc, anchor) = p.searched.split_once('#').unwrap_or((p.searched.as_str(), ""));
         assert_eq!(doc, "docs/evidence/cics-mq.md", "{code}: {}", p.searched);
         assert!(anchor.starts_with("cics-"), "{code}: {}", p.searched);
@@ -90,7 +101,7 @@ fn cics_points_are_refused_at_every_level() {
         for (level, why) in [(Level::Refuse, Why::Refused), (Level::Measured, Why::NoSource), (Level::Unguaranteed, Why::NoChoice)] {
             let Decision::Refuse(r) = registry().decide(code, &Policy::all(level)) else { panic!("{code} is accepted with {level}") };
             assert_eq!((r.level, r.why), (level, why), "{code}");
-            assert!(r.text.starts_with(&format!("{code} {}, unknown: ", p.name)) && r.text.ends_with("; no level accepts it"), "{}", r.text);
+            assert!(r.text.starts_with(&format!("{code} {}, {}: ", p.name, if class_of(code) == Class::Undefined { "undefined" } else { "unknown" })) && r.text.ends_with("; no level accepts it"), "{}", r.text);
         }
         let Decision::Refuse(r) = registry().decide(code, &Policy::default()) else { unreachable!() };
         assert!(!r.text.contains(" was asked"), "{}", r.text);

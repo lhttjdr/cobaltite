@@ -45,7 +45,7 @@ fn specifiers(model: &Model, id: ProgramId) -> Vec<(String, Option<String>)> {
     fn collect(p: &Program, node: &Rc<Tree>, out: &mut Vec<(String, Option<String>)>) {
         for c in node.children().iter().filter(|c| c.is_node() && !is_unit(c)) {
             match c.child_named("programName").filter(|_| c.is_node_named("programSpecifier")) {
-                Some(name) => out.push((name_of(&name), c.child_named("literal").and_then(|l| calls::letters_in(p, &text_of(&l))).map(|name| by_rule(p, name)))),
+                Some(name) => out.push((name_of(&name), c.child_named("literal").and_then(|l| calls::letters_in(p, &text_of(&l))).map(|name| super::system_name(p, name)))),
                 None => collect(p, c, out),
             }
         }

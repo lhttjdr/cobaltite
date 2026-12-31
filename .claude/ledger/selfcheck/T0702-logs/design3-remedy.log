@@ -1,0 +1,48 @@
+## IBM:6.4 rel m-rel-IBM-8-8-OPS.
+   FO FW1old FW2old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FC0 00 0002'] 0 
+   FU GU FX1one GX2two FC GC ['FU0 00', 'GU0 00', 'FX1 00 0001one', 'GX2 00 0002two', 'FC0 00 0001', 'GC0 00 0002'] 0 
+   FI FR1 FR2 FC GI GR1 GR2 GC ['FI0 00', 'FR1 00 0001one', 'FR2 00 0002two', 'FC0 00 0002', 'GI0 00', 'GR1 00 0001one', 'GR2 00 0002two', 'GC0 00 0002'] 0 
+## IBM:6.4 rel m-rel-IBM-8-12-OPS.
+   FO FW1old FW2old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FC0 00 0002'] 0 
+   FI FR1 GO GW1two GW2two GC FC ['FI0 00', 'FR1 00 0001old', 'GO0 00', 'GW1 00 0001two zzzz', 'GW2 00 0002two zzzz', 'GC0 00 0002', 'FC0 00 0001'] 0 
+   GI GR1 GR2 GC GU GX1new GC ['GI0 00', 'GR1 00 0001two zzzz', 'GR2 00 0002two zzzz', 'GC0 00 0002', 'GU0 00 0002', 'GX1 00 0001new zzzz', 'GC0 00 0001'] 0 
+## IBM:6.4 idx m-idx-IBM-8-8-OPS.
+   FO FW1old FW2old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FC0 00 0002'] 0 
+   FU GU FX1one GX2two FC GC ['FU0 00', 'GU0 00', 'FX1 00 0001one', 'GX2 00 0002two', 'FC0 00 0001', 'GC0 00 0002'] 0 
+   FI FR1 FR2 FC GI GR1 GR2 GC ['FI0 00', 'FR1 00 0001one', 'FR2 00 0002two', 'FC0 00 0002', 'GI0 00', 'GR1 00 0001one', 'GR2 00 0002two', 'GC0 00 0002'] 0 
+## IBM:6.4 idx m-idx-IBM-8-12-OPS.
+   FO FW1old FW2old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FC0 00 0002'] 0 
+   FI FR1 GO GW1two GW2two GC FC ['FI0 00', 'FR1 00 0001old', 'GO0 00', 'GW1 00 0001two zzzz', 'GW2 00 0002two zzzz', 'GC0 00 0002', 'FC0 00 0001'] 0 
+   GI GR1 GR2 GC GU GX1new GC ['GI0 00', 'GR1 00 0001two zzzz', 'GR2 00 0002two zzzz', 'GC0 00 0002', 'GU0 00 0002', 'GX1 00 0001new zzzz', 'GC0 00 0001'] 0 
+## ISO:1985 rel m-rel-ISO-8-8-OPS.
+   FO FW1old FW2old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FC0 00 0002'] 0 
+   FU GU FX1one GX2two FC GC ['FU0 00', 'GU0 00', 'FX1 00 0001one', 'GX2 00 0002two', 'FC0 00 0001', 'GC0 00 0002'] 0 
+   FI FR1 FR2 FC GI GR1 GR2 GC ['FI0 00', 'FR1 00 0001one', 'FR2 00 0002two', 'FC0 00 0002', 'GI0 00', 'GR1 00 0001one', 'GR2 00 0002two', 'GC0 00 0002'] 0 
+## ISO:1985 rel m-rel-ISO-8-12-OPS.
+   FO FW1old FW2old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FC0 00 0002'] 0 
+   FI FR1 GO GW1two GW2two GC FC ['FI0 00', 'FR1 00 0001old', 'GO0 00', 'GW1 00 0001two zzzz', 'GW2 00 0002two zzzz', 'GC0 00 0002', 'FC0 00 0001'] 0 
+   GI GR1 GR2 GC GU GX1new GC ['GI0 00', 'GR1 00 0001two zzzz', 'GR2 00 0002two zzzz', 'GC0 00 0002', 'GU0 00 0002', 'GX1 00 0001new zzzz', 'GC0 00 0001'] 0 
+## ISO:1985 idx m-idx-ISO-8-8-OPS.
+   FO FW1old FW2old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FC0 00 0002'] 0 
+   FU GU FX1one GX2two FC GC ['FU0 00', 'GU0 00', 'FX1 00 0001one', 'GX2 00 0002two', 'FC0 00 0001', 'GC0 00 0002'] 0 
+   FI FR1 FR2 FC GI GR1 GR2 GC ['FI0 00', 'FR1 00 0001one', 'FR2 00 0002two', 'FC0 00 0002', 'GI0 00', 'GR1 00 0001one', 'GR2 00 0002two', 'GC0 00 0002'] 0 
+## ISO:1985 idx m-idx-ISO-8-12-OPS.
+   FO FW1old FW2old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FC0 00 0002'] 0 
+   FI FR1 GO GW1two GW2two GC FC ['FI0 00', 'FR1 00 0001old', 'GO0 00', 'GW1 00 0001two zzzz', 'GW2 00 0002two zzzz', 'GC0 00 0002', 'FC0 00 0001'] 0 
+   GI GR1 GR2 GC GU GX1new GC ['GI0 00', 'GR1 00 0001two zzzz', 'GR2 00 0002two zzzz', 'GC0 00 0002', 'GU0 00 0002', 'GX1 00 0001new zzzz', 'GC0 00 0001'] 0 
+## GC rel m-rel-GC-8-8-OPS.
+   FO FW1old FW2old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FC0 00 0002'] 0 
+   FU GU FX1one GX2two FC GC ['FU0 00', 'GU0 00', 'FX1 00 0001one', 'GX2 00 0002two', 'FC0 00 0001', 'GC0 00 0002'] 0 
+   FI FR1 FR2 FC GI GR1 GR2 GC ['FI0 00', 'FR1 00 0001one', 'FR2 00 0002two', 'FC0 00 0002', 'GI0 00', 'GR1 00 0001one', 'GR2 00 0002two', 'GC0 00 0002'] 0 
+## GC rel m-rel-GC-8-12-OPS.
+   FO FW1old FW2old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FC0 00 0002'] 0 
+   FI FR1 GO GW1two GW2two GC FC ['FI0 00', 'FR1 00 0001old', 'GO0 00', 'GW1 00 0001two zzzz', 'GW2 00 0002two zzzz', 'GC0 00 0002', 'FC0 00 0001'] 0 
+   GI GR1 GR2 GC GU GX1new GC ['GI0 00', 'GR1 00 0001two zzzz', 'GR2 00 0002two zzzz', 'GC0 00 0002', 'GU0 00 0002', 'GX1 00 0001new zzzz', 'GC0 00 0001'] 0 
+## GC idx m-idx-GC-8-8-OPS.
+   FO FW1old FW2old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FC0 00 0002'] 0 
+   FU GU FX1one GX2two FC GC ['FU0 00', 'GU0 00', 'FX1 00 0001one', 'GX2 00 0002two', 'FC0 00 0001', 'GC0 00 0002'] 0 
+   FI FR1 FR2 FC GI GR1 GR2 GC ['FI0 00', 'FR1 00 0001old', 'FR2 00 0002two', 'FC0 00 0002', 'GI0 00', 'GR1 00 0001old', 'GR2 00 0002two', 'GC0 00 0002'] 0 
+## GC idx m-idx-GC-8-12-OPS.
+   FO FW1old FW2old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FC0 00 0002'] 0 
+   FI FR1 GO GW1two GW2two GC FC ['FI0 00', 'FR1 00 0001old', 'GO0 00', 'GW1 00 0001two zzzz', 'GW2 00 0002two zzzz', 'GC0 00 0002', 'FC0 00 0001'] 0 
+   GI GR1 GR2 GC GU GX1new GC ['GI0 00', 'GR1 00 0001two zzzz', 'GR2 00 0002two zzzz', 'GC0 00 0002', 'GU0 00 0002', 'GX1 00 0001new zzzz', 'GC0 00 0001'] 0 

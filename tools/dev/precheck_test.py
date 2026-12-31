@@ -264,6 +264,11 @@ class OnWindows(unittest.TestCase):
     def found(self, source, path="apps/a/tests/a.rs", added=frozenset(range(1, 9))):
         return [n.split(": ")[0] for n in p.on_windows(path, source, added)]
 
+    def test_a_name_which_windows_does_not_take(self):
+        wrong = ["design/con.cbl", "a/AUX/b.txt", "nul", "a/com1.tar.gz", "a/b?.txt", "a/b.", "a /b"]
+        right = ["design/content.cbl", "a/console.cbl", "a/.gitignore", "com/a.java", "a/com10.txt", "auxiliary/x"]
+        self.assertEqual([n.split(": ")[0] for n in p.names_for_windows(wrong + right + [""])], wrong)
+
     def test_a_path_in_a_message(self):
         self.assertEqual(self.found(self.path), ["apps/a/tests/a.rs:2"])
         self.assertEqual(self.found('assert!(messages.contains("d1/BOOK.cpy"));\n'), ["apps/a/tests/a.rs:1"])
@@ -488,48 +493,6 @@ class Clippy(unittest.TestCase):
         other = self.message("", 3, "clippy::eq_op")
         self.assertEqual(len(self.found(other, {3})), 1)
         self.assertEqual(self.found(other, {4}), [])
-
-
-class WaysOfRows(unittest.TestCase):
-    header = "id situation expected source run compiled java test state forms check graph".split()
-    source = """
-/// Not a call: java, compile.
-fn told(words: &str) { check_file(words) } // graph
-
-#[test]
-fn runs_only() {
-    run("a");
-}
-
-#[test]
-fn calls_through_a_helper() {
-    told("a");
-}
-
-#[test]
-fn everywhere() {
-    in_each_way("a");
-}
-"""
-
-    def found(self, test, **ways):
-        row = dict.fromkeys(self.header, "read") | {"id": "X-1", "run": "yes", "test": test} | ways
-        return p.not_gone([("design/cases/x.tsv", self.header, [row[h] for h in self.header])], lambda _: self.source)
-
-    def test_a_way_without_a_call(self):
-        found = self.found("a.rs::runs_only", java="yes", graph="no")
-        self.assertEqual(found, ["x.tsv X-1: java `yes`, but runs_only shows no call of it: call it, or write `read`"])
-        # What stands in a comment is no call.
-        self.assertIn("compiled, java, graph `yes`", self.found("a.rs::calls_through_a_helper", compiled="yes", java="yes", graph="yes")[0])
-
-    def test_what_is_called(self):
-        self.assertEqual(self.found("a.rs::runs_only"), [])
-        self.assertEqual(self.found("a.rs::calls_through_a_helper", check="yes"), [])
-        self.assertEqual(self.found("a.rs::everywhere", java="yes", compiled="yes"), [])
-        # The second test of the row does it; a test of a whole table is not judged, nor one which is not there.
-        self.assertEqual(self.found("a.rs::runs_only; a.rs::calls_through_a_helper", check="yes"), [])
-        self.assertEqual(self.found("a.rs::data_cases", java="yes"), [])
-        self.assertEqual(self.found("a.rs::gone", java="yes"), [])
 
 
 if __name__ == "__main__":

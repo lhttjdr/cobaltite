@@ -1,0 +1,5 @@
+format = 1
+
+[[sql]]
+statement = "SELECT V INTO :I FROM T"
+rows = [[2]]

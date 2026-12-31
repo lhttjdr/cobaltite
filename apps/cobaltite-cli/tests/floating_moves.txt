@@ -251,3 +251,358 @@ procedure division.
 move 8.7 to a move a to b move b to m display m
 --- out
 86
+
+=== MFL-035 external floating-point pictures and layout: actual and assumed points, OCCURS, REDEFINES, RENAMES, SIGN and SYNCHRONIZED (HRLHLHPDF40G HRLHLHPDF40M HRLHLHPDF40Q)
+--- run right compiled right java right
+01 l pic 9(4).
+01 a pic +9.9(3)E+99.
+01 b pic -9.9(3)E-99.
+01 c pic -.9(4)E-99.
+01 d pic +9v9(3)E+99.
+01 e pic +99.E-99.
+01 f pic +9(15)v9E-99.
+01 o.
+   05 t pic +9.9E+99 occurs 2.
+01 g.
+   05 x pic +9.9E+99.
+   05 xr redefines x pic x(10).
+01 q.
+   05 p pic +9.9E+99.
+66 r renames p.
+01 s pic +9.9E+99 sign trailing separate synchronized.
+procedure division.
+move length of a to l display l
+move length of b to l display l
+move length of c to l display l
+move length of d to l display l
+move length of e to l display l
+move length of f to l display l
+move 1.2 to t(2)
+move 1.2 to x
+move "ABC" to xr
+move 1.2 to p
+move 1.2 to s
+goback.
+--- out
+0010
+0010
+0010
+0009
+0008
+0021
+
+=== MFL-036 external floating-point signs: minus pictures show a blank for plus, exponent sign and two-digit exponent; an assumed V takes no byte (HRLHLHPDF40G HRLHLHCLANU036)
+--- run right compiled right java right
+01 l pic 9(4).
+01 a pic -9.9(3)E-99.
+01 b pic +9v9(3)E+99.
+procedure division.
+move length of a to l display l
+move 125 to a display "[" a "]"
+move -1.25E-2 to a display "[" a "]"
+move length of b to l display l
+move 125 to b display b
+goback.
+--- out
+0010
+[ 1.250E 02]
+[-1.250E-02]
+0009
++1250E+02
+
+=== MFL-037 MOVE of numbers to external floating-point items: 12.5 and -.00125 to +9.9(3)E+99, -9.9(3)E-99 and -.9(4)E-99 (HRLHLHPDF40G HRLHLHCLANU036)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+01 b pic -9.9(3)E-99.
+01 c pic -.9(4)E-99.
+procedure division.
+move 12.5 to a b c
+display "[" a "][" b "][" c "]"
+move -.00125 to a b c
+display "[" a "][" b "][" c "]"
+goback.
+--- out
+[+1.250E+01][ 1.250E 01][ .1250E 02]
+[-1.250E-03][-1.250E-03][-.1250E-02]
+
+=== MFL-038 MOVE of an external floating-point item to a number: +1.250E+02 and +1.250E-02 to PIC 9(5)V9(3) (HRLHLHPDFA02 HRLHLHCLANU036)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+01 x redefines a pic x(10).
+01 n pic 9(5)v9(3).
+procedure division.
+move "+1.250E+02" to x
+move a to n
+display n
+move "+1.250E-02" to x
+move a to n
+display n
+goback.
+--- out
+00125000
+00000012
+
+=== MFL-039 VALUE of an external floating-point item with a text literal of its external form: DISPLAY A and MOVE A TO PIC 9(4).9 (HRLHLHPDF40R)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99 value "+1.250E+02".
+01 n pic 9(4).9.
+procedure division.
+display a
+move a to n
+display n
+goback.
+--- out
++1.250E+02
+0125.0
+
+=== MFL-040 VALUE of an external floating-point item with a numeric, floating-point, ZERO, SPACES or inexact text literal (HRLHLHPDF40R)
+--- run refused compiled refused java refused
+--- not yet the VALUE of A is not yet a text literal of its external form (HRLHLHPDF40R)
+01 a pic +9.9(3)E+99 value 12.5.
+procedure division.
+display a
+goback.
+--- out
+
+=== MFL-041 JUSTIFIED on an external floating-point item, which the page forbids (HRLHLHPDF40B HRLHLHPDF40G)
+--- run refused compiled refused java refused
+--- not yet A cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out
+01 a pic +9.9(3)E+99 justified.
+procedure division.
+display "X".
+goback.
+--- out
+
+=== MFL-042 MOVE of zero to an external floating-point item (literal 0, ZERO, an item with zero) and MOVE from an item whose bytes are all zero (none: no Micro Focus page tells the digits or sign of zero)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+procedure division.
+display "HELLO"
+move 0 to a
+goback.
+--- out
+HELLO
+--- told
+not yet: MOVE of zero to the external floating-point item A: no page tells the digits or the sign of zero
+
+=== MFL-043 MOVE with significant digits beyond the significand: 1.234 and 1200 run; look-alikes with a tail below half a unit run (1.2341 to 4 digits, 124 to 2 digits); 1.2345, 12345 and tie 125 to a 2-digit picture refuse (HRLHLHPDF40G HRLHLHCLANU036; none: the page is silent on the last digit)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+01 b pic +9.9E+99.
+procedure division.
+move 1.234 to a display a
+move 1200 to a display a
+move 1.2341 to a display a
+move 124 to b display b
+move 1.2345 to a
+goback.
+--- out
++1.234E+00
++1.200E+03
++1.234E+00
++1.2E+02
+--- told
+not yet: MOVE of 1.2345 to A, which has 4 digit positions: the last digit would be cut or rounded, and no page tells which
+
+=== MFL-044 MOVE of a value whose COMP-1 and COMP-2 digits differ (0.1 and 1234567890123456 at 16 digits refused; 0.00125 and 12.5 at 4 digits run) (HRLHLHPDFA02 HRLHLHPDF40G; none: no page tells COMP-1 or COMP-2)
+--- run right compiled right java right
+01 a pic +9(15)v9E-99.
+01 b pic +9.9(3)E+99.
+procedure division.
+move 0.00125 to b display b
+move 12.5 to b display b
+move 0.1 to a
+goback.
+--- out
++1.250E-03
++1.250E+01
+--- told
+not yet: MOVE of a value to A, whose picture +9(15)V9E-99 has 16 digits: COMP-1 and COMP-2 do not give the same digits, and no page tells which is the equivalent internal floating-point value (HRLHLHPDFA02)
+
+=== MFL-045 MOVE of a value whose exponent does not fit PIC 99 (1E+100, 1E-101) or which overflows COMP-1 (4E+38), boundary 3E+38 (HRLHLHPDF40G; prwrit 1.4.4: exponent at most two digits; none: overflow)
+--- run right compiled right java right
+01 b pic +9v9(3)E+99.
+01 s pic +9v9(3)E+99.
+01 sx redefines s pic x(9).
+01 a pic -.9(4)E-99.
+procedure division.
+move "+3000E+38" to sx
+move s to b display b
+move "+1000E+99" to sx
+move s to a
+goback.
+--- out
++3000E+38
+--- told
+not yet: MOVE of a value to A: the exponent must be a PIC 99 (HRLHLHPDF40G)
+
+=== MFL-046 MOVE of COMP-1 and COMP-2 to external floating-point items: 12.5 and 0.00125 run; 8.7 and COMP-2 1.234 have cut and round different (HRLHLHPDFA02 HRLHLHCLANU036; none: the page is silent on the last digit)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+01 f comp-1.
+01 g comp-2.
+procedure division.
+move 12.5 to f
+move f to a display a
+move 0.00125 to g
+move g to a display a
+move 8.7 to f
+move f to a
+goback.
+--- out
++1.250E+01
++1.250E-03
+--- told
+not yet: MOVE of 8.7 to A, which has 4 digit positions: the last digit would be cut or rounded, and no page tells which
+
+=== MFL-047 MOVE of an external floating-point item to COMP-1 and COMP-2: 12.5 runs in both; 0.1 to COMP-1 runs, to COMP-2 is refused as ambiguous (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+01 ax redefines a pic x(10).
+01 c comp-1.
+01 f comp-2.
+procedure division.
+move "+1.250E+01" to ax
+move a to c
+move a to f
+display "12.5 in COMP-1 and COMP-2"
+move "+1.000E-01" to ax
+move a to c
+display "0.1 in COMP-1"
+move "+1.000E-01" to ax
+move a to f
+goback.
+--- out
+12.5 in COMP-1 and COMP-2
+0.1 in COMP-1
+--- told
+not yet: MOVE from A to the internal floating-point item F: no page tells whether the equivalent internal value is COMP-1 or COMP-2 (HRLHLHPDFA02)
+
+=== MFL-048 MOVE from an external floating-point item whose bytes are not its form: letter in a digit, wrong sign, wrong point, wrong E, wrong exponent sign, non-digit exponent; target unchanged (HRLHLHPDF40G; none: invalid bytes are not told)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+01 x redefines a pic x(10).
+01 n pic 9(4).
+procedure division.
+move 0 to n display n
+move "+1.2A0E+02" to x
+move a to n
+display n
+goback.
+--- out
+0000
+--- told
+not yet: MOVE from the external floating-point item A, whose bytes +1.2A0E+02 are not those of its picture +9.9(3)E+99: A has 'A' in a digit position
+
+=== MFL-049 MOVE external float to external float with other point and signs (exact values whose COMP-1 and COMP-2 agree run; more digits and an exact 16-digit copy of 0.1 whose COMP-1/2 digits differ are refused); group MOVE and text REDEFINES run bytes (HRLHLHPDFA02 HRLHLHPDF40G)
+--- run right compiled right java right
+01 b pic -9V99E-99.
+01 bx redefines b pic x(8).
+01 c pic +9.99E+99.
+01 gx pic +9.99E+99.
+01 hx2 redefines gx pic x(9).
+01 g.
+   05 gy pic +9.99E+99.
+01 h.
+   05 hx pic x(9).
+01 a pic -9.9E-99.
+procedure division.
+move " 125E 02" to bx
+move b to c display c
+move "abc" to hx2 display "[" hx2 "]"
+move 125 to gy
+move g to h display "[" hx "]"
+move b to a
+goback.
+--- out
++1.25E+02
+[abc      ]
+[+1.25E+02]
+--- told
+not yet: MOVE of a value to A, which has 2 digit positions: the last digit would be cut or rounded, and no page tells which
+
+=== MFL-050 MOVE elementary alphanumeric or alphanumeric-edited to or from an external floating-point item, both directions (also MOVE SPACES, MOVE CORRESPONDING with a text pair, SET condition-name TO TRUE with a text VALUE); group moves still run bytes (HRLHLHPDFA02)
+--- run refused compiled refused java refused
+--- not yet this MOVE to A, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)
+01 a pic +9.9(3)E+99.
+01 x pic x(10).
+procedure division.
+move x to a
+goback.
+--- out
+
+=== MFL-051 DISPLAY of an external floating-point item shows the stored bytes; reference modification A(2:3) is alphanumeric of the same size (blank sign included), sent to a number (HRLHLHPDF40G HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic -9.9(3)E-99.
+01 n pic 9(4).
+procedure division.
+move 125 to a
+display "[" a "]"
+display a(2:3)
+move a(2:3) to n
+display n
+goback.
+--- out
+[ 1.250E 02]
+1.2
+--- told
+error 163, COBRT163: the characters of a numeric item do not agree with its picture
+
+=== MFL-052 ADD, SUBTRACT, MULTIPLY, DIVIDE (formats 1-3, and formats 4-5 with REMAINDER refused by the page), COMPUTE and PERFORM arithmetic with an external floating-point operand (HRLHLHPDF802 HRLHLHPDFC08 HRLHLHPDFA03 HRLHLHPDF80E HRLHLHPDFB01; none: no Micro Focus page tells the precision of arithmetic with external floating point)
+--- run refused compiled refused java refused
+--- not yet ADD with the external floating-point item A: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float
+01 a pic +9.9(3)E+99.
+procedure division.
+add 1 to a
+goback.
+--- out
+
+=== MFL-053 Comparison/IF, EVALUATE, 88 test, SET OK TO FALSE, SEARCH, ACCEPT, INSPECT, SORT/MERGE KEY, INITIALIZE (elementary and group/table containing A), STRING/UNSTRING, class condition, intrinsic function (TRIM, UPPER-CASE, SUM, LENGTH), CALL BY VALUE, CALL SQLADR with A, JSON/XML (incl. group containing A), EXEC SQL (incl. group host containing A, and OpenESQL/ODBC, DB2, HiRDB or no precompiler), screen and report items (HRLHLHPDF60H HRLHLHPDF60I HRLHLHPDF801 HRLHLHPDF90C HRLHLHPDFC04 HRLHLHPDFA01 HRLHLHPDFC01 HRLHLHPDFC0G HRLHLHPDF90B HRLHLHPDF903)
+--- run refused compiled refused java refused
+--- not yet IF with the external floating-point item A: no page tells its precision
+01 a pic +9.9(3)E+99.
+procedure division.
+if a = 1 display "yes" end-if
+goback.
+--- out
+
+=== MFL-054 CALL BY REFERENCE and BY CONTENT of an external floating-point item pass layout bytes; a callee writing them through a group or LINKAGE parameter changes what the next MOVE parses; formal picture in LINKAGE/prototype (HRLHLHPDF804 HRLHLHPDFA02)
+--- run right compiled right java right
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic +9.9(3)E+99.
+01 n pic 9(5)v9(3).
+procedure division.
+move 12.5 to a
+display a
+call "S" using a
+move a to n display n
+call "S" using by content a
+move a to n display n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 p pic +9.9(3)E+99.
+procedure division using p.
+move 125 to p
+goback.
+end program S.
+--- out
++1.250E+01
+00125000
+00125000
+
+=== MFL-055 check, lint and graph in slice 1a: plain check/lint keep the floating-point mapping, check --for reports the new compile refusals, layout/flow/uses unchanged, unused external float and IBM/GC unchanged, guide examples (HRLHLHPDF40G HRLHLHPDF40R)
+--- run right compiled right java right
+01 a pic +9.9(3)E+99.
+88 ok value 12.5.
+procedure division.
+display "HELLO".
+goback.
+--- out
+HELLO

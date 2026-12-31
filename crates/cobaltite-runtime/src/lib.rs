@@ -19,6 +19,7 @@ pub mod charset;
 pub mod components;
 pub mod cics;
 pub mod configuration;
+pub mod coverage_records;
 pub mod handler;
 pub mod dli;
 pub mod connection;
@@ -29,6 +30,7 @@ mod decimal;
 mod edit;
 mod elementary;
 mod exact;
+pub mod external_float;
 mod file_keys;
 mod forty;
 mod floating;
@@ -83,13 +85,14 @@ pub use decimal::{set_cuts_digits, Decimal, Form, MAX_DIGITS};
 pub use edit::{expanded as expanded_picture, Editing};
 pub use elementary::Elementary;
 pub use exact::{Arithmetic, Exact};
+pub use external_float::{ExternalFloat, PointChar, SignChar};
 pub use forty::Forty;
 pub use float::Float;
 pub use formatted::{DateForm, DateTimeFormat, Moment, TimeForm, Zone};
 pub use floating::{as_oracle, compare_floating, nearest_to_zero, Floating};
 pub use moves::{class_test, comp_overflow_text, comp_overflows, comp_overflows_by_move, compare, compare_for, compare_mixed, may_be_between, binary_digits, display_as, display_computed, figurative_bytes, forward_overlap, move_overlapping, moved_over, move_to, mixed_equal, zoned_move_refused, zoned_moves_by_characters, zoned_overlap_refused, zoned_source_after_move, nchar_converted, relation_holds, Class, Figurative, Half, Mixed, Source, Style};
 pub use national::{change_case, characters_of_national, national, national_figurative, reverse};
-pub use running::{running_again, set_commas, set_running, set_signs_of_zero, set_unspecified, RunningAgain};
+pub use running::{running_again, set_commas, set_first_value_untold, set_running, set_signs_of_zero, set_unspecified, RunningAgain};
 pub use number::{beyond_picture_text, is_little, negative_zero_text, sign_of_zero_text, SIGN_OF_ZERO, set_micro_focus_numbers, set_nearest_floats, set_unused_half, set_invalid_zoned, set_spaces_zero, set_zoned_moves, unpacked_text, unused_half_text, with_nearest_floats, InvalidZoned, UnusedHalf, ZonedMoves, Number, Repr, SignPlace, Signs};
 pub use pointer::Pointer;
 
@@ -146,6 +149,8 @@ pub enum Kind {
     Number(Number),
     /// COMP-1 and COMP-2.
     Floating(Floating),
+    /// [MF] An external floating-point item (HRLHLHPDF40G).
+    ExternalFloat(ExternalFloat),
     /// Numeric-edited or alphanumeric-edited.
     Edited(Editing),
     /// Characters in UTF-16, also those of a national group.
@@ -215,7 +220,7 @@ impl Kind {
 }
 
 /// What makes a program fail.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Fault {
     /// A number with something else than digits in it, or without a valid
     /// sign. On the mainframe this is an S0C7.
@@ -301,6 +306,9 @@ pub enum Fault {
     /// A binary item of 16 bytes without a sign has a number of 2 ** 127 or more, for which [`Decimal`] has no room; the
     /// text is [`HIGHEST_BIT`].
     HighestBit,
+    /// [MF] A MOVE of or to an external floating-point item which no page tells, or a use of it which is not yet done;
+    /// the text starts with `not yet:` and is the same in run, compiled programs and Java.
+    ExternalFloat(String),
 }
 
 /// What [`Fault::HighestBit`] says; the Java translation throws the same text.
@@ -397,6 +405,7 @@ impl fmt::Display for Fault {
                 "not supported: a numeric item of USAGE DISPLAY with spaces in it, {how}, with SPZERO of Micro Focus, as no \
                  manual says what SPZERO does then (HRCDRHCDIR64; old KB 3871 names IF statements, MOVEs and calculations)"
             ),
+            Fault::ExternalFloat(text) => write!(f, "{text}"),
         }
     }
 }

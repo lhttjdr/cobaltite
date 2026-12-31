@@ -200,10 +200,13 @@ impl Resolver<'_> {
                 // Definitions, clauses handled when building the model, and
                 // what does not have names we could resolve.
                 "selectClause" | "levelNumber" | "entryName" | "redefinesClause"
-                | "renamesClause" | "indexedBy" | "pictureClause" | "usageClause" | "typeNameTypeClause"
+                | "renamesClause" | "indexedBy" | "usageClause" | "typeNameTypeClause"
                 | "sameAsClause" | "constantEntry" | "communicationDescriptionEntry" | "sectionName"
                 | "paragraphName" | "functionName" | "copyStatement" | "replaceStatement" | "directive"
                 | "execTextDataStatement" | "cicsValue" | "unknown" | "water" => continue,
+                // A picture clause of the data division names nothing; one in ACCEPT or DISPLAY has the
+                // name after DEPENDING ON or LOCALE SIZE IS (design/reads.md).
+                "pictureClause" if node.ancestor("statement").is_none() => continue,
 
                 "execSQLStatement" | "execCICSStatement" | "execHTMLStatement" => {
                     for n in embedded::names(&c, self.pro_cobol, false) {
@@ -403,12 +406,12 @@ impl Resolver<'_> {
                     }
                     continue;
                 }
-                // SET ... TO name
-                "name" if is("to") && node.parent().is_some_and(|p| p.is_node_named("setStatement")) => {
+                // SET ... TO name. An `integer` in it, as LENGTH OF A, is walked for the names it has.
+                "name" if !c.has_child("integer") && is("to") && node.parent().is_some_and(|p| p.is_node_named("setStatement")) => {
                     self.data(&c, &[], None);
                     continue;
                 }
-                "name" if is("classType") => {
+                "name" if !c.has_child("integer") && is("classType") => {
                     self.data(&c, &[], None);
                     continue;
                 }
@@ -674,6 +677,13 @@ impl Resolver<'_> {
                     for (t, coerced) in std::mem::take(&mut targets) {
                         let Some(to) = self.type_of_operand(&t, coerced.as_ref(), t.is_node_named("addressOf")) else { continue };
                         if to != from && !self.is_pic_x_type(to) && !self.is_pic_x_type(from) {
+                            // An object view which `pointer_coercion` left, as its name is no TYPEDEF.
+                            let view = crate::pointer_coercion::view_of(n).and_then(|v| Some((crate::pointer_coercion::typedef_name(&v)?, v)));
+                            if let Some((wanted, view)) = view {
+                                let text = format!("{}: there is no TYPEDEF {wanted} in this program for AS", text_of(s));
+                                self.issues.push(Issue { id: ids::DEREFERENCE_NO_TYPEDEF, certainty: Certainty::Sure, text, node: view });
+                                continue;
+                            }
                             let p = self.program();
                             let (a, b) = (p.items[to].name.clone().unwrap_or_default(), p.items[from].name.clone().unwrap_or_default());
                             let text = format!(
@@ -743,7 +753,7 @@ impl Resolver<'_> {
         for s in q.children_named("subscript") {
             self.walk(&s, place);
         }
-        if let Some(m) = first_below(operand, "referenceModifier") {
+        if let Some(m) = own_part(operand) {
             self.walk(&m, place);
         }
         true
@@ -1780,7 +1790,11 @@ impl Resolver<'_> {
             Outcome::Undefined if procedure => Some(format!("there is no section or paragraph {full}")),
             Outcome::Undefined => Some(match unfilled_after(node) {
                 Some(p) => format!("{full} is not defined; {}", cobaltite_core::placeholders::advice(&p)),
-                None => crate::class_body::why_not_used(&self.model.programs[self.id].node, &name).unwrap_or_else(|| format!("{full} is not defined")),
+                None => {
+                    let p = &self.model.programs[self.id];
+                    let why = crate::forbidden::why_no_name_constant(p, &name).map(|why| format!("{full} is not defined: {why}"));
+                    crate::class_body::why_not_used(&p.node, &name).or(why).unwrap_or_else(|| format!("{full} is not defined"))
+                }
             }),
             // Pro*COBOL: "Qualify elementary names to avoid ambiguity", as GROUP.ITEM (Pro*COBOL
             // Programmer's Guide 10.2, 4-17 and 4-18; 12.2, 4-18 and 4-19); its message PCB-00224

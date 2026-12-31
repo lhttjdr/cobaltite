@@ -10,7 +10,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::of_dialect::{ElementsAsNumbers, OmittedArguments};
 use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
 use cobaltite_runtime::charset::{self, Charset};
-use cobaltite_runtime::{move_to, DbcsForm, Editing, Floating, Kind, Number, Signs, Pointer, Repr, SignPlace, Source};
+use cobaltite_runtime::{move_to, DbcsForm, Editing, ExternalFloat, Floating, Kind, Number, PointChar, Signs, SignChar, Pointer, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
 use sem::calls::outside_name;
 use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, SqlPseudo, Target, Usage};
@@ -159,6 +159,9 @@ pub(crate) struct Lowerer<'a> {
     /// [`Self::based`] they are in, and the name of the pointer (see `pointers.rs`).
     pub(crate) dereferenced: HashMap<*const Tree, (usize, Rc<Tree>)>,
     pub uses_pointers: Cell<bool>,
+    /// [MF] The kind of switches which the statements of the program use, and the first name of one, see `Lowerer::switch_kind`.
+    #[allow(clippy::type_complexity)]
+    pub(crate) switches: std::cell::RefCell<Option<((bool, bool), Rc<Tree>)>>,
     /// See [`Program::holds_host_variables`].
     pub holds_host_variables: Cell<bool>,
     /// See [`Program::numbers_of_records`].
@@ -202,6 +205,14 @@ pub(crate) struct Lowerer<'a> {
     pub parameters: Vec<ItemId>,
     /// [MF] The copies BY CONTENT and BY VALUE of a whole formal parameter, see [`crate::Program::parameter_copies`].
     pub(crate) parameter_copies: Vec<(usize, usize)>,
+    /// See [`crate::Program::any_lengths`].
+    pub(crate) any_lengths: Vec<crate::AnyLengthParameter>,
+    /// The first bytes of the hidden counts of parameters with ANY LENGTH, which are -1.
+    pub(crate) any_length_values: Vec<(usize, Vec<u8>)>,
+    /// The place of each parameter with ANY LENGTH, by its item.
+    pub(crate) any_length_places: HashMap<ItemId, Place>,
+    /// Whether this unit is a function of the user.
+    pub(crate) is_function: bool,
     /// See [`crate::Program::copied_parameters`].
     pub(crate) copied_parameters: Vec<crate::CopiedParameter>,
     /// See [`crate::Program::prototype_copies`].
@@ -318,13 +329,15 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) turn: Option<crate::when::Turn>,
     /// What the MOVE which is lowered sends, if it is kept, and the items of all which were, by the addresses of their bytes: `held.rs`.
     pub(crate) sender: Option<crate::held::Sender>,
+    /// The COMP-5 item behind each packed number of TRUNC"ACU", by the address of that (`cut_numbers`).
+    pub(crate) cut_receivers: HashMap<usize, Place>,
     pub(crate) sender_items: Vec<(usize, Place)>,
     /// What the INITIALIZE which was lowered last has held, for the sections of USE FOR DEBUGGING behind it.
     pub(crate) now_held: Option<crate::held::NowHeld>,
     /// The addresses of the copies of arguments.
     pub(crate) argument_copies: Vec<usize>,
-    /// For each token which a COPY statement brought in, where that statement is: see [`crate::syntax::copies`].
-    pub copies: crate::syntax::Copies,
+    /// By which statements the lines of copied files came in: see [`crate::syntax::copied_lines`].
+    pub(crate) copied_lines: crate::syntax::CopiedLines,
     /// The statements so far, see [`crate::Program::statements`].
     pub statements: Vec<crate::Statement>,
     /// Phrases which belong to another statement than the one they are in.
@@ -359,6 +372,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) callees: HashMap<ProgramId, Rc<Lowerer<'a>>>,
     /// [MF] The results of functions of the user in the statement which is lowered, by the node of the reference.
     pub(crate) activated: HashMap<*const Tree, crate::activations::Activated>,
+    /// [MF] The activations prepared for the statement which is lowered, by the node of the reference.
+    pub(crate) prepared: HashMap<crate::activations::PreparedKey, crate::activations::Prepared>,
     pub cics_area: Option<CicsArea>,
     /// The DL/I interface block, in a program with EXEC DLI.
     pub dib: Option<Place>,
@@ -387,12 +402,31 @@ pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> st
     lower_as(model, options, debugs, false)
 }
 
+/// As [`lower_debugging`], with the points which lowering accepted also for a program whose lowering failed: they are not
+/// in a [`Program`], and tell what would be done where it was accepted (as UAR012 with another function which is refused).
+pub fn lower_debugging_noting(model: &sem::Model, options: Options, debugs: bool) -> (std::result::Result<Vec<Program>, Vec<Error>>, Vec<cobaltite_rules::unspecified::Notice>) {
+    let mut lost = Vec::new();
+    let lowering = lower_as_noting(model, options, debugs, false, &mut lost);
+    (lowering, lost)
+}
+
 /// As [`lower_debugging`], of a source whose first program is a test suite of Micro Focus, see [`Program::is_suite`].
 pub fn lower_suite(model: &sem::Model, options: Options, debugs: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
     lower_as(model, options, debugs, true)
 }
 
+/// As [`lower_suite`], with what [`lower_debugging_noting`] adds.
+pub fn lower_suite_noting(model: &sem::Model, options: Options, debugs: bool) -> (std::result::Result<Vec<Program>, Vec<Error>>, Vec<cobaltite_rules::unspecified::Notice>) {
+    let mut lost = Vec::new();
+    let lowering = lower_as_noting(model, options, debugs, true, &mut lost);
+    (lowering, lost)
+}
+
 fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
+    lower_as_noting(model, options, debugs, has_suite, &mut Vec::new())
+}
+
+fn lower_as_noting(model: &sem::Model, options: Options, debugs: bool, has_suite: bool, lost: &mut Vec<cobaltite_rules::unspecified::Notice>) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
     let addresses = Rc::new(crate::one_storage::Addresses::of(model));
     let known = |settings: &cobaltite_rules::options::Settings| {
@@ -491,10 +525,19 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
             },
             (lowered, _) => lowered,
         };
+        let failed_notices = match &lowered {
+            Err(_) => lowerer.as_ref().map(|l| l.unspecified_notices()).unwrap_or_default(),
+            Ok(_) => Vec::new(),
+        };
         known.push(lowerer.map(Rc::new));
         match lowered {
             Ok(p) => out.push(p),
             Err(all) => {
+                for notice in failed_notices {
+                    if !lost.iter().any(|n| n.code == notice.code) {
+                        lost.push(notice);
+                    }
+                }
                 // What is in a program is in the one which contains it as well.
                 for e in all {
                     if !errors.contains(&e) {
@@ -524,6 +567,20 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
     // Not with an error: then the parents are not yet the places in `out`, and a program could be its own parent.
     if errors.is_empty() {
         crate::library::follow_statuses(&mut out);
+        errors.extend(crate::chains::lowering_refused(&out).into_iter().map(|(_, position, text)| Error { position, text }));
+        if errors.is_empty() {
+            errors.extend(crate::chains::refused(&out).into_iter().map(|(_, position, text)| Error { position, text }));
+        }
+        // Each program lowered and only their CHAINs are refused: what was accepted in them is told with the refusal.
+        if !errors.is_empty() {
+            for notice in out.iter().flat_map(|p| &p.unspecified_notices) {
+                if !lost.iter().any(|n| n.code == notice.code) {
+                    lost.push(notice.clone());
+                }
+            }
+        }
+    }
+    if errors.is_empty() {
         Ok(out)
     } else {
         Err(errors)
@@ -660,6 +717,7 @@ fn program<'a>(
         based: Vec::new(),
         dereferenced: HashMap::new(),
         uses_pointers: Cell::new(false),
+        switches: std::cell::RefCell::new(None),
         holds_host_variables: Cell::new(false),
         numbers_of_records: Default::default(),
         closing_exits: Vec::new(),
@@ -678,6 +736,10 @@ fn program<'a>(
         unsettled: Default::default(),
         parameters: Vec::new(),
         parameter_copies: Vec::new(),
+        any_lengths: Vec::new(),
+        any_length_values: Vec::new(),
+        any_length_places: HashMap::new(),
+        is_function: false,
         copied_parameters: Vec::new(),
         prototype_copies: Vec::new(),
         bit_items: Vec::new(),
@@ -733,10 +795,11 @@ fn program<'a>(
         shared_at: None,
         turn: None,
         sender: None,
+        cut_receivers: HashMap::new(),
         sender_items: Vec::new(),
         now_held: None,
         argument_copies: Vec::new(),
-        copies: crate::syntax::copies(&p.node.root()),
+        copied_lines: crate::syntax::copied_lines(&p.node.root()),
         statements: Vec::new(),
         taken: Vec::new(),
         reports: Vec::new(),
@@ -754,6 +817,7 @@ fn program<'a>(
         sections: Default::default(),
         callees,
         activated: HashMap::new(),
+        prepared: HashMap::new(),
         cics_area: None,
         dib: None,
         starts_at_entry: false,
@@ -843,6 +907,7 @@ fn program<'a>(
         }
         l.names_of_entries(division);
     }
+    l.is_function = is_function;
     l.decide_addresses();
     l.storage(model);
     if let Some(division) = &division {
@@ -879,6 +944,7 @@ fn program<'a>(
     let mut values = l.markup_registers(model);
     values.extend(l.cleared());
     values.extend(l.initial_values());
+    values.extend(std::mem::take(&mut l.any_length_values));
     values.extend(std::mem::take(&mut l.sqlca_values));
     l.describe_files();
     l.check_wide_currency();
@@ -1042,11 +1108,14 @@ fn program<'a>(
         })
         .collect();
     l.keeps_numbers_of_based();
+    // Without a use of a switch it does not matter which kind the program has.
+    let (own_switches, iso_switches) = l.switches.borrow().as_ref().map_or((p.settings.own_switches, p.settings.iso_switches), |(kind, _)| *kind);
     let mut program = Program {
         called_names: l.called_names.take(),
         cut_name: matches!(unit, Unit::Program).then(|| cut_name(p)).flatten(),
         name,
         name_in_capitals,
+        file_name: p.file_name.clone(),
         written_name,
         name_without_as,
         parent: p.parent,
@@ -1058,8 +1127,8 @@ fn program<'a>(
         is_recursive,
         calls_statically: p.settings.calls_statically(),
         exit_closes_files: p.settings.rm == Some(false),
-        own_switches: p.settings.own_switches,
-        iso_switches: p.settings.iso_switches,
+        own_switches,
+        iso_switches,
         comp_overflow_undefined: p.settings.comp_overflow_is_undefined(),
         rewrites_lines: rewrites_lines(&l.rules, &p.settings),
         command_line_linkage: p.settings.command_line_linkage,
@@ -1067,6 +1136,8 @@ fn program<'a>(
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         parameter_sizes: l.parameter_sizes(),
+        any_lengths: std::mem::take(&mut l.any_lengths),
+        parameter_places: l.parameter_places(),
         takes,
         entry_parameters: l.entry_parameters.iter().map(|&i| crate::EntryParameter { name: p.items[i].name.clone().unwrap_or_default(), item: i }).collect(),
         // Only by the rules of the dialects which execute the omitted-argument condition (see `Lowerer::omitted`).
@@ -1101,6 +1172,7 @@ fn program<'a>(
         holds_host_variables: l.holds_host_variables.get(),
         numbers_of_records: l.numbers_of_records.take(),
         comma_is_point: p.pictures.decimal_point_is_comma,
+        first_value_untold: rules.first_value == FirstValue::LowValues && p.settings.rules.assumed().any(|k| k == "run.data-without-value"),
         unused_half: p.settings.rules.dialect().unused_half,
         ebcdic: p.settings.rules.storage.ebcdic == Some(true),
         source_encoding: l.source_encoding(),
@@ -1117,6 +1189,7 @@ fn program<'a>(
         procedure_starts: std::mem::take(&mut l.starts),
         procedure_positions: p.procedures.iter().map(|x| l.source_place(&x.node)).collect(),
         procedure_sections: p.procedures.iter().map(|x| (x.is_section, x.section)).collect(),
+        parameterized_sections: (0..p.procedures.len()).map(|i| p.is_parameterized(i)).collect(),
         statements: std::mem::take(&mut l.statements),
         probes: std::mem::take(&mut l.probes),
         decisions: std::mem::take(&mut l.decisions),
@@ -1524,12 +1597,12 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// Gives an error which is in a copybook the COPY statements which brought it in, which the
+    /// Gives an error which is in a copied file the statements which copied it in, which the
     /// errors of the statements already have (docs/using/json.md, Positions).
     pub fn with_copies(&self, errors: &mut [Error]) {
         for e in errors {
             if e.position.copied_at.is_none() {
-                if let Some(at) = self.copies.at(&e.position) {
+                if let Some(at) = self.copied_lines.at(&e.position) {
                     e.position.copied_at = Some(at);
                 }
             }
@@ -1591,7 +1664,9 @@ impl<'a> Lowerer<'a> {
         for e in all {
             self.fail(e);
         }
-        for n in sem::not_understood(&self.program.node).iter().filter(|n| !crate::sql::is_only_text(n)) {
+        // CALL P :N is of OpenESQL alone; for the others its parameters are as text which the grammar does not read.
+        let of_calls = if self.open_esql.is_none() { sem::sql_calls_without_parentheses(&self.program.node) } else { Vec::new() };
+        for n in sem::not_understood(&self.program.node).iter().chain(&of_calls).filter(|n| !crate::sql::is_only_text(n)) {
             let at = n.tokens.first().map(|t| {
                 let p = t.start();
                 Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None }
@@ -1790,6 +1865,8 @@ impl<'a> Lowerer<'a> {
         let mut file_records: HashMap<FileId, (Area, usize)> = HashMap::new();
         let is_method = self.is_method();
         let keeps_at_entries = self.keeps_links_at_entries();
+        // Where the records of a storage of LINKAGE are whose first record has no place, by that record: at one pointer.
+        let mut without_first: HashMap<ItemId, (Area, usize)> = HashMap::new();
         for (i, item) in p.items.iter().enumerate() {
             if item.parent.is_some() || item.section == Section::Other {
                 continue;
@@ -1800,13 +1877,33 @@ impl<'a> Lowerer<'a> {
             // Of an item whose address is used and which a parameter redefines: that parameter, whose storage it has.
             let redefining = self.redefining_parameter(i);
             let number = self.number_of_parameter(redefining.unwrap_or(i)).filter(|_| item.section == Section::Linkage);
+            // [MF] Nothing can redefine an item which has ANY LENGTH.
+            if item.section == Section::Linkage {
+                if let Some(r) = item.redefines.filter(|&r| p.items[r].node.has_child("anyLengthClause") && (self.number_of_parameter(r).is_some() || self.returning == Some(r))) {
+                    let upper_name = name.to_uppercase();
+                    let rname = p.items[r].name.as_deref().unwrap_or("FILLER").to_uppercase();
+                    self.fail(Error { position: position(&item.node), text: format!("{upper_name} cannot redefine {rname}, which has ANY LENGTH (HRLHLHPDF40K)") });
+                    continue;
+                }
+            }
+            // [MF] A parameter `ANY LENGTH`, or an item of LINKAGE with the clause which is no parameter (left alone).
+            if item.section == Section::Linkage && item.node.has_child("anyLengthClause") {
+                let upper_name = name.to_uppercase();
+                if number.is_some() || self.returning == Some(i) {
+                    match self.any_length_parameter(i, &upper_name, number) {
+                        Ok(()) => {}
+                        Err(e) => self.fail(e),
+                    }
+                }
+                continue;
+            }
             let first = self.redefined_record(i);
             let shared = match (item.redefines, area) {
                 // The storage of the item which it redefines has its number, see `one_storage.rs`.
                 _ if number.is_some() && self.redefining_parameter(first) == Some(i) => self.records.get(&first).copied(),
                 // A parameter has its own argument, also beside the item which it redefines, see `taking.rs`.
                 _ if number.is_some() && !is_method => None,
-                (Some(r), _) => self.records.get(&r).copied(),
+                (Some(r), _) => self.records.get(&r).or_else(|| without_first.get(&first).filter(|_| number.is_none() && self.is_addressed(i))).copied(),
                 (None, Some(area)) => file_records.get(&area).copied(),
                 (None, None) => None,
             };
@@ -1819,6 +1916,7 @@ impl<'a> Lowerer<'a> {
                     || item.section == Section::Linkage
                         && (self.is_addressed(i)
                             || redefining.is_some()
+                            || self.shares_address_gc(i)
                             || number.is_some() && self.is_moved_with_others(i)
                             || (self.program.settings.keeps_all_links || keeps_at_entries) && number.is_some())
                         && self.returning != Some(i) =>
@@ -1828,6 +1926,9 @@ impl<'a> Lowerer<'a> {
                             if item.section == Section::LocalStorage {
                                 let p = &self.based[self.based.len() - 1].pointer;
                                 self.local.push(p.address..p.address + p.size);
+                            }
+                            if item.redefines.is_some() && number.is_none() && self.has_given_address(first) {
+                                without_first.insert(first, (area, 0));
                             }
                             (area, 0)
                         }
@@ -2054,7 +2155,10 @@ impl<'a> Lowerer<'a> {
             );
         }
         let size = self.size_of_external(id)?;
-        let nulls = self.nulls_of(&[id])?;
+        // Those of the records which redefine it too, whose storage it is.
+        let items = &self.program.items;
+        let is_of_it = |&i: &ItemId| items[i].parent.is_none() && std::iter::successors(Some(i), |&i| items[i].redefines).last() == Some(id);
+        let nulls = self.nulls_of(&(0..items.len()).filter(is_of_it).collect::<Vec<_>>())?;
         self.externals.push(External { name, external_name, size, of_file: false, first: self.first_of_external(), nulls });
         Ok(self.externals.len() - 1)
     }
@@ -2088,19 +2192,31 @@ impl<'a> Lowerer<'a> {
                 nulls.extend(self.offsets(i)?.into_iter().map(|at| (at, size)));
             }
         }
-        nulls.extend(self.null_bytes_of(records)?.into_iter().map(|at| (at, 1)));
+        nulls.extend(self.null_bytes_of(records)?.into_iter().map(|(_, at)| (at, 1)));
         Ok(nulls)
     }
 
-    /// [MF] Where the null bytes of COMP-6"1" are in the storage of these records: "a byte containing a zero" (compatibility-guide-32).
-    pub(crate) fn null_bytes_of(&self, records: &[ItemId]) -> Result<Vec<usize>> {
+    /// [MF] The null bytes of COMP-6"1" in these records, each with its record and where it is in it: "a byte containing a zero"
+    /// (compatibility-guide-32 of COBOL for UNIX, HP MPE/iX 5.0). That it is there in a redefinition too, where it lies behind what is
+    /// redefined, is ours, as is that the bytes of what is redefined stay (SHS-185). Each occurrence is looked at by itself.
+    pub(crate) fn null_bytes_of(&self, records: &[ItemId]) -> Result<Vec<(ItemId, usize)>> {
+        let items = &self.program.items;
         let mut out = Vec::new();
-        for (i, item) in self.program.items.iter().enumerate() {
-            let is_redefined = std::iter::successors(Some(i), |&i| self.program.items[i].parent).any(|i| self.program.items[i].redefines.is_some());
-            let has_null_byte = item.parent.is_some() && !is_redefined && sem::storage::null_byte_before(item, &self.program.settings.rules);
-            if has_null_byte && records.contains(&self.program.record_of(i)) {
-                out.extend(self.offsets(i)?.into_iter().map(|at| at - 1));
+        for (i, item) in items.iter().enumerate() {
+            let record = self.program.record_of(i);
+            if item.parent.is_none() || !sem::storage::null_byte_before(item, &self.program.settings.rules) || !records.contains(&record) {
+                continue;
             }
+            // Where the occurrences of what the groups around it redefine start, in order, and how long one is.
+            let mut redefined = Vec::new();
+            for group in std::iter::successors(item.parent, |&i| items[i].parent) {
+                let Some(first) = std::iter::successors(items[group].redefines, |&i| items[i].redefines).last() else { continue };
+                let mut starts = self.offsets(first)?;
+                starts.sort_unstable();
+                redefined.push((starts, self.layout(first, &items[first].node)?.size as usize));
+            }
+            let is_redefined = |at: usize| redefined.iter().any(|(starts, size)| starts[..starts.partition_point(|&s| s <= at)].last().is_some_and(|s| at < s + size));
+            out.extend(self.offsets(i)?.into_iter().map(|at| at - 1).filter(|&at| !is_redefined(at)).map(|at| (record, at)));
         }
         Ok(out)
     }
@@ -2160,8 +2276,14 @@ impl<'a> Lowerer<'a> {
             FirstValue::Spaces | FirstValue::Byte(_) => {
                 let byte = self.rules.first_value.byte(charset::local).unwrap_or_default();
                 let records = self.records.iter().filter(|(&i, r)| r.0 == Area::Own && p.items[i].file.is_none() && p.items[i].redefines.is_none());
+                // Also what is behind the first description, where a longer one redefines the record: DEFAULTBYTE initializes "each
+                // undefined byte" of the Working-Storage Section (HRCDRHCDIR2L). Not for GnuCOBOL: cobc 3.2 has X"00" there with
+                // each -std (design/probes/shared-storage/behind-3.2.txt).
+                let is_all = self.rules.surroundings != cobaltite_rules::Surroundings::GnuCobol;
                 for (&i, r) in records {
-                    out.push((r.1, vec![byte; p.items[i].layout.map_or(0, |l| l.total() as usize)]));
+                    let first = p.items[i].layout.map_or(0, |l| l.total() as usize);
+                    let size = if is_all { self.extents.get(&r.1).map_or(first, |end| end - r.1) } else { first };
+                    out.push((r.1, vec![byte; size]));
                 }
                 // [MF] "Internal data items in the File Section are initialized in accordance with the setting of the DEFAULTBYTE
                 // Compiler directive" (HRLHLHCPRO01U052): the whole record area, which the RECORD clause can make longer than each
@@ -2175,16 +2297,10 @@ impl<'a> Lowerer<'a> {
                     }
                 }
                 // [MF] The null bytes of COMP-6"1", also in the record area of a file.
-                for (i, item) in p.items.iter().enumerate() {
-                    let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own);
-                    let is_redefined = std::iter::successors(Some(i), |&i| p.items[i].parent).any(|i| p.items[i].redefines.is_some());
-                    if !is_own || is_redefined || item.parent.is_none() || !sem::storage::null_byte_before(item, &p.settings.rules) {
-                        continue;
-                    }
-                    match self.everywhere(i, vec![0]) {
-                        Ok(values) => out.extend(values.into_iter().map(|(address, byte)| (address - 1, byte))),
-                        Err(e) => self.fail(e),
-                    }
+                let own: Vec<ItemId> = self.records.iter().filter(|(_, r)| r.0 == Area::Own).map(|(&i, _)| i).collect();
+                match self.null_bytes_of(&own) {
+                    Ok(places) => out.extend(places.into_iter().map(|(record, at)| (self.records[&record].1 + at, vec![0]))),
+                    Err(e) => self.fail(e),
                 }
                 out.extend(self.indexes.iter().filter(|i| i.0 == Area::Own).map(|&(_, address)| (address, vec![byte; self.index_size()])));
                 let has_object = p.items.iter().enumerate().any(|(i, item)| item.usage == Usage::ObjectReference && self.returning == Some(p.record_of(i)));
@@ -2550,6 +2666,32 @@ impl<'a> Lowerer<'a> {
             }
             (_, literal) => literal,
         };
+        // [MF] VALUE of an external floating-point item: only a text literal of the exact external form, and not zero
+        // (HRLHLHPDF40R, later than HRLHLHPDF40G which forbids the clause; DAT-151).
+        if let Kind::ExternalFloat(ef) = &*kind {
+            let name = item.name.clone().unwrap_or_else(|| "FILLER".to_string());
+            let Operand::Text(text) = &literal else {
+                return error(clause, format!("not yet: the VALUE of {name} is not yet a text literal of its external form (HRLHLHPDF40R)"));
+            };
+            if let Err(why) = ef.check_from(text, &name) {
+                return match why {
+                    cobaltite_runtime::external_float::ParseError::Zero => {
+                        error(clause, format!("not yet: a VALUE of zero for {name} (HRLHLHPDF40R)"))
+                    }
+                    cobaltite_runtime::external_float::ParseError::Invalid(why) => error(
+                        clause,
+                        format!(
+                            "not yet: the VALUE \"{}\" of {name} is not the external form of its picture {}: {why}",
+                            String::from_utf8_lossy(text),
+                            ef.picture()
+                        ),
+                    ),
+                };
+            }
+            let mut bytes = vec![0; layout.size as usize];
+            bytes[..text.len()].copy_from_slice(text);
+            return self.everywhere(id, bytes);
+        }
         let mut bytes = vec![0; layout.size as usize];
         // It is not edited, nor put to the right.
         let kind = match &*kind {
@@ -2585,6 +2727,23 @@ impl<'a> Lowerer<'a> {
                 Some(Kind::National)
             }
             Kind::Number(n) => {
+                // [GC] PIC X(n) or 9(m) COMP-5 without a sign and decimals: a VALUE of characters or of a figurative constant
+                // puts the bytes of a PIC X as long as the storage, spaces behind (GCX-076).
+                let is_native = self.dialect().unused_half == cobaltite_runtime::UnusedHalf::LeftOut
+                    && n.scale == 0
+                    && !n.signed
+                    && matches!(n.repr, Repr::Native { .. });
+                if is_native && !matches!(literal, Operand::Number(..) | Operand::Figurative(cobaltite_runtime::Figurative::Zero | cobaltite_runtime::Figurative::Space)) {
+                    if let Operand::Text(t) = &literal {
+                        if t.len() > bytes.len() {
+                            return error(clause, "the VALUE is longer than the item");
+                        }
+                    }
+                    if cobaltite_runtime::with_nearest_floats(self.rules.rounds_moved_floats, || move_to(&Kind::Text, &mut bytes, source_of(&literal))).is_err() {
+                        return unsupported(clause);
+                    }
+                    return self.everywhere(id, bytes);
+                }
                 let number = match &literal {
                     Operand::Number(n, _) => *n,
                     Operand::Figurative(cobaltite_runtime::Figurative::Zero) => cobaltite_runtime::Decimal::ZERO,
@@ -2787,7 +2946,16 @@ impl<'a> Lowerer<'a> {
 
     /// For an item whose record has no place in the storage of the program.
     fn without_storage<T>(&self, id: ItemId, name: &Tree) -> Result<T> {
-        self.unless_copy_left(id, || error(name, format!("not supported: {}, as it does not have storage of its own, nor is it a parameter", upper(name))))
+        self.unless_copy_left(id, || {
+            if self.program.items[id].node.has_child("anyLengthClause") {
+                let text = self.any_length_clause_refusal(id, &upper(name), false).unwrap_or_else(|| {
+                    format!("{} cannot have ANY LENGTH: it is not in the PROCEDURE DIVISION header of {} (HRLHLHPDF403)", upper(name), self.program.name)
+                });
+                // At the position of the item, so that the error of its description is told once.
+                return Err(Error { position: position(&self.program.items[id].node), text });
+            }
+            error(name, format!("not supported: {}, as it does not have storage of its own, nor is it a parameter", upper(name)))
+        })
     }
 
     /// The message for an item without a length: what the semantics found, for it or for an item in it, as a USAGE whose size
@@ -2800,9 +2968,9 @@ impl<'a> Lowerer<'a> {
         });
         match found {
             Some(issue) => issue.text.clone(),
-            None if items[id].node.has_child("anyLengthClause") => {
-                format!("not supported: {name}, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet")
-            }
+            None if items[id].node.has_child("anyLengthClause") => self.any_length_clause_refusal(id, name, false).unwrap_or_else(|| {
+                format!("{name} cannot have ANY LENGTH: it is not in the PROCEDURE DIVISION header of {} (HRLHLHPDF403)", self.program.name)
+            }),
             None => format!("the length of {name} is not known"),
         }
     }
@@ -3280,6 +3448,13 @@ impl<'a> Lowerer<'a> {
         if item.usage == Usage::Binary {
             self.needs("run.binary-byte-order", &item.node)?;
         }
+        // [MF] No page tells whether the point byte of an external floating-point picture with an actual decimal
+        // point is a comma with DECIMAL-POINT IS COMMA (docs/evidence/README.md#mf-external-floating-point).
+        if self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus
+            && crate::external_float::comma_point(picture, self.program.pictures.decimal_point_is_comma)
+        {
+            return error(&item.node, crate::external_float::comma_point_refusal(name));
+        }
         // `BINARY (n)` of Micro Focus, of n bytes (HRLHLHPDF40Q): a binary item as any other where
         // the bytes hold every value of the picture. No page tells what happens to a number which
         // does not fit into them, which fewer bytes than the picture needs allow.
@@ -3345,9 +3520,13 @@ impl<'a> Lowerer<'a> {
             _ => return no(format!("has USAGE {}", usage())),
         };
         // PIC X(2) COMP-X is a number with 2 bytes, which holds all they hold; DISPLAY shows 4 digits (Number::digits_shown).
+        // For GnuCOBOL (run.comp-5 = "by-bytes") PIC X(n) COMP-5 has the m digits of the table 2, 4, 7, 9, 12, 14, 16, 18.
         if picture.category == Category::Alphanumeric && self.program.is_number(id) {
             return match picture.positions {
-                n @ 1..=16 => Ok(Kind::Number(Number { repr, digits: Number::digits_held(n as usize), scale: 0, signed: false, signs: Signs::Ascii })),
+                n @ 1..=16 => {
+                    let digits = if self.rules.wraps_binaries { Number::digits_held(n as usize) } else { Number::digits_of_alphanumeric(n as usize).unwrap_or(Number::digits_held(n as usize)) };
+                    Ok(Kind::Number(Number { repr, digits, scale: 0, signed: false, signs: Signs::Ascii }))
+                }
                 n => no(format!("is a binary number of {n} bytes")),
             };
         }
@@ -3406,6 +3585,22 @@ impl<'a> Lowerer<'a> {
             Category::Alphabetic | Category::Alphanumeric if justified => Kind::RightText,
             Category::Alphabetic | Category::Alphanumeric => Kind::Text,
             Category::AlphanumericEdited => Kind::Edited(Editing::text(&picture.text)?),
+            // [MF] An external floating-point item (HRLHLHPDF40G): the form was checked with the picture; the other
+            // dialects keep their refusal, and Micro Focus surroundings are needed for the item to exist.
+            Category::ExternalFloat if self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus => {
+                let sign = if picture.text.starts_with('-') { SignChar::Minus } else { SignChar::Plus };
+                let after_e = picture.text.split_once('E').map_or("", |(_, after)| after);
+                let exponent_sign = if after_e.starts_with('-') { SignChar::Minus } else { SignChar::Plus };
+                let before = picture.digits as i32 - picture.scale;
+                let (Some(digits), Some(before)) = (u8::try_from(picture.digits).ok(), u8::try_from(before).ok()) else {
+                    return Err(format!("has the picture {}", picture.text));
+                };
+                let point = if picture.text.contains('.') || picture.text.contains(',') { PointChar::Actual } else { PointChar::Assumed };
+                if point == PointChar::Actual && self.program.pictures.decimal_point_is_comma {
+                    return Err("is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)".to_string());
+                }
+                Kind::ExternalFloat(ExternalFloat::new(digits, before, point, sign, exponent_sign))
+            }
             _ => return Err(format!("has the picture {}", picture.text)),
         })
     }
@@ -3498,6 +3693,14 @@ impl<'a> Lowerer<'a> {
         let Some(&(area, record)) = self.records.get(&self.program.record_of(id)).filter(|_| !self.is_only_asked_for(self.program.record_of(id), name)) else {
             return self.without_storage(id, name);
         };
+        // [MF] A parameter `ANY LENGTH`: its length is the hidden count of the call which it is in.
+        if let Some(template) = self.any_length_places.get(&id) {
+            if !subscripts.is_empty() {
+                return error(name, format!("{text} needs 0 subscripts, not {}", subscripts.len()));
+            }
+            self.any_length_gate(&text, name)?;
+            return Ok(Place { name: text, ..template.clone() });
+        }
         let ends = self.slides(id, name)?;
         self.placed(id, name, subscripts, (area, record), ends)
     }

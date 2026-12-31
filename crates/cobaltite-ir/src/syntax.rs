@@ -1,8 +1,9 @@
 //! Helpers for reading the syntax tree.
 
+use std::collections::hash_map::{Entry, HashMap};
 use std::rc::Rc;
 
-use cobaltite_core::data::TokenRef;
+use cobaltite_core::data::Token;
 use cobaltite_core::trees::Tree;
 pub(crate) use cobaltite_semantics::assigned::{parts, Part};
 pub(crate) use cobaltite_semantics::{text_of, text_with_places};
@@ -20,11 +21,15 @@ fn position_of(p: &cobaltite_core::data::Position) -> Position {
     Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None }
 }
 
-/// Where a node is in the source, with the COPY statements which brought it in.
-pub fn source_place(node: &Tree, copies: &Copies) -> Position {
-    let mut at = position(node);
-    at.copied_at = node.start_token().and_then(|t| copies.token(&t));
-    at
+/// Where a node is in the source, with the statements which copied its first word in.
+pub fn source_place(node: &Tree) -> Position {
+    Position { copied_at: node.start_token().and_then(|t| copied_at(&t)), ..position(node) }
+}
+
+/// The statement which copied a token in, with those around it ([`Token::inclusions`]).
+fn copied_at(token: &Token) -> Option<Rc<Position>> {
+    let statements: Vec<_> = token.inclusions().collect();
+    statements.into_iter().rev().fold(None, |around, r| Some(Rc::new(Position { copied_at: around, ..position_of(&r.start) })))
 }
 
 /// Where the last token of a node ends.
@@ -39,58 +44,28 @@ pub fn end_of_statements(program: &Rc<Tree>) -> Position {
     end_position(division.as_ref().unwrap_or(program))
 }
 
-/// Where the text which a COPY statement brought in came from: for each token, by its address, and
-/// for each line of a copybook, the COPY statement which brought it in, with the COPY which brought
-/// that in turn. The text of a copybook comes right after its COPY statement in the tree, and its
-/// tokens name the copybook as their resource; so each token of a copybook belongs to the last COPY
-/// of that copybook before it. The words of REPLACING are in the file of their COPY statement, and
-/// so belong where that statement is.
-pub struct Copies {
-    tokens: std::collections::HashMap<*const cobaltite_core::data::Token, Rc<Position>>,
-    /// By the file and line of the position.
-    lines: std::collections::HashMap<(Rc<str>, i32), Rc<Position>>,
-}
+/// For each file and line of copied text, the statements by which the first word there was copied in: for an error whose position was made
+/// without a token. A file which is copied twice has those of its first text.
+pub(crate) struct CopiedLines(HashMap<(Rc<str>, i32), Rc<Position>>);
 
-impl Copies {
-    /// The COPY statement of a token which one brought in.
-    pub fn token(&self, t: &TokenRef) -> Option<Rc<Position>> {
-        self.tokens.get(&Rc::as_ptr(t)).cloned()
-    }
-
-    /// The COPY statements of a position, by its file and line: for an error which the lowering
-    /// gives in a copybook, whose position was not made from a token.
-    pub fn at(&self, p: &Position) -> Option<Rc<Position>> {
-        p.file.as_ref().and_then(|f| self.lines.get(&(f.clone(), p.line)).cloned())
+impl CopiedLines {
+    pub(crate) fn at(&self, p: &Position) -> Option<Rc<Position>> {
+        p.file.as_ref().and_then(|f| self.0.get(&(f.clone(), p.line)).cloned())
     }
 }
 
-pub fn copies(root: &Rc<Tree>) -> Copies {
-    fn walk(node: &Rc<Tree>, last: &mut std::collections::HashMap<Rc<str>, Rc<Position>>, out: &mut Copies) {
-        let chain = |t: &TokenRef, last: &std::collections::HashMap<Rc<str>, Rc<Position>>| t.start().resource().and_then(|r| last.get(r).cloned());
-        if let (true, Some(book)) = (node.is_applied(), node.copybook()) {
-            if let Some(t) = node.start_token() {
-                let mut at = position(node);
-                at.copied_at = chain(&t, last);
-                last.insert(cobaltite_core::sources::canonical_name(book), Rc::new(at));
+pub(crate) fn copied_lines(root: &Tree) -> CopiedLines {
+    fn walk(node: &Tree, out: &mut CopiedLines) {
+        let Some(t) = node.token() else { return node.children().iter().for_each(|c| walk(c, out)) };
+        let start = t.start();
+        if let (Some(file), true) = (start.resource(), t.is_replacement()) {
+            if let Entry::Vacant(line) = out.0.entry((file.clone(), start.linenumber)) {
+                line.insert(copied_at(t).expect("copied text"));
             }
-            return;
-        }
-        if let Some(t) = node.token() {
-            if let Some(at) = chain(t, last) {
-                let start = t.start();
-                if let Some(file) = start.resource() {
-                    out.lines.entry((file.clone(), start.linenumber)).or_insert_with(|| at.clone());
-                }
-                out.tokens.insert(Rc::as_ptr(t), at);
-            }
-            return;
-        }
-        for c in node.children() {
-            walk(&c, last, out);
         }
     }
-    let mut out = Copies { tokens: std::collections::HashMap::new(), lines: std::collections::HashMap::new() };
-    walk(root, &mut std::collections::HashMap::new(), &mut out);
+    let mut out = CopiedLines(HashMap::new());
+    walk(root, &mut out);
     out
 }
 
@@ -175,9 +150,16 @@ pub(crate) fn missing(node: &Tree) -> Error {
     Error { position, text: format!("something is missing here: {what} ({how})") }
 }
 
-/// An error for each place of a program where something is missing.
+/// An error for each place of a program where something is missing. For a debugging line which was read wrongly that is what is wrong with
+/// it, and not the clause ([`misread_line`]).
 pub(crate) fn errors_of_gaps(p: &cobaltite_semantics::Program) -> Vec<Error> {
-    p.gaps.iter().map(|g| missing(g)).collect()
+    let is_of_line = |g: &Rc<Tree>| p.debugging.as_ref().is_some_and(|m| Rc::ptr_eq(&m.node, g));
+    misread_line(p).into_iter().chain(p.gaps.iter().filter(|g| !is_of_line(g)).map(|g| missing(g))).collect()
+}
+
+/// A debugging line which was read as a comment or as text, and is the other one: nothing is executed (design/debugging-lines.md, W1 to W4).
+pub(crate) fn misread_line(p: &cobaltite_semantics::Program) -> Option<Error> {
+    p.debugging.as_ref().map(|m| Error { position: position_of(m.line.start()), text: format!("not supported: {}", m.text()) })
 }
 
 /// A tree which the grammar does not give, which the code has a case for only because the island parser might make an odd

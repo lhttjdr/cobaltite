@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: T0461
 claims: crates/cobaltite-java (communication section, Cobol.describe callers), docs/translation/java.md, docs/todo.md (--input item id)
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

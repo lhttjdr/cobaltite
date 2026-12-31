@@ -51,8 +51,10 @@ use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::performs::{no_room_for_call, too_deep, Ends, KeptFrames, MOST_FOR_CALLS, MOST_PERFORMS};
 use cobaltite_runtime::statements::{self, Unchecked};
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
+use cobaltite_ir::checks::{self, Moment};
 use cobaltite_ir::undefined;
 use cobaltite_runtime::undefined::Register;
+use cobaltite_ir::when::first_at_turn;
 
 use crate::exceptions::{Exception, Exceptions};
 use cobaltite_runtime::{
@@ -224,10 +226,12 @@ pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
     // [MF] A group with a pointer given to a program with the name of a call of IBM MQ (HRCDRHCDIR92).
     out.extend(cobaltite_ir::untold_arguments(programs));
     // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
-    out.extend(cobaltite_ir::refused_calls(programs, &description::services::refused_with_1024, &can_answer));
+    out.extend(cobaltite_ir::refused_calls(programs, &description::services::refused_with_1024, &can_answer, &description::services::is_routine));
     // [MF] What the page of a routine of the library does not have (HRCLRHCALL53 and others). A run leaves out those which
     // the description of its input answers.
     out.extend(cobaltite_ir::library::refused_routines(programs).into_iter().map(|r| (r.program, r.position, r.text)));
+    // [MF] CHAIN in a run with CICS, EXTERNAL data or files, or EXEC SQL (D2).
+    out.extend(cobaltite_ir::chains::refused(programs));
     out
 }
 
@@ -306,6 +310,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     // [GC] What `.` and `,` are in characters which are moved to a number.
     cobaltite_runtime::set_commas(programs.iter().map(|p| p.comma_is_point).collect());
     cobaltite_runtime::set_signs_of_zero(programs.iter().map(|p| p.rules.sign_of_zero).collect());
+    cobaltite_runtime::set_first_value_untold(programs.iter().map(|p| p.first_value_untold).collect());
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016) is decided with this policy.
     cobaltite_runtime::set_unspecified(programs.iter().map(|p| p.unspecified.clone()).collect());
     // [MF] The digits of characters.
@@ -341,6 +346,8 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         let d = m.described.as_ref().filter(|d| d.description.opentp1.is_some())?;
         let calls: Vec<&str> = d.description.calls.iter().map(|c| c.program.as_str()).collect();
         opentp1::refused_call(programs, d.description.opentp1.as_ref().expect("it is there"), &calls)
+            // [MF] CHAIN beside the process of OpenTP1, which no page tells of.
+            .or_else(|| cobaltite_ir::chains::refused_with_opentp1(programs))
     });
     if let Some((program, position, text)) = refused {
         return Err(Failure::Program { program, position, text });
@@ -357,6 +364,11 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     if let Some(r) = programs[0].returned_by_header() {
         let text = format!("{} gives back {r} with RETURNING, so it has to be called by another program", programs[0].name);
         return Err(Failure::Program { program: 0, position: Position::default(), text });
+    }
+    if let Some(p) = programs[0].any_lengths.first() {
+        let name = programs[0].parameter_name(p.number);
+        let text = format!("{} has the parameter {name} with ANY LENGTH, so it has to be called by another program (HRLHLHPDF403)", programs[0].name);
+        return Err(Failure::Program { program: 0, position: p.position.clone(), text });
     }
     // [MF] The status which GOBACK cannot give (HRLHLHPDFC06, UCA041).
     if let Some(e) = programs[0].as_first.refused.first() {
@@ -381,7 +393,10 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
     let loaded = programs.iter().map(|_| None).collect();
+    // The first program is started by its own name.
+    let there_by = programs.iter().enumerate().map(|(i, _)| (i == 0).then_some(ByName::Own)).collect();
     let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), ends: Ends::default(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), omitted_values: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new(), has_given_code: false };
+    let chain_buffer = 0..0;
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Default::default(), Vec::new());
     let (started, random) = (None, Cell::new(0));
@@ -390,7 +405,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let forgetting = programs.iter().map(undefined::forgetting).collect();
     let addresses: RefCell<pointers::Addresses> = Default::default();
     addresses.borrow_mut().set_pointer_size(cobaltite_ir::pointer_size(programs.iter()));
-    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, there_by, files: Vec::new(), externals: Vec::new(), current, callers, looks: Default::default(), had_undefined: false, chain_buffer, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -514,6 +529,24 @@ enum Outcome {
     Error,
 }
 
+/// The operation which is executed, and the first of its receivers whose looks wait for its turn.
+#[derive(Clone, Copy)]
+struct Turns<'o> {
+    operation: &'o Operation,
+    first: usize,
+}
+
+/// What [`Machine::look_before`] looks at of an operation, worked out when it is first asked and kept: the operation is executed again
+/// and again, and nothing of this changes.
+struct Looks<'a> {
+    first: usize,
+    passes_over: bool,
+    /// The watched places which may not be undefined.
+    defined: std::cell::OnceCell<Vec<std::borrow::Cow<'a, Place>>>,
+    /// The places which have to be known.
+    known: std::cell::OnceCell<Vec<&'a Place>>,
+}
+
 /// A pair which an operation asks when the turn of a receiver comes: the name of the statement, and where the first operand is, once
 /// it was found.
 type LateShares = (String, cobaltite_ir::shared::Pair, Option<Range<usize>>);
@@ -533,6 +566,9 @@ struct Machine<'a> {
     pending_nulls: Vec<bool>,
     /// For the next frame, from `parameters_for`: see `Frame::omitted_values`.
     pending_omitted: Vec<usize>,
+    /// [MF] For the next frame, from `parameters_for`: for each parameter with ANY LENGTH, the address of its count in
+    /// the own memory of the program and the length of the argument (`ArgumentLength`).
+    pending_lengths: Vec<(usize, usize)>,
     /// Coverage: what is counted (see [`run_counted`]).
     coverage: Option<&'a mut Coverage>,
     /// Coverage shared with a thread which dumps it while the program runs (`cobaltite coverage dump`).
@@ -543,12 +579,16 @@ struct Machine<'a> {
     /// The data of all programs.
     memory: memory::Memory,
     loaded: Vec<Option<Loaded>>,
+    /// [MF] By which of its names each program is there, for those whose file has a name of its own ([`cobaltite_runtime::programs::by_file`]).
+    there_by: Vec<Option<ByName>>,
     /// The files of all programs.
     files: Vec<files::Connector<'a>>,
     /// The EXTERNAL records of all programs, and where they are.
     externals: Vec<(&'a External, usize)>,
     current: Frame<'a>,
     callers: Vec<Frame<'a>>,
+    /// [MF] The storage of the new run unit which CHAIN makes, for the parameters of its main program (D1).
+    chain_buffer: Range<usize>,
     /// How many bytes `activation` gave to calls which have not come back.
     for_calls: usize,
     outcome: Outcome,
@@ -596,6 +636,10 @@ struct Machine<'a> {
     zero_power: Cell<bool>,
     sql: sql::Session<cobaltite_ir::Place>,
     addresses: RefCell<pointers::Addresses>,
+    /// The [`Looks`] of the operations of the blocks, by where the operation is.
+    looks: HashMap<*const Operation, std::rc::Rc<Looks<'a>>, std::hash::BuildHasherDefault<cobaltite_core::util::FastHasher>>,
+    /// Whether some bytes were undefined when the end of the block began.
+    had_undefined: bool,
     /// Whether compiled programs would follow what is not known (`cobaltite_ir::unknown::can_arise`), found when it is asked for.
     follows_not_known: OnceCell<bool>,
     cics: cics::Session<'a>,
@@ -698,7 +742,7 @@ struct Machine<'a> {
 // How a program of IBM was called, see [`Program::calls_statically`]. A pointer to it
 // is to the one which SET found in the same way.
 use cobaltite_runtime::letters::{Reading, Wanted};
-use cobaltite_runtime::programs::{self, By, Ways};
+use cobaltite_runtime::programs::{self, By, ByName, Ways};
 
 // A problem is without the position, which `Machine::run` knows.
 use cobaltite_description::executing::Problem;
@@ -748,7 +792,7 @@ impl<'a> Machine<'a> {
             for (operation, position) in block.operations.iter().filter(|_| !repeats) {
                 cobaltite_runtime::set_spaces_zero(block.spaces_zero);
                 self.memory.at(id, self.callers.len(), position);
-                let done = self.operation(operation, position);
+                let done = self.operation(operation, Some(operation), position);
                 // The points it reached and accepted, before a failure too.
                 unspecified::place(id, position);
                 done.map_err(|p| p.at(id, position))?;
@@ -1085,6 +1129,20 @@ impl<'a> Machine<'a> {
         all.entry(id).or_default().note(&self.programs[id].name, is_dynamic).map_err(Problem::Text)
     }
 
+    /// [MF] The program whose file has the name of a CALL or CANCEL, if nothing of a description of the input tells of it.
+    fn found_by_file(&self, name: &str, is_dynamic: bool) -> Result<Option<usize>, String> {
+        if self.is_described(name) {
+            return Ok(None);
+        }
+        let caller = cobaltite_ir::programs::caller(&self.programs[self.current.program]);
+        cobaltite_runtime::programs::by_file(self.programs, caller, name, is_dynamic, description::services::is_routine)
+    }
+
+    /// [MF] Before a CALL or CANCEL of a program by one of its names: the run ends if it is there by the other one (UCA083).
+    fn has_one_name(&self, id: usize, verb: &str, by: ByName) -> Result1<()> {
+        cobaltite_runtime::programs::one_name(&self.programs[id], verb, by, self.there_by[id], self.policy()).map_err(Problem::Text)
+    }
+
     /// CANCEL of a program, which does nothing for a program of IBM which is not in
     /// another one and has not been called dynamically: see the CANCEL statement in its
     /// Language Reference of 6.4.
@@ -1097,6 +1155,7 @@ impl<'a> Machine<'a> {
         }
         self.unload(id)?;
         self.forget_program(id);
+        self.there_by[id] = None;
         Ok(())
     }
 
@@ -1163,7 +1222,10 @@ impl<'a> Machine<'a> {
         }
         let library = self.programs[self.current.program].library;
         let is_given = cobaltite_ir::programs::is_given(self.programs, name);
-        cobaltite_rules::libraries::refused(library, name, statement, is_given, cobaltite_rules::libraries::Way::Run)
+        match statement {
+            "CHAIN" => cobaltite_rules::libraries::chain_refused(library, name, is_given),
+            _ => cobaltite_rules::libraries::refused(library, name, statement, is_given, cobaltite_rules::libraries::Way::Run),
+        }
     }
 
     /// Whether a section for debugging is to be performed: not for what one does
@@ -1181,6 +1243,216 @@ impl<'a> Machine<'a> {
     /// Where to go on. `then` and `otherwise` are in the program which calls. `convention`: [MF] see
     /// `cobaltite_ir::returning_first`.
     #[allow(clippy::too_many_arguments, reason = "they are the parts of the statement")]
+    /// [MF] The slots in the new-run-unit buffer for the parameters of the program which CHAIN passes control to: each
+    /// with the size which it describes at most. The buffer is at the end of the memory, outside every program, and is
+    /// reused at the next CHAIN (D1).
+    fn chain_slots(&mut self, sizes: &[usize]) -> Vec<Range<usize>> {
+        let total: usize = sizes.iter().sum();
+        if total == 0 {
+            return Vec::new();
+        }
+        let start = if self.chain_buffer.len() >= total {
+            self.chain_buffer.start
+        } else {
+            let start = self.memory.len();
+            self.memory.resize(start + total, 0);
+            self.chain_buffer = start..start + total;
+            start
+        };
+        let mut at = start;
+        sizes
+            .iter()
+            .map(|&size| {
+                let range = at..at + size;
+                at += size;
+                range
+            })
+            .collect()
+    }
+
+    /// [MF] Cancels every program which is not cancelled yet, for CHAIN (HRLHLHPDF805, HRLHLHPDF806): the chaining
+    /// program and every program it called. Unlike CANCEL it also cancels programs which are active: their frames are
+    /// dropped by CHAIN, and their data is as at first when they run again (D1, P3).
+    fn cancel_all_for_chain(&mut self) -> Result1<()> {
+        let all: Vec<(usize, usize)> = (0..self.programs.len())
+            .filter_map(|id| {
+                let l = self.loaded[id].as_ref()?;
+                (!l.is_cancelled).then_some((id, l.base))
+            })
+            .collect();
+        for (id, base) in all {
+            if let Some(l) = self.loaded[id].as_mut() {
+                l.is_cancelled = true;
+                l.altered.clear();
+                l.sticky.clear();
+                l.spare.clear();
+            }
+            self.kept_copies.retain(|&(program, _)| program != id);
+            self.close_files(id)?;
+            let own = base..base + self.programs[id].memory.len();
+            self.undefined.defines(own.clone());
+            self.forget(own);
+            for address in self.addresses.get_mut().owned_by(id) {
+                self.give_back(address);
+            }
+        }
+        self.callers.clear();
+        // Each program can come in by either of its names again.
+        self.there_by.fill(None);
+        self.given = None;
+        self.has_stopped = false;
+        self.letters.set(None);
+        self.outcome = Outcome::Succeeded;
+        self.for_calls = 0;
+        self.returned_at = None;
+        self.pending_returned = None;
+        self.pending_held = None;
+        self.pending_nulls.clear();
+        self.pending_omitted.clear();
+        self.is_back = false;
+        self.repeats = false;
+        self.is_area_kept = false;
+        self.cics.left(0);
+        self.objects.clear();
+        self.class_objects.clear();
+        self.initialized.clear();
+        self.shared.clear();
+        self.delegates.clear();
+        self.dependents = Default::default();
+        Ok(())
+    }
+
+    /// [MF] CHAIN (HRLHLHPDF806): passes control to another program as the main program of a new run unit, without
+    /// return. The values of the arguments are moved into storage of the new run unit, every program of the run is
+    /// cancelled, and the new main program starts there (design/calls.md, "CHAIN and the CHAINING header").
+    fn chain(&mut self, program: &Operand, arguments: &[Argument], otherwise: Option<BlockId>) -> Result1<BlockId> {
+        if self.unit_test {
+            return Err(Problem::Text(cobaltite_runtime::statements::chain_unit_test()));
+        }
+        self.settles_call(program, otherwise.is_some(), None, By::Chain)?;
+        let name = self.name_of_program(program)?;
+        let name = self.called_by(name, None);
+        let is_dynamic = self.is_dynamic(program);
+        let id = match self.find(By::Chain, &name, is_dynamic)? {
+            Some(id) => id,
+            None => {
+                // A routine of the library ends the run, even with ON EXCEPTION.
+                if let Some(text) = self.lacks_routine(&name, "CHAIN") {
+                    return Err(Problem::Text(text));
+                }
+                // An item of EBCDIC data whose byte is also the number of a routine.
+                let routine_number = self.number_for_letter(program, &name, "CHAIN")?;
+                let found = match &routine_number {
+                    Some(number) => self.find(By::Chain, number, true)?,
+                    None => None,
+                };
+                if let Some(id) = found {
+                    id
+                } else {
+                    let looked = routine_number.as_deref().unwrap_or(&name);
+                    if let Some((id, _)) = self.entry_number(By::Chain, looked, is_dynamic)? {
+                        return Err(Problem::Text(cobaltite_runtime::statements::chain_entry(looked, &self.programs[id].name)));
+                    }
+                    if routine_number.is_some() {
+                        if let Some(text) = self.lacks_routine(looked, "CHAIN") {
+                            return Err(Problem::Text(text));
+                        }
+                    }
+                    let caller = cobaltite_ir::programs::caller(&self.programs[self.current.program]);
+                    if let Some(text) = cobaltite_runtime::programs::chain_by_file(self.programs, caller, looked, is_dynamic) {
+                        return Err(Problem::Text(text));
+                    }
+                    // Not a program: the phrase runs, and nothing is cancelled; or the run ends.
+                    return match otherwise {
+                        Some(phrase) => Ok(phrase),
+                        None => Err(Problem::Text(cobaltite_runtime::statements::chain_no_program(&name))),
+                    };
+                }
+            }
+        };
+        if id == self.current.program {
+            return Err(Problem::Text(cobaltite_runtime::statements::chain_self(&name)));
+        }
+        if self.programs[id].parent.is_some() {
+            return Err(Problem::Text(cobaltite_runtime::statements::chain_contained(&name)));
+        }
+        let count = arguments.len();
+        let target_name = self.programs[id].name.clone();
+        if count != self.programs[id].parameters.len() {
+            return Err(Problem::Text(cobaltite_runtime::statements::chain_count(&target_name, count, self.programs[id].parameters.len())));
+        }
+        if let Some(given) = self.programs[id].returned_by_header() {
+            return Err(Problem::Text(cobaltite_runtime::statements::chain_returning(&target_name, given)));
+        }
+        let rule = self.rules().by_value;
+        let mut sizes = Vec::new();
+        for (i, a) in arguments.iter().enumerate() {
+            let p = &self.programs[id];
+            let place = p.parameter_places.get(i).and_then(|p| p.as_ref());
+            let size = p.chain_parameter_size(i);
+            let Some(size) = size.filter(|_| place.is_some()) else {
+                return Err(Problem::Text(cobaltite_runtime::statements::chain_unknown_parameter(p.parameter_name(i), &p.name)));
+            };
+            sizes.push(size);
+            cobaltite_ir::passed(rule, p, &p.by_value, i, a, true).map_err(Problem::Text)?;
+        }
+        // Make the new-run-unit storage and move the values into it with a COBOL MOVE of the chaining program.
+        let kinds: Vec<std::rc::Rc<Kind>> = (0..count).map(|i| self.programs[id].parameter_places[i].as_ref().expect("checked").kind.clone()).collect();
+        let names: Vec<String> = (0..count).map(|i| self.programs[id].parameter_name(i).to_string()).collect();
+        let slots = self.chain_slots(&sizes);
+        for (i, a) in arguments.iter().enumerate() {
+            if matches!(a.passing, Passing::Omitted) {
+                return Err(Problem::Text(cobaltite_runtime::statements::chain_using("OMITTED")));
+            }
+            self.check_all(&[&a.place])?;
+            if !self.unknown.is_empty() {
+                self.check_known(&[&a.place])?;
+            }
+            let at = self.range(&a.place)?;
+            let bytes = self.memory[at].to_vec();
+            let slot = slots[i].clone();
+            let source = Source::Item(&a.place.kind, &bytes);
+            // The refusals of external floating-point items name both items, as those of a MOVE.
+            use cobaltite_runtime::external_float::with_names;
+            if self.programs[self.current.program].comp_overflow_undefined
+                && with_names(&a.place.name, &names[i], || cobaltite_runtime::comp_overflows_by_move(&kinds[i], self.memory.peek(slot.clone()), source)).map_err(|f| not_valid(f, &Operand::Item(a.place.clone()), &bytes))?
+            {
+                return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&names[i])));
+            }
+            self.memory[slot.clone()].fill(0);
+            with_names(&a.place.name, &names[i], || move_to(&kinds[i], &mut self.memory[slot.clone()], source)).map_err(|f| not_valid(f, &Operand::Item(a.place.clone()), &bytes))?;
+            self.defines(&slot);
+        }
+        self.cancel_all_for_chain()?;
+        let base = self.load(id)?;
+        self.there_by[id] = Some(ByName::Own);
+        let parameters = slots.into_iter().map(Some).collect();
+        let frame = Frame {
+            program: id,
+            base,
+            parameters,
+            returning: None,
+            performs: Vec::new(),
+            ends: Ends::default(),
+            then: 0,
+            declarative: None,
+            copies: Vec::new(),
+            object: None,
+            local: base,
+            saved: KeptFrames::default(),
+            again: None,
+            given_null: Vec::new(),
+            omitted_values: Vec::new(),
+            first_returned: None,
+            held: Vec::new(),
+            invoke_held: Vec::new(),
+            has_given_code: false,
+        };
+        self.current = frame;
+        self.tell_addresses_at(None, &[])?;
+        Ok(self.programs[id].entry)
+    }
+
     fn call(
         &mut self,
         program: &Operand,
@@ -1193,15 +1465,18 @@ impl<'a> Machine<'a> {
     ) -> Result1<BlockId> {
         self.returned_at = None;
         self.pending_held = None;
-        self.settles_call(program, otherwise.is_some(), letters)?;
+        self.settles_call(program, otherwise.is_some(), letters, By::Call)?;
         let id = match self.callable(program, letters)? {
             Callable::Unavailable(why) => unreachable!("`called` refuses it: {why}"),
             Callable::Entry(id, k) => return self.call_entry_with(id, k, arguments, returning, convention, then),
             Callable::Program(id) => {
                 self.counts_prototype(program, letters)?;
                 if !matches!(program, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
+                    self.has_one_name(id, "CALL", ByName::Own)?;
                     self.called_as(id, program)?;
                 }
+                // A pointer finds one which is there by whichever name.
+                self.there_by[id].get_or_insert(ByName::Own);
                 id
             }
             Callable::Described(name) => {
@@ -1216,6 +1491,13 @@ impl<'a> Machine<'a> {
                 if let Some(id) = extension {
                     self.register_extension(id, arguments, returning)?;
                     return Ok(then);
+                }
+                // [MF] The program whose file has the name, before anything looks at the arguments.
+                if let Some(id) = self.found_by_file(&name, self.is_dynamic(program)).map_err(Problem::Text)? {
+                    self.counts_prototype(program, letters)?;
+                    self.has_one_name(id, "CALL", ByName::File)?;
+                    self.there_by[id] = Some(ByName::File);
+                    return self.call_program(id, arguments, returning, convention, then);
                 }
                 if self.answers(&name) {
                     self.counts_prototype(program, letters)?;
@@ -1268,6 +1550,11 @@ impl<'a> Machine<'a> {
                 return otherwise.ok_or_else(|| Problem::Text(statements::no_program(&name)));
             }
         };
+        self.call_program(id, arguments, returning, convention, then)
+    }
+
+    /// The CALL of a program which was found.
+    fn call_program(&mut self, id: usize, arguments: &[Argument], returning: Option<&'a Returning>, convention: cobaltite_ir::Convention, then: BlockId) -> Result1<BlockId> {
         let with_first = self.returning_first(id, self.programs[id].has_giving, convention, arguments, returning)?;
         self.pending_returned = with_first.as_ref().and_then(|_| self.returned_first(returning));
         let (arguments, returning) = match &with_first {
@@ -1379,6 +1666,7 @@ impl<'a> Machine<'a> {
         returning: Option<&'a Returning>,
         then: BlockId,
     ) -> Result1<BlockId> {
+        self.pending_lengths.clear();
         self.enter_program_at(id, parameters, copies, returning, then, None, &[])
     }
 
@@ -1449,8 +1737,15 @@ impl<'a> Machine<'a> {
             false => std::mem::take(&mut self.loaded[id].as_mut().expect("it was loaded").sticky),
             true => Vec::new(),
         };
+        let lengths = std::mem::take(&mut self.pending_lengths);
         let frame = Frame { program: id, base, parameters, returning, performs, ends: Ends::default(), then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), omitted_values: std::mem::take(&mut self.pending_omitted), first_returned: self.pending_returned.take(), held, invoke_held: Vec::new(), has_given_code: false };
         self.callers.push(std::mem::replace(&mut self.current, frame));
+        let is_little = self.programs[id].rules.is_little_endian;
+        for (address, length) in lengths {
+            let at = local + address;
+            let bytes = if is_little { (length as u64).to_le_bytes() } else { (length as u64).to_be_bytes() };
+            self.memory[at..at + 8].copy_from_slice(&bytes);
+        }
         self.tell_addresses_at(entry, left_out)?;
         let program = &self.programs[id];
         Ok(entry.map_or(program.entry, |k| program.entries[k].start))
@@ -1499,6 +1794,8 @@ impl<'a> Machine<'a> {
         let mut out = Vec::new();
         let mut nulls = Vec::new();
         let mut omitted_values = Vec::new();
+        let mut lengths = Vec::new();
+        self.pending_lengths.clear();
         for (i, a) in arguments.iter().enumerate() {
             let omitted_value = cobaltite_ir::omitted_value(values, i, a);
             let a = omitted_value.as_ref().unwrap_or(a);
@@ -1529,6 +1826,16 @@ impl<'a> Machine<'a> {
             };
             nulls.push(null);
             let passed = cobaltite_ir::passed(self.rules().by_value, program, values, i, a, range.is_some()).map_err(Problem::Text)?;
+            if let Some(entry) = program.any_length_parameter(i) {
+                if range.is_some() && !matches!(a.passing, Passing::Omitted) {
+                    let length = match &a.length {
+                        cobaltite_ir::ArgumentLength::OfPlace => self.range(&a.place)?.len(),
+                        cobaltite_ir::ArgumentLength::Of(place) => self.range(place)?.len(),
+                        cobaltite_ir::ArgumentLength::NotTold(_) => 0,
+                    };
+                    lengths.push((entry.count, length));
+                }
+            }
             out.push(match (passed, range) {
                 // Where a parameter BY VALUE is in the copy for it, which is changed if its
                 // bytes are to be in the other order.
@@ -1544,6 +1851,7 @@ impl<'a> Machine<'a> {
         }
         self.pending_nulls = nulls;
         self.pending_omitted = omitted_values;
+        self.pending_lengths = lengths;
         Ok(out)
     }
 
@@ -1796,7 +2104,10 @@ impl<'a> Machine<'a> {
                 let range = gives_to.expect("an item has a place");
                 // RETURN-CODE is COMP, and gets it as without GIVING, by a MOVE.
                 if cobaltite_ir::is_register_code(to) {
-                    move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &Operand::Item(from.clone()), &given))?;
+                    let moved = cobaltite_runtime::external_float::with_names(&from.name, &to.name, || {
+                        move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given))
+                    });
+                    moved.map_err(|f| not_valid(f, &Operand::Item(from.clone()), &given))?;
                 } else {
                     // Of an integer a shorter alphanumeric item gets the first bytes.
                     let size = range.len();
@@ -1813,7 +2124,10 @@ impl<'a> Machine<'a> {
                 let operand = Operand::Item(from.clone());
                 // [MF] COMP without a value: CALL RETURNING into a binary item (HRCDRHCDIR1Z).
                 self.comp_fits(to, &range, Source::Item(&from.kind, &given))?;
-                move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &operand, &given))?;
+                let moved = cobaltite_runtime::external_float::with_names(&from.name, &to.name, || {
+                    move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given))
+                });
+                moved.map_err(|f| not_valid(f, &operand, &given))?;
             }
             Some(Returning::Nothing) => {}
             // RETURN-CODE gets the system area as a MOVE of COMP-5 of its size (HRLHLHPDF804), and so that of a program whose RETURN-CODE is
@@ -1825,7 +2139,10 @@ impl<'a> Machine<'a> {
                 let operand = Operand::Item(from.clone());
                 self.current.has_given_code = true;
                 self.comp_fits(return_code, &range, Source::Item(&from.kind, &given))?;
-                move_to(&return_code.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &operand, &given))?;
+                let moved = cobaltite_runtime::external_float::with_names(&from.name, &return_code.name, || {
+                    move_to(&return_code.kind, &mut self.memory[range], Source::Item(&from.kind, &given))
+                });
+                moved.map_err(|f| not_valid(f, &operand, &given))?;
             }
             None => {
                 let to = self.range(&self.programs[self.current.program].return_code)?;
@@ -1937,13 +2254,16 @@ impl<'a> Machine<'a> {
         });
         // [MF] A routine which is executed asks itself for the bytes which it reads, and forgets only the marks of those which it puts.
         let mut is_routine = false;
-        if !self.undefined.is_empty() {
+        // The marks can be forgotten before the CALL is executed.
+        self.had_undefined = !self.undefined.is_empty();
+        if self.had_undefined {
             let program = &self.programs[self.current.program];
             if let End::Call { program: Operand::Item(name), .. } = end {
                 self.check_all(&cobaltite_ir::unknown::place_uses(name))?;
             }
             is_routine = self.calls_routine(end);
-            self.check_all(&if is_routine { undefined::end_uses_of_routine(program, end) } else { undefined::end_uses_before_call(program, end) })?;
+            let used = if is_routine { undefined::end_uses_of_routine(program, end) } else { undefined::end_uses_before_call(program, end) };
+            self.check_places(&used, checks::end_passes_over(end))?;
         }
         if undefined::called(end).is_some() {
             if !self.undefined.is_empty() && !is_routine {
@@ -2059,6 +2379,7 @@ impl<'a> Machine<'a> {
             End::Call { ref program, ref arguments, ref returning, convention, then, otherwise, ref letters } => {
                 self.call(program, arguments, returning.as_ref(), convention, then, otherwise, letters.as_deref())?
             }
+            End::Chain { ref program, ref arguments, otherwise } => self.chain(program, arguments, otherwise)?,
             End::Activate { ref function, ref arguments, ref result, then } => self.activate(function, arguments, result, then)?,
             End::Cics { ref command, then } => return self.cics(command, then),
             End::Dli { ref command, then } => {
@@ -2085,7 +2406,8 @@ impl<'a> Machine<'a> {
 
     // -- operations ----------------------------------------------------------
 
-    fn operation(&mut self, operation: &Operation, position: &Position) -> Result1<()> {
+    /// `lasting`: the same operation, if it is one of a block; one which is made where it is executed has none.
+    fn operation(&mut self, operation: &Operation, lasting: Option<&'a Operation>, position: &Position) -> Result1<()> {
         if self.copies_omitted(operation) {
             return Ok(());
         }
@@ -2095,14 +2417,10 @@ impl<'a> Machine<'a> {
             let program = &self.programs[self.current.program];
             [undefined::uses(program, operation), cobaltite_ir::unknown::places(operation, Some(program)).unwrap_or_default()]
         });
-        if !self.undefined.is_empty() {
-            let program = &self.programs[self.current.program];
-            self.check_all(&undefined::used(program, operation).iter().map(|p| &**p).collect::<Vec<_>>())?;
-            if !undefined::is_followed(operation) && self.forgetting[self.current.program].contains(&undefined::at(position)) {
-                self.forget_changed(operation);
-            }
-        }
-        self.check_known_in(operation)?;
+        // None can come up later in the operation: a MOVE only moves on what is there.
+        let has_bytes = !self.undefined.is_empty() || !self.unknown.is_empty();
+        let first = if has_bytes { self.look_before(operation, lasting, position)? } else { usize::MAX };
+        let turns = Turns { operation, first };
         match operation {
             Operation::SortBegin { .. } | Operation::SortTable { .. } | Operation::Return { .. } | Operation::SortEnd { .. } => {
                 self.raise(Exception::Unknown("SORT and MERGE"));
@@ -2170,6 +2488,7 @@ impl<'a> Machine<'a> {
                 for (i, t) in to.iter().enumerate() {
                     // [MF] Behind one which the characters went to one by one, `moved_over` stops for each.
                     let sent_at = source_at.as_ref().filter(|_| !moved_over).map(|at| (&copy[..], at.start));
+                    self.look_at_turn(turns, i)?;
                     let filled = self.shares_late(&mut late, i, sent_at)?;
                     // [GC] What is there now, as an earlier target can have changed it, or the number of occurrences which tells
                     // how long it is and where.
@@ -2235,7 +2554,14 @@ impl<'a> Machine<'a> {
                         // [IBM] The items after it get what was there, as the sender was taken before.
                         moved_over = !fills;
                     } else {
-                        move_to(&t.kind, &mut self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?;
+                        let from_name = match from {
+                            Operand::Item(p) => p.name.as_str(),
+                            _ => "",
+                        };
+                        let moved = cobaltite_runtime::external_float::with_names(from_name, &t.name, || {
+                            move_to(&t.kind, &mut self.memory[range.clone()], source)
+                        });
+                        moved.map_err(|f| not_valid(f, from, &copy))?;
                         // [GC] run.zoned-moves: cobc 3.2 makes a sign which is not valid valid in the source.
                         if let (Operand::Item(p), Some(at)) = (from, &source_at) {
                             if let Some(changed) = cobaltite_runtime::zoned_source_after_move(&p.kind, &copy, &t.kind) {
@@ -2265,20 +2591,20 @@ impl<'a> Machine<'a> {
                 let failed = *continues && self.outcome == Outcome::Failed;
                 self.outcome = Outcome::Succeeded;
                 match arithmetic::computed_with(self.rules(), value, stores) {
-                    Numbers::Forty => self.compute::<Forty>(value, stores, *checked, *unchecked)?,
-                    Numbers::Exact => self.compute::<Exact>(value, stores, *checked, *unchecked)?,
-                    Numbers::Float => self.compute::<Float>(value, stores, *checked, *unchecked)?,
-                    Numbers::Decimal => self.compute::<Decimal>(value, stores, *checked, *unchecked)?,
+                    Numbers::Forty => self.compute::<Forty>(turns, value, stores, *checked, *unchecked)?,
+                    Numbers::Exact => self.compute::<Exact>(turns, value, stores, *checked, *unchecked)?,
+                    Numbers::Float => self.compute::<Float>(turns, value, stores, *checked, *unchecked)?,
+                    Numbers::Decimal => self.compute::<Decimal>(turns, value, stores, *checked, *unchecked)?,
                 }
                 if failed {
                     self.outcome = Outcome::Failed;
                 }
             }
-            Operation::Divide { dividend, divisor, quotient, remainder, checked, unchecked } => {
+            Operation::Divide { dividend, divisor, quotient, remainder, of_stored, checked, unchecked } => {
                 self.outcome = Outcome::Succeeded;
                 match arithmetic::divided_with(self.rules()) {
-                    Some(Numbers::Forty) => return self.divide::<Forty>(dividend, divisor, quotient, remainder, *checked, *unchecked),
-                    Some(_) => return self.divide::<Exact>(dividend, divisor, quotient, remainder, *checked, *unchecked),
+                    Some(Numbers::Forty) => return self.divide::<Forty>(turns, dividend, divisor, quotient, remainder, *of_stored, *checked, *unchecked),
+                    Some(_) => return self.divide::<Exact>(turns, dividend, divisor, quotient, remainder, *of_stored, *checked, *unchecked),
                     None => {}
                 }
                 let mut late = std::mem::take(&mut self.late_shares);
@@ -2288,12 +2614,14 @@ impl<'a> Machine<'a> {
                 let Some((a, b)) = values else { return Ok(()) };
                 let scale = statements::quotient_scale(&quotient.to.kind);
                 let most = self.rules().most_digits().expect("is limited");
-                let stored = self.rules().remainder_of_stored_quotient().then(|| statements::stored_quotient(&quotient.to.kind));
+                let stored = of_stored.then(|| statements::stored_quotient(&quotient.to.kind));
                 let result = self.arithmetic(*checked, |_| Ok(statements::limited_division(a, b, scale, quotient.rounded, most, stored)?))?;
                 let Some((rounding, rest)) = result else { return Ok(()) };
+                self.look_at_turn(turns, 0)?;
                 self.shares_late(&mut late, 0, None)?;
                 self.store(quotient, rounding, *checked, *unchecked)?;
                 if self.outcome == Outcome::Succeeded {
+                    self.look_at_turn(turns, 1)?;
                     self.shares_late(&mut late, 1, None)?;
                     self.put_result(remainder, rest, false, *checked, *unchecked)?;
                 }
@@ -2316,7 +2644,7 @@ impl<'a> Machine<'a> {
                 let out = if *to_errors { &mut self.errors } else { &mut self.out };
                 out.write_all(&text)?;
             }
-            Operation::Point { to, at } => self.point(to, at)?,
+            Operation::Point { to, at } => self.point(turns, to, at)?,
             Operation::SetObject { to, class: Some(c), returned: true, .. } => {
                 if self.class(c).is_some() {
                     self.check_returned(to, c)?;
@@ -2449,8 +2777,20 @@ impl<'a> Machine<'a> {
                         continue;
                     }
                     match self.find(By::Cancel, &name, true)? {
-                        Some(id) => self.cancel(id)?,
-                        None => self.is_no_function("CANCEL", &name)?,
+                        Some(id) => {
+                            self.has_one_name(id, "CANCEL", ByName::Own)?;
+                            self.cancel(id)?;
+                        }
+                        None => {
+                            self.is_no_function("CANCEL", &name)?;
+                            // Of two files with the name no CALL can have found one. A program which is not there is not cancelled.
+                            if let Ok(Some(id)) = self.found_by_file(&name, true) {
+                                self.has_one_name(id, "CANCEL", ByName::File)?;
+                                if self.there_by[id].is_some() {
+                                    self.cancel(id)?;
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2492,19 +2832,98 @@ impl<'a> Machine<'a> {
         Ok(copy.and_then(|(bytes, _)| cobaltite_runtime::shared::fills_from_copy(p.allows, a, b, bytes, || !is_text || is_changed())))
     }
 
-    /// Where an operand of a pair is, or nothing if it is not there: it has no address, its argument was left out, or a subscript or a part
-    /// is out of range. Such an operand shares nothing, and what uses it tells that, if the statement comes to it.
-    fn range_if_there(&self, place: &Place) -> Result1<Option<Range<usize>>> {
-        match self.range(place) {
+    /// Where a place is, or nothing if it is not there: it has no address, its argument was left out, or a subscript or a part is out of
+    /// range. Such a place shares nothing and has no bytes to look at, and what uses it tells that, if the statement comes to it. Nothing
+    /// stays of looking for it: the statement gets the random numbers which it gets without that.
+    pub(crate) fn range_if_there(&self, place: &Place) -> Result1<Option<Range<usize>>> {
+        let (random, zero_power) = (self.random.get(), self.zero_power.get());
+        let found = self.range(place);
+        self.random.set(random);
+        self.zero_power.set(zero_power);
+        match found {
             Ok(range) => Ok(Some(range)),
             Err(Problem::Text(_) | Problem::Fault(_)) => Ok(None),
             Err(e @ Problem::Output(_)) => Err(e),
         }
     }
 
+    /// The looks of an operation before it begins, while some bytes are undefined or not known. Gives its
+    /// [`first_at_turn`].
+    #[inline(never)]
+    fn look_before(&mut self, operation: &Operation, lasting: Option<&'a Operation>, position: &Position) -> Result1<usize> {
+        let looks = self.looks_of(operation, lasting);
+        let programs = self.programs;
+        let program = &programs[self.current.program];
+        if !self.undefined.is_empty() {
+            match lasting {
+                Some(lasting) => {
+                    let used = looks.defined.get_or_init(|| {
+                        let mut used = undefined::used_at(program, lasting, looks.first, Moment::Before);
+                        used.retain(|p| undefined::is_watched(program, p));
+                        used
+                    });
+                    for p in used {
+                        if let Some(range) = self.range_to_look_at(p, looks.passes_over)? {
+                            self.check_defined(&range, &p.name)?;
+                        }
+                    }
+                }
+                None => {
+                    let used = undefined::used_at(program, operation, looks.first, Moment::Before);
+                    self.check_places(&used.iter().map(|p| &**p).collect::<Vec<_>>(), looks.passes_over)?;
+                }
+            }
+            if !undefined::is_followed(operation) && self.forgetting[self.current.program].contains(&undefined::at(position)) {
+                self.forget_changed(operation);
+            }
+        }
+        if !self.unknown.is_empty() {
+            match lasting {
+                Some(lasting) => {
+                    let places = looks.known.get_or_init(|| cobaltite_ir::unknown::checked(lasting, program, looks.first, Moment::Before));
+                    self.check_known_places(places, looks.passes_over)?;
+                }
+                None => self.check_known_in(Turns { operation, first: looks.first }, Moment::Before)?,
+            }
+        }
+        Ok(looks.first)
+    }
+
+    fn looks_of(&mut self, operation: &Operation, lasting: Option<&'a Operation>) -> std::rc::Rc<Looks<'a>> {
+        let key = lasting.map(std::ptr::from_ref);
+        if let Some(looks) = key.and_then(|k| self.looks.get(&k)) {
+            return looks.clone();
+        }
+        let passes_over = checks::passes_over(operation, self.rules());
+        let looks = std::rc::Rc::new(Looks { first: first_at_turn(operation), passes_over, defined: Default::default(), known: Default::default() });
+        if let Some(k) = key {
+            self.looks.insert(k, looks.clone());
+        }
+        looks
+    }
+
+    /// Before the receiver `n` of an operation is found, if its looks wait for its turn (`cobaltite_ir::when::first_at_turn`): none of the
+    /// bytes which it uses may be undefined or not known. An earlier receiver has said by now where it is.
+    #[inline(always)]
+    pub(crate) fn look_at_turn(&self, turns: Turns, n: usize) -> Result1<()> {
+        if n < turns.first {
+            return Ok(());
+        }
+        self.look_in_turn(turns, n)
+    }
+
+    #[inline(never)]
+    fn look_in_turn(&self, turns: Turns, n: usize) -> Result1<()> {
+        if !self.undefined.is_empty() {
+            let used = undefined::used_at(&self.programs[self.current.program], turns.operation, turns.first, Moment::Turn(n));
+            self.check_all(&used.iter().map(|p| &**p).collect::<Vec<_>>())?;
+        }
+        self.check_known_in(turns, Moment::Turn(n))
+    }
+
     /// Before the receiver `n` of an operation is changed: the pairs which are asked then, see `cobaltite_ir::shared::Late`. `copy`: what
     /// the operation sends, and where it is. Gives what [`Self::shares`] does.
-    fn shares_late(&self, late: &mut [LateShares], n: usize, copy: Option<(&[u8], usize)>) -> Result1<Option<usize>> {
+    pub(crate) fn shares_late(&self, late: &mut [LateShares], n: usize, copy: Option<(&[u8], usize)>) -> Result1<Option<usize>> {
         let mut fills = None;
         for (statement, p, first) in late {
             let when = p.late.expect("asked late");
@@ -2521,10 +2940,11 @@ impl<'a> Machine<'a> {
     }
 
     /// Evaluates the value of an arithmetic statement, and sets the receivers in turn.
-    fn compute<N: Arithmetic>(&mut self, value: &Expression, stores: &[Store], checked: bool, unchecked: Unchecked) -> Result1<()> {
+    fn compute<N: Arithmetic>(&mut self, turns: Turns, value: &Expression, stores: &[Store], checked: bool, unchecked: Unchecked) -> Result1<()> {
         let mut late = std::mem::take(&mut self.late_shares);
         let Some(value) = self.arithmetic(checked, |m| m.value_of::<N>(value, None))? else { return Ok(()) };
         for (n, s) in stores.iter().enumerate() {
+            self.look_at_turn(turns, n)?;
             self.shares_late(&mut late, n, None)?;
             let number = match &s.with {
                 None => Some(value.clone()),
@@ -2538,7 +2958,8 @@ impl<'a> Machine<'a> {
     }
 
     /// DIVIDE with REMAINDER.
-    fn divide<N: Arithmetic>(&mut self, a: &Expression, b: &Expression, quotient: &Store, rest: &Place, checked: bool, unchecked: Unchecked) -> Result1<()> {
+    #[allow(clippy::too_many_arguments)]
+    fn divide<N: Arithmetic>(&mut self, turns: Turns, a: &Expression, b: &Expression, quotient: &Store, rest: &Place, of_stored: bool, checked: bool, unchecked: Unchecked) -> Result1<()> {
         let mut late = std::mem::take(&mut self.late_shares);
         let values = self.arithmetic(checked, |m| {
             let (a, b) = (m.value_of::<N>(a, None)?, m.value_of::<N>(b, None)?);
@@ -2547,14 +2968,16 @@ impl<'a> Machine<'a> {
         })?;
         let Some((a, b, all)) = values else { return Ok(()) };
         let scale = statements::quotient_scale(&quotient.to.kind);
-        let stored = self.rules().remainder_of_stored_quotient().then(|| statements::stored_quotient(&quotient.to.kind));
+        let stored = of_stored.then(|| statements::stored_quotient(&quotient.to.kind));
         let remainder = statements::remainder_after(&a, &b, &all, scale, stored)?;
         // GnuCOBOL sets the remainder even if the quotient is too large.
+        self.look_at_turn(turns, 0)?;
         self.shares_late(&mut late, 0, None)?;
         self.store(quotient, all, checked, unchecked)?;
         if self.outcome == Outcome::Failed && !self.rules().is_exact() {
             return Ok(());
         }
+        self.look_at_turn(turns, 1)?;
         self.shares_late(&mut late, 1, None)?;
         self.put_result(rest, remainder, false, checked, unchecked)
     }
@@ -2574,7 +2997,7 @@ impl<'a> Machine<'a> {
             Err(Problem::Fault(Fault::DivisionByZero)) if !checked && self.rules().refuses_division_by_zero() => {
                 Err(Problem::Fault(Fault::UndefinedDivision))
             }
-            Err(Problem::Fault(fault)) if statements::is_size_error(fault, checked, self.rules().ignores_division_by_zero()) => {
+            Err(Problem::Fault(fault)) if statements::is_size_error(&fault, checked, self.rules().ignores_division_by_zero()) => {
                 self.raise(match fault {
                     Fault::DivisionByZero => Exception::DivisionByZero,
                     _ => Exception::Unknown("a size error for which there is no result"),
@@ -2849,6 +3272,12 @@ impl<'a> Machine<'a> {
                     let number = f.get(bytes).map_err(|_| not_a_number(&p.name, bytes))?;
                     N::of_exact(number).ok_or(Problem::Fault(Fault::TooLarge))?
                 }
+                Kind::ExternalFloat(_) => {
+                    return Err(Problem::Fault(Fault::ExternalFloat(format!(
+                        "not yet: reading the external floating-point item {} as a number",
+                        p.name
+                    ))))
+                }
                 _ => self.number(p)?.into(),
             },
             Expression::Value(_) => value.expect("is only used after something was computed").clone(),
@@ -2936,7 +3365,9 @@ impl<'a> Machine<'a> {
                     let uses = undefined::condition_uses(c);
                     self.check_all(&uses.into_iter().filter(|u| !std::ptr::eq(*u, p)).collect::<Vec<_>>())?;
                     let program = &self.programs[self.current.program];
-                    self.undefined.check_as(self.range(p)?, &p.name, &program.unspecified, true).map_err(Problem::Text)?;
+                    if let Some(range) = self.range_if_there(p)? {
+                        self.undefined.check_as(range, &p.name, &program.unspecified, true).map_err(Problem::Text)?;
+                    }
                 }
                 None => self.check_all(&undefined::condition_uses(c))?,
             }

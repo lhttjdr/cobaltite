@@ -143,7 +143,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 | 规则 | 何时列出 | 手册已说明，不列出 |
 | --- | --- | --- |
 | `run.byte-order` | 程序有 `COMP-5`、`BINARY-LONG` 之类、指针或 `USAGE INDEX`；用到作为 `COMP-5` 的 `RETURN-CODE`（`RTNCODE-TYPE"COMP5"`）；以 `ADDRESS OF` 作为 `CALL` 的实参；有 `BY VALUE` 实参或形参；有 `CALL`、过程部头部、`GOBACK`、`EXIT PROGRAM` 或 `STOP RUN` 的 `GIVING` 或 `RETURNING`；有类和对象（哈希值，以及传给类库方法的数）；或者有自带长度字段或二进制字段的 SQL：`VARCHAR` 类型的 `EXEC SQL VAR`、SQLDA、`ALLOCATE DESCRIPTOR`、`SQL TYPE`、`GEN-SQLCA`。机器被当作 x86 或 x86-64 | 在这些机器上的值，Windows 和 Linux 都一样：Object COBOL 4.1 的 `prenvi`、wsr1742952511382。其他机器可能不同（bhx1742953021833） |
-| `run.program-names` | 程序有 `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`、`LINK`、`XCTL`、`WHENEVER ... DO CALL` 或类 `entryCallback`：不区分大小写，即 `NOCASE` | 设置了 `platform = "windows"`、写了指令 `CASE` 或 `NOCASE`，以及级别 15 及以前（HRCDRHCDIR1R、cyadir）。2.1 至 2.2 Update 1 不在此列：其页面写的是 `CASE`，且没有指明平台 |
+| `run.program-names` | 程序有 `CALL`、`CHAIN`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`、`LINK`、`XCTL`、`WHENEVER ... DO CALL` 或类 `entryCallback`：不区分大小写，即 `NOCASE` | 设置了 `platform = "windows"`、在 UNIX 上从级别 16 起和只写 `MF` 时（默认值 `CASE` 与页面一致）、写了指令 `CASE` 或 `NOCASE`，以及级别 15 及以前（cyadir；页面在所有平台上都给 `NOCASE`）。Windows 的级别 16 和 17（其页面没有指明平台）以及没有平台时的级别 16 以上和只写 `MF` 不在此列（HRCDRHCDIR1R，[证据](../../evidence/micro-focus.md#mf-case-default)） |
 | `run.display-comp-5` | `DISPLAY` 或 `EXHIBIT` 无符号、带小数，或位数不是 4 也不是 9 的 `COMP-5`、`BINARY-LONG` 之类；以及多于一个字节或带小数的 `COMP-X` | `S9(4)` 和 `S9(9)`：Object COBOL 4.1 的 `prh2cp`、kft1742952402734、vlkfnvUf_D5mIsajCK~khA。`PIC X COMP-X`：mzy1742953323607 |
 | `run.display-numbers` | `DISPLAY` 或 `EXHIBIT` 其他用法的数：`COMP`、`BINARY`、`COMP-3`、`COMP-6`、`COMP-1`、`COMP-2`，或 `RETURN-CODE` 等特殊寄存器；11.0 之前还包括带符号但不是 `SEPARATE` 的 `USAGE DISPLAY`，但 3.0 使用大型机方言时除外 | 其余的 `USAGE DISPLAY`：11.0 的发行说明（第 9 页）、gwe1742953112886_2、HRLHLHPDF80D；`LENGTH OF`，它是 `9(9)`（HRLHLHCLANU020） |
 
@@ -159,7 +159,7 @@ platform = "windows"
 byte-order = "little-endian"
 ```
 
-其他机器见 [Solaris 上的 Micro Focus COBOL 3.2J](#solaris-上的-micro-focus-cobol-32j)。设置 `platform = "unix"` 时，名字仍按 `NOCASE` 处理；从 2.2 Update 2 起，页面在 UNIX 上的默认值是 `CASE`，所以如果程序是用它编译的，请写上指令 `CASE`。
+其他机器见 [Solaris 上的 Micro Focus COBOL 3.2J](#solaris-上的-micro-focus-cobol-32j)。设置 `platform = "unix"` 时，名称从级别 16 起和只写 `MF` 时按 `CASE` 处理，与页面一致；级别 15 及以前、Windows 上和没有平台时按 `NOCASE` 处理（[UNIX 上的默认值](../../using/program-names.md#the-default-on-unix)）。
 
 ### 缺少规则时
 
@@ -288,7 +288,7 @@ since."VC-3.0" = { has = true }
 | `since."<发行版>"` | 从该发行版起，对所有来自它的发行版成立，直到下一个 `since` |
 | `since."level 12"` | 对每条产品线上该级别及以上的所有发行版成立 |
 | `why` | 没有它时为何拒绝，指向 `[why]` 中的文本；不写则用 `[missing]` 中该发行版的文本 |
-| `[[<名字>.form]]` | 指令的形式：`value`（一个值或列表）、`other-than`（这些以外的任何值）、`plain = true`（没有参数）、`no-value = true`（没有参数，或多于一个）、`any = true`（任何参数）；加 `no = true` 为带 NO 的形式（单独的 `no = true` 是无值的 NO 形式） |
+| `[[<名字>.form]]` | 指令的形式：`value`（一个值或列表）、`other-than`（这些以外的任何值）、`plain = true`（没有参数）、`empty-parens = true`（括号内没有参数，区别于 plain 形式）、`no-value = true`（没有参数，或多于一个）、`any = true`（任何参数）；加 `no = true` 为带 NO 的形式（单独的 `no = true` 是无值的 NO 形式） |
 | `nothing = true` | 该形式不起作用 |
 | `refused = "text"` | 该形式被拒绝，理由为这段文字 |
 | `outside-only = "text"` | 该形式只能从源程序外给出；文字说明为何不能写在 `$SET` 中 |
@@ -299,14 +299,14 @@ since."VC-3.0" = { has = true }
 | `point` | 用在形式中，代替 `has`：没有页面说明该发行版是否有它，由 `unspecified/*.toml` 中的这个点决定；`why` 说明不知道的是什么 |
 | `page` | 指令的页面 |
 | `set` | `$SET` 可以在哪里写它：`any`，任何位置；`initial` 或 `first-line`，只能在第一行代码之前，按其页面的用词；`before-program`，有改变时只能在第一个程序之前，不写即为此；`never`，不能写 |
-| `set-why` | 位置不对时的理由，指向 `[why]` 中的文本；`never` 必须有它 |
+| `set-why` | 位置不对时的理由，指向 `[why]` 中的文本；代替通常写出 `page` 的文本 |
 | `default` | 没有给出时成立的形式，如 `"NOFASTINIT"`；文件不说明时为 false |
 
 - 以上各项都不需要说明的指令不需要条目。
-- `set`、`set-why` 和 `default` 也可以写在 `since` 中。`since` 没有写的内容保持不变。
+- `set`、`set-why` 和 `default` 也可以写在 `since` 中。`since` 没有写的内容保持不变。形式本身也可以有自己的 `set` 和 `set-why`，但不写在 `since` 中。
 - 一个形式最多只有一种作用，作用也可以写在 `since` 中，从而随发行版而异。多个形式与指令匹配时，以第一个说明其作用的形式为准。
 - 只检查直接给出的内容，不检查由另一个指令设置的内容。
-- 以下都是错误，并给出行号（`tests/directive_files.rs`）：未知的键、发行版或文本，没有用到的文本，不按发行版顺序的 `since`，把级别当作发行版的 `since`（`LEVEL-12` 只是 Net Express 5.1），重复的指令或形式（包括带 NO 的，如 `[NOA]` 和 `[A]`），缺少 `why` 的缺失形式，不是大写的值，缺少所需页面或文本的 `set`，不是该指令形式的 `default`，一个形式有多种作用，没有 `unsettled-why` 或不是点的 `unsettled`，类型不对的作用值，没有对应键的 `open` 或 `unsettled-why`，以及不是 true 的 `plain`、`no-value` 或 `any`。
+- 以下都是错误，并给出行号（`tests/directive_files.rs`）：未知的键、发行版或文本，没有用到的文本，不按发行版顺序的 `since`，把级别当作发行版的 `since`（`LEVEL-12` 只是 Net Express 5.1），重复的指令或形式（包括带 NO 的，如 `[NOA]` 和 `[A]`），缺少 `why` 的缺失形式，不是大写的值，缺少所需页面或文本的 `set`，不是该指令形式的 `default`，一个形式有多种作用，没有 `unsettled-why` 或不是点的 `unsettled`，类型不对的作用值，没有对应键的 `open` 或 `unsettled-why`，以及不是 true 的 `plain`、`empty-parens`、`no-value` 或 `any`。
 
 `tests/directive_files.rs` 读取形式的作用和选择方式，`src/options/dump.rs` 检查该文件命名的每个设置和代码都是已知的。有两个测试监督随发行版而不同的内容：
 
@@ -570,13 +570,14 @@ Micro Focus 源程序外的指令先于源程序中的指令：`cobol.dir`、`co
 - 其余规则未知，文件中说明了原因；只部分已知的 `display-numbers` 也一样，文件中说明了原因。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。
 - 每条规则，无论已知与否，都由测试固定：`crates/cobaltite-rules/probe` 中的程序按这些规则执行，必须给出其值，未知的则必须被拒绝；`crates/cobaltite-interp/tests/micro_focus_probes.rs` 中的 `every_rule_of_micro_focus_is_tested` 在某条规则既没有探测程序也没有测试时失败，每条都注明了页或查过的内容。
 
-Fujitsu 和 Hitachi 没有这样的规则。
+Fujitsu 没有这样的规则。Hitachi COBOL2002 有[下文](#hitachi-cobol2002)的规则。
 
 查遍这里的所有手册之后，Micro Focus 仍然未知的是：
 
 - 嵌套在另一程序中的程序是否有自己的 `SORT-RETURN`（`sort.sort-return`）。只有 `JSON-CODE` 和 `JSON-STATUS` 被说明为最外层程序中的 `GLOBAL`（HRLHLHCLANU020）。
 - `DISPLAY` 对带符号的 `COMP"UNPACKED"` 的 `COMP` 和 `COMP2"DECIMAL"` 的 `COMP-2` 显示什么：只说明它们得到一个分离的符号（HRLHLHPDF80D）。
-- `COMP-1` 和 `COMP-2` 如何参与 40 位的运算，包括非整数的指数，以及 `SQRT` 等函数的精度。它们是 6 至 7 位和 15 至 16 位的 IEEE 数（Object COBOL 4.1 的 Programmer's Guide 1.4，以及 HP MPE/iX 的 User Guide），指数只有 2 位（Server Express 2.0 的 Programmer's Guide 1.3），浮点运算的结果总是舍入（Net Express 4.0 的 lrpdf6），但没有说明运算以什么精度进行。这是登记的点 `UAR001`，对接收项只在[有差别时](../unspecified-behaviour.md)才涉及：`--unspecified UAR001=unguaranteed` 采用 40 位寄存器，项目以其精确值进入，浮点接收项舍入到最近的数（[证据](../evidence/micro-focus.md#mf-floating-items)）。
+- `COMP-1` 和 `COMP-2` 如何参与 40 位的运算，包括非整数的指数。它们是 6 至 7 位和 15 至 16 位的 IEEE 数（Object COBOL 4.1 的 Programmer's Guide 1.4，以及 HP MPE/iX 的 User Guide），指数只有 2 位（Server Express 2.0 的 Programmer's Guide 1.3），浮点运算的结果总是舍入（Net Express 4.0 的 lrpdf6），但没有说明运算以什么精度进行。这是登记的点 `UAR001`，对接收项只在[有差别时](../unspecified-behaviour.md)才涉及：`--unspecified UAR001=unguaranteed` 采用 40 位寄存器，项目以其精确值进入，浮点接收项舍入到最近的数（[证据](../evidence/micro-focus.md#mf-floating-items)）。
+- 数值函数的精度由它们的表示决定，对 Micro Focus 是 `PIC SV9(39)ES9(4)`（HRLHLHCLANU038、pzm1742953020927）；十个近似函数是点 `UAR012`（[指南](../using/strings-functions.md)）。
 
 依赖这些的程序会被拒绝。USAGE `DISPLAY` 的正数末尾有 `+`，这是从分离符号推断的，并按此执行。
 
@@ -628,6 +629,11 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - `"any-end-comes-back"`：同上一项，并且任何活动的 `PERFORM` 的范围末尾都会返回（GnuCOBOL 的 `-std=ibm` 和 `-std=mvs`，实测）。
   - `"end-when-repeated"`：再次执行同一个 `PERFORM` 会结束它及其后的所有 `PERFORM`（IBM 和 RM/COBOL，其手册没有说明）。
 - `moved-floats`：`MOVE` 或 `VALUE` 的数无法由 `COMP-1` 或 `COMP-2` 项精确保存时，该项得到什么：`"nearest"`，最近的数（Micro Focus，[指南](../using/floating-moves.md)；对 IBM 为假定）；或 `"toward-zero"`，向零方向的数（GnuCOBOL）。
+- `types.any-length`：程序的形参在哪里可以带 `ANY LENGTH`，从而其长度取每次 `CALL` 实参的长度（5.0 起的 HRLHLHPDF403；Net Express 4.0 的 lrpdf4；[指南](../using/any-length.md)）。
+  - `"contained"`：只在包含于另一个程序的程序里（Visual COBOL 和 Enterprise Developer 2.1 到 4.0）。
+  - `"programs"`：最外层程序也可以（Visual COBOL 和 Enterprise Developer 5.0 起；不带版本的 Micro Focus）。
+  - `"not-taken"`：完全不可以（其他方言）。
+- `types.chain`：`CHAIN` 语句和 `PROCEDURE DIVISION CHAINING` 首部按谁的规则：`"micro-focus"`（HRLHLHPDF806，[指南](../using/calls.md#chain)）或 `"refused"`（其他方言）。
 - `types.unbounded-receiver`：带 `OCCURS UNBOUNDED` 的组项作为接收项、且其出现次数在组项之内时有多长。
   - `"actual-length"`：按该次数（Enterprise COBOL 6.5 Language Reference，第 210 页）。
   - `"not-told"`：此时接收项取最大长度，而这样的组项没有最大长度（Micro Focus，HRLHLHPDF40F；其他方言）。除非接受 `URR069` 这一点，否则以它拒绝。
@@ -648,6 +654,10 @@ Fujitsu 和 Hitachi 没有这样的规则。
 - `types.optional-procedure-division = true`：没有过程部的程序可以运行，什么也不做（Micro Focus，HRLHLHPDF601）。`false`：拒绝（其他方言）。写在另一个源单元的头之前的部，在启动运行的源程序中被拒绝，在其他源程序中对 `CALL` 来说不是程序（HRLHLHPDF101）。如果它们吞没了该单元的 `PROGRAM-ID`，则在任何源程序中都被拒绝。
 - `types.programs-named-by-file = true`：文件中的第一个程序没有 `PROGRAM-ID` 时，以文件名为名（Micro Focus，HRLHLHPDFX01）。`false`：它没有名字，被拒绝（其他方言）。
 - `types.table-values = true`：带 `FROM` 和 `TO` 的 `VALUE` 给表的各元素初值（Micro Focus 级别 12 起，HRLHLHPDF40R）。`false`：拒绝（其他方言）。
+- `types.comp-5-characters`：对 GnuCOBOL 和 Micro Focus，带 `COMP-5` 的 `PIC X(n)` 是否是数字。
+  - `"text"`：它是字符（其他方言，以及 COMP-5 为紧缩十进制的 GC+GCOS；实测）。
+  - `"number"`：它是数字，取其字节能容纳的全部，带 88 级时也如此（Micro Focus，HRLHLHPDF40Q）。
+  - `"number-without-level-88"`：它是数字，但直接位于其下的 88 级使其保持为字符（GnuCOBOL，cobc 3.2 实测）。
 - `types.texts-in-binary-groups = true`：`COMP` 或 `COMP-3` 组中图形不是数字的项是 `DISPLAY`，`COMP-5` 组中的编辑项也是（Micro Focus，HRLHLHPDF40Q）。`false`：它采用组的用法，而其图形与该用法不符（其他方言）。
 - `types.renames-of-renames = true`：级别 66 可以重命名它之前的另一个级别 66（Micro Focus：Server Express 2.2 起，以及级别 12 起的所有版本，HRLHLHPDF40L）。`false`：被拒绝（其他方言和更早的版本）。
 - `files.into-with-varying`：`FD` 或 `SD` 有 `RECORD VARYING` 时，`READ` 和 `RETURN` 的 `INTO` 如何传送记录。
@@ -671,6 +681,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - `"same-case"`：`"rec"` 和 `"REC"` 是两个记录（Micro Focus，HRLHLHCLANU005）。
   - `"any-case"`：它们是同一个记录（其他方言）。
   - 规则文件中没有它时，只拒绝带这种文字的 `EXTERNAL` 记录。文件使用 `files.external-names`。
+- `literals-of-add`：GnuCOBOL 中，一个算术操作数里的多个字面量怎样计算。`"together"`：取它们的和，作为一个整数；数据项后面跟字面量 0 时就是该数据项；`"apart"`（GnuCOBOL 的 `-std=acu`）：作为两个操作数，结果是绝对值（实测；[指南](../using/other-results.md#gnucobol-向二进制数据项加一个整数)）。
 - `string-operands = "checked"`：以下是错误：以组项作为 `STRING` 的目标，`POINTER` 容纳不下文本的长度，没有 `DELIMITED BY` 的 `DELIMITER IN` 和 `COUNT IN`，以数字作为 `REVERSE`、`UPPER-CASE`、`LOWER-CASE` 或 `TRIM` 的参数（HRLHLHPDFC07、HRLHLHPDFC0B、HRLHLHPDF71A）。见[要修改什么](../using/strings-functions.md)。
 - `fractional-position = "cut-or-rounded"`：引用修改的起始位置或长度不是整数时，定点数截断，浮点数四舍五入（HRLHLHCLANU045F005）。为 `"not-supported"` 时运行在此停止。
 - `unstring = "any-usage"`：`UNSTRING` 的各段可以放入除浮点以外任何 `USAGE` 的数字项和编辑项，与 `MOVE` 相同（HRLHLHPDFC0B）。为 `"display-only"` 时，这些项必须是 `USAGE DISPLAY`。
@@ -740,19 +751,25 @@ display-comp-5 = "as-described"
 
 ### Hitachi COBOL2002
 
-**Hitachi COBOL2002 的程序目前还不能执行**：`HITACHI-run.toml` 只有少数规则的值，所以 `run`、`compile` 和 `java` 整体拒绝它们（[使用说明](../using/hitachi.md)）。以下是将来与其他方言不同的规则，或者没有合适的值的规则。依赖没有值的规则的内容到时会被拒绝，消息给出规则的名称、页码和可以改写成什么。
+`HITACHI` 和 `HITACHI64` 按 `HITACHI-run.toml` 和 `HITACHI.toml` 中的值执行程序。这些值来自使用の手引 手引編（3021-3-602-50）、言語 拡張仕様編（3021-3-605-60）以及手册所引用的标准（ISO/IEC FCD 1989:2001）。`[evidence]` 给出每个值的种类：
 
-- `binary-byte-order = "big-endian"`：`BINARY`、`COMP` 和 `COMP-4` 的最高字节在前，用于 IBM、Micro Focus、RM/COBOL 和 GnuCOBOL。`byte-order` 是 `COMP-5` 的字节顺序。Hitachi COBOL2002 在 Linux 和 Windows 上最低字节在前（3021-3-602-50，第 824 页），没有哪个值表示它。规则文件中的 `"big-endian"` 用于以 `-BigEndian,Bin` 编译的程序。
-- `stop-with-text = "shown"`：带字面量的 `STOP` 把它显示在标准输出上，并等待标准输入的一行。Hitachi COBOL2002 把字面量连同一条消息写到标准错误输出（3021-3-602-50，第 225 页），没有哪个值表示它。
-- `sign-of-zero`：负数的数字被截成零时，`USAGE DISPLAY` 或 `COMP-3` 的有符号数据项是否保留负号。作为数字它总是零。
-  - `"kept"`：每种语句都保留，用于 Micro Focus（HRLHLHDPF60RS005）。
-  - `"dropped"`：用于 IBM、RM/COBOL 和 GnuCOBOL。GnuCOBOL 在 `USAGE DISPLAY` 项之间 `MOVE` 时由 `zoned-moves = "by-characters"` 决定，有所不同；cobc 3.2 在截去前面数字的更多情况下保留符号（实测）。
-  - `"kept-by-move"`：`MOVE` 保留符号，编辑项把零当作正数，算术语句是 [URR071](../unspecified-behaviour.md#已登记的点) 这一点；用于 Hitachi COBOL2002（3021-3-602-50，第 837 和 838 页）。它的选项 `-MinusZero` 相当于 `"dropped"`。
-  - 同一次运行中有两种方言的程序时，以语句所在程序的规则为准。
+- `manual`：`storage.embedded-sign = "ascii"`、`storage.after-variable-table = "moves"`、`run.division-by-zero = "error"`、`run.remainder = "stored-quotient"`、`run.max-digits = 18`、`run.return-code = "s9(9)-comp-5"`、`run.binary = "bytes"`、`run.comp-5-moves = "as-others"`、`run.size-error-decimal = "cut"`、`run.size-error-binary = "cut"`、`run.size-error-bytes = "cut"`、`run.not-on-size-error-alone = "keep"`、`run.independent-segments = "as-left"`、`run.inspect = "by-position"`、`run.occurs-count = "in-range"`、`run.external-records = "same-length"`、`run.byte-order = "little-endian"`、`run.quote = "apostrophe"`、`run.screens = "not-supported"`、`run.sign-of-zero = "kept-by-move"`、`run.abbreviated-not = "before-any-but-unequal"`、`run.files.variable-contents = "not-used"`、`run.files.missing-for-update = "error"`、`run.files.too-large-length = "error"`、`run.sort.missing-files = "error"`、`run.sort.file-status = "set"`、`run.sort.return-after-end = "error"`、`run.communication = "none"`。
+- `standard`：`run.invalid-zoned = "error"`、`run.whole-groups = "if-changed"`、`run.search-varying = "by-one"`、`run.set-condition = "as-value"`、`run.collating-sequence = "inherited"`、`run.fractional-position = "not-supported"`、`run.unstring = "display-and-functions"`、`run.numval-comma = "exchanged"`、`run.string-operands = "no-parts-of-target"`、`run.string-subscripts = "once"`、`run.ord-and-char = "by-sequence"`、`run.initialize-depending = "as-receiver"`、`run.integer-dates = "ansi"`、`run.files.external-after-cancel = "open"`、`run.sort.records = "as-released"`、`run.sort.tables = "by-sequence"`。
+- `open`：`run.separate-signs-without-value = "as-others"`、`run.zoned-moves = "by-value"`、`run.length-digits = "as-needed"`、`run.performs-left = "end-when-repeated"`、`run.configuration = "none"`。
+- `assumed`：`run.data-without-value = "low-values"`。没有 VALUE 的项每个字节都是 X'00'，`run` 在输出之前把这条规则说明一次。字节全为 X'00' 的数字会加上 ` (X'00' is what an item without a VALUE has here: 3021-3-602-50, p. 358, does not tell its content)`。
+
+与其他方言不同的规则：
+
+- `binary-byte-order = "big-endian"` 属于 IBM、Micro Focus、RM/COBOL 和 GnuCOBOL 的规则文件：`BINARY`、`COMP` 和 `COMP-4` 的最高字节在前。Hitachi COBOL2002 在 Linux 和 Windows 上最低字节在前（3021-3-602-50，第 824 页），没有哪个值表示它；对用 `-BigEndian,Bin` 编译的程序，规则文件中写 `"big-endian"`。`byte-order` 是 `COMP-5` 的字节顺序。
+- `stop-with-text = "shown"` 属于其他方言：带字面量的 `STOP` 把它显示在标准输出上，并等待标准输入的一行。Hitachi COBOL2002 把字面量连同一条消息写到标准错误输出（3021-3-602-50，第 225 页），没有哪个值表示它。
+- Hitachi 的 `sign-of-zero = "kept-by-move"`：`MOVE` 保留负数数字被截成零后的负号，编辑项把零当作正数，算术语句是 [URR071](../unspecified-behaviour.md#已登记的点) 这一点（3021-3-602-50，第 837 和 838 页）。`"kept"` 是 Micro Focus（HRLHLHDPF60RS005）；`"dropped"` 是 IBM、RM/COBOL 和 GnuCOBOL（GnuCOBOL 在 `USAGE DISPLAY` 项之间的 `MOVE` 由 `zoned-moves = "by-characters"` 决定；cobc 3.2 在更多情况下保留符号，实测）。同一次运行中有两种方言的程序时，以语句所在程序的规则为准。Hitachi 的 `-MinusZero` 相当于 `"dropped"`。
 - `string-operands = "no-parts-of-target"`：与 `"no-parts"` 相同，但 `UNSTRING` 可以拆分数据项的一部分，如 `UNSTRING S(4:)`；`STRING` 的目标仍不能有引用修改（ISO/IEC FCD 1989:2001，第 542 和 551 页）。
-- `abbreviated-not` 没有值：`>=` 和 `<=` 前面的 `NOT` 是否属于后面操作数沿用的运算符，资料有两种说法；对 `<>`，Hitachi 没有页面说明。`A NOT >= C AND D` 和 `A NOT >= (B OR C)` 会被拒绝；`A NOT >= D` 和 `NOT A >= C OR D` 按两种说法都相同。
+- `abbreviated-not` 有三个值。`"before-any-operator"` 把 NOT 给每个运算符（RM/COBOL、GnuCOBOL）；`"before-simple-operators"` 只给 `GREATER`、`>`、`LESS`、`<`、`EQUAL` 和 `=`（IBM、Micro Focus）；`"before-any-but-unequal"` 给除 `<>` 和 `UNEQUAL TO` 外的所有运算符（Hitachi COBOL2002；3021-3-605-60，第 455、456、564 页第 4 项）。对 Hitachi，`A NOT >= C AND D` 和 `A NOT >= (B OR C)` 中 NOT 属于运算符，`A > B AND NOT <> C OR D` 中 `<>` 前的 NOT 是逻辑运算。
 - `display-numbers` 没有值：`DISPLAY` 如何显示数字是 [URR070](../unspecified-behaviour.md#已登记的点) 这一点。
-- `files.write-without-advancing` 和 `files.lines-of-page`：只有 `ADVANCING`、`LINAGE` 和 `END-OF-PAGE` 依赖它们，所以缺少它们的规则文件可以运行其他所有程序。
+- `files.variable-contents = "not-used"`：文件名按原样取，在第一个空格或 X'00' 处截断（3021-3-602-50，第 124 和 129 页），不读取环境变量。
+- 文件尚未支持：`run.files.assigned-name`、`run.files.length-of-record`、`run.files.rest-of-area`、`run.files.status` 和 `run.files.record-contains` 没有值，所以带文件的程序在运行前被拒绝。
+
+仍没有值的键在程序依赖它们时按名称拒绝，并附上页面的说明：`run.arithmetic`、`run.binary-byte-order`、`run.comp-5`、`run.program-names`、`run.finding-programs`、`run.by-value`、`run.accept`、`run.floating-point`、`run.recursion`、`run.stop-with-text`、`run.pointers`、`run.objects`、`run.debug-item`、`run.debug-subjects`、`run.sort.sort-return`、`run.reports`、`run.files.external-names`、`run.external-record-names`、`run.files.line-sequential`、`run.files.length-of-record`、`run.files.write-without-advancing`、`run.files.lines-of-page`。`run.display-numbers` 是 URR070 这一点，`run.sign-of-zero` 对算术语句是 URR071 这一点。`files.write-without-advancing` 和 `files.lines-of-page` 只被 `ADVANCING`、`LINAGE` 和 `END-OF-PAGE` 需要。
 
 ### Micro Focus 的双字节环境
 

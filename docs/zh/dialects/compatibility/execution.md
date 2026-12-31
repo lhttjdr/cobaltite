@@ -10,7 +10,8 @@
 
 - IBM 和 Micro Focus 的规则来自其手册；GnuCOBOL 的规则是 cobc 3.2 在默认配置下的行为。关于标准，参见[上文](README.md#方言和版本)的 ¹¹。
 - `--dialect RM` 有 RM/COBOL 的存储规则，以及 63 条执行规则中取自其手册的 36 条（[RM-run.toml](../../../../crates/cobaltite-rules/rules/RM-run.toml)）；其余规则（如中间结果保留多少位）手册未说明，因此其程序仍会被拒绝，并给出这些规则的名称。
-- `--dialect HITACHI` 和 `--dialect FUJITSU` 各有一条取自其手册的执行规则 `run.communication`（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）：两者都没有标准的通信模块。Hitachi 的 `CD`、`SEND` 和 `RECEIVE` 属于 OpenTP1，其中只执行 `CALL` 接口（[input.md](../../using/input/README.md#opentp1)），不执行这些语句。其余规则尚不清楚，因此其程序仍会被拒绝，并给出这些规则的名称。
+- `--dialect HITACHI` 有取自其手册和手册所引用的标准的执行规则（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[HITACHI.toml](../../../../crates/cobaltite-rules/rules/HITACHI.toml)）：程序按有值的规则执行；文件尚未支持，带文件的程序在文件规则有值之前被拒绝；依赖没有值的规则的内容会带名称和页码被拒绝。`run.communication` 为 `"none"`：Hitachi 的 `CD`、`SEND` 和 `RECEIVE` 属于 OpenTP1，其中只执行 `CALL` 接口（[input.md](../../using/input/README.md#opentp1)），并且要用其他方言（如 `MF`）的规则，不执行这些语句。
+- `--dialect FUJITSU` 只有取自其手册的 `run.communication`（[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）：它没有标准的通信模块。其余规则尚不清楚，因此其程序仍会被拒绝，并给出这些规则的名称。
 
 IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rules/src/run.rs)。无效的数字和越界的下标对两者都会使程序出错终止，`USING` 或 `GIVING` 的文件无法读取或写入时也是如此，除非有针对该文件的 `USE` 过程（GnuCOBOL 除外，见 [sort-files.md](../../using/sort-files.md)）。只有在文件无法打开时，GnuCOBOL 才会将其略去，并在 `SORT-RETURN` 中放入 16。
 
@@ -179,7 +180,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - IBM：最后传递的值有效，每个名称有自己的实参（Enterprise COBOL 6.4 Language Reference，p. 261）。
 - GnuCOBOL：两者都拒绝，与 cobc 3.2 相同。其他方言：拒绝。
 - Micro Focus：`USING` 之后最多 62 个名称（HRLHLHDPF602、HRLHLHPDF902）。
-- IBM 和 Micro Focus：对唯一的形参所重定义的数据项使用 `SET ADDRESS OF` 时，两者一起移动（Enterprise COBOL 6.4 Language Reference，pp. 225、264；HRLHLHPDF40K、HRLHLHPDFC03）。多个形参共用一个存储，或使用 `STICKY-LINKAGE` 时，其旁边的地址是 [`UCA078`](../../using/calls.md#address-beside-redefined-parameters) 点。
+- IBM 和 Micro Focus：对唯一的形参所重定义的数据项使用 `SET ADDRESS OF` 时，两者一起移动（Enterprise COBOL 6.4 Language Reference，pp. 225、264；HRLHLHPDF40K、HRLHLHPDFC03）。对重定义该形参的数据项使用 `SET ADDRESS OF` 时也是如此（[指南](../../using/calls.md#setting-the-address-of-a-redefining-item)）。多个形参共用一个存储，或使用 `STICKY-LINKAGE` 时，其旁边的地址是 [`UCA078`](../../using/calls.md#address-beside-redefined-parameters) 点。
 
 `CALL PROGRAM` 在每种方言中都被拒绝（[原因](../../using/calls.md#the-word-program-after-call)）。
 
@@ -210,7 +211,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 
 `SORT` 总是保持键相同的记录和表元素的原有顺序。cobc 3.2 对表不这样做，即使有 `DUPLICATES` 也是如此。如果程序的两个 `SORT` 使用同一个工作文件，而只有第二个有 `COLLATING SEQUENCE`，cobc 对两者都使用它。
 
-在下一行继续的字面量，一直到第 72 列都含有空格，即使文件中因编辑器删除而没有这些空格也是如此。在 VARIABLE 格式中是第 250 列，与 cobc 3.2 相同；其后的文本不是程序文本，GC 忽略它，其他方言拒绝它（[input.md](../../using/input/README.md#源程序的编码)）。按 IBM 的手册，并且对 GnuCOBOL 以外的所有其他方言，`REPLACING` 和 `REPLACE` 查找调试行中的单词时，就像 `D` 不存在一样：对 cobc 3.2 而言，这些行是注释。如果程序是 `WITH DEBUGGING MODE`，`cobaltite run` 和 `java` 会执行这些行。对 cobc 而言，该子句也适用于文件中其后的所有程序。在 `REPLACING` 和 `REPLACE` 比较的文本中，按标准（4.2.1，分隔符）和 Micro Focus 的语言参考，连字符不是分隔符：`==AB1234==` 不匹配 `AB1234-NAME` 中的部分。括号和冒号是分隔符，所以像 `==(TAG)==` 这样的伪文本会在 `(TAG)-WEEK` 中匹配，与 Micro Focus 关于部分单词替换的示例相同。IBM 也是如此：“parenthesis can also be used as delimiters, as in (TAG)”（Enterprise COBOL 6.4 Language Reference，SC27-8713-03，第 693-694 页），所以在 IBM 方言下，`(TAG)-ERR-NO` 经 `REPLACING ==(TAG)== BY ==X==` 成为 `X-ERR-NO`（测试 `ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694`）。库文本可以在冒号中放置占位符，如 `:TAG:-NAME` 中的 `:TAG:`，用于部分单词替换（Visual COBOL 11.0 的 HRLHLHCOMP02，“The COPY Statement”）：REPLACING 把它作为三个文本字比较。没有内容填入时，解析器把它和名字的其余部分读作一个名字，段名也是如此（`:TAG:-SQL-ERROR-00.`）；单独出现时（`:CLAUSES:`）当作 REPLACING 要在那里放入的文本（测试 `placeholder_paragraph_names` 和 `issue_66_and_54_replacing`，在 crates/cobaltite-parser/tests/issues.rs）。
+在下一行继续的字面量，一直到第 72 列都含有空格，即使文件中因编辑器删除而没有这些空格也是如此。在 VARIABLE 格式中是第 250 列，与 cobc 3.2 相同；其后的文本不是程序文本，GC 忽略它，其他方言拒绝它（[input.md](../../using/input/README.md#源程序的编码)）。按 IBM 的手册，并且对 GnuCOBOL 以外的所有其他方言，`REPLACING` 和 `REPLACE` 查找调试行中的单词时，就像 `D` 不存在一样：对 cobc 3.2 而言，这些行是注释。如果程序或其外层程序是 `WITH DEBUGGING MODE`，`run`、编译后的程序和 Java 会执行这些行，`check`、lint、编辑器和 `analyze` 也这样读取。该子句到有它的程序结束为止（HRLHLHPDF203）；对 cobc 而言，它也适用于文件中其后的所有程序（RM/COBOL 也是如此，尚未按其手册）；对 Hitachi 只是注释（[调试行](../../using/other-results.md#调试行)）。在 `REPLACING` 和 `REPLACE` 比较的文本中，按标准（4.2.1，分隔符）和 Micro Focus 的语言参考，连字符不是分隔符：`==AB1234==` 不匹配 `AB1234-NAME` 中的部分。括号和冒号是分隔符，所以像 `==(TAG)==` 这样的伪文本会在 `(TAG)-WEEK` 中匹配，与 Micro Focus 关于部分单词替换的示例相同。IBM 也是如此：“parenthesis can also be used as delimiters, as in (TAG)”（Enterprise COBOL 6.4 Language Reference，SC27-8713-03，第 693-694 页），所以在 IBM 方言下，`(TAG)-ERR-NO` 经 `REPLACING ==(TAG)== BY ==X==` 成为 `X-ERR-NO`（测试 `ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694`）。库文本可以在冒号中放置占位符，如 `:TAG:-NAME` 中的 `:TAG:`，用于部分单词替换（Visual COBOL 11.0 的 HRLHLHCOMP02，“The COPY Statement”）：REPLACING 把它作为三个文本字比较。没有内容填入时，解析器把它和名字的其余部分读作一个名字，段名也是如此（`:TAG:-SQL-ERROR-00.`）；单独出现时（`:CLAUSES:`）当作 REPLACING 要在那里放入的文本（测试 `placeholder_paragraph_names` 和 `issue_66_and_54_replacing`，在 crates/cobaltite-parser/tests/issues.rs）。
 
 <a id="text-words-of-replacing-and-replace"></a>
 在所有方言中，`_` 是所在文本字的一个字母，冒号自成一个文本字。
@@ -272,9 +273,9 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 
 ### 其他方言的国家字符和 DBCS 数据项
 
-NetCOBOL 和 COBOL2002 的手册说明了国家字符数据项采用哪种编码：由编译选项在 Shift_JIS 和 UTF-16（NetCOBOL 还有 UTF-32）之间选择，所以程序本身并不表明这一点。Cobaltite 不执行其中任何一种：`cobaltite run` 整体拒绝 NetCOBOL 和 COBOL2002 的程序（`FUJITSU-run.toml`、`HITACHI-run.toml`），而 ACUCOBOL-GT、RM/COBOL 和 1985 年的标准没有国家字符数据项。查找记录见 [evidence.md](../../evidence/README.md#national-items-of-other-dialects)。
+NetCOBOL 和 COBOL2002 的手册说明了国家字符数据项采用哪种编码：由编译选项在 Shift_JIS 和 UTF-16（NetCOBOL 还有 UTF-32）之间选择，所以程序本身并不表明这一点。Cobaltite 不执行这些国家字符数据项：`cobaltite run` 整体拒绝 NetCOBOL 的程序（`FUJITSU-run.toml`），COBOL2002 的程序按其规则执行，但其国家字符数据项仍在该数据项处被拒绝（`-UniObjGen`），而 ACUCOBOL-GT、RM/COBOL 和 1985 年的标准没有国家字符数据项。查找记录见 [evidence.md](../../evidence/README.md#national-items-of-other-dialects)。
 
-当这些方言的程序因为规则文件补全了执行程序的规则而走到其国家字符或 DBCS 数据项时，拒绝信息会说出缺少该方言的哪条规则（`crates/cobaltite-ir/src/national.rs`，测试在 `crates/cobaltite-interp/tests/national.rs`）：
+当程序走到其国家字符或 DBCS 数据项时——COBOL2002 按自己的规则，其他方言在规则文件补全了执行程序的规则后——拒绝信息会说出缺少该方言的哪条规则（`crates/cobaltite-ir/src/national.rs`，测试在 `crates/cobaltite-interp/tests/national.rs`）：
 
 - NetCOBOL：`ENCODING` 子句或选项 `ENCODE`，以及其默认值所依赖的平台；Cobaltite 的规则两者都没有。
 - COBOL2002：选项 `-UniObjGen`（以及 `-UniEndian`）；不指定时只有一个示例说明国家字符空格。
@@ -424,7 +425,7 @@ GnuCOBOL 的情况（用 cobc 3.2 实测）：
 | `USAGE POINTER`、`POINTER-32` | 4 字节 | 8 字节 | 4 字节 |
 | `PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER` | 8、4、✘ | 各 8 字节 | 4、✘ 手册中没有、4 |
 | 作为发送项的 `ADDRESS OF` | `WORKING-STORAGE`、`LOCAL-STORAGE` 和 `LINKAGE` 中的数据项 | 还有 `BASED` 数据项的 | 还有 `FILE SECTION` 中的 |
-| `SET ADDRESS OF` | `LINKAGE` 中 01 层或 77 层的记录 | 以及 `BASED` 数据项；但不能是被其他数据项重定义的记录，也不能是外层程序的 `GLOBAL` 数据项，cobc 无法编译这些 | 与 IBM 相同 |
+| `SET ADDRESS OF` | `LINKAGE` 中 01 层或 77 层的记录，也包括[带 `REDEFINES` 的](../../using/calls.md#setting-the-address-of-a-redefining-item) | 以及 `BASED` 数据项；但不能是外层程序的 `GLOBAL` 数据项，cobc 无法编译 | 与 IBM 相同 |
 | `SET ... UP BY`、`DOWN BY` | ✘ 手册中没有 | ✔ | ✔ 在记录之内；超出记录是错误 |
 | 比较 | `=` 和 `NOT =`，不能是 `NULL = NULL` | 还有 `<`、`>` 等 | 与 IBM 相同 |
 | `MOVE`、`MOVE CORRESPONDING`、`INITIALIZE` | 不允许；略过 | 移动；设为 `NULL` | 不允许；不带 `REPLACING` 时设为 `NULL` |
@@ -434,7 +435,14 @@ GnuCOBOL 的情况（用 cobc 3.2 实测）：
 | `SET ... TO ENTRY`、通过指针 `CALL` | ✔ 也可以是 `ENTRY` 语句的入口点，不能是嵌套程序的；Micro Focus 还有 `ADDRESS OF PROGRAM`，未知名称得到 `NULL` | ✔ 未知名称得到 `NULL` | 与 IBM 相同 |
 | Java | ◐ 见[翻译为 Java](README.md#翻译为-java) | ◐ 同左 | ◐ 同左 |
 
-Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 `SEMAPHORE-POINTER` 会被拒绝；`THREAD-POINTER` 与地址一样长（注 ⁶）。没有手册给出其余的大小：Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 `USAGE` 子句没有，Net Express 3.1、4.0 和 Server Express 2.0 的也没有。关于 `CBL_EVENT_OPEN` 等例程的页面不在我们手头。它们的 `OPEN`、`CLOSE`、`SET` 和 `WAIT` 还需要运行时系统的线程，使用 `THREAD-POINTER` 的 `START` 和 `WAIT` 也一样。
+Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 `SEMAPHORE-POINTER` 会被拒绝；`THREAD-POINTER` 与地址一样长（注 ⁶）。没有手册给出其余的大小：Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 `USAGE` 子句没有，Net Express 3.1、4.0 和 Server Express 2.0 的也没有，接受这类句柄的库例程的页面同样没有（[证据](../../../evidence/README.md#mf-sync-pointer-size)）。
+
+Micro Focus 的线程不会执行：
+
+- 对这四种用法的数据项使用 `OPEN`、`SET` 和 `WAIT` 时，在运行之前拒绝，因为数据项没有大小。
+- 启动线程的 `START` 和使用 `THREAD-POINTER` 的 `WAIT` 在运行之前拒绝。`START N` 和 `START PP`（数据项中的程序名或过程指针）是合法的（HRLHLHPDFC05），但被当作文件的 `START`：消息是 `N is not a file`。
+- 调用名称以 `CBL_EVENT_`、`CBL_MUTEX_`、`CBL_SEMAPHORE_`、`CBL_MONITOR_` 或 `CBL_THREAD_` 开头的例程时，在第一条语句之前给出警告，运行到该 `CALL` 时结束（[库例程](../../using/library-routines.md)）。
+- 程序的 `THREAD-LOCAL-STORAGE SECTION` 按 `WORKING-STORAGE` 执行（HRLHLHPDF304）；方法的该节尚不支持，在运行之前拒绝。
 
 地址是解释器的地址，而不是计算机的地址：是数据项字节中的一个数，因此组项或文件的 `MOVE` 会将其保留下来。
 
@@ -730,14 +738,16 @@ Object COBOL 4.1（`MF:OC-4.1`）有自己的步骤（其 fhname 的 2.3）：
 
 - 只映射第一个元素，用 `dd_` 或 `DD_`，`.` 写作 `_`；`ASSIGN TO EXTERNAL` 时也用元素本身；
 - 以分隔符、`-` 或数字开头的名字不映射；
-- EXTERNAL 名字按最后一个连字符之后的部分映射（"only the last element of the filename following the final hyphen is significant"，2.3.2），所以 `UT-S-MASTER` 找 `dd_MASTER`；
-- 拒绝：`$`，该页没有说明；没有变量映射的带连字符的 EXTERNAL 名字，因为该页没说这时是哪个文件；`dd_` 和 `DD_` 都设置且路径不同。
+- 开头的 `$` 强制映射（2.3.5）：`"$file1"` 找 `dd_file1` 或 `DD_file1`，然后是 `$file1`；都没有时 OPEN 得到 35，不创建文件。只有开头的 `$` 特殊，`x/$y` 只映射 `x`；
+- `dd_` 的值含 `;` 时是路径列表（2.3.1）：取第一个存在该文件的路径，否则第一条；OPEN I-O、OUTPUT 和 EXTEND 也一样，哪里都没有时在第一个目录中创建文件；COBDATA 不作用于带分隔符的路径；
+- EXTERNAL 名字按最后一个连字符之后的部分映射（"only the last element of the filename following the final hyphen is significant"，2.3.2），依次找 `dd_` 或 `DD_`、其 `$` 变量、变量本身，所以 `UT-S-MASTER` 找 `dd_MASTER`；
+- 拒绝：`$` 的值带列表（`;`）、管道或 `&`，用 2.3.5 的句子；只设置了 `file1` 的 `$file1`，因为该页不找 `file1` 而后来的页找；单独的 `$` 或 `$dir/file1`；列表最后之前有空项，或以 `;` 结尾而文件只在去掉该元素的名字处；设置了 COBDATA 时列表中的裸路径；没有变量映射的带连字符的 EXTERNAL 名字；`dd_` 和 `DD_` 都设置且路径不同。
 
 COBOL 3.2（`MF:COBOL-3.2`）在 UNIX 上也有自己的步骤：Micro Focus COBOL System Reference 第 1 卷（HP B2433-90044，Issue 2 April 1994，即 COBOL 3.2.20 的 `main.1` 列出的那本书）第 11 章 External File-name Mapping 的 "Operation"，第 51 页；COBDATA 另见第 2 卷（B2433-90046）第 72 页。它在实质上就是 Object COBOL 4.1 的步骤，区别如下：
 
 - 值中的多条路径用 `:` 分隔，依次查找，开头的 `:` 表示当前目录；哪里都没有的文件在第一条路径中打开或创建（"it will be created in the first directory in the search sequence"；"If no file is found, the first directory is used if a file is to be created"，第 72 页）。每种打开方式都这样查找，包括 EXTEND：第 72 页不分方式；第 51 页虽说多条路径 "for files OPENed for INPUT or I/O"，但其下一句也用于 OUTPUT。
-- `ASSIGN TO EXTERNAL`：变量是最后一个连字符之后的部分（`a-b-c-defg` 找 `dd_defg`，再找 `defg`）。
-- 开头的 `$` 强制映射：`"$file1"` 找 `dd_file1` 或 `DD_file1`，都没有时 OPEN 得到 35（"file not found"），因为该页说不再找未映射的名字。
+- `ASSIGN TO EXTERNAL`：变量是最后一个连字符之后的部分（`a-b-c-defg` 找 `dd_defg`，再找 `$defg`，再找 `defg`）。
+- 开头的 `$` 强制映射：`"$file1"` 找 `dd_file1` 或 `DD_file1`，然后是 `$file1`，都没有时 OPEN 得到 35（"file not found"），因为该页说不再找未映射的名字。值必须是一个文件名：`:` 列表、管道或 `&` 用第 51 页的句子拒绝。
 - 值为空的变量不映射（"the contents of this are not set"）。
 - COBDATA（`:directory:directory...`）只在没有变量映射该名字时才用（"The full mapping order for files is: 1. Any dd_ or cobcap environment mappings 2. Any ASSIGN TO EXTERNAL mappings 3. Any COBDATA environment mappings"，第 72 页），带 `/` 的名字也用；以 `/` 或 `-` 开头的名字保持原样，设置了 COBDATA 时也是如此。
 - 以数字开头的名字不用 `dd_` 映射，但 COBDATA 会映射它，因为其页面只列出 `/` 和 `-`。
@@ -747,19 +757,19 @@ COBOL 3.2（`MF:COBOL-3.2`）在 UNIX 上也有自己的步骤：Micro Focus COB
 
 - UNIX 以外的平台或平台未知：该书是 UNIX 版。
 - `dd_` 和 `DD_` 都设置且路径不同。
-- `$` 配路径列表，或 `$` 在带 `/` 的名字前（"supported only when mapping is to a file-name"）；没有 `dd_file1` 而设置了 `$file1` 或 `file1`，因为该页提到 "$file1" 却没说它包含什么。
-- 没有变量映射的带连字符的 EXTERNAL 名字，以及设置了其 `$` 变量的名字（"$filename environment variables"，该页没说其含义）。
+- `$` 配路径列表、其值中有管道或 `&`，或 `$` 在带 `/` 的名字前（"supported only when mapping is to a file-name"）；没有设置 `dd_file1`、`DD_file1` 和 `$file1` 而设置了 `file1`，因为该页不找 `file1` 而后来的页找。
+- 没有变量映射的带连字符的 EXTERNAL 名字。
 - 单元素名字的路径列表中有空路径；设置了 COBDATA 时的路径列表。
 - `dd_` 映射到的相对路径不在当前目录、却在 COBDATA 的另一个目录中，因为第 72 页没说 COBDATA 是否也作用于它；不以 `:` 开头的 COBDATA（"the search will not work"）。
 - `%NLS%`、值开头的 `&`（索引与数据分开）以及管道（`<`、`>`、`|`），这里都不做。
 - 外部文件映射器（`environment_mapper`，HRRTRHRTCF06），3.2 没有任何页面说明它。
 - 运行时配置文件的 `setenv` 给变量的值与环境原有的值不同：这些值 "override values already set in the environment"（第 2 卷第 19 页），而映射先看 `dd_` 环境变量，再看 cobconfig 的变量。
 
-只给级别 10（`MF:LEVEL-10`）时，它是 COBOL 3.2 或 Object COBOL 4.1：只有两个步骤得到同一个文件时才打开该名字，否则拒绝，并要求给出产品（`MF:COBOL-3.2` 或 `MF:OC-4.1`）。
+只给级别 10（`MF:LEVEL-10`）时，它是 COBOL 3.2 或 Object COBOL 4.1：两个步骤得到同一个文件（或没有变量时 `$` 同样得到状态 35）才打开该名字，否则拒绝，并要求给出产品（`MF:COBOL-3.2` 或 `MF:OC-4.1`）。
 
 Java 还没有 3.2 的步骤：`MF:COBOL-3.2` 或只给级别 10 的文件在翻译程序时被拒绝。
 
-测试：`cobaltite-runtime` 的 `mapping_of_cobol_3_2_bb243390044_15145_51`，`cobaltite-interp` 的 `micro_focus_3_2_files` 中的程序，以及 `cobaltite-java` 的 `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`。
+测试：`cobaltite-runtime` 的 `mapping_of_cobol_3_2_bb243390044_15145_51` 和 `mapping_by_version`，`cobaltite-interp` 的 `micro_focus_3_2_files` 中的程序，`cobaltite-java` 的 `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`、`path_lists_bkfhfhnames009` 和 `external_names_of_object_cobol_4_1`，以及 `cobaltite-cli` 的 `files_as_the_guide_tells` 中的程序。
 
 只给级别 11（`MF:LEVEL-11`）时，Windows 上是 Net Express 3.0、3.1，UNIX 上是 Server Express 2.0、2.2，由规则的平台决定。
 
@@ -947,7 +957,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 运行时可调参数 `intra_process_record_locking`（HRRTRHRTCF0S）和 `strict_file_locking`（GUID-0DC41FD2）默认为 TRUE，即这里所述的行为；FALSE 被拒绝。
 - 同时打开同一个索引文件的各个文件在内存中共用一份记录，各有自己的位置（HRLHLHCPRO01U019）。以 `INPUT` 打开、但描述的键或记录长度不同的文件各有一份。如果其间有别的程序改动了磁盘上的文件，全部为 `INPUT` 时下一个 `OPEN` 会重新读取，否则被拒绝。
 - 在 COBOL 3.2、Object COBOL 4.1 和级别 10 及以前，这样的 `OPEN` 不受检查，也没有页面说明记录会怎样。这是点 `UFI024`，默认在 `OPEN` 处拒绝。`unguaranteed` 让两个文件都打开，各自独立。两个都是 `INPUT` 的文件在那里也允许。
-- 两个相对文件以 `I-O` 打开同一路径时，一个可以删除另一个已读取的记录。没有页面说明此后顺序存取的 `REWRITE` 或 `DELETE` 的状态：这是点 `UFI028`，默认在该语句处拒绝；`unguaranteed` 给出 23，不作任何改动。它适用于 GnuCOBOL 以外的所有方言；在 GnuCOBOL 中是 `UFI030`：默认拒绝，`measured` 给出 00，不作任何改动，与 `cobc` 3.2 相同（[evidence](../../evidence/README.md#change-of-a-deleted-record)）。
+- 两个相对文件，或 Micro Focus、IBM、ISO 1985 的两个索引文件，以 `I-O` 打开同一路径时，一个可以删除另一个已读取的记录。没有页面说明此后顺序存取的 `REWRITE` 或 `DELETE` 的状态：这是点 `UFI028`，默认在该语句处拒绝；`unguaranteed` 给出 23，不作任何改动。它适用于 GnuCOBOL 以外的所有方言；在 GnuCOBOL 中是 `UFI030`：默认拒绝，`measured` 给出 00，不作任何改动，与 `cobc` 3.2 相同（[evidence](../../evidence/README.md#change-of-a-deleted-record)）。
 
 搜索记录见 [evidence](../../evidence/README.md#mf-one-path-t0641)。
 
@@ -1084,7 +1094,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
   - 以 `INPUT` 打开的运行能读到另一个运行后来替换的内容，已经预读的记录也是如此；对相对文件和索引文件，也读到条目中的修改。任何运行都不会读到另一个运行正在写入的记录的一部分。
   - 与同一运行中另一个 `SELECT` 共用记录的文件也是如此，即使那个 `SELECT` 是不带子句的 `INPUT`，在它 `CLOSE` 之前不让任何运行写入（HRLHLHCPRO01U019、HRLHLHPDFA07）。
   - 以下情况拒绝第二个 `OPEN`：双方对记录的描述不同（相对文件和索引文件是键、记录长度、相对还是索引）；带 `USING` 的 `SORT`；没有记录锁的版本（那里 `REWRITE` 需要独占文件）；使用同一个 `EXTERNAL` 文件的程序锁定的内容不同。在另一个运行旁边以 `I-O` 打开、没有 `LOCK MODE` 只有 `SHARING` 的文件是 `UFI033`：默认拒绝，`unguaranteed` 不锁定任何记录。
-- 其他方言的程序不加锁，也不检查锁，与以前相同。每个方言的每个 `OPEN` 都查看一次 `<name>.cobaltite-records`：不能应用未写入数据的条目时，程序以消息 `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` 拒绝。
+- GnuCOBOL、IBM 和 ISO 1985 的相对文件和索引文件使用同一个锁，与子句无关：一个运行写，或几个运行读。失败的 `OPEN` 的状态为 61 或 93，ISO 1985 的运行停止：见[指南](../../using/other-results.md#另一个运行打开着的相对文件或索引文件)。因此 Micro Focus 的运行与其他方言的运行互相隔开，各得自己的状态。这些方言的顺序文件不加锁，也不检查锁：尚未实现，cobc 3.2 对它们也给出 61。每个方言的每个 `OPEN` 都查看一次 `<name>.cobaltite-records`：不能应用未写入数据的条目时，程序以消息 `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` 拒绝。
 
 实现方式：
 
@@ -1291,12 +1301,12 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 
 | | 状态 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET` | ✔ 对含 `OCCURS DEPENDING ON` 的组项执行 `INITIALIZE`：Micro Focus 7.0 及以后设置所有可能的出现次数，使用 `ODOSLIDE` 时拒绝（HRLHLHPDF90B）；从 Net Express 4.0 到 6.0 设置到当前次数为止，使用 `ODOSLIDE` 时为 `URR059`；更早的版本以及 IBM 和 X3.23-1985 则拒绝（[哪些程序受影响](../../using/initialize-depending.md)）。对这种组项，`BY` 之后为数据项的 `INITIALIZE REPLACING` 只适用于 Micro Focus 7.0 及以后。对 Micro Focus 还支持 `FILLER`、`VALUE` 和 `DEFAULT`（HRLHLHPDF90B），但含指针、对象引用或位数据项的组项尚未支持。Java 拒绝这三个短语，因为它翻译的 `INITIALIZE` 目前只设置零和空格。其他方言尚未支持。`INITIALIZE` 在设置第一个项之前，一次性求出所有操作数的下标和引用修改，适用于 Micro Focus、IBM、X3.23-1985 和 RM/COBOL（[指南](../../using/move-subscripts.md#initialize)）。GnuCOBOL 对每个项重新求值：`BY` 之后为数据项时与 cobc 3.2 相同，为字面量时尚未如此。 |
+| `MOVE`、`INITIALIZE`、`SET` | ✔ 对含 `OCCURS DEPENDING ON` 的组项执行 `INITIALIZE`：Micro Focus 7.0 及以后设置所有可能的出现次数，使用 `ODOSLIDE` 时拒绝（HRLHLHPDF90B）；从 Net Express 4.0 到 6.0 设置到当前次数为止，使用 `ODOSLIDE` 时为 `URR059`；更早的版本以及 IBM 和 X3.23-1985 则拒绝（[哪些程序受影响](../../using/initialize-depending.md)）。对这种组项，`BY` 之后为数据项的 `INITIALIZE REPLACING` 只适用于 Micro Focus 7.0 及以后。对 Micro Focus 还支持 `FILLER`、`VALUE` 和 `DEFAULT`（HRLHLHPDF90B），但含指针、对象引用或位数据项的组项尚未支持。Java 拒绝这三个短语，因为它翻译的 `INITIALIZE` 目前只设置零和空格。其他方言尚未支持。`INITIALIZE` 在设置第一个项之前，一次性求出所有操作数的下标和引用修改，适用于 Micro Focus、IBM、X3.23-1985 和 RM/COBOL（[指南](../../using/move-subscripts.md#initialize)）。GnuCOBOL 对每个项重新求值：`BY` 之后为数据项时与 cobc 3.2 相同，为字面量时尚未如此。除 GnuCOBOL 外，`SET` 在第一个接收项之前只取一次发送的内容，并按每种形式的页面确定接收项（[指南](../../using/move-subscripts.md#set)）。对 Micro Focus 和 IBM，发送的内容与接收项共用存储时停止（[`URR061`](../../using/overlapping-operands.md#set-共用存储时)）。IBM 尚未完成：接收项位于 `ADDRESS OF` 某记录之后，而其下标在该记录中时，使用语句执行前的下标。 |
 | 带 `ROUNDED`、`ON SIZE ERROR` 的 `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE` | ✔ 对 Micro Focus（以及 RM/COBOL），手册说值未定义的、没有 `ON SIZE ERROR` 的长度错误会结束程序；`HOSTARITHMETIC`、`TRUNC` 和保留其字节的数据项按其页面执行（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)） |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`CONTINUE`、`STOP RUN`、带字面量的 `STOP`、`GOBACK` | ✔ |
 | `MOVE`、`ADD` 和 `SUBTRACT` 的 `CORRESPONDING` | ✔ 其中某个数据项的名称出现多次时不行，其中某次移动不被允许时也不行 |
 | `ALTER` | ✔ 不能针对带 `DEPENDING ON` 的 `GO TO`，cobc 3.2 允许这样做。对 IBM 和标准，每当控制从编号不同的节进入时，编号 50 及以上的节都恢复初始状态，从其中的 `PERFORM` 返回时除外。对 GnuCOBOL，它们保持原样 |
-| `STRING`、`UNSTRING`、`INSPECT` | ✔ 对 IBM、ISO 1985 和 Micro Focus，`STRING` 和 `UNSTRING` 在开始时只计算一次下标、引用修改、长度和函数；对 GnuCOBOL 与 cobc 3.2 相同；`INSPECT TALLYING` 也是如此，RM/COBOL 与 IBM 相同（[指南](../../using/string-subscripts.md)）。`INSPECT TALLYING` 的数据项可以是函数。带 `TRAILING` 的 `INSPECT`：Micro Focus 从级别 16 起（HRLHLHPDF90C，格式 5）和 GnuCOBOL；不包括 RM/COBOL 12 的，其 `BEFORE` 和 `AFTER` 从末尾算起；对 Micro Focus，不接受其手册禁止的写法：`STRING` 送入集团项、对文本来说太小的 `POINTER`、没有 `DELIMITED BY` 的 `DELIMITER IN` 和 `COUNT IN`；对 IBM、ISO 1985 和 RM/COBOL，不接受其页面禁止的写法，对 ISO 1985 和 RM/COBOL，`STRING` 的接收项和 `UNSTRING` 的发送项不能是数据项的一部分（[应该修改什么](../../using/strings-functions.md)）。对函数使用 `UNSTRING`：Micro Focus、IBM、ISO 1985 和 GnuCOBOL；送入任何 `USAGE` 的数：Micro Focus 和 GnuCOBOL。对 Micro Focus 和 IBM，默认拒绝共用存储的操作数，因为其手册称结果未定义（`URR061`，HRLHLHDPF60RU031，也包括 `MOVE`、算术、`INITIALIZE`、`INTO` 和 `FROM`；[哪些继续运行](../../using/overlapping-operands.md)） |
+| `STRING`、`UNSTRING`、`INSPECT` | ✔ 对 IBM、ISO 1985 和 Micro Focus，`STRING` 和 `UNSTRING` 在开始时只计算一次下标、引用修改、长度和函数；对 GnuCOBOL 与 cobc 3.2 相同；`INSPECT TALLYING` 也是如此，RM/COBOL 与 IBM 相同（[指南](../../using/string-subscripts.md)）。`INSPECT TALLYING` 的数据项可以是函数。带 `TRAILING` 的 `INSPECT`：Micro Focus 从级别 16 起（HRLHLHPDF90C，格式 5）和 GnuCOBOL；不包括 RM/COBOL 12 的，其 `BEFORE` 和 `AFTER` 从末尾算起；对 Micro Focus，不接受其手册禁止的写法：`STRING` 送入集团项、对文本来说太小的 `POINTER`、没有 `DELIMITED BY` 的 `DELIMITER IN` 和 `COUNT IN`；对 IBM、ISO 1985 和 RM/COBOL，不接受其页面禁止的写法，对 ISO 1985 和 RM/COBOL，`STRING` 的接收项和 `UNSTRING` 的发送项不能是数据项的一部分（[应该修改什么](../../using/strings-functions.md)）。对函数使用 `UNSTRING`：Micro Focus、IBM、ISO 1985 和 GnuCOBOL；送入任何 `USAGE` 的数：Micro Focus 和 GnuCOBOL。对 Micro Focus 和 IBM，默认拒绝共用存储的操作数，因为其手册称结果未定义（`URR061`，HRLHLHDPF60RU031，也包括 `MOVE`、算术、`INITIALIZE`、`INTO` 和 `FROM`；仅 IBM：`INSPECT TALLYING` 中被检查的数据项与 `BEFORE` 或 `AFTER` 后的文本（identifier-4）共用存储，即使两者都没有改变，Enterprise COBOL 6.4 Language Reference 第 387 页；[哪些继续运行](../../using/overlapping-operands.md)） |
 | `SEARCH`、`SEARCH ALL` | ✔ 不能有不带语句的 `WHEN`，也不能 `VARYING` 存放元素个数的数据项 |
 | `DISPLAY` | ✔ 对 Micro Focus，不能是带符号的 `COMP-X`；使用[大型机的指令，或 4.0 之前使用其方言](../../using/numbers.md#使用大型机指令时的-comp-3)时，也不能是带符号的 `COMP-3`（`UDT078`） |
 | `CALL`、`CANCEL`、嵌套程序、`LOCAL-STORAGE` | ✔ 在给定的源程序之间，其他程序按 `--input` 的描述 |

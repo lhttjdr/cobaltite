@@ -1,0 +1,226 @@
+pool-run: took i-051e9a4f7e9256f68 (1 other runs there)
+pool-run: t1178 starts from the build of none
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 04s
+  Executable tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+    Finished `test` profile [optimized] target(s) in 26.32s
+  Executable tests/server.rs (/home/ubuntu/t/debug/build/cobaltite-lsp/637f097bbae2edd7/out/server-637f097bbae2edd7)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+bin /home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f /home/ubuntu/t/debug/build/cobaltite-lsp/637f097bbae2edd7/out/server-637f097bbae2edd7
+=== MUT 0
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 5.49s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.82s
+=== MUT 1
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-358 >>IF __unix DEFINED: Done { status: Some(1), out: "t.cbl:8:1: problem: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the le
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 7.11s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.84s
+=== MUT 2
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 6.03s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.82s
+=== MUT 3
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 5.49s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.83s
+=== MUT 4
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 5.49s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.82s
+=== MUT 5
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 4.56s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.85s
+=== MUT 6
+test a_refused_directive_which_tells_how_the_source_is_read_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-362 PREPROCESS(XX) check: Done { status: Some(1), out: "t.cbl:6:27: problem: not understood: \"A\"\nt.cbl:6:8: uncertain: the length of N is not k
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 65 filtered out; finished in 6.62s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.85s
+=== MUT 7
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 6.18s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.82s
+=== MUT 8
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+assertion `left == right` failed: STR-364 MF check: [
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 65 filtered out; finished in 5.84s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.82s
+=== MUT 9
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 5.54s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.85s
+=== MUT 10
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-365: [
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 65 filtered out; finished in 5.74s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.83s
+=== MUT 11
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-367: [
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 65 filtered out; finished in 5.87s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.83s
+=== MUT 12
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+assertion `left == right` failed: STR-367 check: [
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 65 filtered out; finished in 5.57s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.81s
+=== MUT 13
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+assertion `left == right` failed: STR-367 UTF-16 check: [
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 65 filtered out; finished in 4.64s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.82s
+=== MUT 14
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+assertion `left == right` failed: STR-357 PIC check: [
+STR-368: [
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 65 filtered out; finished in 4.78s
+test a_condition_which_gets_its_value_in_the_editor_hrlhlhcomp0n ... FAILED
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.87s
+=== MUT 15
+test a_refused_directive_which_tells_how_the_source_is_read_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-362 USE"no.dir" check: Done { status: Some(1), out: "t.cbl:6:27: problem: not understood: \"A\"\nt.cbl:6:8: uncertain: the length of N is not know
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 65 filtered out; finished in 6.92s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.87s
+=== MUT 16
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 6.48s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.83s
+=== MUT 17
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 6.05s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.84s
+=== MUT 18
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 5.73s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.83s
+=== MUT 19
+test a_refused_directive_which_tells_how_the_source_is_read_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-362 A=B check: Done { status: Some(1), out: "t.cbl:6:27: problem: not understood: \"A\"\nt.cbl:6:8: uncertain: the length of N is not known: part 
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 65 filtered out; finished in 5.63s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.82s
+=== MUT 20
+test a_refused_directive_which_tells_how_the_source_is_read_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-363 MDECK check: Done { status: Some(0), out: "t.cbl:6:27: uncertain: not understood: \"A\"\nt.cbl:6:8: uncertain: the length of N is not known: p
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 65 filtered out; finished in 6.50s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.85s
+=== MUT 21
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-368: [
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 65 filtered out; finished in 6.87s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.85s
+=== MUT 22
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+STR-366: [
+STR-358 >>IF __unix DEFINED: Done { status: Some(0), out: "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the 
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 65 filtered out; finished in 6.72s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.84s
+pool-run: sccache: Compile requests 223 Cache hits 133 Cache misses 32 Non-cacheable calls 51 
+pool-run: took i-051e9a4f7e9256f68 (3 other runs there)
+  Executable tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.54s
+
+     Running tests/guide_source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8f6bfbcc0a5d1d76/out/guide_source_units-8f6bfbcc0a5d1d76)
+
+running 4 tests
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+test the_member_of_the_guide_on_entries_partly_in_a_copybook_guid_0499c071 ... ok
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+--
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 58.40s
+
+=== MUT 0
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 66 filtered out; finished in 9.90s
+
+=== MUT 1
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+--
+STR-358 $IF __unix DEFINED: Done { status: Some(1), out: "t.cbl:8:1: problem: not understood: 01 N PIC X(8) VALUE \"A\"\nt.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood\nt.cbl:5:2: uncertain: not supported: $
+--
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 6.39s
+=== MUT 2
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+--
+STR-358 $SET CONSTANT A(1)
+--
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 6.33s
+=== MUT 3
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+--
+assertion `left == right` failed: STR-360 >>ELSE alone check: [
+--
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 6.34s
+=== MUT 4
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+--
+assertion `left == right` failed: STR-360 no end check: [
+--
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 5.38s
+=== MUT 5
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+--
+assertion `left == right` failed: STR-361 $END indented check: [
+--
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 6.32s
+=== MUT 7
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+--
+STR-360 FOO []: Done { status: Some(1), out: "t.cbl:8:27: problem: not understood: \"A\"\nt.cbl:8:8: uncertain: the length of N is not known: part of this entry was not understood\nt.cbl:5:8: uncertain: not supported: EXEC ORACLE IFDEF FOO END-EXEC, 
+--
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 6.65s
+=== MUT 9
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+--
+assertion `left == right` failed: STR-364 before check: [
+--
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 8.53s
+=== MUT 18
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+--
+STR-360 FOO ["--sql", "oracle"]: Done { status: Some(0), out: "t.cbl:5:8: remark: EXEC ORACLE IFDEF and IFNDEF take FOO as not defined, as neither the program nor --define defines them [SQL001]\nt.cbl:8:27: uncertain: not understood: \"A\"\nt.cbl:8:8
+--
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 7.79s
+=== MUT 23
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+--
+STR-365 NUL: [
+--
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 6.52s
+pool-run: sccache: Compile requests 34 Cache hits 10 Cache misses 19 Non-cacheable calls 5 

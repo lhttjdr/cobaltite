@@ -19,6 +19,8 @@ claims:
 evidence: []
 commits: []
 updated: 2026-12-22 00:48
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

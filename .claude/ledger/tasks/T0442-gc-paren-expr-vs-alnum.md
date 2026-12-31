@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: [T0422]
 claims: [crates/cobaltite-ir/src/conditions.rs]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

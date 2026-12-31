@@ -111,7 +111,7 @@ fn untold_values_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e() {
 fn places_in_a_source_hrcdrhcdir1a_hrcdrhcdir2j_hrcdrhcdir3t_hrcdrhcdir3z_hrcdrhcdir1g_hrcdrhcdir73() {
     let at = |name: &str, is: fn(InSource) -> bool| releases_where(|r| is(micro_focus().in_source(name, r)));
     let all = releases::micro_focus().versions();
-    let never = |p: InSource| p.never().is_some();
+    let never = |p: InSource| matches!(p, InSource::Never(_));
     assert_eq!(at("ARITHMETIC", never), [from_to("LEVEL-1", "LEVEL-15"), from_to("VC-2.2", "VC-2.2-U1")].concat());
     assert_eq!(at("ARITHMETIC", |p| p == InSource::FirstLine(None)), [from_to("VC-2.1", "VC-2.1"), from_to("VC-2.2-U2", "VC-12.0")].concat());
     for name in ["INTLEVEL", "NOINTLEVEL"] {
@@ -131,6 +131,104 @@ fn places_in_a_source_hrcdrhcdir1a_hrcdrhcdir2j_hrcdrhcdir3t_hrcdrhcdir3z_hrcdrh
     // Not in the file.
     assert_eq!(at("NOTINFILE", |p| p == InSource::BeforeProgram), all);
     assert_eq!([micro_focus().page("NOTRUNC"), micro_focus().page("NOTINFILE")], [Some("HRCDRHCDIR73"), None]);
+}
+
+/// The table has the word of every page of the directives which stand first or cannot be in `$SET` (HRCDRHCDIR0X), for each release whose page is
+/// here: `data/set-words.tsv`, which tools/mf-manuals/set-words.py reads from the pages. It has the comment sentences of DOTNET, ILGEN and
+/// JVMGEN (HRCDRHCDIRCR, HRCDRHCDIRBL, GUID-A042F670), the `$set 不可` of JVMCLASSPATH of 2.3 to 2.3 Update 2 and its `最初の行` of 11.0
+/// (GUID-1DEEB8CC), never before 11.0, and the place of each form of LIST and PRINT (HRCDRHCDIR43, HRCDRHCDIR57): plain anywhere, destination
+/// or `()` never. NLS-CURRENCY-LENGTH (GUID-6508FD4C), whose name has spaces on its page, is checked by its row MDR-619. Row MDR-625.
+#[test]
+fn the_word_of_every_page_is_that_of_the_table_hrcdrhcdir0x() {
+    let mut names = std::collections::BTreeSet::new();
+    let mut directive_words = std::collections::BTreeSet::new();
+    let is_first = |word: &str| matches!(word, "最初の行" | "初期" | "Initial" | "INITIAL");
+    let is_never = |word: &str| matches!(word, "不可" | "なし" | "No" | "None");
+    let is_any = |word: &str| matches!(word, "任意" | "Any" | "どこでも可");
+    let mut forms = std::collections::BTreeSet::new();
+    for line in include_str!("data/set-words.tsv").lines() {
+        let fields: Vec<&str> = line.split('\t').collect();
+        assert!(fields.len() == 4 || fields.len() == 5, "{line}");
+        let (name, release, word, page) = (fields[0], fields[1], fields[2], fields[3]);
+        if let Some(form) = fields.get(4) {
+            let form = *form;
+            let (base, arguments, parenthesized) = if let Some(base) = form.strip_suffix("()") {
+                (base.to_string(), Vec::new(), true)
+            } else if let Some(quote) = form.find('"') {
+                (form[..quote].to_string(), vec![form[quote + 1..form.rfind('"').unwrap()].to_uppercase()], false)
+            } else {
+                (form.to_string(), Vec::new(), false)
+            };
+            let place = micro_focus().place_of(&base, &arguments, parenthesized, release);
+            if is_any(word) {
+                assert_eq!(place, InSource::Anywhere, "{line}");
+            } else {
+                assert!(is_never(word) && matches!(place, InSource::Never(_)), "{line}");
+            }
+            forms.insert((release.to_string(), form.to_string(), word.to_string()));
+            assert!(page.len() >= 11, "{line}");
+            names.insert(base);
+            continue;
+        }
+        let Some((written, _)) = micro_focus().written(name) else {
+            // Refused in every place, as directives which are not known here.
+            assert!(["ILPOINTER-REFERENCE", "ILSTDLIB", "OMF", "SOURCEASM", "TRICKLE", "XDB"].contains(&name), "{line}");
+            continue;
+        };
+        assert!(is_first(word) || is_never(word), "{line}");
+        match micro_focus().in_source(name, release) {
+            InSource::Initial(_) | InSource::FirstLine(_) => assert!(is_first(word), "{line}"),
+            InSource::Never(_) => assert!(is_never(word), "{line}"),
+            // Each form of these is only from outside the source, or refused.
+            InSource::BeforeProgram => assert!(["CICSECM", "COBOLDIR", "COPYPATH", "REWRITELS", "SOURCE-ENCODING"].contains(&written) && !is_first(word), "{line}"),
+            InSource::Anywhere => panic!("{line}"),
+        }
+        assert!(page.len() >= 11, "{line}");
+        directive_words.insert((release.to_string(), written.to_string(), word.to_string()));
+        names.insert(written.to_string());
+    }
+    // JVMCLASSPATH is never at 2.3 to 2.3 Update 2 and first-line from 11.0; the comment sentences of DOTNET, ILGEN and JVMGEN.
+    for (release, word) in [("VC-2.3", "不可"), ("VC-2.3-U1", "不可"), ("VC-2.3-U2", "不可"), ("VC-11.0", "最初の行")] {
+        assert!(directive_words.contains(&(release.to_string(), "JVMCLASSPATH".to_string(), word.to_string())), "{release} {word}");
+    }
+    for (name, release, word) in [("DOTNET", "VC-2.1", "不可"), ("DOTNET", "VC-12.0", "No"), ("ILGEN", "VC-2.1", "不可"), ("JVMGEN", "VC-2.1", "No"), ("JVMGEN", "VC-11.0", "不可")] {
+        assert!(directive_words.contains(&(release.to_string(), name.to_string(), word.to_string())), "{name} {release} {word}");
+    }
+    // LIST and PRINT have the place of each form: plain anywhere, destination or `()` never.
+    for release in ["VC-2.1", "VC-11.0", "VC-12.0"] {
+        assert_eq!(micro_focus().place_of("LIST", &[], false, release), InSource::Anywhere, "{release}");
+        assert_eq!(micro_focus().place_of("NOLIST", &[], false, release), InSource::Anywhere, "{release}");
+        assert_eq!(micro_focus().place_of("LIST", &[], true, release), InSource::Never(None), "{release}");
+        assert_eq!(micro_focus().place_of("LIST", &["A.LST".to_string()], false, release), InSource::Never(None), "{release}");
+        assert_eq!(micro_focus().place_of("PRINT", &[], false, release), InSource::Anywhere, "{release}");
+        assert_eq!(micro_focus().place_of("NOPRINT", &[], false, release), InSource::Anywhere, "{release}");
+        assert_eq!(micro_focus().place_of("PRINT", &[], true, release), InSource::Never(None), "{release}");
+        assert_eq!(micro_focus().place_of("PRINT", &["A.LST".to_string()], false, release), InSource::Never(None), "{release}");
+    }
+    assert!(names.contains("LIST") && names.contains("PRINT"), "{names:?}");
+    assert!(forms.iter().any(|(_, form, _)| form == "LIST()") && forms.iter().any(|(_, form, _)| form == "LIST\"filename\""), "{forms:?}");
+    assert!(names.len() > 200, "{}", names.len());
+}
+
+/// A form has a place of its own, and `empty-parens` is told from a plain form: `LIST()` against `LIST`, and `LIST"X"` matches a form
+/// with `value` or `any`. Rows MDR-617 and MDR-618.
+#[test]
+fn forms_with_their_own_place_and_empty_parens_hrcdrhcdir43_hrcdrhcdir57() {
+    use cobaltite_rules::directive_files::Outcome;
+    let text = "format = 1\nvendor = 'MF'\n[why]\nnever = 'is never'\n[LIST]\npage = 'P1'\nset = 'any'\n\
+        [[LIST.form]]\nempty-parens = true\nset = 'never'\nnothing = true\n\
+        [[LIST.form]]\nplain = true\nrefused = 'plain'\n\
+        [[LIST.form]]\nvalue = 'X'\nset = 'never'\nset-why = 'never'\nnothing = true\n\
+        [[LIST.form]]\nno = true\nany = true\nnothing = true\n";
+    let d = Directives::parse("MF.toml", text).unwrap();
+    let args = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    assert_eq!(d.outcome("LIST", &args(&[]), false, "VC-12.0"), Some(&Outcome::Refused("plain")));
+    assert_eq!(d.outcome("LIST", &args(&[]), true, "VC-12.0"), Some(&Outcome::Nothing));
+    assert_eq!(d.place_of("LIST", &args(&[]), false, "VC-12.0"), InSource::Anywhere);
+    assert_eq!(d.place_of("LIST", &args(&[]), true, "VC-12.0"), InSource::Never(None));
+    assert_eq!(d.place_of("LIST", &args(&["X"]), false, "VC-12.0"), InSource::Never(Some("is never")));
+    assert_eq!(d.place_of("NOLIST", &args(&["X"]), false, "VC-12.0"), InSource::Anywhere);
+    assert_eq!(d.forms_and_defaults(), ["LIST()", "LIST", "LIST\"X\"", "NOLIST"]);
 }
 
 /// The defaults which differ by release: PRESERVECASE (HRCDRHCDIRC9), FASTINIT (GUID-4ADDAE29), SOURCE-ENCODING (GUID-8D8BB85B)
@@ -178,7 +276,7 @@ fn mistakes_in_a_file_of_directives() {
     let releases = ["LEVEL-1", "VC-2.1", "VC-3.0", "VC-5.0", "VC-6.0"];
     assert_eq!(releases.map(|r| d.has("NOAB", r)), [Some(true), Some(false), Some(false), Some(true), Some(true)]);
     let initial = InSource::Initial(None);
-    assert_eq!(releases.map(|r| d.in_source("NOAB", r)), [initial, initial, InSource::Never("is old"), InSource::FirstLine(Some("is old")), InSource::Anywhere]);
+    assert_eq!(releases.map(|r| d.in_source("NOAB", r)), [initial, initial, InSource::Never(Some("is old")), InSource::FirstLine(Some("is old")), InSource::Anywhere]);
     assert_eq!(releases.map(|r| d.default_form("AB", r)), [Some("NOA-B"), Some("NOA-B"), Some("NOA-B"), Some("A-B\"1\""), None]);
     assert_eq!((d.untold_form("AB", Some("3"), "MF"), d.page("AB")), (Some(("UDI073", "is old")), Some("P1")));
     assert_eq!(d.forms_and_defaults(), ["AB\"2\"", "AB\"3\"", "NOAB", "NOAB", "AB\"1\""]);
@@ -199,7 +297,7 @@ fn mistakes_in_a_file_of_directives() {
         (body("[A]\npage = ''\n"), "page of A must be a text", Some(6)),
         (body("[A]\nset = 'late'\n"), "set of A must be any, initial, first-line, before-program or never", Some(6)),
         (body("[A]\nset = 'initial'\n"), "A needs a page or a set-why for its set", Some(6)),
-        (body("[A]\nset = 'never'\n"), "A must have a set-why for its set", Some(6)),
+        (body("[A]\nset = 'never'\n"), "A needs a page or a set-why for its set", Some(6)),
         (body("[A]\nset = 'any'\nset-why = 'old'\n"), "A has a set-why, which its set does not need", Some(6)),
         (body("[A]\nset-why = 'old'\n"), "A has a set-why, but no set", Some(6)),
         (body("[A]\nset = 'never'\nset-why = 'new'\n"), "set-why of A must be a key of [why]", Some(7)),
@@ -228,14 +326,18 @@ fn mistakes_in_a_file_of_directives() {
             "since of A must be in the order of the releases, but VC-2.1 is not after the one before it",
             Some(7),
         ),
-        (body("[[A.form]]\nhas = false\nwhy = 'old'\n"), "a form of A must have one of value, other-than, plain, no-value and any", Some(5)),
-        (body("[[A.form]]\nvalue = 'X'\nother-than = ['Y']\n"), "a form of A must have one of value, other-than, plain, no-value and any", Some(5)),
+        (body("[[A.form]]\nhas = false\nwhy = 'old'\n"), "a form of A must have one of value, other-than, plain, empty-parens, no-value and any", Some(5)),
+        (body("[[A.form]]\nvalue = 'X'\nother-than = ['Y']\n"), "a form of A must have one of value, other-than, plain, empty-parens, no-value and any", Some(5)),
         (body("[[A.form]]\nno = false\n"), "no of a form of A can only be true", Some(6)),
         (body("[[A.form]]\nplain = false\n"), "plain, no-value and any of a form of A can only be true", Some(6)),
         (body("[[A.form]]\nvalue = [1]\n"), "value of a form of A must be a text or a list of texts", Some(6)),
         (body("[[A.form]]\nvalue = 'x'\n"), "value of a form of A must be in capitals: x", Some(6)),
         (body("[[A.form]]\nother-than = ['X', 'Yz']\n"), "other-than of a form of A must be in capitals: Yz", Some(6)),
-        (body("[[A.form]]\nvalue = 'X'\nset = 'any'\n"), "a form of A has no set", Some(7)),
+        (body("[A]\n[[A.form]]\nvalue = 'X'\nset = 'never'\n"), "a form of A needs a page or a set-why for its set", Some(8)),
+        (body("[[A.form]]\nempty-parens = false\n"), "empty-parens of a form of A can only be true", Some(6)),
+        (body("[[A.form]]\nempty-parens = true\nvalue = 'X'\n"), "a form of A must have one of value, other-than, plain, empty-parens, no-value and any", Some(5)),
+        (body("[[A.form]]\nempty-parens = true\n[[A.form]]\nempty-parens = true\n"), "a form of A is there twice", Some(7)),
+        (body("[A]\npage = 'P1'\n[[A.form]]\nempty-parens = true\nset-why = 'old'\n"), "a form of A has a set-why, but no set", Some(9)),
         (body("[[A.form]]\nvalue = 'X'\npoint = 'UDI999'\n"), "point of a form of A must be the code of a point of unspecified/*.toml", Some(7)),
         (body("[[A.form]]\nvalue = 'X'\npoint = 'UDI073'\n"), "a form of A must say why no page tells it", Some(7)),
         (body("[[A.form]]\nvalue = 'X'\nhas = true\npoint = 'UDI073'\n"), "a form of A has both has and point", Some(8)),
@@ -268,18 +370,18 @@ fn outcomes_of_forms_are_read() {
         [[B.form]]\nany = true\ncode = 'test-code'\n";
     let d = Directives::parse("MF.toml", text).unwrap();
     let args = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-    assert_eq!(d.outcome("A", &args(&[]), "VC-12.0"), Some(&Outcome::Setting(vec![("traces", SettingValue::Bool(true))])));
-    assert_eq!(d.outcome("NOA", &args(&[]), "VC-12.0"), Some(&Outcome::Nothing));
-    assert_eq!(d.outcome("A", &args(&["1", "2"]), "VC-12.0"), Some(&Outcome::Refused("not here")));
-    assert_eq!(d.outcome("A", &args(&["1"]), "VC-12.0"), Some(&Outcome::Rules(vec![("run.max-digits", "38"), ("run.binary", "\"picture\"")], false)));
-    assert_eq!(d.outcome("A", &args(&["3"]), "VC-12.0"), Some(&Outcome::Point("UDI001", "what no page tells")));
-    assert_eq!(d.outcome("A", &args(&["4"]), "VC-2.1"), Some(&Outcome::Rules(vec![("run.quote", "\"apostrophe\"")], true)));
-    assert_eq!(d.outcome("A", &args(&["4"]), "VC-5.0"), Some(&Outcome::Refused("gone")));
-    assert_eq!(d.outcome("A", &args(&["5"]), "OC-4.1"), Some(&Outcome::Nothing));
-    assert_eq!(d.outcome("A", &args(&["5"]), "VC-2.1"), Some(&Outcome::Refused("later")));
-    assert_eq!(d.outcome("A", &args(&["6"]), "VC-12.0"), Some(&Outcome::OutsideOnly("not in $SET")));
-    assert_eq!(d.outcome("B", &args(&["anything"]), "VC-12.0"), Some(&Outcome::Code("test-code")));
-    assert_eq!(d.outcome("NOTHING", &args(&[]), "VC-12.0"), None);
+    assert_eq!(d.outcome("A", &args(&[]), false, "VC-12.0"), Some(&Outcome::Setting(vec![("traces", SettingValue::Bool(true))])));
+    assert_eq!(d.outcome("NOA", &args(&[]), false, "VC-12.0"), Some(&Outcome::Nothing));
+    assert_eq!(d.outcome("A", &args(&["1", "2"]), false, "VC-12.0"), Some(&Outcome::Refused("not here")));
+    assert_eq!(d.outcome("A", &args(&["1"]), false, "VC-12.0"), Some(&Outcome::Rules(vec![("run.max-digits", "38"), ("run.binary", "\"picture\"")], false)));
+    assert_eq!(d.outcome("A", &args(&["3"]), false, "VC-12.0"), Some(&Outcome::Point("UDI001", "what no page tells")));
+    assert_eq!(d.outcome("A", &args(&["4"]), false, "VC-2.1"), Some(&Outcome::Rules(vec![("run.quote", "\"apostrophe\"")], true)));
+    assert_eq!(d.outcome("A", &args(&["4"]), false, "VC-5.0"), Some(&Outcome::Refused("gone")));
+    assert_eq!(d.outcome("A", &args(&["5"]), false, "OC-4.1"), Some(&Outcome::Nothing));
+    assert_eq!(d.outcome("A", &args(&["5"]), false, "VC-2.1"), Some(&Outcome::Refused("later")));
+    assert_eq!(d.outcome("A", &args(&["6"]), false, "VC-12.0"), Some(&Outcome::OutsideOnly("not in $SET")));
+    assert_eq!(d.outcome("B", &args(&["anything"]), false, "VC-12.0"), Some(&Outcome::Code("test-code")));
+    assert_eq!(d.outcome("NOTHING", &args(&[]), false, "VC-12.0"), None);
     assert_eq!(d.setting_keys(), ["traces"]);
     assert_eq!(d.codes(), ["test-code"]);
 

@@ -5,7 +5,9 @@
 use cobaltite_native::mq;
 use cobaltite_ir::programs::can_find;
 use cobaltite_runtime::programs::By;
-use cobaltite_ir::{BlockId, End, Operand, Passing};
+use cobaltite_ir::{BlockId, End, Operand};
+
+use super::described_args::CallArguments;
 
 use super::Gen;
 
@@ -52,29 +54,7 @@ impl Gen<'_> {
         self.start(&yes);
         self.returning_from(name, length, returning);
         self.eib_outside(false, name, length, false, arguments);
-        let count = arguments.len();
-        let n = count.max(1);
-        let omitted: u64 = arguments.iter().take(64).enumerate().filter(|(_, a)| matches!(a.passing, Passing::Omitted)).map(|(i, _)| cobaltite_native::mq::MQ_OMITTED << i).sum();
-        let (ptrs, lens, sizes) = (self.alloca(&format!("[{n} x ptr]")), self.alloca(&format!("[{n} x i64]")), self.alloca(&format!("[{n} x i64]")));
-        let (kinds, names) = (self.alloca(&format!("[{n} x i32]")), self.alloca(&format!("[{n} x i32]")));
-        for (i, a) in arguments.iter().enumerate() {
-            // What the called program can reach, from the item on, and the item itself, as the
-            // interpreter's `argument_range` and `range`; a null address for one which is OMITTED.
-            let (ptr, len, size) = if matches!(a.passing, Passing::Omitted) {
-                ("null".to_string(), "0".to_string(), "0".to_string())
-            } else {
-                let item = self.place(&a.place);
-                let (ptr, len) = self.argument_range(a);
-                (ptr, len, item.len)
-            };
-            let kind = self.t.kind(&a.place.kind);
-            let text = self.text(&a.place.name);
-            for (array, ty, value) in [(&ptrs, "ptr", ptr), (&lens, "i64", len), (&sizes, "i64", size), (&kinds, "i32", kind.to_string()), (&names, "i32", text.to_string())] {
-                let at = self.value();
-                self.line(format!("{at} = getelementptr [{n} x {ty}], ptr {array}, i64 0, i64 {i}"));
-                self.line(format!("store {ty} {value}, ptr {at}"));
-            }
-        }
+        let CallArguments { ptrs, lens, sizes, kinds, names, count, omitted } = self.call_arguments(arguments);
         let program = self.program;
         self.line(format!(
             "call void @cbl_mq_call(ptr %ctx, i32 {program}, ptr {name}, i64 {length}, ptr {ptrs}, ptr {lens}, ptr {sizes}, ptr {kinds}, ptr {names}, i64 {count}, i64 {}, ptr %args, i64 %count)",

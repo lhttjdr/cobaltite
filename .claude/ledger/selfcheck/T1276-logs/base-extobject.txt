@@ -1,0 +1,3 @@
+What the program does may depend on rules which are only assumed: run.byte-order
+/home/demo/.cobaltite/scratch-moved/T1276-code/old/shs-188-extobject.cbl:11:1: O does not refer to an object
+exit 3

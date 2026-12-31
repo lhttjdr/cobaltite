@@ -354,6 +354,12 @@ fn for_each_place(p: &mut ir::Program, f: Change) {
                     place(to, f);
                 }
             }
+            End::Chain { program, arguments, .. } => {
+                operand(program, f);
+                for a in arguments {
+                    place(&mut a.place, f);
+                }
+            }
             End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } => {}
             // Refused before.
             End::Activate { arguments, result, .. } => {

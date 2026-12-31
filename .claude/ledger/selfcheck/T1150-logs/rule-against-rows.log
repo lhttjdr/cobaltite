@@ -189,3 +189,58 @@ exit=0
 expected: CALL "sub" joins sub and "SUB" is not-found; item by letters (names in items)
 ## GRF-145 readers still any letters: read, no test: find/export and index; lint scope.rs:155 eq_ignore_ascii_case; language server search
 ## GRF-146 data flow under default CASE: read, semantics calls.rs data_flow_of_a_call_by_its_letters_... uses Options::of(MicroFocus) with directives; rules.platform = Unix without outside CASE gives the same value (data flow reads program-names)
+## appended: ISO 1985 with platform unix (family guard) today and after (no rule applies)
+IN S
+DONE
+exit=0
+## appended: level 13 / 14 unix today (rule does not apply; rhcdir1r Default NOCASE)
+-- level 13
+IN S
+DONE
+-- level 14
+IN S
+DONE
+## appended: Windows levels 12,15,17,18,24 and MF alone model (NOCASE as today)
+-- windows 12
+IN S
+DONE
+-- windows 15
+IN S
+DONE
+-- windows 17
+IN S
+DONE
+-- windows 18
+IN S
+DONE
+-- windows 24
+IN S
+DONE
+## appended: no platform levels 12,15,17,18,24 and MF alone model (NOCASE as today)
+-- none 12
+IN S
+DONE
+-- none 15
+IN S
+DONE
+-- none 17
+IN S
+DONE
+-- none 18
+IN S
+DONE
+-- none 24
+IN S
+DONE
+## appended round 3: new forms under the model (platform unix, level 16, program-names same-case-outside unless noted)
+-- MAPNAME: $set mapname only (no CASE), model CASE, CALL "sub-1": sub-1 N=1 (sub01)
+-- MAPNAME: $set mapname only, model CASE, CALL "SUB-1": read; joined tree with CASE names as written maps to SUB01 and the run ends there is no program "SUB01"; this binary pre-CASE-names gives sub-1 N=1 so it does not model it
+-- MAPNAME: today NOCASE (no CASE), CALL "sub-1" and CALL "SUB-1" each alone: sub-1 N=1 each (reviewer probe in one program: N=1, N=2)
+-- AS name S2 AS "EXTY", CALL "EXTY" and CALL "exty", model CASE:
+EXTY found
+none
+exit=0
+-- call prototype / program prototype pp AS "sub": read, main binary has the pre-CASE-names UCA082; the CASE names design gives prototype f counts for "f" only, pp AS "sub" calls sub; CALLS-1792 covers FOLD/NOCASE; default CASE names are as written
+-- entryCallback active default (no $set case), program sub, name "SUB", model CASE: 000 (active false), the same as with CASE written; finalize likewise (read, clntr01/clntr05)
+-- WHENEVER ... DO CALL: interp test whenever_do_call_settles_the_letters_of_a_name_hrcdrhcdir1r_hrlhlhclanu005 writes $set case and runs interp only; the design adds a case with Settings platform unix and no $set case there; call_cases cannot run Pro*COBOL; compiled/java read; check/lint/graph none (not covered)
+-- TRUNCCALLNAME: read; with default CASE as with CASE written: CALLS-1330 refused before run, CALLS-1331 finds the cut name or is refused as without CASE

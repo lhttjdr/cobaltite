@@ -74,7 +74,7 @@ not supported: RC after GIVING as the status of the run, as it is not COMP-5 (UC
 | Visual COBOL 3.0 以降 | `RETURN-CODE` の大きさ。指令 `RTNCODE-SIZE` が決め、2、4（`NOP64` での既定）、8 バイト。IBM の方言は 2 を、`P64` は 8 を設定する |
 | 3.0 より前、Server Express、Net Express | `RTNCODE-SIZE` に関係なく 4 バイト。アドレスが 8 バイトのとき（`P64`）は 8 バイトでもよい |
 
-**64 ビットの UNIX では Micro Focus の既定は `P64` なので、そこでの大きさは 8 バイトです**（[証拠](../../evidence/micro-focus.md#mf-p64-default)）。このようなプログラムでは、[規則ファイル](copybooks.md#プラットフォームを設定する)に `platform = "unix"` を書きます（[何が変わるか](directives.md#ポインターと-return-code-の大きさ)）。
+**64 ビットの UNIX では Micro Focus の既定は `P64` なので、そこでの大きさは 8 バイトです**（[証拠](../../evidence/micro-focus.md#mf-p64-default)）。このようなプログラムでは、[規則ファイル](copybooks.md#プラットフォームを設定する)に `platform = "unix"` を書きます（[何が変わるか](directives.md#ポインターと-return-code-の大きさ)）。同じプラットフォームでは、レベル 16 以降と `MF` だけのときにプログラム名の既定が `CASE` になります（[プログラム名](program-names.md#the-default-on-unix)）。
 
 ```cobol
       $SET RTNCODE-SIZE"2"

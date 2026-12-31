@@ -50,10 +50,10 @@ pub(crate) fn errors(p: &sem::Program) -> Vec<Error> {
     for i in p.issues.iter().filter(|i| i.certainty == Certainty::Sure && i.id != sem::ids::MOVES_NOT_INTEGER) {
         fail(position(&i.node), i.text.clone());
     }
-    let copies = crate::syntax::copies(&p.node.root());
+    let copied_lines = crate::syntax::copied_lines(&p.node.root());
     for e in &mut out {
         if e.position.copied_at.is_none() {
-            e.position.copied_at = copies.at(&e.position);
+            e.position.copied_at = copied_lines.at(&e.position);
         }
     }
     out
@@ -90,7 +90,7 @@ impl Lowerer<'_> {
             let Operand::Number(n, digits) = &given else { return unsupported(&node) };
             let is_length = self.length_of(&node).is_some();
             let place = self.number_to_pass(*n, *digits, (is_length, true), Some(size as usize), &node, s)?;
-            return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Value(given), is_copy: true, null: false, below_01: false });
+            return Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Value(given), is_copy: true, null: false, below_01: false  });
         }
         self.argument(a, by, size, s)
     }
@@ -182,7 +182,7 @@ impl Lowerer<'_> {
             self.move_to(from, vec![(place.clone(), node.clone())], s)?;
         }
         self.prototype_copies.push(position(node));
-        Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false, below_01: false })
+        Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false, below_01: false  })
     }
 
     /// The kind of a parameter of another program, as `kind_of` has it for an item.

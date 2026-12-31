@@ -12,6 +12,8 @@ branch:
 depends: [T0739]
 claims: []
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

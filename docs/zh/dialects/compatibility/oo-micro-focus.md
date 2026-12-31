@@ -123,7 +123,7 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
 - 类 `C` 的方法中的 `C::N`、`TYPE C::N` 和 `N OF C`，也可带下标：该类带 `STATIC` 的项 `N`，或其 78 层常量（HRLHLHCLANU911、GUID-CF8F85BD、GUID-AD6B1202）。`SELF::N` 和 `SELF::"N"` 是对象的项（GUID-C5989ABA）。没有页面记载而拒绝：`C::"N"`，以及 `C::` 或 `SELF::` 之后的引用修饰和条件名。另一个类的项 `D::N` 尚未支持：拒绝。用类名指明 `CLASS-OBJECT` 或 `OBJECT` 段中的项也拒绝。
   - 它们在正确的程序中不改变任何东西：它们说明谁可以调用或覆盖该方法，而不论有没有 `OVERRIDE`，方法都从对象所属的类开始按名字查找。
   - 不检查程序是否遵守它们，例如从另一个类对 `PRIVATE` 方法的 `INVOKE`，或超类中没有该方法的 `OVERRIDE`。
-  - `SYNC`（"equivalent to wrapping the whole method in a SYNC statement"）用来挡住其他线程，而程序只有一个线程：线程的 `START`（HRLHLHPDFC05）和 ThreadedCallback（clmclb02）被拒绝，也没有 `CBL_THREAD_…` 例程（测试 `micro_focus_starts_no_threads_hrlhlhpdfc05`）。`SYNC` 语句本身被拒绝。
+  - `SYNC`（"equivalent to wrapping the whole method in a SYNC statement"）用来挡住其他线程，而程序只有一个线程：线程的 `START`（HRLHLHPDFC05）和 ThreadedCallback（clmclb02）被拒绝（测试 `micro_focus_starts_no_threads_hrlhlhpdfc05`），线程的其他语句和库例程也被拒绝（[哪些](execution.md#指针)）。`SYNC` 语句本身被拒绝。
   - 测试 `micro_focus_method_modifiers_which_change_nothing_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-modifiers-mf`。
 - `METHOD-ID` 中的 `ABSTRACT`（HRLHLHPDFX06），`PROCEDURE DIVISION` 为空或没有。
   - 在执行任何东西之前拒绝：不带 `ABSTRACT` 的类自己有这样的方法，或继承了一个中间各类都没有覆盖的这种方法，因为它 "must be overridden in every derived class that is not itself ABSTRACT"；以及 `CLASS-OBJECT` 段或类扩展中的 `ABSTRACT`。类扩展不算覆盖。`check` 不报告它，不在源程序之中的超类也不检查。
@@ -1056,7 +1056,7 @@ Callback（`Callback is class "callback"`，clcalb00）和 entryCallback（`entr
 - `getReceiver`（clcalb04）、`getParameter`（clentr07）；
 - `equal`（按接收者和不区分大小写的消息名，或按入口点比较，clcalb02、clentr04）；
 - `active`（接收者的方法或那个程序是否正在执行，clentr01）；
-- 有 `CASE` 且 `PROGRAM-ID` 不带引号时，如果 entryCallback 的 `active` 和 `finalize` 的结果取决于名字的大小写，则以 `UCA082` 拒绝，见[使用 CASE 时的小写字母](../../using/program-names.md#small-letters-with-case)；
+- 有 `CASE`（在 UNIX 上从级别 16 起和只写 `MF` 时也是默认值）时，entryCallback 的 `active` 和 `finalize` 按原样的名字查找：`sub` 的 `active` 对 `"sub"` 为真，对 `"SUB"` 为假，见[使用 CASE 时的小写字母](../../using/program-names.md#small-letters-with-case)；
 - `finalize`（clcalb03、clentr05）。
 
 依赖者的方法与集合一样，是 Dependent 的方法。

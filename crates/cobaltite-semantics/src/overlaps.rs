@@ -1,6 +1,8 @@
 //! Statements which read one item and change another one that shares storage with it by its description: Micro Focus
-//! (HRLHLHDPF60RU031) and IBM (pp. 326 and 327 of the Language Reference of Enterprise COBOL 6.4) call the result undefined, which is
-//! the point URR061 when the statement runs (`cobaltite_ir::shared`).
+//! (HRLHLHDPF60RU031) and IBM (pp. 326, 327 and, for SET, 468 of the Language Reference of Enterprise COBOL 6.4) call the result undefined, which is
+//! the point URR061 when the statement runs (`cobaltite_ir::shared`). On IBM only, also `INSPECT TALLYING` whose inspected item
+//! shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4
+//! Language Reference, PDF p. 387).
 //!
 //! Told is only what is certain by the descriptions of whole items. Nothing is told of an item with a subscript or a reference
 //! modification, of storage at an address, of a MOVE of IBM which may fill an item with one character, or of one between the
@@ -18,10 +20,10 @@ use crate::uses::{Access, Use};
 use crate::{ids, Category, Certainty, ItemId, Model, Program, Usage};
 
 /// What tells a statement which the rule is about, by its name in the grammar.
-const STATEMENTS: [&str; 15] = [
+const STATEMENTS: [&str; 16] = [
     "moveStatement", "addStatement", "subtractStatement", "multiplyStatement", "divideStatement", "computeStatement", "stringStatement",
     "unstringStatement", "inspectStatement", "initializeStatement", "readStatement", "returnStatement", "writeStatement", "rewriteStatement",
-    "releaseStatement",
+    "releaseStatement", "setStatement",
 ];
 
 pub(crate) fn check(model: &mut Model) {
@@ -69,15 +71,14 @@ fn shared(p: &Program, family: Overlapping, statement: &str, node: &Rc<Tree>, us
         }
         // FROM, and the record which is written. Not what else is named: the lines of ADVANCING, KEY.
         "writeStatement" | "rewriteStatement" | "releaseStatement" => {
-            let children = node.children();
-            let word = children.iter().position(|c| !c.is_node() && c.text().eq_ignore_ascii_case("FROM"));
-            let from = word.and_then(|w| children[w + 1..].iter().find(|c| c.is_node())).filter(|c| c.is_node_named("identifier"));
+            let from = crate::into::from_phrase(node).filter(|c| c.is_node_named("identifier"));
             let within = |part: Option<&Rc<Tree>>| named.iter().copied().filter(|u| part.is_some_and(|n| is_within(&u.node, n))).collect::<Vec<_>>();
-            (within(from), within(node.child_named("recordName").as_ref()))
+            (within(from.as_ref()), within(node.child_named("recordName").as_ref()))
         }
         // Two counters of INSPECT are no pair, nor for Micro Focus two items which get the result of an arithmetic statement
-        // (HRLHLHDPF60RU032). For IBM all operands of that are (p. 326).
-        "inspectStatement" => (of(&[Access::Read]), of(&[Access::Write, Access::Update, Access::ReadWrite])),
+        // (HRLHLHDPF60RU032). For IBM all operands of that are (p. 326). Two receivers of SET are none (IBM p. 468: "the sending and
+        // receiving fields").
+        "inspectStatement" | "setStatement" => (of(&[Access::Read]), of(&[Access::Write, Access::Update, Access::ReadWrite])),
         s if is_arithmetic(s) && family == Overlapping::MicroFocus => (of(&[Access::Read]), of(&[Access::Write, Access::Update, Access::ReadWrite])),
         s if is_arithmetic(s) => (named.clone(), of(&[Access::Write, Access::Update, Access::ReadWrite])),
         _ => (of(&[Access::Read, Access::Update, Access::ReadWrite]), of(&[Access::Write, Access::Update, Access::ReadWrite])),
@@ -107,6 +108,21 @@ fn shared(p: &Program, family: Overlapping, statement: &str, node: &Rc<Tree>, us
                 };
             if !is_allowed {
                 return Some((a.item, b.item));
+            }
+        }
+    }
+    // IBM only: the item of INSPECT TALLYING with a text after BEFORE or AFTER (Enterprise COBOL 6.4 Language Reference, PDF
+    // p. 387), though neither is changed. The text is named first.
+    if statement == "inspectStatement" && family == Overlapping::Ibm && node.has_child("tallyingPhrase") {
+        if let Some(item_node) = node.child_named("identifier") {
+            if let Some(item) = read.iter().find(|u| is_within(&u.node, &item_node)) {
+                for text in read.iter().filter(|u| u.node.ancestor("locationPhrase").is_some()) {
+                    let (Some((record, x)), Some((other, y))) = (bytes(p, text.item), bytes(p, item.item)) else { continue };
+                    if record != other || x.0 >= y.1 || y.0 >= x.1 {
+                        continue;
+                    }
+                    return Some((text.item, item.item));
+                }
             }
         }
     }

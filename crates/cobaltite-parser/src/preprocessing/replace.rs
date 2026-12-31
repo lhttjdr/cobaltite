@@ -28,6 +28,7 @@ pub struct Replace {
     grammars: Arc<Grammars>,
     grammar: &'static str,
     debugging_lines: bool,
+    column_8: bool,
     /// The codes of the files of the parse, which its phrases compare ([`crate::bad_bytes::SharedCodes`]).
     codes: crate::bad_bytes::SharedCodes,
     pending: VecDeque<Data>,
@@ -63,7 +64,13 @@ impl Replace {
             block: Block::default(),
             places: None,
             operand_rules: None,
+            column_8: true,
         }
+    }
+
+    /// Whether REPLACE can begin in column 8 of a debugging line.
+    pub fn with_column_8(self, column_8: bool) -> Replace {
+        Replace { column_8, ..self }
     }
 
     /// With the rules of Micro Focus: for text-words, for comment-entries, and for the end of REPLACE.
@@ -140,7 +147,7 @@ impl Replace {
                 if can_start_replace_here && !in_comment_entry && !self.block.inside && !t.has_tag(Tag::COMMENT) && eq_ignore_case(t.text(), "replace") && statement::is_space(line, 1) {
                     return;
                 }
-                can_start_replace_here = statement::is_blank_text(t.text());
+                can_start_replace_here = statement::can_start_after(t, self.column_8);
                 self.block.see(t);
             }
             let d = line.pop_front().unwrap();

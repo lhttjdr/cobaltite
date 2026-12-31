@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: T0619
 claims: crates/cobaltite-grammars/src/dialects.rs (managed words), crates/cobaltite-parser/tests/dialects.rs, docs strict-mode.md
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

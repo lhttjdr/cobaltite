@@ -149,6 +149,23 @@ impl SqlInclude {
                 return self.pending.pop_front();
             }
             // On success the statement is replaced by the included file.
+            self.note_a_debugging_line();
+        }
+    }
+
+    /// Marks the indicator of a debugging line on which the statement which was carried out stood, among what came of the line before it: the
+    /// statement leaves no node, and it has to be known that the line was text (design/debugging-lines.md, "What was read wrongly is told").
+    /// Not for RM/COBOL.
+    fn note_a_debugging_line(&mut self) {
+        if !super::debugging::column_8_counts(self.dialect) {
+            return;
+        }
+        for d in self.pending.iter_mut() {
+            if let Data::Token(t) = d {
+                if t.has_tag(Tag::INDICATOR_AREA) && t.text().ends_with(['D', 'd']) {
+                    *t = t.with_tags(&[Tag::INCLUDED_HERE]);
+                }
+            }
         }
     }
 
@@ -157,11 +174,11 @@ impl SqlInclude {
         while let Some(d) = line.front() {
             if let Data::Token(t) = d {
                 let is_exec = t.has_tag(Tag::PROGRAM_TEXT_AREA) && (eq_ignore_case(t.text(), "exec") || eq_ignore_case(t.text(), "execute"));
-                let is_blank = statement::is_blank_text(t.text());
+                let is_start = statement::can_start_after(t, super::debugging::column_8_counts(self.dialect));
                 if can_start_exec_here && is_exec && self.is_sql_include(line) {
                     return;
                 }
-                can_start_exec_here = is_blank;
+                can_start_exec_here = is_start;
             }
             let d = line.pop_front().unwrap();
             // COPYEXT, which changes the order of the extensions after it.
@@ -300,7 +317,8 @@ impl SqlInclude {
         };
         let Some(include_file) = include_file else {
             let hint = beside().unwrap_or_default();
-            self.problems.push(Problem::new(format!("Missing SQL include file {text_name}{hint}"), at()));
+            let is_known = ["SQLCA", "SQLDA"].iter().any(|name| text_name.eq_ignore_ascii_case(name));
+            self.problems.push(Problem { is_known, ..Problem::new(format!("Missing SQL include file {text_name}{hint}"), at()) });
             return false;
         };
         // A built-in one stands in for that of the project, which the dialect does not look for there.
@@ -326,6 +344,7 @@ impl SqlInclude {
         let Some(replaced) = replaced(sql_include) else { return false };
         // Pro*COBOL copies the member in itself, so it reads its text (Replaced::by_precompiler).
         let replaced = Replaced::of_precompiler(replaced.start.clone(), replaced.end.clone(), replaced.context.clone());
+        statement::before_copybook(self.source.as_mut(), line);
         let Some(stack) = self.source.find_source::<StackOfSources>() else { return false };
         if let Some(members) = &self.members {
             members.borrow_mut().push(replaced.clone());

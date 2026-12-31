@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: 
 claims: docs/execution/mfunit.md (zUnit part)
+kind: docs
+phases: [research, write, review]
 ---
 
 ## Brief

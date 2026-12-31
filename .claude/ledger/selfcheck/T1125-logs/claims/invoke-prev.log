@@ -1,0 +1,25 @@
+pool-run: took i-01708e42b0b4ba351 (3 other runs there)
+pool-run: prev starts from the build of none
+7b384b8d4 T1125: one list of the checks of an operation for run, compiled programs and Java
+2 of 5 cases differ:
+CHK-165 invoke-new-gives-a-value: INVOKE Shop "new" RETURNING OO, which redefines G, then a use of it, behind ACCEPT G FROM ENVIRONMENT without the variable (HRLHLHPDF801, HRLHLHPDF804)
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-3404509/CHK-165/m.cbl:19:1: OO is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+
+
+CHK-166 invoke-library-gives-a-value: INVOKE O "hash" RETURNING N, which redefines G, then a use of it, behind ACCEPT G FROM ENVIRONMENT without the variable (HRLHLHPDF801, HRLHLHPDF804)
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-3404509/CHK-166/m.cbl:19:1: N is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    file_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 5.69s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 

@@ -53,6 +53,8 @@ implicit-items = "none"
 keys-qualified-by-file = false
 
 [types]
+# PIC X(n) with COMP-5 is no number (text); Micro Focus and GnuCOBOL set their own values.
+comp-5-characters = "text"
 # STOP RUN with a number is not executed here. That does not say that no compiler takes it: cobc 3.2 does.
 stop-run-number = false
 # A subscript which is an arithmetic expression, SORT of a table in a table without its subscripts, and the places where SORT and MERGE of

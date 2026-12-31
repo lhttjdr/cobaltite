@@ -4,7 +4,7 @@
 
 use std::ops::Range;
 
-use cobaltite_ir::{Argument, Passing, Returning};
+use cobaltite_ir::{undefined, Argument, Passing, Returning};
 use cobaltite_runtime::{is_little, Kind};
 
 use crate::description::mq::{self, Arguments};
@@ -36,6 +36,7 @@ impl Machine<'_> {
         if self.described.as_ref().is_some_and(|d| d.description.calls.iter().any(|c| c.program.trim().eq_ignore_ascii_case(name.trim()))) {
             return Ok(false);
         }
+        self.look_for_arguments(arguments)?;
         self.returning_from(name, returning)?;
         self.eib_outside(name, false, arguments)?;
         let mut client = self.mq.take().expect("it is there");
@@ -43,6 +44,19 @@ impl Machine<'_> {
         self.mq = Some(client);
         result.map_err(Problem::Text)?;
         Ok(true)
+    }
+
+    /// Before a CALL of the MQI or of OpenTP1, which finds each argument when it needs it, and an argument filled before can have moved it:
+    /// while some bytes are undefined or not known, each has to be there now, as nothing looks at it later. Without such bytes nothing is
+    /// asked: the CALL need not come to the argument (CHK-136, 137 of design/cases/checks-of-operations.tsv).
+    pub(crate) fn look_for_arguments(&self, arguments: &[Argument]) -> Result1<()> {
+        let program = &self.programs[self.current.program];
+        for a in arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)) {
+            if !self.unknown.is_empty() || self.had_undefined && undefined::is_watched(program, &a.place) {
+                self.range(&a.place)?;
+            }
+        }
+        Ok(())
     }
 }
 

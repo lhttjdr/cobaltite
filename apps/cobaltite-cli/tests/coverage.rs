@@ -445,6 +445,147 @@ fn counts_are_added_by_their_statements() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// The programs of [`counts_of_an_older_file`]: a name, the statements, the members, and whether text came in by EXEC SQL INCLUDE, for which an older version left `copy` empty or gave that of a COPY before it.
+type Included = (&'static str, &'static str, &'static [(&'static str, &'static str)], bool);
+
+const INCLUDED: &[Included] = &[
+    ("statement", "MAIN.\n    EXEC SQL INCLUDE M1 END-EXEC.\n    EXEC SQL INCLUDE M1 END-EXEC.\n    STOP RUN.\n", &[("M1", "    DISPLAY 'P'.\n")], true),
+    ("header", "MAIN.\n    PERFORM LATER.\n    STOP RUN.\n    EXEC SQL INCLUDE M1 END-EXEC.\n    DISPLAY 'P'.\n", &[("M1", "LATER.\n")], true),
+    (
+        "when",
+        "MAIN.\n    EVALUATE W\n    EXEC SQL INCLUDE M1 END-EXEC\n        DISPLAY 'P'\n    EXEC SQL INCLUDE M2 END-EXEC\n        DISPLAY 'O'\n    END-EVALUATE.\n    STOP RUN.\n",
+        &[("M1", "        WHEN 'A'\n"), ("M2", "        WHEN OTHER\n")],
+        true,
+    ),
+    ("other", "MAIN.\n    EVALUATE W\n        WHEN 'B' DISPLAY 'O'\n    EXEC SQL INCLUDE M1 END-EXEC\n        DISPLAY 'P'\n    END-EVALUATE.\n    STOP RUN.\n", &[("M1", "        WHEN OTHER\n")], true),
+    ("condition", "MAIN.\n    IF\n    EXEC SQL INCLUDE M1 END-EXEC\n        DISPLAY 'P'\n    END-IF.\n    STOP RUN.\n", &[("M1", "        W = 'A'\n")], true),
+    ("second", "MAIN.\n    IF W = 'A' AND\n    EXEC SQL INCLUDE M1 END-EXEC\n        DISPLAY 'P'\n    END-IF.\n    STOP RUN.\n", &[("M1", "        V = 'B'\n")], true),
+    // The WHEN twice in one EVALUATE: an older version gave the second the `copy` of the first.
+    ("again", "MAIN.\n    EVALUATE W\n    COPY M1.\n        DISPLAY 'P'\n    EXEC SQL INCLUDE M1 END-EXEC\n        DISPLAY 'O'\n    END-EVALUATE.\n    STOP RUN.\n", &[("M1", "        WHEN 'A'\n")], true),
+    ("copies", "MAIN.\n    COPY M1.\n    COPY M1.\n    STOP RUN.\n", &[("M1", "    DISPLAY 'P'.\n")], false),
+];
+
+/// CPT-030 and CPT-036 to CPT-040 (docs/execution/coverage.md, "The file"): an older version wrote no `copy` for text of EXEC SQL INCLUDE. Its record of a program keeps its counts, that
+/// of now stands beside it and takes the counts of the next runs, and no place stands twice in one record; so for `run`, a compiled program and `coverage merge`, wherever the
+/// INCLUDE is: a statement, the header of a paragraph, a WHEN, WHEN OTHER, a condition. A program with COPY alone has one record, also where one of the files lacks entries.
+#[test]
+fn counts_of_an_older_file() {
+    const LISTS: [&str; 4] = ["procedures", "statements", "branches", "decisions"];
+    let bin = env!("CARGO_BIN_EXE_cobaltite");
+    for (name, statements, members, is_included) in INCLUDED {
+        let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. shop.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X VALUE 'A'.\n01 V PIC X VALUE 'B'.\nPROCEDURE DIVISION.\n{statements}");
+        let files: Vec<(String, &str)> = members.iter().map(|(n, t)| (format!("{n}.cpy"), *t)).chain([("shop.cbl".to_string(), program.as_str())]).collect();
+        let folder = folder_with(&format!("older-{name}"), &files.iter().map(|(n, t)| (n.as_str(), *t)).collect::<Vec<_>>());
+        std::fs::write(folder.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\".\"]\n[source]\nformat = \"free\"\ndialect = \"mf\"\n[copybooks]\npaths = [\".\"]\n").unwrap();
+        let read = |file: &str| -> Vec<Value> { serde_json::from_str::<Value>(&std::fs::read_to_string(folder.join(file)).unwrap()).unwrap()["programs"].as_array().unwrap().clone() };
+        let write = |file: &str, program: &Value| std::fs::write(folder.join(file), serde_json::json!({ "format": "cobaltite-coverage", "version": 1, "programs": [program] }).to_string()).unwrap();
+        let done = |c: &mut Command| {
+            let out = c.current_dir(&folder).output().unwrap();
+            assert!(out.status.success(), "{name}: {}", String::from_utf8_lossy(&out.stderr));
+        };
+        let run = |file: &str| done(Command::new(bin).args(["run", "--project", ".", &format!("--coverage={file}"), "shop.cbl"]));
+        run("now.json");
+        let now = read("now.json")[0].clone();
+        // As an older version wrote it, and as `coverage jacoco` writes one: without the first statement and without decisions.
+        let mut old = now.clone();
+        let copied = LISTS.iter().flat_map(|l| now[*l].as_array().unwrap()).map(|e| &e["position"]["copy"]).find(|c| c.as_array().is_some_and(|c| !c.is_empty()));
+        let before = copied.filter(|_| statements.contains("COPY")).cloned().unwrap_or_else(|| serde_json::json!([]));
+        let mut changed = 0;
+        let mut change = |position: &mut Value| {
+            if *is_included && position["copy"].as_array().is_some_and(|c| !c.is_empty()) && position["copy"] != before {
+                position["copy"] = before.clone();
+                changed += 1;
+            }
+        };
+        for list in LISTS {
+            for e in old[list].as_array_mut().unwrap() {
+                change(&mut e["position"]);
+                e["conditions"].as_array_mut().into_iter().flatten().for_each(|c| change(&mut c["position"]));
+            }
+        }
+        assert_eq!(changed > 0, *is_included, "{name}: {now}");
+        if !is_included {
+            old["statements"].as_array_mut().unwrap().remove(0);
+            old["decisions"] = serde_json::json!([]);
+        }
+        // Each count of a record, by all that tells which it is and its number among equal ones, with those of the vectors.
+        let counts = |p: &Value| -> std::collections::BTreeMap<String, u64> {
+            let mut out = std::collections::BTreeMap::new();
+            for list in LISTS {
+                for e in p[list].as_array().unwrap() {
+                    let place = format!("{list} {} {} {} {}", e["id"], e["statement"], e["case"], e["position"]);
+                    let vectors = e["vectors"].as_array().into_iter().flatten().map(|v| v["count"].as_u64().unwrap()).sum();
+                    let n = (1..).find(|n| !out.contains_key(&format!("{place} {n}"))).unwrap();
+                    out.insert(format!("{place} {n}"), e["count"].as_u64().unwrap_or(vectors));
+                }
+            }
+            out
+        };
+        // No place is in a record more often than in one of a single run.
+        let entries = |p: &Value| LISTS.map(|list| p[list].as_array().unwrap().len());
+        let conditions = |p: &Value| -> Vec<Value> { p["decisions"].as_array().unwrap().iter().flat_map(|d| d["conditions"].as_array().unwrap()).map(|c| c["position"].clone()).collect() };
+        let check = |file: &str, runs: u64| {
+            let programs = read(file);
+            let of_now = |p: &Value, with: &Value| {
+                let (one, other) = (counts(&now), counts(with));
+                let sums = one.iter().map(|(k, n)| (k.clone(), n * runs + other.get(k).copied().unwrap_or(0))).collect();
+                assert_eq!((counts(p), entries(p), conditions(p)), (sums, entries(&now), conditions(&now)), "{name}: {file}");
+            };
+            if !is_included {
+                assert_eq!(programs.len(), 1, "{name}: {file}");
+                return of_now(&programs[0], &old);
+            }
+            assert_eq!(programs.len(), 2, "{name}: {file}");
+            let (olds, nows): (Vec<&Value>, Vec<&Value>) = programs.iter().partition(|p| conditions(p) == conditions(&old) && counts(p).keys().eq(counts(&old).keys()));
+            assert_eq!((olds.len(), nows.len()), (1, 1), "{name}: {file}");
+            assert_eq!((counts(olds[0]), entries(olds[0])), (counts(&old), entries(&old)), "{name}: {file}");
+            of_now(nows[0], &serde_json::json!({ "procedures": [], "statements": [], "branches": [], "decisions": [] }));
+        };
+        write("old.json", &old);
+        write("run.json", &old);
+        (1..=2).for_each(|runs| { run("run.json"); check("run.json", runs); });
+        for (order, files) in [("now-old-now", ["now.json", "old.json", "now.json"]), ("old-now-now", ["old.json", "now.json", "now.json"])] {
+            let merged = format!("{order}.json");
+            done(Command::new(bin).args(["coverage", "merge", "-o", &merged]).args(files));
+            check(&merged, 2);
+        }
+        match native::options() {
+            Err(why) => eprintln!("Skipped: {why}."),
+            Ok(options) => {
+                done(Command::new(bin).args(["compile", "--project", ".", "--coverage"]).args(options).args(["-o", "prog", "shop.cbl"]));
+                write("compiled.json", &old);
+                (1..=2).for_each(|runs| { done(Command::new(folder.join("prog")).env("COBALTITE_COVERAGE", "destfile=compiled.json")); check("compiled.json", runs); });
+            }
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+}
+
+/// CPT-031 (docs/execution/coverage.md, "The file"): a statement of a member which is copied in twice is there once, with the id and `copy` of the first text and the counts of both, by
+/// whichever statement, in a run and compiled. CPT-035: `coverage jacoco` tells of a statement which came in by EXEC SQL INCLUDE what it tells of one of COPY.
+#[test]
+fn coverage_of_included_text() {
+    let program = |first: &str, second: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. shop.\nPROCEDURE DIVISION.\nMAIN.\n    {first}.\n    {second}.\n    STOP RUN.\n");
+    let (include, copy) = ("EXEC SQL INCLUDE M1 END-EXEC", "COPY M1");
+    for (name, first, second) in [("incl-incl", include, include), ("copy-incl", copy, include), ("copy-copy", copy, copy)] {
+        let folder = folder_with(name, &[("shop.cbl", &program(first, second)), ("M1.cpy", "    DISPLAY 'P'.\n")]);
+        let counted = counted_with_graph(&folder, &format!("{FREE_MF}\n[copybooks]\npaths = [\".\"]"), &["shop.cbl"]);
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!((counted.status, counted.out.as_str()), (Some(0), "P\nP\n"), "{name}: {}", counted.told);
+        let of_member: Vec<&Value> = counted.programs[0]["statements"].as_array().unwrap().iter().filter(|s| s["position"]["file"] == "M1.cpy").collect();
+        let [s] = of_member[..] else { panic!("{name}: {of_member:?}") };
+        assert_eq!((&s["id"], &s["count"], &s["position"]["copy"]), (&serde_json::json!("statement:SHOP//MAIN#1"), &serde_json::json!(2), &serde_json::json!([{ "file": "shop.cbl", "line": 5, "column": 5 }])), "{name}");
+    }
+    let once = |statement: &str| {
+        let source = program(statement, "DISPLAY 'Q'").replace("STOP RUN.\n", "STOP RUN.\nNEVER.\n    EXEC SQL INCLUDE M2 END-EXEC.\n".replace("EXEC SQL INCLUDE M2 END-EXEC", &statement.replace("M1", "M2")).as_str());
+        counted_by_both("shop", &source, &[("M1.cpy", "    DISPLAY 'P'.\n"), ("M2.cpy", "    DISPLAY 'N'.\n")], &["--dialect", "mf"])
+    };
+    let (Some((run, included, _)), Some((_, copied, _))) = (once(include), once(copy)) else { return };
+    let known = |v: &Value| -> Vec<(Value, Value, Value)> { v["programs"][0]["statements"].as_array().unwrap().iter().map(|s| (s["id"].clone(), s["position"].clone(), s["count"].clone())).collect() };
+    assert_eq!(known(&included), known(&copied));
+    known_is_right(&run, &included, &["statement:SHOP//MAIN#1", "statement:SHOP//NEVER#1"]);
+}
+
 /// COV-004: what SEARCH ALL cannot have as its WHEN is refused with `--coverage` in the same words as without, and nothing is executed.
 #[test]
 fn search_all_is_refused_as_without_coverage() {
@@ -848,12 +989,12 @@ fn jacoco_report_maps_to_the_cobol() {
     let shown = run(&["run", "--free-format", "--coverage=run.json", "shop.cbl"]);
     run(&["java", "--free-format", "--classes", "-o", "classes", "shop.cbl"]);
     let agent = format!("-javaagent:{}=destfile=jacoco.exec", lib.join("jacocoagent.jar").display());
-    let java = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).args([agent.as_str(), "-Xss64m", "-cp", "classes", "Shop"]).output().unwrap();
+    let java = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).args([agent.as_str(), "-Dcobaltite.record=left.txt", "-Xss64m", "-cp", "classes", "Shop"]).output().unwrap();
     assert_eq!(String::from_utf8_lossy(&java.stdout), shown, "{}", String::from_utf8_lossy(&java.stderr));
     let cli = lib.join("jacococli.jar");
     let report = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).arg("-jar").arg(&cli).args(["report", "jacoco.exec", "--classfiles", "classes", "--xml", "jacoco.xml"]).output().unwrap();
     assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
-    run(&["coverage", "jacoco", "jacoco.xml", "classes", "-o", "java.json", "--free-format", "shop.cbl"]);
+    run(&["coverage", "jacoco", "jacoco.xml", "classes", "--record", "left.txt", "-o", "java.json", "--free-format", "shop.cbl"]);
     let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
     let (interpreted, translated) = (read("run.json"), read("java.json"));
     let java_source = std::fs::read_to_string(folder.join("classes/Shop.java")).unwrap();
@@ -871,8 +1012,8 @@ fn jacoco_report_maps_to_the_cobol() {
     };
     assert_eq!(entries(t, "procedures"), entries(i, "procedures"));
     // Each statement with Java code of its own is there, as in the interpreter. Those without, here
-    // the CONTINUE of WHEN OTHER and the STOP RUN at the end of the method, may only be known
-    // through their groups.
+    // the CONTINUE of WHEN OTHER, the STOP RUN at the end of the method and the EVALUATE, whose WHEN tells of it, are not known,
+    // or by their phrases.
     let has_code = |id: &str| {
         let s = i["statements"].as_array().unwrap().iter().find(|s| s["id"] == id).unwrap();
         java_source.contains(&format!("{}:{}:{}\\n", s["position"]["file"].as_str().unwrap(), s["position"]["line"], s["position"]["column"]))
@@ -912,7 +1053,7 @@ fn counted_by_both(name: &str, program: &str, files: &[(&str, &str)], options: &
     run(&[&["java"], options, &["--free-format", "--preprocess", "-I", ".", "--classes", "-o", "classes", source]].concat());
     let class = format!("{}{}", name[..1].to_uppercase(), &name[1..]);
     let agent = format!("-javaagent:{}=destfile=jacoco.exec", lib.join("jacocoagent.jar").display());
-    let java = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).args([agent.as_str(), "-Xss64m", "-cp", "classes", &class]).output().unwrap();
+    let java = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).args([agent.as_str(), "-Dcobaltite.record=left.txt", "-Xss64m", "-cp", "classes", &class]).output().unwrap();
     assert_eq!(String::from_utf8_lossy(&java.stdout), shown, "{}", String::from_utf8_lossy(&java.stderr));
     // The translation tells what the run tells of the calculation, as often.
     let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).arg("run").args(options).args(["--free-format", "--preprocess", "-I", ".", source]).output().unwrap();
@@ -921,7 +1062,7 @@ fn counted_by_both(name: &str, program: &str, files: &[(&str, &str)], options: &
     let report = ["report", "jacoco.exec", "--classfiles", "classes", "--xml", "jacoco.xml"];
     let report = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).arg("-jar").arg(lib.join("jacococli.jar")).args(report).output().unwrap();
     assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
-    run(&[&["coverage", "jacoco", "jacoco.xml", "classes", "-o", "java.json"], options, &["--free-format", "--preprocess", "-I", ".", source]].concat());
+    run(&[&["coverage", "jacoco", "jacoco.xml", "classes", "--record", "left.txt", "-o", "java.json"], options, &["--free-format", "--preprocess", "-I", ".", source]].concat());
     let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
     let out = (read("run.json"), read("java.json"), std::fs::read_to_string(folder.join(format!("classes/{class}.java"))).unwrap());
     let _ = std::fs::remove_dir_all(&folder);

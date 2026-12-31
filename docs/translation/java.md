@@ -27,8 +27,8 @@ For those who change `crates/cobaltite-java`. What is supported is in
 ## Where things come from
 
 The structure comes from the syntax tree, and the meaning from
-`cobaltite_ir::lower()`; the two are matched by their positions in the source, with the COPY statements
-which brought them in, so that a copybook copied several times into the `PROCEDURE DIVISION` is a place of
+`cobaltite_ir::lower()`; the two are matched by their positions in the source, with the statements
+which copied them in (`COPY`, `EXEC SQL INCLUDE`, `-INC`, `++INCLUDE`), so that a file copied several times into the `PROCEDURE DIVISION` is a place of
 its own in each copy (`position` in `syntax.rs`, as `source_place` of the IR). The
 interpreter decides what is right, and the tests compare with it.
 
@@ -596,7 +596,12 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   bytes which it was made from, as a `MOVE` of a group can give it some which no result has.
 - **Functions without an exact result**, such as `SQRT`, are in `Functions.java`, with the digits which the
   interpreter has for GnuCOBOL: up to 96 of them, computed as in `elementary.rs`. `HexFloat` takes the same series, and
-  rounds them to its own digits.
+  rounds them to its own digits. For Micro Focus each result of the thirteen functions (`SQRT`, `EXP`, `EXP10`, `LOG`,
+  `LOG10`, `MEAN`, `MEDIAN`, `MIDRANGE`, `VARIANCE`, `STANDARD-DEVIATION`, `ANNUITY`, `PRESENT-VALUE` and `RANDOM`) is
+  computed in the register of 40 digits, in `Functions.mfMean`, `mfMedian`, `mfMidrange`, `mfVariance`,
+  `mfStandardDeviation`, `mfAnnuity`, `mfPresentValue` and `mfPresentValueOfAll` (with `Cobol.forty` and
+  `Cobol.fortyQuotient`), and the elementary functions as above cut to 40 digits by `Cobol.forty`; every one of the
+  thirteen is cut to 39 digits by `Cobol.thirtyNine`. The other Micro Focus arithmetic stays cut to 40 digits.
 - **Powers** whose exponent is not an integer literal are `Functions.power` for GnuCOBOL, with all digits for an
   integer exponent and otherwise those of a function, as in `exact.rs`. A negative number to a power with decimals
   is a `Functions.NoPower`, which is caught as division by zero is. With `ON SIZE ERROR` the statement is in a
@@ -666,7 +671,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   puts a number into such an item, is a port of `Editing::edit_by_symbols` and gets the same codes, with the
   digits and the scale of the picture (`edited`).
 - **HOST-NUMMOVE and HOST-NUMCOMPARE** of Micro Focus (HRCDRHCDIR8U, HRCDRHCDIR8T): a `MOVE` of a numeric item of
-  `USAGE DISPLAY` and a comparison with one stop the program when its characters are not a valid number, as in `run`;
+  `USAGE DISPLAY`, also by `INTO` and `FROM`, and a comparison with one stop the program when its characters are not a valid number, as in `run`;
   a valid number is moved and compared as without the directives. An item which Java keeps as a number without its
   characters, not in an area, can only be a valid number: no guard is written for it and its class `NUMERIC` is true.
   The IR lowers the checks as `Operation::Fail` for a `MOVE` (`check_moved`) and `Condition::Fail` in a comparison; Java writes the guard with the `MOVE`
@@ -852,6 +857,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   twice in a source unit, apart from `run` and `closeFiles`.
 - **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`.
 - **Recursive programs** have one object as well.
+  - Not yet: a run of which no class has a `main`, because the first program is called by a program of the run, itself for one, and every other program is called too. `cobaltite java` tells so: `DEEP is called by a program of the run, so no class has a main and none can start a run; start it by a program which calls it`.
   - A `CALL` of one which can be running keeps what the running call has of its own with
     `saveFrame()`: its LOCAL-STORAGE and the items of `DECLARE` and of parameterized sections
     (the objects which `startLocalStorage()` made), its parameters and the item after
@@ -1297,7 +1303,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   interpreter, whose states `KeyedFile.Reading` copies. For Micro Focus, `locksRecords(...)` says how the file
   locks its records, by its `LOCK MODE` and the directives, and `reading(...)` gives a `READ` its phrase for locks.
   `UNLOCK` (`unlock(...)`) frees those locks, and `COMMIT` and `ROLLBACK` those of all files
-  (`CobolFile.freeAllRecords()`). For GnuCOBOL there are no locks, and `UNLOCK` only sets the `FILE STATUS`.
+  (`CobolFile.freeAllRecords()`). For GnuCOBOL there are no locks for records, and `UNLOCK` only sets the `FILE STATUS`.
 - **The rules for files** are each followed alone, as in the interpreter: `asGnuCobol()` for the
   statuses of GnuCOBOL (`files.status`), `counted()`, `varying()` or `headed(...)` for the length before a record
   (`files.length-of-record`), for a file with keys too: an indexed file with `headed()` has the same bytes as one of `run`, `ofMicroFocus()` for lines (`files.line-sequential`), and `over(...)` and, for a relative file, `keepsRest()` for the rest of the

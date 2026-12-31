@@ -10,6 +10,8 @@ owner: java-engineer
 depends: [T0887]
 claims: []
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

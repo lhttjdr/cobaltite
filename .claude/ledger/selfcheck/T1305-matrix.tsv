@@ -1,0 +1,29 @@
+what is wrong at the CHAIN	name	where the program is	command	today	answered by
+2 or 0 operands, also with ON EXCEPTION	literal	same file	check --for run,compile	silent	CALLS-1980
+2 or 0 operands, also with ON EXCEPTION	literal	another file	check --for run, compile, both; either order	silent	CALLS-1987
+RETURNING in the header	literal	same file	check --for run,compile	silent	CALLS-1980
+RETURNING in the header	literal	another file	check --for run, compile, both; either order	silent	CALLS-1987
+BY VALUE	literal	same file	check --for run,compile	silent	CALLS-1980
+BY VALUE	literal	another file	check --for run, compile, both; either order	silent	CALLS-1987
+ANY LENGTH, OCCURS UNBOUNDED	literal	same file	check --for run,compile	silent	CALLS-1980
+ANY LENGTH, OCCURS UNBOUNDED	literal	another file	check --for run, compile, both; either order	silent	CALLS-1987
+a pair which MOVE refuses	literal	same file	check --for run,compile	silent	CALLS-1981
+a pair which MOVE refuses	literal	another file	check --for run, compile, both; either order	silent	CALLS-1987
+a point of the policy (UAR021)	literal	same file	check --for run,compile	silent	CALLS-1990
+a point of the policy (UAR021)	literal	another file	check --for run, compile, both; either order	silent	CALLS-1987
+nothing	literal	same or another file	check --for run,compile	silent	CALLS-1984
+an ENTRY	literal	same file	check --for run,compile	refused by the lowering	CALLS-1986
+an ENTRY	literal	another file	check --for run,compile	silent	CALLS-1982
+two entry points	literal	two files	check --for run,compile	silent	CALLS-1982
+two programs	literal	two files	check --for run,compile	silent	CALLS-1982
+itself, contained, EXTERNAL, CICS, SQL, file name	literal	any	check --for run,compile	one refusal	CALLS-1986
+no program	literal	none	check --for run,compile	silent	CALLS-1984
+2 operands	literal, two readings with CASE	same file	check --for run,compile	silent	CALLS-1985
+any	in an item	any	check --for run,compile	silent	CALLS-1984
+error 163, digits cut, HOST-NUMMOVE, DE-EDIT"1"	literal	any	check --for run,compile	silent	CALLS-1984
+2 operands, not reached	literal	same file	check, run, compiled	silent; status 0	CALLS-1983
+2 operands	literal	any	check	silent	CALLS-1988
+2 operands	literal	any	check --for java; run,java	Java alone	CALLS-1988
+several CHAINs	literal	any	check --for run,compile	silent	CALLS-1989
+any	literal	any	lint, language server, graph	silent	none: they do not lower a program; stated in design/calls.md
+any	literal	any	other dialects	refused: chain	none: CHAIN is refused in every other dialect

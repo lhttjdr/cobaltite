@@ -15,13 +15,13 @@ const RESERVED: [&str; 62] = [
 /// The classes of java.lang which the runtime uses by their simple names. A class of this name in the package without a name, or
 /// in a program, would hide them there. The runtime has the other ones in full (`java.lang.Error`), as programs of these names are
 /// translated with their own: put no name here without need, for it changes the class to start.
-pub(crate) const JAVA_LANG: [&str; 37] = [
+pub(crate) const JAVA_LANG: [&str; 40] = [
     "ArithmeticException", "AssertionError", "AutoCloseable", "Boolean", "Character", "CharSequence", "Class", "ClassCastException",
     "ClassNotFoundException", "Comparable", "Double", "Exception", "ExceptionInInitializerError", "Float",
     "IllegalArgumentException", "IllegalStateException", "IndexOutOfBoundsException", "Integer",
-    "LinkageError", "Long", "Math", "Number", "NumberFormatException", "Object", "OutOfMemoryError", "Override",
+    "LinkageError", "Long", "Math", "NoSuchFieldException", "NoSuchMethodException", "Number", "NumberFormatException", "Object", "OutOfMemoryError", "Override",
     "ReflectiveOperationException", "Runtime", "RuntimeException",
-    "Short", "StackTraceElement", "String", "StringBuilder", "SuppressWarnings",
+    "Short", "StackTraceElement", "StackWalker", "String", "StringBuilder", "SuppressWarnings",
     "System", "Thread", "Throwable",
 ];
 
@@ -33,9 +33,9 @@ pub(crate) const IMPORTED: [&str; 5] = ["BigDecimal", "RoundingMode", "LocalDate
 const PREFIXES: [&str; 4] = ["WS-", "LS-", "WK-", "W-"];
 
 /// The methods which a `Cobol.Area` has without a parameter, as the one of an item has none, and those with the names of its own.
-pub(crate) const AREA: [&str; 23] = [
+pub(crate) const AREA: [&str; 24] = [
     "text", "set", "get", "put", "part", "initialize", "getClass", "hashCode", "equals", "toString", "clone", "finalize",
-    "notify", "notifyAll", "wait", "size", "address", "room", "rawText", "saved", "forget", "now", "isThere",
+    "notify", "notifyAll", "wait", "size", "address", "fromCopy", "room", "rawText", "saved", "forget", "now", "isThere",
 ];
 
 /// The words of a name. Numbers in front, as in `1000-INIT`, go to the end.
@@ -91,6 +91,16 @@ pub(crate) fn common_prefix<'n>(names: &[&'n str]) -> &'n str {
 /// Names which have to be different from each other.
 #[derive(Clone, Default, Debug)]
 pub(crate) struct Scope(HashSet<String>);
+
+/// The names which the classes of the runtime and of Java have: no class of a program takes one of these.
+pub(crate) fn program_scope() -> Scope {
+    let mut scope = Scope::with(&[
+        "Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "CobolUnit", "CobaltiteUnitTest", "HexFloat", "Functions", "CobolSql",
+        "CobolMarkup", "CobolDescription", "CobolDatabase", "CobolLibrary", "CobolByteFiles", "CobolWholeFiles", "Unspecified", "Factory", "Instance",
+    ]);
+    JAVA_LANG.iter().chain(&IMPORTED).for_each(|n| scope.reserve(n));
+    scope
+}
 
 impl Scope {
     pub fn with(names: &[&str]) -> Scope {

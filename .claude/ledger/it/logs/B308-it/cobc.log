@@ -1,0 +1,4 @@
+EQUAL 350-GC B exit=0 out='POST 00\n1one\n2new\n'
+EQUAL 351 B exit=0 out='00\n23 65535\n00 new\nnew\nNEW\n'
+EQUAL 354-GC B exit=0 out='a\n3\n4x3Zb9 111111\n'
+TOTAL 3 runs, judged 3, equal 3, different 0

@@ -580,7 +580,7 @@ key-in-data = true          # -s なら false。プログラムのレコード�
   - 一方の実行がファイルを更新するか、更新のためにロックすると、他方の実行によるそのデータの使用はすべて呼び出しの時点で拒否され、メッセージに `which another run has: separate runs can have it together only as long as all of them read it` と出ます。他方が読んでいるファイルの更新も同じです。その呼び出しは何も行いません。拒否された実行は失敗します。コミットしていない内容はファイルに入らず、`recoverable = false` の DAM ファイルに書いたブロックは残ります。
   - 実行は、最初に使ったときから終わるまでファイルを占有します。コミットやロールバックのあとも同じです。二つのシステムが一つのファイルを使う場合を述べたページはないので、ステータスコードはなく、実行は待ちもしません。順番に実行するか、それぞれにファイルのコピーを与えてください。
   - ロックはデータの隣の `<名前>.cobaltite-lock` に掛けます。Micro Focus のプログラムのファイルを実行の間で分けるロックと同じもので、別の実行での両立しない OPEN の状態は 9/065 です（HRLHLHPDFA07）。実行がどのように終わっても、システムが解放します。ロックは名前によるので、一つのファイルの二つのハードリンクは同じファイルとは見なしません。
-  - ほかの方言のプログラムが、別の実行でそのファイルを COBOL のファイルとして使うときは、このロックを調べません。同時に実行しないでください。
+  - GnuCOBOL、IBM、ISO 1985 のプログラムが、別の実行でそのファイルを相対ファイルか索引ファイルとして使うときも、このロックに従います（[61、93、または実行が止まる](../other-results.md#別の実行が開いている相対ファイルと索引ファイル)）。順ファイルとして使うプログラムはこのロックを調べません。同時に実行しないでください。
   - 終了させられた実行が `<name>.cobaltite-records` に残した、Micro Focus の相対ファイルや索引ファイルの変更は、データファイルにはありません。そのような DAM ファイルや TAM テーブルを使う最初の呼び出しは拒否され、メッセージに `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` があります。先に Micro Focus のプログラムでそのファイルを `I-O` で開いて閉じてください。変更がデータファイルに入ります。新しい版の `<name>.cobaltite-records` と、読めないものは、`OPEN` のときと同じように拒否されます。
   - データの隣にファイルを作れないときは、ロックなしで続行し、更新のときに警告を出します。
 - **CBLDCDAM**（PCBL0039 から PCBL0048）：OPEN、CLOS、READ、REWT、WRIT、STAT と、回復対象外のファイルのための STRT と END。
@@ -927,7 +927,7 @@ LEFT 0088
 
 実行を止めるもの：
 
-- **開始前**：実行するプログラムの中にないか、実行が始まるプログラムである `program`。`[mq]` と、実行自身のものでないグループの `program` の組み合わせ。そのような `program` があり、実行のどれかのプログラムに `EXEC SQL`、`EXEC CICS`、`EXEC DLI`、通信機能があるもの（そのプロセスに独自のものが必要なため）。`EXEC SQL` のある実行での `in-transaction` の要求。`mcf-applications` のサービスプログラムで実行するプログラムの中にないか、実行が始まるプログラム。パラメタのある MHP のサービスプログラム（`UTP008`）。`EXEC SQL` のある実行でのトランザクション属性のある MHP。実行しない（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）プログラムの、定数による `CALL`。データが EBCDIC の実行単位も同じです。コードを ASCII として読むためです。
+- **開始前**：実行するプログラムの中にないか、実行が始まるプログラムである `program`。`[mq]` と、実行自身のものでないグループの `program` の組み合わせ。そのような `program` があり、実行のどれかのプログラムに `EXEC SQL`、`EXEC CICS`、`EXEC DLI`、通信機能があるもの（そのプロセスに独自のものが必要なため）。`EXEC SQL` のある実行での `in-transaction` の要求。`mcf-applications` のサービスプログラムで実行するプログラムの中にないか、実行が始まるプログラム。パラメタのある MHP のサービスプログラム（`UTP008`）。`EXEC SQL` のある実行でのトランザクション属性のある MHP。実行しない（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）プログラムの、定数による `CALL`。データが EBCDIC の実行単位も同じです。コードを ASCII として読むためです。実行のどれかのプログラムに `CHAIN` があるときも、そこに到達しなくても拒否します：`not supported: CHAIN in a run with [opentp1] is not yet executed: no page tells what CHAIN does with the open RPC, transaction and files of the OpenTP1 process`。`[opentp1]` がなければ実行します（[CHAIN](../calls.md#chain-文)）。
 - **呼び出しの時点**（要求コードはそのときにわかるため）：拒否する要求コード（CBLDCRPC の POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY、CBLDCADM の COMMAND、STATUS、CBLDCTRN の RMSELECT、CBLDCDAM の HOLD、RLES、CBLDCTAM の GST、INFO、CBLDCMCF の ADLTAP、APINFO、EXECAP、RECVSYNC、RESEND、SENDRECV、SENDSYNC、TACTCN、TACTLE、TDCTCN、TDCTLE、TDLQLE、TIMERCAN、TIMERSET、TLSCN、TLSCOM、TLSLE、TLSLN、TOFLN、TONLN）、非同期応答型 RPC（C = 2）、ドメイン修飾したサービスグループ（256 を加算）、1 MB を超える入力や応答、`services` が答えないサービス、非応答型の CALL が返すことのない `status`（PCBL0114、(9)）、上のプログラムの一意名による呼び出し。
 - **呼び出しの時点**、プログラムがページの規則に反し、ページがそのステータスコードを示していないとき。これらは[マニュアルで定まらない点](../../unspecified-behaviour.md#登録済みの点)で、どのレベルでも拒否します：成功した CBLDCRPC('OPEN    ') が前にない呼び出し（`UTP001`、PCBL0124）、CBLDCRPC('CLOSE   ') の後の、要求コードを問わない呼び出し（`UTP002`、PCBL0115）、`atomic-update = false` での CBLDCTRN（`UTP003`、PCBL0139）、パラメタの数の違い（`UTP004`）、ページのデータ名より短いパラメタ（`UTP005`、PCBL0027）。
 - **TP1/NET/TCP/IP の CBLDCMCF の呼び出しの時点**、ページがプログラムに定め、破ったときのステータスコードを示さないこと。これもどのレベルでも拒否します：`OPEN`、`MAINLOOP`、`CLOSE` の呼び出し順（`UTP030`、PCBL0077、PCBL0081、PCBL0082）、`CLOSE` と `COMMIT` のデータ名 C、`TEMPGET` と `TEMPPUT` のデータ名 M7（`UTP031`、PCBL0077、PCBL0078、PCBL0096、PCBL0097）、MHP のサービスプログラムでの `UTP006`、`UTP007`、`UTP008`（PCBL0031）。
@@ -955,7 +955,7 @@ LEFT 0088
 - **呼び出しの時点**、実行が正確にはできないもの：`EXEC SQL` のある実行での、CBLDCTRN か TX によるトランザクションの終了（そのデータベースはトランザクションのリソースマネジャになるため）。記述に `requests` がないときの CBLDCRSV('MAINLOOP')。222 バイトを超えるメッセージログの文字列（OpenTP1 は Linux で 444 バイト、それ以外の OS で 222 バイトまで、PCBL0073）。MCF では、トランザクション中の `CBLDCMCF('MAINLOOP')`、`'RTRY'` か `'NRTN'` の `ROLLBACK`、SPP のサービスプログラムのトランザクションでの `SEND` も拒否します。MHP のサービス関数での CBLDCTRN は拒否します（`UTP007`、PROG0112 of 3000-3-D51-A0）。
 - **最初の変更の時点**：`EXEC SQL` のある実行での、回復対象の DAM ファイル（'U' の REWT、WRIT）または TAM テーブル（MFY、MFYS、STR、ERS、ERSR と、長いレコード用の形）の変更。そのトランザクションをどう終わらせることもできないためです。呼び出しが何かを変更するかどうかは、実行の前ではなく、そのときにわかります。それまでに実行がしたことは残ります：`EXEC SQL` がコミットした行、出力、ファイル、`recoverable = false` の DAM ファイルのブロック。このような実行でも、読み込み、取り消し、回復対象外の DAM ファイルは使えます。
 
-コンパイルしたプログラムと Java に翻訳したプログラムは、まだないものとして、開始前に `[opentp1]` を拒否します。方言 HITACHI のプログラムは、実行の規則がわかるまで `cobaltite run` が全体を拒否する（HITACHI-run.toml）ので、これらの呼び出しは `--dialect MF` のような他の方言の規則で実行します。
+コンパイルしたプログラムは `[opentp1]` の単一プロセス部分を実行します：記述に `requests`、RPC か XATMI のサービスプログラム、MCF、または `[[opentp1.dam]]`/`[[opentp1.tam]]` ファイルがないとき（CBLDCRPC の OPEN、CLOSE と記述が答えるサービスへの CALL、CBLDCADM の COMPLETE、CBLDCTRN、CBLDCLCK、CBLDCLOG の PRINT、CBLDCJNL の UJPUT、ホストのファイルも MCF のテーブルも要しない CBLDCDAM、CBLDCTAM、CBLDCMCF の呼び出し、記述が答える TPCALL、TX のすべての呼び出し）、出力、メッセージ、位置、終了状態は `cobaltite run` と同じです。この範囲外の記述はコンパイルしたプログラムの開始前に全体として拒否され、メッセージは `not supported: [opentp1] in the description of a compiled program: it has requests, a service program of RPC or XATMI, MCF, or DAM/TAM files, which compiled programs do not execute yet; nothing was executed` です。Java に翻訳したプログラムは、まだないものとして、開始前に `[opentp1]` を拒否します。方言 HITACHI のプログラムは `HITACHI-run.toml` の規則で実行しますが、`run.program-names` と `run.by-value` にまだ値がないため、これらの呼び出しは `--dialect MF` のような他の方言の規則で実行します。
 
 インタフェース全体についてマニュアルの記述を、残りの実装のために以下にまとめます。
 
@@ -997,6 +997,8 @@ LEFT 0088
 - **DML。**MCF は、OpenTP1 独自の句（`FOR … STORAGE`、`JOURNAL`、`PROGRAM`、`COMMAND`、`MAP NAME`、`SYNCHRONOUS MODE` など）を持つ通信節と、`RECEIVE`、`SEND`、`DISABLE`、`COMMIT`、`ROLLBACK [WITH STOPPING]` の文でも使えます。TP1/Server Base だけです（PCBL0149）。これが規格の通信モジュールでないというのは推論です。PCBL0149 は両者を比べていませんが、ANSI X3.23-1985 の CD 記述項（XIV-2 から XIV-4、Communication Description Entry、形式 1 から 3）にはこれらの句がなく、このモジュールには `COMMIT` も `ROLLBACK` もありません。
 
 ## 別の実行が開いているファイル（Micro Focus）
+
+GnuCOBOL、IBM、ISO 1985 の相対ファイルと索引ファイルは、[別の実行が開いている相対ファイルと索引ファイル](../other-results.md#別の実行が開いている相対ファイルと索引ファイル)を参照してください。
 
 Micro Focus のプログラムが、別の実行が開いているファイルを開くと、`OPEN` のファイル状態が 9/065 になるか、実行がそこで終わります。規則は [1 つの Micro Focus 相対ファイルまたは索引ファイルを使う 2 つの実行](../../dialects/compatibility/execution.md#1-つの-micro-focus-相対ファイルまたは索引ファイルを使う-2-つの実行)にあります。状態 9/065 は、文字 `9` と値 65 のバイトで、`X"3941"` です。
 
@@ -1306,7 +1308,7 @@ environment = { COBFSTATCONV = false }
 
 ## 同じ実行の別のファイルが削除したレコード
 
-これはすべての方言に当てはまります。1 つの実行の 2 つの相対ファイルが同じパスを `I-O` で開いている場合、`READ` の後にもう一方のファイルが削除したレコードに対する順アクセスの `REWRITE` または `DELETE` は、終了コード 3 で実行を終わらせます。メッセージは `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile` です。この場合の状態を述べたマニュアルはありません。続けるには `--unspecified UFI028=unguaranteed`（23、変更なし）を、GnuCOBOL では `--unspecified UFI030=measured`（00、変更なし）を付けます。
+これはすべての方言の相対ファイルと、Micro Focus、IBM、ISO 1985 の索引ファイルに当てはまります。1 つの実行のそのような 2 つのファイルが同じパスを `I-O` で開いている場合、`READ` の後にもう一方のファイルが削除したレコードに対する順アクセスの `REWRITE` または `DELETE` は、終了コード 3 で実行を終わらせます。メッセージは `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile` です。この場合の状態を述べたマニュアルはありません。続けるには `--unspecified UFI028=unguaranteed`（23、変更なし）を、GnuCOBOL では `--unspecified UFI030=measured`（00、変更なし）を付けます。
 
 <a id="a-point-accepted-for-some-files-only"></a>
 ## 一部のファイルだけで受け入れる点
@@ -1352,6 +1354,8 @@ unspecified = { rules = { UFI038 = "unguaranteed" } }
 与えられたソースの中にあるプログラムは実行されます。それ以外のプログラムに対する各エントリは、そのプログラムの 1 回の呼び出しに対応し、ファイル中の順に使われます。`repeat = true` の場合は、それ以降のすべての呼び出しに対応します。
 
 `sets` には、呼び出す側のプログラムのデータ項目、またはそれを囲むプログラムの `GLOBAL` なデータ項目を書きます。それらは `BY REFERENCE` で渡すものの中になければなりません。`sets` にないものは値を保ちます。`return-code` は `RETURN-CODE` に入ります。書かれていなければ、`RETURN-CODE` を設定しないプログラムと同じく 0 です。`CALL` がデータ項目付きの `RETURNING` を持つ場合、`returning` にその値を書き、`return-code` は書きません。そのとき `RETURN-CODE` は設定されないからです。`missing = true` の場合、`ON EXCEPTION` の場合と同じく、そのプログラムは呼び出せません。
+
+`[[calls]]` の名前は、プログラムの規則の大文字と小文字の区別に従います（[CALL がどのプログラムを見つけるか](../program-names.md)）：UNIX でレベル 16 以降と `MF` だけのときは `CASE` が既定なので、大文字と小文字の違う名前にはもう応答しません。`NOCASE` か同じ大文字と小文字で書くと回復します。
 
 番号で呼ぶコンパイラのライブラリのルーチンには、ソースと同じ形で番号を書きます。数字は大文字です：`program = 'X"91"'`。答えが必要な場合は[コンパイラのライブラリのルーチン](../library-routines.md)にあります。
 
@@ -1495,7 +1499,7 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
   not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for CUST, which the language reference of this version ignores … and its chapter on devices makes line sequential … (UFI029 unspecified.files.assign-console-with-name, unknown: …)
   ```
 
-- `run` には規則ファイルも要ります。ここでは `unix.toml` です。これらの版の記憶域の規則は分かっていないので、方言の規則を使います。プラットフォームも書きます。プログラムが書く行は、UNIX では x"0A"、Windows では x"0D0A" で終わるためです（BKFHFHORGSS005）。Windows では `platform = "windows"` と書きます。
+- `run` には規則ファイルも要ります。ここでは `unix.toml` です。これらの版の記憶域の規則は分かっていないので、方言の規則を使います。プラットフォームも書きます。プログラムが書く行は、UNIX では x"0A"、Windows では x"0D0A" で終わるためです（BKFHFHORGSS005）。Windows では `platform = "windows"` と書きます。プラットフォームはまた、レベル 16 以降と `MF` だけのときにプログラム名の既定を `CASE` にします（[プログラム名](../program-names.md#the-default-on-unix)）。
 
   ```toml
   format = 1

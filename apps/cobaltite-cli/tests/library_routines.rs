@@ -55,7 +55,7 @@ fn told<'a>(document: &'a Value, id: &str) -> Vec<(&'a str, &'a str, i64, &'a st
 }
 
 /// Line 9: a literal; 10: an item whose value is known; 11: a number; 12: X"AF", of which Cobaltite has functions
-/// (HRCLRHCALL6W); 13: a name on no list.
+/// (HRCLRHCALL6W); 13 to 17: one routine of each of the five families of threads (THR-034 to THR-038); 18: a name on no list.
 const SEVERAL: &str = "identification division.
 program-id. M.
 data division.
@@ -68,6 +68,11 @@ call \"PC_PRINT_FILE\" on exception display \"E\" end-call
 call n on exception display \"E\" end-call
 call x\"91\" using k g on exception display \"E\" end-call
 call x\"AF\" using k g end-call
+call \"CBL_EVENT_CLEAR\" on exception display \"E\" end-call
+call \"CBL_MUTEX_ACQUIRE\" on exception display \"E\" end-call
+call \"CBL_SEMAPHORE_ACQUIRE\" on exception display \"E\" end-call
+call \"CBL_MONITOR_BROWSE\" on exception display \"E\" end-call
+call \"CBL_THREAD_CREATE\" on exception display \"E\" end-call
 call \"CBL_MYPROG\" on exception display \"E\" end-call
 stop run.
 ";
@@ -99,18 +104,18 @@ fn check_tells_them() {
     fs::write(work.join("m.cbl"), SEVERAL).unwrap();
     let (all, code) = document(&work, &[&["check", "--json"][..], &MF, &["m.cbl"]].concat());
     let found = told(&all, RULE);
-    assert_eq!(found.iter().map(|f| (f.0, f.1, f.2)).collect::<Vec<_>>(), [("info", "remark", 9), ("info", "remark", 10), ("info", "remark", 11)], "{all}");
+    assert_eq!(found.iter().map(|f| (f.0, f.1, f.2)).collect::<Vec<_>>(), [("info", "remark", 9), ("info", "remark", 10), ("info", "remark", 11), ("info", "remark", 13), ("info", "remark", 14), ("info", "remark", 15), ("info", "remark", 16), ("info", "remark", 17)], "{all}");
     assert!(found[0].3.contains("CALL \"PC_PRINT_FILE\": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0)") && found[0].3.contains(WARNING), "{all}");
     assert!(found[2].3.contains("CALL X\"91\": a routine of the Micro Focus library (prcblr, Object COBOL 4.1)"), "{all}");
     assert_eq!(code, Some(0), "{all}");
     assert!(told(&all, "CAL001").iter().all(|f| f.2 != 11 && f.2 != 12), "{all}");
     // As text.
     let out = command(&work, &[&["check"][..], &MF, &["m.cbl"]].concat());
-    assert_eq!(shown(&out).lines().filter(|l| l.contains("[CAL003]")).count(), 3, "{}", shown(&out));
+    assert_eq!(shown(&out).lines().filter(|l| l.contains("[CAL003]")).count(), 8, "{}", shown(&out));
     // A program of that name in another file takes the place of the routine.
     fs::write(work.join("p.cbl"), "identification division.\nprogram-id. PC_PRINT_FILE.\nprocedure division.\ngoback.\n").unwrap();
     let (all, _) = document(&work, &[&["check", "--json"][..], &MF, &["m.cbl", "p.cbl"]].concat());
-    assert_eq!(told(&all, RULE).iter().map(|f| f.2).collect::<Vec<_>>(), [11], "{all}");
+    assert_eq!(told(&all, RULE).iter().map(|f| f.2).collect::<Vec<_>>(), [11, 13, 14, 15, 16, 17], "{all}");
     // For GnuCOBOL it does not (measured, docs/evidence/README.md).
     fs::write(work.join("g.cbl"), "identification division.\nprogram-id. G.\nprocedure division.\ncall \"CBL_GC_NANOSLEEP\"\nstop run.\nend program G.\nidentification division.\nprogram-id. CBL_GC_NANOSLEEP.\nprocedure division.\ngoback.\nend program CBL_GC_NANOSLEEP.\n").unwrap();
     let (all, _) = document(&work, &["check", "--json", "--format", "FREE", "--dialect", "GC", "g.cbl"]);
@@ -391,15 +396,15 @@ fn lint_rule_cal003() {
     fs::write(work.join("m.cbl"), SEVERAL).unwrap();
     let lint = |more: &[&str]| document(&work, &[&["lint", "--json"][..], &MF, more, &["m.cbl"]].concat());
     let (all, code) = lint(&[]);
-    assert_eq!(told(&all, RULE).iter().map(|f| (f.0, f.1, f.2)).collect::<Vec<_>>(), [("warning", "lint", 9), ("warning", "lint", 10), ("warning", "lint", 11)], "{all}");
+    assert_eq!(told(&all, RULE).iter().map(|f| (f.0, f.1, f.2)).collect::<Vec<_>>(), [("warning", "lint", 9), ("warning", "lint", 10), ("warning", "lint", 11), ("warning", "lint", 13), ("warning", "lint", 14), ("warning", "lint", 15), ("warning", "lint", 16), ("warning", "lint", 17)], "{all}");
     assert_eq!(code, Some(1), "{all}");
     let (all, code) = lint(&["--rule", "lint.call.library-routine=info"]);
-    assert_eq!((told(&all, RULE).iter().filter(|f| f.0 == "info").count(), code), (3, Some(0)), "{all}");
+    assert_eq!((told(&all, RULE).iter().filter(|f| f.0 == "info").count(), code), (8, Some(0)), "{all}");
     let (all, code) = lint(&["--rule", "CAL003=off"]);
     assert_eq!((told(&all, RULE).len(), code), (0, Some(0)), "{all}");
     fs::write(work.join("m.cbl"), SEVERAL.replacen("end-call\n", "end-call *> cobaltite-lint: allow CAL003\n", 1)).unwrap();
     let (all, _) = lint(&[]);
-    assert_eq!(told(&all, RULE).iter().map(|f| f.2).collect::<Vec<_>>(), [10, 11], "{all}");
+    assert_eq!(told(&all, RULE).iter().map(|f| f.2).collect::<Vec<_>>(), [10, 11, 13, 14, 15, 16, 17], "{all}");
     fs::remove_dir_all(&work).unwrap();
 }
 
@@ -774,7 +779,7 @@ fn graph_has_them_as_routines() {
     let lines = |file: &str| fs::read_to_string(work.join("out").join(file)).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect::<Vec<Value>>();
     let graph = [lines("graph.ndjson"), lines("links.jsonl")].concat();
     let vertex = |id: &str| graph.iter().find(|v| v["id"] == id).cloned().unwrap_or_default();
-    for (name, page, book, executed) in [("PC_PRINT_FILE", "HRCLRHCALL5R", "Enterprise Developer 11.0", false), ("X\"91\"", "prcblr", "Object COBOL 4.1", false), ("X\"AF\"", "HRCLRHCALL6W", "Enterprise Developer 11.0", true)] {
+    for (name, page, book, executed) in [("PC_PRINT_FILE", "HRCLRHCALL5R", "Enterprise Developer 11.0", false), ("X\"91\"", "prcblr", "Object COBOL 4.1", false), ("X\"AF\"", "HRCLRHCALL6W", "Enterprise Developer 11.0", true), ("CBL_EVENT_CLEAR", "HRCLRHCALL1W", "Enterprise Developer 11.0", false), ("CBL_MUTEX_ACQUIRE", "HRCLRHCALL36", "Enterprise Developer 11.0", false), ("CBL_SEMAPHORE_ACQUIRE", "HRCLRHCALL46", "Enterprise Developer 11.0", false), ("CBL_MONITOR_BROWSE", "HRCLRHCALL2U", "Enterprise Developer 11.0", false), ("CBL_THREAD_CREATE", "HRCLRHCALL4I", "Enterprise Developer 11.0", false)] {
         let of = vertex(&format!("routine:{name}"));
         let has = |key: &str, value: Value| assert_eq!(of["properties"][key], value, "{name}: {of}");
         assert_eq!(of["labels"], json!(["Routine"]), "{name}: {of}");

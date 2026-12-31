@@ -82,12 +82,9 @@ fn each_report(models: &[(PathBuf, Model)], mut each: impl FnMut(usize, cobaltit
         let order = cobaltite_ir::activations::lowered_order(model);
         let index = |id: usize| order.iter().position(|&i| i == id).map(|at| before + at);
         let reports = cobaltite_semantics::report_facts(model);
-        if let (Some(first), false) = (model.programs.first(), reports.is_empty()) {
-            let copies = cobaltite_ir::copies(&first.node.root());
-            for r in reports {
-                let Some(program) = index(r.program) else { continue };
-                each(program, r, &index, &|node| cobaltite_ir::source_place(node, &copies));
-            }
+        for r in reports {
+            let Some(program) = index(r.program) else { continue };
+            each(program, r, &index, &|node| cobaltite_ir::source_place(node));
         }
         before += order.len();
     }
@@ -258,7 +255,7 @@ fn of_operation(p: &Program, o: &Operation) -> Vec<Used> {
         _ => p.files.iter().any(|f| matches!(&f.assigned, Operand::Item(name) if std::ptr::eq(name, x))),
     };
     reads.retain(|r| !unused(r));
-    let changes = undefined::forgotten(p, o).unwrap_or_default();
+    let changes = undefined::stored_into(p, o).unwrap_or_default();
     let is_in = |all: &[&Place], one: &Place| all.iter().any(|a| std::ptr::eq(*a, one));
     // Those of `places` which are neither: for a file the areas and keys, which the statement gives to the file or gets.
     let all = unknown::places(o, Some(p)).unwrap_or_default();
@@ -268,7 +265,7 @@ fn of_operation(p: &Program, o: &Operation) -> Vec<Used> {
         Operation::Compute { stores, .. } => stores.iter().map(|s| &s.to).collect(),
         Operation::Divide { quotient, remainder, .. } => vec![&quotient.to, remainder],
         Operation::Fill { to, .. } | Operation::Receive { into: to, .. } => vec![to],
-        // `forgotten` has the others which it knows.
+        // `stored_into` has the others which it knows.
         _ => changes.clone(),
     };
     let reads = reads.iter().map(|r| (*r, How::Read));
@@ -317,7 +314,7 @@ fn of_end(p: &Program, end: &End) -> Vec<Used> {
                 reads.push(object);
             }
         }
-        End::Switch { .. } | End::Leave { .. } | End::Stop { .. } | End::Call { .. } | End::Activate { .. } | End::StopSort { .. } => {}
+        End::Switch { .. } | End::Leave { .. } | End::Stop { .. } | End::Call { .. } | End::Chain { .. } | End::Activate { .. } | End::StopSort { .. } => {}
         End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::XmlEvent(_) => {}
     }
     if let Some(called) = called {
@@ -387,6 +384,23 @@ fn models_of_graphs(all: &Lowered) -> Vec<(PathBuf, Model)> {
     models
 }
 
+/// The words of the source in upper case. A word with letters and digits, as `SQLWARN4`, is several tokens, which stand
+/// right behind each other.
+fn words_of(node: &cobaltite_core::trees::Tree) -> BTreeSet<String> {
+    let (mut words, mut word) = (BTreeSet::new(), String::new());
+    for token in node.tokens() {
+        let text = token.text();
+        if !text.is_empty() && text.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_')) {
+            word.push_str(&text.to_uppercase());
+        } else {
+            words.insert(std::mem::take(&mut word));
+        }
+    }
+    words.insert(word);
+    words.retain(|w| is_name(w));
+    words
+}
+
 /// Writes the lines of the graph of each source.
 fn graphs<'a>(models: &'a [(PathBuf, Model)], out: &mut impl Write) -> io::Result<Names<'a>> {
     let mut names = Names { ids: Vec::new(), cds: Vec::new(), index_names: Vec::new(), words: Vec::new() };
@@ -416,7 +430,7 @@ fn graphs<'a>(models: &'a [(PathBuf, Model)], out: &mut impl Write) -> io::Resul
                 names.ids[at] = own;
                 names.index_names[at] = p.indexes.iter().map(|i| i.name.as_str()).collect();
                 let outermost = std::iter::successors(Some(id), |&q| model.programs[q].parent).last().unwrap_or(id);
-                names.words[at] = model.programs[outermost].node.tokens().iter().map(|t| t.text().trim().to_uppercase()).filter(|t| is_name(t)).collect();
+                names.words[at] = words_of(&model.programs[outermost].node);
             }
         }
         for line in &lines {

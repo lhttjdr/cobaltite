@@ -845,7 +845,7 @@ impl<'a> Lowerer<'a> {
             return error(o, format!("{} is not an object reference, so it cannot be set together with one", upper(o)));
         }
         let class_value = self.class_value(value)?;
-        let from = match value.name().unwrap_or_default() {
+        let mut from = match value.name().unwrap_or_default() {
             "null" => None,
             _ if self.is_nil(value) => None,
             _ if class_value.is_some() => {
@@ -864,7 +864,16 @@ impl<'a> Lowerer<'a> {
                 None => return error(value, format!("{} is not an object reference, NULL or SELF", upper(value))),
             },
         };
-        for (place, node) in to {
+        // Subscripts are found once, as the first step: the page of SET has no other rule for object references (Enterprise COBOL 6.4
+        // Language Reference, PDF p. 95; ANSI X3.23-1985, IV-18; ISO/IEC FCD 1989:2001, PDF p. 417).
+        let (mut places, nodes): (Vec<Place>, Vec<Rc<Tree>>) = to.into_iter().unzip();
+        if self.finds_set_once() {
+            if let Some((from, _)) = &mut from {
+                self.hold_place(from, &places[..places.len() - 1], s)?;
+            }
+            self.hold_receivers(&mut places, s)?;
+        }
+        for (place, node) in places.into_iter().zip(nodes) {
             let class = match self.java_of(&place, &node)? {
                 Some(Java::Class(c)) => Some(c),
                 _ => None,
@@ -1292,10 +1301,10 @@ impl<'a> Lowerer<'a> {
             let class = match self.class_value(&class)? {
                 Some(c) => {
                     let place = self.class_object_of(c, s);
-                    Argument { end: None, place, passing: crate::Passing::Reference, is_copy: true, null: false, below_01: false }
+                    Argument { length: ArgumentLength::OfPlace, end: None, place, passing: crate::Passing::Reference, is_copy: true, null: false, below_01: false  }
                 }
                 None => match self.object_target(&class)? {
-                    Some(place) => Argument { end: None, place, passing: crate::Passing::Reference, is_copy: false, null: false, below_01: false },
+                    Some(place) => Argument { length: ArgumentLength::OfPlace, end: None, place, passing: crate::Passing::Reference, is_copy: false, null: false, below_01: false  },
                     None => return error(&class, format!("INVOKE ... AS takes an intrinsic class or an object reference to one, but {} is neither", upper(&class))),
                 },
             };
@@ -1365,7 +1374,7 @@ impl<'a> Lowerer<'a> {
                 // NIL is not an item, but it is passed as one which is null.
                 Part::Node(n) if using && self.is_nil(&n) && by != By::Value => {
                     let place = self.nil();
-                    arguments.push(Argument { end: None, place, passing: crate::Passing::Reference, is_copy: true, null: false, below_01: false });
+                    arguments.push(Argument { length: ArgumentLength::OfPlace, end: None, place, passing: crate::Passing::Reference, is_copy: true, null: false, below_01: false  });
                 }
                 Part::Node(n) if using && ["identifier", "literal", "arithmeticExpression", "integer"].iter().any(|k| n.is_node_named(k)) => {
                     // The data item of a class in CLASS-CONTROL "holds an object handle to the
@@ -1373,7 +1382,7 @@ impl<'a> Lowerer<'a> {
                     if let Some(class) = self.class_value(&n)? {
                         let place = self.class_object_of(class, s);
                         let passing = if by == By::Value { crate::Passing::Value(Operand::Item(place.clone())) } else { crate::Passing::Reference };
-                        arguments.push(Argument { end: None, place, passing, is_copy: true, null: false, below_01: false });
+                        arguments.push(Argument { length: ArgumentLength::OfPlace, end: None, place, passing, is_copy: true, null: false, below_01: false  });
                         continue;
                     }
                     arguments.push(self.argument_of(&n, by, None, s)?);

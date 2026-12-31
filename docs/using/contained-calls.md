@@ -94,7 +94,7 @@ No calls which are known lead from MAIN to INNER.
 ## What the lists do not tell
 
 - **GnuCOBOL finds a contained program only in the letters in which it is written.** For `CALL 'inner'` of a program `INNER` in the same program, `found` has the file although `run` finds none. Not yet: the names are compared in capitals.
-- **With `CASE` of Micro Focus** the letters of a program which is not in another one are not looked at either: `found` has the file of `"SUB"` for `CALL "sub"`. Not yet, for the same reason. `cobaltite check` and `analyze` look at them.
+- **With `CASE` of Micro Focus,** also where it is [the default on UNIX](program-names.md#the-default-on-unix), the letters of a program which is not in another one are not looked at either: `found` has the file of `"SUB"` for `CALL "sub"`. Not yet, for the same reason. `cobaltite check` and `analyze` look at them.
 - **Two files which both have an `OUTER` with an `INNER` in it** both have `OUTER/INNER`. `call-graph.csv` has no file, so their rows are one, with the calls of both. `find callers OUTER/INNER` and `find callees OUTER/INNER` give the calls of both; `file` and `found` tell them apart.
 - **An `ENTRY`** can be the end of a chain of `find path`, but no chain goes on through it: its calls are those of its program.
 - **A class, a function and a call prototype of Micro Focus** are told as programs: for a `CALL` of the name `found` has their file, and the call is not in `external.csv`, although `run` finds no program, and refuses the `CALL` of a function (`UCA079`). Not yet: the index does not tell them from a program.

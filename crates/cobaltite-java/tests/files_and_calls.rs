@@ -792,7 +792,7 @@ fn undefined_rest_of_area() {
         ("DINIT", "INITIALIZE G. DISPLAY G '|'."),
         // Characters truncated on the right are not used (pp. 403, 405 of the Language Reference of 6.4).
         ("DSHORT", "MOVE R TO S G1. DISPLAY S '|' G1 '|'. MOVE G TO S. DISPLAY S '|'."),
-        // ACCEPT forgets only the marks of its item (`cobaltite_ir::undefined::forgotten`). STRING,
+        // ACCEPT forgets only the marks of its item (`cobaltite_ir::undefined::stored_into`). STRING,
         // UNSTRING and INSPECT check all they use, and a program with them carries no marks (p. 461
         // of the Language Reference of 6.4). No marks are carried into EXTERNAL or GLOBAL items.
         ("UACCEPT", "ACCEPT S FROM DATE. DISPLAY R(4:3) '|'."),
@@ -1078,7 +1078,8 @@ fn files_which_the_description_places_docs_using_input() {
     let not_placed = |name: &str| format!("the description of the input does not tell where the file {name} is");
     let placed = "[files]\nCUSTIN = \"data/cust.dat\"\n";
     // The description, the dialect, what is displayed, and the message of the refusal.
-    let cases: [(&str, &str, Dialect, &str, Option<String>); 6] = [
+    let cases: [(&str, &str, Dialect, &str, Option<String>); 7] = [
+        ("space-in-literal", placed, Dialect::MicroFocus, "ONE  \nBEFORE\n", Some(not_placed("absentg.txt"))),
         ("placed", "[files]\nCUSTIN = \"data/cust.dat\"\n\"absentg.txt\" = \"data/absent.txt\"\n", Dialect::MicroFocus, "ONE  \nBEFORE\n35\nAFTER\n", None),
         ("placed-default", "[files]\ncustin = \"data/cust.dat\"\n\"absentg.txt\" = \"data/absent.txt\"\n", Dialect::default(), "ONE  \nBEFORE\n35\nAFTER\n", None),
         ("not-placed", placed, Dialect::MicroFocus, "ONE  \nBEFORE\n", Some(not_placed("absentg.txt"))),
@@ -1090,6 +1091,8 @@ fn files_which_the_description_places_docs_using_input() {
         let path = folder.join(format!("{what}.toml"));
         let toml = format!("format = 1\n{toml}");
         std::fs::write(&path, &toml).unwrap();
+        // Spaces at the end of the literal are not in the name (design/files.md), so the description places it, and the message has none.
+        let program = if what == "space-in-literal" { program.replace("'custin'", "'custin '").replace("'absentg.txt'", "'absentg.txt '") } else { program.clone() };
         let (ours, failure) = interpreted_with_description(&program, dialect, &toml, &path);
         assert_eq!(ours, out, "{what}: the interpreter, which ends with {failure:?}");
         assert_eq!(failure.is_some(), refused.is_some(), "{what}: the interpreter ends with {failure:?}");
@@ -1288,21 +1291,25 @@ fn other_parameters_have_all_of_their_argument_in_external_records() {
 }
 
 /// [MF] An EXTERNAL file which only one of two programs writes with ADVANCING. To a list device a WRITE without it is as AFTER ADVANCING
-/// 1 LINE (HRLHLHPDFC0E). For another record sequential file no page tells it: UFI052, refused before the run, and written so with
-/// `unguaranteed`. The programs and what they show are those of the compiled ones.
+/// 1 LINE (HRLHLHPDFC0E). For a record sequential file of variable format no page tells it: UFI052, refused before the run, and written so
+/// with `unguaranteed`. The programs and what they show are those of the compiled ones.
 #[test]
 fn external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e() {
     let read = |name: &str| std::fs::read_to_string(format!("{}/../../apps/cobaltite-cli/tests/compile/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap().replace("\r\n", "\n");
-    for (name, level) in [("external-advancing-printer-mf", None), ("external-advancing-level-mf", Some("UFI052=unguaranteed"))] {
-        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
-        level.iter().for_each(|l| rules.unspecified.take(l).unwrap());
-        let (shown, errors) = common::with_rules(rules, || common::java_ran(name, &[fixture(name)], Dialect::MicroFocus));
-        let expected: String = read(&format!("{name}.shows")).lines().take_while(|l| *l != "END").map(|l| format!("{l}\n")).collect();
-        assert!(shown.starts_with(&(expected + "END")), "{name}: {shown}\n{errors}");
-        assert_eq!(errors.contains("UFI052 unspecified.files.external-advancing-in-one-program"), level.is_some(), "{name}: {errors}");
-    }
+    let name = "external-advancing-printer-mf";
+    let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    let (shown, errors) = common::with_rules(rules, || common::java_ran(name, &[fixture(name)], Dialect::MicroFocus));
+    let expected: String = read(&format!("{name}.shows")).lines().take_while(|l| *l != "END").map(|l| format!("{l}\n")).collect();
+    assert!(shown.starts_with(&(expected + "END")), "{name}: {shown}\n{errors}");
+    assert!(!errors.contains("UFI052"), "{name}: {errors}");
+    // The program without the phrase of this one describes variable format: Java refuses before the run, at the default level and with UFI052
+    // unguaranteed (HRLHLHPDFC0E). With fixed format there and variable format in the other, `unguaranteed` translates it: FILES-1237 and 1238.
     let errors = translated_together(&[fixture("external-advancing-level-mf")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
     assert!(!errors.is_empty() && errors.iter().all(|e| e.contains("whether it is written with ADVANCING is not the same in all programs (UFI052 ")), "{errors:?}");
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take("UFI052=unguaranteed").unwrap();
+    let errors = common::with_rules(rules, || translated_together(&[fixture("external-advancing-level-mf")], Dialect::MicroFocus).map(|_| ()).unwrap_err());
+    assert!(!errors.is_empty() && errors.iter().all(|e| e.contains("not supported in Java: the EXTERNAL file F, as whether it is written with ADVANCING is not the same in all programs")), "{errors:?}");
 }
 
 /// Numbers of EXTERNAL records, which cannot have a VALUE (HRLHLHPDF409; Enterprise COBOL 6.4 Programming Guide, p. 608): DISPLAY, INSPECT and

@@ -8,9 +8,11 @@ description = "Semantic model of COBOL programs: data items with their storage l
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 cobaltite-core = { path = "../cobaltite-core" }
+# What its trees show of debugging lines, and the dialects of the sources.
+cobaltite-parser = { path = "../cobaltite-parser" }
 cobaltite-rules = { path = "../cobaltite-rules" }
 
 [dev-dependencies]
-cobaltite-parser = { path = "../cobaltite-parser" }
 cobaltite-grammars = { path = "../cobaltite-grammars" }
+cobaltite-kg = { path = "../cobaltite-kg" }
 cobaltite-cobol = { path = "../cobaltite-cobol" }

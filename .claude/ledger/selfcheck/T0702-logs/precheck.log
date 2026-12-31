@@ -1,0 +1,20 @@
+# Commit a5e1c8d7bc changes four lines of docs and design since 52ac226b4; docs_contents, manual_pages and design_cases ok (local-run.sh docs).
+pool-run: took i-0cf5d474bea9efec0 (0 other runs there)
+commit   ok        0 s
+text     ok        1 s
+check    ok        2 s
+clippy   ok       23 s
+rules    ok        9 s
+tests    ok       83 s
+
+precheck of 52ac226b4 against daa745487: ok (119 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test two_runs: 170 passed, 0 failed, 0 ignored (1 binaries)
+look at again:
+  files-between-runs.tsv FBR-193: compiled, java `yes`, but another_record_length_beside_an_open_file_pg_p207_xvii_75 shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-216: compiled, java `yes`, but another_record_length_beside_a_program_of_micro_focus_pg_p207 shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-217: compiled, java `yes`, but sort_and_merge_with_another_record_length_pg_p207 shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-220: compiled, java `yes`, but another_record_type_beside_an_open_file_pg_p207 shows no call of it: call it, or write `read`
+pool-run: sccache: Compile requests 53 Cache hits 0 Cache misses 0 Non-cacheable calls 53 
+exit 0

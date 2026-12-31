@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # design-snapshot.sh: keeps the design of every task in work as a commit of refs/design/<worktree>, also what lies
 # there uncommitted beside code that was never compiled. Touches neither the worktree nor its branch or index.
+export TMPDIR=/home/demo/tmp # /tmp has a quota
 cd "$(git rev-parse --show-toplevel)" || exit 1
 git worktree list --porcelain | sed -n 's/^worktree //p' | while read -r d; do
   n=$(basename "$d"); n=${n#koopa-rs-}; case $n in t[0-9]*) ;; *) continue ;; esac

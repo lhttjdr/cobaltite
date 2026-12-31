@@ -1,0 +1,248 @@
+    Finished `dev` profile [optimized] target(s) in 35.79s
+bin /home/ubuntu/t/debug/cobaltite /home/ubuntu/t/debug/libcobaltite_native.a
+556f24cf3 T1125: one list of the checks of an operation for run, compiled programs and Java
+=== a1-accept.mf
+-- run
+in
+1
+after
+-- compiled
+in
+1
+after
+-- java
+/tmp/tmp.bPPP2rI2ee/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== a1-hostfd.mf
+-- run
+in
+1
+after
+-- compiled
+in
+1
+after
+-- java
+in
+1
+after
+=== a1-ibm.ibm
+-- run
+in
+1
+after
+-- compiled
+in
+1
+after
+-- java
+in
+1
+after
+=== a10-accept.mf
+-- run
+in
+exc
+m.cbl:20:81: E2 is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+-- compiled
+in
+exc
+m.cbl:20:81: E2 is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+-- java
+/tmp/tmp.WWNMZFaBoX/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== a10-hostfd.mf
+-- run
+in
+exc
+m.cbl:29:81: not supported: E2 is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a 
+-- compiled
+in
+exc
+m.cbl:29:81: not supported: E2 is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a 
+-- java
+in
+exc
+/tmp/tmp.uNQ4qcYELF/m.cbl:29:81: not supported: E2 is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what t
+=== a10-ibm.ibm
+-- run
+in
+exc
+m.cbl:28:81: E2 is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+-- compiled
+in
+exc
+m.cbl:28:81: E2 is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+-- java
+in
+exc
+/tmp/tmp.6ZsPoOzQZd/m.cbl:28:81: E2 is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 198
+=== a2-accept.mf
+-- run
+in
+se
+after
+-- compiled
+in
+se
+after
+-- java
+/tmp/tmp.m8DCTA8BTX/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== a2-hostfd.mf
+-- run
+in
+se
+after
+-- compiled
+in
+se
+after
+-- java
+in
+se
+after
+=== a2-ibm.ibm
+-- run
+in
+se
+after
+-- compiled
+in
+se
+after
+-- java
+in
+se
+after
+=== a3-accept.mf
+-- run
+in
+m.cbl:20:31: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+-- compiled
+in
+m.cbl:20:31: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+-- java
+/tmp/tmp.PLgyJnajov/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== a3-hostfd.mf
+-- run
+in
+m.cbl:29:31: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+-- compiled
+in
+m.cbl:29:31: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+-- java
+in
+/tmp/tmp.dUQdAaeRXP/m.cbl:29:31: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+=== a3-ibm.ibm
+-- run
+in
+m.cbl:28:31: division by zero
+-- compiled
+in
+m.cbl:28:31: division by zero
+-- java
+in
+/tmp/tmp.5EhWY5aTfu/m.cbl:28:31: division by zero
+=== a4-accept.mf
+-- run
+in
+exc
+after
+-- compiled
+in
+exc
+after
+-- java
+/tmp/tmp.EK3CQyiByo/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== a4-hostfd.mf
+-- run
+m.cbl:29:31: not supported: E2 is passed BY REFERENCE, whose record area is there only while the file UF is open (HOSTFD, HRCDRHCDIR8S), as the program called can change part of it; --unspecified UFI0
+-- compiled
+m.cbl:29:31: not supported: E2 is passed BY REFERENCE, whose record area is there only while the file UF is open (HOSTFD, HRCDRHCDIR8S), as the program called can change part of it; --unspecified UFI0
+-- java
+/tmp/tmp.RRYNxxyiEO/m.cbl:29:31: not supported: E2 is passed BY REFERENCE, whose record area is there only while the file UF is open (HOSTFD, HRCDRHCDIR8S), as the program called can change part of it
+=== a4-ibm.ibm
+-- run
+in
+exc
+after
+-- compiled
+in
+exc
+after
+-- java
+in
+/tmp/tmp.4xv7qJWyWW/m.cbl:28:31: UF is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 198
+=== a5-accept.mf
+-- run
+in
+abc
+after
+-- compiled
+in
+abc
+after
+-- java
+/tmp/tmp.xbDTJYRIbs/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== a5-hostfd.mf
+-- run
+in
+abc
+after
+-- compiled
+in
+abc
+after
+-- java
+in
+abc
+after
+=== a5-ibm.ibm
+-- run
+in
+abc
+after
+-- compiled
+in
+abc
+after
+-- java
+in
+abc
+after
+=== a9-accept.mf
+-- run
+in
+exc
+m.cbl:20:81: UB is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+-- compiled
+in
+exc
+m.cbl:20:81: UB is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+-- java
+/tmp/tmp.A4QB9sIOq7/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== a9-hostfd.mf
+-- run
+in
+exc
+m.cbl:29:81: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a 
+-- compiled
+in
+exc
+m.cbl:29:81: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a 
+-- java
+in
+exc
+/tmp/tmp.tgzxLIMueA/m.cbl:29:81: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what t
+=== a9-ibm.ibm
+-- run
+in
+exc
+m.cbl:28:81: UB is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+-- compiled
+in
+exc
+m.cbl:28:81: UB is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+-- java
+in
+exc
+/tmp/tmp.J3AmHZu93D/m.cbl:28:81: UB is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 198
+pool-run: sccache: Compile requests 7 Cache hits 5 Cache misses 1 Non-cacheable calls 1 
