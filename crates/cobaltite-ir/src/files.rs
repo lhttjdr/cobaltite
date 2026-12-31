@@ -1946,8 +1946,6 @@ impl Lowerer<'_> {
         if matches!(&*to.kind, Kind::Pointer(_)) {
             return error(node, format!("{} is a pointer, and cannot be used here", to.name));
         }
-        self.check_moved(&from, s);
-        self.move_to_all(from, vec![(to, node.clone())], s).map_err(|e| match refused.is_some_and(|r| r.text == e.text) {
         self.move_checked(from, vec![(to, node.clone())], s).map_err(|e| match refused.is_some_and(|r| r.text == e.text) {
             true => Error { text: e.text + &cobaltite_semantics::into::as_move(verb, &name, is_number), ..e },
             false => e,
