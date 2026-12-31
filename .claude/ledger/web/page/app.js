@@ -47,14 +47,14 @@ function card(t) {
     `<div class="meta"><span>${esc(t.id)}</span>${t.batch ? `<span>第 ${esc(t.batch)} 批</span>` : ''}<span>${PRIO[t.priority] || ''}</span>${t.points != null ? `<span>${t.points} 分</span>` : ''}${t.est ? `<span>${t.est} h</span>` : ''}</div></button>`;
 }
 function kanbanCols(L, S, ui, key) {
-  const now = S.now, cols = [['plan', '待办', '--none'], ['doing', '进行中', '--s1'], ['blocked', '卡住', '--bad'], ['merge', '确认中', '--good'], ['done', '近 24 小时完成', '--none']];
+  const cols = [['plan', '待办', '--none'], ['doing', '进行中', '--s1'], ['blocked', '卡住', '--bad'], ['merge', '确认中', '--good']];
   return '<div class="columns">' + cols.map(([k, name, color]) => {
     let C = L.filter(t => columnOf(t) === k);
-    if (k === 'done') C = C.filter(t => t.end && now - t.end < 86400).sort((a, b) => b.end - a.end); else C.sort(byPoints);
+    C.sort(byPoints);
     const mk = key + ':' + k, max = ui.all?.[mk] ? C.length : 15;
     return `<section class="column"><h2><i class="dot" style="background:var(${color})"></i>${name} <small>${C.length}</small></h2>` +
       C.slice(0, max).map(card).join('') + (C.length > 15 ? `<button class="more" data-more="${mk}">${ui.all?.[mk] ? '收起' : `显示其余 ${C.length - 15} 个`}</button>` : '') +
-      (C.length ? '' : '<p class="note">没有任务</p>') + (k === 'done' ? `<button class="more" data-view="done">全部已完成的 ${S.closed} 个</button>` : '') + '</section>';
+      (C.length ? '' : '<p class="note">没有任务</p>') + '</section>';
   }).join('') + '</div>';
 }
 // The board is grouped by batch, each batch an accordion section; tasks with no batch stay at the bottom as Backlog.

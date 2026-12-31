@@ -249,3 +249,23 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; fin
 
 + cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- ids_of_coverage_are_those_of_the_graph long_lines_of_programs_are_parted_hrlhlhintr01u008 ids_of_the_graphs_of_the_case_tables a_panic_is_always_a_difference what_does_not_end_or_is_not_the_same_twice_is_a_difference a_way_which_shows_nothing_before_its_error_is_silent the_real_commands_decide programs_of_the_case_tables what_a_case_tells_is_no_finding
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 8.24s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 9 tests
+test ways::tests::a_panic_is_always_a_difference ... ok
+test selection::what_a_case_tells_is_no_finding ... ok
+test ways::tests::a_way_which_shows_nothing_before_its_error_is_silent ... ok
+test ways::tests::what_does_not_end_or_is_not_the_same_twice_is_a_difference ... ok
+test ways::tests::the_real_commands_decide ... ok
+test selection::programs_of_the_case_tables ... ok
+    Finished `dev` profile [optimized] target(s) in 0.41s
+test long_lines_of_programs_are_parted_hrlhlhintr01u008 ... ok
+test ids_of_the_graphs_of_the_case_tables ... ok
+test ids_of_coverage_are_those_of_the_graph ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 38.33s
+
+pool-run: sccache: Compile requests 204 Cache hits 152 Cache misses 1 Non-cacheable calls 44 
