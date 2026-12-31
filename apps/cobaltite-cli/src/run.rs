@@ -294,7 +294,7 @@ pub fn not_given(all: &Lowered, is_answered: &dyn Fn(&Program, &str) -> bool) ->
 /// The warnings which only the run could give, beside the points it reached: each with the count and, in the document, its first position.
 fn tell_of_run(all: &Lowered, reached: &Reached, sink: &mut Sink) {
     for t in &reached.told {
-        debug_assert!([ids::RUN_NOT_GIVEN, ids::RUN_SQLDA_ORDER].contains(&t.id), "{} is told by a run", t.id);
+        debug_assert!([ids::RUN_NOT_GIVEN, ids::RUN_UNDEFINED_BYTES, ids::RUN_SQLDA_ORDER].contains(&t.id), "{} is told by a run", t.id);
         let (program, position) = &t.position;
         sink.warning(&told_line(t), "uncertain", t.id, &t.text, |paths| all.json_position(paths, *program, position));
     }

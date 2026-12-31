@@ -6092,8 +6092,8 @@ in
 OLDOLD
 ---
 --- told G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
-=== CHK-190 initialize-filler: INITIALIZE R, then A, B and C, then R with its FILLER, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
---- status stops dialect IBM run yes compiled yes java yes
+=== CHK-190a initialize-filler: INITIALIZE R, then A, B and C, then R with its FILLER, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -6127,9 +6127,83 @@ stop run.
 --- out
 in
 [    00    ]
---- told R is used, but READ left it undefined
+[    00      ]
+after
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value
+=== CHK-190b initialize-filler-moved: INITIALIZE R, MOVE R TO W, and then W with what READ left undefined in the FILLER of R (Language Reference of Enterprise COBOL 6.4, p. 351, 403, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 w pic x(12).
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r.
+move r to w.
+display "[" w "]".
+stop run.
+--- out
+in
+[    00      ]
+--- told W is used, with bytes which INITIALIZE of R left as they were, without a value
+=== CHK-190c initialize-hostfd: with HOSTFD, OPEN OUTPUT, INITIALIZE R, and then R with its FILLER, which nothing has filled (HRCDRHCDIR8S)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 8 depending on ul.
+01 us pic x(2).
+01 r.
+ 03 a pic x(4).
+ 03 filler pic x(4).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+close uf.
+open output uf.
+initialize r.
+display a.
+display "[" r "]".
+display "after".
+stop run.
+--- out
+in
+    
+--- told R is used, but nothing has filled it
 === CHK-191 initialize-replacing: INITIALIZE R REPLACING NUMERIC DATA BY 7, then B, then R, whose other items READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
---- status stops dialect IBM run yes compiled yes java yes
+--- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -6157,15 +6231,19 @@ open input f read f read f.
 display "in".
 initialize r replacing numeric data by 7.
 display b.
+display "[" c "]".
 display "[" r "]".
 display "after".
 stop run.
 --- out
 in
 07
---- told R is used, but READ left it undefined
-=== CHK-192 accepted-initialize-filler: INITIALIZE R, then A and B, then R with its FILLER, which ACCEPT left undefined (HRLHLHPDF90B)
---- status stops dialect MF run yes compiled yes java no
+[    ]
+[GH  07      ]
+after
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value
+=== CHK-192a accepted-initialize-filler: INITIALIZE R, then A and B, then R with its FILLER, which ACCEPT left undefined (HRLHLHPDF90B)
+--- status 0 dialect MF run yes compiled yes java no
 --- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
 --- source
 identification division.
@@ -6190,9 +6268,75 @@ stop run.
 --- out
 in
 [  00]
---- told R is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
-=== CHK-193 initialize-write: INITIALIZE R and WRITE R, whose FILLER READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
---- status stops dialect IBM run yes compiled yes java yes
+[  DO00]
+after
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value
+=== CHK-192b initialize-index-hostfd: with HOSTFD, OPEN OUTPUT, INITIALIZE R and WRITE R, whose index data item nothing has filled (HRCDRHCDIR8S)
+--- status stops dialect MF run yes compiled yes java read
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 8 depending on ul.
+01 us pic x(2).
+01 r.
+ 03 a pic x(4).
+ 03 ix usage index.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+close uf.
+open output uf.
+move 8 to ul.
+initialize r.
+write r.
+display "after".
+stop run.
+--- out
+in
+--- told R is used, but nothing has filled it
+=== CHK-192c initialize-name-of-a-file: INITIALIZE R REPLACING NUMERIC leaves the name in A as it was, and CBL_CHECK_FILE_EXIST reads it (HRCLRHCALL1I, HRLHLHPDF90B)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in old.dat x
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(12) value "old.dat   12".
+01 r redefines g.
+ 03 a pic x(10).
+ 03 b pic 9(2).
+01 d pic x(16).
+01 rc pic 9(5).
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+initialize r replacing numeric data by 7.
+call "CBL_CHECK_FILE_EXIST" using a d.
+move return-code to rc.
+display rc.
+stop run.
+--- out
+in
+00000
+--- told A is used, with bytes which INITIALIZE of R left as they were
+=== CHK-193a initialize-write: INITIALIZE R and WRITE R, whose FILLER READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -6226,7 +6370,46 @@ display "after".
 stop run.
 --- out
 in
---- told R is used, but READ left it undefined
+after
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value
+=== CHK-193b initialize-rewrite: INITIALIZE R and REWRITE R of a relative file, whose FILLER READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization relative access sequential file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+close f.
+open i-o f.
+read f. read f.
+initialize r.
+rewrite r.
+display s.
+stop run.
+--- out
+in
+00
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value
 === CHK-194 accepted-initialize-with-filler: INITIALIZE R WITH FILLER, then R, which ACCEPT left undefined (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no
 --- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables

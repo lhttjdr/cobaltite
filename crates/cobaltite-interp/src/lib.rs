@@ -2654,9 +2654,10 @@ impl<'a> Machine<'a> {
             Operation::Accept { to, from } => self.accept(to, *from)?,
             Operation::Fill { to, pieces } => {
                 let range = self.range(to)?;
+                self.undefined.pass_over(range.clone(), &to.name);
                 for (offset, bytes) in pieces {
                     let at = range.start + *offset;
-                    // INITIALIZE leaves FILLER as it was, and so its marks (Language Reference of 6.4, p. 351; HRLHLHPDF90B). There is less of
+                    // INITIALIZE leaves FILLER as it was, so that no value is there (Language Reference of 6.4, p. 351; HRLHLHPDF90B). There is less of
                     // a table with fewer occurrences.
                     self.defines(&(at..range.end.min(at + bytes.len()).max(at)));
                 }

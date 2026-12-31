@@ -747,6 +747,7 @@ impl<'a> Translator<'a> {
             } else {
                 for of in std::mem::take(&mut of_copies).into_iter().chain([o]) {
                     self.begin_operation(of, s)?;
+                    self.passed_over(of)?;
                     if !std::ptr::eq(of, o) {
                         copied.push(of);
                     }

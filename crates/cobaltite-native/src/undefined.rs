@@ -358,6 +358,13 @@ pub unsafe extern "C" fn cbl_defines(ctx: *mut Ctx, ptr: *const u8, len: u64) {
     (*ctx).undefined.defines(ptr, len);
 }
 
+/// Before INITIALIZE fills the item `name` at `ptr`, `len` long: what it leaves out can be used from then on ([`Marks::pass_over`]).
+#[no_mangle]
+pub unsafe extern "C" fn cbl_passed_over(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32) {
+    let ctx = &mut *ctx;
+    ctx.undefined.marks.pass_over(ptr as usize..ptr as usize + len as usize, &ctx.meta.texts[name as usize]);
+}
+
 /// [MF] The item for the result of a function of the user, which is activated next: it has no value until the function gives it one
 /// (UCA081). `text` tells so.
 #[no_mangle]

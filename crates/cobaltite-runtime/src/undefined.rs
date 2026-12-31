@@ -31,7 +31,12 @@ enum Cause {
     /// [MF] A routine of the library left what no page tells: the point of the registry, and the place of its refusal. `is_failure`:
     /// it is a status which is not 0, so that a comparison with 0 is known (HRCLRHCALL7J).
     Point { code: &'static str, place: String, is_failure: bool },
+    /// READ or ACCEPT ... FROM ENVIRONMENT left them, and INITIALIZE of the item of this name passed over them: their use goes on, and is told ([`passed_text`]).
+    Passed(String),
 }
+
+/// The ID of that warning (`cobaltite_semantics::ids::RUN_UNDEFINED_BYTES`).
+pub const UNDEFINED_BYTES: &str = "run.data.undefined-bytes";
 
 /// Ranges of addresses, each with what left it undefined.
 #[derive(Default)]
@@ -130,6 +135,26 @@ impl Marks {
         }
     }
 
+    /// INITIALIZE of `item`, which is at `range`, before it fills its pieces: what READ of a shorter record or ACCEPT ... FROM ENVIRONMENT left undefined there
+    /// can be used from then on, and that is told. Each piece then takes the marks of its bytes away, so this stays on what INITIALIZE passes over.
+    /// The marks of HOSTFD are points which refuse, and stay.
+    pub fn pass_over(&mut self, range: Range<usize>, item: &str) {
+        if self.marks.is_empty() {
+            return;
+        }
+        let is_it = |(r, c): &(Range<usize>, Cause)| r.start < range.end && range.start < r.end && matches!(c, Cause::Read(_) | Cause::Accept);
+        let (of_it, mut rest): (Vec<_>, Vec<_>) = std::mem::take(&mut self.marks).into_iter().partition(is_it);
+        for (r, cause) in of_it {
+            for outside in [r.start..range.start, range.end..r.end] {
+                if !outside.is_empty() {
+                    rest.push((outside, cause.clone()));
+                }
+            }
+            rest.push((r.start.max(range.start)..r.end.min(range.end), Cause::Passed(item.to_string())));
+        }
+        self.marks = rest;
+    }
+
     /// [MF] HOSTFD: the file of `file` was closed: the marks of what nothing had filled since it was
     /// opened are gone.
     pub fn forget_opened(&mut self, file: &str) {
@@ -190,9 +215,9 @@ impl Marks {
         }
     }
 
-    /// Where the first byte of `range` is, from its start, which has a mark, whatever a level says of it.
+    /// Where the first byte of `range` is, from its start, which has a mark, whatever a level says of it; not one which INITIALIZE passed over.
     pub fn first(&self, range: &Range<usize>) -> Option<usize> {
-        let there = self.marks.iter().filter(|(r, _)| r.start < range.end && range.start < r.end);
+        let there = self.marks.iter().filter(|(r, c)| r.start < range.end && range.start < r.end && !matches!(c, Cause::Passed(_)));
         there.map(|(r, _)| r.start.max(range.start) - range.start).min()
     }
 
@@ -213,6 +238,7 @@ impl Marks {
 
     /// The same; `with_zero`: they are only compared with 0, for which a status whose number is not told is enough.
     pub fn check_as(&self, range: Range<usize>, name: &str, policy: &Policy, with_zero: bool) -> Result<(), String> {
+        let mut passed = None;
         for (r, cause) in &self.marks {
             if r.start >= range.end || range.start >= r.end {
                 continue;
@@ -221,6 +247,7 @@ impl Marks {
                 Cause::Read(file) => return Err(text(name, file)),
                 Cause::Accept => return Err(accepted_text(name)),
                 Cause::Untold(text) => return Err(text.clone()),
+                Cause::Passed(item) => passed = Some(item),
                 Cause::Point { is_failure: true, .. } if with_zero => {}
                 Cause::Point { code, place, .. } => registry().decide(code, policy).noted().map(|_| ()).map_err(|r| r.with(place))?,
                 Cause::Opened(file) => {
@@ -239,6 +266,10 @@ impl Marks {
                     }
                 }
             }
+        }
+        // Once for the look, and only where nothing stops the run.
+        if let Some(item) = passed {
+            cobaltite_rules::unspecified::tell(UNDEFINED_BYTES, passed_text(name, item));
         }
         Ok(())
     }
@@ -274,6 +305,11 @@ impl Taken {
     pub fn is_empty(&self) -> bool {
         self.marks.is_empty()
     }
+}
+
+/// What is told where `name` is used with bytes which INITIALIZE of `item` passed over: a MOVE can have taken them there.
+pub fn passed_text(name: &str, item: &str) -> String {
+    format!("{name} is used, with bytes which INITIALIZE of {item} left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md)")
 }
 
 /// Why a program ends which uses undefined bytes.
@@ -421,6 +457,34 @@ mod tests {
         m.mark_point(8..12, "UCA053", "failed", true);
         assert!(look(&after(m, 0, 0), 8..12, Level::Unguaranteed).unwrap().contains("one which is not told of a program which it called, while M has one which is not told;"));
         assert!(not_told(8..12).contains("has the RETURN-CODE 0 of a program which it called, while M has one which is not told;"));
+    }
+
+    /// What INITIALIZE leaves out can be used, and a MOVE takes that along (CHK-190 to 193): what READ and ACCEPT left. What is
+    /// outside of the item stays as it was.
+    #[test]
+    fn passed_over_by_initialize() {
+        let stops = |m: &Marks, r: Range<usize>| m.check(r, "R", &Policy::default()).is_err();
+        let mut m = Marks::default();
+        m.mark(2..12, "F");
+        m.pass_over(0..10, "R");
+        m.defines(0..4);
+        m.defines(6..8);
+        let _ = cobaltite_rules::unspecified::take_told();
+        assert!(!stops(&m, 0..10) && m.first(&(0..10)).is_none() && stops(&m, 10..12));
+        let told = cobaltite_rules::unspecified::take_told();
+        assert!(told.len() == 1 && told[0].0 == UNDEFINED_BYTES && told[0].1 == passed_text("R", "R"), "{told:?}");
+        assert!(!stops(&m, 0..4) && cobaltite_rules::unspecified::take_told().is_empty());
+        let taken = m.take(0..10, "R").unwrap();
+        m.carry(&taken, 20..30, false);
+        assert!(m.check(24..26, "W", &Policy::default()).is_ok() && cobaltite_rules::unspecified::take_told()[0].1 == passed_text("W", "R"));
+        // Another mark in the same look stops the run, and then nothing is told.
+        let _ = cobaltite_rules::unspecified::take_told();
+        assert!(stops(&m, 4..12) && cobaltite_rules::unspecified::take_told().is_empty());
+        // Those of HOSTFD are points, and stay.
+        let mut m = Marks::default();
+        m.mark_rest(2..12, "F");
+        m.pass_over(0..12, "R");
+        assert!(stops(&m, 2..6));
     }
 
     /// JSON-STATUS whose value no page tells (UXJ032, rO5PKRtYxXpyRfrc_2cbqw): its use gives the text of the refusal,

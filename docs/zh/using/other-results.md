@@ -138,7 +138,7 @@
 | 同上：[下标中的数据项之后的二进制接收项](#receivers-and-subscripts-while-bytes-are-not-known)，如 `ADD 1 TO K TN(K)`；Micro Focus 还有 `SET ADDRESS OF NM E(TN(1)) TO PT`，后者在 Java 中也是如此 | 用字节中已有的内容继续运行 | 停止：`TN is used, but what is in it is not known`，或 `READ left it undefined` | 在该语句之前给数据项赋值；对于 `SET ADDRESS OF`，请写成三条语句 |
 | IBM 大型机方言读到较短记录之后，以及带 `HOSTFD` 的 Micro Focus 读到较短记录之后或变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[`SET` 指针且其中一个移动另一个，或 `RETURNING` 的数据项没有得到任何值的 `CALL` 或 `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known)，之后使用这些字节 | 其中某些情况下按字节中的内容继续运行 | 在之后使用处停止 | 在使用之前给这些字节赋值 |
 | Micro Focus：[程序中有指针的 `SET ... UP BY` 或 `DOWN BY`](#receivers-and-subscripts-while-bytes-are-not-known) | 变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后，`SET` 后面的使用继续运行。带 `HOSTFD` 时，对较短记录留下的未定义字节执行 `MOVE` 会停止 | 使用处停止。多数程序中 `MOVE` 继续运行，在使用它所填入内容的地方停止 | 见该节的两个示例 |
-| IBM 大型机方言读到较短记录之后，以及带 `HOSTFD` 的 Micro Focus 读到较短记录之后或变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[`SORT`、`CANCEL`、`FREE`、`XML PARSE`、报表、`INITIALIZE` 或屏幕语句](#undefined-bytes-after-sort-cancel-initialize-and-other-statements)，之后使用未定义的字节。在 Java 中还包括 `UNSAFE_NULL=YES` 时得到 NULL 之后的 `CANCEL`、`SORT`、`FREE` 或 `INITIALIZE ... REPLACING` | 按字节中的内容继续运行 | 在使用这些字节处停止 | 只使用记录中有的内容，或在 `READ` 之后给其余部分赋值 |
+| IBM 大型机方言读到较短记录之后，以及带 `HOSTFD` 的 Micro Focus 读到较短记录之后或变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[`SORT`、`CANCEL`、`FREE`、`XML PARSE`、报表或屏幕语句](#undefined-bytes-after-sort-cancel-initialize-and-other-statements)，之后使用未定义的字节。在 Java 中还包括 `UNSAFE_NULL=YES` 时得到 NULL 之后的 `CANCEL`、`SORT`、`FREE` 或 `INITIALIZE ... REPLACING` | 按字节中的内容继续运行 | 在使用这些字节处停止。如果 `INITIALIZE` 保留了这些字节，则继续运行并给出警告 | 只使用记录中有的内容，或在 `READ` 之后给其余部分赋值 |
 | 描述中有 `[mq]`：[MQI 调用的参数中有字节没有值](../execution/communication.md#调用使用的字节)，例如只填了一部分的缓冲区，或用于 MQGET 且只填了选择字段的 MQMD | 运行在 `CALL` 处停止 | 调用不使用这些字节时照常执行 | 无需处理 |
 | 描述中有 `[mq]`：[MQCONN 或 MQCONNX 失败后的 Hconn](../execution/communication.md#调用使用的字节)；MQGET 失败后的 DataLength 和 MQOPEN 失败后的 Hobj | 客户端留下的句柄，以及 0 | 使用 Hconn 会使运行停止；DataLength 和 Hobj 保持原有内容 | 使用之前先检查 CompCode |
 
@@ -2228,14 +2228,14 @@ goback.
 | `READ` 或 `ACCEPT` 与使用之间的语句 | 以前的 Cobaltite | 现在 |
 | --- | --- | --- |
 | **`SORT`、`MERGE`、`RETURN AT END`、表的 `SORT`、`ALLOCATE` 和 `FREE`、`CANCEL`、`XML PARSE`、报表的 `INITIATE` 到 `TERMINATE`、带参数的节的 `PERFORM`** | 按字节中的内容继续运行 | 在使用处停止 |
-| **含有 `FILLER` 的组的 `INITIALIZE`，或带 `REPLACING` 的 `INITIALIZE`；之后使用整个组，包括 `WRITE`** | 继续运行 | 在使用处停止：`INITIALIZE` 不改变 `FILLER` 和其他类别的数据项（第 351 页；HRLHLHPDF90B） |
+| 含有 `FILLER`、索引数据项或指针的组的 `INITIALIZE`，或带 `REPLACING` 的 `INITIALIZE`；之后使用整个组，包括 `WRITE` | 继续运行，没有消息 | 继续运行，并给出警告：`INITIALIZE` 不改变这些数据项，带 `REPLACING` 时也不改变其他类别的数据项（第 351 页；HRLHLHPDF90B）。带 `HOSTFD` 时，如果记录在 `OPEN` 或 `READ` 之后没有被填入内容，运行仍然停止 |
 | **在屏幕上 `DISPLAY` 这样的字节，如 `DISPLAY G AT 0101`；屏幕的 `DISPLAY`、`ACCEPT` 或 `CALL` 用这样的数据项作下标、位置或长度，如 `DISPLAY E(GN) AT 0101`** | 显示这些字节，或采用字节恰好指到的元素 | 在该语句停止。以 `CBL_ALLOC_MEM` 的新内存作这种下标时也一样 |
 | **Java：`UNSAFE_NULL=YES` 时得到 NULL，之后是 `CANCEL`、`SORT`、`FREE`，或其所在记录的 `INITIALIZE ... REPLACING`** | 显示宿主变量中原有的内容 | 在使用处停止，与 `run` 相同 |
 | **Java，带 `HOSTFD` 的 Micro Focus：把较短记录的其余部分作为节的 `PERFORM` 的参数** | 该节显示这些字节 | 在 `PERFORM` 处停止，与 `run` 相同 |
 | 程序含有 `CANCEL`、`SORT`、`FREE` 或屏幕上的 `DISPLAY` 而没有 `CALL` 时，这些字节的 `MOVE` | 在 `MOVE` 处停止 | 继续运行，在使用副本处停止。程序含有 `STRING`、`UNSTRING`、`INSPECT`、`XML` 或 `JSON` 语句、报表、屏幕上的 `ACCEPT` 或带参数的节时，仍在 `MOVE` 处停止 |
 | Micro Focus：`ACCEPT` 留下未定义内容的 `LOCAL-STORAGE`，在下一次 `CALL` 中；释放后又用 `INITIALIZED` 分配的内存 | 停止 | 继续运行：其中是 `VALUE` 的值，或空格 |
 
-下面的程序用 `cobaltite run --dialect IBM AFTERWD.cbl` 运行时，以前显示 `READ AB|`，然后显示 `NEW              |`。现在它显示第一行，并在最后一个 `DISPLAY` 处停止，消息为 `R is used, but READ left it undefined`：
+下面的程序用 `cobaltite run --dialect IBM AFTERWD.cbl` 运行时，以前显示 `READ AB|`，然后显示 `ALL  AB          |`。现在它显示第一行，并在最后一个 `DISPLAY` 处停止，消息为 `R is used, but READ left it undefined`：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -2263,21 +2263,26 @@ goback.
            READ F
            CANCEL 'OTHER'
            DISPLAY 'READ ' R(1:LEN) '|'
-           INITIALIZE R
-           DISPLAY 'NEW  ' R '|'
+           DISPLAY 'ALL  ' R '|'
            GOBACK.
 ```
 
 **处理方法**，任选其一：
 
-- 只使用记录中有的内容，如第一个 `DISPLAY` 中的 `R(1:LEN)`。在 `CANCEL` 之后，`DISPLAY R` 会使运行停止。
+- 只使用记录中有的内容，如第一个 `DISPLAY` 中的 `R(1:LEN)`。
 - 在 `READ` **之后**给其余部分赋值；在它之前赋值没有用，因为 `READ` 会使其余部分重新变成未定义：
 
 ```cobol
            IF LEN < 12 MOVE SPACES TO R(LEN + 1:) END-IF
 ```
 
-- 在 `INITIALIZE` 之前写 `MOVE SPACES TO R`。
+如果在最后一个 `DISPLAY` 之前写 `INITIALIZE R`，程序会继续运行，并显示 `ALL              |`。`INITIALIZE` 不向 `FILLER` 放入任何内容，所以使用 `R` 时给出警告：
+
+```text
+warning: R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md)
+```
+
+如果在 `INITIALIZE` 之前写 `MOVE SPACES TO R`，则没有警告。
 
 下面的 Micro Focus 程序用 `cobaltite run --dialect MF --format FREE NOVAR.cbl` 运行时，以前显示 `g` 的 4 个字节。现在它在 `DISPLAY` 处停止，消息为 `G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined`：
 

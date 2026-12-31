@@ -336,7 +336,7 @@ cobc 3.2 のいくつかの動作は誤りとみなし、従いません。cobc 
   - `WRITE ... FROM`、`REWRITE ... FROM`、`INITIALIZE` も同じように移します（"FROM phrase"、pp. 304、432、473。"INITIALIZE statement"、p. 352）。Java でも同じで、レコードが印を受け取ってから、書かれる部分が検査されます。
   - `RELEASE ... FROM` は `MOVE` に続く `RELEASE` です（"RELEASE statement"、p. 430）。そのため、レコードが印を受け取ってから全体として使われます。短い `SORT` のレコードは自分のバイトだけを受け取ります。`RELEASE` は記憶域のほかの部分を変更しないので、その後も印は残ります。
   - Java がこうするのはこれらの文だけです。ほかの文の送り出し項目は、使われたものとして検査されます。
-- 印が消えるのは、値が入れられる場所で、入れられた時だけです。そのため、`CANCEL`、`SORT`、`FREE` のようにプログラムに何も入れない文は印を消さず、`INITIALIZE` は `FILLER` と飛ばした項目の印を残します（[それで変わる結果](../../using/other-results.md#undefined-bytes-after-sort-cancel-initialize-and-other-statements)）。
+- 印が消えるのは、値が入れられる場所で、入れられた時だけです。そのため、`CANCEL`、`SORT`、`FREE` のようにプログラムに何も入れない文は印を消さず、`INITIALIZE` は `FILLER` と飛ばした項目の印を残し、それらを使うと警告を出して続きます（[それで変わる結果](../../using/other-results.md#undefined-bytes-after-sort-cancel-initialize-and-other-statements)）。
   - `STRING` は埋める部分だけを変更し（"STRING statement"、p. 461）、`INSPECT` は一部の文字だけを変更し、`UNSTRING` がどの文字を変更するかも追跡されません。そのため、これらが使うものはすべて（受け取り側の項目も）検査されます。
   - そうした文を持つプログラムでは `MOVE` は印を運びません：そこでは未定義のバイトの `MOVE` がエラーになり、未定義のバイトの使用は引き続き拒否されます。`JSON` と `XML` の文、報告書、画面の `ACCEPT`、`ACCEPT ... FROM ENVIRONMENT`、パラメーターのある節でも同じです。
   - 他のプログラムが使う記憶域にも印は運ばれません：`LINKAGE`、`EXTERNAL`、`GLOBAL` の項目です。それらへの未定義のバイトの `MOVE` はエラーです。

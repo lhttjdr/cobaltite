@@ -336,7 +336,7 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
   - `WRITE ... FROM`、`REWRITE ... FROM` 和 `INITIALIZE` 也这样移动（6.4 版 Language Reference 的 "FROM phrase"，第 304、432、473 页；"INITIALIZE statement"，第 352 页），Java 也一样：记录先得到标记，再检查写出的部分。
   - `RELEASE ... FROM` 是一个 `MOVE` 加上 `RELEASE`（"RELEASE statement"，第 430 页）。因此记录先得到标记，然后作为整体被使用：较短的 `SORT` 记录只取它自己的字节。`RELEASE` 不改变存储中的其他内容，因此之后标记仍然保留。
   - Java 只在这些语句中这样处理；其他语句的发送项按被使用来检查。
-- 标记只在存入值之处、存入值之时去掉。因此 `CANCEL`、`SORT`、`FREE` 这类不向程序存入内容的语句不去掉任何标记，`INITIALIZE` 保留 `FILLER` 和它跳过的数据项的标记（[由此改变的结果](../../using/other-results.md#undefined-bytes-after-sort-cancel-initialize-and-other-statements)）。
+- 标记只在存入值之处、存入值之时去掉。因此 `CANCEL`、`SORT`、`FREE` 这类不向程序存入内容的语句不去掉任何标记，`INITIALIZE` 保留 `FILLER` 和它跳过的数据项的标记，之后使用它们会继续运行并给出警告（[由此改变的结果](../../using/other-results.md#undefined-bytes-after-sort-cancel-initialize-and-other-statements)）。
   - `STRING` 只改变它填入的那部分数据项（"STRING statement"，第 461 页），`INSPECT` 只改变部分字符，`UNSTRING` 改变哪些字符也不被跟踪。因此这些语句使用的一切（包括接收项）都会被检查。
   - 含有这类语句的程序中 `MOVE` 不携带标记：在那里 `MOVE` 未定义的字节就是错误，使用未定义字节仍被拒绝。`JSON` 和 `XML` 语句、报表、屏幕上的 `ACCEPT`、`ACCEPT ... FROM ENVIRONMENT` 以及带参数的节也一样。
   - 标记也不会被带进其他程序使用的存储：`LINKAGE`、`EXTERNAL` 和 `GLOBAL` 数据项。把未定义字节 `MOVE` 到这些数据项就是错误。

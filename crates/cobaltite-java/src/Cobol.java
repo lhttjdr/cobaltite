@@ -6155,7 +6155,11 @@ final class Cobol {
      * undefined any more, no statement takes the marks of bytes which it does not store, and a
      * program which uses them ends.
      */
-    private record Undefined(char[] all, int from, int to, String file, String[] point) {}
+    private record Undefined(char[] all, int from, int to, String file, String[] point, String passed) {
+        Undefined(char[] all, int from, int to, String file, String[] point) {
+            this(all, from, to, file, point, null);
+        }
+    }
 
     private static final List<Undefined> undefined = new ArrayList<>();
 
@@ -6429,7 +6433,7 @@ final class Cobol {
             }
         }
         for (Undefined u : undefined) {
-            if (u.all == all && u.from < end && from < u.to) {
+            if (u.all == all && u.from < end && from < u.to && u.passed == null) {
                 end = Math.max(from, u.from);
             }
         }
@@ -6641,6 +6645,32 @@ final class Cobol {
         }
     }
 
+    /** Before INITIALIZE of {@code area}: what READ left undefined in it can be used from then on, as {@code Marks::pass_over} of cobaltite_runtime::undefined. */
+    static void passedOver(Area area, String name) {
+        if (undefined.isEmpty()) {
+            return;
+        }
+        char[] all = area.root();
+        int from = area.offset();
+        int to = from + area.size;
+        List<Undefined> rest = new ArrayList<>();
+        for (Undefined u : undefined) {
+            if (u.all != all || u.to <= from || to <= u.from || u.passed != null || u.point != null) {
+                rest.add(u);
+                continue;
+            }
+            if (u.from < from) {
+                rest.add(new Undefined(all, u.from, from, u.file, u.point));
+            }
+            if (to < u.to) {
+                rest.add(new Undefined(all, to, u.to, u.file, u.point));
+            }
+            rest.add(new Undefined(all, Math.max(u.from, from), Math.min(u.to, to), u.file, u.point, name));
+        }
+        undefined.clear();
+        undefined.addAll(rest);
+    }
+
     /** What is put there is not undefined any more. */
     static void defines(Area area) {
         defines(area.root(), area.offset(), area.offset() + area.size);
@@ -6658,10 +6688,10 @@ final class Cobol {
                 continue;
             }
             if (u.from < Math.min(from, u.to)) {
-                rest.add(new Undefined(all, u.from, Math.min(from, u.to), u.file, u.point));
+                rest.add(new Undefined(all, u.from, Math.min(from, u.to), u.file, u.point, u.passed));
             }
             if (Math.max(to, u.from) < u.to) {
-                rest.add(new Undefined(all, Math.max(to, u.from), u.to, u.file, u.point));
+                rest.add(new Undefined(all, Math.max(to, u.from), u.to, u.file, u.point, u.passed));
             }
         }
         undefined.clear();
@@ -6681,7 +6711,7 @@ final class Cobol {
         List<Undefined> marks = new ArrayList<>();
         for (Undefined u : undefined) {
             if (u.all == all && u.from < at + area.size && at < u.to) {
-                marks.add(new Undefined(null, Math.max(u.from, at) - at, Math.min(u.to, at + area.size) - at, u.file, u.point));
+                marks.add(new Undefined(null, Math.max(u.from, at) - at, Math.min(u.to, at + area.size) - at, u.file, u.point, u.passed));
             }
         }
         taken.add(new Taken(area.size, marks));
@@ -6701,7 +6731,7 @@ final class Cobol {
             int from = Math.max(u.from + shift, 0);
             int to = Math.min(u.to + shift, area.size);
             if (from < to) {
-                undefined.add(new Undefined(all, at + from, at + to, u.file, u.point));
+                undefined.add(new Undefined(all, at + from, at + to, u.file, u.point, u.passed));
             }
         }
     }
@@ -6772,8 +6802,13 @@ final class Cobol {
     }
 
     private static void usedPart(char[] all, int from, int to, String name) {
+        String passed = null;
         for (Undefined u : undefined) {
             if (u.all == all && u.from < to && from < u.to) {
+                if (u.passed != null) {
+                    passed = u.passed;
+                    continue;
+                }
                 if (u.point != null && u.point.length > 3) {
                     // [MF] What a routine for files does not tell (UCA051, UCA053, UCA057 to UCA059).
                     if (u.point[1].equals("refuse")) {
@@ -6800,6 +6835,11 @@ final class Cobol {
                 throw new IllegalStateException(name + " is used, but READ left it undefined, as the record of " + u.file
                     + " was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)");
             }
+        }
+        // Once for the look, and only where nothing stops the run: `passed_text` of cobaltite_runtime::undefined.
+        if (passed != null) {
+            noted(name + " is used, with bytes which INITIALIZE of " + passed + " left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined "
+                + "(docs/using/other-results.md)");
         }
     }
 

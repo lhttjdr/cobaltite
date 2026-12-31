@@ -565,7 +565,7 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   - Java follows this in these statements only; in others the sending item is checked as used.
 - A mark goes only where and when a value is stored. So a statement which stores nothing of the program, as
   `CANCEL`, `SORT` or `FREE`, takes none, and `INITIALIZE` leaves those of `FILLER` and of the items which it
-  passes over ([what that changes](../../using/other-results.md#undefined-bytes-after-sort-cancel-initialize-and-other-statements)).
+  passes over; a use of these goes on with a warning ([what that changes](../../using/other-results.md#undefined-bytes-after-sort-cancel-initialize-and-other-statements)).
   - `STRING` changes only the part of its item which it fills ("STRING statement", p. 461), `INSPECT`
     only some characters, and which ones `UNSTRING` changes is not followed either. So all that these use
     is checked, their receiving items too.

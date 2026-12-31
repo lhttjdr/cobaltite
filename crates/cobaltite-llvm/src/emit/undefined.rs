@@ -22,6 +22,7 @@ declare void @cbl_used_by_answer(ptr, ptr, i64, ptr, i64, i32)
 declare void @cbl_used_with_zero(ptr, ptr, i64, i32, i32)
 declare void @cbl_passes(ptr, ptr, i64, ptr, i64)
 declare void @cbl_defines(ptr, ptr, i64)
+declare void @cbl_passed_over(ptr, ptr, i64, i32)
 declare void @cbl_no_value(ptr, ptr, i64, i32)
 declare void @cbl_writing(ptr, i32, i32)
 declare void @cbl_follow_number(ptr)
@@ -206,12 +207,15 @@ impl Gen<'_> {
 
 
     /// Where INITIALIZE puts something into the item at `a`, `size` bytes long. What it puts there can be the subscript of the item, so that is
-    /// not found again. INITIALIZE leaves FILLER as it was, which no piece fills, and so its marks (Language Reference of 6.4, p. 351;
-    /// HRLHLHPDF90B). For an item whose length changes `cbl_fill` does it.
-    pub(super) fn fills(&mut self, a: &Address, size: usize, pieces: &[(usize, Vec<u8>)]) {
+    /// not found again. INITIALIZE leaves FILLER as it was, which no piece fills (Language Reference of 6.4, p. 351;
+    /// HRLHLHPDF90B): `cbl_passed_over` tells that. For an item whose length changes, without `size`, `cbl_fill` defines what is filled.
+    pub(super) fn fills(&mut self, a: &Address, name: &str, size: Option<usize>, pieces: &[(usize, Vec<u8>)]) {
         if !self.program_tracks() {
             return;
         }
+        let name = self.text(name);
+        self.line(format!("call void @cbl_passed_over(ptr %ctx, ptr {}, i64 {}, i32 {name})", a.ptr, a.len));
+        let Some(size) = size else { return };
         for (offset, bytes) in pieces {
             // There is less of a table with fewer occurrences.
             let end = size.min(offset + bytes.len());

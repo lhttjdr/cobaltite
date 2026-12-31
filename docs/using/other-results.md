@@ -136,7 +136,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | The same: [a binary receiver behind the item in its subscript](#receivers-and-subscripts-while-bytes-are-not-known), as `ADD 1 TO K TN(K)`; Micro Focus also `SET ADDRESS OF NM E(TN(1)) TO PT`, there in Java too | The run went on with what was in the bytes | It stops: `TN is used, but what is in it is not known`, or `READ left it undefined` | Give the item a value before the statement; for `SET ADDRESS OF` write three statements |
 | Dialects of the IBM mainframe after a shorter record, and Micro Focus with `HOSTFD` after one or after `ACCEPT ... FROM ENVIRONMENT` without the variable: [`SET` of pointers one of which moves another, or a `CALL` or `INVOKE` whose item of `RETURNING` gets nothing](#receivers-and-subscripts-while-bytes-are-not-known), and later a use of such bytes | In some of these cases went on with what was in the bytes | It stops at the later use | Give the bytes a value before they are used |
 | Micro Focus: [a program with `SET` of a pointer `UP BY` or `DOWN BY`](#receivers-and-subscripts-while-bytes-are-not-known) | After `ACCEPT ... FROM ENVIRONMENT` without the variable, a use behind the `SET` went on. With `HOSTFD`, a `MOVE` of bytes which a shorter record left undefined stopped | The use stops. The `MOVE` goes on in most programs, and the run stops where what it filled is used | See the two examples of the section |
-| Dialects of the IBM mainframe after a shorter record, and Micro Focus with `HOSTFD` after one or after `ACCEPT ... FROM ENVIRONMENT` without the variable: [`SORT`, `CANCEL`, `FREE`, `XML PARSE`, a report, `INITIALIZE` or a statement for the screen](#undefined-bytes-after-sort-cancel-initialize-and-other-statements), and later a use of the undefined bytes. In Java also a NULL with `UNSAFE_NULL=YES` before `CANCEL`, `SORT`, `FREE` or `INITIALIZE ... REPLACING` | The run went on with what was in the bytes | The run stops where the bytes are used | Use only what the record has, or give the rest a value after the `READ` |
+| Dialects of the IBM mainframe after a shorter record, and Micro Focus with `HOSTFD` after one or after `ACCEPT ... FROM ENVIRONMENT` without the variable: [`SORT`, `CANCEL`, `FREE`, `XML PARSE`, a report or a statement for the screen](#undefined-bytes-after-sort-cancel-initialize-and-other-statements), and later a use of the undefined bytes. In Java also a NULL with `UNSAFE_NULL=YES` before `CANCEL`, `SORT`, `FREE` or `INITIALIZE ... REPLACING` | The run went on with what was in the bytes | The run stops where the bytes are used. After an `INITIALIZE` which leaves them as they were it goes on, and tells it | Use only what the record has, or give the rest a value after the `READ` |
 | `[mq]` in the description: [a call of the MQI with bytes which have no value](../execution/communication.md#the-bytes-which-a-call-uses), such as a buffer which is filled in part, or an MQMD for MQGET with only the fields which select | The run stopped at the `CALL` | The call is made if it does not use these bytes | Nothing |
 | `[mq]` in the description: [Hconn after a failed MQCONN or MQCONNX](../execution/communication.md#the-bytes-which-a-call-uses); DataLength after a failed MQGET and Hobj after a failed MQOPEN | The handle which the client left, and 0 | A use of Hconn stops the run; DataLength and Hobj keep what they had | Look at CompCode before you use them |
 
@@ -2224,14 +2224,14 @@ Who is affected:
 | Statement between the `READ` or `ACCEPT` and the use | An earlier Cobaltite | Now |
 | --- | --- | --- |
 | **`SORT`, `MERGE`, `RETURN AT END`, `SORT` of a table, `ALLOCATE` and `FREE`, `CANCEL`, `XML PARSE`, `INITIATE` to `TERMINATE` of a report, `PERFORM` of a section with parameters** | Went on with what was in the bytes | Stops at the use |
-| **`INITIALIZE` of a group with `FILLER`, or with `REPLACING`; then a use of the whole group, also `WRITE` of it** | Went on | Stops at the use: `INITIALIZE` leaves `FILLER` and the items of the other categories as they were (p. 351; HRLHLHPDF90B) |
+| `INITIALIZE` of a group with `FILLER`, an index data item or a pointer, or with `REPLACING`; then a use of the whole group, also `WRITE` of it | Went on without a word | Goes on, with a warning: `INITIALIZE` leaves these items, and with `REPLACING` those of the other categories, as they were (p. 351; HRLHLHPDF90B). With `HOSTFD`, a record which nothing has filled since the `OPEN` or `READ` stops the run, as before |
 | **`DISPLAY` of such bytes on the screen, as `DISPLAY G AT 0101`; `DISPLAY`, `ACCEPT` or `CALL` for the screen with such an item as subscript, position or length, as `DISPLAY E(GN) AT 0101`** | Showed them, or took the element which the bytes happened to give | Stops at the statement. New memory of `CBL_ALLOC_MEM` as such a subscript is the same |
 | **Java: a NULL with `UNSAFE_NULL=YES`, then `CANCEL`, `SORT`, `FREE`, or `INITIALIZE ... REPLACING` of its record** | Showed what was in the host variable | Stops at the use, as `run` |
 | **Java, Micro Focus with `HOSTFD`: the rest of a shorter record as an argument of a `PERFORM` of a section** | The section showed the bytes | Stops at the `PERFORM`, as `run` |
 | `MOVE` of such bytes in a program with `CANCEL`, `SORT`, `FREE` or `DISPLAY` on the screen, without `CALL` | Stopped at the `MOVE` | Goes on, and stops where the copy is used. With `STRING`, `UNSTRING`, `INSPECT`, `XML` or `JSON` statements, a report, `ACCEPT` on the screen or a section with parameters it stops at the `MOVE` as before |
 | Micro Focus: `LOCAL-STORAGE` which `ACCEPT` left undefined, in the next `CALL`; memory which was freed and is allocated again with `INITIALIZED` | Stopped | Goes on: it has its `VALUE`, or spaces |
 
-This program, with `cobaltite run --dialect IBM AFTERWD.cbl`, showed `READ AB|` and then `NEW              |`. Now it shows the first line and stops at the last `DISPLAY` with `R is used, but READ left it undefined`:
+This program, with `cobaltite run --dialect IBM AFTERWD.cbl`, showed `READ AB|` and then `ALL  AB          |`. Now it shows the first line and stops at the last `DISPLAY` with `R is used, but READ left it undefined`:
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -2259,21 +2259,26 @@ This program, with `cobaltite run --dialect IBM AFTERWD.cbl`, showed `READ AB|` 
            READ F
            CANCEL 'OTHER'
            DISPLAY 'READ ' R(1:LEN) '|'
-           INITIALIZE R
-           DISPLAY 'NEW  ' R '|'
+           DISPLAY 'ALL  ' R '|'
            GOBACK.
 ```
 
 **What to do**, any of these:
 
-- Use only what the record has, as the first `DISPLAY` does with `R(1:LEN)`. After the `CANCEL`, `DISPLAY R` stops the run.
+- Use only what the record has, as the first `DISPLAY` does with `R(1:LEN)`.
 - Give the rest a value **after** the `READ`; before it that does not help, as the `READ` makes the rest undefined again:
 
 ```cobol
            IF LEN < 12 MOVE SPACES TO R(LEN + 1:) END-IF
 ```
 
-- Write `MOVE SPACES TO R` before the `INITIALIZE`.
+With `INITIALIZE R` before the last `DISPLAY` the program goes on and shows `ALL              |`. `INITIALIZE` puts nothing into the `FILLER`, so the use of `R` is told:
+
+```text
+warning: R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md)
+```
+
+With `MOVE SPACES TO R` before the `INITIALIZE` nothing is told.
 
 This program of Micro Focus, with `cobaltite run --dialect MF --format FREE NOVAR.cbl`, showed the 4 bytes of `g`. Now it stops at the `DISPLAY` with `G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined`:
 

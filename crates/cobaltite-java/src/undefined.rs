@@ -485,6 +485,18 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
+    /// Before INITIALIZE puts something into an item: what it leaves out can be used from then on, and that is told (`Marks::pass_over`).
+    pub(crate) fn passed_over(&mut self, o: &Operation) -> Result<()> {
+        let Operation::Fill { to, .. } = o else { return Ok(()) };
+        if !self.tracks_undefined() {
+            return Ok(());
+        }
+        if let Some(area) = self.watched_area(to)? {
+            self.method.line(format!("Cobol.passedOver({area}, {});", crate::encoded::quoted_text(&to.name)));
+        }
+        Ok(())
+    }
+
     /// After READ has put a record into the area `area`.
     pub fn read_to(&self, file: FileId, area: &str) -> Option<String> {
         let name = &self.fields.files[file];

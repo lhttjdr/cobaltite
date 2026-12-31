@@ -2542,6 +2542,7 @@ impl<'a> Gen<'a> {
             }
             Operation::Fill { to, pieces } => {
                 let a = self.place(to);
+                self.fills(&a, &to.name, a.fixed, pieces);
                 let Some(size) = a.fixed else {
                     for (offset, bytes) in pieces {
                         let from = self.bytes_global(bytes);
@@ -2549,7 +2550,6 @@ impl<'a> Gen<'a> {
                     }
                     return;
                 };
-                self.fills(&a, size, pieces);
                 for (offset, bytes) in pieces {
                     // There is less of a table with fewer occurrences.
                     let end = size.min(offset + bytes.len());

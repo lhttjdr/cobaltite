@@ -202,6 +202,7 @@ ids! {
     RUN_NOT_GIVEN = "run.program.not-given", "ADDRESS OF PROGRAM of a program which was not given, so that its value is NULL";
     RUN_ROUTINE_ADDRESS = "run.program.routine-address", "SET ... TO ENTRY of a routine of the run-time system, such as MQCONN, which no pointer can call, so that a CALL of this address ends the run";
     RUN_UNUSED = "run.input.unused", "what the description of the input has, and the program did not need";
+    RUN_UNDEFINED_BYTES = "run.data.undefined-bytes", "a use of bytes which READ of a shorter record or ACCEPT ... FROM ENVIRONMENT left undefined and INITIALIZE passed over";
     RUN_SQLDA_ORDER = "run.sql.sqlda-order", "an item or an indicator behind an SQLDA of OpenESQL or Db2 whose bytes are taken in the other order, as SQLTYPE is for another USAGE";
     RUN_NOT_DONE = "run.sql.not-done", "what an SQL statement asked for beside its result, and was not done, as a trace";
 }

@@ -138,7 +138,7 @@
 | 同じ場合の、[添字の項目の後にある 2 進の受け取り側](#receivers-and-subscripts-while-bytes-are-not-known)。`ADD 1 TO K TN(K)` など。Micro Focus では `SET ADDRESS OF NM E(TN(1)) TO PT` も（これは Java でも） | バイトにあった内容で続いた | 止まる：`TN is used, but what is in it is not known`、または `READ left it undefined` | 文の前に項目に値を入れる。`SET ADDRESS OF` は 3 つの文に分ける |
 | IBM メインフレームの方言で短いレコードの後、および `HOSTFD` 付きの Micro Focus で短いレコードの後か変数がない `ACCEPT ... FROM ENVIRONMENT` の後：[一方がもう一方を動かすポインターの `SET`、または `RETURNING` の項目が何も受け取らない `CALL` や `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known) の後で、そのようなバイトを使う | 一部の場合はバイトの中身のまま続いた | 後で使うところで止まる | 使う前にそのバイトに値を入れる |
 | Micro Focus：[ポインターの `SET ... UP BY` か `DOWN BY` があるプログラム](#receivers-and-subscripts-while-bytes-are-not-known) | 変数がない `ACCEPT ... FROM ENVIRONMENT` の後、`SET` より後の使用は続いた。`HOSTFD` では、短いレコードが未定義のまま残したバイトの `MOVE` で止まった | 使うところで止まる。多くのプログラムでは `MOVE` は続き、そこから埋められた内容を使うところで止まる | この節の二つの例を参照 |
-| IBM メインフレームの方言で短いレコードの後、および `HOSTFD` 付きの Micro Focus で短いレコードの後か変数がない `ACCEPT ... FROM ENVIRONMENT` の後：[`SORT`、`CANCEL`、`FREE`、`XML PARSE`、報告書、`INITIALIZE`、画面の文](#undefined-bytes-after-sort-cancel-initialize-and-other-statements)の後で、未定義のバイトを使う。Java では、`UNSAFE_NULL=YES` で NULL を受け取った後の `CANCEL`、`SORT`、`FREE`、`INITIALIZE ... REPLACING` も | バイトの中身のまま続いた | そのバイトを使うところで止まる | レコードにあるものだけを使うか、`READ` の後で残りに値を入れる |
+| IBM メインフレームの方言で短いレコードの後、および `HOSTFD` 付きの Micro Focus で短いレコードの後か変数がない `ACCEPT ... FROM ENVIRONMENT` の後：[`SORT`、`CANCEL`、`FREE`、`XML PARSE`、報告書、画面の文](#undefined-bytes-after-sort-cancel-initialize-and-other-statements)の後で、未定義のバイトを使う。Java では、`UNSAFE_NULL=YES` で NULL を受け取った後の `CANCEL`、`SORT`、`FREE`、`INITIALIZE ... REPLACING` も | バイトの中身のまま続いた | そのバイトを使うところで止まる。`INITIALIZE` がそのまま残したバイトなら、続いて警告を出す | レコードにあるものだけを使うか、`READ` の後で残りに値を入れる |
 | 記述に `[mq]` がある場合：一部だけ埋めたバッファーや、選択フィールドだけを埋めた MQGET 用の MQMD など、[値のないバイトを渡す MQI の呼び出し](../execution/communication.md#呼び出しが使うバイト) | `CALL` で実行が止まった | そのバイトを使わなければ呼び出しが行われる | 不要 |
 | 記述に `[mq]` がある場合：[MQCONN や MQCONNX が失敗した後の Hconn](../execution/communication.md#呼び出しが使うバイト)。MQGET が失敗した後の DataLength と、MQOPEN が失敗した後の Hobj | クライアントが残したハンドルと 0 | Hconn を使うと実行が止まる。DataLength と Hobj は前の内容のまま | 使う前に CompCode を調べる |
 
@@ -2228,14 +2228,14 @@ goback.
 | `READ` や `ACCEPT` と使用の間にある文 | 以前の Cobaltite | 現在 |
 | --- | --- | --- |
 | **`SORT`、`MERGE`、`RETURN AT END`、表の `SORT`、`ALLOCATE` と `FREE`、`CANCEL`、`XML PARSE`、報告書の `INITIATE` から `TERMINATE` まで、パラメーターのある節の `PERFORM`** | バイトの中身のまま続いた | 使うところで止まる |
-| **`FILLER` のある集団の `INITIALIZE`、または `REPLACING` 付きの `INITIALIZE`。その後で集団全体を使う（`WRITE` も）** | 続いた | 使うところで止まる：`INITIALIZE` は `FILLER` とほかの類の項目を変えない（351 ページ、HRLHLHPDF90B） |
+| `FILLER`、指標データ項目、ポインターのある集団の `INITIALIZE`、または `REPLACING` 付きの `INITIALIZE`。その後で集団全体を使う（`WRITE` も） | 何も言わずに続いた | 続き、警告を出す：`INITIALIZE` はこれらの項目を変えず、`REPLACING` ではほかの類の項目も変えない（351 ページ、HRLHLHPDF90B）。`HOSTFD` で、`OPEN` や `READ` の後に何も入れられていないレコードは、これまでどおり実行を止める |
 | **そのようなバイトの画面への `DISPLAY`（`DISPLAY G AT 0101` など）。画面の `DISPLAY`、`ACCEPT`、`CALL` で、そのような項目を添字、位置、長さに使う（`DISPLAY E(GN) AT 0101` など）** | そのまま表示した、またはバイトがたまたま示す要素を使った | その文で止まる。`CBL_ALLOC_MEM` の新しいメモリをこのような添字に使う場合も同じ |
 | **Java：`UNSAFE_NULL=YES` で NULL を受け取った後の `CANCEL`、`SORT`、`FREE`、またはそのレコードの `INITIALIZE ... REPLACING`** | ホスト変数にあった内容を表示した | `run` と同じく、使うところで止まる |
 | **Java、`HOSTFD` 付きの Micro Focus：短いレコードの残りを、節の `PERFORM` の引数にする** | 節がそのバイトを表示した | `run` と同じく、`PERFORM` で止まる |
 | `CANCEL`、`SORT`、`FREE`、画面への `DISPLAY` があり `CALL` のないプログラムでの、そのようなバイトの `MOVE` | `MOVE` で止まった | 続き、写した先を使うところで止まる。`STRING`、`UNSTRING`、`INSPECT`、`XML` や `JSON` の文、報告書、画面の `ACCEPT`、パラメーターのある節があれば、これまでどおり `MOVE` で止まる |
 | Micro Focus：`ACCEPT` が未定義のまま残した `LOCAL-STORAGE` の、次の `CALL` での使用。解放した後に `INITIALIZED` で再び割り当てたメモリ | 止まった | 続く：`VALUE` の値か空白が入っている |
 
-次のプログラムは、`cobaltite run --dialect IBM AFTERWD.cbl` で `READ AB|`、続いて `NEW              |` と表示していました。現在は最初の行を表示し、最後の `DISPLAY` で `R is used, but READ left it undefined` と出して止まります。
+次のプログラムは、`cobaltite run --dialect IBM AFTERWD.cbl` で `READ AB|`、続いて `ALL  AB          |` と表示していました。現在は最初の行を表示し、最後の `DISPLAY` で `R is used, but READ left it undefined` と出して止まります。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -2263,21 +2263,26 @@ goback.
            READ F
            CANCEL 'OTHER'
            DISPLAY 'READ ' R(1:LEN) '|'
-           INITIALIZE R
-           DISPLAY 'NEW  ' R '|'
+           DISPLAY 'ALL  ' R '|'
            GOBACK.
 ```
 
 **対処方法**（どれか一つ）：
 
-- 最初の `DISPLAY` の `R(1:LEN)` のように、レコードにあるものだけを使ってください。`CANCEL` の後の `DISPLAY R` は実行を止めます。
+- 最初の `DISPLAY` の `R(1:LEN)` のように、レコードにあるものだけを使ってください。
 - `READ` の**後で**残りに値を入れてください。前に入れても、`READ` が残りを再び未定義にするので効果はありません。
 
 ```cobol
            IF LEN < 12 MOVE SPACES TO R(LEN + 1:) END-IF
 ```
 
-- `INITIALIZE` の前に `MOVE SPACES TO R` と書いてください。
+最後の `DISPLAY` の前に `INITIALIZE R` を書くと、プログラムは続き、`ALL              |` と表示します。`INITIALIZE` は `FILLER` に何も入れないので、`R` の使用に警告が出ます。
+
+```text
+warning: R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md)
+```
+
+`INITIALIZE` の前に `MOVE SPACES TO R` を書けば、警告は出ません。
 
 次の Micro Focus のプログラムは、`cobaltite run --dialect MF --format FREE NOVAR.cbl` で `g` の 4 バイトを表示していました。現在は `DISPLAY` で `G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined` と出して止まります。
 
