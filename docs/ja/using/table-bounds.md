@@ -125,6 +125,7 @@
 - 実行が終わります：`a subscript of E is 5, and has to be from 1 to 3`。
 - 先頭の行を `$SET SSRANGE"1" NOBOUND NOBOUNDOPT` にすると、`Y` を表示します。
 - `SSRANGE` のページには、直ちに `BOUND` を設定するとあります。6.0 でもほかの版でも同じです（HRCDRHCDIR6Q）。
+- 直ちに設定された値は、後の指令で設定し直せます（HRCDRHCDIR0X）。そのため Cobaltite は、どの版でも `SSRANGE` の後の `NOBOUND` を有効にします。7.0 のリリースノート（00491644）からは、7.0 より前の製品では必ずしもそうでなかったと読み取れます。
 - この順序のプログラムが Visual COBOL 6.0 では続行し、7.0 ではエラー 153 で終わるという[利用者の報告](https://community.rocketsoftware.com/rocket-visual-cobol-28/nobound-and-ssrange-setting-in-cobol-version-7-0-21240)があります。Cobaltite はページに従うので、`MF:VC-6.0` でもこのようなプログラムは終わります。順序を入れ替えてください。[調べた資料](../../evidence/README.md#mf-nobound-before-ssrange)。
 
 ## 変換した Java

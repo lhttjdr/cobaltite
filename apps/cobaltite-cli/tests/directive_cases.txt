@@ -19094,7 +19094,7 @@ goback.
 0000006789
 0000006789
 0000006789
-=== mdr-660 NOBOUND and NOBOUNDOPT after SSRANGE"1": NOBOUND is in effect (HRCDRHCDIR1I)
+=== mdr-660 NOBOUND and NOBOUNDOPT after SSRANGE"1": NOBOUND is in effect (HRCDRHCDIR0X, HRCDRHCDIR6Q)
 --- status 0 run yes compiled yes java yes
 $set ssrange"1" nobound noboundopt
 identification division.

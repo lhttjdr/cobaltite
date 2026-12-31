@@ -1068,7 +1068,8 @@ fn unbounded_tables_as_the_guide_tells_hrlhlhpdf40f() {
 }
 
 /// `docs/using/table-bounds.md`: a subscript beyond its table with and without NOBOUND and NOBOUNDOPT (HRCDRHCDIR1H, HRCDRHCDIR1I).
-/// A subscript which is no `int` ends it in the three ways. SSRANGE after NOBOUND sets BOUND, NOBOUND after SSRANGE stays (HRCDRHCDIR6Q).
+/// A subscript which is no `int` ends it in the three ways. SSRANGE after NOBOUND sets BOUND at once (HRCDRHCDIR6Q),
+/// which a later NOBOUND resets (HRCDRHCDIR0X).
 #[test]
 fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i_hrcdrhcdir6q() {
     let (pages, source) = guide("table-bounds.md", "cobol");

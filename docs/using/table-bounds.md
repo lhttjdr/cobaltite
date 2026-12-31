@@ -125,6 +125,7 @@ A record which is a table itself, and an elementary item with `OCCURS 1` in the 
 - The run ends: `a subscript of E is 5, and has to be from 1 to 3`.
 - With `$SET SSRANGE"1" NOBOUND NOBOUNDOPT` as the first line it displays `Y`.
 - The page of `SSRANGE` says that it sets `BOUND` immediately, in 6.0 as in the other versions (HRCDRHCDIR6Q).
+- What is set immediately can be reset by a later directive (HRCDRHCDIR0X), so Cobaltite takes `NOBOUND` after `SSRANGE` in every version. A release note of 7.0 (00491644) implies that the product did not always do so before 7.0.
 - A user [reports](https://community.rocketsoftware.com/rocket-visual-cobol-28/nobound-and-ssrange-setting-in-cobol-version-7-0-21240) that a program with this order goes on in Visual COBOL 6.0 and ends with error 153 in 7.0. Cobaltite follows the page, so such a program ends with `MF:VC-6.0` too: change the order. [What was searched](../evidence/README.md#mf-nobound-before-ssrange).
 
 ## In translated Java
