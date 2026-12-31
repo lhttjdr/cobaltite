@@ -31,6 +31,8 @@ claims: [crates/cobaltite-llvm/, crates/cobaltite-native/]
 - 2027-01-01 04:23 Release builds done (19:22:58 UTC); time308.py is running.
 - 2027-01-01 04:36 Release (time308.py, i-0ea782059215011b4, load about 1): check +0.4, PLAIN run -1.7, compiled +1.5, java +0.3, NEWMEM run -16.9, java -0.2 %; NEWMEM compiled 307 2.984 s, 9ccbcf715c 3.219 s, +7.9 %. Bisecting that row in release builds.
 - 2027-01-01 04:37 Layout test starting (perf not usable: perf_event_paranoid 4, not changed; instead callgrind instruction / cache / branch simulation): release builds of 526ab1dd0a, 21d2e76bf8, 9ccbcf715c, plain and with aligned functions and blocks, on i-0ea782059215011b4 (AMD c6a) and i-0c81166a6abbf27f3 (Intel c7i).
+- 2027-01-01 04:40 RED on 9ccbcf715c (in batch308): file_cases::rows_of_checks_have_their_programs fails, row CHK-169 says java read/ok where the check wants java yes and state defect. My fault: file_cases not rerun after the last edit of that row. The fix is one row of design/cases/checks-of-operations.tsv; committing it now.
+- 2027-01-01 04:42 Fixed: a9e026383f on b308-speed-compiled (one row; rows_of_checks_have_their_programs and design_cases green). The merger has to take it. All other suites of that run were green (compile 23, llvm lib, call 16, ... ; file_cases itself 41 of 42 with only that row check red; the three test binaries behind were still running).
 
 ## Time
 

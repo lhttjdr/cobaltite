@@ -1,0 +1,157 @@
+# The rule as a change of the text (model.py): a header behind the name goes to its own line in area A; run by main's binary, four dialects. The warnings and strict mode are not in the model. e9: the missing book is told by the trial of the feasibility check; here COPY in area B is a comment again
+a1	mf	changed	today [0]	rule [0] RAN
+a1	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] RAN
+a2	mf	changed	today [0]	rule [0] RAN
+a2	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] RAN
+a3	mf	changed	today [0]	rule [0] RAN
+a3	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] RAN
+a4	mf	same text	today [0]	rule [0]
+a4	ibm,gc,iso:1985	same text	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [1]  :1:8: A has no PROCEDURE DIVISION
+a5	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+a6	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+a7	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+a8	mf,ibm,gc,iso:1985	changed	today [0] Q RAN	rule [0] Q RAN
+a9	mf,ibm,gc,iso:1985	same text	today [0] P1 P2 RAN	rule [0] P1 P2 RAN
+b1	mf	same text	today [0]	rule [0]
+b1	ibm,gc,iso:1985	same text	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [1]  :1:8: A has no PROCEDURE DIVISION
+b2	mf,ibm,gc,iso:1985	same text	today [1]  :5:20: X is not defined	rule [1]  :5:20: X is not defined
+b3	mf	same text	today [0]	rule [0]
+b3	ibm,gc,iso:1985	same text	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [1]  :1:8: A has no PROCEDURE DIVISION
+b4	mf	changed	today [0]	rule [0] ONE
+b4	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] ONE
+b5	mf	changed	today [0]	rule [0] RAN
+b5	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] RAN
+b6	mf,ibm,gc,iso:1985	changed	today [0] RAN	rule [0] RAN
+b7	mf	changed	today [0] RAN	rule [0] RAN
+b7	ibm,gc,iso:1985	changed	today [1]  :5:23: B has no PROCEDURE DIVISION	rule [0] RAN
+b8	mf,ibm,gc,iso:1985	changed	today [0] RAN	rule [0] RAN
+c1	mf	changed	today [0]	rule [0] RAN
+c1	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] RAN
+d1	mf	changed	today [0]	rule [0] Q RAN
+d1	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] Q RAN
+d2	mf	changed	today [0] 1,5 RAN	rule [0] 1,5 RAN
+d2	ibm,gc,iso:1985	changed	today [1]  :3:61: only a number can have a numeric VALUE	rule [1]  :4:61: only a number can have a numeric VALUE
+d3	mf,ibm,iso:1985	changed	today [1]  :4:20: not supported: X, as it does not have storage of its own, nor is it a parameter	rule [1]  :5:20: not supported: X, as it does not have storage of its own, nor is it a parameter
+d3	gc	changed	today [1]  :2:61: not supported: the VALUE of X with several literals, FROM or REPEATED	rule [1]  :2:68: DECIM is not known in SPECIAL-NAMES: the grammar skips it
+d4	mf	changed	today [1]  :6:32: not supported: X, as it does not have storage of its own, nor is it a parameter	rule [1]  :4:44: 'E' cannot be the currency sign, as 'E' cannot be one, by HRLHLHPDF205
+d4	ibm	changed	today [1]  :6:32: not supported: X, as it does not have storage of its own, nor is it a parameter	rule [1]  :4:44: 'E' cannot be the currency sign, as 'E' cannot be one, by the CURRENCY SIGN clause, p. 129-130 of the Lan
+d4	gc	changed	today [1]  :4:48: not supported: X has the picture E9	rule [1]  :4:44: 'E' cannot be the currency sign, as 'E' cannot be one, as cobc 3.2 refuses it
+d4	iso:1985	changed	today [1]  :4:48: not supported: X has the picture E9	rule [1]  :4:44: 'E' cannot be the currency sign, as 'E' cannot be one, as it is a symbol of pictures
+d5	mf,ibm,gc,iso:1985	changed	today [0] Q RAN	rule [0] Q RAN
+d6	mf	changed	today [0]	rule [0]
+d6	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [1]  :1:8: A has no PROCEDURE DIVISION
+d7	mf	same text	today [0]	rule [0]
+d7	ibm,gc,iso:1985	same text	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [1]  :1:8: A has no PROCEDURE DIVISION
+d8	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+d9	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+e1	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+e2	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+e3	mf	changed	today [0]	rule [0] RAN
+e3	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] RAN
+e4	mf	same text	today [0]	rule [0]
+e4	ibm,gc,iso:1985	same text	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [1]  :1:8: A has no PROCEDURE DIVISION
+e5	mf	same text	today [0]	rule [0]
+e5	ibm,gc,iso:1985	same text	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [1]  :1:8: A has no PROCEDURE DIVISION
+e6	mf	changed	today [0]	rule [0] IN B
+e6	ibm,gc,iso:1985	changed	today [1]  :4:8: B has no PROCEDURE DIVISION	rule [0] IN B
+e7	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+e8	mf	changed	today [0]	rule [0] RAN
+e8	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] RAN
+e9	mf	changed	today [0]	rule [0] RAN
+e9	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] RAN
+f1	mf,ibm,gc,iso:1985	same text	today [1]  Could not parse 	rule [1]  Could not parse 
+f2	mf,ibm,gc,iso:1985	same text	today [1]  Could not parse 	rule [1]  Could not parse 
+f3	mf,ibm,gc,iso:1985	same text	today [1]  Could not parse 	rule [1]  Could not parse 
+f4	mf,ibm,gc,iso:1985	same text	today [1]  Could not parse 	rule [1]  Could not parse 
+g1	mf	changed	today [0]	rule [0]
+g1	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [1]  :1:8: A has no PROCEDURE DIVISION
+g2	mf	same text	today [1]  :1:8: the function F has no RETURNING in its procedure division header, which a function has to have (HRLHLHDPF6	rule [1]  :1:8: the function F has no RETURNING in its procedure division header, which a function has to have (HRLHLHDPF6
+g2	ibm,gc,iso:1985	same text	today [1]  :1:8: not supported: F is not a program	rule [1]  :1:8: not supported: F is not a program
+h1	mf	changed	today [1]  :3:50: not supported: RETURN-CODE as an argument BY REFERENCE, as addresses and RETURN-CODE have 8 bytes with P6	rule [1]  :3:50: not supported: RETURN-CODE as an argument BY REFERENCE, as addresses and RETURN-CODE have 8 bytes with P6
+h1	ibm	changed	today [1]  :7:33: P is not in the LINKAGE SECTION	rule [3]  :9:12: P goes up to byte 4, but the program was called with something of 2 bytes
+h1	gc,iso:1985	changed	today [1]  :7:33: P is not in the LINKAGE SECTION	rule [0] P=+0000000005
+h2	mf,ibm,gc,iso:1985	changed	today [0] ABCD RAN	rule [1]  :5:38: not supported: P, as it does not have storage of its own, nor is it a parameter
+h3	mf,ibm,gc,iso:1985	changed	today [0] 2 RAN	rule [0] 2 RAN
+h4	mf,ibm,gc,iso:1985	changed	today [0] RAN	rule [0] RAN
+h5	mf,ibm,gc,iso:1985	changed	today [1]  :4:40: F needs both a SELECT and an FD	rule [0] RAN
+h6	mf,ibm,gc,iso:1985	same text	today [1]  :3:72: not supported: the literal '	rule [1]  :3:72: not supported: the literal '
+k1	mf,ibm,gc,iso:1985	same text	today [1]  Could not parse 	rule [1]  Could not parse 
+k2	mf,ibm,gc,iso:1985	same text	today [1]  Could not parse 	rule [1]  Could not parse 
+k3	mf,ibm,gc,iso:1985	same text	today [1]  Could not parse 	rule [1]  Could not parse 
+m1	mf,ibm,gc,iso:1985	changed	today [0] 2 3	rule [0] 2 2
+m2	mf,ibm,gc,iso:1985	same text	today [0] 2 2	rule [0] 2 2
+m3	mf	changed	today [0] P=0007	rule [0] P=0007
+m3	ibm,gc,iso:1985	changed	today [1]  :8:33: P is not in the LINKAGE SECTION	rule [0] P=0007
+n1	mf,ibm,gc,iso:1985	same text	today [1]  Could not parse 	rule [1]  Could not parse 
+n2	mf,ibm,gc,iso:1985	changed	today [1]  Could not parse 	rule [0] A B
+p1	mf	changed	today [0]	rule [0] RAN
+p1	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] RAN
+q1	mf	changed	today [0]	rule [0] RAN
+q1	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] RAN
+q2	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+q3	mf	same text	today [0]  /home/demo/.cobaltite/scratch-moved/T1390-des/:1:8: warning: A has neither a PROCEDURE DIVISION nor END PROGRAM	rule [0]  /home/demo/.cobaltite/scratch-moved/T1390-des/:1:8: warning: A has neither a PROCEDURE DIVISION nor END PROGRAM
+q3	ibm,gc,iso:1985	same text	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [1]  :1:8: A has no PROCEDURE DIVISION
+q4	mf	same text	today [0]	rule [0]
+q4	ibm,gc,iso:1985	same text	today [1]  :1:8: E has no PROCEDURE DIVISION	rule [1]  :1:8: E has no PROCEDURE DIVISION
+q5	mf	same text	today [0]	rule [0]
+q5	ibm,gc,iso:1985	same text	today [1]  :5:8: B has no PROCEDURE DIVISION	rule [1]  :5:8: B has no PROCEDURE DIVISION
+q6	mf	same text	today [0]  /home/demo/.cobaltite/scratch-moved/T1390-des/:1:8: warning: E has neither a PROCEDURE DIVISION nor END PROGRAM	rule [0]  /home/demo/.cobaltite/scratch-moved/T1390-des/:1:8: warning: E has neither a PROCEDURE DIVISION nor END PROGRAM
+q6	ibm,gc,iso:1985	same text	today [1]  :1:8: E has no PROCEDURE DIVISION	rule [1]  :1:8: E has no PROCEDURE DIVISION
+q6	mf	same text	today [0]  /home/demo/.cobaltite/scratch-moved/T1390-des/:1:8: warning: E has neither a PROCEDURE DIVISION nor END PROGRAM	rule [0]  /home/demo/.cobaltite/scratch-moved/T1390-des/:1:8: warning: E has neither a PROCEDURE DIVISION nor END PROGRAM
+q6	ibm,gc,iso:1985	same text	today [1]  :1:8: E has no PROCEDURE DIVISION	rule [1]  :1:8: E has no PROCEDURE DIVISION
+v10	mf,ibm,gc,iso:1985	changed	today [0] RAN	rule [1]  Could not parse 
+v11	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+v12	mf,ibm,gc,iso:1985	changed	today [0] RAN	rule [0] RAN
+v13	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+v14	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+v15	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+v16	mf,ibm,gc,iso:1985	changed	today [0] RAN	rule [1]  :3:8: not understood: DATA IS SMALL
+v17	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+v1	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+v2	mf,ibm,gc,iso:1985	changed	today [0] RAN	rule [1]  Could not parse 
+v3	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+v4	mf,ibm,gc,iso:1985	changed	today [0] RAN	rule [0] RAN
+v5	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+v6	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+v7	mf,ibm,gc,iso:1985	changed	today [0] RAN	rule [0] RAN
+v8	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+v9	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+w1	mf	same text	today [0]	rule [0]
+w1	ibm,gc,iso:1985	same text	today [1]  :2:8: A has no PROCEDURE DIVISION	rule [1]  :2:8: A has no PROCEDURE DIVISION
+x_als	mf,ibm,gc,iso:1985	same text	today [1]  :9:32: P is not defined	rule [1]  :9:32: P is not defined
+x_auth	mf,ibm,gc,iso:1985	changed	today [0] RAN	rule [0] RAN
+x_authc	mf,ibm,gc,iso:1985	changed	today [0] RAN	rule [0] RAN
+x_authr	mf,ibm,gc,iso:1985	changed	today [0] RAN	rule [0] RAN
+x_chain	mf	changed	today [0]	rule [1]  :2:36: X is not defined
+x_chain	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [1]  :2:8: not supported: PROCEDURE DIVISION CHAINING X.
+x_decl	mf,ibm,gc,iso:1985	changed	today [1]  Could not parse 	rule [0] RAN
+x_e6a	mf	same text	today [0]	rule [0]
+x_e6a	ibm,gc,iso:1985	same text	today [1]  :5:8: B has no PROCEDURE DIVISION	rule [1]  :5:8: B has no PROCEDURE DIVISION
+x_empty	mf	same text	today [0]	rule [0]
+x_empty	ibm,gc,iso:1985	same text	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [1]  :1:8: A has no PROCEDURE DIVISION
+x_id	mf	changed	today [0]  /home/demo/.cobaltite/scratch-moved/T1390-des/:1:8: warning: A has neither a PROCEDURE DIVISION nor END PROGRA	rule [0]  /home/demo/.cobaltite/scratch-moved/T1390-des/:1:8: warning: A has neither a PROCEDURE DIVISION nor END PROGRA
+x_id	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [1]  :1:8: A has no PROCEDURE DIVISION
+x_lit	mf	changed	today [0]	rule [0] RAN
+x_lit	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] RAN
+x_low	mf	changed	today [0]	rule [0] RAN
+x_low	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] RAN
+x_ls	mf,ibm,gc,iso:1985	changed	today [0] 2 3	rule [0] 2 2
+x_nested	mf	changed	today [0]	rule [0] RAN
+x_nested	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] RAN
+x_only	mf	same text	today [0]	rule [0]
+x_only	ibm,gc,iso:1985	same text	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [1]  :1:8: A has no PROCEDURE DIVISION
+x_onlyend	mf	same text	today [0]	rule [0]
+x_onlyend	ibm,gc,iso:1985	same text	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [1]  :1:8: A has no PROCEDURE DIVISION
+x_rem	mf,ibm,gc,iso:1985	same text	today [0] RAN	rule [0] RAN
+x_sec	mf,ibm,gc,iso:1985	changed	today [0] Q	rule [0] Q
+x_secl	mf,ibm,gc,iso:1985	same text	today [0] Q	rule [0] Q
+x_spec	mf	changed	today [1]  :2:67: not supported: 1,5	rule [0] 1,5
+x_spec	ibm,gc,iso:1985	changed	today [1]  :2:67: not supported: 1,5	rule [1]  :3:61: only a number can have a numeric VALUE
+x_strl	mf	changed	today [0]	rule [0] PROCEDURE DIVISION.
+x_strl	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] PROCEDURE DIVISION.
+x_v16p	mf	changed	today [0]	rule [0] RAN
+x_v16p	ibm,gc,iso:1985	changed	today [1]  :1:8: A has no PROCEDURE DIVISION	rule [0] RAN
+compiled rule a1: RAN 
+java rule a1: RAN 
+compiled rule m1: 2 2 
+java rule m1: 2 2 

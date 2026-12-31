@@ -99,6 +99,6 @@ Join faults, each in a commit of its own or in the merge: a new value `Mapping::
 
 ## Not run
 
-- Golden, NIST in Java, Oracle, MQ and ODBC after 6433c349e0: the two commits for the speed change `run` and compiled programs.
+- ODBC after 6433c349e0, and golden, Oracle and PL/SQL on the tree of 308 itself. The full test of 309, pm-20270101-034203 (4a837c29aa, tree d4d4ac57ce: 308 at 11a1bf9f16, with the speed of `run`, and the tasks of 309), had them green: golden 510 + 459 + 2 files, 0 differ; Oracle 64 + 32, 9 and 9; PL/SQL 146 + 14; also NIST in Java 384, 387, 386 the same, and MQ 20 + 8. It does not have 9ccbcf715c, which changes compiled programs alone. That test as a whole is not green (`pm_green=no`), for machines 1 and 4.
 - `two_runs` alone on a machine.
 - Windows: after the push, on GitHub. T0702 was never tried there. Precheck names `three_ways.rs:829`, which searches for `\n` in a file of the repository: a checkout with CR LF can fail there.
