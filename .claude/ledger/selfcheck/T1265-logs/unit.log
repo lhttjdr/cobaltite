@@ -2495,3 +2495,740 @@ test comp_unpacked_is_refused_t0603_zms1742952256573 ... ok
 test chain_refusal_keeps_lowering_errors_of_other_sources ... ok
 test binary_with_fewer_bytes_than_its_picture_is_refused_as_by_run_udt046_hrlhlhpdf40q ... ok
 test constants_with_offsets_outside_linkage_and_lengths_of_tables_are_refused_as_by_run_udt047_udt048_hrlhlhpdf40r ... ok
+test data_without_value ... ok
+test date_compiled_in_a_constant_hrlhlhpdf40r ... ok
+test constants_of_level_78 ... ok
+test arguments_of_numval ... ok
+test comp_5_keeps_its_bytes ... ok
+test assign_to_dynamic ... ok
+test arithmetic_with_all_the_bytes_of_comp_5_hrlhlhclanu943 ... ok
+test an_undeclared_word_of_assign_is_an_item_hrlhlhpdf209_bkfhfhnames005 ... ok
+test currency_strings ... ok
+test dialect_rm_refused_guid_ffb75d4d_sjz1742952238557 ... ok
+test a_name_after_a_device_in_assign_hrlhlhpdf209 ... ok
+test declare_directive ... ok
+test command_line_linkage ... ok
+test declare ... ok
+test display_of_numbers ... ok
+test default_byte ... ok
+test assign_printer_unspecified_ufi016_hrcdrhcdir1e ... ok
+test addresses_of_parameters_and_copies ... ok
+test comp_1_group_with_dialect_acu_guid_45c29e5b ... ok
+test configuration_of_jvm_cobol ... ok
+test accept_with_indd_hrcdrhcdir3o_udi078 ... ok
+test assign_printer_names_the_file_hrcdrhcdir1e_hrcdrhcdir58 ... ok
+test dbcs_length_unc020_hrlhlhpdf70o ... ok
+test display_of_numbers_with_p_hrlhlhpdf80d_hrlhlhpdf40g ... ok
+test external_indexes ... ok
+test accept_with_indd_hrcdrhcdir3o ... ok
+test empty_else_and_when_other_and_then_for_than_hrerrhserrn6_hrlhlhpdf60a ... ok
+test division_by_zero_of_acos ... ok
+test call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030 ... ok
+test dialect_ans85_with_coms85_hrcdrhcdirb0 ... ok
+test assign_printer_default_is_lpt1_on_unix_bkcgcgrmcis002f004 ... ok
+test assign_printer_with_a_name_and_several_names_hrcdrhcdir1e_hrlhlhpdf209 ... ok
+test dbspace_mixed_hrcdrhcdir2j ... ok
+test binary_of_bytes_and_comp_x ... ok
+test filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51 ... ok
+test fewer_arguments_refused_where_nothing_checks_hrlhlhpdf620s001 ... ok
+test call_convention_1024_refused_hhmxchmixl19_hrcdrhcdir2m ... ok
+test alphabet_numbers_from_alphastart_hrcdrhcdir15 ... ok
+test exit_program_gives_a_qualified_item_hrlhlhpdf907 ... ok
+test devices ... ok
+test display_with_outdd_hrcdrhcdir4z_hrlhlhpdf80d ... ok
+test a_word_which_only_assign_has_ufi027_hrcdrhcdir1d_hrlhlhpdf209 ... ok
+test cobdata_subpaths ... ok
+test dialect_rm_storage_sjz1742952238557 ... ok
+test division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a ... ok
+test display_with_outdd_hrcdrhcdir4z_udi079_udi030 ... ok
+test fewer_arguments_tested_first_hrlhlhpdf620s001_hrlhlhpdf804 ... ok
+test assign_to_printer_1_prdevc_hrlhlhpdf209_ufi023_hrcdrhcdir1e ... ok
+test filename_mapping ... ok
+test forty_digits ... ok
+test exit_program_giving_without_a_caller_hrlhlhpdf907 ... ok
+test files_with_headers ... ok
+test invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08 ... ok
+test invoked_outside_a_method_of_an_external_class_is_refused_as_by_run_hrlhlhooxt08 ... ok
+test call_as_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s001_hrlhlhpdf620s005 ... ok
+test floating_items_unguaranteed_uar001_hrlhlpdf603s005 ... ok
+test giving ... ok
+test filename_mapping_by_version ... ok
+test initialize_of_tables_without_fastinit_2_3_guid_4addae29 ... ok
+test fewer_arguments_refused_beside_callbacks_hrlhlhpdf620s001_clentr09 ... ok
+test length_of_an_item_in_a_picture_hrlhlhpdf40r ... ok
+test floating_point ... ok
+test initialize_of_tables_with_filler ... ok
+test levels_of_micro_focus_hrcdrhcdir4e ... ok
+test exit_program_giving_evaluates_nothing_without_a_caller_hrlhlhpdf907 ... ok
+test examples_of_the_guide_on_values_given_back_hrlhlhpdf804 ... ok
+test keyboard_and_display_with_a_name_ufi029_prdevc_lhpdf209 ... ok
+test nchar_items_refused_hrlhlhedbc0o ... ok
+test lines_of_micro_focus ... ok
+test level_78_in_normal_order_chq1747658133654 ... ok
+test omitted_argument_condition_is_not_translated_hrlhlhpdf60l ... ok
+test literals_8kfo6_dgq24rhrnihkkfrg_hrlhlhclanu014f001_fhfsha ... ok
+test omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l ... ok
+test literals_without_a_character_son1742953227627 ... ok
+test numeric_class_of_binary_udt068_hrlhlhpdf60h ... ok
+test nonnumeric_items_of_headers_hrlhlhpdf804_hrlhlhpdf620s007_uca022 ... ok
+test giving_other_items ... ok
+test parameter_count_check_off_hrcdrhcdir51 ... ok
+test moves_to_comp_5_with_trunc_acu_guid_04c1cff2 ... ok
+test filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003 ... ok
+test nchar_in_groups ... ok
+test os_vs_arithmetic ... ok
+test host_nummove_and_host_numcompare_hrcdrhcdir8u_8t ... ok
+test an_unended_line_before_an_error_hrcdrhcdir4z_udi079 ... ok
+test examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s ... ok
+test lines_without_platform_refused_bkfhfhorgss005 ... ok
+test exit_program_goes_back_guid_4c982429 ... ok
+test parameterized_section_with_its_argument_by_name ... ok
+test packed_without_value ... ok
+test parameterized_section_of_a_nested_program ... ok
+test platform_named_in_refusals ... ok
+test pic_n_and_call_prototypes_hrcdrhcdir8a_hrlhlhdbcs01s014 ... ok
+test parameterized_sections ... ok
+test pipes_of_sort_bkfhfhnames013_bkfhfhnames014 ... ok
+test line_ends_by_the_platform_bkfhfhorgss005 ... ok
+test pointer_dereferencing ... ok
+test giving_a_part_of_an_item_without_a_caller_hrlhlhpdfc06 ... ok
+test perform_type_left_within_another_hrcdrhcdir53 ... ok
+test qualification_with_colons_and_subscripts ... ok
+test powers_of_forty_digits ... ok
+test longer_records_of_indd_and_outdd_by_release_cyadir_hrlhlhpdf80d ... ok
+test mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95 ... ok
+test refused_with_indd_and_outdd_hrcdrhcdir3o_hrcdrhcdir4z ... ok
+test recursion_by_local_storage ... ok
+test record_contains_more_than_the_records_hrcdrhcdir5h_hrlhlhpdf40j ... ok
+test record_cleared_after_write ... ok
+test given_back_to_return_code_hrlhlhpdf804_hrlhlhpdf907 ... ok
+test recursive_programs_keep_what_a_shared_parameter_changed_hrlhlhpdf307_hrlhlhpdfx02 ... ok
+test giving_a_part_of_an_item_hrlhlhpdf907_hrlhlhpdf908 ... ok
+test file_status_conversion_hrcdrhcdir1w_bkfhfhfstas007 ... ok
+test only_spaces_name_no_file_with_cobdata_hrenrhenvv01_bkfhfhnames005 ... ok
+test remainders ... ok
+test dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7 ... ok
+test recursive_programs_pass_their_parameters_on_in_other_places_hrlhlhdpf602_hrlhlhpdfx02 ... ok
+test external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913 ... ok
+test record_cleared_after_write_with_keys ... ok
+test sequential_advancing ... ok
+test rm ... ok
+test sign_discard ... ok
+test spzero_refused_hrcdrhcdir64 ... ok
+test other_files_and_names_with_outdd_hrcdrhcdir4z_hrlhlhpdf409_bkfhfhshafs012_bkfhfhnameu002 ... ok
+test return_codes_of_other_sizes_hrcdrhcdir5s ... ok
+test return_code_of_eight_bytes_hrcdrhcdir5s ... ok
+test run_time_directives_t0216 ... ok
+test switches_of_each_program ... ok
+test rm_file_errors ... ok
+test the_first_name_of_assign_counts_hrlhlhpdf209 ... ok
+test quote_with_dialect_mf_of_level_11_cyadir ... ok
+test path_lists_bkfhfhnames009 ... ok
+test the_size_of_the_item_of_assign_before_level_10_ufi032_b2433_90044_fhname ... ok
+test perform_varying_return_code_of_a_size_not_told_hrcdrhcdir5s ... ok
+test typedef ... ok
+test typedef_at_level_77_hrlhlhexam02 ... ok
+test the_item_of_returning_is_that_of_the_call_hrlhlhdpf602_hrlhlhpdf307 ... ok
+test return_code_of_a_size_not_told_hrcdrhcdir5s ... ok
+test the_occurrence_and_the_storage_of_returning_hrlhlhdpf602_hrlhlhpdf307 ... ok
+test return_code_given_to_a_contained_program_hrlhlhpdf804_hrlhlhclanu020 ... ok
+test records_and_other_files_with_indd_hrcdrhcdir3o_hrlhlhpdf409_bkfhfhshafs012_bkfhfhnameu002 ... ok
+test path_lists_refused_bkfhfhnames009 ... ok
+test pipes_bkfhfhnames013_bkfhfhnames014_bkfhfhnames015_hrerrhrerr18 ... ok
+test lock_mode_and_sharing_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdfb03_ufi025 ... ok
+test fewer_arguments_end_the_run_hrlhlhpdf620s001_hrlhlhpdf804 ... ok
+test two_runs_at_once_with_indd_and_outdd_bkfhfhshafs012_hrcdrhcdir82 ... ok
+test change_of_a_deleted_record_ufi028_ufi030_hrlhlhpdfb07_hrlhlhpdf80b ... ok
+test external_names_of_object_cobol_4_1 ... ok
+test pipes_refused_ufi019_ufi020_ufi021_ufi022_bkfhfhnames012_bkfhfhnames015 ... ok
+test where_the_handler_file_is_bkfhfhcnfgu002 ... ok
+test trace_and_enter_on_a_line_of_their_own_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71 ... ok
+test two_files_on_one_path_hrlhlhcpro01u019_hrlhlhpdfa07_bkfhfhshafs012 ... ok
+test two_files_on_one_path_refused_ufi024_hrcdrhcdir1f_hrcdrhcdir36 ... ok
+test close_puts_changes_beside_a_file_into_it_hrlhlhpdf209_hrlhlhpdfa07_bkfhfhshafs008 ... ok
+test status_of_the_run_has_the_size_of_rtncode_size_hrlhlhpdfc06_hrcdrhcdir5s ... ok
+test status_of_the_run_size_by_release_hrlhlhpdfc06 ... ok
+test giving_to_the_system ... ok
+test file_status_conversion_without_main_hrcdrhcdir1w ... ok
+test status_of_the_run_not_comp_5_uca041_hrlhlhpdfc06 ... ok
+test perform_type_hrcdrhcdir53 ... ok
+test size_error_undefined_yagifm ... ok
+test stop_run_giving_hrlhlhpdfc06 ... ok
+test handler_file_without_main_hrflrhexfh15_hrflrhexfh1c ... ok
+test given_back_without_giving_of_the_call_hrlhlhpdf804 ... ok
+test pipes_wait_for_their_command_fhname_bkfhfhnames015 ... ok
+
+test result: ok. 167 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.38s
+
+     Running tests/nested_and_shared.rs (/home/ubuntu/t/debug/build/cobaltite-java/0d4fe37b02236826/out/nested_and_shared-0d4fe37b02236826)
+
+running 5 tests
+test what_is_taken_only_once ... ok
+test initialize_global_table_by_item ... ok
+test files ... ok
+test nested ... ok
+test shared ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.12s
+
+     Running tests/objects.rs (/home/ubuntu/t/debug/build/cobaltite-java/9ebe02dfe3a19252/out/objects-9ebe02dfe3a19252)
+
+running 103 tests
+test characters ... ok
+test delegation ... ok
+test collections_of_values ... ok
+test conversions_of_collections ... ok
+test copies_of_sequenced_collections ... ok
+test becomes ... ok
+test bag ... ok
+test arguments ... ok
+test collection_pages ... ok
+test collections ... ok
+test classes_and_objects ... ok
+test association_instances ... ok
+test abstract_methods_and_properties_hrlhlhpdfx06 ... ok
+test components ... ok
+test callbacks_give_back_objects_in_java ... ok
+test class_extensions ... ok
+test dependent ... ok
+test class_extension_by_item ... ok
+test instance_of_is_not_translated_hrlhlhpdf60m ... ok
+test class_extension_with_data ... ok
+test collections_send_equal ... ok
+test argument_of_invoke_out_of_range_which_the_method_does_not_use_hrlhlhpdf804 ... ok
+test callbacks ... ok
+test a_program_called_again_through_a_method_hrlhlhpdf804 ... ok
+test dependent_of_the_run_pcw ... ok
+test a_recursive_program_entered_by_the_class_library_has_a_frame_of_its_own_hrlhlhpdf804_clentr08 ... ok
+test event ... ok
+test exception_messages ... ok
+test dictionary ... ok
+test initialization_of_class_data_11_4_2 ... ok
+test invoke_as ... ok
+test dictionary_of_associations ... ok
+test initialization_of_classes ... ok
+test method_modifiers_refused_hrlhlhpdfx06 ... ok
+test dictionary_family ... ok
+test inheritance ... ok
+test method_modifiers_which_change_nothing_hrlhlhpdfx06 ... ok
+test filename ... ok
+test callbacks_as_in_the_interpreter ... ok
+test recursive_set_refused ... ok
+test exception_manager_as_in_the_interpreter ... ok
+test intrinsic_methods ... ok
+test array_and_ordered_collection ... ok
+test names ... ok
+test intrinsic_objects ... ok
+test nil ... ok
+test other_methods_of_base_and_behavior ... ok
+test private_method_of_the_same_name_udt058_hrlhlhpdfx06 ... ok
+test methods_of_base_from_its_source ... ok
+test iterators_of_collections ... ok
+test item_after_returning_of_invoke_is_found_once_ansi_1985_iv_18 ... ok
+test returning_never_set_for_the_class_library_hrlhlhdpf602 ... ok
+test returned_object_is_checked_where_the_invoke_put_it_hrlhlhpdf620s008_hrlhlhdpf602 ... ok
+test dependent_library ... ok
+test returning_of_methods_is_the_item_of_invoke_hrlhlhdpf602_hrlhlhpdf907 ... ok
+test dbcs_environment_as_in_the_interpreter ... ok
+test static_item_of_another_class_refused_guid_1dfadc8f ... ok
+test object_storage_passed_to_another_object ... ok
+test returned_object_of_another_class_hrlhlhpdf620s008 ... ok
+test recursion ... ok
+test remove_and_finalize ... ok
+test threaded_callback_refused ... ok
+test unbounded_tables_in_methods_and_invoke_are_refused_hrlhlhpdf40f ... ok
+test deep_copy_of_objects_written_in_cobol ... ok
+test static_item_by_its_class_guid_cf8f85bd ... ok
+test system_handler ... ok
+test sequenced_collections ... ok
+test signed_comp5 ... ok
+test arguments_of_invoke_are_one_storage_hrlhlhpdf90d ... ok
+test returning_to_data_of_objects ... ok
+test static_item_by_type_and_with_subscripts_guid_cf8f85bd ... ok
+test static_on_items_with_copies_udt065_hrlhlhpdf305_hrlhlhpdf306_hrlhlhpdfx02 ... ok
+test shared_groups ... ok
+test unordered_with_one_element_or_none_pcw ... ok
+test position_of_an_invoke_which_goes_on_after_a_method_opfwcl ... ok
+test with_data_of_parents ... ok
+test working_storage_of_extensions ... ok
+test working_storage_with_plus_w ... ok
+test what_was_not_understood ... ok
+test a_program_entered_again_by_the_class_library_hrlhlhpdf804_clentr08 ... ok
+test working_storage_of_objects ... ok
+test unregistered_class_extension ... ok
+test delegation_as_in_the_interpreter ... ok
+test the_same_item_after_using_and_returning_of_invoke_hrlhlhdpf602 ... ok
+test sequenced_collections_refused ... ok
+test text_pages ... ok
+test working_storage_of_methods ... ok
+test object_references_given_twice_are_refused_hrlhlhpdf804 ... ok
+test sets ... ok
+test iterators_of_dictionaries_as_in_the_interpreter ... ok
+test character_array_by_the_dbcs_environment_as_in_the_interpreter ... ok
+test set_of_library_objects_hrlhlhpdf620s008_clbeha00 ... ok
+test whole_collections ... ok
+test cobolpicx_by_the_dbcs_environment_as_in_the_interpreter ... ok
+test sorted_collection ... ok
+test hexadecimal_contents ... ok
+test sorted_collection_as_in_the_interpreter ... ok
+test dictionary_of_associations_as_in_the_interpreter ... ok
+test order_of_dictionaries ... ok
+test status_of_a_run_which_ends_in_a_method_hrlhlhpdfc06 ... ok
+test character_array_by_its_source ... ok
+test part_of_the_item_after_returning_of_invoke_hrlhlhpdf90d ... ok
+test dictionary_family_as_in_the_interpreter ... ok
+
+test result: ok. 103 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.83s
+
+     Running tests/programs.rs (/home/ubuntu/t/debug/build/cobaltite-java/39a4aa38a8aa3fad/out/programs-39a4aa38a8aa3fad)
+
+running 45 tests
+test comments_are_kept ... ok
+test copybooks ... ok
+test initialize_replacing_by_item_with_occurs_depending_on ... ok
+test fastinit_without_a_group_to_copy_in ... ok
+test notes ... ok
+test test_after_varying ... ok
+test each_main_tells_its_rule_of_the_unused_half_byte ... ok
+test options ... ok
+test same_copybook_several_times_hrlhlhcomp02 ... ok
+test ibm_not_on_size_error_alone_keeps_nistir_5510 ... ok
+test initialize_of_a_part_of_a_national_item ... ok
+test what_is_refused ... ok
+test what_scaled_pictures_look_like ... ok
+test switches ... ok
+test functions_of_gnucobol ... ok
+test renamed_edited_item ... ok
+test what_it_looks_like ... ok
+test pointers_which_get_too_small ... ok
+test initialize_replacing_by_item_after_a_variable_table ... ok
+test trim_of_a_character_for_acu ... ok
+test pointers_of_twelve_digits ... ok
+test concatenation_of_literals ... ok
+test editing_by_symbol_codes_hrlhlhpdf40g ... ok
+test literals_with_items_between_them_longer_than_a_constant_of_java ... ok
+test a_hyphen_before_a_parenthesis_is_the_minus_sign_8_3_1_1 ... ok
+test texts_longer_than_a_constant_of_java ... ok
+test use_for_debugging_without_the_switch ... ok
+test scaled_pictures ... ok
+test collating_sequence ... ok
+test ibm_parts_of_length_0 ... ok
+test classes_of_characters ... ok
+test initialize_of_variable_groups_of_gnucobol ... ok
+test initialize_replacing ... ok
+test initialize_replacing_tables_by_item ... ok
+warning: an intermediate result has more than 30 digits: its first digits are cut off ("Intermediate results and arithmetic precision" in the Enterprise COBOL Programming Guide)
+test whole_tables ... ok
+warning: an intermediate result has more than 30 digits: its first digits are cut off ("Intermediate results and arithmetic precision" in the Enterprise COBOL Programming Guide)
+test de_editing ... ok
+test single_statements ... ok
+test alter_and_independent_segments ... ok
+test size_errors ... ok
+test initialize_replacing_of_items_which_are_bytes_hrlhlhpdf90b ... ok
+test search ... ok
+test numbers_are_read_before_a_division_by_zero_hrrtrhrtsw0e ... ok
+test programs ... ok
+test unused_half_byte_without_main_uar020_uar027 ... ok
+test stop_with_a_literal ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.96s
+
+     Running tests/record.rs (/home/ubuntu/t/debug/build/cobaltite-java/c3d16dacbd7f48c1/out/record-c3d16dacbd7f48c1)
+
+running 5 tests
+test every_exception_without_a_trace_notes_the_stack ... ok
+test nothing_is_left_in_a_run_which_comes_back ... ok
+test the_file_and_a_run_without_the_property ... ok
+test a_trace_which_is_cut_is_told ... ok
+test lines_which_an_exception_leaves ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.27s
+
+     Running tests/recursion.rs (/home/ubuntu/t/debug/build/cobaltite-java/2489b05702d2343c/out/recursion-2489b05702d2343c)
+
+running 4 tests
+test recursive ... ok
+test programs_which_call_each_other ... ok
+test recursive_program_with_parameterized_sections ... ok
+test recursive_program_with_others_in_it ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.35s
+
+##run7
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.27s
+  Executable tests/file_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b8b3bf1f8843485e/out/file_names-b8b3bf1f8843485e)
+    Finished `test` profile [optimized] target(s) in 0.10s
+
+running 7 tests
+     Running tests/file_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b8b3bf1f8843485e/out/file_names-b8b3bf1f8843485e)
+test a_service_names_no_file_prcall ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test each_link_level_has_its_own_copy_prcall ... ok
+test check_and_lint_know_the_copy_in_the_file_prcall ... ok
+test the_graph_knows_the_copy_in_the_file_prcall ... ok
+test a_copy_of_the_main_program_prcall ... ok
+test windows_and_a_copy_of_a_program_kb_4108 ... ok
+test a_main_program_without_a_name_of_its_own_prcall ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 5.28s
+
+##run8
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+    Finished `test` profile [optimized] target(s) in 36.96s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/aa3f748dabc5068d/out/cobaltite_ir-aa3f748dabc5068d)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/aa3f748dabc5068d/out/cobaltite_ir-aa3f748dabc5068d)
+
+running 27 tests
+test checks::tests::nothing_is_left_out_of_a_pattern ... ok
+test sql::tests::a_chosen_refuse_reaches_the_run ... ok
+test when::tests::each_statement_has_an_answer ... ok
+test sections::tests::ways_are_followed_once ... ok
+test error_tests::refused_point_keeps_its_code_hrcdrhcdir2j ... ok
+test when::tests::a_plain_sender_of_gnucobol_is_known_at_the_turn_of_each_receiver ... ok
+test when::tests::an_implied_move_has_one_receiver ... ok
+test when::tests::a_receiver_is_known_at_its_turn_hrlhlhpdfa02 ... ok
+test when::tests::parameters_which_could_be_one_item_hrlhlhpdfa02 ... ok
+test when::tests::a_receiver_of_unstring_is_known_when_its_subscript_is_filled_hrlhlhpdfc0b ... ok
+test when::tests::a_held_subscript_is_known_when_it_is_filled_hrlhlhpdfa02 ... ok
+test when::tests::nothing_is_kept_without_a_dependency_hrlhlhpdfa02 ... ok
+test shared::tests::the_commarea_of_link_is_asked_for ... ok
+test when::tests::what_is_found_again_is_an_internal_error_hrlhlhpdfa02 ... ok
+test when::tests::an_item_of_set_is_known_at_its_turn ... ok
+test when::tests::looks_keep_the_order_of_the_operands_hrlhlhpdfa02 ... ok
+test when::tests::what_a_pair_of_corresponding_sends_is_known_at_its_turn_or_when_filled ... ok
+test when::tests::a_pair_of_corresponding_is_known_at_its_turn_or_when_filled ... ok
+test when::tests::what_initialize_finds_again_is_an_internal_error_hrlhlhpdf90b ... ok
+test any_length::tests::copies_do_not_take_the_greatest_length ... ok
+test when::tests::initialize_has_an_answer_but_for_gnucobol_hrlhlhpdf90b ... ok
+test when::tests::initialize_holds_each_subscript_once_hrlhlhpdf90b ... ok
+test shared::tests::only_storage_given_away_is_asked_for_hrlhlhdpf60ru031 ... ok
+test when::tests::a_receiver_of_arithmetic_is_known_at_its_turn ... ok
+test when::tests::a_pair_does_not_wait_longer_than_the_looks_hrlhlhpdfa02 ... ok
+test when::tests::the_first_receiver_with_a_turn_hrlhlhdpf60ru032_hrlhlhpdfc03 ... ok
+test when::tests::initialize_keeps_nothing_which_is_not_needed_hrlhlhpdf90b ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+##run9
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `test` profile [optimized] target(s) in 13.03s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-native/4ce655ce6b818d89/out/cobaltite_native-4ce655ce6b818d89)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-native/4ce655ce6b818d89/out/cobaltite_native-4ce655ce6b818d89)
+
+running 1 test
+test tests::old_meta_version_is_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+##run10
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+    Finished `test` profile [optimized] target(s) in 2.73s
+  Executable tests/diagrams.rs (/home/ubuntu/t/debug/build/cobaltite-parser/c73c256a7944b1be/out/diagrams-c73c256a7944b1be)
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/diagrams.rs (/home/ubuntu/t/debug/build/cobaltite-parser/c73c256a7944b1be/out/diagrams-c73c256a7944b1be)
+
+running 13 tests
+
+thread 'before_accepted_from_must_precede_the_spec' (1310767) panicked at crates/cobaltite-parser/tests/diagrams.rs:592:21:
+GUID-117DEEB2-TEST: before: accepted from 2.3, which is not before 2.2U2, the first version of the spec
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test before_accepted_from_must_precede_the_spec - should panic ... ok
+test hitachi_syntax_by_edition_gd450576_gd450588 ... ok
+test acucobol_10_1_1_and_10_2_1_add_no_syntax_ecn_4483_4540 ... ok
+test syntax_diagram_overview_is_current ... ok
+  level12: 9/9 (Pictures of level 12 which draw less than those of the later versions: Net Express 5.1 WrapPack 1, Server Express 4.0 SP2, 5.0 and 5.1 WrapPack 2)
+diagrams of Micro Focus, level 12 transcribed: 9/9 (100.0%), 0 of the older versions only; 11 specs, 172 sentences
+diagrams of Micro Focus, level 12 which 4.0SP2 does not have, by level: 0/8
+coverage of Micro Focus, level 12 4.0SP2 (MF:SX-4.0-SP2): 1/1 diagrams without a gap; 15/15 sentences taken (100.0%), 0 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Micro Focus, level 12 5.0 (MF:NE-5.0): 1/1 diagrams without a gap; 19/19 sentences taken (100.0%), 0 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Micro Focus, level 12 5.1 (MF:NE-5.1): 9/9 diagrams without a gap; 137/138 sentences taken (99.3%), 1 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+test diagrams_of_micro_focus_level_12 ... ok
+  enterprise-developer: 3/3 (OpenESQL, the statements of 埋め込み SQL 文 which Enterprise Developer has and Visual COBOL 11.0 does not (Visual COBOL 12.0 has its English pages))
+  others: 12/12 (OpenESQL, the statements of 埋め込み SQL 文 (HRDBRHESQL25) of Visual COBOL 11.0 whose pages are not HRDBRHESQL pages)
+  statements: 50/50 (OpenESQL, the embedded SQL statements of Visual COBOL 11.0 (HRDBRHESQL pages), railroad diagrams drawn as text)
+diagrams of OpenESQL transcribed: 65/65 (100.0%), 0 of the older versions only; 87 specs, 598 sentences
+diagrams of OpenESQL which 2.1 does not have, by level: 0/11
+coverage of OpenESQL 2.1 (MF+OpenESQL): 48/54 diagrams without a gap; 237/256 sentences taken (92.6%), 0 not taken by a sourced exception, 19 not taken (gaps); 0 images missing; not complete
+coverage of OpenESQL 2.2 (MF+OpenESQL): 51/57 diagrams without a gap; 255/274 sentences taken (93.1%), 0 not taken by a sourced exception, 19 not taken (gaps); 0 images missing; not complete
+coverage of OpenESQL 2.3 (MF+OpenESQL): 53/59 diagrams without a gap; 260/279 sentences taken (93.2%), 0 not taken by a sourced exception, 19 not taken (gaps); 0 images missing; not complete
+coverage of OpenESQL 3.0 (MF+OpenESQL): 60/63 diagrams without a gap; 350/360 sentences taken (97.2%), 0 not taken by a sourced exception, 10 not taken (gaps); 0 images missing; not complete
+coverage of OpenESQL 4.0 (MF+OpenESQL): 60/63 diagrams without a gap; 340/350 sentences taken (97.1%), 0 not taken by a sourced exception, 10 not taken (gaps); 0 images missing; not complete
+coverage of OpenESQL 5.0 (MF+OpenESQL): 60/63 diagrams without a gap; 340/350 sentences taken (97.1%), 0 not taken by a sourced exception, 10 not taken (gaps); 0 images missing; not complete
+coverage of OpenESQL 6.0 (MF+OpenESQL): 61/64 diagrams without a gap; 349/359 sentences taken (97.2%), 0 not taken by a sourced exception, 10 not taken (gaps); 0 images missing; not complete
+coverage of OpenESQL 7.0 (MF+OpenESQL): 61/70 diagrams without a gap; 372/395 sentences taken (94.2%), 0 not taken by a sourced exception, 23 not taken (gaps); 0 images missing; not complete
+coverage of OpenESQL 8.0 (MF+OpenESQL): 61/70 diagrams without a gap; 372/395 sentences taken (94.2%), 0 not taken by a sourced exception, 23 not taken (gaps); 0 images missing; not complete
+coverage of OpenESQL 9.0 (MF+OpenESQL): 61/67 diagrams without a gap; 372/386 sentences taken (96.4%), 0 not taken by a sourced exception, 14 not taken (gaps); 0 images missing; not complete
+coverage of OpenESQL 10.0 (MF+OpenESQL): 61/67 diagrams without a gap; 372/386 sentences taken (96.4%), 0 not taken by a sourced exception, 14 not taken (gaps); 0 images missing; not complete
+coverage of OpenESQL 11.0 (MF+OpenESQL): 62/65 diagrams without a gap; 368/378 sentences taken (97.4%), 0 not taken by a sourced exception, 10 not taken (gaps); 0 images missing; not complete
+coverage of OpenESQL 12.0 (MF+OpenESQL): 61/67 diagrams without a gap; 372/386 sentences taken (96.4%), 0 not taken by a sourced exception, 14 not taken (gaps); 0 images missing; not complete
+test diagrams_of_open_esql ... ok
+  c1: 11/11 (Chapter 1. 日本語機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c10: 9/9 (Chapter 10. コマンド行のアクセス, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c11: 5/5 (Chapter 11. 通信節による画面機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c12: 40/40 (Chapter 12. 画面節（SCREEN SECTION）による画面機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c13: 55/55 (Chapter 13. 画面節（WINDOW SECTION）による画面機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c14: 2/2 (Chapter 14. 書式印刷機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c15: 5/5 (Chapter 15. アドレス操作機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c16: 5/5 (Chapter 16. C 言語インタフェース機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c17: 7/7 (Chapter 17. CSV ファイル入出力機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c18: 19/19 (Chapter 18. OLE2 オートメーションインタフェース機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c19: 28/28 (Chapter 19. データベース操作シミュレーション機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c2: 2/2 (Chapter 2. テキストファイル機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c20: 4/4 (Chapter 20. HiRDB による索引ファイル入出力機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c22: 3/3 (Chapter 22. 動的長基本項目機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c24: 3/3 (Chapter 24. コンパイラオプションによる仕様の相違, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c25: 51/51 (Chapter 25. その他の拡張仕様, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c3: 9/9 (Chapter 3. ファイル共用機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c4: 8/8 (Chapter 4. 索引ファイル機能の拡張, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c5: 9/9 (Chapter 5. ブール形式データを扱う機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c6: 3/3 (Chapter 6. 浮動小数点形式データを扱う機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c7: 16/16 (Chapter 7. 報告書作成機能の拡張, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c8: 8/8 (Chapter 8. データコミュニケーション機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+  c9: 46/46 (Chapter 9. データベースアクセス機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60))
+diagrams of Hitachi COBOL2002 transcribed: 348/348 (100.0%), 0 of the older versions only; 348 specs, 2282 sentences
+diagrams of Hitachi COBOL2002 which 04-70 does not have, by level: 0/0
+coverage of Hitachi COBOL2002 04-70 (HITACHI): 346/348 diagrams without a gap; 2256/2264 sentences taken (99.6%), 0 not taken by a sourced exception, 8 not taken (gaps); 5 images missing; not complete
+test diagrams_of_hitachi ... ok
+  c1: 25/25 (Chapter 1: Language Structure, RM/COBOL Language Reference Manual, second edition)
+  c2: 5/5 (Chapter 2: Identification Division, RM/COBOL Language Reference Manual, second edition)
+  c3: 39/39 (Chapter 3: Environment Division, RM/COBOL Language Reference Manual, second edition)
+  c4: 82/82 (Chapter 4: Data Division, RM/COBOL Language Reference Manual, second edition)
+  c5: 15/15 (Chapter 5: Procedure Division, RM/COBOL Language Reference Manual, second edition)
+  c6: 169/169 (Chapter 6: Procedure Division Statements, RM/COBOL Language Reference Manual, second edition)
+diagrams of RM/COBOL transcribed: 335/335 (100.0%), 0 of the older versions only; 328 specs, 2654 sentences
+diagrams of RM/COBOL which 12 does not have, by level: 0/0
+coverage of RM/COBOL 12 (RM): 328/328 diagrams without a gap; 2633/2633 sentences taken (100.0%), 0 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+test diagrams_of_rm ... ok
+  c2: 16/16 (Chapter 2. Program Structure, ACUCOBOL-GT 8.1.3 Reference Manual (reference/acucobol/acucobol-gt-8.1.3-reference-manual.pdf))
+  c3: 2/2 (Chapter 3. Identification Division, ACUCOBOL-GT 8.1.3 Reference Manual (reference/acucobol/acucobol-gt-8.1.3-reference-manual.pdf))
+  c4: 12/12 (Chapter 4. Environment Division, ACUCOBOL-GT 8.1.3 Reference Manual (reference/acucobol/acucobol-gt-8.1.3-reference-manual.pdf))
+  c5: 55/55 (Chapter 5. Data Division, ACUCOBOL-GT 8.1.3 Reference Manual (reference/acucobol/acucobol-gt-8.1.3-reference-manual.pdf))
+  c6a: 46/46 (Chapter 6. Procedure Division, 6.1 to 6.5, ACUCOBOL-GT 8.1.3 Reference Manual (reference/acucobol/acucobol-gt-8.1.3-reference-manual.pdf))
+  c6b: 61/61 (Chapter 6. Procedure Division, 6.6 Procedure Division Statements, ACCEPT to DIVIDE, ACUCOBOL-GT 8.1.3 Reference Manual (reference/acucobol/acucobol-gt-8.1.3-reference-manual.pdf))
+  c6c: 83/83 (Chapter 6. Procedure Division, 6.6 Procedure Division Statements, ENTRY to XML PARSE, ACUCOBOL-GT 8.1.3 Reference Manual (reference/acucobol/acucobol-gt-8.1.3-reference-manual.pdf))
+diagrams of ACUCOBOL-GT transcribed: 275/275 (100.0%), 0 of the older versions only; 275 specs, 4250 sentences
+diagrams of ACUCOBOL-GT which 8.1.3 does not have, by level: 0/0
+coverage of ACUCOBOL-GT 8.1.3 (ACU): 210/275 diagrams without a gap; 2765/4250 sentences taken (65.1%), 0 not taken by a sourced exception, 1485 not taken (gaps); 0 images missing; not complete
+coverage of ACUCOBOL-GT 9.0 (ACU): 210/275 diagrams without a gap; 2765/4250 sentences taken (65.1%), 0 not taken by a sourced exception, 1485 not taken (gaps); 0 images missing; not complete
+coverage of ACUCOBOL-GT 9.1 (ACU): 210/275 diagrams without a gap; 2765/4250 sentences taken (65.1%), 0 not taken by a sourced exception, 1485 not taken (gaps); 0 images missing; not complete
+coverage of ACUCOBOL-GT 10.0 (ACU): 210/275 diagrams without a gap; 2765/4250 sentences taken (65.1%), 0 not taken by a sourced exception, 1485 not taken (gaps); 0 images missing; not complete
+coverage of ACUCOBOL-GT 10.1 (ACU): 210/275 diagrams without a gap; 2765/4250 sentences taken (65.1%), 0 not taken by a sourced exception, 1485 not taken (gaps); 0 images missing; not complete
+coverage of ACUCOBOL-GT 10.2 (ACU): 210/275 diagrams without a gap; 2765/4250 sentences taken (65.1%), 0 not taken by a sourced exception, 1485 not taken (gaps); 0 images missing; not complete
+test diagrams_of_acucobol ... ok
+  c1: 25/25 (Chapter 1. General Rules, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0))
+  c10: 32/32 (Chapter 10. Micro Focus Native Functions, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0))
+  c11: 46/46 (Chapter 11. Object-oriented Programming, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0))
+  c12: 75/75 (Chapter 12. Microsoft .NET, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0))
+  c2: 0/0 (Chapter 2. COBOL Modules, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0))
+  c3: 4/4 (Chapter 3. Identification Division and End Program Header, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0))
+  c4: 72/72 (Chapter 4. Environment Division, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0))
+  c5: 93/93 (Chapter 5. Data Division, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0))
+  c6: 159/159 (Chapter 6. Procedure Division, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0))
+  c7: 5/5 (Chapter 7. Source Text Manipulation, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0))
+  c8: 58/58 (Chapter 8. Database (SQL), NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0))
+  c9: 6/6 (Chapter 9. Communication Database, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0))
+  cF: 0/0 (Appendix F. Control Record Formats, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0))
+  p1: 13/13 (Part 1. COBOL language structure, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03))
+  p2: 6/6 (Part 2. COBOL source unit structure, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03))
+  p3: 7/7 (Part 3. IDENTIFICATION DIVISION, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03))
+  p4: 21/23 (Part 4. ENVIRONMENT DIVISION, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03))
+  p5: 32/32 (Part 5. DATA DIVISION, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03))
+  p6: 104/104 (Part 6. PROCEDURE DIVISION, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03))
+  p7: 86/86 (Part 7. Intrinsic functions, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03))
+  p8: 27/27 (Part 8. Compiler-directing statements and compiler directives, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03))
+  p9: 2/2 (Appendixes, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03))
+diagrams of IBM Enterprise COBOL transcribed: 298/300 (99.3%), 0 of the older versions only; 315 specs, 2585 sentences
+diagrams of IBM Enterprise COBOL which 4.2 does not have, by level: 62/73
+coverage of IBM Enterprise COBOL 4.2 (IBM:4.2): 216/221 diagrams without a gap; 1724/1729 sentences taken (99.7%), 0 not taken by a sourced exception, 5 not taken (gaps); 0 images missing; not complete
+coverage of IBM Enterprise COBOL 5.2 (IBM:5.2): 227/232 diagrams without a gap; 1819/1824 sentences taken (99.7%), 0 not taken by a sourced exception, 5 not taken (gaps); 0 images missing; not complete
+coverage of IBM Enterprise COBOL 6.1 (IBM:6.1): 232/237 diagrams without a gap; 1853/1858 sentences taken (99.7%), 0 not taken by a sourced exception, 5 not taken (gaps); 0 images missing; not complete
+coverage of IBM Enterprise COBOL 6.2 (IBM:6.2): 254/259 diagrams without a gap; 1992/1997 sentences taken (99.7%), 0 not taken by a sourced exception, 5 not taken (gaps); 0 images missing; not complete
+coverage of IBM Enterprise COBOL 6.3 (IBM:6.3): 268/273 diagrams without a gap; 2024/2029 sentences taken (99.8%), 0 not taken by a sourced exception, 5 not taken (gaps); 0 images missing; not complete
+coverage of IBM Enterprise COBOL 6.4 (IBM:6.4): 277/283 diagrams without a gap; 2172/2183 sentences taken (99.5%), 0 not taken by a sourced exception, 11 not taken (gaps); 0 images missing; not complete
+test diagrams_of_ibm ... ok
+diagrams of Fujitsu NetCOBOL transcribed: 575/575 (100.0%), 0 of the older versions only; 598 specs, 4075 sentences
+diagrams of Fujitsu NetCOBOL which 10.2 does not have, by level: 3/81
+coverage of Fujitsu NetCOBOL 10.2 (FUJITSU:10.2): 494/494 diagrams without a gap; 3019/3019 sentences taken (100.0%), 0 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Fujitsu NetCOBOL 10.5 (FUJITSU:10.2): 494/494 diagrams without a gap; 3019/3019 sentences taken (100.0%), 0 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Fujitsu NetCOBOL 11.0 (FUJITSU:11): 571/572 diagrams without a gap; 3534/3535 sentences taken (100.0%), 0 not taken by a sourced exception, 1 not taken (gaps); 0 images missing; not complete
+coverage of Fujitsu NetCOBOL 11.1 (FUJITSU:11.1): 573/574 diagrams without a gap; 3597/3598 sentences taken (100.0%), 0 not taken by a sourced exception, 1 not taken (gaps); 0 images missing; not complete
+coverage of Fujitsu NetCOBOL 12.2 (FUJITSU:12): 574/575 diagrams without a gap; 3603/3604 sentences taken (100.0%), 0 not taken by a sourced exception, 1 not taken (gaps); 0 images missing; not complete
+test diagrams_of_fujitsu ... ok
+test diagrams_of_micro_focus_levels_11_and_12_by_the_readings ... ok
+  b1: 72/72 (Part 2: the identification and environment divisions, the compilation group, compiler-directing statements, Enterprise Developer 11.0)
+  b12: 26/26 (Visual COBOL 12.0 (English pages, docs.rocketsoftware.com, 2026-12-18): the images whose name 11.0 does not have, or which a spec of another name transcribes; the page is the content ID)
+  b2: 77/77 (Part 2: the data division, Enterprise Developer 11.0)
+  b3a: 108/108 (Part 2: the procedure division, its header, conditions, functions, ACCEPT, ADD, managed statements, Enterprise Developer 11.0)
+  b3b: 108/108 (Part 2: the procedure division, the statements from ALTER to XML, Enterprise Developer 11.0)
+  b4: 77/77 (Part 1, the concepts, and part 3, the additional topics, Enterprise Developer 11.0)
+  b6: 102/102 (The second count of 11.0: images under other headings than the general format, Enterprise Developer 11.0)
+  jvm: 84/84 (The JVM COBOL reference: images of Visual COBOL 8.0 which are the same bytes as those of 11.0, whose pages are not here; the versions before 8.0 are those whose pages (the managed COBOL reference) reference the image with the same bytes on www.amc.rocketsoftware.co.jp/manuals/VC30 to VC70/Eclipse (2026-12-18))
+  old: 352/352 (The images which only Visual COBOL and Enterprise Developer 2.1 to 10.0 have (not counted in the 628 of 11.0); of 2.1 to 2.3 Update 2 only those of families which no later version has)
+diagrams of Micro Focus transcribed: 654/654 (100.0%), 28 of the older versions only; 852 specs, 8245 sentences
+Micro Focus 2.1: 549 of 678 families drawn, the other 129 later (`before:`)
+Micro Focus 2.2: 549 of 678 families drawn, the other 129 later (`before:`)
+Micro Focus 2.2U1: 560 of 678 families drawn, the other 118 later (`before:`)
+Micro Focus 2.2U2: 566 of 678 families drawn, the other 112 later (`before:`)
+Micro Focus 2.3: 574 of 678 families drawn, the other 103 later (`before:`), 1 ended before
+Micro Focus 2.3U1: 576 of 678 families drawn, the other 101 later (`before:`), 1 ended before
+Micro Focus 2.3U2: 578 of 678 families drawn, the other 99 later (`before:`), 1 ended before
+diagrams of Micro Focus which 2.1 does not have, by level: 129/129
+coverage of Micro Focus 2.1 (MF:VC-2.1): 544/544 diagrams without a gap; 4056/4136 sentences taken (98.1%), 80 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Micro Focus 2.2 (MF:LEVEL-16): 544/544 diagrams without a gap; 4056/4136 sentences taken (98.1%), 80 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Micro Focus 2.2U1 (MF:LEVEL-17): 555/555 diagrams without a gap; 4235/4319 sentences taken (98.1%), 84 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Micro Focus 2.2U2 (MF:VC-2.2-U2): 561/561 diagrams without a gap; 4241/4325 sentences taken (98.1%), 84 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Micro Focus 2.3 (MF:VC-2.3): 568/568 diagrams without a gap; 4376/4460 sentences taken (98.1%), 84 not taken by a sourced exception, 0 not taken (gaps); 1 images missing; not complete
+coverage of Micro Focus 2.3U1 (MF:VC-2.3-U1): 570/570 diagrams without a gap; 4388/4472 sentences taken (98.1%), 84 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Micro Focus 2.3U2 (MF:LEVEL-18): 572/572 diagrams without a gap; 4391/4475 sentences taken (98.1%), 84 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Micro Focus 3.0 (MF:VC-3.0): 588/588 diagrams without a gap; 4487/4571 sentences taken (98.2%), 84 not taken by a sourced exception, 0 not taken (gaps); 1 images missing; not complete
+coverage of Micro Focus 4.0 (MF:LEVEL-19): 510/510 diagrams without a gap; 4053/4109 sentences taken (98.6%), 56 not taken by a sourced exception, 0 not taken (gaps); 3 images missing; not complete
+coverage of Micro Focus 5.0 (MF:LEVEL-20): 601/601 diagrams without a gap; 4542/4625 sentences taken (98.2%), 83 not taken by a sourced exception, 0 not taken (gaps); 6 images missing; not complete
+coverage of Micro Focus 6.0 (MF:VC-6.0): 614/614 diagrams without a gap; 4640/4722 sentences taken (98.3%), 82 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Micro Focus 7.0 (MF:LEVEL-21): 618/618 diagrams without a gap; 4680/4762 sentences taken (98.3%), 82 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Micro Focus 8.0 (MF:VC-8.0): 625/625 diagrams without a gap; 4782/4864 sentences taken (98.3%), 82 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Micro Focus 9.0 (MF:LEVEL-22): 631/631 diagrams without a gap; 4795/4876 sentences taken (98.3%), 81 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Micro Focus 10.0 (MF:VC-10.0): 629/629 diagrams without a gap; 4797/4879 sentences taken (98.3%), 82 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Micro Focus 11.0 (MF:VC-11.0): 687/687 diagrams without a gap; 5560/5649 sentences taken (98.4%), 89 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+coverage of Micro Focus 12.0 (MF): 647/647 diagrams without a gap; 4917/4999 sentences taken (98.4%), 82 not taken by a sourced exception, 0 not taken (gaps); 0 images missing; complete
+strict mode of Micro Focus MF:VC-2.1 (2.1): 583/845 checks reported (69.0%), 262 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF:LEVEL-16 (2.2): 572/845 checks reported (67.7%), 273 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF:LEVEL-17 (2.2U1): 556/846 checks reported (65.7%), 290 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF:VC-2.2-U2 (2.2U2): 499/814 checks reported (61.3%), 315 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF:VC-2.3 (2.3): 407/660 checks reported (61.7%), 253 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF:VC-2.3-U1 (2.3U1): 394/650 checks reported (60.6%), 256 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF:LEVEL-18 (2.3U2): 385/645 checks reported (59.7%), 260 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF:VC-3.0 (3.0): 373/628 checks reported (59.4%), 255 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF:LEVEL-19 (4.0): 332/521 checks reported (63.7%), 189 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF:LEVEL-20 (5.0): 238/378 checks reported (63.0%), 140 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF:VC-6.0 (6.0): 199/376 checks reported (52.9%), 177 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF:LEVEL-21 (7.0): 183/339 checks reported (54.0%), 156 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF:VC-8.0 (8.0): 142/301 checks reported (47.2%), 159 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF:LEVEL-22 (9.0): 117/282 checks reported (41.5%), 165 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF:VC-10.0 (10.0): 113/273 checks reported (41.4%), 160 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF:VC-11.0 (11.0): 52/195 checks reported (26.7%), 143 not reported by a sourced exception, 0 not reported (gaps); complete
+strict mode of Micro Focus MF (12.0): 20/95 checks reported (21.1%), 75 not reported by a sourced exception, 0 not reported (gaps); complete
+test diagrams_of_micro_focus ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 27.84s
+
+##run11
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 0.92s
+  Executable tests/unspecified_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/f6439a43aa5bfd2e/out/unspecified_files-f6439a43aa5bfd2e)
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/unspecified_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/f6439a43aa5bfd2e/out/unspecified_files-f6439a43aa5bfd2e)
+
+running 10 tests
+test external_advancing_point_hrlhlhpdfc0e_hrlhlhpdf409 ... ok
+test rest_of_area_point_hrlhlhpdfb02_hrlhlhpdfb03 ... ok
+test hostfd_points_hrcdrhcdir8s ... ok
+test organization_points_ufi053_ufi054_hrlhlhpdf209_guid_de0af376_hrlhlhdrmf01u904 ... ok
+test points_of_rm_cobol_ufi061_ufi062_bkcgcgrmscs003_guid_d5474b13 ... ok
+test indexed_file_points_hrlhlpdf613u907_hrlhlhglos01_hrlhlhpdfa07 ... ok
+test directive_and_handler_file_ufi050_ufi051_hrcdrhcdir3n_hrcdrhcdir3z_hrflrhexfh1c ... ok
+test status_points_hrlhlhpdfb05_hrlhlpdf613u907 ... ok
+test sparse_key_points_ufi057_ufi058_hrlhlhpdf209_fhmisc_fhexfh ... ok
+test points_of_the_file_statements_ufi064_to_ufi069_hrlhlhpdfa07_hrlhlhpdf80c_hrlhlhpdfc05 ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.01s
+
+##run12
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.91s
+  Executable tests/json.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ad02883a607200a5/out/json-ad02883a607200a5)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/json.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ad02883a607200a5/out/json-ad02883a607200a5)
+
+running 1 test
+test ids_in_the_docs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.00s
+
+##run13
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.47s
+  Executable tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a53790b0fec65053/out/program_address-a53790b0fec65053)
+    Finished `test` profile [optimized] target(s) in 0.10s
+
+running 1 test
+     Running tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a53790b0fec65053/out/program_address-a53790b0fec65053)
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test the_call_of_sqllib_by_its_name ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 6.41s
+
+##run14
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.50s
+  Executable tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0bb6f21e28299f05/out/unit_test-0bb6f21e28299f05)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0bb6f21e28299f05/out/unit_test-0bb6f21e28299f05)
+
+running 1 test
+test every_jvm_is_started_without_a_performance_file ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.06s
+
+##run15
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 1.13s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+  Executable tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.80s
+
+
+running 3 tests
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s
+
+##run16
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.58s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+
+running 2 tests
+test three_ways_worker ... ignored, a process of three_ways
+    Finished `dev` profile [optimized] target(s) in 0.09s
+three_ways: 101 of 63404 programs of the tests, in 11 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 101 programs: 64 refused by run too, 35 compiled, 34 in Java, 5 differ, in 11 s
+three_ways: 2 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 41 tests followed only in part, as they have too many steps
+three_ways: 1262 tests in which no program is found
+three_ways: 101 of 75031 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 34 filtered out; finished in 11.52s
+
+##end
+pool-run: sccache: Compile requests 275 Cache hits 153 Cache misses 3 Non-cacheable calls 110 

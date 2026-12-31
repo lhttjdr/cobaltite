@@ -2,7 +2,7 @@
 id: T1150
 title: Micro Focus CASE: the default by level and platform, with the guide
 short: MF CASE：按级别与平台的默认值
-state: doing
+state: ready-to-merge
 batch: 309
 priority: high
 size: S
@@ -15,7 +15,7 @@ sprint: 306
 depends: [T0997, T1149, T1223]
 claims: []
 commits: [eded90289, 528331864, af394082b, 140e69e852, 5de958b9e, 40f46550d0]
-progress: 75
+progress: 100
 actual_min: 273
 updated: 2027-01-01 01:33
 kind: code

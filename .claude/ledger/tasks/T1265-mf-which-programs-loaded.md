@@ -2,7 +2,8 @@
 id: T1265
 title: "Micro Focus: which programs are loaded: AA.cbl holding BB beside BB.cbl holding AA calls the wrong program; a copy of a file with the same PROGRAM-ID ends the run"
 short: "Micro Focus：多文件时调用到错误的程序"
-state: doing
+state: ready-to-merge
+batch: 310
 priority: high
 size: M
 estimate_h: 6
@@ -10,7 +11,7 @@ depends: [T1223]
 worktree: /home/demo/Workspaces/koopa-rs-t1265-code
 branch: t1265-code
 claims: []
-progress: 70
+progress: 100
 updated: 2027-01-01 02:12
 parent: T1223
 kind: code
@@ -22,6 +23,8 @@ phases: [study, design, code, unit]
 CALLS-1572, 1573; slice 2c of T1223; by HRLHLHPDF804/805 an unloaded program is found by its file name.
 
 ## Log
+
+- 2027-01-01 02:40 pm: slice 1 passed all loops (26229d8782) and closes this task; slice 2 (programs loaded by file name) is T1373, which waits for the user
 - 2026-12-31 22:16 task-investigator: study written: studies/T1265.md; 22 layouts tried with main bea9978514 by run and check, 15 by Java, 5 by graph; compiled not tried (native library of 12-30)
 - 2026-12-31 22:53 internal-designer: design of slice 1: design/mf-file-names-of-programs.md "Several programs of one name", CALLS-1573, 1940 to 1969, GRF-157; 61 layouts tried, rule run as a model and by hand-written Java. The "any other copy" rule of the study check is narrowed to a statement by the PROGRAM-ID: else A.cbl and B.cbl with one PROGRAM-ID, called by their files, would stop, which run today
 - 2026-12-31 22:57 internal-designer: committed 070d2d5346, docs tests green, design submitted

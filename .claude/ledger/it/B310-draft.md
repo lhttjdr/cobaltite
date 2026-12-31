@@ -49,3 +49,9 @@ Found already: in 412 cobc loses the record which was read, ours keeps it, as `o
 - Delivery 310: t1265-code carries the design of T1278 (mf-program-prototypes.md, CALLS-1974 to 2006): join it only together with T1278.
 - Delivery 310: T1305 only with T1369. T1385 with T1268: remove its two "java no end" lines of differences.tsv.
 - Delivery 310: VERSION of cobaltite-native: T1279 58, T1265 59: one number at the join, with the test old_meta_version_is_refused. EXS-076: the bit item case is not compiled: say so in the row. Graph format: T1306 30, T1265 29.
+
+## Members on 2027-01-01 02:45
+
+- Passed all loops: T1291, T1334, T1336 (t1334, 9f0bdd860d); T1323 (cd81262216); T1386 (8e376a2594); T1385 (4c985b031a); T1310, T1309 (t1310, f5c47896a0); T1135 (t1135-2, 20a85042d3); T1265 slice 1 (t1265-code, 26229d8782).
+- Near the end, expected in: T1279 (unit), T1305 with T1369, T1278 (needs T1265), T1331, T1306.
+- Open: T1228 with T1207 and T1273: in only if they are ready when the others are.
