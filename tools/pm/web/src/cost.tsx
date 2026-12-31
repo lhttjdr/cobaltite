@@ -67,7 +67,7 @@ function Body({ c }: { c: Cost }) {
           </>
         )}
         <span className="muted">
-          AI 输出 {tokens(c.output)}，{c.agents} 个成员
+          AI 输出 {tokens(c.output)}，{c.agents} 个成员{c.pm && "和项目经理"}
         </span>
       </p>
       <div className="pair">
@@ -93,7 +93,7 @@ function Body({ c }: { c: Cost }) {
             <tbody>
               {shown.map((i) => (
                 <tr key={i.id}>
-                  <td>{i.id ? <OfWork of={i} /> : <span className="muted">没有写事项的成员</span>}</td>
+                  <td>{i.id === "pm" ? "项目经理" : i.id ? <OfWork of={i} /> : <span className="muted">没有写事项的成员</span>}</td>
                   <td className="nowrap">
                     {i.hours != null && (
                       <span className="share">
@@ -158,7 +158,7 @@ function Body({ c }: { c: Cost }) {
           <div className="muted notes">
             <p>每个事项的美元按运行时间分摊，不是账单。</p>
             <p>AI 只有数量，没有单价，不换算成钱。一个成员做几个事项时，数量平均分。</p>
-            <p>不含项目经理自己的用量，那里没有记录。</p>
+            {!c.pm && <p>不含项目经理自己的用量，那里没有记录。</p>}
             {money.length > 0 && <p>测试机的美元从 {dayName(money[0]!.day)} 开始有记录。</p>}
             {c.unknown > 0 && <p>有 {c.unknown} 个数量没有记录，合计里没有它们。</p>}
           </div>
