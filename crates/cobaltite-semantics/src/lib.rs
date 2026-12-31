@@ -1323,7 +1323,7 @@ impl Order {
         }
         let is_left_out = self.debugging.is_on && self.debugging.on_line && t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::INDICATOR_AREA);
         let copies = || t.text().split(|c: char| !c.is_alphanumeric() && !matches!(c, '-' | '_')).any(|w| ["COPY", "REPLACE", "INCLUDE"].iter().any(|name| w.eq_ignore_ascii_case(name)));
-        let has_other_end = !self.lines.is_empty() && self.lines.contains(&t.start().line_of_file());
+        let has_other_end = self.lines.iter().any(|(file, line)| *line == t.start().linenumber && file.as_deref() == t.start().resource_name());
         if node.is_reported() || has_other_end || is_left_out && copies() {
             self.first_not_done.get_or_insert(self.tokens);
         }

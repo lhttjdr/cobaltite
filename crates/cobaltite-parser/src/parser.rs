@@ -714,10 +714,10 @@ impl CobolParser {
             let not_read = tree.and_then(|t| blocks_not_read(&t, &lines));
             // Text which REPLACE took away, so that no block is left to tell it.
             let taken = replaced.iter().find(|(_, over)| *over == Over::ProgramByCopybook || *over == Over::Copybook && lines.is_empty());
-            unclear.extend(not_read.or(taken.map(|(t, over)| match over {
+            unclear.extend(not_read.or(taken.map(|(t, over)| Report::at(t.start(), match over {
                 Over::ProgramByCopybook => said_of_block(&format!("EXEC SQL, of which a REPLACE statement of a copybook of COPY changes text at {}", t.start()), true),
                 Over::Copybook | Over::Program => said_of_block(&format!("EXEC SQL, of which REPLACE changes text in a copybook of COPY at {}", t.start()), false),
-            })).map(Report::from));
+            }))));
             // REPLACE over the text of the program: whether Pro*COBOL does it is told nowhere.
             if let Some((t, _)) = replaced.iter().find(|(_, over)| *over == Over::Program) {
                 let place = format!("REPLACE of text in EXEC SQL, at {}", t.start());
@@ -729,13 +729,13 @@ impl CobolParser {
         }
         if self.dialect.is_some_and(|d| d.db2) {
             let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
-            unclear.extend(tree.and_then(|t| copy_in_blocks_of_db2(&t)).map(Report::from));
+            unclear.extend(tree.and_then(|t| copy_in_blocks_of_db2(&t)));
         }
         // COPY in an entry with OLDCOPY, where it is not known what becomes of the entry.
         unclear.extend(parse.source_mut().find_source::<OldCopy>().map(|o| o.refused().to_vec()).unwrap_or_default());
         // EXEC SQL in a copybook of COPY, which Pro*COBOL does not read. When executing, it is among what `precompiler_problems` tells.
         if !self.executing {
-            unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_problems_of("copybook")).unwrap_or_default().into_iter().map(Report::from));
+            unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_problems_of("copybook")).unwrap_or_default());
         }
         // COPY and REPLACE which stayed in the program.
         if self.project.is_preprocessing(file) {
@@ -824,7 +824,8 @@ impl CobolParser {
         }
         // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.
         if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
-            parse.messages().warn(None, cut);
+            reported.saw(&cut);
+            parse.messages().warn(None, cut.text);
         }
         // Lines which Pro*COBOL would read otherwise, by its FORMAT and IRECLEN: a program with them
         // is not executed (CompilerDirectives::with_precompiler_lines).
@@ -832,7 +833,7 @@ impl CobolParser {
             let refused = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_problems()).unwrap_or_default();
             for problem in refused {
                 accepts = false;
-                parse.messages().error(None, problem);
+                parse.messages().error(None, problem.text);
             }
         }
 
@@ -915,9 +916,9 @@ impl CobolParser {
         let reads = parse.reads();
         let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
         if let Some(tree) = &tree {
-            let not_done = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.conditions_not_done().to_vec()).unwrap_or_default();
+            let not_told = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.lines_not_told()).unwrap_or_default();
             let messages = parse.messages();
-            reported.note(tree, messages.errors.iter().chain(&messages.warnings), &preprocessing, &not_done);
+            reported.note(tree, messages.errors.iter().chain(&messages.warnings), &preprocessing, &not_told);
         }
         if let (Some(tree), Some(dialect)) = (&tree, self.dialect) {
             dialect.drop_ignored_exec(tree);

@@ -94,7 +94,7 @@ cobaltite check --dialect MF --preprocess src
 
 - **单独看不出其中有没有错误**，因此请用 `--preprocess` 检查程序，或者用 `--project`，它会读取 copybook，除非 `expand = false`。语句中的错误，如 `MVOE 2 TO A.`，是复制它的程序的错误。描述项中的错误，如 `PIC X(20) VALU "A".`，也是如此：`check` 和 `lint` 给出 copybook 中的位置 `src/NAMEPIC.cpy:1:27: problem: not understood: "A"`，用语与 `run` 相同；随后在程序的描述项处给出一条 `uncertain`：`the length of CUSTNAME is not known: part of this entry was not understood`。复制了两次的 copybook 只报告一次。
 - **描述项中有不认识的文本时，`check` 和 `lint` 以 1 结束**，无论它在程序本身还是在 copybook 中；`check` 失败即停止的脚本会在这些程序上停止，`run` 也拒绝它们。它或者是错误，或者是 Cobaltite 还不接受的写法，例如托管 COBOL 的 `01 D type "System.DateTime".`。错误请改正。有效的写法还不能运行或翻译：不要把这个程序交给 `check`，或者在读取 `--json` 的构建中忽略 ID `check.syntax.not-understood`。
-- **只是 `uncertain`、状态为 0 的情况：** 在它之前或在描述项中有内容被拒绝、不清楚、缺失或没有执行，`check` 也会报告这一点，因此该描述项可能是正确的：没有 `--preprocess` 的 `COPY`、被拒绝的指令，或 `NOSUCH` 没有值的 `$IF NOSUCH = 1`。请先改正它，这里用 `--directives "CONSTANT NOSUCH(1)"`。`WITH DEBUGGING MODE` 之后含有调试行的描述项也是不确定的，因为 `check` 把该行当作注释。
+- **只是 `uncertain`、状态为 0 的情况：** Cobaltite 在读取源程序到该描述项结束时，发现有内容被拒绝、不清楚、缺失或没有执行，因此该描述项可能是正确的：没有 `--preprocess` 的 `COPY`、被拒绝的指令，或 `NOSUCH` 没有值的 `$IF NOSUCH = 1`。请先改正它，这里用 `--directives "CONSTANT NOSUCH(1)"`。`WITH DEBUGGING MODE` 之后含有调试行的描述项也是不确定的，因为 `check` 把该行当作注释。
 - **不加 `--preprocess`** 时不读取 copybook。状态为 0，`CUST.cbl` 有一条警告：`COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here`。
 - **什么是 copybook：** 扩展名为 copybook 扩展名（`.cpy`）的文件，或者位于 `COPY` 查找的文件夹中且没有 `PROGRAM-ID` 的文件。这些文件夹是 `-I`、`[copybooks]` 的文件夹，以及有 COBCPY 的方言的 COBCPY 文件夹，由 `COBOPT` 或 `COPYPATH` 设置的也算。其他无法解析的文件都是错误。
 - **仍然是错误的：** 无法解析、并且其中有程序、类、函数或其他源单元开头的 copybook：部的头，如 `PROCEDURE DIVISION USING A.`，或 `PROGRAM-ID` 这样的段。Micro Focus 的程序不需要别的头（HRLHLHPDF101）。

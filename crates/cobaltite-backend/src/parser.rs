@@ -343,7 +343,8 @@ impl Parser for GrammarParser {
         }
         // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.
         if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
-            parse.messages().warn(None, cut);
+            reported.saw(&cut);
+            parse.messages().warn(None, cut.text);
         }
         // Lines which Pro*COBOL would read otherwise, by its FORMAT and IRECLEN: a program with them
         // is not executed (CompilerDirectives::with_precompiler_lines).
@@ -351,7 +352,7 @@ impl Parser for GrammarParser {
             let refused = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_problems()).unwrap_or_default();
             for problem in refused {
                 accepted = false;
-                parse.messages().error(None, problem);
+                parse.messages().error(None, problem.text);
             }
         }
         parse.done();
@@ -397,8 +398,8 @@ impl Parser for GrammarParser {
         let not_read = tree.as_ref().filter(|_| !opts.executing).and_then(|t| cobaltite_parser::preprocessing::statements_not_read(t, opts.dialect));
         let preprocessing: Vec<cobaltite_parser::Problem> = not_read.into_iter().collect();
         if let Some(tree) = &tree {
-            let not_done = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.conditions_not_done().to_vec()).unwrap_or_default();
-            reported.note(tree, errors.iter().chain(&warnings), &preprocessing, &not_done);
+            let not_told = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.lines_not_told()).unwrap_or_default();
+            reported.note(tree, errors.iter().chain(&warnings), &preprocessing, &not_told);
         }
         let mut warnings = warnings;
         warnings.extend(preprocessing.iter().map(|p| (None, p.text.clone())));

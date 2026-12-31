@@ -107,7 +107,7 @@ pub type PrecompilerMembers = Rc<RefCell<Vec<Rc<Replaced>>>>;
 /// problem and how many lines have it.
 struct PrecompilerLines {
     check: LineCheck,
-    problems: Vec<(LineProblem, usize)>,
+    problems: Vec<(LineProblem, usize, SourceLine)>,
     /// Each line with a problem which is refused.
     refused: Vec<RefusedLine>,
     /// Each line of a block in fixed format which the check read, by its file and number: see
@@ -140,9 +140,9 @@ impl PrecompilerLines {
             if problem.refused {
                 self.refused.push(RefusedLine { resource: resource.clone(), line: number, kind: problem.kind, text: text.clone() });
             }
-            match self.problems.iter_mut().find(|(p, _)| p.kind == problem.kind) {
-                Some((_, n)) => *n += 1,
-                None => self.problems.push((LineProblem { text, ..problem }, 1)),
+            match self.problems.iter_mut().find(|(p, _, _)| p.kind == problem.kind) {
+                Some((_, n, _)) => *n += 1,
+                None => self.problems.push((LineProblem { text, ..problem }, 1, (resource.clone(), number))),
             }
         }
     }
@@ -316,23 +316,23 @@ impl CompilerDirectives {
 
     /// What the check of [`CompilerDirectives::with_precompiler_lines`] found which is refused: each
     /// kind of problem with the first line which has it, and how many more have it.
-    pub fn precompiler_problems(&self) -> Vec<String> {
+    pub fn precompiler_problems(&self) -> Vec<Report> {
         self.precompiler_problems_where(|p| p.refused)
     }
 
     /// Those of one kind.
-    pub fn precompiler_problems_of(&self, kind: &str) -> Vec<String> {
+    pub fn precompiler_problems_of(&self, kind: &str) -> Vec<Report> {
         self.precompiler_problems_where(|p| p.refused && p.kind == kind)
     }
 
-    fn precompiler_problems_where(&self, is_asked: impl Fn(&LineProblem) -> bool) -> Vec<String> {
+    fn precompiler_problems_where(&self, is_asked: impl Fn(&LineProblem) -> bool) -> Vec<Report> {
         let Some(lines) = &self.precompiler_lines else { return Vec::new() };
         let more = |n: usize| match n {
             1 => String::new(),
             2 => " (and 1 more line)".to_string(),
             n => format!(" (and {} more lines)", n - 1),
         };
-        lines.problems.iter().filter(|(p, _)| is_asked(p)).map(|(p, n)| format!("{}{}", p.text, more(*n))).collect()
+        lines.problems.iter().filter(|(p, _, _)| is_asked(p)).map(|(p, n, line)| Report { text: format!("{}{}", p.text, more(*n)), line: Some(line.clone()) }).collect()
     }
 
     /// Each line with a problem which [`CompilerDirectives::precompiler_problems`] refuses, so that the
@@ -370,9 +370,10 @@ impl CompilerDirectives {
         &self.indented
     }
 
-    /// See [`ConditionalCompilation::lines_not_done`].
-    pub fn conditions_not_done(&self) -> &[SourceLine] {
-        self.conditions.lines_not_done()
+    /// The lines which may be read otherwise than here, and of which no message tells: the conditions without a value, and what the
+    /// precompiler reads otherwise, which is told only when the program is to be executed.
+    pub fn lines_not_told(&self) -> Vec<SourceLine> {
+        self.conditions.lines_not_done().iter().cloned().chain(self.precompiler_refused_lines().iter().map(|l| (l.resource.clone(), l.line))).collect()
     }
 
     /// Takes note of a line of [`CompilerDirectives::indented_directives`].

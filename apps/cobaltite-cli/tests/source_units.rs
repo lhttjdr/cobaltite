@@ -2340,6 +2340,20 @@ fn a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633() 
         let f = Folder::new("condition-places", &[("t.cbl", &format!("{HEAD}{text}{END}"))]);
         checked(&f, &FREE, &lines, row);
     }
+    // What is reported for a line behind the entry leaves the mistake certain: a block in a copybook, which Pro*COBOL does not read, COPY in a
+    // block for Db2, and an END-EXEC past column 72.
+    let with = |statement: &str| format!("{}{statement}           GOBACK.\n", fixed(&format!("{HEAD}{VALU}PROCEDURE DIVISION.\n")));
+    let cut = format!("           EXEC SQL COMMIT{}END-EXEC.\n           END-EXEC.\n", " ".repeat(41));
+    assert_eq!(cut.find("END-EXEC"), Some(67));
+    for (row, statement, options, told) in [
+        ("STR-359 copybook", "           COPY SQ.\n", &["--sql", "oracle", "--preprocess"][..], "line 1"),
+        ("STR-359 Db2", "           EXEC SQL SELECT A INTO :N FROM\n           COPY TAB.\n           END-EXEC.\n", &["--sql", "db2"], "COPY TAB. in the block of EXEC SQL"),
+        ("STR-359 cut", &*cut, &["--sql", "oracle"], "END-EXEC goes on past column 72"),
+    ] {
+        let f = Folder::new("reported-behind", &[("t.cbl", &with(statement)), ("SQ.cpy", "           EXEC SQL COMMIT END-EXEC.\n")]);
+        let done = f.command(&[&["check", "--format", "fixed", "--dialect", "MF"], options, &["t.cbl"]].concat());
+        assert!(done.status == Some(1) && done.out.contains(&is("5:27", "\"A\"")) && done.err.contains(told), "{row}: {done:?}");
+    }
     // EXEC ORACLE: a symbol which Pro*COBOL may define itself, one taken as not defined, and no Pro*COBOL.
     for (symbol, more, told) in [("UNIX", &["--sql", "oracle"][..], "it is not known whether Pro*COBOL defines UNIX"), ("FOO", &["--sql", "oracle"], "take FOO as not defined"), ("FOO", &[], "which is of Pro*COBOL")] {
         let text = fixed(&format!("{HEAD}EXEC ORACLE IFDEF {symbol} END-EXEC.\n01 M PIC X.\nEXEC ORACLE ENDIF END-EXEC.\n{VALU}{END}"));
@@ -2488,6 +2502,19 @@ fn text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain() {
     let wide: Vec<u8> = std::iter::once(0xFEFF).chain(fixed(&entries(VALU)).encode_utf16()).flat_map(u16::to_le_bytes).collect();
     let utf16 = [warned("t.cbl: line 1: not supported: the format FIXED in a source in UTF-16"), uncertain("t.cbl:5:27", "\"A\""), no_length("5:8", "N")];
     bytes(&[&wide], &["--format", "fixed", "--dialect", "MF", "--encoding", "UTF-16"], &utf16, "STR-367 UTF-16");
+
+    // Pro*COBOL reads columns 73 to 80 otherwise than these formats (GUID-B054DAC4), which only run tells.
+    let numbered = format!("{}{:<72}00000100\n{}", fixed(HEAD), "       01 N PIC X(4)", fixed(&format!("    VALUE \"A\".\n{END}")));
+    let f = Folder::new("pro-cobol-columns", &[("t.cbl", &numbered)]);
+    for (format, is_uncertain) in [("variable", true), ("free", true), ("fixed", false)] {
+        let options = ["--format", format, "--dialect", "MF", "--sql", "oracle"];
+        for command in ["check", "lint"] {
+            let done = f.command(&[&[command], &options[..], &["t.cbl"]].concat());
+            assert!(done.status == Some(0) && done.out.contains("t.cbl:5:73: uncertain: not understood: 00000100") == is_uncertain && !done.out.contains("problem"), "STR-367 {format} {command}: {done:?}");
+        }
+        let done = f.command(&[&["run"], &options[..], &["t.cbl"]].concat());
+        assert_eq!(done.status, Some(i32::from(is_uncertain)), "STR-367 {format}: {done:?}");
+    }
 
     let old = fixed(&format!("      $SET OLDCOPY\n{HEAD}{VALU}01 Z PIC X(4).\n01 M REDEFINES Z\nCOPY K.\n{}{END}", VALU.replace('N', "O")));
     let f = Folder::new("oldcopy", &[("t.cbl", &old), ("K.cpy", "       PIC X(4).\n")]);

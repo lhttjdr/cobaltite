@@ -61,12 +61,6 @@ impl Report {
     }
 }
 
-impl From<String> for Report {
-    fn from(text: String) -> Report {
-        Report { text, line: None }
-    }
-}
-
 impl Position {
     pub const fn zero() -> Position {
         Position { place: None, position_in_file: 0, linenumber: 0, position_in_line: 0 }

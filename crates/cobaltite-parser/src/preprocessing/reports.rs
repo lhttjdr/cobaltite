@@ -31,7 +31,7 @@ impl Reported {
         self.bytes.insert(text.to_string());
     }
 
-    /// Notes at the tokens of `tree` the lines of all `messages` of its parse, of its `preprocessing`, and of `more`, which no message tells.
+    /// Notes at the tokens of `tree` the lines of all `messages` of its parse, of its `preprocessing`, and of `more`, of which no message tells.
     pub fn note<'a>(&self, tree: &Rc<Tree>, messages: impl Iterator<Item = &'a (Option<TokenRef>, String)>, preprocessing: &[Problem], more: &[SourceLine]) {
         let of_message = |(token, text): &(Option<TokenRef>, String)| match token {
             Some(t) => Some(t.start().line_of_file()),
@@ -40,20 +40,33 @@ impl Reported {
         let told = messages.filter(|(_, text)| !self.bytes.contains(text)).map(of_message);
         let of_problem = |p: &Problem| p.place.as_ref().and_then(|at| Some((Some(at.file.clone()), i32::try_from(at.line).ok()?)));
         let all: Vec<Option<SourceLine>> = told.chain(preprocessing.iter().filter(|p| !p.is_known).map(of_problem)).chain(more.iter().cloned().map(Some)).collect();
-        let lines: HashSet<SourceLine> = all.iter().flatten().cloned().collect();
+        let mut lines = Lines::default();
+        for (file, line) in all.iter().flatten() {
+            lines.numbers.insert(*line);
+            let next = lines.all.len();
+            lines.all.entry((file.as_deref(), *line)).or_insert(next);
+        }
         let mut found = HashSet::new();
         note(tree, &lines, &mut found);
         // One whose line is not in the tree can be before all of it.
-        if all.contains(&None) || found.len() < lines.len() {
+        if all.contains(&None) || found.len() < lines.all.len() {
             first(tree).unwrap_or_else(|| tree.clone()).set_reported(true);
         }
     }
 }
 
+/// The lines which are looked for, each with a number of its own. Their numbers in the files alone tell most tokens that they are in none.
+#[derive(Default)]
+struct Lines<'a> {
+    numbers: HashSet<i32>,
+    all: HashMap<(Option<&'a str>, i32), usize>,
+}
+
 /// Each token is set, as one which the editor keeps from the parse before can have another note.
-fn note(node: &Rc<Tree>, lines: &HashSet<SourceLine>, found: &mut HashSet<SourceLine>) {
+fn note(node: &Rc<Tree>, lines: &Lines, found: &mut HashSet<usize>) {
     if let Some(t) = node.token() {
-        let line = (!lines.is_empty()).then(|| t.start().line_of_file()).filter(|line| lines.contains(line));
+        let start = t.start();
+        let line = if lines.numbers.contains(&start.linenumber) { lines.all.get(&(start.resource_name(), start.linenumber)) } else { None };
         node.set_reported(line.is_some());
         found.extend(line);
     }
