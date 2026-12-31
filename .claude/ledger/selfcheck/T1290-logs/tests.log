@@ -1,0 +1,72 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-07b1f5893076ae67f (2 other runs there)
+commit   ok        1 s
+text     ok        1 s
+check    ok      132 s
+clippy   ok       73 s
+rules    ok       39 s
+tests    ok      362 s
+
+precheck of 72ae91a74 against 4b695ca01: ok (609 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test data_cases --test library_routines: 61 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-interp --test micro_focus_p64: 12 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-lint --test data: 10 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-semantics --test uses: 53 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 967 Cache hits 459 Cache misses 0 Non-cacheable calls 498 
+--- final targeted tests on commit (java + unit + rows) ---
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-07b1f5893076ae67f (2 other runs there)
+=== JAVA
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/library_routines_java.rs (/home/ubuntu/t/debug/build/cobaltite-cli/19056f98cd099473/out/library_routines_java-19056f98cd099473)
+
+running 1 test
+test library_cases_in_java has been running for over 60 seconds
+test library_cases_in_java ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 204.91s
+
+=== UNIT
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 2.88s
+  Executable tests/micro_focus_p64.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c838665b50fc4d5e/out/micro_focus_p64-c838665b50fc4d5e)
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/micro_focus_p64.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c838665b50fc4d5e/out/micro_focus_p64-c838665b50fc4d5e)
+
+running 1 test
+test sizes_by_platform_hrcdrhcdir92 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.28s
+
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Finished `test` profile [optimized] target(s) in 3.46s
+  Executable tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/3b1e915ac9b30e5f/out/uses-3b1e915ac9b30e5f)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/3b1e915ac9b30e5f/out/uses-3b1e915ac9b30e5f)
+
+running 1 test
+test start_of_a_thread_writes_its_status_and_handle_fku0q6e4gsbdnxs7loaihg ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.13s
+
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/data.rs (/home/ubuntu/t/debug/build/cobaltite-lint/18dbfd81bcc56995/out/data-18dbfd81bcc56995)
+
+running 1 test
+test start_of_a_thread_sets_its_status_fku0q6e4gsbdnxs7loaihg ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.24s
+
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 1 test
+test rows_and_programs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.04s
+
+pool-run: sccache: Compile requests 2 Cache hits 0 Cache misses 0 Non-cacheable calls 2 

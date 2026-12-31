@@ -47,6 +47,8 @@ Order: commit 8 (files.variable-contents = not-used) before 7. Passed design of 
 
 
 
+- 2026-12-31 10:07 runtime-engineer: S1 code+docs written on t1251 (uncommitted): rules values HITACHI/HITACHI-run, AsWritten/first_value_untold/AbbreviatedNot, Java AsWritten+firstValueUntold, cases HIT-062..065/070..112/191/360, guide en/zh/ja + test, docs compatibility/semantic-rules/unspecified/README/input/communication/graph; local docs 11/11 and cobaltite-rules 178+... green, options_dump hashes 4 rows regenerated per design; check of all changed crates local 0 warnings; waiting for a pool place to run hitachi_cases and precheck.
+
 ## Notes for others
 
 - T1291 (Java sign-in-front split off): Java `Style::SignInFront` also serves IBM CBL DISPSIGN(SEP) (`crates/cobaltite-java/src/options/ibm.rs:48`); implementing it will change `crates/cobaltite-java/tests/programs.rs:721` and `docs/{zh/,ja/}dialects/compatibility/option-effects.md:1203`; refusing `Style::SignInFront if n.signed` leaves binary/Native/WholeBinary/Wrapped items undefined for sign-in-front.

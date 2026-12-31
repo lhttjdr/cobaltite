@@ -2,7 +2,7 @@
 id: T1134
 title: Micro Focus - CHAIN is refused
 short: MF：CHAIN 语句
-state: review
+state: running
 priority: high
 size: L
 estimate_h: 6
@@ -11,10 +11,10 @@ worktree: /home/demo/Workspaces/koopa-rs-t1134
 branch: t1134
 depends: [T0886]
 claims: []
-progress: 60
+progress: 70
 actual_min: 15
 started: 2026-12-31 08:03
-updated: 2026-12-31 09:29
+updated: 2026-12-31 10:16
 ---
 
 ## Brief
@@ -50,6 +50,12 @@ PM decisions (2026-12-31, updated after the feasibility return): D1 HRLHLHPDF806
 - 2026-12-31 09:23 internal-designer: fixed all 11: design/calls.md (row 1858 compiled no/not_yet COMP directive, run stops; target RETURNING runtime at statement literal/item via returned_by_header/meta.returning; plain GIVING header refused row 1860; BY VALUE target refused passed text row 1863; refused_routines in interp::refused/Gen::all/Java after chains_unsupported not lower; EBCDIC number_for_letter CHAIN + refused_in_ebcdic chain_refused row 1861; LettersMeta.by + ProgramMeta.parameter_sizes VERSION 56; emitter self.fail for literal ENTRY/SeveralPrograms/unbounded/BY VALUE runtime stop; CALL PROGRAM guide row keeps CALL PROGRAM refused; rows 1853/1855/1856 sources ours as CALLS-1281/1282/1302; contained across source dropped); rows 1852,1858 updated, 1860..1863 added; model 60/60, matrix 54 cells, today.log giving_hdr; docs local green; commit 1b0b26e00.
 - 2026-12-31 09:23 design-reviewer RETURN round 3 (5 findings): row 1861 conflicts with Refusals EBCDIC wording/what page; Parts stale 'refused(programs) for D2 and target RETURNING?'; Known limits/Data VERSION 56 reasons stale; row 1860 only GIVING-alone message vs USING X GIVING A giving-node message; matrix name directives target literal/item but rows literal only.
 - 2026-12-31 09:29 internal-designer: fixed all 5: row 1861 aligned to refused_in_ebcdic (chain_refused wording, what 'a routine of the Micro Focus library (prcblr, Object COBOL 4.1)', ON EXCEPTION sentence, appended EBCDIC letter sentence; source chapter prcblr of Object COBOL 4.1); row 1860 both GIVING forms with both today messages and probe giving_hdr2.cbl; row 1864 item target under CASE added (ours as CALLS-1281); Parts stale target RETURNING removed; VERSION 56 reasons corrected (returning, parameter_sizes, LettersMeta.by); matrix directives cell literal + item CASE; model 61/61, matrix 54 cells; design.tsv 62 lines (2 cause lines) proof whole; docs local green; commit 00e6a0f65.
+
+- 2026-12-31 09:30 → (open) runtime-engineer (S1 code: rules chain rule + chain_refused, runtime By::Chain/letters/statements, ir End::Chain/parameter_places/chain lowering/chains.rs/readers, interp run_at chain + cancel-all + D1 buffer, native meta VERSION 56 + chain runtime + cbl_unwinding, llvm chain emission + @main dispatch + stop switch, java chains_unsupported; all crates cargo check clean locally; pool smoke test running)
+
+- 2026-12-31 10:05 runtime-engineer: commit 5db8ee577 on t1134 (all crates check clean, rules 466 tests green locally, docs 11 green locally); guide_chains.rs, check_for chain test, unit_test 1840, coverage chain test added; T1134-code.tsv proof "whole". 10:12 fixes 1809/1858/coverage committed f59b6736e (1858 pending).
+- 2026-12-31 10:13 runtime-engineer: pool i-07b1f5893076ae67f went down mid-run (System is going down), i-0308fa7a6541c3084 also lost; waiting on fresh machines i-02f4/i-02d0/i-023f/i-0048 for build + smoke + tests. PM: i-07b gone.
+- 2026-12-31 10:16 runtime-engineer: code proof selfcheck/T1134-code.tsv written; selfcheck/T1134-logs empty (no test/precheck log yet).
 
 ## Result
 Loop 0 study: studies/T1134.md (135 lines incl. feasibility §9). T1134 = S1 only: Rust run + compiled core CHAIN + CHAINING, size L, 5.5-6 h, docs in S1 so mergeable alone; Java refuses CHAIN "not yet" in S1 with three_ways exception and guide (parity task S1j later). Rows CALLS-145..147, STR-189 + CALLS-1793..1810 (add self-CHAIN, contained, item target with USING, D2/D3/D4/D9 refusals); ENTRY name/LIB-052 in S3. Refuted assumptions A2/A3/A7 and open A4/A5/A8 integrated in section 6; design answers P1-P14 in selfcheck/T1134-points.md. S1j/S2/S3/S4 separate tasks later. Gate study resubmitted (round 3) 2026-12-31 08:26. No product code, no commit.

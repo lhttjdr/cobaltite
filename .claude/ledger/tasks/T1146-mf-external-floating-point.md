@@ -13,14 +13,15 @@ started: 2026-12-31 07:19
 finished:
 depends: []
 claims:
-  - crates/cobaltite-runtime
-  - crates/cobaltite-ir
-  - crates/cobaltite-java
-  - crates/cobaltite-native
-  - crates/cobaltite-llvm/src/emit/sql.rs
-  - crates/cobaltite-semantics/src
+  - crates/cobaltite-runtime/src
+  - crates/cobaltite-ir/src
+  - crates/cobaltite-java/src
+  - crates/cobaltite-native/src
+  - crates/cobaltite-llvm/src/emit.rs
+  - crates/cobaltite-semantics/src/ids.rs
+  - crates/cobaltite-semantics/src/number_clauses.rs
   - crates/cobaltite-description/src
-  - crates/cobaltite-interp/src/lib.rs
+  - crates/cobaltite-interp/src
   - apps/cobaltite-cli/tests
   - docs/using
   - docs/zh/using
@@ -30,8 +31,8 @@ claims:
   - docs/ja/dialects/compatibility
   - design
 actual_min: 77
-progress: 60
-updated: 2026-12-31 09:30
+progress: 75
+updated: 2026-12-31 09:54
 ---
 
 ## Brief
@@ -50,6 +51,7 @@ Cause E of studies/T1108.md (DAT-152, 153).
 
 - 2026-12-31 09:10 runtime-engineer: implementation in progress: runtime external_float + Kind/Fault; IR kind/VALUE/MOVE/guards (arithmetic, conditions, class, search, string/unstring/inspect/initialize, functions, markup, sql external_float_host, screens, reports, calls, files); semantics JUSTIFIED; description arms; interp/native/llvm; Java Format/ExternalFloat + Cobol.java; test programs MFL-035..055, DAT/NUM updated; pool test running.
 - 2026-12-31 09:30 runtime-engineer: docs guide en/zh/ja + compat + stale design sentences + guide/check tests written; external_float_refusals.txt (61 programs) and tests added; pool machine queue busy, waiting to run floating_moves.
+- 2026-12-31 09:54 runtime-engineer: pool i-07 only machine up and busy; floating_moves 21 cases + DAT/NUM tests green (floating5/data/arith runs); fixed COMP-1 0.00125 (design model only COMP-2 runs; MFL-046 uses COMP-2), MFL-045 assumed-V picture, MFL-035 2-digit values, arithmetic targets guard, Java parameter passthrough; MFL-051 design row 0012 conflicts with elementary text MOVE (error 163, NUM-220) - program stops with error 163 after showing bytes/1.2, noted for design; guide/check/XEF rerun waiting for pool place.
 
 ## Time
 - 2026-12-31 08:36 → (open) runtime-engineer
@@ -73,5 +75,6 @@ Cause E of studies/T1108.md (DAT-152, 153).
 Loop 0 study revised after return: `studies/T1146.md` (159 lines incl. §9 and §10); feasibility round 2 PASSED at 08:01; after that pass added clause pages 40B/40F/40K and arithmetic/condition pages 802/C08/A03/80E/B01/903 (floating-point items allowed as numeric operands, precision untold) and fixed both minor notes (DAT-152/153 place 6:8 fixed / 6:1 free; CALL BY CONTENT page to cite in design). Evidence search recorded in `docs/evidence/README.md#mf-external-floating-point`, commits `c5925f95b` and `2877997e5` in t1146 (docs only, no product code). Slice 1a is this task (core data item, layout, MOVE between external float and its alphanumeric/numeric formats per pages, run/compiled/Java parity; rows DAT-151/152/153, NUM-096/097, MFL-022; 4-5 h M); slice 1b (INSPECT 90C, SORT/MERGE keys C04/A01, distinct ItemKind with rule tables, ~2-3 h) is a separate task later; slice 2 numeric use later. Site map: 151 Kind::Floating lines in 49 files of 9 crates (ir 81, description 35, runtime 15, java 12, rules 3, native 2, semantics/llvm/interp 1 each) plus kind_by_picture callers (lower.rs:3302,3324,3357, prototypes.rs:199,310, reports.rs:832, screens.rs:1032); audit table of every statement/condition in 1a. A5: 14th ItemKind forces IBM/GC pairs in rules/tests/files.rs:673 or rule work and options-dump hashes, for 1b. Evidence search found no MF page for the unsettled cases; COBCH0635/0636 (VC 11/12 messages) conflict with 40R and are noted; 40R wins per PM. Rows MFL 035-055. Review points: `selfcheck/T1146-points.md` P1-P15.
 
 ## Notes for others
+- Design defect found during coding: `design/cases/mf-move-floating.tsv` MFL-051 expects `MOVE A(2:3)` (A bytes ` 1.250E 02`, refmod text `1.2`) to PIC 9(4) to give `0012` at status 0. Under HRLHLHPDFA02 an elementary alphanumeric MOVE to a number treats the characters as an unsigned numeric integer; `1.2` is not one, and existing NUM-220 pins the same MOVE of `1.5` as stopping with error 163 (both run/compiled and Java differ in wording). The program in floating_moves.txt shows `[ 1.250E 02]`, `1.2` and then stops with error 163; row expected text needs a design correction (or a different receiver; no page gives 0012).
 - Design submitted at gate (0de805880 on t1146); design review follows.
 - Claims left empty for the study; slice 1 owner to claim the touched paths (running tasks T1145/T1202, T1268, T1188/T0007 touch some of them).

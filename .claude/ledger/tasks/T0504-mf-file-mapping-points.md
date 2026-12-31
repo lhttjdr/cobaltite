@@ -7,13 +7,13 @@ priority: high
 size: M
 estimate_h: 7
 actual_min: 50
-progress: 35
+progress: 70
 state: running
 worktree: /home/demo/Workspaces/koopa-rs-t0504
 branch: t0504 (from pushed main d1f24ca23)
 depends: T0243, T0499
 claims: crates/cobaltite-runtime files.rs mapping refusals, crates/cobaltite-rules/unspecified (new file or files.toml), inventory, docs unspecified-behaviour en/zh/ja, Java runtime equivalents
-updated: 2026-12-31 09:10
+updated: 2026-12-31 09:59
 ---
 
 ## Brief
@@ -46,6 +46,8 @@ The T0243 review (tasks/T0243-mf-3-2-file-name-mapping.md, Log 12:30) lists the 
 - 2026-12-25 pm: created from T0243 review item 3.
 
 - 2026-12-31 09:12 runtime-engineer: code loop started; design passed (7dd71fcec), base check: origin/main 4b695ca01 is ledger-only over d1f24ca23 (305 not pushed); implementing Rust files.rs then Java
+
+- 2026-12-31 09:59 runtime-engineer: code loop in progress; commits df832bb49, 0a… (fixes); runtime mapping_ 7/7 green, interp micro_focus_3_2_files 6/6 green (1 ignored), Java path_lists_bkfhfhnames009/path_lists_refused/external_names_of_object_cobol_4_1/filename_mapping... 4/4 green, docs tests 11/11 green; CLI files_as_the_guide_tells failing on select line >72 fixed, rerun queued on pool; proof T0504-code.tsv drafted; progress by rows MFN-006..013 implemented+tested in Rust/Java/interp/guide (CLI rerun pending)
 
 ## Result
 
