@@ -1,6 +1,7 @@
 """python3 tools/dev/tests_for_test.py: what tests-for.py finds for tables of cases, and which table of tests counts."""
 import sys
 import unittest
+import unittest.mock
 
 sys.dont_write_bytecode = True
 from ways import tests_for as t  # noqa: E402
@@ -65,6 +66,16 @@ class Cases(unittest.TestCase):
         # Named without `.txt`, and by a helper which takes the selection.
         needed = Changed(FOLDER + "b_cases.txt")
         self.assertEqual(list(needed.cases["cobaltite-cli", "a_cases", "b_cases"]), ["b-001"])
+
+    def test_a_table_which_a_helper_reads_too(self):
+        # As `all_ways` of call_cases.rs, which takes a program of call_cases.txt for the tests of the other tables.
+        rust = FILES[FOLDER + "a_cases.rs"].replace("    for c in", '    let more = cases("a_cases.txt");\n    for c in')
+        with unittest.mock.patch.dict(FILES, {FOLDER + "a_cases.rs": rust}):
+            for path in (FOLDER + "a_cases.txt", "design/cases/a-table.tsv"):
+                needed = Changed(path)
+                self.assertEqual({test: list(ids) for (_, _, test), ids in needed.cases.items()}, {"a_cases": ["a-001", "a-002"]})
+            needed = Changed(FOLDER + "b_cases.txt")
+            self.assertEqual({test: list(ids) for (_, _, test), ids in needed.cases.items()}, {"b_cases": ["b-001"]})
 
     def test_a_changed_head_is_of_all_cases(self):
         needed = Changed(FOLDER + "a_cases.txt", "another head\n" + FILES[FOLDER + "a_cases.txt"])
