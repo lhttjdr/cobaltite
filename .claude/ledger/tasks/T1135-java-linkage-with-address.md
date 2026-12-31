@@ -28,6 +28,8 @@ Java refuses every called program of Micro Focus with a LINKAGE record that gets
 
 - 2026-12-31 08:42 feasibility return addressed in studies/T1135.md (95 lines): S2 site list adds header-RETURNING path give_returning/value_for/take_back and :2354 pointTo (not assigned); unlink in callee run()+enterAt(k) (objects.rs:318-330, unit.rs:109, interp lib.rs:1454), first program too; §5 adds SHS-058/059/060 MF, overlapping-operands:181, option-effects:805, translation/java:1071-1094, MLM-079 retire, MLM-131/132 sticky, calls_back row+guide, messages.tsv:13 stays; A7 partly; A2 stays design risk (i-07b1 still busy with 305 precheck main, load 51, trial not run). Resubmitted at gate.
 
+- 2026-12-31 13:18 feasibility-checker (2nd pass): trial build on t1135 (lib.rs:626 refusal filter false, reverted; pool i-0093) ran the 13 S1 cases + mdr-089 + lkp-001 + mlm-055/003: 12 of 13 run exit 0 (10 call_cases + calls-1160-as-1122/1124), mdr-089 runs to end without S1 (will stop after S1), lkp-001/mlm-003 hit ADDRESS OF CALL-AREA (S2), mlm-055 runs; calls-1160-as-1151 STILL refused by unrelated omitted-parameter pass-on (calls.rs:3722, HRLHLHPDF60L; rows CALLS-1047..1049) -> A2 refuted as 13, corrected to 12; study §5/§8.5/call-1160 row need the correction. Second Checked section appended to studies/T1135.md. RETURN.
+
 ## Time
 
 - 2026-12-31 08:18 → 08:22 (4 min) task-investigator, loop 0 study

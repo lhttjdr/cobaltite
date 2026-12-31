@@ -31,6 +31,8 @@ Found by grep in T1196 (list in its task file), none tried. Table: each place x 
 
 - 2026-12-30 18:06 runtime-engineer: review 1 answered: is_number by own_below (OWP-092), routines by size (OWP-093, 094), decimals and bytes (OWP-095), guide and page corrected. Patch against the state merged into b303try: ~/.cobaltite/scratch-moved/T1242/code/round1.patch. cargo check without warning, docs tests green, no test run.
 
+- 2026-12-31 13:20 runtime-engineer: merged origin/main 118f80ca7 (main newer than next d1f24ca23); conflicts resolved (syntax/calls/tests/docs). Pool: semantics, interp prototypes, graph, check_for, library_routines, manual_pages green; own_part_cases and own_part_checks fail only owp-036-start: length_of_part split the part text at the first colon, inside FUNCTION NUMVAL (P (1:1)); now reads the two arithmeticExpression children (prototypes.rs).
+
 ## Time
 - 2026-12-31 13:02 → (open) runtime-engineer
 - 2026-12-30 14:35 → 2026-12-30 15:08 task-investigator (T1203 and T1242 together)

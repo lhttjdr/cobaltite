@@ -11,10 +11,10 @@ worktree: /home/demo/Workspaces/koopa-rs-t1286
 branch: t1286
 depends: [T1223]
 claims: []
-progress: 100
-updated: 2026-12-31 13:06
+progress: 35
+updated: 2026-12-31 13:25
 batch: 306
-actual_min: 20
+actual_min: 35
 commits: [1cafaca6b, b396df470, f9eb9279c]
 ---
 
@@ -31,14 +31,15 @@ Third slice of T1223 (CASE-aware names): with CASE a program named in another ca
 - 2026-12-31 06:40 internal-designer: 60%: core rule, 5 forms, prototypes, check/lint/graph, Java narrowing, rows and docs list designed; probes today/rule-against-rows/today logs run; matrix 199 lines; T1286-design.tsv and points written.
 - 2026-12-31 06:46 internal-designer: 100%: design commit 1cafaca6b on t1286; docs tests local-run.sh docs green (design_cases 5, docs_contents 3, manual_pages 3); gate proof whole; gate submit T1286 design internal-designer (small:), returns 0. Handed to design-reviewer.
 
+- 2026-12-31 13:20 runtime-engineer: BLOCKED design error: row CALLS-1403 and mf-names-of-programs.md:141 expect CALL "SUB" of program sub (B REDEFINES A) beside quoted "SUB" (A and B separate storages) to be refused before the run with UCA067 "as only "SUB" has the name and has two storages". UCA067 (taking.rs, UCA067 what) needs two parameters with the SAME storage; program "SUB" has two separate 01 storages, so with CASE CALL "SUB" finds it and runs, status 0, shown SUB xxxxyyyy (old main row 1403 and case calls-1403 title say the same). Proposed: row 1403 status 0, shown SUB xxxxyyyy, no UCA067, java yes; line 141 drops "and is refused before the run with UCA067" for CALLS-1403. Core code done uncommitted (open_capitals None; prototypes system_name/call_name by ProgramNames::defined/referenced; java letters refused item only LowerCase Entry/Address; UCA082 registry/inventory/Unspecified.java; PGA rows/cases 071,073-077,102,107,110,158,175; CALLS 1412/1413/1432/1640, GRF-117/120, DLI-213 rows; name_letters.rs part); remaining tests/docs not updated. Where it stands: worktree /home/demo/Workspaces/koopa-rs-t1286, branch t1286 at 391cfe293 (merge origin/main), dirty files listed in git status; semantics check green.
 ## Time
-- 2026-12-31 13:06 → (open) runtime-engineer
+- 2026-12-31 13:06 → 2026-12-31 13:21 runtime-engineer (15 min)
 - 2026-12-31 06:34 → 2026-12-31 06:46 internal-designer (12 min)
 - 2026-12-31 07:06 → 2026-12-31 07:12 internal-designer (6 min)
 - 2026-12-31 07:17 → 2026-12-31 07:18 internal-designer (2 min)
 
 ## Result
-Design loop handed at the gate (round 1 return 0; round 2 submit returns 1).
+Code loop stopped on a design error (CALLS-1403 / mf-names-of-programs.md line 141, UCA067 on a program whose parameters have separate storages); design loop handed at the gate (round 1 return 0; round 2 submit returns 1).
 
 - Commits 1cafaca6b and b396df470 in t1286: design/mf-names-of-programs.md and design/mf-program-address.md rewritten for CASE name as written; design/cases/calls.tsv rows 1280-1404 corrected and CALLS-1785 to 1792 added (round 2); address PGA-071, 073 to 077, 102, 107, 110, GRF-111, PRT-052, PHC-091 corrected; post-304 rows named in the design page (CALLS-1334, 1412, 1413, 1432, 1640, 1564, DLI-213, GRF-117, 120, PGA-158, 175, item rows).
 - Rule: open_capitals returns None for every program; name as written (HRCDRHCDIR1R; user-guide-24; article 480 statement); UCA082 remains only NameOfSet (NOCASE + FOLD-CALL-NAME LOWER + capital in SET/ADDRESS), registry/inventory/Unspecified.java updated; check warning only NameOfSet; Java refuses accepted level only where NameOfSet exists.
@@ -47,3 +48,4 @@ Design loop handed at the gate (round 1 return 0; round 2 submit returns 1).
 - Open: selfcheck/T1286-points.md was absent; written from T1223-points P1-P5/P14 and brief for gate; PM to confirm. Round 2 fixed the 13 review points: row ids 1785-1792 (1656-1662 belong to post-304 T1223 slice 2), DLI-213/post-304 rows and PHC-091, prototype name ProgramNames::defined, address NameOfSet levels and condition Java, item letters known via names-in-items slice, compatibility README 174, matrix platform/file-fallback/policy/prototype FOLD, proof reader lines, log output. No product code or docs changed in this loop (docs/ list in design page).
 
 ## Notes for others
+- 2026-12-31 13:25 pm: ruling: confirm the correction — CALLS-1403 (CALL "SUB" with quoted PROGRAM-ID "SUB" having two separate storages) runs status 0, shown SUB xxxxyyyy, no UCA067, java yes; design/mf-names-of-programs.md:141 drops the UCA067 clause for CALLS-1403; CALL "sub" (1404) keeps UCA067. Apply in the code commit and continue.
