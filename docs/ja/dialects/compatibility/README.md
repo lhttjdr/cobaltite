@@ -916,7 +916,7 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 | ファイル | 列 |
 | --- | --- |
 | `calls.csv` | `file`、`line`、`caller`、`callee`、`kind`、`name`、`found`、`unknown`、`known`、`within`、`caller within`：呼び出しの行き先になりうるプログラムごとに 1 行。`found` はプロジェクト内のそのプログラムのファイルで、外部プログラムでは空。別のプログラムにだけ含まれ、呼び出しが届かないプログラムでも空。行き先のプログラムがわからない呼び出しについては、`callee` が空で、わからない理由が `unknown` にある 1 行。`known` は、呼び出しのプログラムがすべてわかれば `yes`、一部だけなら `partly`（その行の `unknown` に理由があり、少なくともこれらのプログラム）、一つもわからなければ `no`。`within` は呼び出されるプログラムを含むプログラムで、`OUTER` または `OUTER/MID`、含まれていなければ空。`caller within` は呼び出し元を含むプログラム（[内側のプログラムの呼び出し](../../using/contained-calls.md)） |
-| `call-graph.csv` | `caller`、`callee`、`calls`、`known`、`within`、`caller within`：ほかのプログラムを呼び出すプログラムごとに 1 行で、そこへ至る呼び出しの数も示す。別々のプログラムに含まれる同じ名前のプログラムはそれぞれの行を持ち、`calls.csv` と同じ意味の最後の 2 列で区別できる。そのうち一つでも完全にわかれば `known` は `yes`、呼び出し先がどの呼び出しでも候補でしかなければ `partly` |
+| `call-graph.csv` | `caller`、`callee`、`calls`、`known`、`within`、`caller within`：ほかのプログラムを呼び出すプログラムごとに 1 行で、そこへ至る呼び出しの数も示す。囲むプログラムの名前が違う、同じ名前のプログラムはそれぞれの行を持ち、`calls.csv` と同じ意味の最後の 2 列で区別できる。囲むプログラムの名前も同じ二つのファイルは 1 行を共有する（[内側のプログラムの呼び出し](../../using/contained-calls.md#一覧からわからないこと)）。そのうち一つでも完全にわかれば `known` は `yes`、呼び出し先がどの呼び出しでも候補でしかなければ `partly` |
 | `external.csv` | `program`、`caller`、`file`、`line`：プロジェクトにないプログラム、または呼び出しが届かないプログラムへの呼び出し |
 | `missing-copybooks.csv` | `copybook`、`library`、`file`、`programs`、`copied in`、`line`：見つからなかった登録集。`file` はプログラムのファイル、`copied in` は `COPY` のあるファイル |
 | `copybooks.csv` | `copybook`、`path`、`file`、`programs`、`copied in`、`line`：見つかった各登録集がどこで、どのプログラムによって取り込まれるか |

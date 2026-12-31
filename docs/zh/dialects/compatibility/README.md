@@ -916,7 +916,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 文件 | 列 |
 | --- | --- |
 | `calls.csv` | `file`、`line`、`caller`、`callee`、`kind`、`name`、`found`、`unknown`、`known`、`within`、`caller within`：调用可能到达的每个程序各占一行；`found` 是该程序在项目中的文件，外部程序则为空，只包含在别的程序中、因而调用无法到达的程序也为空；对于目标程序未知的调用，只有一行，`callee` 为空，`unknown` 中说明为何不知道；`known` 为 `yes` 表示调用的程序全部已知，`partly` 表示只知道一部分，这些行的 `unknown` 中有原因（至少是这些程序），`no` 表示一个也不知道；`within` 是被调用程序外面的程序，即 `OUTER` 或 `OUTER/MID`，不在其他程序中时为空，`caller within` 是调用者外面的程序（[对嵌套程序的调用](../../using/contained-calls.md)） |
-| `call-graph.csv` | `caller`、`callee`、`calls`、`known`、`within`、`caller within`：每个调用另一程序的程序各占一行，并给出有几个调用到达那里；不同程序中的同名程序各有自己的行，由最后两列区分，含义与 `calls.csv` 相同；只要其中一个完全已知，`known` 就为 `yes`，被调用程序在所有调用中都只是候选时为 `partly` |
+| `call-graph.csv` | `caller`、`callee`、`calls`、`known`、`within`、`caller within`：每个调用另一程序的程序各占一行，并给出有几个调用到达那里；外层程序名不同的程序中的同名程序各有自己的行，由最后两列区分，含义与 `calls.csv` 相同；两个文件的外层程序名也相同时共用一行（[对嵌套程序的调用](../../using/contained-calls.md#清单不能说明的内容)）；只要其中一个完全已知，`known` 就为 `yes`，被调用程序在所有调用中都只是候选时为 `partly` |
 | `external.csv` | `program`、`caller`、`file`、`line`：对不在项目中的程序，或调用无法到达的程序的调用 |
 | `missing-copybooks.csv` | `copybook`、`library`、`file`、`programs`、`copied in`、`line`：没有找到的拷贝簿；`file` 是程序的文件，`copied in` 是含有该 `COPY` 的文件 |
 | `copybooks.csv` | `copybook`、`path`、`file`、`programs`、`copied in`、`line`：找到的每个拷贝簿在何处被复制，以及被哪些程序复制 |
