@@ -191,7 +191,10 @@ pub fn a_file(name: &str) -> NewFile {
         kind: FileKind::Log,
         name: name.into(),
         size: 5,
-        sha256: format!("{name:0>64}"),
+        sha256: format!(
+            "{:0>64}",
+            name.bytes().map(|b| format!("{b:02x}")).collect::<String>()
+        ),
         media: "text/plain".into(),
         utf8: true,
         made: START,

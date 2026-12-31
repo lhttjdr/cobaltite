@@ -765,7 +765,7 @@ fn a_file_there_and_back() {
     };
     assert_eq!(pm("new Threads --brief a").0, 0);
     let at = |name: &str| world.folder.path().join(name);
-    let bytes = b"\x93\xfa\x96\x7b\r\n\x00".repeat(300_000);
+    let bytes = b"\x93\xfa\x96\x7b \r\n".repeat(300_000);
     std::fs::write(at("sjis.log"), &bytes).unwrap();
     let (code, out, err) = pm("file add sjis.log --at T0001");
     assert_eq!(
