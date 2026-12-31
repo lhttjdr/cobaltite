@@ -348,7 +348,7 @@ fn conventions_and_kept_links_of_a_program_called_by_its_file_hrcdrhcdir6s() {
 }
 
 /// CALLS-1590, 1560 (HRCDRHCDIR6S; HRCDRHCDIR2J for Java): the kept link of STICKY-LINKAGE"2" is used after a call BY
-/// CONTENT by the name of the file; and Java refuses the unlinked records of a file-called program.
+/// CONTENT by the name of the file; and the unlinked records of a file-called program get their address in Java as with `run`.
 #[test]
 fn kept_copy_of_a_file_call_and_unlinked_linkage_java_hrcdrhcdir6s() {
     let uses = "$set sticky-linkage\"2\"\nprogram-id. bar.\ndata division.\nlinkage section.\n01 l pic x(2).\nprocedure division using l.\ndisplay l\ngoback.\n";
@@ -390,13 +390,15 @@ fn kept_copy_of_a_file_call_and_unlinked_linkage_java_hrcdrhcdir6s() {
         let ran = done(&Command::new(f.0.join("program")).current_dir(&f.0).output().unwrap());
         assert!(!ran.0 && ran.1 == "ab\n" && ran.2.contains(kept_entry), "compiled run entry: {:?}", ran);
     }
-    // [MF] Java refuses a record of the LINKAGE SECTION which is not a parameter and gets an address, of the first program
-    // of a file called by its name (HRCDRHCDIR2J).
+    // [MF] A record of the LINKAGE SECTION which is not a parameter and gets an address, of the first program of a file called by
+    // its name (HRCDRHCDIR6S).
     let unlinked = "program-id. bar.\ndata division.\nlinkage section.\n01 p pointer.\n01 d pic x(3).\nprocedure division using p.\nset address of d to p\ndisplay d\ngoback.\n";
     let f = Folder::with("unlinked", &[("FOO.cbl", unlinked)]);
-    f.write("m.cbl", &main("", "call \"FOO\" on exception display \"none\" end-call"));
-    let (jended, _, jerrors) = f.java(&[], &["m.cbl", "FOO.cbl"], "M");
-    assert!(!jended && jerrors.contains("not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE"), "unlinked java: {jended} {jerrors}");
+    let calls = "program-id. M.\ndata division.\nworking-storage section.\n01 a pic x(3) value \"abc\".\n01 q pointer.\nprocedure division.\nset q to address of a\ncall \"FOO\" using q on exception display \"none\" end-call\nstop run.\n";
+    f.write("m.cbl", calls);
+    assert_eq!(f.both(&[], None, &["m.cbl", "FOO.cbl"]).1, "abc\n");
+    let (jended, jout, jerrors) = f.java(&[], &["m.cbl", "FOO.cbl"], "M");
+    assert!(jended && jout == "abc\n", "unlinked java: {jended} {jout:?} {jerrors}");
 }
 
 /// CALLS-1657 (ours: a name of a routine is never that of a file): a CALL of the MQI is told and refused as without a file of that name.

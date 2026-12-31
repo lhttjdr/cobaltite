@@ -49,7 +49,7 @@
 | 同样的文件，并用数据项 `CALL` `"RATES-OLD"` | Micro Focus，Java 中 | 运行停止：`RATES-OLD cannot be called here` | 调用副本 | 不用改 |
 | 不同文件夹中有两个 `FOO.cbl`，并有 `CALL "FOO"` | Micro Focus | 执行 `ON EXCEPTION` | 运行停止：`there are several programs FOO` | [只把一个交给命令](#a-program-called-by-the-name-of-its-file) |
 | UNIX、`CASE`，`bar.cbl` 中有 `PROGRAM-ID. BAR.`，并有 `CALL "BAR"` 和 `CALL "bar"` | Micro Focus | `"bar"` 执行 `ON EXCEPTION` | 运行在第二个语句停止：`UCA083` | [写相同的大小写](#a-program-called-by-the-name-of-its-file) |
-| 在 Java 中，`CALL "FOO"` 调用的 `FOO.cbl` 第一个程序含有 `LINKAGE SECTION` 中不是参数、却被设置地址的记录 | Micro Focus，在 Java 中 | 执行 `ON EXCEPTION`，或者运行停止：`there is no program "FOO"` | 翻译被拒绝：`not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE` | 使用 `cobaltite run` 或编译后的程序 |
+| 在 Java 中，`CALL "FOO"` 调用的 `FOO.cbl` 第一个程序含有 `LINKAGE SECTION` 中不是参数、却被设置地址的记录 | Micro Focus，在 Java 中 | 执行 `ON EXCEPTION`，或者运行停止：`there is no program "FOO"` | 调用 `FOO`，与 `run` 相同 | 不用改 |
 | 按文件名调用时的参数 | Micro Focus，`check` 和 `lint` | 没有提示 | 进行比较，可能报错 | 改正参数 |
 | 规则文件既没有 `extends`，也没有 `finding-programs` | 全部 | 程序会执行 | 带有嵌套程序的源程序被拒绝 | [补上这条规则](#a-rule-file-without-the-rule) |
 

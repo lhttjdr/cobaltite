@@ -49,7 +49,7 @@
 | 同じファイルで、`"RATES-OLD"` を持つ項目の `CALL` がある | Micro Focus、Java | 実行が止まった：`RATES-OLD cannot be called here` | 写しを呼び出す | 何もしない |
 | 別々のフォルダーに二つの `FOO.cbl` があり、`CALL "FOO"` がある | Micro Focus | `ON EXCEPTION` を実行した | 実行が止まる：`there are several programs FOO` | [コマンドには一つだけ渡す](#a-program-called-by-the-name-of-its-file) |
 | UNIX、`CASE`、`bar.cbl` に `PROGRAM-ID. BAR.` があり、`CALL "BAR"` と `CALL "bar"` がある | Micro Focus | `"bar"` では `ON EXCEPTION` を実行した | 二つめで実行が止まる：`UCA083` | [大文字と小文字をそろえる](#a-program-called-by-the-name-of-its-file) |
-| Java で、`CALL "FOO"` の `FOO.cbl` の最初のプログラムに、パラメーターではないのにアドレスを与えられる `LINKAGE SECTION` のレコードがある | Micro Focus、Java で | `ON EXCEPTION` を実行した。または実行が止まった：`there is no program "FOO"` | 翻訳が拒否される：`not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE` | `cobaltite run` か、コンパイルしたプログラムを使う |
+| Java で、`CALL "FOO"` の `FOO.cbl` の最初のプログラムに、パラメーターではないのにアドレスを与えられる `LINKAGE SECTION` のレコードがある | Micro Focus、Java で | `ON EXCEPTION` を実行した。または実行が止まった：`there is no program "FOO"` | `run` と同じく `FOO` を呼び出す | 何もしない |
 | ファイルの名前による `CALL` の引数 | Micro Focus、`check` と `lint` | 何も知らせなかった | 比べるので、エラーになることがある | 引数を直す |
 | `extends` も `finding-programs` もない規則ファイル | すべて | プログラムを実行した | 内側のプログラムがあるソースを拒否する | [規則を加える](#a-rule-file-without-the-rule) |
 
