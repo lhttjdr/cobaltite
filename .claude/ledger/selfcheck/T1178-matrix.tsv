@@ -807,3 +807,51 @@ mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE I
 mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	java	STR-347
 mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	editor/desktop	STR-347
 mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	analyze/graph	STR-347
+entry with length	program	comment text with REPLACE or COPY: comment-entry, behind program name, NOTE	check, check --json	STR-351
+entry with length	program	comment text with REPLACE or COPY: comment-entry, behind program name, NOTE	lint, lint --json	STR-351
+entry with length	program	comment text with REPLACE or COPY: comment-entry, behind program name, NOTE	check --for	STR-351
+entry with length	program	comment text with REPLACE or COPY: comment-entry, behind program name, NOTE	run	STR-351
+entry with length	program	comment text with REPLACE or COPY: comment-entry, behind program name, NOTE	compiled	STR-351
+entry with length	program	comment text with REPLACE or COPY: comment-entry, behind program name, NOTE	java	STR-351
+entry with length	program	comment text with REPLACE or COPY: comment-entry, behind program name, NOTE	editor/desktop	STR-351
+entry with length	program	comment text with REPLACE or COPY: comment-entry, behind program name, NOTE	analyze/graph	STR-351
+entry with length	program	EXEC block under IGNOREEXEC	check, check --json	STR-352
+entry with length	program	EXEC block under IGNOREEXEC	lint, lint --json	STR-352
+entry with length	program	EXEC block under IGNOREEXEC	check --for	STR-352
+entry with length	program	EXEC block under IGNOREEXEC	run	STR-352
+entry with length	program	EXEC block under IGNOREEXEC	compiled	STR-352
+entry with length	program	EXEC block under IGNOREEXEC	java	STR-352
+entry with length	program	EXEC block under IGNOREEXEC	editor/desktop	STR-352
+entry with length	program	EXEC block under IGNOREEXEC	analyze/graph	STR-352
+entry with length, level 88	program	-INC not applied before	check, check --json	STR-353
+entry with length, level 88	program	-INC not applied before	lint, lint --json	STR-353
+entry with length, level 88	program	-INC not applied before	check --for	STR-353
+entry with length, level 88	program	-INC not applied before	run	STR-353
+entry with length, level 88	program	-INC not applied before	compiled	STR-353
+entry with length, level 88	program	-INC not applied before	java	STR-353
+entry with length, level 88	program	-INC not applied before	editor/desktop	STR-353
+entry with length, level 88	program	-INC not applied before	analyze/graph	STR-353
+entry with length, level 88	program	++INCLUDE not applied before, program or comment line	check, check --json	STR-354
+entry with length, level 88	program	++INCLUDE not applied before, program or comment line	lint, lint --json	STR-354
+entry with length, level 88	program	++INCLUDE not applied before, program or comment line	check --for	STR-354
+entry with length, level 88	program	++INCLUDE not applied before, program or comment line	run	STR-354
+entry with length, level 88	program	++INCLUDE not applied before, program or comment line	compiled	STR-354
+entry with length, level 88	program	++INCLUDE not applied before, program or comment line	java	STR-354
+entry with length, level 88	program	++INCLUDE not applied before, program or comment line	editor/desktop	STR-354
+entry with length, level 88	program	++INCLUDE not applied before, program or comment line	analyze/graph	STR-354
+entry with length	program	-INC or ++INCLUDE applied, or level 1	check, check --json	STR-355
+entry with length	program	-INC or ++INCLUDE applied, or level 1	lint, lint --json	STR-355
+entry with length	program	-INC or ++INCLUDE applied, or level 1	check --for	STR-355
+entry with length	program	-INC or ++INCLUDE applied, or level 1	run	STR-355
+entry with length	program	-INC or ++INCLUDE applied, or level 1	compiled	STR-355
+entry with length	program	-INC or ++INCLUDE applied, or level 1	java	STR-355
+entry with length	program	-INC or ++INCLUDE applied, or level 1	editor/desktop	STR-355
+entry with length	program	-INC or ++INCLUDE applied, or level 1	analyze/graph	STR-355
+entry with length	program	-INC or ++INCLUDE behind	check, check --json	STR-356
+entry with length	program	-INC or ++INCLUDE behind	lint, lint --json	STR-356
+entry with length	program	-INC or ++INCLUDE behind	check --for	STR-356
+entry with length	program	-INC or ++INCLUDE behind	run	STR-356
+entry with length	program	-INC or ++INCLUDE behind	compiled	STR-356
+entry with length	program	-INC or ++INCLUDE behind	java	STR-356
+entry with length	program	-INC or ++INCLUDE behind	editor/desktop	STR-356
+entry with length	program	-INC or ++INCLUDE behind	analyze/graph	STR-356

@@ -1928,3 +1928,31 @@ test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; fin
 
 running 3 tests
     Finished `dev` profile [optimized] target(s) in 0.18s
+test a_sum_in_a_copybook_is_named_hrlhlhrwri10 ... ok
+test a_rule_file_without_group_bytes_hrlhlhpdf40q ... ok
+test guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 43 filtered out; finished in 20.29s
+
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test gc_tabs -- the_guide_on_a_tab_in_a_literal
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.51s
+  Executable tests/gc_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/fdcab031aa55f6e3/out/gc_tabs-fdcab031aa55f6e3)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/gc_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/fdcab031aa55f6e3/out/gc_tabs-fdcab031aa55f6e3)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.19s
+test the_guide_on_a_tab_in_a_literal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 1.91s
+
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test hitachi_cases -- the_sign_of_zero_in_a_run_of_two_dialects
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.84s
+  Executable tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6e88289d95fe5d27/out/hitachi_cases-6e88289d95fe5d27)
+    Finished `test` profile [optimized] target(s) in 0.23s
+     Running tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6e88289d95fe5d27/out/hitachi_cases-6e88289d95fe5d27)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.20s

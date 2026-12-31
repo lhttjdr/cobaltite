@@ -10,8 +10,8 @@ sprint: 306
 depends: [T1171]
 claims: []
 progress: 48
-actual_min: 70
-updated: 2026-12-31 16:16
+actual_min: 73
+updated: 2026-12-31 16:25
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -30,6 +30,7 @@ Evidence: studies/T1171-points-1.md, point 3.
 - 2026-12-31 14:46 → 14:51 internal-designer (5 min)
 - 2026-12-31 15:47 → 16:03 internal-designer (16 min)
 - 2026-12-31 16:09 → 16:16 internal-designer (7 min)
+- 2026-12-31 16:22 → 16:25 internal-designer (3 min)
 
 ## Log
 
@@ -45,6 +46,7 @@ Evidence: studies/T1171-points-1.md, point 3.
 - 2026-12-31 16:03 internal-designer: design committed c263c8bb4 on t1178 (base main e36e5fc33, delivery 306 not in main yet); matrix, proof whole, docs tests 11/0 (selfcheck/T1178-logs). Code commit also takes selfcheck/T1178-docs.md (guide and ID table texts, test names). Beyond PM decision 5: nothing is told where the skipped words hold COPY/REPLACE/INCLUDE (else copy_left CPL-014 would turn red) or with an unread REPLACE.
 - 2026-12-31 16:16 internal-designer: design return 1 answered in 239f7e166: certainty by tokens (first_not_done), PM decision 5 changed, dedup per source, rows STR-331 to 350 regrouped, texts in selfcheck/T1178-docs.md; model of every row 0 mismatches.
 - 2026-12-31 16:19 internal-designer: 7ce03f206 adds the reviewer's three rows (STR-333, 345, 347; neighbours merged so that ids stay in 331-350), guide sentence without releases; model and docs tests green.
+- 2026-12-31 16:25 internal-designer: 7aa5fcb47 answers design return 2 (P17, P18): comment text and IGNOREEXEC, -INC/++INCLUDE, shared functions; rows STR-351 to 356.
 
 ## Result
 

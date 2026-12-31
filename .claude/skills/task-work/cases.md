@@ -633,3 +633,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-31 T1232, valid: a parameter which was a copy becomes the storage of its argument: run the argument kinds which a copy takes and shared storage does not (level 66, a part at the end of the record which is shorter than the parameter, a register, COMP). They ran before and are refused or stopped then.
 - 2026-12-31 T1232, reader: "every form goes through this one function": what decides before it is reached (`fits` for a CALL by a name in an item)? Try the same argument by a literal and by a name.
 - 2026-12-31 delivery 306, reader: a change of how words are read (a node became another one): search every reader of the node read before AND of the node read now, also one level deeper (`identifier` inside `addressOf`).
+- 2026-12-31 T1268, reader: an arm which asks whether a word stands before the name: which phrases can stand between, or in another order (`![...]`)?

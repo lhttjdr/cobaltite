@@ -1,0 +1,27 @@
+== end-of-record
+run 0 'KL|'
+java 0 'KL|'
+== end-of-record-equal-then
+run 0 'JK|\nKL|'
+java 0 'JK|\nKL|'
+== renames
+run 0 'WXYZ\nIN\nWXYZ'
+java 0 'WXYZ\nIN\nWXYZ'
+== slides
+run 0 'IN\nBC'
+java refused 'm.cbl:28:8: not supported in Java: Z, as its place or length depends on an OCCURS DEPENDING ON which is not at the end'
+== ws-in-same-run
+run 0 'UVW|'
+java 0 'UV |'
+== lit-longer-than-item
+run 0 'GHIJKL|'
+java refused 'm.cbl:25:12: not supported in Java: CALL with R1, which is shorter than A'
+== item-longer-than-item
+run 0 'GHIJKL|'
+java 3 'm.cbl:27:12: SUB cannot be called here'
+== item-part
+run 0 'GHI|'
+java 0 'GH |'
+== group-shared
+run 0 'IN\nH12H12'
+java 0 'IN\nH12H12'

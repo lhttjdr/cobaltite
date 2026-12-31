@@ -50,7 +50,7 @@ en:
 ```
 - **A mistake looks the same alone**, so check the programs with `--preprocess`, or with `--project`, which reads the copybooks unless `expand = false`. A mistake in a statement, as `MVOE 2 TO A.`, is an error of the program which copies it. So is one in a data entry, as `PIC X(20) VALU "A".`: `check` and `lint` name the place in the copybook, `src/NAMEPIC.cpy:1:27: problem: not understood: "A"`, in the words of `run`, and `the length of CUSTNAME is not known: part of this entry was not understood` follows as `uncertain` at the entry of the program. A copybook copied twice is told once.
 - **Text of a data entry which is not understood ends `check` and `lint` with 1**, in the program itself and in a copybook; a script which stops on a failed `check` stops on these programs, which `run` refuses too. It is a mistake, or a form which Cobaltite does not take yet, such as `01 D type "System.DateTime".` of managed COBOL. Correct a mistake. A valid form cannot be run or translated: leave the program out of the sources given to `check`, or pass over the ID `check.syntax.not-understood` in the build which reads `--json`.
-- **It is only `uncertain`, with status 0,** where a `COPY`, `REPLACE` or `EXEC SQL INCLUDE` which was not done stands in the entry or before it, as its text could make the entry right: give `--preprocess` and the folders of the copybooks.
+- **It is only `uncertain`, with status 0,** where a `COPY`, `REPLACE`, `EXEC SQL INCLUDE`, `-INC` or `++INCLUDE` which was not done stands in the entry or before it, as its text could make the entry right: give `--preprocess` and the folders of the copybooks.
 ```
 
 zh:
@@ -58,7 +58,7 @@ zh:
 ```
 - **单独看不出其中有没有错误**，因此请用 `--preprocess` 检查程序，或者用 `--project`，它会读取 copybook，除非 `expand = false`。语句中的错误，如 `MVOE 2 TO A.`，是复制它的程序的错误。描述项中的错误，如 `PIC X(20) VALU "A".`，也是如此：`check` 和 `lint` 给出 copybook 中的位置 `src/NAMEPIC.cpy:1:27: problem: not understood: "A"`，用语与 `run` 相同；随后在程序的描述项处给出一条 `uncertain`：`the length of CUSTNAME is not known: part of this entry was not understood`。复制了两次的 copybook 只报告一次。
 - **描述项中有不认识的文本时，`check` 和 `lint` 以 1 结束**，无论它在程序本身还是在 copybook 中；`check` 失败即停止的脚本会在这些程序上停止，`run` 也拒绝它们。它或者是错误，或者是 Cobaltite 还不接受的写法，例如托管 COBOL 的 `01 D type "System.DateTime".`。错误请改正。有效的写法还不能运行或翻译：不要把这个程序交给 `check`，或者在读取 `--json` 的构建中忽略 ID `check.syntax.not-understood`。
-- **只是 `uncertain`、状态为 0 的情况：** 描述项中或它之前有没有执行的 `COPY`、`REPLACE` 或 `EXEC SQL INCLUDE`，其文本可能使该描述项成立。请加上 `--preprocess` 和 copybook 的文件夹。
+- **只是 `uncertain`、状态为 0 的情况：** 描述项中或它之前有没有执行的 `COPY`、`REPLACE`、`EXEC SQL INCLUDE`、`-INC` 或 `++INCLUDE`，其文本可能使该描述项成立。请加上 `--preprocess` 和 copybook 的文件夹。
 ```
 
 ja:
@@ -66,7 +66,7 @@ ja:
 ```
 - **単独では、誤りがあるかどうか区別できません。** プログラムを `--preprocess` を付けて調べるか、`--project` で調べてください。`--project` は、`expand = false` でなければ copybook を読みます。文の誤り（`MVOE 2 TO A.` など）は、それを複写するプログラムのエラーになります。記述項の誤り（`PIC X(20) VALU "A".` など）も同じです。`check` と `lint` は copybook の中の位置を `run` と同じ文言で示します：`src/NAMEPIC.cpy:1:27: problem: not understood: "A"`。続いて、プログラムの記述項の位置に `uncertain` として `the length of CUSTNAME is not known: part of this entry was not understood` が出ます。二回複写した copybook は一回だけ示します。
 - **理解できない記述項のテキストがあると、`check` と `lint` は 1 で終わります。** プログラム自体でも copybook でも同じです。`check` の失敗で止まるスクリプトは、こうしたプログラムで止まります。`run` もこれらを拒否します。これは誤りか、Cobaltite がまだ受け付けない書き方（マネージ COBOL の `01 D type "System.DateTime".` など）です。誤りは直してください。正しい書き方でも実行や変換はできません。そのプログラムを `check` に渡すソースから外すか、`--json` を読むビルドで ID `check.syntax.not-understood` を無視してください。
-- **`uncertain` にとどまり状態が 0 になるのは**、実行されなかった `COPY`、`REPLACE`、`EXEC SQL INCLUDE` が記述項の中か前にある場合です。そのテキストで記述項が正しくなる可能性があります。`--preprocess` と copybook のフォルダーを指定してください。
+- **`uncertain` にとどまり状態が 0 になるのは**、実行されなかった `COPY`、`REPLACE`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` が記述項の中か前にある場合です。そのテキストで記述項が正しくなる可能性があります。`--preprocess` と copybook のフォルダーを指定してください。
 ```
 
 ## Tests (`apps/cobaltite-cli/tests/source_units.rs` unless named)
@@ -76,6 +76,7 @@ ja:
 | `a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02` (replaces `a_mistake_in_a_part_of_an_entry_is_uncertain_in_the_program`; check and lint, text and `--json`; run, java, compile give one line and no file) | STR-331, 336, 344, 350 |
 | `a_mistake_in_a_data_entry_of_the_program` | STR-332, 334, 335, 337, 340, 346, 347, 349 |
 | `what_was_not_done_leaves_it_uncertain_hrlhlhcomp03` | STR-333, 341 to 343, 345, 348 |
+| `what_was_not_done_and_what_is_comment_text` | STR-351 to 356 |
 | `check_for_with_a_mistake_in_a_data_entry` | STR-339, and the `--for` of 334, 336, 341 |
 | `apps/cobaltite-lsp/tests/server.rs`, one new test beside the one for a part | STR-338 |
 
@@ -84,5 +85,6 @@ ja:
 - STR-333 (the REPLACE which was done) and STR-343 (the COPY which was applied) is the control that the words of an applied statement do not count.
 - `guide_source_units.rs::the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02`: with the `VALU` part, `check` has status 1 and both lines; the quote of the guide for `check` is `src/NAMEPIC.cpy:1:27: problem: not understood: "A"`, and `run`'s stderr has it without `problem: `. The page now has three bullets with `VALU` or quotes: the test takes the quotes of the first.
 - `copy_left.rs` stays unchanged: CPL-014 (`88 T1 COPY NOTHERE.`) keeps status 0 (the line is uncertain), CPL-021 too.
+- `library_include` and `is_include` in `crates/cobaltite-core/src/trees.rs`, and `is_comment_text` in `number_signs.rs`, are asked by their old places too (design page).
 - `is_include` moves from `crates/cobaltite-parser/src/preprocessing/left.rs` to `crates/cobaltite-core/src/trees.rs`.
 - `design/cases/program-structure.tsv` is appended to also by a delivery which is not yet in main (rows MLF-120 and on): keep both on a merge.
