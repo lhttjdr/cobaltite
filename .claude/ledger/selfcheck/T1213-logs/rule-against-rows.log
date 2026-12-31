@@ -1,0 +1,127 @@
+# T1213 round 4 of the design, 2026-12-31 15:21. Programs: selfcheck/T1213-programs-3.txt, guide examples: T1213-guide-3.md
+## 1. The branch 9e041c978 (built on the pool) with the rows DBL-109 to 125, 062 and 027: what it does today
+== 027 RM run: D1/1/
+== 027 RM check: 
+== 062 RM run: a.cbl:13:12: not supported: the debugging line in line 13 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one: write the name and the end marker of each unit with the clause, an
+== 062 RM check: a.cbl: preprocessing: the debugging line in line 13 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one: write the name and the end marker of each unit with the clause, and the 
+== 109 RM run: a.cbl:4:8: not supported: the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as such lines are only allowed after the OBJECT-COMPUTER paragraph/
+== 109 RM check: a.cbl: preprocessing: the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as such lines are only allowed after the OBJECT-COMPUTER paragraph/
+== 110 RM run: D/2/
+== 110 RM check: 
+== 111 RM run: a.cbl:5:8: not understood: THIS IS NO COBOL/a.cbl:5:8: something is missing here: THIS/a.cbl:5:13: something is missing here: IS/a.cbl:5:16: something is missing here: NO/a.cbl:5:19: something is missing here: COBOL/a.cbl:5:8: THIS IS NO COBOL. is not known in SOURCE-COMPUTER: the grammar skips it/a.cbl:16:8: not understood: NOR
+== 111 RM check: /tmp/t1213r/rows3/111/a.cbl:5:8: problem: THIS IS NO COBOL. is not known in SOURCE-COMPUTER: the grammar skips it//tmp/t1213r/rows3/111/a.cbl:16:8: problem: NOR IS THIS. is not known in SOURCE-COMPUTER: the grammar skips it/
+== 112 MF run: D/2/
+== 112 MF check: 
+== 112 IBM run: D/2/
+== 112 IBM check: 
+== 112 ISO:1985 run: D/2/
+== 112 ISO:1985 check: 
+== 112 GC run: D/2/
+== 112 GC check: 
+== 113 RM run: D/2/
+== 113 RM check: 
+== 114 RM run: D/2/
+== 114 RM check: 
+== 115 RM run: D/2/
+== 115 RM check: 
+== 116 RM run: D/2/
+== 116 RM check: 
+== 117 RM run: D/1/
+== 117 RM check: 
+== 118 RM run: a.cbl:5:8: not supported: the debugging line in line 5 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as such lines are only allowed after the OBJECT-COMPUTER paragraph/
+== 118 RM check: a.cbl: preprocessing: the debugging line in line 5 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as such lines are only allowed after the OBJECT-COMPUTER paragraph/
+== 119 RM run: a.cbl:4:8: something is missing here: COPY CLA. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)/a.cbl:1:8: M has no PROCEDURE DIVISION/a.cbl:6:8: not supported: what starts here is not a program, 
+== 119 RM check: a.cbl: preprocessing: COPY CLA. in line 4 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false/a.cbl: preprocessing: the debugging lines from line 5 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them//tmp/t1213r/rows3/119/a.cbl:6:8: uncer
+== 120 RM run: A/1/
+== 120 RM check: 
+== 121 RM run: D/1/
+== 121 RM check: 
+== 122 MF run: C/M/
+== 122 MF check: 
+== 123 IBM run: C/M/
+== 123 IBM check: 
+== 123 ISO:1985 run: C/M/
+== 123 ISO:1985 check: 
+== 123 RM run: C/M/
+== 123 RM check: 
+== 124 ILE run: The storage rules of IBM ILE COBOL are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM)./
+== 124 ILE check: a.cbl: preprocessing: the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as such lines are only allowed after the OBJECT-COMPUTER paragraph/
+== 124 FUJITSU run: a.cbl:0:0: it is not known how FUJITSU executes programs: there are no rules for run.division-by-zero, run.remainder and 35 others/
+== 124 FUJITSU check: a.cbl: preprocessing: the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as such lines are only allowed after the OBJECT-COMPUTER paragraph/
+== 124 ISO:2002 run: The storage rules of ISO standard COBOL 2002 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM)./
+== 124 ISO:2002 check: a.cbl: preprocessing: the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as such lines are only allowed after the OBJECT-COMPUTER paragraph/
+== 125 ACU run: The storage rules of ACUCOBOL-GT are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM)./
+== 125 ACU check: a.cbl: preprocessing: the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as such lines are only allowed after the OBJECT-COMPUTER paragraph/
+== 125 TANDEM run: The storage rules of HP NonStop COBOL are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM)./
+== 125 TANDEM check: a.cbl: preprocessing: the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as such lines are only allowed after the OBJECT-COMPUTER paragraph/
+## 2. The branch: guide examples (A comment-entry, A2 corrected; B pseudo-text, B2 corrected), comments of SQL (c1 to c3) with run --input, DBL-082 with and without the clause
+== A GC run: end/ check: 
+== A RM run: end/ check: 
+== A2 GC run: debug/end/ check: 
+== A2 RM run: debug/end/ check: 
+== A3 GC run: debug/end/ check: 
+== A3 RM run: debug/end/ check: 
+== B GC run: end/ check: 
+== B RM run: end/ check: 
+== B2 GC run: debug/end/ check: 
+== B2 RM run: debug/end/ check: 
+== C GC run: debug/ check: 
+== C RM run: debug/ check: 
+== C2 GC run: debug/ check: 
+== C2 RM run: debug/ check: 
+== c1 MF off: 0005/
+== c1 MF hint: c1.cbl:10:12: the description of the input has no answer for SELECT A INTO :N FROM T/hint.toml: not used: the answer in line 2/
+== c1 IBM off: 0005/
+== c1 IBM hint: c1.cbl:10:12: the description of the input has no answer for SELECT A INTO :N FROM T/hint.toml: not used: the answer in line 2/
+== c1 GC off: 0005/
+== c1 GC hint: c1.cbl:10:12: the description of the input has no answer for SELECT A INTO :N FROM T/hint.toml: not used: the answer in line 2/
+== c1 RM off: 0005/
+== c1 RM hint: c1.cbl:10:12: the description of the input has no answer for SELECT A INTO :N FROM T/hint.toml: not used: the answer in line 2/
+== c2 MF off: 0005/
+== c2 MF hint: c2.cbl:10:12: the description of the input has no answer for SELECT A INTO :N FROM T/hint.toml: not used: the answer in line 2/
+== c2 IBM off: 0005/
+== c2 IBM hint: c2.cbl:10:12: the description of the input has no answer for SELECT A INTO :N FROM T/hint.toml: not used: the answer in line 2/
+== c2 GC off: 0005/
+== c2 GC hint: c2.cbl:10:12: the description of the input has no answer for SELECT A INTO :N FROM T/hint.toml: not used: the answer in line 2/
+== c2 RM off: 0005/
+== c2 RM hint: c2.cbl:10:12: the description of the input has no answer for SELECT A INTO :N FROM T/hint.toml: not used: the answer in line 2/
+== c3 MF off: 0005/
+== c3 MF hint: c3.cbl:10:12: the description of the input has no answer for SELECT A INTO :N FROM T/hint.toml: not used: the answer in line 2/
+== c3 IBM off: 0005/
+== c3 IBM hint: c3.cbl:10:12: the description of the input has no answer for SELECT A INTO :N FROM T/hint.toml: not used: the answer in line 2/
+== c3 GC off: 0005/
+== c3 GC hint: c3.cbl:10:12: the description of the input has no answer for SELECT A INTO :N FROM T/hint.toml: not used: the answer in line 2/
+== c3 RM off: 0005/
+== c3 RM hint: c3.cbl:10:12: the description of the input has no answer for SELECT A INTO :N FROM T/hint.toml: not used: the answer in line 2/
+== on: 0007/
+== off: 0005/
+## 3. The rule against the rows. A model of the rule by lines (steps 4 and 5 of the page), and each program with the lines written as the row says (a star for a comment, a blank for text), run with main. DIFFERS only where the row is refused by W2, W3 or W5
+DBL-109 RM: model CT, row CT: same; written out: status 0 '2', row '2'
+DBL-110 RM: model CT, row CT: same; written out: status 0 'D\n1', row 'D\n1'
+DBL-111 RM: model CTCT, row CTCT: same; written out: status 0 'D\n1', row 'D\n1'
+DBL-112 MF: model TT, row TT: same; written out: status 0 'D\n2', row 'D\n2'
+DBL-112 IBM: model TT, row TT: same; written out: status 0 'D\n2', row 'D\n2'
+DBL-112 ISO:1985: model TT, row TT: same; written out: status 0 'D\n2', row 'D\n2'
+DBL-112 GC: model TT, row TT: same; written out: status 0 'D\n2', row 'D\n2'
+DBL-113 RM: model TT, row TT: same; written out: status 0 'D\n2', row 'D\n2'
+DBL-114 RM: model TTT, row TTT: same; written out: status 0 'D\n2', row 'D\n2'
+DBL-115 RM: model CTT, row CTT: same; written out: status 0 'D\n1', row 'D\n1'
+DBL-116 RM: model TT, row CT: DIFFERS, refused; written out: status 0 'D\n1', row 'D\n1'
+DBL-117 RM: model TT, row CT: DIFFERS, refused; written out: status 0 'D\n1', row 'D\n1'
+DBL-118 RM: model CC, row CT: DIFFERS, refused; written out: status 0 'D\n1', row 'D\n1'
+DBL-119 RM: model C, row C: same; written out: status 1 '', row None
+DBL-120 RM: model TT, row TT: same; written out: status 0 'A\n1', row 'A\n1'
+DBL-121 RM: model TT, row TT: same; written out: status 0 'D\n1', row 'D\n1'
+DBL-122 MF: model T, row C: DIFFERS, refused; written out: status 0 'M', row None
+DBL-123 IBM: model T, row C: DIFFERS, refused; written out: status 0 'M', row 'M'
+DBL-123 ISO:1985: model T, row C: DIFFERS, refused; written out: status 0 'M', row 'M'
+DBL-123 RM: model T, row C: DIFFERS, refused; written out: status 0 'M', row 'M'
+DBL-124 ILE: model CT, row CT: same; not executed
+DBL-124 FUJITSU: model CT, row CT: same; not executed
+DBL-124 ISO:2002: model CT, row CT: same; not executed
+DBL-125 ACU: model CT, row CT: same; not executed
+DBL-125 TANDEM: model CT, row CT: same; not executed
+against the rows: 0
+## 4. cobc 3.2: DBL-109 2; 112, 113, 114, 115 D 2; guide A end, A2 debug end, B end, B2 debug end
+## 5. DBL-044 MF 8, DBL-054 D1 2, DBL-062 D1 1 (MF, IBM, ISO 1985; 062 RM too): written out, run with main. DBL-045: could not be run, as a class comes before the first program
+## 6. Of the tree part (W5, statements which were done, the forgotten comment line) there is no model: read in copy_include.rs, replace.rs (set_applied) and trees.rs (copybook)

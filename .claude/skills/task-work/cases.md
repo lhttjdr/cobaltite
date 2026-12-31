@@ -621,3 +621,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1257, when: a rule with a value (DEFAULTBYTE, a byte, a number): is the code tried with a third value besides the default and zero?
 - 2026-12-31 T1213, valid: a rule taken from one dialect's page and applied to others: is the same section read in each dialect's own manual, for a sentence like 'despite this rule'?
 - 2026-12-31 T1217, control: a fixture is changed so that a refusal stays: which accepted path did it test before, and which row has that now?
+- 2026-12-31 T1254, reader: an operand called a literal: also a figurative constant, and a constant of level 78, which the grammar reads as an identifier.

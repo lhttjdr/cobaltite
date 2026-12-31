@@ -5,7 +5,7 @@ The guide test `guide_on_debugging_lines_hrlhlhpdf203` takes the first ```cobol 
 
 ## 1. Table "What changes for a program"
 
-Replace the row "RM/COBOL: a `WITH DEBUGGING MODE` which `REPLACE` ... takes away ..., or a program with it whose ..." by these six (the 5th is of Micro Focus, IBM and ISO 1985). In the rows on a comment-entry and on the pseudo-text only the link changes.
+Replace the row "RM/COBOL: a `WITH DEBUGGING MODE` which `REPLACE` ... takes away ..., or a program with it whose ..." by the first five below. The last two are there already: only their link changes.
 
 en:
 | RM/COBOL: [a `WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` takes away](#debugging-lines), with debugging lines behind | The lines were executed | Refused before the run | Take the clause itself out of the source or the copybook |
