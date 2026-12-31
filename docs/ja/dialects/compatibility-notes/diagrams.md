@@ -503,7 +503,7 @@ Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM` の `THRO
 - 型付きポインター：`USAGE POINTER [TO] typedef-name-1`。`TO` に下線はありません（USAGE、10.0 の orn0QZ4XgkL2ETAB_kfGIw）。11.0 と 12.0 は `TO` を ROCKET で囲みます（GUID-2A637728）。
 - 書き方 1、`pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`。構成要素の後に添字と部分参照を書けます（`p1::array1(2)(2:1)`）。`pointer-1 :: name` は修飾の書き方 5 やマネージ COBOL と同じ語で、ポインターであることは解析が見分けます。
 - 書き方 2、`{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`。DISPLAY と ACCEPT では `AT` の前の名前を画面の位置として構文解析します。`AT` の後の名前がポインターなら、解析が参照として扱います（例の `display array1(2) at p1`）。
-- `AS` による型の変換：ポインターや `ADDRESS OF` の後に書きます（SET など）。ないときは、SET の両側の TYPEDEF が一致しなければなりません。どちらかが PIC X なら別です。
+- `AS` による型の変換：ポインターや `ADDRESS OF` の後に書きます（SET や MOVE）。ないときは、これらの文の両側の TYPEDEF が一致しなければなりません。どちらかが PIC X なら別です。
 - 型のないポインターは、部分参照付きの `DATA` だけです。そのバイトには TYPEDEF がないので、解析が拒否します。
 - 構文解析で見分けられないものは、レベル 23 より前と、`FLAG` が MF 以外の方言のときに解析が報告します（MF で囲み）。
 - PERFORM の条件の中の参照は拒否します。ポインターが変わった後で条件をもう一度判定するからです。Java は TYPEDEF ごとに領域が 1 つなので、同じ TYPEDEF への 2 つのポインターを 1 つの文で使うと拒否します。

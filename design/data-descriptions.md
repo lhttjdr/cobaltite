@@ -632,7 +632,7 @@ The rows: DAT-929 to DAT-936. [MOVE](#pointers-in-set-and-move) has the same.
 
 ## Pointers in SET and MOVE
 
-`MOVE P TO Q` of Micro Focus does what `SET Q TO P` does, with the same operation, `Point`. Cases: DAT-929 to DAT-936 (`AS` in SET), DAT-940 to DAT-975, GRF-170 to GRF-173.
+`MOVE P TO Q` of Micro Focus does what `SET Q TO P` does, with the same operation, `Point`. Cases: DAT-929 to DAT-936 (`AS` in SET), DAT-940 to DAT-976, GRF-170 to GRF-173.
 
 ### Pages
 
@@ -675,7 +675,7 @@ The readers of all children of a `moveStatement` get `pointerCoercion` and `addr
 2. **Below level 23**, in MOVE alone and whatever the name is: `<statement>: AS in a MOVE came with typed pointers in Visual COBOL and Enterprise Developer 10.0, level 23 (USAGE, orn0QZ4XgkL2ETAB_kfGIw)`.
 3. **The types** of the value and of each receiver, by `type_of_operand`; one which has none, an untyped pointer, NULL or a type of another program, is not compared. The words are those of today, with the statement as it is written: `move p1 to p2: P2 is a pointer to KIND2, and P1 is of TYPE1: the types must match, which AS can make them (USAGE, …)`. `ADDRESS OF G` as the value, and `ADDRESS OF L` as a receiver, have the type of the item.
 
-**SET changes only where the page speaks**: step 1, which is for Micro Focus from level 23 on. There one kind of SET which ran stops: that with a name behind `AS` of a receiver pointer which is no typedef (DAT-956); behind the value and behind `ADDRESS OF` it was refused already, with other words. A type which does not match was refused before too. Below level 23, and with IBM and GnuCOBOL, SET with `AS` does what it did, whatever the name is: behind a receiver pointer it runs, elsewhere it is refused where no coercion was made of it (DAT-973 to DAT-975). So for them the comparison of SET keeps the branch of today for a view which is left, with its words, also where the types of two pointers do not match. GnuCOBOL has the coercion too (`colons`), so the condition of step 1 is Micro Focus and `colons`, not `colons` alone. `SET Q TO O AS KC` with a class of CLASS-CONTROL and an earlier typedef of that name goes on: `is_class` is not changed.
+**SET changes only where the page speaks**: step 1, which is for Micro Focus from level 23 on. There two kinds of SET which ran stop: that with a name behind `AS` of a receiver pointer which is no typedef (DAT-956), and that with a type behind it which does not match, or with such a receiver before one with `AS` (DAT-976), as no receiver up to the last one with `AS` was compared; behind the value and behind `ADDRESS OF` both were refused already. Below level 23, and with IBM and GnuCOBOL, SET with `AS` does what it did, whatever the name is: behind a receiver pointer it runs, elsewhere it is refused where no coercion was made of it (DAT-973 to DAT-975). So for them the comparison of SET keeps the branch of today for a view which is left, with its words, also where the types of two pointers do not match, and compares only the receivers behind the last one with `AS`. GnuCOBOL has the coercion too (`colons`), so the condition of step 1 is Micro Focus and `colons`, not `colons` alone. `SET Q TO O AS KC` with a class of CLASS-CONTROL and an earlier typedef of that name goes on: `is_class` is not changed.
 
 ### What `check` tells of the kinds
 
@@ -689,15 +689,15 @@ The readers of all children of a `moveStatement` get `pointerCoercion` and `addr
 
 1. Micro Focus, `from` is no address, and a receiver is `addressOf`: `<sender> is not an address, so it cannot be moved to ADDRESS OF L (HRLHLHPDFA02)`, at the receiver. Where a receiver is a pointer item the way of today refuses it.
 2. `from` is no address: `None`.
-3. Micro Focus without `pointers-in-move`: `not supported: a pointer in a MOVE at level 12 of Micro Focus, as it came with Visual COBOL and Enterprise Developer 2.1: the Language Reference of Net Express and Server Express does not allow it (lrpdfa, lhpdfa02); use SET`. `check` tells the same: the text comes from one function of `pointer_coercion.rs`, `move_not_allowed(settings)`, which `types_match` reports as `check.moves.kinds` at the statement; the lowering tells it only if that is not told already.
+3. Micro Focus without `pointers-in-move`: `not supported: a pointer in a MOVE at level 12 of Micro Focus, as it came with Visual COBOL and Enterprise Developer 2.1: the Language Reference of Net Express and Server Express does not allow it (lrpdfa, lhpdfa02); use SET`. `check` tells the same: the text comes from one function, `pointer_in_move_refused` of the rules, which `types_match` reports as `check.moves.kinds` at the statement; the lowering tells it only if that is not told already.
 4. Neither Micro Focus nor GnuCOBOL: "a pointer cannot be in a MOVE, only in SET", as today.
 5. Micro Focus: a receiver `addressOf` gives the registers of `registers_of`, all records which move along, as in `set_pointers`; another one is asked with `pointer_target`, and what is none is refused with the words of today, `N is not a pointer, so no address can be moved to it`.
 6. A program-pointer: sender and receiver have the same USAGE, or the sender is NULL; else `<receiver> is <usage>, and <sender> <usage>: both need the same type in a MOVE (HRLHLHPDFA02)`. A program-pointer to a data pointer and the other way is refused by `point`.
 7. `point`, as for SET.
 
-- **`pointers-in-move`** is a rule of the dialect (`of_dialect.rs`, `dialects/MF.toml`): `false`, and `true` from level 16 on; `common.toml` has `true`, as nobody but Micro Focus asks it. Without a version it is `true`.
+- **`pointers-in-move`** is a rule of the dialect (`of_dialect.rs`, `dialects/MF.toml`): `not-allowed`, and `as-set` from level 16 on and without a version. `common.toml` has `by-run-rules`: there `run.pointers` tells whether MOVE takes a pointer. It is what the code asks in place of the name of the dialect.
 - **Run, compiled programs and Java** have no change: `Point` with several receivers, `ADDRESS OF` and NULL runs there for SET of Micro Focus and for MOVE of GnuCOBOL. In Java the statement goes through `move_statement`, which has the arm for `Point`.
-- **`WRITE`, `REWRITE` and `RELEASE FROM`** go through `move_one`. A record which is a pointer cannot be written, and a pointer cannot be moved to a record of another kind, so both stay refused (DAT-963). **`READ INTO`** and `RETURN INTO` from a record which is a pointer run now (DAT-964). The types are not compared there.
+- **`WRITE`, `REWRITE` and `RELEASE FROM`** go through `move_one`. A record which is a pointer cannot be written, and a pointer cannot be moved to a record of another kind, so both stay refused (DAT-963). **`READ INTO`** and `RETURN INTO` from a record which is a pointer run in run and compiled programs; Java does not take the `READ INTO`, not yet (DAT-964). The types are not compared there.
 - **`MOVE O AS C TO …`** with a class stays an object view, which is not executed. `MOVE` of an object reference is refused with "which is set with SET, not moved": the page allows it, not yet.
 - `AS` in IF, CALL and PERFORM stays refused: no page names it there. `MOVE ADDRESS OF PROGRAM … TO` is not understood by the grammar, not yet: write SET.
 
@@ -708,6 +708,7 @@ The readers of all children of a `moveStatement` get `pointerCoercion` and `addr
 | Micro Focus: MOVE with a pointer, NULL or ADDRESS OF | refused | runs |
 | Micro Focus: MOVE of a pointer to another type, or to an item which is no pointer | `run` refused it, `check` had the remark PRT001 or nothing | both refuse it with the reason |
 | Micro Focus from level 23: `SET P AS NAME TO Q`, where NAME is no typedef | it ran without a word | refused: `there is no TYPEDEF NAME in this program for AS`; describe the TYPEDEF, or leave out AS |
+| Micro Focus from level 23: the same where NAME is not the type of Q, or a receiver before P has another type | it ran without a word | refused: the types must match |
 
 ## Refusals
 

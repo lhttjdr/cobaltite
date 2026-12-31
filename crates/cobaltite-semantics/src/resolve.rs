@@ -308,9 +308,10 @@ impl Resolver<'_> {
                     continue;
                 }
                 // The names it declares are known from here on in the block.
-                "setStatement" => {
+                "setStatement" | "moveStatement" => {
+                    let since = self.references.len();
                     self.walk(&c, place);
-                    self.typed_pointers_set(&c);
+                    self.types_match(&c, since);
                     continue;
                 }
                 "declareStatement" => {
@@ -654,69 +655,112 @@ impl Resolver<'_> {
     /// match. Pointer coercion can be specified after the pointer or ADDRESS OF identifier to ensure
     /// the types match", but a pointer to a type of PIC X "can point to any data of PIC X(n) and vice
     /// versa" (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0); without AS the examples "would
-    /// produce syntax errors" (SxqxYvQ3NfNo9YB4zwNvCw).
-    fn typed_pointers_set(&mut self, s: &Rc<Tree>) {
-        let own = |n: &Rc<Tree>| n.children().into_iter().filter(|c| !c.is_token()).collect::<Vec<_>>();
-        let parts = own(s);
-        let mut targets: Vec<(Rc<Tree>, Option<Rc<Tree>>)> = Vec::new();
-        for (i, n) in parts.iter().enumerate() {
-            let coerced = parts.get(i + 1).filter(|c| c.is_node_named("pointerCoercion")).cloned();
-            match n.name().unwrap_or_default() {
-                "qualifiedDataName" | "identifier" | "addressOf" => targets.push((n.clone(), coerced)),
-                "to" => {
-                    let inner = own(n);
-                    let Some(value) = inner.first() else { continue };
-                    let coerced = inner.get(1).filter(|c| c.is_node_named("pointerCoercion")).cloned();
-                    let Some(from) = self.type_of_operand(value, coerced.as_ref(), true) else {
-                        targets.clear();
-                        continue;
-                    };
-                    for (t, coerced) in std::mem::take(&mut targets) {
-                        let Some(to) = self.type_of_operand(&t, coerced.as_ref(), t.is_node_named("addressOf")) else { continue };
-                        if to != from && !self.is_pic_x_type(to) && !self.is_pic_x_type(from) {
-                            // An object view which `pointer_coercion` left, as its name is no TYPEDEF.
-                            let view = crate::pointer_coercion::view_of(n).and_then(|v| Some((crate::pointer_coercion::typedef_name(&v)?, v)));
-                            if let Some((wanted, view)) = view {
-                                let text = format!("{}: there is no TYPEDEF {wanted} in this program for AS", text_of(s));
-                                self.issues.push(Issue { id: ids::DEREFERENCE_NO_TYPEDEF, certainty: Certainty::Sure, text, node: view });
-                                continue;
-                            }
-                            let p = self.program();
-                            let (a, b) = (p.items[to].name.clone().unwrap_or_default(), p.items[from].name.clone().unwrap_or_default());
-                            let text = format!(
-                                "{}: {} is a pointer to {a}, and {} is of {b}: the types must match, which AS can make them (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0)",
-                                text_of(s),
-                                text_of(&t).to_uppercase(),
-                                text_of(value).to_uppercase()
-                            );
-                            self.issues.push(Issue { id: ids::DEREFERENCE_TYPES, certainty: Certainty::Sure, text, node: s.clone() });
-                        }
-                    }
+    /// produce syntax errors" (SxqxYvQ3NfNo9YB4zwNvCw). Of SET and MOVE, `s`, whose references begin with `since`.
+    fn types_match(&mut self, s: &Rc<Tree>, since: usize) {
+        use crate::pointer_coercion::{address_moves, coercion_not_allowed, looks_at_names, moves_as_set, From};
+        let is_move = s.is_node_named("moveStatement");
+        let settings = self.program().settings.clone();
+        // GnuCOBOL takes a pointer in MOVE as it is.
+        if is_move && !moves_as_set(&settings) {
+            return;
+        }
+        let looks_at_names = looks_at_names(&settings);
+        for of in address_moves(s) {
+            let From::Value(value) = of.from else { continue };
+            let mut receivers = of.receivers;
+            let is_address = |r: &Self, n: &Rc<Tree>| n.is_node_named("addressOf") || r.is_pointer_operand(n, since);
+            if is_move {
+                let is_moved = is_address(self, &value.node) || receivers.iter().any(|r| r.node.is_node_named("addressOf"));
+                if let Some(text) = settings.rules.pointer_in_move_refused().filter(|_| is_moved) {
+                    self.issues.push(Issue { id: ids::MOVES_KINDS, certainty: Certainty::Sure, text, node: s.clone() });
+                    return;
                 }
-                _ => targets.clear(),
+            }
+            // The names behind AS, which are no TYPEDEF: of the value and of each receiver.
+            let unknown = |r: &mut Self, end: &crate::pointer_coercion::End| {
+                let Some((name, node)) = end.wanted().filter(|_| is_address(r, &end.node)) else { return false };
+                let text = match is_move.then(|| coercion_not_allowed(&settings, &text_of(s))).flatten() {
+                    Some(text) => text,
+                    None if looks_at_names && !crate::pointer_coercion::is_typedef(r.model, r.id, &name) => format!("{}: there is no TYPEDEF {name} in this program for AS", text_of(s)),
+                    None => return false,
+                };
+                r.issues.push(Issue { id: ids::DEREFERENCE_NO_TYPEDEF, certainty: Certainty::Sure, text, node });
+                true
+            };
+            let is_value_unknown = unknown(self, &value);
+            receivers.retain(|r| !unknown(self, r));
+            if is_value_unknown {
+                continue;
+            }
+            // Elsewhere no page tells of AS behind a receiver of SET, and what stands up to one with it is taken as it is.
+            if !looks_at_names {
+                let compared = receivers.iter().rposition(|r| r.coercion.is_some()).map_or(0, |last| last + 1);
+                receivers.drain(..compared);
+            }
+            let Some(from) = self.type_of_operand(&value.node, value.coercion.as_ref(), true, since) else { continue };
+            for r in receivers {
+                let Some(to) = self.type_of_operand(&r.node, r.coercion.as_ref(), r.node.is_node_named("addressOf"), since) else { continue };
+                if to == from || self.is_pic_x_type(to) || self.is_pic_x_type(from) {
+                    continue;
+                }
+                // An object view which `pointer_coercion` left, as its name is no TYPEDEF.
+                let is_view = value.coercion.as_ref().is_none_or(|c| c.is_node_named("objectView"));
+                if let Some((wanted, name)) = value.wanted().filter(|_| is_view) {
+                    let text = format!("{}: there is no TYPEDEF {wanted} in this program for AS", text_of(s));
+                    // Told at AS.
+                    self.issues.push(Issue { id: ids::DEREFERENCE_NO_TYPEDEF, certainty: Certainty::Sure, text, node: name.parent().unwrap_or(name) });
+                    continue;
+                }
+                let p = self.program();
+                let (a, b) = (p.items[to].name.clone().unwrap_or_default(), p.items[from].name.clone().unwrap_or_default());
+                let text = format!(
+                    "{}: {} is a pointer to {a}, and {} is of {b}: the types must match, which AS can make them (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0)",
+                    text_of(s),
+                    text_of(&r.node).to_uppercase(),
+                    text_of(&value.node).to_uppercase()
+                );
+                self.issues.push(Issue { id: ids::DEREFERENCE_TYPES, certainty: Certainty::Sure, text, node: s.clone() });
             }
         }
     }
 
-    /// The TYPEDEF of an operand of SET: that of AS, the one a typed pointer points to, or with
+    /// The item which an operand of SET or MOVE is, with its program.
+    fn item_of_operand(&self, node: &Rc<Tree>, since: usize) -> Option<(ProgramId, ItemId)> {
+        let name = match node.name().unwrap_or_default() {
+            "qualifiedDataName" => node.child_named("dataName")?,
+            // SET ... TO name
+            "name" => node.clone(),
+            "identifier" => first_below(node, "qualifiedDataName")?.child_named("dataName")?,
+            _ => return None,
+        };
+        self.item_named(&name, since)
+    }
+
+    fn item_named(&self, name: &Rc<Tree>, since: usize) -> Option<(ProgramId, ItemId)> {
+        let found = self.references[since..].iter().rev().find(|r| Rc::ptr_eq(&r.node, name))?;
+        let Outcome::Resolved(Target { program, definition: Definition::Item(i) }) = found.outcome else { return None };
+        Some((program, i))
+    }
+
+    fn is_pointer_operand(&self, node: &Rc<Tree>, since: usize) -> bool {
+        // A part of a pointer is characters.
+        own_part(node).is_none() && self.item_of_operand(node, since).is_some_and(|(program, i)| self.model.programs[program].items[i].usage == Usage::Pointer)
+    }
+
+    /// The TYPEDEF of an operand of SET or MOVE: that of AS, the one a typed pointer points to, or with
     /// `address`, the one of the item whose address ADDRESS OF is.
-    fn type_of_operand(&self, node: &Rc<Tree>, coerced: Option<&Rc<Tree>>, address: bool) -> Option<ItemId> {
+    fn type_of_operand(&self, node: &Rc<Tree>, coerced: Option<&Rc<Tree>>, address: bool, since: usize) -> Option<ItemId> {
         let p = self.program();
         if let Some(t) = coerced.and_then(|c| c.child_named("typedefName")) {
             let wanted = name_of(&t);
             return p.items.iter().position(|x| x.is_type() && x.name.as_deref() == Some(wanted.as_str()));
         }
-        let (is_address, name) = match node.name().unwrap_or_default() {
-            "addressOf" if crate::syntax::is_program_address(node) => return None,
-            "addressOf" if address => (true, first_below(node, "qualifiedDataName")?.child_named("dataName")?),
-            "qualifiedDataName" => (false, node.child_named("dataName")?),
-            // SET ... TO name
-            "name" => (false, node.clone()),
-            "identifier" => (false, first_below(node, "qualifiedDataName")?.child_named("dataName")?),
-            _ => return None,
+        let is_address = node.is_node_named("addressOf");
+        let (program, i) = match is_address {
+            true if crate::syntax::is_program_address(node) || !address => return None,
+            true => self.item_named(&first_below(node, "qualifiedDataName")?.child_named("dataName")?, since)?,
+            false => self.item_of_operand(node, since)?,
         };
-        let found = self.references.iter().rev().find(|r| Rc::ptr_eq(&r.node, &name))?;
-        let Outcome::Resolved(Target { program, definition: Definition::Item(i) }) = found.outcome else { return None };
         let item = &self.model.programs[program].items[i];
         let typed = if is_address { item.type_of } else { item.points_to.filter(|_| item.usage == Usage::Pointer) };
         typed.filter(|&(q, _)| q == self.id).map(|(_, t)| t)

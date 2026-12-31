@@ -784,6 +784,9 @@ mf	(none) rules.known.move.pointer.national.value	67c4a22e8d5df554	-	-
 mf	(none) rules.known.move.pointer.numeric-edited.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.move.pointer.numeric-edited.file	00a5895568b7e53c	-	-
 mf	(none) rules.known.move.pointer.numeric-edited.value	67c4a22e8d5df554	-	-
+mf	(none) rules.known.move.pointer.pointer.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.move.pointer.pointer.file	951cf3c32ef45944	-	-
+mf	(none) rules.known.move.pointer.pointer.value	1e9437fdbf576cda	-	-
 mf	(none) rules.known.names.assign-devices.evidence	af02599116823642	-	-
 mf	(none) rules.known.names.assign-devices.file	00a5895568b7e53c	-	-
 mf	(none) rules.known.names.assign-devices.value	d6d79cb6e69fba2a	-	-
@@ -1356,7 +1359,7 @@ mf	(none) rules.micro_focus_types	b2f32228ac65b3f8	-	-
 mf	(none) rules.move_decimal_literals	af02599116823642	-	-
 mf	(none) rules.move_spaces_to_edited	af02599116823642	-	-
 mf	(none) rules.moved_edited_values	b2f32228ac65b3f8	-	-
-mf	(none) rules.moves	6e6e3d532b64bd0c	-	-
+mf	(none) rules.moves	e3c68fb5e5558dc2	-	-
 mf	(none) rules.name	951cf3c32ef45944	-	-
 mf	(none) rules.name_length	af02599116823642	-	-
 mf	(none) rules.null_arguments	2b6de207846e46ec	-	-

@@ -690,7 +690,8 @@ fn moves_and_comparisons() {
         (Alphanumeric, ComputationalInteger, [Some(true); 4]),
         (Alphabetic, Integer, [Some(false); 4]),
         (Decimal, Alphanumeric, [Some(false), Some(false), None, Some(true)]),
-        (Pointer, Pointer, [Some(false), Some(true), None, Some(true)]),
+        // HRLHLHPDFA02 of Enterprise Developer 2.1.
+        (Pointer, Pointer, [Some(false), Some(true), Some(true), Some(true)]),
     ] {
         assert_eq!([&*ibm, &*gc, &*mf, &both].map(|r| r.moves.get(from, to)), expected, "{from:?} {to:?}");
     }

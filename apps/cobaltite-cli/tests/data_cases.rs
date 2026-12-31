@@ -538,12 +538,16 @@ fn the_guide_on_first_values_in_java_hrlhlhpdf40r() {
     shows_as_the_page(pages, "MINUSES", &["MF"]);
 }
 
-/// The section of docs/using/other-results.md on AS with a TYPEDEF in SET (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0). Its two
-/// refusals are the rows DAT-934 and, without AS, that of `pointer_dereferencing` of the interpreter.
+/// The section of docs/using/other-results.md on AS with a TYPEDEF in SET and MOVE (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0;
+/// HRLHLHPDFA02 of Enterprise Developer 2.1). Its refusals are the rows DAT-934, DAT-948, DAT-965 and DAT-947, whose words the page has.
 #[test]
 fn the_guide_on_as_with_a_typedef_orn0qz4xgkl2etab_kfgiw() {
     let pages = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
     assert!(pages.iter().all(|p| p.contains("`there is no TYPEDEF KIND3 in this program for AS`") && p.contains("`the types must match`")));
+    let told: Vec<String> = cases("data_cases").into_iter().filter(|c| ["DAT-965a", "DAT-947c"].contains(&c.id.as_str())).map(|c| c.told.unwrap()).collect();
+    for (words, told) in ["a pointer in a MOVE at level 12 of Micro Focus", "both need the same type in a MOVE"].iter().zip([&told[1], &told[0]]) {
+        assert!(told.contains(words) && pages.iter().all(|p| p.contains(&format!("`{words}`"))), "{words}");
+    }
     shows_as_the_page(pages, "COERCED", &["MF"]);
 }
 

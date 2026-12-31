@@ -803,7 +803,8 @@ impl Lowerer<'_> {
             }
             return Ok(());
         }
-        self.move_one(&from, all.collect(), s)
+        // [MF] The coercion of a pointer tells only its type, which `check` compares.
+        self.move_one(&from, all.filter(|n| !n.is_node_named("pointerCoercion")).collect(), s)
     }
 
     /// The MOVE of the operand `sent` to the items `all`, but for CONVERSION and CORRESPONDING. Also that of FROM in WRITE, REWRITE and RELEASE, which is
@@ -820,7 +821,7 @@ impl Lowerer<'_> {
                 return error(s, format!("{} is an object reference, which is set with SET, not moved", p.name));
             }
         }
-        if self.move_address(&from, &all, s)?.is_some() {
+        if self.move_address(|| upper(sent), &from, &all, s)?.is_some() {
             return Ok(());
         }
         if self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus {

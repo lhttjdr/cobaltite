@@ -1967,7 +1967,7 @@ impl Lowerer<'_> {
             }
         }
         if matches!(&from, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
-            if self.move_address(&Value::Operand(from.clone()), std::slice::from_ref(node), s)?.is_some() {
+            if self.move_address(|| name.clone(), &Value::Operand(from.clone()), std::slice::from_ref(node), s)?.is_some() {
                 return Ok(());
             }
         }

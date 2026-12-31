@@ -14,6 +14,7 @@ use crate::flow::StepKind;
 use crate::given::address_by_routine;
 use crate::overlaps::{bytes, is_whole};
 use crate::picture::Category;
+use crate::pointer_coercion::gets_address;
 use crate::syntax::{counts, first_below, is_unit, name_of, text_of};
 use crate::uses::{access, path, Access, Use};
 use crate::{ids, Certainty, DataItem, Definition, ItemId, Model, Outcome, Program, ProgramId, Section, Target, Usage};
@@ -855,10 +856,10 @@ enum Side {
     Receiver,
 }
 
-/// Where a name stands in `SET ADDRESS OF receiver TO ADDRESS OF sender`. A name in a subscript or a modifier is only read.
+/// Where a name stands in `SET ADDRESS OF receiver TO ADDRESS OF sender`, and in the MOVE which does the same. A name in a subscript or a modifier is only read.
 fn side_of_set(node: &Rc<Tree>) -> Option<Side> {
     let path = path(node);
-    let second = path.get(1).filter(|_| path[0].is_node_named("setStatement"))?;
+    let second = path.get(1).filter(|_| ["setStatement", "moveStatement"].iter().any(|n| path[0].is_node_named(n)))?;
     let at = path.iter().position(|n| n.is_node_named("addressOf"))?;
     if is_of_program(&path[at]) {
         return None;
@@ -867,8 +868,8 @@ fn side_of_set(node: &Rc<Tree>) -> Option<Side> {
         return None;
     }
     match at {
-        1 => Some(Side::Receiver),
-        _ if second.is_node_named("to") => Some(Side::Sender),
+        1 if gets_address(&path[at]) => Some(Side::Receiver),
+        _ if ["to", "sending"].iter().any(|n| second.is_node_named(n)) => Some(Side::Sender),
         _ => None,
     }
 }

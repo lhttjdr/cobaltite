@@ -501,7 +501,7 @@ From level 23: pointer dereferencing (10.0, p. 32), executed by the interpreter 
 - A typed pointer: `USAGE POINTER [TO] typedef-name-1`, `TO` not underlined (USAGE, orn0QZ4XgkL2ETAB_kfGIw of 10.0); 11.0 and 12.0 box `TO` ROCKET (GUID-2A637728).
 - Format 1, `pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`, with subscripts and a reference modification after the component, as `p1::array1(2)(2:1)`. `pointer-1 :: name` has the words of qualification format 5 or of managed COBOL; the analysis tells the pointer.
 - Format 2, `{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`. In DISPLAY and ACCEPT a name before `AT` is parsed as a position on the screen; the analysis takes it as dereferencing when the name after `AT` is a pointer (`display array1(2) at p1` of the examples).
-- Coercion with `AS` after a pointer or `ADDRESS OF`, as in SET. Without it the TYPEDEFs in SET must match, unless one is of PIC X.
+- Coercion with `AS` after a pointer or `ADDRESS OF`, as in SET and MOVE. Without it the TYPEDEFs in these must match, unless one is of PIC X.
 - An untyped pointer takes only `DATA` with a reference modification. Its bytes have no TYPEDEF, so the analysis refuses it.
 - The analysis reports what the parser cannot tell before level 23, and with `FLAG` of any dialect but MF (boxed MF).
 - A dereference in the condition of PERFORM is refused: the condition is tested again after the pointer may have changed. Java has one area for each TYPEDEF, so it refuses one statement with two pointers to the same TYPEDEF.

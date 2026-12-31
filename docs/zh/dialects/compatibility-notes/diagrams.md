@@ -503,7 +503,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - 有类型的指针：`USAGE POINTER [TO] typedef-name-1`，`TO` 无下划线（USAGE，10.0 的 orn0QZ4XgkL2ETAB_kfGIw）；11.0 和 12.0 把 `TO` 标为 ROCKET（GUID-2A637728）。
 - 写法 1，`pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`，组成项后可跟下标和引用修改，如 `p1::array1(2)(2:1)`。`pointer-1 :: name` 与限定写法 5 或托管 COBOL 的词相同，由分析判断出指针。
 - 写法 2，`{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`。DISPLAY 和 ACCEPT 中 `AT` 前的名字按屏幕位置解析；`AT` 后的名字是指针时，分析把它当作解引用（示例中的 `display array1(2) at p1`）。
-- 用 `AS` 强制转换：写在指针或 `ADDRESS OF` 后，如 SET 中。没有它时，SET 两边的 TYPEDEF 必须一致，除非其中一个是 PIC X。
+- 用 `AS` 强制转换：写在指针或 `ADDRESS OF` 后，如 SET 和 MOVE 中。没有它时，这两种语句两边的 TYPEDEF 必须一致，除非其中一个是 PIC X。
 - 无类型的指针只能用带引用修改的 `DATA`；那些字节没有 TYPEDEF，分析拒绝。
 - 语法分析无法判断的部分，分析在级别 23 之前报告，并在 `FLAG` 为 MF 以外的方言时报告（标为 MF）。
 - PERFORM 条件中的解引用被拒绝：指针可能改变后条件会再次判断。Java 中每个 TYPEDEF 只有一个区域，所以拒绝一条语句里用两个指向同一 TYPEDEF 的指针。

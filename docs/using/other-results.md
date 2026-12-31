@@ -122,7 +122,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | `check` and `lint` of programs with a number of bytes | Findings were left out | They are told, and `check` can end with 1 | Correct what is told |
 | The graph | `usage` was `other`; ids of methods had the USAGE as written | `binary`, `native-binary`; `BINARY(4)` | Write the base layer again |
 | GnuCOBOL: an item of `COMP-X` whose use is refused, as `01 A PIC 9(4) COMP-X` | The message named the usage `CompX` | It names `COMP-X`, as the program writes it | Nothing |
-| Micro Focus from level 23: [`SET … AS` with the name of a `TYPEDEF`](#as-with-a-typedef-in-set) | Refused with `the types must match`, unless the name began with a word such as `TYPE` | It runs | None |
+| Micro Focus from level 23: [`SET … AS` with the name of a `TYPEDEF`](#as-with-a-typedef-in-set-and-move) | Refused with `the types must match`, unless the name began with a word such as `TYPE` | It runs | None |
 | All dialects: [a contained program whose header has an item of the program around it](#a-parameter-which-is-an-item-of-the-program-around-it) after `USING`, `RETURNING` or `GIVING` | Cobaltite ended with an internal error, or compared the argument with another item | `run`, `compile` and `java` refuse it; `check`, `lint` and the graph tell that it is not known what is done with the argument | Describe the item in the `LINKAGE SECTION` of the contained program |
 | Micro Focus: [`RETURNING` in the header of a contained program](#a-parameter-which-is-an-item-of-the-program-around-it) | Refused before the run | Runs, as in a separate program (HRLHLHDPF602) | Nothing |
 | All dialects but Hitachi: `check`, lint, the editor and `analyze` of [a program `WITH DEBUGGING MODE` which has debugging lines](#debugging-lines) | These lines were comments: `X is not defined` and `P1 is never executed` for what stands on them, and their statements were missing in the graph | They are program text, as for `run`. What is wrong on them is told, so the exit status can change either way; the statements behind them in a paragraph have higher numbers in the graph | Nothing. Take suppressions of the false findings out |
@@ -138,6 +138,9 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Micro Focus: `WITH DATA` where the class which inherits, or the one it inherits from, describes a file in the same paragraph | Wrong values in the inherited items, or the run stopped; right where one of the two classes alone used its data, and where both have a file and the record areas have one length | `run` and `compile` refuse it | Describe the file as `EXTERNAL`, or in the body of the class which has it |
 | Micro Focus: a file in a paragraph of a class extension, in Java | It ran | Refused, as such a class has no `FILE SECTION` | Describe the file in the class which it extends |
 | IBM: a `FILE SECTION` in the `FACTORY` or `OBJECT` paragraph | It ran in `FACTORY`, or where nothing used it | Refused: only a program and a method have one | Describe the file in the method |
+| Micro Focus: [`MOVE` of a pointer](#as-with-a-typedef-in-set-and-move), of `ADDRESS OF` an item or of `NULL` to a pointer or `ADDRESS OF` | Refused: `a pointer cannot be in a MOVE, only in SET` | It runs, as `SET` | None. With an older version than Visual COBOL 2.1 write `SET`. `AS` in a `MOVE` needs 10.0 (level 23) |
+| Micro Focus from level 23: [`SET P AS NAME TO Q`](#as-with-a-typedef-in-set-and-move) where `NAME` is no `TYPEDEF`, or not the type of `Q`; also where a receiver before `P` in the same `SET` has another type | It ran without a word | Refused: `there is no TYPEDEF NAME in this program for AS`, or `the types must match` | Describe the `TYPEDEF`, correct the name, or leave out `AS`; for another type write `AS` with that of `Q` behind each receiver. With a version before 10.0, IBM and GnuCOBOL nothing changes |
+| Micro Focus: `check` of a `MOVE` between pointers to two types, or of a pointer to another kind of item | The remark `PRT001`, or nothing | A problem, with the reason | Write `AS` with the type of the receiver; move an address only to a pointer |
 
 ## More than 30 digits on the way
 
@@ -1820,7 +1823,7 @@ In its place `01 N PIC S9(9) COMP-5 (4).` runs and shows `+0000000007`. With `--
 
 In its place `05 VL PIC S9(4) COMP-5 (2).` runs and shows `RAN`. With `--unspecified USQ145=unguaranteed` the warning `USQ145` is given and the program runs: SQLLIB gets the bytes as they are, and a length of 1 is 256 for it. An item without a number is `USQ053`.
 
-## AS with a TYPEDEF in SET
+## AS with a TYPEDEF in SET and MOVE
 
 **`AS` behind a pointer or `ADDRESS OF` gives it the type of the other pointer, whatever the name of the `TYPEDEF`** (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0). It can be behind a qualified pointer, one with a subscript and the receiver too:
 
@@ -1848,6 +1851,9 @@ In its place `05 VL PIC S9(4) COMP-5 (2).` runs and shows `RAN`. With `--unspeci
            SET PQ(2) TO P1
            SET P2 TO PQ OF PG(2) AS KIND2
            DISPLAY C-1 AT P2
+           MOVE NULL TO P2
+           MOVE P1 AS KIND2 TO P2
+           DISPLAY C-1 AT P2
            STOP RUN.
        END PROGRAM COERCED.
 ```
@@ -1858,9 +1864,17 @@ It shows:
 0123456789
 0123456789
 0123456789
+0123456789
 ```
 
 Without `AS` the program is refused, as `P2` points to `KIND2` and `P1` to `KIND1`. A name which is no `TYPEDEF` is refused with `there is no TYPEDEF KIND3 in this program for AS`.
+
+**`MOVE` of a pointer, of `ADDRESS OF` an item or of `NULL` does what `SET` does** (HRLHLHPDFA02 of Enterprise Developer 2.1), to pointers and to `ADDRESS OF` a record: `MOVE P1 TO ADDRESS OF L` is `SET ADDRESS OF L TO P1`.
+
+- It came with Visual COBOL and Enterprise Developer 2.1 (level 16). With an older version it is refused: `a pointer in a MOVE at level 12 of Micro Focus`. Write `SET`.
+- `AS` in a `MOVE` needs 10.0 (level 23), as typed pointers do.
+- A program-pointer goes only to another one: `both need the same type in a MOVE`.
+- A pointer to an item which is no pointer, or the other way round, stays refused.
 
 ## A parameter which is an item of the program around it
 

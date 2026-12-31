@@ -124,7 +124,7 @@
 | バイト数のあるプログラムの `check` と `lint` | 見つけるべき指摘が出なかった | 指摘が出て、`check` が 1 で終わることがある | 指摘に従って直す |
 | グラフ | `usage` は `other` で、メソッドの id は USAGE を書いたとおりだった | `binary`、`native-binary`、`BINARY(4)` | ベース層を書き直す |
 | GnuCOBOL：使うと拒否される `COMP-X` の項目、例：`01 A PIC 9(4) COMP-X` | メッセージの使い方は `CompX` だった | プログラムに書いたとおり `COMP-X` になる | 何もしなくてよい |
-| Micro Focus、レベル 23 から：[`TYPEDEF` の名前を書いた `SET … AS`](#set-の-as-と-typedef) | `the types must match` で拒否。名前が `TYPE` のような語で始まるときは動いた | 動く | なし |
+| Micro Focus、レベル 23 から：[`TYPEDEF` の名前を書いた `SET … AS`](#set-と-move-の-as-と-typedef) | `the types must match` で拒否。名前が `TYPE` のような語で始まるときは動いた | 動く | なし |
 | すべての方言：[内側のプログラムの見出し](#外側のプログラムの項目であるパラメーター)が `USING`、`RETURNING` または `GIVING` の後に外側のプログラムの項目を書いている | Cobaltite が内部エラーで終わるか、引数を別の項目と比べた | `run`、`compile`、`java` は拒否する。`check`、`lint`、グラフは、引数に何をするか分からないことを示す | 内側のプログラムの `LINKAGE SECTION` で項目を記述する |
 | Micro Focus：[内側のプログラムの見出しの `RETURNING`](#外側のプログラムの項目であるパラメーター) | 実行前に拒否した | 独立したプログラムと同じように実行する（HRLHLHDPF602） | 何もしなくてよい |
 | Hitachi を除くすべての方言：[デバッグ行のある `WITH DEBUGGING MODE` のプログラム](#デバッグ行)の `check`、lint、エディタ、`analyze` | これらの行は注記だった。そこにあるものに `X is not defined` や `P1 is never executed` が出て、その文はグラフになかった | `run` と同じくプログラムテキスト。そこにある誤りを報告するので、終了状態はどちらにも変わり得る。グラフでは、同じ段落でその後にある文の番号が大きくなる | 何もしない。誤った指摘のための抑制の注記は取り除く |
@@ -140,6 +140,9 @@
 | Micro Focus：継承するクラスか継承されるクラスが同じ段落にファイルを記述している `WITH DATA` | 継承した項目の値が誤っていたか、実行が止まった。2 つのクラスの一方だけが自分のデータを使うときと、両方にファイルがありレコード領域の長さが同じときは正しかった | `run` と `compile` が拒否する | ファイルを `EXTERNAL` にするか、ファイルを持つクラスの本体に記述する |
 | Micro Focus：クラス拡張の段落にあるファイル、Java | 動いた | 拒否する。クラス拡張に `FILE SECTION` はない | 拡張されるクラスにファイルを記述する |
 | IBM：`FACTORY` か `OBJECT` の段落の `FILE SECTION` | `FACTORY` では、または何も使わなければ動いた | 拒否する。`FILE SECTION` はプログラムとメソッドだけにある | メソッドにファイルを記述する |
+| Micro Focus：[ポインター](#set-と-move-の-as-と-typedef)、項目の `ADDRESS OF`、`NULL` をポインターか `ADDRESS OF` へ `MOVE` する場合 | 拒否：`a pointer cannot be in a MOVE, only in SET` | `SET` と同じに動く | 不要。Visual COBOL 2.1 より前の版では `SET` を書く。`MOVE` の `AS` には 10.0（level 23）が必要 |
+| Micro Focus、level 23 以降：[`SET P AS NAME TO Q`](#set-と-move-の-as-と-typedef) で `NAME` が `TYPEDEF` でない、または `Q` の型でない場合。同じ `SET` で `P` より前の受け取り側の型が違う場合も | 何も言わずに動いた | 拒否：`there is no TYPEDEF NAME in this program for AS`、または `the types must match` | `TYPEDEF` を記述する、名前を直す、または `AS` を除く。型が違うときは、受け取り側ごとに `AS` で `Q` の型を書く。10.0 より前の版、IBM、GnuCOBOL では変わらない |
+| Micro Focus：型の違うポインターの間、またはポインターと別の種類の項目の間の `MOVE` を `check` で調べる場合 | 注意 `PRT001`、または何もなし | 理由を付けて問題として知らせる | 受け取り側の型を `AS` で書く。アドレスはポインターだけへ移す |
 
 ## 30 桁を超える途中の結果
 
@@ -1822,7 +1825,7 @@ group-bytes = "binary-items"
 
 代わりに `05 VL PIC S9(4) COMP-5 (2).` と書くと動き、`RAN` を表示します。`--unspecified USQ145=unguaranteed` では `USQ145` の警告が出て、バイトをそのまま SQLLIB に渡して動きます。長さ 1 は SQLLIB には 256 になります。バイト数のない項目は `USQ053` です。
 
-## SET の AS と TYPEDEF
+## SET と MOVE の AS と TYPEDEF
 
 **ポインターや `ADDRESS OF` のあとの `AS` は、`TYPEDEF` の名前が何であっても、もう一方のポインターの型にします**（USAGE、Visual COBOL 10.0 の orn0QZ4XgkL2ETAB_kfGIw）。修飾したポインター、添字付きのポインター、受け取り側のあとにも書けます：
 
@@ -1850,6 +1853,9 @@ group-bytes = "binary-items"
            SET PQ(2) TO P1
            SET P2 TO PQ OF PG(2) AS KIND2
            DISPLAY C-1 AT P2
+           MOVE NULL TO P2
+           MOVE P1 AS KIND2 TO P2
+           DISPLAY C-1 AT P2
            STOP RUN.
        END PROGRAM COERCED.
 ```
@@ -1860,9 +1866,17 @@ group-bytes = "binary-items"
 0123456789
 0123456789
 0123456789
+0123456789
 ```
 
 `AS` がないと、`P2` は `KIND2`、`P1` は `KIND1` を指すので、プログラムは拒否されます。`TYPEDEF` でない名前は `there is no TYPEDEF KIND3 in this program for AS` で拒否されます。
+
+**ポインター、項目の `ADDRESS OF`、`NULL` の `MOVE` は `SET` と同じ動作です**（Enterprise Developer 2.1 の HRLHLHPDFA02）。受け取り側はポインターか、レコードの `ADDRESS OF` です。`MOVE P1 TO ADDRESS OF L` は `SET ADDRESS OF L TO P1` です。
+
+- Visual COBOL と Enterprise Developer 2.1（level 16）からの機能です。それより前の版では `a pointer in a MOVE at level 12 of Micro Focus` で拒否します。`SET` を書いてください。
+- `MOVE` の `AS` には、型付きポインターと同じく 10.0（level 23）が必要です。
+- program-pointer は program-pointer だけへ移せます：`both need the same type in a MOVE`。
+- ポインターとポインターでない項目の間の `MOVE` は、これまでどおり拒否します。
 
 ## 外側のプログラムの項目であるパラメーター
 

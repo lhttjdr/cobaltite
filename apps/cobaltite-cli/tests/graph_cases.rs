@@ -2202,3 +2202,49 @@ fn set_address_of_a_redefining_item_p264() {
     assert_eq!(of.reach["3:W"], set(&["2"]), "{:?}", of.reach);
     assert!(of.unknown.is_empty() && of.told.is_empty(), "unknown: {:?} told: {:?}", of.unknown, of.told);
 }
+
+/// GRF-170 to GRF-173: MOVE of an address does what SET does (HRLHLHPDFA02 of Enterprise Developer 2.1), so the graph has the same ways of
+/// the data through the pointer, for each pair of the two statements, and the same `unknown`.
+#[test]
+fn addresses_of_move_are_those_of_set_hrlhlhpdfa02() {
+    // The edges between statements and definitions, and what is told as unknown.
+    let ways = |name: &str, dialect: &str, statements: &[&str]| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(4) VALUE \"aaaa\".\n01 X8 PIC X(8).\n01 PG.\n 03 P POINTER.\n\
+             LINKAGE SECTION.\n01 L PIC X(4).\nPROCEDURE DIVISION.\n{}\nMOVE \"bbbb\" TO L\nDISPLAY A\nGOBACK.\nEND PROGRAM M.\n",
+            statements.join("\n")
+        );
+        let files = [("src/m.cbl".to_string(), source), ("cobaltite.toml".to_string(), format!("[project]\nname = \"m\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n"))];
+        let graph = graph_of_files(name, &files);
+        let edges: BTreeSet<String> = graph
+            .iter()
+            .filter(|v| v["label"] == "DEFINES_INTO" || v["label"] == "REACHES")
+            .map(|v| [&v["start"]["id"], &v["label"], &v["end"]["id"]].map(id_of).join(" "))
+            .collect();
+        let unknown: BTreeSet<String> = graph.iter().filter(|v| v["properties"]["unknown"].is_array()).map(|v| format!("{} {}", v["id"], v["properties"]["unknown"])).collect();
+        (edges, unknown)
+    };
+    let statements = |to_p: &str, to_l: &str| {
+        let to_p = if to_p == "SET" { "SET P TO ADDRESS OF A" } else { "MOVE ADDRESS OF A TO P" };
+        let to_l = if to_l == "SET" { "SET ADDRESS OF L TO P" } else { "MOVE P TO ADDRESS OF L" };
+        [to_p, to_l]
+    };
+    let as_set = ways("addresses-set", "mf", &statements("SET", "SET"));
+    // The MOVE to L, statement 3, changes A, which DISPLAY, statement 4, shows.
+    let changes = |edges: &BTreeSet<String>| edges.iter().any(|e| e.starts_with("statement:M//#3 DEFINES_INTO ") && e.contains("M/A")) && edges.iter().any(|e| e.ends_with(" REACHES statement:M//#4") && e.contains("M/A"));
+    assert!(changes(&as_set.0) && !as_set.1.iter().any(|u| u.contains("address")), "{as_set:?}");
+    for (name, to_p, to_l) in [("addresses-move", "MOVE", "MOVE"), ("addresses-set-move", "SET", "MOVE"), ("addresses-move-set", "MOVE", "SET")] {
+        assert_eq!(ways(name, "mf", &statements(to_p, to_l)), as_set, "{name}");
+    }
+    // GnuCOBOL has MOVE of an address too, but not to ADDRESS OF.
+    let of_gnucobol = ways("addresses-gc-move", "gc", &statements("MOVE", "SET"));
+    assert_eq!(of_gnucobol.0, ways("addresses-gc-set", "gc", &statements("SET", "SET")).0);
+    assert!(changes(&of_gnucobol.0) && !of_gnucobol.1.iter().any(|u| u.contains("address")), "{of_gnucobol:?}");
+    // What the bytes of the group are is not followed, nor what a program does with an argument.
+    for (name, between) in [("addresses-group", "MOVE X8 TO PG"), ("addresses-call", "CALL \"X\" USING P")] {
+        let [first, _] = statements("SET", "SET");
+        let [set, moved] = ["SET", "MOVE"].map(|to_l| ways(&format!("{name}-{to_l}"), "mf", &[first, between, statements("SET", to_l)[1]]));
+        assert!(set.1.iter().any(|u| u.contains("address")), "{name}: {set:?}");
+        assert_eq!(moved, set, "{name}");
+    }
+}
