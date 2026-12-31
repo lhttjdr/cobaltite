@@ -16,6 +16,18 @@ Tip e2476ef2b1 (batch310, `/home/demo/Workspaces/koopa-rs-b310`): all members, a
 | `precheck.sh --no-tests --batch main`; results of run the same program by program as on the trial tree | exit 0 | e2476ef2b1 |
 | Docs check (a0220dd039) joined in 6dfe397609, and MDN-089 (5 programs, run, compiled, Java) | `directive_cases` with the 5, `exit_status`, `guide_copybooks`, `json`, `hitachi_cases`, `design_cases`, `docs_contents`, `manual_pages` green | e438ac095a |
 
+## Under way since 07:26
+
+Tip 6445da55d4 (tree 3fca084778): with 97e809d4dc, a3c8c3daec and batch309 at 02df8d5eb8. On 5556623b67, whose files outside `.claude` are the same: 0 warnings; cobaltite-semantics whole, `semantics`, `check_for`, `graph`, `graph_cases`, `graph_warnings`, `own_grammar`, `lint`, `t1268` and the tests of the lists of `three_ways` green.
+
+| Run | Machine | Log |
+| --- | --- | --- |
+| `full310.sh`, plan of 3 machines | i-09cfdb7d08800584a is machine 1; 2 more after the gate | `~/.cobaltite/logs/pm-20270101-072449/summary.txt` |
+| `beside310.sh` | i-020bc103dc1d38239 | `~/.cobaltite/logs/b310-beside.out`, `.log` |
+| `speed310.sh` | i-08d46d7362ed08d64, from 07:27, behind the run of 309 there | `~/.cobaltite/logs/b310-speed.out`, `.log` |
+
+- The first start of `speed310.sh` (07:14) and of `beside310.sh` (07:19) were stopped and count for nothing: they met on i-08d46d7362ed08d64, where 309 measured too. **The measurement of 309 there (task `b309speed`) was disturbed from 07:14 to about 07:25.**
+
 ## Full test: how it starts
 
 All in `it/logs/B310-it/programs/`. Before: join the tips of `b310-docs` and `batch309`. `full310.sh --try` tells what is missing and starts nothing; it passed on e2476ef2b1, where `b310-docs` had no commit of its own.
