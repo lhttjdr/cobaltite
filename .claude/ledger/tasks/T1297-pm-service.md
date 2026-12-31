@@ -2,17 +2,16 @@
 id: T1297
 title: PM service like Jira: screens and API (tools/pm)
 short: 任务管理服务：画面和 API
-state: planned
+state: doing
 priority: high
 size: L
 estimate_h: 40
-owner: -
-worktree:
-branch:
+owner: general-purpose (design)
+worktree: /home/demo/Workspaces/koopa-rs-t1297
+branch: t1297-pm-service
 depends: []
 claims: []
 progress: 0
-batch: -
 ---
 
 ## Brief

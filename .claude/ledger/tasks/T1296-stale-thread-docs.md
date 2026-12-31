@@ -2,7 +2,7 @@
 id: T1296
 title: Docs: thread documents stale after T1290 audit (execution, oo-micro-focus, methods, compatibility README)
 short: 文档：线程相关旧话纠正（T1290 审计 Defects 7）
-state: planned
+state: todo
 priority: high
 size: S
 estimate_h: 1.5

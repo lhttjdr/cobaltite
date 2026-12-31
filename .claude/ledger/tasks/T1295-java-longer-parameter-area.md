@@ -2,7 +2,7 @@
 id: T1295
 title: Java: a longer parameter of a called program (Area beyond its storage, beyond_parameter words)
 short: Java：被调程序参数比实参长（Area 越界措辞）
-state: planned
+state: todo
 priority: high
 size: S
 estimate_h: 3.5
