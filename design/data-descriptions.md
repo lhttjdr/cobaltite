@@ -625,10 +625,89 @@ So one item with NO BLANK SCREEN does not keep the screen when another one shown
 
 - The grammar cannot tell them apart. It reads both as `objectView`, in the innermost identifier: that of `ADDRESS OF G AS T` is in G.
 - `pointer_coercion.rs` of `cobaltite-semantics` settles it, once, behind `table_elements`: in SET, a view with only a name which is a TYPEDEF becomes `pointerCoercion`, beside the operand. A typedef is looked for in the program and those around it, then in all before it in the source, where a class of the REPOSITORY of that name is nearer. All readers (the check of the types, SET, EXEC CICS ADDRESS EIB, the graph) know only `pointerCoercion`.
-- A name which is neither stays a view and is refused, with `there is no TYPEDEF … in this program for AS` where the types do not match without it (DAT-934).
-- Other statements than SET refuse `AS` with a typedef. Not yet: MOVE of a typed pointer, which the page names beside SET.
+- A name which is neither is refused, with `there is no TYPEDEF … in this program for AS` (DAT-934, DAT-956).
+- Other statements than SET and MOVE refuse `AS` with a typedef.
 
-The rows: DAT-929 to DAT-936.
+The rows: DAT-929 to DAT-936. [MOVE](#pointers-in-set-and-move) has the same.
+
+## Pointers in SET and MOVE
+
+`MOVE P TO Q` of Micro Focus does what `SET Q TO P` does, with the same operation, `Point`. Cases: DAT-929 to DAT-936 (`AS` in SET), DAT-940 to DAT-972, GRF-170 to GRF-173.
+
+### Pages
+
+- **MOVE**: "If the sending or receiving item is a pointer data item or an ADDRESS OF operand, then the other operands of the MOVE statement must also be pointer data items or ADDRESS OF operands or, in the case of the sending item, NULL"; for a program-pointer "all other operands of the MOVE statement must be of the same type or, in the case of the sending item, NULL" (HRLHLHPDFA02 (ED 2.1 en)).
+- **The version**: Visual COBOL and Enterprise Developer from 2.1 on. The Japanese pages of 2.1 to 4.0 say that a pointer cannot be an operand, against the English page of the same version, which has the longer sentence; from 5.0 on both agree. The page of 12.0 has no sentence, and its USAGE page still says "set or moved". Server Express and Net Express (`lrpdfa`, `lhpdfa02`) do not allow a pointer in MOVE.
+- **Types**: "If a typed pointer is set or moved to another typed pointer, the types must match"; "Pointer coercion can be specified after the pointer or ADDRESS OF identifier to ensure the types match"; a type of PIC X fits any PIC X(n) (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0). So `AS` stands behind the sender and behind each receiver, in SET and in MOVE, from level 23 on.
+- **Order**: the receivers get the address in the order in which they stand; a subscript of a receiver "is evaluated immediately before the data is moved to the respective data item", that of the sender once, before the first (HRLHLHPDFA02 (ED 2.1 en)). SET works so already: `SET ADDRESS OF L PT(LI) TO P` takes LI from the new storage of L.
+
+### One tree for both statements
+
+The grammar has `ADDRESS OF X` as `addressOf` in SET and as `identifier` with `dataAddressIdentifier` in MOVE. All readers of an address know `addressOf`. So the step of `pointer_coercion.rs` which settles `AS`, before anything reads the tree, settles this too, for Micro Focus and for MOVE without CORRESPONDING:
+
+1. An operand of MOVE, the child of `sending` or a receiver, which is an `identifier` with `dataAddressIdentifier`, becomes the node `addressOf` with the children of that. A receiver is then a child of `moveStatement`, as it is one of `setStatement`; the sender is in `sending`, as the value of SET is in `to`.
+2. A view with only the name of a TYPEDEF becomes `pointerCoercion` behind its operand, as in SET; that of the sender stands behind `sending`, not in it. The condition of the level stays: `colons` is `NamesAndPointers`. Step 1 has no level.
+
+`uses.rs` (`addressOf` is `Any`: "set or used"), the check of missing arguments, `given.rs:254`, `registers_of`, `pointer_target` and `is_no_program_address` then answer for MOVE as for SET without a change. GnuCOBOL keeps its tree, as it has no `MOVE … TO ADDRESS OF`.
+
+Two functions of `pointer_coercion.rs` tell what a statement does with addresses. Every place which knew only `setStatement` asks one of them:
+
+- `address_moves(statement) -> Vec<AddressMove>`: for SET each group of receivers with its `TO`, `UP` or `DOWN`, for MOVE the one sender with all receivers, for other statements nothing. `AddressMove` has `receivers: Vec<End>` and `from: From`, which is `Value(End)` or `Moved` (`UP`, `DOWN`); `End` has the node and its `pointerCoercion`. It looks at the tree alone: whether an operand is a pointer the caller finds out.
+- `gets_address(address_of) -> bool`: whether this `addressOf` is a receiver, a direct child of `setStatement` or of `moveStatement`.
+
+| Place | Today | Asks |
+| --- | --- | --- |
+| `semantics/src/resolve.rs:658` `typed_pointers_set` | SET alone; called at `:311` | `address_moves`, called for `moveStatement` too; the comparison below |
+| `graph/src/address.rs:303` `sets` | SET alone: with MOVE the definition through the record of the Linkage Section is missing, or its statement is `unknown: address` | `address_moves`; the kinds of `Source` stay |
+| `ir/src/cics.rs:1206`, the uses of a pointer to the EIB which are allowed | SET alone | `address_moves` with one record or more as receivers, all `addressOf` |
+| `semantics/src/given.rs:540` `gets_address` | SET, GIVING and RETURNING | the arm `"setStatement"` also has `"moveStatement"`, the arm of the values also `"sending"` |
+| `ir/src/one_storage.rs:173` `how` | SET, GIVING | `gets_address` for `How::Set`: so UCA078 and `STICKY-LINKAGE` are asked before the storage is laid out |
+| `semantics/src/forbidden.rs:859` `side_of_set` | SET | `gets_address` for the receiver, `sending` beside `to` for the sender: COBCH1966 and UDT073 |
+| `ir/src/pointers.rs:513` `move_address` | GnuCOBOL alone | below |
+
+The readers of all children of a `moveStatement` get `pointerCoercion` and `addressOf` among them: `move_statement` of `ir/src/statements.rs` leaves out the first; `floating_stores.rs:95` asks for the place of each receiver and takes none if one has no place; `types.rs:777` takes the children `identifier` alone, and an `ADDRESS OF` has no kind to compare.
+
+### The types
+
+`types_match(statement, value, receivers)` of `resolve.rs` is the one comparison, for each `AddressMove` whose `from` is a value. It works on `End`s.
+
+1. **The name behind `AS`**, of the value and of each receiver, where the operand is a pointer or `ADDRESS OF`: is it a typedef? The question is `is_typedef` of `pointer_coercion.rs`, which knows the programs around and before. If not: `check.dereference.no-typedef` (`ids::DEREFERENCE_NO_TYPEDEF`) at the name, `<statement>: there is no TYPEDEF KIND3 in this program for AS`. It is asked first and for each operand, whether the types match or not, and an operand with such a name is not compared any more. That a type is not found by `type_of_operand` does not mean that the name is unknown: that one looks in its own program alone (DAT-957).
+2. **At a level below 23**, where the name is a typedef: `<statement>: AS with a TYPEDEF came with typed pointers in Visual COBOL and Enterprise Developer 10.0, level 23 (USAGE, orn0QZ4XgkL2ETAB_kfGIw)`.
+3. **The types** of the value and of each receiver, by `type_of_operand`; one which has none, an untyped pointer, NULL or a type of another program, is not compared. The words are those of today, with the statement as it is written: `move p1 to p2: P2 is a pointer to KIND2, and P1 is of TYPE1: the types must match, which AS can make them (USAGE, …)`. `ADDRESS OF G` as the value, and `ADDRESS OF L` as a receiver, have the type of the item.
+
+SET gets steps 1 and 2 too. One kind of SET which ran stops: that with a name behind `AS` of a receiver which is no typedef (DAT-956); behind the value it was refused already. `SET Q TO O AS KC` with a class of CLASS-CONTROL and an earlier typedef of that name goes on: `is_class` is not changed.
+
+### What `check` tells of the kinds
+
+- `[move]` of `rules/MF.toml`: `pointer = { index = false, pointer = true }`. So PRT001 disappears for a pointer to a pointer, for Micro Focus alone.
+- `moved` of `types.rs`, which SET does not use: for Micro Focus, if exactly one side is a pointer and the other is no index, the answer is that of `Some(false)`, "… so it cannot be moved to …", for an item, a number and ZERO. The table keeps no answer for these pairs, as `SET` asks it too.
+- MOVE of a group with pointers in it is a move of characters and stays (DAT-961). MOVE CORRESPONDING is not changed.
+
+### The lowering
+
+`move_address(from, to, s)` gives `None` where no address is moved. In this order:
+
+1. Micro Focus, `from` is no address, and a receiver is `addressOf`: `<sender> is not an address, so it cannot be moved to ADDRESS OF L (HRLHLHPDFA02)`, at the receiver. Where a receiver is a pointer item the way of today refuses it.
+2. `from` is no address: `None`.
+3. Micro Focus without `pointers-in-move`: `not supported: a pointer in a MOVE at level 12 of Micro Focus, as it came with Visual COBOL and Enterprise Developer 2.1: the Language Reference of Net Express and Server Express does not allow it (lrpdfa, lhpdfa02); use SET`. `check` tells the same: the text comes from one function of `pointer_coercion.rs`, `move_not_allowed(settings)`, which `types_match` reports as `check.moves.kinds` at the statement; the lowering tells it only if that is not told already.
+4. Neither Micro Focus nor GnuCOBOL: "a pointer cannot be in a MOVE, only in SET", as today.
+5. Micro Focus: a receiver `addressOf` gives the registers of `registers_of`, all records which move along, as in `set_pointers`; another one is asked with `pointer_target`, and what is none is refused with the words of today, `N is not a pointer, so no address can be moved to it`.
+6. A program-pointer: sender and receiver have the same USAGE, or the sender is NULL; else `<receiver> is <usage>, and <sender> <usage>: both need the same type in a MOVE (HRLHLHPDFA02)`. A program-pointer to a data pointer and the other way is refused by `point`.
+7. `point`, as for SET.
+
+- **`pointers-in-move`** is a rule of the dialect (`of_dialect.rs`, `dialects/MF.toml`): `false`, and `true` from level 16 on; `common.toml` has `true`, as nobody but Micro Focus asks it. Without a version it is `true`.
+- **Run, compiled programs and Java** have no change: `Point` with several receivers, `ADDRESS OF` and NULL runs there for SET of Micro Focus and for MOVE of GnuCOBOL. In Java the statement goes through `move_statement`, which has the arm for `Point`.
+- **`WRITE`, `REWRITE` and `RELEASE FROM`** go through `move_one`. A record which is a pointer cannot be written, and a pointer cannot be moved to a record of another kind, so both stay refused (DAT-963). **`READ INTO`** and `RETURN INTO` from a record which is a pointer run now (DAT-964). The types are not compared there.
+- **`MOVE O AS C TO …`** with a class stays an object view, which is not executed. `MOVE` of an object reference is refused with "which is set with SET, not moved": the page allows it, not yet.
+- `AS` in IF, CALL and PERFORM stays refused: no page names it there. `MOVE ADDRESS OF PROGRAM … TO` is not understood by the grammar, not yet: write SET.
+
+### What changes for existing programs
+
+| Program | Before | Now |
+| --- | --- | --- |
+| Micro Focus: MOVE with a pointer, NULL or ADDRESS OF | refused | runs |
+| Micro Focus: MOVE of a pointer to another type, or to an item which is no pointer | `run` refused it, `check` had the remark PRT001 or nothing | both refuse it with the reason |
+| Micro Focus: `SET P AS NAME TO Q`, where NAME is no typedef | it ran without a word | refused: `there is no TYPEDEF NAME in this program for AS`; describe the TYPEDEF, or leave out AS |
 
 ## Refusals
 
