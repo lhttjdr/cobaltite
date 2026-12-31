@@ -92,7 +92,7 @@ function gantt(T, S, ui) {
   const pairs = new Map(L0.map(([t, P]) => [t.id, [t, P]])), kids = new Map();
   for (const [t] of L0) if (t.parent && pairs.has(t.parent)) { if (!kids.has(t.parent)) kids.set(t.parent, []); kids.get(t.parent).push(t.id); }
   const order = [], seen = new Set();
-  const add = (id, depth) => {
+  const add = (id, depth, force) => {
     if (seen.has(id)) return; seen.add(id);
     const [t, P] = pairs.get(id), ch = (kids.get(id) || []).filter(c => !seen.has(c));
     if (ch.length) {
@@ -100,11 +100,10 @@ function gantt(T, S, ui) {
       const span1 = (id2, d) => { const [ct, cp] = pairs.get(id2); for (const p of cp) { a = Math.min(a, p.from); z = Math.max(z, p.to); } for (const c2 of (kids.get(id2) || [])) span1(c2, d + 1); };
       for (const c of ch) span1(c, 0);
       order.push({t, P: [], depth, group: true, count: ch.length, a, z});
-      for (const c of ch) add(c, depth + 1);
-    } else if (P.length || !t.parent) order.push({t, P, depth, group: false});
+      for (const c of ch) add(c, depth + 1, true);
+    } else if (P.length || force) order.push({t, P, depth, group: false});
   };
-  for (const [t] of L0) if (!(t.parent && pairs.has(t.parent))) add(t.id, 0);
-  for (const [t] of L0) if (kids.has(t.id)) add(t.id, 0);
+  for (const [t] of L0) if (!(t.parent && pairs.has(t.parent))) add(t.id, 0, false);
   const L = order, max = ui.all?.gantt ? L.length : 60, R = L.slice(0, max);
   if (!R.length) return '<p class="note">这个范围内没有任务。</p>';
   const H = TOP + R.length * RH + 8, step = [900, 1800, 3600, 7200, 14400, 28800, 43200, 86400].find(s => (back + ahead) / s <= (W - LEFT) / 80) || 86400;
