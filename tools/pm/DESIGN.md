@@ -116,7 +116,7 @@ The PM, the WBS planner and the human are not bound to one task. The PM and the 
 
 1. The dispatch opens a run for the user and prints a token, once. The PM puts it into the first line of the brief of the agent it starts. The database keeps only the hash.
 2. A user has at most one open run. A new run ends the one before, and its token is void. Two agents can therefore never act as the same user.
-3. The server finds the run number, which is part of the token, in the first message of a new transcript under `~/.claude/projects/…/subagents/`, and links the agent id by itself. `pm run link java-b <agent id>` does it by hand.
+3. The server finds the run number, which is part of the token, in a message of a transcript under `~/.claude/projects/…/subagents/`, and links the agent id by itself, from that message on; in the first one of a new agent, or in a later one when it goes on with a second task (`pm dispatch … --agent`, 4.9). `pm run link java-b <agent id>` does it by hand.
 4. **Last activity** is the latest of: a call with its token, a write to its transcript.
 
 **How the server knows that an agent has ended.** Claude Code writes `"finished": true` into the file `agent-<id>.meta.json` beside the transcript. An agent that waits for its review has finished too, exactly like one that is gone; only the step tells them apart:
@@ -140,7 +140,7 @@ A new run has no memory. Its first command, `pm brief`, tells all it needs, in t
 4. The points of the last return and the common cause, if there is one, whole.
 5. Worktree, branch, last commit, number of uncommitted files (read from git now).
 6. Claims, number ranges, linked study, design, points and self-check, as paths; the newest report of each step and the files of the last hand-over (4.9), by number.
-7. Comments on its task. **What the user said stands whole, from the first one on, right behind the brief**; of the others the last 5, from slice 2a on those not read yet.
+7. Comments on its task. **What the user said stands whole, from the first one on, right behind the brief**; of the others the last 5, without the reports of the hook (4.9), from slice 2a on those not read yet.
 8. The last 10 lines of its log and its last test runs.
 
 The instructions of the role come from the agent file, which Claude Code loads by itself.
@@ -263,12 +263,13 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 | `depends` | item, on_item, kind (`finish`, `order`) | `finish`: must be done before. `order`: same files, one after the other; it tells the order and lifts no refusal |
 | `claim` | task, path pattern | |
 | `section` | item, position, name, text, version, changed | Long Markdown: 3.4. The key is item and position, since an old task has a heading twice (11.3). `changed`: number of its last change |
-| `entry` | number, item, at, user, run, kind (log, comment), text, version, edited, withdrawn, answers, file | Short dated texts (4.7). `answers` is the comment it replies to, `file` the report which a hook laid down with it (4.9). Earlier texts of a comment are in `change` |
+| `entry` | number, item, at, user, run, kind (log, comment, report), text, version, edited, withdrawn, answers, file | Short dated texts (4.7). `answers` is the comment it replies to, `file` the report which a hook laid down with it (4.9). Earlier texts of a comment are in `change` |
 | `mention` | entry, user or item, read_at | One row for each name in a comment; empty again when the comment is edited |
 | `review` | number, kind (`step`, `first`), item, delivery, round, user, verdict, text, fault_step, fault, cause, at | Each pass and each return of a step. `first`: a line of `returns.tsv` (11.1), at the task and its delivery, without round and time. `fault`: what the return of an integration test named, `T0001:code join` |
 | `link` | item, kind (file, commit, branch, page, url), target, label | |
-| `file` | number, item, kind (report, log, patch, picture), name, size, sha256, type, user, run, by_hook, masked, at, made, commit, withdrawn, gone, gone_why | 4.9. The content lies beside the database, by its sum. `commit`: that of the worktree at the upload |
+| `file` | number, item (empty: `UNPLACED`), kind (report, log, patch, picture), name, size, sha256, type, utf8, user, run, by_hook, masked, at, made, commit, withdrawn | 4.9. The content lies beside the database, by its sum. `commit`: that of the worktree at the upload |
 | `file_counted` | file, step, round | The files which counted at a hand-over |
+| `report_cost` | file, this time and the task so far: minutes, tokens by model, machine minutes and USD, what is not recorded; known | 6.4, second part of slice 1g |
 | `sprint` | item (date), goal, from, to, reached, reason, template_version | One day. Its state (planned, active, closed, cancelled) stands in `item`, its report and retrospective are sections |
 | `sprint_task` | sprint, task, chosen (at the start, later, not), by, reason, outcome (done, back, dropped), delivery, red, cause | A task has one row in each sprint it was in. This shows what went back |
 | `delivery` | item, opened (empty if imported), stop_at, pushed, commit, confirmed points, reason, template_version | Its state (open, pushed, given up) stands in `item` |
@@ -280,7 +281,7 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 | `number_range` | area, from, to, task, note | From `row-ids.md`; two ranges of one area cannot overlap |
 | `test_run` | number, request, kind (run, seed, delivery), task or delivery, step, user, worktree, commit, uncommitted, command, wish, machine, given_by (service, script), reason, asked, began, ended, exit_code, others | Each test request, from `POST /api/tests` and the report files (6.3). The table comes with slice 1f and takes the files kept since slice 1 |
 | `problem` | number, kind, machine or request, owner, from, to, text, action, taken_by, taken_at | 6.3. An action names it |
-| `usage` | run, step, model, day, tokens in, out, cache_read, cache_write, tool_uses, from, to, complete | Raw counts of the use of AI. The table comes with slice 1g and is filled from the files kept since slice 1 (6.4) |
+| `usage` | run, step, stretch (the report which ends it), model, day, tokens in, out, cache_read, cache_write, tool_uses, from, to, complete; for the PM the session instead of a run | Raw counts of the use of AI. The table comes with the second part of slice 1g and is filled from the files kept since slice 1 (6.4) |
 | `machine_action` | number, at, user, run, action (hold, free, drain, undrain, tidy, propose, take), machine, delivery, size, problem, why | In this database, with its history. The three rows around it are of `machines.db` |
 | `machine`, `machine_sample` | id, size, since, end_due, gone; at, state, answers, processor, load, memory, disk, ready | From the reporter, slice 1f. Samples 30 days, then one an hour. What is held and drained stands in the file `reserved` |
 | `price` | what (model and kind of token, or size of machine), amount, currency, per, valid_from, entered_by, told | No price, no money. With slice 1g |
@@ -527,32 +528,21 @@ Four kinds of dated text are kept and shown apart: the **log** (what an author d
 
 Slice 1g, in use from the switch on: before it nobody is dispatched here, so no agent has a run to which its report could be laid.
 
-**A file belongs to an item**: a task, a step, a delivery or a sprint. It has a number (`D####`), a kind, a name, its size and sha256, the user, the run, and two times: `at`, when it came, and `made`, when the file was last written where it came from.
+**A file belongs to a task, a step or a delivery.** It has a number (`D####`), a kind, a name, its size and sha256, the user, the run, and two times: `at`, when it came, and `made`, when the file was last written where it came from.
 
 | Kind | What | Largest | Shown as |
 | --- | --- | --- | --- |
-| `report` | The last message of an agent, with its cost before it. Only the hook writes it | 1 MB | Markdown |
+| `report` | The last message of an agent, word for word. Only the hook writes it | 1 MB | Markdown |
 | `log` | Raw output of a test, a build, a trial | 8 MB | Text |
 | `patch` | A diff | 8 MB | Text |
 | `picture` | PNG, JPEG or WebP, by its first bytes. No SVG, which can carry a script | 4 MB | Picture |
 
-- **The content is stored once**, under `~/.cobaltite/pm/files/<first two digits>/<sha256>`, readable by this account only, never in git. It is written under another name, brought to the disk and renamed; only then comes the row. A crash between the two leaves a content without a row, which goes after a day.
-- **A name** has letters, digits, `.`, `_` and `-`, at most 100. The same name again at the same item is a new file; nothing is written over. **Newest of its kind** is the last `made` for item, kind and name; `pm files` marks it, and `pm file get T1213.3 tests.log` gives it.
-- A file is withdrawn by its author or the PM; its row and history stay.
+- **The content is stored once**, under `~/.cobaltite/pm/files/<first two digits>/<sha256>`, readable by this account only, never in git. It is written under another name, brought to the disk and renamed; only then comes the row. A crash between the two leaves a content without a row, which does no harm.
+- **A name** has letters, digits, `.`, `_` and `-`, at most 100. The same name again at the same item is a new file; nothing is written over. **Newest of its kind** is the last `made` for item, kind and name; `pm files` marks it.
+- A file is withdrawn by its author or the PM: it is no longer listed, its row, content and history stay.
 - A file at a step is shown at its task too, and one at a task of an open delivery at the delivery.
-
-**What goes away, and when:**
-
-| Content | Stays |
-| --- | --- |
-| Reports | For ever: about 2 KB each |
-| Files counted by a hand-over (below), and the newest of each name | Until 90 days after the task was done or dropped, or the delivery pushed or given up |
-| Every other one | 30 days |
-| Withdrawn | 7 days |
-
-- The whole has a limit of 2 GB. For comparison: all logs of `selfcheck/` and `it/` together have 43 MB. `FILES` stands in `pm wake` from 80 % on. At the limit an upload is refused (`files_full`); a report is still taken. Nothing is deleted early to make room: the PM decides.
-- Only the content goes. The row stays with `gone` and the reason. A content which two rows name stays as long as the longer of them.
-- The content is taken from the disk 8 days after `gone` was set, so that each backup of the database (7 days, 11.9) finds what it names.
+- **A text which is not UTF-8** is stored byte for byte. The page and `pm file get` show it with a mark, and the page offers to read it as Shift_JIS.
+- **Nothing is deleted.** The whole has a limit of 2 GB; all logs of the ledger until now have about 40 MB. `FILES` stands in `pm wake` from 80 % on, and at the limit an upload is refused (`files_full`), a report still taken. What goes away and when is decided when that line comes for the first time.
 
 #### The report of an agent, by a hook
 
@@ -563,23 +553,43 @@ Slice 1g, in use from the switch on: before it nobody is dispatched here, so no 
 | `PostToolUse` of the tool `SubagentHandback` | `tool_input.message`: the report as it was delivered | `agent_id`, `agent_type` |
 | `SubagentStop` | `last_assistant_message`: for an agent with that tool only "the closing text, if any, which is not the delivered report"; for one without it, the report | the same |
 
-So **the first is the source, and the second only a substitute**. Of the last 150 agents of this project 134 used the tool; 7 ended with a text alone. A hook on `SubagentStop` alone would have missed nearly every report.
+So **the first is the source, and the second only a substitute**. Of the last 150 agents of this project 134 used the tool; 7 ended with a text alone.
 
-1. **The hook only writes one small file** into `~/.cobaltite/pm/reports`: event, time, `agent_id`, `agent_type`, the text. It is complete at once (another name, then renamed) and readable by this account only. The hook asks nobody and sends nothing, so it is the same whether the service answers or not, and it needs no token.
+1. **The hook only writes one small file** into `~/.cobaltite/pm/reports`: event, time, `agent_id`, `agent_type`, `tool_use_id`, the text (above 1 MB its beginning, with a line which says so). It is complete at once (another name, then renamed). `install.sh` makes the folder, and the hook when it is missing; folder and files are for this account only. The hook asks nobody and sends nothing, so it is the same whether the service answers or not, and it needs no token.
 2. **It never holds up an agent.** It catches every error, prints nothing and ends with 0; it never ends with 2, which for `SubagentStop` would keep the agent going. `timeout` is 5 seconds. It is not `async`: a hook in the background is killed when a session of `claude -p` ends.
-3. **No transcript.** The input also names `transcript_path` and `agent_transcript_path`; the hook neither opens nor writes them. Without `agent_id` (the session of the PM or the user) and with an empty `agent_type` (helpers of Claude Code itself) it writes nothing.
-4. **The server takes the files up** within a second, at its start those which wait, and deletes each one after its row is written. The same file twice (killed in between) is one report: event, agent and time are the key.
+3. **No transcript.** The input also names `transcript_path` and `agent_transcript_path`; the hook neither opens nor writes them. Without `agent_id` (the session of the PM or the user) it writes nothing.
+4. **The server takes the files up** within a second, at its start those which wait, all that are there in the order of their times, and deletes each one after its row is written. The same file twice (killed in between) is one report: event, agent and time are the key. One that cannot be read goes to `reports/bad`, `UNPLACED` names it, and those behind it go on.
 
-**Whose it is.** `agent_id` → the run linked to it (2.3; the last one begun before the message) → the step of its assignment at that time, or its last one: a verdict ends the assignment, and the report comes just after it. The user is that of the run. Nothing is guessed from the text or the description of the agent.
+**Which text is a report** follows from the order of the events, not from how the agent stands when the file is read. The server knows from the transcript, where it only looks at times and kinds of lines (2.3), when the agent got each message; what a background command tells it is a message too.
 
-- No run yet: tried again for 10 minutes, since the link is found in the transcript. Then the report is kept without an item, and `pm wake` says `UNPLACED` with agent, role and first line; `pm file move D0412 T1213.3` places it.
-- **A text of `SubagentStop`** counts only when the agent is finished (2.3) and handed nothing back since its last stop. Else it is the word of an agent that waits for a command, and is thrown away.
+| Text | Is a report |
+| --- | --- |
+| Of a hand-back | Always |
+| Of a stop, and since the last message to the agent it handed back | No: its closing words |
+| Of a stop, and there is a later message to the agent, or a later event of it | No: it waited, and went on |
+| Of a stop, the last thing of this agent, and `finished` is true (2.3) for 2 minutes | Yes |
+| Of a stop, the last thing, and not finished | Undecided; looked at again each minute. After 24 hours it is none: the session was killed, which `LOST` or `STALE` says |
+
+An undecided file holds up no other. So when an agent waits, hands back and stops while the service is away, there is one report.
+
+**Whose it is.** By the last message to the agent before the report:
+
+| That message | The report is of |
+| --- | --- |
+| Has a token of a run (2.3), as the first one of a brief | This run |
+| Has none, and the run linked to the agent before was open when it came | This run. A verdict ends a run just before the report, which does no harm: the message came before |
+| Has none, and that run had ended | Nobody: `UNPLACED` |
+| Has none, and its first two lines name tasks (`T####`), but not that of the run | Nobody: `UNPLACED` |
+
+The step is that of the assignment of the run, the user that of the run. Nothing is taken from the text of the report. The words of a message are looked at and not kept.
+
+- **A second task for the same agent**: `pm dispatch T1309.3 --agent <agent id>` before the message. It assigns the user of this agent, who has to be free and of the right role (2.2), opens a run which is linked at once, and prints the line with the token which begins the message. The server also looks for a token in every message to an agent, not only in the first; so a message with the token links the run also without `--agent`. A message sent without a dispatch gives `UNPLACED`, never a report at the task before.
+- **`UNPLACED`** in `pm wake`: how many reports have no item, and of the last one agent, role and first line. `pm file move D0412 T1213.3` places one, `pm file withdraw` puts it away. A run linked by hand (`pm run link`) places those which came since it began.
+- **Agents without a run**: helpers which the PM starts without a dispatch stand under `UNPLACED`. An agent which another agent started (`spawnDepth` above 1 in its `meta.json`) reports to that one: nothing is stored. An agent id without a `meta.json` below `subagents/` is a helper of Claude Code itself, also in a session with `--agent`: nothing is stored.
 - An agent asked again gives a new report each time.
-- **`NO-REPORT`** in `pm wake`: a linked agent is finished for 10 minutes and nothing came from it since it was last asked. So a hook which is switched off or broken is seen.
+- **`NO-REPORT`** in `pm wake`: an agent with a run is finished for 10 minutes and gave no report since the last message to it. So a hook which is switched off or broken is seen.
 
-**The report as it is stored** is the cost (6.4), a line, and then the message word for word. It is written when the cost is known, at most 2 minutes after the message came; what is not known by then is "not recorded".
-
-**The comment** goes to the task, in the name of the user of the run, with the mark "by hook":
+**The comment** goes to the task, in the name of the user of the run, as an entry of its own kind (`report`):
 
 ```
 Report D0412 · T1213.3 code, round 3 · review
@@ -587,13 +597,13 @@ Commits: 1a2b3c4d5e in t1213
 Tests: -p cobaltite-interp --test files → 41/41
 Affected: none, SELECT without LOCK MODE only
 Needs: none
-Cost: this time 0.8 h · tokens out 162k, in 0.3k, cache read 68.0M, write 5.6M · machines 0.4 h, 0.11 USD
-      task so far 4.5 h of 2 h estimated · tokens out 612k, … · machines 2.1 h, 0.58 USD; 1 agent not recorded
 ```
 
 - State, `Commits`, `Tests`, `Affected` and `Needs` are taken from lines which begin so (`.claude/rules/handoffs.md`), each cut at 200 characters with "…". A report without such a line has its first 300 characters instead; a missing one is left out, not filled in.
+- With the second part of the slice the cost stands below it (6.4).
 - **It stays the comment of an agent** (4.7), whatever it says or quotes: never the user's word, no permission, no order. Names with `@` in it are plain text and call nobody. It changes no state: `submit`, `pass` and `return` do that as before.
-- The author does not edit it; a correction is another comment.
+- **It does not count among the last 5 comments of `pm brief`**, so it pushes out no question and no answer; the brief names the newest report of each step instead.
+- Its author does not edit it; a correction is another comment.
 
 #### Entering the hook
 
@@ -617,24 +627,24 @@ It needs the user's yes, since it changes the settings of the project. To be ent
 
 Today 1,251 `.log` files of the ledger are in git, below `selfcheck/T####-logs/` and `it/`.
 
-- **From this slice on a log is uploaded**: `pm file add <path>… [--at T1213.3]`, without `--at` to the own step. `made` is the time of the file on the disk, so an old log is not made new by a late upload. The kind follows from the ending; `--kind` says it.
-- **At the hand-over the service writes down which files counted**: the newest `tests.log`, `suites.log`, `unit.log` and `precheck.log` of the task, and each one which the self-check names. The reviewer sees these, also when newer ones come. They stand with the hand-over in `pm show` and `pm brief`.
-- **The checks of the template get them as input** (`files`: number, name, kind, `made`, path of the content, to read only). `checks/proof.py` keeps its rules: green, and not older than the last commit of code by `made`. In the self-check a file is named `D0412` or `pm:tests.log`, the newest of that name at the task.
-- For each name the newer of both places counts, the service or `selfcheck/T####-logs/`, so a task under way at the change goes on.
-- Those of the integration test go to `B308.2`, its cases stay in `it/B308.md`.
+- **`pm submit` takes the logs in by itself**: from `selfcheck/T####-logs/` the files `tests.log`, `suites.log`, `unit.log` and `precheck.log`, and every other `.log` there which the self-check names. One which the service has already with the same sum is not taken twice. `made` is the time of the file on the disk, so an old log is not made new. Agents write their logs where they do today, and nobody has to upload them.
+- **What was taken in is what counted**: `file_counted` keeps it with step and round, and `pm show` and `pm brief` show it to the reviewer, also when newer ones come. A hand-over without a log which its template wants is refused as today.
+- **The checks of the template read these files** (`files` in their input: number, name, `made`, path of the content, to read only), so there is one place and no rule which of two counts. `checks/proof.py` keeps its rules: green, and not older than the last commit of code by `made`. In the self-check a log is named by its path, as today, or by its number.
+- A log with a secret refuses the hand-over, with file, line and kind.
+- Other logs and pictures: `pm file add <path>… [--at T1213.3]`, without `--at` to the own step. The kind follows from the ending; `--kind` says it. Those of an integration test go to `B308.2` in the same way, from `it/`; its cases stay in `it/B308.md` until slice 7c.
 - **The old ones stay where they are**, in git and at their paths, since self-checks and reviews name them. They are not imported. `.gitignore` gets `.claude/ledger/selfcheck/*-logs/*.log` and `.claude/ledger/it/**/*.log`; what git has already is not touched by it.
 - Points, self-checks, tables of combinations, and the scripts and models in the same folders stay in git: they are read and changed as texts.
 
 #### Safety
 
 - The service listens on `127.0.0.1` only and answers to its own names (2.4), files too.
-- **A file is never run as a page.** A page from this address could send what the page of the service sends, and would act as the human. So each content comes with `Content-Type: text/plain; charset=utf-8` (a picture: the type found in its bytes), `X-Content-Type-Options: nosniff`, `Content-Disposition: attachment`, `Content-Security-Policy: default-src 'none'; sandbox` and `Cross-Origin-Resource-Policy: same-origin`. The name is never part of a path on the disk.
+- **A file is never run as a page.** A page from this address could send what the page of the service sends, and would act as the human. So each content comes with `Content-Type: text/plain; charset=utf-8` (a picture: the type found in its bytes; a text which is not UTF-8: `application/octet-stream`), `X-Content-Type-Options: nosniff`, `Content-Disposition: attachment`, `Content-Security-Policy: default-src 'none'; sandbox` and `Cross-Origin-Resource-Policy: same-origin`. The name is never part of a path on the disk.
 - **Private words and secrets** are looked for in each text: the words and tokens of 3.4, keys of AWS, GitHub and Anthropic, private keys in PEM form, `Authorization:` lines. The user names and passwords of the test databases are none.
 
 | Came by | When something is found |
 | --- | --- |
-| `pm file add` | Refused (`private_text`) with line and kind, not the word itself. `--mask` stores it with `[taken out: <kind>]` in each place |
-| The hook | Stored masked, since nobody is there to correct it. The comment says how many places. The file of the hook is deleted as always |
+| `pm file add`, `pm submit` | Refused (`private_text`) with line and kind, not the word itself |
+| The hook | Stored with `[taken out: <kind>]` in each place, since nobody is there to correct it. The comment says how many. The file of the hook is deleted as always |
 
 - A picture cannot be looked through. The answer to its upload says so.
 - The bytes of a file are in no history, no live event, no export and no server log.
@@ -805,7 +815,7 @@ The service records, computes and warns. It starts no agent, moves no task and s
 | `WINDOW`, `BOX` | A delivery should be opened; the hard stop of the open one is over |
 | `GOAL`, `RETRO`, `PROPOSAL` | The running sprint has no goal; the retrospective of the last one is missing; no proposal is taken up, or one is due for its check |
 | `MACHINE`, `COST` | The warnings of 6.3 and 6.4 |
-| `NO-REPORT`, `UNPLACED`, `FILES` | An agent is finished for 10 minutes and no report of it came; a report belongs to no run; the files reach 80 % of their limit (4.9) |
+| `NO-REPORT`, `UNPLACED`, `FILES` | An agent is finished for 10 minutes and no report of it came; reports which belong to no run or cannot be read; the files reach 80 % of their limit (4.9) |
 | `ANSWER`, `MENTION` | The user answered a question; a comment names the PM, or an agent that has not read it |
 | `TAKEOVER` | Another session took the place of the PM in the last 24 hours, at work or quiet (2.4) |
 | `SWITCH`, `FOREIGN`, `BACKUP`, `COPY` | A switch was killed on its way (11.8); an exported file was changed by hand (11.5, 11.7); a backup failed; the last copy to the other place failed, or none arrived yet since. These are about the service itself and stand above all others |
@@ -1015,16 +1025,17 @@ None of these is built before a figure says that it gains. The figures come from
 
 **Machines.** Money = minutes up × price of the size (today 0.80, 0.45 and 0.26 USD an hour, from `POOL.md`). `pool.sh spend` is the estimate for the day which the limit goes by; both are shown, with their difference.
 
-How a machine is shared out, minute by minute:
+**How the minutes of a machine are shared out.** Each minute goes to the first line which fits, whole, so the parts of a machine always add up to what it cost:
 
-| The minute | Goes to |
-| --- | --- |
-| One run is there | Its task and step |
-| Several runs are there | In equal parts to each. A run that waits for a place to compile counts as well, because it holds a place |
-| Nothing runs: start, idle time, building the seed | "Shared" of the day and the running sprint. Not laid on tasks |
-| The full test of a delivery, and machines held for it | The delivery. **Not laid on its tasks**: it is one test of the whole. The delivery shows cost ÷ tasks delivered as an average, under that name |
+| | The minute | Goes to |
+| --- | --- | --- |
+| 1 | The machine is held for a delivery, or its full test is on it | The delivery, whatever else runs there. **Not laid on its tasks**: it is one test of the whole. The delivery shows cost ÷ tasks delivered as an average, under that name |
+| 2 | One run or several are there | In equal parts to each, to its task and step. A run that waits for a place to compile counts as well, because it holds a place |
+| 3 | Nothing runs: start, idle time | "Shared" of the day and the running sprint. Not laid on tasks |
 
-Equal parts are a rule, not a measurement: what a run used of the processor is not recorded. So the parts of a day always add up to the whole.
+Equal parts are a rule, not a measurement: what a run used of the processor is not recorded.
+
+**Step and user of a run.** Its report file has the worktree, and with it the task. The step is the one of this task which was in work or in review when the run was asked for; the user is then its author, in review its reviewer. When two steps fit, or none, the run stays with the task alone, and step and user are "not recorded".
 
 **Use of AI.** Not recorded anywhere today, though Claude Code writes it into the transcript of each agent with every answer.
 
@@ -1032,27 +1043,36 @@ Equal parts are a rule, not a measurement: what a run used of the processor is n
 | --- | --- |
 | Tokens: input, output, read from the cache, written to the cache | Summed for each model. One answer stands in several lines with the same message id; it is counted once, by its last line |
 | Tool uses, duration | Number of tool calls; first to last line, and working time beside it |
-| Which step | By the time of each answer and the assignment the run had then. A run asked again after a return is thereby split correctly |
-| The PM's own session | `pm hello` tells its session id. Its tokens are "PM" of the day and the running sprint, not laid on tasks. Those of the coach are the sprint's in the same way |
+| Which step | By the time of each answer and the assignment the run had then; the run is that of the last message to the agent (4.9). A run asked again after a return is thereby split correctly |
+| The PM's own session | `pm hello` tells its session id (below). Its tokens are "PM" of the day and the running sprint, not laid on tasks. Those of the coach are the sprint's in the same way |
 
 - **Saved from slice 1 on, before transcripts are deleted**: the small script `tools/pm/recorders/usage.py` runs every 15 minutes, by the server. For each agent it keeps one file in `~/.cobaltite/pm/usage`, with one line for each answer: time, message id, model, the four counts, tool uses. No text of a transcript is copied. Slice 1g reads these files into the database and goes on from there itself.
 - The form of a transcript is not a documented interface. What cannot be read is "unknown" and a warning, never 0.
 - **Tokens are kept as counts.** Money is shown only for models for which somebody entered a price (`pm price`, with the date from which it holds); without one the screen shows tokens. Nothing is assumed about a subscription.
 
-**The cost in each report** (4.9), filled in by the server; an agent neither counts nor writes it. Twice, for **this time** (since the last report of this run, else since its begin) and for **the task so far**:
+**The cost of a report** (4.9), in the second part of slice 1g. The server works it out and keeps it in a row beside the report (`report_cost`), whose text is not changed; an agent neither counts nor writes it. The page, `pm show` and the comment show it below the report. Twice, for **this time** and for **the task so far**:
 
-| Figure | From |
-| --- | --- |
-| Working time; for the task beside its estimate | `session` |
-| Tokens: output, input, cache read, cache write | `usage`. When a message comes, the recorder runs for this agent at once, not only every 15 minutes |
-| Price of the tokens | Only when each model in it has a price; else the line has no money |
-| Machine hours, and their share in USD | `test_run` and `machine` by the table above, in equal parts, by minutes. A run still under way counts until now. The price of a size without an entry: hours only |
+```
+Cost   this time      0.8 h · tokens out 162k, in 0.3k, cache read 68.0M, write 5.6M · machines 0.4 h, 0.11 USD
+       task so far    4.5 h of 2 h estimated · tokens out 612k, … · machines 2.1 h, 0.58 USD; 1 agent not recorded
+```
 
-- **What is not known is "not recorded", never 0.** A sum with parts missing says how many: "1 agent not recorded". "No run on a machine" is said in words, and only for a time in which the report files were kept.
+**This time** is a stretch: from the last report of this agent, or its begin, to this one. `usage` has one row for each stretch, model and day, so two hand-overs on one day at one step are apart. An answer belongs to the run of the last message before it, by the table of 4.9; without one it is "without a task".
+
+| Figure | From | This time |
+| --- | --- | --- |
+| Working time; for the task beside its estimate | `session` | What lies within the stretch |
+| Tokens: output, input, cache read, cache write | `usage` | The answers within the stretch |
+| Price of the tokens | Only when each model in it has a price; else the line has no money | – |
+| Machine hours, and their share in USD | `test_run` and `machine`, by the table above. A run still under way counts until now. Without a price of the size: hours only | The runs of this step and user, their minutes within the stretch. Runs of the task without a step count only in the task so far, which says how many they are |
+
+- **When the tokens are known.** The transcript is written behind. They are known when it has the answer with the `tool_use_id` of the hand-back; for a report from a stop, when it has an answer and `finished` was true for 2 minutes. `usage.py --agent <id>` reads one agent; the server calls it when a report came, and then each minute. After 10 minutes without that answer the tokens of this time are "not recorded", until a later pass of the recorder finds them.
+- **What is not known is "not recorded", never 0.** A sum with parts missing says how many. "No run on a machine" is said in words, and only for a time in which the report files were kept.
 - The task so far has all its steps, reviews and returns, not a share of the full test; that is the delivery's.
 - Working time is the only figure with an estimate. There is none for tokens and machines, so nothing is compared there.
-- The figures in a report are those of its moment. The pages of a task, a delivery and a sprint compute the sums anew, so they can be higher.
-- The PM's stopgap `.claude/ledger/cost.py` divides the money of the day by minutes of runs, idle time included. This differs from the table above, which keeps idle time apart; it goes with this slice.
+- The figures of a report are those of its moment. The pages of a task, a delivery and a sprint compute the sums anew, so they can be higher.
+- **The PM's own session**: `pm hello` sends its session id (`CLAUDE_CODE_SESSION_ID`, which Claude Code gives to the commands it runs), and the recorder reads the transcript of each registered session, each answer once by its message id, since the files of sessions repeat one another. Until this part of the slice is there, and for sessions before it, the sums of a day and a sprint say "PM: not recorded".
+- The PM's stopgap `.claude/ledger/cost.py` divides the money of the day by minutes of runs, idle time included. This differs from the table above, which keeps idle time apart; it goes with this part.
 
 **The limit of the day** (45 USD, day of Tokyo) is a figure with warnings:
 
@@ -1106,7 +1126,7 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 | `PUT /api/items/T1213/sections/result`; `POST …/sections/result/append` | Write one long text with its version; add to its end without |
 | `POST /api/items/T1213/{log,comments}`; `PATCH /api/comments/5120` | Log; comment; edit or withdraw the own comment |
 | `POST /api/items/T1213.3/files?kind=log&name=tests.log&made=…`; `GET /api/items/T1213/files?kind=…&newest=1` | The bytes are the body; the answer has number, sum and size. List, with those of the steps (4.9) |
-| `GET /api/files/D0412`; `GET /api/files/D0412/content`; `POST /api/files/D0412/{withdraw,move}` | Its row; its bytes, always as text or picture to be saved; `move` is for the PM. `content?lines=1-2000` or `lines=-2000` gives a part of a text |
+| `GET /api/files/D0412`; `GET /api/files/D0412/content`; `POST /api/files/D0412/{withdraw,move}` | Its row; its bytes, always as text or picture to be saved; `move` is for the PM. What is withdrawn stays readable by its number. `content?lines=1-2000` or `lines=-2000` gives a part of a text |
 | `GET /api/deliveries/B308/reports` | The newest report of each step of its tasks, and its own |
 | `GET /api/mentions?user=java-b&unread=1`, `POST /api/mentions/read` | Comments that name somebody |
 | `POST /api/items/T1213/state` | Change the state; `until` pauses it |
@@ -1197,7 +1217,7 @@ The body is always `{error, message, details, change}`. `error` is a code of sec
 | 401, 403 | `no_user`; `not_allowed`, `not_assigned` |
 | 404 | No such item |
 | 409 | A conflict with the present state: transitions, order, versions, claims, busy users, taken steps |
-| 410, 413, 415 | The content of a file is gone, with the reason; it is larger than its kind allows; its bytes are not those of its kind |
+| 413, 415 | A file is larger than its kind allows; its first bytes are not those of its kind |
 | 422 | Something is missing in the content: reasons, checks, estimates |
 | 423 | `mirror`: the files still rule (11.4) |
 | 500 | A defect; the text is in the server log, nothing was changed |
@@ -1281,10 +1301,10 @@ $ pm tests
 | For | Command |
 | --- | --- |
 | Every specialist; the token knows user, task and step | `brief`, `start`, `log <text>`, `block <reason>`, `submit <what> [--commit … --confirm … --try]`, `stop` |
-| | `result - [--version n or --append] [--section <name>]`, `stands -`, `comment [<id>] "<text with @names>"`, `comment --edit <number>`, `read`, `finding …`, `link <file or commit>`, `file add <path>… [--at <id>] [--kind …] [--mask]`, `file withdraw <D####>` |
+| | `result - [--version n or --append] [--section <name>]`, `stands -`, `comment [<id>] "<text with @names>"`, `comment --edit <number>`, `read`, `finding …`, `link <file or commit>`, `file add <path>… [--at <id>] [--kind …]`, `file withdraw <D####>` |
 | Reviewer | `pass <what was read>`, `return <points> [--fault <step>]` |
-| Reading | `show <id>`, `list [filters]`, `tree [id]`, `find <words>`, `history <id or user>`, `comments <id>`, `files <id>`, `file get <D####, or id and name> [--to <path>]`, `team`, `tests`, `machines`, `cost [--by task,delivery,sprint,day]`, `load` |
-| PM: work | `new`, `set <id> field=value …`, `after <id> <id>`, `state <id> <state> [--why]`, `dispatch`, `withdraw <user>`, `resume <user> [--new]`, `cause`, `reopen`, `skip`, `waive`, `mark`, `first`, `joined <id> <commit>`; `submit --for <user> --step <step>` for a user whose agent ended |
+| Reading | `show <id>`, `list [filters]`, `tree [id]`, `find <words>`, `history <id or user>`, `comments <id>`, `files <id>`, `file get <D####> [--to <path>]`, `team`, `tests`, `machines`, `cost [--by task,delivery,sprint,day]`, `load` |
+| PM: work | `new`, `set <id> field=value …`, `after <id> <id>`, `state <id> <state> [--why]`, `dispatch [--agent <id>]`, `withdraw <user>`, `resume <user> [--new]`, `cause`, `reopen`, `skip`, `waive`, `mark`, `first`, `joined <id> <commit>`; `submit --for <user> --step <step>` for a user whose agent ended |
 | PM: team | `user add/retire/activate/show`, `run link` |
 | PM: overview | `wake`, `next`, `check <delivery>`, `report`, `path`, `stats burn/flow/estimates/returns` |
 | PM: sprint | `sprint goal/choose/remove/reached/show`; `sprint cancel --told` |
@@ -1608,6 +1628,7 @@ The Gantt is the least widespread of these libraries (224 stars on GitHub, one m
 - `rusqlite` and not `sqlx`: there is one writer, and a rule reads and writes within one transaction; asynchronous access brings nothing here. It runs on a thread of its own.
 - Server-sent events need no library. The WebSocket of the present board is not needed, since only the server sends.
 - Changes of the table structure are numbered SQL files in the server, run at the start, after a backup.
+- A new kind in a condition of a table (`entry.kind` gets `report` with slice 1g-1, `item.kind` gets `page` with 7c) needs this table built again, since SQLite changes no condition: a new one, the rows copied, the old name given to it, in one transaction with the foreign keys off and `foreign_key_check` before its end. The history plays into the new form; a test does it on a copy of a full database.
 
 ### 10.3 From Rust types to TypeScript types
 
@@ -1849,13 +1870,16 @@ All run on the development machine. The slice in which each begins is behind it.
 | Mirror | Two passes over the same files give the same tables and ids; team and mapping survive a pass; a goal written between two passes is still there after them, also when a task of that sprint was added or taken away in the files; every other change is refused | 1c |
 | There and back | Import, work of every kind, export, import again: every column of every table is the same, or stands with its reason in a list; a column which the work leaves empty fails the test. The old `gate.py json`, `score.py`, `wake.py`, `network.js` give the same output on the export as on the original; the present board runs on it | 1c |
 | Backup | Restore of an hourly file; the server starts and has the last change. A restore of a file that is older than the export: the next task, delivery and run get a number above the highest of the export | 1c |
-| Files | Each kind at its limit and one byte above; a wrong first byte; the same content twice, at two items; the server killed after the content and before the row, and the other way round never; a name with `/`, `..`, a line break; newest by `made`, not by `at`. The clock moved over 7, 30 and 90 days: what goes and what stays, a content with two rows, one which counted at a hand-over, a restored backup of 7 days before. 80 % and 100 % of the whole; a report at 100 % | 1g |
-| Files: safety | The head of each answer, for a text with `<script>`, a file named `a.html`, an SVG as picture (refused) and a wrong `Host`. Each kind of secret and private word: refused with its line and without the word; `--mask`; by the hook, in the report and in the comment. No bytes in history, events, export and server log | 1g |
-| Hook | `node --test`: the two events as the documentation gives them; no `agent_id`; empty `agent_type`; broken input; a folder that cannot be written, a full disk: always exit 0, no output, less than a second. The file has the six fields and nothing of a transcript path | 1g |
-| Reports | Taken up: a run in work, one ended by its own verdict, one linked 5 minutes later, none after 10 minutes (`UNPLACED`, then `move`); a stop after a hand-over (one report), a stop of an agent that waits (none), one without the tool (one); asked again (two); the same file twice; the server away meanwhile and killed in between. `NO-REPORT` just before and at 10 minutes | 1g |
-| Comment of a report | A report with all lines, with none, with one of 5,000 characters; `@pm`, `@nobody` and "the user says" in it: no mention, no `USER` line, no permission; no state changed | 1g |
-| Cost in a report | A made run with two models, one with a price; a broken line; no usage file within 2 minutes; two runs on one machine, one of them still under way; a size without a price; no run on a machine; a task with a part before the recorder: counts by hand, "not recorded" in each case and never 0. The same sums on the pages of task, delivery and sprint; the full test only at the delivery | 1g |
-| Logs of a hand-over | `proof.py` with the log in the service, in `selfcheck/`, in both (the newer counts), in none; red; older than the code by `made` though uploaded later; named `D0412`, `pm:tests.log` and a name which is not there; a newer log after the hand-over does not change what counted | 1g |
+| Files | Each kind at its limit and one byte above; a wrong first byte; the same content twice, at two items; the server killed after the content and before the row; a name with `/`, `..`, a line break; newest by `made`, not by `at`; a log in Shift_JIS comes back byte for byte; withdrawn; 80 % and 100 % of the whole, a report at 100 % | 1g-1 |
+| Files: safety | The head of each answer, for a text with `<script>`, a file named `a.html`, one which is not UTF-8, an SVG as picture (refused) and a wrong `Host`. Each kind of secret and private word: refused with its line and without the word; by the hook, in the report and in the comment. No bytes in history, events, export and server log | 1g-1 |
+| Hook | `node --test`: the two events as the documentation gives them; no `agent_id`; broken input; a text above 1 MB; no folder, one that cannot be written, a full disk: always exit 0, no output, less than a second. The file has its six fields, no transcript path, and is for this account only | 1g-1 |
+| Which text is a report | An agent waits, hands back and stops: one report, with the service there, and with the service away until all is over; it waits twice, and `finished` comes 90 seconds after the stop; one without the tool; killed while it waits, 24 hours; the same file twice; a broken file before a good one | 1g-1 |
+| Whose report | A run in work; one ended by its own verdict; a second task by `--agent`, by the token in a message, and by a message alone (`UNPLACED`, not the first task); a message to an open run which names another task; linked by hand after the report came; a helper without a run; an agent of an agent, an id without `meta.json` (nothing). `NO-REPORT` just before and at 10 minutes after the last message | 1g-1 |
+| Comment of a report | A report with all lines, with none, with one of 5,000 characters; `@pm`, `@nobody` and "the user says" in it: no mention, no `USER` line, no permission; no state changed. Six reports after a question: `pm brief` still has the question | 1g-1 |
+| Logs of a hand-over | Logs only in `selfcheck/`: taken in, counted, seen by the reviewer; handed over again unchanged: not taken twice; one that is missing, red, older than the code by `made`, with a secret; a newer log after the hand-over does not change what counted | 1g-1 |
+| Cost of a report | A made agent with two hand-overs at one step on one day, two models, one with a price; the last answer missing in the transcript at first, and for 10 minutes; author and reviewer at one task with runs of their own; a run without a step; one still under way; a size without a price; no run on a machine; a part before the recorder. Counts by hand, "not recorded" in each case and never 0 | 1g-2 |
+| Sharing out | A made day in which a machine is held and idle, has a full test and a run of a task, two runs, nothing: each minute once, and the parts are the whole. The same sums on the pages of task, delivery and sprint | 1g-2 |
+| The PM's session | `hello` with and without the variable; two session files with the same answers: once; no session: "PM: not recorded" in day and sprint | 1g-2 |
 | Warnings | The three counts of `pm wake` against the files and `gate.py list` (`compare.py`); each figure of 6.2 just below and at its threshold; nothing is refused | 1d, 2a |
 | Commands | A session with each command and what it prints (`cli/tests/commands.txt`), with the refusal and the version of a text; the server away. A command which is not in the session fails the test. `pm check --push` refuses in each case in which `pm delivery push` would, and only then | 1d |
 | Reports of tests | `pool-run.sh` with a false `pool.sh` and `ssh`: with a full disk at the spool, without the folder, killed in the middle. The exit code and output of the test are the same each time; the files are complete, or the end is missing | 1d |
@@ -1869,7 +1893,7 @@ All run on the development machine. The slice in which each begins is behind it.
 | Day of comparison | A whole day, an hour too few, a gap, one unexplained (`compare_test.py`) | 1e |
 | Putting in place | `install.sh` and `uninstall.sh` in a home folder of their own: there and back, only the service, refused after the switch, without the `pool-watch.sh` of before and without an answer of systemd; a broken database | 1f |
 | Machines: problems | Each just before and at its limit, with its one owner, and its end. **None** of them for: a held machine without work, a full test under way without a run of `pool-run.sh`, a machine that is starting, a network fault for `silent`, overload. A held machine freed at the push, at giving up, after 20 minutes without a request with the problem 5 minutes before, and not while something of the delivery runs or waits; not asked for again until the delivery asks. Taken up: nobody is woken again, after 10 minutes the PM. In mirror mode: each request of 1f goes, a task stays refused; `wake.py` with the service there, hanging and away. A proposal beyond the number and beyond the money, with the hours still to come. Nothing of tasks with the token of the dispatcher or of `pool`; no start and no end of a machine by anybody but `pool.sh` | 1f |
-| Cost | A made day with shared, idle and held minutes and a full test: the parts add up to the machines' total | 1g |
+| Cost | A made day with shared, idle and held minutes and a full test: the parts add up to the machines' total | 1g-2 |
 | Bottleneck, productivity | A made week with known waiting times. No answer of the API sorts or compares users | 2a, 5 |
 | Screens | Vitest for the parts which compute; Playwright for one way through each screen, among them a refusal and an event from another client. Always against `pm-server --test-data`: the test refuses to begin when the server has other data | 2a to 6 |
 
@@ -1885,15 +1909,16 @@ Hours are active working hours of agents, reviews and corrections included. Basi
 | 1d | Command line; `wake`, `next` in the order of the points, `check`, history; the **two recorders**: report files of `pool-run.sh` and `pool-merge.sh`, token counts of the agents | All commands on a copy. What cannot be made up later is kept from here on | 1 to 2 | 1b; the recorders need nothing and can begin at once |
 | 1e | Texts of skills and agents, role `web-engineer`, trial of the switch and of the way back, the switch | **Import, API and command line in use.** The present board and the other scripts go on, on the export | 1.5 to 2.5, and a day in mirror mode beside other work | 1c, 1d; a pushed delivery |
 | 1f | Test machines, first part (6.3): reporter, state, problems with one action and one owner, in `wake.py` before the switch, choice of the emptiest machine by load, hold, free and drain; the role `dispatcher`, used from the switch on; `pool-run.sh` asks, `pool-merge.sh` reports. No screen: `pm tests`, `pm machines` | No more fixed machines; a silent reporter, a hung machine or a full disk is told within 3 minutes; the delivery has a machine of its own. Replaces `pool-watch.sh`, `ec2.md` and `pool-queue.md` | 2 to 3 | 1d. Not the switch: it writes nothing into the ledger |
-| 1g | Files and reports (4.9) in two parts. **First**: files at items, `pm file`, limits, the hook, report and comment, logs of a hand-over from the service, backup. **Second**: `usage` and `price` in the database, sharing out of machines (from 2b), the cost in report and comment, `pm cost` | Nobody has to remember a report; no more logs in git; what each piece of work cost stands beside it | 2.5 to 4, then 1.5 to 2.5 | 1e in use, 1f; the yes of the user for the hook; the hook tried on one agent first |
+| 1g-1 | Files at tasks, steps and deliveries, `pm file`, the hook, report and comment, `dispatch --agent` and links by a later message, logs taken in by `submit` (4.9), copy of the files | Nobody has to remember a report; no more logs in git | 2.5 to 3.5 | 1e in use; the yes of the user for the hook; the hook tried on one agent first |
+| 1g-2 | `usage` by stretches, `price`, step and user of a test run, sharing out of machines (6.4), cost of a report, the PM's own session, `pm cost` | What each piece of work cost stands beside it | 2 to 3 | 1g-1, 1f |
 | 2a | Screens to look at: frame, board, reviews, task, delivery, team with load; live events; comments on the screen, with mentions, unread marks and editing; the other warnings of 6.2; files, reports of a delivery and sums of cost | Daily looking; the user can comment | 5.5 to 9 | 1e |
-| 2b | Screen of the test machines (9.9) and of the cost (9.10), limit of the day | Before and after at a glance; cost of each task and delivery | 1.5 to 2.5 | 1f, 1g; screens after the frame of 2a |
+| 2b | Screen of the test machines (9.9) and of the cost (9.10), limit of the day | Before and after at a glance; cost of each task and delivery | 1.5 to 2.5 | 1f, 1g-2; screens after the frame of 2a |
 | 3 | Findings with their rules, questions, proposals of the coach; changing on the screens: dragging, planning a sprint, passing, dispatch | Replaces `found.md`. The user works without the PM as a go-between | 3.5 to 6 | 2a |
 | 4 | WBS tree with groups, number ranges, critical path, forecast, Gantt | Replaces `wbs.py`, `row-ids.md`, `network.js`, `rebuild-board.js`, and the pictures AOE and AOV | 3 to 5.5 | 2a |
 | 5 | Productivity and statistics: burn, flow, waiting, returns, estimates and their factors, cost of tasks, sprints, record of a user; `pm report` | Replaces `burn.py`, `flow.py`, `progress.py`, `score.py`, `web/` | 3 to 5 | 2a, 2b |
 | 6 | Full text search; screens for exemptions and templates; checks for `docs`, `ops`, `audit` | "Was this met before?" in all texts | 1 to 2 | 2a |
 | | **Slice 1 together** | | **9 to 15** | |
-| | **All** | | **32.5 to 54.5, middle about 43** | |
+| | **All** | | **33 to 54.5, middle about 43** | |
 
 - 1b and 1c can be written at the same time by two engineers, after 1a; so can 1f and 2a, and 3 to 6.
 - Each slice is a task of its own with the steps of the template `tool`. Until the switch it is kept in the present ledger, and the results of its reviews in the Log of the task.
@@ -1902,18 +1927,18 @@ Hours are active working hours of agents, reviews and corrections included. Basi
 
 | | In slice 1 | Later |
 | --- | --- | --- |
-| Tables | `role`, `user`, `run`, `item`, `task`, `step`, `assignment`, `session`, `depends`, `claim`, `section`, `entry`, `review`, `link`, `sprint`, `sprint_task`, `delivery`, `delivery_task`, `mark`, `waiver`, `template`, `setting`, `change`, `import_file`, `import_key` | 2a: `mention`. 1f: `test_run`, `problem`, `machine`, `machine_sample`. 1g: `file`, `file_counted`, `usage`, `price`. 3: `finding`, `question`, `proposal`. 4: `number_range`. 5: `snapshot` |
+| Tables | `role`, `user`, `run`, `item`, `task`, `step`, `assignment`, `session`, `depends`, `claim`, `section`, `entry`, `review`, `link`, `sprint`, `sprint_task`, `delivery`, `delivery_task`, `mark`, `waiver`, `template`, `setting`, `change`, `import_file`, `import_key` | 2a: `mention`. 1f: `test_run`, `problem`, `machine`, `machine_sample`. 1g-1: `file`, `file_counted`. 1g-2: `report_cost`, `usage`, `price`. 3: `finding`, `question`, `proposal`. 4: `number_range`. 5: `snapshot` |
 | Rules of 4.3 | All others | 2a: `not_author`. 3: `follow_ups_open`, `findings_a_open`, `wrong_result_note`, `proposal_reason`. 4: `range_overlap` |
 | `pm wake` | The lines and counts named in 6.1 | The other lines with their subject |
 | Comments | Write and read; `pm brief` shows the last 5 of its task | 2a: mentions, unread marks, editing, the user's word |
-| Commands | `brief`, `start`, `log`, `block`, `submit`, `stop`, `result`, `stands`, `comment`, `link`, `pass`, `return`; `show`, `list`, `find` in titles, `history`, `comments`, `team`; the PM's commands for work, team, sprint and delivery, `mark`, `wake`, `next`, `check`; `hello`, and those for operation | `tests`, `machines`, `machine …` 1f; `read` 2a; `files`, `file …`, `cost`, `price` 1g; `load` 2b; `finding`, `ask`, `answer`, `propose`, `proposal` 3; `tree`, `range`, `path` 4; `stats`, `report` 5 |
+| Commands | `brief`, `start`, `log`, `block`, `submit`, `stop`, `result`, `stands`, `comment`, `link`, `pass`, `return`; `show`, `list`, `find` in titles, `history`, `comments`, `team`; the PM's commands for work, team, sprint and delivery, `mark`, `wake`, `next`, `check`; `hello`, and those for operation | `tests`, `machines`, `machine …` 1f; `read` 2a; `files`, `file …` 1g-1; `cost`, `price` 1g-2; `load` 2b; `finding`, `ask`, `answer`, `propose`, `proposal` 3; `tree`, `range`, `path` 4; `stats`, `report` 5 |
 | Still kept by hand, as today | `found.md`, `row-ids.md`, `wbs.md`, `board.md` for decisions, retrospectives in `estimates.md` | With the slice of each |
 | Still read from today's scripts, on the export | `batch-check.py`, `progress.py`, `burn.py`, `flow.py`, `wbs.py`, `score.py`, `network.js` and the board | 11.6 |
 
 Taken up by later slices:
 
 - 1f: `pool-merge.sh` writes the same report files as `pool-run.sh`; until then a full test has no record. 2b: hits of the compiler cache.
-- 2b: the sessions of the PM itself are counted by message id, each answer once: the 61 session files repeat the answers of one another. The recorder keeps only agents; 13 answers stand under two of them, and are counted once as well.
+- 1g-2: the sessions of the PM itself are counted by message id, each answer once: the 61 session files repeat the answers of one another. The recorder keeps only agents; 13 answers stand under two of them, and are counted once as well.
 
 Until slice 3 the coach writes its proposals into its report, and what goes back to the backlog a second time is found by `coach` in the history. Until slice 6 the texts are searched with `grep` on the export.
 
