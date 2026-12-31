@@ -2,7 +2,7 @@
 id: T1150
 title: Micro Focus CASE: the default by level and platform, with the guide
 short: MF CASE：按级别与平台的默认值
-state: doing
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -11,10 +11,10 @@ worktree: /home/demo/Workspaces/koopa-rs-t1150
 branch: t1150
 depends: [T0997, T1149, T1223]
 claims: []
-commits: []
-progress: 15
-actual_min: 3
-updated: 2026-12-31 13:04
+commits: [e9629fba6]
+progress: 40
+actual_min: 23
+updated: 2026-12-31 13:24
 ---
 
 ## Brief
@@ -28,7 +28,7 @@ Slice 3 of studies/T0997.md: affected programs, tests and guide pages are listed
 - 2026-12-31 06:22 feasibility-checker: study round 2 PASS (gates.tsv); "Second look" in studies/T1150.md: R1-R5 fixed, D-A(a)..D-E recorded, A10 basis after batch 304, row ranges free here (row-ids.md registration is PM's), mf.txt unchanged (only hashes.tsv regenerates). Points P6-P11 updated in selfcheck/T1150-points.md for round 2. Slice 1 sound; design starts once batch 304 and the new T1223 slice 3 task are in the tree and row ids are registered.
 
 ## Time
-- 2026-12-31 13:04 → (open) internal-designer
+- 2026-12-31 13:04 → 13:24 internal-designer (20 min)
 - 2026-12-31 06:06 → 06:08 task-investigator (2 min)
 - 2026-12-31 06:20 → 06:21 task-investigator (1 min)
 
@@ -42,3 +42,7 @@ Loop 0 study PASSED (round 2, feasibility-checker 06:22): studies/T1150.md with 
 D1: levels 16 and 17 with CASE and no platform named: a point of the policy, not a default for Windows (replaces the decision of 12-29). D2: no platform: only after T0771. D3: the user is told of the stops with UCA082 before slice 1 is merged.
 - PM 2026-12-30, tell the user before the merge of slice 1: with T1223 slice 3 the UNIX default CASE gives no UCA082 stop any more; `PROGRAM-ID. sub.` with `CALL "SUB"` then finds nothing (ON EXCEPTION, or the run ends). Table of this task to correct. Needs T1223 slice 3, T1236 slice 1.
 - 2026-12-31 13:04 internal-designer: design loop started; read study, points, T1286 design; checking base tree.
+- 2026-12-31 13:24 internal-designer: design written and committed e9629fba6 on t1150 (base main e4677d6ce, batch 305; 6 files: design/mf-case-default.md new, mf-names-of-programs.md told, cases MDR-629..642, CALLS-1770..1784 (row-ids says 1767-1769 are T1193), GRF-143..146, RAD-073 and existing rows updated). Selfcheck/T1150-matrix.tsv 257 lines; selfcheck/T1150-design.tsv proof whole; logs selfcheck/T1150-logs/{today,rule-against-rows}.log (model rule file and main binary 12-30 12:41; rows needing the CASE names design or batch 305 say why). docs local-run green (design_cases 5, docs_contents 3, manual_pages 3). Gate submitted for design-reviewer; progress 40: study and design done (of 4 loops).
+
+## Design Result (loop 1)
+Design committed e9629fba6 on t1150: design/mf-case-default.md (rule in Settings::new over p64_by_platform edges and platform unix, default before all directives with Evidence::Manual file CASE, does_same, FOLD/DIALECT/NOFOLD, readers, options dump, rules --why D-A, levels 13/15 D-B, Windows/no platform slices, guide pages en/zh/ja and evidence, Programs which change and remedies, Known limits); design/cases rows MDR-629 to MDR-642 (row-ids.md has CALLS 1767-1769 T1193, so CALLS 1770-1784 here), CALLS-1770 to 1784, GRF-143 to 146, RAD-073 updated, CALLS-251, 1335, 1337, 1353, 1354 and MDR-095 changed to ok; design/mf-names-of-programs.md line 10/331 told. Base: main e4677d6ce (origin/main 118f80ca7 after batch 305); the design rests on the CASE names design (t1286) and the post-304 slices read from t1223-files/t1195-set, not merged because their joins conflict. Selfcheck/T1150-matrix.tsv and T1150-design.tsv proof whole; logs today.log and rule-against-rows.log. Open: design review.

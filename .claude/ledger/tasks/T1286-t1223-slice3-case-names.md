@@ -32,8 +32,11 @@ Third slice of T1223 (CASE-aware names): with CASE a program named in another ca
 - 2026-12-31 06:46 internal-designer: 100%: design commit 1cafaca6b on t1286; docs tests local-run.sh docs green (design_cases 5, docs_contents 3, manual_pages 3); gate proof whole; gate submit T1286 design internal-designer (small:), returns 0. Handed to design-reviewer.
 
 - 2026-12-31 13:20 runtime-engineer: BLOCKED design error: row CALLS-1403 and mf-names-of-programs.md:141 expect CALL "SUB" of program sub (B REDEFINES A) beside quoted "SUB" (A and B separate storages) to be refused before the run with UCA067 "as only "SUB" has the name and has two storages". UCA067 (taking.rs, UCA067 what) needs two parameters with the SAME storage; program "SUB" has two separate 01 storages, so with CASE CALL "SUB" finds it and runs, status 0, shown SUB xxxxyyyy (old main row 1403 and case calls-1403 title say the same). Proposed: row 1403 status 0, shown SUB xxxxyyyy, no UCA067, java yes; line 141 drops "and is refused before the run with UCA067" for CALLS-1403. Core code done uncommitted (open_capitals None; prototypes system_name/call_name by ProgramNames::defined/referenced; java letters refused item only LowerCase Entry/Address; UCA082 registry/inventory/Unspecified.java; PGA rows/cases 071,073-077,102,107,110,158,175; CALLS 1412/1413/1432/1640, GRF-117/120, DLI-213 rows; name_letters.rs part); remaining tests/docs not updated. Where it stands: worktree /home/demo/Workspaces/koopa-rs-t1286, branch t1286 at 391cfe293 (merge origin/main), dirty files listed in git status; semantics check green.
+- 2026-12-31 13:22 runtime-engineer: PM ruling confirms row CALLS-1403 correction (status 0, SUB xxxxyyyy, no UCA067, java yes; design line 141 drops the clause); resumed code loop from dirty worktree; 35%
+
 ## Time
 - 2026-12-31 13:06 → 2026-12-31 13:21 runtime-engineer (15 min)
+- 2026-12-31 13:22 → (open) runtime-engineer
 - 2026-12-31 06:34 → 2026-12-31 06:46 internal-designer (12 min)
 - 2026-12-31 07:06 → 2026-12-31 07:12 internal-designer (6 min)
 - 2026-12-31 07:17 → 2026-12-31 07:18 internal-designer (2 min)
