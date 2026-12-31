@@ -9,10 +9,10 @@ estimate_h: 7
 actual_min: 178
 depends: [T0614]
 claims: []
-commits: [ede6d3b03]
+commits: [ede6d3b03, 72b6335c6]
 started: 2026-12-31 07:58
 progress: 95
-updated: 2026-12-31 11:10
+updated: 2026-12-31 11:23
 ---
 
 ## Brief
@@ -24,7 +24,7 @@ Order: commit 8 (files.variable-contents = not-used) before 7. Passed design of 
 
 ## Time
 
-- 2026-12-31 09:31 → 10:25 runtime-engineer (56 min)
+- 2026-12-31 09:31 → 10:25 runtime-engineer (54 min)
 - 2026-12-31 07:58 → 08:08 task-investigator (10 min)
 - 2026-12-31 08:09 → 08:27 feasibility-checker (18 min)
 - 2026-12-31 08:30 → 08:52 internal-designer (22 min)
@@ -33,7 +33,9 @@ Order: commit 8 (files.variable-contents = not-used) before 7. Passed design of 
 - 2026-12-31 09:20 → 09:21 internal-designer (1 min)
 - 2026-12-31 09:23 → 09:24 internal-designer (1 min)
 
-- 2026-12-31 10:32 → 11:10 runtime-engineer (49 min)
+- 2026-12-31 10:32 → 11:10 runtime-engineer (38 min)
+- 2026-12-31 11:10 → 11:23 runtime-engineer (13 min)
+
 ## Log
 
 
@@ -57,9 +59,11 @@ Order: commit 8 (files.variable-contents = not-used) before 7. Passed design of 
 - 2026-12-31 10:32 runtime-engineer: PM ruling applied: HIT-075/106 java no + not_yet lines, HIT-097 split into CHAR row 097 (java yes) and HIT-361 table SORT (java no), three_ways not_yet.tsv lowercase `sort ` line added, design §7/§9 and guide limits en/zh/ja updated, HIT-081b prose 999. Rerunning full hitachi_cases + interp/runtime tests.
 - 2026-12-31 11:10 runtime-engineer: committed ede6d3b03 on t1251; all model/unit/interp/rules/docs tests and hitachi_cases (221 cases + guide, 8/8 tests) green; precheck against d1f24ca23: ok (1343 s: commit/text/check/clippy/rules/results/tests; 46 rules, 38 cli tests incl. three_ways, 168 interp, 24 ir, 10 java, 2 llvm, 208 rules, 296 runtime passed; 0 failed). selfcheck/T1251-code.tsv proof whole; logs in selfcheck/T1251-logs. Submitting code gate.
 
+- 2026-12-31 11:23 runtime-engineer: code return fixed in 72b6335c6 (design/hitachi-execution.md HIT-096a reverse wording, HIT-360a e=6 example, line refs functions.rs:54,57 and Now::time:99, uppercase SORT messages; running.rs doc comments moved; three_ways not_yet why names CBL DISPSIGN(SEP) program). Local docs 11/11 green, runtime check clean; logs refreshed; resubmit code gate.
+
 ## Result
 
-- Commits: ede6d3b03 on t1251 (base origin/next d1f24ca23; no 305 on main when started).
+- Commits: ede6d3b03 + 72b6335c6 on t1251 (base origin/next d1f24ca23; no 305 on main when started).
 - Code: line 8 names of files (VariableContents::NotUsed/Mapping::AsWritten, name_as_written, EMPTY_NAME, SystemNames.whose, device word, Java asWritten/place/isNameless/named/fail, unit test); line 7 HITACHI-run.toml/HITACHI.toml values+evidence, tests/hitachi-rules.toml seven missing file keys, Program::first_value_untold/X'00' suffix in runtime/compiled/Java; third run.abbreviated-not value before-any-but-unequal (AbbreviatedNot enum, conditions branch, NOT_YET removed, 4 options_dump hash rows).
 - Tests: hitachi_cases 8/8 tests green (221 cases, guide en/zh/ja blocks, rule-files guide, check/lint, sign-zero); precheck of ede6d3b03 against d1f24ca23 ok (1343 s; commit/text/check/clippy/rules/results/tests; 0 failed); local docs 11/11 and cobaltite-rules all green; options_dump hashes diff only 4 negates_relations rows.
 - Docs: docs/using/hitachi.md en/zh/ja rewritten; semantic-rules, unspecified-behaviour, compatibility README/execution, using/input README, execution/communication, graph-export, root README; design/hitachi-execution.md §7/§9 and design/cases/hitachi.tsv (HIT-097 split, new HIT-361; HIT-075/106 java no).

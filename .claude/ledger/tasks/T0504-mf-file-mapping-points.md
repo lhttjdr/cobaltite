@@ -6,14 +6,14 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 7
-actual_min: 50
-progress: 70
+actual_min: 188
+progress: 100
 state: running
 worktree: /home/demo/Workspaces/koopa-rs-t0504
 branch: t0504 (from pushed main d1f24ca23)
 depends: T0243, T0499
 claims: crates/cobaltite-runtime files.rs mapping refusals, crates/cobaltite-rules/unspecified (new file or files.toml), inventory, docs unspecified-behaviour en/zh/ja, Java runtime equivalents
-updated: 2026-12-31 09:59
+updated: 2026-12-31 11:45
 ---
 
 ## Brief
@@ -28,7 +28,8 @@ The T0243 review (tasks/T0243-mf-3-2-file-name-mapping.md, Log 12:30) lists the 
 - 2026-12-31 08:26 → 2026-12-31 08:31 feasibility-checker (5 min; revised study passed)
 - 2026-12-31 08:26 → 2026-12-31 08:30 task-investigator (4 min; feasibility return fixes)
 - 2026-12-31 08:31 → 2026-12-31 09:07 internal-designer (36 min; design loop 1 and return fixes 1-2)
-- 2026-12-31 09:10 → (open) runtime-engineer
+- 2026-12-31 09:10 → 2026-12-31 11:28 runtime-engineer (138 min; code loop and pool retries)
+- 2026-12-31 11:45 → (open) runtime-engineer
 
 ## Log
 - 2026-12-31 08:30 task-investigator: feasibility return P1-P14 and PM second-round decisions applied to studies/T0504.md (144 lines incl. checker section 9): S1 = 3-3.5 h (M) with Java mapping-status flow (open/openedOnDevice/isOnDevice/deleteFile/placeOfRoutine/KeyedFile.load/placeOrName) and 3.2 side of MFN-010/011 (cobol32_path:4427,4453; level 10 $x -> 35); output_searched ObjectCobol Some(true)/TRUE; mapping_value split; MFN-026/027 stay refused with truthful words; rows MFN-006..013 ok, evidence at EOF with anchor, guide files.md + file_cases.rs; split-index & recorded open not guessed; COBDATA ';' UNIX separate task later. Study resubmitted.
@@ -49,11 +50,16 @@ The T0243 review (tasks/T0243-mf-3-2-file-name-mapping.md, Log 12:30) lists the 
 
 - 2026-12-31 09:59 runtime-engineer: code loop in progress; commits df832bb49, 0a… (fixes); runtime mapping_ 7/7 green, interp micro_focus_3_2_files 6/6 green (1 ignored), Java path_lists_bkfhfhnames009/path_lists_refused/external_names_of_object_cobol_4_1/filename_mapping... 4/4 green, docs tests 11/11 green; CLI files_as_the_guide_tells failing on select line >72 fixed, rerun queued on pool; proof T0504-code.tsv drafted; progress by rows MFN-006..013 implemented+tested in Rust/Java/interp/guide (CLI rerun pending)
 
+- 2026-12-31 11:28 runtime-engineer: code loop done, commits df832bb49..9f8243f11 on t0504. Product: runtime files.rs Object COBOL 4.1 $/lists (forced_value, listed_values object_cobol, mapping_value pipe only, object_cobol_mapped new + object_cobol_mapped_older, mapped_by version, listed_path pages, output_searched ObjectCobol true), cobol32_path $file1/$Z/forced sentence/level 10 $x 35; Java CobolFile MappingStatus caught at opening/open/KeyedFile.load/deleteFile/placeOrName, forcedValue, objectCobolMapped/Older, listedValues flag, listedPath pages, outputSearched, placeOfRoutine callers; docs/using/files.md en/zh/ja new section + file_cases.rs example and five quoted refusals; execution.md en/zh/ja; evidence already at EOF. Tests: precheck on 9f8243f11 against d1f24ca23 ok (1041 s): check/clippy/rules/results ok; tests ok (rules 46/46; cli file_cases 35/35; interp micro_focus_3_2_files 6/6; java lib+micro_focus 176/176; runtime lib 294/294; look-at-again note MFN-003 java yes from existing row not S1). Pool: machines went away 5 times; precheck6 full log in selfcheck/T0504-logs/precheck.log, tests.log, unit.log, suites.log; proof T0504-code.tsv whole (P1-P14).
+
 ## Result
 
 Loop 0 study: `studies/T0504.md` (144 lines including checker section 9), revised after the feasibility return (P1–P14) and PM D8–D10, resubmitted at the study gate. **T0504 = S1 only, 3–3.5 h (M)**: settled `$` and lists of Object COBOL 4.1 plus the 3.2 side of MFN-010/011 (MFN-006..013): Rust `object_cobol_mapped` → `Mapped`, `mapping_value` split, `cobol32_path`/level 10 `$x` → 35, `output_searched(ObjectCobol)=Some(true)`; Java `objectCobolMapped` → `Mapped`, `outputSearched`, mapping-status flow for 35 through open/openedOnDevice/isOnDevice/deleteFile/placeOfRoutine/KeyedFile.load/placeOrName; MFN-026/027 stay refused with truthful words; rows MFN-006..013, evidence at EOF with anchor, execution.md en/zh/ja, guide files.md + `file_cases.rs`. S2 (policy plumbing + points 2.5 h), S3 (remaining settled rules 2 h), S4 (Windows/config points + docs 1 h) are separate tasks later. Split-index `&` recorded open in evidence (not guessed); COBDATA `;` on UNIX separate task later. Base 4dce5ca3d design/MFN rows on pushed main; WIP dropped; row ids MFN 001–060, UFI 070–090. Basis main d1f24ca23, worktree `/home/demo/Workspaces/koopa-rs-t0504`, binary 2026-12-30 12:41; 18 cases run, c1/c18 compiled, Java 5 cases; CLI LEVEL-12 cause found (releases/MF.toml:370). No product code, no commit.
 
 Loop 1 design (08:49, commit `9441414cf` on t0504; return fixes `bbafb2af9`): `design/mf-file-names.md` and `design/cases/mf-file-names.tsv` (MFN-006..013 ok, tests named, base edition fixes), evidence at EOF `#mf-file-name-points`; `selfcheck/T0504-matrix.tsv` 64 rows; model log 64+12 cases + 64 rows ok; today probes log; proof `selfcheck/T0504-design.tsv` whole; gate submit design done. Java status 35 uses MappingStatus (RuntimeException) caught at opening, open, KeyedFile.load, deleteFile, placeOrName, and placeOfRoutine callers; MFN-026/027 stay plain refusals with both readings; UT-Z with $Z and Z now reads $Z (Changed-results/guide). Return fixed in `bbafb2af9` (Older branch unchanged + MFN-050..053, I-O creates in first path, wording, ACU row, MFN-007 indexed/routine tests). Next: design review.
+
+
+Code loop (loop 2/3): commits `df832bb49`, `b505ee8e2`, `8edeffeee`, `5e4051d0e`, `0fdac8b7e`, `13870312c`, `9f8243f11` on t0504. Implemented S1 of `design/mf-file-names.md`: Object COBOL 4.1 `$` (2.3.5) and `;` lists (2.3.1), EXTERNAL `$Z` before `Z` (2.3.2), `forced_value`, `listed_values(..., object_cobol)`, `mapping_value` pipe-only, `object_cobol_mapped` + `object_cobol_mapped_older` for levels 1-9, `mapped_by` with version, `listed_path` pages for OC-4.1, `output_searched(ObjectCobol)=Some(true)`; COBOL 3.2 `$file1`/`$Z`/p.51 forced sentence/level 10 `$x` 35; Java `MappingStatus` (RuntimeException status field) caught at opening/open/KeyedFile.load/deleteFile/placeOrName, caught at placeOfRoutine callers with the routine refusal, `forcedValue`, `objectCobolMapped`/`objectCobolMappedOlder`, `listedValues` flag, `listedPath` pages, `outputSearched` ObjectCobol TRUE. Tests extended in runtime files.rs (`mapping_by_version`, `mapping_of_cobol_3_2_bb243390044_15145_51`), interp `micro_focus_3_2_files.rs`, Java `micro_focus.rs` (`path_lists_bkfhfhnames009`, `external_names_of_object_cobol_4_1`, `path_lists_refused_bkfhfhnames009`, `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`), CLI `file_cases.rs::files_as_the_guide_tells` (new guide section example and five quoted refusals in run/compiled/Java). Docs: `docs/using/files.md` en/zh/ja new section, `docs/dialects/compatibility/execution.md` en/zh/ja corrected; evidence section already at EOF `docs/evidence/micro-focus.md#mf-file-name-points`; design page and cases rows MFN-006..013 ok. Changed-results: OC-4.1 EXTERNAL UT-Z with `$Z` and `Z` set to different files now reads `$Z` (2.3.2); guide says so, programs with only `Z` unchanged. Precheck on `9f8243f11` against `d1f24ca23`: `ok (1041 s)` — commit/text/check/clippy/rules/results/tests all ok; counts: rules 46/46, cli `file_cases` 35/35, interp `micro_focus_3_2_files` 6/6, java `micro_focus`+lib 176/176, runtime lib 294/294. Logs `selfcheck/T0504-logs/{precheck,tests,unit,suites}.log`; proof `selfcheck/T0504-code.tsv` whole (P1-P14). Look-at-again: MFN-003 java yes from existing rows (not S1), left unchanged. Affected: OC-4.1 EXTERNAL UT-Z with both `$Z` and `Z` set to different files now opens the file of `$Z` instead of `Z`; guide `docs/using/files.md` (en/zh/ja) "Names of files in Micro Focus" says old `Z`, new `$Z`, what to set (unset `$Z` or set it to the intended file), tested by `files_as_the_guide_tells`; a program with only `Z` set is unchanged; no program that ran before stops.
 
 ## Notes for others
 - 2026-12-31 08:30 task-investigator: PM second round recorded in studies/T0504.md §7–§8: T0504 = S1 3–3.5 h (M); split-index `&` on OC 4.1 page open in evidence (2.3.4 gives `dd_dir=&\disk1\data.dat&\disk2\data.idx`, 2.3.5 says `$` not supported to split index/data; do not guess); COBDATA `;` on UNIX (2.3.7 `set COBDATA=; …` vs with_cobdata `:`) separate task later. Feasibility P1–P14 addressed in §2, §3, §5, §6, §7.

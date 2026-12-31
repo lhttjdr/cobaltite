@@ -1,0 +1,10 @@
+# T1146 unit tests of the changed crates and the CLI tables, from precheck of 2a203b85b (pool i-0508) and the row tests of 4b88f8613.
+cargo test -p cobaltite-description --lib: 109 passed, 0 failed, 0 ignored (1 binaries)
+cargo test -p cobaltite-interp --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
+cargo test -p cobaltite-ir --lib: 24 passed, 0 failed, 0 ignored (1 binaries)
+cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
+cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
+cargo test -p cobaltite-native --lib: 0 passed, 0 failed, 0 ignored (1 binaries)
+cargo test -p cobaltite-runtime --lib: 294 passed, 0 failed, 0 ignored (1 binaries)
+cargo test -p cobaltite-semantics --lib: 45 passed, 0 failed, 0 ignored (1 binaries)
+cargo test -p cobaltite-cli --test arithmetic_cases: all tests passed on 2a203b85b except the_table_has_the_cases, fixed and passed on 4b88f8613 (table2.log)

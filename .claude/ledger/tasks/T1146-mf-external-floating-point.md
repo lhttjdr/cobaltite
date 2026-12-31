@@ -2,7 +2,7 @@
 id: T1146
 title: Micro Focus: external floating-point items (valid, refused today)
 short: MF：外部浮点数据
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 6
@@ -10,7 +10,7 @@ owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1146
 branch: t1146
 started: 2026-12-31 07:19
-finished:
+finished: 2026-12-31 11:38
 depends: []
 claims:
   - crates/cobaltite-runtime/src
@@ -30,9 +30,9 @@ claims:
   - docs/zh/dialects/compatibility
   - docs/ja/dialects/compatibility
   - design
-actual_min: 77
-progress: 90
-updated: 2026-12-31 10:45
+actual_min: 259
+progress: 100
+updated: 2026-12-31 11:38
 ---
 
 ## Brief
@@ -66,8 +66,10 @@ Cause E of studies/T1108.md (DAT-152, 153).
 
 - 2026-12-31 10:45 runtime-engineer: amended 2a203b85b: SET check_move target name unchanged for non-external; precheck rerun queued (previous machine went away).
 
+- 2026-12-31 11:38 runtime-engineer: precheck of 4b88f8613 against 2a203b85b ok (174 s: commit/text/check/clippy ok, rules 46 passed, tests 0); full precheck of 2a203b85b had check/text/clippy/results ok, lib tests ok, arithmetic_cases 20/21 (the_table fixed by 4b88f8613); logs written; result and Affected filled; ready for code gate.
+
 ## Time
-- 2026-12-31 08:36 → (open) runtime-engineer
+- 2026-12-31 08:36 → 11:38 runtime-engineer (182 min)
 - 2026-12-31 08:05 → 08:22 internal-designer (17 min)
 - 2026-12-31 07:19 → 07:32 task-investigator (13 min)
 - 2026-12-31 07:33 → 07:45 feasibility-checker (12 min)
@@ -86,6 +88,11 @@ Cause E of studies/T1108.md (DAT-152, 153).
 
 ## Result
 Loop 0 study revised after return: `studies/T1146.md` (159 lines incl. §9 and §10); feasibility round 2 PASSED at 08:01; after that pass added clause pages 40B/40F/40K and arithmetic/condition pages 802/C08/A03/80E/B01/903 (floating-point items allowed as numeric operands, precision untold) and fixed both minor notes (DAT-152/153 place 6:8 fixed / 6:1 free; CALL BY CONTENT page to cite in design). Evidence search recorded in `docs/evidence/README.md#mf-external-floating-point`, commits `c5925f95b` and `2877997e5` in t1146 (docs only, no product code). Slice 1a is this task (core data item, layout, MOVE between external float and its alphanumeric/numeric formats per pages, run/compiled/Java parity; rows DAT-151/152/153, NUM-096/097, MFL-022; 4-5 h M); slice 1b (INSPECT 90C, SORT/MERGE keys C04/A01, distinct ItemKind with rule tables, ~2-3 h) is a separate task later; slice 2 numeric use later. Site map: 151 Kind::Floating lines in 49 files of 9 crates (ir 81, description 35, runtime 15, java 12, rules 3, native 2, semantics/llvm/interp 1 each) plus kind_by_picture callers (lower.rs:3302,3324,3357, prototypes.rs:199,310, reports.rs:832, screens.rs:1032); audit table of every statement/condition in 1a. A5: 14th ItemKind forces IBM/GC pairs in rules/tests/files.rs:673 or rule work and options-dump hashes, for 1b. Evidence search found no MF page for the unsettled cases; COBCH0635/0636 (VC 11/12 messages) conflict with 40R and are noted; 40R wins per PM. Rows MFL 035-055. Review points: `selfcheck/T1146-points.md` P1-P15.
+
+## Result
+Slice 1a of Micro Focus external floating-point items is implemented in commit 2a203b85b (amended base 27c3d58a9 -> 2a203b85b; parent of 4b88f8613). Runtime: crates/cobaltite-runtime/src/external_float.rs (ExternalFloat, SignChar, PointChar, exact conversion half-away/cut==round, f32/f64 agreement, exponent range, overflow/underflow, parse/encode, Fault::ExternalFloat) and Kind::ExternalFloat; moves.rs sender/receiver branches, DISPLAY stored bytes, group bytes, comp overflow; strings/screen/sorting/statements guards. IR: kind_by_picture MF gate, VALUE exact text only, check_move text refusals both ways, helpers external_float.rs (refuse_external_float, expression/place scanning), guards for arithmetic (ADD/SUB/MUL/DIV formats 1-3/COMPUTE/PERFORM, DIVIDE REMAINDER page HRLHLHPDF80E), comparison/EVALUATE/88 test/class condition, ACCEPT, INSPECT, SORT/MERGE key, INITIALIZE elementary/group/table/REPLACING, STRING/UNSTRING, SEARCH, intrinsic functions, CALL BY VALUE, JSON/XML, EXEC SQL external_float_host for every precompiler and group element, screen and report items. Semantics: check.data.justified JUSTIFIED refusal MF only. Description arms in given/markup/sql/to_odbc. Interp value_of arm and move names; native cbl_move_to target name, cbl_n_item/floating_decimal arms; LLVM emit name argument. Java second implementation: Format::ExternalFloat (String field), Cobol.java ExtFloat/extParse/externalFromNumber/externalFromFloat32/64/externalFromExternal/externalToNumber/externalToComp1/2 with identical texts, texts.rs moved routing with sent_text copy, parameter passthrough, sorting/calls/assigned/data arms. Tests: floating_moves.txt MFL-035..055, external_float_refusals.txt 61 programs (run/compiled/Java), DAT-151..153, NUM-096/097, check/lint/IBM/GC/SQL test, guide test with 12 blocks in en/zh/ja. Docs: docs/{,zh/,ja/}using/floating-moves.md new section, compatibility tables en/zh/ja, stale design sentences fixed, design/cases rows/test names updated. Amended second commit 4b88f8613 restores form mf/HRLHLHPDF401IMG:E - on DAT-152 and fixes NUM-096/097 row expected text (removes design's erroneous "status 0, " prefix).
+Affected: programs with JUSTIFIED on an external floating-point item that ran before now stop at compile with "A cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out" (HRLHLHPDF40G/40B; remedy: leave the clause out; docs/using/floating-moves.md en/zh/ja); programs that used external floating-point items now run (MOVE/VALUE/DISPLAY/CALL) with the slice 1a not-yet refusals documented in the guide and compatibility tables.
+Open: MFL-051 expected text ("0012") conflicts with HRLHLHPDFA02/NUM-220 (error 163); needs design row correction. INSPECT/SORT/MERGE keys/ItemKind are slice 1b; arithmetic/comparison/88/EXEC SQL/JSON/XML/etc are slice 2 (refused not yet). Acts of CALL SQLADR with A unchanged and covered by audit (not refused, as sqladr_indicator leaves non-numbers alone).
 
 ## Notes for others
 - Design defect found during coding: `design/cases/mf-move-floating.tsv` MFL-051 expects `MOVE A(2:3)` (A bytes ` 1.250E 02`, refmod text `1.2`) to PIC 9(4) to give `0012` at status 0. Under HRLHLHPDFA02 an elementary alphanumeric MOVE to a number treats the characters as an unsigned numeric integer; `1.2` is not one, and existing NUM-220 pins the same MOVE of `1.5` as stopping with error 163 (both run/compiled and Java differ in wording). The program in floating_moves.txt shows `[ 1.250E 02]`, `1.2` and then stops with error 163; row expected text needs a design correction (or a different receiver; no page gives 0012).

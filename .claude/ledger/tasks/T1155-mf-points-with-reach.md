@@ -6,15 +6,15 @@ state: review
 priority: high
 size: S
 estimate_h: 4
-actual_min: 266
+actual_min: 321
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1155
 branch: t1155
 depends: []
 claims: []
-progress: 95
+progress: 98
 batch: 303
-updated: 2026-12-31 10:26
+updated: 2026-12-31 11:34
 ---
 
 ## Brief
@@ -41,6 +41,7 @@ From studies/T0964.md, decision 5: a study of each, whether a page or a vendor e
 
 - 2026-12-31 10:46 runtime-engineer: code return 1 (6 findings) fixes in worktree: (1) micro_focus doc comment for approximate_functions_uar012 updated (ten withheld, RANDOM own words, MEAN/MEDIAN/MIDRANGE pages, trig COMP-2 every level, 39 digits); (2) MF-run.toml comment precision of functions settled by PIC SV9(39)ES9(4) (HRLHLHCLANU038, pzm1742953020927), approximations UAR012 39 digits, trig COMP-2 refused; (3) added micro_focus tests exact_functions_over_39_digits_are_unchanged (SUM eleven 38-digit items / 11 = 38 nines) and VSC2/OSVS no UAR012/no trig/no 39 digits assertions in approximate_functions; proof valid/when lines rewritten; RANDOM 15 decimals via STF-174/178 run; (4) Changed-results lines for STF-132/133, STF-134/135/144/147, STF-146/148 and approximate_functions in the fix commit; (5) guide table row 4 says without ROUNDED in PIC 9V9(17) in en/zh/ja and guide test row; (6) design/strings-functions.md Parts table and step 4 name lower.rs/lib.rs notings and run.rs accepted_notices; docs 11/11 and rules local green; pool tests running.
 - 2026-12-31 11:15 runtime-engineer: return-1 fixes committed d85704351 on t1155 (base handed over 618204020) with Changed-results lines (STF-132/133, STF-134/135/144/147, STF-146/148, micro_focus approximate_functions); pool targeted tests green: micro_focus approximate_functions (VSC2/OSVS), exact_functions_over_39_digits_are_unchanged (38 nines), mean_median_midrange, floating_items; strings_cases 10 cases (STF-132..148, STF-174, STF-178) 1/1; guide 1/1; docs 11/11 and rules 178+... local green; precheck d85704351 vs 618204020 running/queued (first attempt on i-0325 lost at rules by Spot end; commit/text/check/clippy/rules ok before end).
+- 2026-12-31 11:35 runtime-engineer: code PASSED (d85704351); minor binding note fixed: told line of selfcheck/T1155-code.tsv names crates/cobaltite-rules/rules/MF-run.toml; unit loop started on d85704351: full precheck against main running in pool (merge-base d1f24ca23); will add distinct logs tests/suites/unit/precheck and submit unit.
 ## Time
 - 2026-12-31 05:56 → 06:10 task-investigator (14 min)
 - 2026-12-31 06:11 → 06:24 feasibility-checker (13 min)
@@ -52,9 +53,12 @@ From studies/T0964.md, decision 5: a study of each, whether a page or a vendor e
 - 2026-12-31 08:06 → 08:13 internal-designer (7 min)
 - 2026-12-31 08:13 → 08:17 internal-designer (4 min)
 - 2026-12-31 08:18 → 10:26 runtime-engineer (128 min)
-- 2026-12-31 10:39 → (open) runtime-engineer
+- 2026-12-31 10:39 → 11:34 runtime-engineer (55 min)
+- 2026-12-31 11:34 → (open) runtime-engineer
 
 ## Result
+- Code return 1 (loop 2): commit d85704351 on t1155 (base handed over 618204020) fixes the six findings: (1) micro_focus doc comment of approximate_functions_uar012 updated; (2) crates/cobaltite-rules/rules/MF-run.toml comment: precision of functions settled by PIC SV9(39)ES9(4) (HRLHLHCLANU038, pzm1742953020927), approximations UAR012 39 digits, trig COMP-2 refused at every level; (3) added micro_focus tests exact_functions_over_39_digits_are_unchanged (SUM eleven 38-digit items / 11 = 38 nines, silent) and ARITHMETIC"VSC2"/"OSVS" assertions in approximate_functions_uar012 (no UAR012 decision, no trig refusal, no 39-digit cut; floating point expression refusal), strings_cases STF-174/178 run for RANDOM 15 decimals; proof valid/when lines rewritten; (4) commit message carries Changed-results lines for STF-132, STF-133, STF-134, STF-135, STF-144, STF-146, STF-147, STF-148 and micro_focus approximate_functions; (5) guide table row 4 in en/zh/ja states FUNCTION SIN(1) without ROUNDED in PIC 9V9(17) showed 084147098480789650 at UAR012=unguaranteed, guide test row aligned; (6) design/strings-functions.md Parts table and step 4 name crates/cobaltite-ir/src/lower.rs, lib.rs (lower_debugging_noting, lower_suite_noting) and apps/cobaltite-cli/src/run.rs (each, accepted_notices). Tests: micro_focus 4 targeted green; strings_cases 10 cases green; guide green; precheck d85704351 against 618204020 ok (493 s): commit/text/check/clippy/rules/results/tests ok, rules 46 passed, strings_cases 6 passed (all 329), micro_focus 244 passed 5 ignored; logs renewed in selfcheck/T1155-logs.
+- Code slice 1 (loop 2 + 3), commits 451debbef and 618204020 on t1155;
 - Code slice 1 (loop 2 + 3), commits 451debbef and 618204020 on t1155; base: branch cut from main 00b081d2e, origin/next d1f24ca23 merged into the design tip 8474d0433 (merge 7a6e4b99b) before coding.
   - Runtime (crates/cobaltite-runtime): Forty::result cuts to 39 digits (scale kept, negative scales as Forty::new); number_function_of computes the thirteen is_approximate_decimal functions at Precision::Forty in Forty (each intermediate cut to 40, quotient 40 digits) and cuts the result to 39; is_approximate unchanged; new is_approximate_decimal, is_untold_approximation, is_trigonometric.
   - IR lowering (crates/cobaltite-ir/src/functions.rs): at Precision::Forty SIN/COS/TAN/ASIN/ACOS/ATAN refused at every level with "not supported: {name}, whose result for Micro Focus is COMP-2 (pzm1742953020927, HRLHLHCLANU038), which is not implemented yet"; the ten untold approximations decided UAR012 with "not supported: {name}, as no page tells how many of its 39 digits are right for Micro Focus" (RANDOM its own words); MEAN/MEDIAN/MIDRANGE not decided; E/PI literals and exact functions over 39 digits unchanged. Accepted notices of a lowering that also fails are now returned (lower_debugging_noting/lower_suite_noting, ir/lower.rs) and reported by run.rs::each on Err, so check --for at UAR012=unguaranteed shows the SQRT warning beside SIN not-executable (UAR-053).

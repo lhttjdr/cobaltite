@@ -1,0 +1,4 @@
+# T1146 rules/docs suites: precheck of 4b88f8613 against 2a203b85b (pool i-0b8) and local docs/rules runs.
+cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+local run docs: design_cases 5 passed; docs_contents 3 passed; manual_pages 3 passed
+local run rules --test every_form: 5 passed

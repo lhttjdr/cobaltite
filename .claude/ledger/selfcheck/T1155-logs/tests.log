@@ -60,3 +60,8 @@ test strings_cases ... ok
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out
 cobaltite-cli --test strings_cases -- the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038:
 test the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038 ... ok
+
+Correction precheck of d85704351 against 618204020 (493 s): commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
+  cobaltite-rules 7 binaries: 46 passed, 0 failed
+  cobaltite-cli --test strings_cases: 6 passed, 0 failed (all 329 cases, including STF-132..148, STF-174, STF-178 and the guide)
+  cobaltite-interp --test micro_focus: 244 passed, 0 failed, 5 ignored
