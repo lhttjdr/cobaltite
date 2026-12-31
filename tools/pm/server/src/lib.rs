@@ -1,25 +1,19 @@
 //! The HTTP side (DESIGN.md, section 7). It translates requests and answers; what they mean is in `pm-core`.
 
+mod load;
+
 use actix_web::dev::{ServiceRequest, ServiceResponse};
 use actix_web::http::StatusCode;
 use actix_web::middleware::{Next, from_fn};
 use actix_web::web::{self, Bytes, Data, Path};
 use actix_web::{HttpRequest, HttpResponse, ResponseError};
-use pm_api::{Actor, Code, Refusal, Request, Text, WriteSection};
-use pm_core::{ItemFilter, Reader, Store};
+use pm_api::{Actor, Code, DependKind, Refusal, Request, TaskState};
+use pm_core::{Agents, Config, ItemFilter, Places, Reader, Store, send};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, PoisonError};
-
-/// Who sends a request, by its token or as the page of the human.
-pub type Who = Arc<dyn Fn(&HttpRequest) -> Option<Actor> + Send + Sync>;
-
-/// The tokens come with the dispatch (slice 1b). Until then nobody is known, and the service only reads.
-pub fn nobody() -> Who {
-    Arc::new(|_| None)
-}
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 const NO_USER: &str = "No user: give your token (pm -t …). Without it you can only read. The token of an ended run is void; ask the PM.";
 /// Long texts are whole requests; the largest of the old ledger has less than 1 MB.
@@ -29,16 +23,83 @@ const LARGEST: usize = 8 << 20;
 pub struct Service {
     store: Arc<Mutex<Store>>,
     path: Arc<PathBuf>,
-    who: Who,
+    config: Arc<Config>,
+}
+
+/// Where the service finds its files.
+#[derive(Clone, Debug)]
+pub struct Paths {
+    pub database: PathBuf,
+    /// The main checkout: templates, roles and words as they are committed on `main`, and the ledger folder.
+    pub repository: PathBuf,
+    /// `~/.claude/projects`
+    pub transcripts: PathBuf,
 }
 
 impl Service {
-    pub fn open(path: PathBuf, who: Who) -> pm_core::Result<Service> {
+    pub fn open(paths: Paths) -> pm_core::Result<Service> {
+        let places = Places {
+            ledger: paths.repository.join(".claude/ledger"),
+            repository: paths.repository,
+        };
+        let config = Config {
+            places,
+            agents: Agents(paths.transcripts),
+        };
+        let store = Store::open(&paths.database)?.with(config.clone());
         Ok(Service {
-            store: Arc::new(Mutex::new(Store::open(&path)?)),
-            path: Arc::new(path),
-            who,
+            store: Arc::new(Mutex::new(store)),
+            path: Arc::new(paths.database),
+            config: Arc::new(config),
         })
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Store> {
+        self.store.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Takes up roles, words and templates from `main`; what is as before changes nothing. Gives what it could not take.
+    pub fn load(&self, who: &Actor) -> pm_core::Result<Vec<String>> {
+        load::from_main(&self.config.places.repository)?
+            .iter()
+            .map(|r| send(&self.store, who, None, r).map(|a| a.id))
+            .collect()
+    }
+
+    /// Finds the agents of the runs which have none yet, by the token in their first message.
+    pub fn link_agents(&self) -> pm_core::Result<usize> {
+        let runs = self.lock().runs_without_agent()?;
+        // Reading the transcripts takes its time: the store is free meanwhile.
+        let found = self.config.agents.link(&runs);
+        for (run, agent) in &found {
+            let request = Request::LinkRun {
+                run: run.clone(),
+                agent: agent.clone(),
+            };
+            send(&self.store, &server(), None, &request)?;
+        }
+        Ok(found.len())
+    }
+
+    /// The user behind a request: by its token, or the human, when it comes from the page of this service.
+    fn who(&self, http: &HttpRequest) -> pm_core::Result<Actor> {
+        let header = |name: &str| http.headers().get(name).and_then(|v| v.to_str().ok());
+        let refused = || Refusal::new(Code::NoUser, NO_USER);
+        if http.headers().contains_key("Authorization") {
+            let token = header("Authorization")
+                .and_then(|v| v.strip_prefix("Bearer "))
+                .ok_or_else(refused)?;
+            return self.lock().identify(token.trim())?.ok_or_else(refused);
+        }
+        // Another page can send neither this header nor the origin of this one.
+        let own = header("Host").map(|h| format!("http://{h}"));
+        if header("X-PM-Request").is_some() && own.is_some() && header("Origin") == own.as_deref() {
+            return Ok(Actor {
+                user: "human".into(),
+                run: None,
+            });
+        }
+        Err(refused())
     }
 
     async fn read(
@@ -53,22 +114,34 @@ impl Service {
     }
 
     async fn change(&self, http: &HttpRequest, status: StatusCode, request: Request) -> Answered {
-        let who = (self.who)(http).ok_or_else(|| Refusal::new(Code::NoUser, NO_USER))?;
+        self.change_as(self.who(http)?, http, status, request).await
+    }
+
+    async fn change_as(
+        &self,
+        who: Actor,
+        http: &HttpRequest,
+        status: StatusCode,
+        request: Request,
+    ) -> Answered {
         let key = match http.headers().get("Idempotency-Key").map(|k| k.to_str()) {
             None => None,
             Some(Ok(key)) if (1..=200).contains(&key.len()) => Some(key.to_owned()),
             Some(_) => return Err(bad("Idempotency-Key is 1 to 200 plain characters.").into()),
         };
         let store = self.store.clone();
-        // A panic in a change rolled it back: the store is as good as before.
-        let done = web::block(move || {
-            store.lock().unwrap_or_else(PoisonError::into_inner).change(
-                &who,
-                key.as_deref(),
-                &request,
-            )
-        });
-        Ok(HttpResponse::build(status).json(done.await.map_err(stopped)??))
+        let done = web::block(move || send(&store, &who, key.as_deref(), &request))
+            .await
+            .map_err(stopped)?;
+        Ok(HttpResponse::build(status).json(done?))
+    }
+}
+
+/// The service itself, for what no person does.
+pub fn server() -> Actor {
+    Actor {
+        user: "server".into(),
+        run: None,
     }
 }
 
@@ -116,6 +189,7 @@ fn stopped(_: actix_web::error::BlockingError) -> Refusal {
 
 /// The body, whatever its content type says. The error names the field.
 fn body<T: DeserializeOwned>(bytes: &Bytes) -> Result<T, Refusal> {
+    let bytes: &[u8] = if bytes.is_empty() { b"{}" } else { bytes };
     serde_json::from_slice(bytes).map_err(|e| bad(format!("The request is not well formed: {e}")))
 }
 
@@ -208,18 +282,114 @@ async fn changes(service: Data<Service>, http: HttpRequest) -> Answered {
 
 async fn users(service: Data<Service>, http: HttpRequest) -> Answered {
     let role = question::<UsersQuestion>(&http)?.role;
-    service.read(move |r| r.users(role.as_deref())).await
+    let (seen, now) = {
+        let store = service.lock();
+        (store.seen(), store.now())
+    };
+    let config = service.config.clone();
+    service
+        .read(move |r| r.team(role.as_deref(), &seen, &config.agents, now))
+        .await
+}
+
+/// Bodies which are a request without its item.
+macro_rules! bodies {
+    ($($name:ident { $($(#[$attribute:meta])* $field:ident: $type:ty),* $(,)? })*) => {
+        $(#[derive(Deserialize)] #[serde(deny_unknown_fields)] struct $name { $($(#[$attribute])* $field: $type),* })*
+    };
+}
+
+bodies! {
+    Nothing {}
+    Words { text: String }
+    Why { why: String }
+    What { what: String }
+    Role { role: String }
+    Points { points: String, fault: Option<String> }
+    Withdrawn { user: Option<String>, why: Option<String> }
+    State { to: TaskState, why: Option<String> }
+    Depend { on: String, kind: DependKind }
+    On { on: String }
+    Pattern { pattern: String }
+    Waiver { rule: Code, why: String }
+    Agent { agent: String }
+    Hello { #[serde(default)] take_over: bool }
+    Resume { #[serde(default)] new: bool }
+}
+
+async fn hello(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answered {
+    let Hello { take_over } = body(&bytes)?;
+    // The one request without a token: it asks for one.
+    let pm = Actor {
+        user: "pm".into(),
+        run: None,
+    };
+    service
+        .change_as(pm, &http, StatusCode::CREATED, Request::Hello { take_over })
+        .await
+}
+
+async fn load_templates(service: Data<Service>, http: HttpRequest) -> Answered {
+    let (who, of) = (service.who(&http)?, service.clone());
+    let loaded = web::block(move || of.load(&who)).await.map_err(stopped)??;
+    Ok(HttpResponse::Ok().json(json!({ "loaded": loaded })))
 }
 
 async fn new_user(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answered {
+    let Role { role } = body(&bytes)?;
     service
-        .change(&http, StatusCode::CREATED, Request::NewUser(body(&bytes)?))
+        .change(&http, StatusCode::CREATED, Request::NewUser { role })
         .await
+}
+
+async fn user_verb(
+    service: Data<Service>,
+    http: HttpRequest,
+    at: Path<(String, String)>,
+    bytes: Bytes,
+) -> Answered {
+    let (user, verb) = at.into_inner();
+    let request = match verb.as_str() {
+        "retire" => Request::RetireUser {
+            user,
+            why: body::<Why>(&bytes)?.why,
+        },
+        "activate" => {
+            body::<Nothing>(&bytes)?;
+            Request::ActivateUser { user }
+        }
+        "resume" if !body::<Resume>(&bytes)?.new => {
+            // Only asks which agent can go on.
+            return service.read(move |r| r.open_run(&user)).await;
+        }
+        "resume" => Request::NewRun { user },
+        _ => return no_such_address(http).await,
+    };
+    service.change(&http, StatusCode::OK, request).await
+}
+
+async fn link_run(
+    service: Data<Service>,
+    http: HttpRequest,
+    run: Path<String>,
+    bytes: Bytes,
+) -> Answered {
+    let request = Request::LinkRun {
+        run: run.into_inner(),
+        agent: body::<Agent>(&bytes)?.agent,
+    };
+    service.change(&http, StatusCode::OK, request).await
 }
 
 async fn new_task(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answered {
     service
-        .change(&http, StatusCode::CREATED, Request::NewTask(body(&bytes)?))
+        .change(
+            &http,
+            StatusCode::CREATED,
+            Request::NewTask {
+                task: body(&bytes)?,
+            },
+        )
         .await
 }
 
@@ -242,7 +412,7 @@ async fn write_section(
     at: Path<(String, String)>,
     bytes: Bytes,
 ) -> Answered {
-    let ((item, name), write) = (at.into_inner(), body::<WriteSection>(&bytes)?);
+    let ((item, name), write) = (at.into_inner(), body(&bytes)?);
     service
         .change(
             &http,
@@ -258,66 +428,182 @@ async fn append_section(
     at: Path<(String, String)>,
     bytes: Bytes,
 ) -> Answered {
-    let ((item, name), append) = (at.into_inner(), body::<Text>(&bytes)?);
+    let ((item, name), Words { text }) = (at.into_inner(), body(&bytes)?);
     service
         .change(
             &http,
             StatusCode::OK,
-            Request::AppendSection { item, name, append },
+            Request::AppendSection { item, name, text },
         )
         .await
 }
 
-async fn log(
+/// What is added to an item, or set.
+async fn to_item(
     service: Data<Service>,
     http: HttpRequest,
-    id: Path<String>,
+    at: Path<(String, String)>,
     bytes: Bytes,
 ) -> Answered {
-    let request = Request::Log {
-        item: id.into_inner(),
-        text: body(&bytes)?,
+    let (item, part) = at.into_inner();
+    let (status, request) = match part.as_str() {
+        "log" => (
+            StatusCode::CREATED,
+            Request::Log {
+                item,
+                text: body::<Words>(&bytes)?.text,
+            },
+        ),
+        "comments" => (
+            StatusCode::CREATED,
+            Request::Comment {
+                item,
+                text: body::<Words>(&bytes)?.text,
+            },
+        ),
+        "links" => (
+            StatusCode::CREATED,
+            Request::AddLink {
+                item,
+                link: body(&bytes)?,
+            },
+        ),
+        "claims" => (
+            StatusCode::CREATED,
+            Request::AddClaim {
+                item,
+                pattern: body::<Pattern>(&bytes)?.pattern,
+            },
+        ),
+        "depends" => {
+            let Depend { on, kind } = body(&bytes)?;
+            (StatusCode::CREATED, Request::AddDepend { item, on, kind })
+        }
+        "waivers" => {
+            let Waiver { rule, why } = body(&bytes)?;
+            (StatusCode::CREATED, Request::Waive { item, rule, why })
+        }
+        "state" => {
+            let State { to, why } = body(&bytes)?;
+            (StatusCode::OK, Request::SetState { item, to, why })
+        }
+        _ => return no_such_address(http).await,
     };
-    service.change(&http, StatusCode::CREATED, request).await
+    service.change(&http, status, request).await
 }
 
-async fn comment(
+async fn from_item(
     service: Data<Service>,
     http: HttpRequest,
-    id: Path<String>,
+    at: Path<(String, String)>,
     bytes: Bytes,
 ) -> Answered {
-    let request = Request::Comment {
-        item: id.into_inner(),
-        text: body(&bytes)?,
-    };
-    service.change(&http, StatusCode::CREATED, request).await
-}
-
-async fn add_link(
-    service: Data<Service>,
-    http: HttpRequest,
-    id: Path<String>,
-    bytes: Bytes,
-) -> Answered {
-    let request = Request::AddLink {
-        item: id.into_inner(),
-        link: body(&bytes)?,
-    };
-    service.change(&http, StatusCode::CREATED, request).await
-}
-
-async fn remove_link(
-    service: Data<Service>,
-    http: HttpRequest,
-    id: Path<String>,
-    bytes: Bytes,
-) -> Answered {
-    let request = Request::RemoveLink {
-        item: id.into_inner(),
-        link: body(&bytes)?,
+    let (item, part) = at.into_inner();
+    let request = match part.as_str() {
+        "links" => Request::RemoveLink {
+            item,
+            link: body(&bytes)?,
+        },
+        "claims" => Request::RemoveClaim {
+            item,
+            pattern: body::<Pattern>(&bytes)?.pattern,
+        },
+        "depends" => Request::RemoveDepend {
+            item,
+            on: body::<On>(&bytes)?.on,
+        },
+        _ => return no_such_address(http).await,
     };
     service.change(&http, StatusCode::OK, request).await
+}
+
+async fn dispatch(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answered {
+    service
+        .change(
+            &http,
+            StatusCode::CREATED,
+            Request::Dispatch {
+                dispatch: body(&bytes)?,
+            },
+        )
+        .await
+}
+
+async fn step_verb(
+    service: Data<Service>,
+    http: HttpRequest,
+    at: Path<(String, String)>,
+    bytes: Bytes,
+) -> Answered {
+    let (step, verb) = at.into_inner();
+    let request = match verb.as_str() {
+        "start" | "stop" => {
+            body::<Nothing>(&bytes)?;
+            if verb == "start" {
+                Request::Start { step }
+            } else {
+                Request::Stop { step }
+            }
+        }
+        "submit" => Request::Submit {
+            step,
+            submit: body(&bytes)?,
+        },
+        "pass" => Request::Pass {
+            step,
+            what: body::<What>(&bytes)?.what,
+        },
+        "return" => {
+            let Points { points, fault } = body(&bytes)?;
+            Request::Return {
+                step,
+                points,
+                fault,
+            }
+        }
+        "block" => Request::Block {
+            step,
+            why: body::<Why>(&bytes)?.why,
+        },
+        "skip" => Request::Skip {
+            step,
+            why: body::<Why>(&bytes)?.why,
+        },
+        "cause" => Request::Cause {
+            step,
+            text: body::<Words>(&bytes)?.text,
+        },
+        "withdraw" => {
+            let Withdrawn { user, why } = body(&bytes)?;
+            Request::Withdraw { step, user, why }
+        }
+        _ => return no_such_address(http).await,
+    };
+    service.change(&http, StatusCode::OK, request).await
+}
+
+/// What the checks of a hand-over would find now. Changes nothing.
+async fn try_submit(
+    service: Data<Service>,
+    http: HttpRequest,
+    step: Path<String>,
+    bytes: Bytes,
+) -> Answered {
+    let request = Request::Submit {
+        step: step.into_inner(),
+        submit: body(&bytes)?,
+    };
+    let (who, of) = (service.who(&http)?, service.clone());
+    let missing = web::block(move || {
+        let checks = of.lock().checks(&who, &request)?;
+        Ok::<_, Refusal>(
+            checks
+                .map(|c| c.run().missing().to_vec())
+                .unwrap_or_default(),
+        )
+    });
+    let missing = missing.await.map_err(stopped)??;
+    Ok(HttpResponse::Ok().json(json!({ "missing": missing })))
 }
 
 async fn no_such_address(http: HttpRequest) -> Answered {
@@ -351,6 +637,7 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
         let api = web::scope("/api")
             .wrap(from_fn(only_this_machine))
             .route("/health", web::get().to(health))
+            .route("/hello", web::post().to(hello))
             .route("/items", web::get().to(items))
             .route("/items", web::post().to(new_task))
             .route("/items/{id}", web::get().to(item))
@@ -360,13 +647,17 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
                 "/items/{id}/sections/{name}/append",
                 web::post().to(append_section),
             )
-            .route("/items/{id}/log", web::post().to(log))
-            .route("/items/{id}/comments", web::post().to(comment))
-            .route("/items/{id}/links", web::post().to(add_link))
-            .route("/items/{id}/links", web::delete().to(remove_link))
+            .route("/items/{id}/{part}", web::post().to(to_item))
+            .route("/items/{id}/{part}", web::delete().to(from_item))
+            .route("/dispatch", web::post().to(dispatch))
+            .route("/steps/{id}/submit/try", web::post().to(try_submit))
+            .route("/steps/{id}/{verb}", web::post().to(step_verb))
             .route("/changes", web::get().to(changes))
             .route("/users", web::get().to(users))
             .route("/users", web::post().to(new_user))
+            .route("/users/{id}/{verb}", web::post().to(user_verb))
+            .route("/runs/{id}/link", web::post().to(link_run))
+            .route("/templates/load", web::post().to(load_templates))
             .default_service(web::to(no_such_address));
         config
             .app_data(Data::new(service))

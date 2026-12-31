@@ -1,104 +1,13 @@
 //! Every change has its history, is done once and loses nothing (DESIGN.md, 3.3, 7.4 and 12).
 
+mod support;
+
 use pm_api::*;
 use pm_core::{ItemFilter, Store, TABLES, dump, replay};
 use serde_json::{Value, json};
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
-
-struct Test {
-    store: Store,
-    path: PathBuf,
-    now: Arc<AtomicI64>,
-    _folder: tempfile::TempDir,
-}
-
-fn human() -> Actor {
-    Actor {
-        user: "human".into(),
-        run: None,
-    }
-}
-
-fn server() -> Actor {
-    Actor {
-        user: "server".into(),
-        run: None,
-    }
-}
-
-fn from<T: serde::de::DeserializeOwned>(value: Value) -> T {
-    serde_json::from_value(value).unwrap()
-}
-
-impl Test {
-    fn new() -> Test {
-        let folder = tempfile::tempdir().unwrap();
-        let path = folder.path().join("pm.db");
-        let now = Arc::new(AtomicI64::new(1_798_700_000));
-        let clock = now.clone();
-        let store =
-            Store::open_with_clock(&path, Box::new(move || clock.load(Ordering::SeqCst))).unwrap();
-        Test {
-            store,
-            path,
-            now,
-            _folder: folder,
-        }
-    }
-
-    fn with_task() -> Test {
-        let mut test = Test::new();
-        test.done(new_task());
-        test
-    }
-
-    fn change(&mut self, request: &Request) -> Result<Answer, Refusal> {
-        self.store.change(&human(), None, request)
-    }
-
-    fn done(&mut self, request: Request) -> Answer {
-        self.change(&request)
-            .unwrap_or_else(|r| panic!("{request:?}: {r}"))
-    }
-
-    /// The tables as they are, after a check that the history gives the same.
-    fn tables(&self) -> pm_core::Tables {
-        let reader = self.store.reader().unwrap();
-        let tables = dump(reader.connection()).unwrap();
-        let again = dump(&replay(reader.connection()).unwrap()).unwrap();
-        for (name, rows) in &tables {
-            assert_eq!(
-                rows, &again[name],
-                "the history does not give the table {name}"
-            );
-        }
-        tables
-    }
-
-    fn item(&self, id: &str, with: &[&str]) -> Value {
-        self.store.reader().unwrap().item(id, with).unwrap()
-    }
-
-    fn last_change(&self) -> i64 {
-        self.store.reader().unwrap().last_change().unwrap()
-    }
-}
-
-fn new_task() -> Request {
-    Request::NewTask(from(json!({
-        "title": "Threads", "short": "线程", "brief": "Do it.",
-        "steps": [{ "key": "design", "title": "Design" }, { "key": "code", "title": "Code" }],
-    })))
-}
-
-fn set(item: &str, fields: Value) -> Request {
-    Request::SetFields {
-        item: item.into(),
-        set: from(fields),
-    }
-}
+use support::*;
 
 fn write(name: &str, version: Option<i64>, text: &str) -> Request {
     Request::WriteSection {
@@ -115,97 +24,226 @@ fn append(name: &str, text: &str) -> Request {
     Request::AppendSection {
         item: "T0001".into(),
         name: name.into(),
-        append: Text { text: text.into() },
+        text: text.into(),
     }
 }
 
-fn log(text: &str) -> Request {
-    Request::Log {
-        item: "T0001".into(),
-        text: Text { text: text.into() },
+fn human() -> Actor {
+    Actor {
+        user: "human".into(),
+        run: None,
     }
 }
 
-/// Each kind of request, some more than once, each of which changes something after those before it.
-fn every_request() -> Vec<Request> {
+/// Each kind of request by somebody who may send it, each of which changes something after those before it.
+fn every_request() -> Vec<(&'static str, Request)> {
     let link = |label: &str| Request::AddLink {
         item: "T0001".into(),
-        link: from(json!({ "kind": "commit", "target": "9e041c978", "label": label })),
+        link: from(json!({ "kind": "page", "target": "p. 31", "label": label })),
+    };
+    let depend = |kind| Request::AddDepend {
+        item: "T0002".into(),
+        on: "T0001".into(),
+        kind,
     };
     let all = vec![
-        Request::NewRole(from(
-            json!({ "name": "java-engineer", "label": "Java 工程师", "short": "java" }),
-        )),
-        Request::NewRole(from(
-            json!({ "name": "pm", "label": "项目经理", "short": "pm", "single": true, "permission_set": "pm" }),
-        )),
-        Request::NewUser(NewUser {
-            role: "java-engineer".into(),
-        }),
-        Request::NewUser(NewUser {
-            role: "java-engineer".into(),
-        }),
-        Request::NewUser(NewUser { role: "pm".into() }),
-        new_task(),
-        Request::NewTask(from(json!({ "title": "Slice 1", "parent": "T0001.2" }))),
-        set(
-            "T0001",
-            json!({ "version": 1, "title": "Threads, XML", "priority": "high", "small": true, "size": "M", "estimate_h": 4, "why": "larger" }),
+        ("server", Request::LoadRoles { text: ROLES.into() }),
+        (
+            "server",
+            Request::LoadTemplate {
+                text: TEMPLATE.into(),
+            },
         ),
-        set(
-            "T0001",
-            json!({ "version": 2, "estimate_h": 4.5, "branch": "t0001", "short": null }),
+        ("server", Request::LoadTemplate { text: PLAIN.into() }),
+        (
+            "human",
+            Request::LoadTemplate {
+                text: PLAIN.replace("50", "60"),
+            },
         ),
-        set(
-            "T0001.1",
-            json!({ "version": 1, "title": "Internal design" }),
+        (
+            "server",
+            Request::LoadWords {
+                text: "secret plan".into(),
+            },
         ),
-        write("Result", None, "a"),
-        write("Result", Some(1), "b \u{1F600} 表"),
-        append("Result", "c"),
-        append("Stands", "nothing yet"),
-        log("begun"),
-        Request::Comment {
-            item: "T0001.1".into(),
-            text: Text {
+        ("pm", Request::Hello { take_over: false }),
+        ("pm", Request::NewRun { user: "wbs".into() }),
+        (
+            "pm",
+            Request::NewUser {
+                role: "java-engineer".into(),
+            },
+        ),
+        (
+            "human",
+            Request::RetireUser {
+                user: "java-a".into(),
+                why: "enough".into(),
+            },
+        ),
+        (
+            "pm",
+            Request::ActivateUser {
+                user: "java-a".into(),
+            },
+        ),
+        ("pm", task(json!({ "short": "线程", "brief": "Do it." }))),
+        (
+            "human",
+            task(json!({ "title": "Slice 1", "parent": "T0001.2", "small": true })),
+        ),
+        (
+            "wbs",
+            set(
+                "T0001",
+                json!({ "version": 1, "title": "Threads, XML", "priority": "high", "size": "M", "estimate_h": 4, "why": "larger" }),
+            ),
+        ),
+        (
+            "pm",
+            set(
+                "T0001",
+                json!({ "version": 2, "estimate_h": 4.5, "branch": "t0001", "short": null }),
+            ),
+        ),
+        (
+            "pm",
+            set("T0001.1", json!({ "version": 1, "title": "Research" })),
+        ),
+        ("pm", set("T0002", json!({ "version": 1, "parent": null }))),
+        ("pm", depend(DependKind::Order)),
+        ("pm", depend(DependKind::Finish)),
+        (
+            "pm",
+            Request::RemoveDepend {
+                item: "T0002".into(),
+                on: "T0001".into(),
+            },
+        ),
+        ("pm", claim("T0001", "crates/a/**")),
+        ("pm", claim("T0001", "crates/b/**")),
+        (
+            "pm",
+            Request::RemoveClaim {
+                item: "T0001".into(),
+                pattern: "crates/b/**".into(),
+            },
+        ),
+        ("pm", dispatch("T0001.1")),
+        (
+            "server",
+            Request::LinkRun {
+                run: "R0003".into(),
+                agent: "a5cee3df765e500a6".into(),
+            },
+        ),
+        ("study-a", start("T0001.1")),
+        ("study-a", append("Result", "a")),
+        ("study-a", write("Result", Some(1), "b \u{1F600} 表")),
+        ("study-a", log("T0001", "begun")),
+        (
+            "study-a",
+            Request::Comment {
+                item: "T0002".into(),
                 text: "why?".into(),
             },
-        },
-        link("first"),
-        link("the fix"),
-        Request::RemoveLink {
-            item: "T0001".into(),
-            link: from(json!({ "kind": "commit", "target": "9e041c978" })),
-        },
+        ),
+        ("study-a", link("first")),
+        ("study-a", link("the fix")),
+        (
+            "study-a",
+            Request::RemoveLink {
+                item: "T0001".into(),
+                link: from(json!({ "kind": "page", "target": "p. 31" })),
+            },
+        ),
+        (
+            "study-a",
+            Request::Stop {
+                step: "T0001.1".into(),
+            },
+        ),
+        (
+            "study-a",
+            Request::Block {
+                step: "T0001.1".into(),
+                why: "no manual".into(),
+            },
+        ),
+        (
+            "pm",
+            Request::NewRun {
+                user: "study-a".into(),
+            },
+        ),
+        ("study-a", start("T0001.1")),
+        ("study-a", submit("T0001.1")),
+        ("pm", dispatch("T0001.1")),
+        ("check-a", start("T0001.1")),
+        ("check-a", give_back("T0001.1", None)),
+        (
+            "pm",
+            Request::Cause {
+                step: "T0001.1".into(),
+                text: "not read to the end".into(),
+            },
+        ),
+        (
+            "pm",
+            Request::Withdraw {
+                step: "T0001.1".into(),
+                user: None,
+                why: Some("another is better".into()),
+            },
+        ),
+        ("pm", dispatch("T0001.1")),
+        ("study-a", start("T0001.1")),
+        ("study-a", submit("T0001.1")),
+        ("pm", dispatch("T0001.1")),
+        ("check-a", pass("T0001.1")),
+        (
+            "human",
+            Request::Skip {
+                step: "T0001.2".into(),
+                why: "known already".into(),
+            },
+        ),
+        (
+            "pm",
+            Request::Waive {
+                item: "T0001".into(),
+                rule: Code::ClaimMissing,
+                why: "only docs".into(),
+            },
+        ),
+        (
+            "pm",
+            state("T0001", TaskState::Blocked, Some("waits for the user")),
+        ),
+        (
+            "human",
+            state("T0001", TaskState::Dropped, Some("not wanted")),
+        ),
     ];
-    // A new kind of request does not compile here until it is named, and fails until it stands above.
-    let number = |r: &Request| match r {
-        Request::NewRole(_) => 0,
-        Request::NewUser(_) => 1,
-        Request::NewTask(_) => 2,
-        Request::SetFields { .. } => 3,
-        Request::WriteSection { .. } => 4,
-        Request::AppendSection { .. } => 5,
-        Request::Log { .. } => 6,
-        Request::Comment { .. } => 7,
-        Request::AddLink { .. } => 8,
-        Request::RemoveLink { .. } => 9,
-    };
-    let kinds: std::collections::BTreeSet<_> = all.iter().map(number).collect();
-    assert!(
-        kinds.into_iter().eq(0..10),
-        "a kind of request is missing in the list"
-    );
+    // A new kind of request fails here until it stands above.
+    let missing: Vec<_> = Request::VERBS
+        .iter()
+        .filter(|v| !all.iter().any(|(_, r)| r.verb() == **v))
+        .collect();
+    assert!(missing.is_empty(), "missing in the list: {missing:?}");
     all
 }
 
 #[test]
 fn no_change_is_without_history() {
-    let mut test = Test::new();
+    let mut test = Test::empty();
     let mut before = test.tables();
-    for request in every_request() {
-        let seq = test.last_change();
-        let answer = test.done(request.clone());
+    for (user, request) in every_request() {
+        let (seq, who) = (test.last_change(), test.actor(user));
+        let answer = test
+            .send(&who, None, &request)
+            .unwrap_or_else(|r| panic!("{user} {request:?}: {r}"));
         let after = test.tables(); // compares them with the replay
         assert_ne!(before, after, "{request:?} changed nothing");
         assert_eq!(
@@ -221,12 +259,12 @@ fn no_change_is_without_history() {
             .unwrap();
         let row = &changes["changes"][0];
         assert_eq!(
-            (&row["user"], &row["verb"], &row["at"]),
-            (
-                &json!("human"),
-                &json!(request.verb()),
-                &json!(1_798_700_000)
-            )
+            (&row["user"], &row["run"]),
+            (&json!(who.user), &json!(who.run))
+        );
+        assert_eq!(
+            (&row["verb"], &row["at"]),
+            (&json!(request.verb()), &json!(START))
         );
         before = after;
     }
@@ -236,10 +274,13 @@ fn no_change_is_without_history() {
 fn a_change_tells_what_was_before_and_why() {
     let mut test = Test::with_task();
     let seq = test.last_change();
-    test.done(set(
-        "T0001",
-        json!({ "version": 1, "title": "New", "estimate_h": 4, "why": "larger" }),
-    ));
+    test.done(
+        "human",
+        set(
+            "T0001",
+            json!({ "version": 2, "title": "New", "estimate_h": 5, "why": "larger" }),
+        ),
+    );
     let changes = test
         .store
         .reader()
@@ -266,17 +307,20 @@ fn a_change_tells_what_was_before_and_why() {
     );
     assert_eq!(
         of("task"),
-        json!({ "table": "task", "key": { "item": "T0001" }, "before": { "estimate_h": null }, "after": { "estimate_h": 4.0 } })
+        json!({ "table": "task", "key": { "item": "T0001" }, "before": { "estimate_h": 4.0 }, "after": { "estimate_h": 5.0 } })
     );
 }
 
 #[test]
 fn the_history_of_a_task_has_that_of_its_steps_and_no_other() {
     let mut test = Test::with_task();
-    test.done(new_task());
+    test.done("human", task(json!({})));
     let seq = test.last_change();
-    test.done(set("T0001.1", json!({ "version": 1, "title": "x" })));
-    test.done(set("T0002", json!({ "version": 1, "title": "x" })));
+    test.done(
+        "human",
+        set("T0001.1", json!({ "version": 1, "title": "x" })),
+    );
+    test.done("human", set("T0002", json!({ "version": 1, "title": "x" })));
     let items = |id: &str| -> Vec<Value> {
         let found = test
             .store
@@ -298,11 +342,10 @@ fn the_history_of_a_task_has_that_of_its_steps_and_no_other() {
 }
 
 #[test]
-fn a_refused_request_changes_nothing() {
+fn what_is_not_well_formed_changes_nothing() {
     let mut test = Test::with_task();
-    test.done(write("Result", None, "a"));
-    let before = (test.tables(), test.last_change());
-    let task = |fields: Value| Request::NewTask(from(fields));
+    test.done("human", write("Result", None, "a"));
+    let link = from(json!({ "kind": "file", "target": "a" }));
     let cases = [
         (
             task(json!({ "title": " " })),
@@ -310,21 +353,19 @@ fn a_refused_request_changes_nothing() {
             "title is empty.",
         ),
         (
-            task(json!({ "title": "a", "parent": "T0009" })),
+            task(json!({ "parent": "T0009" })),
             Code::NotFound,
             "There is no T0009.",
         ),
         (
-            task(
-                json!({ "title": "a", "steps": [{ "key": "code", "title": "a" }, { "key": "code", "title": "b" }] }),
-            ),
-            Code::BadRequest,
-            "Two steps are called code.",
+            task(json!({ "template": "cooking" })),
+            Code::NotFound,
+            "There is no template cooking. There are: plain, software.",
         ),
         (
-            Request::NewUser(NewUser {
+            Request::NewUser {
                 role: "cook".into(),
-            }),
+            },
             Code::NotFound,
             "There is no role cook.",
         ),
@@ -334,27 +375,27 @@ fn a_refused_request_changes_nothing() {
             "There is no T0009.",
         ),
         (
-            set("T0001", json!({ "version": 1 })),
+            set("T0001", json!({ "version": 2 })),
             Code::BadRequest,
             "No field is named.",
         ),
         (
-            set("T0001", json!({ "version": 1, "title": null })),
+            set("T0001", json!({ "version": 2, "title": null })),
             Code::BadRequest,
             "title is a text which is not empty, not null.",
         ),
         (
-            set("T0001", json!({ "version": 1, "priority": "urgent" })),
+            set("T0001", json!({ "version": 2, "priority": "urgent" })),
             Code::BadRequest,
             "priority is one of high, medium, low, or null, not \"urgent\".",
         ),
         (
-            set("T0001", json!({ "version": 1, "estimate_h": -1 })),
+            set("T0001", json!({ "version": 2, "estimate_h": -1 })),
             Code::BadRequest,
             "estimate_h is hours, 0 or more, or null, not -1.",
         ),
         (
-            set("T0001", json!({ "version": 1, "small": 1 })),
+            set("T0001", json!({ "version": 2, "small": 1 })),
             Code::BadRequest,
             "small is true or false, not 1.",
         ),
@@ -364,19 +405,14 @@ fn a_refused_request_changes_nothing() {
             "estimate_h of T0001.1 cannot be set here. These can: title, short.",
         ),
         (
-            set("T0001", json!({ "title": "a" })),
-            Code::VersionMissing,
-            "T0001 has version 1: read it, then give the version which you read.",
-        ),
-        (
-            set("T0001", json!({ "version": 2, "title": "a" })),
+            set("T0001", json!({ "version": 3, "title": "a" })),
             Code::BadRequest,
-            "T0001 has version 1, there is no 2 yet.",
+            "T0001 has version 2, there is no 3 yet.",
         ),
         (
-            write("Result", None, "b"),
-            Code::VersionMissing,
-            "Result of T0001 exists (version 1): read it, then give version 1, or add to its end.",
+            set("T0001", json!({ "version": 2, "parent": "T0009" })),
+            Code::NotFound,
+            "There is no T0009.",
         ),
         (
             write("Other", Some(3), "b"),
@@ -384,29 +420,95 @@ fn a_refused_request_changes_nothing() {
             "T0001 has no text Other yet, and so no version 3: leave the version out.",
         ),
         (append("Result", ""), Code::BadRequest, "text is empty."),
-        (log("\n"), Code::BadRequest, "text is empty."),
+        (log("T0001", "\n"), Code::BadRequest, "text is empty."),
         (
             Request::RemoveLink {
                 item: "T0001".into(),
-                link: from(json!({ "kind": "file", "target": "a" })),
+                link,
             },
             Code::NotFound,
             "T0001 has no link file a.",
         ),
+        (
+            Request::RemoveDepend {
+                item: "T0001".into(),
+                on: "T0002".into(),
+            },
+            Code::NotFound,
+            "T0001 does not wait for T0002.",
+        ),
+        (
+            Request::RemoveClaim {
+                item: "T0001".into(),
+                pattern: "docs".into(),
+            },
+            Code::NotFound,
+            "T0001 does not claim docs.",
+        ),
+        (
+            claim("T0001", "../secret"),
+            Code::BadRequest,
+            "A claim is a path within the repository, such as crates/x/**.",
+        ),
+        (
+            claim("T0001.3", "docs"),
+            Code::BadRequest,
+            "T0001.3 is no task: a task claims paths.",
+        ),
+        (
+            dispatch("T0001"),
+            Code::BadRequest,
+            "T0001 is no step. A step is called T0001.1.",
+        ),
+        (
+            Request::Waive {
+                item: "T0001".into(),
+                rule: Code::StepOrder,
+                why: "a".into(),
+            },
+            Code::BadRequest,
+            "Nobody is exempted from step_order. These can be: depends_open, estimate_missing, claim_missing, claim_overlap, role_conflict, own_work, cause_missing, check_failed.",
+        ),
+        (
+            Request::Cause {
+                step: "T0001.1".into(),
+                text: "a".into(),
+            },
+            Code::BadRequest,
+            "T0001.1 study was not returned.",
+        ),
+        (
+            Request::LinkRun {
+                run: "R0099".into(),
+                agent: "a".into(),
+            },
+            Code::NotFound,
+            "There is no run R0099.",
+        ),
+        (
+            Request::NewRun { user: "pm".into() },
+            Code::BadRequest,
+            "The PM registers itself: pm hello pm.",
+        ),
+        (
+            Request::NewUser { role: "pm".into() },
+            Code::BadRequest,
+            "The role pm has one worker only, pm.",
+        ),
     ];
     for (request, code, message) in cases {
-        let refused = test.change(&request).unwrap_err();
+        let refused = test.refused("human", request.clone());
         assert_eq!(
             (refused.error, refused.message.as_str()),
             (code, message),
             "{request:?}"
         );
-        assert_eq!((test.tables(), test.last_change()), before, "{request:?}");
     }
     // The state is not a field like others: it has rules.
-    let refused = test
-        .change(&set("T0001", json!({ "version": 1, "state": "done" })))
-        .unwrap_err();
+    let refused = test.refused(
+        "human",
+        set("T0001", json!({ "version": 2, "state": "done" })),
+    );
     assert!(
         refused
             .message
@@ -416,40 +518,22 @@ fn a_refused_request_changes_nothing() {
 }
 
 #[test]
-fn only_a_known_user_with_an_open_run_changes() {
-    let mut test = Test::with_task();
-    let before = test.last_change();
-    let cases = [
-        (None, "nobody", "No user nobody."),
-        (
-            Some("R0001"),
-            "human",
-            "The run R0001 of human is not open; ask the PM.",
-        ),
-    ];
-    for (run, user, message) in cases {
-        let who = Actor {
-            user: user.into(),
-            run: run.map(str::to_owned),
-        };
-        let refused = test.store.change(&who, None, &log("a")).unwrap_err();
-        assert_eq!(
-            (refused.error, refused.message.as_str()),
-            (Code::NoUser, message)
-        );
-    }
-    assert_eq!(test.last_change(), before);
-}
-
-#[test]
 fn a_request_sent_twice_is_done_once() {
-    let mut test = Test::new();
-    for (n, request) in every_request().into_iter().enumerate() {
-        let key = format!("key-{n}");
-        let first = test.store.change(&human(), Some(&key), &request).unwrap();
+    let mut test = Test::empty();
+    for (n, (user, request)) in every_request().into_iter().enumerate() {
+        let (key, who) = (format!("key-{n}"), test.actor(user));
+        let mut first = test
+            .send(&who, Some(&key), &request)
+            .unwrap_or_else(|r| panic!("{user} {request:?}: {r}"));
         let after = (test.tables(), test.last_change());
+        // A token is told once: the repeated answer says so.
+        if first.more.contains_key("token") {
+            assert!(first.more["token"].is_string());
+            first.more.insert("token".into(), Value::Null);
+            first.more.insert("token_state".into(), json!("given once"));
+        }
         assert_eq!(
-            test.store.change(&human(), Some(&key), &request).unwrap(),
+            test.send(&who, Some(&key), &request).unwrap(),
             first,
             "{request:?}"
         );
@@ -460,13 +544,14 @@ fn a_request_sent_twice_is_done_once() {
 #[test]
 fn a_key_is_for_one_request_of_one_user_and_for_a_day() {
     let mut test = Test::with_task();
-    let mut send = |who: Actor, text: &str, later: i64| {
-        test.now.fetch_add(later, Ordering::SeqCst);
-        test.store.change(&who, Some("k"), &log(text))
+    let pm = test.actor("pm");
+    let mut send = |who: &Actor, text: &str, later: i64| {
+        test.later(later);
+        test.store.change(who, Some("k"), &log("T0001", text), None)
     };
-    let first = send(human(), "a", 0).unwrap();
-    for (who, text) in [(human(), "b"), (server(), "a")] {
-        let refused = send(who, text, 0).unwrap_err();
+    let first = send(&human(), "a", 0).unwrap();
+    for (who, text) in [(human(), "b"), (pm, "a")] {
+        let refused = send(&who, text, 0).unwrap_err();
         assert_eq!(
             (refused.error, refused.message.as_str()),
             (
@@ -475,8 +560,60 @@ fn a_key_is_for_one_request_of_one_user_and_for_a_day() {
             )
         );
     }
-    assert_eq!(send(human(), "a", 24 * 3600 - 1).unwrap(), first);
-    assert_ne!(send(human(), "a", 1).unwrap(), first);
+    assert_eq!(send(&human(), "a", 24 * 3600 - 1).unwrap(), first);
+    assert_ne!(send(&human(), "a", 1).unwrap(), first);
+}
+
+#[test]
+fn a_repeated_request_which_changed_nothing_still_changes_nothing() {
+    let mut test = Test::with_task();
+    let same = set("T0001", json!({ "version": 2, "title": "Threads" }));
+    let first = test.store.change(&human(), Some("k"), &same, None).unwrap();
+    assert_eq!(first.change, None);
+    let seq = test.last_change();
+    test.done(
+        "human",
+        set("T0001", json!({ "version": 2, "title": "Other" })),
+    );
+    assert_eq!(
+        test.store.change(&human(), Some("k"), &same, None).unwrap(),
+        first
+    );
+    assert_eq!(test.item("T0001", &[])["title"], "Other");
+    test.tables();
+    // It is no row of the history that anybody reads.
+    let changes = test
+        .store
+        .reader()
+        .unwrap()
+        .changes(Some("T0001"), None, seq - 1)
+        .unwrap();
+    assert_eq!(changes["changes"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn a_long_history_says_that_there_is_more() {
+    let mut test = Test::with_task();
+    (0..200).for_each(|n| drop(test.done("human", log("T0001", &n.to_string()))));
+    let item = test.item("T0001", &["changes"]);
+    let last = item["changes"][199]["seq"].clone();
+    assert_eq!(
+        (
+            item["changes"].as_array().unwrap().len(),
+            &item["changes_next"]
+        ),
+        (200, &last)
+    );
+    let rest = test
+        .store
+        .reader()
+        .unwrap()
+        .changes(Some("T0001"), None, last.as_i64().unwrap())
+        .unwrap();
+    assert_eq!(
+        (rest["changes"].as_array().unwrap().len(), &rest["next"]),
+        (3, &Value::Null)
+    );
 }
 
 #[test]
@@ -484,36 +621,42 @@ fn a_refusal_is_not_kept_for_its_key() {
     let mut test = Test::new();
     assert_eq!(
         test.store
-            .change(&human(), Some("k"), &log("a"))
+            .change(&human(), Some("k"), &log("T0001", "a"), None)
             .unwrap_err()
             .error,
         Code::NotFound
     );
-    test.done(new_task());
-    assert!(test.store.change(&human(), Some("k"), &log("a")).is_ok());
+    test.done("human", task(json!({})));
+    assert!(
+        test.store
+            .change(&human(), Some("k"), &log("T0001", "a"), None)
+            .is_ok()
+    );
 }
 
 #[test]
 fn a_field_conflicts_only_with_itself() {
-    let mut test = Test::with_task();
+    let mut test = Test::new();
+    test.done("human", task(json!({})));
     assert_eq!(
-        test.done(set(
-            "T0001",
-            json!({ "version": 1, "title": "A", "size": "M" })
-        ))
+        test.done(
+            "human",
+            set("T0001", json!({ "version": 1, "title": "A", "size": "M" }))
+        )
         .version,
         Some(2)
     );
     // Read at version 1 as well: another field is free, the same is not.
     assert_eq!(
-        test.done(set("T0001", json!({ "version": 1, "priority": "low" })))
-            .version,
+        test.done(
+            "human",
+            set("T0001", json!({ "version": 1, "priority": "low" }))
+        )
+        .version,
         Some(3)
     );
     for (field, value, now) in [("title", "B", json!("A")), ("size", "L", json!("M"))] {
-        let refused = test
-            .change(&set("T0001", json!({ "version": 1, field: value })))
-            .unwrap_err();
+        let refused = test.refused("pm", set("T0001", json!({ "version": 1, field: value })));
         assert_eq!(refused.error, Code::VersionConflict);
         assert!(
             refused
@@ -528,58 +671,69 @@ fn a_field_conflicts_only_with_itself() {
         assert_eq!(refused.current, Some(json!({ "version": 3, field: now })));
     }
     // One in conflict stops the others of the same request.
-    assert!(
-        test.change(&set(
+    test.refused(
+        "human",
+        set(
             "T0001",
-            json!({ "version": 1, "branch": "b", "title": "B" })
-        ))
-        .is_err()
+            json!({ "version": 1, "branch": "b", "title": "B" }),
+        ),
     );
-    assert_eq!(test.item("T0001", &[])["branch"], Value::Null);
     // Its log and its texts are no fields.
-    test.done(log("a"));
-    test.done(write("Result", None, "a"));
+    test.done("human", log("T0001", "a"));
+    test.done("human", write("Result", None, "a"));
     assert_eq!(test.item("T0001", &[])["version"], 3);
 }
 
 #[test]
 fn what_is_so_already_is_no_change() {
     let mut test = Test::with_task();
-    test.done(set("T0001", json!({ "version": 1, "estimate_h": 4 })));
-    test.done(write("Result", None, "a"));
+    test.done("human", write("Result", None, "a"));
     let before = (test.tables(), test.last_change());
-    assert_eq!(
-        test.done(set(
+    let again = [
+        set(
             "T0001",
-            json!({ "version": 2, "estimate_h": 4, "title": "Threads" })
-        ))
-        .change,
-        None
-    );
-    assert_eq!(
-        test.done(write("Result", Some(1), "a")),
-        Answer {
-            id: "T0001".into(),
-            version: Some(1),
-            number: None,
-            change: None
-        }
-    );
+            json!({ "version": 2, "estimate_h": 4, "title": "Threads" }),
+        ),
+        claim("T0001", "crates/T0001/**"),
+        state("T0001", TaskState::Todo, None),
+        Request::LoadRoles { text: ROLES.into() },
+        Request::LoadTemplate {
+            text: TEMPLATE.into(),
+        },
+        write("Result", Some(1), "a"),
+    ];
+    for request in again {
+        assert_eq!(
+            test.done("human", request.clone()).change,
+            None,
+            "{request:?}"
+        );
+    }
     assert_eq!((test.tables(), test.last_change()), before);
 }
 
 #[test]
 fn a_text_is_changed_with_its_version_and_added_to_without() {
-    let mut test = Test::with_task();
-    assert_eq!(test.done(write("Result", None, "")).version, Some(1));
+    let mut test = Test::new();
+    test.done("human", task(json!({ "brief": "Do it." })));
     assert_eq!(
-        test.done(write("Result", None, "one")).version,
+        test.done("human", write("Result", None, "")).version,
+        Some(1)
+    );
+    assert_eq!(
+        test.done("human", write("Result", None, "one")).version,
         Some(2),
         "still empty: no version is needed"
     );
-    assert_eq!(test.done(append("Result", "two\n")).version, Some(3));
-    assert_eq!(test.done(append("Result", "three")).version, Some(4));
-    let refused = test.change(&write("Result", Some(2), "x")).unwrap_err();
+    assert_eq!(
+        test.done("human", append("Result", "two\n")).version,
+        Some(3)
+    );
+    assert_eq!(
+        test.done("human", append("Result", "three")).version,
+        Some(4)
+    );
+    let refused = test.refused("human", write("Result", Some(2), "x"));
     assert_eq!(refused.error, Code::VersionConflict);
     assert!(
         refused
@@ -593,7 +747,8 @@ fn a_text_is_changed_with_its_version_and_added_to_without() {
     );
     // Another text of the same task has a version of its own.
     assert_eq!(
-        test.done(write("Brief", Some(1), "Do it well.")).version,
+        test.done("human", write("Brief", Some(1), "Do it well."))
+            .version,
         Some(2)
     );
     let sections = test.item("T0001", &["sections"])["sections"].clone();
@@ -612,17 +767,14 @@ fn a_text_is_changed_with_its_version_and_added_to_without() {
 #[test]
 fn users_get_their_letters_and_signs() {
     let mut test = Test::new();
-    test.done(Request::NewRole(from(
-        json!({ "name": "java-engineer", "label": "Java 工程师", "short": "java" }),
-    )));
-    test.done(Request::NewRole(from(
-        json!({ "name": "process-coach", "label": "流程教练", "short": "coach", "single": true }),
-    )));
     let ids: Vec<_> = (0..27)
         .map(|_| {
-            test.done(Request::NewUser(NewUser {
-                role: "java-engineer".into(),
-            }))
+            test.done(
+                "pm",
+                Request::NewUser {
+                    role: "java-engineer".into(),
+                },
+            )
             .id
         })
         .collect();
@@ -630,78 +782,65 @@ fn users_get_their_letters_and_signs() {
         (ids[0].as_str(), ids[25].as_str(), ids[26].as_str()),
         ("java-a", "java-z", "java-aa")
     );
-    let users = test
-        .store
-        .reader()
-        .unwrap()
-        .users(Some("java-engineer"))
-        .unwrap();
     assert_eq!(
-        (&users["users"][0]["name"], &users["users"][22]["name"]),
+        (&test.team("java-a")["name"], &test.team("java-w")["name"]),
         (&json!("Java 工程师甲"), &json!("Java 工程师甲2"))
     );
-
-    let coach = Request::NewUser(NewUser {
-        role: "process-coach".into(),
-    });
-    assert_eq!(test.done(coach.clone()).id, "coach");
+    // Those who are one of a kind are there with their role.
     assert_eq!(
-        test.change(&coach).unwrap_err().message,
-        "The role process-coach has one worker only, coach."
+        (&test.team("coach")["name"], &test.team("wbs")["role"]),
+        (&json!("流程教练"), &json!("wbs-planner"))
     );
-    for (name, label, short) in [
-        ("java-engineer", "x", "x"),
-        ("x", "流程教练", "x"),
-        ("x", "x", "java"),
-        ("x", "x", "J-1"),
-    ] {
-        let role = Request::NewRole(from(
-            json!({ "name": name, "label": label, "short": short }),
-        ));
-        assert_eq!(
-            test.change(&role).unwrap_err().error,
-            Code::BadRequest,
-            "{role:?}"
-        );
-    }
-    test.tables();
+    // The letter of a retired one is not given again.
+    test.done(
+        "pm",
+        Request::RetireUser {
+            user: "java-c".into(),
+            why: "x".into(),
+        },
+    );
+    assert_eq!(
+        test.done(
+            "pm",
+            Request::NewUser {
+                role: "java-engineer".into()
+            }
+        )
+        .id,
+        "java-ab"
+    );
 }
 
 #[test]
 fn tasks_and_steps_have_numbers_and_places() {
-    let mut test = Test::with_task();
-    test.done(Request::NewTask(from(
-        json!({ "title": "Slice", "parent": "T0001.2" }),
-    )));
-    test.done(new_task());
-    let task = test.item(
-        "T0001",
-        &[
-            "steps", "sections", "log", "comments", "links", "reviews", "changes",
-        ],
-    );
+    let mut test = Test::new();
+    test.done("human", task(json!({ "brief": "Do it." })));
+    test.done("human", task(json!({ "parent": "T0001.2", "small": true })));
+    test.done("human", task(json!({})));
+    let parts = [
+        "steps", "sections", "log", "comments", "links", "reviews", "users", "sessions", "depends",
+        "claims", "waivers", "changes",
+    ];
+    let first = test.item("T0001", &parts);
     assert_eq!(
         (
-            &task["state"],
-            &task["position"],
-            &task["small"],
-            &task["version"]
+            &first["state"],
+            &first["position"],
+            &first["small"],
+            &first["version"]
         ),
         (&json!("todo"), &json!(1), &json!(0), &json!(1))
     );
-    assert_eq!(task["sections"][0]["text"], "Do it.");
-    let steps: Vec<_> = task["steps"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|s| (s["id"].clone(), s["key"].clone(), s["round"].clone()))
-        .collect();
     assert_eq!(
-        steps,
-        [
-            (json!("T0001.1"), json!("design"), json!(1)),
-            (json!("T0001.2"), json!("code"), json!(1))
-        ]
+        (&first["sections"][0]["text"], &first["progress"]),
+        (&json!("Do it."), &json!(0))
+    );
+    assert_eq!(
+        (test.states("T0001"), test.states("T0002")),
+        (
+            "todo todo todo todo".into(),
+            "skipped todo todo todo".into()
+        )
     );
     assert_eq!(
         (
@@ -726,9 +865,7 @@ fn tasks_and_steps_have_numbers_and_places() {
 fn a_long_list_comes_in_parts() {
     let mut test = Test::new();
     for n in 1..=201 {
-        test.done(Request::NewTask(from(
-            json!({ "title": if n % 2 == 0 { format!("Even {n}") } else { format!("Odd {n}") } }),
-        )));
+        test.done("human", task(json!({ "title": if n % 2 == 0 { format!("Even {n}") } else { format!("Odd {n}") } })));
     }
     let reader = test.store.reader().unwrap();
     let ids = |found: &Value| {
@@ -739,12 +876,16 @@ fn a_long_list_comes_in_parts() {
             .map(|i| i["id"].as_str().unwrap().to_owned())
             .collect::<Vec<_>>()
     };
-    let first = reader.items(&ItemFilter::default()).unwrap();
+    let tasks = ItemFilter {
+        kind: Some("task".into()),
+        ..Default::default()
+    };
+    let first = reader.items(&tasks).unwrap();
     assert_eq!((ids(&first).len(), &first["next"]), (200, &json!("T0200")));
     let rest = reader
         .items(&ItemFilter {
             after: Some("T0200".into()),
-            ..Default::default()
+            ..tasks.clone()
         })
         .unwrap();
     assert_eq!(
@@ -754,9 +895,8 @@ fn a_long_list_comes_in_parts() {
     let even = reader
         .items(&ItemFilter {
             q: Some("even 20".into()),
-            kind: Some("task".into()),
             state: Some("todo".into()),
-            ..Default::default()
+            ..tasks.clone()
         })
         .unwrap();
     assert_eq!(ids(&even), ["T0020", "T0200"]);
@@ -779,7 +919,8 @@ fn a_long_list_comes_in_parts() {
 
 #[test]
 fn many_at_once_lose_nothing() {
-    let test = Test::with_task();
+    let mut test = Test::new();
+    test.done("human", task(json!({ "brief": "Do it." })));
     let path = test.path.clone();
     let store = Arc::new(Mutex::new(test.store));
     // One more process with the same file, beside those which share a connection.
@@ -793,15 +934,16 @@ fn many_at_once_lose_nothing() {
             };
             std::thread::spawn(move || {
                 for n in 0..20 {
+                    let line = format!("{t}/{n}");
                     store
                         .lock()
                         .unwrap()
-                        .change(&human(), None, &append("Result", &format!("{t}/{n}")))
+                        .change(&human(), None, &append("Result", &line), None)
                         .unwrap();
                     store
                         .lock()
                         .unwrap()
-                        .change(&human(), None, &log(&format!("{t}/{n}")))
+                        .change(&human(), None, &log("T0001", &line), None)
                         .unwrap();
                 }
             })
@@ -823,14 +965,14 @@ fn many_at_once_lose_nothing() {
         .flat_map(|t| (0..20).map(move |n| format!("{t}/{n}")))
         .collect();
     expected.sort();
-    let task = reader.item("T0001", &["sections", "log"]).unwrap();
-    let mut lines: Vec<_> = task["sections"][1]["text"]
+    let found = reader.item("T0001", &["sections", "log"]).unwrap();
+    let mut lines: Vec<_> = found["sections"][1]["text"]
         .as_str()
         .unwrap()
         .lines()
         .map(str::to_owned)
         .collect();
-    let mut logged: Vec<_> = task["log"]
+    let mut logged: Vec<_> = found["log"]
         .as_array()
         .unwrap()
         .iter()
@@ -861,7 +1003,7 @@ fn a_reader_cannot_write() {
 
 #[test]
 fn the_list_of_tables_is_that_of_the_database() {
-    let test = Test::new();
+    let test = Test::empty();
     let reader = test.store.reader().unwrap();
     let mut statement = reader.connection().prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name <> 'change' ORDER BY name").unwrap();
     let names: Vec<String> = statement
@@ -899,7 +1041,7 @@ fn the_list_of_tables_is_that_of_the_database() {
 #[test]
 fn opened_again_it_is_the_same() {
     let mut test = Test::with_task();
-    test.done(log("a"));
+    test.done("human", log("T0001", "a"));
     let before = (test.tables(), test.last_change());
     let again = Store::open(&test.path).unwrap();
     let reader = again.reader().unwrap();
@@ -910,4 +1052,5 @@ fn opened_again_it_is_the_same() {
         ),
         before
     );
+    assert_eq!(test.now.load(Ordering::SeqCst), START);
 }

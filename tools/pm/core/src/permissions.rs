@@ -1,0 +1,341 @@
+//! Who may do what: `roles.toml` (DESIGN.md, 2.6).
+
+use crate::rows::{Fields, Tx, query};
+use crate::{Result, bad, internal};
+use pm_api::{Code, Refusal, Request};
+use rusqlite::Connection;
+use serde::Deserialize;
+use serde_json::json;
+use std::collections::BTreeMap;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Permission {
+    Create,
+    State,
+    Assign,
+    Submit,
+    Verdict,
+    ReturnEarlier,
+    Write,
+    Comment,
+    Mark,
+    Waive,
+    Load,
+}
+
+/// Where a permission holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scope {
+    All,
+    Own,
+    /// For a user whose agent has ended.
+    Ended,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+struct Set {
+    all: Vec<Permission>,
+    own: Vec<Permission>,
+    ended: Vec<Permission>,
+    not_waive: Vec<Code>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Role {
+    pub label: String,
+    pub short: String,
+    pub set: String,
+    #[serde(default)]
+    pub single: bool,
+    #[serde(default)]
+    pub many: bool,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Roles {
+    set: BTreeMap<String, Set>,
+    pub role: BTreeMap<String, Role>,
+}
+
+impl Roles {
+    pub fn parse(text: &str) -> Result<Roles> {
+        let roles: Roles = toml::from_str(text).map_err(|e| bad(format!("roles.toml: {e}")))?;
+        for (name, role) in &roles.role {
+            if !roles.set.contains_key(&role.set) {
+                return Err(bad(format!(
+                    "roles.toml: the set {} of {name} is not there.",
+                    role.set
+                )));
+            }
+            if role.short.is_empty()
+                || !role
+                    .short
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+            {
+                return Err(bad(format!(
+                    "roles.toml: short of {name} has only small letters and digits: it begins the ids of users."
+                )));
+            }
+        }
+        Ok(roles)
+    }
+
+    /// The newest which were loaded; empty before.
+    pub(crate) fn of(connection: &Connection) -> Result<Roles> {
+        match query(
+            connection,
+            "SELECT text FROM setting WHERE name = 'roles' ORDER BY version DESC LIMIT 1",
+            &[],
+        )?
+        .pop()
+        {
+            Some(row) => Roles::parse(row["text"].as_str().unwrap_or_default()),
+            None => Ok(Roles::default()),
+        }
+    }
+
+    pub fn scope(&self, set: &str, permission: Permission) -> Option<Scope> {
+        let set = self.set.get(set)?;
+        [
+            (&set.all, Scope::All),
+            (&set.own, Scope::Own),
+            (&set.ended, Scope::Ended),
+        ]
+        .into_iter()
+        .find(|(list, _)| list.contains(&permission))
+        .map(|(_, scope)| scope)
+    }
+
+    fn not_waived(&self, set: &str, rule: Code) -> bool {
+        self.set
+            .get(set)
+            .is_some_and(|s| s.not_waive.contains(&rule))
+    }
+
+    /// Not bound to one task.
+    pub(crate) fn many(&self, role: &str) -> bool {
+        self.role.get(role).is_some_and(|r| r.many)
+    }
+}
+
+/// The set of a user: that of its role; the human and the system users have one of their kind.
+pub(crate) fn set_of<'r>(roles: &'r Roles, user: &'r Fields) -> &'r str {
+    let role = user["role"].as_str().and_then(|r| roles.role.get(r));
+    role.map_or(user["kind"].as_str().unwrap_or_default(), |r| &r.set)
+}
+
+/// What a request needs. `None`: anybody (`Hello`), or the assignment itself is what it needs.
+pub(crate) fn needed(request: &Request) -> Option<Permission> {
+    Some(match request {
+        Request::LoadRoles { .. } | Request::LoadTemplate { .. } | Request::LoadWords { .. } => {
+            Permission::Load
+        }
+        Request::Hello { .. }
+        | Request::Start { .. }
+        | Request::Stop { .. }
+        | Request::Block { .. } => return None,
+        Request::NewUser { .. }
+        | Request::RetireUser { .. }
+        | Request::ActivateUser { .. }
+        | Request::NewRun { .. }
+        | Request::LinkRun { .. }
+        | Request::Dispatch { .. }
+        | Request::Withdraw { .. } => Permission::Assign,
+        Request::NewTask { .. }
+        | Request::SetFields { .. }
+        | Request::AddDepend { .. }
+        | Request::RemoveDepend { .. }
+        | Request::AddClaim { .. }
+        | Request::RemoveClaim { .. } => Permission::Create,
+        Request::SetState { .. } | Request::Skip { .. } | Request::Cause { .. } => {
+            Permission::State
+        }
+        Request::Waive { .. } => Permission::Waive,
+        Request::Submit { .. } => Permission::Submit,
+        Request::Pass { .. } => Permission::Verdict,
+        // A verdict on the own review, or the return of an earlier step: decided where the step is known.
+        Request::Return { .. } => return None,
+        // The brief is the PM's; the author writes the other texts.
+        Request::WriteSection { name, .. } | Request::AppendSection { name, .. }
+            if name == "Brief" =>
+        {
+            Permission::Create
+        }
+        Request::WriteSection { .. }
+        | Request::AppendSection { .. }
+        | Request::Log { .. }
+        | Request::AddLink { .. }
+        | Request::RemoveLink { .. } => Permission::Write,
+        Request::Comment { .. } => Permission::Comment,
+    })
+}
+
+/// "may not …", and what to do instead.
+fn words(permission: Permission) -> (&'static str, &'static str) {
+    match permission {
+        Permission::Create => (
+            "create tasks or change their fields, dependencies, claims or brief",
+            "the PM does. Write what is needed: pm comment \"…\"",
+        ),
+        Permission::State => (
+            "change the state of a task",
+            "the PM does. Use: pm block \"<reason>\"",
+        ),
+        Permission::Assign => ("assign, withdraw, add or retire users", "the PM does"),
+        Permission::Submit => ("submit a step", "its author does"),
+        Permission::Verdict => ("pass or return a step", "its reviewer does"),
+        Permission::ReturnEarlier => (
+            "return an earlier step",
+            "the author or reviewer of a later step does",
+        ),
+        Permission::Write => ("write here", "use: pm comment \"…\""),
+        Permission::Comment => ("comment", "ask the PM"),
+        Permission::Mark => ("set marks", "the PM does"),
+        Permission::Waive => ("exempt from a rule", "ask the PM"),
+        Permission::Load => ("load templates, roles or words", "the PM does"),
+    }
+}
+
+/// The user with its role, for messages: `java-b (java-engineer)`.
+fn called(user: &Fields) -> String {
+    let id = user["id"].as_str().unwrap_or_default();
+    match user["role"].as_str() {
+        Some(role) if role != id => format!("{id} ({role})"),
+        _ => id.to_owned(),
+    }
+}
+
+pub(crate) fn not_allowed(user: &Fields, permission: Permission) -> Refusal {
+    let (what, instead) = words(permission);
+    Refusal::new(
+        Code::NotAllowed,
+        format!("{} may not {what}: {instead}.", called(user)),
+    )
+}
+
+/// Refuses what the role may not do. Where it may only do it with the assignment, that is looked up for the item.
+pub(crate) fn check(tx: &Tx<'_>, roles: &Roles, user: &Fields, request: &Request) -> Result<()> {
+    let set = set_of(roles, user);
+    // Before the roles are loaded for the first time, the service itself has to load them.
+    if roles.role.is_empty()
+        && user["kind"] == json!("system")
+        && needed(request) == Some(Permission::Load)
+    {
+        return Ok(());
+    }
+    let Some(permission) = needed(request) else {
+        return Ok(());
+    };
+    match roles.scope(set, permission) {
+        None => Err(not_allowed(user, permission)),
+        Some(Scope::Own) => assigned(tx, user, item_of(request).unwrap_or_default()),
+        Some(Scope::All | Scope::Ended) => match request {
+            Request::Waive { rule, .. } if roles.not_waived(set, *rule) => Err(Refusal::new(
+                Code::NotAllowed,
+                format!(
+                    "{} exempts nobody from {}: only the human can.",
+                    called(user),
+                    rule.name()
+                ),
+            )),
+            _ => Ok(()),
+        },
+    }
+}
+
+fn item_of(request: &Request) -> Option<&str> {
+    match request {
+        Request::Submit { step, .. } | Request::Pass { step, .. } => Some(step),
+        Request::WriteSection { item, .. }
+        | Request::AppendSection { item, .. }
+        | Request::Log { item, .. }
+        | Request::AddLink { item, .. }
+        | Request::RemoveLink { item, .. } => Some(item),
+        _ => None,
+    }
+}
+
+/// Own: the user has the assignment at the step, or, for the task itself, at one of its steps.
+fn assigned(tx: &Tx<'_>, user: &Fields, item: &str) -> Result<()> {
+    let id = user["id"].as_str().unwrap_or_default();
+    let sql = "SELECT 1 AS x FROM assignment a JOIN item i ON i.id = a.step WHERE a.user = ?1 AND a.until IS NULL AND (a.step = ?2 OR i.parent = ?2)";
+    if tx.query(sql, &[&id, &item])?.is_empty() {
+        Err(not_assigned(tx, id, item)?)
+    } else {
+        Ok(())
+    }
+}
+
+/// `java-b has no assignment at T1213.3 (author: runtime-a).`
+pub(crate) fn not_assigned(tx: &Tx<'_>, user: &str, item: &str) -> Result<Refusal> {
+    if tx.row("item", json!({ "id": item }))?.is_none() {
+        return Ok(Refusal::new(Code::NotFound, format!("There is no {item}.")));
+    }
+    let sql = "SELECT duty, user FROM assignment WHERE step = ?1 AND until IS NULL ORDER BY duty";
+    let have: Vec<_> = tx
+        .query(sql, &[&item])?
+        .iter()
+        .map(|a| {
+            format!(
+                "{}: {}",
+                a["duty"].as_str().unwrap_or(""),
+                a["user"].as_str().unwrap_or("")
+            )
+        })
+        .collect();
+    let have = if have.is_empty() {
+        String::new()
+    } else {
+        format!(" ({})", have.join(", "))
+    };
+    Ok(Refusal::new(
+        Code::NotAssigned,
+        format!("{user} has no assignment at {item}{have}."),
+    ))
+}
+
+/// Exempted by a waiver, for the item or its task?
+pub(crate) fn waived(tx: &Tx<'_>, item: &str, rule: Code) -> Result<bool> {
+    let sql = "SELECT 1 AS x FROM waiver WHERE rule = ?2 AND item IN (?1, (SELECT parent FROM item WHERE id = ?1 AND kind = 'step'))";
+    Ok(!tx.query(sql, &[&item, &rule.name()])?.is_empty())
+}
+
+pub(crate) fn roles_of(tx: &Tx<'_>) -> Result<Roles> {
+    Roles::of(tx.connection())
+}
+
+/// Loads `roles.toml`: the rows of the roles, and the one worker of each role which has only one.
+pub(crate) fn load(tx: &mut Tx<'_>, text: &str) -> Result<()> {
+    let roles = Roles::parse(text)?;
+    for name in tx
+        .query("SELECT name FROM role", &[])?
+        .iter()
+        .filter_map(|r| r["name"].as_str())
+    {
+        if !roles.role.contains_key(name) {
+            return Err(bad(format!(
+                "roles.toml: the role {name} is missing. It has users or a history: leave it in, and retire them."
+            )));
+        }
+    }
+    for (name, role) in &roles.role {
+        let row = json!({ "label": role.label, "short": role.short, "single": role.single, "permission_set": role.set });
+        if tx.row("role", json!({ "name": name }))?.is_some() {
+            tx.update("role", json!({ "name": name }), row)?;
+        } else {
+            let mut row = crate::rows::fields(row);
+            row.insert("name".into(), json!(name));
+            tx.insert("role", row.into())
+                .map_err(|e| internal(format!("{name}: {}", e.message)))?;
+        }
+        if role.single && tx.row("user", json!({ "id": role.short }))?.is_none() {
+            tx.insert("user", json!({ "id": role.short, "kind": "agent", "name": role.label, "role": name, "created": tx.now }))?;
+        }
+    }
+    Ok(())
+}

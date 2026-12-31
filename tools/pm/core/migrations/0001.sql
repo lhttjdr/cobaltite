@@ -1,5 +1,5 @@
 -- The tables of slice 1 (DESIGN.md, 3.3 and 13). Times are UTC seconds. Texts in JSON are named as such.
--- Beyond the design: role.short and role.single (names of users, 2.1), item.field_versions and section.changed (which
+-- Of the program itself: role.short and role.single (names of users, 2.1), item.field_versions and section.changed (which
 -- field was changed last by which change, 7.4), change.items, fingerprint and answer (history of an item; a repeated request).
 
 CREATE TABLE role (
@@ -66,7 +66,7 @@ CREATE UNIQUE INDEX sprint_active ON sprint (state) WHERE state = 'active';
 CREATE TABLE delivery (
   id TEXT PRIMARY KEY,
   state TEXT NOT NULL CHECK (state IN ('open', 'pushed', 'given_up')),
-  opened INTEGER NOT NULL,
+  opened INTEGER, -- null: imported, batches.tsv has no time
   stop_at INTEGER,
   pushed INTEGER,
   "commit" TEXT,
@@ -87,7 +87,7 @@ CREATE TABLE item (
   field_versions TEXT NOT NULL DEFAULT '{}', -- JSON: field -> [version, number of the change]
   CHECK (CASE kind
     WHEN 'task' THEN state IN ('todo', 'doing', 'blocked', 'merge-queue', 'done', 'dropped')
-    WHEN 'step' THEN state IN ('todo', 'doing', 'review', 'returned', 'blocked', 'done', 'skipped')
+    WHEN 'step' THEN state IN ('todo', 'doing', 'review', 'returned', 'blocked', 'done', 'skipped', 'unrecorded')
     ELSE 1 END)
 ) STRICT;
 CREATE INDEX item_parent ON item (parent, position);
@@ -192,16 +192,19 @@ CREATE INDEX entry_item ON entry (item, number);
 
 CREATE TABLE review (
   number INTEGER PRIMARY KEY,
-  step TEXT NOT NULL REFERENCES step (item),
-  round INTEGER NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'step' CHECK (kind IN ('step', 'first')), -- first: a line of returns.tsv (11.1)
+  item TEXT NOT NULL REFERENCES item (id), -- the step; of a line of returns.tsv the task
+  delivery TEXT REFERENCES delivery (id), -- only of a line of returns.tsv
+  round INTEGER,
   user TEXT REFERENCES user (id),
   verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'return')),
   text TEXT NOT NULL,
   fault_step TEXT REFERENCES step (item),
   cause TEXT,
-  at INTEGER NOT NULL
+  at INTEGER,
+  CHECK (kind = 'first' OR (round IS NOT NULL AND at IS NOT NULL))
 ) STRICT;
-CREATE INDEX review_step ON review (step, round);
+CREATE INDEX review_item ON review (item, round);
 
 CREATE TABLE link (
   item TEXT NOT NULL REFERENCES item (id),
@@ -235,11 +238,14 @@ CREATE TABLE delivery_task (
 ) STRICT;
 
 CREATE TABLE mark (
-  item TEXT PRIMARY KEY REFERENCES item (id),
+  number INTEGER PRIMARY KEY,
+  item TEXT UNIQUE REFERENCES item (id),
+  finding TEXT UNIQUE, -- F0088; the findings come with slice 3
   c INTEGER, m INTEGER, r INTEGER, g INTEGER, u INTEGER,
   ground TEXT,
   user TEXT REFERENCES user (id),
-  at INTEGER NOT NULL
+  at INTEGER, -- null: imported, scores.tsv has no time
+  CHECK ((item IS NULL) <> (finding IS NULL))
 ) STRICT;
 
 CREATE TABLE waiver (
@@ -278,7 +284,7 @@ CREATE TABLE change (
   verb TEXT NOT NULL,
   reason TEXT,
   answer TEXT NOT NULL, -- JSON
-  fields TEXT NOT NULL -- JSON: [{table, key, before, after}]
+  fields TEXT NOT NULL -- JSON: [{table, key, before, after}]; [] keeps only the answer for a request sent again
 ) STRICT;
 CREATE INDEX change_request ON change (request) WHERE request IS NOT NULL;
 CREATE INDEX change_item ON change (item);

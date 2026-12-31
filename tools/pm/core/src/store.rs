@@ -1,13 +1,16 @@
 //! The writing side: one connection, one change after another.
 
+use crate::checks::{self, Checks, Places, Proof};
+use crate::permissions::{self, roles_of};
 use crate::requests::{self, Done};
-use crate::rows::{Fields, Tx, fields};
-use crate::{Reader, Result, bad, internal, schema};
+use crate::rows::{Fields, Outside, Tx, fields, query};
+use crate::work::hash;
+use crate::{Agents, Reader, Result, bad, internal, schema, words};
 use pm_api::{Actor, Answer, Code, Refusal, Request};
 use rusqlite::Connection;
-use serde_json::json;
-use sha2::{Digest, Sha256};
+use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// How long a request with the same key gets the first answer again.
@@ -15,10 +18,19 @@ const KEY_KEPT: i64 = 24 * 3600;
 
 type Clock = Box<dyn Fn() -> i64 + Send>;
 
+/// What is outside of the database.
+#[derive(Clone, Debug, Default)]
+pub struct Config {
+    pub places: Places,
+    pub agents: Agents,
+}
+
 pub struct Store {
     connection: Connection,
     path: PathBuf,
     clock: Clock,
+    places: Places,
+    outside: Outside,
 }
 
 impl Store {
@@ -48,9 +60,72 @@ impl Store {
             connection,
             path: path.to_owned(),
             clock,
+            places: Places::default(),
+            outside: Outside::default(),
         };
         store.set_up()?;
         Ok(store)
+    }
+
+    pub fn with(mut self, config: Config) -> Store {
+        self.places = config.places;
+        self.outside.agents = config.agents;
+        self
+    }
+
+    pub fn now(&self) -> i64 {
+        (self.clock)()
+    }
+
+    /// Whose token this is. The call counts as a sign of life. Whether the run is still open is looked at with each
+    /// change: a request sent again after the end of its run still gets its first answer.
+    pub fn identify(&mut self, token: &str) -> Result<Option<Actor>> {
+        let Some((run, _)) = token.split_once('.') else {
+            return Ok(None);
+        };
+        let sql = "SELECT r.user FROM run r WHERE r.id = ?1 AND r.token_hash = ?2";
+        let Some(row) = query(&self.connection, sql, &[&run, &hash(token)])?.pop() else {
+            return Ok(None);
+        };
+        self.outside.seen.insert(run.to_owned(), (self.clock)());
+        Ok(Some(Actor {
+            user: row["user"].as_str().unwrap_or_default().to_owned(),
+            run: Some(run.to_owned()),
+        }))
+    }
+
+    /// The last calls of the runs, for [`Reader::team`].
+    pub fn seen(&self) -> std::collections::HashMap<String, i64> {
+        self.outside.seen.clone()
+    }
+
+    /// The runs which have no agent yet, for [`Agents::link`].
+    pub fn runs_without_agent(&self) -> Result<Vec<(String, String, i64)>> {
+        let rows = query(
+            &self.connection,
+            "SELECT id, token_hash, started FROM run WHERE ended IS NULL AND agent_id IS NULL AND token_hash IS NOT NULL",
+            &[],
+        )?;
+        let text = |v: &Value| v.as_str().unwrap_or_default().to_owned();
+        Ok(rows
+            .iter()
+            .map(|r| {
+                (
+                    text(&r["id"]),
+                    text(&r["token_hash"]),
+                    r["started"].as_i64().unwrap_or(0),
+                )
+            })
+            .collect())
+    }
+
+    /// The checks which a request needs, to be run before it without holding this store: [`Checks::run`].
+    pub fn checks(&mut self, who: &Actor, request: &Request) -> Result<Option<Checks>> {
+        let now = (self.clock)();
+        let tx = Tx::begin(&mut self.connection, &self.outside, now)?;
+        let user = known(&tx, who, request)?;
+        permissions::check(&tx, &roles_of(&tx)?, &user, request)?;
+        checks::of(&tx, request, &self.places)
     }
 
     /// A connection which only reads, also while a change is under way.
@@ -60,12 +135,19 @@ impl Store {
 
     /// The one function for changes. All of it is done, with its row of history, or nothing.
     ///
-    /// `key` is the `Idempotency-Key`: the same request with the same key gets the first answer again for 24 hours.
-    pub fn change(&mut self, who: &Actor, key: Option<&str>, request: &Request) -> Result<Answer> {
+    /// `key` is the `Idempotency-Key`: the same request with the same key gets the first answer again for 24 hours,
+    /// without the token which it had. `proof` is the result of [`Store::checks`], when there were any.
+    pub fn change(
+        &mut self,
+        who: &Actor,
+        key: Option<&str>,
+        request: &Request,
+        proof: Option<&Proof>,
+    ) -> Result<Answer> {
         let fingerprint = fingerprint(who, request)?;
         let now = (self.clock)();
-        let mut tx = Tx::begin(&mut self.connection, now)?;
-        known(&tx, who)?;
+        let mut tx = Tx::begin(&mut self.connection, &self.outside, now)?;
+        // Before all rules: the first answer can have been the end of the run which asks again.
         if let Some(key) = key
             && let Some(first) = tx
                 .query(
@@ -75,39 +157,44 @@ impl Store {
                 .pop()
         {
             if first["fingerprint"] != json!(fingerprint) {
+                let verb = first["verb"].as_str().unwrap_or("");
                 return Err(bad(format!(
-                    "The Idempotency-Key {key} was used for another request ({}): take a new one.",
-                    first["verb"].as_str().unwrap_or("")
+                    "The Idempotency-Key {key} was used for another request ({verb}): take a new one."
                 )));
             }
             return serde_json::from_str(first["answer"].as_str().unwrap_or_default())
                 .map_err(internal);
         }
-        let Done {
-            id,
-            version,
-            number,
-            item,
-            reason,
-        } = requests::apply(&mut tx, who, request)?;
-        let answer = Answer {
-            id,
-            version,
-            number,
-            change: tx.changed().then_some(tx.seq),
+        let user = known(&tx, who, request)?;
+        let roles = roles_of(&tx)?;
+        permissions::check(&tx, &roles, &user, request)?;
+        words::check(&tx, request)?;
+        let needed = checks::of(&tx, request, &self.places)?;
+        let done: Done = requests::apply(&mut tx, &roles, &user, who, request)?;
+        checks::hold(needed.as_ref(), proof)?;
+        let change = tx.changed().then_some(tx.seq);
+        let mut answer = Answer {
+            id: done.id,
+            version: done.version,
+            number: done.number,
+            change,
+            more: done.more,
         };
-        let row = json!({
-            "user": who.user, "run": who.run, "request": key, "fingerprint": fingerprint, "item": item, "verb": request.verb(),
-            "reason": reason, "answer": serde_json::to_string(&answer).map_err(internal)?,
-        });
-        tx.commit(fields(row))?;
+        tx.commit(fields(json!({
+            "user": who.user, "run": who.run, "for_user": done.for_user, "request": key, "fingerprint": fingerprint, "item": done.item,
+            "verb": request.verb(), "reason": done.reason, "answer": serde_json::to_string(&answer).map_err(internal)?,
+        })))?;
+        if let Some(token) = done.secret {
+            answer.more.insert("token".into(), json!(token));
+            answer.more.remove("token_state");
+        }
         Ok(answer)
     }
 
     /// The users which are there before anybody can ask: the human, and two for what no person does.
     fn set_up(&mut self) -> Result<()> {
         let now = (self.clock)();
-        let mut tx = Tx::begin(&mut self.connection, now)?;
+        let mut tx = Tx::begin(&mut self.connection, &self.outside, now)?;
         if !tx.query("SELECT id FROM user LIMIT 1", &[])?.is_empty() {
             return Ok(());
         }
@@ -132,34 +219,52 @@ impl Store {
     }
 }
 
-fn fingerprint(who: &Actor, request: &Request) -> Result<String> {
-    let text = serde_json::to_string(&(&who.user, request)).map_err(internal)?;
-    Ok(Sha256::digest(text.as_bytes())
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect())
+/// Sends a request with its checks. These run while others go on with the store.
+pub fn send(
+    store: &Mutex<Store>,
+    who: &Actor,
+    key: Option<&str>,
+    request: &Request,
+) -> Result<Answer> {
+    // A panic in a change rolled it back: the store is as good as before.
+    let lock = || store.lock().unwrap_or_else(PoisonError::into_inner);
+    // What is refused here is refused again below, unless it is a request sent again, which only gets its answer.
+    let checks = lock().checks(who, request).ok().flatten();
+    let proof = checks.map(crate::Checks::run);
+    lock().change(who, key, request, proof.as_ref())
 }
 
-fn known(tx: &Tx<'_>, who: &Actor) -> Result<()> {
+fn fingerprint(who: &Actor, request: &Request) -> Result<String> {
+    Ok(hash(
+        &serde_json::to_string(&(&who.user, request)).map_err(internal)?,
+    ))
+}
+
+/// The user of a request. An agent acts only in a run; a new session of the PM begins one.
+fn known(tx: &Tx<'_>, who: &Actor, request: &Request) -> Result<Fields> {
     let refuse = |why: String| Err(Refusal::new(Code::NoUser, why));
-    let user: Option<Fields> = tx.row("user", json!({ "id": who.user }))?;
-    match user {
-        None => return refuse(format!("No user {}.", who.user)),
-        Some(user) if user["active"] != json!(1) => {
-            return refuse(format!("{} is retired.", who.user));
-        }
-        Some(_) => {}
+    let Some(user) = tx.row("user", json!({ "id": who.user }))? else {
+        return refuse(format!("No user {}.", who.user));
+    };
+    if user["active"] != json!(1) {
+        return refuse(format!("{} is retired.", who.user));
     }
-    if let Some(run) = &who.run {
-        let open = tx
-            .row("run", json!({ "id": run }))?
-            .is_some_and(|r| r["user"] == json!(who.user) && r["ended"].is_null());
-        if !open {
-            return refuse(format!(
-                "The run {run} of {} is not open; ask the PM.",
-                who.user
-            ));
+    match &who.run {
+        Some(run) => {
+            let run_row: Option<Map<String, Value>> = tx.row("run", json!({ "id": run }))?;
+            if !run_row.is_some_and(|r| r["user"] == json!(who.user) && r["ended"].is_null()) {
+                return refuse(format!(
+                    "The run {run} of {} is not open; ask the PM.",
+                    who.user
+                ));
+            }
         }
+        None if user["kind"] != json!("agent") => {}
+        None if user["role"] == json!("pm") && matches!(request, Request::Hello { .. }) => {}
+        None => return refuse(format!("{} acts only with the token of its run.", who.user)),
     }
-    Ok(())
+    if matches!(request, Request::Hello { .. }) && user["role"] != json!("pm") {
+        return refuse("Only a session of the PM registers itself: pm hello pm.".into());
+    }
+    Ok(user)
 }

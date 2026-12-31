@@ -4,6 +4,7 @@ use crate::{Result, internal};
 use rusqlite::Connection;
 use std::path::Path;
 
+/// A new one adds tables and columns. It renames and drops none: the history names them, and is played again from the start.
 const MIGRATIONS: [&str; 1] = [include_str!("../migrations/0001.sql")];
 
 /// A table whose rows the history has.
@@ -40,11 +41,11 @@ pub const TABLES: [Table; 24] = [
     table("claim", &["task", "pattern"], Some("task")),
     table("section", &["item", "position"], Some("item")),
     table("entry", &["number"], Some("item")),
-    table("review", &["number"], Some("step")),
+    table("review", &["number"], Some("item")),
     table("link", &["item", "kind", "target"], Some("item")),
     table("sprint_task", &["sprint", "task"], Some("task")),
     table("delivery_task", &["delivery", "task"], Some("task")),
-    table("mark", &["item"], Some("item")),
+    table("mark", &["number"], Some("item")),
     table("waiver", &["number"], Some("item")),
     table("import_file", &["path"], None),
     table("import_key", &["source", "key"], None),

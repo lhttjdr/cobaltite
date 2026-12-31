@@ -1,10 +1,11 @@
 //! What each request does. The rules of the steps (DESIGN.md, 4) are not here yet.
 
+use crate::permissions::{self, Permission, Roles, set_of};
 use crate::rows::{Fields, Tx, field_versions};
-use crate::{Result, bad, names};
-use pm_api::{Actor, Code, NewRole, NewTask, NewUser, Refusal, Request, SetFields};
+use crate::templates::Template;
+use crate::{Result, bad, work};
+use pm_api::{Actor, Code, NewTask, Refusal, Request, SetFields};
 use serde_json::{Map, Value, json};
-use std::collections::HashSet;
 
 /// What the answer and the row of history say.
 #[derive(Default)]
@@ -14,22 +15,67 @@ pub(crate) struct Done {
     pub number: Option<i64>,
     pub item: Option<String>,
     pub reason: Option<String>,
+    pub for_user: Option<String>,
+    pub more: Fields,
+    /// A token: only in the first answer, never in the database.
+    pub secret: Option<String>,
 }
 
-pub(crate) fn apply(tx: &mut Tx<'_>, who: &Actor, request: &Request) -> Result<Done> {
+pub(crate) fn apply(
+    tx: &mut Tx<'_>,
+    roles: &Roles,
+    user: &Fields,
+    who: &Actor,
+    request: &Request,
+) -> Result<Done> {
     match request {
-        Request::NewRole(role) => new_role(tx, role),
-        Request::NewUser(user) => new_user(tx, user),
-        Request::NewTask(task) => new_task(tx, task),
+        Request::LoadRoles { text } => {
+            permissions::load(tx, text)?;
+            keep_version(tx, who, "setting", "roles", text)
+        }
+        Request::LoadTemplate { text } => load_template(tx, who, text),
+        Request::LoadWords { text } => keep_version(tx, who, "setting", "private-words", text),
+        Request::Hello { take_over } => work::hello(tx, who, *take_over),
+        Request::NewUser { role } => work::new_user(tx, role),
+        Request::RetireUser { user, why } => work::retire(tx, user, why),
+        Request::ActivateUser { user } => work::activate(tx, user),
+        Request::NewRun { user } => work::resume(tx, roles, user),
+        Request::LinkRun { run, agent } => work::link_run(tx, run, agent),
+        Request::NewTask { task } => new_task(tx, task),
         Request::SetFields { item, set } => set_fields(tx, item, set),
+        Request::SetState { item, to, why } => {
+            work::set_state(tx, roles, item, *to, why.as_deref())
+        }
+        Request::AddDepend { item, on, kind } => work::add_depend(tx, item, on, *kind),
+        Request::RemoveDepend { item, on } => work::remove_depend(tx, item, on),
+        Request::AddClaim { item, pattern } => work::add_claim(tx, item, pattern),
+        Request::RemoveClaim { item, pattern } => work::remove_claim(tx, item, pattern),
+        Request::Waive { item, rule, why } => work::waive(tx, who, item, *rule, why),
+        Request::Dispatch { dispatch } => work::dispatch(tx, roles, dispatch),
+        Request::Withdraw { step, user, why } => {
+            work::withdraw(tx, roles, step, user.as_deref(), why.as_deref())
+        }
+        Request::Start { step } => work::start(tx, who, step),
+        Request::Stop { step } => work::stop(tx, who, step),
+        Request::Block { step, why } => work::block(tx, who, step, why),
+        Request::Submit { step, submit } => {
+            let scope = roles.scope(set_of(roles, user), Permission::Submit);
+            work::submit(tx, roles, who, step, submit, scope)
+        }
+        Request::Pass { step, what } => work::pass(tx, roles, user, who, step, what),
+        Request::Return {
+            step,
+            points,
+            fault,
+        } => work::give_back(tx, roles, user, who, step, points, fault.as_deref()),
+        Request::Skip { step, why } => work::skip(tx, roles, step, why),
+        Request::Cause { step, text } => work::cause(tx, step, text),
         Request::WriteSection { item, name, write } => {
             write_section(tx, item, name, write.version, &write.text)
         }
-        Request::AppendSection { item, name, append } => {
-            append_section(tx, item, name, &append.text)
-        }
-        Request::Log { item, text } => entry(tx, who, item, "log", &text.text),
-        Request::Comment { item, text } => entry(tx, who, item, "comment", &text.text),
+        Request::AppendSection { item, name, text } => append_section(tx, item, name, text),
+        Request::Log { item, text } => entry(tx, who, item, "log", text),
+        Request::Comment { item, text } => entry(tx, who, item, "comment", text),
         Request::AddLink { item, link } => {
             the_item(tx, item)?;
             not_empty("target", &link.target)?;
@@ -56,7 +102,48 @@ pub(crate) fn apply(tx: &mut Tx<'_>, who: &Actor, request: &Request) -> Result<D
     }
 }
 
-fn of_item(item: &str, version: Option<i64>) -> Done {
+/// A new version of a text which is loaded whole, when it is another.
+fn keep_version(tx: &mut Tx<'_>, who: &Actor, table: &str, name: &str, text: &str) -> Result<Done> {
+    let sql =
+        format!("SELECT version, text FROM {table} WHERE name = ?1 ORDER BY version DESC LIMIT 1");
+    let last = tx.query(&sql, &[&name])?.pop();
+    let mut version = last
+        .as_ref()
+        .and_then(|r| r["version"].as_i64())
+        .unwrap_or(0);
+    if last.is_none_or(|r| r["text"] != json!(text)) {
+        version += 1;
+        tx.insert(table, json!({ "name": name, "version": version, "text": text, "accepted_by": who.user, "at": tx.now }))?;
+    }
+    Ok(Done {
+        id: name.into(),
+        version: Some(version),
+        ..Done::default()
+    })
+}
+
+fn load_template(tx: &mut Tx<'_>, who: &Actor, text: &str) -> Result<Done> {
+    let template = Template::parse(text)?;
+    for role in template
+        .step
+        .iter()
+        .flat_map(|s| s.author.iter().chain(&s.reviewer))
+    {
+        if tx.row("role", json!({ "name": role }))?.is_none() {
+            let line = text
+                .lines()
+                .position(|l| l.contains(&format!("\"{role}\"")))
+                .map_or(1, |n| n + 1);
+            return Err(bad(format!(
+                "The template {}, line {line}: there is no role {role}.",
+                template.name
+            )));
+        }
+    }
+    keep_version(tx, who, "template", &template.name, text)
+}
+
+pub(crate) fn of_item(item: &str, version: Option<i64>) -> Done {
     Done {
         id: item.into(),
         item: Some(item.into()),
@@ -65,7 +152,15 @@ fn of_item(item: &str, version: Option<i64>) -> Done {
     }
 }
 
-fn not_empty(field: &str, value: &str) -> Result<()> {
+/// Refuses an empty reason.
+pub(crate) fn reason(why: &str) -> Result<()> {
+    if why.trim().is_empty() {
+        return Err(Refusal::new(Code::ReasonMissing, "Say why: --why \"…\"."));
+    }
+    Ok(())
+}
+
+pub(crate) fn not_empty(field: &str, value: &str) -> Result<()> {
     if value.trim().is_empty() {
         Err(bad(format!("{field} is empty.")))
     } else {
@@ -73,82 +168,9 @@ fn not_empty(field: &str, value: &str) -> Result<()> {
     }
 }
 
-fn the_item(tx: &Tx<'_>, id: &str) -> Result<Fields> {
+pub(crate) fn the_item(tx: &Tx<'_>, id: &str) -> Result<Fields> {
     tx.row("item", json!({ "id": id }))?
         .ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no {id}.")))
-}
-
-fn new_role(tx: &mut Tx<'_>, role: &NewRole) -> Result<Done> {
-    for (field, value) in [
-        ("name", &role.name),
-        ("label", &role.label),
-        ("short", &role.short),
-    ] {
-        not_empty(field, value)?;
-    }
-    if !role
-        .short
-        .bytes()
-        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
-    {
-        return Err(bad(
-            "short has only small letters and digits: it begins the ids of users.",
-        ));
-    }
-    let taken = tx.query(
-        "SELECT name FROM role WHERE name = ?1 OR short = ?2 OR label = ?3",
-        &[&role.name, &role.short, &role.label],
-    )?;
-    if let Some(other) = taken.first() {
-        return Err(bad(format!(
-            "The role {} has this name, label or short name already.",
-            other["name"].as_str().unwrap_or("")
-        )));
-    }
-    tx.insert("role", json!({ "name": role.name, "label": role.label, "short": role.short, "single": role.single, "permission_set": role.permission_set }))?;
-    Ok(Done {
-        id: role.name.clone(),
-        ..Done::default()
-    })
-}
-
-fn new_user(tx: &mut Tx<'_>, user: &NewUser) -> Result<Done> {
-    let role = tx
-        .row("role", json!({ "name": user.role }))?
-        .ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no role {}.", user.role)))?;
-    let (short, label) = (
-        role["short"].as_str().unwrap_or_default(),
-        role["label"].as_str().unwrap_or_default(),
-    );
-    let free =
-        |tx: &Tx<'_>, id: &str| Ok::<_, Refusal>(tx.row("user", json!({ "id": id }))?.is_none());
-    let (id, name) = if role["single"] == json!(1) {
-        if !free(tx, short)? {
-            return Err(bad(format!(
-                "The role {} has one worker only, {short}.",
-                user.role
-            )));
-        }
-        (short.to_owned(), label.to_owned())
-    } else {
-        // Nobody is ever deleted, so the first free letter was never given to another.
-        let mut number = 0;
-        while !free(tx, &format!("{short}-{}", names::letters(number)))? {
-            number += 1;
-        }
-        (
-            format!("{short}-{}", names::letters(number)),
-            format!("{label}{}", names::sign(number)),
-        )
-    };
-    tx.insert(
-        "user",
-        json!({ "id": id, "kind": "agent", "name": name, "role": user.role, "created": tx.now }),
-    )?;
-    Ok(Done {
-        id,
-        ..Done::default()
-    })
 }
 
 fn new_task(tx: &mut Tx<'_>, task: &NewTask) -> Result<Done> {
@@ -156,14 +178,7 @@ fn new_task(tx: &mut Tx<'_>, task: &NewTask) -> Result<Done> {
     if let Some(parent) = &task.parent {
         the_item(tx, parent)?;
     }
-    let mut keys = HashSet::new();
-    for step in &task.steps {
-        not_empty("key of a step", &step.key)?;
-        not_empty("title of a step", &step.title)?;
-        if !keys.insert(&step.key) {
-            return Err(bad(format!("Two steps are called {}.", step.key)));
-        }
-    }
+    let (template, template_version) = Template::newest(tx, &task.template)?;
     let first = |rows: Vec<Fields>| rows.first().and_then(|r| r["n"].as_i64()).unwrap_or(1);
     let number = first(tx.query("SELECT coalesce(max(CAST(substr(id, 2) AS INTEGER)), 0) + 1 AS n FROM item WHERE kind = 'task'", &[])?);
     let position = first(tx.query(
@@ -172,11 +187,14 @@ fn new_task(tx: &mut Tx<'_>, task: &NewTask) -> Result<Done> {
     )?);
     let id = format!("T{number:04}");
     tx.insert("item", json!({ "id": id, "kind": "task", "parent": task.parent, "position": position, "title": task.title, "short": task.short, "state": "todo" }))?;
-    tx.insert("task", json!({ "item": id }))?;
-    for (n, step) in (1..).zip(&task.steps) {
+    tx.insert("task", json!({ "item": id, "template": template.name, "template_version": template_version, "small": task.small }))?;
+    for (n, step) in (1..).zip(&template.step) {
         let step_id = format!("{id}.{n}");
-        tx.insert("item", json!({ "id": step_id, "kind": "step", "parent": id, "position": n, "title": step.title, "state": "todo" }))?;
-        tx.insert("step", json!({ "item": step_id, "key": step.key }))?;
+        let left_out = task.small && step.skip_if_small;
+        tx.insert("item", json!({
+            "id": step_id, "kind": "step", "parent": id, "position": n, "title": step.label, "state": if left_out { "skipped" } else { "todo" },
+        }))?;
+        tx.insert("step", json!({ "item": step_id, "key": step.key, "skipped_reason": left_out.then_some("a small task") }))?;
     }
     if let Some(brief) = task.brief.as_deref().filter(|b| !b.is_empty()) {
         write_section(tx, &id, "Brief", None, brief)?;
@@ -191,11 +209,14 @@ enum Form {
     Hours,
     YesNo,
     OneOf(&'static [&'static str]),
+    /// An item which does not lie below this one, nor waits for it.
+    Parent,
 }
 
 const OF_ALL: [(&str, Form); 2] = [("title", Form::Title), ("short", Form::Text)];
 /// The other fields of a task are set by requests of their own, with their rules.
-const OF_TASKS: [(&str, Form); 10] = [
+const OF_TASKS: [(&str, Form); 11] = [
+    ("parent", Form::Parent),
     ("role_wanted", Form::Text),
     ("priority", Form::OneOf(&["high", "medium", "low"])),
     ("small", Form::YesNo),
@@ -229,8 +250,8 @@ fn set_fields(tx: &mut Tx<'_>, id: &str, set: &SetFields) -> Result<Done> {
             (Form::Title, _) => Some("a text which is not empty".to_owned()),
             (Form::YesNo, Value::Bool(_)) => None,
             (Form::YesNo, _) => Some("true or false".to_owned()),
-            (_, Value::Null) | (Form::Text, Value::String(_)) => None,
-            (Form::Text, _) => Some("a text or null".to_owned()),
+            (_, Value::Null) | (Form::Text | Form::Parent, Value::String(_)) => None,
+            (Form::Text | Form::Parent, _) => Some("a text or null".to_owned()),
             (Form::Hours, v) => v
                 .as_f64()
                 .is_none_or(|h| h < 0.0)
@@ -276,6 +297,11 @@ fn set_fields(tx: &mut Tx<'_>, id: &str, set: &SetFields) -> Result<Done> {
                 json!({ "version": have, name: now }),
             )?);
         }
+    }
+    if let Some(parent) = new.get("parent").and_then(Value::as_str) {
+        the_item(tx, parent)?;
+        // The parent waits for its parts.
+        work::no_circle(tx, parent, id)?;
     }
     tx.set_item(id, Value::Object(new))?;
     let version = the_item(tx, id)?["version"].as_i64();
@@ -409,7 +435,13 @@ fn put_section(
     Ok(of_item(item, Some(version)))
 }
 
-fn entry(tx: &mut Tx<'_>, who: &Actor, item: &str, kind: &str, text: &str) -> Result<Done> {
+pub(crate) fn entry(
+    tx: &mut Tx<'_>,
+    who: &Actor,
+    item: &str,
+    kind: &str,
+    text: &str,
+) -> Result<Done> {
     the_item(tx, item)?;
     not_empty("text", text)?;
     let number = tx.next_number("entry")?;

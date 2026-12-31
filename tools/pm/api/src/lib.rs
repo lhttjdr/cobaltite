@@ -10,92 +10,82 @@ pub struct Actor {
     pub run: Option<String>,
 }
 
-/// Each request that changes something. There is no other way to change anything.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[serde(tag = "verb", rename_all = "snake_case")]
-pub enum Request {
-    NewRole(NewRole),
-    NewUser(NewUser),
-    NewTask(NewTask),
-    /// Fields of a task or a step.
-    SetFields {
-        item: String,
-        set: SetFields,
-    },
-    /// One long text, whole.
-    WriteSection {
-        item: String,
-        name: String,
-        write: WriteSection,
-    },
-    /// To the end of a long text.
-    AppendSection {
-        item: String,
-        name: String,
-        append: Text,
-    },
-    Log {
-        item: String,
-        text: Text,
-    },
-    Comment {
-        item: String,
-        text: Text,
-    },
-    AddLink {
-        item: String,
-        link: Link,
-    },
-    RemoveLink {
-        item: String,
-        link: LinkKey,
-    },
-}
-
-impl Request {
-    /// The verb as it stands in the history.
-    pub fn verb(&self) -> &'static str {
-        match self {
-            Request::NewRole(_) => "new_role",
-            Request::NewUser(_) => "new_user",
-            Request::NewTask(_) => "new_task",
-            Request::SetFields { .. } => "set_fields",
-            Request::WriteSection { .. } => "write_section",
-            Request::AppendSection { .. } => "append_section",
-            Request::Log { .. } => "log",
-            Request::Comment { .. } => "comment",
-            Request::AddLink { .. } => "add_link",
-            Request::RemoveLink { .. } => "remove_link",
+macro_rules! requests {
+    ($($(#[$doc:meta])* $name:ident $verb:literal { $($field:ident: $type:ty),* $(,)? })*) => {
+        /// Each request that changes something. There is no other way to change anything.
+        #[derive(Clone, Debug, PartialEq, Serialize)]
+        #[serde(tag = "verb")]
+        pub enum Request {
+            $($(#[$doc])* #[serde(rename = $verb)] $name { $($field: $type),* },)*
         }
-    }
+
+        impl Request {
+            pub const VERBS: &[&str] = &[$($verb),*];
+
+            /// The verb as it stands in the history.
+            pub fn verb(&self) -> &'static str {
+                match self { $(Request::$name { .. } => $verb,)* }
+            }
+        }
+    };
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct NewRole {
-    /// `java-engineer`
-    pub name: String,
-    /// `Java 工程师`
-    pub label: String,
-    /// Begins the ids of its users: `java`
-    pub short: String,
-    /// One worker only, whose id has no letter: `pm`
-    #[serde(default)]
-    pub single: bool,
-    #[serde(default)]
-    pub permission_set: Option<String>,
-}
+requests! {
+    /// `roles.toml`, whole.
+    LoadRoles "load_roles" { text: String }
+    LoadTemplate "load_template" { text: String }
+    /// `private-words.txt`, whole.
+    LoadWords "load_words" { text: String }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct NewUser {
-    pub role: String,
+    /// The first request of a session of the PM: gives its token.
+    Hello "hello" { take_over: bool }
+    NewUser "new_user" { role: String }
+    RetireUser "retire_user" { user: String, why: String }
+    ActivateUser "activate_user" { user: String }
+    /// Ends the open run of a user who has work, and gives a token for a new one.
+    NewRun "new_run" { user: String }
+    /// Which agent of Claude Code a run is.
+    LinkRun "link_run" { run: String, agent: String }
+
+    NewTask "new_task" { task: NewTask }
+    /// Fields of a task or a step.
+    SetFields "set_fields" { item: String, set: SetFields }
+    SetState "set_state" { item: String, to: TaskState, why: Option<String> }
+    AddDepend "add_depend" { item: String, on: String, kind: DependKind }
+    RemoveDepend "remove_depend" { item: String, on: String }
+    AddClaim "add_claim" { item: String, pattern: String }
+    RemoveClaim "remove_claim" { item: String, pattern: String }
+    /// Exempts a task or a step from one rule.
+    Waive "waive" { item: String, rule: Code, why: String }
+
+    Dispatch "dispatch" { dispatch: Dispatch }
+    Withdraw "withdraw" { step: String, user: Option<String>, why: Option<String> }
+    Start "start" { step: String }
+    Stop "stop" { step: String }
+    Block "block" { step: String, why: String }
+    Submit "submit" { step: String, submit: Submit }
+    Pass "pass" { step: String, what: String }
+    Return "return" { step: String, points: String, fault: Option<String> }
+    Skip "skip" { step: String, why: String }
+    /// The common cause of the returns of a step, from the second one on.
+    Cause "cause" { step: String, text: String }
+
+    /// One long text, whole.
+    WriteSection "write_section" { item: String, name: String, write: WriteSection }
+    /// To the end of a long text.
+    AppendSection "append_section" { item: String, name: String, text: String }
+    Log "log" { item: String, text: String }
+    Comment "comment" { item: String, text: String }
+    AddLink "add_link" { item: String, link: Link }
+    RemoveLink "remove_link" { item: String, link: LinkKey }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NewTask {
     pub title: String,
+    /// `software`: gives the steps.
+    pub template: String,
     #[serde(default)]
     pub short: Option<String>,
     /// A group, a task, or the step in which it was cut.
@@ -104,17 +94,59 @@ pub struct NewTask {
     /// The text of the section Brief.
     #[serde(default)]
     pub brief: Option<String>,
+    /// Without the steps which the template leaves out for a small task.
     #[serde(default)]
-    pub steps: Vec<NewStep>,
+    pub small: bool,
+}
+
+/// Without `role`: the one which the template names. Without `duty`: what the step waits for.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Dispatch {
+    pub step: String,
+    #[serde(default)]
+    pub role: Option<String>,
+    #[serde(default)]
+    pub duty: Option<Duty>,
+    #[serde(default)]
+    pub user: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct NewStep {
-    /// Its name in the template: `code`
-    pub key: String,
-    pub title: String,
+pub struct Submit {
+    /// What is handed over: commit, counts, logs.
+    pub what: String,
+    #[serde(default)]
+    pub commits: Vec<String>,
+    /// By the PM, for a user whose agent has ended.
+    #[serde(default)]
+    pub for_user: Option<String>,
 }
+
+macro_rules! words {
+    ($(#[$doc:meta])* $type:ident { $($name:ident $word:literal),* $(,)? }) => {
+        $(#[$doc])*
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+        pub enum $type { $(#[serde(rename = $word)] $name),* }
+
+        impl $type {
+            pub const ALL: &[$type] = &[$($type::$name),*];
+
+            pub fn name(self) -> &'static str {
+                match self { $($type::$name => $word),* }
+            }
+        }
+    };
+}
+
+words!(Duty { Author "author", Reviewer "reviewer" });
+words!(
+    /// `finish`: must be done before. `order`: the same files, one after the other.
+    DependKind { Finish "finish", Order "order" }
+);
+words!(TaskState { Todo "todo", Doing "doing", Blocked "blocked", MergeQueue "merge-queue", Done "done", Dropped "dropped" });
+words!(LinkKind { File "file", Commit "commit", Branch "branch", Page "page", Url "url" });
 
 /// `version` is that of the item which was read. It is refused only when one of the same fields was changed since.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -138,12 +170,6 @@ pub struct WriteSection {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Text {
-    pub text: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Link {
     pub kind: LinkKind,
     pub target: String,
@@ -158,28 +184,6 @@ pub struct LinkKey {
     pub target: String,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum LinkKind {
-    File,
-    Commit,
-    Branch,
-    Page,
-    Url,
-}
-
-impl LinkKind {
-    pub fn name(self) -> &'static str {
-        match self {
-            LinkKind::File => "file",
-            LinkKind::Commit => "commit",
-            LinkKind::Branch => "branch",
-            LinkKind::Page => "page",
-            LinkKind::Url => "url",
-        }
-    }
-}
-
 /// `change` is the number of the row in the history; none when everything was already as asked.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Answer {
@@ -191,28 +195,41 @@ pub struct Answer {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub number: Option<i64>,
     pub change: Option<i64>,
+    /// What only some requests answer: the user, run and token of a dispatch.
+    #[serde(flatten)]
+    pub more: Map<String, Value>,
 }
 
-/// The codes of section 4.3 which this slice has, and three which every request can get.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Code {
-    BadRequest,
-    NotFound,
-    Internal,
-    NoUser,
-    VersionMissing,
-    VersionConflict,
-}
+words!(
+    /// The codes of section 4.3 which are there so far, and three which every request can get.
+    Code {
+        BadRequest "bad_request", NotFound "not_found", Internal "internal",
+        NoUser "no_user", PmActive "pm_active", NotAllowed "not_allowed", NotAssigned "not_assigned",
+        UserBusy "user_busy", UserRetired "user_retired", BadTransition "bad_transition", ReasonMissing "reason_missing",
+        DependsOpen "depends_open", DependsCircle "depends_circle", ClaimOverlap "claim_overlap", ClaimMissing "claim_missing",
+        EstimateMissing "estimate_missing", StepOrder "step_order", StepTaken "step_taken", SubmitFirst "submit_first",
+        OwnWork "own_work", RoleConflict "role_conflict", CauseMissing "cause_missing", FaultMissing "fault_missing",
+        CheckFailed "check_failed", OpenParts "open_parts", VersionMissing "version_missing",
+        VersionConflict "version_conflict", PrivateText "private_text",
+    }
+);
 
 impl Code {
     pub fn status(self) -> u16 {
         match self {
             Code::BadRequest => 400,
             Code::NoUser => 401,
+            Code::NotAllowed | Code::NotAssigned => 403,
             Code::NotFound => 404,
-            Code::VersionMissing | Code::VersionConflict => 409,
+            Code::ReasonMissing
+            | Code::ClaimMissing
+            | Code::EstimateMissing
+            | Code::CauseMissing
+            | Code::FaultMissing
+            | Code::CheckFailed
+            | Code::PrivateText => 422,
             Code::Internal => 500,
+            _ => 409,
         }
     }
 }
@@ -245,7 +262,7 @@ impl Refusal {
 
 impl std::fmt::Display for Refusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{:?}: {}", self.error, self.message)
+        write!(f, "{}: {}", self.error.name(), self.message)
     }
 }
 

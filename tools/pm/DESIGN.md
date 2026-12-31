@@ -23,7 +23,7 @@ A service for managing the work of this project: tasks, reviews, sprints and del
 
 | Subject | Decision |
 | --- | --- |
-| Place | `tools/pm`, a Cargo workspace of its own: crates `api` (types), `server`, `cli`; folders `web` (screens), `templates`, `checks`. Built and tested on the development machine |
+| Place | `tools/pm`, a Cargo workspace of its own: crates `api` (types), `core` (data, history and rules, without HTTP), `server`, `cli`; folders `web` (screens), `templates`, `checks`. Built and tested on the development machine |
 | Process | One server process on `127.0.0.1:8766`, a systemd user unit which restarts by itself. The screens are inside the binary |
 | Source of truth | One SQLite file, `~/.cobaltite/pm/pm.db`, outside git. The ledger files become an export which nobody edits |
 | Team | Each worker is a user with a name: the human, the PM, "Java 工程师甲", "Java 工程师乙". The role gives permissions and instructions; several users have the same role. The size of the team has no limit |
@@ -102,7 +102,7 @@ When an assignment ends, and its user is free:
 | An **earlier** step is opened again | Free: there is nothing to write until that step has passed | Free |
 | Withdrawn by the PM | Free | Free |
 
-The PM, the WBS planner and the human are not bound to one task.
+The PM, the WBS planner and the human are not bound to one task. The PM and the WBS planner are not dispatched either: the first registers itself (2.4), the second gets its token by `pm resume wbs --new`.
 
 **The PM assigns** with `pm dispatch T1213.3 --role runtime-engineer`:
 
@@ -241,27 +241,27 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 
 | Table | Main fields | Notes |
 | --- | --- | --- |
-| `role` | name, label, permission set | |
+| `role` | name, label, short, single, permission set | `short` begins the ids of its users, `single`: one worker without a letter. From `roles.toml` |
 | `user` | id, kind (human, agent, system), name, role, active, created, retired, retire_reason | |
 | `run` | id, user, agent_id, token_hash, started, last_activity, ended, end_reason | At most one open run for a user |
-| `item` | id, kind (group, task, step), parent, position, title, short (Chinese), state, version | All kinds of work |
+| `item` | id, kind (group, task, step), parent, position, title, short (Chinese), state, version, field_versions | All kinds of work. `field_versions`: for each field the version and the change in which it was set last (7.4) |
 | `task` | item, template, template_version, role_wanted, priority, first (words of the user), small, size, estimate_raw_h, estimate_h, estimate_low_h, estimate_high_h, imported_min, sprint, delivery, joined_commit, worktree, branch, started, finished | One for each item of kind task |
 | `step` | item, key, sprint or delivery (for the steps of one), round, submitted_by, skipped_reason | One for each item of kind step |
 | `assignment` | user, step, duty, since, until, end_reason | At most one open author for a step; at most one open assignment for a specialist |
 | `session` | user, run, step, from, to, minutes, source | Working time |
-| `depends` | item, on_item, kind (`finish`, `order`) | `finish`: must be done before. `order`: same files, one after the other |
+| `depends` | item, on_item, kind (`finish`, `order`) | `finish`: must be done before. `order`: same files, one after the other; it tells the order and lifts no refusal |
 | `claim` | task, path pattern | |
-| `section` | item, name, position, text, version | Long Markdown: 3.4 |
+| `section` | item, position, name, text, version, changed | Long Markdown: 3.4. The key is item and position, since an old task has a heading twice (11.3). `changed`: number of its last change |
 | `entry` | number, item, at, user, run, kind (log, comment), text, version, edited, withdrawn, answers | Short dated texts (4.7). `answers` is the comment it replies to. Earlier texts of a comment are in `change` |
 | `mention` | entry, user or item, read_at | One row for each name in a comment; empty again when the comment is edited |
-| `review` | step, round, user, verdict, text, fault_step, cause, at | Each pass and each return |
+| `review` | number, kind (`step`, `first`), item, delivery, round, user, verdict, text, fault_step, cause, at | Each pass and each return of a step. `first`: a line of `returns.tsv` (11.1), at the task and its delivery, without round and time |
 | `link` | item, kind (file, commit, branch, page, url), target, label | |
 | `sprint` | id (date), goal, state (planned, active, closed, cancelled), from, to, reached, reason | One day |
 | `sprint_task` | sprint, task, chosen (at the start, later, not), by, reason, outcome (done, back, dropped), delivery, red, cause | A task has one row in each sprint it was in. This shows what went back |
-| `delivery` | id, state (open, pushed, given up), opened, stop_at, pushed, commit, confirmed points, reason | |
+| `delivery` | id, state (open, pushed, given up), opened (empty if imported), stop_at, pushed, commit, confirmed points, reason | |
 | `delivery_task` | delivery, task, outcome (delivered, taken out), red, cause, repeat | |
 | `proposal` | id, sprint, seen, cause, change, figure, value_before, wanted, check_in (sprint), state (open, taken, refused, checked), decided_by, reason, carried_out_by, value_after, helped | Of the coach (4.6) |
-| `mark` | item or finding, C, M, R, G, U, ground, user, at | For the points |
+| `mark` | number, item or finding, C, M, R, G, U, ground, user, at (empty if imported) | For the points; one row for each item or finding |
 | `finding` | id, class, place, what, page, wrong_result, from_task, for_coach, found_by, met, decision, why_wait, task, state | From `found.md` |
 | `question` | id, item, text, recommendation, asked_by, answer, told_by, at | Decisions waiting for the user |
 | `number_range` | area, from, to, task, note | From `row-ids.md`; two ranges of one area cannot overlap |
@@ -272,10 +272,15 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 | `price` | what (model and kind of token, or size of machine), amount, currency, per, valid_from, entered_by, told | No price, no money |
 | `waiver` | item, rule, reason, user, at | An exemption from one rule |
 | `template`, `setting` | name, version, text, accepted_by, at | Each version stays |
-| `change` | seq, at, user, run, for_user, request, item, verb, fields before and after, reason | The history; `seq` is also the number of the live event |
+| `change` | seq, at, user, run, for_user, request, fingerprint, item, items, verb, reason, answer, fields before and after | The history; `seq` is also the number of the live event |
 | `snapshot` | at, total, closed, in_work, waiting for a review, for tests, for the push, machines, usd of the day by `pool.sh spend` | One row an hour, for the charts |
 | `import_file` | path, sha256, content | Each old file as it was, byte for byte |
 | `import_key` | source, key, id | Keeps ids the same between passes (11.4) |
+
+- `change.items` names every item which the change touched, so the history of a task has that of its steps.
+- `request` is the `Idempotency-Key`; `fingerprint` and `answer` serve a request sent again (7.4). A request with a key which changed nothing is kept with empty `fields`; it is shown nowhere.
+- `fields` has the row of each table before and after. One change of many items has all of them, so the import writes one change for each task.
+- A later change of the structure adds tables and columns; it renames and drops none, since the history names them and is played again from the start.
 
 Every change goes through one function: it checks permission and rules, changes the rows and adds the `change` row in one transaction. There is no change without history, and a test proves it (section 12). Measurements (`usage`, `machine_sample`, the times of a `test_run`) are records themselves and have no second row in `change`.
 
@@ -333,8 +338,10 @@ States of a step:
 | `returned` | `pm start` | `doing` |
 | `done` | opened again as the step at fault (4.2) | `returned` |
 | any but `skipped` | an earlier step is submitted or opened again | `todo` |
+| – | the import, for a step of a closed task without a pass (11.1) | `unrecorded`; nothing follows |
 
 - The step says where the work is; the state of the task says what the PM decided. A specialist that cannot go on blocks its **step**; the PM sees it at once and decides about the task.
+- A return which names an earlier step counts at both: the round of the judged step and of the one at fault goes up. One which the author of a later step sends counts only at the step at fault. The common cause (`cause_missing`) is asked for at the step to which two returns went.
 - The PM moves each task. One change happens by itself: when a step of a task in `merge-queue` is opened again, the task is `doing` again, and `pm wake` names it.
 
 ### 4.2 Opening a step again
@@ -801,6 +808,9 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 | `POST /api/items/T1213/{depends,claims,links,marks,waivers}` | Add; `DELETE` takes away |
 | `POST /api/dispatch` | Assign a user and open its run; answers with the token |
 | `POST /api/steps/T1213.3/{start,stop,submit,pass,return,block,skip,cause,withdraw}` | Work at a step |
+| `POST /api/steps/T1213.3/submit/try` | What the checks of the template would find now; changes nothing |
+| `POST /api/runs/R0412/link` | Which agent a run is, by hand |
+| `POST /api/templates/load` | Takes up roles, words and templates from `main` |
 | `GET`, `PATCH /api/sprints/2027-01-01`; `POST …/{choose,remove,cancel}` | Sprints: goal, tasks. Start and end come by the clock |
 | `GET`, `POST /api/deliveries`; `POST /api/deliveries/B307/{add,remove,push,give-up}` | Deliveries |
 | `GET`, `POST /api/proposals`; `POST /api/proposals/P0004/{take,refuse,check}` | Proposals of the coach |
@@ -868,7 +878,7 @@ PUT /api/items/T1213/sections/result
 
 ### 7.3 Errors
 
-The body is always `{error, message, details, change}`. `error` is a code of section 4.3. The message is written for an agent: what is wrong and what to do.
+The body is always `{error, message, details, change}`. `error` is a code of section 4.3, or one of `bad_request`, `not_found` and `internal`. The message is written for an agent: what is wrong and what to do.
 
 | Status | When |
 | --- | --- |
@@ -887,7 +897,7 @@ The body is always `{error, message, details, change}`. `error` is a code of sec
 - Verbs (`dispatch`, `submit`, `pass`, `state`) are checked against the state inside the transaction. Of two requests for the same step or the same free user, one gets it and the other is refused.
 - A whole text is changed with the version that was read. Without it the change is refused (`version_missing`), unless the text is still empty. `pm show` prints the version of each text. Adding to the end needs none.
 - A field is changed with the version of the item that was read; `pm set` takes it with `--version`, and otherwise reads and writes in one call. The change is refused only if **the same** field or section was changed since; other changes of the task do not matter.
-- `Idempotency-Key`: a request repeated after a lost answer gets the first answer again and does nothing twice. Kept for 24 hours. The command line sets it by itself.
+- `Idempotency-Key`: a request repeated after a lost answer gets the first answer again and does nothing twice, also when it was the last one of its run. The same key with another request is a `bad_request`. Kept for 24 hours. The command line sets it by itself.
 - **A repeated dispatch** gets the same user, run and step with `"token": null, "token_state": "given once"`, because the token is not stored. Nobody is assigned twice. If the first answer never arrived, `pm resume runtime-b --new` gives a new token; the message says so.
 - A check program runs before the transaction. If the step changed meanwhile, the request is refused.
 
@@ -1362,13 +1372,13 @@ The database is filled again and again while the files still rule, so that the l
 
 | | Belongs to | In mirror mode |
 | --- | --- | --- |
-| Tasks, steps, reviews, the tasks of sprints and deliveries, marks, their history | The files | Each pass rebuilds these tables whole, in one transaction, within a minute after a file changed. A request to change them is refused (`423`) |
+| Tasks, steps, reviews, the tasks of sprints and deliveries, marks, their history | The files | Within a minute after a file changed a pass writes **what differs from the last pass, and nothing else**: no table is built again, and no text is stored a second time. A request to change them is refused (`423`) |
 | Roles, users of the new team, mapping (11.2), settings, templates; **goal and result of a sprint** | The service | May be changed; no pass touches them. A pass adds a sprint whose date it finds in the files, and never writes over or deletes one that has a goal |
 | Reports of test runs, tokens for each agent | Two folders outside of the database (6.3, 6.4) | Written from slice 1 on, not touched by a pass: they cannot be made up later |
 | `import_key`: source, key of the row, id | The service | Kept, so that an id stays the same from pass to pass |
 
 - Keys: a step by task and name; a task and a delivery by their number, a sprint by its date.
-- Goals name their sprint by its date, so a rebuilt list of tasks finds it again.
+- Goals name their sprint by its date, so a changed list of tasks finds it again.
 - Findings, groups and ranges have no mirror. Each is imported once, in its slice, and from then on the file is an export: a finding gets its `F####` in the order of the file, a group its number in `wbs.md` (`B.1` is `G-B.1`).
 
 ### 11.5 The switch
@@ -1515,6 +1525,11 @@ Hours are active working hours of agents, reviews and corrections included. Basi
 | Commands | `brief`, `start`, `log`, `block`, `submit`, `stop`, `result`, `stands`, `comment`, `link`, `pass`, `return`; `show`, `list`, `find` in titles, `history`, `comments`, `team`; the PM's commands for work, team, sprint and delivery, `mark`, `wake`, `next`, `check`; `hello`, and those for operation | `read` 2a; `tests`, `machines`, `cost`, `load`, `price` 2b; `finding`, `ask`, `answer`, `propose`, `proposal` 3; `tree`, `range`, `path` 4; `stats`, `report` 5 |
 | Still kept by hand, as today | `found.md`, `row-ids.md`, `wbs.md`, `board.md` for decisions, retrospectives in `estimates.md` | With the slice of each |
 | Still read from today's scripts, on the export | `batch-check.py`, `progress.py`, `burn.py`, `flow.py`, `wbs.py`, `score.py`, `network.js` and the board | 11.6 |
+
+Taken up by later slices:
+
+- 2b: `pool-merge.sh` writes the same report files as `pool-run.sh`; until then a full test has no record. The hits of the compiler cache are not recorded yet either.
+- 2b: the sessions of the PM itself are counted by message id, each answer once: the 61 session files repeat the answers of one another. The recorder keeps only agents; 13 answers stand under two of them, and are counted once as well.
 
 Until slice 3 the coach writes its proposals into its report, and what goes back to the backlog a second time is found by `coach` in the history. Until slice 6 the texts are searched with `grep` on the export.
 

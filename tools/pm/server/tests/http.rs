@@ -1,46 +1,86 @@
-//! The addresses of DESIGN.md, 7.1, which slice 1a has: status, body, and that no request changes anything without a user.
+//! The addresses of DESIGN.md, 7.1, which are there so far: status, body, and who may ask for a change.
 
 use actix_web::http::{Method, StatusCode};
 use actix_web::{App, test};
-use pm_api::Actor;
-use pm_server::{Service, Who, nobody, routes};
+use pm_server::{Paths, Service, routes, server};
 use serde_json::{Value, json};
-use std::sync::Arc;
+use std::path::Path;
+use std::process::Command;
 
-/// Stands for the tokens: the header says who it is.
-fn by_header() -> Who {
-    Arc::new(|http| {
-        http.headers().get("Test-User").map(|u| Actor {
-            user: u.to_str().unwrap().into(),
-            run: None,
-        })
-    })
-}
+const HOST: &str = "127.0.0.1:8766";
+const PAGE: &str = "http://127.0.0.1:8766";
 
 struct Client {
     service: Service,
     folder: tempfile::TempDir,
 }
 
+/// What a request has besides its method, address and body.
+#[derive(Clone, Copy)]
 struct Ask<'a> {
-    user: Option<&'a str>,
-    key: Option<&'a str>,
     host: &'a str,
+    headers: &'a [(&'a str, &'a str)],
 }
 
+const NOBODY: Ask<'static> = Ask {
+    host: HOST,
+    headers: &[],
+};
+/// As the page sends it.
 const HUMAN: Ask<'static> = Ask {
-    user: Some("human"),
-    key: None,
-    host: "127.0.0.1:8766",
+    host: HOST,
+    headers: &[("X-PM-Request", "1"), ("Origin", PAGE)],
 };
 
+fn git(at: &Path, words: &[&str]) {
+    let done = Command::new("git")
+        .arg("-C")
+        .arg(at)
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+        .args(words)
+        .output()
+        .unwrap();
+    assert!(
+        done.status.success(),
+        "{words:?}: {}",
+        String::from_utf8_lossy(&done.stderr)
+    );
+}
+
 impl Client {
-    fn new(who: Who) -> Client {
+    /// With a repository whose `main` has the files of this folder.
+    fn new() -> Client {
         let folder = tempfile::tempdir().unwrap();
-        Client {
-            service: Service::open(folder.path().join("pm.db"), who).unwrap(),
-            folder,
+        let (own, repository) = (
+            Path::new(env!("CARGO_MANIFEST_DIR")).join(".."),
+            folder.path().join("repository"),
+        );
+        let tools = repository.join("tools/pm");
+        for sub in ["templates", "checks"] {
+            std::fs::create_dir_all(tools.join(sub)).unwrap();
+            for file in std::fs::read_dir(own.join(sub))
+                .unwrap()
+                .flatten()
+                .filter(|f| f.path().is_file())
+            {
+                std::fs::copy(file.path(), tools.join(sub).join(file.file_name())).unwrap();
+            }
         }
+        for file in ["roles.toml", "private-words.txt"] {
+            std::fs::copy(own.join(file), tools.join(file)).unwrap();
+        }
+        std::fs::create_dir_all(repository.join(".claude/ledger/selfcheck")).unwrap();
+        git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
+        git(&repository, &["add", "."]);
+        git(&repository, &["commit", "-qm", "a"]);
+        let paths = Paths {
+            database: folder.path().join("pm.db"),
+            repository,
+            transcripts: folder.path().join("projects"),
+        };
+        let service = Service::open(paths).unwrap();
+        service.load(&server()).unwrap();
+        Client { service, folder }
     }
 
     async fn ask(
@@ -55,10 +95,8 @@ impl Client {
             .method(method)
             .insert_header(("Host", ask.host))
             .set_payload(body.into());
-        for (name, value) in [("Test-User", ask.user), ("Idempotency-Key", ask.key)] {
-            if let Some(value) = value {
-                request = request.insert_header((name, value));
-            }
+        for header in ask.headers {
+            request = request.insert_header(*header);
         }
         // A middleware refuses with an error, which the server itself makes an answer of.
         let (status, bytes) = match test::try_call_service(&app, request.to_request()).await {
@@ -85,101 +123,218 @@ impl Client {
         (status.as_u16(), answer)
     }
 
-    async fn get(&self, path: &str) -> (u16, Value) {
-        let (status, answer) = self
-            .ask(
-                &Ask {
-                    user: None,
-                    ..HUMAN
-                },
-                Method::GET,
-                path,
-                "",
-            )
-            .await;
+    /// With a token.
+    async fn with(&self, token: &str, method: Method, path: &str, body: Value) -> (u16, Value) {
+        let bearer = format!("Bearer {token}");
+        let ask = Ask {
+            host: HOST,
+            headers: &[("Authorization", &bearer)],
+        };
+        let (status, answer) = self.ask(&ask, method, path, body.to_string()).await;
         (status.as_u16(), answer)
+    }
+
+    async fn get(&self, path: &str) -> (u16, Value) {
+        let (status, answer) = self.ask(&NOBODY, Method::GET, path, "").await;
+        (status.as_u16(), answer)
+    }
+
+    async fn last_change(&self) -> i64 {
+        self.get("/api/health").await.1["change"].as_i64().unwrap()
+    }
+
+    /// T0001, a tool, with what a dispatch needs.
+    async fn with_task(self) -> Client {
+        self.send(
+            Method::POST,
+            "/api/items",
+            json!({ "title": "Threads", "template": "tool", "brief": "Do it." }),
+        )
+        .await;
+        self.send(
+            Method::PATCH,
+            "/api/items/T0001",
+            json!({ "version": 1, "estimate_h": 4 }),
+        )
+        .await;
+        self
     }
 }
 
-/// Each address which changes something, in an order in which each works.
-fn changing() -> Vec<(Method, &'static str, Value, u16, Value)> {
-    let task = json!({ "title": "Threads", "brief": "Do it.", "steps": [{ "key": "code", "title": "Code" }] });
+fn token(answer: &(u16, Value)) -> String {
+    answer.1["token"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no token: {answer:?}"))
+        .to_owned()
+}
+
+#[actix_web::test]
+async fn each_address_changes_and_reads() {
+    let client = Client::new();
     let link = json!({ "kind": "page", "target": "p. 31" });
-    vec![
-        (
-            Method::POST,
-            "/api/items",
-            task,
-            201,
-            json!({ "id": "T0001", "version": 1, "change": 2 }),
-        ),
+    let task = json!({ "title": "Threads", "template": "software", "brief": "Do it." });
+    let first = client.last_change().await;
+    let steps: Vec<(Method, &str, Value, u16, &str)> = vec![
+        (Method::POST, "/api/items", task.clone(), 201, "T0001"),
+        (Method::POST, "/api/items", task, 201, "T0002"),
         (
             Method::PATCH,
             "/api/items/T0001",
-            json!({ "version": 1, "size": "M" }),
+            json!({ "version": 1, "size": "M", "estimate_h": 4 }),
             200,
-            json!({ "id": "T0001", "version": 2, "change": 3 }),
+            "T0001",
         ),
         (
             Method::PUT,
             "/api/items/T0001/sections/Where%20it%20stands",
             json!({ "text": "a" }),
             200,
-            json!({ "id": "T0001", "version": 1, "change": 4 }),
+            "T0001",
         ),
         (
             Method::POST,
             "/api/items/T0001/sections/Result/append",
             json!({ "text": "b" }),
             200,
-            json!({ "id": "T0001", "version": 1, "change": 5 }),
+            "T0001",
         ),
         (
             Method::POST,
             "/api/items/T0001/log",
             json!({ "text": "c" }),
             201,
-            json!({ "id": "T0001", "number": 1, "change": 6 }),
+            "T0001",
         ),
         (
             Method::POST,
             "/api/items/T0001.1/comments",
             json!({ "text": "d" }),
             201,
-            json!({ "id": "T0001.1", "number": 2, "change": 7 }),
+            "T0001.1",
         ),
         (
             Method::POST,
             "/api/items/T0001/links",
             link.clone(),
             201,
-            json!({ "id": "T0001", "change": 8 }),
+            "T0001",
+        ),
+        (Method::DELETE, "/api/items/T0001/links", link, 200, "T0001"),
+        (
+            Method::POST,
+            "/api/items/T0001/claims",
+            json!({ "pattern": "docs/**" }),
+            201,
+            "T0001",
         ),
         (
             Method::DELETE,
-            "/api/items/T0001/links",
-            link,
+            "/api/items/T0001/claims",
+            json!({ "pattern": "docs/**" }),
             200,
-            json!({ "id": "T0001", "change": 9 }),
+            "T0001",
         ),
-    ]
-}
-
-#[actix_web::test]
-async fn each_address_changes_and_reads() {
-    let client = Client::new(by_header());
-    for (method, path, body, status, answer) in changing() {
+        (
+            Method::POST,
+            "/api/items/T0001/depends",
+            json!({ "on": "T0002", "kind": "finish" }),
+            201,
+            "T0001",
+        ),
+        (
+            Method::DELETE,
+            "/api/items/T0001/depends",
+            json!({ "on": "T0002" }),
+            200,
+            "T0001",
+        ),
+        (
+            Method::POST,
+            "/api/items/T0001/waivers",
+            json!({ "rule": "claim_missing", "why": "docs" }),
+            201,
+            "T0001",
+        ),
+        (
+            Method::POST,
+            "/api/items/T0002/state",
+            json!({ "to": "dropped", "why": "twice" }),
+            200,
+            "T0002",
+        ),
+        (
+            Method::POST,
+            "/api/users",
+            json!({ "role": "java-engineer" }),
+            201,
+            "java-a",
+        ),
+        (
+            Method::POST,
+            "/api/users/java-a/retire",
+            json!({ "why": "a" }),
+            200,
+            "java-a",
+        ),
+        (
+            Method::POST,
+            "/api/users/java-a/activate",
+            json!({}),
+            200,
+            "java-a",
+        ),
+        (
+            Method::POST,
+            "/api/users/wbs/resume",
+            json!({ "new": true }),
+            200,
+            "wbs",
+        ),
+        (
+            Method::POST,
+            "/api/runs/R0001/link",
+            json!({ "agent": "a1" }),
+            200,
+            "R0001",
+        ),
+        (
+            Method::POST,
+            "/api/steps/T0001.1/skip",
+            json!({ "why": "known" }),
+            200,
+            "T0001.1",
+        ),
+        (
+            Method::POST,
+            "/api/dispatch",
+            json!({ "step": "T0001.2", "role": "internal-designer" }),
+            201,
+            "T0001.2",
+        ),
+        (
+            Method::POST,
+            "/api/steps/T0001.2/withdraw",
+            json!({}),
+            200,
+            "T0001.2",
+        ),
+    ];
+    let count = steps.len() as i64;
+    for (n, (method, path, body, status, id)) in (1..).zip(steps) {
+        let (got, answer) = client.send(method, path, body).await;
         assert_eq!(
-            client.send(method, path, body).await,
-            (status, answer),
-            "{path}"
+            (got, answer["id"].as_str(), answer["change"].as_i64()),
+            (status, Some(id), Some(first + n)),
+            "{path}: {answer}"
         );
     }
     assert_eq!(
         client.get("/api/health").await,
-        (200, json!({ "version": "0.1.0", "change": 9 }))
+        (200, json!({ "version": "0.1.0", "change": first + count }))
     );
-    let (status, task) = client.get("/api/items/T0001?with=sections,log,steps").await;
+    let (status, task) = client
+        .get("/api/items/T0001?with=sections,log,steps,users")
+        .await;
     assert_eq!(
         (
             status,
@@ -187,7 +342,7 @@ async fn each_address_changes_and_reads() {
             &task["log"][0]["text"],
             &task["steps"][0]["key"]
         ),
-        (200, &json!("M"), &json!("c"), &json!("code"))
+        (200, &json!("M"), &json!("c"), &json!("study"))
     );
     let names: Vec<_> = task["sections"]
         .as_array()
@@ -196,13 +351,16 @@ async fn each_address_changes_and_reads() {
         .map(|s| s["name"].as_str().unwrap())
         .collect();
     assert_eq!(names, ["Brief", "Where it stands", "Result"]);
-    let (_, found) = client.get("/api/items?state=todo&kind=task&q=thr").await;
+    let (_, found) = client.get("/api/items?state=doing&kind=task&q=thr").await;
     assert_eq!(
         (found["items"].as_array().unwrap().len(), &found["next"]),
         (1, &Value::Null)
     );
     let (_, found) = client
-        .get("/api/changes?item=T0001&user=human&since=7")
+        .get(&format!(
+            "/api/changes?item=T0001&user=human&since={}",
+            first + count - 2
+        ))
         .await;
     let verbs: Vec<_> = found["changes"]
         .as_array()
@@ -210,63 +368,270 @@ async fn each_address_changes_and_reads() {
         .iter()
         .map(|c| c["verb"].as_str().unwrap())
         .collect();
-    assert_eq!(verbs, ["add_link", "remove_link"]);
-    let (_, found) = client.get("/api/users").await;
-    assert_eq!(found["users"][0]["id"], "human");
+    assert_eq!(verbs, ["dispatch", "withdraw"]);
+    let (_, found) = client.get("/api/users?role=internal-designer").await;
+    assert_eq!(
+        (&found["users"][0]["id"], &found["users"][0]["state"]),
+        (&json!("designer-a"), &json!("free"))
+    );
+    assert_eq!(
+        client.get("/api/users/wbs/resume").await.0,
+        404,
+        "resuming is no reading address"
+    );
+    let (status, run) = client
+        .ask(&NOBODY, Method::POST, "/api/users/wbs/resume", "")
+        .await;
+    assert_eq!(
+        (status.as_u16(), &run["run"], &run["agent_id"]),
+        (200, &json!("R0001"), &json!("a1"))
+    );
+}
+
+#[actix_web::test]
+async fn a_task_by_its_pm_an_author_and_a_reviewer() {
+    let client = Client::new().with_task().await;
+    let pm = token(
+        &client
+            .ask(&NOBODY, Method::POST, "/api/hello", "")
+            .await
+            .into_answer(),
+    );
+    let dispatched = client
+        .with(
+            &pm,
+            Method::POST,
+            "/api/dispatch",
+            json!({ "step": "T0001.1", "role": "internal-designer" }),
+        )
+        .await;
+    assert_eq!(
+        (dispatched.0, &dispatched.1["user"], &dispatched.1["name"]),
+        (201, &json!("designer-a"), &json!("设计师甲"))
+    );
+    let author = token(&dispatched);
+    let post = |token: String, path: &'static str, body: Value| {
+        let client = &client;
+        async move { client.with(&token, Method::POST, path, body).await }
+    };
+    assert_eq!(
+        post(author.clone(), "/api/steps/T0001.1/start", json!({}))
+            .await
+            .0,
+        200
+    );
+    let (status, refused) = post(
+        author.clone(),
+        "/api/items/T0001/state",
+        json!({ "to": "blocked", "why": "a" }),
+    )
+    .await;
+    assert_eq!((status, &refused["error"]), (403, &json!("not_allowed")));
+    assert_eq!(
+        post(
+            author.clone(),
+            "/api/steps/T0001.1/submit/try",
+            json!({ "what": "a" })
+        )
+        .await,
+        (200, json!({ "missing": [] }))
+    );
+    assert_eq!(
+        post(
+            author.clone(),
+            "/api/steps/T0001.1/submit",
+            json!({ "what": "a", "commits": ["9e041c978"] })
+        )
+        .await
+        .0,
+        200
+    );
+    let reviewer = token(&post(pm.clone(), "/api/dispatch", json!({ "step": "T0001.1" })).await);
+    let (status, answer) = post(
+        reviewer.clone(),
+        "/api/steps/T0001.1/return",
+        json!({ "points": "row 3" }),
+    )
+    .await;
+    assert_eq!(
+        (status, &answer["round"], &answer["goes_on"]),
+        (200, &json!(2), &json!("designer-a"))
+    );
+    let (status, refused) = post(
+        reviewer,
+        "/api/items/T0001/comments",
+        json!({ "text": "a" }),
+    )
+    .await;
+    assert_eq!(
+        (status, &refused["error"]),
+        (401, &json!("no_user")),
+        "its run is over"
+    );
+    assert_eq!(
+        post(author.clone(), "/api/steps/T0001.1/start", json!({}))
+            .await
+            .0,
+        200
+    );
+    assert_eq!(
+        post(author, "/api/steps/T0001.1/submit", json!({ "what": "b" }))
+            .await
+            .0,
+        200
+    );
+    let reviewer = token(&post(pm, "/api/dispatch", json!({ "step": "T0001.1" })).await);
+    assert_eq!(
+        post(
+            reviewer,
+            "/api/steps/T0001.1/pass",
+            json!({ "what": "all" })
+        )
+        .await
+        .0,
+        200
+    );
+    assert_eq!(client.get("/api/items/T0001").await.1["progress"], 40);
+}
+
+/// The answer of `ask` as that of `with`.
+trait IntoAnswer {
+    fn into_answer(self) -> (u16, Value);
+}
+
+impl IntoAnswer for (StatusCode, Value) {
+    fn into_answer(self) -> (u16, Value) {
+        (self.0.as_u16(), self.1)
+    }
 }
 
 #[actix_web::test]
 async fn without_a_user_everything_is_only_read() {
-    let client = Client::new(nobody());
-    let user = (
-        Method::POST,
-        "/api/users",
-        json!({ "role": "java-engineer" }),
-        201,
-        Value::Null,
-    );
-    for (method, path, body, ..) in changing().into_iter().chain([user]) {
-        // Not even with the header of the tests.
-        let (status, answer) = client.send(method, path, body).await;
-        assert_eq!(
-            (status, &answer["error"], &answer["change"]),
-            (401, &json!("no_user"), &Value::Null),
-            "{path}"
-        );
-        assert!(
-            answer["message"]
-                .as_str()
-                .unwrap()
-                .starts_with("No user: give your token"),
-            "{answer}"
-        );
+    let client = Client::new().with_task().await;
+    client.ask(&NOBODY, Method::POST, "/api/hello", "").await;
+    let before = client.last_change().await;
+    let addresses = [
+        (
+            Method::POST,
+            "/api/items",
+            json!({ "title": "a", "template": "tool" }),
+        ),
+        (
+            Method::PATCH,
+            "/api/items/T0001",
+            json!({ "version": 2, "title": "b" }),
+        ),
+        (
+            Method::PUT,
+            "/api/items/T0001/sections/Result",
+            json!({ "text": "a" }),
+        ),
+        (
+            Method::POST,
+            "/api/items/T0001/sections/Result/append",
+            json!({ "text": "a" }),
+        ),
+        (Method::POST, "/api/items/T0001/log", json!({ "text": "a" })),
+        (
+            Method::DELETE,
+            "/api/items/T0001/links",
+            json!({ "kind": "page", "target": "a" }),
+        ),
+        (Method::POST, "/api/dispatch", json!({ "step": "T0001.1" })),
+        (Method::POST, "/api/steps/T0001.1/start", json!({})),
+        (
+            Method::POST,
+            "/api/steps/T0001.1/submit/try",
+            json!({ "what": "a" }),
+        ),
+        (
+            Method::POST,
+            "/api/users",
+            json!({ "role": "java-engineer" }),
+        ),
+        (
+            Method::POST,
+            "/api/users/wbs/resume",
+            json!({ "new": true }),
+        ),
+        (
+            Method::POST,
+            "/api/runs/R0001/link",
+            json!({ "agent": "a" }),
+        ),
+        (Method::POST, "/api/templates/load", json!({})),
+    ];
+    // Nothing; half of what the page sends; the page of somebody else; tokens which are none.
+    let asks: [&[(&str, &str)]; 7] = [
+        &[],
+        &[("X-PM-Request", "1")],
+        &[("Origin", PAGE)],
+        &[("X-PM-Request", "1"), ("Origin", "http://evil.example")],
+        &[("Authorization", "Bearer R0001.aaaaaaaaaaaaaaaaaaaaaaaa")],
+        &[("Authorization", "Basic x")],
+        &[
+            ("Authorization", "Bearer x"),
+            ("X-PM-Request", "1"),
+            ("Origin", PAGE),
+        ],
+    ];
+    for (method, path, body) in addresses {
+        for headers in asks {
+            let (status, answer) = client
+                .ask(
+                    &Ask {
+                        host: HOST,
+                        headers,
+                    },
+                    method.clone(),
+                    path,
+                    body.to_string(),
+                )
+                .await;
+            assert_eq!(
+                (status.as_u16(), &answer["error"], &answer["change"]),
+                (401, &json!("no_user"), &Value::Null),
+                "{path} {headers:?}"
+            );
+            assert!(
+                answer["message"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with("No user: give your token"),
+                "{answer}"
+            );
+        }
     }
-    assert_eq!(client.get("/api/health").await.1["change"], 1);
+    assert_eq!(client.last_change().await, before);
 }
 
 #[actix_web::test]
 async fn a_repeated_request_gets_the_first_answer() {
-    let client = Client::new(by_header());
-    let ask = Ask {
-        key: Some("6f1c"),
-        ..HUMAN
+    let client = Client::new();
+    let ask = |key: &'static str| [HUMAN.headers[0], HUMAN.headers[1], ("Idempotency-Key", key)];
+    let task = json!({ "title": "Threads", "template": "tool" }).to_string();
+    let headers = ask("6f1c");
+    let ask_again = Ask {
+        host: HOST,
+        headers: &headers,
     };
-    let task = json!({ "title": "Threads" }).to_string();
     let first = client
-        .ask(&ask, Method::POST, "/api/items", task.clone())
+        .ask(&ask_again, Method::POST, "/api/items", task.clone())
         .await;
+    let last = client.last_change().await;
     assert_eq!(
         client
-            .ask(&ask, Method::POST, "/api/items", task.clone())
+            .ask(&ask_again, Method::POST, "/api/items", task.clone())
             .await,
         first
     );
-    assert_eq!(client.get("/api/health").await.1["change"], 2);
+    assert_eq!(client.last_change().await, last);
+    let headers = ask("");
     let (status, _) = client
         .ask(
             &Ask {
-                key: Some(""),
-                ..HUMAN
+                host: HOST,
+                headers: &headers,
             },
             Method::POST,
             "/api/items",
@@ -278,14 +643,7 @@ async fn a_repeated_request_gets_the_first_answer() {
 
 #[actix_web::test]
 async fn refusals_have_their_status_and_say_what_is_wrong() {
-    let client = Client::new(by_header());
-    client
-        .send(
-            Method::POST,
-            "/api/items",
-            json!({ "title": "Threads", "brief": "Do it." }),
-        )
-        .await;
+    let client = Client::new().with_task().await;
     client
         .send(
             Method::PUT,
@@ -342,6 +700,46 @@ async fn refusals_have_their_status_and_say_what_is_wrong() {
             "not_found",
             "There is no PUT /api/items/T0001.",
         ),
+        (
+            Method::POST,
+            "/api/steps/T0001.1/cook",
+            json!({}),
+            404,
+            "not_found",
+            "There is no POST /api/steps/T0001.1/cook.",
+        ),
+        (
+            Method::POST,
+            "/api/items/T0001/state",
+            json!({ "to": "dropped" }),
+            422,
+            "reason_missing",
+            "Say why",
+        ),
+        (
+            Method::POST,
+            "/api/items/T0001/state",
+            json!({ "to": "gone" }),
+            400,
+            "bad_request",
+            "unknown variant `gone`",
+        ),
+        (
+            Method::POST,
+            "/api/items/T0001/log",
+            json!({ "text": "in production" }),
+            422,
+            "private_text",
+            "production",
+        ),
+        (
+            Method::POST,
+            "/api/dispatch",
+            json!({ "step": "T0001.2", "role": "helper" }),
+            409,
+            "step_order",
+            "design is todo",
+        ),
     ];
     for (method, path, body, status, code, words) in cases {
         let (got, answer) = client.send(method, path, body).await;
@@ -388,20 +786,198 @@ async fn refusals_have_their_status_and_say_what_is_wrong() {
     }
 }
 
+/// `checks/proof.py`, started by the template `software` as it is committed.
+#[actix_web::test]
+async fn a_design_is_handed_over_only_with_its_proof() {
+    let client = Client::new();
+    client
+        .send(
+            Method::POST,
+            "/api/items",
+            json!({ "title": "Threads", "template": "software", "small": true }),
+        )
+        .await;
+    client
+        .send(
+            Method::PATCH,
+            "/api/items/T0001",
+            json!({ "version": 1, "estimate_h": 4 }),
+        )
+        .await;
+    let author = token(
+        &client
+            .send(
+                Method::POST,
+                "/api/dispatch",
+                json!({ "step": "T0001.2", "role": "internal-designer" }),
+            )
+            .await,
+    );
+    client
+        .with(&author, Method::POST, "/api/steps/T0001.2/start", json!({}))
+        .await;
+    let submit =
+        |path: &'static str| client.with(&author, Method::POST, path, json!({ "what": "a" }));
+    let (status, refused) = submit("/api/steps/T0001.2/submit").await;
+    assert_eq!(
+        (status, &refused["error"], &refused["message"]),
+        (
+            422,
+            &json!("check_failed"),
+            &json!("T0001.2 is not handed over:")
+        )
+    );
+    assert!(
+        refused["details"][0]
+            .as_str()
+            .unwrap()
+            .starts_with("selfcheck/T0001-points.md is missing"),
+        "{refused}"
+    );
+
+    let folder = client
+        .folder
+        .path()
+        .join("repository/.claude/ledger/selfcheck");
+    let write = |name: &str, text: &str| std::fs::write(folder.join(name), text).unwrap();
+    write("T0001-points.md", "P1 the pages\nP2 the rows\n");
+    let kinds = [
+        "valid", "refusal", "claim", "when", "told", "control", "question",
+    ];
+    let rows: String = kinds
+        .iter()
+        .map(|k| format!("{k}\tP1\tnone: x\n"))
+        .collect();
+    write(
+        "T0001-design.tsv",
+        &format!("reader\tsearch\tselfcheck/no.log\n{rows}"),
+    );
+    write(
+        "T0001-matrix.tsv",
+        "what\tanswer\na\tR-1\nb\tnone\nc\tR-3\nd\tnone: no such size\n",
+    );
+    let expected = [
+        "reader: names no file or log that exists: search",
+        "point P2 of selfcheck/T0001-points.md has no line which answers it (name it in the second column)",
+        "selfcheck/T0001-matrix.tsv: nothing answers b",
+    ];
+    assert_eq!(
+        submit("/api/steps/T0001.2/submit/try").await,
+        (200, json!({ "missing": expected }))
+    );
+
+    write(
+        "T0001-design.tsv",
+        &format!("reader\tsearch P2\tselfcheck/T0001-points.md:1\n{rows}"),
+    );
+    write(
+        "T0001-matrix.tsv",
+        "what\tanswer\na\tR-1\nb\tR-2\nc\tR-3\nd\tnone: no such size\n",
+    );
+    assert_eq!(submit("/api/steps/T0001.2/submit").await.0, 200);
+}
+
+#[actix_web::test]
+async fn files_count_only_as_they_are_committed_on_main() {
+    let client = Client::new();
+    let repository = client.folder.path().join("repository");
+    let file = repository.join("tools/pm/templates/tool.toml");
+    let before = client.last_change().await;
+    let load = || client.send(Method::POST, "/api/templates/load", json!({}));
+    let (status, loaded) = load().await;
+    assert_eq!(
+        (status, &loaded["loaded"]),
+        (
+            200,
+            &json!([
+                "roles",
+                "private-words",
+                "audit",
+                "docs",
+                "ops",
+                "software",
+                "tool"
+            ])
+        )
+    );
+    std::fs::write(
+        &file,
+        std::fs::read_to_string(&file)
+            .unwrap()
+            .replace("progress = 40", "progress = 30"),
+    )
+    .unwrap();
+    load().await;
+    git(&repository, &["checkout", "-qb", "other"]);
+    git(&repository, &["commit", "-qam", "b"]);
+    load().await;
+    assert_eq!(
+        client.last_change().await,
+        before,
+        "neither a changed file nor another branch"
+    );
+    git(&repository, &["branch", "-f", "main", "other"]);
+    load().await;
+    assert_eq!(client.last_change().await, before + 1);
+}
+
+#[actix_web::test]
+async fn agents_are_linked_to_their_runs() {
+    let client = Client::new().with_task().await;
+    let given = token(
+        &client
+            .send(
+                Method::POST,
+                "/api/dispatch",
+                json!({ "step": "T0001.1", "role": "helper" }),
+            )
+            .await,
+    );
+    assert_eq!(client.service.link_agents().unwrap(), 0);
+    let folder = client
+        .folder
+        .path()
+        .join("projects/-home-demo-Workspaces-koopa-rs/s1/subagents");
+    std::fs::create_dir_all(&folder).unwrap();
+    let first = json!({ "type": "user", "message": { "role": "user", "content": format!("Your token: {given}\nWrite the design.") } });
+    std::fs::write(
+        folder.join("agent-a5cee3df765e500a6.jsonl"),
+        first.to_string(),
+    )
+    .unwrap();
+    assert_eq!(client.service.link_agents().unwrap(), 1);
+    assert_eq!(client.service.link_agents().unwrap(), 0);
+    let (_, users) = client.get("/api/users?role=helper").await;
+    let user = &users["users"][0];
+    assert_eq!(
+        (
+            &user["agent_id"],
+            &user["state"],
+            &user["sign"],
+            &user["agent_finished"]
+        ),
+        (
+            &json!("a5cee3df765e500a6"),
+            &json!("working"),
+            &Value::Null,
+            &json!(false)
+        )
+    );
+}
+
 #[actix_web::test]
 async fn other_names_of_this_machine_are_not_answered() {
-    let client = Client::new(by_header());
+    let client = Client::new();
     for (host, status) in [
-        ("127.0.0.1:8766", 200),
+        (HOST, 200),
         ("localhost", 200),
         ("evil.example:8766", 400),
         ("127.0.0.1.evil.example", 400),
         ("", 400),
     ] {
         let (got, _) = client
-            .ask(&Ask { host, ..HUMAN }, Method::GET, "/api/health", "")
+            .ask(&Ask { host, headers: &[] }, Method::GET, "/api/health", "")
             .await;
         assert_eq!(got, status, "{host}");
     }
-    assert!(client.folder.path().join("pm.db").exists());
 }

@@ -1,0 +1,62 @@
+# Who may do what (DESIGN.md, 2.6; a test compares this file with that table). Read only as it is committed on main.
+#
+# all: at any item. own: only where the user has the assignment. ended: only for a user whose agent has ended.
+# not_waive: rules from which this set exempts nobody.
+
+[set.human]
+all = ["create", "state", "assign", "verdict", "return_earlier", "write", "comment", "mark", "waive", "load"]
+
+[set.system]
+all = ["assign", "load"]
+
+[set.pm]
+all = ["create", "state", "assign", "write", "comment", "mark", "waive", "load"]
+ended = ["submit"]
+not_waive = ["own_work", "role_conflict"]
+
+[set.wbs]
+all = ["create", "write", "comment", "mark"]
+
+[set.author]
+all = ["comment"]
+own = ["submit", "return_earlier", "write"]
+
+[set.reviewer]
+all = ["comment"]
+own = ["verdict", "return_earlier", "write"]
+
+# Checks the study, and may write the design after it.
+[set.checker]
+all = ["comment"]
+own = ["submit", "verdict", "return_earlier", "write"]
+
+[set.helper]
+all = ["comment"]
+own = ["submit", "write"]
+
+[set.coach]
+all = ["comment"]
+own = ["submit", "write"]
+
+# single: one worker, whose id has no letter. many: not bound to one task.
+[role]
+pm = { label = "项目经理", short = "pm", set = "pm", single = true, many = true }
+wbs-planner = { label = "WBS 规划师", short = "wbs", set = "wbs", single = true, many = true }
+process-coach = { label = "流程教练", short = "coach", set = "coach", single = true }
+task-investigator = { label = "调查员", short = "study", set = "author" }
+feasibility-checker = { label = "可行性审查员", short = "check", set = "checker" }
+internal-designer = { label = "设计师", short = "designer", set = "author" }
+design-reviewer = { label = "设计审查员", short = "design", set = "reviewer" }
+runtime-engineer = { label = "运行时工程师", short = "runtime", set = "author" }
+grammar-engineer = { label = "语法工程师", short = "grammar", set = "author" }
+java-engineer = { label = "Java 工程师", short = "java", set = "author" }
+procobol-engineer = { label = "Pro*COBOL 工程师", short = "procobol", set = "author" }
+web-engineer = { label = "前端工程师", short = "web", set = "author" }
+rules-reviewer = { label = "代码审查员", short = "rules", set = "reviewer" }
+test-reviewer = { label = "测试审查员", short = "test", set = "reviewer" }
+integration-designer = { label = "集成测试设计师", short = "it", set = "author" }
+merge-tester = { label = "合并测试员", short = "merge", set = "author" }
+manual-researcher = { label = "手册研究员", short = "manual", set = "author" }
+docs-writer = { label = "文档工程师", short = "docs", set = "author" }
+ec2-runner = { label = "测试机操作员", short = "ec2", set = "author" }
+helper = { label = "助手", short = "helper", set = "helper" }

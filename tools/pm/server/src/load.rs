@@ -1,0 +1,56 @@
+//! Roles, words and templates, only as they are committed on `main`: what an agent writes in its worktree has no effect.
+
+use pm_api::{Code, Refusal, Request};
+use std::path::Path;
+use std::process::Command;
+
+const FOLDER: &str = "tools/pm";
+
+fn git(repository: &Path, words: &[&str]) -> Result<String, Refusal> {
+    let failed = |why: String| {
+        Refusal::new(
+            Code::BadRequest,
+            format!("git {} in {}: {why}", words.join(" "), repository.display()),
+        )
+    };
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(repository)
+        .args(words)
+        .output()
+        .map_err(|e| failed(e.to_string()))?;
+    if !out.status.success() {
+        return Err(failed(
+            String::from_utf8_lossy(&out.stderr).trim().to_owned(),
+        ));
+    }
+    String::from_utf8(out.stdout).map_err(|e| failed(e.to_string()))
+}
+
+/// The roles first: templates name them.
+pub fn from_main(repository: &Path) -> Result<Vec<Request>, Refusal> {
+    let show = |path: &str| git(repository, &["show", &format!("main:{path}")]);
+    let mut requests = vec![
+        Request::LoadRoles {
+            text: show(&format!("{FOLDER}/roles.toml"))?,
+        },
+        Request::LoadWords {
+            text: show(&format!("{FOLDER}/private-words.txt"))?,
+        },
+    ];
+    for path in git(
+        repository,
+        &[
+            "ls-tree",
+            "--name-only",
+            "main",
+            &format!("{FOLDER}/templates/"),
+        ],
+    )?
+    .lines()
+    .filter(|p| p.ends_with(".toml"))
+    {
+        requests.push(Request::LoadTemplate { text: show(path)? });
+    }
+    Ok(requests)
+}

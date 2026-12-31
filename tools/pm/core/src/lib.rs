@@ -3,18 +3,29 @@
 //! [`Store::change`] is the only function which changes anything. It writes the rows and one row of history in the same
 //! transaction, and refuses to commit when a row was written which the history does not have.
 
+mod agents;
+mod checks;
+mod claims;
 mod history;
 mod names;
+mod permissions;
 mod read;
 mod requests;
 mod rows;
 mod schema;
 mod store;
+mod templates;
+mod words;
+mod work;
 
+pub use agents::{Agent, Agents, Sign, sign};
+pub use checks::{Checks, Places, Proof};
 pub use history::{Tables, dump, replay};
+pub use permissions::{Permission, Roles, Scope};
 pub use read::{ItemFilter, Reader};
 pub use schema::{TABLES, Table};
-pub use store::Store;
+pub use store::{Config, Store, send};
+pub use templates::{Finish, Template};
 
 use pm_api::{Code, Refusal};
 

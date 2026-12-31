@@ -1,0 +1,1249 @@
+//! Steps, assignments, runs and templates (DESIGN.md, 2.2 to 2.6, 4.1, 4.2, 5).
+
+mod support;
+
+use pm_api::*;
+use pm_core::{Permission, Roles, Scope};
+use serde_json::{Value, json};
+use std::sync::{Arc, Mutex};
+use support::*;
+
+fn reviewer_for(step: &str) -> Request {
+    Request::Dispatch {
+        dispatch: Dispatch {
+            step: step.into(),
+            duty: Some(Duty::Reviewer),
+            ..Dispatch::default()
+        },
+    }
+}
+
+/// T0001.1 in a state, with its author and reviewer where the state has them.
+fn at(state: &str) -> Test {
+    let mut test = Test::with_task();
+    let step = "T0001.1";
+    if state == "skipped" {
+        test.done(
+            "pm",
+            Request::Skip {
+                step: step.into(),
+                why: "a".into(),
+            },
+        );
+        return test;
+    }
+    test.done("pm", dispatch(step));
+    test.done("pm", reviewer_for(step));
+    if state == "todo" {
+        return test;
+    }
+    test.done("study-a", start(step));
+    match state {
+        "doing" => {}
+        "blocked" => drop(test.done(
+            "study-a",
+            Request::Block {
+                step: step.into(),
+                why: "a".into(),
+            },
+        )),
+        _ => drop(test.done("study-a", submit(step))),
+    }
+    match state {
+        "returned" => {
+            test.done("check-a", give_back(step, None));
+            test.done("pm", reviewer_for(step));
+        }
+        "done" => drop(test.done("check-a", pass(step))),
+        _ => {}
+    }
+    assert_eq!(test.item(step, &[])["state"], state);
+    test
+}
+
+#[test]
+fn each_state_of_a_step_and_what_follows() {
+    let step = "T0001.1";
+    type Follows = &'static [(&'static str, &'static str)];
+    let verbs: [(&str, Request, Follows); 8] = [
+        (
+            "study-a",
+            start(step),
+            &[
+                ("todo", "doing"),
+                ("doing", "doing"),
+                ("returned", "doing"),
+                ("blocked", "doing"),
+            ],
+        ),
+        ("study-a", submit(step), &[("doing", "review")]),
+        (
+            "study-a",
+            Request::Block {
+                step: step.into(),
+                why: "a".into(),
+            },
+            &[("doing", "blocked"), ("returned", "blocked")],
+        ),
+        ("check-a", pass(step), &[("review", "done")]),
+        ("check-a", give_back(step, None), &[("review", "returned")]),
+        ("human", pass(step), &[("review", "done")]),
+        (
+            "human",
+            give_back(step, None),
+            &[("review", "returned"), ("done", "returned")],
+        ),
+        (
+            "pm",
+            Request::Skip {
+                step: step.into(),
+                why: "a".into(),
+            },
+            &[("todo", "skipped")],
+        ),
+    ];
+    for from in [
+        "todo", "doing", "review", "returned", "blocked", "done", "skipped",
+    ] {
+        for (user, request, follows) in &verbs {
+            let mut test = at(from);
+            match follows.iter().find(|(state, _)| *state == from) {
+                Some((_, to)) => {
+                    test.done(user, request.clone());
+                    assert_eq!(
+                        test.item(step, &[])["state"],
+                        *to,
+                        "{from} {user} {request:?}"
+                    );
+                }
+                None => {
+                    let refused = test.refused(user, request.clone());
+                    let codes = [
+                        Code::BadTransition,
+                        Code::SubmitFirst,
+                        Code::NotAssigned,
+                        Code::NoUser,
+                    ];
+                    assert!(
+                        codes.contains(&refused.error),
+                        "{from} {user} {request:?}: {refused}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn each_state_of_a_task_and_what_follows() {
+    use TaskState::*;
+    // With all steps passed, so that only the state decides.
+    let ready = |from: TaskState| {
+        let mut test = Test::with_task();
+        if from != Todo {
+            test.through("T0001", 4);
+        }
+        if from == Todo {
+            (1..=4).for_each(|n| {
+                drop(test.done(
+                    "pm",
+                    Request::Skip {
+                        step: format!("T0001.{n}"),
+                        why: "a".into(),
+                    },
+                ))
+            });
+        }
+        if !matches!(from, Todo | Doing) {
+            test.done("pm", state("T0001", from, Some("a")));
+        }
+        test
+    };
+    let follows = [
+        (Todo, vec![Doing, Dropped]),
+        (Doing, vec![Blocked, MergeQueue, Dropped]),
+        (Blocked, vec![Doing, Todo, Dropped]),
+        (MergeQueue, vec![Dropped]),
+        (Dropped, vec![]),
+    ];
+    for (from, next) in follows {
+        for to in TaskState::ALL.iter().filter(|t| **t != from) {
+            let mut test = ready(from);
+            let request = state("T0001", *to, Some("a"));
+            if next.contains(to) {
+                test.done("pm", request);
+                let task = test.item("T0001", &[]);
+                assert_eq!(
+                    (&task["state"], task["finished"].is_null()),
+                    (&json!(to.name()), *to != Dropped),
+                    "{from:?} {to:?}"
+                );
+            } else {
+                assert_eq!(
+                    test.refused("pm", request).error,
+                    Code::BadTransition,
+                    "{from:?} {to:?}"
+                );
+            }
+        }
+    }
+    // One which needs no push ends by itself, and can be opened again.
+    let mut test = Test::new();
+    test.add_task(json!({ "template": "plain" }));
+    assert_eq!(test.write("T0001.1", "helper"), "helper-a");
+    assert_eq!(
+        test.states("T0001"),
+        "done todo",
+        "without a reviewer it is done when it is submitted"
+    );
+    assert_eq!(test.team("helper-a")["state"], "free");
+    test.review("T0001.2");
+    test.done("pm", state("T0001", Done, None));
+    assert_eq!(test.item("T0001", &[])["progress"], 100);
+    assert_eq!(
+        test.refused("pm", state("T0001", Doing, Some("a"))).error,
+        Code::BadTransition
+    );
+    assert_eq!(
+        test.refused("pm", state("T0001", Todo, None)).error,
+        Code::ReasonMissing
+    );
+    test.done("pm", state("T0001", Todo, Some("it came back")));
+    assert_eq!(test.item("T0001", &[])["finished"], Value::Null);
+}
+
+#[test]
+fn a_task_from_the_first_step_to_the_last() {
+    let mut test = Test::with_task();
+    let first = test.done("pm", dispatch("T0001.1"));
+    assert_eq!(
+        (&first.more["user"], &first.more["name"], &first.more["run"]),
+        (&json!("study-a"), &json!("调查员甲"), &json!("R0002"))
+    );
+    assert_eq!(
+        (
+            &first.more["user_is_new"],
+            &first.more["task_state"],
+            &first.more["duty"]
+        ),
+        (&json!(true), &json!("doing"), &json!("author"))
+    );
+    test.done("study-a", start("T0001.1"));
+    test.later(25 * 60);
+    test.done("study-a", submit("T0001.1"));
+    assert_eq!(
+        (
+            &test.team("study-a")["state"],
+            &test.team("study-a")["step"]
+        ),
+        (&json!("waiting"), &json!("T0001.1"))
+    );
+    test.review("T0001.1");
+    assert_eq!(test.team("study-a")["state"], "free");
+    let progress = |t: &Test| t.item("T0001", &[])["progress"].as_i64().unwrap();
+    assert_eq!(progress(&test), 10);
+    for (n, (role, percent)) in [
+        ("internal-designer", 40),
+        ("runtime-engineer", 75),
+        ("runtime-engineer", 95),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        test.write(&format!("T0001.{}", n + 2), role);
+        test.review(&format!("T0001.{}", n + 2));
+        assert_eq!(progress(&test), percent);
+    }
+    test.done("pm", state("T0001", TaskState::MergeQueue, None));
+    let task = test.item("T0001", &["sessions", "reviews", "users"]);
+    let work = &task["sessions"][0];
+    assert_eq!(
+        (&work["user"], &work["run"], &work["minutes"]),
+        (&json!("study-a"), &json!("R0002"), &json!(25))
+    );
+    assert_eq!(task["reviews"].as_array().unwrap().len(), 4);
+    assert!(
+        task["users"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|u| !u["until"].is_null())
+    );
+    // The one who wrote the code also tested it, as it was free and knew the task.
+    assert_eq!(
+        (&task["users"][4]["user"], &task["users"][6]["user"]),
+        (&json!("runtime-a"), &json!("runtime-a"))
+    );
+    assert_eq!(
+        test.item("T0001.1", &["links"])["links"][0]["target"],
+        "9e041c978"
+    );
+}
+
+#[test]
+fn the_user_who_knows_it_is_taken_first() {
+    let mut test = Test::with_task();
+    test.add_task(json!({}));
+    test.add_task(json!({}));
+    let who = |a: &Answer| {
+        (
+            a.more["user"].as_str().unwrap().to_owned(),
+            a.more["why_this_user"].as_str().unwrap().to_owned(),
+        )
+    };
+    test.done("pm", dispatch("T0001.1"));
+    assert_eq!(
+        who(&test.done("pm", dispatch("T0002.1"))),
+        ("study-b".into(), "nobody of this role was free".into())
+    );
+    let withdraw = |step: &str| Request::Withdraw {
+        step: step.into(),
+        user: None,
+        why: None,
+    };
+    test.later(60);
+    test.done("pm", withdraw("T0002.1"));
+    test.later(60);
+    test.done("pm", withdraw("T0001.1"));
+    assert_eq!(
+        who(&test.done("pm", dispatch("T0003.1"))),
+        ("study-b".into(), "free for the longest time".into())
+    );
+    test.done("pm", withdraw("T0003.1"));
+    assert_eq!(
+        who(&test.done("pm", dispatch("T0002.1"))),
+        ("study-b".into(), "worked at this step before".into())
+    );
+    // The reviewer who returned it gets the next round.
+    test.done("study-b", start("T0002.1"));
+    test.done("study-b", submit("T0002.1"));
+    test.done("pm", dispatch("T0002.1"));
+    test.done("check-a", give_back("T0002.1", None));
+    test.done(
+        "pm",
+        Request::NewUser {
+            role: "feasibility-checker".into(),
+        },
+    );
+    assert_eq!(
+        (
+            &test.team("check-a")["state"],
+            &test.team("study-b")["state"]
+        ),
+        (&json!("free"), &json!("working"))
+    );
+    test.done("study-b", start("T0002.1"));
+    test.done("study-b", submit("T0002.1"));
+    assert_eq!(who(&test.done("pm", dispatch("T0002.1"))).0, "check-a");
+}
+
+#[test]
+fn a_return_goes_to_the_step_at_fault() {
+    // The tester finds a fault of the code: its author, who also wrote the test, goes on at once.
+    let mut test = Test::with_task();
+    test.through("T0001", 3);
+    test.write("T0001.4", "runtime-engineer");
+    test.done("pm", dispatch("T0001.4"));
+    let run = test.team("runtime-a")["run"].clone();
+    let answer = test.done("test-a", give_back("T0001.4", Some("code")));
+    assert_eq!(
+        (
+            &answer.more["round"],
+            &answer.more["reopened"],
+            &answer.more["goes_on"]
+        ),
+        (
+            &json!(2),
+            &json!(["T0001.3", "T0001.4"]),
+            &json!("runtime-a")
+        )
+    );
+    assert_eq!(test.states("T0001"), "done done returned todo");
+    let author = test.team("runtime-a");
+    assert_eq!(
+        (&author["step"], &author["run"], &author["state"]),
+        (&json!("T0001.3"), &run, &json!("working"))
+    );
+    assert_eq!(
+        (
+            &test.item("T0001.3", &[])["round"],
+            &test.item("T0001.4", &[])["round"]
+        ),
+        (&json!(2), &json!(2))
+    );
+    test.done("runtime-a", start("T0001.3"));
+
+    // The author of the code finds a fault of the design: he is not bound any more; the designer was free, and is asked again.
+    let answer = test.done("runtime-a", give_back("T0001.3", Some("design")));
+    assert_eq!(
+        (&answer.more["reopened"], &answer.more["goes_on"]),
+        (&json!(["T0001.2", "T0001.3"]), &Value::Null)
+    );
+    assert_eq!(
+        (test.states("T0001"), &test.team("runtime-a")["state"]),
+        ("done returned todo todo".into(), &json!("free"))
+    );
+    assert_eq!(
+        (
+            &test.item("T0001.2", &[])["round"],
+            &test.item("T0001.3", &[])["round"]
+        ),
+        (&json!(2), &json!(2)),
+        "no return of the code"
+    );
+    let review = test.item("T0001.2", &["reviews"])["reviews"]
+        .as_array()
+        .unwrap()
+        .last()
+        .unwrap()
+        .clone();
+    assert_eq!(
+        (&review["user"], &review["verdict"]),
+        (&json!("runtime-a"), &json!("return"))
+    );
+    assert_eq!(
+        test.done("pm", dispatch_as("T0001.2", "internal-designer"))
+            .more["user"],
+        "designer-a"
+    );
+    test.done("designer-a", start("T0001.2"));
+    test.done("designer-a", submit("T0001.2"));
+
+    // The reviewer of the design finds that the study was wrong.
+    test.done("pm", dispatch("T0001.2"));
+    test.done("design-a", give_back("T0001.2", Some("study")));
+    assert_eq!(
+        (test.states("T0001"), &test.team("designer-a")["state"]),
+        ("returned todo todo todo".into(), &json!("free"))
+    );
+}
+
+#[test]
+fn what_may_not_be_returned() {
+    let mut test = Test::with_task();
+    test.through("T0001", 2);
+    test.done("pm", dispatch_as("T0001.3", "runtime-engineer"));
+    let refused = test.refused("runtime-a", give_back("T0001.3", None));
+    assert_eq!(
+        (refused.error, refused.message.as_str()),
+        (
+            Code::FaultMissing,
+            "T0001.3 code is the own step: name the earlier one which is wrong (--fault design)."
+        )
+    );
+    let refused = test.refused("runtime-a", give_back("T0001.3", Some("study")));
+    assert_eq!(
+        refused.message,
+        "study is not opened again from a later step: ask the PM."
+    );
+    let refused = test.refused("runtime-a", give_back("T0001.3", Some("cooking")));
+    assert_eq!(
+        refused.message,
+        "T0001 has no step cooking. Its steps: study, design, code, unit."
+    );
+    assert_eq!(
+        test.refused("pm", give_back("T0001.3", Some("design")))
+            .error,
+        Code::NotAllowed
+    );
+    test.done("runtime-a", start("T0001.3"));
+    test.done("runtime-a", submit("T0001.3"));
+    test.done("pm", dispatch("T0001.3"));
+    let refused = test.refused("rules-a", give_back("T0001.3", Some("study")));
+    assert_eq!(
+        refused.message,
+        "A return of T0001.3 code goes to: design, code."
+    );
+    // The reviewer of a later step returns the design, as its author can.
+    test.done("rules-a", give_back("T0001.3", Some("design")));
+    assert_eq!(test.states("T0001"), "done returned todo todo");
+}
+
+#[test]
+fn a_return_brings_a_waiting_task_back_to_work() {
+    let mut test = Test::with_task();
+    test.through("T0001", 4);
+    test.done("pm", state("T0001", TaskState::MergeQueue, None));
+    test.done("human", give_back("T0001.2", None));
+    assert_eq!(
+        (test.states("T0001"), &test.item("T0001", &[])["state"]),
+        ("done returned todo todo".into(), &json!("doing"))
+    );
+}
+
+#[test]
+fn a_step_which_is_submitted_again_opens_the_later_ones() {
+    let mut test = Test::with_task();
+    test.through("T0001", 1);
+    test.write("T0001.2", "internal-designer");
+    test.done("human", give_back("T0001.1", None));
+    assert_eq!(
+        (test.states("T0001"), &test.team("designer-a")["state"]),
+        ("returned todo todo todo".into(), &json!("free"))
+    );
+    test.done("pm", dispatch("T0001.1"));
+    test.done("study-a", start("T0001.1"));
+    test.done("study-a", submit("T0001.1"));
+    assert_eq!(test.states("T0001"), "review todo todo todo");
+}
+
+#[test]
+fn a_blocked_task_frees_its_users_and_goes_on() {
+    let mut test = Test::with_task();
+    test.write("T0001.1", "task-investigator");
+    test.done("pm", dispatch("T0001.1"));
+    test.done("pm", state("T0001", TaskState::Blocked, Some("a")));
+    assert_eq!(
+        (
+            &test.team("study-a")["state"],
+            &test.team("check-a")["state"]
+        ),
+        (&json!("free"), &json!("free"))
+    );
+    assert_eq!(
+        test.refused("pm", dispatch("T0001.1")).message,
+        "T0001 is blocked: a step of it cannot be dispatched."
+    );
+    test.done("pm", state("T0001", TaskState::Doing, None));
+    test.review("T0001.1");
+}
+
+#[test]
+fn a_token_is_void_when_its_run_is_over_and_stands_nowhere() {
+    let mut test = Test::with_task();
+    let token = |a: &Answer| a.more["token"].as_str().unwrap().to_owned();
+    let mut tokens = vec![token(&test.done("pm", dispatch("T0001.1")))];
+    assert_eq!(tokens[0].len(), "R0002.".len() + 24);
+    let works = |test: &mut Test, token: &str| {
+        let Some(who) = test.store.identify(token).unwrap() else {
+            return false;
+        };
+        test.store
+            .change(
+                &who,
+                None,
+                &Request::Comment {
+                    item: "T0001".into(),
+                    text: "a".into(),
+                },
+                None,
+            )
+            .is_ok()
+    };
+    assert!(works(&mut test, &tokens[0]));
+    assert!(
+        !works(&mut test, &tokens[0].replace("R0002", "R0001")),
+        "of another run"
+    );
+    assert!(!works(&mut test, "R0002.") && !works(&mut test, "R0002") && !works(&mut test, ""));
+    // A new run for the same user.
+    tokens.push(token(&test.done(
+        "pm",
+        Request::NewRun {
+            user: "study-a".into(),
+        },
+    )));
+    assert_eq!(
+        (works(&mut test, &tokens[0]), works(&mut test, &tokens[1])),
+        (false, true)
+    );
+    // The end of the assignment.
+    test.done("study-a", start("T0001.1"));
+    test.done("study-a", submit("T0001.1"));
+    assert!(works(&mut test, &tokens[1]), "it waits for its review");
+    tokens.push(token(&test.done("pm", dispatch("T0001.1"))));
+    test.done("check-a", pass("T0001.1"));
+    assert_eq!(
+        (works(&mut test, &tokens[1]), works(&mut test, &tokens[2])),
+        (false, false)
+    );
+    test.done(
+        "pm",
+        Request::RetireUser {
+            user: "study-a".into(),
+            why: "a".into(),
+        },
+    );
+    assert!(!works(&mut test, &tokens[1]));
+    // The PM who takes over.
+    tokens.push(token(&test.done("pm", Request::Hello { take_over: true })));
+    tokens.push(token(&test.done("pm", Request::Hello { take_over: true })));
+    assert_eq!(
+        (works(&mut test, &tokens[3]), works(&mut test, &tokens[4])),
+        (false, true)
+    );
+
+    for entry in std::fs::read_dir(test.folder.path())
+        .unwrap()
+        .flatten()
+        .filter(|e| e.path().is_file())
+    {
+        let bytes = std::fs::read(entry.path()).unwrap();
+        for token in &tokens {
+            let secret = token.split_once('.').unwrap().1.as_bytes();
+            assert!(
+                !bytes.windows(secret.len()).any(|w| w == secret),
+                "a token stands in {:?}",
+                entry.path()
+            );
+        }
+    }
+    let reader = test.store.reader().unwrap();
+    assert!(
+        !reader
+            .changes(None, None, 0)
+            .unwrap()
+            .to_string()
+            .contains("token_hash")
+    );
+}
+
+#[test]
+fn a_pm_who_is_quiet_is_replaced() {
+    let mut test = Test::with_task();
+    let token = test.done("pm", Request::Hello { take_over: true }).more["token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    // A call which only reads is a sign of life too.
+    test.later(500);
+    test.store.identify(&token).unwrap().unwrap();
+    test.later(500);
+    assert_eq!(
+        test.refused("pm", Request::Hello { take_over: false })
+            .error,
+        Code::PmActive
+    );
+    test.later(100);
+    test.done("pm", Request::Hello { take_over: false });
+}
+
+#[test]
+fn a_session_which_nobody_ended_is_over_with_the_last_sign_of_life() {
+    let mut test = Test::with_task();
+    test.done("pm", dispatch("T0001.1"));
+    test.done("study-a", start("T0001.1"));
+    test.later(600);
+    test.done("study-a", log("T0001.1", "half"));
+    test.later(7200);
+    test.done(
+        "pm",
+        Request::NewRun {
+            user: "study-a".into(),
+        },
+    );
+    test.done("study-a", start("T0001.1"));
+    test.later(300);
+    test.done(
+        "study-a",
+        Request::Stop {
+            step: "T0001.1".into(),
+        },
+    );
+    let sessions = test.item("T0001.1", &["sessions"])["sessions"].clone();
+    assert_eq!(
+        (&sessions[0]["minutes"], &sessions[1]["minutes"]),
+        (&json!(10), &json!(5))
+    );
+}
+
+#[test]
+fn the_pm_hands_over_for_an_agent_which_has_ended() {
+    let mut test = Test::with_task();
+    test.done("pm", dispatch("T0001.1"));
+    test.done("study-a", start("T0001.1"));
+    assert_eq!(test.team("study-a")["sign"], Value::Null);
+    test.agent_ends("study-a");
+    assert_eq!(
+        (
+            &test.team("study-a")["sign"],
+            &test.team("study-a")["agent_finished"]
+        ),
+        (&json!("LOST"), &json!(true))
+    );
+    let submit = |for_user: Option<&str>| Request::Submit {
+        step: "T0001.1".into(),
+        submit: Submit {
+            what: "found its commit".into(),
+            commits: vec![],
+            for_user: for_user.map(Into::into),
+        },
+    };
+    assert_eq!(
+        test.refused("pm", submit(None)).message,
+        "Name the user whose agent has ended: --for <user>."
+    );
+    test.done("pm", submit(Some("study-a")));
+    let step = test.item("T0001.1", &["changes"]);
+    let last = step["changes"].as_array().unwrap().last().unwrap();
+    assert_eq!(
+        (&step["submitted_by"], &last["user"], &last["for_user"]),
+        (&json!("study-a"), &json!("pm"), &json!("study-a"))
+    );
+    assert_eq!(
+        test.team("study-a")["sign"],
+        Value::Null,
+        "finished and in review is normal"
+    );
+    // Nobody else does it for another.
+    test.add_task(json!({}));
+    test.done("pm", dispatch("T0002.1"));
+    let other = Request::Submit {
+        step: "T0002.1".into(),
+        submit: Submit {
+            what: "a".into(),
+            commits: vec![],
+            for_user: Some("study-a".into()),
+        },
+    };
+    assert_eq!(test.refused("study-b", other).error, Code::NotAllowed);
+}
+
+#[test]
+fn the_history_of_a_step_has_all_that_was_done_with_it() {
+    let mut test = Test::with_task();
+    let step = "T0001.1";
+    let withdraw = || Request::Withdraw {
+        step: step.into(),
+        user: None,
+        why: None,
+    };
+    let since = test.last_change();
+    test.done("pm", dispatch(step));
+    test.done("study-a", start(step));
+    test.done("study-a", Request::Stop { step: step.into() });
+    test.done("study-a", start(step));
+    test.done("study-a", submit(step));
+    test.done("pm", dispatch(step));
+    test.done("pm", withdraw());
+    test.done("pm", withdraw());
+    for item in [step, "T0001"] {
+        let found = test
+            .store
+            .reader()
+            .unwrap()
+            .changes(Some(item), None, since)
+            .unwrap();
+        let verbs: Vec<_> = found["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| c["verb"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            verbs,
+            [
+                "dispatch", "start", "stop", "start", "submit", "dispatch", "withdraw", "withdraw"
+            ],
+            "{item}"
+        );
+    }
+}
+
+/// DESIGN.md, 2.6, against `roles.toml`.
+#[test]
+fn the_permissions_are_those_of_the_design() {
+    let roles = Roles::parse(ROLES).unwrap();
+    let design = include_str!("../../DESIGN.md");
+    let (_, table) = design.split_once("| Permission | Human |").unwrap();
+    let sets = [
+        "human", "pm", "wbs", "author", "reviewer", "helper", "coach",
+    ];
+    let rows = [
+        ("Create tasks", Permission::Create),
+        ("Change the state of a task", Permission::State),
+        ("Assign, withdraw", Permission::Assign),
+        ("Submit a step", Permission::Submit),
+        ("Pass or return a step", Permission::Verdict),
+        ("Return a passed earlier step", Permission::ReturnEarlier),
+        ("Log, result", Permission::Write),
+        ("Comment, finding", Permission::Comment),
+        ("Marks for the priority", Permission::Mark),
+        ("Exempt a task", Permission::Waive),
+        ("Load templates", Permission::Load),
+    ];
+    for (words, permission) in rows {
+        let row = table
+            .lines()
+            .find(|l| l.trim_start_matches("| ").starts_with(words))
+            .unwrap_or_else(|| panic!("no row {words}"));
+        let cells: Vec<_> = row
+            .trim_matches('|')
+            .split('|')
+            .skip(1)
+            .map(str::trim)
+            .collect();
+        assert_eq!(cells.len(), sets.len(), "{row}");
+        for (set, cell) in sets.iter().zip(cells) {
+            let expected = match cell {
+                "no" => None,
+                "own" | "own retrospective" | "from the own later step" => Some(Scope::Own),
+                "for a user whose agent ended" => Some(Scope::Ended),
+                "comment" => Some(Scope::All),
+                cell if cell.starts_with("yes")
+                    || cell.starts_with("with a reason")
+                    || cell.starts_with("what is committed") =>
+                {
+                    Some(Scope::All)
+                }
+                cell => panic!("{words}, {set}: {cell}"),
+            };
+            assert_eq!(roles.scope(set, permission), expected, "{words}, {set}");
+        }
+    }
+    // Checks the study, and may also write the design.
+    for permission in [
+        Permission::Submit,
+        Permission::Verdict,
+        Permission::ReturnEarlier,
+        Permission::Write,
+    ] {
+        assert_eq!(roles.scope("checker", permission), Some(Scope::Own));
+    }
+    let set = |role: &str| roles.role[role].set.as_str();
+    for role in ["design-reviewer", "rules-reviewer", "test-reviewer"] {
+        assert_eq!(set(role), "reviewer");
+    }
+    for role in [
+        "task-investigator",
+        "internal-designer",
+        "runtime-engineer",
+        "web-engineer",
+        "manual-researcher",
+        "docs-writer",
+        "integration-designer",
+        "ec2-runner",
+        "merge-tester",
+    ] {
+        assert_eq!(set(role), "author");
+    }
+}
+
+#[test]
+fn roles_which_do_not_fit_are_refused() {
+    let mut test = Test::new();
+    let cases = [
+        (
+            ROLES.replace("set = \"helper\" }", "set = \"cook\" }"),
+            "roles.toml: the set cook of helper is not there.",
+        ),
+        (
+            ROLES.replace("short = \"java\"", "short = \"J-1\""),
+            "roles.toml: short of java-engineer has only small letters and digits: it begins the ids of users.",
+        ),
+        (
+            ROLES
+                .lines()
+                .filter(|l| !l.starts_with("java-engineer"))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            "roles.toml: the role java-engineer is missing. It has users or a history: leave it in, and retire them.",
+        ),
+    ];
+    for (text, message) in cases {
+        assert_eq!(
+            test.refused("human", Request::LoadRoles { text }).message,
+            message
+        );
+    }
+    let refused = test.refused(
+        "human",
+        Request::LoadRoles {
+            text: ROLES.replace("\"waive\"", "\"fly\""),
+        },
+    );
+    assert!(
+        refused.message.contains("unknown variant `fly`"),
+        "{refused}"
+    );
+}
+
+/// Every template of this folder, with one task from its start to its end.
+#[test]
+fn each_template_goes_from_start_to_end() {
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../templates");
+    let mut names = Vec::new();
+    for file in std::fs::read_dir(folder).unwrap().flatten() {
+        let mut test = Test::new();
+        let text = std::fs::read_to_string(file.path()).unwrap();
+        let name = test
+            .done("server", Request::LoadTemplate { text: text.clone() })
+            .id;
+        assert_eq!(file.file_name().to_string_lossy(), format!("{name}.toml"));
+        let id = test.add_task(json!({ "template": name }));
+        // The programs of the checks have tests of their own.
+        test.done(
+            "pm",
+            Request::Waive {
+                item: id.clone(),
+                rule: Code::CheckFailed,
+                why: "a test".into(),
+            },
+        );
+        let template = pm_core::Template::parse(&text).unwrap();
+        for (n, step) in (1..).zip(&template.step) {
+            let step_id = format!("{id}.{n}");
+            for (duty, roles) in [
+                (Duty::Author, &step.author),
+                (Duty::Reviewer, &step.reviewer),
+            ] {
+                let Some(role) = roles.first() else { continue };
+                let user = test.done("pm", dispatch_as(&step_id, role)).more["user"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned();
+                if duty == Duty::Author {
+                    test.done(&user, start(&step_id));
+                    test.done(&user, submit(&step_id));
+                } else {
+                    test.done(&user, pass(&step_id));
+                }
+            }
+            assert_eq!(test.item(&id, &[])["progress"], step.progress);
+        }
+        let end = if template.finish == pm_core::Finish::Direct {
+            TaskState::Done
+        } else {
+            TaskState::MergeQueue
+        };
+        test.done("pm", state(&id, end, None));
+        names.push(name);
+    }
+    names.sort();
+    assert_eq!(names, ["audit", "docs", "ops", "software", "tool"]);
+}
+
+#[test]
+fn a_template_with_a_fault_is_refused_with_its_line() {
+    let mut test = Test::new();
+    let text = include_str!("../../templates/software.toml");
+    let line = |word: &str| text.lines().position(|l| l.contains(word)).unwrap() + 1;
+    let cases = [
+        (
+            text.replace("key = \"unit\"", "key = \"code\""),
+            format!(
+                "line {}: two steps are called code.",
+                line("key = \"unit\"")
+            ),
+        ),
+        (
+            text.replace(
+                "fault = [\"design\", \"code\"]",
+                "fault = [\"desing\", \"code\"]",
+            ),
+            format!(
+                "line {}: fault of unit names desing, which is no step before it.",
+                line("fault = [\"design\", \"code\"]")
+            ),
+        ),
+        (
+            text.replace("change_files = [\"code\"]", "change_files = [\"kode\"]"),
+            format!(
+                "line {}: change_files names kode, which is no step.",
+                line("change_files")
+            ),
+        ),
+        (
+            text.replace("\"study:reviewer\"", "\"study:writer\""),
+            format!(
+                "line {}: study:writer is no duty: write <step>:author or <step>:reviewer.",
+                line("study:reviewer")
+            ),
+        ),
+        (
+            text.replace("\"rules-reviewer\"", "\"rule-reviewer\""),
+            format!(
+                "line {}: there is no role rule-reviewer.",
+                line("rules-reviewer")
+            ),
+        ),
+    ];
+    for (text, message) in cases {
+        let refused = test.refused("human", Request::LoadTemplate { text });
+        assert_eq!(
+            (refused.error, refused.message),
+            (
+                Code::BadRequest,
+                format!("The template software, {message}")
+            )
+        );
+    }
+    let refused = test.refused(
+        "human",
+        Request::LoadTemplate {
+            text: text.replace("progress = 40", "progres = 40"),
+        },
+    );
+    assert!(
+        refused
+            .message
+            .contains(&format!("line {}", line("progress = 40"))),
+        "{refused}"
+    );
+}
+
+#[test]
+fn a_task_keeps_the_template_with_which_it_began() {
+    let mut test = Test::with_task();
+    test.done(
+        "human",
+        Request::LoadTemplate {
+            text: TEMPLATE.replace("progress = 10", "progress = 20"),
+        },
+    );
+    test.add_task(json!({}));
+    test.through("T0001", 1);
+    test.through("T0002", 1);
+    assert_eq!(
+        (
+            &test.item("T0001", &[])["progress"],
+            &test.item("T0002", &[])["progress"]
+        ),
+        (&json!(10), &json!(20))
+    );
+}
+
+/// Many at once with requests which often do not fit: no rule is broken in the end, and nothing is lost.
+#[test]
+fn many_with_random_requests_break_no_rule() {
+    let requests: usize = std::env::var("PM_RANDOM_REQUESTS")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(40);
+    let mut test = Test::new();
+    (0..6).for_each(|n| drop(test.add_task(json!({ "small": n % 2 == 0 }))));
+    let pm = test.actor("pm");
+    let store = Arc::new(Mutex::new(test.store));
+    let tokens = Arc::new(Mutex::new(Vec::<(String, String)>::new()));
+    let clients: Vec<_> = (0..20u64)
+        .map(|client| {
+            let (store, tokens, pm) = (store.clone(), tokens.clone(), pm.clone());
+            std::thread::spawn(move || {
+                let mut seed = client * 7919 + 1;
+                let mut any = |below: usize| {
+                    seed = seed
+                        .wrapping_mul(6_364_136_223_846_793_005)
+                        .wrapping_add(1_442_695_040_888_963_407);
+                    (seed >> 33) as usize % below
+                };
+                let mut logged = Vec::new();
+                for _ in 0..requests {
+                    // Mostly the step at which something can happen now.
+                    let task = format!("T{:04}", any(6) + 1);
+                    let steps = store
+                        .lock()
+                        .unwrap()
+                        .reader()
+                        .unwrap()
+                        .item(&task, &["steps"])
+                        .unwrap()["steps"]
+                        .clone();
+                    let open = steps
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .position(|s| !matches!(s["state"].as_str(), Some("done" | "skipped")));
+                    let step = format!(
+                        "{task}.{}",
+                        if any(5) == 0 {
+                            any(4)
+                        } else {
+                            open.unwrap_or(1)
+                        } + 1
+                    );
+                    let fault = [None, Some("study"), Some("design"), Some("code")][any(4)];
+                    let has = {
+                        let tokens = tokens.lock().unwrap();
+                        (!tokens.is_empty())
+                            .then(|| tokens[tokens.len() - 1 - any(tokens.len().min(8))].clone())
+                    };
+                    let (who, request) = match (any(10), has) {
+                        (0..=2, _) | (_, None) => {
+                            let role = [
+                                None,
+                                Some("internal-designer"),
+                                Some("runtime-engineer"),
+                                Some("java-engineer"),
+                            ][any(4)];
+                            (
+                                pm.clone(),
+                                role.map_or(dispatch(&step), |r| dispatch_as(&step, r)),
+                            )
+                        }
+                        (3, _) if open.is_none() => (
+                            Actor {
+                                user: "human".into(),
+                                run: None,
+                            },
+                            give_back(&step, None),
+                        ),
+                        (3, _) => (
+                            pm.clone(),
+                            match any(12) {
+                                0 => Request::Withdraw {
+                                    step,
+                                    user: None,
+                                    why: None,
+                                },
+                                1..=5 => Request::Cause {
+                                    step,
+                                    text: "a".into(),
+                                },
+                                6..=8 => state(
+                                    &step[..5],
+                                    [
+                                        TaskState::Doing,
+                                        TaskState::Doing,
+                                        TaskState::Doing,
+                                        TaskState::Blocked,
+                                    ][any(4)],
+                                    Some("a"),
+                                ),
+                                _ => log(&step, &format!("{client}/{}", logged.len())),
+                            },
+                        ),
+                        (n, Some((token, own))) => {
+                            let Some(who) = store.lock().unwrap().identify(&token).unwrap() else {
+                                continue;
+                            };
+                            (
+                                who,
+                                match n {
+                                    4 | 5 => start(&own),
+                                    6 | 7 => submit(&own),
+                                    8 => pass(&own),
+                                    _ => give_back(&own, fault),
+                                },
+                            )
+                        }
+                    };
+                    let mut store = store.lock().unwrap();
+                    let proof = store.checks(&who, &request).ok().flatten().map(|c| c.run());
+                    match store.change(&who, None, &request, proof.as_ref()) {
+                        Ok(answer) => {
+                            if let Some(token) = answer.more.get("token").and_then(Value::as_str) {
+                                tokens.lock().unwrap().push((
+                                    token.into(),
+                                    answer.more["step"].as_str().unwrap().into(),
+                                ));
+                            }
+                            if let Request::Log { text, .. } = request {
+                                logged.push(text);
+                            }
+                        }
+                        Err(refused) => {
+                            assert_ne!(refused.error, Code::Internal, "{request:?}: {refused}")
+                        }
+                    }
+                }
+                logged
+            })
+        })
+        .collect();
+    let logged: Vec<_> = clients
+        .into_iter()
+        .flat_map(|c| c.join().unwrap())
+        .collect();
+    test.store = Arc::into_inner(store).unwrap().into_inner().unwrap();
+    let tables = test.tables();
+    let open = |table: &str, end: &str| {
+        tables[table]
+            .iter()
+            .filter(|r| r[end].is_null())
+            .collect::<Vec<_>>()
+    };
+    let assigned = open("assignment", "until");
+    let states = |id: &Value| {
+        tables["item"].iter().find(|i| i["id"] == *id).unwrap()["state"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    for a in &assigned {
+        assert_eq!(
+            assigned.iter().filter(|b| b["user"] == a["user"]).count(),
+            1,
+            "two tasks: {a:?}"
+        );
+        assert_eq!(
+            assigned
+                .iter()
+                .filter(|b| b["step"] == a["step"] && b["duty"] == a["duty"])
+                .count(),
+            1,
+            "two at a step: {a:?}"
+        );
+        assert!(
+            !matches!(states(&a["step"]).as_str(), "done" | "skipped"),
+            "nothing to do: {a:?}"
+        );
+        assert_eq!(
+            open("run", "ended")
+                .iter()
+                .filter(|r| r["user"] == a["user"])
+                .count(),
+            1,
+            "no run: {a:?}"
+        );
+    }
+    assert_eq!(
+        open("run", "ended").len(),
+        assigned.len() + 1,
+        "the PM has one more"
+    );
+    for session in open("session", "to") {
+        assert!(
+            assigned
+                .iter()
+                .any(|a| a["user"] == session["user"] && a["step"] == session["step"]),
+            "{session:?}"
+        );
+    }
+    for step in &tables["step"] {
+        let wrote = |duty: &str| {
+            tables["assignment"]
+                .iter()
+                .filter(|a| a["step"] == step["item"] && a["duty"] == duty)
+                .map(|a| a["user"].clone())
+                .collect::<Vec<_>>()
+        };
+        assert!(
+            wrote("author")
+                .iter()
+                .all(|u| !wrote("reviewer").contains(u)),
+            "own work at {}",
+            step["item"]
+        );
+        // What is worked at stands on steps which are done.
+        let (task, n) = step["item"].as_str().unwrap().split_once('.').unwrap();
+        if matches!(
+            states(&step["item"]).as_str(),
+            "doing" | "review" | "done" | "blocked"
+        ) {
+            for before in 1..n.parse::<i64>().unwrap() {
+                let before = states(&json!(format!("{task}.{before}")));
+                assert!(
+                    matches!(before.as_str(), "done" | "skipped"),
+                    "{} stands on a step which is {before}",
+                    step["item"]
+                );
+            }
+        }
+    }
+    let kept: Vec<_> = tables["entry"]
+        .iter()
+        .map(|e| e["text"].as_str().unwrap())
+        .collect();
+    assert!(
+        logged.iter().all(|l| kept.contains(&l.as_str())),
+        "a line was lost"
+    );
+    let done = tables["review"]
+        .iter()
+        .filter(|r| r["verdict"] == "pass")
+        .count();
+    assert!(
+        done > 5 && !logged.is_empty(),
+        "the requests did not get far: {done} passes"
+    );
+}

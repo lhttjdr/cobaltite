@@ -1,11 +1,12 @@
 //! Rows as JSON, and the transaction through which all of them are written.
 
+use crate::agents::Agents;
 use crate::schema::{self, Table};
 use crate::{Result, internal};
 use rusqlite::types::{Value as Sql, ValueRef};
 use rusqlite::{Connection, Row, ToSql, Transaction, params_from_iter};
 use serde_json::{Map, Value, json};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub(crate) type Fields = Map<String, Value>;
 
@@ -188,9 +189,18 @@ pub(crate) fn write(
     }
 }
 
+/// What a change must know from outside of the database.
+#[derive(Default)]
+pub(crate) struct Outside {
+    /// Run -> its last call, also one which only read.
+    pub seen: HashMap<String, i64>,
+    pub agents: Agents,
+}
+
 /// One change under way. Rows are written only by `insert`, `update`, `set_item` and `delete`, which note each of them.
 pub(crate) struct Tx<'a> {
     transaction: Transaction<'a>,
+    outside: &'a Outside,
     /// Number of this change in the history.
     pub seq: i64,
     pub now: i64,
@@ -201,7 +211,7 @@ pub(crate) struct Tx<'a> {
 }
 
 impl<'a> Tx<'a> {
-    pub fn begin(connection: &'a mut Connection, now: i64) -> Result<Tx<'a>> {
+    pub fn begin(connection: &'a mut Connection, outside: &'a Outside, now: i64) -> Result<Tx<'a>> {
         let transaction = connection
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
             .map_err(internal)?;
@@ -213,6 +223,7 @@ impl<'a> Tx<'a> {
         let rows_before = transaction.total_changes();
         Ok(Tx {
             transaction,
+            outside,
             seq,
             now,
             rows_before,
@@ -230,6 +241,30 @@ impl<'a> Tx<'a> {
         row_with_key(&self.transaction, schema::find(table)?, &fields(key))
     }
 
+    pub fn connection(&self) -> &Connection {
+        &self.transaction
+    }
+
+    /// The last call of a run which was noticed; 0 when there was none.
+    pub fn seen(&self, run: &str) -> i64 {
+        self.outside.seen.get(run).copied().unwrap_or(0)
+    }
+
+    pub fn agent_ended(&self, agent: &str) -> bool {
+        self.outside.agents.find(agent).is_some_and(|a| a.finished)
+    }
+
+    /// `14:50`, in the zone of the machine.
+    pub fn clock(&self, at: i64) -> Result<String> {
+        self.transaction
+            .query_row(
+                "SELECT strftime('%H:%M', ?1, 'unixepoch', 'localtime')",
+                [at],
+                |r| r.get(0),
+            )
+            .map_err(internal)
+    }
+
     /// The next number of a table which counts its rows. Such rows are never deleted.
     pub fn next_number(&self, table: &str) -> Result<i64> {
         let table = schema::find(table)?.name;
@@ -242,15 +277,17 @@ impl<'a> Tx<'a> {
             .map_err(internal)
     }
 
-    fn note(&mut self, table: &Table, key: Fields, before: Option<Fields>, after: Option<Fields>) {
-        // The key names the item, but for tables with a number of their own: there the new row does.
-        if let Some(column) = table.item {
-            let item = [Some(&key), after.as_ref(), before.as_ref()]
-                .into_iter()
-                .flatten()
-                .find_map(|f| f.get(column))
-                .and_then(Value::as_str);
-            self.items.extend(item.map(str::to_owned));
+    /// `row`: the whole row, which names the item also when only another column was changed.
+    fn note(
+        &mut self,
+        table: &Table,
+        row: &Fields,
+        key: Fields,
+        before: Option<Fields>,
+        after: Option<Fields>,
+    ) {
+        if let Some(item) = table.item.and_then(|column| row[column].as_str()) {
+            self.items.insert(item.to_owned());
         }
         self.noted
             .push(json!({ "table": table.name, "key": key, "before": before, "after": after }));
@@ -263,7 +300,7 @@ impl<'a> Tx<'a> {
         let key = key_of(table, &row);
         let after = row_with_key(&self.transaction, table, &key)?
             .ok_or_else(|| internal("the new row is not there"))?;
-        self.note(table, key, None, Some(after));
+        self.note(table, &after.clone(), key, None, Some(after));
         Ok(())
     }
 
@@ -299,7 +336,7 @@ impl<'a> Tx<'a> {
         for (name, value) in &mut after {
             *value = row[name].clone();
         }
-        self.note(table, key, Some(before), Some(after));
+        self.note(table, &row, key, Some(before), Some(after));
         Ok(true)
     }
 
@@ -365,7 +402,7 @@ impl<'a> Tx<'a> {
         let before = row_with_key(&self.transaction, table, &key)?
             .ok_or_else(|| internal(format!("no such row of {}", table.name)))?;
         write(&self.transaction, table, &key, None, false)?;
-        self.note(table, key, Some(before), None);
+        self.note(table, &before.clone(), key, Some(before), None);
         Ok(())
     }
 
@@ -383,7 +420,8 @@ impl<'a> Tx<'a> {
                 self.noted.len()
             )));
         }
-        if self.noted.is_empty() {
+        // Of a request which changed nothing only the answer is kept, for the same request sent again.
+        if self.noted.is_empty() && change.get("request").is_none_or(Value::is_null) {
             return Ok(());
         }
         let items: String = self.items.iter().map(|i| format!("{i} ")).collect();
@@ -437,7 +475,8 @@ mod tests {
     fn a_row_written_past_the_history_is_not_kept() {
         let (_folder, mut store) = store();
         let before = roles(&mut store);
-        let mut tx = Tx::begin(store.connection(), 1).unwrap();
+        let outside = Outside::default();
+        let mut tx = Tx::begin(store.connection(), &outside, 1).unwrap();
         tx.insert("role", json!({ "name": "a", "label": "a", "short": "a" }))
             .unwrap();
         tx.transaction
@@ -459,7 +498,8 @@ mod tests {
     #[test]
     fn a_question_cannot_write_and_versions_cannot_be_passed_by() {
         let (_folder, mut store) = store();
-        let mut tx = Tx::begin(store.connection(), 1).unwrap();
+        let outside = Outside::default();
+        let mut tx = Tx::begin(store.connection(), &outside, 1).unwrap();
         let refused = tx.query("DELETE FROM user RETURNING id", &[]).unwrap_err();
         assert!(
             refused.message.contains("outside of the history"),
@@ -480,11 +520,67 @@ mod tests {
         }
     }
 
+    /// The rows of the old files which lack something (DESIGN.md, 11.1), each written and played again.
+    #[test]
+    fn rows_of_the_old_files_have_a_place() {
+        let (_folder, mut store) = store();
+        let outside = Outside::default();
+        let mut tx = Tx::begin(store.connection(), &outside, 1).unwrap();
+        let rows = [
+            // batches.tsv: no time.
+            ("delivery", json!({ "id": "B0291", "state": "pushed" })),
+            (
+                "item",
+                json!({ "id": "T0862", "kind": "task", "position": 1, "title": "x", "state": "done" }),
+            ),
+            ("task", json!({ "item": "T0862" })),
+            (
+                "delivery_task",
+                json!({ "delivery": "B0291", "task": "T0862", "outcome": "delivered" }),
+            ),
+            // returns.tsv: no time, no round, and the task has no steps.
+            (
+                "review",
+                json!({ "number": 1, "kind": "first", "item": "T0862", "delivery": "B0291", "verdict": "return", "text": "case missed" }),
+            ),
+            (
+                "review",
+                json!({ "number": 2, "kind": "first", "item": "T0862", "delivery": "B0291", "verdict": "pass", "text": "" }),
+            ),
+            // A closed task with gate lines, one of whose steps has no pass.
+            (
+                "item",
+                json!({ "id": "T0862.1", "kind": "step", "parent": "T0862", "position": 1, "title": "x", "state": "unrecorded" }),
+            ),
+            ("step", json!({ "item": "T0862.1", "key": "design" })),
+            // scores.tsv: no time. The mark of a finding.
+            (
+                "mark",
+                json!({ "number": 1, "item": "T0862", "c": 6, "m": 10, "r": 10, "g": 10, "u": 10, "ground": "85 returns" }),
+            ),
+            ("mark", json!({ "number": 2, "finding": "F0088", "c": 6 })),
+        ];
+        for (table, row) in rows {
+            tx.insert(table, row.clone())
+                .unwrap_or_else(|e| panic!("{table} {row}: {e}"));
+        }
+        // What this service writes itself has all of it.
+        let step = json!({ "number": 3, "item": "T0862.1", "verdict": "pass", "text": "" });
+        assert!(tx.insert("review", step).is_err());
+        assert!(tx.insert("mark", json!({ "number": 3 })).is_err());
+        tx.commit(change()).unwrap();
+        let copy = crate::replay(store.connection()).unwrap();
+        let tables = crate::dump(store.connection()).unwrap();
+        assert_eq!(crate::dump(&copy).unwrap(), tables);
+        assert_eq!((tables["review"].len(), tables["mark"].len()), (2, 2));
+    }
+
     #[test]
     fn bytes_and_fractions_come_back_as_they_were() {
         let (_folder, mut store) = store();
         let content = json!({ "hex": "00ff0a" });
-        let mut tx = Tx::begin(store.connection(), 1).unwrap();
+        let outside = Outside::default();
+        let mut tx = Tx::begin(store.connection(), &outside, 1).unwrap();
         tx.insert(
             "import_file",
             json!({ "path": "a", "sha256": "x", "content": content }),
