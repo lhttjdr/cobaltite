@@ -125,8 +125,6 @@ mod tests {
         set_commas(Vec::new());
     }
 
-    /// The sign of a zero goes by the program with the statement, and not by the first one of the run (HRLHLHDPF60RS005; 3021-3-602-50,
-    /// p. 837).
     /// The note that X'00' is what an item without a VALUE has goes by the running program.
     #[test]
     fn the_running_program_has_the_first_value_untold() {
@@ -139,6 +137,8 @@ mod tests {
         set_first_value_untold(Vec::new());
     }
 
+    /// The sign of a zero goes by the program with the statement, and not by the first one of the run (HRLHLHDPF60RS005; 3021-3-602-50,
+    /// p. 837).
     #[test]
     fn the_running_program_has_the_sign_of_zero() {
         assert_eq!(sign_of_zero(), SignOfZero::Dropped);
