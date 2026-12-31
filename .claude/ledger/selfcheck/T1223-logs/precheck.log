@@ -1,18 +1,16 @@
-pool-run: no place for a run on any machine; waiting
-pool-run: running now
-pool-run: took i-0093dd7053ef96046 (4 other runs there)
+pool-run: took i-001216566d0cecb48 (0 other runs there)
 commit   ok        0 s
-text     ok        7 s
-check    ok        4 s
-clippy   ok       43 s
-rules    ok       17 s
-results  ok      230 s
-tests    ok      522 s
+text     ok        5 s
+check    ok       13 s
+clippy   ok       44 s
+rules    ok       11 s
+results  ok      301 s
+tests    ok       27 s
 
-precheck of ae545fcc0 against 118f80ca7: ok (824 s)
+precheck of b8c812c91 against ae545fcc0: ok (401 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 53730 programs, 49525 of them in the list, 1642 changed, 1 vary by the list, in 209 s
+  run results: 53737 programs, 49525 of them in the list, 1642 changed, 1 vary by the list, in 237 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 57 GC, 3 HITACHI, 1 HITACHI64, 3810 IBM, 1109 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 3 RM
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 165 ISO, 118 ISO:2002, 70 ISO:2014, 12 ISO:2023
@@ -1145,17 +1143,10 @@ precheck of ae545fcc0 against 118f80ca7: ok (824 s)
     apps/cobaltite-cli/tests/library_memory_cases.txt::mlm-010-1024 (MF)
   run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/library_text_cases.txt::mlt-068 (dea7b8fc6, before this branch)
     apps/cobaltite-cli/tests/library_text_cases.txt::mlt-068 (MF)
-  cargo test -p cobaltite-cli --lib --test call_cases --test file_names --test guide_program_names: 46 passed, 0 failed, 0 ignored (4 binaries)
-  cargo test -p cobaltite-description --lib: 113 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-graph --lib: 44 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test file_names: 14 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-interp --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-ir --lib: 24 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-native --lib: 0 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-rules --lib: 178 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-runtime --lib: 295 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-semantics --lib --test calls: 94 passed, 0 failed, 0 ignored (2 binaries)
-look at again:
-  apps/cobaltite-cli/tests/file_names.rs:351: looks for a path with /: if it is in a message, Windows has \ there, so take replace('\\', "/") of it
-pool-run: sccache: Compile requests 54 Cache hits 0 Cache misses 3 Non-cacheable calls 51 
+pool-run: sccache: Compile requests 190 Cache hits 0 Cache misses 2 Non-cacheable calls 188 
