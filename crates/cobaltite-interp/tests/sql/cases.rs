@@ -19144,7 +19144,7 @@ fn select_into_host_tables_open_esql_ahi1742952516498() {
     let run = |toml: &str, procedure: &str| run_data("", toml, procedure);
     let statement = "SELECT K INTO :NUMS FROM T";
     let more = answer(statement, "rows = [[1], [2], [3], [4]]");
-    assert_eq!(run(&more, &format!("SQL{{{statement}}} {show}")), ("+0000000001 21000 [WW] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
+    assert_eq!(run(&more, &format!("SQL{{{statement}}} {show}")), ("+0000000001 21000 [WW] +0000000003 +0001+0002+0003\n".into(), Ok(0)), "the same test in cobaltite-java/tests/sql.rs");
     let three = answer(statement, "rows = [[1], [2], [3]]");
     assert_eq!(run(&three, &format!("SQL{{{statement}}} {show}")), ("+0000000000 00000 [  ] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
     let none = answer(statement, "rows = []");
@@ -19213,7 +19213,7 @@ fn select_into_host_tables_directives_hrdbrhsqlo0b_hrdbrhsqlo05() {
         ("SQL(ANSI92ENTRY NOCHECKSINGLETON)", "+0000000000 00000 [  ] +0000000003 +0001+0002+0003\n"),
         ("SQL(CHECKSINGLETON ANSI92ENTRY)", "-0000000811 21000 [WW] +0000000003 +0001+0002+0003\n"),
     ] {
-        assert_eq!(with_sql_directive(directive, &four, &proc), (expected.into(), Ok(0)), "{directive}");
+        assert_eq!(with_sql_directive(directive, &four, &proc), (expected.into(), Ok(0)), "{directive}, the same test in cobaltite-java/tests/sql.rs");
     }
     // 30 rows into 25 elements: 25 rows and SQLERRD(3) 25 in each outcome.
     let thirty: String = (1..=30).map(|n| format!("[{n}]")).collect::<Vec<_>>().join(", ");
@@ -19358,7 +19358,7 @@ fn select_into_host_tables_of_pro_cobol_unchanged_7_6() {
     let no_error = OracleOptions { select_error: false, ..Default::default() };
     let ordered = format!("SQL{{SELECT K INTO :NUMS FROM T ORDER BY K}} {show}");
     let ordered_answer = answer("SELECT K INTO :NUMS FROM T ORDER BY K", "rows = [[1], [2], [3], [4]]");
-    assert_eq!(run_pro(&ordered_answer, &ordered, no_error), ("+0000000000+0000000003+0001+0002+0003\n".into(), Ok(0)));
+    assert_eq!(run_pro(&ordered_answer, &ordered, no_error), ("+0000000000+0000000003+0001+0002+0003\n".into(), Ok(0)), "the same test in cobaltite-java/tests/sql.rs");
     let two = answer(stmt, "rows = [[1], [2]]");
     let failed = run_pro(&two, &format!("SQL{{{stmt}}} {show}"), OracleOptions::default()).1.unwrap_err();
     assert_eq!(failed, "the answer in line 2 of the description of the input needs `sqlcode`, as there are less rows than in the tables");
