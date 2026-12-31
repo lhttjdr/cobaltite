@@ -35,6 +35,7 @@ Found by T1178, on main: with MF and no platform given, run executes both branch
 - 2027-01-01 02:28 grammar-engineer: d768c77d34 (P18 to P20) and 6b924be391 (P21). On 6b924be391: precheck ok, 141 binaries green, golden full green, results_of_run 0 changed.
 - 2027-01-01 02:43 grammar-engineer: P22: a source read for another one is read as that one. Found beside it: the index of the editor and the desktop application read called programs with both branches and showed the same false error. Rows MIF-091 to 093.
 - 2027-01-01 03:01 grammar-engineer: d7a2657c00: precheck ok, 151 binaries green, golden full green, results_of_run 0 changed; all on this commit.
+- 2027-01-01 03:08 grammar-engineer: 54632e5a7e: P23. The unit which gets the data has the note in the graph too (Retained::lacks); shown by the program asked for, now in MIF-092. precheck ok.
 
 ## Time
 
@@ -45,10 +46,11 @@ Found by T1178, on main: with MF and no platform given, run executes both branch
 - 2027-01-01 01:07 → 2027-01-01 01:42 grammar-engineer (35 min)
 - 2027-01-01 01:43 → 2027-01-01 02:29 grammar-engineer (46 min, 25 of them waiting for tests)
 - 2027-01-01 02:32 → 2027-01-01 03:02 grammar-engineer (30 min, about 20 of them waiting for tests)
+- 2027-01-01 03:03 → 2027-01-01 03:10 grammar-engineer (7 min)
 
 ## Result
 
-Commits: 3598c1be06, d768c77d34, 6b924be391, d7a2657c00 on 0ec1cfb81c (join of batch308 at e7adb9f6de; T1178 is below) in t1331.
+Commits: 3598c1be06, d768c77d34, 6b924be391, d7a2657c00, 54632e5a7e on 0ec1cfb81c (join of batch308 at e7adb9f6de; T1178 is below) in t1331.
 
 - Two readings of the source from the first directive on which asks for `__unix` or `__windows`, where no platform is given (`conditional_compilation.rs`). What both give is taken; what differs is refused, once and alone, with how to give the platform and which text was read.
 - Rows MIF-049 to 072, 074 to 086 and STR-358 have tests: 77 programs, each but MIF-073 with run, compiled, Java, check and lint, those without options in the graph too. MIF-073 stays a defect.
