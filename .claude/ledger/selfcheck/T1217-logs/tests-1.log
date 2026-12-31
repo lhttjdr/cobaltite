@@ -2428,3 +2428,11 @@ test graph_has_items ... ok
 test rows_have_the_marks_of_the_graph ... ok
     Finished `dev` profile [optimized] target(s) in 0.18s
 test table_cases has been running for over 60 seconds
+test table_cases ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 360.75s
+
+
+running 110 tests
+     Running tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/676dd59c8b95e1fd/out/two_runs-676dd59c8b95e1fd)
+    Finished `dev` profile [optimized] target(s) in 1.97s
