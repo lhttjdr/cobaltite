@@ -346,6 +346,7 @@ Micro Focus 没有这条规则：在那里它没有消息地显示 `40`。在 IB
 发送的内容与某个接收项共用字节时，`SET` 使程序停止（Enterprise COBOL 6.4 Language Reference 第 468 页；HRLHLHDPF60RU031）。受影响的是：一个重定义另一个的两个指针、索引数据项或对象引用，在 `CALL` 中给出两次的同一项，以及通过地址到达的数据项。
 
 - 两个接收项之间不检查：`SET Q2 Q3 TO Q1`，其中 Q3 重定义 Q2，继续运行。
+- Micro Focus 的指针到指针的 `MOVE` 与 `SET` 作用相同，在同样的情况下停止：`MOVE with P1 and P2, which share storage`。
 - `SET P TO ENTRY NM`，其中 NM 重定义 P，也会停止；指针的 `SET P UP BY N` 或 `DOWN BY N`，其中 N 重定义 P，同样停止。手册页面没有把 NM 或 N 称为发送项，因此结果不明确。
 - 有多个接收项时，每个接收项按其形式的页面确定位置（[详情](move-subscripts.md#set)），并在那里检查。
 

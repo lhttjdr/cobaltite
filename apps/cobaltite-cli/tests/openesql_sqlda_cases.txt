@@ -4113,7 +4113,7 @@ stop run.
 --- warned
 SQLVAR(1) is at X, which is COMP, but its SQLTYPE 500 is for a COMP-5 item, so the bytes of the number are taken in the other order: add 8192 to SQLTYPE, or declare X COMP-5 (cck1742952470485 of Visual COBOL 12.0) (reached 100 times)
 === osd-029-caller-openesql the caller fills the SQLDA, the called program uses it (cck1742952470485)
---- status 0 dialect MF sql openesql compiled yes java refused
+--- status 0 dialect MF sql openesql compiled yes java yes
 @start
 @sqlda
 01 X pic s9(4) comp.
@@ -4146,10 +4146,8 @@ end program SUB.
 sent 22
 --- warned
 SQLVAR(1) is at X, which is COMP, but its SQLTYPE 500 is for a COMP-5 item, so the bytes of the number are taken in the other order: add 8192 to SQLTYPE, or declare X COMP-5 (cck1742952470485 of Visual COBOL 12.0) (reached 1 times)
---- java
-which each call of Micro Focus unlinks without STICKY-LINKAGE
 === osd-029-called-openesql the called program fills it, with an item of its own (cck1742952470485)
---- status 0 dialect MF sql openesql compiled yes java refused
+--- status 0 dialect MF sql openesql compiled yes java yes
 @start
 @sqlda
 01 PP pointer.
@@ -4181,10 +4179,8 @@ end program SUB.
 sent 22
 --- warned
 SQLVAR(1) is at X, which is COMP, but its SQLTYPE 500 is for a COMP-5 item, so the bytes of the number are taken in the other order: add 8192 to SQLTYPE, or declare X COMP-5 (cck1742952470485 of Visual COBOL 12.0) (reached 1 times)
---- java
-which each call of Micro Focus unlinks without STICKY-LINKAGE
 === osd-029-parameter-openesql the called program fills it, with a parameter (cck1742952470485)
---- status 0 dialect MF sql openesql compiled yes java refused
+--- status 0 dialect MF sql openesql compiled yes java yes
 @start
 @sqlda
 01 X pic s9(4) comp.
@@ -4216,10 +4212,8 @@ end program SUB.
 sent 22
 --- warned
 SQLVAR(1) is at LX, which is COMP, but its SQLTYPE 500 is for a COMP-5 item, so the bytes of the number are taken in the other order: add 8192 to SQLTYPE, or declare LX COMP-5 (cck1742952470485 of Visual COBOL 12.0) (reached 1 times)
---- java
-which each call of Micro Focus unlinks without STICKY-LINKAGE
 === osd-029-caller-db2 the caller fills the SQLDA, the called program uses it (db2a0180.htm)
---- status 0 dialect MF sql db2 compiled yes java refused
+--- status 0 dialect MF sql db2 compiled yes java yes
 @start
 @sqlda
 01 X pic s9(4) comp.
@@ -4252,10 +4246,8 @@ end program SUB.
 sent 22
 --- warned
 SQLVAR(1) is at X, which is COMP, but its SQLTYPE 500 is for a COMP-5 item, so the bytes of the number are taken in the other order: declare X COMP-5 (db2a0180.htm of the Db2 7 Application Development Guide) (reached 1 times)
---- java
-which each call of Micro Focus unlinks without STICKY-LINKAGE
 === osd-029-called-db2 the called program fills it, with an item of its own (db2a0180.htm)
---- status 0 dialect MF sql db2 compiled yes java refused
+--- status 0 dialect MF sql db2 compiled yes java yes
 @start
 @sqlda
 01 PP pointer.
@@ -4287,10 +4279,8 @@ end program SUB.
 sent 22
 --- warned
 SQLVAR(1) is at X, which is COMP, but its SQLTYPE 500 is for a COMP-5 item, so the bytes of the number are taken in the other order: declare X COMP-5 (db2a0180.htm of the Db2 7 Application Development Guide) (reached 1 times)
---- java
-which each call of Micro Focus unlinks without STICKY-LINKAGE
 === osd-029-parameter-db2 the called program fills it, with a parameter (db2a0180.htm)
---- status 0 dialect MF sql db2 compiled yes java refused
+--- status 0 dialect MF sql db2 compiled yes java yes
 @start
 @sqlda
 01 X pic s9(4) comp.
@@ -4322,8 +4312,6 @@ end program SUB.
 sent 22
 --- warned
 SQLVAR(1) is at LX, which is COMP, but its SQLTYPE 500 is for a COMP-5 item, so the bytes of the number are taken in the other order: declare LX COMP-5 (db2a0180.htm of the Db2 7 Application Development Guide) (reached 1 times)
---- java
-which each call of Micro Focus unlinks without STICKY-LINKAGE
 === osd-030 SQLDATA moved within the record (cck1742952470485)
 --- status 0 dialect MF sql openesql compiled yes java yes
 @start
@@ -4346,7 +4334,7 @@ sent 22
 --- warned
 SQLVAR(1) is at X, which is COMP, but its SQLTYPE 500 is for a COMP-5 item, so the bytes of the number are taken in the other order: add 8192 to SQLTYPE, or declare X COMP-5 (cck1742952470485 of Visual COBOL 12.0) (reached 1 times)
 === osd-031-cancel the storage is gone by CANCEL (ours)
---- status 1 dialect MF sql openesql compiled yes java refused
+--- status 1 dialect MF sql openesql compiled yes java yes
 @start
 @sqlda
 01 PP pointer.
@@ -4379,10 +4367,8 @@ end program SUB.
 nothing
 --- told
 its address is not that of any storage, or of storage which is gone
---- java
-which each call of Micro Focus unlinks without STICKY-LINKAGE
 === osd-031-local the storage is gone with LOCAL-STORAGE (ours)
---- status 1 dialect MF sql openesql compiled yes java refused
+--- status 1 dialect MF sql openesql compiled yes java yes
 @start
 @sqlda
 01 PP pointer.
@@ -4414,10 +4400,8 @@ end program SUB.
 nothing
 --- told
 its address is not that of any storage, or of storage which is gone
---- java
-which each call of Micro Focus unlinks without STICKY-LINKAGE
 === osd-031-again after CANCEL another record gets an address: its own warning alone (ours)
---- status 0 dialect MF sql openesql compiled yes java refused
+--- status 0 dialect MF sql openesql compiled yes java yes
 @start
 @sqlda
 01 Z pic s9(4) binary value 7.
@@ -4451,8 +4435,6 @@ end program SUB.
 sent 22
 --- warned
 SQLVAR(1) is at Z, which is BINARY, but its SQLTYPE 500 is for a COMP-5 item, so the bytes of the number are taken in the other order: add 8192 to SQLTYPE, or declare Z COMP-5 (cck1742952470485 of Visual COBOL 12.0) (reached 1 times)
---- java
-which each call of Micro Focus unlinks without STICKY-LINKAGE
 === osd-029-pointer-caller the called program puts the address of an item of the caller into its own SQLDA (cck1742952470485)
 --- status 0 dialect MF sql openesql compiled yes java yes
 @start

@@ -2015,11 +2015,14 @@ These places were searched for the six sections above.
 | --- | --- |
 | `prcall` of Server Express 2.0, `user-guide-24` of COBOL for UNIX on HP MPE/iX 5.0 | the literal or item has "the Program-ID, the entry point name, or the basename of the source file (that is, the filename without any extension)"; the entry points of all loaded programs come first, then the disk |
 | `cycomp` of Server Express 2.0, 6.3; `system-reference-1-45` of HP MPE/iX 5.0 | of a source with several programs the first goes to `source-file.int`, each later one to `program-id.int` |
+| `prcall` 2.1.1.1 of Server Express 2.0; `prwrit` of Object COBOL 4.1; the page on calling of Visual COBOL 12.0 | of a program which is loaded when it is called "the filename is used to identify it"; it "can be located only by its filename". A program which is linked is found by its PROGRAM-ID |
+| HRLHLHCLANU008 (Enterprise Developer 2.1) | two programs of a run unit which are not in others cannot have one name |
 | HRLHLHPDF804, HRLHLHPDF805 (Enterprise Developer 2.1) | the name can be one "which identifies a file that contains executable program code"; two names for one file are "operating-system specific" |
 | HRLHLHPDFC03, HRLHLHCLANU045F012 (Enterprise Developer 2.1) | `SET … TO ENTRY` and `ADDRESS OF PROGRAM` have a program-name or an entry-name, and no file |
 | HRCDRHCDIR9H, HRCDRHCDIR3R (Enterprise Developer 2.1, Japanese) | `PROGID-INT-NAME` takes the name of the executable file from PROGRAM-ID; `INT` can name it |
 
 - **Letters:** article 10994 of the vendor's community (KB 4108, 2013): on UNIX those of the file count, on Windows not. Articles 15896 and 480 stand against each other for Windows with `CASE`; 480 states it without a run. There letters count, as for programs.
+- **Several files with one PROGRAM-ID:** the PROGRAM-ID of a program which is not loaded counts for nothing by these pages, so the name is that of the file. With `PROGID-INT-NAME`, with another name by `INT`, `GNT` or `OBJ`, and for a later program of a source, the executable file has the PROGRAM-ID as its name, and no page tells which of two files of one name stays. What a name finds while a copy of the program is loaded depends on what is loaded, which is not followed.
 
 <a id="mf-case-default"></a>
 
@@ -3117,6 +3120,18 @@ A `$ELSE` or `$END` which has no `$IF` is ignored with a message. No Micro Focus
 - **Messages** (gsc1742953194279 of the messages of Visual COBOL 12.0): COBCH0767 "$END-IF expected" is for a missing end. None is for a second `$ELSE`.
 - **Searched without more:** every html page of `reference/micro-focus/` with `$ELSE`, in English and Japanese: no example has two of one `$IF`.
 
+<a id="mf-platform-constants-in-iso-conditions"></a>
+## Micro Focus: `__unix` and `__windows` in `>>IF`
+
+Question: do the constants which the compiler defines for the platform and the code (`__unix`, `__windows`, `__dotnet`, `__jvm`, `__native`) count in `>>IF` and `>>EVALUATE`, as in `$IF`?
+
+Result: no page tells. The sentence "use these with the conditional compilation commands" is on the pages of `$IF` and `$DISPLAY` alone.
+
+- With it: HRLHLHCOMP0N and HRLHLHCOMP0K of 9.0 (Japanese); F_OHIvRdNqw_07PRG8U6Yw and G482EpNih60N0xqATLjf2A of 11.0, 92iUBR5~NysOsdQ2WkhOnw and tmXaU1eHOZWrdCyfMJSLBQ of 12.0 (English). Not in 2.1 to 8.0, nor in the Japanese pages of 10.0 and 11.0. What's New of 9.0 names `$if` alone.
+- `>>IF`, `>>DEFINE` and `>>EVALUATE` (GUID-55BBB7F9, GUID-1A4F8633, GUID-6AF0F900 of 5.0 to 11.0) ask for compilation variables which `>>DEFINE` defines, and name no constant. "Two mechanisms": 6T~Oednrzpg0uh87XSO7Zw of 12.0.
+- Examples read: those of `>>IF` (74xpl9BMzKCu_5DltGpMdQ) use variables of `>>DEFINE` and DEFINE alone. No program in `reference/micro-focus` has one of the names behind `>>`, `community/` and `web/` included.
+- The web, with a browser: Yahoo! JAPAN in English, Japanese and Chinese (`">>IF __unix" OR ">>IF __windows" COBOL`: no hit; `"__unix" "__windows" ">>IF"` with and without `site:docs.rocketsoftware.com`: What's New of 9.0 and the `$IF` page of 11.0), Bing (nothing of the subject). Google and DuckDuckGo asked for a captcha.
+
 <a id="mf-if-and-end-in-two-texts"></a>
 ## Micro Focus: $IF in one text and its $END in another
 
@@ -3658,3 +3673,18 @@ Does a line with `D` in column 7 count as text of an SQL statement? For the copr
   - No tokens between EXEC and SQL "except for COBOL comments, including debugging lines".
 - **Pro\*COBOL:** the Programmer's Guides 8.0.5 to 26 name `*` and `/` in column 7 only. "Debugging line" and "debugging mode" are not in them.
 - **OpenESQL:** in the English pages of Visual COBOL 12.0 and Enterprise Developer 7.0 debugging lines are named under the source formats, `COPY`, `REPLACE`, the Source-Computer paragraph, the Report Writer and the Debug Module. None of these is about SQL.
+
+<a id="mf-exit-status-of-a-run-time-error"></a>
+## Micro Focus: the exit status of a program which a run-time error ends
+
+Which number does the system get when the run-time system ends the program? 255 on UNIX and 32 on Windows.
+
+- **Server Express 2.0**, `emrunt.htm`, 4.2.6 "Return-code Values": on Windows 32 for a run-time system error and 16 for a quit interrupt; on UNIX -1 and -2, which many implementations translate to 255 and 254. 4.0 SP2 in Japanese, `classic/emrunt.htm`, 4.2.6, has the same.
+- **Old KB 14751** of the Rocket community, "UNIX system return codes from COBOL" (2013, `reference/micro-focus/community/unix-system-return-codes-from-cobol-9583.html`): after a run-time error, "for example, program not found, RTS 114, etc.", "the return code is always 255".
+
+Searched without result:
+
+- **Later books:** Server Express 5.1 WP2, Net Express 5.1 WP1, Visual COBOL 11.0 and 12.0, Enterprise Developer 2.1 and 7.0 have the list of messages and no section on the status. So 32 for them is that of Server Express. JVM COBOL is not named anywhere.
+- **What no page tells:** the status after `CHAIN` to a program of another dialect, and that of a `RETURN-CODE` set before the error.
+- **Other vendors:** the books of IBM, ISO, GnuCOBOL, Fujitsu, Hitachi, ACUCOBOL and RM/COBOL in `reference/` have no number for the exit status after a run-time error.
+- **The web:** DuckDuckGo, Bing, Google and Yahoo! JAPAN gave no further page; the article was found in the list of topics of the Rocket community.

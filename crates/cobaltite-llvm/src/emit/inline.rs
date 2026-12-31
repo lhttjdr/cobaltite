@@ -24,7 +24,7 @@ use super::{is_always_there, Gen};
 /// The functions which this uses.
 pub(super) const DECLARATIONS: &str = "\
 declare i64 @llvm.bswap.i64(i64)
-declare void @cbl_bad_occurrence(ptr, i64, i64, i64, i32) noreturn
+declare void @cbl_bad_occurrence(ptr, i64, i64, i64, i32, i1 zeroext) noreturn
 declare void @cbl_not_a_number(ptr, ptr, i64, i32) noreturn
 ";
 
@@ -871,7 +871,8 @@ impl Gen<'_> {
     /// The occurrence which a subscript stands for, from 0, as an `i64`, if it can be in the
     /// code: as `cbl_occurrence` finds it, with its message if it is not within the table.
     /// With `outside`, a number which is not from 1 to `max` is noted there, see `Gen::stays_within`, and does not end the run.
-    pub(super) fn inline_occurrence(&mut self, e: &Expression, max: u64, name: u32, outside: Option<&str>) -> Option<String> {
+    pub(super) fn inline_occurrence(&mut self, s: &cobaltite_ir::Subscript, name: u32, outside: Option<&str>) -> Option<String> {
+        let (e, max) = (&s.value, s.max);
         if !self.may_inline() {
             return None;
         }
@@ -911,7 +912,7 @@ impl Gen<'_> {
             // A look: the place is passed over, and the statement tells it.
             Some(on) => self.line(format!("br label %{on}")),
             None => {
-                self.line(format!("call void @cbl_bad_occurrence(ptr %ctx, i64 {lo}, i64 {hi}, i64 {max}, i32 {name})"));
+                self.line(format!("call void @cbl_bad_occurrence(ptr %ctx, i64 {lo}, i64 {hi}, i64 {max}, i32 {name}, i1 zeroext {})", s.is_asked));
                 self.line("unreachable");
             }
         }

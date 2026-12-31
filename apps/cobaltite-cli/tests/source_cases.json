@@ -26562,5 +26562,5228 @@
   "shows": [
    "four"
   ]
+ },
+ {
+  "id": "RPL-059",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-060a",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-060b",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-061a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE OFF. REPLACE OFF. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-061b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==. REPLACE ALSO ==RR== BY ==VALUE==.",
+    "       01 A1 PIC QQ RR \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-061c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==X(4)== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-062",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==X(4)== BY ==X(3)==. REPLACE OFF.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-063",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY",
+    "         ==X(3)==. REPLACE ==QQ==",
+    "         BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-064a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==. 01 A1 PIC QQ VALUE \"ab\". REPLACE OFF.",
+    "       01 QQ PIC X VALUE \"q\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"[\" A1 \"]\".",
+    "           DISPLAY QQ.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "[ab  ]",
+   "q"
+  ]
+ },
+ {
+  "id": "RPL-064b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 QQ PIC X VALUE \"q\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==QQ== BY ==\"yes\"==. DISPLAY QQ. REPLACE OFF.",
+    "           DISPLAY QQ.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "yes",
+   "q"
+  ]
+ },
+ {
+  "id": "RPL-065a",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; ours: the pages of Micro Focus and IBM want a space and tell nothing of a text without it, and COPY A.COPY B. is done",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==.REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-065b",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; ours: the pages of Micro Focus and IBM want a space and tell nothing of a text without it, and COPY A.COPY B. is done",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==.REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-065c",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; ours: the pages of Micro Focus and IBM want a space and tell nothing of a text without it, and COPY A.COPY B. is done",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==.REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-066",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==.           REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-067",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==PPPPPPPP== BY ==QQQQQQQQQQ==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "Could not parse a.cbl",
+  "also": [
+   "a.cbl: error: "
+  ]
+ },
+ {
+  "id": "RPL-068a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY RN. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ],
+   "RN.cpy": [
+    "       REPLACE ==QQ== BY ==X(3)==."
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-068b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    "       REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==."
+   ]
+  },
+  "shows": [
+   "x"
+  ]
+ },
+ {
+  "id": "RPL-069",
+  "page": "HRLHLHCOMP03 (ED 2.1 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           CALL \"U\".",
+    "           GOBACK.",
+    "       REPLACE ==\"wxyz\"== BY ==\"oops\"==. END PROGRAM A.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 U1 PIC X(4) VALUE \"wxyz\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY U1.",
+    "           GOBACK.",
+    "       END PROGRAM U.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd",
+   "wxyz"
+  ]
+ },
+ {
+  "id": "RPL-070a",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           CALL \"U\".",
+    "           GOBACK.",
+    "       REPLACE ==\"wxyz\"== BY ==\"oops\"==. END PROGRAM A.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 U1 PIC X(4) VALUE \"wxyz\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY U1.",
+    "           GOBACK.",
+    "       END PROGRAM U.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd",
+   "wxyz"
+  ]
+ },
+ {
+  "id": "RPL-070b",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           CALL \"U\".",
+    "           GOBACK.",
+    "       REPLACE ==\"wxyz\"== BY ==\"oops\"==.",
+    "       END PROGRAM A.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 U1 PIC X(4) VALUE \"wxyz\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY U1.",
+    "           GOBACK.",
+    "       END PROGRAM U.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd",
+   "wxyz"
+  ]
+ },
+ {
+  "id": "RPL-071a",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           CALL \"U\".",
+    "           GOBACK.",
+    "       REPLACE ==\"wxyz\"== BY ==\"oops\"==. END PROGRAM A.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 U1 PIC X(4) VALUE \"wxyz\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY U1.",
+    "           GOBACK.",
+    "       END PROGRAM U.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd",
+   "oops"
+  ]
+ },
+ {
+  "id": "RPL-071b",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           CALL \"U\".",
+    "           GOBACK.",
+    "       REPLACE ==\"wxyz\"== BY ==\"oops\"==.",
+    "       END PROGRAM A.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 U1 PIC X(4) VALUE \"wxyz\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY U1.",
+    "           GOBACK.",
+    "       END PROGRAM U.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd",
+   "oops"
+  ]
+ },
+ {
+  "id": "RPL-073a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==\"wxyz\"== BY ==\"oops\"==. CALL \"U\".",
+    "           GOBACK.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 U1 PIC X(4) VALUE \"wxyz\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY U1.",
+    "       END PROGRAM U.",
+    "       END PROGRAM A.",
+    ""
+   ]
+  },
+  "shows": [
+   "oops"
+  ]
+ },
+ {
+  "id": "RPL-073b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==\"wxyz\"== BY ==\"oops\"==. CALL \"U\".",
+    "           GOBACK.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 U1 PIC X(4) VALUE \"wxyz\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY U1.",
+    "       END PROGRAM U.",
+    "       END PROGRAM A.",
+    ""
+   ]
+  },
+  "shows": [
+   "oops"
+  ]
+ },
+ {
+  "id": "RPL-075a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==== BY ==X==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "REPLACE ====: the text to replace must have a text-word",
+  "also": [
+   "REPLACE ==== BY ==X==., at a.cbl:5:"
+  ],
+  "not": [
+   "REPLACE ==QQ== BY",
+   "must have no COPY and no REPLACE"
+  ]
+ },
+ {
+  "id": "RPL-075b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==. REPLACE ==== BY ==X==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "REPLACE ====: the text to replace must have a text-word",
+  "also": [
+   "REPLACE ==== BY ==X==., at a.cbl:5:"
+  ],
+  "not": [
+   "REPLACE ==QQ== BY",
+   "must have no COPY and no REPLACE"
+  ]
+ },
+ {
+  "id": "RPL-076a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION. PROGRAM-ID. A.",
+    "       REPLACE ==QQ== BY ==X(4)==. AUTHOR. ME. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-076b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION. PROGRAM-ID. A.",
+    "       REPLACE ==QQ== BY ==X(4)==. AUTHOR. ME. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-076c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION. PROGRAM-ID. A.",
+    "       REPLACE ==QQ== BY ==X(4)==. AUTHOR. ME. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-077a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION. PROGRAM-ID. A.",
+    "       REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==. AUTHOR.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-077b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION. PROGRAM-ID. A.",
+    "       REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==. AUTHOR.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-077c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION. PROGRAM-ID. A.",
+    "       REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==. AUTHOR.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-078a",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME. REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-078b",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "           REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-078c",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME. REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-078d",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "           REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-079a",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "zzzz"
+  ]
+ },
+ {
+  "id": "RPL-079b",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "zzzz"
+  ]
+ },
+ {
+  "id": "RPL-079c",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "zzzz"
+  ]
+ },
+ {
+  "id": "RPL-079d",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "AUTHOR. ME.",
+    "REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "01 A1 PIC X(4) VALUE \"abcd\".",
+    "PROCEDURE DIVISION.",
+    "    DISPLAY A1.",
+    "    GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "zzzz"
+  ]
+ },
+ {
+  "id": "RPL-079e",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "AUTHOR. ME.",
+    "REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "01 A1 PIC X(4) VALUE \"abcd\".",
+    "PROCEDURE DIVISION.",
+    "    DISPLAY A1.",
+    "    GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "zzzz"
+  ]
+ },
+ {
+  "id": "RPL-080",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "AUTHOR. ME. REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "01 A1 PIC X(4) VALUE \"abcd\".",
+    "PROCEDURE DIVISION.",
+    "    DISPLAY A1.",
+    "    GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-081a",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 B1 PIC X.                                                     REPLACE",
+    "       01 A1 PIC X VALUE \"z\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "z"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081b",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 B1 PIC X.                                                     REPLACE",
+    "       01 A1 PIC X VALUE \"z\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "z"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081c",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 B1 PIC X.                                                     REPLACE",
+    "       01 A1 PIC X VALUE \"z\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "z"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081d",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "                                                                        REPLACE",
+    "       01 A1 PIC X VALUE \"z\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "z"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081e",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "                                                                        REPLACE",
+    "       01 A1 PIC X VALUE \"z\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "z"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081f",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "                                                                        REPLACE",
+    "       01 A1 PIC X VALUE \"z\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "z"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081g",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 B1 PIC X.                                                     REPLACE",
+    "       REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081h",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 B1 PIC X.                                                     REPLACE",
+    "       REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081i",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 B1 PIC X.                                                     REPLACE",
+    "       REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-082",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==.                                      REPLACE",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-083a",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ==                                                   .",
+    "         BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-083b",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ==                                                   V1.",
+    "         BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-083c",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ==                                                   ==",
+    "         BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-084",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==                                       .",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "Could not parse REPLACE"
+ },
+ {
+  "id": "RPL-085a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "01 A1 PIC QQ VALUE \"abcd\".",
+    "PROCEDURE DIVISION.",
+    "DISPLAY A1.",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-085b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "01 A1 PIC QQ VALUE \"abcd\".",
+    "PROCEDURE DIVISION.",
+    "DISPLAY A1.",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-085c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "REPLACE ==QQ== BY ==X(3)==.                                                            REPLACE ==QQ== BY ==X(4)==.",
+    "01 A1 PIC QQ VALUE \"abcd\".",
+    "PROCEDURE DIVISION.",
+    "DISPLAY A1.",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-085d",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "REPLACE ==QQ== BY ==X(3)==.                                                            REPLACE ==QQ== BY ==X(4)==.",
+    "01 A1 PIC QQ VALUE \"abcd\".",
+    "PROCEDURE DIVISION.",
+    "DISPLAY A1.",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-086a",
+  "page": "HRLHLHPDF203 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       ENVIRONMENT DIVISION.",
+    "       CONFIGURATION SECTION.",
+    "       SOURCE-COMPUTER. X WITH DEBUGGING MODE.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "      DREPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-086b",
+  "page": "HRLHLHPDF203 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       ENVIRONMENT DIVISION.",
+    "       CONFIGURATION SECTION.",
+    "       SOURCE-COMPUTER. X.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "      DREPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 QQ PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY QQ.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-087",
+  "page": "HRLHLHCOMP03 (ED 2.1 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==XX== BY ==REPLACE==. XX ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "must have no COPY and no REPLACE statement",
+  "also": [
+   "REPLACE ==QQ== BY ==X(4)==., at a.cbl:5:"
+  ]
+ },
+ {
+  "id": "RPL-088",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==. *> REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"ab\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"[\" A1 \"]\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "[ab ]"
+  ]
+ },
+ {
+  "id": "RPL-089a",
+  "page": "ours: what COPY REPLACING makes of a REPLACE is not changed here",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY CS REPLACING ==XX== BY ==REPLACE==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ],
+   "CS.cpy": [
+    "             XX ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-089b",
+  "page": "ours: what COPY REPLACING makes of a REPLACE is not changed here",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY CL REPLACING ==XX== BY ==REPLACE==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ],
+   "CL.cpy": [
+    "                                                                  XX",
+    "        ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-092a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line, and refuses the program; it runs today",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==. AUTHOR. M. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-092b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line, and refuses the program; it runs today",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==. AUTHOR. M. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-092c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line, and refuses the program; it runs today",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==. AUTHOR. M. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-093a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==.",
+    "       AUTHOR. M. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-093b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==.",
+    "       AUTHOR. M. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-093c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==.",
+    "       AUTHOR. M. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-093d",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==.",
+    "       AUTHOR. M.",
+    "           REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-093e",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==.",
+    "       AUTHOR. M.",
+    "           REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-093f",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==.",
+    "       AUTHOR. M.",
+    "           REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-094a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "           REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-094b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "           REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-094c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "           REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-095a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-095b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-095c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-096a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line; it runs today",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE OFF. AUTHOR. M. EXEC SQL.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-096b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line; it runs today",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE OFF. AUTHOR. M. EXEC SQL.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-096c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line; it runs today",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE OFF. AUTHOR. M. EXEC SQL.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-097a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       REPLACE OFF. AUTHOR. ME.",
+    "           REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-097b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       REPLACE OFF. AUTHOR. ME.",
+    "           REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-097c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       REPLACE OFF. AUTHOR. ME.",
+    "           REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "CPR-091a",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "wrong",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY CP REPLACING ==QQ==                                         .",
+    "         BY ==X(4)==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ],
+   "CP.cpy": [
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "CPR-091b",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "wrong",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY CP REPLACING ==QQ==                                         .",
+    "         BY ==X(4)==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ],
+   "CP.cpy": [
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "CPR-091c",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "wrong",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY CP REPLACING ==QQ==                                         .",
+    "         BY ==X(4)==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ],
+   "CP.cpy": [
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "PCS-020a",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO END-EXEC. EXEC SQL INCLUDE BV END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C",
+   "C1 is not defined"
+  ]
+ },
+ {
+  "id": "PCS-020b",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO END-EXEC. EXEC SQL INCLUDE BV END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C",
+   "C1 is not defined"
+  ]
+ },
+ {
+  "id": "PCS-020c",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO END-EXEC.EXEC SQL INCLUDE BV END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C",
+   "C1 is not defined"
+  ]
+ },
+ {
+  "id": "PCS-020d",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO END-EXEC.EXEC SQL INCLUDE BV END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C",
+   "C1 is not defined"
+  ]
+ },
+ {
+  "id": "PCS-020e",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO",
+    "       END-EXEC. EXEC SQL INCLUDE V END-EXEC. EXEC SQL",
+    "       INCLUDE C END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           DISPLAY C1.",
+    "           GOBACK.",
+    ""
+   ],
+   "C.cpy": [
+    "       01 C1 PIC X(3) VALUE \"CCC\".",
+    ""
+   ],
+   "V.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C",
+   "C1 is not defined"
+  ]
+ },
+ {
+  "id": "PCS-020f",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO",
+    "       END-EXEC. EXEC SQL INCLUDE V END-EXEC. EXEC SQL",
+    "       INCLUDE C END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           DISPLAY C1.",
+    "           GOBACK.",
+    ""
+   ],
+   "C.cpy": [
+    "       01 C1 PIC X(3) VALUE \"CCC\".",
+    ""
+   ],
+   "V.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C",
+   "C1 is not defined"
+  ]
+ },
+ {
+  "id": "PCS-021a",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE RC END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "RC.cpy": [
+    "       EXEC SQL INCLUDE RC END-EXEC. EXEC SQL INCLUDE BV END-EXEC.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Recursive inclusion of SQL include file",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C"
+  ]
+ },
+ {
+  "id": "PCS-021b",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE SQLDA END-EXEC. EXEC SQL INCLUDE BV END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file SQLDA",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C"
+  ]
+ },
+ {
+  "id": "PCS-022a",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE A B END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "Could not parse EXEC SQL INCLUDE A B END-EXEC"
+ },
+ {
+  "id": "PCS-022b",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE A B END-EXEC. EXEC SQL INCLUDE BV END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Could not parse EXEC SQL INCLUDE A B END-EXEC",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C"
+  ]
+ },
+ {
+  "id": "PCS-022c",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE A B END-EXEC. EXEC SQL INCLUDE BV END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Could not parse EXEC SQL INCLUDE A B END-EXEC",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C"
+  ]
+ },
+ {
+  "id": "PCS-023",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO END-EXEC",
+    "       . EXEC SQL INCLUDE BV END-EXEC.",
+    "       01 A1 REDEFINES B1 PIC X(3).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "A1",
+   "B1"
+  ]
+ },
+ {
+  "id": "PCS-024a",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO END-EXEC. COPY BV.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "COPY BV"
+  ]
+ },
+ {
+  "id": "PCS-024b",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO END-EXEC.",
+    "       EXEC SQL INCLUDE BV END-EXEC. 01 D1 PIC X.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           DISPLAY D1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C",
+   "D1"
+  ]
+ },
+ {
+  "id": "MIF-049a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-049b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __windows DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-049c",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix IS NOT DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix IS NOT DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-049d",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __UNIX DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __UNIX DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-050a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>WHEN __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-050b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>WHEN __unix DEFINED",
+    "           DISPLAY \"B\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"C\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>WHEN __windows DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-050c",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN 1 = 2",
+    "           DISPLAY \"A\".",
+    "       >>WHEN __unix DEFINED",
+    "           DISPLAY \"B\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"C\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>WHEN __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:7:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "B",
+   "C"
+  ]
+ },
+ {
+  "id": "MIF-050d",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE FALSE",
+    "       >>WHEN __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>WHEN __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-051a",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $IF __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: $IF __windows DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-051b",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $IF NOPE DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELIF __unix DEFINED",
+    "           DISPLAY \"B\".",
+    "      $ELSE",
+    "           DISPLAY \"C\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: $ELIF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:6:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "B",
+   "C"
+  ]
+ },
+ {
+  "id": "MIF-052a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED AND 1 = 1",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED AND 1 = 1, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-052b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF 1 = 2 OR __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF 1 = 2 OR __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-053a",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED OR __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-053b",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF 1 = 1 OR __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-054a",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED AND __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-054b",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED AND 1 = 2",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-055a",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix AS 1",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-055b",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix AS 1",
+    "       >>IF __unix = 1",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-056a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix AS 1",
+    "       >>IF __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __windows DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-056b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF 1 = 2",
+    "       >>DEFINE __unix AS 1",
+    "       >>END-IF",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:7:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-056c",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "       >>DEFINE __unix AS 1",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-057",
+  "page": "GUID-1A4F8633 (VC 11.0 ja); F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix AS 1",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: $IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-058a",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix OFF",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-058b",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix AS PARAMETER",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-059",
+  "page": "GUID-1A4F8633 (VC 11.0 ja); F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix OFF",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: $IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-060a",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $SET CONSTANT __unix(1)",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-060b",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 __unix VALUE 2.",
+    "       PROCEDURE DIVISION.",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-061",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $SET CONSTANT __unix(1)",
+    "      $IF __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: $IF __windows DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-062a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $SET CONSTANT __unix(1)",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-062b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 __unix VALUE 2.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:7:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-063a",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix = 1",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it is defined without a value",
+  "also": [
+   ">>IF __unix = 1"
+  ],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-063b",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE __unix",
+    "       >>WHEN 1",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it is defined without a value",
+  "also": [
+   ">>WHEN 1"
+  ],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-063c",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE 1",
+    "       >>WHEN __unix",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it is defined without a value",
+  "also": [
+   ">>WHEN __unix"
+  ],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-064a",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $IF __unix = 1",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it is defined without a value",
+  "also": [
+   "$IF __unix = 1"
+  ],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-064b",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $IF NOT __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "$IF NOT __unix DEFINED: not supported: ",
+  "also": [],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-064c",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $IF __native DEFINED OR __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "$IF __native DEFINED OR __unix DEFINED: not supported: ",
+  "also": [],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-065",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE X AS __unix",
+    "           DISPLAY \"A\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>DEFINE X AS __unix, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-066a",
+  "page": "GUID-FA468BC8, GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF 1 = 2",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"C\".",
+    "       >>ELSE",
+    "           DISPLAY \"D\".",
+    "       >>END-IF",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-066b",
+  "page": "GUID-FA468BC8, GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN 1 = 1",
+    "           DISPLAY \"A\".",
+    "       >>WHEN __unix DEFINED",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-066c",
+  "page": "GUID-FA468BC8, GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE __unix",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"A\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-067",
+  "page": "GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE X AS \"__unix\"",
+    "       >>IF X = \"__unix\"",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-068a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY CO.",
+    "           GOBACK.",
+    ""
+   ],
+   "CO.cpy": [
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "CO.cpy:1:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-068b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"T\".",
+    "           CALL \"U\".",
+    "           GOBACK.",
+    "       END PROGRAM A.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    "       END PROGRAM U.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:11:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-068c",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       >>IF __unix DEFINED",
+    "       01 X PIC X(3) VALUE \"uni\".",
+    "       >>ELSE",
+    "       01 X PIC X(5) VALUE \"win\".",
+    "       >>END-IF",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "X is"
+  ]
+ },
+ {
+  "id": "MIF-069a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       >>IF __unix DEFINED",
+    "      * unix",
+    "       >>END-IF",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"A\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:1:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-069b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"A\".",
+    "           GOBACK.",
+    "       >>IF __unix DEFINED",
+    "      * unix",
+    "       >>END-IF",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:6:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-070a",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); ours: with a platform the constants count in >>IF too",
+  "state": "holds",
+  "options": [
+   "--rules",
+   "unix.toml"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ],
+   "unix.toml": [
+    "format = 1",
+    "name = \"of-unix\"",
+    "extends = [\"MF\"]",
+    "platform = \"unix\"",
+    ""
+   ]
+  },
+  "shows": [
+   "A",
+   "B",
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-070b",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); ours: with a platform the constants count in >>IF too",
+  "state": "holds",
+  "options": [
+   "--rules",
+   "win.toml"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ],
+   "win.toml": [
+    "format = 1",
+    "name = \"of-windows\"",
+    "extends = [\"MF\"]",
+    "platform = \"windows\"",
+    ""
+   ]
+  },
+  "shows": [
+   "B",
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-070c",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); ours: with a platform the constants count in >>IF too",
+  "state": "holds",
+  "options": [
+   "--define",
+   "__unix"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A",
+   "B",
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-070d",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); ours: with a platform the constants count in >>IF too",
+  "state": "holds",
+  "options": [
+   "--define",
+   "__windows"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B",
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-071",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); ours: they count in >>IF too",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __native DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "       >>IF __jvm DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "       >>IF __dotnet DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A",
+   "B",
+   "B"
+  ],
+  "shows_in_java": [
+   "B",
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-072a",
+  "page": "HRLHLHCOMP0N (VC 8.0 ja) is silent; ours: a name which nothing defines",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-072b",
+  "page": "HRLHLHCOMP0N (VC 8.0 ja) is silent; ours: a name which nothing defines",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-072c",
+  "page": "HRLHLHCOMP0N (VC 8.0 ja) is silent; ours: a name which nothing defines",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "MF:VC-8.0",
+   "--rules",
+   "MF"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "      $IF __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-073",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "wrong",
+  "options": [
+   "--rules",
+   "unix.toml"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix AS PARAMETER",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ],
+   "unix.toml": [
+    "format = 1",
+    "name = \"of-unix\"",
+    "extends = [\"MF\"]",
+    "platform = \"unix\"",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-076a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "       >>DEFINE X AS 1",
+    "       >>ELSE",
+    "       >>DEFINE X AS 2",
+    "       >>END-IF",
+    "       >>IF X = 1",
+    "           DISPLAY \"one\".",
+    "       >>ELSE",
+    "           DISPLAY \"two\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "X is"
+  ],
+  "graph": [
+   "one",
+   "two"
+  ]
+ },
+ {
+  "id": "MIF-076b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $IF __unix DEFINED",
+    "       >>DEFINE X AS 1",
+    "      $ELSE",
+    "       >>DEFINE X AS 2",
+    "      $END",
+    "       >>IF X = 1",
+    "           DISPLAY \"one\".",
+    "       >>ELSE",
+    "           DISPLAY \"two\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: $IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "X is"
+  ],
+  "graph": [
+   "one",
+   "two"
+  ]
+ },
+ {
+  "id": "MIF-077a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE X AS __unix",
+    "       >>IF X = 1",
+    "           DISPLAY \"one\".",
+    "       >>ELSE",
+    "           DISPLAY \"two\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>DEFINE X AS __unix, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   ">>IF X"
+  ],
+  "graph": [
+   "one",
+   "two"
+  ]
+ },
+ {
+  "id": "MIF-077b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE X AS __unix",
+    "       >>IF X DEFINED",
+    "           DISPLAY \"one\".",
+    "       >>ELSE",
+    "           DISPLAY \"two\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>DEFINE X AS __unix, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "one"
+  ]
+ },
+ {
+  "id": "MIF-078a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "       >>DEFINE X AS 1",
+    "       >>ELSE",
+    "           DISPLAY \"w\".",
+    "       >>END-IF",
+    "       >>IF X DEFINED",
+    "           DISPLAY \"one\".",
+    "       >>ELSE",
+    "           DISPLAY \"two\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "one",
+   "two",
+   "w"
+  ]
+ },
+ {
+  "id": "MIF-078b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "       >>DEFINE X AS 1",
+    "       >>ELSE",
+    "       >>DEFINE X AS 1",
+    "       >>END-IF",
+    "       >>IF X = 1",
+    "           DISPLAY \"one\".",
+    "       >>ELSE",
+    "           DISPLAY \"two\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "one"
+  ]
+ },
+ {
+  "id": "MIF-079a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "      $SET CONSTANT K(1)",
+    "       >>ELSE",
+    "      $SET CONSTANT K(2)",
+    "       >>END-IF",
+    "      $IF K = 1",
+    "           DISPLAY \"one\".",
+    "      $ELSE",
+    "           DISPLAY \"two\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "$IF K",
+   "K is"
+  ],
+  "graph": [
+   "one",
+   "two"
+  ]
+ },
+ {
+  "id": "MIF-079b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       >>IF __unix DEFINED",
+    "       78 K VALUE 1.",
+    "       >>ELSE",
+    "       78 K VALUE 2.",
+    "       >>END-IF",
+    "       PROCEDURE DIVISION.",
+    "      $IF K = 1",
+    "           DISPLAY \"one\".",
+    "      $ELSE",
+    "           DISPLAY \"two\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "one",
+   "two"
+  ]
+ },
+ {
+  "id": "MIF-080a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "       >>IF NOVAR = 1",
+    "           DISPLAY \"n\".",
+    "       >>ELSE",
+    "           DISPLAY \"m\".",
+    "       >>END-IF",
+    "       >>ELSE",
+    "           DISPLAY \"w\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "NOVAR"
+  ]
+ },
+ {
+  "id": "MIF-080b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           COPY NOTHERE.",
+    "       >>ELSE",
+    "           DISPLAY \"w\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: ",
+   "Missing copybook NOTHERE"
+  ],
+  "not": [
+   "Could not parse",
+   "something is missing"
+  ]
+ },
+ {
+  "id": "MIF-080c",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--rules",
+   "unix.toml"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "       >>IF NOVAR = 1",
+    "           DISPLAY \"n\".",
+    "       >>ELSE",
+    "           DISPLAY \"m\".",
+    "       >>END-IF",
+    "       >>ELSE",
+    "           DISPLAY \"w\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ],
+   "unix.toml": [
+    "format = 1",
+    "name = \"of-unix\"",
+    "extends = [\"MF\"]",
+    "platform = \"unix\"",
+    ""
+   ]
+  },
+  "told": "NOVAR is not defined",
+  "also": [],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-080d",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--rules",
+   "win.toml"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "       >>IF NOVAR = 1",
+    "           DISPLAY \"n\".",
+    "       >>ELSE",
+    "           DISPLAY \"m\".",
+    "       >>END-IF",
+    "       >>ELSE",
+    "           DISPLAY \"w\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ],
+   "win.toml": [
+    "format = 1",
+    "name = \"of-windows\"",
+    "extends = [\"MF\"]",
+    "platform = \"windows\"",
+    ""
+   ]
+  },
+  "shows": [
+   "w"
+  ]
+ },
+ {
+  "id": "MIF-081a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       >>IF __unix DEFINED",
+    "       01 X PIC X(3)",
+    "       >>ELSE",
+    "       01 X PIC X(5)",
+    "       >>END-IF",
+    "           VALUE \"abc\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": []
+ },
+ {
+  "id": "MIF-081b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           IF 1 = 1",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"u\" END-IF.",
+    "       >>ELSE",
+    "           DISPLAY \"w\" END-IF.",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "u",
+   "w"
+  ]
+ },
+ {
+  "id": "MIF-081c",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X VALUE \"x\".",
+    "       >>IF __unix DEFINED",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"u\".",
+    "       >>ELSE",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"w\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:6:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "u",
+   "w"
+  ]
+ },
+ {
+  "id": "MIF-081d",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       >>IF __unix DEFINED",
+    "       PROGRAM-ID. A.",
+    "       >>ELSE",
+    "       PROGRAM-ID. A IS INITIAL.",
+    "       >>END-IF",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"p\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:2:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-082",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           IF 1 = 1",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"u\"",
+    "       >>ELSE",
+    "           DISPLAY \"w\"",
+    "           ELSE",
+    "           DISPLAY \"n\"",
+    "       >>END-IF",
+    "           ELSE",
+    "           DISPLAY \"z\"",
+    "           END-IF.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "u",
+   "z"
+  ]
+ },
+ {
+  "id": "MIF-083a",
+  "page": "GUID-FA468BC8 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           THIS IS NOT COBOL.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "Incomplete parse",
+  "also": [],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-083b",
+  "page": "GUID-FA468BC8 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it has no >>END-IF",
+  "also": [],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-084a",
+  "page": "ours: the text of one platform is read, and what was not looked at has to be told",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY NOPE.",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "NOPE"
+  ],
+  "graph": [
+   "A",
+   "NOPE"
+  ]
+ },
+ {
+  "id": "MIF-084b",
+  "page": "ours: the text of one platform is read, and what was not looked at has to be told",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY NOPE.",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: $IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "NOPE"
+  ],
+  "graph": [
+   "A",
+   "NOPE"
+  ]
+ },
+ {
+  "id": "MIF-084c",
+  "page": "ours: the text of one platform is read, and what was not looked at has to be told",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           THIS IS NOT COBOL.",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on Windows: the branch for UNIX was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "NOT COBOL"
+  ],
+  "graph": [
+   "B"
+  ]
  }
 ]

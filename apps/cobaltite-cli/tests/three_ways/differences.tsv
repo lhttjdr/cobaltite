@@ -6,7 +6,6 @@ java out	crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#1
 java out	crates/cobaltite-parser/tests/dialects.rs::constants_which_micro_focus_defines#8bf7a15d	$IF tells code for the JVM from native code: not a defect
 java status+out+errors+files	crates/cobaltite-java/tests/nested_and_shared.rs::files#d2e19b98	CANCEL of a program which another source has: Java stops
 java status+out+errors	crates/cobaltite-semantics/tests/uses.rs::how_statements_use_names#d99edabc	INSPECT REPLACING of a numeric item: Java stops as the result is no number
-java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::files#c12099e6	READ of a last record which is shorter than the record, with a FILE STATUS: Java stops
 java not made	crates/cobaltite-semantics/tests/uses.rs::condition_of_filler#a26c1796	SET of the condition of a FILLER: the Java does not compile
 java status+out+errors	apps/cobaltite-cli/tests/compile/zoned-moves-gc.cbl#ad63fab0	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
 java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::zoned_moves#5caa7c70	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
@@ -276,5 +275,3 @@ java errors	generated::IBM call-returning T NotPassed after a short record	a mes
 java status+out+errors	crates/cobaltite-java/tests/looks.rs::unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02#4a5a5f19	a division by zero in the subscript of a receiver under ON SIZE ERROR ends the program, run does ON SIZE ERROR (CHK-057)
 compiled status+out+errors	crates/cobaltite-java/tests/looks.rs::unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02#6fcee379	a division by zero in the subscript of a receiver under ON SIZE ERROR ends the program, run does ON SIZE ERROR (CHK-057)
 java status+out+errors	crates/cobaltite-java/tests/looks.rs::unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02#6fcee379	a division by zero in the subscript of a receiver under ON SIZE ERROR ends the program, run does ON SIZE ERROR (CHK-057)
-java no end	crates/cobaltite-semantics/tests/forms.rs::rds_015_lines_of_tallying_removed_are_named_missing#245d88c1	PERFORM VARYING with AFTER I FROM J + 1 BY O + 1: Java steps I by J + 1, so it does not come to an end (a defect of the translation)
-java no end	crates/cobaltite-semantics/tests/forms.rs::rds_015_lines_of_tallying_removed_are_named_missing#61e062c9	PERFORM VARYING with AFTER I FROM J + 1 BY O + 1: Java steps I by J + 1, so it does not come to an end (a defect of the translation)

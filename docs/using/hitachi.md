@@ -61,7 +61,7 @@ display n
 stop run.
 ```
 
-The same with items that have a sign shows -012 +012 012-; Java refuses an item with a sign there, as not yet, with `by the rule run.display-numbers = "sign-in-front"`:
+The same with items that have a sign shows -012 +012 012-:
 
 ```toml
 [unspecified]
@@ -136,4 +136,4 @@ sign-of-zero = "dropped"
 
 Check it with `cobaltite rules --rules our-run.toml --dialect HITACHI64 --why run.binary-byte-order`.
 
-**Limits.** After a `READ` at the end or with an error the record area is undefined; a program that uses it gets the last record without a word. `RECORD CONTAINS 5 TO 8` over records of 5 bytes is refused. A file which another run has open is not refused with the status 93. A group with `USAGE INDEX`, `BINARY-LONG` or the like cannot be moved, compared or shown. `INITIALIZE` of a group in which something stands behind a table with `OCCURS DEPENDING ON` is refused. `CBLD_<file>` with `SAMENDIO` or `SAMAADV` is not read. Java refuses an item behind a table with `OCCURS DEPENDING ON`, an item with a sign in `DISPLAY` under `URR070`, `SORT` of a table, and `STRING` or `UNSTRING` into a group with `OCCURS DEPENDING ON`; its message for a number whose bytes are no number differs from that of `run` and compiled programs.
+**Limits.** After a `READ` at the end or with an error the record area is undefined; a program that uses it gets the last record without a word. `RECORD CONTAINS 5 TO 8` over records of 5 bytes is refused. A file which another run has open is not refused with the status 93. A group with `USAGE INDEX`, `BINARY-LONG` or the like cannot be moved, compared or shown. `INITIALIZE` of a group in which something stands behind a table with `OCCURS DEPENDING ON` is refused. `CBLD_<file>` with `SAMENDIO` or `SAMAADV` is not read. Java refuses an item behind a table with `OCCURS DEPENDING ON`, `SORT` of a table, and `STRING` or `UNSTRING` into a group with `OCCURS DEPENDING ON`; its message for a number whose bytes are no number differs from that of `run` and compiled programs.

@@ -1,0 +1,13 @@
+       CBL DISPSIGN(SEP)
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DSEPL.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(4) VALUE ' 012'.
+       01 N REDEFINES X PIC S9(3)
+           SIGN LEADING SEPARATE.
+       PROCEDURE DIVISION.
+           DISPLAY 'BEFORE'
+           DISPLAY N '|'
+           DISPLAY 'AFTER'
+           STOP RUN.

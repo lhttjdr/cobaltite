@@ -1181,3 +1181,24 @@ fn remarks_beside_locators_13_5() {
     assert_eq!(rules(&group), ["GL is given a value, but it is never used"]);
     assert_eq!(rules(&format!("{group}DISPLAY GL.")), NOTHING);
 }
+
+/// DAT-972 (HRLHLHPDFA02 of Enterprise Developer 2.1): MOVE of an address uses its operands as the SET which does the same.
+#[test]
+fn uses_of_an_address_in_move_are_those_of_set_hrlhlhpdfa02() {
+    let of = |statements: &str| {
+        let data = "01 A PIC X(4).\n01 P POINTER.\nLINKAGE SECTION.\n01 L PIC X(4).\n";
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}PROCEDURE DIVISION.\n{statements}\nGOBACK.\n");
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let m = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+        let p = &m.programs[0];
+        let mut found: Vec<(Option<String>, Access, Option<usize>)> = p.uses.iter().filter(|u| !u.implicit).map(|u| (p.items[u.item].name.clone(), u.access, u.step)).collect();
+        found.sort_by_key(|(name, _, step)| (*step, name.clone()));
+        found
+    };
+    let set = of("SET P TO ADDRESS OF A\nSET ADDRESS OF L TO P");
+    let access = |name: &str| set.iter().filter(|(n, ..)| n.as_deref() == Some(name)).map(|(_, a, _)| *a).collect::<Vec<_>>();
+    assert_eq!((access("A"), access("L"), access("P")), (vec![Access::Any], vec![Access::Any], vec![Access::Write, Access::Read]));
+    assert_eq!(of("MOVE ADDRESS OF A TO P\nMOVE P TO ADDRESS OF L"), set);
+}

@@ -58,12 +58,12 @@ struct Count {
 }
 
 /// Adds what the commands of --for refuse to the diagnostics which check found in the files. Gives the object `for` of
-/// the document, and whether one of the commands refuses the files; or the exit code, if one could not even start to
-/// read them, which was told.
-pub fn add(o: &Options, shared: &Shared, files: &[PathBuf], found: &mut Vec<Value>) -> Result<(Value, bool), ExitCode> {
+/// the document, and how many failures that is: one if a command refuses the files, and one for each statement which is
+/// certain to end a run that gets to it; or the exit code, if one could not even start to read them, which was told.
+pub fn add(o: &Options, shared: &Shared, files: &[PathBuf], found: &mut Vec<Value>) -> Result<(Value, usize), ExitCode> {
     let mut told = Told::of(found);
     let mut document = Map::new();
-    let mut is_refused = false;
+    let (mut is_refused, mut certain) = (false, 0);
     let mut close = |command: Command, count: Count, accepted: bool| {
         is_refused |= !accepted;
         document.insert(command.name().into(), json!({ "refused": count.refused, "withheld": count.withheld, "complete": accepted }));
@@ -80,6 +80,9 @@ pub fn add(o: &Options, shared: &Shared, files: &[PathBuf], found: &mut Vec<Valu
         };
         let count = told.take(found, said, &lowering);
         if let Some(all) = &lowered {
+            let ends = chains(all, sink());
+            certain = ends.values().len();
+            told.warn(found, ends);
             told.warn(found, shared_names(all, sink()));
             told.warn(found, open_letters(all, sink()));
             told.warn(found, not_given(all, sink()));
@@ -113,7 +116,7 @@ pub fn add(o: &Options, shared: &Shared, files: &[PathBuf], found: &mut Vec<Valu
         let made = unless_refused(made.map_err(|(code, _)| code))?;
         close(Command::Java, told.take(found, said, &[Command::Java]), made.is_some());
     }
-    Ok((Value::Object(document), is_refused))
+    Ok((Value::Object(document), usize::from(is_refused) + certain))
 }
 
 /// What a file gave, and what was told of it.
@@ -333,6 +336,18 @@ fn runs(all: &Lowered, sink: &mut Sink) -> bool {
     refused.is_empty()
 }
 
+/// [MF] Each CHAIN which is certain, by the files given, to end a run that gets to it (HRLHLHPDF806): the statement is wrong, and the commands start
+/// the run.
+fn chains(all: &Lowered, mut sink: Sink) -> Sink {
+    for (program, position, text) in cobaltite_ir::chains::certain(&all.programs) {
+        let file = all.file(program);
+        let text = format!("{text}; a run which gets to this CHAIN ends there");
+        let line = format!("{}: {text}", all.file_of(&position, &file));
+        sink.error(&line, "problem", ids::CALLS_CHAIN, &text, |p| json::ir_position(p, Path::new(&file), &position));
+    }
+    sink
+}
+
 /// The statements which end a run, but only one which gets there: each names several programs or entry points, which AS did
 /// not make so. Two programs which are not in others cannot have the same name (HRLHLHCLANU008), nor can two contained ones of
 /// one compilation unit (HRLHLHPDFX02); the page on ENTRY (HRLHLHPDF902) does not tell of entry points with the same name.
@@ -428,7 +443,7 @@ impl Told {
         found.push(d);
     }
 
-    /// Adds warnings of what the commands do not refuse.
+    /// Adds what the commands do not refuse, as it ends only a run that gets there.
     fn warn(&mut self, found: &mut Vec<Value>, said: Sink) {
         said.values().iter().for_each(|d| self.add(found, d.clone()));
     }

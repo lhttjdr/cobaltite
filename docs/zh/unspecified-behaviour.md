@@ -545,6 +545,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UOO131` | `unspecified.objects.class-name-of-class-object` | unknown | MF | refuse |
 | `UOO132` | `unspecified.objects.deep-copy-of-cobol-object` | unknown | MF | refuse |
 | `UOO133` | `unspecified.objects.what-didnt-i-understand-case` | unknown | MF | refuse |
+| `UOO134` | `unspecified.objects.copy-with-open-file` | unknown | MF | refuse, unguaranteed |
 | `UPL001` | `unspecified.plsql.out-char-length` | unknown | ORACLE | refuse, measured |
 | `UPL002` | `unspecified.plsql.into-after-exception` | undefined | ORACLE | refuse, measured |
 | `UPL003` | `unspecified.plsql.call-not-found` | unknown | ORACLE | refuse, measured |
@@ -825,16 +826,16 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA021`：程序与运行时系统之间的 1024：对单元测试、DL/I、Pro*COBOL、OpenTP1、MQI 的例程或 `X"AF"` 的 `CALL`，带 `RETURNING` 的 `INVOKE`，以及首部有 `RETURNING` 的方法、CICS 程序或由 entryCallback 调用的程序。所有例程中，12.0 的页面只提到 XML Extensions 和与 RM/COBOL 兼容的例程（iik1742952253329）；sjz1742952238557 还说 `CALL "SYSTEM"` 只有在 1024 下才与 RM/COBOL 兼容。没有级别接受它。对库中的例程（如 `CBL_OR`），消息给出办法：`CALL-CONVENTION 0 IS STD` 和 `CALL STD`。
   - 用字面量的 `CALL` 在运行之前被拒绝；用数据项中的名称或指针的 `CALL` 在执行处被拒绝。Java 拒绝所有使用约定 1024 的程序。
 - `UCA022`（MF）：标准调用约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项不是数字，并且大于系统区（4 字节，地址为 8 字节时是 8 字节）。此时系统“may”变得“catastrophically corrupt”（HRLHLHDPF602），所以没有级别接受它。无论 `CALL` 调用什么，都在运行之前拒绝。长度到 `CALL` 时才知道的部分，如 `T(J:N)`，在 `CALL` 处拒绝，不进入程序；没有该程序时执行 `ON EXCEPTION`，不拒绝。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#by-value-和-returning)；检索记录见[证据](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)。
-- `UCA030` 至 `UCA037`（MF）：调用原型。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)；检索记录见[证据](evidence/README.md#mf-prototypes)。它们在运行之前决定；只有 `UCA036` 的实参是数据项时例外，因为其值在执行 `CALL` 时才知道。`measured` 拒绝，因为 MF 没有可以测量的来源。`unguaranteed` 给出警告，并且：
+- `UCA030` 至 `UCA037`（MF）：调用原型和程序原型。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)；检索记录见[证据](evidence/README.md#mf-prototypes)。它们在运行之前决定；只有 `UCA036` 的实参是数据项时例外，因为其值在执行 `CALL` 时才知道。`measured` 拒绝，因为 MF 没有可以测量的来源。`unguaranteed` 给出警告，并且：
   - `UCA030`，不符合原型的 `CALL`（HRLHLHDPF602、HRLHLHCPRO01U905），或在 `PROTOTYPE"REQUIRED"` 下没有原型的 `CALL`（HRCDRHCDIR7K）：按所写执行，不从原型取得任何内容。在 `PROTOTYPE"SEVERE"` 下每个级别都拒绝。
   - `UCA031`，源程序中的程序或 `ENTRY` 的描述与其调用原型或程序原型不同：不作比较，`CALL` 按原型执行。
-  - `UCA032`，`CALL` 的名称有多个描述不同的原型：第一个起作用。描述相同的原型（例如同一个 COPY 库被复制两次）算作一个。
+  - `UCA032`，`CALL` 的名称有多个描述不同的调用原型，或只有多个描述不同的程序原型：第一个起作用。`CALL` 与多个程序原型中的每一个都相符时，不涉及此点，直接运行。描述相同的原型（例如同一个 COPY 库被复制两次）算作一个。
   - `UCA033`，原型在其他程序之后，而原型“must precede all other types of source units”（HRLHLHPDF101）：如同放在最前面一样起作用。
   - `UCA034`，规则没有提到的类（例如字母类或国家字符类，HRLHLHCLANU034）的形参，其实参的描述与它不同：不检查。
   - `UCA035`，数字字面量对应的数字形参不是与它大小相同的 `BY VALUE` 二进制整数（HRLHLHEXAM02）：按没有原型时那样传递。
   - `UCA036`，不带 `BY SIZE` 的 `DELIMITED` 形参的实参全是空格：x"00" 是它的第一个字符。
-  - `UCA037`，不带 `AS` 的字面量 `CALL`，其名称只有程序原型（`IS PROTOTYPE`）才有（HRLHLHPDF804、HRLHLHPDFX02）：不检查。
-  - 测试：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`，每个代码一个测试。
+  - `UCA037`，字面量 `CALL` 的程序原型（`IS PROTOTYPE`）写明了 `CALL` 没有写明的内容（调用约定、`BY VALUE` 或 `BY REFERENCE`、数字的大小），或者含有 `DELIMITED`、`ANY` 或 `REPEATED`；页面只对调用原型说明这两种情况（HRLHLHDPF602）：`CALL` 像从调用原型那样取得这些内容。
+  - 测试：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`，每个代码一个测试；程序原型见 `apps/cobaltite-cli/tests/prototype_cases.txt`。
 - `UCA040`（MF）：`CALL` 一个不返回值的运行时系统例程时，`RETURNING` 或 `GIVING` 之后的数据项。“It is an error to specify the GIVING phrase for a called program that does not return a value”（HRLHLHPDF804），没有页面说明这时数据项的内容。检索记录见[证据](evidence/README.md#returning-of-a-call-of-a-run-time-routine)。
   - 涉及的例程：单元测试、DL/I、Pro*COBOL 的 SQLLIB、OpenTP1、MQI 的例程，以及 `X"AF"`。任何方言的程序调用它们时都适用。
   - 默认在执行 `CALL` 时、例程做任何事之前拒绝；`CALL X"AF"` 在运行之前拒绝。
@@ -977,7 +978,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 测试：`positions_ending_in_half_uar023_sc27_8714_p110` 和 `positions_with_decimals_uar024_rm_p199`（`apps/cobaltite-cli/tests/strings_dialects.rs`）
 - `UAR020` 到 `UAR022`（MF）：没有页面说明位数或符号的数字。`measured` 拒绝，因为 MF 没有允许实测的来源。应该怎么做：[使用说明](using/numbers.md#带负号的零)。查找记录见[证据](../evidence/micro-focus.md#mf-numbers-left-over)。
   - `UAR020`：位数为偶数的 `COMP-3` 或位数为奇数的 `COMP-6`，第一个半字节不为零，例如 `PIC 9(4) COMP-3` 中的 `X"12345F"`（[应该怎么做](using/numbers.md#不为零的未使用半字节)）。未使用的半字节应为零（HRLHLHCLANU942），所以内容无效，结果未定义（HRLHLHDPF60RU033）。在读取该数字或对其做 `NUMERIC` 测试的语句处拒绝；`unguaranteed` 忽略该半字节，并给出警告。
-  - `UAR021`：从 4.0 起，`PIC X(8)` 的 `COMP-X` 或 `COMP-5` 在 `MOVE` 到字符项或与字符比较时有 18 位还是 19 位。HRLHLHPDF40Q 对 8 字节同时列出两者。在运行之前拒绝；`unguaranteed` 取 18 位，并给出警告。3.0 及以前的页面写明 18 位，不是未定点。
+  - `UAR021`：从 4.0 起，`PIC X(8)` 的 `COMP-X` 或 `COMP-5` 在 `MOVE` 或 `CHAIN USING` 到字符项，或与字符比较时有 18 位还是 19 位。HRLHLHPDF40Q 对 8 字节同时列出两者。在运行之前拒绝，`CHAIN USING` 则在语句处拒绝；`unguaranteed` 取 18 位，并给出警告。3.0 及以前的页面写明 18 位，不是未定点。
   - `UAR022`：带负号的零 `MOVE` 到显示符号的数字编辑项，或从这种项 `MOVE` 出来时，是否算作负数（HRLHLHPDF40G、HRLHLHDPF60RS005）。在该语句处拒绝；`unguaranteed` 取不带符号的零，并给出警告。
   - 测试：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`，NUM-372、NUM-373、NUM-375、NUM-379 到 NUM-381）和 `eight_bytes_by_version_hrlhlhpdf40q`。
 - `UAR027`（IBM、RM/COBOL、ISO 1985）：压缩项的第一个半字节不属于任何一位数字，却是零以外的数字，例如 `PIC 9(4) COMP-3` 中的 `X"12345F"`，或 `PIC 9(3) COMP-6` 中的 `X"1234"`。没有页面说明它的值；查找记录见[证据](../evidence/README.md#unused-half-byte-of-packed-items)。在读取该数字的语句处拒绝；`unguaranteed` 忽略该半字节，并给出警告。[应该怎么做](using/numbers.md#不为零的未使用半字节)。
@@ -1107,6 +1108,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 对条件变量写的 `USE FOR DEBUGGING`（这样的条件名会提到它）只显示数据项，不触及该点。
   - 查找记录见[证据](evidence/micro-focus.md#dbspace-level-88)。
 - `UOO001` 至 `UOO133`（`UOO061`、`UOO121` 和 `UOO122` 已退役，原因写在 `objects.toml`）：Micro Focus 原生 OO 类库中，类库参考（Server Express 2.0 和 4.0 SP2）和 Personal COBOL for Windows 1.1 类库源码没有写明、或称结果未定义的地方。没有一个点记录了值，所以每个级别都拒绝；原有的拒绝文本在前，登记表补充的文本放在括号里。解释器和编译后的程序都按运行单元第一个程序的策略判定，与运行单元字符集的选法相同。`UOO012` 例外：它在类扩展转换为中间表示时就被拒绝，那时还没有运行单元，所以用类自身源码的策略；同一次运行或编译的所有源码使用同一套规则，所以策略相同。
+- `UOO134`（MF）：对文件仍打开的对象执行 `"copy"`、`"basicCopy"` 或集合的 `"deepCopy"`。运行到该处、复制之前拒绝；`unguaranteed` 使副本的文件处于关闭状态。处理办法见[对象的文件](using/other-results.md#files-of-objects)，查找记录见[证据](../evidence/README.md#mf-copy-of-object-with-open-file)。用例 FILES-1548 和 FILES-1549。
 - `URR035`：Micro Focus 的字节序，即机器的字节序（HRLHLHCLANU944）。`unguaranteed` 取小端，即 x86 和 x86-64 的字节序（Object COBOL 4.1 的 `prenvi`、wsr1742952511382）；`MF-run.toml` 假定的是这样的机器。
 - `URR020`：`MF-run.toml` 中没有值的运行时规则，查过的手册都没有说明（HRLHLHCLANU020）。`unguaranteed` 取登记表中写明的 `GC-run.toml` 的值。`URR014` 和 `URR015` 已停用：X3.23-1985 规定了针对打开方式的声明适用于哪些文件（VII-51），以及嵌套程序的声明按什么顺序查找（X-34）。
 - `URR040`：cobc 3.2 在 `-std=acu` 和 `-std=rm` 下的 `run.accept`，探测程序没能实测。`unguaranteed` 取 `-std=default` 的行为；用 `cobc` 实测之后它就成为规则。
@@ -1142,7 +1144,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `URR066`（MF）：`EXHIBIT NAMED` 对带下标的数据项显示的名称，是按所写的还是用下标的值，以及对数据项一部分显示的名称。该页只有 “including any qualifiers and subscripts”（HRLHLHPDF906）。没有哪一级接受（[依据](../evidence/micro-focus.md#mf-exhibit)）。
 - `URR067`（MF）：`EXHIBIT CHANGED` 在其程序被 `CANCEL` 之前，或在其 `INITIAL` 程序上次被调用时执行过，之后与什么比较。运行在该语句处结束；`unguaranteed` 保留上次显示的值（[依据](../evidence/micro-focus.md#mf-exhibit)）。
 - `URR069`（MF）：语句改变带 `OCCURS UNBOUNDED` 的整个组项，而 `DEPENDING ON` 后面的项就在其中。HRLHLHPDF40F 规定这样的接收项取最大长度，而无上限的组项没有最大长度。默认在运行之前拒绝。`unguaranteed` 按语句开始前的次数决定长度，并给出警告，与 IBM 相同（Enterprise COBOL 6.5 Language Reference，第 210 页）。以下不是这一点：IBM，它说明了长度；GnuCOBOL，它会写到存储区之后，在每一级都拒绝。检索记录见 [evidence](../evidence/README.md#mf-unbounded-receiver)，受影响的程序见[指南](using/occurs-unbounded.md)。测试：`cobaltite-cli` 的 `unbounded_tables_as_the_guide_tells_hrlhlhpdf40f` 和 `table_cases`，在默认级别和 `unguaranteed` 下，用于 `run`、编译后的程序和 Java。
-- `URR070`（HI）：Hitachi COBOL2002 的 `DISPLAY` 如何显示数字，无符号的数字也包括在内。标准把转换方式留给实现者（ISO/IEC FCD 1989:2001，第 442 页），而有示例的页面在无符号的项前面也显示符号（3021-3-602-50，第 674 页；3021-3-605-60，第 107 页）。默认在运行之前拒绝数据项、`RETURN-CODE`、函数、`LENGTH OF` 和数字字面量，但不拒绝文本、组项和编辑项。`unguaranteed` 显示各位数字，有符号的项在前面加符号，`SIGN TRAILING SEPARATE` 时在后面，并给出警告；此时 Java 仍拒绝有符号的项。带符号或小数的字面量在每一级都拒绝。检索记录见 [evidence](../evidence/README.md#hitachi-data-in-files)。
+- `URR070`（HI）：Hitachi COBOL2002 的 `DISPLAY` 如何显示数字，无符号的数字也包括在内。标准把转换方式留给实现者（ISO/IEC FCD 1989:2001，第 442 页），而有示例的页面在无符号的项前面也显示符号（3021-3-602-50，第 674 页；3021-3-605-60，第 107 页）。默认在运行之前拒绝数据项、`RETURN-CODE`、函数、`LENGTH OF` 和数字字面量，但不拒绝文本、组项和编辑项。`unguaranteed` 显示各位数字，有符号的项在前面加符号，`SIGN TRAILING SEPARATE` 时在后面，并给出警告；Java 的显示相同。带符号或小数的字面量在每一级都拒绝。检索记录见 [evidence](../evidence/README.md#hitachi-data-in-files)。
 - `URR071`（HI）：Hitachi COBOL2002 的算术语句，负的结果被截成零时是否留下负号，例如 B = 0 时的 `COMPUTE A = B - 0.1`。手册对此给出 -0，又说结果不一定总是 -0（3021-3-602-50，第 838 页）；`MOVE` 则是确定的。作为数字零都一样，所以只在程序会看到字节的地方询问，例如通过组项、`REDEFINES` 或文件，运行在该处停止。`unguaranteed` 保留符号，并给出警告。用 `-MinusZero` 编译的程序没有符号：在规则文件中写 `run.sign-of-zero = "dropped"`。检索记录见 [evidence](../evidence/README.md#hitachi-the-sign-of-a-result-cut-to-zero)。
 - `USC003` 到 `USC046`，以及 `USC048` 到 `USC054`：Micro Focus 的屏幕（`USC025` 已退役，因为 `DISPLAY WINDOW` 没有任何短语到达它的位置）。除 `USC051` 到 `USC054`（见下）外，都没有来源，也没有记录的选择，所以每一级都拒绝；拒绝保留原来的文字，加上代码。GnuCOBOL 的行改为实测（见下一条）；`USC026`（`BACK` 和 `FORE`）不是点，因为没有手册有这两个词。
 - `USC051`（MF）：屏幕节组项上的 `BELL`、`ERASE` 或 `BLANK LINE`。它们的页面只允许用于基本项（HRLHLHPDF504、HRLHLHPDF50A、HRLHLHPDF505），而 HRLHLHPDF501 把组项的每个子句都传给其中的项（[证据](../evidence/micro-focus.md#mf-screen-group-clauses)）。默认在程序运行之前拒绝；`unguaranteed` 在显示组项本身时执行一次该子句。改写方法：[用户指南](using/other-results.md#屏幕上组项的子句)。

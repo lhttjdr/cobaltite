@@ -247,7 +247,7 @@ impl<P: PartialEq> Addresses<P> {
     /// The storage from an address to the end of its piece. `name` is for what is there.
     pub fn storage_at(&self, address: u64, name: &str) -> Result<Range<usize>, String> {
         if address == 0 {
-            return Err(format!("{name} is used, but it has no address"));
+            return Err(crate::end_of_run::error(format!("{name} is used, but it has no address")));
         }
         let held = self.held.borrow();
         let all = if address >= FIRST_HELD { &held.by_number } else { &self.pieces };
@@ -470,7 +470,7 @@ pub fn entry(name: &str, found: Option<(usize, bool)>, point: Option<Callable>, 
         None if is_described => Ok(Some(Callable::Described(name.to_string()))),
         None if pointers == cobaltite_rules::Pointers::GnuCobol => Ok(None),
         None if pointers == cobaltite_rules::Pointers::MicroFocus => Ok(Some(Callable::Unavailable(routine.unwrap_or_else(|| missing(name))))),
-        None => Err(format!("there is no program {name:?}")),
+        None => Err(crate::end_of_run::error(format!("there is no program {name:?}"))),
     }
 }
 
@@ -564,7 +564,7 @@ pub fn storage_gone(name: &str) -> String {
 
 /// Why an item in storage at an address does not fit.
 pub fn beyond_address(name: &str, last: usize, all: usize) -> String {
-    format!("{name} goes up to byte {last}, but there are only {all} bytes from the address of its record on")
+    crate::end_of_run::error(format!("{name} goes up to byte {last}, but there are only {all} bytes from the address of its record on"))
 }
 
 /// Why something which is to have `size` bytes at an address does not fit there.

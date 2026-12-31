@@ -26,6 +26,7 @@ The data of classes and objects:
 - The `WORKING-STORAGE` of a class, which all its objects share (11.5.2).
 - `CLASS-OBJECT` with its `OBJECT-STORAGE`, of which the class object has one copy for each class of its hierarchy (11.4.1).
 - `OBJECT` with its `OBJECT-STORAGE`, one copy for each object, also of what it inherits (11.3.2).
+- The files of an `OBJECT` paragraph: each object "has its own file connector unless the EXTERNAL clause is specified for the file" ("Files in OO Programs", `opclap` of Server Express 4.0 SP2), and each class object for those of `CLASS-OBJECT`. An `EXTERNAL` file is one for the whole run. A method of a subclass cannot name a file of its superclass, not yet. What differs from older versions: [the guide](../../using/other-results.md#files-of-objects).
 
 ## Initialization of a class
 
@@ -66,6 +67,8 @@ Refused as the manuals say:
 - a class whose data is private, by `DATA IS PRIVATE` or by having no `DATA` phrase (HRLHLHOOXT02);
 - a class which comes after the one which inherits from it;
 - data in the Object-Storage Section of a class extension (17.3);
+- a `FILE SECTION` in the `OBJECT` or `CLASS-OBJECT` paragraph of a class extension (17.3);
+- in `run` and compiled programs, not yet: `WITH DATA` where one of the two classes has a file in the paragraph whose data are inherited, unless the file is `EXTERNAL`; describe it in the body of the class. Java refuses such data by the type of its items;
 - the WORKING-STORAGE of an object with OOCTRL(+W), as only the Object-Storage Section is written to the files.
 
 ISO2002, under which "OBJECT-STORAGE is not written to .cls/.ins" (HRCDRHCDIR3V), is itself refused.
@@ -215,9 +218,9 @@ Of the class library:
 
 - `new` of Behavior; `initializeClass` of Behavior, an "Empty initialization method for classes" (clbeha0c);
 - `isClass`;
-- `finalize`, which destroys the object and gives back `NULL`, so a method invoked on it later ends the run;
+- `finalize`, which destroys the object and gives back `NULL`, so a method invoked on it later ends the run; it closes the open files of the object, as ISO/IEC FCD 1989:2001, 9.1.4, has it, but not an `EXTERNAL` one ([evidence](../../evidence/README.md#mf-finalize-open-file));
 - `class`, the class object;
-- `copy` and `basicCopy`, a shallow copy;
+- `copy` and `basicCopy`, a shallow copy; refused for an object with an open file, as no page tells whether the copy has it open too (`UOO134`);
 - `equal`, whether it is the same object, as 1 or 0 (17.2.1);
 - `hash`, "the object reference to the object" (17.3), here a number of Cobaltite's own.
 

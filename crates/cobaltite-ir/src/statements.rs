@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{ByValue, PerformsLeft, Shown};
-use cobaltite_runtime::{nchar_converted, Class, DbcsForm, Decimal, Figurative, Kind, Number, Signs, Pointer, Repr, SignPlace};
+use cobaltite_runtime::{nchar_converted, DbcsForm, Decimal, Figurative, Kind, Number, Signs, Pointer, Repr, SignPlace};
 use cobaltite_semantics as sem;
 use sem::Definition;
 
@@ -12,6 +12,7 @@ use crate::conditions::{and, or, Plan, Subject};
 use crate::debugging::Mention;
 use crate::environment::all_below;
 use crate::length::Length;
+use crate::moved::{self, Moved};
 use crate::lower::Lowerer;
 use crate::national::{as_bytes, display_of, DbcsLiteral};
 use crate::operands::{Name, address_untold, as_number, binary, decimals, has_floating, is_floating, shape, Value};
@@ -325,9 +326,9 @@ impl Lowerer<'_> {
                 let then = edge(self, n, then);
                 End::Call { program, arguments, returning, convention, then, otherwise, letters }
             }
-            (End::Chain { program, arguments, otherwise: Some(otherwise) }, Cases::Two(y, _)) => {
+            (End::Chain { program, arguments, moves, otherwise: Some(otherwise) }, Cases::Two(y, _)) => {
                 let otherwise = Some(edge(self, y, otherwise));
-                End::Chain { program, arguments, otherwise }
+                End::Chain { program, arguments, moves, otherwise }
             }
             (end, _) => end,
         }
@@ -803,7 +804,8 @@ impl Lowerer<'_> {
             }
             return Ok(());
         }
-        self.move_one(&from, all.collect(), s)
+        // [MF] The coercion of a pointer tells only its type, which `check` compares.
+        self.move_one(&from, all.filter(|n| !n.is_node_named("pointerCoercion")).collect(), s)
     }
 
     /// The MOVE of the operand `sent` to the items `all`, but for CONVERSION and CORRESPONDING. Also that of FROM in WRITE, REWRITE and RELEASE, which is
@@ -817,10 +819,10 @@ impl Lowerer<'_> {
         let (from, is_dbcs_literal) = self.sent_value(sent, s)?;
         if let Value::Operand(Operand::Item(p)) = &from {
             if matches!(&*p.kind, Kind::Object) {
-                return error(s, format!("{} is an object reference, which is set with SET, not moved", p.name));
+                return error(s, moved::object_sent(&p.name));
             }
         }
-        if self.move_address(&from, &all, s)?.is_some() {
+        if self.move_address(|| upper(sent), &from, &all, s)?.is_some() {
             return Ok(());
         }
         if self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus {
@@ -1098,168 +1100,12 @@ impl Lowerer<'_> {
         }
     }
 
-    /// [MF] Whether a MOVE is one with an item or literal of class DBCS of the directive DBCS, which it
-    /// checks. Items of class DBCS and alphanumeric or alphabetic items mix, and the bytes are moved as they
-    /// are, padded with DBCS spaces (HRLHLHDBCS16). A literal which is moved to one is a DBCS literal, or
-    /// SPACE, the only figurative constant which is one (HRLHLHDBCS01U777). A DBCS literal moved to another
-    /// item is refused, as the page does not mix them.
-    ///
-    /// An alphanumeric item which would be padded: with NODBSPACE a DBCS space is x"2020", two single-byte
-    /// spaces (HRCDRHCDIR2J), so the DBCS spaces of HRLHLHDBCS16 and the single-byte spaces of mixed data
-    /// items (40QTXoFe5w1Rp8oV1~mJeQ) are the same bytes: it is padded with x"20", by `move_to` of
-    /// cobaltite-runtime. An odd number of them would be half a DBCS space, which no page tells. With
-    /// DBSPACE the pages conflict: DBCS spaces (HRLHLHDBCS16), the single-byte space
-    /// (40QTXoFe5w1Rp8oV1~mJeQ), or no such MOVE (coCjRdkXPXzYULBDaoBD8g), so that is refused.
-    fn check_micro_focus_dbcs_move(&self, from: &Operand, place: &Place, node: &Tree) -> Result<bool> {
-        let is_literal = self.moved_dbcs_literal.get();
-        if !matches!(*place.kind, Kind::Dbcs(Some(_), ..)) && from.dbcs_space().is_none() && !is_literal {
-            return Ok(false);
-        }
-        if self.program.settings.nchar {
-            return self.check_nchar_move(from, place, node);
-        }
-        let size = |o: &Operand| match o {
-            Operand::Item(p) if p.part.is_none() && p.has_fixed_length() => Some(p.size),
-            Operand::Text(t) => Some(t.len()),
-            _ => None,
-        };
-        let is_group = place.part.is_none() && place.item.is_some_and(|i| self.owner(place).program.items[i].is_group());
-        match (&*place.kind, from) {
-            (Kind::Dbcs(None, ..), _) => Ok(false),
-            (Kind::Dbcs(Some(_), ..), Operand::Item(p)) if matches!(*p.kind, Kind::Dbcs(Some(_), ..) | Kind::Text | Kind::RightText) => {
-                if size(from).is_some_and(|n| n < place.size && (place.size - n) % 2 != 0) && place.has_fixed_length() {
-                    return error(node, format!("not supported: moving {} to {}, which would be padded with half a DBCS space", p.name, place.name));
-                }
-                Ok(true)
-            }
-            (Kind::Dbcs(Some(_), ..), Operand::Text(_) | Operand::Figurative(Figurative::All(_))) if is_literal => Ok(true),
-            (Kind::Dbcs(Some(_), ..), Operand::Figurative(Figurative::Space)) => Ok(true),
-            (Kind::Dbcs(Some(_), ..), _) => error(node, format!("this cannot be moved to {}, which is of class DBCS: only an item of class DBCS, an alphanumeric or alphabetic item, a DBCS literal or SPACE can (HRLHLHDBCS16, HRLHLHDBCS01U777)", place.name)),
-            _ if is_literal => error(node, format!("not supported: moving a DBCS literal to {}, which is not of class DBCS, as the page does not mix them (HRLHLHDBCS16)", place.name)),
-            // To a group, as any MOVE to one, see `move_to`.
-            (Kind::Text, Operand::Item(_)) if is_group => Ok(false),
-            (Kind::Text, Operand::Item(p)) => {
-                // x"20" is the single-byte space here, as DBCS items are refused with CHARSET"EBCDIC" (`kind_of`).
-                let nodbspace = from.dbcs_space() == Some([b' ', b' ']);
-                match (size(from), (place.part.is_none() && place.has_fixed_length()).then_some(place.size)) {
-                    (Some(n), Some(m)) if n >= m => Ok(true),
-                    (Some(n), Some(m)) if nodbspace && (m - n) % 2 == 0 => Ok(true),
-                    (Some(_), Some(_)) if nodbspace => error(node, format!(
-                        "not supported: moving {} to {}, which would be padded with an odd number of bytes, half a DBCS space, which no page tells (HRLHLHDBCS16, HRCDRHCDIR2J)",
-                        p.name, place.name
-                    )),
-                    (Some(_), Some(_)) => error(node, format!(
-                        "not supported: moving {} to {}, which would be padded: with DBSPACE the pages conflict, as MOVE (DBCS) pads with DBCS spaces (HRLHLHDBCS16), \
-                         Mixed Data Items has single-byte spaces in an alphanumeric item (40QTXoFe5w1Rp8oV1~mJeQ), and the general MOVE allows no such MOVE \
-                         (coCjRdkXPXzYULBDaoBD8g); with NODBSPACE a DBCS space is x\"2020\" (HRCDRHCDIR2J), and it is padded with x\"20\"",
-                        p.name, place.name
-                    )),
-                    // Whether it is padded, and with how many bytes, is only known when it runs.
-                    (None, _) => error(node, format!(
-                        "not supported: moving {} to {}, as the sending item {} has no fixed length (reference modification or a variable length), so it could be \
-                         padded, with DBCS spaces as MOVE (DBCS) says (HRLHLHDBCS16), or with half of one",
-                        p.name, place.name, p.name
-                    )),
-                    (Some(_), None) => error(node, format!(
-                        "not supported: moving {} to {}, as the receiving item {} has no fixed length (reference modification or a variable length), so it could be \
-                         padded, with DBCS spaces as MOVE (DBCS) says (HRLHLHDBCS16), or with half of one",
-                        p.name, place.name, place.name
-                    )),
-                }
-            }
-            _ => error(node, format!("not supported: moving DBCS characters to {}, which is not alphanumeric (HRLHLHDBCS16)", place.name)),
-        }
-    }
-
-    /// [MF] NCHAR: a MOVE with an item or literal of class NCHAR, by the table and rules of HRLHLHEDBC0Y; whether
-    /// `move_to` of cobaltite-runtime makes it, by the kind of the receiver.
-    /// - NCHAR to NCHAR, NCHAR-EDITED or JUSTIFIED NCHAR: the bytes unchanged, padded with DBCS spaces (G3, G4, G5).
-    /// - NCHAR to alphanumeric: the bytes unchanged, padded with single-byte spaces (G2).
-    /// - Alphanumeric, alphabetic or group to NCHAR or NCHAR-EDITED (the note of the table counts groups among
-    ///   the senders): DBCS characters unchanged, the single-byte ones converted (G1, G4). The runtime moves
-    ///   them by `nchar_converted`, which stops the program at a character other than a space, whose
-    ///   "equivalent double-byte character" no manual gives. A literal is converted here, see `nchar_literal`.
-    /// - An NCHAR-EDITED sender (S1), and another than NCHAR to JUSTIFIED NCHAR (S2), are errors.
-    fn check_nchar_move(&self, from: &Operand, place: &Place, node: &Tree) -> Result<bool> {
-        let is_literal = self.moved_dbcs_literal.get();
-        let is_nchar = |k: &Kind| matches!(k, Kind::Dbcs(Some(_), _, Some(_)));
-        let is_group = place.part.is_none() && place.item.is_some_and(|i| self.owner(place).program.items[i].is_group());
-        if let Operand::Item(p) = from {
-            if matches!(&*p.kind, Kind::Dbcs(_, DbcsForm::Edited(_), _)) {
-                return error(node, format!("{} is NCHAR-EDITED, which cannot be the sending item of a MOVE (HRLHLHEDBC0Y S1)", p.name));
-            }
-        }
-        if !is_nchar(&place.kind) {
-            return match (&*place.kind, from) {
-                // To a group, as any MOVE to one, see `move_to`.
-                (Kind::Text, Operand::Item(_)) if is_group => Ok(false),
-                (Kind::Text, Operand::Item(_) | Operand::Text(_)) => Ok(true),
-                (_, Operand::Item(p)) => error(
-                    node,
-                    format!(
-                        "not supported: moving {}, which is of class NCHAR, to {}, as the table of HRLHLHEDBC0Y moves NCHAR only to \
-                         alphanumeric items without JUSTIFIED and to items of class NCHAR",
-                        p.name, place.name
-                    ),
-                ),
-                _ => error(
-                    node,
-                    format!(
-                        "not supported: moving an NCHAR literal to {}, as the table of HRLHLHEDBC0Y moves NCHAR only to alphanumeric items \
-                         without JUSTIFIED and to items of class NCHAR",
-                        place.name
-                    ),
-                ),
-            };
-        }
-        let sends_nchar = match from {
-            Operand::Item(p) => is_nchar(&p.kind),
-            Operand::Text(_) | Operand::Figurative(Figurative::All(_)) => is_literal,
-            Operand::Figurative(Figurative::Space) => true,
-            _ => false,
-        };
-        if matches!(&*place.kind, Kind::Dbcs(_, DbcsForm::Right, _)) && !sends_nchar {
-            return error(node, format!("{} is JUSTIFIED and of class NCHAR, so what is moved to it has to be of class NCHAR (HRLHLHEDBC0Y S2)", place.name));
-        }
-        match from {
-            _ if sends_nchar => Ok(true),
-            Operand::Item(p) if matches!(*p.kind, Kind::Text | Kind::RightText) => Ok(true),
-            Operand::Figurative(f) => {
-                let name = match f {
-                    Figurative::Zero => "ZERO",
-                    Figurative::HighValue => "HIGH-VALUE",
-                    Figurative::LowValue => "LOW-VALUE",
-                    Figurative::Quote => "QUOTE",
-                    _ => "this figurative constant",
-                };
-                error(
-                    node,
-                    format!(
-                        "not supported: moving {name} to {}, which is of class NCHAR: as an alphanumeric figurative constant its characters \
-                         of one byte are converted into \"the equivalent double-byte characters\" (HRLHLHEDBC0Y), whose table no manual has; \
-                         Net Express 5.1 WP1 gives NCHAR values only where nothing but an NCHAR literal is allowed (lhedbc01.htm \"Figurative \
-                         Constants\"), which a MOVE to NCHAR is not, and Visual COBOL makes only SPACE a DBCS literal (HRLHLHDBCS01U777)",
-                        place.name
-                    ),
-                )
-            }
-            _ => error(
-                node,
-                format!(
-                    "not supported: moving this to {}, which is of class NCHAR, as the table of HRLHLHEDBC0Y has only alphanumeric, \
-                     alphabetic and NCHAR senders",
-                    place.name
-                ),
-            ),
-        }
-    }
-
     /// [MF] NCHAR: an alphanumeric literal, or ALL with one, moved to an item of class NCHAR, with its characters
     /// converted now as `nchar_converted` converts those of an item (HRLHLHEDBC0Y G1, G4): spaces become DBCS spaces,
     /// DBCS characters stay; any other character is refused here. `None` if it is no such MOVE.
     fn nchar_literal(&self, from: &Operand, place: &Place, node: &Tree) -> Result<Option<Operand>> {
         let Kind::Dbcs(Some(space), form, Some(code)) = &*place.kind else { return Ok(None) };
-        // JUSTIFIED needs an NCHAR sender (S2), which `check_nchar_move` tells.
+        // JUSTIFIED needs an NCHAR sender (S2), which `nchar_move` tells.
         if self.moved_dbcs_literal.get() || *form == DbcsForm::Right {
             return Ok(None);
         }
@@ -1280,29 +1126,18 @@ impl Lowerer<'_> {
         })
     }
 
-    /// HOST-NUMMOVE of Micro Focus: a numeric item of USAGE DISPLAY which is moved stops the
-    /// program if its characters are not a valid number, as the page tells only that it is like
-    /// the mainframe for "a subset" of such moves (HRCDRHCDIR8U): what they give is not known.
+    /// What ends the run before an item is moved: HOST-NUMMOVE of Micro Focus, see [`moved::stops`].
     pub(crate) fn check_moved(&mut self, from: &Operand, s: &Tree) {
         let Operand::Item(p) = from else { return };
-        if !self.program.settings_at(s).host_num_move || !crate::conditions::is_zoned(p) {
-            return;
+        for (condition, text) in moved::stops(p, &self.move_rules(s)) {
+            self.when(condition, s, |l| l.add(Operation::Fail(text), s));
         }
-        // [MF] With SPZERO too: no page tells which of the two counts for spaces (HRCDRHCDIR8U, HRCDRHCDIR64).
-        if self.spaces_zero == Some(true) {
-            let text = format!("not supported: moving {} with spaces in it, with HOST-NUMMOVE and SPZERO of Micro Focus, as no page tells which of the two counts then (HRCDRHCDIR8U, HRCDRHCDIR64)", p.name);
-            let has_space = crate::conditions::has_space(self, p);
-            self.when(has_space, s, |l| l.add(Operation::Fail(text), s));
-        }
-        let text = format!("not supported: moving {} with HOST-NUMMOVE, as its characters are not a valid number", p.name);
-        self.when(Condition::Not(Box::new(Condition::Class(p.clone(), Class::Numeric))), s, |l| l.add(Operation::Fail(text), s));
     }
 
     /// With `run.comp-5-moves = "picture"` (`TRUNC"ACU"` of Micro Focus) a MOVE to a COMP-5
     /// item cuts the number to the digits of its picture, in decimal. It goes there through
-    /// a packed number with these digits: such targets get one in their place, and what is
-    /// to be moved from it after the MOVE comes back. A number which wraps keeps its sign on
-    /// the way, as it would get it even with an unsigned picture. A group in `from`, what is sent, makes it a move of bytes, which cuts nothing.
+    /// a packed number with these digits ([`moved::cut_number`]): such targets get one in their place, and what is
+    /// to be moved from it after the MOVE comes back. A group in `from`, what is sent, makes it a move of bytes, which cuts nothing.
     #[allow(clippy::type_complexity)]
     pub(crate) fn cut_comp_5(&mut self, from: Option<&Operand>, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<(Vec<(Place, Rc<Tree>)>, Vec<(Place, Place, Rc<Tree>)>)> {
         if self.sends_group(from) {
@@ -1323,23 +1158,18 @@ impl Lowerer<'_> {
     #[allow(clippy::type_complexity)]
     fn cut_numbers(&mut self, from: Option<&Operand>, to: Vec<(Place, Rc<Tree>)>) -> (Vec<(Place, Rc<Tree>)>, Vec<(Place, Place, Rc<Tree>)>) {
         let is_group = self.sends_group(from);
-        let cut: Vec<bool> = to.iter().map(|(p, _)| !is_group && self.is_cut_comp_5(p)).collect();
-        if !cut.contains(&true) {
+        let number = |l: &Self, p: &Place| moved::cut_number(is_group, moved::Seen { place: p, traits: &l.traits(p) }, l.rules.cuts_comp_5_moves);
+        if !to.iter().any(|(p, _)| number(self, p).is_some()) {
             return (to, Vec::new());
         }
         let (mut before, mut after) = (Vec::new(), Vec::new());
-        for ((place, node), cut) in to.into_iter().zip(cut) {
-            let n = match &*place.kind {
-                Kind::Number(n) if cut => *n,
-                _ => {
-                    before.push((place, node));
-                    continue;
-                }
+        for (place, node) in to {
+            let Some((kind, size)) = number(self, &place) else {
+                before.push((place, node));
+                continue;
             };
-            let signed = n.signed || matches!(n.repr, Repr::Wrapped { .. });
-            let packed = Number { repr: Repr::Packed, signed, signs: Signs::Ascii, ..n };
             // With the name of the item, which messages have.
-            let temporary = Place { kind: Rc::new(Kind::Number(packed)), name: place.name.clone(), ..self.temporary("CUT", n.digits as usize / 2 + 1) };
+            let temporary = Place { kind, name: place.name.clone(), ..self.temporary("CUT", size) };
             // URR061 is asked for the item itself (`check_shared`).
             self.cut_receivers.insert(temporary.address, place.clone());
             before.push((temporary.clone(), node.clone()));
@@ -1354,9 +1184,7 @@ impl Lowerer<'_> {
 
     /// Whether a MOVE to it goes through a packed number: [`Self::cut_comp_5`].
     fn is_cut_comp_5(&self, p: &Place) -> bool {
-        let item = self.item_described(p).filter(|_| self.rules.cuts_comp_5_moves);
-        let numeric = item.and_then(|i| i.picture.as_ref()).is_some_and(|p| p.category == sem::Category::Numeric);
-        item.is_some_and(|i| i.usage == sem::Usage::NativeBinary) && numeric && matches!(&*p.kind, Kind::Number(_))
+        self.rules.cuts_comp_5_moves && self.traits(p).is_comp_5
     }
 
     /// Whether a receiver of MOVE gets its value from a number of its own, which comes after the operation for the others.
@@ -1364,113 +1192,65 @@ impl Lowerer<'_> {
         self.is_cut_comp_5(p) || self.program.settings.return_code_untold && self.is_return_code(p)
     }
 
-    /// [MF] "If identifier-1 is a data item described with USAGE BINARY-CHAR, USAGE BINARY-SHORT, USAGE BINARY-LONG or USAGE
-    /// BINARY-DOUBLE, identifier-2 must be a numeric or numeric-edited item" (HRLHLHPDFA02), so a group is none either.
-    fn check_binary_to_characters(&self, from: &Operand, to: &Place, node: &Tree) -> Result<()> {
-        let Operand::Item(p) = from else { return Ok(()) };
-        let is_number = matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) || to.kind.numeric_editing().is_some();
-        if self.rules.surroundings != cobaltite_rules::Surroundings::MicroFocus || is_number || p.part.is_some() || !self.is_binary_char_to_double(p) {
-            return Ok(());
-        }
-        error(
-            node,
-            format!(
-                "{} cannot be moved to {}: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a \
-                 numeric or numeric-edited item (HRLHLHPDFA02)",
-                p.name, to.name
-            ),
-        )
-    }
-
-    /// Whether an item has USAGE BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE.
-    fn is_binary_char_to_double(&self, p: &Place) -> bool {
-        let usage = |i: sem::ItemId| match &self.owner(p).program.items[i].usage {
-            sem::Usage::Other(u) => u.split_whitespace().next().is_some_and(|u| ["BINARY-CHAR", "BINARY-SHORT", "BINARY-LONG", "BINARY-DOUBLE"].contains(&u)),
-            _ => false,
-        };
-        matches!(&*p.kind, Kind::Number(_)) && p.item.is_some_and(usage)
-    }
-
-    /// [MF] The digits of PIC X(8) COMP-X or COMP-5, `how`: from 4.0 on HRLHLHPDF40Q has 17 numbers of
-    /// digits for 16 sizes, and both 18 and 19 can be that of 8 bytes: the point UAR021, whose value is 18.
+    /// [MF] Asks the point UAR021 for the digits of PIC X(8) COMP-X or COMP-5, where `how` needs them.
     pub(crate) fn digits_of_eight_bytes(&self, p: &Place, how: &str, node: &Tree) -> Result<()> {
-        let is_one = self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus
-            && !self.program.settings.rules.mf_eight_bytes_have_18_digits()
-            && p.size == 8
-            && matches!(&*p.kind, Kind::Number(n) if matches!(n.repr, Repr::Wrapped { .. }) && n.scale == 0 && n.digits == Number::digits_held(8));
-        if !is_one {
+        let is_micro_focus = self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
+        if !moved::has_eight_bytes(&p.kind, p.size, is_micro_focus, self.program.settings.rules.mf_eight_bytes_have_18_digits()) {
             return Ok(());
         }
-        let place = format!("not supported: {}, PIC X(8) COMP-X or COMP-5, {how}, as it is not told whether it has 18 or 19 digits (HRLHLHPDF40Q)", p.name);
-        match self.decide("UAR021", &place) {
+        match self.decide("UAR021", &moved::eight_bytes(&p.name, how)) {
             Ok(_eighteen) => Ok(()),
             Err(text) => error(node, text),
         }
     }
 
-    /// Adds a MOVE. If one of the two is a group, the bytes are moved as they
-    /// are, even if the other one is a number. Only JUSTIFIED still counts. A
-    /// national group is like an item with its characters.
+    /// Adds a MOVE. What an item gives an item is told by [`moved::of_items`]. A literal, a constant or a function gives a group its
+    /// characters.
     pub fn move_to(&mut self, from: Operand, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<()> {
         crate::when::has_one_receiver(self.turn.as_ref(), to.len(), s)?;
-        let is_group = |l: &Self, p: &Place| {
-            *p.kind == Kind::Text && p.part.is_none() && (l.result_is_group(p) == Some(true) || p.item.is_some_and(|i| l.owner(p).program.items[i].is_group()))
-        };
-        let raw = |p: &Place| match &*p.kind {
-            Kind::Text | Kind::RightText => p.clone(),
-            _ => Place { kind: Rc::new(Kind::Text), ..p.clone() },
-        };
-        let is_wide = |k: &Kind| k.is_national() || matches!(k, Kind::Dbcs(..));
-        let is_signed_zoned = |p: &Place| crate::conditions::is_zoned(p) && matches!(&*p.kind, Kind::Number(n) if n.signed);
-        let from_group = matches!(&from, Operand::Item(p) if is_group(self, p));
-        let as_it_stands = match &from {
-            Operand::Item(p) if self.ignores_picture_of(p, s) => Some(p.clone()),
+        let rules = self.move_rules(s);
+        let sent = match &from {
+            Operand::Item(p) => Some(moved::Described { place: p.clone(), traits: self.traits(p) }),
             _ => None,
         };
+        let from_group = sent.as_ref().is_some_and(|d| d.traits.is_group);
         let mut has_digits_only = false;
         let mut moves: Vec<(Operand, Vec<Place>)> = Vec::new();
         let mut untold = Vec::new();
         for (place, node) in to {
-            self.check_binary_to_characters(&from, &place, &node)?;
-            // [MF] NCHAR: an alphanumeric literal gets its characters converted for an item of class NCHAR.
-            let converted = self.nchar_literal(&from, &place, &node)?;
-            let is_dbcs_move = converted.is_some() || self.check_micro_focus_dbcs_move(&from, &place, &node)?;
-            let (from, place) = match &from {
-                _ if is_dbcs_move => (converted.unwrap_or_else(|| from.clone()), place),
-                Operand::Item(_) if from_group => (from.clone(), raw(&place)),
-                Operand::Item(p) if is_wide(&place.kind) && self.is_plain_group(p) => (from.clone(), raw(&place)),
-                // SIGNDISCARD of Micro Focus (GUID-FC4EC52A): the group is taken as an alphanumeric item.
-                Operand::Item(p) if is_group(self, &place) && self.program.settings.sign_discard && is_signed_zoned(p) => (from.clone(), place),
-                Operand::Item(p) if is_group(self, &place) || is_wide(&p.kind) && self.is_plain_group(&place) => {
-                    (Operand::Item(raw(p)), place)
-                }
-                Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) if self.is_plain_group(&place) => {
-                    (as_bytes(from.clone()), place)
-                }
-                _ => (from.clone(), place),
-            };
-            // [MF] DE-EDIT"1": the digits of an edited item as they stand, whatever its picture.
-            let from = match (&as_it_stands, &from) {
-                (Some(p), Operand::Item(q)) if p.kind == q.kind && is_number_for_de_edit(&place.kind) => {
-                    has_digits_only = true;
-                    self.digits_as_they_stand(p, &node)?
-                }
-                _ => from,
-            };
-            // With RM of Micro Focus characters go to a numeric item as to one which is alphanumeric and
-            // justified right, filled with spaces on the left (BKCGCGRMCIS002F002 of Visual COBOL 8.0,
-            // HRLHLHDRMF01U917). The pages show it for USAGE DISPLAY only.
-            let is_characters = matches!(&from, Operand::Text(_)) || matches!(&from, Operand::Item(p) if matches!(&*p.kind, Kind::Text | Kind::RightText));
-            let place = match &*place.kind {
-                Kind::Number(_) if is_characters && self.program.settings.rm.is_some() => {
-                    if !crate::conditions::is_zoned(&place) {
-                        return error(&node, format!("not supported: moving characters to {} with RM, as it is not of USAGE DISPLAY", place.name));
+            self.needs_renames_between(&from, &place, &node)?;
+            let traits = self.traits(&place);
+            let (from, place, is_dbcs_move) = match &sent {
+                Some(sent) => {
+                    let to = moved::Seen { place: &place, traits: &traits };
+                    let kinds = match moved::of_items(sent.seen(), to, &rules, &self.program.settings.rules.unspecified) {
+                        Moved::Moves(kinds) => kinds,
+                        Moved::NotInMove(_, text) | Moved::Refused(text) => return error(&node, text),
+                    };
+                    has_digits_only |= kinds.has_digits_only;
+                    if kinds.by_accepted_point {
+                        // Its warning is that of the program.
+                        self.digits_of_eight_bytes(&sent.place, "moved to characters", &node)?;
                     }
-                    Place { kind: Rc::new(Kind::RightText), ..place }
+                    (Operand::Item(Place { kind: kinds.from, ..sent.place.clone() }), Place { kind: kinds.to, ..place }, kinds.is_dbcs)
                 }
-                // [GC] A group moved to a COMP-5 number without a sign and decimals moves its bytes (GCX-005).
-                Kind::Number(_) if from_group && self.is_native_number(&place) => self.bytes_of_native(&place),
-                _ => place,
+                None => {
+                    // [MF] NCHAR: an alphanumeric literal gets its characters converted for an item of class NCHAR.
+                    let converted = self.nchar_literal(&from, &place, &node)?;
+                    let is_literal = self.moved_dbcs_literal.get();
+                    let is_dbcs = || moved::dbcs_move(&from, (&place, traits.is_group), is_literal, rules.nchar).or_else(|text| error(&node, text));
+                    if converted.is_some() || is_dbcs()? {
+                        (converted.unwrap_or_else(|| from.clone()), place, true)
+                    } else {
+                        let from = match &from {
+                            Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) if traits.is_plain_group => as_bytes(from.clone()),
+                            _ => from.clone(),
+                        };
+                        let kind = moved::right_text_with_rm(matches!(&from, Operand::Text(_)), &place.name, &place.kind, rules.rm).or_else(|text| error(&node, text))?;
+                        let kind = kind.unwrap_or_else(|| place.kind.clone());
+                        (from, Place { kind, ..place }, false)
+                    }
+                }
             };
             // [GC] Figurative constants moved to a COMP-5 number without a sign and decimals (GCX-064, 065).
             let (from, place) = if self.is_native_number(&place) {
@@ -1513,7 +1293,7 @@ impl Lowerer<'_> {
             // [GC] A function of a COMP-5 number without a sign and decimals: its digits when moved to a number or to characters.
             let from = if let Operand::Function(call) = &from {
                 if let Some((digits, _, _)) = self.native_function_item(call) {
-                    let wants = !is_group(self, &place)
+                    let wants = !traits.is_group
                         && matches!(&*place.kind, Kind::Text | Kind::RightText | Kind::Number(_) | Kind::Floating(_) | Kind::Edited(_) | Kind::NationalEdited(_));
                     if wants {
                         self.wrapped_native_function(call, digits, true).unwrap_or_else(|| from.clone())
@@ -1528,7 +1308,7 @@ impl Lowerer<'_> {
             };
             let number = if is_dbcs_move { None } else { self.number_of_literal(&from, &place.name, &place.kind, place.size, s, &node)? };
             let from = number.unwrap_or(from);
-            if !is_dbcs_move {
+            if !is_dbcs_move && sent.is_none() {
                 check_move(&from, &place.name, &place.kind, &node)?;
             }
             let from = if from_group || is_dbcs_move { from } else { self.characters_as_cobc(from, &place, &node)? };
@@ -1544,19 +1324,8 @@ impl Lowerer<'_> {
                     return error(&node, text);
                 }
             }
-            if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_)) && place.kind.numeric_editing().is_none() {
-                if let Operand::Item(p) = &from {
-                    self.digits_of_eight_bytes(p, "moved to characters", &node)?;
-                }
-            }
             if place.kind.is_national() {
                 self.check_characters(&from, &node)?;
-            }
-            if let (Kind::Dbcs(None, ..), Operand::Item(p)) = (&*place.kind, &from) {
-                if place.part.is_none() && p.part.is_none() && p.size < place.size {
-                    let text = "as it is not known which spaces DBCS items have";
-                    return error(&node, format!("not supported: moving the shorter {} to {}, {text}", p.name, place.name));
-                }
             }
             // Literals only with the same bytes, as one converted for NCHAR has others, and numbers with the same value, as ALL
             // is another one for each size.
@@ -1607,11 +1376,9 @@ impl Lowerer<'_> {
                 *p = self.sent_now(p.clone());
             }
         }
-        if let Some(p) = as_it_stands.filter(|_| has_digits_only) {
-            let text = not_all_digits(&p.name, &self.program.settings.rules.unspecified);
-            let digits: Vec<u8> = (b'0'..=b'9').map(cobaltite_runtime::charset::local).collect();
-            let place = Place { kind: Rc::new(Kind::Text), ..self.sent_now(p) };
-            self.when(Condition::Not(Box::new(Condition::Characters(place, digits.into()))), s, |l| l.add(Operation::Fail(text), s));
+        if let Some(sent) = sent.filter(|_| has_digits_only) {
+            let (condition, text) = moved::all_digits(&self.sent_now(sent.place), &rules, &self.program.settings.rules.unspecified);
+            self.when(condition, s, |l| l.add(Operation::Fail(text), s));
         }
         for (from, to) in moves {
             self.add(Operation::Move { from, to }, s);
@@ -1672,21 +1439,6 @@ impl Lowerer<'_> {
         Place { kind: Rc::new(Kind::Number(number)), ..self.temporary(crate::RETURN_CODE_NUMBER, UNTOLD_DIGITS as usize / 2 + 1) }
     }
 
-    /// [MF] The edited item `p` as the sender of a MOVE to a number or an edited number with DE-EDIT"1", which "ignores the
-    /// PICTURE clause of the sending field" (HRCDRHCDIR2K): the unsigned integer whose digits it holds. What it does with
-    /// other characters is not told, the point UDI033: refused here where the picture always has one, and else when the MOVE
-    /// runs (`move_to`).
-    fn digits_as_they_stand(&self, p: &Place, node: &Tree) -> Result<Operand> {
-        let refused = |why: &str| error(node, self.de_edit_refusal(&format!("not supported: moving {} with DE-EDIT\"1\", {why}", p.name)));
-        match &*p.kind {
-            Kind::Edited(e) if !e.can_be_all_digits() => refused("as its picture always has a character which is no digit"),
-            Kind::Edited(_) if p.size > 38 => refused("as it has more than 38 digits"),
-            Kind::Edited(e) => Ok(Operand::Item(Place { kind: Rc::new(Kind::Edited(e.clone().with_digits_as_they_stand())), ..p.clone() })),
-            // A national edited item is refused for Micro Focus before this (`national.rs`).
-            _ => unreachable!("an edited item of Micro Focus"),
-        }
-    }
-
     /// [MF] Whether `p` is an edited number which the statement `s` takes with DE-EDIT"1".
     pub fn ignores_picture_of(&self, p: &Place, s: &Tree) -> bool {
         p.kind.numeric_editing().is_some() && self.program.settings_at(s).de_edit_ignores_picture
@@ -1694,7 +1446,7 @@ impl Lowerer<'_> {
 
     /// The refusal of the point UDI033 at `place`: it has no value which a level could accept.
     pub fn de_edit_refusal(&self, place: &str) -> String {
-        crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDI033", &self.program.settings.rules.unspecified), place)
+        moved::de_edit_refusal(place, &self.program.settings.rules.unspecified)
     }
 
     fn set(&mut self, s: &Rc<Tree>) -> Result<()> {
@@ -1955,7 +1707,7 @@ impl Lowerer<'_> {
     }
 
     /// The item which describes the place, unless it is a part of one: of a level 66 which renames one item, that one.
-    fn item_described(&self, place: &Place) -> Option<&sem::DataItem> {
+    pub(crate) fn item_described(&self, place: &Place) -> Option<&sem::DataItem> {
         let items = &self.owner(place).program.items;
         let mut item = &items[place.item.filter(|_| place.part.is_none())?];
         while let Some((first, _)) = item.renames.filter(|(first, last)| first == last) {
@@ -3857,6 +3609,8 @@ impl Lowerer<'_> {
         if self.ignores_picture_of(&p, s) {
             return error(given, self.de_edit_refusal(&format!("not supported: {name} after GIVING with DE-EDIT\"1\", as it is an edited item")));
         }
+        // A group is moved by its bytes (`from` below), and has to have those of the area.
+        self.needs_plain_group(&p, given)?;
         let sizes = self.status_sizes(area.size, roles);
         let is_comp_5 = crate::is_of_type(&p.kind, &area.kind, self.rules.is_little_endian) && p.part.is_none();
         // Decimals and P in the PICTURE make it another type than the integer which the area is.
@@ -4285,19 +4039,24 @@ fn remedy_of_from(from: &Operand, to: &Kind) -> sem::into::Remedy {
 
 /// Whether the sending item or literal can be moved to the receiving item.
 pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -> Result<()> {
+    can_move(from, name, kind).or_else(|text| error(node, text))
+}
+
+/// The same with the words alone, for who has no place in the source (`moved.rs`).
+pub(crate) fn can_move(from: &Operand, name: &str, kind: &Kind) -> std::result::Result<(), String> {
     let target_is_number = matches!(kind, Kind::Number(_)) || kind.numeric_editing().is_some();
     if matches!(kind, Kind::Pointer(_)) || matches!(from, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
-        return error(node, format!("this cannot be moved to {name}, as one of the two is a pointer"));
+        return Err(format!("this cannot be moved to {name}, as one of the two is a pointer"));
     }
     if matches!(kind, Kind::Dbcs(..)) || from.is_dbcs() {
         return match matches!(kind, Kind::Dbcs(..)) && from.is_dbcs() {
             true => Ok(()),
-            false => error(node, format!("not supported: this MOVE to {name}, as the code page of DBCS characters is not known")),
+            false => Err(format!("not supported: this MOVE to {name}, as the code page of DBCS characters is not known")),
         };
     }
     let is_number = matches!(from, Operand::Item(p) if matches!(&*p.kind, Kind::Number(_)));
     if from.is_national() && !is_number && matches!(kind, Kind::Text | Kind::RightText | Kind::Edited(_)) && !target_is_number {
-        return error(node, format!("{name} cannot receive national characters, only what FUNCTION DISPLAY-OF makes of them"));
+        return Err(format!("{name} cannot receive national characters, only what FUNCTION DISPLAY-OF makes of them"));
     }
     // [MF] An external floating-point item (HRLHLHPDFA02): moved to and from numbers, numeric-edited items, COMP-1
     // and COMP-2 and other external floating-point items; elementary alphanumeric or alphanumeric-edited data on either
@@ -4312,7 +4071,7 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
         };
         return match allowed {
             true => Ok(()),
-            false => error(node, format!("not yet: this MOVE to {name}, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)")),
+            false => Err(format!("not yet: this MOVE to {name}, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)")),
         };
     }
     if let Operand::Item(p) = from {
@@ -4320,7 +4079,7 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
             let allowed = matches!(kind, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_)) || kind.numeric_editing().is_some();
             return match allowed {
                 true => Ok(()),
-                false => error(node, format!("not yet: this MOVE from {}, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)", p.name)),
+                false => Err(format!("not yet: this MOVE from {}, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)", p.name)),
             };
         }
     }
@@ -4333,14 +4092,14 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
         };
         return match is_number && (target_is_number || is_floating(kind)) {
             true => Ok(()),
-            false => error(node, format!("not supported: this MOVE to {name}, as only numbers are moved to and from floating point")),
+            false => Err(format!("not supported: this MOVE to {name}, as only numbers are moved to and from floating point")),
         };
     }
     let integer = |scale: i32| {
         if target_is_number || scale <= 0 {
             Ok(())
         } else {
-            error(node, format!("{name} cannot receive a number with decimals"))
+            Err(format!("{name} cannot receive a number with decimals"))
         }
     };
     match from {
@@ -4349,16 +4108,16 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
             Kind::Number(n) => integer(n.scale),
             // Otherwise it is the number which was edited.
             Kind::Edited(e) if target_is_number && !e.is_numeric => {
-                error(node, format!("not supported: moving the alphanumeric-edited {} to a number", p.name))
+                Err(format!("not supported: moving the alphanumeric-edited {} to a number", p.name))
             }
             Kind::NationalEdited(e) if target_is_number && !e.is_numeric => {
-                error(node, format!("not supported: moving the national-edited {} to a number", p.name))
+                Err(format!("not supported: moving the national-edited {} to a number", p.name))
             }
             _ => Ok(()),
         },
         Operand::Figurative(Figurative::Zero) | Operand::Text(_) | Operand::National(_) | Operand::Function(_) => Ok(()),
         Operand::Figurative(_) if target_is_number => {
-            error(node, format!("{name} is a number, which cannot receive this constant"))
+            Err(format!("{name} is a number, which cannot receive this constant"))
         }
         Operand::Figurative(_) => Ok(()),
     }

@@ -319,8 +319,8 @@ CANCEL, for each program which it ends, contained ones first: the blocks which i
 
 ## Known limits
 
-- Java refuses a called program with a record of LINKAGE which is no parameter and gets an address, without `STICKY-LINKAGE`, before anything runs, as each call of Micro Focus unlinks it and a class keeps it. So HRLHLHEXAM04 does not run in Java, nor does any row where a called program looks at the memory (MLM-002, 055, 079); a first program does, and a called one which only allocates or frees.
-- The suite of a unit test is a called program for Java, so a record of LINKAGE on such memory needs `STICKY-LINKAGE` there (MLM-131, 132).
+- A called program with a record of LINKAGE which is no parameter and gets an address runs in Java as in `run`: each call unlinks it without `STICKY-LINKAGE`, and a use without an address names the record (MLM-002, 003, 055, 180, 181; [calls.md](calls.md#a-record-of-linkage-which-gets-an-address-in-java)).
+- The suite of a unit test is a called program for Java, and each entry sets `SET ADDRESS OF g TO p` after `CBL_ALLOC_MEM`, so no `STICKY-LINKAGE` is needed (MLM-131, 132).
 - In Java the name of the routine has to be a literal, as for the other routines.
 - Java: not yet with `CHARSET"EBCDIC"`, as [Java has no EBCDIC data](mf-mainframe-dialects.md): such a program is refused before the run, also where it only calls these routines (MLM-081).
 - In Java, with `ADDRESS OF` a record as mem-pointer, `UCA073` is decided at the CALL.

@@ -16,7 +16,8 @@ use serde_json::{json, Map, Value};
 /// fields can come without it.
 pub const VERSION: u32 = 1;
 
-/// The exit codes of `check`, `run` and `test`, with and without `--json`.
+/// The exit codes of `check`, `run` and `test`, with and without `--json`. A run-time error of Micro Focus has 255, on Windows 32, and any
+/// other error of a run [`IO`](exit::IO): `Failure::status` of cobaltite-interp.
 pub mod exit {
     /// Nothing wrong: no certain problem, the program ended, all tests passed.
     pub const SUCCESS: u8 = 0;
@@ -24,7 +25,7 @@ pub mod exit {
     pub const FOUND: u8 = 1;
     /// The command line or a description was wrong; nothing was done.
     pub const USAGE: u8 = 2;
-    /// A file could not be read or written.
+    /// A file could not be read or written; a program was not executed to its end, but for a run-time error of Micro Focus.
     pub const IO: u8 = 3;
 }
 

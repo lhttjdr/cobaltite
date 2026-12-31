@@ -90,7 +90,7 @@
 - Micro Focus 的 `CHECKDIV"ACOS"`（HRCDRHCDIR1U；只有 Visual COBOL 11.0 的页面提到它，Server Express 2.0 和 ReUZE 6.0 的页面没有，网上也没有找到更多内容）：在没有 `ON SIZE ERROR` 的 `DIVIDE` 中，除数为零时商和余数都取被除数的值；没有 `GIVING` 的 `DIVIDE ... INTO` 保持其目标（即被除数）不变（规则 `run.division-by-zero = "dividend"`）。有 `ON SIZE ERROR` 时照常是尺寸错误。其他语句（如 `COMPUTE` 或条件）中没有 `ON SIZE ERROR`、除数又不是非零字面量的除法被拒绝，因为页面只说了商和余数。
 - 12.0 新增的 `CHECKDIV"ILZERO"` 被拒绝：12.0 的 `CHECKDIV` 页面（Z6vC1BSsRIsd7rmAXRBZ4A）和其发行说明都只说它用于“编译为 JVM COBOL 代码时”（没有 `ON SIZE ERROR` 时除以零的结果为 0）。8.0 和 11.0 的 `CHECKDIV`（HRCDRHCDIR1U）和 `TRUNC`（HRCDRHCDIR73）页面既没有它，也没有 `TRUNC"ACU"`。
 - `TRUNC"ACU"` 只出现在 `DIALECT"ACU"` 和 `ACU` 设定的指令中（8.0 的 GUID-338E190E、11.0 的 GUID-04C1CFF2），以及 12.0 的说明中：从 12.0 起，`MOVE` 到 `COMP-5` 项时按十进制截断（累积变更第 23 页）。
-  - 它设定 `run.comp-5-moves = "picture"`：`MOVE`（也包括 `MOVE CORRESPONDING`、函数的 `MOVE`、`READ` 和 `RETURN` 的 `INTO`，以及 `WRITE`、`REWRITE` 和 `RELEASE` 的 `FROM`）把数截断到 `COMP-5` 项图形的位数，在 Java 中也一样；算术运算不截断。组项按字节传送。
+  - 它设定 `run.comp-5-moves = "picture"`：`MOVE`（也包括 `MOVE CORRESPONDING`、函数的 `MOVE`、`READ` 和 `RETURN` 的 `INTO`、`WRITE`、`REWRITE` 和 `RELEASE` 的 `FROM`，以及 `CHAIN USING`）把数截断到 `COMP-5` 项图形的位数，在 Java 中也一样；算术运算不截断。组项按字节传送。
   - 对于 `COMP`、`BINARY` 和 `COMP-4`，Micro Focus 没有页面说明它做什么。不带截断选项的 ACUCOBOL-GT 采用“full ANSI COBOL rules”，每个数据项只容纳到其图形为止的数（extend 9.2.5、10.0.1 和 10.5.1 的 Truncation Options，BKUSUSCOMPUS2.2.10.1；Visual COBOL 3.0 和 6.0 的 GUID-FEFEB219 列出了这些选项，但没有默认值），所以它设定 `run.binary = "picture"`，与 `TRUNC"ANSI"` 相同。
   - 这两条规则都标为 open：前者在 12.0 之前并非如此，而 12.0 与 11.0 的级别相同；后者只是取自 ACUCOBOL-GT。
   - `MOVE` 到这样的数据项、同时又到同一记录中的其他数据项时会被拒绝，因为该项在其他项之后才得到它的数。
@@ -239,7 +239,7 @@
 - Micro Focus 的 `ADV` "has no effect unless FILETYPE"11" is set"（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR7J；Object
   COBOL 4.1、Server Express 1.0 和 2.0 的 cyadir），而 `FILETYPE"11"` 被拒绝，所以它按不起作用处理。
 - Micro Focus 的 `AREACHECK`（HRCDRHCDIR8F；Server Express 2.0 的 cyadir）：过程部中在 A 区开始一行的词，不论前面是什么，都被当作段落或节的名称。那里的其他词被拒绝；在没有句号的句子之后的这种名称也被拒绝，因为页面只说明消息的严重程度较低。不带它时，句子也可以从 A 区开始。
-- Micro Focus 的 `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE`（HRCDRHCDIR8U、8T）：从 `USAGE DISPLAY` 的数字数据项进行的 `MOVE`（包括 `READ`、`RETURN` 的 `INTO` 和 `WRITE`、`REWRITE`、`RELEASE` 的 `FROM`），以及与这种数据项的比较，在其字符不是有效数字时使程序停止。页面只说明它们对这类传送和比较的"一部分"与大型机相同，并非"100%"，并且同时说它们避免运行时错误 163，又说在大型机出现 S0C7 之处给出该错误。有效数字的传送和比较与不带它们时相同。比较中算术表达式里的数据项也算在内，函数实参中的则不算。Java 与 `run` 相同：有效数字按不带它们时传送和比较，其他字符以相同的消息使程序停止。它们的值（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir；从 Server Express 4.0 SP2 起页面上没有值）：
+- Micro Focus 的 `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE`（HRCDRHCDIR8U、8T）：从 `USAGE DISPLAY` 的数字数据项进行的 `MOVE`（包括 `READ`、`RETURN` 的 `INTO` 和 `WRITE`、`REWRITE`、`RELEASE` 的 `FROM`，以及 `CHAIN USING`），以及与这种数据项的比较，在其字符不是有效数字时使程序停止。页面只说明它们对这类传送和比较的"一部分"与大型机相同，并非"100%"，并且同时说它们避免运行时错误 163，又说在大型机出现 S0C7 之处给出该错误。有效数字的传送和比较与不带它们时相同。比较中算术表达式里的数据项也算在内，函数实参中的则不算。Java 与 `run` 相同：有效数字按不带它们时传送和比较，其他字符以相同的消息使程序停止。它们的值（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir；从 Server Express 4.0 SP2 起页面上没有值）：
   - `"2"` 按不带值的形式处理：cyadir 对它的说明与后来的页面对该形式的说明相同。
   - `"1"` 也同样处理。它只在字符不是有效数字时与 `"2"` 不同，而那时无论哪个值程序都会停止。
   - `HOST-NUMMOVE"1"`：对这样的字符不出现错误 163，结果也与大型机不同；没有手册说明结果是什么。在 Server Express 2.0、2.0.11 SP1 和 2.2 SP1 中，不带值的 `HOST-NUMMOVE` 就是 `"1"`。
@@ -251,7 +251,7 @@
   - 从 5.0 起，这样的表在布尔数据项之后（HRCDRHCDIR4N，4.0 及以前的页面没有这个注释）。
   - 2.1 之前的版本没有页面谈到 `ODOSLIDE` 与布尔数据项。前两条规则在那里也按成立处理。
 - Micro Focus 的 `STICKY-PERFORM`（HRCDRHCDIR6T）：带 `PERFORM-TYPE"OSVS"` 或与之类似的值，或带 `"RM"` 时，`EXIT PROGRAM` 和 `GOBACK` 不清空桶，所以程序尚未返回的内容在下一次调用中仍在；`CANCEL` 清空它们。带 `PERFORM-TYPE"MF"` 时不起作用。
-- Micro Focus 的 `STICKY-LINKAGE`（HRCDRHCDIR6S）：不带它时，每次调用都解除连接节中不是参数的记录的链接，所以 `SET ADDRESS` 给它们的地址在下一次调用中消失。`STICKY-LINKAGE"1"` 只解除被调用的入口点的参数的链接，其他记录保留地址：调用不带 `USING` 的 `ENTRY` 时，首部的参数保持链接；如果前一次调用以 `BY CONTENT` 传递它们，`run` 在 `CALL` 处拒绝，编译后的程序和 Java 则在副本可能到达该程序时于运行之前拒绝。带 `USING` 的 `ENTRY` 连接它所写的参数（[ENTRY](../../execution/mfunit.md#entry)）。`STICKY-LINKAGE"2"` 下调用也不解除未传递的参数的链接，除初始状态外保留所有链接（见“运行时指令，第二批”）。Java 拒绝被调用的程序中会被解除链接的记录。
+- Micro Focus 的 `STICKY-LINKAGE`（HRCDRHCDIR6S）：不带它时，每次调用都解除连接节中不是参数的记录的链接，所以 `SET ADDRESS` 给它们的地址在下一次调用中消失。`STICKY-LINKAGE"1"` 只解除被调用的入口点的参数的链接，其他记录保留地址：调用不带 `USING` 的 `ENTRY` 时，首部的参数保持链接；如果前一次调用以 `BY CONTENT` 传递它们，`run` 在 `CALL` 处拒绝，编译后的程序和 Java 则在副本可能到达该程序时于运行之前拒绝。带 `USING` 的 `ENTRY` 连接它所写的参数（[ENTRY](../../execution/mfunit.md#entry)）。`STICKY-LINKAGE"2"` 下调用也不解除未传递的参数的链接，除初始状态外保留所有链接（见“运行时指令，第二批”）。
 - Micro Focus 的 `BYTE-MODE-MOVE`（HRCDRHCDIR8G）：从字母数字项或组 `MOVE` 到一个在其内部、起点在其起点之后的项时，逐字节移动，所以已移动的内容会再次被移动：`MOVE X(1:5) TO X(2:5)` 使整个 `X` 都成为它的第一个字符。不带它时（默认），一次移动多个字节，个数取决于系统，所以这样的 `MOVE` 会使程序停止；移动到右对齐项的，以及在这样一个目标之后还有更多目标的，也会停止，因为不知道它们得到的是源原来的内容还是当时的内容。IBM 在目标之前的字符全都相同时这样填充目标，其他方言在移动前先取得源。Java 相同。操作数共用存储的其他语句见[共用存储的操作数](../../using/overlapping-operands.md)。
 - Micro Focus 的 `NODYNAM`（HRCDRHCDIR8O）：`CANCEL` 什么也不做，无论程序是用文字还是用数据项调用的。
 - Micro Focus 的 `MAPNAME`（HRCDRHCDIR8X）：最外层程序的名字和用文字的 `CALL` 的名字截为 8 个字符，开头的数字变为字母（`0` 变为 `J`，`1` 到 `9` 变为 `A` 到 `I`），每个连字符变为 `0`。包含在其他程序中的程序的名字不变，所以名字被它改变、而又是这样一个程序的名字的 `CALL` 会被拒绝；名字被它改变的 `CANCEL` 和 `SET ... TO ENTRY` 也会被拒绝（该页面没有提到它们），被它赋予相同名字的两个最外层程序也是如此。它也改变 `ENTRY` 的名字，`ENTRY` 只在最外层程序中。`cobaltite java` 拒绝它，因为该页面说它只支持本机 COBOL。
@@ -457,7 +457,7 @@
   - 十六进制字面量被接受，因为该页允许它：`CURRENCY(X'24')` 是 `$`。其字节按源程序的编码解释为字符，与 `CURRENCY SIGN` 子句相同。在该编码中不是一个字符的字节被拒绝。
 - `TRUNC(OPT)` 与 `TRUNC(STD)` 相同，但标记为 `open`：只有在数字能放进其 PICTURE 时结果才是确定的。
 - `ARITH(EXTEND)` 以 31 位数字计算。浮点在该选项下会被拒绝，但按 `ARITH(COMPAT)` 方式计算之处除外（见下文）；不精确的乘方也会被拒绝。`COMBINED-DATETIME` 与 `INTDATE(LILIAN)` 一起使用时也会被拒绝。
-- `cobaltite java` 拒绝 `ARITH(EXTEND)` 和 `DISPSIGN(SEP)`。
+- `cobaltite java` 拒绝 `ARITH(EXTEND)`。`DISPSIGN(SEP)` 可以翻译。
 - `cobaltite java` 在读取或移入部分之处，与解释器一样执行 `SSRANGE(ZLEN)` 下的引用修饰（cobaltite-java 的测试 `ibm_parts_of_length_0` 比较两者）。在大小随 `OCCURS DEPENDING ON` 变化的组中，以及作为 `CALL` 的实参（BY REFERENCE 或 BY CONTENT）时，它拒绝这样的部分。Micro Focus 的 `SSRANGE"3"` 也是如此，该测试也检查它。
 - 在 `SSRANGE(ZLEN)` 下，程序执行时引用修饰的长度可以为 0（6.4 版 Programming Guide 中的 "SSRANGE"）。其起始位置仍须在数据项内。这样的部分是一个零字符的数据项，各语句按其适用于任意大小数据项的规则处理它：从它 `MOVE` 时用空格填充目标（目标为数字时用零），向它 `MOVE` 不改变任何东西，比较时将其视为空格，`DISPLAY`、`STRING` 和 `INSPECT` 在其中找不到任何东西。字面量 0 作为长度无论如何都是错误的，因为 Language Reference 要求长度为正。否则长度必须至少为 1，不是时程序出错终止。`ABD` 和 `MSG` 只决定检查失败时发生什么，而在这里无论哪种情况都是错误。
 - 在 `NODYNAM`（IBM 的默认值）下，用字面量 `CALL` 会使被调程序成为调用程序的一部分，`CANCEL` 对它不起作用。一个既以这种方式调用、又被动态调用（通过用数据项 `CALL` 或通过 `DYNAM`）的程序将会存在两份，在这种情况发生时会被拒绝。`SET` 为程序地址时，以同样方式查找程序。
@@ -501,7 +501,7 @@
 | 值 | `DISPLAY` 显示什么 |
 | --- | --- |
 | `"COMPAT"`，默认值 | 与大型机一样显示符号，同 IBM 的 `DISPSIGN(COMPAT)`：符号在最后一位数字里，`PIC S9(3)` 的 -12 显示为 `01K`。`cobaltite java` 拒绝它，因为 `CHARSET"EBCDIC"` 和 `SIGN"EBCDIC"` 都不翻译；`SEPARATE` 的符号可以显示。 |
-| `"SEP"` | 符号在前面：`-012`、`+012`。`cobaltite java` 拒绝带符号的数。 |
+| `"SEP"` | 符号在前面：`-012`、`+012`。 |
 | `"ROCKET"`，从 11.0 起（gwe1742953112886） | 符号的位置取决于数据定义，与没有这类方言时相同：`012-`；带 `SIGN LEADING`、为 `COMP-3` 或二进制项时为 `-012`。 |
 
 - `COMP` 比其 PICTURE 多显示一位数字，因为这些方言设定 `NOTRUNC`。

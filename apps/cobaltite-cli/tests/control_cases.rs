@@ -208,6 +208,26 @@ fn guide_on_value() {
     fs::remove_dir_all(&folder).unwrap();
 }
 
+/// The example of docs/using/other-results.md on AFTER with an expression in FROM, the same in the three languages, is the first loop of
+/// CTL-366, which `control_cases` runs in each way, and shows what that shows (HRLHLHPDFB01).
+#[test]
+fn guide_on_after() {
+    let case = cases().into_iter().find(|c| c.id == "CTL-366").unwrap();
+    for (page, title) in [
+        (include_str!("../../../docs/using/other-results.md"), "## AFTER with an expression in FROM in Java"),
+        (include_str!("../../../docs/zh/using/other-results.md"), "## Java 中 FROM 为表达式的 AFTER"),
+        (include_str!("../../../docs/ja/using/other-results.md"), "## Java での FROM が式の AFTER"),
+    ] {
+        let page = page.replace('\r', "");
+        let section = page.split_once(&format!("\n{title}\n")).unwrap_or_else(|| panic!("no {title}")).1.split("\n## ").next().unwrap();
+        let blocks: Vec<&str> = section.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1).collect();
+        let [program, shown] = blocks[..] else { panic!("{title}: {} blocks", blocks.len()) };
+        assert!(case.source.contains(&format!("PROCEDURE DIVISION.\n{program}")), "{title}");
+        // Behind the rounds the case shows the items as the loop leaves them.
+        assert!(case.out.starts_with(&format!("{} 623/", shown.trim_end())), "{title}");
+    }
+}
+
 /// Each row of the table has its program and each program its row, with the same marks; the state says what the marks say; and one
 /// program has one result.
 #[test]

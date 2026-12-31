@@ -808,6 +808,15 @@ impl Rules {
         self.level_of_micro_focus().and_then(|l| l.try_into().ok())
     }
 
+    /// [MF] Why a pointer cannot be in a MOVE at the level of the dialect; none where it can.
+    pub fn pointer_in_move_refused(&self) -> Option<String> {
+        if self.dialect().pointers_in_move != of_dialect::PointersInMove::NotAllowed {
+            return None;
+        }
+        let level = self.mf_level().map_or_else(|| "an old level".to_string(), |l| format!("level {l}"));
+        Some(format!("not supported: a pointer in a MOVE at {level} of Micro Focus, as it came with Visual COBOL and Enterprise Developer 2.1: the Language Reference of Net Express and Server Express does not allow it (lrpdfa, lhpdfa02); use SET"))
+    }
+
     /// The page with the format of VALUE of a data item, which has one literal; none where no page was read.
     pub fn page_of_one_value(&self) -> Option<&'static str> {
         let syntax = self.syntax.as_deref().unwrap_or_default();

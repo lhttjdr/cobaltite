@@ -92,6 +92,17 @@ impl fmt::Display for Failure {
 }
 
 impl Failure {
+    /// The number which the system gets of a run which ends so: 255 for a run-time error of Micro Focus, 32 on Windows, and 3 for
+    /// everything else (design/exit-status.md). It is asked for on the thread of the run, before another one starts.
+    pub fn status(&self) -> i32 {
+        use cobaltite_runtime::end_of_run;
+        match self {
+            Failure::Input(_) => end_of_run::OURS,
+            Failure::Program { text, .. } => end_of_run::status(text),
+            Failure::Output(e) => end_of_run::status(&end_of_run::io_text(e)),
+        }
+    }
+
     /// The code of the point of behaviour no manual settles which the run refused, if it ended so:
     /// the text has the refusal of the resolver (docs/unspecified-behaviour.md), as
     /// [`Refusal::with`](cobaltite_rules::unspecified::Refusal::with) made it. `run --json` gives it as
@@ -240,6 +251,7 @@ pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
 fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, Failure> {
     let World { input, out, errors, now, switches, arguments, debugging, mcs, described, terminal } = world;
     unspecified::begin();
+    cobaltite_runtime::end_of_run::begins();
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     // It does not have to live as long as the world lets it.
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
@@ -759,7 +771,7 @@ impl At for Problem {
         let text = match self {
             Problem::Output(e) => return Failure::Output(e),
             Problem::Text(text) => text,
-            Problem::Fault(f) => f.to_string(),
+            Problem::Fault(f) => cobaltite_runtime::end_of_run::fault_text(&f),
         };
         Failure::Program { program, position: position.clone(), text }
     }
@@ -767,6 +779,8 @@ impl At for Problem {
 
 impl<'a> Machine<'a> {
     fn run(&mut self) -> Result<i32, Failure> {
+        // What failed before executed nothing. The first program decides for all of the run (design/exit-status.md).
+        cobaltite_runtime::end_of_run::enters(&self.programs[0].rules, self.programs[0].windows);
         let result = self.run_at(self.programs[0].entry);
         cobaltite_runtime::set_spaces_zero(false);
         result
@@ -1143,6 +1157,12 @@ impl<'a> Machine<'a> {
         cobaltite_runtime::programs::one_name(&self.programs[id], verb, by, self.there_by[id], self.policy()).map_err(Problem::Text)
     }
 
+    /// [MF] Before a CALL or CANCEL of a program by its own name: the run ends if another program of that name is there, which the name of a file
+    /// told apart (`no_other_copy` of `cobaltite_runtime::programs`).
+    fn has_no_other(&self, id: usize, verb: &str) -> Result1<()> {
+        cobaltite_runtime::programs::no_other_copy(self.programs, id, verb, |i| self.there_by[i].is_some()).map_err(Problem::Text)
+    }
+
     /// CANCEL of a program, which does nothing for a program of IBM which is not in
     /// another one and has not been called dynamically: see the CANCEL statement in its
     /// Language Reference of 6.4.
@@ -1313,6 +1333,7 @@ impl<'a> Machine<'a> {
         self.repeats = false;
         self.is_area_kept = false;
         self.cics.left(0);
+        self.close_files_of_objects()?;
         self.objects.clear();
         self.class_objects.clear();
         self.initialized.clear();
@@ -1322,10 +1343,26 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
+    /// [MF] The bytes which a MOVE of `bytes`, of the operand `a` of a CHAIN, gives an item of this kind and size, in storage of its own.
+    fn chained(&self, a: &Argument, (from, bytes): (&Kind, &[u8]), (to, size): (&Kind, usize), parameter: &str) -> Result1<Vec<u8>> {
+        // The refusals of external floating-point items name both items, as those of a MOVE.
+        use cobaltite_runtime::external_float::with_names;
+        let source = Source::Item(from, bytes);
+        let wrong = |f| not_valid(f, &Operand::Item(a.place.clone()), bytes);
+        let mut new = vec![0; size];
+        if self.programs[self.current.program].comp_overflow_undefined
+            && with_names(&a.place.name, parameter, || cobaltite_runtime::comp_overflows_by_move(to, &new, source)).map_err(wrong)?
+        {
+            return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(parameter)));
+        }
+        with_names(&a.place.name, parameter, || move_to(to, &mut new, source)).map_err(wrong)?;
+        Ok(new)
+    }
+
     /// [MF] CHAIN (HRLHLHPDF806): passes control to another program as the main program of a new run unit, without
     /// return. The values of the arguments are moved into storage of the new run unit, every program of the run is
     /// cancelled, and the new main program starts there (design/calls.md, "CHAIN and the CHAINING header").
-    fn chain(&mut self, program: &Operand, arguments: &[Argument], otherwise: Option<BlockId>) -> Result1<BlockId> {
+    fn chain(&mut self, program: &Operand, arguments: &[Argument], moves: &cobaltite_ir::ChainMoves, otherwise: Option<BlockId>) -> Result1<BlockId> {
         if self.unit_test {
             return Err(Problem::Text(cobaltite_runtime::statements::chain_unit_test()));
         }
@@ -1370,58 +1407,35 @@ impl<'a> Machine<'a> {
                 }
             }
         };
-        if id == self.current.program {
-            return Err(Problem::Text(cobaltite_runtime::statements::chain_self(&name)));
-        }
-        if self.programs[id].parent.is_some() {
-            return Err(Problem::Text(cobaltite_runtime::statements::chain_contained(&name)));
-        }
-        let count = arguments.len();
-        let target_name = self.programs[id].name.clone();
-        if count != self.programs[id].parameters.len() {
-            return Err(Problem::Text(cobaltite_runtime::statements::chain_count(&target_name, count, self.programs[id].parameters.len())));
-        }
-        if let Some(given) = self.programs[id].returned_by_header() {
-            return Err(Problem::Text(cobaltite_runtime::statements::chain_returning(&target_name, given)));
-        }
-        let rule = self.rules().by_value;
-        let mut sizes = Vec::new();
-        for (i, a) in arguments.iter().enumerate() {
-            let p = &self.programs[id];
-            let place = p.parameter_places.get(i).and_then(|p| p.as_ref());
-            let size = p.chain_parameter_size(i);
-            let Some(size) = size.filter(|_| place.is_some()) else {
-                return Err(Problem::Text(cobaltite_runtime::statements::chain_unknown_parameter(p.parameter_name(i), &p.name)));
-            };
-            sizes.push(size);
-            cobaltite_ir::passed(rule, p, &p.by_value, i, a, true).map_err(Problem::Text)?;
-        }
-        // Make the new-run-unit storage and move the values into it with a COBOL MOVE of the chaining program.
-        let kinds: Vec<std::rc::Rc<Kind>> = (0..count).map(|i| self.programs[id].parameter_places[i].as_ref().expect("checked").kind.clone()).collect();
-        let names: Vec<String> = (0..count).map(|i| self.programs[id].parameter_name(i).to_string()).collect();
-        let slots = self.chain_slots(&sizes);
-        for (i, a) in arguments.iter().enumerate() {
-            if matches!(a.passing, Passing::Omitted) {
-                return Err(Problem::Text(cobaltite_runtime::statements::chain_using("OMITTED")));
-            }
+        // What the program and its parameters refuse, before the value of any operand is looked at.
+        let values = cobaltite_ir::chains::values(self.programs, self.current.program, id, arguments, moves).map_err(Problem::Text)?;
+        let target = &self.programs[id];
+        let sizes: Vec<usize> = (0..arguments.len()).map(|i| target.chain_parameter_size(i).expect("checked")).collect();
+        // Every value is made before the first one is written: an operand can be a parameter of a CHAIN before, whose storage is used again.
+        let mut made = Vec::new();
+        for (i, ((a, value), &size)) in arguments.iter().zip(&values).zip(&sizes).enumerate() {
             self.check_all(&[&a.place])?;
             if !self.unknown.is_empty() {
                 self.check_known(&[&a.place])?;
             }
-            let at = self.range(&a.place)?;
-            let bytes = self.memory[at].to_vec();
-            let slot = slots[i].clone();
-            let source = Source::Item(&a.place.kind, &bytes);
-            // The refusals of external floating-point items name both items, as those of a MOVE.
-            use cobaltite_runtime::external_float::with_names;
-            if self.programs[self.current.program].comp_overflow_undefined
-                && with_names(&a.place.name, &names[i], || cobaltite_runtime::comp_overflows_by_move(&kinds[i], self.memory.peek(slot.clone()), source)).map_err(|f| not_valid(f, &Operand::Item(a.place.clone()), &bytes))?
-            {
-                return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&names[i])));
+            for (condition, text) in &value.stops {
+                if self.condition(condition)? {
+                    return Err(Problem::Text(text.clone()));
+                }
             }
-            self.memory[slot.clone()].fill(0);
-            with_names(&a.place.name, &names[i], || move_to(&kinds[i], &mut self.memory[slot.clone()], source)).map_err(|f| not_valid(f, &Operand::Item(a.place.clone()), &bytes))?;
-            self.defines(&slot);
+            let mut bytes = self.memory[self.range(&a.place)?].to_vec();
+            let mut kind = &value.from;
+            let steps = value.through.iter().map(|(kind, size)| (kind, *size)).chain([(&value.to, size)]);
+            for (to, size) in steps {
+                bytes = self.chained(a, (kind, &bytes), (to, size), target.parameter_name(i))?;
+                kind = to;
+            }
+            made.push(bytes);
+        }
+        let slots = self.chain_slots(&sizes);
+        for (slot, bytes) in slots.iter().zip(made) {
+            self.memory[slot.clone()].copy_from_slice(&bytes);
+            self.defines(slot);
         }
         self.cancel_all_for_chain()?;
         let base = self.load(id)?;
@@ -1472,6 +1486,7 @@ impl<'a> Machine<'a> {
             Callable::Program(id) => {
                 self.counts_prototype(program, letters)?;
                 if !matches!(program, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
+                    self.has_no_other(id, "CALL")?;
                     self.has_one_name(id, "CALL", ByName::Own)?;
                     self.called_as(id, program)?;
                 }
@@ -2379,7 +2394,7 @@ impl<'a> Machine<'a> {
             End::Call { ref program, ref arguments, ref returning, convention, then, otherwise, ref letters } => {
                 self.call(program, arguments, returning.as_ref(), convention, then, otherwise, letters.as_deref())?
             }
-            End::Chain { ref program, ref arguments, otherwise } => self.chain(program, arguments, otherwise)?,
+            End::Chain { ref program, ref arguments, ref moves, otherwise } => self.chain(program, arguments, moves, otherwise)?,
             End::Activate { ref function, ref arguments, ref result, then } => self.activate(function, arguments, result, then)?,
             End::Cics { ref command, then } => return self.cics(command, then),
             End::Dli { ref command, then } => {
@@ -2778,6 +2793,7 @@ impl<'a> Machine<'a> {
                     }
                     match self.find(By::Cancel, &name, true)? {
                         Some(id) => {
+                            self.has_no_other(id, "CANCEL")?;
                             self.has_one_name(id, "CANCEL", ByName::Own)?;
                             self.cancel(id)?;
                         }
@@ -3135,7 +3151,7 @@ impl<'a> Machine<'a> {
                             is_outside = true;
                             statements::outside(n) as usize
                         }
-                        None => statements::occurrence(n, s.max, &to.name).map_err(Problem::Text)?,
+                        None => statements::occurrence_of(n, s.max, &to.name, s.is_asked).map_err(Problem::Text)?,
                     });
                 }
                 if is_outside {
@@ -3171,7 +3187,7 @@ impl<'a> Machine<'a> {
                 address += statements::outside(n) as i128 * s.stride as i128;
                 continue;
             }
-            let n = statements::occurrence(n, s.max, &place.name).map_err(Problem::Text)?;
+            let n = statements::occurrence_of(n, s.max, &place.name, s.is_asked).map_err(Problem::Text)?;
             address += (n * s.stride) as i128;
             if let Some(stride) = place.slides.as_ref().map(|s| &s.strides[i]).filter(|s| !s.is_empty()) {
                 address -= (n * self.left_out(stride, &place.name)?) as i128;

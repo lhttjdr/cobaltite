@@ -232,7 +232,7 @@ impl Ctx {
         match p {
             Problem::Text(t) => self.fail(&t),
             Problem::Fault(f) => self.fault(f),
-            Problem::Output(e) => self.fail(&e.to_string()),
+            Problem::Output(e) => self.fail(&cobaltite_runtime::end_of_run::io_text(&e)),
         }
     }
 }
@@ -327,7 +327,7 @@ pub unsafe extern "C" fn cbl_xml_event(ctx: *mut Ctx, perf: *mut Performs, at: u
 ///
 /// `ctx` is that of the run, and `noted` null or the two numbers of the place.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_given_occurrence(ctx: *mut Ctx, n: i64, max: u64, name: u32, noted: *mut [i64; 2]) -> i64 {
+pub unsafe extern "C" fn cbl_given_occurrence(ctx: *mut Ctx, n: i64, max: u64, name: u32, noted: *mut [i64; 2], is_asked: bool) -> i64 {
     let ctx = &mut *ctx;
     if ctx.skips() {
         return 0;
@@ -336,7 +336,7 @@ pub unsafe extern "C" fn cbl_given_occurrence(ctx: *mut Ctx, n: i64, max: u64, n
     if !noted.is_null() && (n < 1 || n > max as i128) {
         return crate::note_outside(n, max, &mut *noted);
     }
-    match statements::occurrence(Some(n), max, ctx.text(name)) {
+    match statements::occurrence_of(Some(n), max, ctx.text(name), is_asked) {
         Ok(n) => n as i64,
         Err(text) => ctx.fail(&text),
     }

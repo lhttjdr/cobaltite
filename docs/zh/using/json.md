@@ -219,6 +219,7 @@
 | `check.calls.numbers` | 形式、小数位或字节序与形参不同的数值实参 |
 | `check.calls.routine` | 对编译器库例程的调用，其页面不允许 |
 | `check.calls.literal` | 编译器不接受或不这样传递的常量实参 |
+| `check.calls.chain` | 目标程序或参数不能用于该语句的 CHAIN，运行到该处就会结束 |
 | `check.functions.name` | 源文件中的函数没有写在 REPOSITORY 中，或定义在引用之后（[用户函数](functions.md)） |
 | `check.functions.header` | 函数的首部没有 RETURNING，或返回项不符合其页面的规定 |
 | `check.functions.argument` | 函数的实参不能用于其形参 |
@@ -229,12 +230,12 @@
 | `check.sort.repeated` | MERGE 两次指定的文件 |
 | `check.objects.invoked` | INVOKED 的 verb-signature 没有 `<OBJECT>`、`<SELF>`、`<THIS>` 之一，或有不止一个（HRLHLHOOXT08） |
 | `check.objects.invoked-place` | INVOKED 出现在既不是外部类的方法、也不是调用原型的单元的 PROCEDURE DIVISION 首部（HRLHLHOOXT08） |
-| `check.objects.inherited-data` | 类以 WITH DATA 得到的数据：因另一个类的源程序找不到、有好几个、无法读取、就是同一个源程序或又反过来取得数据而未知，或不能继承（15.2.1、HRLHLHOOXT02） |
+| `check.objects.inherited-data` | 类以 WITH DATA 得到的数据：因另一个类的源程序找不到、有好几个、无法读取、就是同一个源程序或又反过来取得数据而未知，或不能继承（15.2.1、HRLHLHOOXT02）；还有源程序只读取了一种平台分支的类（[条件](directives.md#if-和-if-的条件)） |
 | `check.cics.commarea-size` | COMMAREA 与 DFHCOMMAREA 长度不同 |
 | `check.sql.sqlca-not-filled` | 整体移动或传递的 SQLCA，其中有的字段不填写或值可能未知（[SQL](input/sql.md#整个-sqlca)） |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
 | `run.program.letters` | 同时使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 中带大写字母的名字，可能使运行以 `UCA082` 结束 |
-| `run.program.shared-name` | 使用了多个程序或入口点共有的名字的 CALL、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM |
+| `run.program.shared-name` | 使用了多个程序或入口点共有的名字的 CALL、CHAIN、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM；对 Micro Focus，如果[其中一个文件叫这个名字](program-names.md#a-copy-of-a-program)，CALL、CHAIN 和 CANCEL 不算 |
 | `run.program.not-executable` | 源程序里无法执行的内容 |
 | `run.program.inherited-data` | 无法继承的类的数据 |
 | `run.rules.assumed` | 程序的行为所依赖的、只是假定的规则 |
@@ -327,7 +328,8 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - check 自己发现的错误（例如没有定义的名字）不会重复报告，只是加上 `refused_by`。
 - 策略接受的点是警告，与 `run` 给出的相同，不算拒绝。
 - 对 Cobaltite 没有的[编译器库例程](library-routines.md)的 `CALL` 不算拒绝，因为运行只在到达它时结束。使用 `--for` 时，提示 `CAL003` 的严重程度是 `[lint]` 中该规则的严重程度，默认为 `warning`；警告或错误时退出码为 1。
-- `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 使用多个程序或入口点共有的名字时，也是警告（`run.program.shared-name`），没有 `refused_by`：只有运行到该处才会结束（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
+- Micro Focus 中用字面量指定程序的 `CHAIN`，如果运行到该处必定结束，就是种类为 `problem` 的错误（`check.calls.chain`），只在 `--for run` 或 `compile` 时给出，退出码为 1。它没有 `refused_by`，也不计入 `refused`：这些命令会启动程序，没有运行到该 `CHAIN` 的运行照常结束。“必定”是对给出的文件而言：操作数个数、头部的 `RETURNING`、`BY VALUE` 或没有固定长度的参数、以入口点作为名字，以及 `MOVE` 不能移到参数的操作数（[calls.md](calls.md#chain-using-停止或得到另一个值的程序)）。取决于值的情况、数据项中的名字和没有给出的程序都不报告。
+- `CALL`、`CHAIN`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 使用多个程序或入口点共有的名字时，也是警告（`run.program.shared-name`），没有 `refused_by`：只有运行到该处才会结束（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
 - 同时使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，名字中有大写字母的 `SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 是警告（`run.program.letters`），没有 `refused_by`：运行到该处可能以 `UCA082` 结束（[program-names.md](program-names.md#small-letters-with-case)）。策略接受该点时没有警告，名字在数据项中时也没有。使用 `CASE` 的 `CALL`、`CANCEL` 或 `SET` 不会有这样的警告：使用 `CASE` 时名字按原样。输入描述的 `[[calls]]` 中的名字按程序的规则区分大小写：在 UNIX 上从级别 16 起和只写 `MF` 时 `CASE` 为默认值，大小写不同的名字不再有答复；使用 `NOCASE` 或写出相同的大小写即可恢复（[程序名](program-names.md#the-default-on-unix)）。
 
 对象 `for` 为每个写出的命令各有一项：
@@ -420,9 +422,9 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 | `end` | 发生了什么 | `exit` |
 |---|---|---|
 | `returned` | 运行单元结束：STOP RUN，或第一个程序的 GOBACK | 返回码：低 8 位，在 Windows 上是[整个数](status.md#the-exit-status-on-windows) |
-| `error` | 程序做了错误的事，或做了不支持的事；`failure` 说明是什么、在哪里 | 3 |
+| `error` | 程序做了错误的事，或做了不支持的事；`failure` 说明是什么、在哪里 | [Micro Focus 的运行时错误](status.md#a-run-time-error-ends-with-255)为 255，在 Windows 上为 32；其他为 3 |
 | `input` | 输入描述与程序不符；什么也没执行 | 3 |
-| `output` | 程序显示的内容无法写出 | 3 |
+| `output` | 程序显示的内容无法写出 | 与 `error` 相同 |
 | `not-run` | 源程序有错误，或有无法执行的内容；什么也没执行 | 1 |
 
 - `return_code`：运行单元结束时的返回码（RETURN-CODE），否则为 `null`。
@@ -464,7 +466,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
   - `statement`：语句在程序中的文本，只有上述密码除外。
   - `position`：语句所在位置，与运行时错误相同，带 `copy`。
 
-run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要看 `end` 才能区分。没有 `--json` 时退出码相同：命令行或描述有误为 2，源程序无法读取为 3，这两种情况都没有文档。
+run 的退出码就是返回码，所以 1、2、3、32、255 也可能是返回码，要看 `end` 才能区分。没有 `--json` 时退出码相同：命令行或描述有误为 2，源程序无法读取为 3，这两种情况都没有文档。
 
 ## test 的文档
 

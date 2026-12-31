@@ -427,6 +427,13 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
 }
 
 fn lower_as_noting(model: &sem::Model, options: Options, debugs: bool, has_suite: bool, lost: &mut Vec<cobaltite_rules::unspecified::Notice>) -> std::result::Result<Vec<Program>, Vec<Error>> {
+    // [MF] A condition which differs by the platform, which is not known: the text of one platform was read, or of both side by side, so
+    // nothing else which would be told is about the program as it is meant.
+    let by_platform = model.programs.iter().flat_map(|p| &p.refused).filter(|(node, _)| sem::differs_by_platform(node));
+    let by_platform: Vec<Error> = by_platform.map(|(node, why)| Error { position: position(node), text: why.clone() }).collect();
+    if !by_platform.is_empty() {
+        return Err(by_platform);
+    }
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
     let addresses = Rc::new(crate::one_storage::Addresses::of(model));
     let known = |settings: &cobaltite_rules::options::Settings| {
@@ -939,6 +946,9 @@ fn program<'a>(
     if let Err(e) = l.object_working_storage(&unit) {
         l.fail(e);
     }
+    if let Err(e) = l.file_section_of_paragraph(&unit) {
+        l.fail(e);
+    }
     l.static_in_copies(model);
     let shared = l.shared_by_objects(&unit);
     let mut values = l.markup_registers(model);
@@ -1116,6 +1126,7 @@ fn program<'a>(
         name,
         name_in_capitals,
         file_name: p.file_name.clone(),
+        file_without_id: p.file_without_id.clone(),
         written_name,
         name_without_as,
         parent: p.parent,
@@ -3817,7 +3828,7 @@ impl<'a> Lowerer<'a> {
             _ => None,
         };
         let is_cut = is_free && settings.cuts_subscripts;
-        let one = |((_, stride, max), value)| Subscript { value: if is_cut { last_digits(value, max) } else { value }, max, stride, within };
+        let one = |((_, stride, max), value)| Subscript { value: if is_cut { last_digits(value, max) } else { value }, max, stride, within, is_asked: settings.checks_bounds };
         Ok(tables.into_iter().zip(values).map(one).collect())
     }
 

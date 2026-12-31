@@ -57,6 +57,9 @@ pub(crate) struct Areas {
     pub reaching: HashSet<ItemId>,
     /// The methods for the items of the class which is being written.
     pub methods: Vec<String>,
+    /// [MF] The areas of records which are where a pointer says, by their numbers: the class of each, and the name by which
+    /// a message tells that it has no address.
+    checked: HashMap<usize, (String, String)>,
 }
 
 impl Areas {
@@ -96,10 +99,60 @@ impl Areas {
         }
     }
 
+    /// The class which the area with this record has of its own, and the name of the record.
+    pub fn checked(&self, record: ItemId) -> Option<&(String, String)> {
+        self.by_member.get(&record).and_then(|a| self.checked.get(a))
+    }
+
+    pub fn check(&mut self, record: ItemId, class: String, name: String) {
+        if let Some(&a) = self.by_member.get(&record) {
+            self.checked.insert(a, (class, name));
+        }
+    }
+
     /// The field of the area which has this item, if it has been named.
     pub fn field_name(&self, item: ItemId) -> Option<&str> {
         self.by_member.get(&item).map(|&a| self.all[a].name.as_str()).filter(|n| !n.is_empty())
     }
+}
+
+/// [MF] The class of the area of a record which is where a pointer says. A use of its bytes while it has no address names
+/// the record, as `run` does; its parts keep the class. ADDRESS OF and SET ADDRESS OF use no bytes.
+fn checked_class(class: &str, record: &str) -> Vec<String> {
+    let mut out = vec![
+        String::new(),
+        "    /** The storage of a record which is where a pointer says. */".to_string(),
+        format!("    static class {class} extends Cobol.Area {{"),
+        format!("        {class}(int size) {{"),
+        "            super(size, true);".into(),
+        "        }".into(),
+        String::new(),
+        format!("        {class}(Cobol.Area other) {{"),
+        "            super(other);".into(),
+        "        }".into(),
+        String::new(),
+        "        @Override".into(),
+        "        void checkAddress() {".into(),
+        format!("            Cobol.hasStorage(this, {});", crate::encoded::quoted_text(record)),
+        "        }".into(),
+    ];
+    for (name, parameters, arguments) in [
+        ("part", "int position, int size", "position, size"),
+        ("reached", "int position, int size", "position, size"),
+        ("reaching", "int size", "size"),
+        ("within", "int by, int size", "by, size"),
+        ("shifted", "int by", "by"),
+    ] {
+        out.extend([
+            String::new(),
+            "        @Override".into(),
+            format!("        Cobol.Area {name}({parameters}) {{"),
+            format!("            return new {class}(super.{name}({arguments}));"),
+            "        }".into(),
+        ]);
+    }
+    out.push("    }".into());
+    out
 }
 
 /// The first one of those which describe the same storage.
@@ -829,6 +882,10 @@ impl Translator<'_> {
             return Ok(format!("{indent}{access}final Cobol.Area {name} = Cobol.external({record}, {key}, {}, {}, {program}, {shorter}{nulls});", e.size, e.first));
         }
         let record = self.fields.chain(self.program, area.members[0])[0];
+        // [MF] A class of its own, which tells the name of the record where it has no address.
+        if let Some((class, _)) = self.fields.areas.checked(record) {
+            return Ok(format!("{indent}{access}final {class} {name} = new {class}({size});"));
+        }
         // One with OCCURS UNBOUNDED is only the storage of an argument, or that of a pointer.
         if self.based_records().contains(&record) || self.program.is_unbounded_group(record) {
             return Ok(format!("{indent}{access}final Cobol.Area {name} = Cobol.Area.unset({size});"));
@@ -874,6 +931,9 @@ impl Translator<'_> {
             match self.declare_area(id, indent, access) {
                 Ok(line) => out.push(line),
                 Err(e) => return self.fail(e),
+            }
+            if let Some((class, record)) = self.fields.areas.checked.get(&id) {
+                classes.extend(checked_class(class, record));
             }
         }
         let i = &self.program.items[item];
@@ -1121,7 +1181,8 @@ impl Translator<'_> {
             methods.push(format!("{inner}}}"));
         }
         let access = if self.is_given(group) { "" } else { "private " };
-        classes.extend([String::new(), format!("    {access}static class {class} extends Cobol.Area {{")]);
+        let base = self.fields.areas.checked(self.record_of(group)).map_or("Cobol.Area", |c| c.0.as_str()).to_string();
+        classes.extend([String::new(), format!("    {access}static class {class} extends {base} {{")]);
         classes.extend(fields);
         classes.push(String::new());
         classes.push(format!("{inner}{class}(Cobol.Area area) {{"));

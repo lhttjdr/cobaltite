@@ -171,8 +171,7 @@ fn how(name: &Rc<Tree>, is_given: bool, is_record: bool) -> How {
                 // [MF] A part of a record, or an item in it, is passed as a copy (HRLHLHPDF804).
                 let is_whole = is_record && below(&parent, "referenceModifier").is_none();
                 return match around.name().unwrap_or_default() {
-                    // What comes after TO is in a node of its own.
-                    "setStatement" => How::Set,
+                    _ if sem::pointer_coercion::gets_address(&parent) => How::Set,
                     // For Micro Focus; it is refused for IBM.
                     "giving" => How::Set,
                     "invokeStatement" => How::Invoked,

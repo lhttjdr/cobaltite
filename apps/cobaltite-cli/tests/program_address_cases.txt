@@ -2173,7 +2173,7 @@ END PROGRAM S.
 --- items
 program:M data:M/O=4 program:S
 === PGA-099 The name is in a parameter which the program was called without: CALL "C2" without USING, in C2 SET P TO ADDRESS OF PROGRAM L (ours: as for TO ENTRY; no value is there to read)
---- status 3 run yes compiled yes java yes check yes graph yes
+--- status 255 windows 32 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 PROCEDURE DIVISION.

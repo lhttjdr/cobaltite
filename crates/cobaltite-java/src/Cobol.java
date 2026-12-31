@@ -615,7 +615,7 @@ final class Cobol {
     static RuntimeException notGiven(String bytes, String name, String place) {
         StringBuilder hex = new StringBuilder();
         bytes.chars().forEach(c -> hex.append(String.format("%02X", c)));
-        return at(place, name + " does not have a valid number in it, but X\"" + hex + "\"" + error163());
+        return error(at(place, name + " does not have a valid number in it, but X\"" + hex + "\"" + error163()));
     }
 
     /** Whether a run-time error ends the JVM, as when a program runs alone; not when several run in one. */
@@ -656,6 +656,90 @@ final class Cobol {
             super(name + " is used, but the program was called without it");
         }
     }
+
+    /**
+     * The number which the system gets where a run-time error ends the run: 255 for Micro Focus, 32 on Windows (emrunt, 4.2.6, Server
+     * Express 2.0), once its first program is entered; for the others 3, as for what is not supported (design/exit-status.md).
+     */
+    private static int runTimeError = 3;
+
+    /** An exception of a class which takes no suppressed ones: {@link #error} marks it so. */
+    interface Marked {
+        void mark();
+
+        boolean isMarked();
+    }
+
+    /** What marks a run-time error, see {@link #error}. */
+    private static final Throwable ERROR = new Throwable("a run-time error of the program", null, false, false) {
+        private static final long serialVersionUID = 1L;
+    };
+
+    /**
+     * The first program of the run, which is of Micro Focus, is entered: what failed before executed nothing. {@code windows} is the
+     * platform of its rules, null for that of the system.
+     */
+    static void entersFirst(Boolean windows) {
+        boolean isWindows = windows != null ? windows : System.getProperty("os.name").startsWith("Windows");
+        runTimeError = isWindows ? 32 : 255;
+    }
+
+    /** A run-time error of the program, as `end_of_run::error` of cobaltite-runtime: whatever is thrown without it ends the run with 3. */
+    static <E extends RuntimeException> E error(E e) {
+        if (e instanceof Marked marked) {
+            marked.mark();
+        } else {
+            e.addSuppressed(ERROR);
+        }
+        return e;
+    }
+
+    /** An error with this text, which begins with that of `first`: a run-time error if that is one. */
+    static RuntimeException as(RuntimeException first, String text) {
+        RuntimeException all = new IllegalStateException(text);
+        return isMarked(first) ? error(all) : all;
+    }
+
+    private static boolean isMarked(RuntimeException e) {
+        return e instanceof Marked marked ? marked.isMarked() : java.util.Arrays.asList(e.getSuppressed()).contains(ERROR);
+    }
+
+    /** The number for the system of a run which ends with this error: of one which {@link #error} marked, or which Java itself found in the program. */
+    static int status(RuntimeException e) {
+        // `Fault::DivisionByZero` where it is told.
+        boolean isDivision = e instanceof ArithmeticException && told(e).equals("division by zero");
+        return isMarked(e) || isDivision || isOutsideTable(e) ? runTimeError : 3;
+    }
+
+    /**
+     * Whether a subscript is outside of its table. Java can have found it, in a statement of the program: also one whose item COBOL_SUBSCRIPTS
+     * does not have, as that behind RETURNING. What else RDW lets one reach is not supported. With NOBOUND no subscript is checked, so that one
+     * ends the run is a limit of ours (`Reach::Assumed` and `Reach::Record` of cobaltite-runtime), but for one which is no integer.
+     */
+    private static boolean isOutsideTable(RuntimeException e) {
+        if (e instanceof OutsideTable outside) {
+            return !outside.isInteger || !hasNoBound(e);
+        }
+        java.util.regex.Matcher index = INDEX.matcher(String.valueOf(e.getMessage()));
+        if (!(e instanceof IndexOutOfBoundsException) || !index.matches() || !isOfProgram(e) || lineOf(e).isEmpty()) {
+            return false;
+        }
+        String name = subscripted(e, index.group(2));
+        return (name == null || !name.contains(" RDW")) && !hasNoBound(e);
+    }
+
+    /** Whether the program in which the error happened has the directive NOBOUND. */
+    private static boolean hasNoBound(RuntimeException e) {
+        for (StackTraceElement frame : e.getStackTrace()) {
+            if (tableOf(frame.getClassName(), "COBOL_LINES") != null) {
+                return tableOf(frame.getClassName(), "NOBOUND") != null;
+            }
+        }
+        return false;
+    }
+
+    /** What the JVM tells of an index. */
+    private static final java.util.regex.Pattern INDEX = java.util.regex.Pattern.compile("Index (-?\\d+) out of bounds for length (\\d+)");
 
     /** The line of COBOL_LINES for an error, or "": the first line of Java of its statement, and the place. */
     private static String lineOf(Throwable e) {
@@ -713,7 +797,7 @@ final class Cobol {
         if (!(e instanceof IndexOutOfBoundsException)) {
             return text;
         }
-        java.util.regex.Matcher index = java.util.regex.Pattern.compile("Index (-?\\d+) out of bounds for length (\\d+)").matcher(text);
+        java.util.regex.Matcher index = INDEX.matcher(text);
         if (index.matches() && isOfProgram(e)) {
             String name = subscripted(e, index.group(2));
             if (name == null) {
@@ -798,7 +882,7 @@ final class Cobol {
         }
     }
 
-    /** Ends the run after a run-time error, as `cobaltite run` does: it is told, and the exit code is 3. */
+    /** Ends the run after an error, as `cobaltite run` does: it is told, and the exit code is that of {@link #status}. */
     static void failed(RuntimeException e) {
         Left.of(e);
         Left.ends();
@@ -808,7 +892,7 @@ final class Cobol {
         }
         System.out.flush();
         System.err.println(text);
-        System.exit(3);
+        System.exit(status(e));
     }
 
     /**
@@ -860,13 +944,13 @@ final class Cobol {
             Left.ends();
             System.out.flush();
             System.err.println(called + " is called again before it came back, and there is no room for one more call: too many of them have not come back");
-            System.exit(3);
+            System.exit(runTimeError);
         }
         if (end[0] instanceof java.lang.StackOverflowError) {
             Left.ends();
             System.out.flush();
             System.err.println("PERFORM or CALL nested too deeply: the stack of the Java machine is full; a GO TO out of the range of a PERFORM leaves it active (error 154)");
-            System.exit(3);
+            System.exit(runTimeError);
         }
         if (end[0] instanceof java.lang.Error e) {
             throw e;
@@ -1088,6 +1172,11 @@ final class Cobol {
     /** Before a CALL or CANCEL of such a program, which ends the run with this text if it is running, as in the interpreter. */
     static void checkNotRunning(String program, String text) {
         if (RUNNING.getOrDefault(program, 0) > 0) throw new IllegalStateException(text);
+    }
+
+    /** Before a CALL of such a program which is not RECURSIVE: `called_again` of cobaltite-runtime. */
+    static void checkNotCalledAgain(String program, String text) {
+        if (RUNNING.getOrDefault(program, 0) > 0) throw error(new IllegalStateException(text));
     }
 
     /** The bytes of a text: a character of it is a byte, as COBOL data are. */
@@ -1360,7 +1449,7 @@ final class Cobol {
      */
     static int firstByte(int start, int length, int least, int size, int width) {
         if (start < 1 || length < least || start > size || length > size - start + 1) {
-            throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters");
+            throw error(new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters"));
         }
         return (start - 1) * width + 1;
     }
@@ -1400,7 +1489,7 @@ final class Cobol {
     /** The program ends if a part of the item `name`, which has `size` characters, is not within it, or has less than `least`. */
     static void checkPartOf(String name, int start, int length, int least, int size) {
         if (start < 1 || length < least || start > size || length > size - start + 1) {
-            throw new IndexOutOfBoundsException(name + "(" + start + ":" + length + ") is not within its " + size + " characters");
+            throw error(new IndexOutOfBoundsException(name + "(" + start + ":" + length + ") is not within its " + size + " characters"));
         }
     }
 
@@ -1434,7 +1523,7 @@ final class Cobol {
 
     private static void checkPartOrNone(int size, int start, int length) {
         if (start < 1 || start > size || length < 0 || start - 1L + length > size) {
-            throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters");
+            throw error(new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters"));
         }
     }
 
@@ -1461,7 +1550,7 @@ final class Cobol {
 
     private static void checkPart(int size, int start, int length) {
         if (start < 1 || length < 1 || start - 1L + length > size) {
-            throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters");
+            throw error(new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters"));
         }
     }
 
@@ -2417,11 +2506,21 @@ final class Cobol {
         private LoadedAs() {
         }
 
-        /** A run starts, with this program if its file has a name of its own. */
+        /** A run starts, with this program if its file has a name of its own, or tells it from others of its name. */
         static void start(String... program) {
             THERE.clear();
             for (String p : program) {
                 THERE.put(p, "own");
+            }
+        }
+
+        /**
+         * Before a CALL or CANCEL by the name of a program which another one, {@code program}, has too, and which the name of its file tells apart:
+         * the run ends if that is there, by whichever name, as `no_other_copy` of cobaltite_runtime::programs.
+         */
+        static void noOther(String program, String text) {
+            if (THERE.containsKey(program)) {
+                throw new IllegalStateException(text);
             }
         }
 
@@ -2905,10 +3004,29 @@ final class Cobol {
         if (!isNumeric(digitsOf(field, picture))) {
             return field;
         }
-        return displayDigits(fromZoned(field, picture, true), picture);
+        return displayDigits(fromZoned(field, picture), picture);
     }
 
-    /** The same for numbers of other forms: only those below zero have a letter. */
+    /** The digits with the sign before them, or behind them if it is TRAILING SEPARATE. */
+    static String displaySignFirst(long value, String picture) {
+        return displaySignFirst(BigDecimal.valueOf(value), picture);
+    }
+
+    static String displaySignFirst(BigDecimal value, String picture) {
+        String digits = displayDigits(value, withoutSign(picture));
+        String sign = hasMinus(value) ? "-" : "+";
+        return picture.endsWith("+") ? digits + sign : sign + digits;
+    }
+
+    /** The same of a field, which is shown as it is if it has no number. */
+    static String displaySignFirstField(String field, String picture) {
+        if (!isNumeric(digitsOf(field, picture))) {
+            return field;
+        }
+        return displaySignFirst(fromZoned(field, picture), picture);
+    }
+
+    /** What DISPLAY shows of a number of another form on the mainframe: only those below zero have a letter. */
     static String displayBinary(long value, String picture) {
         return displayBinary(BigDecimal.valueOf(value), picture);
     }
@@ -2921,6 +3039,15 @@ final class Cobol {
         String digits = all.length() > expand(plain).replace("V", "").length() ? all : digits(number, plain);
         int last = digits.length() - 1;
         return !hasMinus(value) ? digits : digits.substring(0, last) + letter(digits.charAt(last), true);
+    }
+
+    /** The same digits with the sign before them. */
+    static String displayBinarySignFirst(long value, String picture) {
+        return displayBinarySignFirst(BigDecimal.valueOf(value), picture);
+    }
+
+    static String displayBinarySignFirst(BigDecimal value, String picture) {
+        return (hasMinus(value) ? "-" : "+") + displayBinary(value.abs(), picture);
     }
 
     private static char letter(char digit, boolean negative) {
@@ -3935,7 +4062,7 @@ final class Cobol {
                 c = System.in.read();
             }
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            throw error(new UncheckedIOException(e));
         }
         while (line.length() > 0 && line.charAt(line.length() - 1) == '\r') {
             line.setLength(line.length() - 1);
@@ -4150,8 +4277,20 @@ final class Cobol {
         return (int) (Math.max(-Integer.MAX_VALUE, Math.min(n, Integer.MAX_VALUE)) - 1);
     }
 
+    /** A subscript outside its table, which the code of the program or the runtime found. */
+    private static final class OutsideTable extends IndexOutOfBoundsException {
+        private static final long serialVersionUID = 1L;
+
+        final boolean isInteger;
+
+        OutsideTable(String text, boolean isInteger) {
+            super(text);
+            this.isInteger = isInteger;
+        }
+    }
+
     private static IndexOutOfBoundsException outsideTable(String n, int max, String name) {
-        return new IndexOutOfBoundsException("a subscript of " + name + " is " + n + ", and has to be from 1 to " + max);
+        return new OutsideTable("a subscript of " + name + " is " + n + ", and has to be from 1 to " + max, !n.startsWith("not"));
     }
 
     /** A position, a length or a number of lines. A number which is no {@code int} ends the run: its last bits could be one. */
@@ -4167,6 +4306,19 @@ final class Cobol {
             return n.intValueExact();
         } catch (ArithmeticException noInt) {
             throw new IndexOutOfBoundsException(n.toPlainString() + " cannot be a position, a length or a number of lines");
+        }
+    }
+
+    /** The same for a position or a length of reference modification: such a part is not within its item. */
+    static int positionOfPart(long n) {
+        return n == (int) n ? (int) n : positionOfPart(BigDecimal.valueOf(n));
+    }
+
+    static int positionOfPart(BigDecimal n) {
+        try {
+            return position(n);
+        } catch (IndexOutOfBoundsException noInt) {
+            throw error(noInt);
         }
     }
 
@@ -4696,7 +4848,7 @@ final class Cobol {
     /** The number itself. Other bytes can have been moved to its group. */
     static double valid(double value) {
         if (!Double.isFinite(value)) {
-            throw new NumberFormatException(value + " is not a valid number");
+            throw error(new NumberFormatException(value + " is not a valid number"));
         }
         return value + 0.0; // never -0.0
     }
@@ -5209,14 +5361,14 @@ final class Cobol {
 
     /** The error for a field which is not a number. */
     static NumberFormatException notANumber(String field) {
-        return new NumberFormatException("'" + field + "' is not a number" + error163()
-                + firstValueUntoldSuffix(field.chars().allMatch(c -> c == '\0')));
+        return error(new NumberFormatException("'" + field + "' is not a number" + error163()
+                + firstValueUntoldSuffix(field.chars().allMatch(c -> c == '\0'))));
     }
 
     /** The same for the bytes of a packed number, in hexadecimal, as `not_a_number` of cobaltite-runtime. */
     private static NumberFormatException notPacked(String name, String bytes) {
-        return new NumberFormatException(name + " does not have a valid number in it, but X\"" + bytes.toUpperCase(java.util.Locale.ROOT) + "\""
-                + error163() + firstValueUntoldSuffix(bytes.chars().allMatch(c -> c == '0')));
+        return error(new NumberFormatException(name + " does not have a valid number in it, but X\"" + bytes.toUpperCase(java.util.Locale.ROOT) + "\""
+                + error163() + firstValueUntoldSuffix(bytes.chars().allMatch(c -> c == '0'))));
     }
 
     /** What follows in the message where it is run-time error 163, also for packed numbers. */
@@ -5389,7 +5541,7 @@ final class Cobol {
         String usual = isComp6 ? unsignedPacked(rounded, digits) : packed(rounded, digits);
         if (!isSmall) {
             if (half > '9') {
-                throw new NumberFormatException(NO_NUMBER);
+                throw error(new NumberFormatException(NO_NUMBER));
             }
             return usual;
         }
@@ -5402,7 +5554,7 @@ final class Cobol {
         int count = expand(plain).replace("V", "").length();
         if (isComp6 || decimals(plain) > 0 || count > 18) {
             if (half > '9') {
-                throw new NumberFormatException(NO_NUMBER);
+                throw error(new NumberFormatException(NO_NUMBER));
             }
             return usual;
         }
@@ -5486,7 +5638,7 @@ final class Cobol {
     static boolean hasNoUnusedHalf(String text) {
         int half = text.charAt(0) >> 4 & 15;
         if (half > 9) {
-            throw new NumberFormatException(NO_NUMBER);
+            throw error(new NumberFormatException(NO_NUMBER));
         }
         return half == 0;
     }
@@ -5583,7 +5735,7 @@ final class Cobol {
         StringBuilder digits = new StringBuilder();
         for (char c : text.substring(0, count).toCharArray()) {
             if (c > 9) {
-                throw new NumberFormatException("byte " + (int) c + " is not a digit of a decimal number");
+                throw error(new NumberFormatException("byte " + (int) c + " is not a digit of a decimal number"));
             }
             digits.append((char) ('0' + c));
         }
@@ -5755,7 +5907,7 @@ final class Cobol {
 
     private static BigInteger checked(BigInteger number, int digits) {
         if (number.compareTo(BigInteger.TEN.pow(digits)) >= 0) {
-            throw new NumberFormatException(number + " has more than " + digits + " digits" + error163());
+            throw error(new NumberFormatException(number + " has more than " + digits + " digits" + error163()));
         }
         return number;
     }
@@ -5846,7 +5998,7 @@ final class Cobol {
                 char fill = suppressesByStar(codes) ? '*' : ' ';
                 for (int i = 0; i < extra; i++) {
                     if (i >= text.length() || (text.charAt(i) != ' ' && text.charAt(i) != fill)) {
-                        throw new NumberFormatException("'" + text + "' is not what its picture shows");
+                        throw error(new NumberFormatException("'" + text + "' is not what its picture shows"));
                     }
                 }
                 text = text.substring(extra);
@@ -5895,7 +6047,7 @@ final class Cobol {
             char tag = tags[k];
             int width = tag == 'V' ? 0 : tag == 'C' || tag == 'D' ? 2 : 1;
             if (at + width > text.length()) {
-                throw new NumberFormatException("'" + text + "' is not what its picture shows");
+                throw error(new NumberFormatException("'" + text + "' is not what its picture shows"));
             }
             String part = text.substring(at, at + width);
             at += width;
@@ -5957,7 +6109,7 @@ final class Cobol {
                 value = value.multiply(BigInteger.TEN).add(BigInteger.valueOf(c - '0'));
             }
             if (!isRight) {
-                throw new NumberFormatException("'" + text + "' is not what its picture shows");
+                throw error(new NumberFormatException("'" + text + "' is not what its picture shows"));
             }
         }
         // [MF] No page tells whether a zero which is shown with a minus sign has it too.
@@ -6183,6 +6335,7 @@ final class Cobol {
 
     /** The bytes of `area` are not known: `why` says where that comes from. */
     static void unknownMark(Area area, String why, String name) {
+        area.checkAddress();
         int from = area.offset();
         int to = from + area.size;
         char[] all = area.root();
@@ -6229,6 +6382,7 @@ final class Cobol {
 
     /** Takes the marks of `area` away, so that its characters can be read. */
     static NotKnown takeNotKnown(Area area) {
+        area.checkAddress();
         NotKnown out = new NotKnown(area);
         int at = area.offset();
         int end = at + area.size;
@@ -6246,6 +6400,7 @@ final class Cobol {
 
     /** The parts of `area` which are not known, each as {from, to} from its start. */
     static List<int[]> unknownRanges(Area area) {
+        area.checkAddress();
         int base = area.offset();
         char[] root = area.root();
         List<int[]> out = new ArrayList<>();
@@ -6269,6 +6424,7 @@ final class Cobol {
 
     /** Why `area` is not known, if it is not. */
     static String unknownWhy(Area area) {
+        area.checkAddress();
         int from = area.offset();
         int to = from + area.size;
         char[] root = area.root();
@@ -6317,6 +6473,7 @@ final class Cobol {
      * program was called without it, as {@link Area} does where its bytes are used. True, as the next ones.
      */
     static boolean there(Area area) {
+        area.checkAddress();
         Area.storage(area.rootArea());
         return true;
     }
@@ -6333,7 +6490,7 @@ final class Cobol {
         Area root = area.rootArea();
         int last = area.offset() + area.size;
         if (root.calledWith >= 0 && last > root.calledWith) {
-            throw new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + root.calledWith + " bytes");
+            throw error(new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + root.calledWith + " bytes"));
         }
         return true;
     }
@@ -6362,7 +6519,7 @@ final class Cobol {
      */
     static boolean given(int arguments, int number, String name) {
         if (arguments < number) {
-            throw new IllegalStateException(name + " is used, but the program was called without it");
+            throw error(new IllegalStateException(name + " is used, but the program was called without it"));
         }
         return true;
     }
@@ -6372,7 +6529,7 @@ final class Cobol {
      * which Java evaluates first: it can end the run for another reason.
      */
     static boolean missing(String name, Object... before) {
-        throw failure(name + " is used, but the program was called without it");
+        throw error(failure(name + " is used, but the program was called without it"));
     }
 
     /** An error with this text, after `before` was evaluated, which can end the run for another reason. */
@@ -6387,6 +6544,7 @@ final class Cobol {
 
     /** Ends the program if `area` is not known, as reading it does. */
     static void checkUnknown(Area area) {
+        area.checkAddress();
         for (Unknown u : unknown) {
             int from = area.offset();
             if (u.all == area.root() && u.from < from + area.size && from < u.to) {
@@ -6423,11 +6581,13 @@ final class Cobol {
 
     /** No byte of `area` is known, for this reason. */
     static void notKnown(Area area, String why) {
+        area.checkAddress();
         area.fill(unknownChar(why));
     }
 
     /** How many characters of `area`, from its start, are known and not undefined: to look for the end of a text in them. */
     static int knownUpTo(Area area) {
+        area.checkAddress();
         int from = area.offset();
         int to = from + area.size;
         char[] all = area.root();
@@ -6527,6 +6687,7 @@ final class Cobol {
         return ifFound(() -> {
             Area found = area.get();
             if (found != null) {
+                found.checkAddress();
                 found.root();
             }
             return found;
@@ -6651,6 +6812,7 @@ final class Cobol {
      * lengths: FILLER bytes stay unfilled. Marks of READ and ACCEPT ... FROM ENVIRONMENT are forgotten in the whole area.
      */
     static void initialized(Area area, int[] pieces) {
+        area.checkAddress();
         char[] all = area.root();
         int base = area.offset();
         int end = base + area.size;
@@ -6714,6 +6876,7 @@ final class Cobol {
 
     /** What is put there is not undefined any more. */
     static void defines(Area area) {
+        area.checkAddress();
         defines(area.root(), area.offset(), area.offset() + area.size);
     }
 
@@ -6747,6 +6910,7 @@ final class Cobol {
 
     /** Before a MOVE statement: the marks of the characters of the area which one of its moves carries as they are. */
     static void take(Area area) {
+        area.checkAddress();
         int at = area.offset();
         char[] all = area.root();
         List<Undefined> marks = new ArrayList<>();
@@ -6764,6 +6928,7 @@ final class Cobol {
      * gets their marks.
      */
     static void carry(int n, Area area, boolean justified, String owner) {
+        area.checkAddress();
         Taken t = taken.get(n);
         int at = area.offset();
         char[] all = area.root();
@@ -6795,12 +6960,14 @@ final class Cobol {
 
     /** The characters of `name`, which are those of the area, are used. */
     static void used(Area area, String name) {
+        area.checkAddress();
         int from = area.offset();
         usedPart(area.root(), from, from + area.size, name);
     }
 
     /** The same for the first `length` of them. */
     static void used(Area area, int length, String name) {
+        area.checkAddress();
         int from = area.offset();
         usedPart(area.root(), from, from + Math.min(length, area.size), name);
     }
@@ -6836,6 +7003,7 @@ final class Cobol {
 
     /** As {@link #defined}, for a comparison with 0. */
     static boolean definedWithZero(Area area, String name) {
+        area.checkAddress();
         int from = area.offset();
         boolean isKnown = undefined.stream().filter(u -> u.all == area.root() && u.from < from + area.size && from < u.to)
             .allMatch(u -> u.point != null && u.point.length > 3 && u.point[3].equals("failure"));
@@ -6941,9 +7109,16 @@ final class Cobol {
         }
 
         /** Storage which a pointer gives it: none until then. */
-        private Area(int size, boolean none) {
+        Area(int size, boolean none) {
             this.all = null;
             this.size = size;
+        }
+
+        /**
+         * [MF] Called where its bytes are used. The class of a record which is where a pointer says ends the run here with a
+         * message which names the record, if it has no address.
+         */
+        void checkAddress() {
         }
 
         /** A record where a pointer says, which has no address until SET ADDRESS OF gives it one. */
@@ -7010,7 +7185,7 @@ final class Cobol {
             return a;
         }
 
-        private Area(Area other, int position, int size) {
+        Area(Area other, int position, int size) {
             checkPart(other.size, position, size);
             this.all = null;
             this.of = other;
@@ -7068,12 +7243,12 @@ final class Cobol {
         }
 
         /** A part of it, which is still the same storage. */
-        final Area part(int position, int size) {
+        Area part(int position, int size) {
             return new Area(this, position, size);
         }
 
         /** Without a look at where that is: {@code reach} did that. */
-        private Area(Area other, int start, int size, boolean isReached) {
+        Area(Area other, int start, int size, boolean isReached) {
             this.all = null;
             this.of = other;
             this.start = start;
@@ -7081,7 +7256,7 @@ final class Cobol {
         }
 
         /** [MF] An occurrence for which {@code reach} gave the index: it can be behind what this is. */
-        final Area reached(int position, int size) {
+        Area reached(int position, int size) {
             return new Area(this, position - 1, size, true);
         }
 
@@ -7148,28 +7323,29 @@ final class Cobol {
                 Addresses.Piece piece = Addresses.at(a.address);
                 long there = piece == null ? last : piece.first() + piece.size() - a.address;
                 if (last > there) {
-                    throw new IllegalStateException(name + " goes up to byte " + last + ", but there are only " + there + " bytes from the address of its record on");
+                    throw error(new IllegalStateException(name + " goes up to byte " + last + ", but there are only " + there + " bytes from the address of its record on"));
                 }
                 return;
             }
             int there = a.of != null ? a.of.size : a.calledWith >= 0 ? a.calledWith : a.size;
             if (last > there) {
-                throw new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + there + " bytes");
+                throw error(new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + there + " bytes"));
             }
         }
 
         /** The same size, `by` bytes further on in the storage which it is in: an occurrence of a host table of EXEC SQL. */
-        final Area shifted(int by) {
+        Area shifted(int by) {
             return new Area(rootArea(), offset() + by + 1, size);
         }
 
         /** So many bytes of the storage which it is in, `by` bytes after its start; also none: for JSON and XML. */
-        final Area within(int by, int size) {
+        Area within(int by, int size) {
             return new Area(size, rootArea(), offset() + by);
         }
 
         /** The storage where it is now, wherever a later CALL or SET ADDRESS OF puts it (REF of SET DESCRIPTOR): there has to be some. */
         final Area now() {
+            checkAddress();
             storage(rootArea());
             return within(0, size);
         }
@@ -7181,9 +7357,9 @@ final class Cobol {
         }
 
         /** Of another one, from `start`, also without any character. */
-        private Area(int size, Area other, int start) {
+        Area(int size, Area other, int start) {
             if (start < 0 || size < 0 || start + size > other.size) {
-                throw new IndexOutOfBoundsException("(" + (start + 1) + ":" + size + ") is not within " + other.size + " characters");
+                throw error(new IndexOutOfBoundsException("(" + (start + 1) + ":" + size + ") is not within " + other.size + " characters"));
             }
             this.all = null;
             this.of = other;
@@ -7204,7 +7380,7 @@ final class Cobol {
         }
 
         /** So many characters from its start, which can be more than it has, as far as the storage goes which it is in. */
-        final Area reaching(int size) {
+        Area reaching(int size) {
             return new Area(rootArea(), offset() + 1, size);
         }
 
@@ -7215,6 +7391,7 @@ final class Cobol {
 
         /** The storage which it is in. */
         private char[] root() {
+            checkAddress();
             Area a = this;
             while (a.of != null) {
                 a = a.of;
@@ -7283,6 +7460,7 @@ final class Cobol {
          * piece of storage which a parameter got, which can end before the storage does.
          */
         private char[] characters(int at, int size) {
+            checkAddress();
             int first = 0;
             long end = Long.MAX_VALUE;
             Area a = this;
@@ -7298,7 +7476,7 @@ final class Cobol {
                 end = all.length;
             }
             if (at < 0 || (long) at + size > end) {
-                throw new IllegalStateException("a record is used up to byte " + ((long) at + size - first) + " of its storage, which has only " + (end - first) + " bytes");
+                throw error(new IllegalStateException("a record is used up to byte " + ((long) at + size - first) + " of its storage, which has only " + (end - first) + " bytes"));
             }
             return all;
         }
@@ -7311,10 +7489,10 @@ final class Cobol {
                 throw new IllegalStateException("a record is used, but its address is that of storage which is gone");
             }
             if (root.all == null) {
-                throw new IllegalStateException("a record is used, but it has no address");
+                throw error(new IllegalStateException("a record is used, but it has no address"));
             }
             if (root.calledWithout != null) {
-                throw new CalledWithout(root.calledWithout);
+                throw error(new CalledWithout(root.calledWithout));
             }
             if (root.inDoubt != null) {
                 throw new IllegalStateException(root.inDoubt);
@@ -7769,7 +7947,7 @@ final class Cobol {
     static long address(Area item, Area area, int before, int size) {
         Area root = item.rootArea();
         if (root.all == null) {
-            throw new IllegalStateException("a record is used, but it has no address");
+            throw error(new IllegalStateException("a record is used, but it has no address"));
         }
         int first = area.offset() - before;
         return Addresses.give(root, first, size) + (item.offset() - first);
@@ -7988,17 +8166,18 @@ final class Cobol {
      * of cobaltite-runtime.
      */
     static Area behind(Area item, Area record, long start, long length, int width, String name, boolean isAtAddress) {
+        record.checkAddress();
         Area.storage(record.rootArea());
         boolean isPart = start >= 1 && length >= 1 && start <= FURTHEST_END && length <= FURTHEST_END && (start - 1 + length) * width <= FURTHEST_END;
         if (!isPart) {
-            throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + item.size / width + " characters");
+            throw error(new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + item.size / width + " characters"));
         }
         long last = item.offset() - record.offset() + (start - 1 + length) * width;
         long all = record.memoryEnd() - record.offset();
         if (last > all) {
-            throw new IllegalStateException(name + " goes up to byte " + last + (isAtAddress
+            throw error(new IllegalStateException(name + " goes up to byte " + last + (isAtAddress
                     ? ", but there are only " + all + " bytes from the address of its record on"
-                    : ", but the program was called with something of " + all + " bytes"));
+                    : ", but the program was called with something of " + all + " bytes")));
         }
         return item.within((int) ((start - 1) * width), (int) (length * width));
     }
@@ -8050,13 +8229,13 @@ final class Cobol {
             Addresses.Piece piece = Addresses.at(record.address());
             long there = piece == null ? Long.MAX_VALUE : piece.size() - (record.address() - piece.first());
             if (last > there) {
-                throw new IllegalStateException(name + " goes up to byte " + last + ", but there are only " + there + " bytes from the address of its record on");
+                throw error(new IllegalStateException(name + " goes up to byte " + last + ", but there are only " + there + " bytes from the address of its record on"));
             }
             return true;
         }
         long there = record.pieceFirst < 0 ? Long.MAX_VALUE : (long) record.pieceFirst + record.pieceSize - record.offset();
         if (last > there) {
-            throw new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + there + " bytes");
+            throw error(new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + there + " bytes"));
         }
         return true;
     }
@@ -8068,11 +8247,13 @@ final class Cobol {
 
     /** The first `length` bytes of a group whose length depends on a count, which can be none: its storage need not have more. */
     static Area inUse(Area group, int length) {
+        group.checkAddress();
         return new Area(length, group, 0);
     }
 
     /** A part of the bytes in use of such a group. */
     static Area partInUse(Area group, int used, int start, int length) {
+        group.checkAddress();
         checkPart(used, start, length);
         return new Area(length, group, start - 1);
     }
@@ -8093,23 +8274,24 @@ final class Cobol {
     /** The address of an argument, a parameter of the program, which has to have one but with the rules of GnuCOBOL. */
     static long argumentAt(long address, String name) {
         if (address == 0) {
-            throw new IllegalStateException(name + " is used, but it has no address");
+            throw error(new IllegalStateException(name + " is used, but it has no address"));
         }
         return address;
     }
 
     /** The record of an argument, where a pointer says, has to have storage, but with the rules of GnuCOBOL. */
-    static void hasStorage(Area record, String name) {
+    static boolean hasStorage(Area record, String name) {
         Area root = record.rootArea();
         if (root.nowhere || root.gone) {
             throw new IllegalStateException(name + " is used, but its address is not that of any storage, or of storage which is gone");
         }
         if (root.all == null) {
-            throw new IllegalStateException(name + " is used, but it has no address");
+            throw error(new IllegalStateException(name + " is used, but it has no address"));
         }
         if (root.inDoubt != null) {
             throw new IllegalStateException(root.inDoubt);
         }
+        return true;
     }
 
     /** The address in the bytes of a pointer. */
@@ -8179,6 +8361,15 @@ final class Cobol {
         abstract static class Part {
             /** The object it is of, SELF in its methods. */
             long handle;
+
+            /** [MF] For "finalize": closes its internal files which are open, as CANCEL does. */
+            void closeOwnFiles() {
+            }
+
+            /** [MF] Before a copy: what is decided at UOO134, if one of its internal files is open, which is told then. */
+            boolean decideCopy() {
+                return false;
+            }
 
             /** A copy, for "copy" of the class library. */
             Part copy() {
@@ -14877,6 +15068,9 @@ final class Cobol {
         /** The programs which an entryCallback can call by its name, as the INVOKE which sends "invoke", "active" or "finalize" finds them. */
         static java.util.function.Function<String, Entered> entries = name -> null;
 
+        /** With what "active" and "finalize" end for a name which several programs have, of which "invoke" calls the one in the file of the name; or null. */
+        static java.util.function.Function<String, String> several = name -> null;
+
         /** For "invoke": notes by which name the program which `entries` gave is there, or finds the one whose file has the name (LoadedAs). */
         static java.util.function.BiFunction<String, Entered, Entered> files = (name, found) -> found;
 
@@ -15235,6 +15429,10 @@ final class Cobol {
                 Instance r = all.get((int) object - 1);
                 m = methodOf(object, r, hierarchy(r.kind), c.message);
             } else {
+                String told = several.apply(c.message);
+                if (told != null) {
+                    throw new IllegalStateException(told);
+                }
                 return Letters.isExecuting(method, c.message, entries, e -> isRunning(e, 0));
             }
             return isRunning(m, object);
@@ -16164,6 +16362,11 @@ final class Cobol {
 
         /** [MF] "Return a shallow copy of the receiver" (clbase03, clbase0d), of an object written in COBOL, as the interpreter's `shallow_copy`. */
         private static long shallowCopy(Instance object) {
+            for (Part p : object.parts) {
+                if (p != null && p.decideCopy()) {
+                    break;
+                }
+            }
             Part[] parts = new Part[object.parts.length];
             for (int i = 0; i < parts.length; i++) {
                 // A Part which several classes share, WITH DATA, is copied once.
@@ -16904,6 +17107,11 @@ final class Cobol {
                         break;
                     }
                     noArguments(method, arguments);
+                    for (Part p : object.parts) {
+                        if (p != null) {
+                            p.closeOwnFiles();
+                        }
+                    }
                     object.isGone = true;
                     forgetDependents(target);
                     return giveObject(method, gives, given, 0);

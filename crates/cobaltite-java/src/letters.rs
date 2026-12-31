@@ -50,9 +50,9 @@ pub(crate) fn refused(programs: &[ir::Program]) -> Vec<(usize, Position, String)
 pub(crate) fn start(world: &World, id: usize) -> Option<String> {
     let own = if world.is_open(id) { format!("\"{}\"", world.classes[id]) } else { String::new() };
     let letters = world.has_open_names().then(|| format!("        Cobol.Letters.start({own});"));
-    // By which name each program is there whose file has another one (UCA083).
-    let there = if world.has_file(id) { format!("\"{}\"", world.classes[id]) } else { String::new() };
-    let files = world.has_files().then(|| format!("        Cobol.LoadedAs.start({there});"));
+    // By which name each program is there whose file has another one (UCA083), or tells it from others of its name.
+    let there = if world.is_noted(id) { format!("\"{}\"", world.classes[id]) } else { String::new() };
+    let files = world.has_noted().then(|| format!("        Cobol.LoadedAs.start({there});"));
     let lines: Vec<String> = letters.into_iter().chain(files).collect();
     (!lines.is_empty()).then(|| lines.join("\n"))
 }

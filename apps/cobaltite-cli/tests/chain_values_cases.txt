@@ -1,0 +1,3752 @@
+=== calls-2010-zoned CHAIN USING S9(3) to a group: the bytes with the sign (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 q pic s9(3).
+procedure division using p.
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[012-]
+=== calls-2010-packed COMP-3 to a group (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(5) comp-3 value 12345.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 q pic s9(5) comp-3.
+procedure division using p.
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[+12345]
+=== calls-2010-comp-5 COMP-5 to a group (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(9) comp-5 value 1.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 q pic s9(9) comp-5.
+procedure division using p.
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[+0000000001]
+=== calls-2010-comp-2 COMP-2 to a group (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a comp-2 value 1.5.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 q comp-2.
+procedure division using p.
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[ .150000000000000000E 01]
+=== calls-2010-comp-1 COMP-1 to a group (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a comp-1 value 1.5.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 q comp-1.
+procedure division using p.
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[ .15000000E 01]
+=== calls-2011-zoned a group to a number: the bytes, and no error 163 (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 05 b pic x(3) value "7  ".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(3).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[7  ]
+=== calls-2011-packed a group to COMP-3 (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 05 b pic s9(5) comp-3 value 12345.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(5) comp-3.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[+12345]
+=== calls-2011-comp-5 a group to COMP-5 (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 05 b pic s9(9) comp-5 value 1.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(9) comp-5.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[+0000000001]
+=== calls-2011-comp-2 a group to COMP-2 (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 05 b comp-2 value 1.5.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p comp-2.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[ .150000000000000000E 01]
+=== calls-2011-edited a group to a numeric-edited item (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 05 b pic x(3) value "123".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic zz9.99.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[123   ]
+=== calls-2011-xbx a group to an alphanumeric-edited item (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 05 b pic x(3) value "123".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic xbxbx.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[123  ]
+=== calls-2012-part a part of an item is no group (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(5) value "91239".
+procedure division.
+chain "S" using a(2:3).
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(5).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[00123]
+=== calls-2012-group-part a part of a group is no group (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 05 b pic x(5) value "91239".
+procedure division.
+chain "S" using a(2:3).
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(5).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[00123]
+=== calls-2012-level-66 a level 66 of one elementary item has its attributes (HRLHLHPDF40L, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 b pic 9(3) value 123.
+ 05 c pic x value "3".
+66 a renames b.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(5).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[00123]
+=== calls-2012-element an element of a table which is a group (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 a occurs 2.
+  10 b pic x(3).
+procedure division.
+move "abc" to a(1) move "123" to a(2)
+chain "S" using a(2).
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(5).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[123  ]
+=== calls-2012-odo a group with OCCURS DEPENDING ON (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 a.
+ 05 b pic x occurs 1 to 5 depending on n.
+procedure division.
+move all "7" to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(5).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[777  ]
+=== calls-2013-inside the occurrences there are, their number in the group: to JUSTIFIED (HRLHLHPDF40F, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 05 n pic 9 value 2.
+ 05 b pic x occurs 1 to 5 depending on n.
+procedure division.
+move "a" to b(1) move "b" to b(2)
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(8) justified.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[     2ab]
+=== calls-2013-outside the same with the number outside: to an alphanumeric-edited item (HRLHLHPDF40F, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 a.
+ 05 b pic x occurs 1 to 5 depending on n.
+procedure division.
+move all "7" to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic xbxbx.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[777  ]
+=== calls-2014-to-group an external floating-point item to a group (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic +9.9E+99.
+procedure division.
+move 12 to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 q pic x(10).
+procedure division using p.
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[+1.2E+01  ]
+=== calls-2014-from-group a group to an external floating-point item (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 05 b pic x(8) value "+1.2E+01".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic +9.9E+99.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[+1.2E+01]
+=== calls-2015 a parameter in WORKING-STORAGE of a program with CHAINING is a group as well (HRLHLHDPF602, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 p.
+ 05 q pic s9(3) comp-3.
+procedure division chaining p.
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[-012]
+=== calls-2016-group the chained program is in another file: its group (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+chain "S" using a.
+end program M.
+*>file S.cbl
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 q pic s9(3).
+procedure division using p.
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[012-]
+=== calls-2016-text the chained program is in another file: its PIC X (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+chain "S" using a.
+end program M.
+*>file S.cbl
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[012]
+=== calls-2017 a group whose OCCURS DEPENDING ON has its number in it (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 05 n pic 9 value 4.
+ 05 b pic x(4) value "wxyz".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 pn pic 9.
+ 05 pb pic x occurs 1 to 5 depending on pn.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[4wxyz]
+=== calls-2018-swap a chained program chains on with its parameters in the other order (ours: each operand has the value which it has at the statement, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "abc".
+01 b pic x(3) value "def".
+01 c pic x(3) value "ghi".
+procedure division.
+chain "S" using a b.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q pic x(3).
+procedure division using p q.
+chain "T" using q p.
+end program S.
+identification division.
+program-id. T.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q pic x(3).
+procedure division using p q.
+display "T " p "/" q
+stop run.
+end program T.
+--- out
+T def/abc
+=== calls-2018-turn three of them (ours: each operand has the value which it has at the statement, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "abc".
+01 b pic x(3) value "def".
+01 c pic x(3) value "ghi".
+procedure division.
+chain "S" using a b c.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q pic x(3).
+01 r pic x(3).
+procedure division using p q r.
+chain "T" using r p q.
+end program S.
+identification division.
+program-id. T.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q pic x(3).
+01 r pic x(3).
+procedure division using p q r.
+display "T " p "/" q "/" r
+stop run.
+end program T.
+--- out
+T ghi/abc/def
+=== calls-2018-twice one of them twice (ours: each operand has the value which it has at the statement, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "abc".
+01 b pic x(3) value "def".
+01 c pic x(3) value "ghi".
+procedure division.
+chain "S" using a b.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q pic x(3).
+procedure division using p q.
+chain "T" using q q.
+end program S.
+identification division.
+program-id. T.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q pic x(3).
+procedure division using p q.
+display "T " p "/" q
+stop run.
+end program T.
+--- out
+T def/def
+=== calls-2018-longer a longer parameter first (ours: each operand has the value which it has at the statement, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g pic x(9) value "abcdefghi".
+01 c pic x(3) value "xyz".
+procedure division.
+chain "S" using g c.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(20).
+01 q pic x(3).
+procedure division using p q.
+chain "T" using q p.
+end program S.
+identification division.
+program-id. T.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(20).
+01 q pic x(9).
+procedure division using p q.
+display "[" p "/" q "]"
+stop run.
+end program T.
+--- out
+[xyz                 /abcdefghi]
+=== calls-2019 a called program chains back with the parameters of the chained one (HRLHLHPDF804, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "abc".
+01 b pic x(3) value "def".
+01 c pic x(3) value "ghi".
+procedure division.
+chain "S" using a b.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q pic x(3).
+procedure division using p q.
+display "S " p "/" q
+if p = "abc" call "U" using p q end-if
+stop run.
+end program S.
+identification division.
+program-id. U.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q pic x(3).
+procedure division using p q.
+chain "S" using q p.
+end program U.
+--- out
+S abc/def
+S def/abc
+=== calls-2020-x COMP-2 to PIC X: what was displayed is there, then the run stops (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a comp-2 value 1.5.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: this MOVE to P, as only numbers are moved to and from floating point
+=== calls-2020-justified COMP-1 to JUSTIFIED (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a comp-1 value 1.5.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(5) justified.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: this MOVE to P, as only numbers are moved to and from floating point
+=== calls-2020-edited COMP-2 to an alphanumeric-edited item (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a comp-2 value 1.5.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic xbxbx.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: this MOVE to P, as only numbers are moved to and from floating point
+=== calls-2020-alphabetic COMP-1 to PIC A (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a comp-1 value 1.5.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic a(5).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A is floating point, so it cannot be moved to P, which is alphabetic
+=== calls-2020-remedy the remedy: a numeric-edited item between (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a comp-2 value 1.5.
+01 e pic -(4)9.99.
+procedure division.
+move a to e
+chain "S" using e.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(8).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[    1.50]
+=== calls-2021-x a number with decimals to PIC X (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9v9 value 1.5.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+P cannot receive a number with decimals
+=== calls-2021-justified a number with decimals to JUSTIFIED (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9v9 value 1.5.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(5) justified.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+P cannot receive a number with decimals
+=== calls-2021-edited a number with decimals to an alphanumeric-edited item (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9v9 value 1.5.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic xbxbx.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+P cannot receive a number with decimals
+=== calls-2021-remedy the remedy: a numeric-edited item between shows sign and point (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3)v99 value -12.34.
+01 e pic -(4)9.99.
+procedure division.
+move a to e
+chain "S" using e.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(8).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[  -12.34]
+=== calls-2021-digits the remedy: PIC X over the number has its digits (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9v9 value 1.5.
+01 ax redefines a pic x(2).
+procedure division.
+chain "S" using ax.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[15 ]
+=== calls-2022-unsigned a number to PIC A (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 123.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic a(5).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A is numeric, so it cannot be moved to P, which is alphabetic
+=== calls-2022-signed a number to PIC A (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic a(5).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A is numeric, so it cannot be moved to P, which is alphabetic
+=== calls-2022-edited a numeric-edited item to PIC A (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic -zz9.9.
+procedure division.
+display "M"
+move -12.5 to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic a(6).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A is numeric-edited, so it cannot be moved to P, which is alphabetic
+=== calls-2022-alphabetic-to-number a sender which is alphabetic to a receiver which is numeric (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic a(3).
+01 g redefines a.
+ 05 h pic x(3).
+procedure division.
+display "M"
+move "123" to h
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(5).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A is alphabetic, so it cannot be moved to P, which is numeric
+=== calls-2022-alphabetic-to-zz9 a sender which is alphabetic to a receiver which is numeric-edited (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic a(3).
+01 g redefines a.
+ 05 h pic x(3).
+procedure division.
+display "M"
+move "123" to h
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic zz9.9.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A is alphabetic, so it cannot be moved to P, which is numeric-edited
+=== calls-2022-alphabetic-to-comp-2 a sender which is alphabetic to a receiver which is floating point (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic a(3).
+01 g redefines a.
+ 05 h pic x(3).
+procedure division.
+display "M"
+move "123" to h
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p comp-2.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A is alphabetic, so it cannot be moved to P, which is floating point
+=== calls-2022-x0x-to-number a sender which is alphanumeric-edited to a receiver which is numeric (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x0x.
+procedure division.
+display "M"
+move "12" to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(5).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A is alphanumeric-edited, so it cannot be moved to P, which is numeric
+=== calls-2022-x0x-to-zz9 a sender which is alphanumeric-edited to a receiver which is numeric-edited (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x0x.
+procedure division.
+display "M"
+move "12" to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic zz9.9.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A is alphanumeric-edited, so it cannot be moved to P, which is numeric-edited
+=== calls-2022-x0x-to-comp-2 a sender which is alphanumeric-edited to a receiver which is floating point (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x0x.
+procedure division.
+display "M"
+move "12" to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p comp-2.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A is alphanumeric-edited, so it cannot be moved to P, which is floating point
+=== calls-2022-remedy-number the remedy: PIC X between the number and PIC A (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+01 e pic x(3).
+procedure division.
+move a to e
+chain "S" using e.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic a(5).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[012  ]
+=== calls-2022-remedy-edited the remedy: PIC X between the edited number and PIC A (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic -zz9.9.
+01 e pic x(6).
+procedure division.
+move -12.5 to a move a to e
+chain "S" using e.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic a(6).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[- 12.5]
+=== calls-2022-remedy-alphabetic the remedy: PIC X between PIC A and the number (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 e pic x(3).
+01 a pic a(3).
+01 g redefines a.
+ 05 h pic x(3).
+procedure division.
+move "123" to h move a to e
+chain "S" using e.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(5).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[00123]
+=== calls-2022-remedy-x0x the remedy: PIC X between the edited item and the number (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x0x.
+01 e pic x(3).
+procedure division.
+move "12" to a move a to e
+chain "S" using e.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(5).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[00102]
+=== calls-2022-remedy-comp-2 the remedy: PIC X between the edited item and COMP-2 (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x0x.
+01 e pic x(3).
+procedure division.
+move "12" to a move a to e
+chain "S" using e.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p comp-2.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[ .102000000000000000E 03]
+=== calls-2023-x characters to COMP-2, which the page allows (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "123".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p comp-2.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[ .123000000000000000E 03]
+=== calls-2023-part a part of an item to COMP-1 (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(5) value "91239".
+procedure division.
+chain "S" using a(2:3).
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p comp-1.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[ .12300000E 03]
+=== calls-2023-edited a numeric-edited item to COMP-2 (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic zz9.
+procedure division.
+move 12 to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p comp-2.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[ .120000000000000000E 02]
+=== calls-2023-negative a numeric-edited item with a sign and a point to COMP-2 (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic -zz9.9.
+procedure division.
+move -12.5 to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p comp-2.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[-.125000000000000000E 02]
+=== calls-2023-negative-comp-1 the same to COMP-1 (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic -zz9.9.
+procedure division.
+move -12.5 to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p comp-1.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[-.12500000E 02]
+=== calls-2023-de-edit with DE-EDIT"1" its digits to COMP-2 (HRLHLHPDFA02, HRCDRHCDIR2K, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set DE-EDIT"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic zz9.
+procedure division.
+move 123 to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p comp-2.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[ .123000000000000000E 03]
+=== calls-2024-x BINARY-LONG to PIC X (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a binary-long value 123.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)
+=== calls-2024-group BINARY-LONG to a group (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a binary-long value 123.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 q pic x(5).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)
+=== calls-2024-edited BINARY-LONG to an alphanumeric-edited item (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a binary-long value 123.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic xbxbx.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)
+=== calls-2024-number BINARY-LONG to a number and to a numeric-edited item (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a binary-long value 123.
+procedure division.
+chain "S" using a a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(5).
+01 r pic zz9.9.
+procedure division using p r.
+display "[" p "]" "[" r "]"
+stop run.
+end program S.
+--- out
+[00123][123.0]
+=== calls-2024-comp-2 BINARY-LONG to COMP-2 (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a binary-long value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p comp-2.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[-.120000000000000000E 02]
+=== calls-2024-external BINARY-LONG to an external floating-point item, which the page allows (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a binary-long value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic +9.99E+99.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[-1.20E+01]
+=== calls-2024-remedy the remedy: an item with all digits of the type between, for the largest and the smallest value (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a00 binary-char.
+01 x00 redefines a00 pic x(1).
+01 e00 pic s9(3).
+01 a01 binary-char.
+01 x01 redefines a01 pic x(1).
+01 e01 pic s9(3).
+01 a10 binary-short.
+01 x10 redefines a10 pic x(2).
+01 e10 pic s9(5).
+01 a11 binary-short.
+01 x11 redefines a11 pic x(2).
+01 e11 pic s9(5).
+01 a20 binary-long.
+01 x20 redefines a20 pic x(4).
+01 e20 pic s9(10).
+01 a21 binary-long.
+01 x21 redefines a21 pic x(4).
+01 e21 pic s9(10).
+01 a30 binary-double.
+01 x30 redefines a30 pic x(8).
+01 e30 pic s9(19).
+01 a31 binary-double.
+01 x31 redefines a31 pic x(8).
+01 e31 pic s9(19).
+01 a32 binary-double.
+01 x32 redefines a32 pic x(8).
+01 e32 pic s9(19).
+01 a40 binary-char unsigned.
+01 x40 redefines a40 pic x(1).
+01 e40 pic 9(3).
+01 a41 binary-char unsigned.
+01 x41 redefines a41 pic x(1).
+01 e41 pic 9(3).
+01 a50 binary-short unsigned.
+01 x50 redefines a50 pic x(2).
+01 e50 pic 9(5).
+01 a51 binary-short unsigned.
+01 x51 redefines a51 pic x(2).
+01 e51 pic 9(5).
+01 a60 binary-long unsigned.
+01 x60 redefines a60 pic x(4).
+01 e60 pic 9(10).
+01 a61 binary-long unsigned.
+01 x61 redefines a61 pic x(4).
+01 e61 pic 9(10).
+01 a70 binary-double unsigned.
+01 x70 redefines a70 pic x(8).
+01 e70 pic 9(20).
+01 a71 binary-double unsigned.
+01 x71 redefines a71 pic x(8).
+01 e71 pic 9(20).
+procedure division.
+move x"7F" to x00 move a00 to e00
+move x"80" to x01 move a01 to e01
+move x"FF7F" to x10 move a10 to e10
+move x"0080" to x11 move a11 to e11
+move x"FFFFFF7F" to x20 move a20 to e20
+move x"00000080" to x21 move a21 to e21
+move x"FFFFFFFFFFFFFF7F" to x30 move a30 to e30
+move x"0000000000000080" to x31 move a31 to e31
+move x"35FB048EE0FEFFFF" to x32 move a32 to e32
+move x"FF" to x40 move a40 to e40
+move x"00" to x41 move a41 to e41
+move x"FFFF" to x50 move a50 to e50
+move x"0000" to x51 move a51 to e51
+move x"FFFFFFFF" to x60 move a60 to e60
+move x"00000000" to x61 move a61 to e61
+move x"FFFFFFFFFFFFFFFF" to x70 move a70 to e70
+move x"0000000000000000" to x71 move a71 to e71
+chain "S" using e00
+e01
+e10
+e11
+e20
+e21
+e30
+e31
+e32
+e40
+e41
+e50
+e51
+e60
+e61
+e70
+e71.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p00 pic x(22).
+01 p01 pic x(22).
+01 p10 pic x(22).
+01 p11 pic x(22).
+01 p20 pic x(22).
+01 p21 pic x(22).
+01 p30 pic x(22).
+01 p31 pic x(22).
+01 p32 pic x(22).
+01 p40 pic x(22).
+01 p41 pic x(22).
+01 p50 pic x(22).
+01 p51 pic x(22).
+01 p60 pic x(22).
+01 p61 pic x(22).
+01 p70 pic x(22).
+01 p71 pic x(22).
+procedure division using p00
+p01
+p10
+p11
+p20
+p21
+p30
+p31
+p32
+p40
+p41
+p50
+p51
+p60
+p61
+p70
+p71.
+display "[" p00 "]"
+display "[" p01 "]"
+display "[" p10 "]"
+display "[" p11 "]"
+display "[" p20 "]"
+display "[" p21 "]"
+display "[" p30 "]"
+display "[" p31 "]"
+display "[" p32 "]"
+display "[" p40 "]"
+display "[" p41 "]"
+display "[" p50 "]"
+display "[" p51 "]"
+display "[" p60 "]"
+display "[" p61 "]"
+display "[" p70 "]"
+display "[" p71 "]"
+stop run.
+end program S.
+--- out
+[127                   ]
+[128                   ]
+[32767                 ]
+[32768                 ]
+[2147483647            ]
+[2147483648            ]
+[9223372036854775807   ]
+[9223372036854775808   ]
+[0000001234567890123   ]
+[255                   ]
+[000                   ]
+[65535                 ]
+[00000                 ]
+[4294967295            ]
+[0000000000            ]
+[18446744073709551615  ]
+[00000000000000000000  ]
+=== calls-2024-remedy-group the remedy: the operand as an item of a group (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 05 a1 binary-long value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 q binary-long.
+procedure division using p.
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[-0000000012]
+=== calls-2025-justified PIC X(8) COMP-X to JUSTIFIED (HRLHLHPDF40Q, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) comp-x value 123.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(5) justified.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, as it is not told whether it has 18 or 19 digits (HRLHLHPDF40Q) (UAR021 
+=== calls-2025-edited PIC X(8) COMP-X to an alphanumeric-edited item (HRLHLHPDF40Q, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) comp-x value 123.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic xbxbx.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, as it is not told whether it has 18 or 19 digits (HRLHLHPDF40Q) (UAR021 
+=== calls-2025-group PIC X(8) COMP-X to a group: the bytes (HRLHLHPDF40Q, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) comp-x value 123.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 q pic x(8).
+procedure division using p.
+if q = x"000000000000007B" display "the bytes" else display "others" end-if
+stop run.
+end program S.
+--- out
+the bytes
+=== calls-2025-number PIC X(8) COMP-X to a number (HRLHLHPDF40Q, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) comp-x value 123.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(5).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[00123]
+=== calls-2025-external PIC X(8) COMP-X to an external floating-point item (HRLHLHPDF40Q, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) comp-x value 123.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic +9.99E+99.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[+1.23E+02]
+=== calls-2025-vc-2-2 up to Visual COBOL 3.0 the page has its digits: 18 (HRLHLHPDF40Q, HRLHLHPDF806)
+--- status 0 dialect MF:VC-2.2 compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) comp-x value 123.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(5) justified.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[00123]
+=== calls-2025-remedy the remedy: PIC 9(20) between has every value (HRLHLHPDF40Q, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) comp-x.
+01 ax redefines a pic x(8).
+01 e pic 9(20).
+procedure division.
+move all x"FF" to ax move a to e
+chain "S" using e.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(22).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[18446744073709551615  ]
+=== calls-2025-remedy-18 999999999999999999 over PIC 9(18) and over PIC 9(20) (HRLHLHPDF40Q, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) comp-x.
+01 e pic 9(18).
+01 f pic 9(20).
+procedure division.
+move 999999999999999999 to a move a to e f
+chain "S" using e f.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(22).
+01 r pic x(22).
+procedure division using p r.
+display "[" p "]" "[" r "]"
+stop run.
+end program S.
+--- out
+[999999999999999999    ][00999999999999999999  ]
+=== calls-2026 PIC X(8) COMP-X to JUSTIFIED and to a number, with the point accepted: 18 digits (HRLHLHPDF40Q, HRLHLHPDF806)
+--- status 0 dialect MF unspecified UAR021 compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) comp-x value 123.
+procedure division.
+chain "S" using a a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(5) justified.
+01 r pic 9(5).
+procedure division using p r.
+display "[" p "]" "[" r "]"
+stop run.
+end program S.
+--- out
+[00123][00123]
+=== calls-2027-null an object reference with NULL to an object reference (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a object reference.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p object reference.
+procedure division using p.
+if p = null display "null" else display "set" end-if
+stop run.
+end program S.
+--- out
+null
+=== calls-2027-to-x an object reference to PIC X (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a object reference.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(8).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A is an object reference, which is set with SET, not moved
+=== calls-2027-from-x PIC X to an object reference (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "abc".
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p object reference.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+P is an object reference, which only SET, INVOKE and conditions can have
+=== calls-2028-x PIC X to a pointer (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "123".
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pointer.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A is alphanumeric, so it cannot be moved to P, which is a pointer
+=== calls-2028-group a group to a pointer (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 05 b pic x(3) value "123".
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pointer.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A is a group, so it cannot be moved to P, which is a pointer
+=== calls-2028-number a number to a pointer, of which the table tells nothing (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 123.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pointer.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+this cannot be moved to P, as one of the two is a pointer
+=== calls-2028-level-66 a level 66 of several items to a pointer (HRLHLHPDF40L, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 b pic x(4) value "abcd".
+ 05 c pic x(4) value "efgh".
+66 a renames b thru c.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pointer.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+this cannot be moved to P, as one of the two is a pointer
+=== calls-2029-longer a DBCS item to a longer PIC X (HRLHLHDBCS16, HRLHLHPDF806)
+--- status stops dialect MF encoding shift_jis compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) usage display-1.
+procedure division.
+display "M"
+move spaces to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(6).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: moving A to P, which would be padded: with DBSPACE the pages conflict
+=== calls-2029-group a DBCS item to a longer group: spaces behind (HRLHLHDBCS16, HRLHLHPDF806)
+--- status 0 dialect MF encoding shift_jis compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) usage display-1.
+procedure division.
+move spaces to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 q pic x(6).
+procedure division using p.
+if q(5:2) = spaces display "spaces" else display "others" end-if
+stop run.
+end program S.
+--- out
+spaces
+=== calls-2029-from-x PIC X with an even length to a DBCS item (HRLHLHDBCS16, HRLHLHPDF806)
+--- status 0 dialect MF encoding shift_jis compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value "abcd".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic g(3) usage display-1.
+01 px redefines p pic x(6).
+procedure division using p.
+display "[" px(1:4) "]"
+stop run.
+end program S.
+--- out
+[abcd]
+=== calls-2029-odd PIC X which would be padded with half a DBCS space (HRLHLHDBCS16, HRLHLHPDF806)
+--- status stops dialect MF encoding shift_jis compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "abc".
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic g(3) usage display-1.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: moving A to P, which would be padded with half a DBCS space
+=== calls-2029-number a number to a DBCS item (HRLHLHDBCS16, HRLHLHPDF806)
+--- status stops dialect MF encoding shift_jis compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(4) value 12.
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic g(3) usage display-1.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+this cannot be moved to P, which is of class DBCS:
+=== calls-2029-remedy-length the remedy: a parameter of the same length (HRLHLHDBCS16, HRLHLHPDF806)
+--- status 0 dialect MF encoding shift_jis compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) usage display-1.
+procedure division.
+move spaces to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(4).
+procedure division using p.
+if p = x"81408140" display "spaces" else display "others" end-if
+stop run.
+end program S.
+--- out
+spaces
+=== calls-2029-remedy-number the remedy: PIC X as the parameter (HRLHLHDBCS16, HRLHLHPDF806)
+--- status 0 dialect MF encoding shift_jis compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(4) value 12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(4).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[0012]
+=== calls-2030-chaining RM: characters to a number of USAGE DISPLAY, with spaces on the left (HRCDRHCDIR5R, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set RM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(2) value "12".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(4).
+procedure division using p.
+display "[" p "]" upon console
+stop run.
+end program S.
+--- out
+[  12]
+=== calls-2030-chained RM in the file of the chained program alone does not count (HRCDRHCDIR5R, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(2) value "12".
+procedure division.
+chain "S" using a.
+end program M.
+*>file S.cbl
+$set RM
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(4).
+procedure division using p.
+display "[" p "]" upon console
+stop run.
+end program S.
+--- out
+[0012]
+=== calls-2031-packed RM: characters to COMP-3 (HRCDRHCDIR5R, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set RM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(2) value "12".
+procedure division.
+display "M" upon console
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(4) comp-3.
+procedure division using p.
+display "[" "in" "]" upon console
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: moving characters to P with RM, as it is not of USAGE DISPLAY
+=== calls-2031-remedy the remedy: FUNCTION NUMVAL to an item (HRCDRHCDIR5R, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set RM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(2) value "12".
+01 e pic 9(4).
+procedure division.
+move function numval(a) to e
+chain "S" using e.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(4) comp-3.
+procedure division using p.
+display "[" p "]" upon console
+stop run.
+end program S.
+--- out
+[0012]
+=== calls-2032 SIGNDISCARD: a number with a sign to a group (GUID-FC4EC52A, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set SIGNDISCARD
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 q pic x(3).
+procedure division using p.
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[012]
+=== calls-2033 DE-EDIT"1": the digits of an edited item to a number and to an edited number (HRCDRHCDIR2K, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set DE-EDIT"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic zz9.
+01 ax redefines a pic x(3).
+procedure division.
+move "123" to ax
+chain "S" using a a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(5).
+01 r pic zzz9.9.
+procedure division using p r.
+display "[" p "]" "[" r "]"
+stop run.
+end program S.
+--- out
+[00123][ 123.0]
+=== calls-2034-space DE-EDIT"1": a character which is no digit (HRCDRHCDIR2K, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set DE-EDIT"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic zz9.
+01 ax redefines a pic x(3).
+procedure division.
+display "M"
+move " 23" to ax
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(5).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: moving A with DE-EDIT"1", as its characters are not all digits (UDI033 
+=== calls-2034-point DE-EDIT"1": a picture which always has one (HRCDRHCDIR2K, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set DE-EDIT"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic zz9.99.
+procedure division.
+display "M"
+move 1 to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(5).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: moving A with DE-EDIT"1", as its picture always has a character which is no digit (UDI033 
+=== calls-2034-comp-2 DE-EDIT"1": such a picture to COMP-2 (HRCDRHCDIR2K, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set DE-EDIT"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic zz9.99.
+procedure division.
+display "M"
+move 1 to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p comp-2.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: moving A with DE-EDIT"1", as its picture always has a character which is no digit (UDI033 
+=== calls-2034-remedy the remedy: FUNCTION NUMVAL to an item (HRCDRHCDIR2K, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set DE-EDIT"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic zz9.
+01 e pic 9(3).
+procedure division.
+move 23 to a move function numval(a) to e
+chain "S" using e.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(5).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[00023]
+=== calls-2035-x HOST-NUMMOVE: no valid number to PIC X (HRCDRHCDIR8U, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set HOST-NUMMOVE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3).
+01 ax redefines a pic x(3).
+procedure division.
+display "M"
+move "1a2" to ax
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(4).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number
+=== calls-2035-group HOST-NUMMOVE: the same to a group (HRCDRHCDIR8U, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set HOST-NUMMOVE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3).
+01 ax redefines a pic x(3).
+procedure division.
+display "M"
+move "1a2" to ax
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 q pic x(4).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number
+=== calls-2035-number HOST-NUMMOVE: the same to a number (HRCDRHCDIR8U, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set HOST-NUMMOVE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3).
+01 ax redefines a pic x(3).
+procedure division.
+display "M"
+move "1a2" to ax
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(4).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number
+=== calls-2035-os390 DIALECT"OS390" sets HOST-NUMMOVE (HRCDRHCDIR8U, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set DIALECT"OS390" SOURCEFORMAT"FREE"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3).
+01 ax redefines a pic x(3).
+procedure division.
+display "M" upon console
+move "1a2" to ax
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(4).
+procedure division using p.
+display "[" "in" "]" upon console
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number
+=== calls-2035-valid HOST-NUMMOVE: a valid number (HRCDRHCDIR8U, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set HOST-NUMMOVE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 123.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(4).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[123 ]
+=== calls-2035-text HOST-NUMMOVE: the same characters in PIC X (HRCDRHCDIR8U, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set HOST-NUMMOVE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "1a2".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(4).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[1a2 ]
+=== calls-2035-chained HOST-NUMMOVE in the file of the chained program alone does not count (HRCDRHCDIR8U, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3).
+01 ax redefines a pic x(3).
+procedure division.
+move "1a2" to ax
+chain "S" using a.
+end program M.
+*>file S.cbl
+$set HOST-NUMMOVE
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(4).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[1a2 ]
+=== calls-2035-remedy the remedy: ask IS NUMERIC first (HRCDRHCDIR8U, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set HOST-NUMMOVE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3).
+01 ax redefines a pic x(3).
+procedure division.
+move "1a2" to ax
+if a is not numeric move 0 to a end-if
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(4).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[000 ]
+=== calls-2036 HOST-NUMMOVE and SPZERO: a space in the number (HRCDRHCDIR8U, HRCDRHCDIR64, HRLHLHPDF806)
+--- status stops dialect MF compiled no java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+--- not yet (compiled) not supported when compiling: SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros (HRCDRHCDIR64), which only the interpreter does
+$set HOST-NUMMOVE SPZERO
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3).
+01 ax redefines a pic x(3).
+procedure division.
+display "M"
+move "1 2" to ax
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(4).
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: moving A with spaces in it, with HOST-NUMMOVE and SPZERO of Micro Focus, as no page tells which of the two counts then
+=== calls-2037-positive TRUNC"ACU": cut to the picture (qeb1742953133537, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set TRUNC"ACU"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(9) value 1234567.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(5) comp-5.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[+034567]
+=== calls-2037-negative TRUNC"ACU": a negative number (qeb1742953133537, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set TRUNC"ACU"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(9) value -1234567.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(5) comp-5.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[-034567]
+=== calls-2037-text TRUNC"ACU": characters (qeb1742953133537, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set TRUNC"ACU"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(7) value "1234567".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(5) comp-5.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[+034567]
+=== calls-2037-dialect DIALECT"ACU" sets it (qeb1742953133537, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set DIALECT"ACU"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(9) value 1234567.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(5) comp-5.
+procedure division using p.
+display "[" p "]" upon console
+stop run.
+end program S.
+--- out
+[+034567]
+=== calls-2037-group TRUNC"ACU": the bytes of a group (qeb1742953133537, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set TRUNC"ACU"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 05 b pic s9(9) comp-5 value 1234567.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(5) comp-5.
+01 r redefines p.
+ 05 q pic s9(9) comp-5.
+procedure division using p.
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[+0001234567]
+=== calls-2037-comp TRUNC"ACU": to COMP (qeb1742953133537, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set TRUNC"ACU"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(9) value 1234567.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(5) comp.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[+34567]
+=== calls-2037-remedy the remedy: a parameter with more digits (qeb1742953133537, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set TRUNC"ACU"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(9) value 1234567.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(7) comp-5.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[+01234567]
+=== calls-2037-no-number TRUNC"ACU": characters which are no number (qeb1742953133537, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set TRUNC"ACU"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "1a2".
+procedure division.
+display "M"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(5) comp-5.
+procedure division using p.
+display "[" "in" "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+A does not have a valid number in it, but X"316132" (error 163
+=== calls-2038-missing ON EXCEPTION of a missing program: the operand is not looked at (HRCDRHCDIR8U, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set HOST-NUMMOVE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3).
+01 ax redefines a pic x(3).
+procedure division.
+move "1a2" to ax
+chain "NOPE" using a on exception display "phrase" end-chain
+stop run.
+end program M.
+--- out
+phrase
+=== calls-2038-refused ON EXCEPTION is not for a value which the parameter cannot have (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9v9 value 1.5.
+procedure division.
+display "M"
+chain "S" using a on exception display "phrase" end-chain
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+P cannot receive a number with decimals
+=== calls-2039 such a CHAIN which is not reached stops nothing (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9v9 value 1.5.
+procedure division.
+if a > 5 chain "S" using a end-if
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+end
+=== calls-2040-second the refusal of the second pair comes before the value of the first operand (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "1 2".
+01 b pic 9v9 value 1.5.
+procedure division.
+display "M"
+chain "S" using a b.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(3).
+01 q pic x(3).
+procedure division using p q.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+Q cannot receive a number with decimals
+=== calls-2040-count the number of the operands comes before both (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "1 2".
+01 b pic 9v9 value 1.5.
+procedure division.
+display "M"
+chain "S" using a b.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(3).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+M
+--- told
+not supported: CHAIN to S has 2 operands after USING, but its header has 1 parameters: a different number is not yet executed
+=== calls-2041 a called program chains with its item of LINKAGE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+call "V" using a
+stop run.
+end program M.
+identification division.
+program-id. V.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 l pic s9(3).
+procedure division using l.
+chain "S" using l.
+end program V.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 q pic s9(3).
+procedure division using p.
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[012-]
+=== calls-2042 pairs which convert: characters, numbers, COMP-2 and COMP-3 (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "123".
+01 n pic 9(3) value 123.
+01 f comp-2 value 1.5.
+01 k pic s9(5) comp-3 value 123.
+procedure division.
+chain "S" using a a a n f k.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p1 pic x(5) justified.
+01 p2 pic 9(5).
+01 p3 pic zz9.9.
+01 p4 pic x(5).
+01 p5 pic 9(3)v9.
+01 p6 pic s9(5) comp-5.
+procedure division using p1 p2 p3 p4 p5 p6.
+display "[" p1 "]" "[" p2 "]" "[" p3 "]" "[" p4 "]" "[" p5 "]" "[" p6 "]"
+stop run.
+end program S.
+--- out
+[  123][00123][123.0][123  ][0015][+000123]
+=== calls-2043-thru a level 66 of several items is a group (HRLHLHPDF40L, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+66 a renames b thru c.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(3).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[7  ]
+=== calls-2043-group a level 66 of a group is one (HRLHLHPDF40L, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+66 a renames g.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(3).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[7  ]
+=== calls-2044-before OCCURS DEPENDING ON another parameter, before the group (HRLHLHPDF40F, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 a pic x(5) value "abcde".
+procedure division.
+chain "S" using n a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 pn pic 9.
+01 p.
+ 05 t pic x occurs 1 to 5 depending on pn.
+procedure division using pn p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[abc]
+=== calls-2044-behind the same behind the group (HRLHLHPDF40F, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 a pic x(5) value "abcde".
+procedure division.
+chain "S" using a n.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 pn pic 9.
+01 p.
+ 05 t pic x occurs 1 to 5 depending on pn.
+procedure division using p pn.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[abc]
+=== calls-2044-own the number in WORKING-STORAGE of the chained program (HRLHLHPDF40F, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(5) value "abcde".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 pn pic 9 value 3.
+linkage section.
+01 p.
+ 05 t pic x occurs 1 to 5 depending on pn.
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[abc]
+=== calls-2045-inside an item behind the table, the number in the group (HRLHLHPDF40F, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "3abcde12".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 pn pic 9.
+ 05 t pic x occurs 1 to 5 depending on pn.
+ 05 u pic x(2).
+procedure division using p.
+display "[" u "]"
+stop run.
+end program S.
+--- out
+[12]
+=== calls-2045-outside an item behind the table, the number outside (HRLHLHPDF40F, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 a pic x(7) value "abcde12".
+procedure division.
+chain "S" using n a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 pn pic 9.
+01 p.
+ 05 t pic x occurs 1 to 5 depending on pn.
+ 05 u pic x(2).
+procedure division using pn p.
+display "[" u "]"
+stop run.
+end program S.
+--- out
+[12]
+=== calls-2045-inside-slide an item behind the table, the number in the group (ODOSLIDE) (HRLHLHPDF40F, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set ODOSLIDE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "3abcde12".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 pn pic 9.
+ 05 t pic x occurs 1 to 5 depending on pn.
+ 05 u pic x(2).
+procedure division using p.
+display "[" u "]"
+stop run.
+end program S.
+--- out
+[de]
+=== calls-2045-outside-slide an item behind the table, the number outside (ODOSLIDE) (HRLHLHPDF40F, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set ODOSLIDE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 a pic x(7) value "abcde12".
+procedure division.
+chain "S" using n a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 pn pic 9.
+01 p.
+ 05 t pic x occurs 1 to 5 depending on pn.
+ 05 u pic x(2).
+procedure division using pn p.
+display "[" u "]"
+stop run.
+end program S.
+--- out
+[de]

@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Area, Condition, Cut, End, Every, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Region};
+use cobaltite_ir::{Area, Condition, Cut, End, Every, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Pointers, Region};
 use cobaltite_runtime::{move_to, Editing, Figurative, Kind, Number, Signs, Repr, SignPlace, Source};
 use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Section, Usage};
 
@@ -568,6 +568,13 @@ impl<'a> Translator<'a> {
         let places = own_places;
         self.fields.records.clear();
         self.find_passing_records();
+        // Where a READ can leave a rest, it is that of the field of a record: then all records of the file go through fields.
+        for (file, f) in p.files.iter().enumerate().filter(|(file, _)| self.can_leave_rest(*file)).collect::<Vec<_>>() {
+            let records = places.iter().filter_map(|q| Some(self.fields.chain(p, q.item?)[0])).filter(|r| p.items[*r].file == Some(file));
+            if records.into_iter().any(|r| !self.fields.passing.contains(&r)) {
+                self.fields.passing.retain(|r| !f.records.contains(r));
+            }
+        }
         let mut bases: HashMap<ItemId, Option<usize>> = HashMap::new();
         let mut used: HashSet<ItemId> = HashSet::new();
         for place in &places {
@@ -639,11 +646,25 @@ impl<'a> Translator<'a> {
             }
         }
         // What is read into the record of an EXTERNAL file is there for the other programs with it, also if this one does not name the record.
+        // With SAME RECORD AREA it is there for the other files, whose cut-off last record leaves the rest of it.
         for (id, l) in self.programs_below() {
             for (o, _) in l.blocks.iter().flat_map(|b| &b.operations) {
                 let Operation::Read { file, .. } = o else { continue };
                 let (owner, file) = self.home_of(id, *file);
-                if owner != self.id || self.ir.files[file].external.is_none() || p.files[file].records.iter().any(|r| used.contains(r)) {
+                if owner != self.id {
+                    continue;
+                }
+                let f = &self.ir.files[file];
+                if f.external.is_none() && f.shares_record && self.can_leave_rest(file) {
+                    let is_with = |l: &cobaltite_ir::File| l.outer.is_none() && l.shares_record && (&l.record.area, l.record.address) == (&f.record.area, f.record.address);
+                    let mut records = p.files.iter().zip(&self.ir.files).filter(|(_, l)| is_with(l)).flat_map(|(g, _)| &g.records);
+                    if let Some(&record) = p.files[file].records.first().filter(|_| !records.any(|r| used.contains(r))) {
+                        bases.insert(record, Some(f.record.address));
+                        used.insert(record);
+                    }
+                    continue;
+                }
+                if f.external.is_none() || p.files[file].records.iter().any(|r| used.contains(r)) {
                     continue;
                 }
                 let (Some(&record), Area::External(n)) = (p.files[file].records.first(), self.ir.files[file].record.area) else { continue };
@@ -689,6 +710,7 @@ impl<'a> Translator<'a> {
             self.name_item(record, "", &mut top, &mut classes);
             self.fields.top = top;
         }
+        self.name_checked_areas(&mut classes);
         self.fields.collation = self.ir.collation.as_ref().map(|_| self.fields.top.add("collation"));
         for place in places.iter().filter(|p| p.item.is_none() && p.name != "RETURN-CODE" && !matches!(p.area, Area::External(_))) {
             let key = (self.id, place.name.clone());
@@ -720,6 +742,25 @@ impl<'a> Translator<'a> {
         for i in (0..self.world.parents.len()).filter(|&i| self.world.parents[i] == Some(self.id)) {
             let name = self.fields.top.add(&camel(&self.world.all[i].1.name));
             self.fields.programs.insert(i, name);
+        }
+    }
+
+    /// [MF] The classes for the areas of the records which are where a pointer says, as `run` names each of them in its
+    /// message where it has no address (`Areas::checked`).
+    fn name_checked_areas(&mut self, classes: &mut Scope) {
+        if self.ir.rules.pointers != Pointers::MicroFocus || self.is_method() {
+            return;
+        }
+        let ir = self.ir;
+        let used = self.based_records();
+        for b in &ir.based {
+            for &record in b.records.iter().filter(|r| used.contains(r)) {
+                if self.fields.areas.with(record).is_some() && self.fields.areas.checked(record).is_none() {
+                    let cobol = self.program.items[record].name.as_deref().unwrap_or("FILLER");
+                    let class = classes.add(&format!("{}Storage", class_name(without_prefix(cobol))));
+                    self.fields.areas.check(record, class, b.name.clone());
+                }
+            }
         }
     }
 
@@ -1032,22 +1073,13 @@ impl<'a> Translator<'a> {
             // EXTERNAL ones only by some rules.
             let is_closed = |f: &&cobaltite_ir::File| f.outer.is_none() && !f.is_for_sort && (f.external.is_none() || self.ir.rules.cancel_closes_externals);
             for (id, (name, f)) in self.fields.files.iter().zip(&self.ir.files).enumerate().filter(|(_, (_, f))| is_closed(f)) {
-                fields.push(format!("        if ({name}.isOpen()) {{\n            {name}.closeLeft();\n        }}"));
-                // [MF] The lock is also for the other files of the run unit at its path.
-                if matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
-                    fields.push(format!("        {name}.forgetLock();"));
-                }
-                // [MF] HOSTFD (HRCDRHCDIR8S): with the file closed, the marks of nothing filled since OPEN are gone.
-                if f.area_while_open {
-                    if let Some((area, _)) = self.record_area(id) {
-                        fields.push(format!("        if (!{name}.isOpen()) Cobol.closed({area});"));
-                    }
-                }
+                self.close_left(id, name, f, &mut fields);
             }
             fields.extend(closing.iter().map(|i| format!("        {}.closeFiles();", self.fields.programs[i])));
             fields.push("    }".into());
         }
         self.copy_method(&mut fields);
+        self.own_files_of_object(&mut fields);
         fields.append(&mut self.fields.areas.methods);
         for (item, _) in self.fields.records.clone() {
             self.condition_methods(item, "    ", "private ", &mut fields);

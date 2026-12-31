@@ -4,7 +4,7 @@
 mod common;
 
 use cobaltite_semantics::Dialect;
-use common::{check_all, check_groups_by, interpreted_by, model_by, source, translated, translated_together};
+use common::{check_all, check_groups_by, interpreted_by, interpreted_failure, java_ran, model_by, source, translated, translated_together};
 
 const N: &str = "01 N PIC 9(3) VALUE 0.\n01 M PIC S9(3)V99 VALUE 0.\n01 I PIC 99 VALUE 0.\n01 J PIC 99 VALUE 0.\n\
                  01 B PIC S9(9) COMP VALUE 0.\n01 X PIC X(5) VALUE SPACES.";
@@ -707,9 +707,28 @@ const DIFFERENCES_COPIED: &str = "           COMPUTE C = :TAG:-A-(B)-B.
            DISPLAY C.
 ";
 
-/// Options in the source count in Java as well.
+/// Options in the source count in Java as well. DISPSIGN(SEP): the values of the tables of the Programming Guide, pp. 362 and 363, and what they
+/// leave open (NUM-778 to 782).
 #[test]
 fn options() {
+    // The programs of compile.rs of the command, which have what is shown there beside them.
+    macro_rules! of_compile {
+        ($name:literal) => {
+            include_str!(concat!("../../../apps/cobaltite-cli/tests/compile/", $name)).replace('\r', "")
+        };
+    }
+    let sep = [of_compile!("dispsign-sep-ibm.cbl")];
+    assert_eq!(interpreted_by(&sep, Dialect::Ibm), of_compile!("dispsign-sep-ibm.shows"));
+    check_groups_by("dispsign-sep", &[sep.to_vec()], &[], Dialect::Ibm);
+    // A separate sign which is neither + nor -: the run ends in both.
+    let no_sign = [vec![of_compile!("dispsign-sep-no-sign-leading-ibm.cbl")], vec![of_compile!("dispsign-sep-no-sign-trailing-ibm.cbl")]];
+    for (group, field) in no_sign.iter().zip(["' 012'", "'012 '"]) {
+        assert!(interpreted_failure(group, Dialect::Ibm).contains("N does not have a valid number in it"));
+        let (shown, why) = java_ran("dispsign-sep-no-sign", group, Dialect::Ibm);
+        assert!(shown.starts_with("BEFORE\n") && !shown.contains("012") && !shown.contains("AFTER") && why.contains(&format!("{field} is not a number")), "{shown}\n{why}");
+    }
+    let errors = translated_together(&[of_compile!("dispsign-sep-national-ibm.cbl")], Dialect::Ibm).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported in Java: N, a number with USAGE NATIONAL")), "{errors:?}");
     let dates = "COMPUTE N = FUNCTION INTEGER-OF-DATE(20000101) DISPLAY N QUOTE. COMPUTE N = FUNCTION DATE-OF-INTEGER(N + 1) DISPLAY N.";
     let with = |name: &str, option: &str| format!("       {option}\n{}", source(name, "01 N PIC 9(8).", dates));
     check_all("options", &[with("OPT1", "CBL INTDATE(LILIAN),APOST"), with("OPT2", "CBL LIST")]);
@@ -718,7 +737,6 @@ fn options() {
         assert!(errors.iter().any(|e| e.contains(text)), "{errors:?}");
     };
     refused("CBL NUMCHECK(ABD)", "not supported: the option NUMCHECK(ABD)");
-    refused("CBL DISPSIGN(SEP)", "display-numbers = \"sign-in-front\"");
     refused("CBL ARITH(EXTEND)", "arithmetic = \"limited-31\"");
     // Reference modification which can have the length 0 is in Java where it is read or moved to
     // (see `ibm_parts_of_length_0`), not yet in a group whose size varies.

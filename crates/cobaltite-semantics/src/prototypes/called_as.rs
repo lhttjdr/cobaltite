@@ -57,6 +57,18 @@ fn specifiers(model: &Model, id: ProgramId) -> Vec<(String, Option<String>)> {
     out
 }
 
+/// The contained program which a CALL of the literal `name` in the program `id` reaches: one directly contained in it, or a common one around
+/// it. The letters of its name never count (HRLHLHPDFX02).
+pub(super) fn contained(model: &Model, id: ProgramId, name: &str) -> Option<ProgramId> {
+    let programs = &model.programs;
+    let around: Vec<ProgramId> = std::iter::successors(Some(id), |&i| programs[i].parent).collect();
+    let has_name = |i: ProgramId| called(&programs[i]).eq_ignore_ascii_case(name);
+    let in_one = |outer: ProgramId| (0..programs.len()).filter(move |&i| programs[i].parent == Some(outer) && !programs[i].is_object);
+    let own = in_one(id).find(|&i| has_name(i));
+    let common = || around.iter().skip(1).find_map(|&outer| in_one(outer).find(|&i| has_name(i) && calls::is_common(&programs[i]) && (!around.contains(&i) || calls::is_seen_inside(model, &programs[i]))));
+    own.or_else(common)
+}
+
 /// A group, or an elementary item of category alphanumeric.
 fn is_text(item: &DataItem) -> bool {
     match &item.picture {
@@ -120,7 +132,8 @@ impl Checker<'_> {
         if s.repeated.is_some() {
             out.push(Finding { node: call.clone(), code: None, text: format!("not supported: CALL of {name}, as the header of its {} has REPEATED", s.kind) });
         }
-        let returning_is_first = self.convention(call, &s, &mut out);
+        let (returning_is_first, not_supported) = self.convention(call, &s, &mut out);
+        out.extend(not_supported.map(|why| Finding { node: call.clone(), code: None, text: format!("not supported: {why}") }));
         let mut arguments = Vec::new();
         let using = call.child_named("using");
         if let Some(using) = &using {
@@ -194,11 +207,7 @@ impl Checker<'_> {
         let Some(name) = literal.and_then(|l| calls::name_in(&programs[self.id], &text_of(&l))) else {
             return Err("CALL ... AS NESTED needs a literal before AS, the name of a contained or common program (HRLHLHPDF804)".into());
         };
-        let around: Vec<ProgramId> = std::iter::successors(Some(self.id), |&i| programs[i].parent).collect();
-        let in_one = |outer: ProgramId| (0..programs.len()).filter(move |&i| programs[i].parent == Some(outer) && !programs[i].is_object);
-        let own = in_one(self.id).find(|&i| called(&programs[i]) == name);
-        let common = || around.iter().skip(1).find_map(|&outer| in_one(outer).find(|&i| called(&programs[i]) == name && calls::is_common(&programs[i]) && (!around.contains(&i) || calls::is_seen_inside(self.model, &programs[i]))));
-        match own.or_else(common) {
+        match contained(self.model, self.id, &name) {
             Some(found) => Ok((found, name)),
             None => Err(format!("{name} before AS NESTED is neither a program directly contained in {} nor a common program which it can call (HRLHLHPDF804)", programs[self.id].name)),
         }

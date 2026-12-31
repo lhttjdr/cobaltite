@@ -349,7 +349,7 @@ class Needed:
     def named(self, cell, row, why):
         """A test as a table of design/cases names it: `file::function`, a case in brackets or a mark behind it."""
         path, _, name = re.sub(r" \((ignored|windows)\)$", "", cell).partition("::")
-        name = name.split("[")[0]
+        name, _, case = name.partition("[")
         if cell.endswith("(windows)"):
             return self.notes.append(f"{name} runs on Windows only, on GitHub ({why})")
         if "/src/" in path:
@@ -358,7 +358,8 @@ class Needed:
         for root, files in self.tree.binaries().items():
             for test in self.tree.rust_of(path).items if path in files else []:
                 if test.is_test and test.name == name:
-                    self.test(root, test, why, self.programs_of(row, root))
+                    # `compile.rs::…[x.cbl]`: the case is the program, not the row.
+                    self.test(root, test, why, [case[:-5]] if case.endswith(".cbl]") else self.programs_of(row, root))
                     return None
         if path.endswith(".sh"):
             return self.others.setdefault(f"bash {path}", []).append(why)
