@@ -6,21 +6,39 @@
 set -euo pipefail
 only=; case ${1:-} in --service) only=1 ;; "") ;; *) sed -n '2,5p' "$0" >&2; exit 2 ;; esac
 home=$HOME/.cobaltite watch=$HOME/.cobaltite/pool-watch.sh
+state() { # <unit>: active, inactive, failed ...; fails when the systemd of this user does not answer, which says nothing of the unit
+  systemctl --user show --property ActiveState --value "$1" 2>/dev/null | grep .
+}
+if ! server=$(state pm-server); then
+  echo "uninstall: the systemd of this user does not answer (systemctl --user; is XDG_RUNTIME_DIR set?). Nothing was done." >&2; exit 1
+fi
 # After the switch the ledger is an export of the service: ending it would stop all work.
-mode=$(python3 -I - "$home/pm/pm.db" <<'PY'
+mode=$(python3 -I - "$home/pm/pm.db" 2>&1 <<'PY'
 import os, sqlite3, sys
 if os.path.exists(sys.argv[1]):
-    row = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True).execute("SELECT text FROM setting WHERE name = 'mode' ORDER BY version DESC LIMIT 1").fetchone()
+    try:
+        row = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True).execute("SELECT text FROM setting WHERE name = 'mode' ORDER BY version DESC LIMIT 1").fetchone()
+    except sqlite3.Error as error:
+        sys.exit(f"{sys.argv[1]} cannot be read ({error}): it is not known whether the files of the ledger rule")
     print(row[0] if row else "")
 PY
-)
+) || {
+  # A broken database is a reason to go back. The service alone can always be ended; once it is, there is nothing left to protect.
+  echo "uninstall: $mode." >&2
+  if [ -z "$only" ] && [ "$server" != inactive ] && [ "$server" != failed ]; then
+    echo "Nothing was done. First: $0 --service, then $0. If the service ruled, the files of the ledger are its last export (DESIGN.md, 11.8)." >&2; exit 1
+  fi
+  mode=
+}
 [ "$mode" != service ] || { echo "uninstall: the service rules the ledger: switch back first (DESIGN.md, 11.8). Nothing was done." >&2; exit 1; }
 if [ -z "$only" ] && grep -qs "It only tells" "$watch" && [ ! -e "$watch.before-pm" ]; then
   echo "uninstall: $watch.before-pm is not there: nobody would measure the machines. Nothing was done." >&2; exit 1
 fi
 away() { # <unit>: ended, and not begun again
+  local now
   systemctl --user disable --now "$1" 2>/dev/null || true
-  ! systemctl --user is-active --quiet "$1" || { echo "uninstall: $1 still runs" >&2; exit 1; }
+  now=$(state "$1") || { echo "uninstall: the systemd of this user does not answer any more: whether $1 runs is not known" >&2; exit 1; }
+  case $now in inactive|failed) ;; *) echo "uninstall: $1 still runs ($now)" >&2; exit 1 ;; esac
 }
 away pm-server
 if [ -n "$only" ]; then echo "the service is ended; the reporter goes on"; exit 0; fi

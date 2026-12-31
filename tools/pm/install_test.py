@@ -12,11 +12,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 # Whether a unit runs stands in a file of its name.
 SYSTEMCTL = r"""#!/bin/sh
+[ ! -e "$FAKE/no-bus" ] || { echo "Failed to connect to user scope bus via local transport" >&2; exit 1; }
 shift
 case $1 in
   enable) shift 2; for u; do echo on > "$FAKE/run.$u"; done ;;
   disable) [ -e "$FAKE/stays" ] || echo off > "$FAKE/run.$3" ;;
-  is-active) grep -qs on "$FAKE/run.$3" ;;
+  show) if grep -qs on "$FAKE/run.$5"; then echo active; else echo inactive; fi ;;
 esac
 """
 MISE = r"""#!/bin/sh
@@ -109,11 +110,12 @@ class Ways(unittest.TestCase):
         self.assertEqual(code, 0, said)
         self.assertEqual((self.running(), self.watch.read_text(), self.alive(tells)), (["pm-pool-report"], TELLS, True))
 
-    def nothing_is_done(self, words):
+    def nothing_is_done(self, words, *more):
         before = (self.running(), self.watch.read_text(), self.ran())
-        code, said = self.script("uninstall.sh")
-        self.assertEqual(code, 1)
+        code, said = self.script("uninstall.sh", *more)
+        self.assertEqual(code, 1, said)
         self.assertIn(words, said)
+        self.assertNotIn("Traceback", said)
         self.assertEqual((self.running(), self.watch.read_text(), self.ran()), before)
 
     def test_not_after_the_switch(self):
@@ -124,9 +126,31 @@ class Ways(unittest.TestCase):
         database.executemany("INSERT INTO setting VALUES ('mode', ?, ?)", [(1, "mirror"), (2, "service")])
         database.commit()
         self.nothing_is_done("switch back first")
+        self.nothing_is_done("switch back first", "--service")
         database.execute("INSERT INTO setting VALUES ('mode', 3, 'mirror')")
         database.commit()
         self.assertEqual(self.script("uninstall.sh")[0], 0)
+
+    def test_a_systemd_which_does_not_answer_says_nothing_of_the_units(self):
+        self.in_use()
+        (self.top / "no-bus").touch()
+        for more in ((), ("--service",)):
+            self.nothing_is_done("does not answer (systemctl --user; is XDG_RUNTIME_DIR set?). Nothing was done.", *more)
+
+    def test_a_broken_database_is_a_reason_to_go_back(self):
+        for broken in (b"this is no database at all" * 50, b""):
+            with self.subTest(broken[:4]):
+                self.end_all()
+                self.setUp()
+                self.in_use()
+                (self.pool / "pm/pm.db").write_bytes(broken)  # an empty file is a database without the table
+                self.nothing_is_done("cannot be read")
+                code, said = self.script("uninstall.sh", "--service")
+                self.assertEqual((code, self.running()), (0, ["pm-pool-report"]), said)
+                self.assertIn("it is not known whether the files of the ledger rule", said)
+                code, said = self.script("uninstall.sh")
+                self.assertEqual((code, self.running(), self.watch.read_text()), (0, [], MEASURES), said)
+                self.assertEqual(self.ran(2)[1][1], "measures 45")
 
     def test_not_without_the_one_which_measures(self):
         self.in_use()
