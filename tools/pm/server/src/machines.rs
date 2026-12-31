@@ -155,7 +155,7 @@ impl Service {
             {
                 let size = a["size"].as_i64().unwrap_or(32);
                 lines.push(format!(
-                    "{number}: {} proposes ~/.cobaltite/ec2/pool.sh up {size}, then the seed: {}",
+                    "{number}: {} proposes ~/.cobaltite/ec2/pool.sh up {size}: {}",
                     words(a, "user"),
                     machines.one_more(size, now)
                 ));
