@@ -164,7 +164,7 @@ With the image which `tools/arcadedb.sh` starts, and a program which copies a bo
 | two edges with one id | done, all edges are there | HTTP error, `DuplicatedKeyException` with the id |
 | ids by step 7 and the table above | done | done |
 
-The search of step 3 for 80 INCLUDEs and 377,000 tokens takes 0.09 s with one pass.
+The search of step 3 for 80 INCLUDEs and 377,000 tokens takes 0.09 s with one pass. In a source of 48,000 items the search in the text takes 0.16 s and all of the steps above 0.19 s, on a loaded machine where the whole analysis takes 25 s.
 
 ## Refusals
 
