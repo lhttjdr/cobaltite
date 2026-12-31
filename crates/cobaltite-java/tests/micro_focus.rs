@@ -2790,13 +2790,19 @@ fn external_names_of_object_cobol_4_1() {
         "SELECT D ASSIGN TO 'DIR/f.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
         "SELECT E ASSIGN TO 'DIR/g.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
         "SELECT X ASSIGN TO 'X/$y' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
+        "SELECT W ASSIGN TO 'X$y' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
+        "SELECT V ASSIGN TO 'Y$z' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
     ];
-    let files_of = "FD A.\n01 RA PIC X(3).\nFD B.\n01 RB PIC X(3).\nFD C.\n01 RC PIC X(3).\nFD D.\n01 RD PIC X(3).\nFD E.\n01 RE PIC X(3).\nFD X.\n01 RX PIC X(3).";
+    let files_of = "FD A.\n01 RA PIC X(3).\nFD B.\n01 RB PIC X(3).\nFD C.\n01 RC PIC X(3).\nFD D.\n01 RD PIC X(3).\nFD E.\n01 RE PIC X(3).\nFD X.\n01 RX PIC X(3).\nFD W.\n01 RW PIC X(3).\nFD V.\n01 RV PIC X(3).";
     let procedure = "DISPLAY 'dd_F1' UPON ENVIRONMENT-NAME DISPLAY '@/f1.txt' UPON ENVIRONMENT-VALUE \
                      DISPLAY '$F2' UPON ENVIRONMENT-NAME DISPLAY '@/f2.txt' UPON ENVIRONMENT-VALUE \
                      DISPLAY 'dd_DIR' UPON ENVIRONMENT-NAME DISPLAY '@/a;@/b;' UPON ENVIRONMENT-VALUE \
                      DISPLAY 'dd_X' UPON ENVIRONMENT-NAME DISPLAY '@' UPON ENVIRONMENT-VALUE \
+                     DISPLAY 'dd_X$y' UPON ENVIRONMENT-NAME DISPLAY '@/xy.txt' UPON ENVIRONMENT-VALUE \
+                     DISPLAY 'dd_Y' UPON ENVIRONMENT-NAME DISPLAY '@' UPON ENVIRONMENT-VALUE \
                      OPEN INPUT A DISPLAY S IF S = '00' READ A DISPLAY RA CLOSE A END-IF \
+                     OPEN INPUT W DISPLAY S IF S = '00' READ W DISPLAY RW CLOSE W END-IF \
+                     OPEN INPUT V DISPLAY S \
                      OPEN INPUT B DISPLAY S IF S = '00' READ B DISPLAY RB CLOSE B END-IF \
                      OPEN INPUT X DISPLAY S IF S = '00' READ X DISPLAY RX CLOSE X END-IF \
                      OPEN INPUT C DISPLAY S \
@@ -2809,7 +2815,7 @@ fn external_names_of_object_cobol_4_1() {
                      OPEN OUTPUT E DISPLAY S IF S = '00' WRITE RE FROM 'out' CLOSE E END-IF \
                      STOP RUN.";
     let group = vec![with_files("OC41MAP", &selects.join("\n"), files_of, "01 S PIC XX.", procedure)];
-    let there: &[(&str, &[u8])] = &[("f1.txt", b"abc\n"), ("f2.txt", b"abc\n"), ("b/f.txt", b"abc\n"), ("$y", b"abc\n")];
+    let there: &[(&str, &[u8])] = &[("f1.txt", b"abc\n"), ("f2.txt", b"abc\n"), ("b/f.txt", b"abc\n"), ("$y", b"abc\n"), ("xy.txt", b"abc\n")];
     common::with_rules(oc41(), || check_groups_by("mf-oc41-map", &[group], there, Dialect::MicroFocus));
     // Indexed file with $ and no variable: OPEN INPUT and OUTPUT give 35, and no file is made.
     let indexed = with_files(
