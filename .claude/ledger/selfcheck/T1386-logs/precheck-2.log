@@ -1,0 +1,6 @@
+pool-run: another run of t1386 is under way; waiting
+pool-run: took i-03a3b5b95f3c747e7: emptiest of 4: load 67 of 96, 4 runs
+pool-run: t1386 starts from the build of none
+commit   ok        1 s
+text     ok        3 s
+check    ok       50 s

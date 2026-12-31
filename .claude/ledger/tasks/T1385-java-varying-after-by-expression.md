@@ -21,6 +21,8 @@ Found by the unit review of T1268 (forms.tsv:397, IBM and MF; 2026-12-31 defect 
 
 ## Log
 
+- 2027-01-01 02:13 f8d05b9ad6: guide row and section (en, zh, ja), CTL-371, CTL-372; precheck ok, P1 to P13 answered in T1385-code.tsv. Design submitted; `gate.py` takes the code only after the design is passed.
+
 - 2027-01-01 01:55 tests on c2937872fd green (tests.log): java 252, three_ways CTL-365 to 370 6 of 6 the same, NIST in Java for NC2xx, NC103A, NC132A 0 different. Not handed over: gate.py asks for selfcheck/T1385-points.md, which a reviewer writes.
 
 - 2027-01-01 01:55 c2937872fd on t1385 (base 4e794a3a96, batch309): fix, CTL-365 to 370, design page; precheck ok (95 s). Matrix of 196 programs in 4 dialects: selfcheck/T1385-matrix.tsv, trial-new.log.
@@ -31,6 +33,8 @@ Found by the unit review of T1268 (forms.tsv:397, IBM and MF; 2026-12-31 defect 
 ## Time
 
 - 2027-01-01 01:20 → 2027-01-01 01:55 java-engineer (35 min)
+
+- 2027-01-01 01:57 → 2027-01-01 02:13 java-engineer (16 min)
 
 ## Result
 

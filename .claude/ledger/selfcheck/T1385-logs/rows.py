@@ -62,7 +62,7 @@ def three(id,dialect,page):
         perform([('I',lambda:v['M']+1,b,c('I',a1)),('J',lambda:v['M']+v['O'],b,c('J',a2)),('K',lambda:v['J']+1,lambda:v['O']+2,c('K',a3))],body,after); show('IJK','/')
     src+=f'STOP RUN.\nP.\n{GUARD}{D("I","J","K",chr(34)+" "+chr(34))}.\n{END}\n'
     row(id,'AFTER twice with sums in FROM and BY, with the test before and after',page,dialect,src,''.join(out))
-MF='HRLHLHPDFB01 (ED 2.1 en)'; IBM='Enterprise COBOL Language Reference 6.4, pp. 420 to 423'
+MF='ours: no page has an expression in FROM or BY; the steps are those of HRLHLHPDFB01 (ED 2.1 en)'; IBM='ours: no page has an expression in FROM or BY; the steps are those of Enterprise COBOL Language Reference 6.4, pp. 420 to 423'
 two('CTL-365','MF',MF); three('CTL-366','MF',MF)
 # in-line: items of the loop alone, an index-name, downwards, a function, and items of FROM and BY which the statements change
 start(); src=HEAD.replace('01 J PIC 9 VALUE 0.','01 J PIC S9 VALUE 0.')

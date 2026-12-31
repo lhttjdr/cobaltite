@@ -4,3 +4,18 @@ commit   ok        2 s
 text     ok        9 s
 check    ok       46 s
 clippy   ok       45 s
+rules    ok       31 s
+tests    ok       66 s
+
+precheck of db76cd4c6 against 8e376a259: ok (202 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test data_cases -- the_guide_on_first_values_in_java_hrlhlhpdf40r: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test file_cases -- rows_of_checks_have_their_programs: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-interp --test mf_record_locks -- relative_key_in_doubt_without_use_hrlhlhpdfb03: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test file_cases -- file_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test compile -- relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03: 1 passed, 0 failed, 0 ignored (1 binaries)
+look at again:
+  call_cases::shared_storage_cases: not run there, as its files have no program of these changed ids: SHS-146
+  compile::relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03: said no number of cases, so it ran whole or was skipped, for the changed ids: RKL-001
+pool-run: sccache: Compile requests 1189 Cache hits 610 Cache misses 0 Non-cacheable calls 562 

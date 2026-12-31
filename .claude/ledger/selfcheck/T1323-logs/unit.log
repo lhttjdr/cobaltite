@@ -7200,3 +7200,64 @@ test other_dialects_and_parenthesized_usages_keep_the_text_of_before ... ok
 test comp_decimal_by_the_rule_refuses_a_number_naming_the_rule_afs1742953264826 ... ok
 test comp5_and_items_with_a_number_of_bytes_a96113_04 ... ok
 test a_number_which_differs_from_the_table_is_used_everywhere_hrlhlhpdf40q ... ok
+test mfsync_with_a_number_of_bytes_hrcdrhcdir83 ... ok
+test a_length_for_sqladr_with_a_number_of_bytes_guid_5ebbe48c ... ok
+test prototypes_go_by_the_bytes_hrlhlhpdf620s004 ... ok
+test guide_on_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c_afs1742953264826 ... ok
+test areas_of_cobsql_with_a_number_of_bytes_wsr1742952511382 ... ok
+test cobsql_and_items_with_a_number_of_bytes_wsr1742952511382 ... ok
+test a_number_behind_comp_which_is_not_binary_afs1742953264826 ... ok
+test with_and_without_the_bytes_hrlhlhpdf40q has been running for over 60 seconds
+test with_and_without_the_bytes_hrlhlhpdf40q ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 86.55s
+
+##guides
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 6.20s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+  Executable tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c756a0138621f9c1/out/hitachi_cases-c756a0138621f9c1)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+
+running 10 tests
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test the_guide_on_below_zero_of_gnucobol ... ok
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test the_guide_on_external_floating ... ok
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 ... ok
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
+test the_guide_on_other_results ... ok
+test the_guide_on_numbers_hrlhlhpdfa02 has been running for over 60 seconds
+test the_guide_on_numbers_hrlhlhpdfa02 ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 86.44s
+
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 2 tests
+test the_guide_on_move_measured ... ok
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test the_guide_on_return_code_of_another_dialect ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 3.30s
+
+
+running 8 tests
+test guide_on_suppress_of_everything_guid_ea039140 ... ok
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+test the_guide_on_reports_in_copybooks_hrlhlhrwri10 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test guide_on_letters_of_external_names_hrlhlhclanu005 ... ok
+test the_guide_on_as_with_a_typedef_orn0qz4xgkl2etab_kfgiw ... ok
+test the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501 ... ok
+test the_guide_on_first_values_in_java_hrlhlhpdf40r ... ok
+test guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909 ... ok

@@ -195,3 +195,5 @@ three items, TEST BEFORE	neg	-	differs	as run	as run	as run	as run	CTL-366, CTL-
 three items, TEST BEFORE	sub	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
 three items, TEST BEFORE	sub-expr	-	differs	as run	as run	as run	as run	CTL-366, CTL-369
 twice-local	-	-	differs	as run	as run	as run	as run	CTL-367
+AFTER, both tests	sum	-1, - O, O - 2, element, function below zero	differs	as run	not tried	not tried	not tried	CTL-371
+AFTER, both tests, COMP-3 and COMP-5	sum	sum	differs	as run	not tried	not tried	not tried	CTL-372

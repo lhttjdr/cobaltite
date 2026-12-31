@@ -1823,8 +1823,8 @@ CALL	literal and item	an ENTRY in both copies	-	java	CALLS-1961
 CALL	literal and item	the remedy of the message	-	run	CALLS-1964
 CALL	literal and item	the remedy of the message	-	compiled	CALLS-1964
 CALL	literal and item	the remedy of the message	-	java	CALLS-1964
-CALL	literal	one is named so	the CALL is never reached	run	CALLS-1976, 1977, 1978
-CALL	literal	one is named so	the CALL is never reached	compiled	CALLS-1976, 1977, 1978
+CALL	literal	one is named so	the CALL is never reached	run	CALLS-1976, 1977, 1978, 1979
+CALL	literal	one is named so	the CALL is never reached	compiled	CALLS-1976, 1977, 1978, 1979
 CALL	literal	one is named so	the CALL is never reached	java	CALLS-1977, 1978 (1976: Java refuses the convention itself)
 CALL	literal	one is named so	the CALL is never reached	check, lint	CALLS-1958: they compare the arguments of each CALL, reached or not
 CALL	literal	one is named so	the CALL is never reached	graph	none: the graph does not tell what is reached: GRF-157

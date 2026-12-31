@@ -177,3 +177,20 @@ precheck of 9ab38bea7 against 352d9940c: ok (132 s)
   cargo test -p cobaltite-cli --test call_cases -- table_and_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-cli --test call_cases -- file_name_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
 pool-run: sccache: Compile requests 1179 Cache hits 602 Cache misses 0 Non-cacheable calls 560 
+
+pool-run: took i-0803bfba8d499862e: emptiest of 3: load 23 of 96, 3 runs
+pool-run: t1265-code starts from the build of none
+bf9bb19f6 A CALL of a name of several programs which is never reached: the rule in place of a list of what is refused
+commit   ok        1 s
+text     ok        5 s
+check    ok       35 s
+clippy   ok       38 s
+rules    ok       26 s
+tests    ok       28 s
+
+precheck of bf9bb19f6 against 9ab38bea7: ok (135 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- table_and_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- file_name_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 1178 Cache hits 602 Cache misses 0 Non-cacheable calls 559 

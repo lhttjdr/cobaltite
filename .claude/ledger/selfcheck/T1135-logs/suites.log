@@ -1,56 +1,388 @@
-pool-run: took i-03a3b5b95f3c747e7: emptiest of 3: load 38 of 96, 3 runs
+pool-run: took i-0803bfba8d499862e: emptiest of 2: load 29 of 96, 2 runs
 pool-run: t1135 starts from the build of none
-commit   ok        1 s
-text     ok       14 s
-check    ok       28 s
-clippy   ok       26 s
-rules    ok       21 s
-tests    FAILED  553 s
-  test compiled_programs_do_what_run_does ... FAILED
-  thread 'compiled_programs_do_what_run_does' (962755) panicked at apps/cobaltite-cli/tests/selection/mod.rs:117:65:
-  COBALTITE_CASES: there is no case calls-1160-as-1122, calls-1160-as-1123, calls-1160-as-1124, calls-1160-as-1126, calls-1160-as-1128, calls-1160-as-1129, calls-1160-as-1130, calls-1160-as-1131, calls-1160-as-1132, calls-1160-as-1133, calls-1160-as-1133-group, calls-1160-as-1134, calls-1160-as-1135, calls-1160-as-1136, calls-1160-as-1138, calls-1160-as-1151, calls-1160-as-1152, calls-1160-as-1152-group, calls-1160 in this table
-  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-  
-  
-  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.20s
-  error: test failed, to rerun pass `-p cobaltite-cli --test compile`
-  error: 1 target failed:
+0e6cd88cc T1135: the tests see a record which Java does not name in Micro Focus
+   Compiling proc-macro2 v1.0.107
+   Compiling cfg-if v1.0.5
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling core_detect v1.0.0
+   Compiling serde v1.0.230
+   Compiling autocfg v1.5.1
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling iana-time-zone v0.1.65
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling regex-syntax v0.8.12
+   Compiling log v0.4.35
+   Compiling zmij v1.0.23
+   Compiling libm v0.2.16
+   Compiling tinyvec v1.13.3
+   Compiling version_check v0.9.5
+   Compiling signal-hook v0.3.18
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling serde_json v1.0.157
+   Compiling pxfm v0.1.30
+   Compiling smallvec v1.16.6
+   Compiling itoa v1.0.19
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling lock_api v0.4.14
+   Compiling num-traits v0.2.19
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling crc32fast v1.5.6
+   Compiling indexmap v2.14.2
+   Compiling unicode-normalization v0.1.26
+   Compiling utf8parse v0.2.2
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling generic-array v0.14.7
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.15
+   Compiling colorchoice v1.0.6
+   Compiling convert_case v0.10.0
+   Compiling anstyle-query v1.1.6
+   Compiling aho-corasick v1.1.5
+   Compiling bstr v1.14.0
+   Compiling anstyle-parse v1.0.1
+   Compiling document-features v0.2.12
+   Compiling cpufeatures v0.2.17
+   Compiling miniz_oxide v0.9.1
+   Compiling same-file v1.0.6
+   Compiling anstream v1.0.1
+   Compiling flate2 v1.1.11
+   Compiling regex-automata v0.4.19
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling encoding_rs v0.8.44
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling digest v0.10.7
+   Compiling syn v2.0.119
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling num-bigint v0.4.8
+   Compiling syn v3.0.10
+   Compiling sha2 v0.10.9
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling signal-hook-registry v1.4.9
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling parking_lot v0.12.5
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling derive_more-impl v2.1.1
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 17.31s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+  Executable tests/directive_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/13a6f57994e36fcc/out/directive_cases-13a6f57994e36fcc)
+  Executable tests/library_routines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/660a241f7ab06474/out/library_routines-660a241f7ab06474)
+  Executable tests/library_routines_java.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5c2fd086af539d29/out/library_routines_java-5c2fd086af539d29)
+  Executable tests/openesql_sqlda.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4de0e804b86867cb/out/openesql_sqlda-4de0e804b86867cb)
+  Executable tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a53790b0fec65053/out/program_address-a53790b0fec65053)
+  Executable tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0bb6f21e28299f05/out/unit_test-0bb6f21e28299f05)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
 
-precheck of f7b4f0b3d against e7adb9f6d: FAILED: tests (647 s)
-  commit ok, text ok, check ok, clippy ok, rules ok, tests FAILED
-  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  cargo test -p cobaltite-cli --test call_cases --test library_routines --test library_routines_java --test program_address --test unit_test: 89 passed, 0 failed, 0 ignored (5 binaries)
-  cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test data_cases -- rows_and_programs: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test openesql_sqlda -- rows_and_programs: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test compile -- compiled_programs_do_what_run_does: 0 passed, 1 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test directive_cases -- directive_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test directive_cases -- selection_of_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test directive_cases -- the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test openesql_sqlda -- big_endian_rules_with_mf_vc_2_3_u2: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test openesql_sqlda -- check_lint_and_graph_do_not_read_sqltype: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test openesql_sqlda -- precompiler_of_the_project_file_db2a0180: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test openesql_sqlda -- rows_and_programs: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test openesql_sqlda -- rule_file_without_the_order_of_the_bytes: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test openesql_sqlda -- warning_in_the_document_cck1742952470485: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test openesql_sqlda -- order_of_bytes_behind_an_sqlda: 1 passed, 0 failed, 0 ignored (1 binaries)
-look at again:
-  calls.tsv CALLS-1160: some of its programs say `no` for java
-  calls.tsv CALLS-1910: some of its programs say `no` for java
-pool-run: sccache: Compile requests 1196 Cache hits 606 Cache misses 5 Non-cacheable calls 568 
-exit 1
+running 16 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_guide_on_move_measured ... ok
+test table_and_cases ... ok
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 5.95s
+test mixed_dialects_cases ... ok
+test file_name_cases ... ok
+test contained_cases ... ok
+test own_part_cases ... ok
+test name_letters_cases ... ok
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+test the_guide_on_return_code_of_another_dialect ... ok
+test linkage_part_cases ... ok
+test string_turn_cases ... ok
+test address_cases has been running for over 60 seconds
+test call_cases has been running for over 60 seconds
+test shared_storage_cases has been running for over 60 seconds
+test address_cases ... ok
+test shared_storage_cases ... ok
+test call_cases ... ok
 
-# The one red test above got the ids of address_cases by COBALTITE_CASES from tests-for (row CALLS-1160 names it with a file); run without them on the same commit:
-pool-run: took i-03a3b5b95f3c747e7: it ran there last, and it is at most half full: load 21 of 96, 2 runs
-f7b4f0b3d Join batch308 into T1135
-    Finished `test` profile [optimized] target(s) in 0.22s
-     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6050cb3e9b535738/out/compile-6050cb3e9b535738)
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 127.57s
 
-running 1 test
-    Finished `dev` profile [optimized] target(s) in 0.17s
-test compiled_programs_do_what_run_does ... ok
+     Running tests/directive_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/13a6f57994e36fcc/out/directive_cases-13a6f57994e36fcc)
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 48.09s
+running 8 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test check_tells_two_kinds_of_switches_hrcdrhcdir6v ... ok
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test the_text_of_the_ir_names_another_remainder_hrcdrhcdir96 ... ok
+test check_and_lint_tell_what_cannot_be_in_set_hrcdrhcdir3r ... ok
+test check_and_lint_tell_never_directives_and_forms_hrcdrhcdircr_hrcdrhcdir43_guid_1deeb8cc_guid_6508fd4c ... ok
+test the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s ... ok
+test directive_cases ... ok
 
-pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 57.51s
+
+     Running tests/library_routines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/660a241f7ab06474/out/library_routines-660a241f7ab06474)
+
+running 20 tests
+test selection::selection_of_cases ... ok
+test run_json_has_the_warning_and_the_failure ... ok
+test check_tells_them_in_literals_with_a_prefix_hrlhlhclanu014f001 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test graph_has_them_as_routines ... ok
+test check_tells_an_address_of_two_parameters_with_one_storage_hrclrhcall1b_hrlhlhpdfc03 ... ok
+test lint_rule_cal003 ... ok
+test check_tells_a_number_in_an_ebcdic_item ... ok
+test graph_and_check_of_executed_routines ... ok
+test accept_of_an_empty_field_into_new_memory_hrlhlhdmso01u909 ... ok
+test accept_of_a_field_into_new_memory_after_move_spaces_hrlhlhpdf801_hrclrhcall1b ... ok
+test check_and_lint_tell_set_to_entry ... ok
+test check_tells_them ... ok
+test cancel_frees_the_memory_with_each_cancel_mode_qdb1742951686781 ... ok
+test test_of_a_suite ... ok
+test check_for_gives_them_their_severity ... ok
+test programs_of_two_dialects ... ok
+test graph_and_check_of_the_routines_for_memory ... ok
+test examples_of_the_guide_on_library_routines ... ok
+test what_a_routine_changes_behind_its_item_is_told_by_lint_hrclrhcall53_hrclrhcall3k ... ok
+test library_cases ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.40s
+
+     Running tests/library_routines_java.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5c2fd086af539d29/out/library_routines_java-5c2fd086af539d29)
+
+running 5 tests
+test selection::selection_of_cases ... ok
+test test_of_a_suite_in_java ... ok
+test cancel_frees_the_memory_with_each_cancel_mode_in_java_qdb1742951686781 ... ok
+test examples_of_the_guide_in_java ... ok
+test library_cases_in_java has been running for over 60 seconds
+test library_cases_in_java ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 87.14s
+
+     Running tests/openesql_sqlda.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4de0e804b86867cb/out/openesql_sqlda-4de0e804b86867cb)
+
+running 9 tests
+test selection::selection_of_cases ... ok
+test rows_and_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.20s
+test rule_file_without_the_order_of_the_bytes ... ok
+test warning_in_the_document_cck1742952470485 ... ok
+test example_of_the_guide ... ok
+test precompiler_of_the_project_file_db2a0180 ... ok
+test check_lint_and_graph_do_not_read_sqltype ... ok
+test big_endian_rules_with_mf_vc_2_3_u2 ... ok
+test order_of_bytes_behind_an_sqlda ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.70s
+
+     Running tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a53790b0fec65053/out/program_address-a53790b0fec65053)
+
+running 26 tests
+test the_id_is_one ... ok
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test a_level_of_the_source_chooses_words_alone_hrcdrhcdir4e ... ok
+test each_test_case_tells_its_own_guid_e6b7ebe0 ... ok
+test a_name_which_never_gets_a_value_hrlhlhclanu045f012 ... ok
+test warnings_of_the_run_in_the_document_hrlhlhclanu045f012 ... ok
+test strict_at_level_11_lrclan ... ok
+test the_graph_follows_no_pointer_hrlhlhpdf40q ... ok
+test routines_in_check_and_lint ... ok
+test a_condition_is_only_asked_where_it_is_reached_hrlhlhpdf60e ... ok
+test conditions_are_looked_at_before_the_run_hrlhlhpdf60e ... ok
+test a_routine_in_the_documents ... ok
+test the_call_of_dl_i_by_its_name_sc18_9698_01 ... ok
+test evaluate_in_ibm_and_gnucobol ... ok
+test entry_with_a_name_in_ibm_and_gnucobol ... ok
+test a_routine_which_the_description_answers_lib_051 ... ok
+test an_answer_of_the_description_lib_051 ... ok
+test an_answer_for_a_routine_of_sqllib ... ok
+test a_routine_for_unit_tests_by_its_name_guid_e42a30e9 ... ok
+test a_pointer_in_a_program_with_the_same_name_in_ibm_and_gnucobol ... ok
+test the_call_of_sqllib_by_its_name ... ok
+test addresses_of_what_is_hardly_a_program_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf101 ... ok
+test a_routine_in_ibm_and_gnucobol ... ok
+test a_routine_is_executed_for_a_call_of_its_name_pcbl0124 ... ok
+test evaluate_and_initialize_at_level_11_and_12_lrclan ... ok
+test items_whose_names_begin_with_program_hrlhlhclanu005 ... ok
+test warnings_in_each_way_hrlhlhclanu045f012 ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 50.13s
+
+     Running tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0bb6f21e28299f05/out/unit_test-0bb6f21e28299f05)
+
+running 22 tests
+test every_jvm_is_started_without_a_performance_file ... ok
+test what_is_told_of_a_patch_in_json ... ok
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test junit_reports ... ok
+test test_cases_which_fail ... ok
+test assumed_rules_are_told_for_a_suite ... ok
+test test_cases_which_pass ... ok
+test test_cases_count_coverage ... ok
+test test_suites_which_are_refused ... ok
+test length_of_a_message_comp_unpacked_not_valid_udi016_guid_7412461d ... ok
+test a_suite_in_java_has_no_performance_file ... ok
+test a_suite_which_the_class_library_enters_again_hrlhlhpdf804_guid_e6b7ebe0 ... ok
+test a_suite_with_another_value_of_writethru_is_refused_hrflrhexfh26 ... ok
+test external_record_longer_in_a_called_program_in_java_hrlhlhpdf409 ... ok
+test test_suites_do_the_same_compiled_and_in_java ... ok
+test records_of_test_cases_in_java ... ok
+test a_suite_with_an_indexed_file_is_refused_by_the_handler_file_hrflrhexfh15_hrflrhexfh1c ... ok
+test files_left_open_at_an_error_are_saved_guid_4f11d926 ... ok
+test warning_uca040_of_two_kinds_of_routines_is_told_once_guid_655b7e7e_a_2 ... ok
+test a_test_case_gives_back_to_the_runner_as_to_a_caller_hrlhlhpdf804_guid_338ffb06 ... ok
+test returning_of_a_unit_test_routine_uca040_hrlhlhpdf804_guid_4f11d926_guid_e42a30e9_guid_7412461d_guid_655b7e7e ... ok
+test messages_in_memory_which_is_not_filled_hrclrhcall1b_guid_4f11d926 ... ok
+test files_left_open_which_cannot_be_written_guid_e3d17bf8 ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.64s
+
+suites-exit 0
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.50s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+
+running 36 tests
+
+thread 'results::a_program_varies_only_by_hand' (3413582) panicked at apps/cobaltite-cli/tests/three_ways/results.rs:33:35:
+apps/cobaltite-cli/tests/three_ways/results.tsv: 01 varies, and the line has to say why
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test folders_of_ended_runs_are_removed ... ok
+test differences_need_a_line ... ok
+test results::a_program_which_does_not_run_any_more_is_told ... ok
+test results::a_program_varies_only_by_hand ... ok
+test results::changed_results_are_told ... ok
+test results::a_slow_machine_is_no_change ... ok
+test results::what_is_gone_is_told_by_test ... ok
+test results_of_run ... ok
+test selection::names_of_a_selection ... ok
+test selection::a_name_without_a_program_is_an_error ... ok
+test three_ways_worker ... ignored, a process of three_ways
+test ways::tests::a_panic_is_always_a_difference ... ok
+test the_program_which_nobody_calls_starts ... ok
+test selection::what_a_case_tells_is_no_finding ... ok
+test ways::tests::a_refused_source_is_split ... ok
+test ways::tests::a_result_has_all_that_is_seen ... ok
+test ways::tests::each_end_with_1_of_a_command_is_told ... ok
+test ways::tests::a_result_is_that_of_two_runs ... ok
+test ways::tests::each_dialect_which_runs_has_its_rules ... ok
+test ways::tests::the_real_commands_decide ... ok
+test ways::tests::what_does_not_end_or_is_not_the_same_twice_is_a_difference ... ok
+test ways::tests::a_way_which_shows_nothing_before_its_error_is_silent ... ok
+test a_worker_has_one_processor ... ok
+test ways::tests::no_process_stays_behind ... ok
+test programs_are_found_in_the_text_of_tests ... ok
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test differences_of_the_probe_have_whole_names ... ok
+test a_turn_asks_for_the_new_place_hrlhlhdpf60ru032_hrlhlhpdfa02_hrlhlhpdfc03 ... ok
+test selection::programs_of_the_case_tables ... ok
+test marks_change_nothing ... ok
+test long_lines_of_programs_are_parted_hrlhlhintr01u008 ... ok
+test a_class_which_cannot_start_is_not_yet ... ok
+test no_other_program_of_the_tests_has_text_before_it ... ok
+ids of the graphs of 1239 programs
+test ids_of_the_graphs_of_the_case_tables ... ok
+coverage of Java: 321 of 923 programs; told 0: 330, told 1: 2005; not known:
+  106 An exception left their paragraph.
+  21 No line of Java tells whether control came to the start of these sections and paragraphs.
+  91 No line of Java tells whether these edges were taken.
+  75 Their class is not in <classes>, or they have no Java code.
+  441 They have no Java code.
+not compared:
+  107 EXEC SQL, CICS or DL/I, which needs a description of the input
+  7 a dialect without rules
+  279 a program which Java does not take
+  2 a program which does not do the same twice, or not the same in Java
+  87 a program which run does not take
+  2 a program which run refuses before it starts
+  18 a program whose run and Java end with different messages
+  100 a version whose storage rules are not known
+test coverage_of_java_is_that_of_run ... ok
+ids of coverage: 2181 statements of 328 programs, of 628; with EXEC, WHENEVER, INVOKE, declaratives: [28, 0, 7, 3]
+test ids_of_coverage_are_those_of_the_graph ... ok
+test three_ways has been running for over 60 seconds
+three_ways: 12407 of 63044 programs of the tests, in 205 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 12407 programs: 3462 refused by run too, 7161 compiled, 5023 in Java, 323 differ, in 205 s
+three_ways: 1153 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 38 not compared: a dialect which is not known
+three_ways: 43 not compared: a dialect without rules
+three_ways: 387 not compared: a version whose storage rules are not known
+three_ways: 2 nothing to compare with: run no end
+three_ways: 41 tests followed only in part, as they have too many steps
+three_ways: 1261 tests in which no program is found
+three_ways: 12407 of 74671 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 35 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 254.67s
+
+three-exit 0
+pool-run: sccache: Compile requests 184 Cache hits 135 Cache misses 0 Non-cacheable calls 43 
 exit 0

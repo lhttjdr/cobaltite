@@ -1,19 +1,13 @@
-pool-run: took i-0121b1d0f9d482502: emptiest of 3: load 41 of 96, 3 runs
-pool-run: a run of t1385 is still under way on the machine; waiting
-commit   ok        1 s
-text     ok        7 s
-check    ok        3 s
-clippy   ok       43 s
-rules    ok       27 s
-tests    ok       13 s
+pool-run: took i-0803bfba8d499862e: it ran there last, and it is at most half full: load 23 of 96, 2 runs
+commit   ok        0 s
+text     ok        5 s
+check    ok       30 s
+clippy   ok       39 s
+rules    ok       24 s
+tests    ok       43 s
 
-precheck of c2937872f against 4e794a3a9: ok (95 s)
+precheck of f8d05b9ad against c2937872f: ok (142 s)
   commit ok, text ok, check ok, clippy ok, rules ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test control_cases -- rows_and_programs: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test control_cases -- control_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test control_cases -- guide_on_value: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test control_cases -- rows_and_programs: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test control_cases -- selection_of_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
-pool-run: sccache: Compile requests 44 Cache hits 0 Cache misses 0 Non-cacheable calls 44 
+  cargo test -p cobaltite-cli --test control_cases: 6 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 986 Cache hits 459 Cache misses 0 Non-cacheable calls 517 
