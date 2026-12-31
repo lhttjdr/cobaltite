@@ -1,16 +1,16 @@
 pool-run: took i-0508aae2e6869b639 (2 other runs there)
-commit   ok        1 s
-text     ok        4 s
-check    ok       33 s
-clippy   ok       33 s
-rules    ok       33 s
-results  ok      344 s
-tests    ok      825 s
+commit   ok        0 s
+text     ok        8 s
+check    ok       25 s
+clippy   ok       57 s
+rules    ok       22 s
+results  ok      295 s
+tests    ok      791 s
 
-precheck of 90993c627 against d1f24ca23: ok (1290 s)
+precheck of e6d115297 against d1f24ca23: ok (1220 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 52327 programs, 49541 of them in the list, 1435 changed, 1 vary by the list, in 263 s
+  run results: 52327 programs, 49541 of them in the list, 1435 changed, 1 vary by the list, in 272 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 46 GC, 3 HITACHI, 1 HITACHI64, 3788 IBM, 1077 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 165 ISO, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
@@ -937,4 +937,4 @@ precheck of 90993c627 against d1f24ca23: ok (1290 s)
   cargo test -p cobaltite-interp --test sql: 506 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-java --lib --test sql: 559 passed, 0 failed, 0 ignored (2 binaries)
   cargo test -p cobaltite-rules --test unspecified --test unspecified_sql: 72 passed, 0 failed, 0 ignored (2 binaries)
-pool-run: sccache: Compile requests 1093 Cache hits 556 Cache misses 0 Non-cacheable calls 523 
+pool-run: sccache: Compile requests 50 Cache hits 0 Cache misses 0 Non-cacheable calls 50 

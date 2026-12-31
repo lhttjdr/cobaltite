@@ -6,13 +6,13 @@ state: review
 priority: high
 size: L
 estimate_h: 7
-actual_min: 178
+actual_min: 209
 depends: [T0614]
 claims: []
 commits: [ede6d3b03, 72b6335c6]
 started: 2026-12-31 07:58
 progress: 95
-updated: 2026-12-31 11:23
+updated: 2026-12-31 11:55
 ---
 
 ## Brief
@@ -35,6 +35,8 @@ Order: commit 8 (files.variable-contents = not-used) before 7. Passed design of 
 
 - 2026-12-31 10:32 → 11:10 runtime-engineer (38 min)
 - 2026-12-31 11:10 → 11:23 runtime-engineer (13 min)
+
+- 2026-12-31 11:24 → 11:55 runtime-engineer (31 min)
 
 ## Log
 
@@ -61,11 +63,13 @@ Order: commit 8 (files.variable-contents = not-used) before 7. Passed design of 
 
 - 2026-12-31 11:23 runtime-engineer: code return fixed in 72b6335c6 (design/hitachi-execution.md HIT-096a reverse wording, HIT-360a e=6 example, line refs functions.rs:54,57 and Now::time:99, uppercase SORT messages; running.rs doc comments moved; three_ways not_yet why names CBL DISPSIGN(SEP) program). Local docs 11/11 green, runtime check clean; logs refreshed; resubmit code gate.
 
+- 2026-12-31 11:55 runtime-engineer: unit loop on 72b6335c6 in pool: precheck against d1f24ca23 ok (1055 s; commit/text/check/clippy/rules/results/tests, 0 failed); distinct logs selfcheck/T1251-logs tests.log (hitachi_cases 8/8), unit.log (rules 178 + files 30, options_dump 7), suites.log (docs 11/11 + three_ways sample 1/1, 567 programs), precheck.log; proof whole. Submitting unit gate.
+
 ## Result
 
 - Commits: ede6d3b03 + 72b6335c6 on t1251 (base origin/next d1f24ca23; no 305 on main when started).
 - Code: line 8 names of files (VariableContents::NotUsed/Mapping::AsWritten, name_as_written, EMPTY_NAME, SystemNames.whose, device word, Java asWritten/place/isNameless/named/fail, unit test); line 7 HITACHI-run.toml/HITACHI.toml values+evidence, tests/hitachi-rules.toml seven missing file keys, Program::first_value_untold/X'00' suffix in runtime/compiled/Java; third run.abbreviated-not value before-any-but-unequal (AbbreviatedNot enum, conditions branch, NOT_YET removed, 4 options_dump hash rows).
-- Tests: hitachi_cases 8/8 tests green (221 cases, guide en/zh/ja blocks, rule-files guide, check/lint, sign-zero); precheck of ede6d3b03 against d1f24ca23 ok (1343 s; commit/text/check/clippy/rules/results/tests; 0 failed); local docs 11/11 and cobaltite-rules all green; options_dump hashes diff only 4 negates_relations rows.
+- Tests: unit loop on 72b6335c6: precheck against d1f24ca23 ok (1055 s; commit/text/check/clippy/rules/results/tests; 0 failed); hitachi_cases 8/8 tests green (221 cases, guide en/zh/ja, rule-files, check/lint, sign-zero); rules lib 178 + files 30 (options_dump 7); interp 168, runtime 296, ir 24, java 10, llvm 2; docs 11/11; three_ways sample 1/1 (567 programs, 0 differ); logs in selfcheck/T1251-logs.
 - Docs: docs/using/hitachi.md en/zh/ja rewritten; semantic-rules, unspecified-behaviour, compatibility README/execution, using/input README, execution/communication, graph-export, root README; design/hitachi-execution.md §7/§9 and design/cases/hitachi.tsv (HIT-097 split, new HIT-361; HIT-075/106 java no).
 - Design corrections by PM ruling: Java table SORT and variable-length group STRING/UNSTRING are Java not-yet refusals (HIT-075/361/106 java no); HIT-081b prose 999; three_ways/not_yet.tsv line for signed DISPLAY.
 - Affected: HITACHI and HITACHI64 programs formerly refused as a whole (when no user rule file gives the rules) now execute by HITACHI-run.toml; a program with a file is refused until its file rules have values; docs/using/hitachi.md tells it. Changed-results line in commit: HITACHI, HITACHI64: programs run by HITACHI-run.toml.

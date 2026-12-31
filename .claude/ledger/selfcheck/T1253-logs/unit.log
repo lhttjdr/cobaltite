@@ -1,0 +1,47 @@
+===TYPES
+test parts ... ok
+test pointers ... ok
+test string_into_a_group_hrlhlhpdfc07 ... ok
+test names_of_json_and_xml_without_subscripts ... ok
+test subscripts_of_a_typedef ... ok
+test subscripts ... ok
+test pointers_which_are_too_small_hrlhlhpdfc07_hrlhlhpdfc0b ... ok
+test values ... ok
+test unstring_without_delimited_by_hrlhlhpdfc0b ... ok
+test values_of_conditions ... ok
+test what_differs ... ok
+test a_part_in_a_subscript_changes_no_finding_hrlhlhclanu045f005 ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.74s
+
+===PROBES
+   Compiling cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t1256-usage/crates/cobaltite-interp)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 51s
+     Running tests/micro_focus_probes.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1256-usage/debug/build/cobaltite-interp/9da66c64f194832d/out/micro_focus_probes-9da66c64f194832d)
+
+running 2 tests
+test every_rule_of_micro_focus_is_tested ... ok
+test probes_of_micro_focus ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+===SQL
+   Compiling cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t1256-usage/crates/cobaltite-interp)
+    Finished `test` profile [optimized + debuginfo] target(s) in 34.52s
+     Running tests/sql.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1256-usage/debug/build/cobaltite-interp/5ffcf2ce301e80e9/out/sql-5ffcf2ce301e80e9)
+
+running 1 test
+test arithmetic_with_what_binary_items_hold_4_5_hrlhlhclanu943 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 500 filtered out; finished in 0.20s
+
+===GNUC
+   Compiling cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t1256-usage/crates/cobaltite-interp)
+    Finished `test` profile [optimized + debuginfo] target(s) in 4.28s
+     Running tests/gnucobol.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1256-usage/debug/build/cobaltite-interp/a8a8dce5db3625e0/out/gnucobol-a8a8dce5db3625e0)
+
+running 1 test
+test literals_of_add ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.10s
+

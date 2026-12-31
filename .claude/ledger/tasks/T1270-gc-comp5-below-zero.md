@@ -2,7 +2,7 @@
 id: T1270
 title: "GnuCOBOL: SUBTRACT, ADD, SET DOWN BY and SUBTRACT CORRESPONDING on an unsigned COMP-5 item which goes below zero"
 short: "GnuCOBOL：无符号 COMP-5 减到负数时结果错"
-state: running
+state: review
 priority: medium
 branch: t1256-usage
 batch: 304
@@ -10,9 +10,9 @@ size: S
 estimate_h: 3
 depends: []
 claims: []
-progress: 30
-actual_min: 332
-updated: 2026-12-31 11:15
+progress: 100
+actual_min: 391
+updated: 2026-12-31 12:15
 ---
 
 ## Brief
@@ -38,3 +38,6 @@ PIC 9(4) COMP-5, N = 0, SUBTRACT 1 FROM N: cobc 3.2 gives 65535, run and Java 1.
 - 2026-12-31 08:25 runtime-engineer: code gate submitted (proof whole): commit 4b2a94051; green: gc_add_below_zero 2/2 (93 blocks), arithmetic_cases guide test, runtime lib 301, interp gnucobol 80, rules and docs tests locally; Java gnucobol test on the pool JDK is blocked by a base warning Cobol.java:307 (side-t1221 Left.append, -Xlint:all -Werror), not T1270. Session closed; code review and unit loop next.
 - 2026-12-31 09:22 runtime-engineer: code review returned; fixes written: LLVM inline_compute bails STEPS signed cut Binary; Java floating rule 2 for embedded unsigned4 (SET/PERFORM VARYING); CobolMarkup.generated Native/Integer; IR figurative ZERO as literal 0 alone with ZERO bit (phrase rule), mixed packed/COMP-5 target split for P; Java showCut for scaled cut Binary; docs rows for DISPLAY cut binary and JSON/XML of binary, MF bullet corrected en/zh/ja; cases NUM-769 to 774, rows_match_cases sync, Java NUM-753 without SORT; selfcheck updated. Pool tests queued (pool busy with other tasks). Open: run tests gc_add/gc_comp5, precheck, commit, gate.
 - 2026-12-31 11:15 runtime-engineer: review fixes committed 95d05533a and f1930cc84; code gate resubmitted: gc_add_below_zero 3 passed (17/104 selected incl NUM-769..774, 753, 754; rows_match_cases all 104), gc_comp5 5 passed, older NUM-753 Java now right; precheck commit/text/check/clippy/rules/results ok (tests lost spot twice); golden full 3 passed; types 30, probes 2, sql arithmetic 1; 331 Changed-results told in b784 commit (GC, GC+..., IBM, RM, HITACHI..., message list and guide rows). Open: code review; pre-existing branch failures debug lines/sql paths not ours.
+- 2026-12-31 12:15 runtime-engineer: second-return fixes committed f41bbee43: mixed targets one Compute with ADDS_SMALL_PACKED (NUM-775, value evaluated once, order kept); ZERO reverted to literal 0 with phrase rule (NUM-772); design/docs rules for DISPLAY cut BINARY (GC readable only), JSON/XML Native/Integer (GC, IBM, ISO 1985 tested), ISO COMP-1/2 exponent, ZERO; probe outputs file; rows/probe/docs fixed; fixed pre-existing unit tests (when K PIC 99, JAVA_LANG names); local tests green (tests/unit/suites logs); precheck f1930cc84 rerun in precheck7.log. Open: review.
+## Result
+Code complete for T1270; review 2 fixes done. Affected: docs/using/other-results rows (see guide) for counter below zero, loop upward, bs2000, DISPLAY cut binary, JSON/XML binary, COMP-1/2 exponent (incl ISO), 4-byte operand.

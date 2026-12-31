@@ -1,67 +1,52 @@
-T1155 slice 1 unit tests (commit 618204020 on t1155; parent 451debbef; base merge of origin/next d1f24ca23 into design tip 8474d0433)
-Pool runs with cargo test --locked --no-fail-fast.
+T1155 unit loop targeted tests on d85704351 (pool, cargo test --locked --no-fail-fast):
+=== gnucobol approximations
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-interp/48f2057fb99c18c5/out/gnucobol-48f2057fb99c18c5)
 
-cobaltite-runtime --lib (forty):
-test forty::tests::forty_digits ... ok
-test forty::tests::powers ... ok
-test forty::tests::result_cuts_to_39_digits ... ok
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 292 filtered out
-
-cobaltite-interp --test micro_focus:
-test approximate_functions_uar012_hrlhlpdf603s005_hrlhlhpdf70f_hrlhlhpdf715 ... ok
-test mean_median_midrange_39_digits_pzm1742953020927_hrlhlhclanu038 ... ok
-test floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhclanu038_hrcdrhcdir8c ... ok
-precheck full micro_focus: cargo test -p cobaltite-interp --test micro_focus: 243 passed, 0 failed, 5 ignored (1 binaries)
-
-cobaltite-interp --test gnucobol (approximations):
+running 1 test
 test approximations ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 79 filtered out
 
-cobaltite-java --test unspecified:
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 79 filtered out; finished in 0.07s
+
+=== java unspecified
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/e8e0734f929a3904/out/unspecified-e8e0734f929a3904)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/e8e0734f929a3904/out/unspecified-e8e0734f929a3904)
+
+running 2 tests
 test unspecified_java_is_generated_from_the_registry ... ok
 test java_decides_as_rust_does ... ok
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
 
-cobaltite-cli --test check_for (all_refusals_of_a_program_udt042_hrlhlhpdf60a_udt043_hrlhlhpdfc07, UAR-053 check/lint/graph):
-test all_refusals_of_a_program_udt042_hrlhlhpdf60a_udt043_hrlhlhpdfc07 ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.63s
 
-cobaltite-cli --test strings_cases, COBALTITE_CASES=STF-132,STF-133,STF-134,STF-135,STF-144,STF-146,STF-147,STF-148 (run, compiled and Java):
-8 of 329 cases (COBALTITE_CASES)
-test strings_cases ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out
-
-cobaltite-cli --test strings_cases -- the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038:
-test the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038 ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out
-
-cobaltite-cli --test strings_dialects -- the_guide_on_strings_of_other_dialects_ibm_p466_p467_p627_iso_vi_136_a_67:
-test the_guide_on_strings_of_other_dialects_ibm_p466_p467_p627_iso_vi_136_a_67 ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out
-
-cobaltite-cli --test strings_cases -- the_table_has_the_cases (on 618204020, after STF-148 title pages; run before the correction precheck):
-test the_table_has_the_cases ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out
-
-cobaltite-ir --lib: 24 passed, 0 failed, 0 ignored (precheck)
-cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (precheck)
-cobaltite-runtime --lib: 295 passed, 0 failed, 0 ignored (precheck)
-cobaltite-cli --lib --test check_for --test strings_cases --test strings_dialects: precheck on 451debbef gave 68 passed, 1 failed (the_table_has_the_cases, fixed in 618204020); the_table_has_the_cases is green on 618204020 (same pool run, before the correction precheck).
-
-Return 1 fixes (commit d85704351 on t1155; base handed over 618204020):
-cobaltite-interp --test micro_focus:
-test approximate_functions_uar012_hrlhlpdf603s005_hrlhlhpdf70f_hrlhlhpdf715 ... ok   (VSC2/OSVS no UAR012 decision)
-test exact_functions_over_39_digits_are_unchanged ... ok   (SUM of eleven 38-digit items / 11 = 38 nines, silent)
+=== micro_focus UAR012 + exact
+test approximate_functions_uar012_hrlhlpdf603s005_hrlhlhpdf70f_hrlhlhpdf715 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 248 filtered out; finished in 0.48s
+test exact_functions_over_39_digits_are_unchanged ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 248 filtered out; finished in 0.12s
 test mean_median_midrange_39_digits_pzm1742953020927_hrlhlhclanu038 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 248 filtered out; finished in 0.14s
 test floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhclanu038_hrcdrhcdir8c ... ok
-cobaltite-cli --test strings_cases, COBALTITE_CASES=STF-132,STF-133,STF-134,STF-135,STF-144,STF-146,STF-147,STF-148,STF-174,STF-178:
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 248 filtered out; finished in 0.21s
+=== guide UAR012
+test the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 12.30s
+=== table + STF
+test the_table_has_the_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
 10 of 329 cases (COBALTITE_CASES)
 test strings_cases ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out
-cobaltite-cli --test strings_cases -- the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038:
-test the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 11.46s
+=== strings_dialects guide
+test the_guide_on_strings_of_other_dialects_ibm_p466_p467_p627_iso_vi_136_a_67 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 9.63s
+=== check_for UAR-053
+test all_refusals_of_a_program_udt042_hrlhlhpdf60a_udt043_hrlhlhpdfc07 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 2.09s
+=== done
+pool-run: sccache: Compile requests 3 Cache hits 0 Cache misses 1 Non-cacheable calls 2 
 
-Correction precheck of d85704351 against 618204020 (493 s): commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
-  cobaltite-rules 7 binaries: 46 passed, 0 failed
-  cobaltite-cli --test strings_cases: 6 passed, 0 failed (all 329 cases, including STF-132..148, STF-174, STF-178 and the guide)
-  cobaltite-interp --test micro_focus: 244 passed, 0 failed, 5 ignored
+[exited with code 0]
+
+cobaltite-interp --test micro_focus (full, from precheck): 244 passed, 0 failed, 5 ignored
+cobaltite-cli --lib --test check_for --test strings_cases --test strings_dialects (full, from precheck): 69 passed, 0 failed (4 binaries, strings_cases all 329 cases)

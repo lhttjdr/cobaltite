@@ -2,7 +2,7 @@
 id: T1146
 title: Micro Focus: external floating-point items (valid, refused today)
 short: MF：外部浮点数据
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 6
@@ -20,6 +20,7 @@ claims:
   - crates/cobaltite-llvm/src/emit.rs
   - crates/cobaltite-semantics/src/ids.rs
   - crates/cobaltite-semantics/src/number_clauses.rs
+  - crates/cobaltite-semantics/src/types.rs
   - crates/cobaltite-description/src
   - crates/cobaltite-interp/src
   - apps/cobaltite-cli/tests
@@ -40,11 +41,11 @@ updated: 2026-12-31 11:38
 Cause E of studies/T1108.md (DAT-152, 153).
 
 ## Where it stands
-- Committed: 2a203b85b on t1146 (amended guard refinements: INITIALIZE tree walk, SET FALSE pre-check, SET move target name only external, SQL scan picture) (slice 1a code, tests, docs, design stale fixes; merged origin/next d1f24ca23 at start).
+- Committed: 9b1dec5a7 on t1146 (base 4b88f8613, 2a203b85b before it): slice 1a code, tests, docs, design; return 1 fixes compile refusals, DECIMAL-POINT IS COMMA, Java overflow/plain labels, MFL-051 row correction, guide/compatibility/design updates.
 - Uncommitted: none (worktree clean).
-- Done tests: floating_moves 21/21, external_float_refusals 61/61, guide test, DAT-151..153, NUM-096/097, check/lint/IBM/GC/SQL test.
-- Next: precheck.sh d1f24ca23 on pool i-0508 (queued); copy logs to selfcheck/T1146-logs/{tests,suites,unit,precheck}.log; proof T1146-code.tsv; gate submit code.
-- Blocked: MFL-051 design row expects 0012 for MOVE refmod '1.2' to PIC 9(4); runtime/run/Java stop with error 163 as NUM-220; program shows [ 1.250E 02] / 1.2 then stops; design needs correction.
+- Done tests: external_float_refusals 75/75 on the final commit; floating_moves, guide tests, local docs 5+3+3 and rules green; precheck of 9b1dec5a7 against 4b88f8613 running on pool.
+- Next: copy logs to selfcheck/T1146-logs/{tests,suites,unit,precheck}.log; gate submit code.
+- Blocked: none.
 
 ## Log
 - 2026-12-31 07:19 task-investigator: started loop 0; read T1108 cause E, task file, pages HRLHLHPDF40G/40R/A02/60H/90C/C04, existing binary tried on DAT-152/153, NUM-096/097.
@@ -67,6 +68,9 @@ Cause E of studies/T1108.md (DAT-152, 153).
 - 2026-12-31 10:45 runtime-engineer: amended 2a203b85b: SET check_move target name unchanged for non-external; precheck rerun queued (previous machine went away).
 
 - 2026-12-31 11:38 runtime-engineer: precheck of 4b88f8613 against 2a203b85b ok (174 s: commit/text/check/clippy ok, rules 46 passed, tests 0); full precheck of 2a203b85b had check/text/clippy/results ok, lib tests ok, arithmetic_cases 20/21 (the_table fixed by 4b88f8613); logs written; result and Affected filled; ready for code gate.
+
+## Log
+- 2026-12-31 12:10 runtime-engineer: return 1 fixes committed in 9b1dec5a7 on t1146: compile old has-picture refusals for numeric operands outside arithmetic (number_of/integer_of/integer_receiver/changed_number, files.rs number_of_bytes for LINAGE, semantics integer() for GO TO DEPENDING/subscripts), DECIMAL-POINT IS COMMA actual point refused not yet (assumed point runs), Java externalToComp1/2 finite overflow and plainDecimal labels, MFL-051 row error 163 stop, MFL-054 wording LINKAGE only, XEF-050 shows target before stop, XEF-062..075 added, guide en/zh/ja rewritten and compatibility paragraphs updated, audit lines refreshed. Pool: external_float_refusals 75 cases green (20.61 s), guide/external floating tests green; precheck of 9b1dec5a7 against 4b88f8613 running on pool.
 
 ## Time
 - 2026-12-31 08:36 → 11:38 runtime-engineer (182 min)
@@ -93,6 +97,17 @@ Loop 0 study revised after return: `studies/T1146.md` (159 lines incl. §9 and �
 Slice 1a of Micro Focus external floating-point items is implemented in commit 2a203b85b (amended base 27c3d58a9 -> 2a203b85b; parent of 4b88f8613). Runtime: crates/cobaltite-runtime/src/external_float.rs (ExternalFloat, SignChar, PointChar, exact conversion half-away/cut==round, f32/f64 agreement, exponent range, overflow/underflow, parse/encode, Fault::ExternalFloat) and Kind::ExternalFloat; moves.rs sender/receiver branches, DISPLAY stored bytes, group bytes, comp overflow; strings/screen/sorting/statements guards. IR: kind_by_picture MF gate, VALUE exact text only, check_move text refusals both ways, helpers external_float.rs (refuse_external_float, expression/place scanning), guards for arithmetic (ADD/SUB/MUL/DIV formats 1-3/COMPUTE/PERFORM, DIVIDE REMAINDER page HRLHLHPDF80E), comparison/EVALUATE/88 test/class condition, ACCEPT, INSPECT, SORT/MERGE key, INITIALIZE elementary/group/table/REPLACING, STRING/UNSTRING, SEARCH, intrinsic functions, CALL BY VALUE, JSON/XML, EXEC SQL external_float_host for every precompiler and group element, screen and report items. Semantics: check.data.justified JUSTIFIED refusal MF only. Description arms in given/markup/sql/to_odbc. Interp value_of arm and move names; native cbl_move_to target name, cbl_n_item/floating_decimal arms; LLVM emit name argument. Java second implementation: Format::ExternalFloat (String field), Cobol.java ExtFloat/extParse/externalFromNumber/externalFromFloat32/64/externalFromExternal/externalToNumber/externalToComp1/2 with identical texts, texts.rs moved routing with sent_text copy, parameter passthrough, sorting/calls/assigned/data arms. Tests: floating_moves.txt MFL-035..055, external_float_refusals.txt 61 programs (run/compiled/Java), DAT-151..153, NUM-096/097, check/lint/IBM/GC/SQL test, guide test with 12 blocks in en/zh/ja. Docs: docs/{,zh/,ja/}using/floating-moves.md new section, compatibility tables en/zh/ja, stale design sentences fixed, design/cases rows/test names updated. Amended second commit 4b88f8613 restores form mf/HRLHLHPDF401IMG:E - on DAT-152 and fixes NUM-096/097 row expected text (removes design's erroneous "status 0, " prefix).
 Affected: programs with JUSTIFIED on an external floating-point item that ran before now stop at compile with "A cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out" (HRLHLHPDF40G/40B; remedy: leave the clause out; docs/using/floating-moves.md en/zh/ja); programs that used external floating-point items now run (MOVE/VALUE/DISPLAY/CALL) with the slice 1a not-yet refusals documented in the guide and compatibility tables.
 Open: MFL-051 expected text ("0012") conflicts with HRLHLHPDFA02/NUM-220 (error 163); needs design row correction. INSPECT/SORT/MERGE keys/ItemKind are slice 1b; arithmetic/comparison/88/EXEC SQL/JSON/XML/etc are slice 2 (refused not yet). Acts of CALL SQLADR with A unchanged and covered by audit (not refused, as sqladr_indicator leaves non-numbers alone).
+
+## Result after code return 1 (commit 9b1dec5a7)
+Commit 9b1dec5a7 on t1146 (base 4b88f8613) addresses the code review return and PM rulings:
+- Compiled refusals as before slice 1a for statements outside arithmetic taking a numeric operand: `number_of`, `integer_of`, `integer_receiver`, `changed_number` (operands.rs) give `not supported: A has the picture <picture>`; `files.rs::number_of_bytes` gives it for LINAGE/keys; `semantics/types.rs::integer` gives it for GO TO DEPENDING ON, subscripts and pointer string arguments (XEF-062..069). Arithmetic keeps its not-yet messages and DIVIDE REMAINDER its page refusal.
+- DECIMAL-POINT IS COMMA with an actual decimal point is refused `not yet` before the run (XEF-070); an assumed point (`V`) runs (XEF-071). The guard is `external_float::comma_point`/`comma_point_refusal` in lower.rs + kind_by_picture fallback.
+- Java `externalToComp1`/`externalToComp2` call `finite` so COMP-1 overflow gives `a number is too large for COMP-1 or COMP-2` status 3 like run/compiled (XEF-072); `plainDecimal` turns Java E notation into Rust Display plain decimal in refusal labels (XEF-073, XEF-074).
+- MFL-051 design row corrected to status 3, shown before stop `[ 1.250E 02] / 1.2`, error 163 message, sources add HRLHLHPDFA02; MFL-054 wording is LINKAGE only (no untested prototype claim); XEF-050 displays target 4321 before the stop; XEF-075 adds 16-digit 1234567890123456 (MFL-044); XEF-048 already covers COMP-2 1.234 (MFL-046).
+- Guide en/zh/ja sentence at line 163 rewritten (same words/exit status for the program list; not-yet vs page wording), history phrase removed, new paragraph on the old picture refusals and DECIMAL-POINT IS COMMA; compatibility paragraphs en/zh/ja updated; design audit lines refreshed (markup.rs:1196 includes ExternalFloat; runtime moves/strings/statements, lower, operands, semantics, description, interp); runtime statements.rs:39 spaces fixed.
+Tests: pool external_float_refusals 75 cases green (20.61 s, run/compiled/Java), first run floating_moves/the_guide_on_floating_moves_hrlhlhpdfa02/the_guide_on_external_floating green; local docs 5+3+3 and rules green. Precheck of 9b1dec5a7 against 4b88f8613 pending.
+Affected: programs using an external floating-point item in PERFORM n TIMES, GO TO ... DEPENDING ON, SET UP BY, WRITE/SEND ADVANCING, pointer UP BY, ALLOCATE size or LINAGE now stop at compile with the old `not supported: A has the picture ...` (guide section and compatibility tables); programs with DECIMAL-POINT IS COMMA and an external floating-point item with an actual point now stop at compile with `not yet: A is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)` (assumed point runs); Java external-to-COMP-1 overflow now stops with the run message instead of Infinity; refusal labels of COMP-1/2 values use plain decimal.
+Open: precheck result to record; slice 1b (INSPECT/SORT/MERGE keys/ItemKind) and slice 2 numeric use remain later tasks; formal picture in a call prototype has no program (claim removed from MFL-054/design).
 
 ## Notes for others
 - Design defect found during coding: `design/cases/mf-move-floating.tsv` MFL-051 expects `MOVE A(2:3)` (A bytes ` 1.250E 02`, refmod text `1.2`) to PIC 9(4) to give `0012` at status 0. Under HRLHLHPDFA02 an elementary alphanumeric MOVE to a number treats the characters as an unsigned numeric integer; `1.2` is not one, and existing NUM-220 pins the same MOVE of `1.5` as stopping with error 163 (both run/compiled and Java differ in wording). The program in floating_moves.txt shows `[ 1.250E 02]`, `1.2` and then stops with error 163; row expected text needs a design correction (or a different receiver; no page gives 0012).

@@ -2,7 +2,7 @@
 id: T1253
 title: "GnuCOBOL: PIC X(n) COMP-5 is a number (cobc adds the pair of CORRESPONDING); we skip it"
 short: "GnuCOBOL：PIC X(n) COMP-5 按数字处理"
-state: running
+state: review
 priority: medium
 size: S
 estimate_h: 2
@@ -10,9 +10,9 @@ depends: [T1143, T1270]
 branch: t1256-usage
 claims: []
 batch: 304
-actual_min: 239
-progress: 95
-updated: 2026-12-31 11:15
+actual_min: 298
+progress: 100
+updated: 2026-12-31 12:15
 ---
 
 ## Brief
@@ -38,3 +38,6 @@ From the code review of T1143. Ask every statement that takes a number, not only
 - 2026-12-31 08:25 runtime-engineer: first slice of the code written and committed: types.comp-5-characters in rule files (common text, MF number, GC number-without-level-88, GC+GCOS text); semantics has_conditions and Program::is_number/stays_characters; types.rs kind; lower.rs kind_of digits m for GC; Java data.rs number_of_item/is_text and raw byte text/accessors; operands/strings/calls/conditions/statements for chars of native COMP-5 (with_part, bytes_of_native, MOVE group/figurative, VALUE chars, comparisons by m digits or bytes, class conditions, STRING INTO, UNSTRING from, CALL, INSPECT target, part). New test apps/cobaltite-cli/tests/gc_comp5_characters.rs/.txt: 14 blocks, 10 rows GCX-001,004,005,009,026,040,060,066,069,076 run/compiled/Java green (2/2); arithmetic_cases NUM-731 now right. NOT YET DONE (Open): most other GCX rows: refusals of STRING N(1:1)/UNSTRING DELIMITED BY N/INSPECT patterns/VALUE refusals/SPACES/FILE STATUS/X(9), functions MAX/MIN/ORD-MAX/TRIM/REDEFINED reads, ARC conversions and check/lint/graph rows, GC+MF/GC+RM/GC+IBM figurative MOVE variants, 9(m) COMP-5 refusals, docs section/example and conversion steps, rules options hashes and full rules tests. Design is not wrong; time ran out. Code gate submitted with this slice (not complete; review will return the Open rows); remaining estimated 3-4 h.
 - 2026-12-31 09:22 runtime-engineer: continuation code written: refusals (STRING N, UNSTRING DELIMITED BY N, INSPECT patterns, FILE STATUS, VALUE SPACES/-5/70000, X(9)/A(2)/blank), figurative MOVE variants GC/GC+MF/GC+RM/GC+IBM, ORD first byte, NativeDigits wrapper for functions (UPPER/LOWER/REVERSE/TRIM/CONCATENATE/DISPLAY/MOVE/conditions), STRING DELIMITED BY N allowed in check, grammar SET UP BY ZERO for GC, docs conversion example with END-READ, GCX-067 refmod, GCX-077 TRIM refusal, check/lint tests GCX-080..086, graph test GCX-087, cases GCX-002/003/012/015/027/064/065/069/071/075/089/094/070/096 and conversion guide test. MAX/MIN/ORD-MAX with characters and LENGTH-part/MEAN remain known limits (GCX-090..093, 099). First pool round: 43 blocks ok except guide path fixed; new cases run next. Open: pool tests for latest check/graph cases and golden (grammar change), precheck, commit, gate.
 - 2026-12-31 11:15 runtime-engineer: committed b78419661 and f1930cc84 on t1256-usage; code gate submitted again: tests gc_comp5_characters 5 passed (45 blocks, guide, check/lint 080-086, graph 087), gc_add_below_zero 3 passed, golden full 3 passed (koopa 1, cobol85 510, pp 459), semantics types 30, interp micro_focus_probes 2, gnucobol literals_of_add 1, sql arithmetic with binary items 1; precheck log in selfcheck/T1270-logs/precheck.log: commit, text, check, clippy, rules, results ok; tests step lost twice with the Spot machine; docs and rules tests local green. Fixed gates: move display of cut binary only for GC readable style (MF USQ097 stays whole), OWP-083 matrix, probe entries, zh/ja rows. Known limits unchanged: MAX/MIN/ORD-MAX with characters refused, LENGTH part/MEAN (GCX-090..093, 099). Open: code review; pre-existing branch test failures debug lines message/sql cases not ours remain.
+- 2026-12-31 12:15 runtime-engineer: second-return fixes committed f41bbee43: native predicates require unsigned nested COMP-5 without level 88 (level 88 stays characters everywhere; BINARY-INT refused); parts not wrapped/refused whole; Java nativeRaw for parts; semantics delimiter check restricted to picture/USAGE; numbers.md not-yet removed en/zh/ja; MAX/MIN with characters run comparing m digits (native-winner result known limit documented); guide refusals and known limits with tested examples; OWP-083 own-part rows; GCX-040 level88/parts, GCX-082 delimiter run, GCX-071 Java ORD, GCX-075 X(9)/A(2)/BWZ, GCX-094 HEX-TO-CHAR/BINARY-INT, GCX-090/093 MAX/MIN, 56 blocks green locally; types 30, probes 2, sql 1, gnucobol 1, golden full 3, docs 11, rules 46; precheck f1930cc84 rerun in precheck7.log. Open: review; known limits MAX/MIN native result and LENGTH part/MEAN.
+## Result
+Code complete for T1253; review 2 fixes done. Affected: guide other-results section and rows; refusals now stop programs with COMP-5 where characters asked; MAX/MIN with characters now run comparing m digits; level 88 stays characters in all statements.
