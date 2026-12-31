@@ -251,3 +251,27 @@ STR-349 [MF ] today check=1 run=1 -> after check=1; expected - got -
 == STR-340 run --rules MF
 t.cbl:5:8: not understood: SPECIAL-NAMES CHART STATUS
 t.cbl:5:1: the length of DN1 is not known: part of this entry was not understood
+STR-343-cursor [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:6:20: not understood: "A"
+   today: t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-342a [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:6:20: not understood: "A"
+   today: t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-342b [MF ] today check=0 run=1 -> after check=1; expected cc got cc
+   certain: t.cbl:5:20: not understood: "A"
+   certain: t.cbl:6:4: not understood: G ?
+   today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: REPLACE ==XX== BY ==YY==. in line 7 was not read, so what it brings in is not known here: give --preprocess, or in a project rem
+STR-347a-if [MF ] today check=0 run=0 -> after check=0; expected - got -
+STR-347a-gc [GC ] today check=0 run=0 -> after check=0; expected - got -
+STR-347a-ora [MF --sql oracle] today check=0 run=0 -> after check=0; expected - got -
+STR-342b-p [MF --preprocess] today check=0 run=1 -> after check=1; expected cc got cc
+   certain: t.cbl:5:20: not understood: "A"
+   certain: t.cbl:6:4: not understood: G ?
+   today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-347a-if-p [MF --preprocess] today check=0 run=0 -> after check=0; expected - got -
+STR-347a-gc-p [GC --preprocess] today check=0 run=0 -> after check=0; expected - got -
+STR-347a-ora-p [MF --sql oracle --preprocess] today check=0 run=0 -> after check=0; expected - got -
+1 files, 0 failed to parse; 0 of 20 words not understood (0.000%), in 0 places
+1 files, 0 failed to parse; 0 of 20 words not understood (0.000%), in 0 places
+1 files, 0 failed to parse; 0 of 20 words not understood (0.000%), in 0 places

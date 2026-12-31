@@ -1,0 +1,52 @@
+argument (kind of data)	form of the CALL	dialect	run and compiled	Java	check, lint, graph	answer_rows
+own record, lengths agree	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-070, 071, 072, 073, 076, 081, 084, 091, 095, 096, 098, 102, 106, 116, 118, 130
+own record, lengths agree	item or pointer	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-106
+own record, lengths agree	contained or other source	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-106
+own record, longer unused parameter	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-086, 096, 143
+own record, longer unused parameter	item or pointer	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-141
+own record, longer unused parameter	contained or other source	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+own record, longer used parameter	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-085, 088, 089, 092 (java=no, T1295)
+own record, longer used parameter	item or pointer	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-107 (java=no, T1295)
+own record, longer used parameter	contained or other source	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+own record, R(1:N) with N less than the parameter	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-137, 138, 139
+own record, R(1:N) with N less than the parameter	item or pointer	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+own record, R(1:N) with N less than the parameter	contained or other source	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+own record, unbounded parameter	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-094
+own record, unbounded parameter	item or pointer	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+own record, unbounded parameter	contained or other source	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+own record with SAME RECORD AREA	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-143
+own record with SAME RECORD AREA	item or pointer	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+own record with SAME RECORD AREA	contained or other source	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+parameter passed on, lengths agree	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-098, 102, 103
+parameter passed on, lengths agree	item or pointer	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+parameter passed on, lengths agree	contained or other source	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+parameter passed on, longer unused	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-104, 135, 136, 141, 142
+parameter passed on, longer unused	item or pointer	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-141
+parameter passed on, longer unused	contained or other source	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+parameter passed on, longer used	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-099, 101, 103 (java=no, T1295)
+parameter passed on, longer used	item or pointer	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-099 (java=no, T1295)
+parameter passed on, longer used	contained or other source	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-099 (java=no, T1295)
+parameter passed on, R(1:N) less than the parameter	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-140
+parameter passed on, R(1:N) less than the parameter	item or pointer	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+parameter passed on, R(1:N) less than the parameter	contained or other source	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+WORKING-STORAGE, no file	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-083, 144
+WORKING-STORAGE, no file	item or pointer	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+WORKING-STORAGE, no file	contained or other source	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+BY CONTENT or BY VALUE	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-078, 079, 102
+BY CONTENT or BY VALUE	item or pointer	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+BY CONTENT or BY VALUE	contained or other source	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: the check and the sharing are in call_one and in sharing.rs through programs_called, which every form goes through; the form pair of this kind is UKC-106 and 141
+RETURNING, nothing came back	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-117, 128
+RETURNING, a program came back	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-118, 129, 134
+RETURNING, item never named by the program called	CALL	IBM mainframe	unchanged	the rows	unchanged	none: refused when translated, today and after (try.py returning-unused)
+no program of the name, with and without ON EXCEPTION	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-109, 110
+a routine which is not executed	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-115
+a routine which is executed	CALL	IBM mainframe	unchanged	the rows	unchanged	none: asks for its bytes itself (end_uses_of_routine), unchanged
+answered by [[calls]], DL/I, MQ	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-112, 113, 114, 120, 133 (java=no: no such description in Java)
+OMITTED	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-080 (java=no: another refusal)
+ENTRY with USING	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-131
+EXEC CICS	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-122, 123, 124 (java=no: no CICS)
+INVOKE and functions	CALL	IBM mainframe	unchanged	the rows	unchanged	none: Given of the whole record stays (call_uses)
+GLOBAL file	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-121
+address of a LINKAGE item taken	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-125
+Micro Focus	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-126
+other dialects and programs without a file which tracks	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-144; none else: can_leave_short is false, nothing is emitted

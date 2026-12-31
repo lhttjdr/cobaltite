@@ -1,28 +1,30 @@
 reader	P1 the producer of the words and places: syntax not_understood/text/advice; the lowering loop and Sure-issue loop, prototypes errors	crates/cobaltite-semantics/src/syntax.rs crates/cobaltite-ir/src/lower.rs crates/cobaltite-ir/src/prototypes.rs crates/cobaltite-core/src/trees.rs ; STR-331, STR-350
-reader	P2 other readers of skipped text: backend index skipped(), format, unknown command, skipped_clauses, calls.rs: none changes (grep not_understood over crates and apps)	crates/cobaltite-backend/src/index.rs apps/cobaltite-cli/src/format.rs crates/cobaltite-semantics/src/lib.rs
 reader	P1 P9 all readers of model.issues (grep "\.issues"): semantic.rs problems, lint.rs, backend semantics, lower.rs of_functions and is_of_data, prototypes; number_signs retain	apps/cobaltite-cli/src/semantic.rs apps/cobaltite-cli/src/lint.rs crates/cobaltite-ir/src/activations.rs crates/cobaltite-ir/src/lower.rs crates/cobaltite-semantics/src/number_signs.rs crates/cobaltite-semantics/src/constant_expressions.rs
 reader	P4 check --for merging and withholding: Told::of, take, follows	apps/cobaltite-cli/src/refusals.rs selfcheck/T1178-logs/rule-against-rows.log
 reader	P10 editor and desktop: semantics::messages; GUI i18n has only the kept uncertain line	crates/cobaltite-backend/src/semantics.rs apps/cobaltite-lsp/src/analysis.rs apps/cobaltite-gui/src/i18n/zh.ts ; STR-338
-valid	P5 P9 entries with VALUE, PIC, OCCURS put right; DYNAMIC LENGTH, ANY LENGTH, GROUP-USAGE, TYPEDEF, VALUE before OCCURS; screen, SELECT: no new line	selfcheck/T1178-logs/rule-against-rows.log
-valid	P5 REPLACE which makes VALU right: with --preprocess runs and check is silent; without it the rule tells nothing (STR-342); COPY in the skipped words (STR-341)	selfcheck/T1178-logs/rule-against-rows.log
 refusal	P1 P6 check error "not understood: …" (words and page as run; HRLHLHCOMP02): remedy, the word put right (VALUE, PIC, OCCURS), tried: STR-331-remedy status 0	selfcheck/T1178-logs/rule-against-rows.log
-claim	P1 check and run give the same words and places for every row program (model of the rule: no new error which run does not tell; the copybook alone is in no program and is dropped, the one line marked !!!)	selfcheck/T1178-logs/rule-against-rows.log
+claim	P1 every line of check, certain or uncertain, is a line of run for every row program but the ACU one (run asks --rules, logged), the unit without PROGRAM-ID and the REPLACE in ENVIRONMENT DIVISION (run refuses the unit and tells nothing of the entry)	selfcheck/T1178-logs/rule-against-rows.log
 claim	P4 --for counts: two uses 2/2 to 1/3, no use 2/0 to 1/1 (model of take and follows on the JSON of today)	selfcheck/T1178-logs/rule-against-rows.log apps/cobaltite-cli/src/refusals.rs
 claim	P1 lowering positions of loop and Sure-issue loop are equal (file, line, column, no copy), so fail tells one	crates/cobaltite-ir/src/syntax.rs:15 crates/cobaltite-ir/src/lower.rs:1521
 claim	P3 order: the new error is pushed before layout::compute, so it prints first; 88, 66, 78 have no layout line today	crates/cobaltite-semantics/src/lib.rs crates/cobaltite-semantics/src/layout.rs selfcheck/T1178-logs/rule-against-rows.log
 claim	P10 a leaf token has no span, line and column come from start_position; LSP shows a copybook message at the COPY	crates/cobaltite-backend/src/convert.rs:655 apps/cobaltite-lsp/src/analysis.rs:165
-when	P2 only in data and constant entries (ancestor or self); P5 not where the words have COPY/REPLACE/INCLUDE nor with an unread REPLACE; all dialects, Pro*COBOL too; without --preprocess a part is not read at all	design: program-structure.md, "Text skipped in a data entry"; STR-341, 342, 344, 347
-when	P12 all dialects take one path: MF page HRLHLHCOMP02, the others our choice as for copybooks; MF, IBM, GC tried	selfcheck/T1178-logs/rule-against-rows.log STR-331
-told	P7 ID table of docs/using/json.md and the bullet of source-units.md in en, zh, ja: texts for the code commit (red before it)	selfcheck/T1178-docs.md
-told	P7 P8 design page line "only uncertain ... status 0" corrected; STR-279 cut to the statement part; search "part of this entry" over docs, design, i18n: only these	koopa-rs-t1178 design/program-structure.md design/cases/program-structure.tsv
-told	P8 guide test and source_units test which pin the old result: replaced in the code commit	selfcheck/T1178-docs.md apps/cobaltite-cli/tests/guide_source_units.rs apps/cobaltite-cli/tests/source_units.rs
-control	P2 drop "data or constant entry": STR-347 turns red (MOVE 1 TO N B 5 C. gets a second line)	STR-347
-control	drop the word filter: copy_left CPL-014 "88 without VALUE" (status 0) and STR-341 red; outside: ?? COPY-X is an error (STR-341)	STR-341
-control	P5 drop the REPLACE condition: STR-342 red; outside: COPY beside keeps the error (STR-343)	STR-342, STR-343
-control	drop the number_signs retain: STR-349 red	STR-349
-control	P1 put the issue at within instead of the leaf: STR-331 red (place in the program)	STR-331
-control	drop "in a program": a copybook alone has no program to take the issue (cannot be dropped, STR-345 pins it)	STR-345
 question	programs which run today and would stop: none, lowering refuses each already; which check status changes: those with such an entry	STR-350; selfcheck/T1178-logs/rule-against-rows.log
 question	P3 valid programs which look like the refused ones	STR-341, 342, 346
 question	every place which carries it out: run, compiled, Java, check, lint, editor, graph	STR-331, 338, 350
 question	P6 P11 lint suppression cannot hide it; one slice of 2 h, no move of is_only_text, no grammar change; STR-282 and STR-283 have no skipped text in an entry	STR-348; studies/T1178.md §7 §9
+reader	P2 P13 who finds statements which were not done: is_left, copy_left_in_block, statements_not_read with is_include and in_skipped_text, gaps and errors_of_gaps; none finds a REPLACE left as tokens (before FD), so first_not_done scans the tokens; is_include moves to core and both ask it	crates/cobaltite-core/src/trees.rs crates/cobaltite-parser/src/preprocessing/left.rs crates/cobaltite-semantics/src/build.rs
+valid	P13 REPLACE before FD, in SPECIAL-NAMES, SOURCE-COMPUTER, FILE-CONTROL, ENVIRONMENT, inside an entry, between programs, in an earlier program: the entry behind is uncertain (STR-348); REPLACE or COPY which was done keeps the error certain (STR-342, 343)	selfcheck/T1178-logs/rule-against-rows.log
+valid	P14 level 88, 78 and 66 where the error is kept back: the uncertain line is told (STR-341)	selfcheck/T1178-logs/rule-against-rows.log
+refusal	P15 valid forms the grammar lacks (MF TYPE "System.DateTime", ACU CHART STATUS): certain, as run; guide says mistake or form not taken yet and the two ways on (STR-337, 340); ACU run tried with --rules	selfcheck/T1178-logs/rule-against-rows.log
+claim	P16 run tells a mistake copied twice once per source (one, nested, sequential programs), twice for two sources; check does the same (STR-336)	selfcheck/T1178-logs/rule-against-rows.log crates/cobaltite-ir/src/lower.rs
+when	P12 all dialects take one path; MF, IBM, GC tried; ACU for CHART STATUS	selfcheck/T1178-logs/rule-against-rows.log
+when	P2 P5 certain only where nothing which was not done stands in or before the entry; only data and constant entries; without --preprocess a part is not read at all	koopa-rs-t1178 design/program-structure.md ; STR-341 to 348
+told	P7 ID table, json.md bullet "Without --for", copybooks.md table, source-units.md bullets (with old and new status): en, zh, ja texts for the code commit, red before it	selfcheck/T1178-docs.md
+told	P7 design page and rows corrected; search "part of this entry" over docs, design, i18n: the three source-units.md pages and the GUI pattern of the kept line	koopa-rs-t1178 design/program-structure.md design/cases/program-structure.tsv
+told	P8 guide test and source_units test which pin the old result are replaced in the code commit	selfcheck/T1178-docs.md apps/cobaltite-cli/tests/guide_source_units.rs apps/cobaltite-cli/tests/source_units.rs
+control	P2 drop "data or constant entry": STR-347 red (MOVE 1 TO N B 5 C. gets a second line)	STR-347
+control	certainty always Sure: STR-341 and copy_left CPL-014 red; always Unsure: STR-331 red	STR-341, STR-331
+control	first_not_done by gaps only: STR-348 red (before FD, inside an entry); counting an applied statement: STR-342 with --preprocess and STR-343 copy applied red	STR-342, STR-343, STR-348
+control	drop "with a name" of COPY, "EXEC SQL" of INCLUDE, or whole words: STR-335 (COPY-X, "COPY", INCLUDE alone) red; drop OFF and SQLCA exemptions: STR-343 sqlca red; drop "behind the entry": STR-343 behind red	STR-335, STR-343
+control	drop the EXEC block exemption: STR-331 unchanged, an EXEC SQL with REPLACE() before an entry would be uncertain; test in what_was_not_done (STR-343)	STR-343
+control	drop the dedup: STR-336 red; drop the number_signs retain: STR-349 red; issue at within: STR-331 red; without a program nothing: STR-345	STR-336, 349, 331, 345

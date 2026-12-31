@@ -1,465 +1,809 @@
-what is used	where written	dialect / state	way	today (tried = log rule-against-rows.log)	answered by
-VALU	copybook (part of entry)	MF	check, check --json	uncertain, status 0 (tried)	STR-331
-VALU	copybook (part of entry)	MF	lint, lint --json	uncertain, status 0 (tried)	STR-331
-VALU	copybook (part of entry)	MF	check --for	2 refused (tried)	STR-339; STR-340
-VALU	copybook (part of entry)	MF	run	refused, one line (tried)	STR-350
-VALU	copybook (part of entry)	MF	compiled	refused, one line (tried)	STR-350
-VALU	copybook (part of entry)	MF	java	refused, one line (tried)	STR-350
-VALU	copybook (part of entry)	MF	editor/desktop	uncertain warning (read)	STR-338
-VALU	copybook (part of entry)	MF	analyze/graph	unknown layout (read)	STR-350
-PIX	copybook (part of entry)	MF	check, check --json	uncertain, status 0 (tried)	STR-331
-PIX	copybook (part of entry)	MF	lint, lint --json	uncertain, status 0 (tried)	STR-331
-PIX	copybook (part of entry)	MF	check --for	2 refused (tried)	STR-339; STR-340
-PIX	copybook (part of entry)	MF	run	refused, one line (tried)	STR-350
-PIX	copybook (part of entry)	MF	compiled	refused, one line (tried)	STR-350
-PIX	copybook (part of entry)	MF	java	refused, one line (tried)	STR-350
-PIX	copybook (part of entry)	MF	editor/desktop	uncertain warning (read)	STR-338
-PIX	copybook (part of entry)	MF	analyze/graph	unknown layout (read)	STR-350
-OCURS	copybook (part of entry)	MF	check, check --json	uncertain, status 0 (tried)	STR-331
-OCURS	copybook (part of entry)	MF	lint, lint --json	uncertain, status 0 (tried)	STR-331
-OCURS	copybook (part of entry)	MF	check --for	2 refused (tried)	STR-339; STR-340
-OCURS	copybook (part of entry)	MF	run	refused, one line (tried)	STR-350
-OCURS	copybook (part of entry)	MF	compiled	refused, one line (tried)	STR-350
-OCURS	copybook (part of entry)	MF	java	refused, one line (tried)	STR-350
-OCURS	copybook (part of entry)	MF	editor/desktop	uncertain warning (read)	STR-338
-OCURS	copybook (part of entry)	MF	analyze/graph	unknown layout (read)	STR-350
-VALU	program	MF	check, check --json	uncertain, status 0 (tried)	STR-332
-VALU	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-332
-VALU	program	MF	check --for	2 refused (tried)	STR-339; STR-340
-VALU	program	MF	run	refused, one line (tried)	STR-350
-VALU	program	MF	compiled	refused, one line (tried)	STR-350
-VALU	program	MF	java	refused, one line (tried)	STR-350
-VALU	program	MF	editor/desktop	uncertain warning (read)	STR-338
-VALU	program	MF	analyze/graph	unknown layout (read)	STR-350
-VALU	copybook (part of entry)	IBM	check, check --json	uncertain, status 0 (tried)	STR-331
-VALU	copybook (part of entry)	IBM	lint, lint --json	uncertain, status 0 (tried)	STR-331
-VALU	copybook (part of entry)	IBM	check --for	2 refused (tried)	STR-339; STR-340
-VALU	copybook (part of entry)	IBM	run	refused, one line (tried)	STR-350
-VALU	copybook (part of entry)	IBM	compiled	refused, one line (tried)	STR-350
-VALU	copybook (part of entry)	IBM	java	refused, one line (tried)	STR-350
-VALU	copybook (part of entry)	IBM	editor/desktop	uncertain warning (read)	STR-338
-VALU	copybook (part of entry)	IBM	analyze/graph	unknown layout (read)	STR-350
-PIX	copybook (part of entry)	IBM	check, check --json	uncertain, status 0 (tried)	STR-331
-PIX	copybook (part of entry)	IBM	lint, lint --json	uncertain, status 0 (tried)	STR-331
-PIX	copybook (part of entry)	IBM	check --for	2 refused (tried)	STR-339; STR-340
-PIX	copybook (part of entry)	IBM	run	refused, one line (tried)	STR-350
-PIX	copybook (part of entry)	IBM	compiled	refused, one line (tried)	STR-350
-PIX	copybook (part of entry)	IBM	java	refused, one line (tried)	STR-350
-PIX	copybook (part of entry)	IBM	editor/desktop	uncertain warning (read)	STR-338
-PIX	copybook (part of entry)	IBM	analyze/graph	unknown layout (read)	STR-350
-OCURS	copybook (part of entry)	IBM	check, check --json	uncertain, status 0 (tried)	STR-331
-OCURS	copybook (part of entry)	IBM	lint, lint --json	uncertain, status 0 (tried)	STR-331
-OCURS	copybook (part of entry)	IBM	check --for	2 refused (tried)	STR-339; STR-340
-OCURS	copybook (part of entry)	IBM	run	refused, one line (tried)	STR-350
-OCURS	copybook (part of entry)	IBM	compiled	refused, one line (tried)	STR-350
-OCURS	copybook (part of entry)	IBM	java	refused, one line (tried)	STR-350
-OCURS	copybook (part of entry)	IBM	editor/desktop	uncertain warning (read)	STR-338
-OCURS	copybook (part of entry)	IBM	analyze/graph	unknown layout (read)	STR-350
-VALU	program	IBM	check, check --json	uncertain, status 0 (tried)	STR-332
-VALU	program	IBM	lint, lint --json	uncertain, status 0 (tried)	STR-332
-VALU	program	IBM	check --for	2 refused (tried)	STR-339; STR-340
-VALU	program	IBM	run	refused, one line (tried)	STR-350
-VALU	program	IBM	compiled	refused, one line (tried)	STR-350
-VALU	program	IBM	java	refused, one line (tried)	STR-350
-VALU	program	IBM	editor/desktop	uncertain warning (read)	STR-338
-VALU	program	IBM	analyze/graph	unknown layout (read)	STR-350
-VALU	copybook (part of entry)	GC	check, check --json	uncertain, status 0 (tried)	STR-331
-VALU	copybook (part of entry)	GC	lint, lint --json	uncertain, status 0 (tried)	STR-331
-VALU	copybook (part of entry)	GC	check --for	2 refused (tried)	STR-339; STR-340
-VALU	copybook (part of entry)	GC	run	refused, one line (tried)	STR-350
-VALU	copybook (part of entry)	GC	compiled	refused, one line (tried)	STR-350
-VALU	copybook (part of entry)	GC	java	refused, one line (tried)	STR-350
-VALU	copybook (part of entry)	GC	editor/desktop	uncertain warning (read)	STR-338
-VALU	copybook (part of entry)	GC	analyze/graph	unknown layout (read)	STR-350
-PIX	copybook (part of entry)	GC	check, check --json	uncertain, status 0 (tried)	STR-331
-PIX	copybook (part of entry)	GC	lint, lint --json	uncertain, status 0 (tried)	STR-331
-PIX	copybook (part of entry)	GC	check --for	2 refused (tried)	STR-339; STR-340
-PIX	copybook (part of entry)	GC	run	refused, one line (tried)	STR-350
-PIX	copybook (part of entry)	GC	compiled	refused, one line (tried)	STR-350
-PIX	copybook (part of entry)	GC	java	refused, one line (tried)	STR-350
-PIX	copybook (part of entry)	GC	editor/desktop	uncertain warning (read)	STR-338
-PIX	copybook (part of entry)	GC	analyze/graph	unknown layout (read)	STR-350
-OCURS	copybook (part of entry)	GC	check, check --json	uncertain, status 0 (tried)	STR-331
-OCURS	copybook (part of entry)	GC	lint, lint --json	uncertain, status 0 (tried)	STR-331
-OCURS	copybook (part of entry)	GC	check --for	2 refused (tried)	STR-339; STR-340
-OCURS	copybook (part of entry)	GC	run	refused, one line (tried)	STR-350
-OCURS	copybook (part of entry)	GC	compiled	refused, one line (tried)	STR-350
-OCURS	copybook (part of entry)	GC	java	refused, one line (tried)	STR-350
-OCURS	copybook (part of entry)	GC	editor/desktop	uncertain warning (read)	STR-338
-OCURS	copybook (part of entry)	GC	analyze/graph	unknown layout (read)	STR-350
-VALU	program	GC	check, check --json	uncertain, status 0 (tried)	STR-332
-VALU	program	GC	lint, lint --json	uncertain, status 0 (tried)	STR-332
-VALU	program	GC	check --for	2 refused (tried)	STR-339; STR-340
-VALU	program	GC	run	refused, one line (tried)	STR-350
-VALU	program	GC	compiled	refused, one line (tried)	STR-350
-VALU	program	GC	java	refused, one line (tried)	STR-350
-VALU	program	GC	editor/desktop	uncertain warning (read)	STR-338
-VALU	program	GC	analyze/graph	unknown layout (read)	STR-350
-group child	program	MF	check, check --json	uncertain, status 0 (tried)	STR-333
-group child	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-333
-group child	program	MF	check --for	2 refused (tried)	STR-339; STR-340
-group child	program	MF	run	refused, one line (tried)	STR-350
-group child	program	MF	compiled	refused, one line (tried)	STR-350
-group child	program	MF	java	refused, one line (tried)	STR-350
-group child	program	MF	editor/desktop	uncertain warning (read)	STR-338
-group child	program	MF	analyze/graph	unknown layout (read)	STR-350
-group child	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-333; STR-331
-group child	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-333; STR-331
-group child	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
-group child	copybook	MF	run	refused, one line (tried)	STR-350
-group child	copybook	MF	compiled	refused, one line (tried)	STR-350
-group child	copybook	MF	java	refused, one line (tried)	STR-350
-group child	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
-group child	copybook	MF	analyze/graph	unknown layout (read)	STR-350
-table	program	MF	check, check --json	uncertain, status 0 (tried)	STR-333
-table	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-333
-table	program	MF	check --for	2 refused (tried)	STR-339; STR-340
-table	program	MF	run	refused, one line (tried)	STR-350
-table	program	MF	compiled	refused, one line (tried)	STR-350
-table	program	MF	java	refused, one line (tried)	STR-350
-table	program	MF	editor/desktop	uncertain warning (read)	STR-338
-table	program	MF	analyze/graph	unknown layout (read)	STR-350
-table	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-333; STR-331
-table	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-333; STR-331
-table	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
-table	copybook	MF	run	refused, one line (tried)	STR-350
-table	copybook	MF	compiled	refused, one line (tried)	STR-350
-table	copybook	MF	java	refused, one line (tried)	STR-350
-table	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
-table	copybook	MF	analyze/graph	unknown layout (read)	STR-350
-REDEFINES	program	MF	check, check --json	uncertain, status 0 (tried)	STR-333
-REDEFINES	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-333
-REDEFINES	program	MF	check --for	2 refused (tried)	STR-339; STR-340
-REDEFINES	program	MF	run	refused, one line (tried)	STR-350
-REDEFINES	program	MF	compiled	refused, one line (tried)	STR-350
-REDEFINES	program	MF	java	refused, one line (tried)	STR-350
-REDEFINES	program	MF	editor/desktop	uncertain warning (read)	STR-338
-REDEFINES	program	MF	analyze/graph	unknown layout (read)	STR-350
-REDEFINES	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-333; STR-331
-REDEFINES	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-333; STR-331
-REDEFINES	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
-REDEFINES	copybook	MF	run	refused, one line (tried)	STR-350
-REDEFINES	copybook	MF	compiled	refused, one line (tried)	STR-350
-REDEFINES	copybook	MF	java	refused, one line (tried)	STR-350
-REDEFINES	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
-REDEFINES	copybook	MF	analyze/graph	unknown layout (read)	STR-350
-LINKAGE	program	MF	check, check --json	uncertain, status 0 (tried)	STR-334
-LINKAGE	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334
-LINKAGE	program	MF	check --for	2 refused (tried)	STR-339; STR-340
-LINKAGE	program	MF	run	refused, one line (tried)	STR-350
-LINKAGE	program	MF	compiled	refused, one line (tried)	STR-350
-LINKAGE	program	MF	java	refused, one line (tried)	STR-350
-LINKAGE	program	MF	editor/desktop	uncertain warning (read)	STR-338
-LINKAGE	program	MF	analyze/graph	unknown layout (read)	STR-350
-LINKAGE	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-334; STR-331
-LINKAGE	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334; STR-331
-LINKAGE	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
-LINKAGE	copybook	MF	run	refused, one line (tried)	STR-350
-LINKAGE	copybook	MF	compiled	refused, one line (tried)	STR-350
-LINKAGE	copybook	MF	java	refused, one line (tried)	STR-350
-LINKAGE	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
-LINKAGE	copybook	MF	analyze/graph	unknown layout (read)	STR-350
-FD record	program	MF	check, check --json	uncertain, status 0 (tried)	STR-334
-FD record	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334
-FD record	program	MF	check --for	2 refused (tried)	STR-339; STR-340
-FD record	program	MF	run	refused, one line (tried)	STR-350
-FD record	program	MF	compiled	refused, one line (tried)	STR-350
-FD record	program	MF	java	refused, one line (tried)	STR-350
-FD record	program	MF	editor/desktop	uncertain warning (read)	STR-338
-FD record	program	MF	analyze/graph	unknown layout (read)	STR-350
-FD record	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-334; STR-331
-FD record	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334; STR-331
-FD record	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
-FD record	copybook	MF	run	refused, one line (tried)	STR-350
-FD record	copybook	MF	compiled	refused, one line (tried)	STR-350
-FD record	copybook	MF	java	refused, one line (tried)	STR-350
-FD record	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
-FD record	copybook	MF	analyze/graph	unknown layout (read)	STR-350
-DECLARE SECTION Pro*COBOL	program	MF	check, check --json	uncertain, status 0 (tried)	STR-334
-DECLARE SECTION Pro*COBOL	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334
-DECLARE SECTION Pro*COBOL	program	MF	check --for	2 refused (tried)	STR-339; STR-340
-DECLARE SECTION Pro*COBOL	program	MF	run	refused, one line (tried)	STR-350
-DECLARE SECTION Pro*COBOL	program	MF	compiled	refused, one line (tried)	STR-350
-DECLARE SECTION Pro*COBOL	program	MF	java	refused, one line (tried)	STR-350
-DECLARE SECTION Pro*COBOL	program	MF	editor/desktop	uncertain warning (read)	STR-338
-DECLARE SECTION Pro*COBOL	program	MF	analyze/graph	unknown layout (read)	STR-350
-DECLARE SECTION Pro*COBOL	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-334; STR-331
-DECLARE SECTION Pro*COBOL	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334; STR-331
-DECLARE SECTION Pro*COBOL	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
-DECLARE SECTION Pro*COBOL	copybook	MF	run	refused, one line (tried)	STR-350
-DECLARE SECTION Pro*COBOL	copybook	MF	compiled	refused, one line (tried)	STR-350
-DECLARE SECTION Pro*COBOL	copybook	MF	java	refused, one line (tried)	STR-350
-DECLARE SECTION Pro*COBOL	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
-DECLARE SECTION Pro*COBOL	copybook	MF	analyze/graph	unknown layout (read)	STR-350
-contained program	program	MF	check, check --json	uncertain, status 0 (tried)	STR-334
-contained program	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334
-contained program	program	MF	check --for	2 refused (tried)	STR-339; STR-340
-contained program	program	MF	run	refused, one line (tried)	STR-350
-contained program	program	MF	compiled	refused, one line (tried)	STR-350
-contained program	program	MF	java	refused, one line (tried)	STR-350
-contained program	program	MF	editor/desktop	uncertain warning (read)	STR-338
-contained program	program	MF	analyze/graph	unknown layout (read)	STR-350
-contained program	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-334; STR-331
-contained program	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334; STR-331
-contained program	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
-contained program	copybook	MF	run	refused, one line (tried)	STR-350
-contained program	copybook	MF	compiled	refused, one line (tried)	STR-350
-contained program	copybook	MF	java	refused, one line (tried)	STR-350
-contained program	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
-contained program	copybook	MF	analyze/graph	unknown layout (read)	STR-350
-class OBJECT	program	MF	check, check --json	uncertain, status 0 (tried)	STR-334
-class OBJECT	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334
-class OBJECT	program	MF	check --for	2 refused (tried)	STR-339; STR-340
-class OBJECT	program	MF	run	refused, one line (tried)	STR-350
-class OBJECT	program	MF	compiled	refused, one line (tried)	STR-350
-class OBJECT	program	MF	java	refused, one line (tried)	STR-350
-class OBJECT	program	MF	editor/desktop	uncertain warning (read)	STR-338
-class OBJECT	program	MF	analyze/graph	unknown layout (read)	STR-350
-class OBJECT	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-334; STR-331
-class OBJECT	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334; STR-331
-class OBJECT	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
-class OBJECT	copybook	MF	run	refused, one line (tried)	STR-350
-class OBJECT	copybook	MF	compiled	refused, one line (tried)	STR-350
-class OBJECT	copybook	MF	java	refused, one line (tried)	STR-350
-class OBJECT	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
-class OBJECT	copybook	MF	analyze/graph	unknown layout (read)	STR-350
-constant 78	program	MF	check, check --json	uncertain, status 0 (tried)	STR-335
-constant 78	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335
-constant 78	program	MF	check --for	2 refused (tried)	STR-339; STR-340
-constant 78	program	MF	run	refused, one line (tried)	STR-350
-constant 78	program	MF	compiled	refused, one line (tried)	STR-350
-constant 78	program	MF	java	refused, one line (tried)	STR-350
-constant 78	program	MF	editor/desktop	uncertain warning (read)	STR-338
-constant 78	program	MF	analyze/graph	unknown layout (read)	STR-350
-constant 78	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-335; STR-331
-constant 78	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335; STR-331
-constant 78	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
-constant 78	copybook	MF	run	refused, one line (tried)	STR-350
-constant 78	copybook	MF	compiled	refused, one line (tried)	STR-350
-constant 78	copybook	MF	java	refused, one line (tried)	STR-350
-constant 78	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
-constant 78	copybook	MF	analyze/graph	unknown layout (read)	STR-350
-level 88	program	MF	check, check --json	uncertain, status 0 (tried)	STR-335
-level 88	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335
-level 88	program	MF	check --for	2 refused (tried)	STR-339; STR-340
-level 88	program	MF	run	refused, one line (tried)	STR-350
-level 88	program	MF	compiled	refused, one line (tried)	STR-350
-level 88	program	MF	java	refused, one line (tried)	STR-350
-level 88	program	MF	editor/desktop	uncertain warning (read)	STR-338
-level 88	program	MF	analyze/graph	unknown layout (read)	STR-350
-level 88	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-335; STR-331
-level 88	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335; STR-331
-level 88	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
-level 88	copybook	MF	run	refused, one line (tried)	STR-350
-level 88	copybook	MF	compiled	refused, one line (tried)	STR-350
-level 88	copybook	MF	java	refused, one line (tried)	STR-350
-level 88	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
-level 88	copybook	MF	analyze/graph	unknown layout (read)	STR-350
-level 66	program	MF	check, check --json	uncertain, status 0 (tried)	STR-335
-level 66	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335
-level 66	program	MF	check --for	2 refused (tried)	STR-339; STR-340
-level 66	program	MF	run	refused, one line (tried)	STR-350
-level 66	program	MF	compiled	refused, one line (tried)	STR-350
-level 66	program	MF	java	refused, one line (tried)	STR-350
-level 66	program	MF	editor/desktop	uncertain warning (read)	STR-338
-level 66	program	MF	analyze/graph	unknown layout (read)	STR-350
-level 66	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-335; STR-331
-level 66	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335; STR-331
-level 66	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
-level 66	copybook	MF	run	refused, one line (tried)	STR-350
-level 66	copybook	MF	compiled	refused, one line (tried)	STR-350
-level 66	copybook	MF	java	refused, one line (tried)	STR-350
-level 66	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
-level 66	copybook	MF	analyze/graph	unknown layout (read)	STR-350
-level 05 without 01	program	MF	check, check --json	uncertain, status 0 (tried)	STR-335
-level 05 without 01	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335
-level 05 without 01	program	MF	check --for	2 refused (tried)	STR-339; STR-340
-level 05 without 01	program	MF	run	refused, one line (tried)	STR-350
-level 05 without 01	program	MF	compiled	refused, one line (tried)	STR-350
-level 05 without 01	program	MF	java	refused, one line (tried)	STR-350
-level 05 without 01	program	MF	editor/desktop	uncertain warning (read)	STR-338
-level 05 without 01	program	MF	analyze/graph	unknown layout (read)	STR-350
-level 05 without 01	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-335; STR-331
-level 05 without 01	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335; STR-331
-level 05 without 01	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
-level 05 without 01	copybook	MF	run	refused, one line (tried)	STR-350
-level 05 without 01	copybook	MF	compiled	refused, one line (tried)	STR-350
-level 05 without 01	copybook	MF	java	refused, one line (tried)	STR-350
-level 05 without 01	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
-level 05 without 01	copybook	MF	analyze/graph	unknown layout (read)	STR-350
-EXEC SQL statement in entry	program	MF	check, check --json	uncertain, status 0 (tried)	STR-336
-EXEC SQL statement in entry	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-336
-EXEC SQL statement in entry	program	MF	check --for	2 refused (tried)	STR-339; STR-340
-EXEC SQL statement in entry	program	MF	run	refused, one line (tried)	STR-350
-EXEC SQL statement in entry	program	MF	compiled	refused, one line (tried)	STR-350
-EXEC SQL statement in entry	program	MF	java	refused, one line (tried)	STR-350
-EXEC SQL statement in entry	program	MF	editor/desktop	uncertain warning (read)	STR-338
-EXEC SQL statement in entry	program	MF	analyze/graph	unknown layout (read)	STR-350
-EXEC SQL statement in entry	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-336; STR-331
-EXEC SQL statement in entry	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-336; STR-331
-EXEC SQL statement in entry	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
-EXEC SQL statement in entry	copybook	MF	run	refused, one line (tried)	STR-350
-EXEC SQL statement in entry	copybook	MF	compiled	refused, one line (tried)	STR-350
-EXEC SQL statement in entry	copybook	MF	java	refused, one line (tried)	STR-350
-EXEC SQL statement in entry	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
-EXEC SQL statement in entry	copybook	MF	analyze/graph	unknown layout (read)	STR-350
-two entries	program	MF	check, check --json	uncertain, status 0 (tried)	STR-337
-two entries	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-337
-two entries	program	MF	check --for	2 refused (tried)	STR-339; STR-340
-two entries	program	MF	run	refused, one line (tried)	STR-350
-two entries	program	MF	compiled	refused, one line (tried)	STR-350
-two entries	program	MF	java	refused, one line (tried)	STR-350
-two entries	program	MF	editor/desktop	uncertain warning (read)	STR-338
-two entries	program	MF	analyze/graph	unknown layout (read)	STR-350
-two entries	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-337; STR-331
-two entries	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-337; STR-331
-two entries	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
-two entries	copybook	MF	run	refused, one line (tried)	STR-350
-two entries	copybook	MF	compiled	refused, one line (tried)	STR-350
-two entries	copybook	MF	java	refused, one line (tried)	STR-350
-two entries	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
-two entries	copybook	MF	analyze/graph	unknown layout (read)	STR-350
-COPY or INCLUDE in the skipped words	program	without and with --preprocess	check, check --json	status 0 (tried)	STR-341
-COPY or INCLUDE in the skipped words	program	without and with --preprocess	lint, lint --json	status 0 (tried)	STR-341
-COPY or INCLUDE in the skipped words	program	without and with --preprocess	check --for	as today (read)	STR-341
-COPY or INCLUDE in the skipped words	program	without and with --preprocess	run	refused (tried)	STR-350
-COPY or INCLUDE in the skipped words	program	without and with --preprocess	compiled	refused (tried)	STR-350
-COPY or INCLUDE in the skipped words	program	without and with --preprocess	java	refused (tried)	STR-350
-COPY or INCLUDE in the skipped words	program	without and with --preprocess	editor/desktop	as check (read)	STR-338
-COPY or INCLUDE in the skipped words	program	without and with --preprocess	analyze/graph	unchanged (read)	STR-350
-word which only contains COPY	program	plain	check, check --json	uncertain (tried)	STR-341
-word which only contains COPY	program	plain	lint, lint --json	uncertain (tried)	STR-341
-word which only contains COPY	program	plain	check --for	as today (read)	STR-341
-word which only contains COPY	program	plain	run	refused (tried)	STR-350
-word which only contains COPY	program	plain	compiled	refused (tried)	STR-350
-word which only contains COPY	program	plain	java	refused (tried)	STR-350
-word which only contains COPY	program	plain	editor/desktop	as check (read)	STR-338
-word which only contains COPY	program	plain	analyze/graph	unchanged (read)	STR-350
-unread REPLACE in the program	program	without --preprocess	check, check --json	uncertain (tried)	STR-342
-unread REPLACE in the program	program	without --preprocess	lint, lint --json	uncertain (tried)	STR-342
-unread REPLACE in the program	program	without --preprocess	check --for	as today (read)	STR-342
-unread REPLACE in the program	program	without --preprocess	run	refused (tried)	STR-350
-unread REPLACE in the program	program	without --preprocess	compiled	refused (tried)	STR-350
-unread REPLACE in the program	program	without --preprocess	java	refused (tried)	STR-350
-unread REPLACE in the program	program	without --preprocess	editor/desktop	as check (read)	STR-338
-unread REPLACE in the program	program	without --preprocess	analyze/graph	unchanged (read)	STR-350
-unread COPY before or behind the entry	program	without and with --preprocess	check, check --json	uncertain (tried)	STR-343
-unread COPY before or behind the entry	program	without and with --preprocess	lint, lint --json	uncertain (tried)	STR-343
-unread COPY before or behind the entry	program	without and with --preprocess	check --for	as today (read)	STR-343
-unread COPY before or behind the entry	program	without and with --preprocess	run	refused (tried)	STR-350
-unread COPY before or behind the entry	program	without and with --preprocess	compiled	refused (tried)	STR-350
-unread COPY before or behind the entry	program	without and with --preprocess	java	refused (tried)	STR-350
-unread COPY before or behind the entry	program	without and with --preprocess	editor/desktop	as check (read)	STR-338
-unread COPY before or behind the entry	program	without and with --preprocess	analyze/graph	unchanged (read)	STR-350
-name with #	program	MF	check, check --json	number sign problem (tried)	STR-349
-name with #	program	MF	lint, lint --json	number sign problem (tried)	STR-349
-name with #	program	MF	check --for	as today (read)	STR-349
-name with #	program	MF	run	refused (tried)	STR-350
-name with #	program	MF	compiled	refused (tried)	STR-350
-name with #	program	MF	java	refused (tried)	STR-350
-name with #	program	MF	editor/desktop	as check (read)	STR-338
-name with #	program	MF	analyze/graph	unchanged (read)	STR-350
-valid entry of unknown length	program	MF	check, check --json	uncertain or nothing (tried)	STR-346
-valid entry of unknown length	program	MF	lint, lint --json	uncertain or nothing (tried)	STR-346
-valid entry of unknown length	program	MF	check --for	as today (read)	STR-346
-valid entry of unknown length	program	MF	run	refused (tried)	STR-350
-valid entry of unknown length	program	MF	compiled	refused (tried)	STR-350
-valid entry of unknown length	program	MF	java	refused (tried)	STR-350
-valid entry of unknown length	program	MF	editor/desktop	as check (read)	STR-338
-valid entry of unknown length	program	MF	analyze/graph	unchanged (read)	STR-350
-skipped text of a statement, SELECT, SCREEN	program	MF	check, check --json	as tried	STR-347
-skipped text of a statement, SELECT, SCREEN	program	MF	lint, lint --json	as tried	STR-347
-skipped text of a statement, SELECT, SCREEN	program	MF	check --for	as today (read)	STR-347
-skipped text of a statement, SELECT, SCREEN	program	MF	run	refused (tried)	STR-350
-skipped text of a statement, SELECT, SCREEN	program	MF	compiled	refused (tried)	STR-350
-skipped text of a statement, SELECT, SCREEN	program	MF	java	refused (tried)	STR-350
-skipped text of a statement, SELECT, SCREEN	program	MF	editor/desktop	as check (read)	STR-338
-skipped text of a statement, SELECT, SCREEN	program	MF	analyze/graph	unchanged (read)	STR-350
-lint setting or comment off	program	MF	check, check --json	uncertain (tried)	STR-348
-lint setting or comment off	program	MF	lint, lint --json	uncertain (tried)	STR-348
-lint setting or comment off	program	MF	check --for	as today (read)	STR-348
-lint setting or comment off	program	MF	run	refused (tried)	STR-350
-lint setting or comment off	program	MF	compiled	refused (tried)	STR-350
-lint setting or comment off	program	MF	java	refused (tried)	STR-350
-lint setting or comment off	program	MF	editor/desktop	as check (read)	STR-338
-lint setting or comment off	program	MF	analyze/graph	unchanged (read)	STR-350
-COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	check, check --json	status 0 (tried)	STR-341
-COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	lint, lint --json	status 0 (tried)	STR-341
-COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	check --for	as today (read)	STR-341
-COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	run	refused (tried)	STR-350
-COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	compiled	refused (tried)	STR-350
-COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	java	refused (tried)	STR-350
-COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	editor/desktop	as check (read)	STR-338
-COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	analyze/graph	unchanged (read)	STR-350
-word which only contains COPY	copybook	plain	check, check --json	uncertain (tried)	STR-341
-word which only contains COPY	copybook	plain	lint, lint --json	uncertain (tried)	STR-341
-word which only contains COPY	copybook	plain	check --for	as today (read)	STR-341
-word which only contains COPY	copybook	plain	run	refused (tried)	STR-350
-word which only contains COPY	copybook	plain	compiled	refused (tried)	STR-350
-word which only contains COPY	copybook	plain	java	refused (tried)	STR-350
-word which only contains COPY	copybook	plain	editor/desktop	as check (read)	STR-338
-word which only contains COPY	copybook	plain	analyze/graph	unchanged (read)	STR-350
-unread REPLACE in the program	copybook	without --preprocess	check, check --json	uncertain (tried)	STR-342
-unread REPLACE in the program	copybook	without --preprocess	lint, lint --json	uncertain (tried)	STR-342
-unread REPLACE in the program	copybook	without --preprocess	check --for	as today (read)	STR-342
-unread REPLACE in the program	copybook	without --preprocess	run	refused (tried)	STR-350
-unread REPLACE in the program	copybook	without --preprocess	compiled	refused (tried)	STR-350
-unread REPLACE in the program	copybook	without --preprocess	java	refused (tried)	STR-350
-unread REPLACE in the program	copybook	without --preprocess	editor/desktop	as check (read)	STR-338
-unread REPLACE in the program	copybook	without --preprocess	analyze/graph	unchanged (read)	STR-350
-unread COPY before or behind the entry	copybook	without and with --preprocess	check, check --json	uncertain (tried)	STR-343
-unread COPY before or behind the entry	copybook	without and with --preprocess	lint, lint --json	uncertain (tried)	STR-343
-unread COPY before or behind the entry	copybook	without and with --preprocess	check --for	as today (read)	STR-343
-unread COPY before or behind the entry	copybook	without and with --preprocess	run	refused (tried)	STR-350
-unread COPY before or behind the entry	copybook	without and with --preprocess	compiled	refused (tried)	STR-350
-unread COPY before or behind the entry	copybook	without and with --preprocess	java	refused (tried)	STR-350
-unread COPY before or behind the entry	copybook	without and with --preprocess	editor/desktop	as check (read)	STR-338
-unread COPY before or behind the entry	copybook	without and with --preprocess	analyze/graph	unchanged (read)	STR-350
-name with #	copybook	MF	check, check --json	number sign problem (tried)	STR-349
-name with #	copybook	MF	lint, lint --json	number sign problem (tried)	STR-349
-name with #	copybook	MF	check --for	as today (read)	STR-349
-name with #	copybook	MF	run	refused (tried)	STR-350
-name with #	copybook	MF	compiled	refused (tried)	STR-350
-name with #	copybook	MF	java	refused (tried)	STR-350
-name with #	copybook	MF	editor/desktop	as check (read)	STR-338
-name with #	copybook	MF	analyze/graph	unchanged (read)	STR-350
-valid entry of unknown length	copybook	MF	check, check --json	uncertain or nothing (tried)	STR-346
-valid entry of unknown length	copybook	MF	lint, lint --json	uncertain or nothing (tried)	STR-346
-valid entry of unknown length	copybook	MF	check --for	as today (read)	STR-346
-valid entry of unknown length	copybook	MF	run	refused (tried)	STR-350
-valid entry of unknown length	copybook	MF	compiled	refused (tried)	STR-350
-valid entry of unknown length	copybook	MF	java	refused (tried)	STR-350
-valid entry of unknown length	copybook	MF	editor/desktop	as check (read)	STR-338
-valid entry of unknown length	copybook	MF	analyze/graph	unchanged (read)	STR-350
-skipped text of a statement, SELECT, SCREEN	copybook	MF	check, check --json	as tried	STR-347
-skipped text of a statement, SELECT, SCREEN	copybook	MF	lint, lint --json	as tried	STR-347
-skipped text of a statement, SELECT, SCREEN	copybook	MF	check --for	as today (read)	STR-347
-skipped text of a statement, SELECT, SCREEN	copybook	MF	run	refused (tried)	STR-350
-skipped text of a statement, SELECT, SCREEN	copybook	MF	compiled	refused (tried)	STR-350
-skipped text of a statement, SELECT, SCREEN	copybook	MF	java	refused (tried)	STR-350
-skipped text of a statement, SELECT, SCREEN	copybook	MF	editor/desktop	as check (read)	STR-338
-skipped text of a statement, SELECT, SCREEN	copybook	MF	analyze/graph	unchanged (read)	STR-350
-lint setting or comment off	copybook	MF	check, check --json	uncertain (tried)	STR-348
-lint setting or comment off	copybook	MF	lint, lint --json	uncertain (tried)	STR-348
-lint setting or comment off	copybook	MF	check --for	as today (read)	STR-348
-lint setting or comment off	copybook	MF	run	refused (tried)	STR-350
-lint setting or comment off	copybook	MF	compiled	refused (tried)	STR-350
-lint setting or comment off	copybook	MF	java	refused (tried)	STR-350
-lint setting or comment off	copybook	MF	editor/desktop	as check (read)	STR-338
-lint setting or comment off	copybook	MF	analyze/graph	unchanged (read)	STR-350
-copybook not read	copybook	without --preprocess	check, check --json	preprocessing warning (tried)	STR-344
-copybook not read	copybook	without --preprocess	lint, lint --json	preprocessing warning (tried)	STR-344
-copybook not read	copybook	without --preprocess	check --for	as today (read)	STR-344
-copybook not read	copybook	without --preprocess	run	refused (tried)	STR-350
-copybook not read	copybook	without --preprocess	compiled	refused (tried)	STR-350
-copybook not read	copybook	without --preprocess	java	refused (tried)	STR-350
-copybook not read	copybook	without --preprocess	editor/desktop	as check (read)	STR-338
-copybook not read	copybook	without --preprocess	analyze/graph	unchanged (read)	STR-350
-copybook alone, whole entry or part	copybook	no program	check, check --json	nothing / info (tried)	STR-345
-copybook alone, whole entry or part	copybook	no program	lint, lint --json	nothing / info (tried)	STR-345
-copybook alone, whole entry or part	copybook	no program	check --for	as today (read)	STR-345
-copybook alone, whole entry or part	copybook	no program	run	refused (tried)	STR-350
-copybook alone, whole entry or part	copybook	no program	compiled	refused (tried)	STR-350
-copybook alone, whole entry or part	copybook	no program	java	refused (tried)	STR-350
-copybook alone, whole entry or part	copybook	no program	editor/desktop	as check (read)	STR-338
-copybook alone, whole entry or part	copybook	no program	analyze/graph	unchanged (read)	STR-350
+what is used	where written	what was not done, and where it stands	way	answered by
+VALU MF	copybook (part of an entry)	nothing	check, check --json	STR-331
+VALU MF	copybook (part of an entry)	nothing	lint, lint --json	STR-331
+VALU MF	copybook (part of an entry)	nothing	check --for	STR-339; STR-331
+VALU MF	copybook (part of an entry)	nothing	run	STR-350
+VALU MF	copybook (part of an entry)	nothing	compiled	STR-350
+VALU MF	copybook (part of an entry)	nothing	java	STR-350
+VALU MF	copybook (part of an entry)	nothing	editor/desktop	STR-338
+VALU MF	copybook (part of an entry)	nothing	analyze/graph	STR-350
+PIX MF	copybook (part of an entry)	nothing	check, check --json	STR-331
+PIX MF	copybook (part of an entry)	nothing	lint, lint --json	STR-331
+PIX MF	copybook (part of an entry)	nothing	check --for	STR-339; STR-331
+PIX MF	copybook (part of an entry)	nothing	run	STR-350
+PIX MF	copybook (part of an entry)	nothing	compiled	STR-350
+PIX MF	copybook (part of an entry)	nothing	java	STR-350
+PIX MF	copybook (part of an entry)	nothing	editor/desktop	STR-338
+PIX MF	copybook (part of an entry)	nothing	analyze/graph	STR-350
+OCURS MF	copybook (part of an entry)	nothing	check, check --json	STR-331
+OCURS MF	copybook (part of an entry)	nothing	lint, lint --json	STR-331
+OCURS MF	copybook (part of an entry)	nothing	check --for	STR-339; STR-331
+OCURS MF	copybook (part of an entry)	nothing	run	STR-350
+OCURS MF	copybook (part of an entry)	nothing	compiled	STR-350
+OCURS MF	copybook (part of an entry)	nothing	java	STR-350
+OCURS MF	copybook (part of an entry)	nothing	editor/desktop	STR-338
+OCURS MF	copybook (part of an entry)	nothing	analyze/graph	STR-350
+VALU MF	program	nothing	check, check --json	STR-332
+VALU MF	program	nothing	lint, lint --json	STR-332
+VALU MF	program	nothing	check --for	STR-339; STR-332
+VALU MF	program	nothing	run	STR-350
+VALU MF	program	nothing	compiled	STR-350
+VALU MF	program	nothing	java	STR-350
+VALU MF	program	nothing	editor/desktop	STR-338
+VALU MF	program	nothing	analyze/graph	STR-350
+VALU IBM	copybook (part of an entry)	nothing	check, check --json	STR-331
+VALU IBM	copybook (part of an entry)	nothing	lint, lint --json	STR-331
+VALU IBM	copybook (part of an entry)	nothing	check --for	STR-339; STR-331
+VALU IBM	copybook (part of an entry)	nothing	run	STR-350
+VALU IBM	copybook (part of an entry)	nothing	compiled	STR-350
+VALU IBM	copybook (part of an entry)	nothing	java	STR-350
+VALU IBM	copybook (part of an entry)	nothing	editor/desktop	STR-338
+VALU IBM	copybook (part of an entry)	nothing	analyze/graph	STR-350
+PIX IBM	copybook (part of an entry)	nothing	check, check --json	STR-331
+PIX IBM	copybook (part of an entry)	nothing	lint, lint --json	STR-331
+PIX IBM	copybook (part of an entry)	nothing	check --for	STR-339; STR-331
+PIX IBM	copybook (part of an entry)	nothing	run	STR-350
+PIX IBM	copybook (part of an entry)	nothing	compiled	STR-350
+PIX IBM	copybook (part of an entry)	nothing	java	STR-350
+PIX IBM	copybook (part of an entry)	nothing	editor/desktop	STR-338
+PIX IBM	copybook (part of an entry)	nothing	analyze/graph	STR-350
+OCURS IBM	copybook (part of an entry)	nothing	check, check --json	STR-331
+OCURS IBM	copybook (part of an entry)	nothing	lint, lint --json	STR-331
+OCURS IBM	copybook (part of an entry)	nothing	check --for	STR-339; STR-331
+OCURS IBM	copybook (part of an entry)	nothing	run	STR-350
+OCURS IBM	copybook (part of an entry)	nothing	compiled	STR-350
+OCURS IBM	copybook (part of an entry)	nothing	java	STR-350
+OCURS IBM	copybook (part of an entry)	nothing	editor/desktop	STR-338
+OCURS IBM	copybook (part of an entry)	nothing	analyze/graph	STR-350
+VALU IBM	program	nothing	check, check --json	STR-332
+VALU IBM	program	nothing	lint, lint --json	STR-332
+VALU IBM	program	nothing	check --for	STR-339; STR-332
+VALU IBM	program	nothing	run	STR-350
+VALU IBM	program	nothing	compiled	STR-350
+VALU IBM	program	nothing	java	STR-350
+VALU IBM	program	nothing	editor/desktop	STR-338
+VALU IBM	program	nothing	analyze/graph	STR-350
+VALU GC	copybook (part of an entry)	nothing	check, check --json	STR-331
+VALU GC	copybook (part of an entry)	nothing	lint, lint --json	STR-331
+VALU GC	copybook (part of an entry)	nothing	check --for	STR-339; STR-331
+VALU GC	copybook (part of an entry)	nothing	run	STR-350
+VALU GC	copybook (part of an entry)	nothing	compiled	STR-350
+VALU GC	copybook (part of an entry)	nothing	java	STR-350
+VALU GC	copybook (part of an entry)	nothing	editor/desktop	STR-338
+VALU GC	copybook (part of an entry)	nothing	analyze/graph	STR-350
+PIX GC	copybook (part of an entry)	nothing	check, check --json	STR-331
+PIX GC	copybook (part of an entry)	nothing	lint, lint --json	STR-331
+PIX GC	copybook (part of an entry)	nothing	check --for	STR-339; STR-331
+PIX GC	copybook (part of an entry)	nothing	run	STR-350
+PIX GC	copybook (part of an entry)	nothing	compiled	STR-350
+PIX GC	copybook (part of an entry)	nothing	java	STR-350
+PIX GC	copybook (part of an entry)	nothing	editor/desktop	STR-338
+PIX GC	copybook (part of an entry)	nothing	analyze/graph	STR-350
+OCURS GC	copybook (part of an entry)	nothing	check, check --json	STR-331
+OCURS GC	copybook (part of an entry)	nothing	lint, lint --json	STR-331
+OCURS GC	copybook (part of an entry)	nothing	check --for	STR-339; STR-331
+OCURS GC	copybook (part of an entry)	nothing	run	STR-350
+OCURS GC	copybook (part of an entry)	nothing	compiled	STR-350
+OCURS GC	copybook (part of an entry)	nothing	java	STR-350
+OCURS GC	copybook (part of an entry)	nothing	editor/desktop	STR-338
+OCURS GC	copybook (part of an entry)	nothing	analyze/graph	STR-350
+VALU GC	program	nothing	check, check --json	STR-332
+VALU GC	program	nothing	lint, lint --json	STR-332
+VALU GC	program	nothing	check --for	STR-339; STR-332
+VALU GC	program	nothing	run	STR-350
+VALU GC	program	nothing	compiled	STR-350
+VALU GC	program	nothing	java	STR-350
+VALU GC	program	nothing	editor/desktop	STR-338
+VALU GC	program	nothing	analyze/graph	STR-350
+group child	program	nothing	check, check --json	STR-333
+group child	program	nothing	lint, lint --json	STR-333
+group child	program	nothing	check --for	STR-339; STR-333
+group child	program	nothing	run	STR-350
+group child	program	nothing	compiled	STR-350
+group child	program	nothing	java	STR-350
+group child	program	nothing	editor/desktop	STR-338
+group child	program	nothing	analyze/graph	STR-350
+group child	copybook	nothing	check, check --json	STR-333; STR-331
+group child	copybook	nothing	lint, lint --json	STR-333; STR-331
+group child	copybook	nothing	check --for	STR-339; STR-333; STR-331
+group child	copybook	nothing	run	STR-350
+group child	copybook	nothing	compiled	STR-350
+group child	copybook	nothing	java	STR-350
+group child	copybook	nothing	editor/desktop	STR-338
+group child	copybook	nothing	analyze/graph	STR-350
+table	program	nothing	check, check --json	STR-333
+table	program	nothing	lint, lint --json	STR-333
+table	program	nothing	check --for	STR-339; STR-333
+table	program	nothing	run	STR-350
+table	program	nothing	compiled	STR-350
+table	program	nothing	java	STR-350
+table	program	nothing	editor/desktop	STR-338
+table	program	nothing	analyze/graph	STR-350
+table	copybook	nothing	check, check --json	STR-333; STR-331
+table	copybook	nothing	lint, lint --json	STR-333; STR-331
+table	copybook	nothing	check --for	STR-339; STR-333; STR-331
+table	copybook	nothing	run	STR-350
+table	copybook	nothing	compiled	STR-350
+table	copybook	nothing	java	STR-350
+table	copybook	nothing	editor/desktop	STR-338
+table	copybook	nothing	analyze/graph	STR-350
+REDEFINES	program	nothing	check, check --json	STR-333
+REDEFINES	program	nothing	lint, lint --json	STR-333
+REDEFINES	program	nothing	check --for	STR-339; STR-333
+REDEFINES	program	nothing	run	STR-350
+REDEFINES	program	nothing	compiled	STR-350
+REDEFINES	program	nothing	java	STR-350
+REDEFINES	program	nothing	editor/desktop	STR-338
+REDEFINES	program	nothing	analyze/graph	STR-350
+REDEFINES	copybook	nothing	check, check --json	STR-333; STR-331
+REDEFINES	copybook	nothing	lint, lint --json	STR-333; STR-331
+REDEFINES	copybook	nothing	check --for	STR-339; STR-333; STR-331
+REDEFINES	copybook	nothing	run	STR-350
+REDEFINES	copybook	nothing	compiled	STR-350
+REDEFINES	copybook	nothing	java	STR-350
+REDEFINES	copybook	nothing	editor/desktop	STR-338
+REDEFINES	copybook	nothing	analyze/graph	STR-350
+LINKAGE	program	nothing	check, check --json	STR-333
+LINKAGE	program	nothing	lint, lint --json	STR-333
+LINKAGE	program	nothing	check --for	STR-339; STR-333
+LINKAGE	program	nothing	run	STR-350
+LINKAGE	program	nothing	compiled	STR-350
+LINKAGE	program	nothing	java	STR-350
+LINKAGE	program	nothing	editor/desktop	STR-338
+LINKAGE	program	nothing	analyze/graph	STR-350
+LINKAGE	copybook	nothing	check, check --json	STR-333; STR-331
+LINKAGE	copybook	nothing	lint, lint --json	STR-333; STR-331
+LINKAGE	copybook	nothing	check --for	STR-339; STR-333; STR-331
+LINKAGE	copybook	nothing	run	STR-350
+LINKAGE	copybook	nothing	compiled	STR-350
+LINKAGE	copybook	nothing	java	STR-350
+LINKAGE	copybook	nothing	editor/desktop	STR-338
+LINKAGE	copybook	nothing	analyze/graph	STR-350
+FD record	program	nothing	check, check --json	STR-333
+FD record	program	nothing	lint, lint --json	STR-333
+FD record	program	nothing	check --for	STR-339; STR-333
+FD record	program	nothing	run	STR-350
+FD record	program	nothing	compiled	STR-350
+FD record	program	nothing	java	STR-350
+FD record	program	nothing	editor/desktop	STR-338
+FD record	program	nothing	analyze/graph	STR-350
+FD record	copybook	nothing	check, check --json	STR-333; STR-331
+FD record	copybook	nothing	lint, lint --json	STR-333; STR-331
+FD record	copybook	nothing	check --for	STR-339; STR-333; STR-331
+FD record	copybook	nothing	run	STR-350
+FD record	copybook	nothing	compiled	STR-350
+FD record	copybook	nothing	java	STR-350
+FD record	copybook	nothing	editor/desktop	STR-338
+FD record	copybook	nothing	analyze/graph	STR-350
+DECLARE SECTION Pro*COBOL	program	nothing	check, check --json	STR-333
+DECLARE SECTION Pro*COBOL	program	nothing	lint, lint --json	STR-333
+DECLARE SECTION Pro*COBOL	program	nothing	check --for	STR-339; STR-333
+DECLARE SECTION Pro*COBOL	program	nothing	run	STR-350
+DECLARE SECTION Pro*COBOL	program	nothing	compiled	STR-350
+DECLARE SECTION Pro*COBOL	program	nothing	java	STR-350
+DECLARE SECTION Pro*COBOL	program	nothing	editor/desktop	STR-338
+DECLARE SECTION Pro*COBOL	program	nothing	analyze/graph	STR-350
+DECLARE SECTION Pro*COBOL	copybook	nothing	check, check --json	STR-333; STR-331
+DECLARE SECTION Pro*COBOL	copybook	nothing	lint, lint --json	STR-333; STR-331
+DECLARE SECTION Pro*COBOL	copybook	nothing	check --for	STR-339; STR-333; STR-331
+DECLARE SECTION Pro*COBOL	copybook	nothing	run	STR-350
+DECLARE SECTION Pro*COBOL	copybook	nothing	compiled	STR-350
+DECLARE SECTION Pro*COBOL	copybook	nothing	java	STR-350
+DECLARE SECTION Pro*COBOL	copybook	nothing	editor/desktop	STR-338
+DECLARE SECTION Pro*COBOL	copybook	nothing	analyze/graph	STR-350
+contained program	program	nothing	check, check --json	STR-333
+contained program	program	nothing	lint, lint --json	STR-333
+contained program	program	nothing	check --for	STR-339; STR-333
+contained program	program	nothing	run	STR-350
+contained program	program	nothing	compiled	STR-350
+contained program	program	nothing	java	STR-350
+contained program	program	nothing	editor/desktop	STR-338
+contained program	program	nothing	analyze/graph	STR-350
+contained program	copybook	nothing	check, check --json	STR-333; STR-331
+contained program	copybook	nothing	lint, lint --json	STR-333; STR-331
+contained program	copybook	nothing	check --for	STR-339; STR-333; STR-331
+contained program	copybook	nothing	run	STR-350
+contained program	copybook	nothing	compiled	STR-350
+contained program	copybook	nothing	java	STR-350
+contained program	copybook	nothing	editor/desktop	STR-338
+contained program	copybook	nothing	analyze/graph	STR-350
+class OBJECT	program	nothing	check, check --json	STR-333
+class OBJECT	program	nothing	lint, lint --json	STR-333
+class OBJECT	program	nothing	check --for	STR-339; STR-333
+class OBJECT	program	nothing	run	STR-350
+class OBJECT	program	nothing	compiled	STR-350
+class OBJECT	program	nothing	java	STR-350
+class OBJECT	program	nothing	editor/desktop	STR-338
+class OBJECT	program	nothing	analyze/graph	STR-350
+class OBJECT	copybook	nothing	check, check --json	STR-333; STR-331
+class OBJECT	copybook	nothing	lint, lint --json	STR-333; STR-331
+class OBJECT	copybook	nothing	check --for	STR-339; STR-333; STR-331
+class OBJECT	copybook	nothing	run	STR-350
+class OBJECT	copybook	nothing	compiled	STR-350
+class OBJECT	copybook	nothing	java	STR-350
+class OBJECT	copybook	nothing	editor/desktop	STR-338
+class OBJECT	copybook	nothing	analyze/graph	STR-350
+unit without PROGRAM-ID	program	nothing	check, check --json	STR-334
+unit without PROGRAM-ID	program	nothing	lint, lint --json	STR-334
+unit without PROGRAM-ID	program	nothing	check --for	STR-339; STR-334
+unit without PROGRAM-ID	program	nothing	run	STR-350
+unit without PROGRAM-ID	program	nothing	compiled	STR-350
+unit without PROGRAM-ID	program	nothing	java	STR-350
+unit without PROGRAM-ID	program	nothing	editor/desktop	STR-338
+unit without PROGRAM-ID	program	nothing	analyze/graph	STR-350
+unit without PROGRAM-ID	copybook	nothing	check, check --json	STR-334; STR-331
+unit without PROGRAM-ID	copybook	nothing	lint, lint --json	STR-334; STR-331
+unit without PROGRAM-ID	copybook	nothing	check --for	STR-339; STR-334; STR-331
+unit without PROGRAM-ID	copybook	nothing	run	STR-350
+unit without PROGRAM-ID	copybook	nothing	compiled	STR-350
+unit without PROGRAM-ID	copybook	nothing	java	STR-350
+unit without PROGRAM-ID	copybook	nothing	editor/desktop	STR-338
+unit without PROGRAM-ID	copybook	nothing	analyze/graph	STR-350
+constant 78	program	nothing	check, check --json	STR-335
+constant 78	program	nothing	lint, lint --json	STR-335
+constant 78	program	nothing	check --for	STR-339; STR-335
+constant 78	program	nothing	run	STR-350
+constant 78	program	nothing	compiled	STR-350
+constant 78	program	nothing	java	STR-350
+constant 78	program	nothing	editor/desktop	STR-338
+constant 78	program	nothing	analyze/graph	STR-350
+constant 78	copybook	nothing	check, check --json	STR-335; STR-331
+constant 78	copybook	nothing	lint, lint --json	STR-335; STR-331
+constant 78	copybook	nothing	check --for	STR-339; STR-335; STR-331
+constant 78	copybook	nothing	run	STR-350
+constant 78	copybook	nothing	compiled	STR-350
+constant 78	copybook	nothing	java	STR-350
+constant 78	copybook	nothing	editor/desktop	STR-338
+constant 78	copybook	nothing	analyze/graph	STR-350
+level 88	program	nothing	check, check --json	STR-335
+level 88	program	nothing	lint, lint --json	STR-335
+level 88	program	nothing	check --for	STR-339; STR-335
+level 88	program	nothing	run	STR-350
+level 88	program	nothing	compiled	STR-350
+level 88	program	nothing	java	STR-350
+level 88	program	nothing	editor/desktop	STR-338
+level 88	program	nothing	analyze/graph	STR-350
+level 88	copybook	nothing	check, check --json	STR-335; STR-331
+level 88	copybook	nothing	lint, lint --json	STR-335; STR-331
+level 88	copybook	nothing	check --for	STR-339; STR-335; STR-331
+level 88	copybook	nothing	run	STR-350
+level 88	copybook	nothing	compiled	STR-350
+level 88	copybook	nothing	java	STR-350
+level 88	copybook	nothing	editor/desktop	STR-338
+level 88	copybook	nothing	analyze/graph	STR-350
+level 66	program	nothing	check, check --json	STR-335
+level 66	program	nothing	lint, lint --json	STR-335
+level 66	program	nothing	check --for	STR-339; STR-335
+level 66	program	nothing	run	STR-350
+level 66	program	nothing	compiled	STR-350
+level 66	program	nothing	java	STR-350
+level 66	program	nothing	editor/desktop	STR-338
+level 66	program	nothing	analyze/graph	STR-350
+level 66	copybook	nothing	check, check --json	STR-335; STR-331
+level 66	copybook	nothing	lint, lint --json	STR-335; STR-331
+level 66	copybook	nothing	check --for	STR-339; STR-335; STR-331
+level 66	copybook	nothing	run	STR-350
+level 66	copybook	nothing	compiled	STR-350
+level 66	copybook	nothing	java	STR-350
+level 66	copybook	nothing	editor/desktop	STR-338
+level 66	copybook	nothing	analyze/graph	STR-350
+level 05 without 01	program	nothing	check, check --json	STR-335
+level 05 without 01	program	nothing	lint, lint --json	STR-335
+level 05 without 01	program	nothing	check --for	STR-339; STR-335
+level 05 without 01	program	nothing	run	STR-350
+level 05 without 01	program	nothing	compiled	STR-350
+level 05 without 01	program	nothing	java	STR-350
+level 05 without 01	program	nothing	editor/desktop	STR-338
+level 05 without 01	program	nothing	analyze/graph	STR-350
+level 05 without 01	copybook	nothing	check, check --json	STR-335; STR-331
+level 05 without 01	copybook	nothing	lint, lint --json	STR-335; STR-331
+level 05 without 01	copybook	nothing	check --for	STR-339; STR-335; STR-331
+level 05 without 01	copybook	nothing	run	STR-350
+level 05 without 01	copybook	nothing	compiled	STR-350
+level 05 without 01	copybook	nothing	java	STR-350
+level 05 without 01	copybook	nothing	editor/desktop	STR-338
+level 05 without 01	copybook	nothing	analyze/graph	STR-350
+EXEC SQL statement	program	nothing	check, check --json	STR-335
+EXEC SQL statement	program	nothing	lint, lint --json	STR-335
+EXEC SQL statement	program	nothing	check --for	STR-339; STR-335
+EXEC SQL statement	program	nothing	run	STR-350
+EXEC SQL statement	program	nothing	compiled	STR-350
+EXEC SQL statement	program	nothing	java	STR-350
+EXEC SQL statement	program	nothing	editor/desktop	STR-338
+EXEC SQL statement	program	nothing	analyze/graph	STR-350
+EXEC SQL statement	copybook	nothing	check, check --json	STR-335; STR-331
+EXEC SQL statement	copybook	nothing	lint, lint --json	STR-335; STR-331
+EXEC SQL statement	copybook	nothing	check --for	STR-339; STR-335; STR-331
+EXEC SQL statement	copybook	nothing	run	STR-350
+EXEC SQL statement	copybook	nothing	compiled	STR-350
+EXEC SQL statement	copybook	nothing	java	STR-350
+EXEC SQL statement	copybook	nothing	editor/desktop	STR-338
+EXEC SQL statement	copybook	nothing	analyze/graph	STR-350
+copied twice	program	nothing	check, check --json	STR-336
+copied twice	program	nothing	lint, lint --json	STR-336
+copied twice	program	nothing	check --for	STR-339; STR-336
+copied twice	program	nothing	run	STR-350
+copied twice	program	nothing	compiled	STR-350
+copied twice	program	nothing	java	STR-350
+copied twice	program	nothing	editor/desktop	STR-338
+copied twice	program	nothing	analyze/graph	STR-350
+copied twice	copybook	nothing	check, check --json	STR-336; STR-331
+copied twice	copybook	nothing	lint, lint --json	STR-336; STR-331
+copied twice	copybook	nothing	check --for	STR-339; STR-336; STR-331
+copied twice	copybook	nothing	run	STR-350
+copied twice	copybook	nothing	compiled	STR-350
+copied twice	copybook	nothing	java	STR-350
+copied twice	copybook	nothing	editor/desktop	STR-338
+copied twice	copybook	nothing	analyze/graph	STR-350
+form the grammar lacks, MF	program	nothing	check, check --json	STR-337
+form the grammar lacks, MF	program	nothing	lint, lint --json	STR-337
+form the grammar lacks, MF	program	nothing	check --for	STR-339; STR-337
+form the grammar lacks, MF	program	nothing	run	STR-350
+form the grammar lacks, MF	program	nothing	compiled	STR-350
+form the grammar lacks, MF	program	nothing	java	STR-350
+form the grammar lacks, MF	program	nothing	editor/desktop	STR-338
+form the grammar lacks, MF	program	nothing	analyze/graph	STR-350
+form the grammar lacks, MF	copybook	nothing	check, check --json	STR-337; STR-331
+form the grammar lacks, MF	copybook	nothing	lint, lint --json	STR-337; STR-331
+form the grammar lacks, MF	copybook	nothing	check --for	STR-339; STR-337; STR-331
+form the grammar lacks, MF	copybook	nothing	run	STR-350
+form the grammar lacks, MF	copybook	nothing	compiled	STR-350
+form the grammar lacks, MF	copybook	nothing	java	STR-350
+form the grammar lacks, MF	copybook	nothing	editor/desktop	STR-338
+form the grammar lacks, MF	copybook	nothing	analyze/graph	STR-350
+form the grammar lacks, ACU	program	nothing	check, check --json	STR-340
+form the grammar lacks, ACU	program	nothing	lint, lint --json	STR-340
+form the grammar lacks, ACU	program	nothing	check --for	STR-339; STR-340
+form the grammar lacks, ACU	program	nothing	run	STR-350
+form the grammar lacks, ACU	program	nothing	compiled	STR-350
+form the grammar lacks, ACU	program	nothing	java	STR-350
+form the grammar lacks, ACU	program	nothing	editor/desktop	STR-338
+form the grammar lacks, ACU	program	nothing	analyze/graph	STR-350
+form the grammar lacks, ACU	copybook	nothing	check, check --json	STR-340; STR-331
+form the grammar lacks, ACU	copybook	nothing	lint, lint --json	STR-340; STR-331
+form the grammar lacks, ACU	copybook	nothing	check --for	STR-339; STR-340; STR-331
+form the grammar lacks, ACU	copybook	nothing	run	STR-350
+form the grammar lacks, ACU	copybook	nothing	compiled	STR-350
+form the grammar lacks, ACU	copybook	nothing	java	STR-350
+form the grammar lacks, ACU	copybook	nothing	editor/desktop	STR-338
+form the grammar lacks, ACU	copybook	nothing	analyze/graph	STR-350
+entry with length	program	REPLACE not done: top of the source	check, check --json	STR-348
+entry with length	program	REPLACE not done: top of the source	lint, lint --json	STR-348
+entry with length	program	REPLACE not done: top of the source	check --for	STR-341; STR-348
+entry with length	program	REPLACE not done: top of the source	run	STR-341; STR-350
+entry with length	program	REPLACE not done: top of the source	compiled	STR-350
+entry with length	program	REPLACE not done: top of the source	java	STR-350
+entry with length	program	REPLACE not done: top of the source	editor/desktop	STR-338
+entry with length	program	REPLACE not done: top of the source	analyze/graph	STR-350
+level 88, 78, 66	program	REPLACE not done: top of the source	check, check --json	STR-348
+level 88, 78, 66	program	REPLACE not done: top of the source	lint, lint --json	STR-348
+level 88, 78, 66	program	REPLACE not done: top of the source	check --for	STR-341; STR-348
+level 88, 78, 66	program	REPLACE not done: top of the source	run	STR-341; STR-350
+level 88, 78, 66	program	REPLACE not done: top of the source	compiled	STR-350
+level 88, 78, 66	program	REPLACE not done: top of the source	java	STR-350
+level 88, 78, 66	program	REPLACE not done: top of the source	editor/desktop	STR-338
+level 88, 78, 66	program	REPLACE not done: top of the source	analyze/graph	STR-350
+entry with length	program	REPLACE not done: ENVIRONMENT DIVISION	check, check --json	STR-348
+entry with length	program	REPLACE not done: ENVIRONMENT DIVISION	lint, lint --json	STR-348
+entry with length	program	REPLACE not done: ENVIRONMENT DIVISION	check --for	STR-341; STR-348
+entry with length	program	REPLACE not done: ENVIRONMENT DIVISION	run	STR-341; STR-350
+entry with length	program	REPLACE not done: ENVIRONMENT DIVISION	compiled	STR-350
+entry with length	program	REPLACE not done: ENVIRONMENT DIVISION	java	STR-350
+entry with length	program	REPLACE not done: ENVIRONMENT DIVISION	editor/desktop	STR-338
+entry with length	program	REPLACE not done: ENVIRONMENT DIVISION	analyze/graph	STR-350
+level 88, 78, 66	program	REPLACE not done: ENVIRONMENT DIVISION	check, check --json	STR-348
+level 88, 78, 66	program	REPLACE not done: ENVIRONMENT DIVISION	lint, lint --json	STR-348
+level 88, 78, 66	program	REPLACE not done: ENVIRONMENT DIVISION	check --for	STR-341; STR-348
+level 88, 78, 66	program	REPLACE not done: ENVIRONMENT DIVISION	run	STR-341; STR-350
+level 88, 78, 66	program	REPLACE not done: ENVIRONMENT DIVISION	compiled	STR-350
+level 88, 78, 66	program	REPLACE not done: ENVIRONMENT DIVISION	java	STR-350
+level 88, 78, 66	program	REPLACE not done: ENVIRONMENT DIVISION	editor/desktop	STR-338
+level 88, 78, 66	program	REPLACE not done: ENVIRONMENT DIVISION	analyze/graph	STR-350
+entry with length	program	REPLACE not done: SPECIAL-NAMES	check, check --json	STR-348
+entry with length	program	REPLACE not done: SPECIAL-NAMES	lint, lint --json	STR-348
+entry with length	program	REPLACE not done: SPECIAL-NAMES	check --for	STR-341; STR-348
+entry with length	program	REPLACE not done: SPECIAL-NAMES	run	STR-341; STR-350
+entry with length	program	REPLACE not done: SPECIAL-NAMES	compiled	STR-350
+entry with length	program	REPLACE not done: SPECIAL-NAMES	java	STR-350
+entry with length	program	REPLACE not done: SPECIAL-NAMES	editor/desktop	STR-338
+entry with length	program	REPLACE not done: SPECIAL-NAMES	analyze/graph	STR-350
+level 88, 78, 66	program	REPLACE not done: SPECIAL-NAMES	check, check --json	STR-348
+level 88, 78, 66	program	REPLACE not done: SPECIAL-NAMES	lint, lint --json	STR-348
+level 88, 78, 66	program	REPLACE not done: SPECIAL-NAMES	check --for	STR-341; STR-348
+level 88, 78, 66	program	REPLACE not done: SPECIAL-NAMES	run	STR-341; STR-350
+level 88, 78, 66	program	REPLACE not done: SPECIAL-NAMES	compiled	STR-350
+level 88, 78, 66	program	REPLACE not done: SPECIAL-NAMES	java	STR-350
+level 88, 78, 66	program	REPLACE not done: SPECIAL-NAMES	editor/desktop	STR-338
+level 88, 78, 66	program	REPLACE not done: SPECIAL-NAMES	analyze/graph	STR-350
+entry with length	program	REPLACE not done: SOURCE-COMPUTER	check, check --json	STR-348
+entry with length	program	REPLACE not done: SOURCE-COMPUTER	lint, lint --json	STR-348
+entry with length	program	REPLACE not done: SOURCE-COMPUTER	check --for	STR-341; STR-348
+entry with length	program	REPLACE not done: SOURCE-COMPUTER	run	STR-341; STR-350
+entry with length	program	REPLACE not done: SOURCE-COMPUTER	compiled	STR-350
+entry with length	program	REPLACE not done: SOURCE-COMPUTER	java	STR-350
+entry with length	program	REPLACE not done: SOURCE-COMPUTER	editor/desktop	STR-338
+entry with length	program	REPLACE not done: SOURCE-COMPUTER	analyze/graph	STR-350
+level 88, 78, 66	program	REPLACE not done: SOURCE-COMPUTER	check, check --json	STR-348
+level 88, 78, 66	program	REPLACE not done: SOURCE-COMPUTER	lint, lint --json	STR-348
+level 88, 78, 66	program	REPLACE not done: SOURCE-COMPUTER	check --for	STR-341; STR-348
+level 88, 78, 66	program	REPLACE not done: SOURCE-COMPUTER	run	STR-341; STR-350
+level 88, 78, 66	program	REPLACE not done: SOURCE-COMPUTER	compiled	STR-350
+level 88, 78, 66	program	REPLACE not done: SOURCE-COMPUTER	java	STR-350
+level 88, 78, 66	program	REPLACE not done: SOURCE-COMPUTER	editor/desktop	STR-338
+level 88, 78, 66	program	REPLACE not done: SOURCE-COMPUTER	analyze/graph	STR-350
+entry with length	program	REPLACE not done: FILE-CONTROL	check, check --json	STR-348
+entry with length	program	REPLACE not done: FILE-CONTROL	lint, lint --json	STR-348
+entry with length	program	REPLACE not done: FILE-CONTROL	check --for	STR-341; STR-348
+entry with length	program	REPLACE not done: FILE-CONTROL	run	STR-341; STR-350
+entry with length	program	REPLACE not done: FILE-CONTROL	compiled	STR-350
+entry with length	program	REPLACE not done: FILE-CONTROL	java	STR-350
+entry with length	program	REPLACE not done: FILE-CONTROL	editor/desktop	STR-338
+entry with length	program	REPLACE not done: FILE-CONTROL	analyze/graph	STR-350
+level 88, 78, 66	program	REPLACE not done: FILE-CONTROL	check, check --json	STR-348
+level 88, 78, 66	program	REPLACE not done: FILE-CONTROL	lint, lint --json	STR-348
+level 88, 78, 66	program	REPLACE not done: FILE-CONTROL	check --for	STR-341; STR-348
+level 88, 78, 66	program	REPLACE not done: FILE-CONTROL	run	STR-341; STR-350
+level 88, 78, 66	program	REPLACE not done: FILE-CONTROL	compiled	STR-350
+level 88, 78, 66	program	REPLACE not done: FILE-CONTROL	java	STR-350
+level 88, 78, 66	program	REPLACE not done: FILE-CONTROL	editor/desktop	STR-338
+level 88, 78, 66	program	REPLACE not done: FILE-CONTROL	analyze/graph	STR-350
+entry with length	program	REPLACE not done: before FD	check, check --json	STR-348
+entry with length	program	REPLACE not done: before FD	lint, lint --json	STR-348
+entry with length	program	REPLACE not done: before FD	check --for	STR-341; STR-348
+entry with length	program	REPLACE not done: before FD	run	STR-341; STR-350
+entry with length	program	REPLACE not done: before FD	compiled	STR-350
+entry with length	program	REPLACE not done: before FD	java	STR-350
+entry with length	program	REPLACE not done: before FD	editor/desktop	STR-338
+entry with length	program	REPLACE not done: before FD	analyze/graph	STR-350
+level 88, 78, 66	program	REPLACE not done: before FD	check, check --json	STR-348
+level 88, 78, 66	program	REPLACE not done: before FD	lint, lint --json	STR-348
+level 88, 78, 66	program	REPLACE not done: before FD	check --for	STR-341; STR-348
+level 88, 78, 66	program	REPLACE not done: before FD	run	STR-341; STR-350
+level 88, 78, 66	program	REPLACE not done: before FD	compiled	STR-350
+level 88, 78, 66	program	REPLACE not done: before FD	java	STR-350
+level 88, 78, 66	program	REPLACE not done: before FD	editor/desktop	STR-338
+level 88, 78, 66	program	REPLACE not done: before FD	analyze/graph	STR-350
+entry with length	program	REPLACE not done: inside an earlier entry	check, check --json	STR-348
+entry with length	program	REPLACE not done: inside an earlier entry	lint, lint --json	STR-348
+entry with length	program	REPLACE not done: inside an earlier entry	check --for	STR-341; STR-348
+entry with length	program	REPLACE not done: inside an earlier entry	run	STR-341; STR-350
+entry with length	program	REPLACE not done: inside an earlier entry	compiled	STR-350
+entry with length	program	REPLACE not done: inside an earlier entry	java	STR-350
+entry with length	program	REPLACE not done: inside an earlier entry	editor/desktop	STR-338
+entry with length	program	REPLACE not done: inside an earlier entry	analyze/graph	STR-350
+level 88, 78, 66	program	REPLACE not done: inside an earlier entry	check, check --json	STR-348
+level 88, 78, 66	program	REPLACE not done: inside an earlier entry	lint, lint --json	STR-348
+level 88, 78, 66	program	REPLACE not done: inside an earlier entry	check --for	STR-341; STR-348
+level 88, 78, 66	program	REPLACE not done: inside an earlier entry	run	STR-341; STR-350
+level 88, 78, 66	program	REPLACE not done: inside an earlier entry	compiled	STR-350
+level 88, 78, 66	program	REPLACE not done: inside an earlier entry	java	STR-350
+level 88, 78, 66	program	REPLACE not done: inside an earlier entry	editor/desktop	STR-338
+level 88, 78, 66	program	REPLACE not done: inside an earlier entry	analyze/graph	STR-350
+entry with length	program	REPLACE not done: between programs	check, check --json	STR-348
+entry with length	program	REPLACE not done: between programs	lint, lint --json	STR-348
+entry with length	program	REPLACE not done: between programs	check --for	STR-341; STR-348
+entry with length	program	REPLACE not done: between programs	run	STR-341; STR-350
+entry with length	program	REPLACE not done: between programs	compiled	STR-350
+entry with length	program	REPLACE not done: between programs	java	STR-350
+entry with length	program	REPLACE not done: between programs	editor/desktop	STR-338
+entry with length	program	REPLACE not done: between programs	analyze/graph	STR-350
+level 88, 78, 66	program	REPLACE not done: between programs	check, check --json	STR-348
+level 88, 78, 66	program	REPLACE not done: between programs	lint, lint --json	STR-348
+level 88, 78, 66	program	REPLACE not done: between programs	check --for	STR-341; STR-348
+level 88, 78, 66	program	REPLACE not done: between programs	run	STR-341; STR-350
+level 88, 78, 66	program	REPLACE not done: between programs	compiled	STR-350
+level 88, 78, 66	program	REPLACE not done: between programs	java	STR-350
+level 88, 78, 66	program	REPLACE not done: between programs	editor/desktop	STR-338
+level 88, 78, 66	program	REPLACE not done: between programs	analyze/graph	STR-350
+entry with length	program	REPLACE not done: in an earlier program	check, check --json	STR-348
+entry with length	program	REPLACE not done: in an earlier program	lint, lint --json	STR-348
+entry with length	program	REPLACE not done: in an earlier program	check --for	STR-341; STR-348
+entry with length	program	REPLACE not done: in an earlier program	run	STR-341; STR-350
+entry with length	program	REPLACE not done: in an earlier program	compiled	STR-350
+entry with length	program	REPLACE not done: in an earlier program	java	STR-350
+entry with length	program	REPLACE not done: in an earlier program	editor/desktop	STR-338
+entry with length	program	REPLACE not done: in an earlier program	analyze/graph	STR-350
+level 88, 78, 66	program	REPLACE not done: in an earlier program	check, check --json	STR-348
+level 88, 78, 66	program	REPLACE not done: in an earlier program	lint, lint --json	STR-348
+level 88, 78, 66	program	REPLACE not done: in an earlier program	check --for	STR-341; STR-348
+level 88, 78, 66	program	REPLACE not done: in an earlier program	run	STR-341; STR-350
+level 88, 78, 66	program	REPLACE not done: in an earlier program	compiled	STR-350
+level 88, 78, 66	program	REPLACE not done: in an earlier program	java	STR-350
+level 88, 78, 66	program	REPLACE not done: in an earlier program	editor/desktop	STR-338
+level 88, 78, 66	program	REPLACE not done: in an earlier program	analyze/graph	STR-350
+entry with length	program	REPLACE not done before the entry	check, check --json	STR-342
+entry with length	program	REPLACE not done before the entry	lint, lint --json	STR-342
+entry with length	program	REPLACE not done before the entry	check --for	STR-341; STR-342
+entry with length	program	REPLACE not done before the entry	run	STR-341; STR-350
+entry with length	program	REPLACE not done before the entry	compiled	STR-350
+entry with length	program	REPLACE not done before the entry	java	STR-350
+entry with length	program	REPLACE not done before the entry	editor/desktop	STR-338
+entry with length	program	REPLACE not done before the entry	analyze/graph	STR-350
+entry with length	program	REPLACE done before the entry	check, check --json	STR-342
+entry with length	program	REPLACE done before the entry	lint, lint --json	STR-342
+entry with length	program	REPLACE done before the entry	check --for	STR-339; STR-342
+entry with length	program	REPLACE done before the entry	run	STR-350
+entry with length	program	REPLACE done before the entry	compiled	STR-350
+entry with length	program	REPLACE done before the entry	java	STR-350
+entry with length	program	REPLACE done before the entry	editor/desktop	STR-338
+entry with length	program	REPLACE done before the entry	analyze/graph	STR-350
+entry with length	program	REPLACE behind the entry	check, check --json	STR-342
+entry with length	program	REPLACE behind the entry	lint, lint --json	STR-342
+entry with length	program	REPLACE behind the entry	check --for	STR-339; STR-342
+entry with length	program	REPLACE behind the entry	run	STR-350
+entry with length	program	REPLACE behind the entry	compiled	STR-350
+entry with length	program	REPLACE behind the entry	java	STR-350
+entry with length	program	REPLACE behind the entry	editor/desktop	STR-338
+entry with length	program	REPLACE behind the entry	analyze/graph	STR-350
+entry with length	program	REPLACE in a copybook not read	check, check --json	STR-343
+entry with length	program	REPLACE in a copybook not read	lint, lint --json	STR-343
+entry with length	program	REPLACE in a copybook not read	check --for	STR-341; STR-343
+entry with length	program	REPLACE in a copybook not read	run	STR-341; STR-350
+entry with length	program	REPLACE in a copybook not read	compiled	STR-350
+entry with length	program	REPLACE in a copybook not read	java	STR-350
+entry with length	program	REPLACE in a copybook not read	editor/desktop	STR-338
+entry with length	program	REPLACE in a copybook not read	analyze/graph	STR-350
+entry with length	program	COPY not read before the entry	check, check --json	STR-343
+entry with length	program	COPY not read before the entry	lint, lint --json	STR-343
+entry with length	program	COPY not read before the entry	check --for	STR-341; STR-343
+entry with length	program	COPY not read before the entry	run	STR-341; STR-350
+entry with length	program	COPY not read before the entry	compiled	STR-350
+entry with length	program	COPY not read before the entry	java	STR-350
+entry with length	program	COPY not read before the entry	editor/desktop	STR-338
+entry with length	program	COPY not read before the entry	analyze/graph	STR-350
+entry with length	program	COPY not read behind the entry	check, check --json	STR-343
+entry with length	program	COPY not read behind the entry	lint, lint --json	STR-343
+entry with length	program	COPY not read behind the entry	check --for	STR-339; STR-343
+entry with length	program	COPY not read behind the entry	run	STR-350
+entry with length	program	COPY not read behind the entry	compiled	STR-350
+entry with length	program	COPY not read behind the entry	java	STR-350
+entry with length	program	COPY not read behind the entry	editor/desktop	STR-338
+entry with length	program	COPY not read behind the entry	analyze/graph	STR-350
+entry with length	program	COPY not read in the entry	check, check --json	STR-341
+entry with length	program	COPY not read in the entry	lint, lint --json	STR-341
+entry with length	program	COPY not read in the entry	check --for	STR-341; STR-341
+entry with length	program	COPY not read in the entry	run	STR-341; STR-350
+entry with length	program	COPY not read in the entry	compiled	STR-350
+entry with length	program	COPY not read in the entry	java	STR-350
+entry with length	program	COPY not read in the entry	editor/desktop	STR-338
+entry with length	program	COPY not read in the entry	analyze/graph	STR-350
+entry with length	program	COPY done before the entry	check, check --json	STR-343
+entry with length	program	COPY done before the entry	lint, lint --json	STR-343
+entry with length	program	COPY done before the entry	check --for	STR-339; STR-343
+entry with length	program	COPY done before the entry	run	STR-350
+entry with length	program	COPY done before the entry	compiled	STR-350
+entry with length	program	COPY done before the entry	java	STR-350
+entry with length	program	COPY done before the entry	editor/desktop	STR-338
+entry with length	program	COPY done before the entry	analyze/graph	STR-350
+entry with length	program	EXEC SQL INCLUDE not done before	check, check --json	STR-343
+entry with length	program	EXEC SQL INCLUDE not done before	lint, lint --json	STR-343
+entry with length	program	EXEC SQL INCLUDE not done before	check --for	STR-341; STR-343
+entry with length	program	EXEC SQL INCLUDE not done before	run	STR-341; STR-350
+entry with length	program	EXEC SQL INCLUDE not done before	compiled	STR-350
+entry with length	program	EXEC SQL INCLUDE not done before	java	STR-350
+entry with length	program	EXEC SQL INCLUDE not done before	editor/desktop	STR-338
+entry with length	program	EXEC SQL INCLUDE not done before	analyze/graph	STR-350
+entry with length	program	EXEC SQL INCLUDE not done behind	check, check --json	STR-343
+entry with length	program	EXEC SQL INCLUDE not done behind	lint, lint --json	STR-343
+entry with length	program	EXEC SQL INCLUDE not done behind	check --for	STR-339; STR-343
+entry with length	program	EXEC SQL INCLUDE not done behind	run	STR-350
+entry with length	program	EXEC SQL INCLUDE not done behind	compiled	STR-350
+entry with length	program	EXEC SQL INCLUDE not done behind	java	STR-350
+entry with length	program	EXEC SQL INCLUDE not done behind	editor/desktop	STR-338
+entry with length	program	EXEC SQL INCLUDE not done behind	analyze/graph	STR-350
+entry with length	program	EXEC SQL INCLUDE in the entry	check, check --json	STR-341
+entry with length	program	EXEC SQL INCLUDE in the entry	lint, lint --json	STR-341
+entry with length	program	EXEC SQL INCLUDE in the entry	check --for	STR-341; STR-341
+entry with length	program	EXEC SQL INCLUDE in the entry	run	STR-341; STR-350
+entry with length	program	EXEC SQL INCLUDE in the entry	compiled	STR-350
+entry with length	program	EXEC SQL INCLUDE in the entry	java	STR-350
+entry with length	program	EXEC SQL INCLUDE in the entry	editor/desktop	STR-338
+entry with length	program	EXEC SQL INCLUDE in the entry	analyze/graph	STR-350
+entry with length	program	EXEC SQL INCLUDE SQLCA before	check, check --json	STR-343
+entry with length	program	EXEC SQL INCLUDE SQLCA before	lint, lint --json	STR-343
+entry with length	program	EXEC SQL INCLUDE SQLCA before	check --for	STR-339; STR-343
+entry with length	program	EXEC SQL INCLUDE SQLCA before	run	STR-350
+entry with length	program	EXEC SQL INCLUDE SQLCA before	compiled	STR-350
+entry with length	program	EXEC SQL INCLUDE SQLCA before	java	STR-350
+entry with length	program	EXEC SQL INCLUDE SQLCA before	editor/desktop	STR-338
+entry with length	program	EXEC SQL INCLUDE SQLCA before	analyze/graph	STR-350
+entry with length	program	words COPY-X, "COPY", INCLUDE alone	check, check --json	STR-335
+entry with length	program	words COPY-X, "COPY", INCLUDE alone	lint, lint --json	STR-335
+entry with length	program	words COPY-X, "COPY", INCLUDE alone	check --for	STR-339; STR-335
+entry with length	program	words COPY-X, "COPY", INCLUDE alone	run	STR-350
+entry with length	program	words COPY-X, "COPY", INCLUDE alone	compiled	STR-350
+entry with length	program	words COPY-X, "COPY", INCLUDE alone	java	STR-350
+entry with length	program	words COPY-X, "COPY", INCLUDE alone	editor/desktop	STR-338
+entry with length	program	words COPY-X, "COPY", INCLUDE alone	analyze/graph	STR-350
+level 88, 78, 66	program	REPLACE not done before the entry	check, check --json	STR-342
+level 88, 78, 66	program	REPLACE not done before the entry	lint, lint --json	STR-342
+level 88, 78, 66	program	REPLACE not done before the entry	check --for	STR-341; STR-342
+level 88, 78, 66	program	REPLACE not done before the entry	run	STR-341; STR-350
+level 88, 78, 66	program	REPLACE not done before the entry	compiled	STR-350
+level 88, 78, 66	program	REPLACE not done before the entry	java	STR-350
+level 88, 78, 66	program	REPLACE not done before the entry	editor/desktop	STR-338
+level 88, 78, 66	program	REPLACE not done before the entry	analyze/graph	STR-350
+level 88, 78, 66	program	REPLACE done before the entry	check, check --json	STR-342
+level 88, 78, 66	program	REPLACE done before the entry	lint, lint --json	STR-342
+level 88, 78, 66	program	REPLACE done before the entry	check --for	STR-339; STR-342
+level 88, 78, 66	program	REPLACE done before the entry	run	STR-350
+level 88, 78, 66	program	REPLACE done before the entry	compiled	STR-350
+level 88, 78, 66	program	REPLACE done before the entry	java	STR-350
+level 88, 78, 66	program	REPLACE done before the entry	editor/desktop	STR-338
+level 88, 78, 66	program	REPLACE done before the entry	analyze/graph	STR-350
+level 88, 78, 66	program	REPLACE behind the entry	check, check --json	STR-342
+level 88, 78, 66	program	REPLACE behind the entry	lint, lint --json	STR-342
+level 88, 78, 66	program	REPLACE behind the entry	check --for	STR-339; STR-342
+level 88, 78, 66	program	REPLACE behind the entry	run	STR-350
+level 88, 78, 66	program	REPLACE behind the entry	compiled	STR-350
+level 88, 78, 66	program	REPLACE behind the entry	java	STR-350
+level 88, 78, 66	program	REPLACE behind the entry	editor/desktop	STR-338
+level 88, 78, 66	program	REPLACE behind the entry	analyze/graph	STR-350
+level 88, 78, 66	program	REPLACE in a copybook not read	check, check --json	STR-343
+level 88, 78, 66	program	REPLACE in a copybook not read	lint, lint --json	STR-343
+level 88, 78, 66	program	REPLACE in a copybook not read	check --for	STR-341; STR-343
+level 88, 78, 66	program	REPLACE in a copybook not read	run	STR-341; STR-350
+level 88, 78, 66	program	REPLACE in a copybook not read	compiled	STR-350
+level 88, 78, 66	program	REPLACE in a copybook not read	java	STR-350
+level 88, 78, 66	program	REPLACE in a copybook not read	editor/desktop	STR-338
+level 88, 78, 66	program	REPLACE in a copybook not read	analyze/graph	STR-350
+level 88, 78, 66	program	COPY not read before the entry	check, check --json	STR-343
+level 88, 78, 66	program	COPY not read before the entry	lint, lint --json	STR-343
+level 88, 78, 66	program	COPY not read before the entry	check --for	STR-341; STR-343
+level 88, 78, 66	program	COPY not read before the entry	run	STR-341; STR-350
+level 88, 78, 66	program	COPY not read before the entry	compiled	STR-350
+level 88, 78, 66	program	COPY not read before the entry	java	STR-350
+level 88, 78, 66	program	COPY not read before the entry	editor/desktop	STR-338
+level 88, 78, 66	program	COPY not read before the entry	analyze/graph	STR-350
+level 88, 78, 66	program	COPY not read behind the entry	check, check --json	STR-343
+level 88, 78, 66	program	COPY not read behind the entry	lint, lint --json	STR-343
+level 88, 78, 66	program	COPY not read behind the entry	check --for	STR-339; STR-343
+level 88, 78, 66	program	COPY not read behind the entry	run	STR-350
+level 88, 78, 66	program	COPY not read behind the entry	compiled	STR-350
+level 88, 78, 66	program	COPY not read behind the entry	java	STR-350
+level 88, 78, 66	program	COPY not read behind the entry	editor/desktop	STR-338
+level 88, 78, 66	program	COPY not read behind the entry	analyze/graph	STR-350
+level 88, 78, 66	program	COPY not read in the entry	check, check --json	STR-341
+level 88, 78, 66	program	COPY not read in the entry	lint, lint --json	STR-341
+level 88, 78, 66	program	COPY not read in the entry	check --for	STR-341; STR-341
+level 88, 78, 66	program	COPY not read in the entry	run	STR-341; STR-350
+level 88, 78, 66	program	COPY not read in the entry	compiled	STR-350
+level 88, 78, 66	program	COPY not read in the entry	java	STR-350
+level 88, 78, 66	program	COPY not read in the entry	editor/desktop	STR-338
+level 88, 78, 66	program	COPY not read in the entry	analyze/graph	STR-350
+level 88, 78, 66	program	COPY done before the entry	check, check --json	STR-343
+level 88, 78, 66	program	COPY done before the entry	lint, lint --json	STR-343
+level 88, 78, 66	program	COPY done before the entry	check --for	STR-339; STR-343
+level 88, 78, 66	program	COPY done before the entry	run	STR-350
+level 88, 78, 66	program	COPY done before the entry	compiled	STR-350
+level 88, 78, 66	program	COPY done before the entry	java	STR-350
+level 88, 78, 66	program	COPY done before the entry	editor/desktop	STR-338
+level 88, 78, 66	program	COPY done before the entry	analyze/graph	STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE not done before	check, check --json	STR-343
+level 88, 78, 66	program	EXEC SQL INCLUDE not done before	lint, lint --json	STR-343
+level 88, 78, 66	program	EXEC SQL INCLUDE not done before	check --for	STR-341; STR-343
+level 88, 78, 66	program	EXEC SQL INCLUDE not done before	run	STR-341; STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE not done before	compiled	STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE not done before	java	STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE not done before	editor/desktop	STR-338
+level 88, 78, 66	program	EXEC SQL INCLUDE not done before	analyze/graph	STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE not done behind	check, check --json	STR-343
+level 88, 78, 66	program	EXEC SQL INCLUDE not done behind	lint, lint --json	STR-343
+level 88, 78, 66	program	EXEC SQL INCLUDE not done behind	check --for	STR-339; STR-343
+level 88, 78, 66	program	EXEC SQL INCLUDE not done behind	run	STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE not done behind	compiled	STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE not done behind	java	STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE not done behind	editor/desktop	STR-338
+level 88, 78, 66	program	EXEC SQL INCLUDE not done behind	analyze/graph	STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE in the entry	check, check --json	STR-341
+level 88, 78, 66	program	EXEC SQL INCLUDE in the entry	lint, lint --json	STR-341
+level 88, 78, 66	program	EXEC SQL INCLUDE in the entry	check --for	STR-341; STR-341
+level 88, 78, 66	program	EXEC SQL INCLUDE in the entry	run	STR-341; STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE in the entry	compiled	STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE in the entry	java	STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE in the entry	editor/desktop	STR-338
+level 88, 78, 66	program	EXEC SQL INCLUDE in the entry	analyze/graph	STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE SQLCA before	check, check --json	STR-343
+level 88, 78, 66	program	EXEC SQL INCLUDE SQLCA before	lint, lint --json	STR-343
+level 88, 78, 66	program	EXEC SQL INCLUDE SQLCA before	check --for	STR-339; STR-343
+level 88, 78, 66	program	EXEC SQL INCLUDE SQLCA before	run	STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE SQLCA before	compiled	STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE SQLCA before	java	STR-350
+level 88, 78, 66	program	EXEC SQL INCLUDE SQLCA before	editor/desktop	STR-338
+level 88, 78, 66	program	EXEC SQL INCLUDE SQLCA before	analyze/graph	STR-350
+level 88, 78, 66	program	words COPY-X, "COPY", INCLUDE alone	check, check --json	STR-335
+level 88, 78, 66	program	words COPY-X, "COPY", INCLUDE alone	lint, lint --json	STR-335
+level 88, 78, 66	program	words COPY-X, "COPY", INCLUDE alone	check --for	STR-339; STR-335
+level 88, 78, 66	program	words COPY-X, "COPY", INCLUDE alone	run	STR-350
+level 88, 78, 66	program	words COPY-X, "COPY", INCLUDE alone	compiled	STR-350
+level 88, 78, 66	program	words COPY-X, "COPY", INCLUDE alone	java	STR-350
+level 88, 78, 66	program	words COPY-X, "COPY", INCLUDE alone	editor/desktop	STR-338
+level 88, 78, 66	program	words COPY-X, "COPY", INCLUDE alone	analyze/graph	STR-350
+name with #	program	nothing	check, check --json	STR-349
+name with #	program	nothing	lint, lint --json	STR-349
+name with #	program	nothing	check --for	STR-339; STR-349
+name with #	program	nothing	run	STR-350
+name with #	program	nothing	compiled	STR-350
+name with #	program	nothing	java	STR-350
+name with #	program	nothing	editor/desktop	STR-338
+name with #	program	nothing	analyze/graph	STR-350
+valid entry of unknown length	program	nothing	check, check --json	STR-346
+valid entry of unknown length	program	nothing	lint, lint --json	STR-346
+valid entry of unknown length	program	nothing	check --for	STR-339; STR-346
+valid entry of unknown length	program	nothing	run	STR-350
+valid entry of unknown length	program	nothing	compiled	STR-350
+valid entry of unknown length	program	nothing	java	STR-350
+valid entry of unknown length	program	nothing	editor/desktop	STR-338
+valid entry of unknown length	program	nothing	analyze/graph	STR-350
+skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	check, check --json	STR-347
+skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	lint, lint --json	STR-347
+skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	check --for	STR-339; STR-347
+skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	run	STR-350
+skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	compiled	STR-350
+skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	java	STR-350
+skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	editor/desktop	STR-338
+skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	analyze/graph	STR-350
+name with #	copybook	nothing	check, check --json	STR-349
+name with #	copybook	nothing	lint, lint --json	STR-349
+name with #	copybook	nothing	check --for	STR-339; STR-349
+name with #	copybook	nothing	run	STR-350
+name with #	copybook	nothing	compiled	STR-350
+name with #	copybook	nothing	java	STR-350
+name with #	copybook	nothing	editor/desktop	STR-338
+name with #	copybook	nothing	analyze/graph	STR-350
+valid entry of unknown length	copybook	nothing	check, check --json	STR-346
+valid entry of unknown length	copybook	nothing	lint, lint --json	STR-346
+valid entry of unknown length	copybook	nothing	check --for	STR-339; STR-346
+valid entry of unknown length	copybook	nothing	run	STR-350
+valid entry of unknown length	copybook	nothing	compiled	STR-350
+valid entry of unknown length	copybook	nothing	java	STR-350
+valid entry of unknown length	copybook	nothing	editor/desktop	STR-338
+valid entry of unknown length	copybook	nothing	analyze/graph	STR-350
+skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	check, check --json	STR-347
+skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	lint, lint --json	STR-347
+skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	check --for	STR-339; STR-347
+skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	run	STR-350
+skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	compiled	STR-350
+skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	java	STR-350
+skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	editor/desktop	STR-338
+skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	analyze/graph	STR-350
+copybook not read	copybook	COPY not read in the entry, without --preprocess	check, check --json	STR-344
+copybook not read	copybook	COPY not read in the entry, without --preprocess	lint, lint --json	STR-344
+copybook not read	copybook	COPY not read in the entry, without --preprocess	check --for	STR-339; STR-344
+copybook not read	copybook	COPY not read in the entry, without --preprocess	run	STR-350
+copybook not read	copybook	COPY not read in the entry, without --preprocess	compiled	STR-350
+copybook not read	copybook	COPY not read in the entry, without --preprocess	java	STR-350
+copybook not read	copybook	COPY not read in the entry, without --preprocess	editor/desktop	STR-338
+copybook not read	copybook	COPY not read in the entry, without --preprocess	analyze/graph	STR-350
+copybook alone, whole entry or part	copybook	no program	check, check --json	STR-345
+copybook alone, whole entry or part	copybook	no program	lint, lint --json	STR-345
+copybook alone, whole entry or part	copybook	no program	check --for	STR-339; STR-345
+copybook alone, whole entry or part	copybook	no program	run	STR-350
+copybook alone, whole entry or part	copybook	no program	compiled	STR-350
+copybook alone, whole entry or part	copybook	no program	java	STR-350
+copybook alone, whole entry or part	copybook	no program	editor/desktop	STR-338
+copybook alone, whole entry or part	copybook	no program	analyze/graph	STR-350
+entry with length	program	REPLACE done, another mistake behind it	check, check --json	STR-342a
+entry with length	program	REPLACE done, another mistake behind it	lint, lint --json	STR-342a
+entry with length	program	REPLACE done, another mistake behind it	check --for	STR-342a
+entry with length	program	REPLACE done, another mistake behind it	run	STR-342a
+entry with length	program	REPLACE done, another mistake behind it	compiled	STR-342a
+entry with length	program	REPLACE done, another mistake behind it	java	STR-342a
+entry with length	program	REPLACE done, another mistake behind it	editor/desktop	STR-342a
+entry with length	program	REPLACE done, another mistake behind it	analyze/graph	STR-342a
+entry with length, level 78	program	REPLACE behind the mistaken entry	check, check --json	STR-342b
+entry with length, level 78	program	REPLACE behind the mistaken entry	lint, lint --json	STR-342b
+entry with length, level 78	program	REPLACE behind the mistaken entry	check --for	STR-342b
+entry with length, level 78	program	REPLACE behind the mistaken entry	run	STR-342b
+entry with length, level 78	program	REPLACE behind the mistaken entry	compiled	STR-342b
+entry with length, level 78	program	REPLACE behind the mistaken entry	java	STR-342b
+entry with length, level 78	program	REPLACE behind the mistaken entry	editor/desktop	STR-342b
+entry with length, level 78	program	REPLACE behind the mistaken entry	analyze/graph	STR-342b
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	check, check --json	STR-347a
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	lint, lint --json	STR-347a
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	check --for	STR-347a
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	run	STR-347a
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	compiled	STR-347a
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	java	STR-347a
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	editor/desktop	STR-347a
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	analyze/graph	STR-347a

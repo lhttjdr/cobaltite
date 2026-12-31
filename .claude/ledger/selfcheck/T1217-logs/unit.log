@@ -582,3 +582,414 @@ test a_record_which_another_run_has_locked_bkfhfhshafs010_bkfhfhshafs012_hrlhlhp
 test a_full_disk_leaves_a_file_with_two_names_bkfhfhfstas008 ... ok
 test a_reader_beside_runs_which_extend_finds_whole_records_hrlhlhpdfb03_hrlhlhpdf611 ... ok
 test a_file_which_is_made_has_its_keys_from_the_open_on_hrlhlhglos01 ... ok
+test a_reader_which_writes_too_has_the_file_alone_ufi024_fhmusr_6_2_2 ... ok
+test a_second_select_whose_changes_were_removed_is_refused_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test a_side_file_error_at_read_write_and_start_hrlhlhpdfa07 ... ok
+test an_external_file_writes_through_by_one_program_hrcdrhcdir7d_yza1742952086742 ... ok
+test a_second_select_does_not_free_the_lock_of_another_run_bkfhfhshafs010_hrlhlhpdfb03 ... ok
+test a_second_select_leaves_nothing_beside_the_file_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test a_record_locked_by_a_third_file_is_locked_for_another_run_bkfhfhshafs010_hrlhlhpdf808_hrlhlhpdfb06_hrlhlhpdfc0a_bkfhfhshafs008 ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+test a_second_run_with_other_keys_hrlhlpdf613u907_hrcdrhcdir3z ... ok
+test a_record_deleted_by_another_run_keyed_ufi028_hrlhlhpdfb07_hrlhlhpdf80b ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+test a_wrong_checksum_of_the_side_file_hrlhlhpdfa07 ... ok
+test a_shared_reader_leaves_a_half_entry_uncut_hrlhlhpdfa07 ... ok
+test a_full_disk_with_statuses_of_rm_cobol_ufi061_bkcgcgrmscs003 ... ok
+test changes_whose_file_was_removed_and_made_anew_are_told_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test exclusive_by_other_names_in_one_run_hrlhlhpdf61f_hrlhlhcpro01u019 ... ok
+test extend_beside_two_readers_of_which_one_shares_with_readers_hrlhlhpdfa07 ... ok
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-2136775/IND-Java-without/data.cobaltite-records: java.nio.file.FileSystemException: /home/ubuntu/t/tmp/two-runs-keyed-second-first-2136775/IND-Java-without/data.cobaltite-records: Is a directory
+test a_full_disk_at_close_leaves_the_changes_of_a_keyed_file_bkfhfhfstas008 ... ok
+test a_second_select_reads_the_changes_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test leftover_entries_of_another_description_hrlhlhpdfa07 ... ok
+test a_killed_run_keeps_the_changes_of_a_keyed_file_hrlhlhpdfa07 ... ok
+test cobconfig_with_several_paths_in_cobdir_hrrtrhrtcf01 ... ok
+test delete_file_which_another_run_has_open_ufi069_hrlhlhpdf80c ... ok
+test a_second_select_beside_a_run_which_was_first_or_without_locks_for_records_hrlhlhcpro01u019_hrlhlhpdfa07 has been running for over 60 seconds
+test no_program_with_noans85_runs_bkfhfhfstas008_hrcdrhcdir18 ... ok
+test a_second_select_reads_varying_records_and_alternate_keys_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test a_suppressed_key_of_two_runs_fhmisc_hrlhlhpdf209_hrlhlhpdfa07 ... ok
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-2136775/REL-Java-without/data.cobaltite-records: java.nio.file.FileSystemException: /home/ubuntu/t/tmp/two-runs-keyed-second-first-2136775/REL-Java-without/data.cobaltite-records: Is a directory
+test many_with_autolock_at_once_hrlhlhpdfa07_hrcdrhcdir1f ... ok
+test a_second_select_beside_a_run_which_was_first_or_without_locks_for_records_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test changes_are_in_the_file_at_once_hrcdrhcdir7d_deo1742953124871 ... ok
+test another_value_of_writethru_is_refused_hrflrhexfh26_hrflrhexfh0p_guid_040699e3 ... ok
+test a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26 has been running for over 60 seconds
+test a_file_written_in_place_is_broken_off_hrlhlhpdfa07 ... ok
+test a_data_file_which_has_the_changes_beside_it_already_hrlhlhpdfa07 ... ok
+test a_record_which_another_run_has_locked_bkfhfhshafs010_bkfhfhshafs012_hrlhlhpdfb03_hrlhlhpdfb07_hrlhlhpdfc0a_hrcdrhcdir2n_bkfhfhshafs011 ... ok
+test older_versions_look_at_other_runs_fhmusr_6_2_same_proc_excl_detection ... ok
+test a_file_of_two_closed_keeps_the_lock_bkfhfhshafs012_hrcdrhcdir1f ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+test changes_beside_a_keyed_file_which_another_run_cannot_take_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+test extend_with_sharing_between_runs_ufi025_hrlhlhpdfa07 ... ok
+test byte_stream_files_in_two_runs_hrclrhcall3g_hrflrhfsta02 has been running for over 60 seconds
+What the program does may depend on rules which are only assumed: run.program-names
+What the program does may depend on rules which are only assumed: run.program-names
+test other_dialects_are_as_before ... ok
+test readers_of_one_indexed_file_hrlhlhcpro01u019 ... ok
+test modes_of_two_runs_bkfhfhshafs002_hrlhlhpdfa07 ... ok
+test changes_which_cannot_be_read_refuse_the_open_hrlhlhpdfa07 has been running for over 60 seconds
+test records_of_two_files_which_cannot_be_saved_hrcdrhcdir1f ... ok
+test lock_mode_and_sharing_between_runs_hrlhlhpdf209_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v has been running for over 60 seconds
+test converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v ... ok
+test many_runs_extend_one_sequential_file_hrlhlhpdfb03_hrlhlhpdf611_hrcdrhcdir1f ... ok
+test files_of_one_run_in_every_order_read_the_changes_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07_hrlhlhpdf805 has been running for over 60 seconds
+test changes_which_cannot_be_read_refuse_the_open_hrlhlhpdfa07 ... ok
+test a_cobdir_with_several_paths_bkfhfhcnfgu002 ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+What the program does may depend on rules which are only assumed: run.program-names
+test hard_links_are_one_file_between_runs_hrlhlhpdfa07 has been running for over 60 seconds
+test programs_which_differ_and_cannot_be_told_hrlhlhpdf409_hrlhlhpdf209 ... ok
+test lock_mode_of_lines_is_documentary_hrlhlhpdf209_hrcdrhcdir5r_hrlhlhpdf611_hrcdrhcdir1f has been running for over 60 seconds
+test many_runs_at_once_lose_nothing_bkfhfhshafs002 ... ok
+test rm_between_runs_hrcdrhcdir5r ... ok
+test the_full_disk_of_the_guide_bkfhfhfstas008_hrcdrhcdir7d_hrerrhrerr09 ... ok
+test the_message_of_the_guide_for_an_indexed_file_hrlhlhpdfa07 ... ok
+test locking_is_exclusive_of_ms_between_runs_hrlhlhpdf61f_hrlhlhdmso01u913_hrlhlhdmso01u914 has been running for over 60 seconds
+test the_counter_of_the_guide_hrlhlhpdfb03_hrlhlhpdfa07_bkfhfhshafs008 ... ok
+test lost_changes_are_not_written_over_those_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test something_else_with_the_name_of_the_changes_stays_hrlhlhpdfa07 ... ok
+test marks_of_hard_links_which_cannot_be_used_hrlhlhpdfa07 has been running for over 60 seconds
+test marks_of_hard_links_which_cannot_be_used_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+test one_file_by_other_names_hrlhlhcpro01u019 has been running for over 60 seconds
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.program-names
+test one_which_fails_keeps_no_reader_out_hrlhlhpdfa07 ... ok
+test record_areas_of_the_guide_hrcdrhcdir8s ... ok
+test a_full_disk_at_close_bkfhfhfstas008_hrerrhrerr09 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+test files_of_one_run_in_every_order_read_the_changes_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07_hrlhlhpdf805 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+warning: other runs are not kept from the file F (data) while it is open, so what one of them writes can be lost: no lock can be had at /home/ubuntu/t/tmp/two-runs-no-lock-2136775/data-Run/data.cobaltite-lock: the file is not empty, so it is not one of these locks
+test records_which_two_runs_cannot_share_hrlhlhpdfa07_hrlhlhpdf409_hrlhlhpdf209 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+test unknown_sharing_is_refused_hrcdrhcdir1f ... ok
+test shared_between_runs_open_together_hrcdrhcdir1f_hrcdrhcdir36_hrlhlhdmso01u913 ... ok
+test two_names_of_a_file_in_two_runs_hrlhlhpdfa07_hrlhlhpdfb07 ... ok
+test sequential_file_for_one_run_hrlhlhpdf209_hrlhlhpdfa07 ... ok
+test sort_using_a_file_of_another_run_hrlhlhcpro01u019 ... ok
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+warning: other runs are not kept from the file F (data) while it is open, so what one of them writes can be lost: no lock can be had at /home/ubuntu/t/tmp/two-runs-no-lock-2136775/data-Compiled/data.cobaltite-lock: the file is not empty, so it is not one of these locks
+test two_descriptions_of_one_keyed_file_with_left_changes_hrcdrhcdir1f ... ok
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+test rm_between_runs_with_a_sequential_file_hrcdrhcdir5r_hrlhlhpdf611 ... ok
+test sequential_file_of_a_run_which_was_first_hrlhlhpdf209_hrlhlhpdfa07 has been running for over 60 seconds
+test without_a_lock_a_sequential_file_warns_hrlhlhpdfa07 ... ok
+test sequential_lock_mode_between_runs_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdf611 has been running for over 60 seconds
+test updates_of_two_runs_are_both_kept_hrlhlhcpro01u019_bkfhfhshafs012 ... ok
+test hard_links_are_one_file_between_runs_hrlhlhpdfa07 ... ok
+test byte_stream_files_in_two_runs_hrclrhcall3g_hrflrhfsta02 ... ok
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+test sequential_lock_mode_between_runs_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdf611 ... ok
+test one_file_by_other_names_hrlhlhcpro01u019 ... ok
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+warning: other runs are not kept from the file F (data) while it is open, so what one of them writes can be lost: no lock can be had at /home/ubuntu/t/tmp/two-runs-no-lock-2136775/data-Java/data.cobaltite-lock: java.io.IOException: the file is not empty, so it is not one of these locks
+test without_a_lock_the_run_goes_on_and_warns ... ok
+test a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26 ... ok
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+test what_locks_and_frees_records_for_another_run_hrlhlhpdf808_hrlhlhpdfb06_hrlhlhpdf805_hrlhlhpdf409_hrcdrhcdir7c ... ok
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+test the_common_log_of_the_guide_hrlhlhpdf611_hrlhlhpdfb03_hrcdrhcdir1f ... ok
+test statuses_of_rm_cobol_between_runs_bkcgcgrmscs003 ... ok
+test unlock_of_another_select_between_runs_keyed_ufi036_hrlhlhpdfc0a ... ok
+test sequential_file_of_a_run_which_was_first_hrlhlhpdf209_hrlhlhpdfa07 ... ok
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+test without_locks_for_records_the_run_goes_on_and_warns_hrlhlhpdfa07 ... ok
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+test unsettled_locks_of_another_run_ufi033_ufi035_ufi036_hrlhlhpdfb03 ... ok
+test lock_mode_of_lines_is_documentary_hrlhlhpdf209_hrcdrhcdir5r_hrlhlhpdf611_hrcdrhcdir1f ... ok
+test the_log_of_the_guide_hrlhlhpdfa07_hrlhlhpdf209_bkfhfhshafs012_hrcdrhcdir5r has been running for over 60 seconds
+test the_routines_for_files_beside_changes_which_cannot_be_read_hrclrhcall1s_hrclrhcall1m_hrclrhcall3r_hrclrhcall1o ... ok
+test the_routines_for_files_beside_changes_which_were_left_hrclrhcall1s_hrclrhcall1m_hrclrhcall3r_hrclrhcall1o ... ok
+test whole_files_in_two_runs_hrclrhcall1s_hrclrhcall3r_hrclrhcall1m ... ok
+test locking_is_exclusive_of_ms_between_runs_hrlhlhpdf61f_hrlhlhdmso01u913_hrlhlhdmso01u914 ... ok
+test the_log_of_the_guide_hrlhlhpdfa07_hrlhlhpdf209_bkfhfhshafs012_hrcdrhcdir5r ... ok
+test writes_through_to_a_full_disk_hrcdrhcdir7d_hrflrhexfh26 ... ok
+test a_folder_which_cannot_be_written ... ok
+test unsettled_locks_of_another_run_keyed_ufi033_ufi035_ufi037_hrlhlhpdfb03 ... ok
+
+test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 201.81s
+
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6c85b4b903bfec66/out/unspecified-6c85b4b903bfec66)
+
+running 23 tests
+test unspecified_of_a_project_is_checked ... ok
+test java_warns_of_accepted_run_time_points_hrlhlhclanu020 ... ok
+test unspecified_option_takes_levels_and_keys ... ok
+test java_warns_file_by_file_as_run_does_uca017_udt042_hrlhlhpdf60a ... ok
+    Finished `dev` profile [optimized] target(s) in 0.54s
+test run_keeps_the_order_of_a_pipe_bkfhfhnames013_ufi020 ... ok
+test run_java_and_compile_refuse_assign_keyboard_ufi029_prdevc_lhpdf209 ... ok
+test run_takes_the_policy_for_run_time_rules_hrlhlhclanu020 ... ok
+test run_refuses_floating_items_of_micro_focus_by_default_uar001_hrlhlpdf603s005 ... ok
+test check_refuses_invoked_in_a_call_prototype_uca017_hrlhlhooxt08_hrlhlhpdf604img ... ok
+test check_refuses_checkrefmod_of_2_3_udi008_guid_874f9c72 ... ok
+test invoked_in_an_ordinary_program_is_an_error_for_check_run_and_java_hrlhlhooxt08 ... ok
+test check_refuses_directives_no_page_tells_udi032_hrcdrhcdir8k_udi009_sc27_8714_03 ... ok
+test java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a ... ok
+test run_java_and_compile_refuse_assign_printer_ufi016_hrcdrhcdir1e_ufi018_hrcdrhcdir58 ... ok
+test call_prototypes_and_uca030_hrlhlhdpf602_hrlhlhcpro01u905 ... ok
+test settings_and_commands_of_the_guide_on_calls_hrcdrhcdir7k_hrlhlhdpf602 ... ok
+test a_compiled_program_refuses_bytes_which_are_not_known ... ok
+test a_parameter_with_two_storages_is_accepted_by_run_alone_uca066_uca067_hrlhlhdpf602 ... ok
+test examples_of_the_guide_on_assign_hrcdrhcdir1d_hrlhlhpdf209_bkfhfhnames005 ... ok
+test a_word_which_only_assign_has_ufi027_with_copy_hrcdrhcdir1d_hrlhlhpdf209 ... ok
+test a_method_with_the_name_of_a_private_one_udt058_hrlhlhpdfx06 ... ok
+test static_on_items_with_copies_udt065_hrlhlhpdf305_hrlhlhpdf306_hrlhlhpdfx02 ... ok
+test run_waits_for_a_two_way_pipe_bkfhfhnames015_fhname ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.85s
+
+     Running tests/user_rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e48252b41bb549e1/out/user_rules-e48252b41bb549e1)
+
+running 12 tests
+test why_of_a_rule_in_two_spellings ... ok
+test rules_of_a_release ... ok
+test whether_a_release_has_a_directive_of_two_files ... ok
+test whether_a_release_has_a_directive ... ok
+test a_directive_of_a_user_in_a_directive_file ... ok
+test where_a_rule_is_from ... ok
+test the_example_of_the_guide ... ok
+test patches_which_are_not_listed ... ok
+test naming_a_release_of_a_rule_file ... ok
+test words_of_a_release ... ok
+test what_is_told_of_a_patch_in_json ... ok
+test lint_flow_analyze_and_format_with_a_rule_file ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.54s
+
++ cargo test --locked --no-fail-fast -p cobaltite-interp --test mf_organization --test mf_record_locks --test mf_assign_printer --test programs --test micro_focus --test gnucobol --test micro_focus_dialects --test mf_run_time_directives --test options
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 13.93s
+  Executable tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-interp/48f2057fb99c18c5/out/gnucobol-48f2057fb99c18c5)
+  Executable tests/mf_assign_printer.rs (/home/ubuntu/t/debug/build/cobaltite-interp/06915123b14fbdd9/out/mf_assign_printer-06915123b14fbdd9)
+  Executable tests/mf_organization.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4e777cde0b417b81/out/mf_organization-4e777cde0b417b81)
+  Executable tests/mf_record_locks.rs (/home/ubuntu/t/debug/build/cobaltite-interp/649a3a9c98c8c474/out/mf_record_locks-649a3a9c98c8c474)
+  Executable tests/mf_run_time_directives.rs (/home/ubuntu/t/debug/build/cobaltite-interp/84fc633272cee13a/out/mf_run_time_directives-84fc633272cee13a)
+  Executable tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-interp/6580b044ea379e32/out/micro_focus-6580b044ea379e32)
+  Executable tests/micro_focus_dialects.rs (/home/ubuntu/t/debug/build/cobaltite-interp/11dd151347936a11/out/micro_focus_dialects-11dd151347936a11)
+  Executable tests/options.rs (/home/ubuntu/t/debug/build/cobaltite-interp/9674e1df20e62caf/out/options-9674e1df20e62caf)
+  Executable tests/programs.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0840d627d1cd63c8/out/programs-0840d627d1cd63c8)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-interp/48f2057fb99c18c5/out/gnucobol-48f2057fb99c18c5)
+
+running 80 tests
+test data_without_values_as_spaces ... ok
+test binaries_without_a_picture ... ok
+test constant_expressions ... ok
+test accepting_numbers ... ok
+test files ... ok
+test bytes_of_indexes ... ok
+test calls ... ok
+test data_without_values ... ok
+test areas_of_relative_files_and_sort ... ok
+test empty_parentheses ... ok
+test declaratives_of_closed_files ... ok
+test displayed_numbers ... ok
+test groups_with_their_own_count ... ok
+test exceptions ... ok
+test files_without_names_and_longer_records ... ok
+test control_characters_in_lines ... ok
+test approximations ... ok
+test letters_with_spaces ... ok
+test integers ... ok
+test console_is_crt_of_gc_acu ... ok
+test independent_segments ... ok
+test functions_without_parts ... ok
+test inspecting_one_phrase_after_the_other ... ok
+test binaries_with_more_than_their_picture ... ok
+test literals_continued_on_the_next_line ... ok
+test moving_groups_and_floating_point ... ok
+test first_values ... ok
+test numeric_sign ... ok
+test arithmetic_expression_compared_with_characters_by_dialect_vi_55 ... ok
+test functions_of_floats ... ok
+test initialize_by_items ... ok
+test corresponding ... ok
+test moving_groups ... ok
+test global_files ... ok
+test external_data ... ok
+test relative_numbers_without_records ... ok
+test classes_of_characters ... ok
+test altered_paragraphs ... ok
+test returning ... ok
+test examples_of_the_user_guide_by_the_rules_of_ibm_and_mvs ... ok
+test rewritten_lines ... ok
+test time_of_the_module ... ok
+test quotients_in_arguments ... ok
+test intermediate_results ... ok
+test stop_with_a_literal ... ok
+test clauses_of_files_which_do_little ... ok
+test closing_for_good_and_tapes ... ok
+test directories_and_missing_ones ... ok
+test currency_signs_for_functions ... ok
+test reading_backwards ... ok
+test numbers_from_edited_items ... ok
+test floating_point ... ok
+test numbers_which_are_not_digits ... ok
+test words_which_are_not_understood ... ok
+test sorting_without_files ... ok
+test what_is_undefined_by_value ... ok
+test zoned_moves_to_characters ... ok
+test relative_records_which_are_missing ... ok
+test records_at_the_same_place ... ok
+test two_descriptions_of_one_file ... ok
+test switches ... ok
+test names_for_devices ... ok
+test numbers_by_value ... ok
+test what_floating_point_cannot_do ... ok
+test zoned_moves_refused ... ok
+test what_files_cannot_do ... ok
+test only_for_gnucobol ... ok
+test external_files ... ok
+test logical_pages ... ok
+test lengths_by_record_contains ... ok
+test items_after_variable_tables ... ok
+test searching_with_another_item ... ok
+test inspect_with_signs ... ok
+test exponents ... ok
+test comparing_floating_point ... ok
+test zoned_moves ... ok
+test orders_of_characters ... ok
+test optional_files ... ok
+test displaying_functions ... ok
+test displaying_more_functions ... ok
+
+test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+
+     Running tests/mf_assign_printer.rs (/home/ubuntu/t/debug/build/cobaltite-interp/06915123b14fbdd9/out/mf_assign_printer-06915123b14fbdd9)
+
+running 46 tests
+test on_unix_the_file_of_printer_1_is_named_lpt2_prdevc ... ok
+test on_windows_or_unknown_printer_1_is_refused_prdevc ... ok
+test a_name_in_the_clause_wins_over_assign_printer_with_a_name_hrcdrhcdir1e ... ok
+test a_pipe_in_dd_lpt1_is_refused_in_older_versions_b2433_90044 ... ok
+test disk_for_undeclared_items_and_relative_files_bkfhfhnames005_hrlhlhpdf209 ... ok
+test assign_printer_with_a_name_for_printer_1_ufi023_hrcdrhcdir1e ... ok
+test a_name_too_long_in_iso_2022_jp_is_refused_hrcdrhcdir1e_whatwg_12_2_2 ... ok
+test assign_printer_for_printer_1_ufi023_hrcdrhcdir1e ... ok
+test directives_between_selects_count_from_there_hrcdrhcdir1e_hrcdrhcdir58 ... ok
+test print_ext_adds_the_extension_hrcdrhcdir58 ... ok
+test advancing_and_page_have_the_bytes_of_sequential_advancing_hrcdrhcdir5x ... ok
+test the_longest_name_is_not_cut_hrcdrhcdir1e_guid_e0de015b ... ok
+test devices_which_are_refused_hrlhlhpdf209_bkfhfhnames006 ... ok
+test the_word_of_a_sort_file_is_not_refused_hrlhlhpdf209 ... ok
+test the_filename_mapping_applies_bkcgcgrmcis002f004_hrcdrhcdir58_bkfhfhnameu002 ... ok
+test on_unix_the_file_is_named_lpt1_prdevc ... ok
+test only_for_record_sequential_files_bkfhfhorgss006 ... ok
+test adv_has_no_effect_hrcdrhcdir7j ... ok
+test two_files_without_a_name_are_the_same_lpt1_prdevc ... ok
+test only_spaces_name_no_file_with_cobdata_hrenrhenvv01_bkfhfhnames005 ... ok
+test a_name_after_printer_1_wins_and_printer_2_is_a_name_hrlhlhpdf209 ... ok
+test a_name_in_the_clause_wins_hrcdrhcdir1e_hrlhlhpdf209_hhflchfile0f ... ok
+test words_which_are_no_item_hrcdrhcdir1e_hrcdrhcdir1d_hrlhlhpdf209 ... ok
+test an_undeclared_word_which_is_not_set_names_no_file_bkfhfhnames005 ... ok
+test the_file_has_the_name_of_its_select_hrcdrhcdir1e_sej1742953123279 ... ok
+test letter_case_of_the_name_ufi016_hrcdrhcdir1e ... ok
+test hyphens_with_external_ufi017_hrlhlhpdf209 ... ok
+test printer_1_is_lpt2_on_unix_prdevc_hrlhlhpdf209 ... ok
+test what_makes_an_undeclared_word_an_item_hrlhlhpdf209_bkfhfhnames005 ... ok
+test on_windows_or_unknown_the_default_is_refused_hrcdrhcdir1e ... ok
+test a_word_which_only_assign_has_is_the_file_in_2_3_u1_2_3_u2_and_6_0_hrcdrhcdir1d ... ok
+test extensions_which_no_page_tells_ufi018_hrcdrhcdir58 ... ok
+test the_size_of_the_item_before_level_10_is_ufi032_b2433_90044_fhname ... ok
+test on_unix_the_default_is_lpt1_mapped_by_dd_lpt1_bkcgcgrmcis002f004 ... ok
+test a_pipe_in_dd_lpt1_gets_the_output_bkcgcgrmcis002f004_bkfhfhnames012 ... ok
+test the_size_of_the_item_by_version_b2433_90044_fhname_bkfhfhnames005 ... ok
+test assign_printer_with_the_name_of_a_file_hrcdrhcdir1e_sej1742953123279 ... ok
+test a_qualified_name_after_printer_is_an_item_hrlhlhpdf209 ... ok
+test spellings_of_the_empty_value_by_version_hrcdrhcdir1e ... ok
+test the_first_of_several_names_counts_without_printer_hrlhlhpdf209 ... ok
+test the_first_of_several_names_after_printer_counts_hrlhlhpdf209 ... ok
+test what_to_write_for_a_word_with_a_hyphen_hrlhlhpdf209_hrcdrhcdir1d ... ok
+test an_undeclared_word_is_an_item_which_the_program_sets_hrlhlhpdf209_bkfhfhnames005_hrcdrhcdir1d ... ok
+test keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209 ... ok
+test a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209 ... ok
+test a_name_after_a_device_is_that_of_the_file_hrlhlhpdf209 ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+     Running tests/mf_organization.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4e777cde0b417b81/out/mf_organization-4e777cde0b417b81)
+
+running 7 tests
+test record_delimiter_of_other_files_hrlhlhpdf209 ... ok
+test binary_sequential_in_a_sort_hrlhlhdrmf01u904 ... ok
+test code_set_in_the_select_with_dialect_rm_guid_b364669e ... ok
+test binary_sequential_by_version_hrlhlhdrmf01u904 ... ok
+test record_delimiter_by_version_ufi053_hrlhlhpdf209_guid_de0af376 ... ok
+test record_delimiter_with_dialect_rm_guid_c343bc7c ... ok
+test binary_sequential_with_other_clauses_hrlhlhdrmf01u904 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+     Running tests/mf_record_locks.rs (/home/ubuntu/t/debug/build/cobaltite-interp/649a3a9c98c8c474/out/mf_record_locks-649a3a9c98c8c474)
+
+running 47 tests
+test cases::relative_beside_indexed_is_refused_hrlhlhpdfa07 ... ok
+test cases::read_previous_of_an_external_file_ufi038_hrlhlhpdfb03 ... ok
+test cases::other_statements_and_a_locked_record_hrlhlhpdfb07_hrlhlhpdf80b_hrlhlhpdfc0e_hrlhlhpdfc05 ... ok
+test cases::changes_which_another_file_sees_hrlhlhcpro01u019 ... ok
+test cases::sort_using_with_locks_is_refused_hrlhlhpdfa07 ... ok
+test cases::the_example_of_reading_backwards_ufi038_hrlhlhpdfb03_hrlhlhpdfc05 ... ok
+test cases::read_previous_with_duplicates_hrlhlhpdfb03_hrlhlhpdfc05_hrlhlpdf613u904 ... ok
+test cases::other_attributes_hrlhlhpdfa07_hrlhlpdf613u907 ... ok
+test cases::the_example_of_the_guide_with_a_relative_key_ufi037_hrlhlhpdfb03 ... ok
+test cases::sequential_files_which_need_no_locks_hrlhlhpdfa07_hrlhlhpdf611_hrflrhexfh1w ... ok
+test cases::changes_which_another_sequential_file_sees_hrlhlhcpro01u019 ... ok
+test cases::line_sequential_files_lock_nothing_hrlhlhpdf611_bkfhfhshafs003_hrlhlhpdf209 ... ok
+test cases::directives_and_a_sequential_file_hrcdrhcdir1f_hrcdrhcdir2n_hrcdrhcdir5r_hrcdrhcdir5p ... ok
+test cases::two_programs_hrrtrhrtcf0s_hrlhlhpdf409 ... ok
+test cases::a_locked_record_of_a_sequential_file_hrlhlhpdfb03_hrlhlhpdfb07_bkfhfhshafs010 ... ok
+test cases::nodetectlock_hrcdrhcdir2n ... ok
+test cases::an_indexed_file_changed_meanwhile_is_refused_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test cases::reads_which_would_wait_for_ever_hrlhlhpdfb03_hrcdrhcdir5p ... ok
+test cases::the_example_of_the_guide_hrlhlhpdf209_bkfhfhshafs012 ... ok
+test cases::two_programs_and_a_sequential_file_hrrtrhrtcf0s_hrlhlhpdf409_hrlhlhpdf611 ... ok
+test cases::several_extend_one_sequential_file_hrlhlhpdfb03_hrlhlhpdf611_hrlhlpdf613u908 ... ok
+test cases::relative_key_after_a_locked_record_ufi037_hrlhlhpdfb03_bkfhfhshafs010 ... ok
+test cases::points_of_locks_in_a_sequential_file_ufi033_ufi035_ufi036_hrlhlhpdfb03_bkfhfhshafs008_hrlhlhpdfc0a ... ok
+test cases::external_file_locked_in_two_ways_hrlhlhpdf409_hrlhlhpdf209 ... ok
+test cases::locking_of_ms_hrlhlhdmso01u913_hrlhlhdmso01u914_hrlhlhdmso01u915 ... ok
+test cases::what_9_068_is_hrlhlhpdfb03 ... ok
+test cases::read_previous_with_locks_hrlhlhpdfb03_bkfhfhshafs012 ... ok
+test cases::read_previous_hrlhlhpdfb03_hrlhlpdf613u908 ... ok
+test cases::read_previous_at_both_ends_hrlhlhpdfb03_hrlhlpdf613u908 ... ok
+test cases::directives_which_lock_hrcdrhcdir1f_hrcdrhcdir36_hrcdrhcdir5r ... ok
+test cases::two_hard_links_are_refused_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test cases::unlock_and_another_select_ufi036_hrlhlhpdfc0a ... ok
+test cases::relative_key_in_doubt_passed_by_call_ufi037_hrlhlhpdfb03 ... ok
+test cases::versions_which_see_the_locks_hrflrhexfh1w ... ok
+test cases::read_next_after_read_previous_at_the_start_ufi038_hrlhlhpdfb03 ... ok
+test cases::ignore_lock_with_automatic_ufi034_hrlhlhpdfb03 ... ok
+test cases::shared_without_lock_mode_ufi033_hrlhlhpdfb03_hrlhlhpdf209 ... ok
+test cases::relative_key_in_doubt_used_by_files_ufi037_hrlhlhpdfb03_hrlhlhpdfb07_hrlhlhpdf80b ... ok
+test cases::read_of_a_locked_record_bkfhfhshafs010_hrlhlhpdfb03_hrcdrhcdir2n ... ok
+test cases::relative_key_whose_uses_are_not_followed_ufi037_hrlhlhpdfb03 ... ok
+test cases::relative_key_in_doubt_without_use_hrlhlhpdfb03 ... ok
