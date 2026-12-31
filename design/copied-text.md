@@ -130,3 +130,4 @@ One new test file of cobaltite-cli, `copied_text`, which writes each program wit
 - A program which an older version compiled with `--coverage` adds its counts by the rule of that version (What is read back).
 - An error of `run` before the program starts, in a member which is copied twice, names the first copy alone, by whichever statement (CPT-013, CPT-014).
 - CPT-020 and CPT-044, above: a statement or a `WHEN` which `REPLACE` writes twice, in Java.
+- The desktop application shows a word which `REPLACING LEADING` writes, as `NEW-PARA`, as its operand in the `COPY` statement, `NEW-`, as it does with a whole word which `REPLACING` writes: `Builder::tokens` in `crates/cobaltite-backend/src/convert.rs` finds a word written over a copybook by its place, and that is the operand's.
