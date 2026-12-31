@@ -3130,19 +3130,35 @@ pub fn is_unclear_condition(node: &Rc<Tree>) -> bool {
 /// HRLHLHCOMP0K of 9.0), while the platform is not known and the result differs by it (`notKnown`, see
 /// `ConditionalCompilation` in cobaltite-cobol): refused, telling how to give it, and which platform was read if it was one alone.
 fn platform_condition(directive: &Rc<Tree>, id: ProgramId, model: &mut Model) {
-    let Some(mark) = mark_below(directive, "notKnown") else { return };
+    if let Some((_, why)) = refused_for_platform(directive) {
+        model.programs[id].refused.push((directive.clone(), why));
+    }
+}
+
+/// The first directive of a source whose text is that of one platform, with its refusal, which says what was not read: for who reads the
+/// source for another one, and shows nothing of it.
+pub(crate) fn read_as_on_one_platform(tree: &Rc<Tree>) -> Option<(Rc<Tree>, String)> {
+    let refused = |directive: Rc<Tree>| refused_for_platform(&directive).map(|(branches, why)| (branches, directive, why));
+    let first = all_below(tree, "directive").into_iter().find_map(refused);
+    first.filter(|(branches, ..)| *branches != cobaltite_parser::Branches::Every).map(|(_, directive, why)| (directive, why))
+}
+
+/// Why a directive is refused which differs by the platform, with the branches which were read.
+fn refused_for_platform(directive: &Rc<Tree>) -> Option<(cobaltite_parser::Branches, String)> {
+    let mark = mark_below(directive, "notKnown")?;
     let text = directive.all_text().split_whitespace().collect::<Vec<_>>().join(" ");
     let is_dollar = directive.has_child("mf");
     // The $ before it is not in the tree.
     let text = if is_dollar && !text.starts_with('$') { format!("${text}") } else { text };
     let of_iso = if is_dollar { "" } else { ", which tell it of $IF, and no page tells whether >>IF knows them" };
-    let read = cobaltite_parser::Branches::of_mark(&mark).not_checked();
+    let branches = cobaltite_parser::Branches::of_mark(&mark);
+    let read = branches.not_checked();
     let why = format!(
         "not supported: {text}, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, \
          HRLHLHCOMP0K{of_iso}), and it is not known: {}, or give --define __windows or --define __unix{read}",
         cobaltite_rules::Platform::HOW_TO_SET
     );
-    model.programs[id].refused.push((directive.clone(), why));
+    Some((branches, why))
 }
 
 /// The program which holds `directive`, if it is in one.

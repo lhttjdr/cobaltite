@@ -1250,7 +1250,7 @@ cobaltite run --dialect MF --rules on-unix.toml PLACE.cbl
 cobaltite run --dialect MF --define __unix PLACE.cbl
 ```
 
-- `check` and `lint` tell the refusal as `uncertain` and read the source as on UNIX. The end of the message says so, and that the branch for Windows was not checked. If only the text for Windows can be parsed, it is the other way round.
+- `check` and `lint` tell the refusal as `uncertain` and read the source as on UNIX. The end of the message says so, and that the branch for Windows was not checked. If only the text for Windows can be parsed, it is the other way round. A class whose data the source gets by `WITH DATA` is read the same way; if it is not among the sources given, the message is at the class which gets the data.
 - The [graph](../ai/graph-export/units.md) has both branches and the refusal as a warning.
 
 

@@ -1252,7 +1252,7 @@ cobaltite run --dialect MF --rules on-unix.toml PLACE.cbl
 cobaltite run --dialect MF --define __unix PLACE.cbl
 ```
 
-- `check` と `lint` はこの拒否を `uncertain` として報告し、ソースを UNIX の場合として読みます。メッセージの終わりに、そのことと、Windows の分岐を検査していないことを示します。Windows のテキストだけが解析できるときは、その逆になります。
+- `check` と `lint` はこの拒否を `uncertain` として報告し、ソースを UNIX の場合として読みます。メッセージの終わりに、そのことと、Windows の分岐を検査していないことを示します。Windows のテキストだけが解析できるときは、その逆になります。ソースが `WITH DATA` でデータを得るクラスも同じように読みます。そのクラスが指定したソースの中にないときは、データを得るクラスの位置にメッセージを出します。
 - [グラフ](../ai/graph-export/units.md)には両方の分岐があり、この拒否を警告として示します。
 
 

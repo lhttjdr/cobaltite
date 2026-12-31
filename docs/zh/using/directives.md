@@ -1252,7 +1252,7 @@ cobaltite run --dialect MF --rules on-unix.toml PLACE.cbl
 cobaltite run --dialect MF --define __unix PLACE.cbl
 ```
 
-- `check` 和 `lint` 把这一拒绝报告为 `uncertain`，并按 UNIX 读取源程序。消息末尾会说明这一点，并说明没有检查 Windows 的分支。如果只有 Windows 的文本能够解析，则正好相反。
+- `check` 和 `lint` 把这一拒绝报告为 `uncertain`，并按 UNIX 读取源程序。消息末尾会说明这一点，并说明没有检查 Windows 的分支。如果只有 Windows 的文本能够解析，则正好相反。源程序以 `WITH DATA` 取得其数据的类也以同样方式读取；如果它不在给出的源程序之中，消息位于取得数据的类处。
 - [图](../ai/graph-export/units.md)包含两个分支，并以警告给出这一拒绝。
 
 

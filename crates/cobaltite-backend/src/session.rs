@@ -64,6 +64,8 @@ pub struct Parsed {
     pub endings: Vec<EndingsWarning>,
     /// The messages of the parser as `check --json` names them ([`ParseOutcome::told`]), for the graph too.
     pub told: Vec<Told>,
+    /// Which text it is of; the sources which are read for it are read so too.
+    pub platforms: Platforms,
 }
 
 /// Whether a file is a copybook: by its extension, or in one of the folders in which COPY of the dialect looks for copybooks, without a
@@ -486,7 +488,7 @@ impl Session {
             metrics: c.metrics,
             elapsed_ms: started.elapsed().as_millis() as u64,
         };
-        Ok(Parsed { result, retained: c.retained, endings: Vec::new(), told })
+        Ok(Parsed { result, retained: c.retained, endings: Vec::new(), told, platforms })
     }
 
     /// Parses a file which is to be executed, without preparing anything to show it.
@@ -559,11 +561,16 @@ impl Session {
         first(&outcome.tree?, "execSQLStatement")
     }
 
-    /// For the index, the classes and the overview, which tell no refusal of a program: with the branches of all platforms.
+    /// For the overview, which tells no refusal of a program: with the branches of all platforms.
     pub fn parse_file(&mut self, path: &str, settings: &ParserSettings) -> Result<Parsed, ApiError> {
+        self.parse_file_for(path, settings, Platforms::All)
+    }
+
+    /// For who says which text it takes: the index, and the source of a class, which is read as the source which needs it.
+    pub fn parse_file_for(&mut self, path: &str, settings: &ParserSettings, platforms: Platforms) -> Result<Parsed, ApiError> {
         // The line endings are decided by parse_read (T0411).
         let (text, bad) = read_source_checked(path, settings)?;
-        self.parse_read_with(path, text, bad, settings, false, Platforms::All)
+        self.parse_read_with(path, text, bad, settings, false, platforms)
     }
 
     /// [`Session::parse_file`] with the parser of `check`, whose messages the graph tells: without preprocessing the

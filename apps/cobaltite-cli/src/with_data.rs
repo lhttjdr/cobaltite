@@ -41,11 +41,8 @@ impl<'a> Classes<'a> {
         let classes = classes.get_or_insert_with(|| with_data::Classes::new(sources.clone()));
         let mut read = |path: &Path| {
             if reading.is_none() {
-                *reading = {
-                    // Nothing is told of the source of a class here.
-                    let config = ParserConfig { platforms: cobaltite_parser::Platforms::All, ..config.clone() };
-                    Reading::shared(o, shared, config, false).ok()
-                };
+                // As the command reads its own sources.
+                *reading = Reading::shared(o, shared, config.clone(), false).ok();
             }
             let results = reading.as_mut()?.read(o, path).ok()?.results;
             results.tree.filter(|_| results.valid)
