@@ -1,0 +1,194 @@
+pool-run: waiting, place 11: 2 machines full, 1 machine held for b308, 3 machines starting, 1 machine under a full test; before it: t1369, t1331, feas1338, t1323, t1228, t1310, t1279, t1277, t1276, t1265-code
+pool-run: waiting, place 12: 2 machines full, 1 machine held for b308, 3 machines starting, 1 machine under a full test; before it: t1369, t1331, feas1338, t1323, t1228, t1310, t1279, t1277, t1276, t1265-code, t1268-2
+pool-run: waiting, place 11: 2 machines full, 1 machine held for b308, 2 machines starting, 2 machines under a full test; before it: t1331, feas1338, t1323, t1228, t1310, t1279, t1277, t1276, t1265-code, t1268-2
+pool-run: waiting, place 10: 2 machines full, 1 machine held for b308, 4 machines under a full test; before it: feas1338, t1323, t1228, t1310, t1279, t1277, t1276, t1265-code, t1268-2
+pool-run: waiting, place 9: 2 machines full, 1 machine held for b308, 4 machines under a full test; before it: t1323, t1228, t1310, t1279, t1277, t1276, t1265-code, t1268-2
+pool-run: waiting, place 8: 2 machines full, 1 machine held for b308, 4 machines under a full test; before it: t1228, t1310, t1279, t1277, t1276, t1265-code, t1268-2
+pool-run: waiting, place 7: 2 machines full, 1 machine held for b308, 4 machines under a full test; before it: t1310, t1279, t1277, t1276, t1265-code, t1268-2
+pool-run: waiting, place 6: 2 machines full, 1 machine held for b308, 4 machines under a full test; before it: t1279, t1277, t1276, t1265-code, t1268-2
+pool-run: waiting, place 5: 2 machines full, 1 machine held for b308, 4 machines under a full test; before it: t1277, t1276, t1265-code, t1268-2
+pool-run: waiting, place 4: 2 machines full, 1 machine held for b308, 4 machines under a full test; before it: t1276, t1265-code, t1268-2
+pool-run: waiting, place 3: 2 machines full, 1 machine held for b308, 4 machines under a full test; before it: t1265-code, t1268-2
+pool-run: waiting, place 1: 2 machines full, 1 machine held for b308, 1 machine starting, 3 machines under a full test
+pool-run: took i-0121b1d0f9d482502: emptiest of 1: load 55 of 96, 4 runs
+pool-run: t1268-old starts from the build of none
+==== r4b
+read|check|1|read.cbl:11:46: problem: L cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move L to another item and change that / 
+read|run|1|read.cbl:11:46: L cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move L to another item and change that / 
+sortusing|check|0|
+sortusing|run|0|0004 / 
+sortgiving|check|0|
+sortgiving|run|0|0004 / 
+merge|check|0|
+merge|run|0|0004 / 
+relusing|check|1|relusing.cbl:6:95: problem: RK cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move RK to another item and change that / 
+relusing|run|1|relusing.cbl:6:95: RK cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move RK to another item and change that / 
+relgiving|check|0|
+relgiving|run|0|0001 / 
+relread|check|1|relread.cbl:6:95: problem: RK cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move RK to another item and change that / 
+relread|run|1|relread.cbl:6:95: RK cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move RK to another item and change that / 
+linage|check|0|
+linage|run|1|linage.cbl:24:99: not supported: GIVING for a file with LINAGE / 
+accexc|check|0|
+accexc|run|3|accexc.cbl:24:1: this needs a screen: a terminal, or `keys` in a description of the input / 
+accexcAT|check|0|
+accexcAT|run|3|accexcAT.cbl:24:1: this needs a screen: a terminal, or `keys` in a description of the input / 
+acccur|check|0|
+acccur|run|1|acccur.cbl:24:31: not supported: CURSOR M / 
+accexcOK|check|0|
+accexcOK|run|3|accexcOK.cbl:24:1: this needs a screen: a terminal, or `keys` in a description of the input / 
+==== r5
+MF-0-SET N TO LENGTH OF A. DISPLAY N.|check|0|
+MF-0-SET N TO LENGTH OF A. DISPLAY N.|run|1|p0.cbl:13:20: A is not defined / 
+MF-0-SET N TO LENGTH OF A. DISPLAY N.|lint|0|p0.cbl:6:4: info: data item A is never referenced [DAT010] / p0.cbl:7:4: info: data item TG is never referenced [DAT010] / p0.cbl:10:4: info: data item M is never referenced [DAT010] / p0.cbl:11:4: info: data item P is never referenced [DAT010] / 
+MF-1-SET IX TO LENGTH OF TT(1). SET N TO IX. DISPLAY N.|check|0|
+MF-1-SET IX TO LENGTH OF TT(1). SET N TO IX. DISPLAY N.|run|1|p1.cbl:13:21: TT is not defined / 
+MF-1-SET IX TO LENGTH OF TT(1). SET N TO IX. DISPLAY N.|lint|0|p1.cbl:6:4: info: data item A is never referenced [DAT010] / p1.cbl:7:4: info: data item TG is never referenced [DAT010] / p1.cbl:10:4: info: data item M is never referenced [DAT010] / p1.cbl:11:4: info: data item P is never referenced [DAT010] / 
+MF-2-SET IX TO 2. SET N TO IX. DISPLAY N.|check|0|
+MF-2-SET IX TO 2. SET N TO IX. DISPLAY N.|run|0|0002 / What the program does may depend on rules which are only assumed: run.byte-order / 
+MF-2-SET IX TO 2. SET N TO IX. DISPLAY N.|lint|0|p2.cbl:6:4: info: data item A is never referenced [DAT010] / p2.cbl:7:4: info: data item TG is never referenced [DAT010] / p2.cbl:10:4: info: data item M is never referenced [DAT010] / p2.cbl:11:4: info: data item P is never referenced [DAT010] / 
+MF-3-SET IX TO K. SET N TO IX. DISPLAY N.|check|0|
+MF-3-SET IX TO K. SET N TO IX. DISPLAY N.|run|0|0003 / What the program does may depend on rules which are only assumed: run.byte-order / 
+MF-3-SET IX TO K. SET N TO IX. DISPLAY N.|lint|0|p3.cbl:6:4: info: data item A is never referenced [DAT010] / p3.cbl:7:4: info: data item TG is never referenced [DAT010] / p3.cbl:10:4: info: data item M is never referenced [DAT010] / p3.cbl:11:4: info: data item P is never referenced [DAT010] / 
+MF-4-SET IX TO M. SET N TO IX. DISPLAY N.|check|0|
+MF-4-SET IX TO M. SET N TO IX. DISPLAY N.|run|0|0002 / What the program does may depend on rules which are only assumed: run.byte-order / 
+MF-4-SET IX TO M. SET N TO IX. DISPLAY N.|lint|0|p4.cbl:6:4: info: data item A is never referenced [DAT010] / p4.cbl:7:4: info: data item TG is never referenced [DAT010] / p4.cbl:11:4: info: data item P is never referenced [DAT010] / 
+MF-5-SET N TO QQ.|check|1|p5.cbl:13:10: problem: QQ is not defined / p5.cbl:13:5: remark: N is given a value, but it is never used [DAT001] / 
+MF-5-SET N TO QQ.|run|1|p5.cbl:13:10: QQ is not defined / 
+MF-5-SET N TO QQ.|lint|1|p5.cbl:13:10: problem: QQ is not defined / p5.cbl:13:5: warning: N is given a value, but it is never used [DAT001] / p5.cbl:6:4: info: data item A is never referenced [DAT010] / p5.cbl:7:4: info: data item TG is never referenced [DAT010] / p5.cbl:10:4: info: data item M is never referenced [DAT010] 
+MF-6-SET IX TO QQ.|check|1|p6.cbl:13:11: problem: QQ is not defined / 
+MF-6-SET IX TO QQ.|run|1|p6.cbl:13:11: QQ is not defined / 
+MF-6-SET IX TO QQ.|lint|1|p6.cbl:13:11: problem: QQ is not defined / p6.cbl:5:4: info: data item N is never referenced [DAT010] / p6.cbl:6:4: info: data item A is never referenced [DAT010] / p6.cbl:7:4: info: data item TG is never referenced [DAT010] / p6.cbl:10:4: info: data item M is never referenced [DAT010] / p6.cbl:11:4
+MF-7-SET N TO LENGTH OF QQ.|check|0|p7.cbl:13:5: remark: N is given a value, but it is never used [DAT001] / 
+MF-7-SET N TO LENGTH OF QQ.|run|1|p7.cbl:13:20: QQ is not defined / 
+MF-7-SET N TO LENGTH OF QQ.|lint|1|p7.cbl:13:5: warning: N is given a value, but it is never used [DAT001] / p7.cbl:6:4: info: data item A is never referenced [DAT010] / p7.cbl:7:4: info: data item TG is never referenced [DAT010] / p7.cbl:10:4: info: data item M is never referenced [DAT010] / p7.cbl:11:4: info: data item P is never r
+MF-8-SET IX UP BY K.|check|0|
+MF-8-SET IX UP BY K.|run|0|What the program does may depend on rules which are only assumed: run.byte-order / 
+MF-8-SET IX UP BY K.|lint|0|p8.cbl:5:4: info: data item N is never referenced [DAT010] / p8.cbl:6:4: info: data item A is never referenced [DAT010] / p8.cbl:7:4: info: data item TG is never referenced [DAT010] / p8.cbl:10:4: info: data item M is never referenced [DAT010] / p8.cbl:11:4: info: data item P is never referenced [DA
+MF-9-SET IX TO +2. SET N TO IX. DISPLAY N.|check|0|
+MF-9-SET IX TO +2. SET N TO IX. DISPLAY N.|run|0|0002 / What the program does may depend on rules which are only assumed: run.byte-order / 
+MF-9-SET IX TO +2. SET N TO IX. DISPLAY N.|lint|0|p9.cbl:6:4: info: data item A is never referenced [DAT010] / p9.cbl:7:4: info: data item TG is never referenced [DAT010] / p9.cbl:10:4: info: data item M is never referenced [DAT010] / p9.cbl:11:4: info: data item P is never referenced [DAT010] / 
+MF-10-SET N TO LENGTH A. DISPLAY N.|check|0|
+MF-10-SET N TO LENGTH A. DISPLAY N.|run|1|p10.cbl:13:10: not supported: LENGTH A / 
+MF-10-SET N TO LENGTH A. DISPLAY N.|lint|0|p10.cbl:6:4: info: data item A is never referenced [DAT010] / p10.cbl:7:4: info: data item TG is never referenced [DAT010] / p10.cbl:10:4: info: data item M is never referenced [DAT010] / p10.cbl:11:4: info: data item P is never referenced [DAT010] / 
+MF-11-SET N TO LENGTH OF A + 1. DISPLAY N.|check|0|
+MF-11-SET N TO LENGTH OF A + 1. DISPLAY N.|run|0|0008 / What the program does may depend on rules which are only assumed: run.byte-order / 
+MF-11-SET N TO LENGTH OF A + 1. DISPLAY N.|lint|0|p11.cbl:7:4: info: data item TG is never referenced [DAT010] / p11.cbl:10:4: info: data item M is never referenced [DAT010] / p11.cbl:11:4: info: data item P is never referenced [DAT010] / 
+MF-12-SET N TO K. DISPLAY N.|check|0|
+MF-12-SET N TO K. DISPLAY N.|run|0|0003 / What the program does may depend on rules which are only assumed: run.byte-order / 
+MF-12-SET N TO K. DISPLAY N.|lint|0|p12.cbl:6:4: info: data item A is never referenced [DAT010] / p12.cbl:7:4: info: data item TG is never referenced [DAT010] / p12.cbl:10:4: info: data item M is never referenced [DAT010] / p12.cbl:11:4: info: data item P is never referenced [DAT010] / 
+MF-13-IF A IS QQ DISPLAY "x".|check|1|p13.cbl:13:9: problem: QQ is not defined / 
+MF-13-IF A IS QQ DISPLAY "x".|run|1|p13.cbl:13:9: QQ is not defined / p13.cbl:13:9: not supported: QQ / 
+MF-13-IF A IS QQ DISPLAY "x".|lint|1|p13.cbl:13:9: problem: QQ is not defined / p13.cbl:13:1: info: IF is not ended by END-IF [SCP001] / p13.cbl:5:4: info: data item N is never referenced [DAT010] / p13.cbl:7:4: info: data item TG is never referenced [DAT010] / p13.cbl:10:4: info: data item M is never referenced [DAT010] / p13.cbl:11:4
+MF-14-SET P TO NULL. DISPLAY "ok".|check|0|
+MF-14-SET P TO NULL. DISPLAY "ok".|run|0|ok / What the program does may depend on rules which are only assumed: run.byte-order / 
+MF-14-SET P TO NULL. DISPLAY "ok".|lint|0|p14.cbl:5:4: info: data item N is never referenced [DAT010] / p14.cbl:6:4: info: data item A is never referenced [DAT010] / p14.cbl:7:4: info: data item TG is never referenced [DAT010] / p14.cbl:10:4: info: data item M is never referenced [DAT010] / 
+IBM-0-SET N TO LENGTH OF A. DISPLAY N.|check|0|
+IBM-0-SET N TO LENGTH OF A. DISPLAY N.|run|1|p15.cbl:12:20: A is not defined / 
+IBM-0-SET N TO LENGTH OF A. DISPLAY N.|lint|0|p15.cbl:6:4: info: data item A is never referenced [DAT010] / p15.cbl:7:4: info: data item TG is never referenced [DAT010] / p15.cbl:9:4: info: data item M is never referenced [DAT010] / p15.cbl:10:4: info: data item P is never referenced [DAT010] / 
+IBM-1-SET IX TO LENGTH OF TT(1). SET N TO IX. DISPLAY N.|check|0|
+IBM-1-SET IX TO LENGTH OF TT(1). SET N TO IX. DISPLAY N.|run|1|p16.cbl:12:21: TT is not defined / 
+IBM-1-SET IX TO LENGTH OF TT(1). SET N TO IX. DISPLAY N.|lint|0|p16.cbl:6:4: info: data item A is never referenced [DAT010] / p16.cbl:7:4: info: data item TG is never referenced [DAT010] / p16.cbl:9:4: info: data item M is never referenced [DAT010] / p16.cbl:10:4: info: data item P is never referenced [DAT010] / 
+IBM-2-SET IX TO 2. SET N TO IX. DISPLAY N.|check|0|
+IBM-2-SET IX TO 2. SET N TO IX. DISPLAY N.|run|0|0002 / 
+IBM-2-SET IX TO 2. SET N TO IX. DISPLAY N.|lint|0|p17.cbl:6:4: info: data item A is never referenced [DAT010] / p17.cbl:7:4: info: data item TG is never referenced [DAT010] / p17.cbl:9:4: info: data item M is never referenced [DAT010] / p17.cbl:10:4: info: data item P is never referenced [DAT010] / 
+IBM-3-SET IX TO K. SET N TO IX. DISPLAY N.|check|1|p18.cbl:12:11: problem: K is not defined / 
+IBM-3-SET IX TO K. SET N TO IX. DISPLAY N.|run|1|p18.cbl:12:11: K is not defined / 
+IBM-3-SET IX TO K. SET N TO IX. DISPLAY N.|lint|1|p18.cbl:12:11: problem: K is not defined / p18.cbl:6:4: info: data item A is never referenced [DAT010] / p18.cbl:7:4: info: data item TG is never referenced [DAT010] / p18.cbl:9:4: info: data item M is never referenced [DAT010] / p18.cbl:10:4: info: data item P is never referenced [DAT010] / 
+IBM-4-SET IX TO M. SET N TO IX. DISPLAY N.|check|0|
+IBM-4-SET IX TO M. SET N TO IX. DISPLAY N.|run|0|0002 / 
+IBM-4-SET IX TO M. SET N TO IX. DISPLAY N.|lint|0|p19.cbl:6:4: info: data item A is never referenced [DAT010] / p19.cbl:7:4: info: data item TG is never referenced [DAT010] / p19.cbl:10:4: info: data item P is never referenced [DAT010] / 
+IBM-5-SET N TO QQ.|check|1|p20.cbl:12:10: problem: QQ is not defined / p20.cbl:12:5: remark: N is given a value, but it is never used [DAT001] / 
+IBM-5-SET N TO QQ.|run|1|p20.cbl:12:10: QQ is not defined / 
+IBM-5-SET N TO QQ.|lint|1|p20.cbl:12:10: problem: QQ is not defined / p20.cbl:12:5: warning: N is given a value, but it is never used [DAT001] / p20.cbl:6:4: info: data item A is never referenced [DAT010] / p20.cbl:7:4: info: data item TG is never referenced [DAT010] / p20.cbl:9:4: info: data item M is never referenced [DAT0
+IBM-6-SET IX TO QQ.|check|1|p21.cbl:12:11: problem: QQ is not defined / 
+IBM-6-SET IX TO QQ.|run|1|p21.cbl:12:11: QQ is not defined / 
+IBM-6-SET IX TO QQ.|lint|1|p21.cbl:12:11: problem: QQ is not defined / p21.cbl:5:4: info: data item N is never referenced [DAT010] / p21.cbl:6:4: info: data item A is never referenced [DAT010] / p21.cbl:7:4: info: data item TG is never referenced [DAT010] / p21.cbl:9:4: info: data item M is never referenced [DAT010] / p21.cbl
+IBM-7-SET N TO LENGTH OF QQ.|check|0|p22.cbl:12:5: remark: N is given a value, but it is never used [DAT001] / 
+IBM-7-SET N TO LENGTH OF QQ.|run|1|p22.cbl:12:20: QQ is not defined / 
+IBM-7-SET N TO LENGTH OF QQ.|lint|1|p22.cbl:12:5: warning: N is given a value, but it is never used [DAT001] / p22.cbl:6:4: info: data item A is never referenced [DAT010] / p22.cbl:7:4: info: data item TG is never referenced [DAT010] / p22.cbl:9:4: info: data item M is never referenced [DAT010] / p22.cbl:10:4: info: data item P is nev
+IBM-8-SET IX UP BY K.|check|1|p23.cbl:12:14: problem: K is not defined / 
+IBM-8-SET IX UP BY K.|run|1|p23.cbl:12:14: K is not defined / 
+IBM-8-SET IX UP BY K.|lint|1|p23.cbl:12:14: problem: K is not defined / p23.cbl:5:4: info: data item N is never referenced [DAT010] / p23.cbl:6:4: info: data item A is never referenced [DAT010] / p23.cbl:7:4: info: data item TG is never referenced [DAT010] / p23.cbl:9:4: info: data item M is never referenced [DAT010] / p23.cbl:
+IBM-9-SET IX TO +2. SET N TO IX. DISPLAY N.|check|0|
+IBM-9-SET IX TO +2. SET N TO IX. DISPLAY N.|run|0|0002 / 
+IBM-9-SET IX TO +2. SET N TO IX. DISPLAY N.|lint|0|p24.cbl:6:4: info: data item A is never referenced [DAT010] / p24.cbl:7:4: info: data item TG is never referenced [DAT010] / p24.cbl:9:4: info: data item M is never referenced [DAT010] / p24.cbl:10:4: info: data item P is never referenced [DAT010] / 
+IBM-10-SET N TO LENGTH A. DISPLAY N.|check|0|
+IBM-10-SET N TO LENGTH A. DISPLAY N.|run|1|p25.cbl:12:10: not supported: LENGTH A / 
+IBM-10-SET N TO LENGTH A. DISPLAY N.|lint|0|p25.cbl:6:4: info: data item A is never referenced [DAT010] / p25.cbl:7:4: info: data item TG is never referenced [DAT010] / p25.cbl:9:4: info: data item M is never referenced [DAT010] / p25.cbl:10:4: info: data item P is never referenced [DAT010] / 
+IBM-11-SET N TO LENGTH OF A + 1. DISPLAY N.|check|0|
+IBM-11-SET N TO LENGTH OF A + 1. DISPLAY N.|run|0|0008 / 
+IBM-11-SET N TO LENGTH OF A + 1. DISPLAY N.|lint|0|p26.cbl:7:4: info: data item TG is never referenced [DAT010] / p26.cbl:9:4: info: data item M is never referenced [DAT010] / p26.cbl:10:4: info: data item P is never referenced [DAT010] / 
+IBM-12-SET N TO K. DISPLAY N.|check|1|p27.cbl:12:10: problem: K is not defined / 
+IBM-12-SET N TO K. DISPLAY N.|run|1|p27.cbl:12:10: K is not defined / 
+IBM-12-SET N TO K. DISPLAY N.|lint|1|p27.cbl:12:10: problem: K is not defined / p27.cbl:6:4: info: data item A is never referenced [DAT010] / p27.cbl:7:4: info: data item TG is never referenced [DAT010] / p27.cbl:9:4: info: data item M is never referenced [DAT010] / p27.cbl:10:4: info: data item P is never referenced [DAT010] / 
+IBM-13-IF A IS QQ DISPLAY "x".|check|1|p28.cbl:12:9: problem: QQ is not defined / 
+IBM-13-IF A IS QQ DISPLAY "x".|run|1|p28.cbl:12:9: QQ is not defined / p28.cbl:12:9: not supported: QQ / 
+IBM-13-IF A IS QQ DISPLAY "x".|lint|1|p28.cbl:12:9: problem: QQ is not defined / p28.cbl:12:1: info: IF is not ended by END-IF [SCP001] / p28.cbl:5:4: info: data item N is never referenced [DAT010] / p28.cbl:7:4: info: data item TG is never referenced [DAT010] / p28.cbl:9:4: info: data item M is never referenced [DAT010] / p28.cbl:10:4:
+IBM-14-SET P TO NULL. DISPLAY "ok".|check|0|
+IBM-14-SET P TO NULL. DISPLAY "ok".|run|0|ok / 
+IBM-14-SET P TO NULL. DISPLAY "ok".|lint|0|p29.cbl:5:4: info: data item N is never referenced [DAT010] / p29.cbl:6:4: info: data item A is never referenced [DAT010] / p29.cbl:7:4: info: data item TG is never referenced [DAT010] / p29.cbl:9:4: info: data item M is never referenced [DAT010] / 
+GC-0-SET N TO LENGTH OF A. DISPLAY N.|check|0|
+GC-0-SET N TO LENGTH OF A. DISPLAY N.|run|1|p30.cbl:13:20: A is not defined / 
+GC-0-SET N TO LENGTH OF A. DISPLAY N.|lint|0|p30.cbl:6:4: info: data item A is never referenced [DAT010] / p30.cbl:7:4: info: data item TG is never referenced [DAT010] / p30.cbl:10:4: info: data item M is never referenced [DAT010] / p30.cbl:11:4: info: data item P is never referenced [DAT010] / 
+GC-1-SET IX TO LENGTH OF TT(1). SET N TO IX. DISPLAY N.|check|0|
+GC-1-SET IX TO LENGTH OF TT(1). SET N TO IX. DISPLAY N.|run|1|p31.cbl:13:21: TT is not defined / 
+GC-1-SET IX TO LENGTH OF TT(1). SET N TO IX. DISPLAY N.|lint|0|p31.cbl:6:4: info: data item A is never referenced [DAT010] / p31.cbl:7:4: info: data item TG is never referenced [DAT010] / p31.cbl:10:4: info: data item M is never referenced [DAT010] / p31.cbl:11:4: info: data item P is never referenced [DAT010] / 
+GC-2-SET IX TO 2. SET N TO IX. DISPLAY N.|check|0|
+GC-2-SET IX TO 2. SET N TO IX. DISPLAY N.|run|0|0002 / 
+GC-2-SET IX TO 2. SET N TO IX. DISPLAY N.|lint|0|p32.cbl:6:4: info: data item A is never referenced [DAT010] / p32.cbl:7:4: info: data item TG is never referenced [DAT010] / p32.cbl:10:4: info: data item M is never referenced [DAT010] / p32.cbl:11:4: info: data item P is never referenced [DAT010] / 
+GC-3-SET IX TO K. SET N TO IX. DISPLAY N.|check|0|
+GC-3-SET IX TO K. SET N TO IX. DISPLAY N.|run|0|0003 / 
+GC-3-SET IX TO K. SET N TO IX. DISPLAY N.|lint|0|p33.cbl:6:4: info: data item A is never referenced [DAT010] / p33.cbl:7:4: info: data item TG is never referenced [DAT010] / p33.cbl:10:4: info: data item M is never referenced [DAT010] / p33.cbl:11:4: info: data item P is never referenced [DAT010] / 
+GC-4-SET IX TO M. SET N TO IX. DISPLAY N.|check|0|
+GC-4-SET IX TO M. SET N TO IX. DISPLAY N.|run|0|0002 / 
+GC-4-SET IX TO M. SET N TO IX. DISPLAY N.|lint|0|p34.cbl:6:4: info: data item A is never referenced [DAT010] / p34.cbl:7:4: info: data item TG is never referenced [DAT010] / p34.cbl:11:4: info: data item P is never referenced [DAT010] / 
+GC-5-SET N TO QQ.|check|1|p35.cbl:13:10: problem: QQ is not defined / p35.cbl:13:5: remark: N is given a value, but it is never used [DAT001] / 
+GC-5-SET N TO QQ.|run|1|p35.cbl:13:10: QQ is not defined / 
+GC-5-SET N TO QQ.|lint|1|p35.cbl:13:10: problem: QQ is not defined / p35.cbl:13:5: warning: N is given a value, but it is never used [DAT001] / p35.cbl:6:4: info: data item A is never referenced [DAT010] / p35.cbl:7:4: info: data item TG is never referenced [DAT010] / p35.cbl:10:4: info: data item M is never referenced [DAT
+GC-6-SET IX TO QQ.|check|1|p36.cbl:13:11: problem: QQ is not defined / 
+GC-6-SET IX TO QQ.|run|1|p36.cbl:13:11: QQ is not defined / 
+GC-6-SET IX TO QQ.|lint|1|p36.cbl:13:11: problem: QQ is not defined / p36.cbl:5:4: info: data item N is never referenced [DAT010] / p36.cbl:6:4: info: data item A is never referenced [DAT010] / p36.cbl:7:4: info: data item TG is never referenced [DAT010] / p36.cbl:10:4: info: data item M is never referenced [DAT010] / p36.cb
+GC-7-SET N TO LENGTH OF QQ.|check|0|p37.cbl:13:5: remark: N is given a value, but it is never used [DAT001] / 
+GC-7-SET N TO LENGTH OF QQ.|run|1|p37.cbl:13:20: QQ is not defined / 
+GC-7-SET N TO LENGTH OF QQ.|lint|1|p37.cbl:13:5: warning: N is given a value, but it is never used [DAT001] / p37.cbl:6:4: info: data item A is never referenced [DAT010] / p37.cbl:7:4: info: data item TG is never referenced [DAT010] / p37.cbl:10:4: info: data item M is never referenced [DAT010] / p37.cbl:11:4: info: data item P is ne
+GC-8-SET IX UP BY K.|check|0|
+GC-8-SET IX UP BY K.|run|0|
+GC-8-SET IX UP BY K.|lint|0|p38.cbl:5:4: info: data item N is never referenced [DAT010] / p38.cbl:6:4: info: data item A is never referenced [DAT010] / p38.cbl:7:4: info: data item TG is never referenced [DAT010] / p38.cbl:10:4: info: data item M is never referenced [DAT010] / p38.cbl:11:4: info: data item P is never reference
+GC-9-SET IX TO +2. SET N TO IX. DISPLAY N.|check|0|
+GC-9-SET IX TO +2. SET N TO IX. DISPLAY N.|run|0|0002 / 
+GC-9-SET IX TO +2. SET N TO IX. DISPLAY N.|lint|0|p39.cbl:6:4: info: data item A is never referenced [DAT010] / p39.cbl:7:4: info: data item TG is never referenced [DAT010] / p39.cbl:10:4: info: data item M is never referenced [DAT010] / p39.cbl:11:4: info: data item P is never referenced [DAT010] / 
+GC-10-SET N TO LENGTH A. DISPLAY N.|check|0|
+GC-10-SET N TO LENGTH A. DISPLAY N.|run|1|p40.cbl:13:10: not supported: LENGTH A / 
+GC-10-SET N TO LENGTH A. DISPLAY N.|lint|0|p40.cbl:6:4: info: data item A is never referenced [DAT010] / p40.cbl:7:4: info: data item TG is never referenced [DAT010] / p40.cbl:10:4: info: data item M is never referenced [DAT010] / p40.cbl:11:4: info: data item P is never referenced [DAT010] / 
+GC-11-SET N TO LENGTH OF A + 1. DISPLAY N.|check|0|
+GC-11-SET N TO LENGTH OF A + 1. DISPLAY N.|run|0|0008 / 
+GC-11-SET N TO LENGTH OF A + 1. DISPLAY N.|lint|0|p41.cbl:7:4: info: data item TG is never referenced [DAT010] / p41.cbl:10:4: info: data item M is never referenced [DAT010] / p41.cbl:11:4: info: data item P is never referenced [DAT010] / 
+GC-12-SET N TO K. DISPLAY N.|check|0|
+GC-12-SET N TO K. DISPLAY N.|run|0|0003 / 
+GC-12-SET N TO K. DISPLAY N.|lint|0|p42.cbl:6:4: info: data item A is never referenced [DAT010] / p42.cbl:7:4: info: data item TG is never referenced [DAT010] / p42.cbl:10:4: info: data item M is never referenced [DAT010] / p42.cbl:11:4: info: data item P is never referenced [DAT010] / 
+GC-13-IF A IS QQ DISPLAY "x".|check|1|p43.cbl:13:9: problem: QQ is not defined / 
+GC-13-IF A IS QQ DISPLAY "x".|run|1|p43.cbl:13:9: QQ is not defined / p43.cbl:13:9: not supported: QQ / 
+GC-13-IF A IS QQ DISPLAY "x".|lint|1|p43.cbl:13:9: problem: QQ is not defined / p43.cbl:13:1: info: IF is not ended by END-IF [SCP001] / p43.cbl:5:4: info: data item N is never referenced [DAT010] / p43.cbl:7:4: info: data item TG is never referenced [DAT010] / p43.cbl:10:4: info: data item M is never referenced [DAT010] / p43.cbl:11:4
+GC-14-SET P TO NULL. DISPLAY "ok".|check|0|
+GC-14-SET P TO NULL. DISPLAY "ok".|run|0|ok / 
+GC-14-SET P TO NULL. DISPLAY "ok".|lint|0|p44.cbl:5:4: info: data item N is never referenced [DAT010] / p44.cbl:6:4: info: data item A is never referenced [DAT010] / p44.cbl:7:4: info: data item TG is never referenced [DAT010] / p44.cbl:10:4: info: data item M is never referenced [DAT010] / 
+conv|check|0|
+conv|run|1|p45.cbl:0:0: it is not known how FUJITSU executes programs: there are no rules for run.division-by-zero, run.remainder and 35 others / 
+conv|lint|0|
+conv2|check|0|
+conv2|run|1|p46.cbl:8:1: not supported: MOVE CONVERSION A TO KN / 
+conv2|lint|0|
+cset|check|1|p47.cbl:8:5: remark: KN is given a value, but it is never used [DAT001] / p47.cbl:8:5: problem: KN cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move KN to another item and change that / 
+cset|run|1|p47.cbl:8:5: KN cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move KN to another item and change that / 
+cset|lint|1|p47.cbl:8:5: problem: KN cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move KN to another item and change that / p47.cbl:8:5: warning: KN is given a value, but it is never used [DAT001] / p47.cbl:6:4: info: data item A is never referenced [DAT010] 
+cw|check|0|
+cw|run|1|p48.cbl:8:1: not supported: WAIT T STATUS KN / 
+cw|lint|0|p48.cbl:6:4: info: data item T is never referenced [DAT010] / 
+copen|check|1|p49.cbl:5:1: uncertain: the length of MX is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER / p49.cbl:5:1: problem: MX cannot have CONSTANT, as its USAGE is MUTEX-POINTER (GUID-7F6B6B3B): leave CONSTANT out / 
+copen|run|1|p49.cbl:5:1: MX cannot have CONSTANT, as its USAGE is MUTEX-POINTER (GUID-7F6B6B3B): leave CONSTANT out / 
+copen|lint|1|p49.cbl:5:1: uncertain: the length of MX is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER / p49.cbl:5:1: problem: MX cannot have CONSTANT, as its USAGE is MUTEX-POINTER (GUID-7F6B6B3B): leave CONSTANT out / 
+cacc|check|1|p50.cbl:7:8: remark: KN is given a value, but it is never used [DAT001] / p50.cbl:7:8: problem: KN cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move KN to another item and change that / 
+cacc|run|1|p50.cbl:7:8: KN cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move KN to another item and change that / 
+cacc|lint|1|p50.cbl:7:8: problem: KN cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move KN to another item and change that / p50.cbl:7:8: warning: KN is given a value, but it is never used [DAT001] / 
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

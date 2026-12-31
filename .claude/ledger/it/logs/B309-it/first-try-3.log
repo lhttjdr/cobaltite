@@ -1,0 +1,379 @@
+pool-run: took i-03a3b5b95f3c747e7: held for it: load 0 of 96, 1 runs
+pool-run: b309des2 starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 1m 06s
+EQUAL 387-MF r exit=0 out='END\n'
+EQUAL 387-MF c exit=0 out='END\n'
+EQUAL 387-MF J exit=0 out='END\n'
+EQUAL 387-IBM r exit=0 out='END\n'
+EQUAL 387-IBM c exit=0 out='END\n'
+EQUAL 387-IBM J exit=0 out='END\n'
+EQUAL 387-GC r exit=0 out='END\n'
+EQUAL 387-GC c exit=0 out='END\n'
+EQUAL 387-GC J exit=0 out='END\n'
+EQUAL 387-GC B exit=0 out='END\n'
+EQUAL 387-lines r exit=0 out='END\n'
+EQUAL 387-lines c exit=0 out='END\n'
+EQUAL 387-lines J exit=0 out='END\n'
+EQUAL 387-byte r exit=0 out='END\n'
+EQUAL 387-byte c exit=0 out='END\n'
+EQUAL 387-byte J exit=0 out='END\n'
+EQUAL 388-MF r exit=0 out='BUSY\n'
+EQUAL 388-MF c exit=0 out='BUSY\n'
+EQUAL 388-MF J exit=0 out='BUSY\n'
+EQUAL 388-IBM r exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-IBM c exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-IBM J exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC r exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC c exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC J exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC B exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 389-MF r exit=3 out='ABCD\n'
+EQUAL 389-MF c exit=3 out='ABCD\n'
+EQUAL 389-MF J exit=3 out='ABCD\n'
+EQUAL 389-MF k exit=0
+EQUAL 389-IBM r exit=3 out='ABCD\n'
+EQUAL 389-IBM c exit=3 out='ABCD\n'
+EQUAL 389-IBM J exit=3 out='ABCD\n'
+EQUAL 389-IBM k exit=0
+EQUAL 389-accepted r exit=0 out='ABCD\nafter\n'
+EQUAL 389-accepted c exit=0 out='ABCD\nafter\n'
+EQUAL 389-accepted J exit=0 out='ABCD\nafter\n'
+EQUAL 389-objects r exit=0 out='null\n'
+EQUAL 389-objects c exit=0 out='null\n'
+EQUAL 389-objects J exit=0 out='null\n'
+EQUAL 390-mistake-MF r exit=1 out=''
+EQUAL 390-mistake-MF c exit=1 out=''
+EQUAL 390-mistake-MF J exit=1 out=''
+EQUAL 390-mistake-MF k exit=1
+EQUAL 390-mistake-MF L exit=1
+EQUAL 390-mistake-MF K exit=1
+EQUAL 390-right-MF r exit=0 out='END\n'
+EQUAL 390-right-MF c exit=0 out='END\n'
+EQUAL 390-right-MF J exit=0 out='END\n'
+EQUAL 390-right-MF k exit=0
+EQUAL 390-mistake-IBM r exit=1 out=''
+EQUAL 390-mistake-IBM c exit=1 out=''
+EQUAL 390-mistake-IBM J exit=1 out=''
+EQUAL 390-mistake-IBM k exit=1
+EQUAL 390-mistake-IBM L exit=1
+EQUAL 390-mistake-IBM K exit=1
+EQUAL 390-right-IBM r exit=0 out='END\n'
+EQUAL 390-right-IBM c exit=0 out='END\n'
+EQUAL 390-right-IBM J exit=0 out='END\n'
+EQUAL 390-right-IBM k exit=0
+EQUAL 391-MF I exit=0
+EQUAL 391-IBM I exit=0
+EQUAL 392 r exit=3 out='2\n'
+EQUAL 392 c exit=3 out='2\n'
+DIFF  392 J exit=1 out=''
+      ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.byte-order, run.program-names']
+      ! told besides on the standard error: M.cbl:20:12: not supported in Java: a subscript
+      ! told besides on the standard error: M.cbl:23:12: not supported in Java: a subscript
+      ! exit 1, expected 3
+      ! output '', expected '2\n'
+      ! not told: TI is used, but what is in it is not known
+      err: [java] M.cbl:20:12: not supported in Java: a subscript
+           M.cbl:23:12: not supported in Java: a subscript
+           
+EQUAL 393-MF r exit=0 out='second\n2\n'
+EQUAL 393-MF c exit=0 out='second\n2\n'
+EQUAL 393-MF J exit=0 out='second\n2\n'
+EQUAL 393-remedy-MF r exit=0 out='first\n2\n'
+EQUAL 393-remedy-MF c exit=0 out='first\n2\n'
+EQUAL 393-remedy-MF J exit=0 out='first\n2\n'
+EQUAL 393-remedy-IBM r exit=0 out='first\n2\n'
+EQUAL 393-remedy-IBM c exit=0 out='first\n2\n'
+EQUAL 393-remedy-IBM J exit=0 out='first\n2\n'
+EQUAL 394 r exit=0 out='SPACES\n'
+EQUAL 394 c exit=0 out='SPACES\n'
+EQUAL 394 J exit=1 out=''
+DIFF  396 r exit=0 out='3\n'
+      ! assumed rules ['What the program does may depend on rules which are only assumed: run.byte-order'], expected ['What the program does may depend on rules which are only assumed: run.byte-order, run.program-names']
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+DIFF  396 c exit=0 out='3\n'
+      ! assumed rules ['What the program does may depend on rules which are only assumed: run.byte-order'], expected ['What the program does may depend on rules which are only assumed: run.byte-order, run.program-names']
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+DIFF  396 J exit=0 out='3\n'
+      ! assumed rules ['What the program does may depend on rules which are only assumed: run.byte-order'], expected ['What the program does may depend on rules which are only assumed: run.byte-order, run.program-names']
+      ! notes ['note: JX can lose the first digits of a large number here', 'note: IX can lose the first digits of a large number here', 'note: N has no sign, so a negative number loses it here', 'note: N can lose the first digits of a large number here'], expected []
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           M.cbl:24:12: note: JX can lose the first digits of a large number here
+           M.cbl:24:12: note: IX can lose the first digits of a large number here
+           M.cbl:25:12: note: N has no sign, so a negative number loses it here
+           M.cbl:25:12: note: N can lose the first digits of a large number here
+           
+EQUAL 396 k exit=0
+EQUAL 397-MF r exit=0 out='3\n'
+EQUAL 397-MF c exit=0 out='3\n'
+DIFF  397-MF J exit=0 out='3\n'
+      ! notes ['note: JX can lose the first digits of a large number here', 'note: IX can lose the first digits of a large number here', 'note: N has no sign, so a negative number loses it here', 'note: N can lose the first digits of a large number here'], expected []
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           M.cbl:14:12: note: JX can lose the first digits of a large number here
+           M.cbl:14:12: note: IX can lose the first digits of a large number here
+           M.cbl:15:12: note: N has no sign, so a negative number loses it here
+           M.cbl:15:12: note: N can lose the first digits of a large number here
+           
+EQUAL 397-remedy-MF r exit=0 out='2\n'
+EQUAL 397-remedy-MF c exit=0 out='2\n'
+DIFF  397-remedy-MF J exit=0 out='2\n'
+      ! notes ['note: N has no sign, so a negative number loses it here', 'note: N can lose the first digits of a large number here'], expected []
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           M.cbl:16:12: note: N has no sign, so a negative number loses it here
+           M.cbl:16:12: note: N can lose the first digits of a large number here
+           
+EQUAL 397-IBM r exit=0 out='3\n'
+EQUAL 397-IBM c exit=0 out='3\n'
+DIFF  397-IBM J exit=0 out='3\n'
+      ! notes ['note: JX can lose the first digits of a large number here', 'note: IX can lose the first digits of a large number here', 'note: N has no sign, so a negative number loses it here', 'note: N can lose the first digits of a large number here'], expected []
+      err: M.cbl:14:12: note: JX can lose the first digits of a large number here
+           M.cbl:14:12: note: IX can lose the first digits of a large number here
+           M.cbl:15:12: note: N has no sign, so a negative number loses it here
+           M.cbl:15:12: note: N can lose the first digits of a large number here
+           
+EQUAL 397-remedy-IBM r exit=0 out='2\n'
+EQUAL 397-remedy-IBM c exit=0 out='2\n'
+DIFF  397-remedy-IBM J exit=0 out='2\n'
+      ! notes ['note: N has no sign, so a negative number loses it here', 'note: N can lose the first digits of a large number here'], expected []
+      err: M.cbl:16:12: note: N has no sign, so a negative number loses it here
+           M.cbl:16:12: note: N can lose the first digits of a large number here
+           
+EQUAL 397-ISO r exit=0 out='3\n'
+EQUAL 397-ISO c exit=0 out='3\n'
+DIFF  397-ISO J exit=0 out='3\n'
+      ! notes ['note: JX can lose the first digits of a large number here', 'note: IX can lose the first digits of a large number here', 'note: N has no sign, so a negative number loses it here', 'note: N can lose the first digits of a large number here'], expected []
+      err: M.cbl:14:12: note: JX can lose the first digits of a large number here
+           M.cbl:14:12: note: IX can lose the first digits of a large number here
+           M.cbl:15:12: note: N has no sign, so a negative number loses it here
+           M.cbl:15:12: note: N can lose the first digits of a large number here
+           
+EQUAL 397-remedy-ISO r exit=0 out='2\n'
+EQUAL 397-remedy-ISO c exit=0 out='2\n'
+DIFF  397-remedy-ISO J exit=0 out='2\n'
+      ! notes ['note: N has no sign, so a negative number loses it here', 'note: N can lose the first digits of a large number here'], expected []
+      err: M.cbl:16:12: note: N has no sign, so a negative number loses it here
+           M.cbl:16:12: note: N can lose the first digits of a large number here
+           
+EQUAL 397-RM r exit=0 out='3\n'
+EQUAL 397-RM c exit=0 out='3\n'
+EQUAL 397-remedy-RM r exit=0 out='2\n'
+EQUAL 397-remedy-RM c exit=0 out='2\n'
+EQUAL 397-HIT r exit=0 out='3\n'
+EQUAL 397-HIT c exit=0 out='3\n'
+DIFF  397-HIT J exit=0 out='3\n'
+      ! notes ['note: JX can lose the first digits of a large number here', 'note: IX can lose the first digits of a large number here', 'note: N has no sign, so a negative number loses it here', 'note: N can lose the first digits of a large number here'], expected []
+      err: M.cbl: warning: URR070 unspecified.run.display-numbers-hi, unknown: what DISPLAY shows of a number (run.display-numbers) for Hitachi COBOL2002, also of one without a sign and of zero with a minus sign; an item with SIGN TRAILING SEPARATE shows its sign behind: sign-in-front is used, which no manual guarantees (as LEADING SEPARATE, 3021-3-605-60, p. 541, and the digits alone of a number without a sign)
+           What the program does may depend on rules which are only assumed: run.data-without-value
+           M.cbl:14:12: note: JX can lose the first digits of a large number here
+           M.cbl:14:12: note: IX can lose the first digits of a large number here
+           M.cbl:15:12: note: N has no sign, so a negative number loses it 
+EQUAL 397-remedy-HIT r exit=0 out='2\n'
+EQUAL 397-remedy-HIT c exit=0 out='2\n'
+DIFF  397-remedy-HIT J exit=0 out='2\n'
+      ! notes ['note: N has no sign, so a negative number loses it here', 'note: N can lose the first digits of a large number here'], expected []
+      err: M.cbl: warning: URR070 unspecified.run.display-numbers-hi, unknown: what DISPLAY shows of a number (run.display-numbers) for Hitachi COBOL2002, also of one without a sign and of zero with a minus sign; an item with SIGN TRAILING SEPARATE shows its sign behind: sign-in-front is used, which no manual guarantees (as LEADING SEPARATE, 3021-3-605-60, p. 541, and the digits alone of a number without a sign)
+           What the program does may depend on rules which are only assumed: run.data-without-value
+           M.cbl:16:12: note: N has no sign, so a negative number loses it here
+           M.cbl:16:12: note: N can lose the first digits of a large number here
+           
+EQUAL 397-GC r exit=0 out='2\n'
+EQUAL 397-GC c exit=0 out='2\n'
+DIFF  397-GC J exit=0 out='2\n'
+      ! notes ['note: N has no sign, so a negative number loses it here', 'note: N can lose the first digits of a large number here'], expected []
+      err: M.cbl:15:12: note: N has no sign, so a negative number loses it here
+           M.cbl:15:12: note: N can lose the first digits of a large number here
+           
+EQUAL 397-GC B exit=0 out='2\n'
+EQUAL 397-remedy-GC r exit=0 out='2\n'
+EQUAL 397-remedy-GC c exit=0 out='2\n'
+DIFF  397-remedy-GC J exit=0 out='2\n'
+      ! notes ['note: N has no sign, so a negative number loses it here', 'note: N can lose the first digits of a large number here'], expected []
+      err: M.cbl:16:12: note: N has no sign, so a negative number loses it here
+           M.cbl:16:12: note: N can lose the first digits of a large number here
+           
+EQUAL 397-remedy-GC B exit=0 out='2\n'
+EQUAL 398-MF r exit=3 out=''
+EQUAL 398-MF c exit=3 out=''
+EQUAL 398-MF J exit=3 out=''
+EQUAL 398-remedy-MF r exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-MF c exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-MF J exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-MF r exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-MF c exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-MF J exit=0 out='ABCDEFGH\n'
+EQUAL 398-IBM r exit=3 out=''
+EQUAL 398-IBM c exit=3 out=''
+EQUAL 398-IBM J exit=3 out=''
+EQUAL 398-remedy-IBM r exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-IBM c exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-IBM J exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-IBM r exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-IBM c exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-IBM J exit=0 out='ABCDEFGH\n'
+EQUAL 399-MF r exit=0 out='SPACES\n'
+EQUAL 399-MF c exit=0 out='SPACES\n'
+EQUAL 399-MF J exit=0 out='SPACES\n'
+EQUAL 399-IBM r exit=0 out='LOW-VALUES\n'
+EQUAL 399-IBM c exit=0 out='LOW-VALUES\n'
+EQUAL 399-IBM J exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC r exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC c exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC J exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC B exit=0 out='LOW-VALUES\n'
+EQUAL 399-byte r exit=0 out='LOW-VALUES\n'
+EQUAL 399-byte c exit=0 out='LOW-VALUES\n'
+EQUAL 399-byte J exit=0 out='LOW-VALUES\n'
+EQUAL 399-remedy r exit=0 out='LOW-VALUES\n'
+EQUAL 399-remedy c exit=0 out='LOW-VALUES\n'
+EQUAL 399-remedy J exit=0 out='LOW-VALUES\n'
+EQUAL 400-before-MF r exit=0 out='35\n'
+EQUAL 400-before-MF J exit=0 out='35\n'
+EQUAL 400-after-MF r exit=0 out='00\nABCD\n'
+EQUAL 400-after-MF c exit=0 out='00\nABCD\n'
+EQUAL 400-after-MF J exit=0 out='00\nABCD\n'
+EQUAL 400-both-MF r exit=0 out='00\nWXYZ\n'
+EQUAL 400-both-MF J exit=0 out='00\nWXYZ\n'
+EQUAL 400-before-IBM r exit=0 out='35\n'
+EQUAL 400-before-IBM J exit=0 out='35\n'
+EQUAL 400-after-IBM r exit=0 out='00\nABCD\n'
+EQUAL 400-after-IBM c exit=0 out='00\nABCD\n'
+EQUAL 400-after-IBM J exit=0 out='00\nABCD\n'
+EQUAL 400-both-IBM r exit=0 out='00\nWXYZ\n'
+EQUAL 400-both-IBM J exit=0 out='00\nWXYZ\n'
+EQUAL 400-before-GC r exit=0 out='35\n'
+EQUAL 400-before-GC J exit=0 out='35\n'
+EQUAL 400-after-GC r exit=0 out='00\nABCD\n'
+EQUAL 400-after-GC c exit=0 out='00\nABCD\n'
+EQUAL 400-after-GC J exit=0 out='00\nABCD\n'
+EQUAL 400-both-GC r exit=0 out='00\nWXYZ\n'
+EQUAL 400-both-GC J exit=0 out='00\nWXYZ\n'
+DIFF  401-mistake r exit=1 out=''
+      ! told besides on the standard error: M.cbl:5:8: the length of P is not known: part of this entry was not understood
+      ! told besides on the standard error: M.cbl:9:33: not supported: P, as it does not have storage of its own, nor is it a parameter
+      ! told besides on the standard error: M.cbl:10:17: not supported: P, as it does not have storage of its own, nor is it a parameter
+      ! told besides on the standard error: M.cbl:21:8: the length of X is not known: part of this entry was not understood
+      ! told besides on the standard error: M.cbl:25:22: not supported: X, as it does not have storage of its own, nor is it a parameter
+      ! told besides on the standard error: M.cbl:26:23: not supported: X, as it does not have storage of its own, nor is it a parameter
+      err: PART.cpy:1:22: not understood: 1
+           M.cbl:5:8: the length of P is not known: part of this entry was not understood
+           M.cbl:9:33: not supported: P, as it does not have storage of its own, nor is it a parameter
+           M.cbl:10:17: not supported: P, as it does not have storage of its own, nor is it a parameter
+           M.cbl:21:8: the length of X is not known: part of this entry was not understood
+           M.cbl:25:22: not supported: X, as it does not have storage of its own, nor is it a parameter
+           M.cbl:26:23: not supported: X, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  401-mistake c exit=1 out=''
+      ! told besides on the standard error: M.cbl:5:8: the length of P is not known: part of this entry was not understood
+      ! told besides on the standard error: M.cbl:9:33: not supported: P, as it does not have storage of its own, nor is it a parameter
+      ! told besides on the standard error: M.cbl:10:17: not supported: P, as it does not have storage of its own, nor is it a parameter
+      ! told besides on the standard error: M.cbl:21:8: the length of X is not known: part of this entry was not understood
+      ! told besides on the standard error: M.cbl:25:22: not supported: X, as it does not have storage of its own, nor is it a parameter
+      ! told besides on the standard error: M.cbl:26:23: not supported: X, as it does not have storage of its own, nor is it a parameter
+      err: [compile] PART.cpy:1:22: not understood: 1
+           M.cbl:5:8: the length of P is not known: part of this entry was not understood
+           M.cbl:9:33: not supported: P, as it does not have storage of its own, nor is it a parameter
+           M.cbl:10:17: not supported: P, as it does not have storage of its own, nor is it a parameter
+           M.cbl:21:8: the length of X is not known: part of this entry was not understood
+           M.cbl:25:22: not supported: X, as it does not have storage of its own, nor is it a parameter
+           M.cbl:26:23: not supported: X, as it does not have storage of its own, nor is it a parameter
+           
+DIFF  401-mistake J exit=1 out=''
+      ! told besides on the standard error: M.cbl:5:8: the length of P is not known: part of this entry was not understood
+      ! told besides on the standard error: M.cbl:9:33: not supported: P, as it does not have storage of its own, nor is it a parameter
+      ! told besides on the standard error: M.cbl:10:17: not supported: P, as it does not have storage of its own, nor is it a parameter
+      ! told besides on the standard error: M.cbl:21:8: the length of X is not known: part of this entry was not understood
+      ! told besides on the standard error: M.cbl:25:22: not supported: X, as it does not have storage of its own, nor is it a parameter
+      ! told besides on the standard error: M.cbl:26:23: not supported: X, as it does not have storage of its own, nor is it a parameter
+      err: [java] PART.cpy:1:22: not understood: 1
+           M.cbl:5:8: the length of P is not known: part of this entry was not understood
+           M.cbl:9:33: not supported: P, as it does not have storage of its own, nor is it a parameter
+           M.cbl:10:17: not supported: P, as it does not have storage of its own, nor is it a parameter
+           M.cbl:21:8: the length of X is not known: part of this entry was not understood
+           M.cbl:25:22: not supported: X, as it does not have storage of its own, nor is it a parameter
+           M.cbl:26:23: not supported: X, as it does not have storage of its own, nor is it a parameter
+           
+EQUAL 401-mistake k exit=1
+EQUAL 401-right r exit=0 out='ACTIVATED 0005\n0005\n'
+EQUAL 401-right c exit=0 out='ACTIVATED 0005\n0005\n'
+EQUAL 401-right J exit=1 out=''
+EQUAL 402 G exit=0
+DIFF  403 I exit=3
+      ! told besides on the standard error: two: base manifest is format 28, this cobaltite writes format 29: write a new base layer with analyze -o
+      ! exit 3, expected 1
+      err: two: base manifest is format 28, this cobaltite writes format 29: write a new base layer with analyze -o
+           
+EQUAL 404 k exit=0
+EQUAL 404 G exit=0
+EQUAL 405 r exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405 c exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+DIFF  405 J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+      ! notes ['note: CANCEL of SUB is left out, as it is not among the given programs', 'note: what to do if sub cannot be called is left out, as it is always there', 'note: CALL of SUB, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it', 'note: CALL of RATES, which is not among the given programs, does what cobaltite run does without
+      err: M.cbl:5:12: note: CANCEL of SUB is left out, as it is not among the given programs
+           M.cbl:6:12: note: what to do if sub cannot be called is left out, as it is always there
+           M.cbl:7:12: note: CALL of SUB, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it
+           M.cbl:11:12: note: CALL of RATES, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it
+           M.cbl:20:12: note: C can lose the first digits of a large number here
+           
+EQUAL 405-level r exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-level c exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+DIFF  405-level J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+      ! notes ['note: CANCEL of SUB is left out, as it is not among the given programs', 'note: what to do if sub cannot be called is left out, as it is always there', 'note: CALL of SUB, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it', 'note: CALL of RATES, which is not among the given programs, does what cobaltite run does without
+      err: M.cbl:5:12: note: CANCEL of SUB is left out, as it is not among the given programs
+           M.cbl:6:12: note: what to do if sub cannot be called is left out, as it is always there
+           M.cbl:7:12: note: CALL of SUB, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it
+           M.cbl:11:12: note: CALL of RATES, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it
+           M.cbl:20:12: note: C can lose the first digits of a large number here
+           
+DIFF  405-nocase r exit=3 out='sub 1\nsub 1\nsub 2\nsub 1\n'
+      ! told besides on the standard error: M.cbl:10:12: there is no program "Rates"
+      ! exit 3, expected 0
+      ! output 'sub 1\nsub 1\nsub 2\nsub 1\n', expected 'sub 1\nsub 1\nsub 2\nsub 1\nrates\nrates\n'
+      err: M.cbl:10:12: there is no program "Rates"
+           
+DIFF  405-nocase c exit=3 out='sub 1\nsub 1\nsub 2\nsub 1\n'
+      ! told besides on the standard error: M.cbl:10:12: there is no program "Rates"
+      ! exit 3, expected 0
+      ! output 'sub 1\nsub 1\nsub 2\nsub 1\n', expected 'sub 1\nsub 1\nsub 2\nsub 1\nrates\nrates\n'
+      err: M.cbl:10:12: there is no program "Rates"
+           
+DIFF  405-nocase J exit=3 out='sub 1\nsub 1\nsub 2\nsub 1\n'
+      ! notes ['note: what to do if SUB cannot be called is left out, as it is always there', 'note: what to do if SUB cannot be called is left out, as it is always there', 'note: CALL of Rates, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it', 'note: C can lose the first digits of a large number here'], expected []
+      ! told besides on the standard error: M.cbl:10:12: there is no program "Rates"
+      ! exit 3, expected 0
+      ! output 'sub 1\nsub 1\nsub 2\nsub 1\n', expected 'sub 1\nsub 1\nsub 2\nsub 1\nrates\nrates\n'
+      err: M.cbl:6:12: note: what to do if SUB cannot be called is left out, as it is always there
+           M.cbl:7:12: note: what to do if SUB cannot be called is left out, as it is always there
+           M.cbl:10:12: note: CALL of Rates, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it
+           M.cbl:20:12: note: C can lose the first digits of a large number here
+           M.cbl:10:12: there is no program "Rates"
+           
+DIFF  405-graph G exit=0
+      ! CALLS ['M//#1 > SUB', 'M//#3 > SUB', 'M//#8 > SUB', 'M//#9 > RATE-OF'], expected ['M//#1 > sub', 'M//#3 > sub', 'M//#8 > sub', 'M//#9 > rate-of']
+      err: 
+EQUAL 406-small r exit=0 out='sub\nnone\n'
+EQUAL 406-small c exit=0 out='sub\nnone\n'
+DIFF  406-small J exit=0 out='sub\nnone\n'
+      ! notes ['note: what to do if sub cannot be called is left out, as it is always there', 'note: CALL of SUB, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it'], expected []
+      err: M.cbl:5:12: note: what to do if sub cannot be called is left out, as it is always there
+           M.cbl:6:12: note: CALL of SUB, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it
+           
+EQUAL 406-default-unix r exit=0 out='NONE\nDONE\n'
+EQUAL 406-default-unix c exit=0 out='NONE\nDONE\n'
+DIFF  406-default-unix J exit=0 out='NONE\nDONE\n'
+      ! notes ['note: CALL of s, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it'], expected []
+      err: M.cbl:4:12: note: CALL of s, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it
+           
+EQUAL 406-default-windows r exit=0 out='IN S\nDONE\n'
+EQUAL 406-default-windows c exit=0 out='IN S\nDONE\n'
+DIFF  406-default-windows J exit=0 out='IN S\nDONE\n'
+      ! notes ['note: what to do if S cannot be called is left out, as it is always there'], expected []
+      err: M.cbl:4:12: note: what to do if S cannot be called is left out, as it is always there
+           
+TOTAL 202 runs, judged 202, equal 175, different 27
+FAULT guide program-names.md: the block 0 with 'CALL "s" ON EXCEPTION DISPLAY "NONE"' is not the same in en, zh and ja
+FAULT guide program-names.md: the block 0 with 'platform = "unix"' is not the same in en, zh and ja
+FAULT guide program-names.md: the block 0 with 'platform = "windows"' is not the same in en, zh and ja
+GO: FAILED
+pool-run: sccache: Compile requests 150 Cache hits 94 Cache misses 18 Non-cacheable calls 33 
+exit 1

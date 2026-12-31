@@ -1,0 +1,13 @@
+mv700 HOST-NUMMOVE 702 guards; javac: 
+mv700 NOHOST-NUMMOVE 2 guards; javac: 
+mv1500 HOST-NUMMOVE 1502 guards; javac: 
+mv1500 NOHOST-NUMMOVE 2 guards; javac: 
+mv3000 HOST-NUMMOVE 3002 guards; javac: M.java:28: error: code too large
+1 error
+mv3000 NOHOST-NUMMOVE 2 guards; javac: 
+3047:            Cobol.failed(e);
+3049:            Cobol.failed(e);
+        if (!Cobol.isNumeric(sText())) Cobol.fail("not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number");
+        g.x[0] = Cobol.strip(sText());
+        if (!Cobol.isNumeric(sText())) Cobol.fail("not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number");
+        g.x[1] = Cobol.strip(sText());

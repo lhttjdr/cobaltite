@@ -1,0 +1,1411 @@
+pool-run: took i-05d8e7c61401a68db: emptiest of 3: load 4 of 96, 0 runs
+pool-run: t1228-main starts from the build of none
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling core_detect v1.0.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling serde v1.0.230
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling autocfg v1.5.1
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling iana-time-zone v0.1.65
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling regex-syntax v0.8.12
+   Compiling log v0.4.35
+   Compiling libm v0.2.16
+   Compiling zmij v1.0.23
+   Compiling version_check v0.9.5
+   Compiling signal-hook v0.3.18
+   Compiling unicode-segmentation v1.14.0
+   Compiling serde_json v1.0.157
+   Compiling parking_lot_core v0.9.12
+   Compiling tinyvec v1.13.3
+   Compiling smallvec v1.16.6
+   Compiling itoa v1.0.19
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling pxfm v0.1.30
+   Compiling lock_api v0.4.14
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling num-traits v0.2.19
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling crc32fast v1.5.6
+   Compiling simd-adler32 v0.3.10
+   Compiling utf8parse v0.2.2
+   Compiling unicode-normalization v0.1.26
+   Compiling adler2 v2.0.1
+   Compiling generic-array v0.14.7
+   Compiling indexmap v2.14.2
+   Compiling aho-corasick v1.1.5
+   Compiling convert_case v0.10.0
+   Compiling bstr v1.14.0
+   Compiling cpufeatures v0.2.17
+   Compiling colorchoice v1.0.6
+   Compiling anstyle-parse v1.0.1
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.15
+   Compiling document-features v0.2.12
+   Compiling miniz_oxide v0.9.1
+   Compiling anstyle-query v1.1.6
+   Compiling same-file v1.0.6
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling anstream v1.0.1
+   Compiling flate2 v1.1.11
+   Compiling regex-automata v0.4.19
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling encoding_rs v0.8.44
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling num-bigint v0.4.8
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling digest v0.10.7
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling signal-hook-registry v1.4.9
+   Compiling sha2 v0.10.9
+   Compiling parking_lot v0.12.5
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling derive_more-impl v2.1.1
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 11.94s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 1 test
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 2.94s
+121 of 1775 cases (COBALTITE_CASES)
+
+thread 'file_cases' (1151594) panicked at apps/cobaltite-cli/tests/file_cases.rs:301:5:
+77 of 121 cases differ:
+CHK-152 short-xml-parse: XML PARSE of another item, and then E(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(0)
+in
+[ ]
+after 0 0007    
+
+compiled: Some(0)
+in
+[ ]
+after 0 0007    
+
+
+CHK-153 accepted-perform-with-parameters: PERFORM A(3), a section with a parameter, and then G, which ACCEPT left undefined (HRLHLHPDF801)
+run: Some(0)
+p
+[            ]
+What the program does may depend on rules which are only assumed: run.byte-order
+
+compiled: Some(0)
+p
+[            ]
+
+
+CHK-154 short-cancel: CANCEL "NOSUCH", and then E(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(0)
+in
+[ ]
+after 0 0007    
+
+compiled: Some(0)
+in
+[ ]
+after 0 0007    
+
+java: Some(0)
+in
+[ ]
+after 0 0007    
+
+
+CHK-169 short-sort-procedures: SORT with INPUT and OUTPUT PROCEDURE and RETURN, and then R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(0)
+in
+[GH    ]
+after
+
+compiled: Some(0)
+in
+[GH    ]
+after
+
+java: Some(0)
+in
+[GH    ]
+after
+
+
+CHK-170a short-sort-files: SORT USING GIVING, and then R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(0)
+in
+[GH    ]
+after
+
+compiled: Some(0)
+in
+[GH    ]
+after
+
+java: Some(0)
+in
+[GH    ]
+after
+
+
+CHK-170b short-merge: MERGE, and then R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(0)
+in
+[GH    ]
+after
+
+compiled: Some(0)
+in
+[GH    ]
+after
+
+java: Some(0)
+in
+[GH    ]
+after
+
+
+CHK-170c short-sort-return: SORT which SORT-RETURN 16 ends, and then R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(0)
+in
+[GH    ]
+after
+
+compiled: Some(0)
+in
+[GH    ]
+after
+
+
+CHK-171a short-sort-table: SORT of a table, and then R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(0)
+in
+[GH    ]
+after
+
+compiled: Some(0)
+in
+[GH    ]
+after
+
+
+CHK-171b short-free: ALLOCATE and FREE, and then R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(0)
+in
+[GH    ]
+after
+
+compiled: Some(0)
+in
+[GH    ]
+after
+
+java: Some(0)
+in
+[GH    ]
+after
+
+
+CHK-172a accepted-report: GENERATE of a report without G, and then G, which ACCEPT left undefined (HRLHLHPDF801)
+run: Some(0)
+in
+[OLDOLD]
+after
+
+compiled: Some(0)
+in
+[OLDOLD]
+after
+
+
+CHK-172b short-report-source-hostfd: with HOSTFD, GENERATE of a line with SOURCE UR, whose rest READ left undefined (HRLHLHPDFB02)
+java: Some(0)
+in
+after
+
+
+CHK-172c short-report-source: GENERATE of a line with SOURCE R, whose rest READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(0)
+in
+after
+
+compiled: Some(0)
+in
+after
+
+java: Some(0)
+in
+after
+
+
+CHK-173 short-cancel-carries: CANCEL "NOSUCH", MOVE R TO W, then W(1:2) and W, whose rest READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 403, 429)
+run: Some(0)
+in
+GH
+[GH    ]
+after
+
+compiled: Some(0)
+in
+GH
+[GH    ]
+after
+
+java: Some(0)
+in
+GH
+[GH    ]
+after
+
+
+CHK-176 return-at-end: MOVE R TO SR, whose rest READ left undefined, and RETURN comes to the end (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(0)
+in
+end
+[GH    ]
+
+compiled: Some(0)
+in
+end
+[GH    ]
+
+java: Some(0)
+in
+end
+[GH    ]
+
+
+CHK-177b release-from-short: RELEASE SR FROM R, whose rest READ left undefined, SR has 6 characters (Language Reference of Enterprise COBOL 6.4, p. 403, 429, 430)
+run: Some(0)
+in
+[GH    ]
+
+compiled: Some(0)
+in
+[GH    ]
+
+java: Some(0)
+in
+[GH    ]
+
+
+CHK-178a local-again: L of LOCAL-STORAGE, which ACCEPT left undefined, has its VALUE in the next CALL (HRLHLHPDF306)
+run: Some(3)
+[LLLLLL]
+What the program does may depend on rules which are only assumed: run.program-names
+/home/ubuntu/t/tmp/file-cases-1151593/CHK-178a/m.cbl:18:1: L is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+
+compiled: Some(3)
+[LLLLLL]
+/home/ubuntu/t/tmp/file-cases-1151593/CHK-178a/m.cbl:18:1: L is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+
+
+CHK-179 allocated-again: B1, which ACCEPT left undefined, is freed and allocated again with INITIALIZED (HRLHLHPDF801)
+run: Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order
+/home/ubuntu/t/tmp/file-cases-1151593/CHK-179/m.cbl:14:1: B1 is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+
+compiled: Some(3)
+/home/ubuntu/t/tmp/file-cases-1151593/CHK-179/m.cbl:14:1: B1 is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+
+
+CHK-180 accepted-xml-parse: XML PARSE of another item, and then G, which ACCEPT left undefined (HRLHLHPDF801)
+run: Some(0)
+in
+[OLDOLD]
+after
+
+compiled: Some(0)
+in
+[OLDOLD]
+after
+
+
+CHK-181a null-cancel: with UNSAFE_NULL=YES and HOSTFD, a NULL for NAME, CANCEL "NOSUCH", and then NAME (Pro*COBOL Programmer's Guide 10.2, 5-4)
+java: Some(0)
+in
+[x    ]
+after
+
+
+CHK-181b null-sort: with UNSAFE_NULL=YES and HOSTFD, a NULL for NAME, SORT USING GIVING, and then NAME (Pro*COBOL Programmer's Guide 10.2, 5-4)
+java: Some(0)
+in
+[x    ]
+after
+
+
+CHK-181c null-free: with UNSAFE_NULL=YES and HOSTFD, a NULL for NAME, ALLOCATE and FREE, and then NAME (Pro*COBOL Programmer's Guide 10.2, 5-4)
+java: Some(0)
+in
+[x    ]
+after
+
+
+CHK-182a accepted-display-at: DISPLAY G AT 0101, which ACCEPT left undefined (HRLHLHPDF801)
+run: Some(0)
+in
+--- screen at the end, cursor at 2,1 ---
+OLDOLDafter
+---
+
+compiled: Some(0)
+in
+--- screen at the end, cursor at 2,1 ---
+OLDOLDafter
+---
+
+
+CHK-182b accepted-display-number-at: DISPLAY GN AT 0301, a number in what ACCEPT left undefined (HRLHLHPDF801)
+run: Some(0)
+in
+--- screen at the end, cursor at 4,1 ---
+
+
+OLDOLDafter
+---
+
+compiled: Some(0)
+in
+--- screen at the end, cursor at 4,1 ---
+
+
+OLDOLDafter
+---
+
+
+CHK-182c accepted-display-line: DISPLAY "a" LINE GN, a number in what ACCEPT left undefined (HRLHLHPDF801)
+run: Some(0)
+in
+--- screen at the end, cursor at 3,1 ---
+
+aafter
+---
+
+compiled: Some(0)
+in
+--- screen at the end, cursor at 3,1 ---
+
+aafter
+---
+
+
+CHK-184 frame-keeps-mark: H of a section, which ACCEPT left undefined, after the section performed itself (HRLHLHPDFB01)
+run: Some(0)
+inner [GIVEN1]
+[GIVEN1]
+end
+
+compiled: Some(0)
+inner [GIVEN1]
+[GIVEN1]
+end
+
+
+CHK-186 short-argument-of-section: with HOSTFD, PERFORM P(VALUE UR), whose rest READ left undefined (HRLHLHPDFB02)
+java: Some(0)
+in
+p AB
+p   
+after
+
+
+CHK-187a frame-three-deep: H of the outermost of three PERFORMs of a section, which ACCEPT left undefined (HRLHLHPDFB01)
+run: Some(0)
+0002 [GIVEN1]
+0001 [GIVEN1]
+end
+
+compiled: Some(0)
+0002 [GIVEN1]
+0001 [GIVEN1]
+end
+
+
+CHK-189 accept-at-enter-alone: ACCEPT G AT 0101 with Enter alone, G was undefined (HRLHLHPDF801)
+run: Some(0)
+in
+--- screen for ACCEPT 1, cursor at 1,1 ---
+OLDOLD
+---
+--- screen at the end, cursor at 3,1 ---
+OLDOLD[OLDOLD]
+after
+---
+
+compiled: Some(0)
+in
+--- screen for ACCEPT 1, cursor at 1,1 ---
+OLDOLD
+---
+--- screen at the end, cursor at 3,1 ---
+OLDOLD[OLDOLD]
+after
+---
+
+
+CHK-190a initialize-filler: INITIALIZE R, then A, B and C, then R with its FILLER, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+run: Some(0)
+in
+[    00    ]
+[    00      ]
+after
+
+compiled: Some(0)
+in
+[    00    ]
+[    00      ]
+after
+
+java: Some(0)
+in
+[    00    ]
+[    00      ]
+after
+
+
+CHK-190b initialize-filler-moved: INITIALIZE R, MOVE R TO W, and then W with what READ left undefined in the FILLER of R (Language Reference of Enterprise COBOL 6.4, p. 351, 403, 429)
+run: Some(0)
+in
+[    00      ]
+
+compiled: Some(0)
+in
+[    00      ]
+
+java: Some(0)
+in
+[    00      ]
+
+
+CHK-191 initialize-replacing: INITIALIZE R REPLACING NUMERIC DATA BY 7, then B, then R, whose other items READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+run: Some(0)
+in
+07
+[    ]
+[GH  07      ]
+after
+
+compiled: Some(0)
+in
+07
+[    ]
+[GH  07      ]
+after
+
+java: Some(0)
+in
+07
+[    ]
+[GH  07      ]
+after
+
+
+CHK-192a accepted-initialize-filler: INITIALIZE R, then A and B, then R with its FILLER, which ACCEPT left undefined (HRLHLHPDF90B)
+run: Some(0)
+in
+[  00]
+[  DO00]
+after
+
+compiled: Some(0)
+in
+[  00]
+[  DO00]
+after
+
+
+CHK-192c initialize-name-of-a-file: INITIALIZE R REPLACING NUMERIC leaves the name in A as it was, and CBL_CHECK_FILE_EXIST reads it (HRCLRHCALL1I, HRLHLHPDF90B)
+run: Some(0)
+in
+00000
+What the program does may depend on rules which are only assumed: run.program-names
+
+compiled: Some(0)
+in
+00000
+
+
+CHK-193a initialize-write: INITIALIZE R and WRITE R, whose FILLER READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+run: Some(0)
+in
+after
+
+compiled: Some(0)
+in
+after
+
+java: Some(0)
+in
+after
+
+
+CHK-193b initialize-rewrite: INITIALIZE R and REWRITE R of a relative file, whose FILLER READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+run: Some(0)
+in
+00
+
+compiled: Some(0)
+in
+00
+
+java: Some(0)
+in
+00
+
+
+CHK-197b initialize-depending-as-receiver: the same with initialize-depending = "as-receiver", E(3) is left undefined (HRLHLHPDF90B, HRLHLHPDFB02)
+run: Some(0)
+in
+[  ]
+after
+
+compiled: Some(0)
+in
+[  ]
+after
+
+java: Some(0)
+in
+[  ]
+after
+
+
+CHK-199 null-initialize-replacing: with UNSAFE_NULL=YES and HOSTFD, a NULL for NAME, INITIALIZE of its record REPLACING NUMERIC, then NUM and NAME (Pro*COBOL Programmer's Guide 10.2, 5-4)
+java: Some(0)
+in
+007
+[     ]
+after
+
+
+CHK-200a short-cancel-call-move: a program with CANCEL and a CALL does MOVE R TO W, the rest of R is undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(0)
+in
+GH
+
+compiled: Some(0)
+in
+GH
+
+java: Some(0)
+in
+GH
+
+
+CHK-200b short-xml-call-move: a program with CANCEL, XML PARSE and a CALL does MOVE R TO W, the rest of R is undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+run: Some(0)
+in
+GH
+
+compiled: Some(0)
+in
+GH
+
+
+CHK-203a accepted-subscript-display-at: DISPLAY E(GN) AT 0101, GN in what ACCEPT left undefined (HRLHLHPDF801)
+run: Some(0)
+in
+--- screen at the end, cursor at 2,1 ---
+BBBafter
+---
+
+compiled: Some(0)
+in
+--- screen at the end, cursor at 2,1 ---
+BBBafter
+---
+
+
+CHK-203b accepted-part-display-at: DISPLAY T(GN:2) AT 0201, GN in what ACCEPT left undefined (HRLHLHPDF801)
+run: Some(0)
+in
+--- screen at the end, cursor at 3,1 ---
+
+AAafter
+---
+
+compiled: Some(0)
+in
+--- screen at the end, cursor at 3,1 ---
+
+AAafter
+---
+
+
+CHK-203c accepted-line-subscript: DISPLAY "a" LINE NN(GN), GN in what ACCEPT left undefined (HRLHLHPDF801)
+run: Some(0)
+in
+--- screen at the end, cursor at 3,1 ---
+
+aafter
+---
+
+compiled: Some(0)
+in
+--- screen at the end, cursor at 3,1 ---
+
+aafter
+---
+
+
+CHK-204a carried-subscript-display-at: with HOSTFD, MOVE UR TO H, DISPLAY E(N) AT 0101, N in H is undefined (HRLHLHPDFB02)
+run: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1151593/CHK-204a/m.cbl:24:1: not supported: UR is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record which READ gave, where that is shorter (run.files.rest-of-area) is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-rest-of-area: READ of Enterprise Developer 2.1 (HRLHLHPDFB02) calls the contents of the data items which lie beyond the range of the current data record undefined, and that of Visual COBOL 2.3 Update 2 (HRLHLHPDFB03) too; no page tells what is there); [unspecified] in cobaltite.toml or --unspecified UFI041=<level> accepts it with unguaranteed)
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1151593/CHK-204a/m.cbl:24:1: not supported: UR is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record which READ gave, where that is shorter (run.files.rest-of-area) is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-rest-of-area: READ of Enterprise Developer 2.1 (HRLHLHPDFB02) calls the contents of the data items which lie beyond the range of the current data record undefined, and that of Visual COBOL 2.3 Update 2 (HRLHLHPDFB03) too; no page tells what is there); [unspecified] in cobaltite.toml or --unspecified UFI041=<level> accepts it with unguaranteed)
+
+
+CHK-205a accepted-subscript-accept-at: ACCEPT E(GN) AT 0101, GN in what ACCEPT left undefined (HRLHLHPDF801)
+run: Some(0)
+in
+--- screen for ACCEPT 1, cursor at 1,1 ---
+BBB
+---
+--- screen at the end, cursor at 2,1 ---
+XYZafter
+---
+
+compiled: Some(0)
+in
+--- screen for ACCEPT 1, cursor at 1,1 ---
+BBB
+---
+--- screen at the end, cursor at 2,1 ---
+XYZafter
+---
+
+
+CHK-205b accepted-line-accept: ACCEPT E(1) AT LINE GN, in what ACCEPT left undefined (HRLHLHPDF801)
+run: Some(0)
+in
+--- screen for ACCEPT 1, cursor at 2,1 ---
+
+AAA
+---
+--- screen at the end, cursor at 3,1 ---
+
+XYZafter
+---
+
+compiled: Some(0)
+in
+--- screen for ACCEPT 1, cursor at 2,1 ---
+
+AAA
+---
+--- screen at the end, cursor at 3,1 ---
+
+XYZafter
+---
+
+
+CHK-205c accepted-cursor-accept: ACCEPT E(1) AT 0101 with CURSOR IS G4, which ACCEPT left undefined (HRLHLHPDF801, HRLHLHPDF205)
+run: Some(0)
+in
+--- screen for ACCEPT 1, cursor at 1,1 ---
+AAA
+---
+--- screen at the end, cursor at 2,1 ---
+XYZafter
+---
+
+compiled: Some(0)
+in
+--- screen for ACCEPT 1, cursor at 1,1 ---
+AAA
+---
+--- screen at the end, cursor at 2,1 ---
+XYZafter
+---
+
+
+CHK-206a new-memory-subscript-display-at: DISPLAY E(K) AT 0101, K in new memory of CBL_ALLOC_MEM (HRCLRHCALL1B)
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1151593/CHK-206a/m.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3
+
+
+CHK-206b new-memory-subscript-accept-at: ACCEPT E(K) AT 0101, K in new memory of CBL_ALLOC_MEM (HRCLRHCALL1B)
+run: Some(3)
+in
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/tmp/file-cases-1151593/CHK-206b/m.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3
+in.toml: not used: 1 of the 1 values of keys
+
+compiled: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-1151593/CHK-206b/m.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3
+in.toml: not used: 1 of the 1 values of keys
+
+
+CHK-207b accept-leaves-subscript: ACCEPT of a screen, GN gets nothing and is undefined, and then E(GN) (HRLHLHPDF801)
+run: Some(0)
+in
+--- screen for ACCEPT 1, cursor at 1,1 ---
+0
+---
+--- screen at the end, cursor at 4,1 ---
+0
+ZZaabbZZ
+after
+---
+
+compiled: Some(0)
+in
+--- screen for ACCEPT 1, cursor at 1,1 ---
+0
+---
+--- screen at the end, cursor at 4,1 ---
+0
+ZZaabbZZ
+after
+---
+
+
+CHK-208 accepted-subscript-call-af: CALL X"AF" USING F(GN) P, GN in what ACCEPT left undefined (HRLHLHPDF801)
+run: Some(0)
+in
+after
+What the program does may depend on rules which are only assumed: run.program-names
+
+compiled: Some(0)
+in
+after
+
+
+CHK-254a unstring-tallying-passed-over: UNSTRING TALLYING IN P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 484)
+run: Some(0)
+in
+8225
+8225
+
+compiled: Some(0)
+in
+8225
+8225
+
+java: Some(0)
+in
+8225
+8225
+
+
+CHK-254b unstring-pointer-passed-over: UNSTRING WITH POINTER P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 484)
+run: Some(0)
+in
+8225
+8225
+
+compiled: Some(0)
+in
+8225
+8225
+
+java: Some(0)
+in
+8225
+8225
+
+
+CHK-254c string-pointer-passed-over: STRING WITH POINTER P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 461)
+run: Some(0)
+in
+8226
+8226
+
+compiled: Some(0)
+in
+8226
+8226
+
+java: Some(0)
+in
+8226
+8226
+
+
+CHK-254d string-pointer-not-in-target: STRING WITH POINTER P, which is not in its target, so that nothing is stored, and then P (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 461)
+run: Some(0)
+in
+8224
+
+compiled: Some(0)
+in
+8224
+
+java: Some(0)
+in
+8224
+
+
+CHK-254e unstring-pointer-not-in-text: UNSTRING WITH POINTER P, which is not in its text, TALLYING IN N, so that nothing is stored, and then P (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 484)
+run: Some(0)
+in
+822test file_cases ... FAILED
+
+failures:
+
+failures:
+    file_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 41 filtered out; finished in 12.81s
+
+4
+
+compiled: Some(0)
+in
+8224
+
+java: Some(0)
+in
+8224
+
+
+CHK-255a inspect-tallying-passed-over: INSPECT TALLYING P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 356, 429)
+run: Some(0)
+in
+8225
+8225
+
+compiled: Some(0)
+in
+8225
+8225
+
+java: Some(0)
+in
+8225
+8225
+
+
+CHK-255b inspect-replacing-others: INSPECT R REPLACING, which does not change the FILLER, and then R (Language Reference of Enterprise COBOL 6.4, p. 351, 356, 429)
+run: Some(0)
+in
+[    11      ]
+
+compiled: Some(0)
+in
+[    11      ]
+
+java: Some(0)
+in
+[    11      ]
+
+
+CHK-255c inspect-replacing-passed-over: INSPECT R REPLACING changes the FILLER, and then R twice (Language Reference of Enterprise COBOL 6.4, p. 351, 356, 429)
+run: Some(0)
+in
+[****00******]
+[****00******]
+
+compiled: Some(0)
+in
+[****00******]
+[****00******]
+
+java: Some(0)
+in
+[****00******]
+[****00******]
+
+
+CHK-255d inspect-converting-others: INSPECT R CONVERTING, which does not change the FILLER, and then R (Language Reference of Enterprise COBOL 6.4, p. 351, 356, 429)
+run: Some(0)
+in
+[    11      ]
+
+compiled: Some(0)
+in
+[    11      ]
+
+java: Some(0)
+in
+[    11      ]
+
+
+CHK-255e inspect-converting-passed-over: INSPECT R CONVERTING changes the FILLER, and then R twice (Language Reference of Enterprise COBOL 6.4, p. 351, 356, 429)
+run: Some(0)
+in
+[****00******]
+[****00******]
+
+compiled: Some(0)
+in
+[****00******]
+[****00******]
+
+java: Some(0)
+in
+[****00******]
+[****00******]
+
+
+CHK-255f inspect-by-the-same: INSPECT R REPLACING ALL SPACE BY SPACE leaves the FILLER as it was, and then R (Language Reference of Enterprise COBOL 6.4, p. 351, 356, 429)
+run: Some(0)
+in
+[    00      ]
+
+compiled: Some(0)
+in
+[    00      ]
+
+java: Some(0)
+in
+[    00      ]
+
+
+CHK-256a string-into-passed-over: STRING puts 2 characters into C, which INITIALIZE left, and then these and the 2 others (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 461)
+run: Some(0)
+in
+[X ]
+[  ]
+
+compiled: Some(0)
+in
+[X ]
+[  ]
+
+java: Some(0)
+in
+[X ]
+[  ]
+
+
+CHK-256b string-in-turn-passed-over: STRING with a POINTER in its target puts 2 characters into C, and then these and the 2 others (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 461)
+run: Some(0)
+in
+[07]
+[  ]
+
+compiled: Some(0)
+in
+[07]
+[  ]
+
+java: Some(0)
+in
+[07]
+[  ]
+
+
+CHK-256c unstring-into-passed-over: UNSTRING INTO C, which INITIALIZE left, and then C twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 484)
+run: Some(0)
+in
+[1   ]
+[1   ]
+
+compiled: Some(0)
+in
+[1   ]
+[1   ]
+
+java: Some(0)
+in
+[1   ]
+[1   ]
+
+
+CHK-257a arithmetic-passed-over: ADD 1 TO P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+run: Some(0)
+in
+8225
+8225
+
+compiled: Some(0)
+in
+8225
+8225
+
+java: Some(0)
+in
+8225
+8225
+
+
+CHK-257b arithmetic-passed-over: SUBTRACT 1 FROM P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+run: Some(0)
+in
+8223
+8223
+
+compiled: Some(0)
+in
+8223
+8223
+
+java: Some(0)
+in
+8223
+8223
+
+
+CHK-257c arithmetic-passed-over: COMPUTE P = P + 1, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+run: Some(0)
+in
+8225
+8225
+
+compiled: Some(0)
+in
+8225
+8225
+
+java: Some(0)
+in
+8225
+8225
+
+
+CHK-257d arithmetic-passed-over: MULTIPLY 1 BY P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+run: Some(0)
+in
+8224
+8224
+
+compiled: Some(0)
+in
+8224
+8224
+
+java: Some(0)
+in
+8224
+8224
+
+
+CHK-257e arithmetic-passed-over: DIVIDE 2 INTO P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+run: Some(0)
+in
+4112
+4112
+
+compiled: Some(0)
+in
+4112
+4112
+
+java: Some(0)
+in
+4112
+4112
+
+
+CHK-258 sort-table-passed-over: SORT moves the occurrence whose V has a value from the first place to the last, and then each V (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 453)
+run: Some(0)
+in
+AABV
+[ ]
+[ ]
+
+compiled: Some(0)
+in
+AABV
+[ ]
+[ ]
+
+
+CHK-259a upper-passed-over: CBL_TOUPPER of A, which INITIALIZE left as it was; then the letters which it changed, and the point which it did not (HRCLRHCALL53, HRLHLHPDF90B)
+run: Some(0)
+in
+OLD
+.
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+
+compiled: Some(0)
+in
+OLD
+.
+
+
+CHK-259b or-passed-over: CBL_OR of 0 and A, which INITIALIZE left as it was, changes nothing; then A (HRCLRHCALL0E, HRLHLHPDF90B)
+run: Some(0)
+in
+old.dat   
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+
+compiled: Some(0)
+in
+old.dat   
+
+
+CHK-259c not-passed-over: CBL_NOT of A, which INITIALIZE left as it was, changes all of it; then A twice (HRCLRHCALL3F, HRLHLHPDF90B)
+run: Some(0)
+in
+other
+other
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+
+compiled: Some(0)
+in
+other
+other
+
+
+CHK-260a inspect-of-a-rest-taken: with HOSTFD and UFI041 accepted, INSPECT changes the rest of a shorter record, and then twice UR (HRLHLHPDFB02)
+run: Some(0)
+in
+********
+********
+warning: UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record which READ gave, where that is shorter (run.files.rest-of-area): spaces is used, which no manual guarantees (the rest of the record area gets spaces, as without HOSTFD (run.files.rest-of-area)) (reached 3 times)
+
+compiled: Some(0)
+in
+********
+********
+warning: UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record which READ gave, where that is shorter (run.files.rest-of-area): spaces is used, which no manual guarantees (the rest of the record area gets spaces, as without HOSTFD (run.files.rest-of-area)) (reached 3 times)
+
+
+CHK-260b upper-of-a-rest-taken: with HOSTFD and UFI041 accepted, CBL_TOUPPER leaves the rest of a shorter record as it was, and then UR (HRLHLHPDFB02, HRCLRHCALL53)
+run: Some(0)
+in
+[AB      ]
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+warning: UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record which READ gave, where that is shorter (run.files.rest-of-area): spaces is used, which no manual guarantees (the rest of the record area gets spaces, as without HOSTFD (run.files.rest-of-area)) (reached 1 times)
+
+compiled: Some(0)
+in
+[AB      ]
+warning: UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record which READ gave, where that is shorter (run.files.rest-of-area): spaces is used, which no manual guarantees (the rest of the record area gets spaces, as without HOSTFD (run.files.rest-of-area)) (reached 1 times)
+
+java: Some(0)
+in
+[AB      ]
+warning: UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record which READ gave, where that is shorter (run.files.rest-of-area): spaces is used, which no manual guarantees (the rest of the record area gets spaces, as without HOSTFD (run.files.rest-of-area)) (reached 1 times)
+
+
+CHK-261a free-passed-over: FREE of Q, which INITIALIZE left as it was, puts NULL there; then Q twice (HRLHLHPDF90B, HRLHLHPDF801)
+run: Some(0)
+in
+null
+null
+What the program does may depend on rules which are only assumed: run.byte-order
+
+compiled: Some(0)
+in
+null
+null
+
+
+CHK-261b set-up-by-passed-over: SET Q UP BY 1, which INITIALIZE left as it was; then Q twice (HRLHLHPDF90B, HRLHLHPDF801)
+run: Some(0)
+in
+set
+set
+What the program does may depend on rules which are only assumed: run.byte-order
+
+compiled: Some(0)
+in
+set
+set
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test file_cases`
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 8.93s
+  Executable tests/mq_mode.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e24be0a7a6dbecd9/out/mq_mode-e24be0a7a6dbecd9)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/mq_mode.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e24be0a7a6dbecd9/out/mq_mode-e24be0a7a6dbecd9)
+
+running 1 test
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.191
+   Compiling autocfg v1.5.1
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling cfg-if v1.0.5
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling winnow v1.0.5
+   Compiling hashbrown v0.17.2
+   Compiling equivalent v1.0.3
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling core_detect v1.0.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling memchr v2.8.4
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling unicode-segmentation v1.14.0
+   Compiling signal-hook v0.3.18
+   Compiling iana-time-zone v0.1.65
+   Compiling parking_lot_core v0.9.12
+   Compiling libm v0.2.16
+   Compiling regex-syntax v0.8.12
+   Compiling rustix v1.1.6
+   Compiling log v0.4.35
+   Compiling thiserror v2.0.21
+   Compiling smallvec v1.16.6
+   Compiling litrs v1.1.0
+   Compiling zmij v1.0.23
+   Compiling lock_api v0.4.14
+   Compiling linux-raw-sys v0.12.1
+   Compiling tinyvec v1.13.3
+   Compiling bitflags v2.13.2
+   Compiling serde_json v1.0.157
+   Compiling pxfm v0.1.30
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling itoa v1.0.19
+   Compiling num-traits v0.2.19
+   Compiling document-features v0.2.12
+   Compiling unicode-normalization v0.1.26
+   Compiling indexmap v2.14.2
+   Compiling convert_case v0.10.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling encoding_rs v0.8.44
+   Compiling num-integer v0.1.47
+   Compiling chrono v0.4.46
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling num-bigint v0.4.8
+   Compiling signal-hook-registry v1.4.9
+   Compiling regex v1.13.2
+   Compiling parking_lot v0.12.5
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling signal-hook-mio v0.2.5
+   Compiling derive_more-impl v2.1.1
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 4.41s
+2 of 106 cases (COBALTITE_CASES)
+
+thread 'calls_ask_only_for_the_bytes_which_they_use_p339_p391_p444_p464_p689_p846_' (1156193) panicked at apps/cobaltite-cli/tests/mq_mode.rs:1005:5:
+2 of 2 cases differ:
+MQI-052 INITIALIZE left ReplyToQ as it was, and the queue is empty; ReplyToQ before and after the MQGET
+run: 0
+[   ]
+ 2 2033
+[   ]
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+
+compiled: 0
+[   ]
+ 2 2033
+[   ]
+
+
+MQI-053 INITIALIZE left ReplyToQ as it was, and the client gives spaces; ReplyToQ before and after the MQGET
+run: 0
+ 0 0000
+[   ]
+ 0 0000
+[   ]
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+
+compiled: 0
+ 0 0000
+[   ]
+ 0 0000
+[   ]
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test calls_ask_only_for_the_bytes_which_they_use_p339_p391_p444_p464_p689_p846_ ... FAILED
+
+failures:
+
+failures:
+    calls_ask_only_for_the_bytes_which_they_use_p339_p391_p444_p464_p689_p846_
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 5.74s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test mq_mode`
+error: 1 target failed:
+    `-p cobaltite-cli --test mq_mode`
+pool-run: sccache: Compile requests 290 Cache hits 212 Cache misses 0 Non-cacheable calls 67 

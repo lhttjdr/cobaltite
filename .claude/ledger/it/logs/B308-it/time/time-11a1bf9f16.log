@@ -1,0 +1,46 @@
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 8.87s
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/t/w307/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 13.04s
+total 171292
+drwxr-xr-x   2 ubuntu ubuntu      4096 Dec 31 18:38 .
+drwxrwxrwt 195 root   root       24576 Dec 31 18:38 ..
+-rwxr-xr-x   1 ubuntu ubuntu  71950248 Dec 31 18:38 cobaltite
+-rw-r-----   1 ubuntu ubuntu 103628992 Dec 31 18:38 libcobaltite_native.a
+total 171844
+drwxr-xr-x   2 ubuntu ubuntu      4096 Dec 31 18:38 .
+drwxrwxrwt 196 root   root       24576 Dec 31 18:38 ..
+-rwxr-xr-x   1 ubuntu ubuntu  72330688 Dec 31 18:38 cobaltite
+-rw-r-----   1 ubuntu ubuntu 103811272 Dec 31 18:38 libcobaltite_native.a
+526ab1dd0 Join T1297: the PM service up to the choice of test machines (slices 1a to 1d, 1f); not in use yet
+11a1bf9f1 Speed of run (delivery 308): the looks of an operation are worked out once and kept
+load (1.99462890625, 15.68359375, 29.74169921875) clang /usr/bin/clang rounds 9
+check big.cbl (45,505 lines): 307 16.930 s, 308 16.995 s, +0.4 %
+    307: 16.917 16.956 16.903 16.934 16.896 16.930 16.930 16.956 16.946   [0]
+    308: 16.934 16.957 17.002 16.982 17.011 17.021 16.995 17.012 16.933   [0]
+    load after it 1.02
+PLAIN run, 808,600 rounds: 307 3.346 s, 308 3.444 s, +2.9 %
+    307: 3.371 3.313 3.349 3.348 3.358 3.285 3.305 3.346 3.343   [(0, b'0040834300 abcdabcd 0010000\n')]
+    308: 3.447 3.444 3.398 3.445 3.417 3.455 3.433 3.427 3.462   [(0, b'0040834300 abcdabcd 0010000\n')]
+    load after it 1.01
+PLAIN compiled, 1,687,800 rounds: 307 3.146 s, 308 3.073 s, -2.3 %
+    307: 3.181 3.167 3.117 3.105 3.158 3.146 3.105 3.139 3.168   [(0, b'0085233900 abcdabcd 0010000\n')]
+    308: 3.169 3.053 3.066 3.073 3.098 3.061 3.091 3.070 3.114   [(0, b'0085233900 abcdabcd 0010000\n')]
+    load after it 1.04
+PLAIN java, 18,048,800 rounds: 307 2.865 s, 308 2.880 s, +0.5 %
+    307: 2.871 2.864 2.890 2.863 2.854 2.865 2.925 2.848 2.876   [(0, b'0911464400 abcdabcd 0010000\n')]
+    308: 2.865 2.875 2.885 2.876 2.828 2.883 2.898 2.880 2.880   [(0, b'0911464400 abcdabcd 0010000\n')]
+    load after it 1.11
+NEWMEM run, 332,900 rounds: 307 2.672 s, 308 2.283 s, -14.6 %
+    307: 2.672 2.653 2.660 2.666 2.684 2.681 2.636 2.735 2.677   [(0, b'0016811450 00100 00100\n')]
+    308: 2.319 2.241 2.231 2.302 2.308 2.283 2.318 2.232 2.262   [(0, b'0016811450 00100 00100\n')]
+    load after it 1.05
+NEWMEM compiled, 1,301,900 rounds: 307 3.216 s, 308 3.617 s, +12.5 %
+    307: 3.330 3.320 3.274 3.269 3.206 3.203 3.212 3.216 3.202   [(0, b'0065745950 00100 00100\n')]
+    308: 3.671 3.614 3.661 3.609 3.618 3.616 3.683 3.598 3.617   [(0, b'0065745950 00100 00100\n')]
+    load after it 1.04
+NEWMEM java, 1,138,800 rounds: 307 2.982 s, 308 2.981 s, -0.0 %
+    307: 2.992 2.973 2.976 2.984 2.982 2.976 2.975 3.001 2.993   [(0, b'0057509400 00100 00100\n')]
+    308: 2.969 2.977 2.981 2.968 2.989 2.983 3.007 2.975 2.987   [(0, b'0057509400 00100 00100\n')]
+    load after it 1.67
+load (1.6669921875, 2.53515625, 14.11865234375)

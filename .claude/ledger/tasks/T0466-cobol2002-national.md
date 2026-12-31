@@ -30,3 +30,5 @@ From docs/todo.md (item group 18 in tasks/T0451-todo-cleanup.md Result). COBOL20
 
 ## Notes for others
 - 2026-12-30 04:24 pm: backlog check: 59 points, next batch: DYNAMIC LENGTH is valid Micro Focus code: high, needs a design; the COBOL2002 part of the brief belongs to T0614.
+
+- 2027-01-01 pm: also for Micro Focus 9.0 (studies/T1401.md, rows 3 and 4, section 7 tasks 7 and 8): the same code serves both. High as soon as it is known that programs of 9.0 in use have it.

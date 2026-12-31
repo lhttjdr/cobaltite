@@ -1,8 +1,10 @@
 ---
 id: T0025
 title: "Desktop application: bundle, macOS, options in the window, screens"
+short: "桌面应用：打包、macOS、窗口选项"
 owner: ec2-runner
 state: blocked
+wait_reason: "要有人操作窗口，还需要一台 Mac"
 priority: low
 size:
 estimate_h:

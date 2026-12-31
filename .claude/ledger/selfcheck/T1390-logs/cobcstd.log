@@ -1,0 +1,12 @@
+cobc -std=default: status 1 r/areaA.cbl:3: error: ENVIRONMENT DIVISION header missing 
+cobc -std=mf: status 1 r/areaA.cbl:3: error: invalid system-name 'THIS' 
+cobc -std=mf-strict: status 1 r/areaA.cbl:3: error: invalid system-name 'THIS' 
+cobc -std=ibm: status 1 r/areaA.cbl:3: error: syntax error, unexpected Identifier (Area A) 
+cobc -std=ibm-strict: status 1 r/areaA.cbl:3: error: PROCEDURE DIVISION header missing 
+cobc -std=mvs: status 1 r/areaA.cbl:3: error: syntax error, unexpected Identifier (Area A) 
+cobc -std=bs2000: status 1 r/areaA.cbl:3: error: syntax error, unexpected Identifier (Area A) 
+cobc -std=acu: status 1 r/areaA.cbl:3: error: invalid system-name 'THIS' 
+cobc -std=rm: status 1 r/areaA.cbl:3: error: syntax error, unexpected Identifier (Area A) 
+cobc -std=cobol85: status 1 r/areaA.cbl:3: error: PROCEDURE DIVISION header missing 
+cobc -std=gcos: status 1 r/areaA.cbl:3: error: syntax error, unexpected Identifier (Area A) 
+cobc -std=realia: status 1 r/areaA.cbl:3: error: syntax error, unexpected Identifier (Area A) 

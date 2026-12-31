@@ -1,0 +1,8 @@
+# second round: Java of today, the guard written by hand as the design has it (~/.cobaltite/scratch-moved/T1272/des/r1: size.py, proof.py, win.py)
+own two senders 1200 once for each sender: compiles, shows 001200120007
+linkage two senders 1200 once for each sender: compiles, shows 00120007|0012
+linkage one sender 2500 once: compiles, shows 00120007|0012
+two parameters, two senders, 1400 groups, once for each sender: compiles, shows 0012
+one item twice, asked again: (3, '', 'not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number\n')
+  today: (0, '0012abcdabcd\n', '')
+window where the CALL gives one item twice, guard at EACH move (not the rule): 700 items compile today, not with 700 calls of a method; 750 do not compile today

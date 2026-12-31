@@ -1,0 +1,11 @@
+p/e8 pre: 
+m/e8 pre: RAN~
+m/e8a pre: RAN~
+p/c1 pre: 
+m/c1 pre: RAN~
+p/e9 pre: p/e9.cbl: preprocessing: Missing copybook NIX~
+m/e9 pre: m/e9.cbl: preprocessing: Missing copybook NIX~RAN~
+p/x_authc pre: p/x_authc.cbl: preprocessing: Could not parse COPY THE BOOK.~RAN~
+p/x_authr pre: RAN~
+m/x_authc pre: RAN~
+m/x_authr pre: RAN~

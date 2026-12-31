@@ -1,0 +1,24 @@
+# T1333, branch t1333
+reader	P7: where the key is: the macro, SELDOM_NEEDED, five rule files, NOT_MEASURED of the test of probe (not RUN_RULES: no program finds it), number 88 and others_have, hashes.tsv, semantic-rules.md; a rule file which extends RM has error; search of independent-segments over crates, apps, docs, design	../../../koopa-rs-t1333/crates/cobaltite-rules/src/run.rs:1243 ../../../koopa-rs-t1333/crates/cobaltite-rules/src/run.rs:822 ../../../koopa-rs-t1333/crates/cobaltite-rules/tests/files.rs:391 ../../../koopa-rs-t1333/crates/cobaltite-rules/tests/probe.rs:28
+reader	who reads the statement: search of goToStatement, End::Altered, altered: ir, Java twice, flow; lint/flow.rs and chart.rs only name the statement; run and compiled go to otherwise	../../../koopa-rs-t1333/crates/cobaltite-ir/src/statements.rs:3581 ../../../koopa-rs-t1333/crates/cobaltite-java/src/statements.rs:2098 ../../../koopa-rs-t1333/crates/cobaltite-java/src/procedures.rs:479 ../../../koopa-rs-t1333/crates/cobaltite-semantics/src/flow.rs:795
+reader	P5: Java with RM and rm_ascii_signs.toml: throw behind the if, Reach::No, unit stops; reports.rs writes a Fail in the same way	../../../koopa-rs-t1333/crates/cobaltite-java/src/reports.rs:208  selfcheck/T1333-logs/today.log
+reader	P9: the edge goes for RM only, those of ALTER stay; new FLW001 is row FML-149, flow FML-150	../../../koopa-rs-t1333/crates/cobaltite-semantics/src/flow.rs:806 selfcheck/T1333-logs/flow.log
+reader	P11: Fail is added behind may_be_altered, in the block otherwise; at_line and because are called before it as now; other dialects never add it. IF and EVALUATE: CTL-343; a declarative, with run.files in a rule file: CTL-356	../../../koopa-rs-t1333/crates/cobaltite-ir/src/statements.rs:3593 selfcheck/T1333-logs/rule-against-rows.log
+valid	P3: after its ALTER, twice; undone in a section from 50; kept in one without a number: CTL-345, 346. CANCEL, called twice, contained: CTL-353 to 355, with run.program-names in a rule file	selfcheck/T1333-logs/rule-against-rows.log
+valid	P4: GO TO P2 in a paragraph which ALTER names: CTL-348	selfcheck/T1333-logs/rule-against-rows.log
+valid	P10: never reached ends with 0: CTL-347	selfcheck/T1333-logs/rule-against-rows.log
+valid	P6: GC+RM, IBM, ISO:1985, HITACHI go on: CTL-349 to 351; MF CTL-140; MF with DIALECT"RM" is refused by run	selfcheck/T1333-logs/today.log
+valid	P12: CTL-140, 141, 264, gnucobol.rs, programs.rs, debugging.rs are MF, GC and IBM, whose value is continue; NIST runs GC, IBM, ISO1985	../../../koopa-rs-t1333/design/cases/control-flow.tsv ../../../koopa-rs-t1333/apps/cobaltite-cli/tests/nist.rs:164
+refusal	P1 P2: stops at the statement in a, b, d, s, and at the PERFORM in c and e: CTL-338 to 344	selfcheck/T1333-logs/rule-against-rows.log
+refusal	P8: names the paragraph, both ways out, page 345 and error 209, both read again in the PDF; both ways out run: A B	selfcheck/T1333-logs/rule-against-rows.log
+claim	the words of the page, and of error 209 'may have a compilation error': PDF read; Micro Focus HRLHLHPDF909, IBM p. 375: study, checked	studies/T1333.md
+claim	run, compiled and Java of RM go on today	selfcheck/T1333-logs/today.log
+claim	a Fail ends run and is emitted	../../../koopa-rs-t1333/crates/cobaltite-interp/src/lib.rs
+when	RM only, by the key; without it every dialect as today: CTL-349 to 351	selfcheck/T1333-matrix.tsv
+told	P13: control-flow.md of the guide in three places, compatibility README, java.md, semantic-rules.md, in en, zh, ja, are changed with the code: listed in the design page; no word of ISO 1985 or Hitachi, 214 not told in the guide	../../../koopa-rs-t1333/design/control-flow.md
+control	names is empty: CTL-348 red without it; the block otherwise: CTL-346; the value of the key: CTL-140, 349; Reach::No: CTL-342 does not compile in Java; the flow: FML-149 with MF; just outside: GO TO P2 in the same paragraph	the rows
+question	rule for one dialect in shared code: a row for each dialect: CTL-349 to 351; remedy in each form: tried; Java yes for RM only with the rule file: CTL-352; the new diagnostic of check: FML-149; a refusal which nothing reaches: CTL-347	the rows
+valid	P14: CALL, CANCEL, a contained program and a declarative run in RM with a rule file: CTL-353 to 356, each today and by the rule in run, compiled and Java	selfcheck/T1333-logs/calls-and-files.log
+claim	P15: the text and the page give the stop to the Language Reference 12, PDF p. 345, and error 209 to the User's Guide 12, PDF p. 441	../../../koopa-rs-t1333/design/control-flow.md
+valid	P16: MF with the directive RM: only DISPLAY and ACCEPT need a screen there; a program without them comes to GO TO. and goes on, status 7: CTL-357	selfcheck/T1333-logs/calls-and-files.log
+reader	P17: with the code each row runs in all three ways; compiled by the model for CTL-353 to 356, today for a, c, seg	selfcheck/T1333-logs/today.log

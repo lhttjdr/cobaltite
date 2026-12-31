@@ -1,0 +1,31 @@
+pool-run: took i-05d8e7c61401a68db: it ran there last, and it is at most half full: load 1 of 96, 1 runs
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+1 of 1776 cases (COBALTITE_CASES)
+
+thread 'file_cases' (1170576) panicked at apps/cobaltite-cli/tests/file_cases.rs:301:5:
+1 of 1 cases differ:
+CHK-192d initialize-index-and-pointer: INITIALIZE R leaves an index data item and a pointer as READ left them, and WRITE R (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+run: Some(0)
+in
+after
+
+compiled: Some(0)
+in
+after
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test file_cases ... FAILED
+
+failures:
+
+failures:
+    file_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 41 filtered out; finished in 3.03s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

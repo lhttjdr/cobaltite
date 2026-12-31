@@ -1,0 +1,13 @@
+pool-run: took i-0ef38328fb203593d: it ran there last, and it is at most half full: load 41 of 96, 2 runs
+commit   ok        1 s
+text     ok        4 s
+check    ok       26 s
+clippy   ok       30 s
+rules    ok       23 s
+tests    ok        6 s
+
+precheck of 5d6985896 against e7adb9f6d: ok (91 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test format: 65 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 1001 Cache hits 467 Cache misses 0 Non-cacheable calls 523 

@@ -14,3 +14,6 @@ told	P12: design: mf-display-numbers.md (the list of what Java refuses), mf-main
 told	P11: the tests which expect the refusal, each named with what it becomes	selfcheck/T1291-logs/with-the-code.md
 control	n.signed: MDN-081; the picture ends with +: HIT-181, NUM-778; displayBinary for IBM: NUM-781 (-32767); one digit more for Micro Focus: MDN-080; the field method: MDN-084; hasMinus of the value: MDN-083	by reading; the column of each dialect in the matrix
 question	cases.md: neighbours of the same rule (EXHIBIT, UPON, trace), special registers, values with P and V, bytes which are no number, a remedy which was tried (DISPSIGN"SEP" in the guide: dm and em ran in Java)	selfcheck/T1291-matrix.tsv
+valid	P13: the missing dimension was the byte of the sign: run ends, and Java with the rule too, for the three dialects: MDN-087, HIT-384, NUM-782	selfcheck/T1291-logs/rule-against-rows.log
+reader	displayDigitsField is used for each style of Micro Focus but COMPAT, so the same fault is there today without a dialect too, not only with ROCKET: MDN-088	../../crates/cobaltite-java/src/texts.rs:1310 ../../crates/cobaltite-java/src/Cobol.java:2904
+told	option-effects.md:1319 (zh 503, ja 516), and a row in other-results.md for the programs which stop now	selfcheck/T1291-logs/with-the-code.md

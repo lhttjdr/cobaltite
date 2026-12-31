@@ -2,7 +2,7 @@
 id: T0918
 title: Audit of finished work - XML and JSON, threads, JVM COBOL
 short: 补查：XML/JSON、线程、JVM
-state: blocked
+state: todo
 priority: medium
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0918

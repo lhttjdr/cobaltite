@@ -1,0 +1,7 @@
+cobc -free author-text-A-free: status 1 fmt/author-text-A-free.cbl:3: error: ENVIRONMENT DIVISION header missing
+cobc -free author-lost-free: status 1 fmt/author-lost-free.cbl:3: error: PROCEDURE DIVISION header missing
+cobc -free author-alone-free: status 1 fmt/author-alone-free.cbl:3: error: ENVIRONMENT DIVISION header missing
+cobc -free author-12-free: status 1 fmt/author-12-free.cbl:3: error: PROCEDURE DIVISION header missing
+cobc  author-12-fixed: status 1 fmt/author-12-fixed.cbl:3: error: PROCEDURE DIVISION header missing
+cobc source-free-mid: status 1 fmt/source-free-mid.cbl:4: error: ENVIRONMENT DIVISION header missing
+cobc source-free-headerB: status 0 

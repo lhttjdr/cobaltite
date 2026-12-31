@@ -1,0 +1,66 @@
+# T1379: words for the guide, the evidence and the places to turn round
+
+The author of the code takes these words; the example was run (`T1379-logs/guide-example.log`).
+
+## docs/using/input/openesql.md, "Errors of cursors, NULL and EXECUTE IMMEDIATE" (en, zh, ja)
+
+1. The bullet on `SQLERRMC` (en line 303) becomes:
+
+- en: `SQLERRMC` after -19516 is "Cursor is duplicated" (hqm1742952528237), and after -19425 "NULL value returned but no indicator variable supplied" (`dbdata.htm` of Server Express 2.0 and 4.0 SP2; the table of 12.0 has no line for it). No page has a text for -19519: a program which looks at it is refused, and so is `SQLERRD(3)` after -19425.
+- zh: -19516 之后的 `SQLERRMC` 是 "Cursor is duplicated"（hqm1742952528237），-19425 之后是 "NULL value returned but no indicator variable supplied"（Server Express 2.0 和 4.0 SP2 的 `dbdata.htm`；12.0 的表中没有这一行）。没有页面给出 -19519 的文本：查看它的程序被拒绝，-19425 之后查看 `SQLERRD(3)` 的程序也一样。
+- ja: -19516 の後の `SQLERRMC` は "Cursor is duplicated"（hqm1742952528237）、-19425 の後は "NULL value returned but no indicator variable supplied" です（Server Express 2.0 と 4.0 SP2 の `dbdata.htm`。12.0 の表にはこの行がありません）。-19519 のテキストを示すページはなく、それを見るプログラムは拒否します。-19425 の後の `SQLERRD(3)` も同じです。
+
+2. The bullet on the host variable (en line 304) becomes:
+
+- en: No page tells what the host variable has after such a NULL. The run goes on after the `FETCH`, and ends where a program of the run uses the item before it has another value: `D is used, but what is in it is not known, as it comes from a NULL without an indicator`. This is so with `run`, compiled and in Java, also where the item was moved on or passed to another program. `SELECT INTO` of such a NULL is refused, as its page does not tell of it.
+- zh: 没有页面说明取到这样的 NULL 之后宿主变量的内容。`FETCH` 之后运行继续；如果某个程序在该项得到新值之前使用它，运行在那里结束：`D is used, but what is in it is not known, as it comes from a NULL without an indicator`。`run`、编译后的程序和 Java 都是如此，该项被 MOVE 到别处或传给其他程序时也一样。`SELECT INTO` 取到这样的 NULL 时被拒绝，因为它的页面没有提到。
+- ja: そのような NULL の後にホスト変数が何を持つかを示すページはありません。実行は `FETCH` の後も続き、項目が別の値を得る前にどれかのプログラムがそれを使うと、そこで終わります：`D is used, but what is in it is not known, as it comes from a NULL without an indicator`。`run`、コンパイルしたプログラム、Java のどれでも同じで、項目を MOVE した先や、渡した先のプログラムでも同じです。`SELECT INTO` のそのような NULL は、ページが述べていないため拒否します。
+
+3. In "Who is affected" the row "Fetches a NULL without an indicator, interpreted or in Java" stays; two rows come behind it:
+
+- en: `| Fetches a NULL without an indicator, compiled | The run ends at the `FETCH`: "not supported in a compiled program" | The values of the table; the run ends where the item is used, and what the program displayed and wrote before that stays | Look at `SQLSTATE` before the item, or add an indicator |`
+- en: `| Reads `SQLERRMC` or `MFSQLMESSAGETEXT` after -19425, or has an `ERRORMAP` which looks for a text of it | The run ends at the look; the record does not fit | The text above; the record fits if the text has what it looks for | Look at the records of the error map which are for any SQLCODE |`
+- zh: `| 编译后，取到 NULL 而没有指示变量 | 运行在 `FETCH` 处结束："not supported in a compiled program" | 表中的值；运行在使用该项的地方结束，此前显示和写入的内容保留 | 使用该项之前先查看 `SQLSTATE`，或加上指示变量 |`
+- zh: `| 在 -19425 之后读取 `SQLERRMC` 或 `MFSQLMESSAGETEXT`，或有查找其文本的 `ERRORMAP` | 运行在查看处结束；记录不匹配 | 上面的文本；文本含有所查找的内容时记录匹配 | 检查错误映射中适用于任何 SQLCODE 的记录 |`
+- ja: `| コンパイルして、標識変数なしに NULL を取り出す | `FETCH` で実行が終わる："not supported in a compiled program" | 表の値。項目を使うところで実行が終わり、それまでに表示したものと書いたものは残る | 項目の前に `SQLSTATE` を見るか、標識変数を加える |`
+- ja: `| -19425 の後に `SQLERRMC` か `MFSQLMESSAGETEXT` を読む、またはそのテキストを探す `ERRORMAP` がある | 見るところで実行が終わる。レコードは合わない | 上のテキスト。探すものがテキストにあればレコードが合う | エラーマップの、どの SQLCODE にも合うレコードを確かめる |`
+
+4. Behind the table, a paragraph on the speed:
+
+- en: A compiled run in which some `FETCH` has a host variable without an indicator, or a descriptor, looks before each use of an item whether it is known, in all of its programs. Measured, this took 0 to 3 % of the time while no NULL had come. With an indicator on each host variable there is no such look.
+- zh: 编译后的运行中，只要有一个 `FETCH` 带有没有指示变量的宿主变量或描述符，该运行的所有程序在每次使用某项之前都会检查其内容是否已知。实测在没有取到 NULL 时占用 0 到 3 % 的时间。每个宿主变量都有指示变量时没有这种检查。
+- ja: コンパイルした実行の中に、標識変数のないホスト変数か記述子を持つ `FETCH` が一つでもあると、その実行のすべてのプログラムが、項目を使う前にその内容が分かっているかを調べます。測定では、NULL が来ないあいだ時間の 0 ～ 3 % でした。どのホスト変数にも標識変数があれば、この検査はありません。
+
+5. The example, behind the answer of `:N, :NAME, :PRICE`, the same code in each language. Command `cobaltite run --dialect MF --input answers.toml PRICE.cbl`; it prints `PENCIL        1.50`, `PAPER     NO PRICE`, `INK          12.00`. The sentence before it:
+
+- en: This program tests `SQLSTATE` before it uses the price, so it runs to its end in each way:
+- zh: 这个程序在使用价格之前先检查 `SQLSTATE`，因此以各种方式都能运行到结束：
+- ja: このプログラムは価格を使う前に `SQLSTATE` を調べるので、どの方法でも最後まで動きます：
+
+Source and answers: `T1379-logs/PRICE.cbl`, `T1379-logs/answers.toml`.
+
+6. "Tests": the names of the new tests; `a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157` stays there, turned round.
+
+## docs/using/input/sql.md, table "These fields can be not known" (en, zh, ja)
+
+One row more: OpenESQL, `SQLERRD(3)`, -19425: a NULL without an indicator in a `FETCH` with `ANSI92ENTRY`. And one: OpenESQL, `SQLERRMC`, `SQLERRML`, -19519: a `FETCH` of a cursor which is not open, with `ANSI92ENTRY`.
+
+## docs/evidence/sql.md:518 (English only)
+
+- NULL: wyi1742952484157 (`FETCH`; 9.0: heq1743705265507) has the SQLCODE, the SQLSTATE and `SQLWARN2`. The text of -19425, "NULL value returned but no indicator variable supplied", is in the SQLCODE table of `dbdata.htm`, column Message, of Server Express 2.0 and 4.0 SP2 (`classic`, Japanese); the same table of 12.0 (hqm1742952528237) and of Server Express 5.1 has no line for it.
+- Searched without result: what the host variable has then, and a NULL in `SELECT INTO` (ahi1742952516498): all pages of 12.0 with "null" or "indicator"; all `db*.htm` of Server Express 2.0 and 4.0 SP2 (`classic`), Net Express 5.0 and 5.1 WP1, with `dbhost.htm` ("Indicator Variables", "Null Values"). Their examples use an indicator, or only insert.
+- The web, five queries in English, Japanese and Chinese ("OpenESQL FETCH null value host variable without indicator variable contents", the text of -19425 in quotes, "OpenESQL SELECT INTO NULL no indicator variable SQLSTATE 22002", and the same in Japanese and Chinese): Yahoo! JAPAN gave copies of the pages above (`SE/books/dbdata.htm`, `SE50/dbhost.htm`, `HRDBRHESQL0I`) and pages of other vendors. Bing gave nothing on the subject to a script, DuckDuckGo asked for a check, which was not passed. Without a browser: the one of the agents did not start.
+
+## Places which tell the state before (P9)
+
+| Where | What |
+| --- | --- |
+| `apps/cobaltite-cli/tests/compile.rs:2087` to 2115 | the test asserts the defect: turned round, compiled as `run`, SQLCODE only and SQLSTATE; its comment too |
+| `apps/cobaltite-cli/tests/sql_compiled.rs:39` (T1314, not in this branch) | the entry `null_without_an_indicator_in_fetch_of_open_esql_...` goes; the second of the two tasks which is joined takes it out, `tests_which_are_not_yet_end_as_told` asks for it |
+| `crates/cobaltite-interp/tests/sql/cases.rs:12517` | the pair `SQLERRMC` goes from the refused fields; the text is checked there, for Rust and Java |
+| the ODBC test `null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157` | `SQLERRMC` displayed too (ONI-031) |
+| `design/cases/opentp1-openesql.tsv` OES-024 | compiled `yes` with the test turned round (now `read`) |
+| `crates/cobaltite-ir/src/unknown.rs` | head of the file (lines 24 to 26) and the doc of `can_arise`: "..., and those which get a NULL without an indicator in a FETCH of OpenESQL (wyi1742952484157)" |
+| `crates/cobaltite-native/src/sql.rs:209` | the comment: "What `cobaltite_ir::unknown::can_arise` does not tell, as the rest of a VARRAW (USQ078): the code could not tell the program which looks at it." The refusal stays for that |
+| `crates/cobaltite-description/src/sql/open_esql_errors.rs` and `CobolSql.java:10311` | `message` in place of `message_not_known`, with the page and year; the words of `SQLERRD(3)` stay |
+| `crates/cobaltite-description/src/sql.rs:87`, doc of `mark_not_known` | "and the host variables which a block of PL/SQL leaves undefined, or which get a NULL without an indicator" |

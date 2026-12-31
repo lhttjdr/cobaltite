@@ -1,0 +1,80 @@
+form / state of the GO TO	where it stands	dialect	way	rows
+no ALTER in the program	alone in its paragraph	RM	run	CTL-338
+no ALTER in the program	alone in its paragraph	RM	compiled	CTL-338
+no ALTER in the program	alone in its paragraph	RM	java	CTL-338
+ALTER not executed	alone	RM	run	CTL-339
+ALTER not executed	alone	RM	compiled	CTL-339
+ALTER not executed	alone	RM	java	CTL-339
+ALTER executed later	performed	RM	run	CTL-340
+ALTER executed later	performed	RM	compiled	CTL-340
+ALTER executed later	performed	RM	java	CTL-340
+no ALTER	last paragraph, performed	RM	run	CTL-341
+no ALTER	last paragraph, performed	RM	compiled	CTL-341
+no ALTER	last paragraph, performed	RM	java	CTL-341
+no ALTER	in front of other statements	RM	run	CTL-342
+no ALTER	in front of other statements	RM	compiled	CTL-342
+no ALTER	in front of other statements	RM	java	CTL-342
+no ALTER	in IF and EVALUATE	RM	run	CTL-343
+no ALTER	in IF and EVALUATE	RM	compiled	CTL-343
+no ALTER	in IF and EVALUATE	RM	java	CTL-343
+no ALTER	section from 50	RM	run	CTL-344
+no ALTER	section from 50	RM	compiled	CTL-344
+no ALTER	section from 50	RM	java	CTL-344
+ALTER undone by the segment	section from 50; section without a number	RM	run	CTL-345
+ALTER undone by the segment	section from 50; section without a number	RM	compiled	CTL-345
+ALTER undone by the segment	section from 50; section without a number	RM	java	CTL-345
+ALTER executed, twice	alone	RM	run	CTL-346
+ALTER executed, twice	alone	RM	compiled	CTL-346
+ALTER executed, twice	alone	RM	java	CTL-346
+not reached	alone	RM	run	CTL-347
+not reached	alone	RM	compiled	CTL-347
+not reached	alone	RM	java	CTL-347
+with a name, ALTER not executed	alone	RM	run	CTL-348
+with a name, ALTER not executed	alone	RM	compiled	CTL-348
+with a name, ALTER not executed	alone	RM	java	CTL-348
+ALTER undone by CANCEL	called program	RM with run.program-names	run	CTL-353
+ALTER undone by CANCEL	called program	RM with run.program-names	compiled	CTL-353
+ALTER undone by CANCEL	called program	RM with run.program-names	java	CTL-353
+any	a declarative of a file	RM with run.files	run	CTL-356
+any	a declarative of a file	RM with run.files	compiled	CTL-356
+any	a declarative of a file	RM with run.files	java	CTL-356
+DEPENDING ON	any	RM	run	none: the form needs a name (Language Reference 12, PDF p. 345, format 3)
+DEPENDING ON	any	RM	compiled	none: the form needs a name (Language Reference 12, PDF p. 345, format 3)
+DEPENDING ON	any	RM	java	none: the form needs a name (Language Reference 12, PDF p. 345, format 3)
+no ALTER	alone	GC,GC+RM	run	CTL-349
+no ALTER	alone	GC,GC+RM	compiled	CTL-349
+no ALTER	alone	GC,GC+RM	java	CTL-349
+ALTER not executed	alone	IBM	run	CTL-350
+ALTER not executed	alone	IBM	compiled	CTL-350
+ALTER not executed	alone	IBM	java	CTL-350
+ALTER not executed	alone	ISO:1985, HITACHI	run	CTL-351
+ALTER not executed	alone	ISO:1985, HITACHI	compiled	CTL-351
+ALTER not executed	alone	ISO:1985, HITACHI	java	CTL-351
+no ALTER, ALTER, not alone	any	MF	run	CTL-140, CTL-141, CTL-264 (stay)
+no ALTER, ALTER, not alone	any	MF	compiled	CTL-140, CTL-141, CTL-264 (stay)
+no ALTER, ALTER, not alone	any	MF	java	CTL-140, CTL-141, CTL-264 (stay)
+any	any	MF with DIALECT"RM"	run	none: run refuses the directive before anything runs (today.log bset), and MF never reads RM-run.toml
+any	any	MF with DIALECT"RM"	compiled	none: run refuses the directive before anything runs (today.log bset), and MF never reads RM-run.toml
+any	any	MF with DIALECT"RM"	java	none: run refuses the directive before anything runs (today.log bset), and MF never reads RM-run.toml
+any	any	ACU, FUJITSU	run	none: their programs are not executed at all (studies/T1333.md, section 3)
+any	any	ACU, FUJITSU	compiled	none: their programs are not executed at all (studies/T1333.md, section 3)
+any	any	ACU, FUJITSU	java	none: their programs are not executed at all (studies/T1333.md, section 3)
+any	any	RM without a rule file	java	CTL-352
+no ALTER; an ALTER to P3	paragraph behind it	RM	check	FML-149
+no ALTER; an ALTER to P3	paragraph behind it	RM	lint	FML-149
+no ALTER	paragraph behind it	RM	flow, graph	FML-150
+no ALTER; an ALTER to P3	paragraph behind it	MF	check	FML-149
+no ALTER; an ALTER to P3	paragraph behind it	MF	lint	FML-149
+no ALTER	paragraph behind it	MF	flow, graph	FML-150
+ALTER of the first CALL	program called twice	RM with run.program-names	run	CTL-354
+no ALTER of its own	contained program	RM with run.program-names	run	CTL-355
+no ALTER	alone	MF with the directive RM	run	CTL-357
+any	called, contained, declarative	RM without a rule file	run	none: CALL by name and every file are refused before the run (URR042 and run.files; today.log cancel, decl)
+ALTER of the first CALL	program called twice	RM with run.program-names	compiled	CTL-354
+no ALTER of its own	contained program	RM with run.program-names	compiled	CTL-355
+no ALTER	alone	MF with the directive RM	compiled	CTL-357
+any	called, contained, declarative	RM without a rule file	compiled	none: CALL by name and every file are refused before the run (URR042 and run.files; today.log cancel, decl)
+ALTER of the first CALL	program called twice	RM with run.program-names	java	CTL-354
+no ALTER of its own	contained program	RM with run.program-names	java	CTL-355
+no ALTER	alone	MF with the directive RM	java	CTL-357
+any	called, contained, declarative	RM without a rule file	java	none: CALL by name and every file are refused before the run (URR042 and run.files; today.log cancel, decl)

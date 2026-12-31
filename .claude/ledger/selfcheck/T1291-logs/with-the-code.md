@@ -10,7 +10,17 @@ Rows and tests (a refusal which is expected today becomes a run, none is deleted
 - `three_ways/not_yet.tsv:146` goes.
 - New rows: HIT-380 to 383 in `hitachi_cases.txt`; MDN-080 to 085 in `directive_cases.txt`; NUM-778 to 781: `apps/cobaltite-cli/tests/compile/dispsign-sep-ibm.cbl` with `compile.rs::compiled_programs_do_what_run_does[dispsign-sep-ibm.cbl]`, and `programs.rs::options` for Java; NUM-781's national item in `programs.rs` alone, as a refusal with "a number with USAGE NATIONAL".
 
-Guide (no program which runs today changes, so nothing goes to other-results.md):
+- MDN-087, 088 in `directive_cases.txt` (MDN-088 becomes `ok`, with Java yes, and "Java shows … today" goes), HIT-384 in `hitachi_cases.txt`, NUM-782 in `programs.rs`.
+
+Guide:
+- `docs/using/other-results.md`, the first table, behind the Java rows (the only programs which run today and change; the example is MDN-088):
+  - en: | Java, Micro Focus: `DISPLAY` of a number with `SIGN … SEPARATE` whose sign is neither `+` nor `-`, as a space which came through a `REDEFINES` or a group | It was shown with a `+`: `+012` | The run ends with error 163, as with `run` | Put a sign there, or ask `IF … NUMERIC` before the `DISPLAY` |
+  - zh: | Java，Micro Focus：`DISPLAY` 带 `SIGN … SEPARATE` 的数，而其符号既不是 `+` 也不是 `-`，例如经 `REDEFINES` 或组项得到的空格 | 显示时带 `+`：`+012` | 程序以错误 163 结束，与 `run` 相同 | 在那里写入符号，或在 `DISPLAY` 之前用 `IF … NUMERIC` 检查 |
+  - ja: | Java、Micro Focus：`SIGN … SEPARATE` の数で、符号が `+` でも `-` でもないもの（`REDEFINES` や集団項目を通して入った空白など）の `DISPLAY` | `+` を付けて表示しました：`+012` | `run` と同じく、エラー 163 で終了します | 符号を入れるか、`DISPLAY` の前に `IF … NUMERIC` で調べます |
+- `docs/dialects/compatibility/option-effects.md:1319` (zh 503, ja 516), the row of `"SEP"`:
+  - en: | `"SEP"` | The sign in front: `-012`, `+012`. |
+  - zh: | `"SEP"` | 符号在前面：`-012`、`+012`。 |
+  - ja: | `"SEP"` | 前に付く符号です：`-012`、`+012`。 |
 - `docs/using/hitachi.md:64`:
   - en: The same with items that have a sign shows -012 +012 012-:
   - zh: 有符号的项同理显示 -012 +012 012-：

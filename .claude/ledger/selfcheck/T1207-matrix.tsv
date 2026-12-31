@@ -1,0 +1,433 @@
+call	argument	marks	way	rows
+MQCONN, MQCONNX	input known	undefined (READ, ACCEPT)	run	MQI-042
+MQCONN, MQCONNX	input known	undefined (READ, ACCEPT)	compiled	MQI-042
+MQCONN, MQCONNX	input known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQCONN, MQCONNX	input known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQCONN, MQCONNX	input known	not known (CBL_ALLOC_MEM)	run	MQI-042
+MQCONN, MQCONNX	input known	not known (CBL_ALLOC_MEM)	compiled	MQI-042
+MQCONN, MQCONNX	input known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQCONN, MQCONNX	input known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQCONN, MQCONNX	input not known	undefined (READ, ACCEPT)	run	MQI-040
+MQCONN, MQCONNX	input not known	undefined (READ, ACCEPT)	compiled	MQI-040
+MQCONN, MQCONNX	input not known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQCONN, MQCONNX	input not known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQCONN, MQCONNX	input not known	not known (CBL_ALLOC_MEM)	run	MQI-040
+MQCONN, MQCONNX	input not known	not known (CBL_ALLOC_MEM)	compiled	MQI-040
+MQCONN, MQCONNX	input not known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQCONN, MQCONNX	input not known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQCONN, MQCONNX	output not known, written	undefined (READ, ACCEPT)	run	MQI-011
+MQCONN, MQCONNX	output not known, written	undefined (READ, ACCEPT)	compiled	MQI-011
+MQCONN, MQCONNX	output not known, written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQCONN, MQCONNX	output not known, written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQCONN, MQCONNX	output not known, written	not known (CBL_ALLOC_MEM)	run	MQI-011
+MQCONN, MQCONNX	output not known, written	not known (CBL_ALLOC_MEM)	compiled	MQI-011
+MQCONN, MQCONNX	output not known, written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQCONN, MQCONNX	output not known, written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQCONN, MQCONNX	output not known, not written	undefined (READ, ACCEPT)	run	MQI-050, MQI-051 (Hconn undefined after a failure, 638)
+MQCONN, MQCONNX	output not known, not written	undefined (READ, ACCEPT)	compiled	MQI-050, MQI-051 (Hconn undefined after a failure, 638)
+MQCONN, MQCONNX	output not known, not written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQCONN, MQCONNX	output not known, not written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQCONN, MQCONNX	output not known, not written	not known (CBL_ALLOC_MEM)	run	MQI-050, MQI-051 (Hconn undefined after a failure, 638)
+MQCONN, MQCONNX	output not known, not written	not known (CBL_ALLOC_MEM)	compiled	MQI-050, MQI-051 (Hconn undefined after a failure, 638)
+MQCONN, MQCONNX	output not known, not written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQCONN, MQCONNX	output not known, not written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQCONN, MQCONNX	buffer	undefined (READ, ACCEPT)	run	none: it has no buffer
+MQCONN, MQCONNX	buffer	undefined (READ, ACCEPT)	compiled	none: it has no buffer
+MQCONN, MQCONNX	buffer	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQCONN, MQCONNX	buffer	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQCONN, MQCONNX	buffer	not known (CBL_ALLOC_MEM)	run	none: it has no buffer
+MQCONN, MQCONNX	buffer	not known (CBL_ALLOC_MEM)	compiled	none: it has no buffer
+MQCONN, MQCONNX	buffer	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQCONN, MQCONNX	buffer	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQCONN, MQCONNX	not to be used field	undefined (READ, ACCEPT)	run	MQI-040
+MQCONN, MQCONNX	not to be used field	undefined (READ, ACCEPT)	compiled	MQI-040
+MQCONN, MQCONNX	not to be used field	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQCONN, MQCONNX	not to be used field	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQCONN, MQCONNX	not to be used field	not known (CBL_ALLOC_MEM)	run	MQI-040
+MQCONN, MQCONNX	not to be used field	not known (CBL_ALLOC_MEM)	compiled	MQI-040
+MQCONN, MQCONNX	not to be used field	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQCONN, MQCONNX	not to be used field	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input known	undefined (READ, ACCEPT)	run	MQI-042
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input known	undefined (READ, ACCEPT)	compiled	MQI-042
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input known	not known (CBL_ALLOC_MEM)	run	MQI-042
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input known	not known (CBL_ALLOC_MEM)	compiled	MQI-042
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input not known	undefined (READ, ACCEPT)	run	MQI-041
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input not known	undefined (READ, ACCEPT)	compiled	MQI-041
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input not known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input not known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input not known	not known (CBL_ALLOC_MEM)	run	MQI-041
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input not known	not known (CBL_ALLOC_MEM)	compiled	MQI-041
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input not known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQDISC, MQCLOSE, MQCMIT, MQBACK	input not known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, written	undefined (READ, ACCEPT)	run	MQI-011, MQI-012
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, written	undefined (READ, ACCEPT)	compiled	MQI-011, MQI-012
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, written	not known (CBL_ALLOC_MEM)	run	MQI-011, MQI-012
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, written	not known (CBL_ALLOC_MEM)	compiled	MQI-011, MQI-012
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, not written	undefined (READ, ACCEPT)	run	none: always written, 846
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, not written	undefined (READ, ACCEPT)	compiled	none: always written, 846
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, not written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, not written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, not written	not known (CBL_ALLOC_MEM)	run	none: always written, 846
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, not written	not known (CBL_ALLOC_MEM)	compiled	none: always written, 846
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, not written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQDISC, MQCLOSE, MQCMIT, MQBACK	output not known, not written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQDISC, MQCLOSE, MQCMIT, MQBACK	buffer	undefined (READ, ACCEPT)	run	none: no buffer
+MQDISC, MQCLOSE, MQCMIT, MQBACK	buffer	undefined (READ, ACCEPT)	compiled	none: no buffer
+MQDISC, MQCLOSE, MQCMIT, MQBACK	buffer	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQDISC, MQCLOSE, MQCMIT, MQBACK	buffer	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQDISC, MQCLOSE, MQCMIT, MQBACK	buffer	not known (CBL_ALLOC_MEM)	run	none: no buffer
+MQDISC, MQCLOSE, MQCMIT, MQBACK	buffer	not known (CBL_ALLOC_MEM)	compiled	none: no buffer
+MQDISC, MQCLOSE, MQCMIT, MQBACK	buffer	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQDISC, MQCLOSE, MQCMIT, MQBACK	buffer	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQDISC, MQCLOSE, MQCMIT, MQBACK	not to be used field	undefined (READ, ACCEPT)	run	none: no structure
+MQDISC, MQCLOSE, MQCMIT, MQBACK	not to be used field	undefined (READ, ACCEPT)	compiled	none: no structure
+MQDISC, MQCLOSE, MQCMIT, MQBACK	not to be used field	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQDISC, MQCLOSE, MQCMIT, MQBACK	not to be used field	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQDISC, MQCLOSE, MQCMIT, MQBACK	not to be used field	not known (CBL_ALLOC_MEM)	run	none: no structure
+MQDISC, MQCLOSE, MQCMIT, MQBACK	not to be used field	not known (CBL_ALLOC_MEM)	compiled	none: no structure
+MQDISC, MQCLOSE, MQCMIT, MQBACK	not to be used field	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQDISC, MQCLOSE, MQCMIT, MQBACK	not to be used field	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQOPEN	input known	undefined (READ, ACCEPT)	run	MQI-042
+MQOPEN	input known	undefined (READ, ACCEPT)	compiled	MQI-042
+MQOPEN	input known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQOPEN	input known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQOPEN	input known	not known (CBL_ALLOC_MEM)	run	MQI-042
+MQOPEN	input known	not known (CBL_ALLOC_MEM)	compiled	MQI-042
+MQOPEN	input known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQOPEN	input known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQOPEN	input not known	undefined (READ, ACCEPT)	run	MQI-038
+MQOPEN	input not known	undefined (READ, ACCEPT)	compiled	MQI-038
+MQOPEN	input not known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQOPEN	input not known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQOPEN	input not known	not known (CBL_ALLOC_MEM)	run	MQI-038
+MQOPEN	input not known	not known (CBL_ALLOC_MEM)	compiled	MQI-038
+MQOPEN	input not known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQOPEN	input not known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQOPEN	output not known, written	undefined (READ, ACCEPT)	run	MQI-011
+MQOPEN	output not known, written	undefined (READ, ACCEPT)	compiled	MQI-011
+MQOPEN	output not known, written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQOPEN	output not known, written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQOPEN	output not known, written	not known (CBL_ALLOC_MEM)	run	MQI-011
+MQOPEN	output not known, written	not known (CBL_ALLOC_MEM)	compiled	MQI-011
+MQOPEN	output not known, written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQOPEN	output not known, written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQOPEN	output not known, not written	undefined (READ, ACCEPT)	run	MQI-048, MQI-049 (Hobj after a failure, 846)
+MQOPEN	output not known, not written	undefined (READ, ACCEPT)	compiled	MQI-048, MQI-049 (Hobj after a failure, 846)
+MQOPEN	output not known, not written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQOPEN	output not known, not written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQOPEN	output not known, not written	not known (CBL_ALLOC_MEM)	run	MQI-048, MQI-049 (Hobj after a failure, 846)
+MQOPEN	output not known, not written	not known (CBL_ALLOC_MEM)	compiled	MQI-048, MQI-049 (Hobj after a failure, 846)
+MQOPEN	output not known, not written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQOPEN	output not known, not written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQOPEN	buffer	undefined (READ, ACCEPT)	run	none: no buffer
+MQOPEN	buffer	undefined (READ, ACCEPT)	compiled	none: no buffer
+MQOPEN	buffer	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQOPEN	buffer	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQOPEN	buffer	not known (CBL_ALLOC_MEM)	run	none: no buffer
+MQOPEN	buffer	not known (CBL_ALLOC_MEM)	compiled	none: no buffer
+MQOPEN	buffer	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQOPEN	buffer	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQOPEN	not to be used field	undefined (READ, ACCEPT)	run	MQI-038
+MQOPEN	not to be used field	undefined (READ, ACCEPT)	compiled	MQI-038
+MQOPEN	not to be used field	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQOPEN	not to be used field	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQOPEN	not to be used field	not known (CBL_ALLOC_MEM)	run	MQI-038
+MQOPEN	not to be used field	not known (CBL_ALLOC_MEM)	compiled	MQI-038
+MQOPEN	not to be used field	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQOPEN	not to be used field	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT	input known	undefined (READ, ACCEPT)	run	MQI-042
+MQPUT	input known	undefined (READ, ACCEPT)	compiled	MQI-042
+MQPUT	input known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQPUT	input known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT	input known	not known (CBL_ALLOC_MEM)	run	MQI-042
+MQPUT	input known	not known (CBL_ALLOC_MEM)	compiled	MQI-042
+MQPUT	input known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQPUT	input known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT	input not known	undefined (READ, ACCEPT)	run	MQI-003, MQI-005, MQI-030, MQI-031, MQI-033
+MQPUT	input not known	undefined (READ, ACCEPT)	compiled	MQI-003, MQI-005, MQI-030, MQI-031, MQI-033
+MQPUT	input not known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQPUT	input not known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT	input not known	not known (CBL_ALLOC_MEM)	run	MQI-003, MQI-005, MQI-030, MQI-031, MQI-033
+MQPUT	input not known	not known (CBL_ALLOC_MEM)	compiled	MQI-003, MQI-005, MQI-030, MQI-031, MQI-033
+MQPUT	input not known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQPUT	input not known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT	output not known, written	undefined (READ, ACCEPT)	run	MQI-022
+MQPUT	output not known, written	undefined (READ, ACCEPT)	compiled	MQI-022
+MQPUT	output not known, written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQPUT	output not known, written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT	output not known, written	not known (CBL_ALLOC_MEM)	run	MQI-022
+MQPUT	output not known, written	not known (CBL_ALLOC_MEM)	compiled	MQI-022
+MQPUT	output not known, written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQPUT	output not known, written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT	output not known, not written	undefined (READ, ACCEPT)	run	MQI-022
+MQPUT	output not known, not written	undefined (READ, ACCEPT)	compiled	MQI-022
+MQPUT	output not known, not written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQPUT	output not known, not written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT	output not known, not written	not known (CBL_ALLOC_MEM)	run	MQI-022
+MQPUT	output not known, not written	not known (CBL_ALLOC_MEM)	compiled	MQI-022
+MQPUT	output not known, not written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQPUT	output not known, not written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT	buffer	undefined (READ, ACCEPT)	run	MQI-001, MQI-002, MQI-004, MQI-006, MQI-032, MQI-037
+MQPUT	buffer	undefined (READ, ACCEPT)	compiled	MQI-001, MQI-002, MQI-004, MQI-006, MQI-032, MQI-037
+MQPUT	buffer	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQPUT	buffer	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT	buffer	not known (CBL_ALLOC_MEM)	run	MQI-001, MQI-002, MQI-004, MQI-006, MQI-032, MQI-037
+MQPUT	buffer	not known (CBL_ALLOC_MEM)	compiled	MQI-001, MQI-002, MQI-004, MQI-006, MQI-032, MQI-037
+MQPUT	buffer	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQPUT	buffer	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT	not to be used field	undefined (READ, ACCEPT)	run	MQI-030, MQI-031, MQI-036
+MQPUT	not to be used field	undefined (READ, ACCEPT)	compiled	MQI-030, MQI-031, MQI-036
+MQPUT	not to be used field	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQPUT	not to be used field	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT	not to be used field	not known (CBL_ALLOC_MEM)	run	MQI-030, MQI-031, MQI-036
+MQPUT	not to be used field	not known (CBL_ALLOC_MEM)	compiled	MQI-030, MQI-031, MQI-036
+MQPUT	not to be used field	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQPUT	not to be used field	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT1	input known	undefined (READ, ACCEPT)	run	MQI-042
+MQPUT1	input known	undefined (READ, ACCEPT)	compiled	MQI-042
+MQPUT1	input known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQPUT1	input known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT1	input known	not known (CBL_ALLOC_MEM)	run	MQI-042
+MQPUT1	input known	not known (CBL_ALLOC_MEM)	compiled	MQI-042
+MQPUT1	input known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQPUT1	input known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT1	input not known	undefined (READ, ACCEPT)	run	MQI-007, MQI-031, MQI-038
+MQPUT1	input not known	undefined (READ, ACCEPT)	compiled	MQI-007, MQI-031, MQI-038
+MQPUT1	input not known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQPUT1	input not known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT1	input not known	not known (CBL_ALLOC_MEM)	run	MQI-007, MQI-031, MQI-038
+MQPUT1	input not known	not known (CBL_ALLOC_MEM)	compiled	MQI-007, MQI-031, MQI-038
+MQPUT1	input not known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQPUT1	input not known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT1	output not known, written	undefined (READ, ACCEPT)	run	MQI-022 (the same code)
+MQPUT1	output not known, written	undefined (READ, ACCEPT)	compiled	MQI-022 (the same code)
+MQPUT1	output not known, written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQPUT1	output not known, written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT1	output not known, written	not known (CBL_ALLOC_MEM)	run	MQI-022 (the same code)
+MQPUT1	output not known, written	not known (CBL_ALLOC_MEM)	compiled	MQI-022 (the same code)
+MQPUT1	output not known, written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQPUT1	output not known, written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT1	output not known, not written	undefined (READ, ACCEPT)	run	MQI-022
+MQPUT1	output not known, not written	undefined (READ, ACCEPT)	compiled	MQI-022
+MQPUT1	output not known, not written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQPUT1	output not known, not written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT1	output not known, not written	not known (CBL_ALLOC_MEM)	run	MQI-022
+MQPUT1	output not known, not written	not known (CBL_ALLOC_MEM)	compiled	MQI-022
+MQPUT1	output not known, not written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQPUT1	output not known, not written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT1	buffer	undefined (READ, ACCEPT)	run	MQI-007
+MQPUT1	buffer	undefined (READ, ACCEPT)	compiled	MQI-007
+MQPUT1	buffer	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQPUT1	buffer	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT1	buffer	not known (CBL_ALLOC_MEM)	run	MQI-007
+MQPUT1	buffer	not known (CBL_ALLOC_MEM)	compiled	MQI-007
+MQPUT1	buffer	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQPUT1	buffer	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT1	not to be used field	undefined (READ, ACCEPT)	run	MQI-038
+MQPUT1	not to be used field	undefined (READ, ACCEPT)	compiled	MQI-038
+MQPUT1	not to be used field	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQPUT1	not to be used field	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQPUT1	not to be used field	not known (CBL_ALLOC_MEM)	run	MQI-038
+MQPUT1	not to be used field	not known (CBL_ALLOC_MEM)	compiled	MQI-038
+MQPUT1	not to be used field	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQPUT1	not to be used field	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQGET	input known	undefined (READ, ACCEPT)	run	MQI-042
+MQGET	input known	undefined (READ, ACCEPT)	compiled	MQI-042
+MQGET	input known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQGET	input known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQGET	input known	not known (CBL_ALLOC_MEM)	run	MQI-042
+MQGET	input known	not known (CBL_ALLOC_MEM)	compiled	MQI-042
+MQGET	input known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQGET	input known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQGET	input not known	undefined (READ, ACCEPT)	run	MQI-014, MQI-015, MQI-016, MQI-019, MQI-039
+MQGET	input not known	undefined (READ, ACCEPT)	compiled	MQI-014, MQI-015, MQI-016, MQI-019, MQI-039
+MQGET	input not known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQGET	input not known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQGET	input not known	not known (CBL_ALLOC_MEM)	run	MQI-014, MQI-015, MQI-016, MQI-019, MQI-039
+MQGET	input not known	not known (CBL_ALLOC_MEM)	compiled	MQI-014, MQI-015, MQI-016, MQI-019, MQI-039
+MQGET	input not known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQGET	input not known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQGET	output not known, written	undefined (READ, ACCEPT)	run	MQI-008, MQI-010, MQI-020, MQI-021
+MQGET	output not known, written	undefined (READ, ACCEPT)	compiled	MQI-008, MQI-010, MQI-020, MQI-021
+MQGET	output not known, written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQGET	output not known, written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQGET	output not known, written	not known (CBL_ALLOC_MEM)	run	MQI-008, MQI-010, MQI-020, MQI-021
+MQGET	output not known, written	not known (CBL_ALLOC_MEM)	compiled	MQI-008, MQI-010, MQI-020, MQI-021
+MQGET	output not known, written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQGET	output not known, written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQGET	output not known, not written	undefined (READ, ACCEPT)	run	MQI-009, MQI-018, MQI-024, MQI-025, MQI-046, MQI-047
+MQGET	output not known, not written	undefined (READ, ACCEPT)	compiled	MQI-009, MQI-018, MQI-024, MQI-025, MQI-046, MQI-047
+MQGET	output not known, not written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQGET	output not known, not written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQGET	output not known, not written	not known (CBL_ALLOC_MEM)	run	MQI-009, MQI-018, MQI-024, MQI-025, MQI-046, MQI-047
+MQGET	output not known, not written	not known (CBL_ALLOC_MEM)	compiled	MQI-009, MQI-018, MQI-024, MQI-025, MQI-046, MQI-047
+MQGET	output not known, not written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQGET	output not known, not written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQGET	buffer	undefined (READ, ACCEPT)	run	MQI-008, MQI-009, MQI-010, MQI-045
+MQGET	buffer	undefined (READ, ACCEPT)	compiled	MQI-008, MQI-009, MQI-010, MQI-045
+MQGET	buffer	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQGET	buffer	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQGET	buffer	not known (CBL_ALLOC_MEM)	run	MQI-008, MQI-009, MQI-010, MQI-045
+MQGET	buffer	not known (CBL_ALLOC_MEM)	compiled	MQI-008, MQI-009, MQI-010, MQI-045
+MQGET	buffer	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQGET	buffer	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQGET	not to be used field	undefined (READ, ACCEPT)	run	MQI-013, MQI-015, MQI-017, MQI-018, MQI-039
+MQGET	not to be used field	undefined (READ, ACCEPT)	compiled	MQI-013, MQI-015, MQI-017, MQI-018, MQI-039
+MQGET	not to be used field	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQGET	not to be used field	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQGET	not to be used field	not known (CBL_ALLOC_MEM)	run	MQI-013, MQI-015, MQI-017, MQI-018, MQI-039
+MQGET	not to be used field	not known (CBL_ALLOC_MEM)	compiled	MQI-013, MQI-015, MQI-017, MQI-018, MQI-039
+MQGET	not to be used field	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQGET	not to be used field	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQINQ	input known	undefined (READ, ACCEPT)	run	MQI-042
+MQINQ	input known	undefined (READ, ACCEPT)	compiled	MQI-042
+MQINQ	input known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQINQ	input known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQINQ	input known	not known (CBL_ALLOC_MEM)	run	MQI-042
+MQINQ	input known	not known (CBL_ALLOC_MEM)	compiled	MQI-042
+MQINQ	input known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQINQ	input known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQINQ	input not known	undefined (READ, ACCEPT)	run	MQI-029 (longs, the same function)
+MQINQ	input not known	undefined (READ, ACCEPT)	compiled	MQI-029 (longs, the same function)
+MQINQ	input not known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQINQ	input not known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQINQ	input not known	not known (CBL_ALLOC_MEM)	run	MQI-029 (longs, the same function)
+MQINQ	input not known	not known (CBL_ALLOC_MEM)	compiled	MQI-029 (longs, the same function)
+MQINQ	input not known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQINQ	input not known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQINQ	output not known, written	undefined (READ, ACCEPT)	run	MQI-023, MQI-026
+MQINQ	output not known, written	undefined (READ, ACCEPT)	compiled	MQI-023, MQI-026
+MQINQ	output not known, written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQINQ	output not known, written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQINQ	output not known, written	not known (CBL_ALLOC_MEM)	run	MQI-023, MQI-026
+MQINQ	output not known, written	not known (CBL_ALLOC_MEM)	compiled	MQI-023, MQI-026
+MQINQ	output not known, written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQINQ	output not known, written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQINQ	output not known, not written	undefined (READ, ACCEPT)	run	MQI-026, MQI-027, MQI-028
+MQINQ	output not known, not written	undefined (READ, ACCEPT)	compiled	MQI-026, MQI-027, MQI-028
+MQINQ	output not known, not written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQINQ	output not known, not written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQINQ	output not known, not written	not known (CBL_ALLOC_MEM)	run	MQI-026, MQI-027, MQI-028
+MQINQ	output not known, not written	not known (CBL_ALLOC_MEM)	compiled	MQI-026, MQI-027, MQI-028
+MQINQ	output not known, not written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQINQ	output not known, not written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQINQ	buffer	undefined (READ, ACCEPT)	run	MQI-026
+MQINQ	buffer	undefined (READ, ACCEPT)	compiled	MQI-026
+MQINQ	buffer	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQINQ	buffer	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQINQ	buffer	not known (CBL_ALLOC_MEM)	run	MQI-026
+MQINQ	buffer	not known (CBL_ALLOC_MEM)	compiled	MQI-026
+MQINQ	buffer	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQINQ	buffer	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQINQ	not to be used field	undefined (READ, ACCEPT)	run	none: no structure
+MQINQ	not to be used field	undefined (READ, ACCEPT)	compiled	none: no structure
+MQINQ	not to be used field	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQINQ	not to be used field	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQINQ	not to be used field	not known (CBL_ALLOC_MEM)	run	none: no structure
+MQINQ	not to be used field	not known (CBL_ALLOC_MEM)	compiled	none: no structure
+MQINQ	not to be used field	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQINQ	not to be used field	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQSET	input known	undefined (READ, ACCEPT)	run	MQI-042
+MQSET	input known	undefined (READ, ACCEPT)	compiled	MQI-042
+MQSET	input known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQSET	input known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQSET	input known	not known (CBL_ALLOC_MEM)	run	MQI-042
+MQSET	input known	not known (CBL_ALLOC_MEM)	compiled	MQI-042
+MQSET	input known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQSET	input known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQSET	input not known	undefined (READ, ACCEPT)	run	MQI-029
+MQSET	input not known	undefined (READ, ACCEPT)	compiled	MQI-029
+MQSET	input not known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQSET	input not known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQSET	input not known	not known (CBL_ALLOC_MEM)	run	MQI-029
+MQSET	input not known	not known (CBL_ALLOC_MEM)	compiled	MQI-029
+MQSET	input not known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQSET	input not known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQSET	output not known, written	undefined (READ, ACCEPT)	run	MQI-011
+MQSET	output not known, written	undefined (READ, ACCEPT)	compiled	MQI-011
+MQSET	output not known, written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQSET	output not known, written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQSET	output not known, written	not known (CBL_ALLOC_MEM)	run	MQI-011
+MQSET	output not known, written	not known (CBL_ALLOC_MEM)	compiled	MQI-011
+MQSET	output not known, written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQSET	output not known, written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQSET	output not known, not written	undefined (READ, ACCEPT)	run	none: only CompCode and Reason
+MQSET	output not known, not written	undefined (READ, ACCEPT)	compiled	none: only CompCode and Reason
+MQSET	output not known, not written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQSET	output not known, not written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQSET	output not known, not written	not known (CBL_ALLOC_MEM)	run	none: only CompCode and Reason
+MQSET	output not known, not written	not known (CBL_ALLOC_MEM)	compiled	none: only CompCode and Reason
+MQSET	output not known, not written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQSET	output not known, not written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQSET	buffer	undefined (READ, ACCEPT)	run	MQI-029
+MQSET	buffer	undefined (READ, ACCEPT)	compiled	MQI-029
+MQSET	buffer	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQSET	buffer	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQSET	buffer	not known (CBL_ALLOC_MEM)	run	MQI-029
+MQSET	buffer	not known (CBL_ALLOC_MEM)	compiled	MQI-029
+MQSET	buffer	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQSET	buffer	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQSET	not to be used field	undefined (READ, ACCEPT)	run	MQI-029 (SelectorCount 0)
+MQSET	not to be used field	undefined (READ, ACCEPT)	compiled	MQI-029 (SelectorCount 0)
+MQSET	not to be used field	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+MQSET	not to be used field	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+MQSET	not to be used field	not known (CBL_ALLOC_MEM)	run	MQI-029 (SelectorCount 0)
+MQSET	not to be used field	not known (CBL_ALLOC_MEM)	compiled	MQI-029 (SelectorCount 0)
+MQSET	not to be used field	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+MQSET	not to be used field	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+a call which the mode does not make	input known	undefined (READ, ACCEPT)	run	MQI-034
+a call which the mode does not make	input known	undefined (READ, ACCEPT)	compiled	MQI-034
+a call which the mode does not make	input known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+a call which the mode does not make	input known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+a call which the mode does not make	input known	not known (CBL_ALLOC_MEM)	run	MQI-034
+a call which the mode does not make	input known	not known (CBL_ALLOC_MEM)	compiled	MQI-034
+a call which the mode does not make	input known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+a call which the mode does not make	input known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+a call which the mode does not make	input not known	undefined (READ, ACCEPT)	run	MQI-034
+a call which the mode does not make	input not known	undefined (READ, ACCEPT)	compiled	MQI-034
+a call which the mode does not make	input not known	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+a call which the mode does not make	input not known	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+a call which the mode does not make	input not known	not known (CBL_ALLOC_MEM)	run	MQI-034
+a call which the mode does not make	input not known	not known (CBL_ALLOC_MEM)	compiled	MQI-034
+a call which the mode does not make	input not known	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+a call which the mode does not make	input not known	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+a call which the mode does not make	output not known, written	undefined (READ, ACCEPT)	run	MQI-034
+a call which the mode does not make	output not known, written	undefined (READ, ACCEPT)	compiled	MQI-034
+a call which the mode does not make	output not known, written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+a call which the mode does not make	output not known, written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+a call which the mode does not make	output not known, written	not known (CBL_ALLOC_MEM)	run	MQI-034
+a call which the mode does not make	output not known, written	not known (CBL_ALLOC_MEM)	compiled	MQI-034
+a call which the mode does not make	output not known, written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+a call which the mode does not make	output not known, written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+a call which the mode does not make	output not known, not written	undefined (READ, ACCEPT)	run	MQI-034
+a call which the mode does not make	output not known, not written	undefined (READ, ACCEPT)	compiled	MQI-034
+a call which the mode does not make	output not known, not written	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+a call which the mode does not make	output not known, not written	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+a call which the mode does not make	output not known, not written	not known (CBL_ALLOC_MEM)	run	MQI-034
+a call which the mode does not make	output not known, not written	not known (CBL_ALLOC_MEM)	compiled	MQI-034
+a call which the mode does not make	output not known, not written	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+a call which the mode does not make	output not known, not written	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+a call which the mode does not make	buffer	undefined (READ, ACCEPT)	run	MQI-034
+a call which the mode does not make	buffer	undefined (READ, ACCEPT)	compiled	MQI-034
+a call which the mode does not make	buffer	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+a call which the mode does not make	buffer	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+a call which the mode does not make	buffer	not known (CBL_ALLOC_MEM)	run	MQI-034
+a call which the mode does not make	buffer	not known (CBL_ALLOC_MEM)	compiled	MQI-034
+a call which the mode does not make	buffer	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+a call which the mode does not make	buffer	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+a call which the mode does not make	not to be used field	undefined (READ, ACCEPT)	run	MQI-034
+a call which the mode does not make	not to be used field	undefined (READ, ACCEPT)	compiled	MQI-034
+a call which the mode does not make	not to be used field	undefined (READ, ACCEPT)	java	none: MQI-043, Java refuses [mq]
+a call which the mode does not make	not to be used field	undefined (READ, ACCEPT)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed
+a call which the mode does not make	not to be used field	not known (CBL_ALLOC_MEM)	run	MQI-034
+a call which the mode does not make	not to be used field	not known (CBL_ALLOC_MEM)	compiled	MQI-034
+a call which the mode does not make	not to be used field	not known (CBL_ALLOC_MEM)	java	none: MQI-043, Java refuses [mq]
+a call which the mode does not make	not to be used field	not known (CBL_ALLOC_MEM)	check, lint, graph	none: LKP-150 to 153, DFL-830 to 834 look at the whole argument, not changed

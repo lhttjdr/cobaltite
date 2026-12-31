@@ -1,0 +1,332 @@
+pool-run: took i-0ef38328fb203593d: emptiest of 4: load 37 of 96, 2 runs
+PROCESSES of cobaltite-oracle-286787 is 200: set to 400, and the instance starts again
+   Compiling syn v1.0.109
+   Compiling strsim v0.10.0
+   Compiling paste v1.0.15
+   Compiling once_cell v1.21.4
+   Compiling odpic-sys v0.1.1 (/home/ubuntu/src/vendor/odpic-sys)
+   Compiling darling_core v0.13.4
+   Compiling darling_macro v0.13.4
+   Compiling darling v0.13.4
+   Compiling oracle_procmacro v0.1.2
+   Compiling oracle v0.6.3 (/home/ubuntu/src/vendor/oracle)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 42.69s
+suite plsql: //localhost:32768/CBL_R46043_18CC1_PLSQL, no database in JA16SJIS
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+    Finished `test` profile [optimized] target(s) in 45.88s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/701c90d44517ef57/out/cobaltite_description-701c90d44517ef57)
+  Executable tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-description/7912afc31adb2cd1/out/mq-7912afc31adb2cd1)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/701c90d44517ef57/out/cobaltite_description-701c90d44517ef57)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 146 filtered out; finished in 0.00s
+
+     Running tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-description/7912afc31adb2cd1/out/mq-7912afc31adb2cd1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+suite oracle: //localhost:32768/CBL_R46043_18CC1_ORACLE, no database in JA16SJIS
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 07s
+  Executable tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+
+running 1 test
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.191
+   Compiling rustversion v1.0.23
+   Compiling autocfg v1.5.1
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling cfg-if v1.0.5
+   Compiling syn v1.0.109
+   Compiling equivalent v1.0.3
+   Compiling serde v1.0.230
+   Compiling winnow v1.0.5
+   Compiling hashbrown v0.17.2
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling core_detect v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling find-msvc-tools v0.1.18
+   Compiling strsim v0.10.0
+   Compiling memchr v2.8.4
+   Compiling ident_case v1.0.1
+   Compiling fnv v1.0.7
+   Compiling shlex v2.0.1
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling signal-hook v0.3.18
+   Compiling iana-time-zone v0.1.65
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling libm v0.2.16
+   Compiling rustix v1.1.6
+   Compiling log v0.4.35
+   Compiling paste v1.0.15
+   Compiling thiserror v2.0.21
+   Compiling smallvec v1.16.6
+   Compiling regex-syntax v0.8.12
+   Compiling lock_api v0.4.14
+   Compiling num-traits v0.2.19
+   Compiling zmij v1.0.23
+   Compiling linux-raw-sys v0.12.1
+   Compiling litrs v1.1.0
+   Compiling tinyvec v1.13.3
+   Compiling bitflags v2.13.2
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling serde_json v1.0.157
+   Compiling pxfm v0.1.30
+   Compiling once_cell v1.21.4
+   Compiling itoa v1.0.19
+   Compiling cc v1.14.0
+   Compiling convert_case v0.10.0
+   Compiling indexmap v2.14.2
+   Compiling aho-corasick v1.1.5
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling unicode-normalization v0.1.26
+   Compiling document-features v0.2.12
+   Compiling odpic-sys v0.1.1 (/home/ubuntu/src/vendor/odpic-sys)
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling encoding_rs v0.8.44
+   Compiling num-integer v0.1.47
+   Compiling chrono v0.4.46
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling num-bigint v0.4.8
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling regex v1.13.2
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling derive_more-impl v2.1.1
+   Compiling darling_core v0.13.4
+   Compiling darling_macro v0.13.4
+   Compiling derive_more v2.1.1
+   Compiling darling v0.13.4
+   Compiling crossterm v0.29.0
+   Compiling oracle_procmacro v0.1.2
+   Compiling cobs v0.3.0
+   Compiling oracle v0.6.3 (/home/ubuntu/src/vendor/oracle)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 51.84s
+test cstop_abnormal_end_rolls_back_kzt1742952534548 has been running for over 60 seconds
+test cstop_abnormal_end_rolls_back_kzt1742952534548 ... FAILED
+
+failures:
+
+---- cstop_abnormal_end_rolls_back_kzt1742952534548 stdout ----
+
+thread 'cstop_abnormal_end_rolls_back_kzt1742952534548' (482167) panicked at apps/cobaltite-cli/tests/oracle.rs:1826:5:
+CSTOPERR run:
+exit Some(32)
+--- out
+INSERTED
+--- errors
+cstoperr.cbl:24:12: opening ABSENT-FILE (/home/ubuntu/t/tmp/oracle-cstop-482166/cbl-cstop-absent.dat) failed with the status 35
+
+
+CSTOPERR compiled:
+exit Some(32)
+--- out
+INSERTED
+--- errors
+cstoperr.cbl:24:12: opening ABSENT-FILE (/home/ubuntu/t/tmp/oracle-cstop-482166/cbl-cstop-absent.dat) failed with the status 35
+
+
+CSTOPERR in Java:
+exit Some(32)
+--- out
+INSERTED
+--- errors
+/home/ubuntu/t/tmp/oracle-cstop-482166/cstoperr.cbl:24:12: opening ABSENT-FILE (/home/ubuntu/t/tmp/oracle-cstop-482166/cbl-cstop-absent.dat) failed with the status 35
+
+
+CSTOPCOM run:
+exit Some(32)
+--- out
+INSERTED
+--- errors
+cstopcom.cbl:25:12: opening ABSENT-FILE (/home/ubuntu/t/tmp/oracle-cstop-482166/cbl-cstop-absent.dat) failed with the status 35
+
+
+CSTOPCOM compiled:
+exit Some(32)
+--- out
+INSERTED
+--- errors
+cstopcom.cbl:25:12: opening ABSENT-FILE (/home/ubuntu/t/tmp/oracle-cstop-482166/cbl-cstop-absent.dat) failed with the status 35
+
+
+CSTOPCOM in Java:
+exit Some(32)
+--- out
+INSERTED
+--- errors
+/home/ubuntu/t/tmp/oracle-cstop-482166/cstopcom.cbl:25:12: opening ABSENT-FILE (/home/ubuntu/t/tmp/oracle-cstop-482166/cbl-cstop-absent.dat) failed with the status 35
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cstop_abnormal_end_rolls_back_kzt1742952534548
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 95 filtered out; finished in 94.47s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test oracle`
+suite sjis: no database in AL32UTF8, no database in JA16SJIS
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.89s
+  Executable tests/oracle_sjis.rs (/home/ubuntu/t/debug/build/cobaltite-cli/73dcabe35fb18078/out/oracle_sjis-73dcabe35fb18078)
+    Finished `test` profile [optimized] target(s) in 0.22s
+     Running tests/oracle_sjis.rs (/home/ubuntu/t/debug/build/cobaltite-cli/73dcabe35fb18078/out/oracle_sjis-73dcabe35fb18078)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+suite settings: //localhost:32768/CBL_R46043_18CC1_SETTINGS, no database in JA16SJIS
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.81s
+  Executable tests/settings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/404432e622e6d763/out/settings-404432e622e6d763)
+    Finished `test` profile [optimized] target(s) in 0.18s
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+     Running tests/settings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/404432e622e6d763/out/settings-404432e622e6d763)
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 101 of	200
+most cobaltite-oracle-ja16sjis: sessions 129 of        322
+listener of cobaltite-oracle-286787: 0 refusals during the run
+most cobaltite-oracle-286787: processes 96 of        400
+most cobaltite-oracle-286787: sessions 124 of        622
+PROCESSES of cobaltite-oracle-528061 is 200: set to 400, and the instance starts again
+    Finished `dev` profile [optimized] target(s) in 0.10s
+suite plsql: //localhost:32769/CBL_R80EBD_2320B_PLSQL, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/701c90d44517ef57/out/cobaltite_description-701c90d44517ef57)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 146 filtered out; finished in 0.00s
+
+     Running tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-description/7912afc31adb2cd1/out/mq-7912afc31adb2cd1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+suite oracle: //localhost:32769/CBL_R80EBD_2320B_ORACLE, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.10s
+
+running 1 test
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+test a_text_bind_cut_usq056_with_the_database_t0506 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 24.25s
+
+suite sjis: no database in AL32UTF8, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/oracle_sjis.rs (/home/ubuntu/t/debug/build/cobaltite-cli/73dcabe35fb18078/out/oracle_sjis-73dcabe35fb18078)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+suite settings: //localhost:32769/CBL_R80EBD_2320B_SETTINGS, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.11s
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+     Running tests/settings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/404432e622e6d763/out/settings-404432e622e6d763)
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 101 of	200
+most cobaltite-oracle-ja16sjis: sessions 129 of        322
+listener of cobaltite-oracle-528061: 0 refusals during the run
+most cobaltite-oracle-528061: processes 96 of        400
+most cobaltite-oracle-528061: sessions 125 of        622
+PROCESSES of cobaltite-oracle-571450 is 200: set to 400, and the instance starts again
+    Finished `dev` profile [optimized] target(s) in 0.10s
+suite plsql: //localhost:32770/CBL_R8B83A_26214_PLSQL, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/701c90d44517ef57/out/cobaltite_description-701c90d44517ef57)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 146 filtered out; finished in 0.00s
+
+     Running tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-description/7912afc31adb2cd1/out/mq-7912afc31adb2cd1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+suite oracle: //localhost:32770/CBL_R8B83A_26214_ORACLE, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test statements_of_pro_cobol has been running for over 60 seconds
+test statements_of_pro_cobol ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 148.66s
+
+suite sjis: no database in AL32UTF8, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/oracle_sjis.rs (/home/ubuntu/t/debug/build/cobaltite-cli/73dcabe35fb18078/out/oracle_sjis-73dcabe35fb18078)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+suite settings: //localhost:32770/CBL_R8B83A_26214_SETTINGS, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/settings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/404432e622e6d763/out/settings-404432e622e6d763)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+listener of cobaltite-oracle-571450: 0 refusals during the run
+most cobaltite-oracle-571450: processes 103 of	400
+most cobaltite-oracle-571450: sessions 132 of        622
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 101 of	200
+most cobaltite-oracle-ja16sjis: sessions 129 of        322
+pool-run: sccache: Compile requests 159 Cache hits 89 Cache misses 17 Non-cacheable calls 48 

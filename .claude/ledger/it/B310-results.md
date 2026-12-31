@@ -1,0 +1,44 @@
+# B310: results before the full test
+
+Tip e2476ef2b1 (batch310, `/home/demo/Workspaces/koopa-rs-b310`): all members, and batch309 at 1ebe5d60ae. Logs: `it/logs/B310-it/tip/`.
+
+| What | Result | Tree |
+| --- | --- | --- |
+| Join of the 11 branches, one commit each; names of tests and row ids compared with both sides | the union, nothing lost or twice | 2614fa327b |
+| `cargo check --workspace --tests` | 0 warnings | e2476ef2b1 |
+| Join check since main | 7364 passed in 327 binaries, 1 failed: `check_for`, a CHAIN of a missing program expected 3 and T1279 gives 255. Corrected in 28437ed873 and green | 45ab20848f with the statuses of 28437ed873 |
+| cobaltite-semantics (`forms`, `uses`) and cobaltite-llvm whole; `data_cases`, `call_cases`, `file_cases`, `own_grammar`, `check_for`, `compile`, `graph`, `graph_cases`, `graph_warnings`, `file_names`, `exit_status`, `library_routines`, `conditions`, `source_cases`, `with_data` | green | e2476ef2b1 |
+| Cases, `WITH=T1331,T1369` | 482 of 482 | e2476ef2b1 |
+| 422 again (T1309 with the speed work of 308) | 7 of 7 | e2476ef2b1 |
+| 457, the cases of 308 | 245 of 245 | e2476ef2b1 |
+| 458, results of run | 3366 changed, the bound; each has its task | e2476ef2b1 |
+| `docs_contents`, `manual_pages`, `design_cases` | green | e2476ef2b1 |
+| `precheck.sh --no-tests --batch main`; results of run the same program by program as on the trial tree | exit 0 | e2476ef2b1 |
+| Docs check (a0220dd039) joined in 6dfe397609, and MDN-089 (5 programs, run, compiled, Java) | `directive_cases` with the 5, `exit_status`, `guide_copybooks`, `json`, `hitachi_cases`, `design_cases`, `docs_contents`, `manual_pages` green | e438ac095a |
+
+## Full test: how it starts
+
+All in `it/logs/B310-it/programs/`. Before: join the tips of `b310-docs` and `batch309`. `full310.sh --try` tells what is missing and starts nothing; it passed on e2476ef2b1, where `b310-docs` had no commit of its own.
+
+1. `full310.sh`: the checks, then `pool-merge.sh`; log `~/.cobaltite/logs/pm-latest/summary.txt`.
+2. At the same time `beside310.sh <machine or any>`, about 30 minutes; log `b310-beside.log`.
+3. At the same time `speed310.sh <machine>`, on a machine with nothing else on it; log `b310-speed.log`.
+
+## What `pool-merge.sh` does not run
+
+| Row | Command, in the worktree, by the script | Expected | State |
+| --- | --- | --- | --- |
+| Cases of 310 | `WITH=T1331,T1369 bash it310/go.sh` (beside310) | 482 of 482 | green on e2476ef2b1; again on the last tip |
+| 457, the cases of 308 (428 in B309) | `WITH=T1135,T1125 bash it308/go.sh` (beside310) | 245 of 245 | the same |
+| 458, results of run | `bash it310/results.sh`, then `explained.py` and `by_rule.py` (beside310) | 3366, and 1 left, that of T1323 | the same |
+| ODBC | `bash tools/odbc-test.sh --no-fail-fast` (beside310); "Skipped" counts as red | 309 had 37 and 99 | not run |
+| ArcadeDB | `bash tools/arcadedb-test.sh --no-fail-fast` (beside310) | 309 had 137 | not run |
+| `random` of the Java crate | `COBALTITE_SEED=<n> cargo test --locked --no-fail-fast -p cobaltite-java --test random`, n = 3100101, 3100201, 3100301, 3100401, 3100501 (beside310) | green, but for the minus sign of a zero in `data`, which waits for T1371 | not run |
+| The seeds of 309 which were red | the same with 3090201 and 3090501: `keyed` green by T1334 (beside310) | green | not run |
+| Speed against 308: check, analyze, run, compiled, Java, nine rounds, both builds at paths of one length | speed310 | not more than 5 % slower | not run |
+| `two_runs`, `two_runs_sequences` alone on a machine | speed310, behind the speed | 309 had 170 and 3 | not run |
+| Windows | GitHub, after the push | 32 as the exit status | after the push |
+| 455, 456: guide tests and generated lists | in the full test; `precheck` and the join check had them | green | green on e2476ef2b1 or before the tip of 309 |
+| Oracle, MQ, golden full, NIST, `three_ways` whole, coverage of Java | the full test itself | | |
+
+The speed against 307 is that of 309: `check` 5.4 % slower there, for which a correction is on its way.

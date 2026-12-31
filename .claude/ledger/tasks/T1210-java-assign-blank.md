@@ -17,3 +17,4 @@ phases: [study, design, code, unit]
 ## Brief
 
 Trial ~/.cobaltite/scratch-moved/T0614/r2/emp.cbl. Wrong result: status 00.
+- 2027-01-01 00:09 pm: covered by T1318 (FILES-1465, 1467, 1470); closed with delivery 309.

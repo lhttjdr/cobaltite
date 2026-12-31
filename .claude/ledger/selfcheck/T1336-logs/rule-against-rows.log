@@ -408,3 +408,130 @@ rule  0012345678|~00ijk45678|~
 == p2 ISO:1985, one area for F and G
 run   0012345678|~04ijk45678|~
 rule  0012345678|~04ijk45678|~
+-- ISO:1985, the others; p6 in both dialects again (its class of the first run was one for GC)
+== p4 ISO:1985
+run   04ijkD|~
+f over r.text()
+rule  04ijkD|~
+== p6 ISO:1985
+run   04ijkDEFGH|~
+f over Cobol.pad(r, SIZE)
+error: file not found: *.java
+Usage: javac <options> <source files>
+use --help for a list of possible options
+rule  00ijkDEFGH|~
+== p8 ISO:1985
+run   04j|~
+f over r.text()
+rule  04j|~
+== p9 ISO:1985
+run   04EFGH|~
+f over r.text()
+rule  04EFGH|~
+== pa ISO:1985
+run   04iFGH|~
+f over r.text()
+rule  04iFGH|~
+== pc ISO:1985
+run   04ijkDEFGH|~
+f over rArea.text()
+rule  04ijkDEFGH|~
+== pf ISO:1985
+run   
+f over Cobol.pad(r, SIZE); o keeps
+rule  
+== qc ISO:1985
+run   04ijDE|GH|~
+f over r.text()
+rule  04ijDE|GH|~
+== qm ISO:1985
+run   04ijk4mnop|ijk4~
+g over rArea.text(); f over rArea.text()
+rule  04ijk4mnop|ijk4~
+== qf ISO:1985
+run   END 10~END 10wxyzwxyz~
+f keeps
+rule  END 10~END 10wxyzwxyz~
+== w3 ISO:1985
+run   04FGH|~
+f over r.text()
+rule  04FGH|~
+== w9 ISO:1985
+run   04ijkTUVWX|~
+f over r.text()
+rule  04ijkTUVWX|~
+== wb ISO:1985
+run   2~
+f keeps
+rule  2~
+== p6 ISO:1985
+run   04ijkDEFGH|~
+f over Cobol.pad(r, SIZE)
+error: file not found: *.java
+Usage: javac <options> <source files>
+use --help for a list of possible options
+rule  00ijkDEFGH|~
+== p6 GC
+cobc  00ijkDEFGH|~
+run   00ijkDEFGH|~
+f over Cobol.pad(r, SIZE)
+error: file not found: *.java
+Usage: javac <options> <source files>
+use --help for a list of possible options
+rule  00ijkDEFGH|~
+-- p6 without that class
+== p6 ISO:1985
+run   04ijkDEFGH|~
+f over Cobol.pad(r, SIZE)
+rule  04ijkDEFGH|~
+== p6 GC
+cobc  00ijkDEFGH|~
+run   00ijkDEFGH|~
+f over Cobol.pad(r, SIZE)
+rule  00ijkDEFGH|~
+-- return of 23:23, two records, FILES-1528: "first design" gives over() the field of B while A goes past the program; "rule": A is set too
+== g1 GC
+cobc  0: 00ijkTUVWX|
+run   0: 00ijkTUVWX|
+first design  0: 00ijkDEFGH|
+rule  0: 00ijkTUVWX| 
+== g2 GC
+cobc  0: 00ijkTUVWX|
+run   0: 00ijkTUVWX|
+first design  0: 00ijkDEFGH|
+rule  0: 00ijkTUVWX| 
+== g3 GC
+cobc  0: 00ijkTUVWX|
+run   0: 00ijkTUVWX|
+first design  0: 00ijkTUVWX|
+rule  0: 00ijkTUVWX| (no field: the file keeps the record)
+== g4 GC
+cobc  0: 00ijkTUVWX|
+run   0: 00ijkTUVWX|
+first design  0: 00ijkTUVWX|
+rule  0: 00ijkTUVWX| (no field: the file keeps the record)
+== g5 GC
+cobc  0: 00ijkTUVWX|
+run   0: 00ijkTUVWX|
+first design  0: 00ijkTUVWX|
+rule  0: 00ijkTUVWX| (no field: the file keeps the record)
+== g1 ISO:1985
+run   0: 04ijkTUVWX|
+first design  0: 04ijkDEFGH|
+rule  0: 04ijkTUVWX| 
+== g2 ISO:1985
+run   0: 04ijkTUVWX|
+first design  0: 04ijkDEFGH|
+rule  0: 04ijkTUVWX| 
+== g3 ISO:1985
+run   0: 04ijkTUVWX|
+first design  0: 04ijkTUVWX|
+rule  0: 04ijkTUVWX| (no field: the file keeps the record)
+== g4 ISO:1985
+run   0: 04ijkTUVWX|
+first design  0: 04ijkTUVWX|
+rule  0: 04ijkTUVWX| (no field: the file keeps the record)
+== g5 ISO:1985
+run   0: 04ijkTUVWX|
+first design  0: 04ijkTUVWX|
+rule  0: 04ijkTUVWX| (no field: the file keeps the record)

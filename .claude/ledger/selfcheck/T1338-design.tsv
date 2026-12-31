@@ -1,0 +1,46 @@
+reader	every place that asks which section or unit an argument is in: grep of record.section, "not in WORKING-STORAGE" and Way::Reference: only the end of `argument`; lowering takes any place	crates/cobaltite-semantics/src/user_functions.rs:1753 (the match which goes); crates/cobaltite-ir/src/activations.rs:110 (any_place); rows MUF-052, 436, 437
+reader	P9 every place that answers HRLHLHPDF620S002: argument_as only (grep 620S002 in crates); functions get the same function as_group; returning_as is S007, compare is HRLHLHDPF602	crates/cobaltite-semantics/src/prototypes/called_as.rs:307; rows MUF-044 to 046, 444
+reader	P5 whole_item, which asked self for an item of another unit, is gone since slice 2a (grep: no hit); is_kept asks owner (p) and storage_of with its number	crates/cobaltite-ir/src/reach.rs:54; row MUF-439 (GLOBAL)
+reader	P1 kept_links is gone: rule 3 of slice 2a asks no owner. zkeep_linkage, zkeep_external, zkeep_global, zkeep_own with K named are refused, run and compiled	selfcheck/T1338-logs/open.log st_zkeep_*; rows MUF-431, 432
+reader	P2 through another function: K + WRAP (X), WRAP has KEEP (W): refused; through two, and where WRAP only computes, is `links`, which goes down each reference	selfcheck/T1338-logs/open.log st_through; crates/cobaltite-semantics/src/user_functions.rs:453; rows MUF-431, 454
+reader	can_share has other callers (held.rs): its answer does not change, only its closure becomes a function	crates/cobaltite-ir/src/held.rs:27
+reader	is_same_record: callers in interp and llvm get &Rules	crates/cobaltite-interp/src/lib.rs:913 and crates/cobaltite-llvm/src/emit.rs:926
+reader	interp, llvm and native: End::Activate passes a place as End::Call; run and compiled gave the same for each of 138 programs	selfcheck/T1338-logs/open.log
+reader	Java refuses at FUNCTION-ID; graph marks the statement user-function; lint has no rule; check tells the text of the gate or the error	selfcheck/T1338-logs/controls-and-releases.log (last lines), selfcheck/T1338-logs/graph.log, selfcheck/T1338-logs/check.log
+reader	other tasks at the same functions: T1339 (base), T1361 (operand in LINKAGE), T1353 (parts), T1343 (ANY LENGTH), T1358 (kinds): what each takes is in the page	design/mf-user-functions.md "Who relies on slice 3a"; ../../../koopa-rs-t1338/design/mf-user-functions.md
+valid	P6 each place, changed by the function and seen by the caller, two records of one FD, SAME RECORD AREA, EXTERNAL file, GLOBAL here and around; run and compiled	selfcheck/T1338-logs/open.log pl_*; row MUF-052
+valid	P7 LOCAL-STORAGE of a unit entered again while the function runs	selfcheck/T1338-logs/open.log pl_localagain; row MUF-437
+valid	P3 look-alikes run: another EXTERNAL record, another part of one, an item given to nobody, BY CONTENT. OTHER1 + KEEP (X) of zkeep_outer is refused: rule 3 of slice 2a, passed in its review, lets nothing stand beside a reference which reads a link	selfcheck/T1338-logs/open.log rn_*; row MUF-438
+valid	P4 RETURN-CODE and an index have no item: is_reached asks registers and indexes of the family; RETURN-CODE in the program called is its own storage, so it runs there (10 in each order), and is refused in a contained one	selfcheck/T1338-logs/open.log rn_rc, seq_rc1, seq_rc2, rc_rcinner, rc_index, seq_index1, seq_index2; rows MUF-438, 439
+valid	P8 check and lint on arguments from LINKAGE, FILE, EXTERNAL, GLOBAL, LOCAL-STORAGE and groups: no finding on the argument	selfcheck/T1338-logs/check.log, selfcheck/T1338-logs/controls-and-releases.log
+valid	P10 argument with DEPENDING ON: greatest length equal, longer and shorter, count inside and outside, ODOSLIDE with the least enough, between, greatest too short; parameter with it refused	selfcheck/T1338-logs/open.log od_*, os_*, gp_odo; rows MUF-243, 443, 445
+valid	JUSTIFIED parameter by content in CALL ... AS whose length is the least one: runs today and goes on	selfcheck/T1338-logs/open.log cj_2; row MUF-444
+valid	the tests of today on the open tree: 40 of 42 and 43 of 44 stay green, the red ones are the forms which go (MUF-281 six, MUF-393 one, VSHORT)	selfcheck/T1338-logs/tests-of-today-on-the-open-tree.log
+valid	random programs: 6500 with the rule, no accepted statement whose orders differ	selfcheck/T1338-logs/rule-model.log
+refusal	P12 other places: report group, screen item, item of DECLARE; words by name; each remedy tried. A CD: no program of Micro Focus with one runs, so its remedy cannot be tried	selfcheck/T1338-logs/open.log ot_*; row MUF-440
+refusal	HRLHLHPDF620S002: no text, too short, length not known; remedies tried	selfcheck/T1338-logs/open.log gr_short_fix, gr_numfor_fix, fx_fornum, fx_slide; rows MUF-044 to 046, 443
+refusal	operand and receiver beside an argument which can be any storage; the MOVE tried	selfcheck/T1338-logs/open.log fx_linkop, fx_given, fx_recv, seq_*1; row MUF-439
+refusal	a group which is no parameter: remedy "as a group" tried with TEN; HOSTFD: its levels tried; NOBOUNDOPT: BOUND tried	selfcheck/T1338-logs/open.log od_ten, fx_nobound, HOSTFD accepted; rows MUF-440, 445
+claim	an address comes into LINKAGE only from who was given it: Program::gives_away and others_given list the ways	crates/cobaltite-semantics/src/given.rs:214 and crates/cobaltite-semantics/src/given.rs:235
+claim	no program which runs today stops or changes: an argument is in WORKING-STORAGE of its unit today, where the area is Own, so is_anywhere of it is never true, and two External numbers never meet	crates/cobaltite-semantics/src/user_functions.rs:1753
+claim	Lowerer::externals begins with those of the units around	crates/cobaltite-ir/src/lower.rs:699
+claim	CALL with a call prototype asks the least length and stays	crates/cobaltite-semantics/src/prototypes.rs:834
+when	dialect: only Micro Focus has functions of the user; VC 2.3 U2 and VC 12.0 give the same. ODOSLIDE, HOSTFD, NOBOUND with NOBOUNDOPT, NOP64 (RETURN-CODE as argument of CALL), STICKY-LINKAGE"2"	selfcheck/T1338-logs/controls-and-releases.log; rows MUF-440, 443, 438, 431
+when	CALL ... AS from level 12 on, as before	row MUF-444
+told	P11 what tells the state before: functions.md "What is not there yet" (argument not in WORKING-STORAGE; a group as parameter), "The name has to stand in REPOSITORY"; calls.md "CALL ... AS which does not conform" says nothing of DEPENDING ON and gets the point; rows 281, 393; tests MUF-281, 393, VSHORT; the call prototype has its test	grep WORKING-STORAGE and group in docs/using/functions.md; design/mf-user-functions.md "The guide with slice 3a"
+told	compatibility README en, zh, ja: "what is not taken yet is refused" by a link: still true; docs/evidence has the search on the length already	docs/dialects/compatibility/README.md:169, docs/evidence/README.md mf-argument-depending-length
+control	without the condition "the argument can be any storage": rc_ext, rc_given, rc_glob, rc_again, rc_based, rc_index is taken	selfcheck/T1338-logs/controls-and-releases.log MUT=any; selfcheck/T1338-logs/rule-model.log
+control	without the condition "what is given away": rc_given, rc_glob, rc_again, rc_based, rc_index is taken	selfcheck/T1338-logs/controls-and-releases.log MUT=kept; selfcheck/T1338-logs/rule-model.log
+control	without the condition "EXTERNAL": rc_ext, rc_extrecv is taken	selfcheck/T1338-logs/controls-and-releases.log MUT=ext; selfcheck/T1338-logs/rule-model.log
+control	without the condition "an index or a register is looked at": rc_index, rc_rcinner is taken	selfcheck/T1338-logs/controls-and-releases.log MUT=index; selfcheck/T1338-logs/rule-model.log
+control	without the condition "two numbers of one EXTERNAL record": rc_ext2desc; just outside: rn_ext2part, rn_ext2 is taken	selfcheck/T1338-logs/controls-and-releases.log MUT=same; selfcheck/T1338-logs/rule-model.log
+control	without the condition "ODOSLIDE asks the least length": os_ten; just outside: os_enough, od_ten is taken	selfcheck/T1338-logs/controls-and-releases.log MUT=slide; selfcheck/T1338-logs/rule-model.log
+control	is_entered_again only if the function can call: without it rn_localunit, which runs, is refused	by reading; row MUF-438
+control	JUSTIFIED: a test by the greatest length stops cj_2, which runs today (seen in a build)	row MUF-444
+question	two descriptions of one storage	rows MUF-439 (EXTERNAL twice, records of an FD, SAME RECORD AREA), 052 (redefinition)
+question	a unit entered again	rows MUF-437, 439
+question	contained units, GLOBAL	rows MUF-052, 439
+question	a parameter which was not given	row MUF-436
+question	OCCURS DEPENDING ON and ODOSLIDE	rows MUF-243, 443
+question	methods and data of an object	row MUF-437
+question	what stands behind the parameter	row MUF-442

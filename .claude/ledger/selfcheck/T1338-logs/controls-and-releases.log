@@ -1,0 +1,225 @@
+#### extra
+MUT=ext rc_ext: 00010|
+MUT=ext rc_extrecv: 00000|
+MUT=ext rc_given: rc_given.cbl:44:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement bef
+MUT=ext rc_glob: rc_glob.cbl:46:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement befo
+MUT=ext rc_again: rc_again.cbl:39:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement bef
+MUT=ext rc_based: rc_based.cbl:33:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement bef
+MUT=ext rc_index: rc_index.cbl:34:8: not supported yet: the function CHIX can change the operand IX beside it; MOVE its result to an item in a statement befor
+MUT=ext rc_rcinner: rc_rcinner.cbl:33:17: not supported yet: the function CHIX can change the operand RETURN-CODE beside it; MOVE its result to an item in a sta
+MUT=ext rc_ext2desc: rc_ext2desc.cbl:33:17: not supported yet: the function CHANGE can change the operand E1 beside it; MOVE its result to an item in a statement
+MUT=ext os_ten: os_ten.cbl:51:15: not supported yet: the function TEN with O as argument, as it is not known before the run whether it is at least as long a
+MUT=kept rc_ext: rc_ext.cbl:35:17: not supported yet: the function CHANGE can change the operand E beside it; MOVE its result to an item in a statement befor
+MUT=kept rc_extrecv: rc_extrecv.cbl:35:24: not supported yet: the function CHANGE can change the receiver E, which is an operand too; MOVE its result to an item 
+MUT=kept rc_given: 00017|0013 0030|
+MUT=kept rc_glob: 00010|
+MUT=kept rc_again: 00010|
+MUT=kept rc_based: 00010|
+MUT=kept rc_index: 00000|
+MUT=kept rc_rcinner: 00010+|+000000000|
+MUT=kept rc_ext2desc: rc_ext2desc.cbl:33:17: not supported yet: the function CHANGE can change the operand E1 beside it; MOVE its result to an item in a statement
+MUT=kept os_ten: os_ten.cbl:51:15: not supported yet: the function TEN with O as argument, as it is not known before the run whether it is at least as long a
+MUT=any rc_ext: 00010|
+MUT=any rc_extrecv: 00000|
+MUT=any rc_given: 00017|0013 0030|
+MUT=any rc_glob: 00010|
+MUT=any rc_again: 00010|
+MUT=any rc_based: 00010|
+MUT=any rc_index: 00000|
+MUT=any rc_rcinner: 00010+|+000000000|
+MUT=any rc_ext2desc: rc_ext2desc.cbl:33:17: not supported yet: the function CHANGE can change the operand E1 beside it; MOVE its result to an item in a statement
+MUT=any os_ten: os_ten.cbl:51:15: not supported yet: the function TEN with O as argument, as it is not known before the run whether it is at least as long a
+MUT=index rc_ext: rc_ext.cbl:35:17: not supported yet: the function CHANGE can change the operand E beside it; MOVE its result to an item in a statement befor
+MUT=index rc_extrecv: rc_extrecv.cbl:35:24: not supported yet: the function CHANGE can change the receiver E, which is an operand too; MOVE its result to an item 
+MUT=index rc_given: rc_given.cbl:44:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement bef
+MUT=index rc_glob: rc_glob.cbl:46:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement befo
+MUT=index rc_again: rc_again.cbl:39:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement bef
+MUT=index rc_based: rc_based.cbl:33:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement bef
+MUT=index rc_index: 00000|
+MUT=index rc_rcinner: 00010+|+000000000|
+MUT=index rc_ext2desc: rc_ext2desc.cbl:33:17: not supported yet: the function CHANGE can change the operand E1 beside it; MOVE its result to an item in a statement
+MUT=index os_ten: os_ten.cbl:51:15: not supported yet: the function TEN with O as argument, as it is not known before the run whether it is at least as long a
+MUT=same rc_ext: rc_ext.cbl:35:17: not supported yet: the function CHANGE can change the operand E beside it; MOVE its result to an item in a statement befor
+MUT=same rc_extrecv: rc_extrecv.cbl:35:24: not supported yet: the function CHANGE can change the receiver E, which is an operand too; MOVE its result to an item 
+MUT=same rc_given: rc_given.cbl:44:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement bef
+MUT=same rc_glob: rc_glob.cbl:46:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement befo
+MUT=same rc_again: rc_again.cbl:39:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement bef
+MUT=same rc_based: rc_based.cbl:33:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement bef
+MUT=same rc_index: rc_index.cbl:34:8: not supported yet: the function CHIX can change the operand IX beside it; MOVE its result to an item in a statement befor
+MUT=same rc_rcinner: rc_rcinner.cbl:33:17: not supported yet: the function CHIX can change the operand RETURN-CODE beside it; MOVE its result to an item in a sta
+MUT=same rc_ext2desc: 00010|
+MUT=same os_ten: os_ten.cbl:51:15: not supported yet: the function TEN with O as argument, as it is not known before the run whether it is at least as long a
+MUT=slide rc_ext: rc_ext.cbl:35:17: not supported yet: the function CHANGE can change the operand E beside it; MOVE its result to an item in a statement befor
+MUT=slide rc_extrecv: rc_extrecv.cbl:35:24: not supported yet: the function CHANGE can change the receiver E, which is an operand too; MOVE its result to an item 
+MUT=slide rc_given: rc_given.cbl:44:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement bef
+MUT=slide rc_glob: rc_glob.cbl:46:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement befo
+MUT=slide rc_again: rc_again.cbl:39:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement bef
+MUT=slide rc_based: rc_based.cbl:33:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement bef
+MUT=slide rc_index: rc_index.cbl:34:8: not supported yet: the function CHIX can change the operand IX beside it; MOVE its result to an item in a statement befor
+MUT=slide rc_rcinner: rc_rcinner.cbl:33:17: not supported yet: the function CHIX can change the operand RETURN-CODE beside it; MOVE its result to an item in a sta
+MUT=slide rc_ext2desc: rc_ext2desc.cbl:33:17: not supported yet: the function CHANGE can change the operand E1 beside it; MOVE its result to an item in a statement
+MUT=slide os_ten: cddee|
+=== check pl_link
+--for is only for check --json.
+=== lint pl_link
+/home/ubuntu/t/dz/p/pl_link.cbl:8:5: info: ADD is not ended by END-ADD [SCP001]
+/home/ubuntu/t/dz/p/pl_link.cbl:19:5: info: CALL is not ended by END-CALL [SCP001]
+/home/ubuntu/t/dz/p/pl_link.cbl:43:5: info: COMPUTE is not ended by END-COMPUTE [SCP001]
+/home/ubuntu/t/dz/p/pl_link.cbl:31:4: info: data item X is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_link.cbl:32:4: info: data item Y is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_link.cbl:33:4: info: data item K is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_link.cbl:34:4: info: data item I is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_link.cbl:35:4: info: data item J is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_link.cbl:37:4: info: data item TAB is never referenced [DAT010]
+=== check pl_file
+--for is only for check --json.
+=== lint pl_file
+/home/ubuntu/t/dz/p/pl_file.cbl:8:5: info: ADD is not ended by END-ADD [SCP001]
+/home/ubuntu/t/dz/p/pl_file.cbl:19:5: info: COMPUTE is not ended by END-COMPUTE [SCP001]
+/home/ubuntu/t/dz/p/pl_file.cbl:50:5: info: COMPUTE is not ended by END-COMPUTE [SCP001]
+/home/ubuntu/t/dz/p/pl_file.cbl:51:5: info: COMPUTE is not ended by END-COMPUTE [SCP001]
+/home/ubuntu/t/dz/p/pl_file.cbl:52:5: info: WRITE is not ended by END-WRITE [SCP001]
+/home/ubuntu/t/dz/p/pl_file.cbl:52:40: info: READ is not ended by END-READ [SCP001]
+/home/ubuntu/t/dz/p/pl_file.cbl:53:5: info: COMPUTE is not ended by END-COMPUTE [SCP001]
+/home/ubuntu/t/dz/p/pl_file.cbl:38:4: info: data item FX is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_file.cbl:40:4: info: data item X is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_file.cbl:41:4: info: data item Y is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_file.cbl:42:4: info: data item K is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_file.cbl:43:4: info: data item I is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_file.cbl:44:4: info: data item J is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_file.cbl:46:4: info: data item TAB is never referenced [DAT010]
+=== check pl_ext
+--for is only for check --json.
+=== lint pl_ext
+/home/ubuntu/t/dz/p/pl_ext.cbl:8:5: info: ADD is not ended by END-ADD [SCP001]
+/home/ubuntu/t/dz/p/pl_ext.cbl:30:19: info: COMPUTE is not ended by END-COMPUTE [SCP001]
+/home/ubuntu/t/dz/p/pl_ext.cbl:31:5: info: CALL is not ended by END-CALL [SCP001]
+/home/ubuntu/t/dz/p/pl_ext.cbl:20:4: info: data item X is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_ext.cbl:21:4: info: data item Y is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_ext.cbl:22:4: info: data item K is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_ext.cbl:23:4: info: data item I is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_ext.cbl:24:4: info: data item J is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_ext.cbl:26:4: info: data item TAB is never referenced [DAT010]
+=== check pl_glob
+--for is only for check --json.
+=== lint pl_glob
+/home/ubuntu/t/dz/p/pl_glob.cbl:8:5: info: ADD is not ended by END-ADD [SCP001]
+/home/ubuntu/t/dz/p/pl_glob.cbl:19:5: info: CALL is not ended by END-CALL [SCP001]
+/home/ubuntu/t/dz/p/pl_glob.cbl:42:5: info: COMPUTE is not ended by END-COMPUTE [SCP001]
+/home/ubuntu/t/dz/p/pl_glob.cbl:43:5: info: CALL is not ended by END-CALL [SCP001]
+/home/ubuntu/t/dz/p/pl_glob.cbl:51:5: info: COMPUTE is not ended by END-COMPUTE [SCP001]
+/home/ubuntu/t/dz/p/pl_glob.cbl:52:5: info: COMPUTE is not ended by END-COMPUTE [SCP001]
+/home/ubuntu/t/dz/p/pl_glob.cbl:17:4: info: data item T2 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_glob.cbl:30:4: info: data item X is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_glob.cbl:31:4: info: data item Y is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_glob.cbl:32:4: info: data item K is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_glob.cbl:33:4: info: data item I is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_glob.cbl:34:4: info: data item J is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_glob.cbl:36:4: info: data item TAB is never referenced [DAT010]
+=== check pl_local
+--for is only for check --json.
+=== lint pl_local
+/home/ubuntu/t/dz/p/pl_local.cbl:8:5: info: ADD is not ended by END-ADD [SCP001]
+/home/ubuntu/t/dz/p/pl_local.cbl:31:5: info: COMPUTE is not ended by END-COMPUTE [SCP001]
+/home/ubuntu/t/dz/p/pl_local.cbl:20:4: info: data item X is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_local.cbl:21:4: info: data item Y is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_local.cbl:22:4: info: data item K is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_local.cbl:23:4: info: data item I is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_local.cbl:24:4: info: data item J is never referenced [DAT010]
+/home/ubuntu/t/dz/p/pl_local.cbl:26:4: info: data item TAB is never referenced [DAT010]
+=== check gr_ok
+--for is only for check --json.
+=== lint gr_ok
+/home/ubuntu/t/dz/p/gr_ok.cbl:11:5: info: ADD is not ended by END-ADD [SCP001]
+/home/ubuntu/t/dz/p/gr_ok.cbl:53:4: info: data item N4 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_ok.cbl:54:4: info: data item Z is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_ok.cbl:55:4: info: data item NE is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_ok.cbl:56:4: info: data item AL is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_ok.cbl:57:4: info: data item NN is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_ok.cbl:58:4: info: data item X3 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_ok.cbl:59:4: info: data item JX is never referenced [DAT010]
+=== check gr_fornum
+--for is only for check --json.
+=== lint gr_fornum
+/home/ubuntu/t/dz/p/gr_fornum.cbl:34:23: problem: H is described as a group, and the parameter P of NUM4 as PIC 9(4): where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+/home/ubuntu/t/dz/p/gr_fornum.cbl:34:13: warning: Z is given a value, but it is never used [DAT001]
+/home/ubuntu/t/dz/p/gr_fornum.cbl:34:5: info: COMPUTE is not ended by END-COMPUTE [SCP001]
+/home/ubuntu/t/dz/p/gr_fornum.cbl:23:4: info: data item V is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_fornum.cbl:24:4: info: data item V5 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_fornum.cbl:25:4: info: data item X10 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_fornum.cbl:26:4: info: data item N4 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_fornum.cbl:28:4: info: data item NE is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_fornum.cbl:29:4: info: data item AL is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_fornum.cbl:30:4: info: data item NN is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_fornum.cbl:31:4: info: data item X3 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_fornum.cbl:32:4: info: data item JX is never referenced [DAT010]
+=== check gr_short
+--for is only for check --json.
+=== lint gr_short
+/home/ubuntu/t/dz/p/gr_short.cbl:35:18: problem: H has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+/home/ubuntu/t/dz/p/gr_short.cbl:35:24: warning: V5 is given a value, but it is never used [DAT001]
+/home/ubuntu/t/dz/p/gr_short.cbl:24:4: info: data item V is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_short.cbl:26:4: info: data item X10 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_short.cbl:27:4: info: data item N4 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_short.cbl:28:4: info: data item Z is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_short.cbl:29:4: info: data item NE is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_short.cbl:30:4: info: data item AL is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_short.cbl:31:4: info: data item NN is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_short.cbl:32:4: info: data item X3 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/gr_short.cbl:33:4: info: data item JX is never referenced [DAT010]
+=== check os_ten
+--for is only for check --json.
+=== lint os_ten
+/home/ubuntu/t/dz/p/os_ten.cbl:51:15: uncertain: not supported yet: the function TEN with O as argument, as it is not known before the run whether it is at least as long as the parameter G (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+/home/ubuntu/t/dz/p/os_ten.cbl:23:4: info: data item H is never referenced [DAT010]
+/home/ubuntu/t/dz/p/os_ten.cbl:27:4: info: data item V is never referenced [DAT010]
+/home/ubuntu/t/dz/p/os_ten.cbl:29:4: info: data item X10 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/os_ten.cbl:30:4: info: data item N4 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/os_ten.cbl:31:4: info: data item Z is never referenced [DAT010]
+/home/ubuntu/t/dz/p/os_ten.cbl:32:4: info: data item NE is never referenced [DAT010]
+/home/ubuntu/t/dz/p/os_ten.cbl:33:4: info: data item AL is never referenced [DAT010]
+/home/ubuntu/t/dz/p/os_ten.cbl:34:4: info: data item NN is never referenced [DAT010]
+/home/ubuntu/t/dz/p/os_ten.cbl:35:4: info: data item X3 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/os_ten.cbl:36:4: info: data item JX is never referenced [DAT010]
+/home/ubuntu/t/dz/p/os_ten.cbl:40:4: info: data item OB is never referenced [DAT010]
+/home/ubuntu/t/dz/p/os_ten.cbl:44:4: info: data item OX is never referenced [DAT010]
+=== check od_ten
+--for is only for check --json.
+=== lint od_ten
+/home/ubuntu/t/dz/p/od_ten.cbl:22:4: info: data item H is never referenced [DAT010]
+/home/ubuntu/t/dz/p/od_ten.cbl:26:4: info: data item V is never referenced [DAT010]
+/home/ubuntu/t/dz/p/od_ten.cbl:28:4: info: data item X10 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/od_ten.cbl:29:4: info: data item N4 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/od_ten.cbl:30:4: info: data item Z is never referenced [DAT010]
+/home/ubuntu/t/dz/p/od_ten.cbl:31:4: info: data item NE is never referenced [DAT010]
+/home/ubuntu/t/dz/p/od_ten.cbl:32:4: info: data item AL is never referenced [DAT010]
+/home/ubuntu/t/dz/p/od_ten.cbl:33:4: info: data item NN is never referenced [DAT010]
+/home/ubuntu/t/dz/p/od_ten.cbl:34:4: info: data item X3 is never referenced [DAT010]
+/home/ubuntu/t/dz/p/od_ten.cbl:35:4: info: data item JX is never referenced [DAT010]
+/home/ubuntu/t/dz/p/od_ten.cbl:43:4: info: data item OX is never referenced [DAT010]
+=== graph
+MF:VC-2.3-U2 pl_link: 00013|0013 0030|
+MF:VC-2.3-U2 pl_file: 00013 0013|00014 0014|0014|00015|
+MF:VC-2.3-U2 pl_ext: 00013|0013|
+MF:VC-2.3-U2 pl_glob: 00013 0013|00014|00013|0014 0013|0013|
+MF:VC-2.3-U2 pl_local: 00013 0013|
+MF:VC-2.3-U2 gr_ok: ab0007 ab0008WXYZ|8WXYZ *    8WXYZ|ab0007 zzzzzzWXYZ|cd0009 cd0010QRST|
+MF:VC-2.3-U2 od_ten: cddee|*    cddee next|UVWXY|
+MF:VC-2.3-U2 od_twelve: od_twelve.cbl:48:18: O has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF
+MF:VC-2.3-U2 rc_ext: rc_ext.cbl:35:17: not supported yet: the function CHANGE can change the operand E beside it; MOVE its result to an item in a statement before, and use the item|
+MF:VC-2.3-U2 rn_y: 00043|0013 0030|
+MF:VC-12.0 pl_link: 00013|0013 0030|
+MF:VC-12.0 pl_file: 00013 0013|00014 0014|0014|00015|
+MF:VC-12.0 pl_ext: 00013|0013|
+MF:VC-12.0 pl_glob: 00013 0013|00014|00013|0014 0013|0013|
+MF:VC-12.0 pl_local: 00013 0013|
+MF:VC-12.0 gr_ok: ab0007 ab0008WXYZ|8WXYZ *    8WXYZ|ab0007 zzzzzzWXYZ|cd0009 cd0010QRST|
+MF:VC-12.0 od_ten: cddee|*    cddee next|UVWXY|
+MF:VC-12.0 od_twelve: od_twelve.cbl:48:18: O has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF
+MF:VC-12.0 rc_ext: rc_ext.cbl:35:17: not supported yet: the function CHANGE can change the operand E beside it; MOVE its result to an item in a statement before, and use the item|
+MF:VC-12.0 rn_y: 00043|0013 0030|
+pl_link.cbl:2:1: not supported yet: the user function CHANGE in Java
+gr_ok.cbl:2:1: not supported yet: the user function CHG in Java
+gr_ok.cbl:15:1: not supported yet: the user function TEN in Java
+gr_ok.cbl:28:1: not supported yet: the user function TXT6 in Java
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

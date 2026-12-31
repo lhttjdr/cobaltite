@@ -3,6 +3,7 @@ id: T1178
 title: check does not name a mistake in a data entry that comes from a copybook
 short: check：COPY 进来的条目写错只报“不确定”
 state: merge-queue
+batch: 309
 priority: high
 size: M
 estimate_h: 2

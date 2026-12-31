@@ -1,0 +1,5 @@
+format = 1
+
+[[sql]]
+statement = "SELECT NAME, PRICE FROM ITEMS"
+rows = [["PENCIL", 1.5], ["PAPER", { null = true }], ["INK", 12]]

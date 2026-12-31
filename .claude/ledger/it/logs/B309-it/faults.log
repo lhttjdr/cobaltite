@@ -1,0 +1,117 @@
+pool-run: took i-0ef38328fb203593d: emptiest of 2: load 33 of 96, 4 runs
+SOUND  without a fault: go.sh 387 388 390 391 392 397 398 400 401 437 ends with 0
+        TOTAL 139 runs, judged 139, equal 139, different 0
+        GO: all equal
+RED    (build) the build fails, an older cobaltite is there: go.sh 387 ends with 1
+        GO: the build failed, nothing was run
+RED    (ids) an id which is not there beside a good one: go.sh 388 999 ends with 1
+        TOTAL 10 runs, judged 10, equal 10, different 0
+        FAULT 999: no such case in a tree with []
+        GO: FAILED
+RED    (ids) a case of T1268 without WITH: go.sh 402 ends with 1
+        TOTAL 0 runs, judged 0, equal 0, different 0
+        FAULT 402: no such case in a tree with []
+        FAULT nothing ran
+        GO: FAILED
+RED    (ways) a way is lost: go.sh 388 ends with 1
+        TOTAL 9 runs, judged 9, equal 9, different 0
+        FAULT 388: 9 ways, expected 10
+        GO: FAILED
+RED    (ways) only some ways are asked: go.sh 388 ends with 1
+        TOTAL 6 runs, judged 6, equal 6, different 0
+        FAULT IT_WAYS is set: not all ways were asked
+        GO: FAILED
+RED    (guide) an example is not on the page any more: go.sh 397 ends with 1
+        DIFF  397-MF r exit=1 out=''
+        DIFF  397-MF c exit=1 out=''
+        DIFF  397-MF J exit=1 out=''
+        DIFF  397-remedy-MF r exit=1 out=''
+        DIFF  397-remedy-MF c exit=1 out=''
+        DIFF  397-remedy-MF J exit=1 out=''
+        DIFF  397-IBM r exit=1 out=''
+RED    (T1276) x"00" behind the record in the file: go.sh 387 ends with 1
+        DIFF  387-MF r exit=0 out='END\n'
+              ! file o.dat: 'AB12\x00\x00', expected 'AB12  '
+        DIFF  387-lines r exit=0 out='END\n'
+              ! file o.dat: 'AB12\x00\x00\nAB12\x00\x00\n', expected 'AB12  \nAB12  \n'
+        TOTAL 16 runs, judged 16, equal 14, different 2
+        GO: FAILED
+RED    (T1318) a file with the space beside the right one: go.sh 387 ends with 1
+        DIFF  387-MF r exit=0 out='END\n'
+              ! file o.dat  was made
+        DIFF  387-IBM r exit=0 out='END\n'
+              ! file o.dat  was made
+        DIFF  387-GC r exit=0 out='END\n'
+              ! file o.dat  was made
+        DIFF  387-lines r exit=0 out='END\n'
+RED    (T1156) the later receivers get the new value: go.sh 397 ends with 1
+        DIFF  397-MF r exit=0 out='2\n'
+              ! output '2\n', expected '3\n'
+        DIFF  397-IBM r exit=0 out='2\n'
+              ! output '2\n', expected '3\n'
+        DIFF  397-ISO r exit=0 out='2\n'
+              ! output '2\n', expected '3\n'
+        DIFF  397-RM r exit=0 out='2\n'
+RED    (T1156) IBM finds a later pointer at its turn: go.sh 437 ends with 1
+        DIFF  437-before r exit=3 out='in\n'
+              ! exit 3, expected 0
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1156) the stop of URR061 is only a warning: go.sh 398 ends with 1
+        DIFF  398-MF r exit=0 out='ABCDEFGH\n'
+              ! exit 0, expected 3
+        DIFF  398-IBM r exit=0 out='ABCDEFGH\n'
+              ! exit 0, expected 3
+        TOTAL 18 runs, judged 18, equal 16, different 2
+        GO: FAILED
+RED    (T1178) check ends with 0 beside the mistake: go.sh 390 ends with 1
+        DIFF  390-mistake-MF k exit=0
+              ! exit 0, expected 1
+        DIFF  390-mistake-MF K exit=0
+              ! exit 0, expected 1
+        DIFF  390-mistake-IBM k exit=0
+              ! exit 0, expected 1
+        DIFF  390-mistake-IBM K exit=0
+RED    (T1178) the mistake is told as uncertain: go.sh 390 ends with 1
+        DIFF  390-mistake-MF k exit=1
+              ! not told: TAIL.cpy:1:22: problem: not understood: "A"
+        DIFF  390-mistake-IBM k exit=1
+              ! not told: TAIL.cpy:1:22: problem: not understood: "A"
+        TOTAL 20 runs, judged 20, equal 18, different 2
+        GO: FAILED
+RED    (T1178) the message twice: go.sh 401 ends with 1
+        DIFF  401-mistake k exit=1
+              ! told 2 times: problem: not understood
+        TOTAL 7 runs, judged 7, equal 6, different 1
+        GO: FAILED
+RED    (graph) the graph with --base is without a node: go.sh 391 ends with 1
+        DIFF  391-MF I exit=0
+              ! not told: SAME AS WHOLE
+        DIFF  391-IBM I exit=0
+              ! not told: SAME AS WHOLE
+        TOTAL 2 runs, judged 2, equal 0, different 2
+        GO: FAILED
+RED    (codes) a stop of the run ends with 1 for 3: go.sh 389 ends with 1
+        DIFF  389-MF r exit=1 out='ABCD\n'
+              ! exit 1, expected 3
+        DIFF  389-IBM r exit=1 out='ABCD\n'
+              ! exit 1, expected 3
+        TOTAL 14 runs, judged 14, equal 12, different 2
+        GO: FAILED
+RED    (stderr) a warning beside a good run: go.sh 387 ends with 1
+        DIFF  387-MF r exit=0 out='END\n'
+              ! told besides on the standard error: warning: planted
+        DIFF  387-IBM r exit=0 out='END\n'
+              ! told besides on the standard error: warning: planted
+        DIFF  387-GC r exit=0 out='END\n'
+              ! told besides on the standard error: warning: planted
+        DIFF  387-lines r exit=0 out='END\n'
+RED    (stderr) a second message beside the stop: go.sh 389 ends with 1
+        DIFF  389-MF r exit=3 out='ABCD\n'
+              ! told besides on the standard error: note: planted
+        DIFF  389-IBM r exit=3 out='ABCD\n'
+              ! told besides on the standard error: note: planted
+        TOTAL 14 runs, judged 14, equal 12, different 2
+        GO: FAILED
+FAULTS: all red
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

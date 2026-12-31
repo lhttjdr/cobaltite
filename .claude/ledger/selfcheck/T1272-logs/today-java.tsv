@@ -1,0 +1,36 @@
+mdr-700	java	other	REFUSED	''	M.cbl:35:1: not supported in Java: storing a large number in T, which is COMP-5	
+mdr-701	java	other	0	'  -1234567.00\n     -2491.00\nother\n'		
+mdr-702	java	other	0	'+234567 -0617 -0617\n'		
+mdr-703	java	other	0	'   1234567.00\n         0.00\n   7654321.00abc\n'		
+mdr-704	java	other	REFUSED	''	M.cbl:15:1: not supported in Java: storing a large number in T, which is COMP-5	
+mdr-705	java	AS EXPECTED	3	'A\n'	M.cbl:10:1: not supported: INITIALIZE with S2 and T, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand an	
+mdr-706	java	other	REFUSED	''	M.cbl:25:1: not supported in Java: storing a large number in T, which is COMP-5	
+mdr-707	java	other	REFUSED	''	M.cbl:25:1: not supported in Java: storing a large number in T, which is COMP-5	
+mdr-708	java	other	REFUSED	''	M.cbl:27:1: not supported in Java: storing a large number in T, which is COMP-5	
+mdr-709	java	other	0	'more\nwhole\n'		
+mdr-710	java	other	REFUSED	''	M.cbl:11:9: not supported in Java: storing a large number in T, which is COMP-5	
+mdr-711	java	other	0	'A\n1a2b  \n'		
+mdr-711b	java	other	0	'A\n    \n'		
+mdr-711c	java	other	0	'A\n\x00\x00\x00\x00  \n'		
+mdr-712	java	other	3	'A\n'	'1a2b' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	
+mdr-712b	java	other	3	'A\n'	'1a2b' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	
+mdr-713	java	AS EXPECTED	0	'01230123\n012 012 \n1a  1a  \n1a2b1a2b\n'		
+mdr-714	java	other	0	'0001\nB\n'		
+mdr-715	java	AS EXPECTED	0	'00050005\n'		
+mdr-715b	java	other	0	'A\n1a2b00050005\n'		
+mdr-715c	java	other	0	'A\n0012abcdabcd\n'		
+mdr-716	java	AS EXPECTED	0	'00120012\n'		
+mdr-717	java	other	0	'A\nB\n'		
+mdr-717b	java	other	3	'A\n'	'1a2b' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	
+mdr-717c	java	other	3	'A\n'	'    ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	
+mdr-718	java	AS EXPECTED	0	'B\n'		[('o', 'V= 1a      1a2b    007\n')]
+mdr-719	java	AS EXPECTED	0	'B\n'		[('o', '  1  01\n\n0123   005\n       005\n01       10\n0456   005\n02        5\n\n\n\n\n\n\n\n\n\n\n\n\n\n')]
+mdr-720	java	AS EXPECTED	0	'B\n'		[('o', 'V= 1a2b\n')]
+mdr-720b	java	other	0	'A\nB\n'		
+mdr-721	java	other	REFUSED	''	M.cbl:11:1: not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file (HRCDRHCDIR4Z) whose records of R no manual lays out; with OUTDD"SYSOUT 132 L" after DIALECT"ENTCOBOL" it	
+mdr-721b	java	other	REFUSED	''	M.cbl:11:1: not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file (HRCDRHCDIR4Z) whose records of R no manual lays out; with OUTDD"SYSOUT 132 L" after DIALECT"OS390" it wr	
+mdr-721c	java	other	REFUSED	''	M.cbl:11:1: not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file (HRCDRHCDIR4Z) whose records of R no manual lays out; with OUTDD"SYSOUT 132 L" after DIALECT"COBOL370" it	
+mdr-722	java	other	REFUSED	''	M.cbl:25:1: not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file (HRCDRHCDIR4Z) whose records of R no manual lays out; with OUTDD"SYSOUT 132 L" after DIALECT"ENTCOBOL" it	[('o', 'absent')]
+mdr-723	java	other	REFUSED	''	M.cbl:2:1: not supported in Java: SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros (HRCDRHCDIR64), which only the interpreter does	
+mdr-723b	java	other	REFUSED	''	M.cbl:2:1: not supported in Java: SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros (HRCDRHCDIR64), which only the interpreter does	
+mdr-724	java	other	0	'1a2b  \nB\n'		

@@ -1,0 +1,64 @@
+d-rm	0	[0012]~ 	0	[  12]~ 	DIFF
+d-rmpack	0	[0012]~ 	1	 9:11: not supported: moving characters to P with RM, as it is not of USAGE DISPLAY	DIFF
+d-rm2	1	 10:2: not supported: the option RM, which is not before the first line of COBOL code (HRCDRHCDIR5R: "$SET: æåã®è¡", Initial, HRCDRHCDIR0X)	0	[0012]~ 	DIFF
+d-sign	0	[012]~ 	0	[012]~ 	same
+d-de	0	[00123]~ 	0	[00123]~ 	same
+d-debad	0	[00023]~ 	3	 11:2: not supported: moving A with DE-EDIT"1", as its characters are not all digits (UDI033 unspecified.directives.de-edit, unknown: what DE-EDIT"1", which ignores the picture of the sending item, moves when its characters are not all digits is not settled by the manuals (searched: HRCDRHCDIR2K (DE-EDIT) of Visual COBOL, whose 	DIFF
+d-depoint	0	[00001]~ 	1	 10:12: not supported: moving A with DE-EDIT"1", as its picture always has a character which is no digit (UDI033 unspecified.directives.de-edit, unknown: what DE-EDIT"1", which ignores the picture of the sending item, moves when its characters are not all digits is not settled by the manuals (searched: HRCDRHCDIR2K (DE-EDIT) of 	DIFF
+d-de-ed	0	[ 123.0]~ 	0	[ 123.0]~ 	same
+d-hostbad	0	[1a2 ]~ 	3	 11:2: not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number	DIFF
+d-hostok	0	[123 ]~ 	0	[123 ]~ 	same
+d-hostgrp	0	[1a2 ]~ 	3	 12:2: not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number	DIFF
+d-hostnum	3	 10:2: A does not have a valid number in it, but X"316132" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	3	 11:2: not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number	DIFF
+d-hostx	0	[1a2 ]~ 	0	[1a2 ]~ 	same
+d-hostsp	0	[0102]~ 	3	 11:2: not supported: moving A with spaces in it, with HOST-NUMMOVE and SPZERO of Micro Focus, as no page tells which of the two counts then (HRCDRHCDIR8U, HRCDRHCDIR64)	DIFF
+d-hostkind	0	[1a  ]~ 	1	 11:12: P cannot receive a number with decimals	DIFF
+d-acu	0	[+234567]~ 	0	[+034567]~ 	DIFF
+d-acuneg	0	[-234567]~ 	0	[-034567]~ 	DIFF
+d-acux	0	[+234567]~ 	0	[+034567]~ 	DIFF
+d-acuxbad	3	 8:1: A does not have a valid number in it, but X"316132" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	3	 9:1: A does not have a valid number in it, but X"316132" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	DIFF
+d-acugrp	3	 9:1: A does not have a valid number in it, but X"87D61200" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[+234567]~ 	DIFF
+d-acucomp	0	[+34567]~ 	0	[+34567]~ 	same
+d-acucx	0	[54919]~ 	0	[54919]~ 	same
+d-acu-s	1	 10:2: not supported: the option TRUNC"ACU", which is not before the first line of COBOL code (HRCDRHCDIR73: "$SET: æåã®è¡", Initial, HRCDRHCDIR0X)	0	[+234567]~ 	DIFF
+d-acudia	0	[+234567]~ 	0	[+034567]~ 	DIFF
+d-ent	1	  error: 2:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 2:16. | Could not parse mx/d-ent-ch.cbl	1	  error: 2:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 2:16. | Could not parse mx/d-ent-mv.cbl	DIFF
+d-spz	0	[0002]~ 	0	[0002]~ 	same
+d-g	1	 6:1: not supported: A has DBCS characters, as DBCS"1" is that of older versions of the compiler, which no page here describes (HRCDRHCDIR2I)	1	 6:1: not supported: A has DBCS characters, as DBCS"1" is that of older versions of the compiler, which no page here describes (HRCDRHCDIR2I)	same
+d-gx	3	 8:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 7:1: not supported: P has DBCS characters, as DBCS"1" is that of older versions of the compiler, which no page here describes (HRCDRHCDIR2I)	DIFF
+d-xgo	3	 8:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 7:1: not supported: P has DBCS characters, as DBCS"1" is that of older versions of the compiler, which no page here describes (HRCDRHCDIR2I)	DIFF
+e-neg0	3	 9:2: not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005) (UAR022 unspecified.arithmetic.negative-zero-edited-mf, unknown: whether zero with the sign of a negative number counts as negative in a MOVE to a numeric-edited item which shows signs, or from on	3	 10:2: not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005) (UAR022 unspecified.arithmetic.negative-zero-edited-mf, unknown: whether zero with the sign of a negative number counts as negative in a MOVE to a numeric-edited item which shows signs, or from o	DIFF
+e-gwide	0	[1234]~ 	0	[1234]~ 	same
+e-ws77	0	[2  ]~ 	0	[   ]~ 	DIFF
+e-redef	0	[00123]~ 	0	[123  ]~ 	DIFF
+e-88	0	[00005]~ 	0	[00005]~ 	same
+s-swap	0	S abc/def~T def/def~ 
+s-rot	0	T ghi/ghi/ghi~ 
+s-twice	0	xyz/abc~T abc/abc~ 
+s-wide	0	T abc  /def~ 
+s-back	0	S abc/def~S def/def~ 
+p-nope	0	phrase~ 
+p-kind	0	M~[15 ]~ 
+p-unre	0	end~ 
+p-order	3	M~ 9:2: A does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+p-ws	3	 16:1: Q does not have a valid number in it, but X"3031" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+g-obj	0	got it~ 	1	 8:1: A is an object reference, which is set with SET, not moved
+g-objx	0	got it~ 	1	 8:1: A is an object reference, which is set with SET, not moved
+g-xobj	3	 7:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 8:11: P is an object reference, which only SET, INVOKE and conditions can have
+g-odor	0	[4wxyz]~ 	0	[4wxyz]~ 
+g-odosn	0	[  2ab   ]~ 	0	[     2ab]~ 
+g-odoel	0	[007]~ 	0	[007]~ 
+g-ebig	0	[234-]~ 	0	[234-]~ 
+g-dbcs3	1	 6:1: not supported: A has DBCS characters, as the code page of DBCS characters is not known: give the encoding of the source, Shift_JIS or EUC-JP	1	 6:1: not supported: A has DBCS characters, as the code page of DBCS characters is not known: give the encoding of the source, Shift_JIS or EUC-JP
+g-dbcsgx	3	 8:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 7:1: not supported: P has DBCS characters, as the code page of DBCS characters is not known: give the encoding of the source, Shift_JIS or EUC-JP
+g-dbcsodd	3	 8:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 7:1: not supported: P has DBCS characters, as the code page of DBCS characters is not known: give the encoding of the source, Shift_JIS or EUC-JP
+g-dbcsn	3	 8:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 7:1: not supported: P has DBCS characters, as the code page of DBCS characters is not known: give the encoding of the source, Shift_JIS or EUC-JP
+g-dbcsgrp	1	 6:1: not supported: A has DBCS characters, as the code page of DBCS characters is not known: give the encoding of the source, Shift_JIS or EUC-JP	1	 6:1: not supported: A has DBCS characters, as the code page of DBCS characters is not known: give the encoding of the source, Shift_JIS or EUC-JP
+g-os390	0	[1a2 ]~ 	3	 11:2: not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number
+g-xnum	3	 7:1: A does not have a valid number in it, but X"316132" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	3	 8:1: A does not have a valid number in it, but X"316132" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+g-fnum	0	[+0127]~ 	0	[+0127]~ 
+g-spfl	3	 7:1: A does not have a valid number in it, but X"2031322020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	3	 8:1: A does not have a valid number in it, but X"2031322020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+s-ref	0	[012+]~ 
+s-bigger	0	[xyz                 /abcdefghi]~ 
+s-sub	3	M~ 11:2: X does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+s-hostord	3	 11:2: X does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
