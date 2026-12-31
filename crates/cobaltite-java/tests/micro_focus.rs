@@ -2059,11 +2059,10 @@ fn path_lists_refused_bkfhfhnames009() {
     has(run("mf-list-cobdata", program("LCOBDATA", "'DIR'", "a;b"), "MF:VC-2.3-U2", unix, &[("COBDATA", "c")]), "of which a has no separator");
     // DIALECT"ACU" looks for a sub-path in COBDATA too (HRENRHENVV01).
     let acu = |name: &str| vec![format!("$SET DIALECT\"ACU\" DISPLAY\"CONSOLE\"\n$SET SIGN\"ASCII\"\n{}", program(name, "'DIR/f.txt'", "/a;/b")[0])];
+    // Object COBOL 4.1 cannot take DIALECT"ACU": it came with 2.3 Update 1 (HRCDRHCDIR2P), so the ObjectCobol branch of
+    // this refusal is reached only by a direct call with subpaths (mapping_of_cobol_3_2_bb243390044_15145_51 of
+    // cobaltite-runtime); the ACU refusal itself is tested here at VC-2.3-U2.
     has(run("mf-list-acu", acu("LACU"), "MF:VC-2.3-U2", unix, &[("COBDATA", "/c")]), "DIALECT\"ACU\"");
-    // Object COBOL 4.1 now has lists too, and its pages 2.3.1 and 2.3.7 are named in the DIALECT"ACU" refusal (MFN-030).
-    let failures = run("mf-list-acu-41", acu("LACU41"), "MF:OC-4.1", unix, &[("COBDATA", "/c")]);
-    has(failures.clone(), "DIALECT\"ACU\"");
-    has(failures, "(2.3.1, 2.3.7 of fhname (Object COBOL 4.1); BKFHFHNAMES009, HRENRHENVV01)");
     // A trailing empty entry where the file is only at the name without the list (f.txt in the current folder), by
     // OPEN OUTPUT of Server Express 2.2, which looks for the file (3.3.1 of fhname), as OPEN INPUT does.
     made("mf-list-unlisted", &["f.txt"]);
