@@ -770,7 +770,7 @@ cobaltite lint --dialect MF TIMED.cbl
 the directive TIME in the source is taken here, but its page does not let it be in $SET (HRCDRHCDIR70): leave it out, or give it with --directives
 ```
 
-**`INT`, `GNT` or `OBJ` with a name, and `PROGID-INT-NAME`, change [the name by which a `CALL` finds the file](program-names.md#a-program-called-by-the-name-of-its-file), so these stop a program where an earlier Cobaltite took them without a word:** `INT"name"` anywhere in the source, and the other three behind the beginning of the program. Give `INT"name"` with `--directives`, put the others before `IDENTIFICATION DIVISION`, or take them out. `INT` without a name is taken, with `PRT003`.
+**`PROGID-INT-NAME` behind the beginning of the program stops it; an earlier Cobaltite took it there without a word:** `not supported: the option PROGID-INT-NAME, which is not before the first program`. Put it before `IDENTIFICATION DIVISION`, or take it out: it changes [the name by which a `CALL` finds the file](program-names.md#a-program-called-by-the-name-of-its-file). `INT`, `GNT` and `OBJ` with a name change that too, but only before `IDENTIFICATION DIVISION` or with `--directives`; behind it the program runs and the file keeps its name. `INT` in the source is told with `PRT003`, `GNT` and `OBJ` are not.
 
 **Server Express (`MF:SX-2.0` to `MF:SX-5.0`, and `MF:LEVEL-11`, which stands for 2.2): `REMAINDER` has to stand first** (cyadir), and is refused behind the first line of code. That holds for `REMAINDER"1"` too, which changes nothing and ran there: take it out, or put it before `IDENTIFICATION DIVISION`. What a `DIVIDE` gives does not change: `REMAINDER"1"` is the default.
 

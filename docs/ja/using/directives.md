@@ -772,7 +772,7 @@ cobaltite lint --dialect MF TIMED.cbl
 the directive TIME in the source is taken here, but its page does not let it be in $SET (HRCDRHCDIR70): leave it out, or give it with --directives
 ```
 
-**名前を付けた `INT`、`GNT`、`OBJ` と `PROGID-INT-NAME` は、[`CALL` がファイルを見つける名前](program-names.md#a-program-called-by-the-name-of-its-file)を変えます。そのため、以前の Cobaltite が何も言わずに受け付けていた次の書き方では、プログラムが止まります：** ソースのどこかにある `INT"name"` と、プログラムの始まりより後ろにあるほかの三つ。`INT"name"` は `--directives` で指定し、ほかの三つは `IDENTIFICATION DIVISION` の前に移すか、削除してください。名前のない `INT` は受け付けて `PRT003` を出します。
+**プログラムの始まりより後ろにある `PROGID-INT-NAME` は、プログラムを止めます。以前の Cobaltite はそこで何も言わずに受け付けていました：** `not supported: the option PROGID-INT-NAME, which is not before the first program`。`IDENTIFICATION DIVISION` の前に移すか、削除してください。この指令は [`CALL` がファイルを見つける名前](program-names.md#a-program-called-by-the-name-of-its-file)を変えます。名前を付けた `INT`、`GNT`、`OBJ` もその名前を変えますが、`IDENTIFICATION DIVISION` の前に書くか `--directives` で指定したときだけです。それより後ろでは、プログラムは動き、ファイルの名前は元のままです。ソースの中の `INT` は `PRT003` で知らせ、`GNT` と `OBJ` は知らせません。
 
 **Server Express（`MF:SX-2.0` から `MF:SX-5.0`、および 2.2 を表す `MF:LEVEL-11`）：`REMAINDER` は先頭に書く必要があり**（cyadir）、最初のコード行より後ろでは拒否します。何も変えず、これまでそこで動いていた `REMAINDER"1"` も同じです。削除するか、`IDENTIFICATION DIVISION` の前に移してください。`DIVIDE` の結果は変わりません。既定は `REMAINDER"1"` です。
 

@@ -772,7 +772,7 @@ cobaltite lint --dialect MF TIMED.cbl
 the directive TIME in the source is taken here, but its page does not let it be in $SET (HRCDRHCDIR70): leave it out, or give it with --directives
 ```
 
-**带名字的 `INT`、`GNT`、`OBJ`，以及 `PROGID-INT-NAME`，会改变 [`CALL` 查找文件所用的名字](program-names.md#a-program-called-by-the-name-of-its-file)，因此下列写法现在会使程序停止，早期的 Cobaltite 则无提示地接受：** 源程序中任何位置的 `INT"name"`，以及写在程序开头之后的其他三个。请用 `--directives` 给出 `INT"name"`，把其他三个移到 `IDENTIFICATION DIVISION` 之前，或删除它们。不带名字的 `INT` 会被接受，并给出 `PRT003`。
+**写在程序开头之后的 `PROGID-INT-NAME` 会使程序停止，早期的 Cobaltite 在那里无提示地接受它：** `not supported: the option PROGID-INT-NAME, which is not before the first program`。请把它移到 `IDENTIFICATION DIVISION` 之前，或删除：它改变 [`CALL` 查找文件所用的名字](program-names.md#a-program-called-by-the-name-of-its-file)。带名字的 `INT`、`GNT` 和 `OBJ` 也改变这个名字，但只有写在 `IDENTIFICATION DIVISION` 之前或用 `--directives` 给出时才改变；写在其后时，程序可以运行，文件保留原来的名字。对源程序中的 `INT` 给出 `PRT003`，对 `GNT` 和 `OBJ` 不提示。
 
 **Server Express（`MF:SX-2.0` 至 `MF:SX-5.0`，以及代表 2.2 的 `MF:LEVEL-11`）：`REMAINDER` 必须写在最前面**（cyadir），放在第一行代码之后会被拒绝。不改变任何结果、以前在那里可以运行的 `REMAINDER"1"` 也是如此：请删除它，或移到 `IDENTIFICATION DIVISION` 之前。`DIVIDE` 的结果不变：默认值是 `REMAINDER"1"`。
 
