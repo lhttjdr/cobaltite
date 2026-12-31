@@ -226,6 +226,94 @@ The rule rests on the pages. The search is in [the search records](../docs/evide
 | the same, EXTERNAL, two programs | the run stopped with `UFI052`, or with `unguaranteed` as above | written so, without a warning | the same; the setting of `UFI052` has no effect for it |
 | everything else | | the same bytes, points and refusals | |
 
+### The remark FIL003: a WRITE without ADVANCING beside one with it
+
+Rows `FILES-1360` to `FILES-1380`. **`check` (remark, exit code as without it) and `lint` (warning, exit code 1) name each WRITE without the phrase in a Micro Focus file which gets the record area alone by the section above, where another WRITE of the file has the phrase.** `run`, compiled programs, Java and the graph say nothing of it. The pages are those of the section above; none calls the mix wrong, so it is never an error.
+
+**Parts**
+
+| Place | What |
+| --- | --- |
+| `cobaltite-semantics/src/plain_write.rs`, new | `Program::has_fixed_format(&File)`, `Program::writes_area_alone(&File)` (both `pub`), and `remark(&mut Model)` (`pub(crate)`) |
+| `cobaltite-semantics/src/lib.rs` | `mod plain_write;`; `remarks::PLAIN_WRITE = "lint.file.plain-write"`, also in `remarks::ALL`; `plain_write::remark(&mut model);` behind `no_rewind::remark` |
+| `cobaltite-ir/src/files.rs`, `plain_record` | gets `file: &sem::File` for `says_fixed` and `records`; the lines from `is_fixed` on become `organization == Organization::Fixed && !is_keyed && self.program.has_fixed_format(file)`. `has_variable_table` goes. The two questions before it (`writes_without_line`, `lines_of_micro_focus`) stay, as they tell `Alone` of GnuCOBOL apart. ir has no second copy of the conditions of the format |
+| `cobaltite-rules/src/device_names.rs`, new | the tests of names which the runtime has now, moved: `is_detected` with `DETECTED`, `is_printer_on_unix`, `is_below_dev`, and `starts_process` (`is_pipe` of `pipes.rs`). `files.rs` and `pipes.rs` of cobaltite-runtime call them. `is_below_dev` looks at the parts of the path only (`.` and `..` taken away); the runtime makes the path absolute before it asks, as now. So a relative name is never below `/dev` here. Their unit tests move too |
+| `cobaltite-lint/src/lib.rs`, `RULES` | behind FIL002: code `FIL003`, source `MF`, `Severity::Warning`, no options, what: `WRITE without ADVANCING in a record sequential file which other WRITEs write with it: the record area alone, without a new line`, basis: `HRLHLHPDFC0E of Enterprise Developer 2.1; system-reference-2-54 of COBOL for UNIX 5.0` |
+
+**`has_fixed_format(file)`**: all of
+
+1. `settings.rules.run.record_lengths` is `RecordLengths::Fixed` (RECMODE"F");
+2. RECORDING MODE F or FIXED is in the description, or no record of `file.records` has `occurs.variable`, itself or below it at any depth;
+3. `settings.rules.storage.ebcdic` is not `Some(true)`.
+
+**`writes_area_alone(file)`**: what the description tells, equal to `ir::File::plain_write == WholeArea`. All of
+
+1. `run.writes_without_line` and `run.lines_of_micro_focus` are `Some(true)`;
+2. not DIALECT"RM" (`mf_is_dialect_of_rm`): `run` refuses every such program, so no file of one has changed;
+3. it is no sort file and has a SELECT; ORGANIZATION is not INDEXED or RELATIVE; `no_rewind::is_line_sequential` is false. That function is asked as it is, by FIL002 too;
+4. `Program::device` of its ASSIGN is none of
+   - `Printer` and `LineAdvancing`;
+   - `Console` (KEYBOARD, DISPLAY) where `mf_console_devices_disagree()`: by `UFI029` the file is line sequential where that is accepted, else refused. The level of the point is not asked;
+5. not `sequential_advancing` with an ORGANIZATION which says neither RECORD nor BINARY, or with none. BINARY SEQUENTIAL with it is `UFI054`: record sequential where accepted, so it is told, whatever the level is;
+6. the description has no `linageClause` or `reportClause`, no `recordingMode` V or VARIABLE, and no `recordClause` with a `recordIsVaryingClause`. RECORD CONTAINS n TO m stays fixed;
+7. `has_fixed_format(file)`.
+
+**The name** is asked by the remark only, as it is no part of the description. `Program::name_of_file(file)` gives it by the rule of the lowering, `VALUE OF FILE-ID` before ASSIGN:
+
+- `Unknown` (an item, DYNAMIC): told, and the text says "if the file is on disk". So is a name which `dd_` maps at run time.
+- `Literal` by `calls::characters_in`, without NULs and spaces at its end; what that does not know is told. `Word` as it is.
+- Silent if one holds: `is_detected`, with or without a colon at the end, in letters of any case and on each platform (a device, or refused at OPEN); `is_below_dev`; the last part of the path `is_printer_on_unix`; `starts_process`.
+- `starts_process` does not count where `file_name_mapping()` is `ObjectCobol`, `Cobol32` or `Level10`: there `">rep"` is a file of that name (2.3.6.1 of fhname, Object COBOL 4.1), which `run` writes.
+
+**`remark`**
+
+1. End at once if no program has the settings of point 1.
+2. Walk each program, not into units in it (`is_unit`), and take each `writeStatement`. Unlike `no_rewind::closes`, go on into the statement: a WRITE stands in `END-OF-PAGE` of another one too. The file is that of the record: `calls::resolved(p)`, with `texts::target_in` for the `recordName`, gives a `Definition::Item`; `record_of` and `Item::file` of the program of the target give the file, so GLOBAL files and `R OF F` are right. A name which is not resolved has its own error and is left out.
+3. The statement has the phrase if `assigned::parts(statement)` has the word BEFORE or AFTER. Only its own words are there: not an item `R-AFTER`, nor `TEST AFTER` in a statement of `END-OF-PAGE`. POSITIONING, TAB and FORMFEED are phrases as well; `run` refuses the program for them, and what is told stays right.
+4. The files which are the same: the file itself; if its description has an `externalClause`, all files of the model with one whose SELECT has the same name, by `run.external_files_have_case`.
+5. A statement without the phrase is told if a WRITE of one of these files has it, and `writes_area_alone` and the name hold for all of them, each by the settings of the program which describes it. It does not matter whether a WRITE is reached, nor in which order they stand.
+6. The issue is `Certainty::Remark` at the `writeStatement`, so at the word WRITE, in the program of the statement, in the order of the source.
+
+**Words**, `R` as it is written and `F` the name of the file in capitals:
+
+```text
+WRITE of R without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line (HRLHLHPDFC0E, system-reference-2-54); to keep the lines apart, write the phrase in every WRITE of the file, all with AFTER or all with BEFORE, as AFTER ADVANCING 1 LINE; for a file which is printed, LINE ADVANCING FILE before the name in ASSIGN gives other bytes (docs/using/files.md)
+```
+
+- The part from `; for a file which is printed` to `other bytes` stands only where the source takes it: `device` is `None` and the file is not EXTERNAL. LINE ADVANCING FILE does not stand behind DISK, FILE or KEYBOARD, nor without a name; after EXTERNAL and DYNAMIC, before a literal and an item it does. In an EXTERNAL file every program would have to change.
+- "all with AFTER or all with BEFORE": AFTER 1 beside BEFORE 1 joins two lines, `<LF>AA  BB  <LF><LF>CC  <LF>`.
+- Nothing is said of older versions: a run with an EXTERNAL file of two programs stopped there with `UFI052`.
+
+**Decisions**
+
+- The condition stands in semantics, as cobaltite-lint does not know ir. The kind of file is worked out in ir over the whole description and here by a shorter list; the test of FILES-1380 holds them equal. Lowering in `check` and `lint` was ruled out: twice the time, and silent where lowering refuses.
+- A simpler rule, every file with both kinds of WRITE, was ruled out: it would report printers and LINAGE, which are the usual reports.
+
+**Known limits**
+
+- An EXTERNAL file whose WRITEs are in several source files is not told: `check` and `lint` look at one source at a time.
+- The mapping of names and `device_name_detection=FALSE` are known at run time only: a file on disk can be silent (a file named `NUL`), and a device can be told (`dd_REP=LPT1`).
+- The desktop application shows the text in English in each language, as that of FIL002.
+
+**Who is affected**: no program runs otherwise. `cobaltite lint` ends with 1 where this is the only warning of a source; `--rule FIL003=off`, `[lint]` or a comment turns it off. `check` prints a line more for each such WRITE.
+
+**Tests**
+
+| Test | Rows |
+| --- | --- |
+| `who_is_told_hrlhlhpdfc0e` in a new file `plain_write.rs` of the tests of cobaltite-cli, with `plain_write_cases.txt`: `check` and `lint` of each program, the lines with FIL003 compared with those of the case, none in the others | 1360 to 1377 |
+| `the_remedies_of_the_message`, there: the text whole, with and without its last part; each remedy as it says it, run with its bytes, and nothing is told then | 1378 |
+| `check_and_lint_tell_it_in_text_and_json`, there: kind, severity, `id`, `name`, `group`, `source`, position, exit codes; `allow-next`, `allow-file`, `--rule FIL003=off`; a WRITE in a copybook; `run`, a compiled program and Java print none of it | 1379 |
+| `semantics_and_ir_agree_on_plain_write` in a new file `mf_plain_write.rs` of the tests of cobaltite-interp | 1380 |
+| `apps/cobaltite-cli/tests/file_cases.rs::a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e`, extended: `check` of the program of the guide gives the two lines which the page shows, and none for its two remedies | 1378 |
+| `the_docs_have_the_rules`, `codes_and_sources`, unchanged; the unit tests of `device_names.rs`, with `/dev/./fd/1` and `CON:` | |
+
+`semantics_and_ir_agree_on_plain_write` parses, analyses and lowers in the process, as `lowered_in` of `mf_assign_printer.rs` does. For each file of each program, paired by the names of program and file, it compares `writes_area_alone` with `plain_write == WholeArea`; sort files are left out, as no WRITE can name one.
+
+- Its own table has a program for each line of the two lists above and each ORGANIZATION beside SEQUENTIAL"LINE", RM, RM"ANSI" and SEQUENTIAL"ADVANCING", with the expected value, so that two equal mistakes are found. The programs are those of rows 1360 to 1370, with every WRITE with the phrase left out where the kind of file does not take it; UFI029 and UFI054 are at `unguaranteed`. Each has to lower.
+- Then the programs of `file_cases.txt` with the dialect MF and without `--- args`. One whose status is 0 and whose run is `yes` has to lower; the others are left out if ir refuses them.
+- It prints and asserts how many files were compared, and how many of them are `WholeArea`: at least one of each kind in the table, and at least the number of the MF rows FILES-1170 to 1203 in the second part.
+
 ### A record which OCCURS DEPENDING ON makes shorter
 
 **In a file whose records have one length, `WRITE` and `REWRITE` give all of the record area to the file, whatever length the record has now.** "When the file contains fixed-length records, the entire record area is written to the file" (HRLHLHPDFC0E, ED 2.1 en). For IBM, `RECORD CONTAINS integer-3` is "the number of bytes contained in each record" (Enterprise COBOL 6.4 Language Reference, p. 187); that the bytes behind are those of the area is ours there. Rows `FILES-1300` to `FILES-1323`.
