@@ -218,6 +218,7 @@
 | `check.calls.numbers` | 形式、小数位或字节序与形参不同的数值实参 |
 | `check.calls.routine` | 对编译器库例程的调用，其页面不允许 |
 | `check.calls.literal` | 编译器不接受或不这样传递的常量实参 |
+| `check.calls.chain` | 目标程序或参数不能用于该语句的 CHAIN，运行到该处就会结束 |
 | `check.functions.name` | 源文件中的函数没有写在 REPOSITORY 中，或定义在引用之后（[用户函数](functions.md)） |
 | `check.functions.header` | 函数的首部没有 RETURNING，或返回项不符合其页面的规定 |
 | `check.functions.argument` | 函数的实参不能用于其形参 |
@@ -233,7 +234,7 @@
 | `check.sql.sqlca-not-filled` | 整体移动或传递的 SQLCA，其中有的字段不填写或值可能未知（[SQL](input/sql.md#整个-sqlca)） |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
 | `run.program.letters` | 使用 CASE 时，只按不带引号的名字的一种读法才能找到程序的 CALL、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM |
-| `run.program.shared-name` | 使用了多个程序或入口点共有的名字的 CALL、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM |
+| `run.program.shared-name` | 使用了多个程序或入口点共有的名字的 CALL、CHAIN、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM |
 | `run.program.not-executable` | 源程序里无法执行的内容 |
 | `run.program.inherited-data` | 无法继承的类的数据 |
 | `run.rules.assumed` | 程序的行为所依赖的、只是假定的规则 |
@@ -326,7 +327,8 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - check 自己发现的错误（例如没有定义的名字）不会重复报告，只是加上 `refused_by`。
 - 策略接受的点是警告，与 `run` 给出的相同，不算拒绝。
 - 对 Cobaltite 没有的[编译器库例程](library-routines.md)的 `CALL` 不算拒绝，因为运行只在到达它时结束。使用 `--for` 时，提示 `CAL003` 的严重程度是 `[lint]` 中该规则的严重程度，默认为 `warning`；警告或错误时退出码为 1。
-- `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 使用多个程序或入口点共有的名字时，也是警告（`run.program.shared-name`），没有 `refused_by`：只有运行到该处才会结束（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
+- Micro Focus 中用字面量指定程序的 `CHAIN`，如果运行到该处必定结束，就是种类为 `problem` 的错误（`check.calls.chain`），只在 `--for run` 或 `compile` 时给出，退出码为 1。它没有 `refused_by`，也不计入 `refused`：这些命令会启动程序，没有运行到该 `CHAIN` 的运行照常结束。“必定”是对给出的文件而言：操作数个数、头部的 `RETURNING`、`BY VALUE` 或没有固定长度的参数、以入口点作为名字，以及 `MOVE` 不能移到参数的操作数（[calls.md](calls.md#chain-using-停止或得到另一个值的程序)）。取决于值的情况、数据项中的名字和没有给出的程序都不报告。
+- `CALL`、`CHAIN`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 使用多个程序或入口点共有的名字时，也是警告（`run.program.shared-name`），没有 `refused_by`：只有运行到该处才会结束（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
 - 使用 Micro Focus 的指令 `CASE` 时，如果 `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 的结果取决于不带引号的程序名的大小写，也是警告（`run.program.letters`），没有 `refused_by`：运行到该处可能以 `UCA082` 结束，但之前的 `CALL` 可能已经确定了名字（[program-names.md](program-names.md#small-letters-with-case)）。策略接受该点时没有警告，名字在数据项中时也没有。没有输入描述时，`check` 不知道其中的 `[[calls]]` 应答哪些名字：对这种名字的 `CALL` 也可能使运行结束。
 
 对象 `for` 为每个写出的命令各有一项：

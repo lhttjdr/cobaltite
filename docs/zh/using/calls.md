@@ -836,7 +836,7 @@ END PROGRAM S.
 
 ### CHAIN USING 停止或得到另一个值的程序
 
-**`CHAIN USING` 所做的与从该项到参数的 `MOVE` 相同。**`MOVE` 的页面（`HRLHLHPDFA02`）禁止的，运行在 `CHAIN` 处以 `MOVE` 的消息停止，此时还没有移动任何值；程序之前显示的内容保留。任何一侧是组时，参数得到字节。起作用的是发出 `CHAIN` 的程序的指令，不是目标程序的：`HOST-NUMMOVE`、`RM`、`TRUNC"ACU"`、`DE-EDIT"1"` 和 `SIGNDISCARD`。只涉及 Micro Focus，`run` 和编译后的程序。
+**`CHAIN USING` 所做的与从该项到参数的 `MOVE` 相同。**`MOVE` 的页面（`HRLHLHPDFA02`）禁止的，运行在 `CHAIN` 处以 `MOVE` 的消息停止，此时还没有移动任何值；程序之前显示的内容保留。任何一侧是组时，参数得到字节。起作用的是发出 `CHAIN` 的程序的指令，不是目标程序的：`HOST-NUMMOVE`、`RM`、`TRUNC"ACU"`、`DE-EDIT"1"` 和 `SIGNDISCARD`。只涉及 Micro Focus，`run` 和编译后的程序。[`check --json --for run,compile`](json.md#runcompile-和-java-拒绝的内容) 报告每个必定停止的 `CHAIN`（`check.calls.chain`）；取决于值的情况不报告。
 
 以下情况会停止：
 

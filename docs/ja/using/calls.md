@@ -836,7 +836,7 @@ END PROGRAM S.
 
 ### CHAIN USING が止まる、または別の値になるプログラム
 
-**`CHAIN USING` は、項目から仮引数への `MOVE` と同じことをします。**`MOVE` のページ（`HRLHLHPDFA02`）が禁じるものは、値を移す前に、`CHAIN` のところで `MOVE` のメッセージを出して実行が止まります。それまでの表示は残ります。どちらかが集団項目なら、仮引数にはバイトが入ります。効くのは `CHAIN` を実行するプログラムの指令で、対象のプログラムのものではありません：`HOST-NUMMOVE`、`RM`、`TRUNC"ACU"`、`DE-EDIT"1"`、`SIGNDISCARD`。Micro Focus の `run` とコンパイルしたプログラムだけです。
+**`CHAIN USING` は、項目から仮引数への `MOVE` と同じことをします。**`MOVE` のページ（`HRLHLHPDFA02`）が禁じるものは、値を移す前に、`CHAIN` のところで `MOVE` のメッセージを出して実行が止まります。それまでの表示は残ります。どちらかが集団項目なら、仮引数にはバイトが入ります。効くのは `CHAIN` を実行するプログラムの指令で、対象のプログラムのものではありません：`HOST-NUMMOVE`、`RM`、`TRUNC"ACU"`、`DE-EDIT"1"`、`SIGNDISCARD`。Micro Focus の `run` とコンパイルしたプログラムだけです。[`check --json --for run,compile`](json.md#runcompilejava-が拒否するもの) は、必ず止まる `CHAIN` をそれぞれ示します（`check.calls.chain`）。値によるものは示しません。
 
 止まるもの：
 

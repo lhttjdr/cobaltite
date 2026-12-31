@@ -224,6 +224,7 @@ not by the text.
 | `check.calls.numbers` | an argument whose number differs in form, decimals or byte order from the parameter |
 | `check.calls.routine` | a call of a routine of the library of the compiler which its page does not allow |
 | `check.calls.literal` | a constant as an argument which the compiler does not take or pass so |
+| `check.calls.chain` | a CHAIN whose program or parameters the statement cannot have, which ends a run that gets there |
 | `check.functions.name` | a function of the source which REPOSITORY does not name, or which is defined behind its reference ([functions](functions.md)) |
 | `check.functions.header` | the header of a function without RETURNING, or with a returning item which its page does not allow |
 | `check.functions.argument` | an argument of a function which does not fit its parameter |
@@ -239,7 +240,7 @@ not by the text.
 | `check.sql.sqlca-not-filled` | the SQLCA moved as a whole or passed on, in which fields are not filled or can be not known ([SQL](input/sql.md#the-sqlca-as-a-whole)) |
 | `check.unsupported.feature` | what Cobaltite does not support, or the rules do not tell |
 | `run.program.letters` | a CALL, CANCEL, SET ... TO ENTRY or ADDRESS OF PROGRAM which finds a program only by one reading of a name without quotation marks, with CASE |
-| `run.program.shared-name` | a CALL, CANCEL, SET ... TO ENTRY or ADDRESS OF PROGRAM of a name which several programs or entry points have |
+| `run.program.shared-name` | a CALL, CHAIN, CANCEL, SET ... TO ENTRY or ADDRESS OF PROGRAM of a name which several programs or entry points have |
 | `run.program.not-executable` | what the sources have which cannot be executed |
 | `run.program.inherited-data` | data of a class which cannot be inherited |
 | `run.rules.assumed` | rules which what the program does depends on, and which are only assumed |
@@ -332,7 +333,8 @@ The parts of the document which matter here, with the texts cut:
 - An error which check finds itself, as a name which is not defined, is not repeated: it gets `refused_by`.
 - A point which the policy accepts is a warning, as `run` gives it, and refuses nothing.
 - A `CALL` of a [routine of the compiler's library](library-routines.md) which Cobaltite does not have refuses nothing, as the run ends only where it is reached. With `--for` its remark `CAL003` has the severity of the rule in `[lint]`, by default `warning`, and a warning or an error gives the exit code 1.
-- A `CALL`, `CANCEL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` with the name of several programs or entry points is a warning too (`run.program.shared-name`), without `refused_by`: the run ends only if it gets there ([program-names.md](program-names.md#as-with-the-name-of-another-program)).
+- A `CHAIN` of Micro Focus with a literal which is certain to end a run that gets there is an error of the kind `problem` (`check.calls.chain`), only with `--for run` or `compile`, and gives the exit code 1. It has no `refused_by` and does not count in `refused`: the commands start the program, and a run which does not get to the `CHAIN` ends as it should. "Certain" is meant for the files which are given: the number of the operands, `RETURNING` in the header, a parameter `BY VALUE` or without a fixed size, an entry point as the name, and an operand which `MOVE` cannot move to its parameter ([calls.md](calls.md#programs-whose-chain-using-stops-or-gives-another-value)). What depends on a value, a name in an item and a program which was not given are told by none.
+- A `CALL`, `CHAIN`, `CANCEL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` with the name of several programs or entry points is a warning too (`run.program.shared-name`), without `refused_by`: the run ends only if it gets there ([program-names.md](program-names.md#as-with-the-name-of-another-program)).
 - A `CALL`, `CANCEL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` whose result depends on the letters of a program name without quotation marks, with the directive `CASE` of Micro Focus, is a warning (`run.program.letters`), without `refused_by`: a run which gets there can end with `UCA082`, but a `CALL` before it can have settled the name ([program-names.md](program-names.md#small-letters-with-case)). There is none where the policy accepts the point, nor for a name in an item. Without the description of the input `check` does not know which names its `[[calls]]` answers: a `CALL` of such a name can end the run too.
 
 The object `for` has an entry for each command which was named:

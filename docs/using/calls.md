@@ -825,7 +825,7 @@ Refusals, with the words which the run prints:
 
 ### Programs whose CHAIN USING stops or gives another value
 
-**`CHAIN USING` does what `MOVE` from the item to the parameter does.** What the page of `MOVE` (`HRLHLHPDFA02`) forbids stops the run at the `CHAIN`, with the message of `MOVE`, before a value is moved; what the program displayed before stays. A group on either side gives the bytes. The directives of the chaining program count, not those of the program chained to: `HOST-NUMMOVE`, `RM`, `TRUNC"ACU"`, `DE-EDIT"1"` and `SIGNDISCARD`. Micro Focus only, `run` and compiled programs.
+**`CHAIN USING` does what `MOVE` from the item to the parameter does.** What the page of `MOVE` (`HRLHLHPDFA02`) forbids stops the run at the `CHAIN`, with the message of `MOVE`, before a value is moved; what the program displayed before stays. A group on either side gives the bytes. The directives of the chaining program count, not those of the program chained to: `HOST-NUMMOVE`, `RM`, `TRUNC"ACU"`, `DE-EDIT"1"` and `SIGNDISCARD`. Micro Focus only, `run` and compiled programs. [`check --json --for run,compile`](json.md#what-run-compile-and-java-refuse) tells each `CHAIN` which is certain to stop, `check.calls.chain`; what depends on the value it does not tell.
 
 These stop:
 

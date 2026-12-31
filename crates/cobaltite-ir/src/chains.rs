@@ -155,3 +155,30 @@ pub fn values(programs: &[Program], caller: usize, id: usize, arguments: &[Argum
     let pairs = arguments.iter().zip(&moves.senders).zip(parameters);
     pairs.map(|((a, traits), to)| moved::of_chain(Seen { place: &a.place, traits }, to.seen(), &moves.rules, &chaining.unspecified)).collect()
 }
+
+/// [MF] Each CHAIN by a literal which is certain, with these programs, to end a run that gets to it, whatever its operands hold: the index of the
+/// program, the position and why, in the words of the run. Nothing of a name which finds no program, several (`shared_names`), or not the same by
+/// its two readings with CASE, nor of a CHAIN which is refused before the run ([`refused`]).
+pub fn certain(programs: &[Program]) -> Vec<(usize, Position, String)> {
+    let before = refused(programs);
+    let mut out = Vec::new();
+    for (i, p) in programs.iter().enumerate() {
+        for b in &p.blocks {
+            let End::Chain { program: Operand::Text(bytes), arguments, moves, .. } = &b.end else { continue };
+            let Ok(name) = p.called_name(bytes) else { continue };
+            let wanted = Wanted { name: &name, in_capitals: None, by: By::Chain, is_dynamic: !p.calls_statically };
+            let text = match crate::programs::findings(programs, i, &wanted)[..] {
+                [Finding::Program(id)] => values(programs, i, id, arguments, moves).err(),
+                [Finding::Entry(id, _)] => Some(cobaltite_runtime::statements::chain_entry(&name, &programs[id].name)),
+                _ => None,
+            };
+            let Some(text) = text else { continue };
+            let found = (i, b.end_position.clone(), text);
+            // A statement can be lowered into two blocks.
+            if !out.contains(&found) && !before.iter().any(|(j, at, _)| (*j, at) == (i, &found.1)) {
+                out.push(found);
+            }
+        }
+    }
+    out
+}
