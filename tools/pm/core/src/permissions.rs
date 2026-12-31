@@ -382,9 +382,28 @@ pub(crate) fn roles_of(tx: &Tx<'_>, request: &Request) -> Result<Roles> {
     }
 }
 
+/// The role of names of the old ledger, from before they were a kind of their own.
+const FORMER: &str = "former";
+
+/// Nobody has it any more.
+fn without_former(tx: &mut Tx<'_>) -> Result<()> {
+    if tx.row("role", json!({ "name": FORMER }))?.is_none() {
+        return Ok(());
+    }
+    for user in tx.query("SELECT id FROM user WHERE role = ?1", &[&FORMER])? {
+        let new = json!({ "kind": "old", "role": null, "active": 0 });
+        tx.update("user", json!({ "id": user["id"] }), new)?;
+    }
+    tx.delete("role", json!({ "name": FORMER }))?;
+    Ok(())
+}
+
 /// Loads `roles.toml`: the rows of the roles. It makes no member.
 pub(crate) fn load(tx: &mut Tx<'_>, text: &str) -> Result<()> {
     let roles = Roles::parse(text)?;
+    if !roles.role.contains_key(FORMER) {
+        without_former(tx)?;
+    }
     for name in tx
         .query("SELECT name FROM role", &[])?
         .iter()

@@ -171,7 +171,13 @@ fn look_through(
             faults.word(&person.id, format!("{id} has {task}: withdraw it first"));
         }
         let same_name = "SELECT id FROM user WHERE name = ?1 AND id <> ?2 AND kind = 'agent'";
-        for other in tx.query(same_name, &[&entry.name, id])? {
+        // Before the first file all others stop being members, and keep no name.
+        let others = if before.is_empty() {
+            Vec::new()
+        } else {
+            tx.query(same_name, &[&entry.name, id])?
+        };
+        for other in others {
             // One which the same file gives another name.
             let other = text(&other, "id");
             if !raw.person.iter().any(|p| p.id.get_ref() == other) {
@@ -202,23 +208,26 @@ pub(crate) fn load(
     words: &str,
     why: &str,
 ) -> Result<Done> {
+    let is_first = setting(tx.connection(), SETTING)?.is_none();
     let before = before(tx.connection())?;
     let now = look_through(tx, roles, words, &before)?;
+    if is_first {
+        only_members(tx, &now)?;
+    }
     let mut done = crate::requests::keep_version(tx, who, "setting", SETTING, words)?;
     let (mut added, mut changed, mut left) = (Vec::new(), Vec::new(), Vec::new());
-    // Two may change their names with each other.
-    let mut later = Vec::new();
+    let mut changes = Vec::new();
+    let mut new_ones = Vec::new();
     for (id, entry) in &now {
         let Some(row) = tx.row("user", json!({ "id": id }))? else {
-            add(tx, id, entry, why)?;
-            added.push(id.clone());
+            new_ones.push((id, entry));
             continue;
         };
         if row["kind"] == json!("old") {
             // One whom the program of before made by itself, and who is a member now.
             let mut new = entry.columns();
             new.insert("kind".into(), json!("agent"));
-            write(tx, &row, new, why)?;
+            changes.push((id.clone(), row, new));
             added.push(id.clone());
             continue;
         }
@@ -238,13 +247,26 @@ pub(crate) fn load(
             new.insert(name, value);
         }
         if !new.is_empty() {
-            later.push((id.clone(), row, new));
+            changes.push((id.clone(), row, new));
+            changed.push(id.clone());
         }
     }
-    for (id, row, new) in later {
-        write(tx, &row, new, why)?;
-        changed.push(id);
+    // Names can be exchanged and passed on: first everybody lets go of the own one.
+    for (id, _, _) in changes.iter().filter(|c| c.2.contains_key("name")) {
+        let nobody = json!({ "name": format!("({id})") });
+        tx.update("user", json!({ "id": id }), nobody)?;
     }
+    for (id, row, new) in changes {
+        let name = new.get("name").and_then(Value::as_str).unwrap_or_default();
+        name_is_free(tx, words, &id, name)?;
+        write(tx, &row, new, why)?;
+    }
+    for (id, entry) in new_ones {
+        name_is_free(tx, words, id, &entry.name)?;
+        add(tx, id, entry, why)?;
+        added.push(id.clone());
+    }
+    added.sort_by_key(|id| now.iter().position(|n| n.0 == *id));
     made_users(tx, roles)?;
     for (name, ids) in [("added", added), ("changed", changed), ("left", left)] {
         if !ids.is_empty() {
@@ -253,6 +275,45 @@ pub(crate) fn load(
     }
     done.reason = Some(why.to_owned());
     Ok(done)
+}
+
+/// Whoever else is called so keeps the name: one whom the page named, or a row which is no member.
+fn name_is_free(tx: &Tx<'_>, words: &str, id: &str, name: &str) -> Result<()> {
+    let sql = "SELECT id FROM user WHERE name = ?1 AND id <> ?2";
+    let Some(other) = tx.query(sql, &[&name, &id])?.pop() else {
+        return Ok(());
+    };
+    let mut faults = Faults::of(words);
+    let raw = raw(words)?;
+    let own = raw.person.iter().find(|p| p.id.get_ref() == id);
+    let at = own.map_or(0..0, |p| p.name.span());
+    faults.add(at, format!("{} is called {name} here", text(&other, "id")));
+    faults.end("people.toml")
+}
+
+/// Before the first file the program made users by itself. Who is not in the file is no member.
+fn only_members(tx: &mut Tx<'_>, now: &[(String, Entry)]) -> Result<()> {
+    for row in tx.query(
+        "SELECT * FROM user WHERE kind = 'agent' ORDER BY rowid",
+        &[],
+    )? {
+        let id = text(&row, "id");
+        if now.iter().any(|n| n.0 == id) {
+            continue;
+        }
+        end_run(tx, id, "no member")?;
+        for work in open_of_user(tx, id)? {
+            let until = json!({ "until": tx.now, "end_reason": "no member" });
+            tx.update("assignment", json!({ "number": work["number"] }), until)?;
+        }
+        let mut new = fields(json!({ "kind": "old", "name": id, "active": 0 }));
+        if row["active"] == json!(1) {
+            new.insert("retired".into(), json!(tx.now));
+            new.insert("retire_reason".into(), json!("not in people.toml"));
+        }
+        tx.update("user", json!({ "id": id }), new.into())?;
+    }
+    Ok(())
 }
 
 fn add(tx: &mut Tx<'_>, id: &str, entry: &Entry, why: &str) -> Result<()> {

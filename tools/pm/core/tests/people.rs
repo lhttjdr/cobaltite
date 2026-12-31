@@ -511,3 +511,118 @@ fn what_the_page_changed_comes_into_the_file() {
     assert!(read().ends_with("# mine\n"));
     test.tables();
 }
+
+/// Exchanged and passed on, in one file.
+#[test]
+fn names_change_hands() {
+    let chief = entry("chief", "沈砚", "pm", "");
+    let of = |names: [&str; 2], more: &str| {
+        let [a, b] = names.map(str::to_owned);
+        let (a, b) = (entry("a", &a, "helper", ""), entry("b", &b, "helper", ""));
+        format!("{chief}{a}{b}{more}")
+    };
+    let mut test = Test::nobody();
+    test.done("server", load(of(["甲", "乙"], "")));
+    let names = |test: &Test| -> Vec<String> {
+        let all = test.members();
+        all.iter()
+            .map(|m| m.split(' ').take(2).collect::<Vec<_>>().join(" "))
+            .collect()
+    };
+    let done = test.done("server", load(of(["乙", "甲"], "")));
+    assert_eq!(done.more["changed"], json!(["a", "b"]));
+    assert_eq!(names(&test), ["a 乙", "b 甲", "chief 沈砚"]);
+    // Passed on to the next one, and to a new member.
+    test.done(
+        "server",
+        load(of(["甲", "丙"], &entry("c", "乙", "helper", ""))),
+    );
+    assert_eq!(names(&test), ["a 甲", "b 丙", "c 乙", "chief 沈砚"]);
+    // The page gave the name to somebody else: told with its line, and nothing is changed.
+    test.done("human", change("b", json!({ "name": "丁" })));
+    let more = entry("c", "丁", "helper", "");
+    let refused = test.refused("server", load(of(["甲", "戊"], &more)));
+    assert_eq!(refused.details, ["line 15: b is called 丁 here"]);
+    test.tables();
+}
+
+/// A database of the form before members, with the users whom that program made by itself: it is taken along, and the confirmed file
+/// makes the team.
+#[test]
+fn a_database_of_form_4() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("pm.db");
+    let old = rusqlite::Connection::open(&path).unwrap();
+    for form in [
+        include_str!("../migrations/0003.sql"),
+        include_str!("../migrations/0004.sql"),
+    ] {
+        old.execute_batch(form).unwrap();
+    }
+    old.pragma_update(None, "user_version", 4).unwrap();
+    old.execute_batch(
+        "INSERT INTO role VALUES ('pm', '项目经理', 'pm', 1, 'pm'), ('java-engineer', 'Java 工程师', 'java', 0, 'author'), ('former', '旧成员', 'former', 0, 'helper');
+        INSERT INTO user (id, kind, name, role, active, created, retired, retire_reason) VALUES
+            ('human', 'human', '用户', NULL, 1, 5, NULL, NULL), ('server', 'system', '服务', NULL, 1, 5, NULL, NULL), ('pool', 'system', '测试机池', NULL, 1, 5, NULL, NULL),
+            ('pm', 'agent', '项目经理', 'pm', 1, 5, NULL, NULL), ('java-b', 'agent', 'Java 工程师乙', 'java-engineer', 1, 7, NULL, NULL),
+            ('x@T0001', 'agent', 'x@T0001', 'former', 0, 6, 6, 'from the old ledger');
+        INSERT INTO run (id, user, started) VALUES ('R0001', 'pm', 8), ('R0002', 'java-b', 8);
+        INSERT INTO item (id, kind, position, title, state) VALUES ('T0001', 'issue', 1, 'A', 'todo');
+        INSERT INTO entry (number, item, at, user, kind, text) VALUES (1, 'T0001', 9, 'pm', 'log', 'a'), (2, 'T0001', 9, 'x@T0001', 'log', 'b');",
+    )
+    .unwrap();
+    drop(old);
+    let mut store = pm_core::Store::open(&path).unwrap();
+    let server = Actor {
+        user: "server".into(),
+        run: None,
+    };
+    let own = |name: &str| {
+        let own = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        std::fs::read_to_string(own.join(name)).unwrap()
+    };
+    for request in [
+        Request::LoadRoles { text: ROLES.into() },
+        Request::LoadEpics {
+            text: own("epics.toml"),
+        },
+        load(own("people.toml")),
+    ] {
+        store.change(&server, None, &request, None).unwrap();
+    }
+    let reader = store.reader().unwrap();
+    let all = |sql: &str| -> Vec<String> {
+        let mut found = reader.connection().prepare(sql).unwrap();
+        let rows = found.query_map([], |r| r.get(0)).unwrap();
+        rows.map(Result::unwrap).collect()
+    };
+    let members = all("SELECT id FROM user WHERE kind = 'agent'");
+    assert_eq!((members.len(), members[0].as_str()), (35, "shen-yan"));
+    let old = "SELECT id || ' ' || name || ' ' || coalesce(role, '-') || ' ' || active FROM user WHERE kind = 'old' ORDER BY id";
+    assert_eq!(
+        all(old),
+        [
+            "java-b java-b java-engineer 0",
+            "pm pm pm 0",
+            "x@T0001 x@T0001 - 0"
+        ]
+    );
+    assert_eq!(
+        all("SELECT user FROM entry ORDER BY number"),
+        ["shen-yan", "x@T0001"]
+    );
+    assert_eq!(
+        all("SELECT id FROM run WHERE ended IS NULL"),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        all("SELECT name FROM role WHERE name = 'former'"),
+        Vec::<String>::new()
+    );
+    let copy = folder.path().join("pm.db.before-5");
+    assert!(copy.exists(), "it was copied before");
+    // Opened again it is as it is.
+    drop(reader);
+    drop(store);
+    pm_core::Store::open(&path).unwrap();
+}
