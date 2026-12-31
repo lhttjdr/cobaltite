@@ -852,12 +852,19 @@ cases.extend(tables.into_iter().filter(|c| !c.needs_more).map(|c| Case { id: nam
     let numbered: Vec<(usize, &Case)> = cases.iter().enumerate().collect();
     let outcomes = each(&numbered, || Worker::start(&work, false), |worker, (n, case)| worker.ask(&work, *n, case));
     let (mut wrong, mut compared, mut statements) = (Vec::new(), 0, 0);
+    // What cannot be compared, by the dialect of the program alone: known before anything is read, so no defect of the analysis or of
+    // the lowering can put a program here.
+    const NEVER: [&str; 3] = ["a dialect which is not known", "a dialect without rules", "a version whose storage rules are not known"];
+    let mut never: BTreeMap<String, usize> = BTreeMap::new();
     // Of those compared: with EXEC SQL, CICS or DL/I; with WHENEVER; with INVOKE; with a declarative.
     let mut kinds = [0; 4];
     for (case, outcome) in cases.iter().zip(outcomes) {
         match outcome {
             None => wrong.push(format!("{} ({}): no answer", case.id, case.dialect)),
             Some(o) => {
+                if let Some(why) = o.left_out.as_ref().filter(|why| NEVER.contains(&why.as_str())) {
+                    *never.entry(why.clone()).or_default() += 1;
+                }
                 wrong.extend(o.differs.iter().map(|d| format!("{} ({}): {d}", case.id, case.dialect)));
                 let count: usize = o.result.and_then(|n| n.parse().ok()).unwrap_or(0);
                 compared += usize::from(count > 0);
@@ -871,9 +878,14 @@ cases.extend(tables.into_iter().filter(|c| !c.needs_more).map(|c| Case { id: nam
         }
     }
     eprintln!("ids of coverage: {statements} statements of {compared} programs, of {}; with EXEC, WHENEVER, INVOKE, declaratives: {kinds:?}", cases.len());
+    for (why, n) in &never {
+        eprintln!("ids of coverage: not counted: {n} programs, {why}");
+    }
+    let comparable = cases.len() - never.values().sum::<usize>();
+    eprintln!("ids of coverage: {compared} of {comparable} programs which can be compared");
     let _ = fs::remove_dir_all(&work);
     assert!(!is_full || kinds.iter().all(|n| *n > 0), "{kinds:?}");
-    assert!(compared * 2 > cases.len(), "only {compared} of {} programs were compared", cases.len());
+    assert!(compared * 2 > comparable, "only {compared} of {comparable} programs were compared");
     assert!(wrong.is_empty(), "{} are wrong:\n{}", wrong.len(), wrong.iter().take(60).cloned().collect::<Vec<_>>().join("\n"));
 }
 
