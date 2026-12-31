@@ -51,3 +51,7 @@ export const useIssue = (id: string) => {
   const path = `/api/issues/${encodeURIComponent(id)}`;
   return useQuery(live(path, () => get<Issue>(path)));
 };
+
+/** GET /api/users. The types of the server do not have it yet. */
+export type User = { id: string; name: string; role: string; free: boolean };
+export const useUsers = () => useQuery({ ...live("/api/users", () => get<{ users: User[] }>("/api/users")), refetchInterval: false });

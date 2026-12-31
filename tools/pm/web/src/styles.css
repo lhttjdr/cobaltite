@@ -51,6 +51,12 @@ nav a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
 .what b { font-weight: 600; margin-right: 7px; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 5px; font-size: 12px; color: var(--mute); }
 .foot .person { margin-left: auto; }
+.refused { color: var(--bad); margin: 10px 0 0; white-space: pre-line; }
+.under { display: inline-block; margin-top: 6px; }
+.history .of-user { background: color-mix(in srgb, var(--acc) 7%, transparent); }
+[data-drag] { cursor: grab; }
+[data-away] { opacity: 0.45; }
+[data-over] { outline: 2px dashed var(--acc); outline-offset: -2px; }
 .returned { color: var(--warn); }
 .blocked { color: var(--bad); font-size: 12px; margin-left: 8px; }
 .blocked b { font-weight: 600; }
@@ -68,7 +74,7 @@ nav a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
 .block .head { display: flex; align-items: center; gap: 12px; padding: 8px 6px; }
 .end { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .rows { background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
-.row { display: grid; grid-template-columns: 20px 54px minmax(0, 1fr) 118px 66px 112px 62px 46px; gap: 10px; align-items: center; padding: 5px 10px; border-bottom: 1px solid var(--line2); }
+.row { display: grid; grid-template-columns: 20px 54px minmax(0, 1fr) 118px 66px 112px 62px 46px 44px; gap: 10px; align-items: center; padding: 5px 10px; border-bottom: 1px solid var(--line2); }
 .row:last-child { border: 0; }
 .row:hover { background: var(--hover); }
 .row.sub { font-size: 13px; grid-template-columns: 20px 62px 76px 80px minmax(0, 1fr); background: color-mix(in srgb, var(--sunk) 45%, var(--card)); }

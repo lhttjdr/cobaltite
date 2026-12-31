@@ -1,8 +1,12 @@
 import { Badge, Button, Group, Select, Tooltip } from "@mantine/core";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { type CSSProperties, useState } from "react";
+import { canWrite } from "./api/change";
 import { useBoard } from "./api/client";
 import type { Board, Column, Card as Lane, TaskRow } from "./api/types";
+import { DropDialog } from "./change";
+import { Drag, Drop } from "./drag";
+import { EndSprint } from "./sprint";
 import { age, Blocked, choices, Delivery, Epic, hours, IdLink, Loaded, Person, personOf, PRIORITIES, ReadOnly, when } from "./ui";
 
 const route = getRouteApi("/board");
@@ -12,11 +16,13 @@ const over = (t: TaskRow) => t.category === "done" || t.category === "out";
 const fits = (t: TaskRow, i: Lane, f: BoardFilter) =>
   (!f.person || personOf(t) === f.person) && (!f.epic || i.epic?.id === f.epic) && (!f.kind || t.kind.id === f.kind) && (!f.priority || i.priority === f.priority);
 
-function TaskCard({ task, issue, now }: { task: TaskRow; issue: Lane; now: number }) {
+type Dropped = { task: string; column: Column };
+
+function TaskCard({ task, issue, now, drag }: { task: TaskRow; issue: Lane; now: number; drag: boolean }) {
   const flag = over(task) ? null : task.flag;
   const working = task.category === "doing" || task.category === "review";
   return (
-    <Link to="/task/$id" params={{ id: task.id }} className={flag ? "card flagged" : "card"}>
+    <Drag as={Link} kind="task" id={task.id} on={drag} to="/task/$id" params={{ id: task.id }} className={flag ? "card flagged" : "card"}>
       <span className="what">
         <b>{task.kind.label}</b>
         {issue.title}
@@ -33,11 +39,11 @@ function TaskCard({ task, issue, now }: { task: TaskRow; issue: Lane; now: numbe
         )}
         <Person task={task} />
       </span>
-    </Link>
+    </Drag>
   );
 }
 
-function LaneRow({ issue, tasks, columns, open, toggle, now }: { issue: Lane; tasks: TaskRow[]; columns: Column[]; open: boolean; toggle: () => void; now: number }) {
+function LaneRow({ issue, tasks, columns, open, toggle, now, drop }: { issue: Lane; tasks: TaskRow[]; columns: Column[]; open: boolean; toggle: () => void; now: number; drop: ((d: Dropped) => void) | null }) {
   return (
     <section className="lane" aria-label={issue.issue}>
       <div className="head">
@@ -64,9 +70,17 @@ function LaneRow({ issue, tasks, columns, open, toggle, now }: { issue: Lane; ta
       {open && (
         <div className="cells">
           {columns.map((c) => (
-            <div className="cell" key={c.column} role="group" aria-label={c.label}>
-              {tasks.filter((t) => c.states.includes(t.state)).map((t) => <TaskCard key={t.id} task={t} issue={issue} now={now} />)}
-            </div>
+            <Drop
+              key={c.column}
+              kind="task"
+              takes={(id) => tasks.some((t) => t.id === id && !c.states.includes(t.state))}
+              drop={(id) => drop?.({ task: id, column: c })}
+              className="cell"
+              role="group"
+              aria-label={c.label}
+            >
+              {tasks.filter((t) => c.states.includes(t.state)).map((t) => <TaskCard key={t.id} task={t} issue={issue} now={now} drag={drop != null} />)}
+            </Drop>
           ))}
         </div>
       )}
@@ -86,6 +100,7 @@ export function BoardView({ data, filter, set }: { data: Board; filter: BoardFil
   // What the user folded or opened himself; else a lane is open while something of it is left to do.
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const isOpen = (i: Lane) => open[i.issue] ?? !i.tasks.every(over);
+  const [dropped, setDropped] = useState<Dropped | null>(null);
   const all = data.cards.flatMap((i) => i.tasks);
   const lanes = data.cards.map((issue) => ({ issue, tasks: issue.tasks.filter((t) => fits(t, issue, filter)) })).filter((l) => l.tasks.length).sort((a, b) => rank(a.issue) - rank(b.issue));
   const visible = lanes.flatMap((l) => l.tasks);
@@ -102,11 +117,12 @@ export function BoardView({ data, filter, set }: { data: Board; filter: BoardFil
           </span>
         )}
         <ReadOnly head={data.head} />
+        {scope.sprint && <EndSprint head={data.head} sprint={scope.sprint} />}
       </div>
       {scope.goal && <p>目标：{scope.goal}</p>}
       {!scope.sprint && (
         <p className="muted">
-          没有进行中的 Sprint。这里是已经开始的 {data.cards.length} 个事项，还没开始的 {scope.waiting} 个在<Link to="/backlog">待办清单</Link>。
+          没有进行中的 Sprint。这里是在做的 {data.cards.filter((i) => i.category !== "done").length} 个事项和最近完成的 {data.cards.filter((i) => i.category === "done").length} 个，还没开始的 {scope.waiting} 个在<Link to="/backlog">待办清单</Link>。
         </p>
       )}
       <Group gap="xs" mb="sm">
@@ -126,9 +142,10 @@ export function BoardView({ data, filter, set }: { data: Board; filter: BoardFil
         ))}
       </div>
       {lanes.map(({ issue, tasks }) => (
-        <LaneRow key={issue.issue} issue={issue} tasks={tasks} columns={data.columns} now={data.head.read_at} open={isOpen(issue)} toggle={() => setOpen({ ...open, [issue.issue]: !isOpen(issue) })} />
+        <LaneRow key={issue.issue} issue={issue} tasks={tasks} columns={data.columns} now={data.head.read_at} drop={canWrite(data.head) ? setDropped : null} open={isOpen(issue)} toggle={() => setOpen({ ...open, [issue.issue]: !isOpen(issue) })} />
       ))}
       {!lanes.length && <p className="muted">没有符合条件的任务。</p>}
+      {dropped && <DropDialog task={dropped.task} to={dropped.column.states} column={dropped.column.label} close={() => setDropped(null)} />}
     </main>
   );
 }
