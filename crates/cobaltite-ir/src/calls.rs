@@ -1003,6 +1003,8 @@ impl Lowerer<'_> {
                     };
                     // [MF] The parameter is not known yet, so an accepted level of UAR021 is told for each such operand.
                     let _ = self.digits_of_eight_bytes(&place, "moved to characters", &n);
+                    // Nor whether it has characters.
+                    self.needs_renames(&place, &n)?;
                     senders.push(self.traits(&place));
                     out.push(Argument { place, ..argument });
                     continue;

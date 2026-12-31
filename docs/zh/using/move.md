@@ -101,3 +101,18 @@ move x to n
 display "[" n "]"
 goback.
 ```
+
+### 缺少 renames-moves 的规则文件
+
+**不继承任何方言的规则文件，如果程序在这样的级别 66 与字符以外的项之间 `MOVE`，或把它传给 `CHAIN USING`，就需要 `renames-moves`。** 这样的程序以前能运行，现在在运行前被拒绝。其他程序没有这条规则也能运行。消息中有：
+
+```
+there is no rule for run.renames-moves
+```
+
+- **解决办法：** 加上这条规则，或继承一种方言。`"alphanumeric"` 用于 GnuCOBOL，`"group"` 用于其他所有方言：
+
+```toml
+[run]
+renames-moves = "group"
+```

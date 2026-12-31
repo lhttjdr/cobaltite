@@ -101,3 +101,18 @@ move x to n
 display "[" n "]"
 goback.
 ```
+
+### renames-moves のない規則ファイル
+
+**方言を継承しない規則ファイルで、このようなレベル 66 と文字以外の項目との間で `MOVE` するプログラム、または `CHAIN USING` に渡すプログラムを扱うには、`renames-moves` が必要です。** このようなプログラムは以前は動きましたが、今は実行前に拒否します。ほかのプログラムはこの規則がなくても動きます。メッセージに次の文があります。
+
+```
+there is no rule for run.renames-moves
+```
+
+- **対処：** 規則を加えるか、方言を継承します。`"alphanumeric"` は GnuCOBOL 用、`"group"` はほかのすべての方言用です：
+
+```toml
+[run]
+renames-moves = "group"
+```

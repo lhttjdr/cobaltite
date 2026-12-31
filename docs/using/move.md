@@ -99,3 +99,18 @@ move x to n
 display "[" n "]"
 goback.
 ```
+
+### A rule file without renames-moves
+
+**A rule file which extends no dialect needs `renames-moves` for a program which moves such a level 66 to or from anything but characters, or gives it to `CHAIN USING`.** Such programs ran before; now they are refused before the run. All other programs run without the rule. The message has:
+
+```
+there is no rule for run.renames-moves
+```
+
+- **Remedy:** add the rule, or extend a dialect. `"alphanumeric"` is for GnuCOBOL, `"group"` for all others:
+
+```toml
+[run]
+renames-moves = "group"
+```

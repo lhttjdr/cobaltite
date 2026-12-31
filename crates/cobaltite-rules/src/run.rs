@@ -870,6 +870,8 @@ const SELDOM_NEEDED: Run = Run {
     rounds_moved_floats: Some(false),
     // STRING and UNSTRING which change what their own operands depend on.
     evaluates_string_once: Some(true),
+    // For rule files which do not have it: asked for only where a level 66 of several items or of a group is moved.
+    renames_move_as_groups: Some(true),
     // Intrinsic functions, of which RM/COBOL has none (run.integer-dates is above).
     numbers_by_collation: Some(false),
     numval_f_sign: Some(NumvalFSign::Before),

@@ -1217,6 +1217,7 @@ impl Lowerer<'_> {
         let mut moves: Vec<(Operand, Vec<Place>)> = Vec::new();
         let mut untold = Vec::new();
         for (place, node) in to {
+            self.needs_renames_between(&from, &place, &node)?;
             let traits = self.traits(&place);
             let (from, place, is_dbcs_move) = match &sent {
                 Some(sent) => {
@@ -3579,6 +3580,8 @@ impl Lowerer<'_> {
         if self.ignores_picture_of(&p, s) {
             return error(given, self.de_edit_refusal(&format!("not supported: {name} after GIVING with DE-EDIT\"1\", as it is an edited item")));
         }
+        // A group is moved by its bytes (`from` below), and has to have those of the area.
+        self.needs_renames(&p, given)?;
         let sizes = self.status_sizes(area.size, roles);
         let is_comp_5 = crate::is_of_type(&p.kind, &area.kind, self.rules.is_little_endian) && p.part.is_none();
         // Decimals and P in the PICTURE make it another type than the integer which the area is.

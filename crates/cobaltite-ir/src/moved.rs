@@ -15,6 +15,7 @@ use cobaltite_semantics as sem;
 
 use crate::conditions::{has_space, is_zoned};
 use crate::lower::Lowerer;
+use crate::syntax::Result;
 use crate::statements::{can_move, is_number_for_de_edit, not_all_digits};
 use crate::{Condition, Operand, Place};
 
@@ -392,6 +393,29 @@ impl Lowerer<'_> {
             is_binary_char: is_number && p.item.map(program).is_some_and(is_binary_char),
             is_comp_5: self.item_described(p).is_some_and(|i| is_comp_5(i, &p.kind)),
             in_table: p.item.map(program).and_then(|(program, i)| sem::moves::in_table(program, i, p.part.is_some())),
+        }
+    }
+
+    /// An error if it is not known whether the level 66 at `p`, one of several items or of a group, is a group: to be asked where that decides what
+    /// is moved. Nothing for any other place.
+    pub(crate) fn needs_renames(&self, p: &Place, node: &Tree) -> Result<()> {
+        let program = self.owner(p).program;
+        let decides = |i: sem::ItemId| program.items[i].renames.is_some() && is_group_item(program, i, true);
+        match p.part.is_none() && p.item.is_some_and(decides) {
+            true => self.needs("run.renames-moves", node),
+            false => Ok(()),
+        }
+    }
+
+    /// The same for a move of `from` to `to`. Between characters both values of the rule move the same.
+    pub(crate) fn needs_renames_between(&self, from: &Operand, to: &Place, node: &Tree) -> Result<()> {
+        let is_text = |p: &Place| matches!(&*p.kind, Kind::Text | Kind::RightText);
+        match from {
+            Operand::Item(p) if is_text(p) && is_text(to) => Ok(()),
+            Operand::Item(p) => self.needs_renames(p, node).and_then(|()| self.needs_renames(to, node)),
+            Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) => self.needs_renames(to, node),
+            Operand::Function(call) if self.native_function_item(call).is_some() => self.needs_renames(to, node),
+            Operand::Text(_) | Operand::Number(..) | Operand::Figurative(_) | Operand::Function(_) => Ok(()),
         }
     }
 

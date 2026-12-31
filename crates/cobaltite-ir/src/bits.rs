@@ -381,6 +381,9 @@ impl Lowerer<'_> {
         let is_literal = is_literal || is_boolean_call(&from);
         let has_bits = |p: &Place| matches!(&*p.kind, Kind::Bits(_));
         let as_bytes = |p: Place| Place { kind: Rc::new(Kind::Text), ..p };
+        for (place, node) in &to {
+            self.needs_renames_between(&from, place, node)?;
+        }
         if !is_literal && !matches!(&from, Operand::Item(p) if has_bits(p)) {
             let from_group = matches!(&from, Operand::Item(p) if self.is_group_of(p));
             let mut all = Vec::new();

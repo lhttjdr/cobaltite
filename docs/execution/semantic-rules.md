@@ -870,6 +870,7 @@ These rules have values which are only for Micro Focus:
 - `renames-moves`: what a level 66 which renames several items, or a group, is for `MOVE` ([guide](../using/move.md#a-level-66-of-several-items-or-of-a-group)).
   - `"group"`: a group, whose bytes are moved (all dialects but GnuCOBOL; HRLHLHPDF40L).
   - `"alphanumeric"`: an alphanumeric item (GnuCOBOL; measured with cobc 3.2).
+  - A rule file which does not have it is refused only where such a level 66 is moved to or from anything but characters, or given to `CHAIN USING`.
 - `string-operands = "checked"`: a group as the target of `STRING`, a `POINTER` too small for the text, `DELIMITER IN` and
   `COUNT IN` without `DELIMITED BY`, and a number as the argument of `REVERSE`, `UPPER-CASE`, `LOWER-CASE` or `TRIM` are errors
   (HRLHLHPDFC07, HRLHLHPDFC0B, HRLHLHPDF71A). See [what to change](../using/strings-functions.md).

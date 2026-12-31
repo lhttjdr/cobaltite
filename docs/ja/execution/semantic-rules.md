@@ -685,6 +685,7 @@ Fujitsu にはそのような規則はありません。Hitachi COBOL2002 には
 - `renames-moves`：複数の項目または集団を改名するレベル 66 が `MOVE` で何になるか（[ガイド](../using/move.md#複数の項目または集団のレベル-66)）。
   - `"group"`：集団項目で、バイトを移します（GnuCOBOL 以外のすべての方言。HRLHLHPDF40L）。
   - `"alphanumeric"`：英数字項目です（GnuCOBOL。cobc 3.2 で実測）。
+  - 規則ファイルにこれがないときは、このようなレベル 66 と文字以外の項目との間の転記と、`CHAIN USING` に渡すものだけを拒否します。
 - `string-operands = "checked"`：次のものはエラーです：`STRING` の送り先の集団項目、テキストの長さが入らない `POINTER`、`DELIMITED BY` のない `DELIMITER IN` と `COUNT IN`、`REVERSE`、`UPPER-CASE`、`LOWER-CASE`、`TRIM` の引数の数字（HRLHLHPDFC07、HRLHLHPDFC0B、HRLHLHPDF71A）。[何を直すか](../using/strings-functions.md)を参照。
 - `fractional-position = "cut-or-rounded"`：部分参照の開始位置や長さが整数でないとき、固定小数点では切り捨て、浮動小数点では四捨五入します（HRLHLHCLANU045F005）。`"not-supported"` では実行がそこで止まります。
 - `unstring = "any-usage"`：`UNSTRING` の各部分は、浮動小数点以外のどの `USAGE` の数字項目にも、編集項目にも、`MOVE` と同じように入ります（HRLHLHPDFC0B）。`"display-only"` では項目は `USAGE DISPLAY` でなければなりません。

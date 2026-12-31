@@ -685,6 +685,7 @@ Fujitsu 没有这样的规则。Hitachi COBOL2002 有[下文](#hitachi-cobol2002
 - `renames-moves`：对 `MOVE` 来说，重命名多个项或一个组的级别 66 是什么（[指南](../using/move.md#多个项或一个组的级别-66)）。
   - `"group"`：组，移动它的字节（除 GnuCOBOL 外的所有方言；HRLHLHPDF40L）。
   - `"alphanumeric"`：字母数字项（GnuCOBOL；用 cobc 3.2 实测）。
+  - 规则文件中没有它时，只拒绝在这样的级别 66 与字符以外的项之间移动，或把它传给 `CHAIN USING` 的程序。
 - `string-operands = "checked"`：以下是错误：以组项作为 `STRING` 的目标，`POINTER` 容纳不下文本的长度，没有 `DELIMITED BY` 的 `DELIMITER IN` 和 `COUNT IN`，以数字作为 `REVERSE`、`UPPER-CASE`、`LOWER-CASE` 或 `TRIM` 的参数（HRLHLHPDFC07、HRLHLHPDFC0B、HRLHLHPDF71A）。见[要修改什么](../using/strings-functions.md)。
 - `fractional-position = "cut-or-rounded"`：引用修改的起始位置或长度不是整数时，定点数截断，浮点数四舍五入（HRLHLHCLANU045F005）。为 `"not-supported"` 时运行在此停止。
 - `unstring = "any-usage"`：`UNSTRING` 的各段可以放入除浮点以外任何 `USAGE` 的数字项和编辑项，与 `MOVE` 相同（HRLHLHPDFC0B）。为 `"display-only"` 时，这些项必须是 `USAGE DISPLAY`。
