@@ -738,8 +738,6 @@ PROCEDURE DIVISION.
 with four rows of `T`, it shows `+0000000001 21000 [W] +0000000003 +0001+0002+0003`:
 <!-- select-into-host-tables: more -->
 ```toml
-format = 1
-
 [[sql]]
 statement = "SELECT K INTO :NUM FROM T"
 rows = [[1], [2], [3], [4]]
@@ -747,8 +745,6 @@ rows = [[1], [2], [3], [4]]
 With two rows it is refused at the default (`USQ086`); with `--unspecified USQ086=unguaranteed` it shows `+0000000000 00000 [ ] +0000000002 +0001+0002+0000`:
 <!-- select-into-host-tables: fewer -->
 ```toml
-format = 1
-
 [[sql]]
 statement = "SELECT K INTO :NUM FROM T"
 rows = [[1], [2]]

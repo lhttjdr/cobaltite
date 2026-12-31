@@ -730,8 +730,6 @@ PROCEDURE DIVISION.
 当 `T` 有 4 行时，它显示 `+0000000001 21000 [W] +0000000003 +0001+0002+0003`：
 <!-- select-into-host-tables: more -->
 ```toml
-format = 1
-
 [[sql]]
 statement = "SELECT K INTO :NUM FROM T"
 rows = [[1], [2], [3], [4]]
@@ -739,8 +737,6 @@ rows = [[1], [2], [3], [4]]
 有 2 行时在默认级别被拒绝（`USQ086`）；带 `--unspecified USQ086=unguaranteed` 时显示 `+0000000000 00000 [ ] +0000000002 +0001+0002+0000`：
 <!-- select-into-host-tables: fewer -->
 ```toml
-format = 1
-
 [[sql]]
 statement = "SELECT K INTO :NUM FROM T"
 rows = [[1], [2]]

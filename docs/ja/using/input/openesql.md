@@ -730,8 +730,6 @@ PROCEDURE DIVISION.
 `T` に 4 行あるときは `+0000000001 21000 [W] +0000000003 +0001+0002+0003` と表示します。
 <!-- select-into-host-tables: more -->
 ```toml
-format = 1
-
 [[sql]]
 statement = "SELECT K INTO :NUM FROM T"
 rows = [[1], [2], [3], [4]]
@@ -739,8 +737,6 @@ rows = [[1], [2], [3], [4]]
 2 行のときは既定では拒否され（`USQ086`）、`--unspecified USQ086=unguaranteed` で `+0000000000 00000 [ ] +0000000002 +0001+0002+0000` と表示します。
 <!-- select-into-host-tables: fewer -->
 ```toml
-format = 1
-
 [[sql]]
 statement = "SELECT K INTO :NUM FROM T"
 rows = [[1], [2]]
