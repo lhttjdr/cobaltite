@@ -29,8 +29,8 @@ Three questions, in this order. The first "3" ends it.
 
 | Way | What | Where |
 | --- | --- | --- |
-| Head | the text begins with `not supported`, `not yet:`, `internal error`, `the description of the input `, `in the description of the input, ` or `the program needs ` (its arguments, a switch, the time, a screen, CICS, which the description lacks) | `HEADS` of `unspecified.rs` in cobaltite-rules, as `Refusal::with` asks for them too, and of `Cobol.java` |
-| A point of the registry | `Refusal::with(place)` puts `not supported: ` before a place without a head. In Java `Cobol.refusal(place, text)` does it, for the places which add the text of a point themselves | `unspecified.rs` of cobaltite-rules; `Cobol.java`, `CobolFile.java` |
+| Head | the text begins with `not supported`, `not yet:`, `not known: `, `not done here: `, `internal error`, `the description of the input `, `in the description of the input, ` or `the program needs ` (its arguments, a switch, the time, a screen, CICS, which the description lacks) | `HEADS` of `unspecified.rs` in cobaltite-rules, as `Refusal::with` asks for them too, and of `Cobol.java` |
+| A point of the registry | `Refusal::with(place)` puts `not known: ` before a place without a head. In Java `Cobol.refusal(place, text)` does it, for the places which add the text of a point themselves | `unspecified.rs` of cobaltite-rules; `Cobol.java`, `CobolFile.java` |
 | Constructor of an area | EXEC SQL, EXEC CICS, DL/I, OpenTP1, IBM MQ and the communication module: the real system answers there with SQLCODE, RESP or a status and ends no program, so a run which stops there is ours | Rust: the new variants `Wrong::Ours` and `Problem::Ours`; Java: the classes of the exceptions |
 
 - **No message begins with text of the user which can hold a head**: a name of an item or program has no space, data and literals of Java begin with a quotation mark, and a file is behind `opening F (`. `HEADS` is asked at the beginning alone, without the place in the source.
@@ -38,23 +38,32 @@ Three questions, in this order. The first "3" ends it.
 - **Limits of our own are ours**: an intermediate result with too many digits (`Fault::TooLarge`), and a number of more than 38. They get a head.
 - **Java**: an exception which the runtime did not make is a defect of ours, 3: every class but those of the runtime, `IllegalStateException`, `IllegalArgumentException`, `ArithmeticException` and `IndexOutOfBoundsException` with their subclasses. So is an index of the JVM which `told` finds to be of no COBOL statement.
 
-**Texts which get a head** (24 places in Rust, 8 in Java; `not supported: ` before the text, if nothing else is said):
+**`not supported` at the beginning says more than "ours", so no text gets it anew.** `cobaltite test` asks for it, not for `HEADS`, and refuses the whole suite with 42 and without a document; `check` and `java` ask for it too. The new heads are `not known: ` and `not done here: `, which nobody else reads:
+
+| Who reads `not supported` at the beginning | What it does with it | With the new heads |
+| --- | --- | --- |
+| `unit_test.rs` of the command, `failed_for_runner` in native (`lib.rs`, twice, and `programs.rs`), `CobolUnit.java` | ends the test run with 42 | as today: the case is errored, exit 1, a document with all cases, and `error.id` for a point (EXS-047, 053) |
+| `refusals.rs`, `java.rs` of the command; `inherited.rs` of semantics; `lower.rs`, `any_length.rs`, `activations.rs` of ir | which refusal stands alone, how certain a diagnostic is, what a translation refuses | as today: the texts had no head before |
+| `emit.rs` of llvm, `library.rs`, `unit.rs` of cobaltite-java, `copy_include.rs` | take the head away to put another before the text | the new head stays behind it |
+| `CobolFile.java` (a pipe left open), `configuration.rs`, `run.rs` of plsql | their own texts | none of them changes |
+| `precheck.py` | finds refusals without a test by words | `not known` is one of them; `not done here` is added |
+
+**Texts which get a head** (28 places in Rust, 8 in Java):
 
 | Text | Places |
 | --- | --- |
-| `<item> is used, but what is in it is not known`, `… READ left it undefined`, `… ACCEPT ... FROM ENVIRONMENT left it undefined` | `unknown.rs`, `undefined.rs` of the runtime; three in `Cobol.java` |
-| `an intermediate result has too many digits`; `a number has more than 38 digits` | `lib.rs` of the runtime, of interp and of native; `HexFloat.java` |
-| `a subscript of <item> is <n> …: with NOBOUND it reaches …` | `statements.rs` (`Reach::Record`); `reach` of `Cobol.java` |
-| `P is called, but it has the address … which no pointer can call in Cobaltite` | what `NO_POINTER` of `services.rs` is put behind; the same in Java |
-| `P in the edited picture …`, `the currency sign …` | `edit.rs` |
-| `… is of a later version of Cobaltite …` | `one_path.rs`, `CobolFile.java` |
-| `reading F: …, the longest time which COBALTITE_PIPE_WAIT allows` | `pipes.rs`, `CobolFile.java` |
-| `the size of the system area of <program> is not known` | `calls.rs` of cobaltite-ir |
+| `<item> is used, but what is in it is not known`, `… READ left it undefined`, `… ACCEPT ... FROM ENVIRONMENT left it undefined`: `not known: ` | `unknown.rs`, `undefined.rs` of the runtime; three in `Cobol.java` |
+| `an intermediate result has too many digits`; `a number has more than 38 digits`: `not done here: ` | `lib.rs` of the runtime, of interp and of native; `HexFloat.java` |
+| `a subscript of <item> is <n> …: with NOBOUND it reaches …`: `not known: ` | `statements.rs` (`Reach::Record`); `reach` of `Cobol.java` |
+| `P is called, but it has the address … which no pointer can call in Cobaltite`: `not done here: ` | what `NO_POINTER` of `services.rs` is put behind; the same in Java |
+| `P in the edited picture …`, `the currency sign …`: `not done here: ` | `edit.rs` |
+| `… is of a later version of Cobaltite …`: `not done here: ` | `one_path.rs`, `CobolFile.java` |
+| `reading F: …, the longest time which COBALTITE_PIPE_WAIT allows`: `not done here: ` | `pipes.rs`, `CobolFile.java` |
+| `the size of the system area of <program> is not known`: `not known: ` | `calls.rs` of cobaltite-ir |
+| `there is no class "X" in this run: of the class library only … are executed`, `there is no class X in this run: classes of Java are not executed`, `the class X inherits from …: classes of Java are not executed`: `not done here: ` | `objects.rs` of the runtime (line 1590, the new object of a class), of interp (two), of native. Java refuses such a program when it is translated |
 | `the program has USE FOR DEBUGGING, but there is no `debugging` …` becomes `the program needs the switch for USE FOR DEBUGGING, but …`; `this needs a screen: …` becomes `the program needs a screen: …` | interp, native, `screens.rs` |
 | `value <n> of `keys` in the description of the input …` | `in the description of the input, value <n> of `keys` …`: `screens.rs`, `gnucobol.rs` |
 | `there is no program "X", and nothing about it in the description of the input` | `in the description of the input, there is nothing about "X", and there is no such program`: `given.rs`, two in `calls.rs` of cobaltite-java |
-
-**`cobaltite test` takes `not supported` at the beginning for what is not done.** So a test case which uses bytes that are not known ends the command with 42 and its message, and is no longer an error of the case (EXS-053). A case with a run-time error does not change.
 
 **A new message without an answer turns a test red**: `messages_have_an_answer` of cobaltite-rules (section 6).
 
@@ -100,15 +109,16 @@ Nothing is executed or shown before the status is known which was not before: on
 
 ## 6. The checked list of messages
 
-The second of two slices; the first is everything else on this page. A test reads the sources and asks for an answer to every text which begins a message: `messages_have_an_answer` in the tests of cobaltite-rules, with the list `error_texts.tsv` beside it.
+A test reads the sources and asks for an answer to every text which begins a message: `messages_have_an_answer` in the tests of cobaltite-rules, with the list `error_texts.tsv` beside it. It comes with the first slice; the second reads what is unread.
 
 - **Read are** the crates interp, runtime, description, native, `calls.rs` of ir, and the Java files of cobaltite-java, without tests and comments. A text begins a message if it is the first literal in `format!`, `Text`, `Ours`, `Err`, `fail`, `wrong`, `error`, `with`, before `.into()` or `.to_string()`, or a constant; in Java in an argument, behind `return`, `=`, `?` or `:`. Texts with less than four words are left out.
 - **It needs no line** if it has a head, or stands in a file of an area.
-- **Every other text has a line** `file, answer, text`: `error` (of the program), `before` (made before the first program is entered; a whole file can have this answer), `part` (never the beginning of what is told), `shown` (told, and ends nothing).
-- **Red**: a text without a line, a line without a text, and a text with `error` which holds `no page`, `not known`, `undefined` or `Cobaltite` outside of quotation marks, unless its line says why.
+- **Every other text has a line** `file, answer, text`: `error` (of the program), `before` (made before the first program is entered; a whole file can have this answer), `part` (never the beginning of what is told), `shown` (told, and ends nothing), or `unread 2026-12-31`.
+- **`unread`** is for the texts which are there when the list is made. They give 255, as a text without a head does. The test takes no other date, and its constant `UNREAD` is the number of these lines: a line which is read lowers it. `precheck.py` refuses a diff which adds a line with `unread` or raises the constant, so a new or changed text needs another answer.
+- **Red**: a text without a line, a line without a text, and a text with `error` or `unread` which holds, outside of quotation marks, one of `no page`, `no manual`, `not known`, `undefined`, `not tell`, `executed`, `not done`, `Cobaltite`, unless its line says in a fourth field why it is one of the program (`XML PARSE is executed by the processing procedure of another one`). These, about 116, are read in the first slice.
 - `HEADS` of Rust and Java are compared here.
 
-A first count with a script: 2312 texts have a head or stand in an area in Rust, 1119 in Java; 159 are made before the run; 187 are parts; 807 in Rust and 747 in Java are to be read, most of them of the class library ("the method "atPut" has two parameters"), which are errors of the program.
+A first count with a script: 2312 texts have a head or stand in an area in Rust, 1119 in Java; 159 are made before the run; 187 are parts; 807 in Rust and 747 in Java have neither. Without the 116 about 1440 stay unread, most of them of the class library ("the method "atPut" has two parameters"), which are errors of the program.
 
 ## 7. What changes for tests
 
@@ -178,6 +188,5 @@ The example and the lines on `RETURN-CODE` and `xargs` are run by the test of EX
 | `design/cases/mf-any-length.tsv`, `design/cases/unknown-contents.tsv` and others | each row of a case which changes in section 7 and tells the number |
 | `json.rs` of the command, `mod exit`; the help of `run` if it names 3; the comments of `Cobol.failed` and `Ctx::fail` | the rule instead of "3" |
 | `docs/using/input/databases.md`, `sql.md`, `docs/translation/java.md` | the text `there is no program …, and nothing about it in the description of the input` in its new form |
-| `docs/using/with-data.md` or where the guide tells of `cobaltite test` | a case which uses what is not known: refused with 42, before an error of the case |
 
 The programs of the rows are in a new file of cases beside `call_cases.txt`, run by a function of `call_cases.rs` as `mixed_dialects_cases` is: it has the three ways, `windows`, and `called` for a second dialect. What needs a device, `--json`, a description or a command (EXS-026 to 030, 033, 037 to 050, 052) is in a new test file of the command.
