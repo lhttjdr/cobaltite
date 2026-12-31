@@ -102,3 +102,10 @@ studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-l
 - 2026-12-31 16:50 internal-designer: third design pass in 8a0757182 (reads.md; DFL-1101 to 1106, RDS-012, 013, 016, 025, 031); lists for the code in selfcheck/T1268-lists (not in the branch: with the present tests they would be red); rule run as a throwaway patch, selfcheck/T1268-logs/rule-against-rows-3.log
 - 2026-12-31 17:15 internal-designer: fourth design pass in 578bad3ae: P30 to P32; the log of the third pass had left out two BAD lines, it is replaced; rule-patch-3.py makes the control and the lists again
 - 2026-12-31 17:16 pm: T1268 design PASSED (578bad3ae); code dispatched.
+
+## Result of the code from design 578bad3ae (2026-12-31 17:56)
+- commits 2dcd0cb93, b624bb99b on t1268-places
+- precheck of 2dcd0cb93 against 0f42a7005: check, clippy, rules, results, tests ok; text failed by two CJK spaces, fixed in b624bb99b (commit and text ok there)
+- tests: semantics whole crate; cli t1268 46/46, graph_cases 57/57, graph, graph_warnings, reads, flow_trace, analyze_* ok; docs tests ok; forms suite 13/13 (42 s, a walk 6 s)
+- lists differ from selfcheck/T1268-lists: the walk counted punctuation as an operand; 700 places, 146 open, 149 unshown (design/reads.md updated by me)
+- time: resumed 16:45 to 17:56

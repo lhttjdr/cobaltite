@@ -2,12 +2,12 @@
 id: T1290
 title: T0918 slice 1: threads (THREAD-LOCAL-STORAGE, pointers, START/WAIT)
 short: 线程审计第 1 片：线程本地存储与指针
-state: merge-queue
+state: merged
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-updated: 2026-12-31 13:10
+updated: 2026-12-31 18:02
 worktree: /home/demo/Workspaces/koopa-rs-t1290
 branch: t1290
 parent: T0918
@@ -26,6 +26,8 @@ phases: [study, design, code, unit]
 First slice of T0918 (defects-only audit, threads): THR 001-040; study studies/T0918.md slices and selfcheck/T0918-points.md P1-P12: pointer sizes via ED 7.0 en pages and evidence record, THREAD-POINTER 4/8 with P64, THREAD-LOCAL-STORAGE as working storage in three ways, START/WAIT/OPEN lowering places (START T goes to files.rs:2104 IR bug), SET rows, CBL_* library rows, check/lint/graph cells, docs told; T1125 first.
 
 ## Log
+
+- 2026-12-31 18:02 pushed with delivery 306 (main 73113778d).
 - 2026-12-31 11:14 runtime-engineer: unit loop on de96ca7b6 in the pool: full precheck against main ok (676 s: rules 46 incl docs_contents/manual_pages/design_cases, data_cases+library_routines 61 incl thread_cases, p64 12, lint data 10, uses 53); thread_cases 1 passed 30 s, library_cases 1 passed 23 s, library_cases_in_java 1 passed 105 s; full p64/rules/docs passes in unit.log. Distinct logs selfcheck/T1290-logs/{tests,suites,unit,docs,precheck}.log; gate unit submitted.
 - 2026-12-31 10:35 runtime-engineer: code return answered in de96ca7b6 on t1290: THR-009 now valid (`SET E1 TO E5 OF G`, E5 in G; `SET E4 OF G TO E2`), row prose of THR-005/008/009/010/012/014/016/028 aligned to program names, library rows THR-034..038 say each routine is called with a handle item of USAGE POINTER and Java translates and stops at the CALL (not refuses at translation); local check scan finds no undefined name in any thread case; precheck de96ca7b6 against 72ae91a74 ok (134 s), thread_cases passed (36 s), library_cases passed (62 s), lint data passed; proof claim uses no role corrected (01 T).
 - 2026-12-31 09:20 runtime-engineer: code commit 72ae91a74 on t1290 (amended for THR-028 WAIT T/WAIT T2): 50 thread_cases for 33 rows, rows_of get+seen (design rows.remove line could not hold several programs per row; corrected), DAT-067..070 refused by policy, library five family cases + SEVERAL expectations, p64 THREAD-POINTER layout, uses/lint WAIT defect pins; precheck on commit running.

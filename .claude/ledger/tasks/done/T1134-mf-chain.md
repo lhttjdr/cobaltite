@@ -2,7 +2,7 @@
 id: T1134
 title: Micro Focus - CHAIN is refused
 short: MF：CHAIN 语句
-state: merge-queue
+state: merged
 priority: high
 size: L
 estimate_h: 6
@@ -16,7 +16,7 @@ claims: []
 progress: 100
 actual_min: 228
 started: 2026-12-31 08:03
-updated: 2026-12-31 13:12
+updated: 2026-12-31 18:02
 parent: T0886
 kind: code
 phases: [study, design, code, unit]
@@ -28,6 +28,8 @@ Cut out of T0886: the statement CHAIN. Existing rows: CALLS-145..147 (design/cas
 PM decisions (2026-12-31, updated after the feasibility return): D1 HRLHLHPDF806 "moves the value" governs over HRLHLHPDF804 BY REFERENCE (new-run-unit buffer + COBOL MOVE; contradiction and choice in study/design/guide); D2/D3 no-page cases (EXTERNAL data/files after CHAIN, open SQL connection, CICS, cobaltite test) refused "not yet" (unregistered, told at point; design gives place and condition); D4 MF only; D5 CALL PROGRAM/DG/NOCANCEL stay refused; D6 lint follows check's rules; D7 revised — Java parity in separate task S1j later; in S1 Java refuses CHAIN "not yet" with the three_ways exception and guide sentence; D9 CHAIN from nested refused "not yet". **T1134 = S1 only: Rust run + compiled core CHAIN + CHAINING, size L 5.5-6 h (raised from 3.5 h), docs (guide en/zh/ja, compatibility, tested example, Changed-results) included so S1 is mergeable alone**; add rows for self-CHAIN, CHAIN of a contained program, item target with USING (S1), ENTRY name/LIB-052 (S3). S1j (Java), S2 (USING forms/refusals 2.5 h), S3 (names/analysis 1.5 h), S4 (evidence/open points 0.5-1 h) are separate tasks later. Design answers P1-P14 in selfcheck/T1134-points.md (§9 Checked).
 
 ## Log
+
+- 2026-12-31 18:02 pushed with delivery 306 (main 73113778d).
 - 2026-12-31 08:03 task-investigator: loop 0 study started; binary 2026-12-30 12:41 probed on CHAIN programs in /tmp/t1134; pages HRLHLHPDF806/804/805/602, HRCDRHCDIR3F, HRLHLHDDGI01U914, HRCDRHCDIRCF, HRCLRHCALL4E, VC 12.0 en re-scan (71,997 html files); value-vs-storage contradiction found; calls.tsv has only CALLS-145..147 for CHAIN (+ LIB-052, STR-189), not 48 rows; no T1134 row-id range in row-ids.md.
 - 2026-12-31 08:13 task-investigator: studies/T1134.md written (105 lines): 8 sections, 11 assumptions, 4 slices 9 h (S1 3.5, S2 2.5, S3 1.5, S4 1.5), 9 decisions; gate study submitted.
 - 2026-12-31 08:14 task-investigator: PM decisions D1-D9 and row ids CALLS 1793-1810 recorded in studies/T1134.md sections 5-8 (D1 copy of identifiers in S1 for CALLS-145/STR-189; S2 other USING forms/refusals; T1134 = S1 3.5 h; S2/S3/S4 separate tasks later); brief corrected (rows, decisions, cut); Affected and assumptions updated (3,6,7,9,11 decided); resubmitted study gate (109 lines).

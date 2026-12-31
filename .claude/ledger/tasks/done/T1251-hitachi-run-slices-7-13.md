@@ -2,7 +2,7 @@
 id: T1251
 title: "Hitachi: commits 7 to 13 of T0614 (file keys, display, HITACHI executes)"
 short: "日立执行规则：其余提交（7–13）"
-state: merge-queue
+state: merged
 priority: high
 size: L
 estimate_h: 7
@@ -13,8 +13,8 @@ depends: [T0614]
 claims: []
 commits: [ede6d3b03, 72b6335c6]
 started: 2026-12-31 07:58
-progress: 95
-updated: 2026-12-31 13:10
+progress: 100
+updated: 2026-12-31 18:02
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -43,6 +43,8 @@ Order: commit 8 (files.variable-contents = not-used) before 7. Passed design of 
 - 2026-12-31 11:24 → 11:55 runtime-engineer (31 min)
 
 ## Log
+
+- 2026-12-31 18:02 pushed with delivery 306 (main 73113778d).
 
 
 - 2026-12-31 09:31 runtime-engineer: started S1 implementation (lines 8, 7, third abbreviated-not value); base origin/next d1f24ca23 (no 305 on main).

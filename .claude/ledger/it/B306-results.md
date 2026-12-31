@@ -8,18 +8,34 @@ Final tree 5d88baf43 (batch306), worktree `/home/demo/Workspaces/koopa-rs-b306it
 | --- | --- | --- |
 | ODBC suite | `bash tools/odbc-test.sh --no-fail-fast` (messages of `sql.rs` and `to_odbc.rs` changed) | exit 0; 37 (description) + 99 (interp) passed, 0 failed, nothing skipped |
 | Cost test | on 7dddcfa81 only: `cargo test --locked --release -p cobaltite-cli --test graph_cases -- --ignored --nocapture cost_of_items_which_a_count_moves` | 1 passed; 300 items at most 1.61 times (bound 2.5), 382 MB; 3000 items at most 1.23 times (bound 1.5) |
-| Precheck | `tools/dev/precheck.sh main` | PRELINE |
-| Programs of the cases | `logs/B306-it/programs/ways.py`, `cov.py` | COUNTLINE |
+| Precheck | `tools/dev/precheck.sh main` | **not green** on i-055ba96c4ac00b4df (a first run was lost with its Spot machine). commit, check, clippy, rules, results ok. **text red, for a reason in the docs:** `option-effects.md` changed in zh and ja only; the English page (lines 421 to 424) had the point already, but it says that items with these usages are refused, zh and ja still that they are uncertain (不确定, 不確か). tests and notes red because the disk of the machine was full (`No space left on device`): 39 binaries of cli, core, description, interp and ir ended with 0 failed (cli 714, core 86, description 112, interp 976, ir 25 passed), `cobaltite-java --test sql` failed for lack of space, and lint, llvm, native, parser, rules, runtime and semantics were not built. All these are green in the full test of the same tree; `precheck.py notes main` ends with 0 on the development machine |
+| Programs of the cases | `logs/B306-it/programs/ways.py`, `cov.py` | 936 rows, 713 with an expected result: 695 equal, 4 different (`check --for` of 264 and 266, T1305), 14 where the case is wrong (301, 302). Beside them 6 of 6 ODBC runs and 12 of 12 coverage runs as expected |
 
 ## Cases
 
 | Case | Result |
 | --- | --- |
 | 261, 262, 265, 267, 268, 270 to 285, 287 to 290, 293 to 298 | equal |
-| 263 | equal by reading: the sentence on the missing pages is gone, `execution.md` lists what is refused (`OPEN`, `SET`, `WAIT`, `START`, the five groups of routines), `oo-micro-focus.md` links to it, `README.md` and `methods.md` tell the refusal in a method; en, zh and ja alike. The docs tests are read in the full test |
+| 263 | equal by reading: the sentence on the missing pages is gone, `execution.md` lists what is refused (`OPEN`, `SET`, `WAIT`, `START`, the five groups of routines), `oo-micro-focus.md` links to it, `README.md` and `methods.md` tell the refusal in a method; en, zh and ja alike. The docs tests are green |
 | 264, 266 | equal in run, compiled and Java; `check --for` does not tell the refusal of `CHAIN USING` (T1305) |
 | 301, 302 | equal with valid programs (301x, 302x); the text of the cases has to be corrected |
-| 269, 281 (three_ways), 286, 291, 292, 299, 300 | driven by suites: read in the full test of the final tree, `~/.cobaltite/logs/pm-20261231-170448` |
+| 269, 281 (three_ways), 286, 291, 292, 299, 300 | driven by suites: green in the full test, see below |
+
+## Cases which a suite drives
+
+Read in `~/.cobaltite/logs/pm-20261231-170448`, the full test of the same tree (250ffe0ac), `pm_green=yes`, no failed test.
+
+| Case | Test | State |
+| --- | --- | --- |
+| 263, 299 | `docs_contents` 3, `manual_pages` 3, `design_cases` 5, `unspecified` (Java 2, rules 26, cli 23), `guide_chains` 1, `file_cases` 39, `hitachi_cases` 8, `arithmetic_cases` 21 | green |
+| 269, 287 | `sql` of interp 515 and of Java 559 | green |
+| 281 | `three_ways` 32 | green, and it ended: 57600 programs, 26431 compiled, 22299 in Java, 2383 differ, each with its line; 32 programs without an end and 11 not the same twice have nothing to compare with |
+| 286 | `coverage_of_java_is_that_of_run` | green; the log has no counts, so the numbers which the case asks for are not confirmed |
+| 288, 289, 290 | `jacoco` 17 | green |
+| 291 | `library_routines` 20, `library_routines_java` 5 | green |
+| 292 | `data_cases` 58 | green |
+| 295, 296 | `opentp1` 122 | green |
+| 300 | the full test | green; the Windows run comes after the push |
 
 ## Coverage and ODBC runs
 

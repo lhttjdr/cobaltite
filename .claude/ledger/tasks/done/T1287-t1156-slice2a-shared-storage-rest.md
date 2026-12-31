@@ -2,7 +2,7 @@
 id: T1287
 title: T1156 slice 2a: shared-storage rest, first slice
 short: 共享存储重叠判定：第 2a 片
-state: merge-queue
+state: merged
 priority: high
 size: S
 estimate_h: 4.5
@@ -18,6 +18,7 @@ commits: [5fe8e5db4, 6f7d9ed70, 8e8799fe0, cba3b2a78, 3e6c5ad06]
 batch: 306
 kind: code
 phases: [study, design, code, unit]
+updated: 2026-12-31 18:02
 ---
 
 ## Brief
@@ -25,6 +26,8 @@ phases: [study, design, code, unit]
 First slice of T1156 (root: one overlap judgement everywhere). Brief: studies/T1156.md section 7 slice 2a and Checked; design page design/shared-storage.md section 12; PM decisions D1(a) all remaining slices, D2 split, D3(a) as cobc by the rule, D4 follow the run (IBM keyed SAME AREA one storage), D5 SHS rows from 151, D6 RM TRAILING is T1204. Neighbours merged in batch 302 (T0048, T1242/T1203, T0948, T1070/T1196/T1211); T1268/T1187/T1271 in items 2b/3/4/5/7/8 wait for their merges.
 
 ## Log
+
+- 2026-12-31 18:02 pushed with delivery 306 (main 73113778d).
 - 2026-12-31 09:33 unit loop on 3e6c5ad06 in pool: selected shared_storage_cases 67/67 (3 ways), guide 1/1, arithmetic_cases 18/18, semantics uses 53/53, cobaltite-rules full crate all pass (incl docs_contents/manual_pages/design_cases 11), precheck log 08:54 ok 525 s; distinct logs tests.log, unit.log, suites.log, unit-cases/guide/arithmetic/uses/rules.log; branch not rebased (origin/next 18 ledger commits ahead, no diff on touched files).
 - 2026-12-31 08:59 precheck2 on 3e6c5ad06: ok (525 s), block `commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok`; logs in selfcheck/T1287-logs (tests.log selected SHS cases 67/67, unit.log semantics uses + rules, suites.log docs 11/11, precheck.log).
 - 2026-12-31 08:25 committed 3cdf3e9c0; selected SHS cases green (66/67 then SHS-159 after probe fix 2/2); precheck running in pool.

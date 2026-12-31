@@ -2,7 +2,7 @@
 id: T1145
 title: Micro Focus: ANY LENGTH (valid, refused today)
 short: MF：ANY LENGTH
-state: merge-queue
+state: merged
 priority: high
 size: M
 estimate_h: 2
@@ -16,6 +16,7 @@ progress: 100
 batch: 306
 kind: code
 phases: [study, design, code, unit]
+updated: 2026-12-31 18:02
 ---
 
 ## Brief
@@ -23,6 +24,8 @@ phases: [study, design, code, unit]
 Cause D of studies/T1108.md (DAT-260, 353): forbidden in an outermost program up to 4.0, allowed from 5.0. The full search comes first; cut it before the design (XL otherwise).
 
 ## Log
+
+- 2026-12-31 18:02 pushed with delivery 306 (main 73113778d).
 
 - 2026-12-31 07:16 runtime-engineer: started code loop from passed design 4b32f2448; T0048 in main 00b081d2e; rebased design branch onto main 3355bb4ed.
 - 2026-12-31 07:31 runtime-engineer: BLOCKED on the passed case table design/cases/mf-any-length.tsv (verified against data_cases.rs). (1) Column `test` (row[7]) is empty in all 116 rows; rows_and_programs asserts row[7] == `apps/cobaltite-cli/tests/data_cases.rs::any_length_cases` for every row in the table (or another test path for rows in other files), so the table fails as passed. (2) Rows whose program runs (status 0) with an ANY LENGTH parameter say java yes and check yes, while their expected text says Java refuses and design/mf-any-length.md "Tests" says they must have `java no`, `check no` and `--- not yet` words (state defect). The harness marks such a Java refusal as `no`, so these cells contradict both the page and the harness. (3) ANL-081 is described in "Tests" as the case from which the Java runtime is compiled, which requires it in any_length_cases.txt with marks java yes and status 0; its table row is read/read/read with state no-test (no program). With its P not in USING it is not in any_lengths and Java accepts it, so its marks/state need to be settled. (4) ANL-065 (and 131/132/135) say where their tests live in the page, but their `test` cells are empty. No product code committed (worktree has uncommitted core: rules key any-length, any_length.rs, lowering/storage/places/gate, argument length/NotTold, interp call lengths; cobaltite-ir and cobaltite-interp check clean). Awaiting corrected table/marks from design.

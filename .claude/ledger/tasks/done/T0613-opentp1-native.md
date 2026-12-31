@@ -7,9 +7,9 @@ size: M
 estimate_h: 3
 actual_min: 173
 progress: 100
-state: merge-queue
+state: merged
 started: 2026-12-31 07:19
-updated: 2026-12-31 13:10
+updated: 2026-12-31 18:02
 worktree: /home/demo/Workspaces/koopa-rs-t0613
 branch: t0613
 batch: 306
@@ -34,6 +34,8 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 - 2026-12-31 09:53 → 10:40 runtime-engineer (47 min)
 
 ## Log
+
+- 2026-12-31 18:02 pushed with delivery 306 (main 73113778d).
 
 - 2026-12-26 pm: created from T0589's split.
 - 2026-12-31 07:24 task-investigator: loop 0 study. Read T0613/T0589/T0066/T0607-T0611/T0614, design/opentp1*.md and cases/opentp1.tsv; probed existing binary on run/compile/Java (run OPEN/CLOSE and described CALL OK; compiled refuses before start exit 3; no description stops at CALL); wrote studies/T0613.md (pages, today, neighbours, affected, assumptions A1-A8, cut S1/S2/S3a/S3b, decisions D1-D5). Size correction: full parity not M/3 h (S1 3 h fits; S1+S2 ~5.5 h; S3 8-12 h more, A6 unproved). Prompt says priority high while file says low; PM to set. progress 30% (study written; waiting gate review).

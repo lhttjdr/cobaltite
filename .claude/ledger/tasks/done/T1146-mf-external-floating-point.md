@@ -2,7 +2,7 @@
 id: T1146
 title: Micro Focus: external floating-point items (valid, refused today)
 short: MF：外部浮点数据
-state: merge-queue
+state: merged
 priority: high
 size: S
 estimate_h: 6
@@ -33,7 +33,7 @@ claims:
   - design
 actual_min: 406
 progress: 100
-updated: 2026-12-31 14:20
+updated: 2026-12-31 18:02
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -50,6 +50,8 @@ Cause E of studies/T1108.md (DAT-152, 153).
 - Blocked: none.
 
 ## Log
+
+- 2026-12-31 18:02 pushed with delivery 306 (main 73113778d).
 - 2026-12-31 14:06 runtime-engineer: unit loop on 05411d8c2 complete: full precheck against d1f24ca23 (merge-base with main) ok (1171 s, pool i-0093): commit/text/check/clippy/rules 46/results 52446 programs 1441 changed no new Changed-results/tests 687 s including arithmetic_cases 21, description 109, interp 2, ir 24, java 10, llvm 2, native 0, runtime 294, semantics 45; first attempt on i-0508 lost at results step (exit 75) and rerun ok. Explicit pool run unit-tests.log: check_and_graph_external_float_slice1a (incl IBM/GC comma, plain check), external_float_refusals (77), floating_moves, both guide tests 5 passed (22.92 s); data_cases 1 passed (132.31 s, includes DAT-151..153). Local docs 5+3+3 (unit-docs.log) and rules 426 (unit-rules.log) green. Distinct logs in selfcheck/T1146-logs/unit-*.log (unit-precheck.log, unit-tests.log, unit-docs.log, unit-rules.log). Ready for unit gate.
 - 2026-12-31 12:46 runtime-engineer: return 2 (round 3) fixes committed in 05411d8c2 on t1146: comma_point gated on rules.surroundings == MicroFocus (IBM XEF-076 and GC XEF-077 keep `A has the picture +9,9(3)E+99`; check test checks both); semantics/types.rs integer() reverted so plain check keeps `a is floating point, but has to be an integer` (check test PERFORM A TIMES); guide en/zh/ja and compatibility qualify comma refusal Micro Focus only; design lines 30/step 4/Refusals fix START WITH SIZE keeps C05 refusal, semantics unchanged, audit lines refreshed. external_float_refusals (77 cases) green, check test green, floating_moves+guide green, local docs 5+3+3 green; precheck of 05411d8c2 against b5ad29a49 running.
 - 2026-12-31 07:19 task-investigator: started loop 0; read T1108 cause E, task file, pages HRLHLHPDF40G/40R/A02/60H/90C/C04, existing binary tried on DAT-152/153, NUM-096/097.

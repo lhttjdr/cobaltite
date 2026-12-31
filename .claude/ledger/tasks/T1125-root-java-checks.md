@@ -7,8 +7,8 @@ priority: high
 size: L
 estimate_h: 7
 owner: runtime-engineer
-worktree: ../koopa-rs-t1125-checks
-branch: t1125-checks
+worktree: ../koopa-rs-t1125-2
+branch: t1125-checks-2
 sprint: 306
 from_sprint: 303
 depends: [T1122, T0941, T0942]
@@ -90,6 +90,7 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 - 2026-12-30 18:08 runtime-engineer: joined in ../koopa-rs-b303try, branch batch303-try: 224c98337 (merge), e9565d3eb (join). List of checks.rs has moments and uses; before a CALL run and compiled ask end_uses_before_call and pass over a place which is not there; RETURNING keeps its marks (CHK-146, 147 right in run and compiled, Java not); CHK-098 changes: nothing is called, so nothing reaches the record, ON EXCEPTION is done (Java stops). INITIALIZE as T1142 has it: marks go where a piece is put, but those of READ and ACCEPT in the whole item, FILLER too: not by the rule, named in the design as not yet. cargo check --tests of ir, interp, llvm, java, cli, runtime without a warning; docs tests 11/11. go.sh takes this tree by default. The rows and cases of side-t1125 are older than those of the join.
 
 ## Time
+- 2026-12-31 17:20 → 2026-12-31 17:43 runtime-engineer (23 min; code return 1)
 - 2026-12-31 14:29 → 2026-12-31 14:51 runtime-engineer (22 min; re-cut on next, session ended)
 - 2026-12-31 14:55 → 2026-12-31 15:50 runtime-engineer (session ended during a pool wait)
 - 2026-12-31 15:58 → 2026-12-31 17:16 runtime-engineer (78 min; base comparison, difference lines, controls, precheck)
@@ -122,6 +123,11 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 - 2026-12-29 13:13 → 2026-12-29 13:46 runtime-engineer (design only; most of it went into the correction of T0928)
 
 ## Result
+
+Now (after code return 1): one commit 556f24cf3 on batch306 5d88baf43, branch t1125-checks-2, worktree ../koopa-rs-t1125-2. precheck against 5d88baf43 ok on all steps; call_cases 13, flow_trace 48, interp sql 515 passed (selfcheck/T1125-logs). The reds of the earlier base are gone.
+
+- Affected, beside the list below: Micro Focus programs with SET pointer UP BY or DOWN BY keep their marks over it (a later use stops; CHK-155) and carry them with MOVE (a MOVE which stopped goes on with HOSTFD; CHK-156). Told in docs/using/other-results.md (en, zh, ja).
+- CHK-157 and 158: defects of Java, T1312.
 
 Code of slices 1, 2 and 4 of the passed design (a90f9427a), branch t1125-checks, head 9b209fd32, base 73bd81a71 (next, given up; the change goes to main as one commit later: `git merge-tree --write-tree --merge-base 73bd81a71 main t1125-checks`).
 
@@ -193,3 +199,5 @@ Guide: en, zh and ja agree. Note: "stops at each statement which uses" is too wi
 - 2026-12-31 14:40 pm: code loop resumed (agent dispatched 14:28, base origin/next 7644d00be, design a90f9427a); state doing.
 - 2026-12-31 14:32 runtime-engineer: re-cut t1125-checks on origin/next 7644d00be; applied the T1125 trial (3020ed8b0) and join e9565d3eb by cherry-pick, resolved 18 conflicts (checks.rs from e9565 + T1134 End::Chain; llvm fills kept as next's T1142; Java/opentp1/looks both sides; docs both sides; calls.tsv 9 rows from trial with next's new rows). commit 92268d378. cargo check --workspace --tests clean. Running tests in pool.
 - 2026-12-31 17:10 runtime-engineer: tests of the new code on next: merge fixed (CHK-151 compiled INITIALIZE), rows and guide follow T1188, known differences of the probe, controls all red (selfcheck/T1125-logs/controls*.log); commit e25730903; precheck repeated on another machine as the first one's machine ended.
+- 2026-12-31 17:43 runtime-engineer: code return 1 answered (points 1 to 5 and the small ones) on batch306; commit 556f24cf3; precheck ok.
+- 2026-12-31 17:49 runtime-engineer: CHK-149 run with the MQ client on 556f24cf3: ok (selfcheck/T1125-logs/mq.log).

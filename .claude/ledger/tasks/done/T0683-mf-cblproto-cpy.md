@@ -2,7 +2,7 @@
 id: T0683
 title: Micro Focus - cblproto.cpy (piece H)
 short: cblproto.cpy
-state: merge-queue
+state: merged
 priority: high
 owner: grammar-engineer
 size: S
@@ -14,7 +14,7 @@ depends: [T0679]
 worktree: /home/demo/Workspaces/koopa-rs-t0683
 branch: t0683
 commits: [58efbbff6, 1bd2ed0a3, a9bada057, 19f76ff38, 6daf7ac44, 3b2ecb369, 684db70a3, 2279cec3b]
-updated: 2026-12-31 13:10
+updated: 2026-12-31 18:02
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -35,6 +35,8 @@ Evidence, files and page IDs: tasks/T0657-mf-program-prototypes-callconv.md, Res
 - 2026-12-31 08:11 → 08:16 internal-designer (7 min, design return 3)
 
 ## Log
+
+- 2026-12-31 18:02 pushed with delivery 306 (main 73113778d).
 
 - 2026-12-26 12:42 pm: created from the split of T0657.
 - 2026-12-31 07:16 internal-designer: started; read study studies/T0683.md (cut A to E, M not S), T0657 Result, evidence ecfaad248; probe today with target/debug/cobaltite: MLF-123 still reproduces (check problem PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION), MLF-122 message already names --preprocess; design is slice A (MLF-120 to 123), B to E stay rows.

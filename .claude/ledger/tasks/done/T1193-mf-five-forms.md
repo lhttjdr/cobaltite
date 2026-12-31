@@ -2,7 +2,7 @@
 id: T1193
 title: "Micro Focus: five valid forms refused"
 short: "Micro Focus：5 种合法写法被拒绝"
-state: merge-queue
+state: merged
 priority: high
 size: M
 estimate_h: 6.5
@@ -12,7 +12,7 @@ branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 306
 progress: 100
-updated: 2026-12-31 13:10
+updated: 2026-12-31 18:02
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -22,6 +22,8 @@ phases: [study, design, code, unit]
 studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90, 125 of found.md.
 
 ## Log
+
+- 2026-12-31 18:02 pushed with delivery 306 (main 73113778d).
 - 2026-12-30 18:41 task-investigator: Study written: 3 of 5 forms valid and refused, DISPSIGN"ROCKET" done, 01 CONSTANT reserved from level 21 on. Two roots in the grammar; 5 slices, 6.5 h. studies/T1193.md, selfcheck/T1193-matrix.tsv, -points.md.
 - 2026-12-30 19:12 feasibility-checker: study passed with corrections ("Checked"); design written in t1193-forms: page, rows, matrix, self-check, guide text.
 - 2026-12-30 19:26 feasibility-checker: design handed in, t1193-forms 8ad963b91; self-check whole, local docs tests green. Not run: golden full, any build of the rule.

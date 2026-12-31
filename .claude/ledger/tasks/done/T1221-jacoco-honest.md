@@ -2,7 +2,7 @@
 id: T1221
 title: "coverage jacoco tells branches, paragraphs and copies wrongly"
 short: "JaCoCo 覆盖率：已执行的分支、段落被报成未执行"
-state: merge-queue
+state: merged
 priority: high
 size: S
 estimate_h: 3
@@ -12,9 +12,9 @@ branch: t1221-jacoco
 worktree: /home/demo/Workspaces/koopa-rs-t1221-jacoco
 commits: [35cfc9c2f, eb0bfff9a, 8731ca708, 3d0679e5f, 1007b862a, f1d39771e, 32829f0ba, d4ebfe4ec, df2fe9303, dec6b286d, a1d24f667, 84ab89883, bcf0018c3, 43f968eb6]
 actual_min: 478
-progress: 98
+progress: 100
 batch: 306
-updated: 2026-12-31 06:35
+updated: 2026-12-31 18:02
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -55,6 +55,8 @@ Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although it
 - 2026-12-31 03:52 → 06:35 T1221 author (unit loop: COV-142, cut-short fix, precheck, full sweep, logs; 163 min)
 
 ## Log
+
+- 2026-12-31 18:02 pushed with delivery 306 (main 73113778d).
 - 2026-12-30 14:44 design 35cfc9c2f: design/coverage.md, COV-030 to 065; matrix (1064 lines) and proof whole. gate.py takes the design only after the study (submitted 14:27) has passed.
 - Tried on raw lines of JaCoCo (selfcheck/T1221-logs/raw-lines.log): when an exception leaves a line, the condition before it and a PERFORM which came back before it are uncovered too, so the false 0 is wider than review 1 says. After a run-time error more is not known.
 - Size: new estimate 5 hours (SMAP with program, COPY and hash; a new derivation; the reports; the statement of each copy in run and compiled).

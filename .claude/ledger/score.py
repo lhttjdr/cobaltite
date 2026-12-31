@@ -36,7 +36,7 @@ def order(i):
     t = T[i]; rest = t['h'] * (1 - min(t['p'], 95) / 100)
     f = factor(rest)
     if i in M and max(M[i][0][1], M[i][0][3]) >= 8: f = max(f, 1)
-    return P[i] * f * (1.2 if t['state'] in ('review', 'blocked', 'ready-to-merge') and t['p'] >= 60 else 1)
+    return P[i] * f * (1.2 if t['state'] in ('doing', 'review', 'blocked', 'ready-to-merge', 'merge-queue') and t['p'] >= 60 else 1)
 if '--missing' in sys.argv:
     print(*(f"{i}\t{t['short']}" for i, t in sorted(T.items()) if i not in M), sep='\n'); sys.exit()
 band = lambda p: 'now' if p >= 75 else 'next' if p >= 55 else 'later' if p >= 35 else 'shelf'

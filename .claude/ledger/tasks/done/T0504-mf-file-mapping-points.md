@@ -8,13 +8,13 @@ size: M
 estimate_h: 7
 actual_min: 257
 progress: 100
-state: merge-queue
+state: merged
 worktree: /home/demo/Workspaces/koopa-rs-t0504
 branch: t0504 (from pushed main d1f24ca23)
 batch: 306
 depends: T0243, T0499
 claims: crates/cobaltite-runtime files.rs mapping refusals, crates/cobaltite-rules/unspecified (new file or files.toml), inventory, docs unspecified-behaviour en/zh/ja, Java runtime equivalents
-updated: 2026-12-31 13:10
+updated: 2026-12-31 18:02
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -36,6 +36,8 @@ The T0243 review (tasks/T0243-mf-3-2-file-name-mapping.md, Log 12:30) lists the 
 - 2026-12-31 12:20 → 2026-12-31 12:52 runtime-engineer (32 min; unit loop)
 
 ## Log
+
+- 2026-12-31 18:02 pushed with delivery 306 (main 73113778d).
 - 2026-12-31 08:30 task-investigator: feasibility return P1-P14 and PM second-round decisions applied to studies/T0504.md (144 lines incl. checker section 9): S1 = 3-3.5 h (M) with Java mapping-status flow (open/openedOnDevice/isOnDevice/deleteFile/placeOfRoutine/KeyedFile.load/placeOrName) and 3.2 side of MFN-010/011 (cobol32_path:4427,4453; level 10 $x -> 35); output_searched ObjectCobol Some(true)/TRUE; mapping_value split; MFN-026/027 stay refused with truthful words; rows MFN-006..013 ok, evidence at EOF with anchor, guide files.md + file_cases.rs; split-index & recorded open not guessed; COBDATA ';' UNIX separate task later. Study resubmitted.
 - 2026-12-31 08:31 feasibility-checker: loop 0 PASS on revised study (D8-D10, 144 lines): P1-P14 answered; S1 3-3.5 h (M); Java status flow, 3.2 side MFN-010/011, output_searched ObjectCobol, mapping_value split, MFN-026/027 truthful refusals, rows/evidence/guide/Changed-results/three_ways; split-index & open (D9), COBDATA ; later (D10).
 - 2026-12-31 08:26 feasibility-checker: loop 0 return. Assumptions 1,2 proved; 3 proved for run/compiled/Java route, refuted for Java status 35 (no mapping-status path: place() throws NotAllocated only, open gives 35 only when not isNew; needs new flow for MFN-007 I-O/OUTPUT); base 4dce5ca3d files apply clean, evidence section must be appended at EOF (main rewrote micro-focus.md). Missing in S1: 3.2 side of MFN-010/011 (cobol32_path, tests files.rs:3123/3126/3190 and micro_focus_3_2_files.rs:114/121/136), output_searched ObjectCobol true in Rust+Java for MFN-013, accurate refusals for MFN-026/027 in S1, mapping_value split, guide en/zh/ja + tested example in file_cases.rs. 2 h too low (~3-3.5 h). Checked in studies/T0504.md §9; selfcheck/T0504-points.md P1-P14.
