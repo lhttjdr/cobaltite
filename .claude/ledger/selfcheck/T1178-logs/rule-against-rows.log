@@ -1,141 +1,253 @@
-STR-331-MF-0 [MF --preprocess] today check=0 run=1 -> after check=1
-   new error: PART.cpy:1:16: not understood: "A"
+STR-331-MF-0 [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: PART.cpy:1:16: not understood: "A"
    today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
-STR-331-MF-1 [MF --preprocess] today check=0 run=1 -> after check=1
-   new error: PART.cpy:1:6: not understood: (20)
+STR-331-MF-1 [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: PART.cpy:1:6: not understood: (20)
    today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
-STR-331-MF-2 [MF --preprocess] today check=0 run=1 -> after check=1
-   new error: PART.cpy:1:17: not understood: 5
+STR-331-MF-2 [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: PART.cpy:1:17: not understood: 5
    today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
-STR-331-IBM-0 [IBM --preprocess] today check=0 run=1 -> after check=1
-   new error: PART.cpy:1:16: not understood: "A"
+STR-331-IBM-0 [IBM --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: PART.cpy:1:16: not understood: "A"
    today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
-STR-331-IBM-1 [IBM --preprocess] today check=0 run=1 -> after check=1
-   new error: PART.cpy:1:6: not understood: (20)
+STR-331-IBM-1 [IBM --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: PART.cpy:1:6: not understood: (20)
    today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
-STR-331-IBM-2 [IBM --preprocess] today check=0 run=1 -> after check=1
-   new error: PART.cpy:1:17: not understood: 5
+STR-331-IBM-2 [IBM --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: PART.cpy:1:17: not understood: 5
    today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
-STR-331-GC-0 [GC --preprocess] today check=0 run=1 -> after check=1
-   new error: PART.cpy:1:16: not understood: "A"
+STR-331-GC-0 [GC --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: PART.cpy:1:16: not understood: "A"
    today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
-STR-331-GC-1 [GC --preprocess] today check=0 run=1 -> after check=1
-   new error: PART.cpy:1:6: not understood: (20)
+STR-331-GC-1 [GC --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: PART.cpy:1:6: not understood: (20)
    today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
-STR-331-GC-2 [GC --preprocess] today check=0 run=1 -> after check=1
-   new error: PART.cpy:1:17: not understood: 5
+STR-331-GC-2 [GC --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: PART.cpy:1:17: not understood: 5
    today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
-STR-331-remedy-0 [MF --preprocess] today check=0 run=0 -> after check=0
-STR-331-remedy-1 [MF --preprocess] today check=0 run=0 -> after check=0
-STR-331-remedy-2 [MF --preprocess] today check=0 run=0 -> after check=0
-STR-332 [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:5:21: not understood: "A"
-   today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
-STR-333-group [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:6:23: not understood: "A"
-   today: t.cbl:6:4: uncertain: the length of A is not known: part of this entry was not understood
-STR-333-table [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:5:29: not understood: "A"
-   today: t.cbl:5:1: uncertain: the length of T is not known: part of this entry was not understood
-STR-333-redef [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:6:32: not understood: "A"
-   today: t.cbl:6:1: uncertain: the length of R is not known: part of this entry was not understood
-STR-334-linkage [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:5:17: not understood: "A"
-   today: t.cbl:5:1: uncertain: the length of L is not known: part of this entry was not understood
-STR-334-fd [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:10:20: not understood: "A"
-   today: t.cbl:10:1: uncertain: the length of R is not known: part of this entry was not understood
-STR-334-declare [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:6:17: not understood: "A"
-   today: t.cbl:6:1: uncertain: the length of H is not known: part of this entry was not understood
-STR-334-nested [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:9:17: not understood: "A"
-   today: t.cbl:9:1: uncertain: the length of B is not known: part of this entry was not understood
-STR-334-class [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:6:17: not understood: "A"
-   today: t.cbl:6:1: uncertain: the length of B is not known: part of this entry was not understood
-STR-335-78 [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:5:4: not understood: G ?
-STR-335-88 [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:6:4: not understood: F ?
-STR-335-66 [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:6:4: not understood: C ?
-STR-335-05 [MF ] today check=1 run=1 -> after check=1
-   new error: t.cbl:5:12: not understood: ?
-   today: t.cbl:5:1: problem: level 05 item without a level 01 item
-   today: t.cbl:5:1: uncertain: the length of D is not known: part of this entry was not understood
-STR-336 [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:5:15: not understood: EXEC SQL FROB T1 END-EXEC
-   today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
-STR-337 [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:5:20: not understood: "A"
-   new error: t.cbl:6:20: not understood: 1
+STR-331-remedy-0 [MF --preprocess] today check=0 run=0 -> after check=0; expected - got -
+STR-331-remedy-1 [MF --preprocess] today check=0 run=0 -> after check=0; expected - got -
+STR-331-remedy-2 [MF --preprocess] today check=0 run=0 -> after check=0; expected - got -
+STR-332 [MF ] today check=0 run=1 -> after check=1; expected cc got cc
+   certain: t.cbl:5:20: not understood: "A"
+   certain: t.cbl:6:20: not understood: 1
    today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
    today: t.cbl:6:1: uncertain: the length of M is not known: part of this entry was not understood
-STR-341-88 [MF ] today check=0 run=1 -> after check=0
-   no error (unread statement in it): t.cbl:6:4: not understood: T1 COPY NOTHERE
+STR-333-group [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:6:23: not understood: "A"
+   today: t.cbl:6:4: uncertain: the length of A is not known: part of this entry was not understood
+STR-333-table [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:5:29: not understood: "A"
+   today: t.cbl:5:1: uncertain: the length of T is not known: part of this entry was not understood
+STR-333-redef [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:6:32: not understood: "A"
+   today: t.cbl:6:1: uncertain: the length of R is not known: part of this entry was not understood
+STR-333-declare [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:6:17: not understood: "A"
+   today: t.cbl:6:1: uncertain: the length of H is not known: part of this entry was not understood
+STR-333-linkage [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:5:17: not understood: "A"
+   today: t.cbl:5:1: uncertain: the length of L is not known: part of this entry was not understood
+STR-333-fd [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:10:20: not understood: "A"
+   today: t.cbl:10:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-333-nested [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:9:20: not understood: "A"
+   today: t.cbl:9:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-333-class [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:6:20: not understood: "A"
+   today: t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-334 [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:9:20: not understood: "A"
+   today: t.cbl:9:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl:6:1: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of
+   not in the output of run: ['t.cbl:9:20: not understood: "A"']
+STR-335-78 [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:5:4: not understood: G ?
+STR-335-88 [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:6:4: not understood: F ?
+STR-335-66 [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:6:4: not understood: C ?
+STR-335-05 [MF ] today check=1 run=1 -> after check=1; expected c got c
+   certain: t.cbl:5:12: not understood: ?
+   today: t.cbl:5:1: problem: level 05 item without a level 01 item
+   today: t.cbl:5:1: uncertain: the length of D is not known: part of this entry was not understood
+STR-335-sql [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:5:15: not understood: EXEC SQL FROB T1 END-EXEC
+   today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-335-copy-x [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:5:15: not understood: ?? COPY-X
+   today: t.cbl:5:1: uncertain: the length of X is not known: part of this entry was not understood
+STR-335-lit [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:5:20: not understood: "A" "COPY"
+   today: t.cbl:5:1: uncertain: the length of X is not known: part of this entry was not understood
+STR-335-include-word [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:6:4: not understood: REC-OK VALU INCLUDE
+STR-336-one [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: PART.cpy:1:16: not understood: "A"
+   nothing (told once): PART.cpy:1:16: not understood: "A"
+   today: t.cbl:5:1: uncertain: the length of N1 is not known: part of this entry was not understood
+   today: t.cbl:7:1: uncertain: the length of N2 is not known: part of this entry was not understood
+STR-336-seq [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: PART.cpy:1:16: not understood: "A"
+   nothing (told once): PART.cpy:1:16: not understood: "A"
+   today: t.cbl:5:1: uncertain: the length of N1 is not known: part of this entry was not understood
+   today: t.cbl:14:1: uncertain: the length of N2 is not known: part of this entry was not understood
+STR-337 [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:5:7: not understood: type "System.DateTime"
+   today: t.cbl:5:1: uncertain: the length of D1 is not known: part of this entry was not understood
+STR-340 [ACU ] today check=0 run=2 -> after check=1; expected c got c
+   certain: t.cbl:5:8: not understood: SPECIAL-NAMES CHART STATUS
+   today: t.cbl:5:1: uncertain: the length of DN1 is not known: part of this entry was not understood
+   not in the output of run: ['t.cbl:5:8: not understood: SPECIAL-NAMES CHART STATUS']
+STR-341-88copy [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:6:4: not understood: T1 COPY NOTHERE
    today: t.cbl: preprocessing: COPY NOTHERE. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand =
-STR-341-88p [MF --preprocess] today check=0 run=1 -> after check=0
-   no error (unread statement in it): t.cbl:6:4: not understood: T1 COPY NOTHERE
+STR-341-88copy-p [MF --preprocess] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:6:4: not understood: T1 COPY NOTHERE
    today: t.cbl: preprocessing: Missing copybook NOTHERE
-STR-341-include [MF ] today check=0 run=1 -> after check=0
-   no error (unread statement in it): t.cbl:5:15: not understood: EXEC SQL INCLUDE NOTHERE END-EXEC
+STR-341-include [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:5:15: not understood: EXEC SQL INCLUDE NOTHERE END-EXEC
    today: t.cbl:5:1: uncertain: the length of X is not known: part of this entry was not understood
-STR-341-COPY-X [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:5:15: not understood: ?? COPY-X
+STR-341-include-p [MF --preprocess] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:5:15: not understood: EXEC SQL INCLUDE NOTHERE END-EXEC
    today: t.cbl:5:1: uncertain: the length of X is not known: part of this entry was not understood
-STR-342 [MF ] today check=0 run=1 -> after check=0
-   no error (unread REPLACE): t.cbl:6:20: not understood: "A"
+   today: t.cbl: preprocessing: Missing SQL include file NOTHERE
+STR-341-88include [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:6:4: not understood: F EXEC SQL INCLUDE NOTHERE END-EXEC
+STR-341-88include-p [MF --preprocess] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:6:4: not understood: F EXEC SQL INCLUDE NOTHERE END-EXEC
+   today: t.cbl: preprocessing: Missing SQL include file NOTHERE
+STR-341-valuecopy [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:5:15: not understood: VALUE COPY P1
+   today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: COPY P1. in line 5 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = fals
+STR-341-valuecopy-p [MF --preprocess] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:5:15: not understood: VALUE COPY P1
+   today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: Missing copybook P1
+STR-342-made-right [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:6:20: not understood: "A"
    today: t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
    today: t.cbl: preprocessing: REPLACE ==VALU== BY ==VALUE==. in line 5 was not read, so what it brings in is not known here: give --preprocess, or in a projec
-STR-342p [MF --preprocess] today check=0 run=0 -> after check=0
-STR-343-before [MF ] today check=0 run=1 -> after check=1
-   new error: t.cbl:6:20: not understood: "A"
+STR-342-made-right-p [MF --preprocess] today check=0 run=0 -> after check=0; expected - got -
+STR-342-other-p [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:6:20: not understood: "A"
+   today: t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-342-behind [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:5:20: not understood: "A"
+   today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: REPLACE ==XX== BY ==YY==. in line 7 was not read, so what it brings in is not known here: give --preprocess, or in a project rem
+STR-343-copy-before [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:6:20: not understood: "A"
    today: t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
    today: t.cbl: preprocessing: COPY NOTHERE. in line 5 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand =
-STR-343-after [MF --preprocess] today check=0 run=1 -> after check=1
-   new error: t.cbl:5:20: not understood: "A"
+STR-343-copy-before-p [MF --preprocess] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:6:20: not understood: "A"
+   today: t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: Missing copybook NOTHERE
+STR-343-copy-behind [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:5:20: not understood: "A"
+   today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: COPY NOTHERE. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand =
+STR-343-copy-behind-p [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:5:20: not understood: "A"
    today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
    today: t.cbl: preprocessing: Missing copybook NOTHERE
-STR-344 [MF ] today check=0 run=1 -> after check=0
+STR-343-include-before [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:6:20: not understood: "A"
+   today: t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: EXEC SQL INCLUDE NOTHERE END-EXEC in line 5 was not read, so what it brings in is not known here: give --preprocess, or in a pro
+STR-343-include-before-p [MF --preprocess] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:6:20: not understood: "A"
+   today: t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: Missing SQL include file NOTHERE
+STR-343-include-behind [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:5:20: not understood: "A"
+   today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: EXEC SQL INCLUDE NOTHERE END-EXEC in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a pro
+STR-343-include-behind-p [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:5:20: not understood: "A"
+   today: t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: Missing SQL include file NOTHERE
+STR-343-sqlca-before [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:6:20: not understood: "A"
+   today: t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-343-sqlca-before-p [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:6:20: not understood: "A"
+   today: t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: Missing SQL include file SQLCA
+STR-343-copy-applied [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:6:20: not understood: "A"
+   today: t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-344 [MF ] today check=0 run=1 -> after check=0; expected - got -
    today: t.cbl: preprocessing: COPY PART. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = fa
-STR-345-whole [MF ] today check=0 run=1 -> after check=1
-   new error: PART.cpy:1:21: not understood: "A"
-   !!! not a refusal of run: ['PART.cpy:1:21: not understood: "A"'] []
-STR-345-part [MF ] today check=1 run=1 -> after check=1
+STR-345-whole [MF ] today check=0 run=1 -> after check=0; expected - got -
+STR-345-part [MF ] today check=1 run=1 -> after check=1; expected - got -
    today: PART.cpy: error: 1:5: Incomplete parse. Last successful match: switchStatus < specialNameStatement < copybookHoldingData < copybook. The text which co
    today: Could not parse PART.cpy
-STR-346-0 [MF ] today check=0 run=1 -> after check=0
+STR-346-0 [MF ] today check=0 run=1 -> after check=0; expected - got -
    today: t.cbl:5:1: uncertain: the length of A is not known: it has DYNAMIC LENGTH, so its length varies at run time
-STR-346-1 [MF ] today check=0 run=1 -> after check=0
+STR-346-1 [MF ] today check=0 run=1 -> after check=0; expected - got -
    today: t.cbl:5:1: uncertain: the length of A is not known: ANY LENGTH is not supported here
-STR-346-2 [MF ] today check=0 run=1 -> after check=0
+STR-346-2 [MF ] today check=0 run=1 -> after check=0; expected - got -
    today: t.cbl:5:1: uncertain: the length of G is not known: GROUP-USAGE is not supported here
-STR-346-3 [MF ] today check=0 run=0 -> after check=0
-STR-346-4 [MF ] today check=0 run=0 -> after check=0
-STR-346-5 [MF ] today check=1 run=1 -> after check=1
-   today: t.cbl:5:1: problem: the length of A is not known: no PICTURE
-STR-347-stmt [MF ] today check=1 run=1 -> after check=1
-   no error (not in a data entry): t.cbl:7:15: not understood: 5 C
+STR-346-3 [MF ] today check=0 run=0 -> after check=0; expected - got -
+STR-346-4 [MF ] today check=0 run=0 -> after check=0; expected - got -
+STR-347-stmt [MF ] today check=1 run=1 -> after check=1; expected - got -
+   nothing (not in a data entry): t.cbl:7:15: not understood: 5 C
    today: t.cbl:7:13: problem: B is not defined
-STR-347-env [MF ] today check=0 run=0 -> after check=0
-STR-347-screen [MF ] today check=0 run=0 -> after check=0
-STR-349 [MF ] today check=1 run=1 -> after check=1
-   no error (number sign): t.cbl:6:5: not understood: # PIC X
+STR-347-screen [MF ] today check=0 run=0 -> after check=0; expected - got -
+STR-348-top [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:6:20: not understood: "A"
+   today: t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: REPLACE ==VALU== BY ==VALUE==. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a projec
+STR-348-env [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:7:20: not understood: "A"
+   today: t.cbl:1:1: uncertain: P has neither a PROCEDURE DIVISION nor END PROGRAM before the next source unit, so it does nothing: a source unit before another
+   today: t.cbl:7:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: REPLACE ==VALU== BY ==VALUE==. in line 4 was not read, so what it brings in is not known here: give --preprocess, or in a projec
+   not in the output of run: ['t.cbl:7:20: not understood: "A"']
+STR-348-special [MF ] today check=1 run=1 -> after check=1; expected u got u
+   uncertain: t.cbl:10:20: not understood: "A"
+   nothing (not in a data entry): t.cbl:6:1: not understood: REPLACE ==VALU== BY ==VALUE==. DECIMAL-POINT IS COMMA
+   today: t.cbl:6:1: problem: REPLACE ==VALU== BY ==VALUE==. DECIMAL-POINT IS COMMA. is not known in SPECIAL-NAMES: the grammar skips it
+   today: t.cbl:10:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-348-srccomp [MF ] today check=1 run=1 -> after check=1; expected u got u
+   uncertain: t.cbl:10:20: not understood: "A"
+   nothing (not in a data entry): t.cbl:6:1: not understood: REPLACE ==VALU== BY ==VALUE==
+   today: t.cbl:6:1: problem: REPLACE ==VALU== BY ==VALUE==. is not known in SOURCE-COMPUTER: the grammar skips it
+   today: t.cbl:10:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-348-filectl [MF ] today check=1 run=1 -> after check=1; expected u got u
+   uncertain: t.cbl:13:20: not understood: "A"
+   nothing (not in a data entry): t.cbl:6:1: not understood: REPLACE ==VALU== BY ==VALUE==. SELECT F ASSIGN "f"
+   today: t.cbl:6:1: problem: REPLACE ==VALU== BY ==VALUE==. SELECT F ASSIGN "f". is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+   today: t.cbl:13:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-348-filectl2 [MF ] today check=1 run=1 -> after check=1; expected u got u
+   uncertain: t.cbl:13:20: not understood: "A"
+   nothing (not in a data entry): t.cbl:7:1: not understood: REPLACE ==VALU== BY ==VALUE==
+   today: t.cbl:7:1: problem: REPLACE ==VALU== BY ==VALUE==. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+   today: t.cbl:13:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-348-fd [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:13:20: not understood: "A"
+   nothing (not in a data entry): t.cbl:9:1: not understood: REPLACE ==VALU== BY ==VALUE==. FD F. 01 REC PIC X
+   today: t.cbl:13:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-348-between [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:11:20: not understood: "A"
+   today: t.cbl:11:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: REPLACE ==VALU== BY ==VALUE==. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a projec
+STR-348-earlier [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:14:20: not understood: "A"
+   today: t.cbl:14:1: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: REPLACE ==VALU== BY ==VALUE==. in line 5 was not read, so what it brings in is not known here: give --preprocess, or in a projec
+STR-348-entry [MF ] today check=0 run=1 -> after check=0; expected uu got uu
+   uncertain: t.cbl:6:1: not understood: REPLACE ==VALU== BY ==VALUE==
+   uncertain: t.cbl:8:20: not understood: "A"
+   today: t.cbl:5:1: uncertain: the length of K is not known: part of this entry was not understood
+   today: t.cbl:8:1: uncertain: the length of N is not known: part of this entry was not understood
+STR-349 [MF ] today check=1 run=1 -> after check=1; expected - got -
+   nothing (number sign): t.cbl:6:5: not understood: # PIC X
    today: t.cbl:6:4: problem: Y# is no name: a # can only be before a data name, as in #NAME, and is no character of a word (HRLHLHCLANU002, HRLHLHCLANU005)
-STR-339 copybook, two uses
-for {'run': (1, 3), 'compile': (1, 3), 'java': (1, 3)} errors 1 warnings 1
-   error check.syntax.not-understood PART.cpy 1 16 ['run', 'compile', 'java'] not understood: "A"
-   warning check.layout.length t.cbl 5 1 None the length of N is not known: part of this entry was not understood
-STR-340 inline, no use
-for {'run': (1, 1), 'compile': (1, 1), 'java': (1, 1)} errors 1 warnings 1
-   error check.syntax.not-understood t.cbl 5 21 ['run', 'compile', 'java'] not understood: "A"
-   warning check.layout.length t.cbl 5 1 None the length of N is not known: part of this entry was not understood
-today STR-340 {'compile': {'complete': False, 'refused': 2, 'withheld': 0}, 'java': {'complete': False, 'refused': 2, 'withheld': 0}, 'run': {'complete': False, 'refused': 2, 'withheld': 0}}
-== STR-348 today: lint with rules off and a comment
-/home/demo/.cobaltite/scratch-moved/T1178/design/t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
-/home/demo/.cobaltite/scratch-moved/T1178/design/t.cbl:5:2: error: all is not a rule of the linter, nor the start of codes of rules [MET002]
-exit=1
-/home/demo/.cobaltite/scratch-moved/T1178/design/t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
-exit=0
+== STR-340 run --rules MF
+t.cbl:5:8: not understood: SPECIAL-NAMES CHART STATUS
+t.cbl:5:1: the length of DN1 is not known: part of this entry was not understood

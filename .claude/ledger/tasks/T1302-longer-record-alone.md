@@ -25,3 +25,4 @@ Found by the code review of T0702 (2026-12-31), on main too, IBM, ISO 1985 and G
 ## Result
 
 ## Notes for others
+- 2026-12-31 pm: from T0702: relative files too: one with a single record, opened alone with a longer record, gets 00 and REWRITE spoils it.
