@@ -8,23 +8,23 @@ Related: [`READ INTO`](read-into.md) · [what `MOVE` allows](move.md) · [all do
 
 ## Who is affected
 
-`FROM` stands for all three statements. A program whose `FROM` a `MOVE` allows has no other result.
+`FROM` stands for all three statements.
 
 | Who is affected | Older versions | Now | What to do |
 | --- | --- | --- | --- |
-| `MF` with `HOST-NUMMOVE`: a number of `USAGE DISPLAY` whose characters are no number | The characters were written, or error 163 | The run stops before anything is written | [Below](#characters-which-are-no-number) |
+| `MF` with `HOST-NUMMOVE`: a number of `USAGE DISPLAY` whose characters are no number | The characters were written, or error 163; a file which was not open gave status 48 | The run stops before anything is written, also where the file is not open | [Below](#characters-which-are-no-number) |
 | `IBM`, `MF`, `GC`: a `PIC A` item to a record which is a number | Digits ran, letters stopped the run | Refused before the run | `PIC X` for the item, [below](#letters-and-numbers) |
 | `IBM`, `MF`, `GC`: an integer, an edited number, a numeric literal or `ZERO` to a `PIC A` record; with `ISO:1985` the literals and `ZERO` | The characters were written | Refused before the run | `PIC X` for the record, [below](#letters-and-numbers) |
 | `IBM`, `MF`: an index data item or an index-name, or a record of `USAGE INDEX` | The value was written | Refused before the run | `SET` an integer item to the index, and write from that |
 | `MF`: an object reference | Its address was written; Java made a class which does not compile | Refused before the run | An object has no characters for a file: write what its methods return |
-| `MF` with `TRUNC"ACU"`: a number with more digits than the picture of a `COMP-5` record | All of it was written | The digits of the picture | [Below](#truncacu) |
+| `MF` with `TRUNC"ACU"`: a number with more digits than the picture of a `COMP-5` record | All of it was written; `java` refused a number with more digits than the bytes of the record surely hold, as one from `S9(9)` into `S9(5)` | The digits of the picture, in Java too | [Below](#truncacu) |
 | `IBM`, `MF`: a function which gives a number, as `FUNCTION MAX(3 2.5)` | Refused as not supported | Refused with the page | Move it to a numeric item, and write from that |
 | `ISO:1985`: such a function | Refused as not supported | Refused, without a page | Move it to a numeric item, and write from that |
 | `GC`: such a function | Refused | Runs, as with cobc 3.2 | Nothing |
 | `MF` with `DBCS(3)`: `G"..."` and `N"..."`; with `run` a `USAGE BIT` item | Refused | Runs | Nothing |
 
-- With `NOIOCONV` of Micro Focus `WRITE FROM` an item is a move of groups, of which none of this is asked. `REWRITE` and `RELEASE` convert.
-- With `--strict`, `IBM` and `ISO:1985` refuse `WRITE` and `REWRITE FROM` a literal, as `RELEASE` before: their formats have an identifier alone. Without `--strict` it runs. What to do: `MOVE` the literal to the record, then the statement without `FROM`.
+- With `NOIOCONV` of Micro Focus `WRITE FROM` an item is a move of groups: what `MOVE` allows and `HOST-NUMMOVE` are not asked, and only an object reference is still refused. A literal or a constant of level 78 is no item and is moved as without the directive. `REWRITE` and `RELEASE` convert.
+- With `--strict`, `IBM` and `ISO:1985` refuse `WRITE` and `REWRITE FROM` a literal, also a figurative constant such as `SPACES` or `ZERO`, as `RELEASE` before: their formats have an identifier alone. Without `--strict` it runs. What to do: `MOVE` the literal to the record, then the statement without `FROM`.
 - With `ISO:1985` a `PIC A` item to a number, and a number to a `PIC A` record, still run: `check` tells that not all compilers can move them.
 - A `JUSTIFIED` record: see [`READ INTO`](read-into.md#an-item-or-a-record-with-justified).
 

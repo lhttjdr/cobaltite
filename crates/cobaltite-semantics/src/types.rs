@@ -789,11 +789,15 @@ impl Checker<'_> {
     /// HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLHPDFB03; X3.23-1985 VII-48, VII-53, XI-13), and what cannot be moved is told as of a MOVE. Of a dialect which has no
     /// rule `files.into-with-varying` nothing is told, as of INTO.
     fn from(&mut self, s: &Rc<Tree>) {
-        if self.rules.run.into_with_varying.is_none() || crate::into::is_group_from(&self.model.programs[self.id], s) {
+        if self.rules.run.into_with_varying.is_none() {
             return;
         }
         let record = s.child_named("recordName").and_then(|n| n.child_named("identifier"));
         let (Some(sent), Some(record)) = (crate::into::from_phrase(s), record) else { return };
+        // A group move is one of an item. A constant of level 78 has the node of a name too, and goes through the MOVE, as `run` moves it.
+        if crate::into::is_group_from(&self.model.programs[self.id], s) && self.operand(&sent).is_some() {
+            return;
+        }
         let Some(to) = self.operand(&record) else { return };
         self.moved(&sent, vec![(record, to)], Some(s));
     }

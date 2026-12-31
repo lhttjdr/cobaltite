@@ -381,6 +381,14 @@ fn check_tells_from_as_move_hrlhlhpdfc0e() {
     let literal = "12 is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it";
     let (is_good, told) = run_with("check", "MF", &["--directives", "NOIOCONV"], &source("PIC A(6)", "PIC X(1)", "WRITE R FROM 12"));
     assert!(!is_good && told.contains(literal), "NOIOCONV literal check: {told}");
+    // A constant of level 78 is no item: with NOIOCONV too it is moved as MOVE moves it, and what that tells is told.
+    let words = "'AB' does not represent an integer";
+    for statement in ["WRITE R FROM C78", "MOVE C78 TO R WRITE R"] {
+        for options in [&["--directives", "NOIOCONV"][..], &[]] {
+            let (is_good, told) = run_with("check", "MF", options, &source("PIC 9(4)", "PIC X.\n78 C78 VALUE 'AB'", statement));
+            assert!(!is_good && told.contains(words), "{statement} {options:?}: {told}");
+        }
+    }
     let rule = rules.to_str().unwrap();
     let (is_good, told) = run_with("run", "MF", &["--directives", "NOIOCONV", "--rules", rule], &source("PIC A(6)", "PIC X(1)", "WRITE R FROM 12"));
     assert!(!is_good && told.contains(literal), "NOIOCONV literal run: {told}");

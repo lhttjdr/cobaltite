@@ -52,7 +52,8 @@ pub fn from_phrase(s: &Tree) -> Option<Rc<Tree>> {
 }
 
 /// NOIOCONV of Micro Focus: WRITE FROM an item is a move of groups (HRCDRHCDIR3U); not REWRITE and RELEASE, which the page does not name.
-/// Only an identifier (an item) is one: a literal, a function or another operand goes through the MOVE as without the directive.
+/// Only an item is one: a literal, a constant, a function or another operand goes through the MOVE as without the directive. This looks at the
+/// syntax only: whether a name is that of an item, the caller asks (the lowering by what is sent, the check of types by its operand).
 pub fn is_group_from(program: &Program, s: &Tree) -> bool {
     s.is_node_named("writeStatement") && !program.settings_at(s).flags.io_conv && from_phrase(s).is_some_and(|from| from.is_node_named("identifier"))
 }

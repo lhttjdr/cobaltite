@@ -27720,6 +27720,31 @@ CLOSE F
 STOP RUN.
 --- out
 --- told 12 is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1251d from-constant-noioconv: Micro Focus with NOIOCONV: WRITE FROM a constant of level 78 is not a group move, but a MOVE (HRCDRHCDIR3U HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+78 K VALUE 'AB'.
+01 S PIC X.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM K
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 0000
 === FILES-1252a from-to-alphabetic-ibm-a: IBM: WRITE FROM S to a record A(6) (Enterprise COBOL 6.5 Language Reference, p. 417, 418, 487)
 --- status stops dialect IBM run yes compiled yes java yes
 --- source
@@ -30079,6 +30104,75 @@ close f
 stop run.
 --- out
 --- file f.dat ab  
+=== FILES-1281m from-figurative-strict-a: IBM: WRITE FROM SPACES with --strict (Enterprise COBOL 6.5 Language Reference, p. 486, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- args --strict
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+p1.
+open output f
+write r from spaces
+close f
+stop run.
+--- out
+--- told does not have this write statement
+=== FILES-1281n from-figurative-strict-b: IBM: REWRITE FROM ZERO with --strict (Enterprise COBOL 6.5 Language Reference, p. 445)
+--- status stops dialect IBM run yes compiled yes java yes
+--- args --strict
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+p1.
+open output f
+move "xy" to r
+write r
+close f
+open i-o f
+read f
+rewrite r from zero
+close f
+stop run.
+--- out
+--- told does not have this rewrite statement
+=== FILES-1281o from-figurative-strict-c: ISO:1985: RELEASE FROM SPACES with --strict (X3.23-1985 VII-48, VIII-31, IX-34)
+--- status stops dialect ISO:1985 run yes compiled yes java yes
+--- args --strict
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w.wrk".
+data division.
+file section.
+sd w.
+01 r pic x(4).
+procedure division.
+p1.
+release r from spaces.
+stop run.
+--- out
+--- told does not have this release statement
 === FILES-1282 from-constants: Micro Focus: WRITE FROM constants of level 78, '12' and 'AB', to a record 9(4) (HRLHLHPDFC0E HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
