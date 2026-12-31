@@ -777,7 +777,7 @@ The answer is one of three, each with its reason:
 - The file `reserved` (`<machine> <name>`, `<machine> drain`) stays the truth about what is held and drained. `pm machine hold` and `drain` write it, a change by hand counts as well, and it works without the service. **A held machine is freed** when the delivery is pushed or given up, and after 20 minutes in which the delivery asked for nothing and nothing of it ran there; the time begins with the hold. **This holds for lines written by hand too**, while the service is on: the line of a name which had no run for 20 minutes is taken out, whatever the name. Freed by itself, it is not asked for again (`delivery`) until the delivery asks for a run.
 - The machines of a full test are found as today, by the folder of `pool-merge.sh`.
 
-**No rule stops a run that is under way.**
+**No rule stops a run that is under way**, or moves one: runs which stand unevenly when the service begins, or when a machine is added, even out only as they end, in about an hour.
 
 #### State and problems
 
@@ -794,7 +794,7 @@ Each problem has **one action and one owner**:
 | `silent` | One machine without an answer for 3 minutes **and** without a banner, while others answer | `pm machine drain <id>`; the PM looks at it and decides whether it ends | PM |
 | `memory` | Less than 4 GB free | `pm machine drain <id>` | dispatcher |
 | `disk` | 88 % full, or less than 12 GB free, 3 minutes after it was tidied | `pm machine drain <id>` | dispatcher |
-| `delivery` | A delivery is open and asked for a run, no machine is held for it, none is under its full test, none is starting | `pm machine hold <id> B307`, the emptiest; only when there is none: propose `up` | dispatcher |
+| `delivery` | A delivery is open and asked for a run, no machine is held for it, none is under its full test, none is starting | `pm machine hold <id> B307`: of those which are not full and have more than 20 minutes left the one with the most time; when there is none: propose `up` | dispatcher |
 | `long_wait` | A request of a delivery waits 5 minutes, another one 15, because all machines are full, and none is starting | Propose `up`, with the size | dispatcher |
 | `near_end` | 20 minutes left on a machine which is held or while requests wait, and none is starting | Propose `up` | dispatcher |
 | `held_idle` | The delivery for which a machine is held asked for nothing for 15 minutes, and nothing of it runs there | `pm machine free <id>`; without an action the service frees it 5 minutes later | dispatcher |

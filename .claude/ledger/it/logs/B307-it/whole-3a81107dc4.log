@@ -1,0 +1,134 @@
+THREE=0
+test ways::tests::a_result_is_that_of_two_runs ... ok
+test ways::tests::each_end_with_1_of_a_command_is_told ... ok
+test ways::tests::each_dialect_which_runs_has_its_rules ... ok
+test ways::tests::the_real_commands_decide ... ok
+test ways::tests::what_does_not_end_or_is_not_the_same_twice_is_a_difference ... ok
+test a_worker_has_one_processor ... ok
+test ways::tests::no_process_stays_behind ... ok
+test programs_are_found_in_the_text_of_tests ... ok
+test selection::programs_of_the_case_tables ... ok
+test long_lines_of_programs_are_parted_hrlhlhintr01u008 ... ok
+test a_class_which_cannot_start_is_not_yet ... ok
+test no_other_program_of_the_tests_has_text_before_it ... ok
+test ids_of_coverage_are_those_of_the_graph has been running for over 60 seconds
+test ids_of_the_graphs_of_the_case_tables has been running for over 60 seconds
+test results_of_run has been running for over 60 seconds
+test three_ways has been running for over 60 seconds
+ids of coverage: 211636 statements of 29925 programs, of 58033; with EXEC, WHENEVER, INVOKE, declaratives: [2221, 12, 1202, 321]
+test ids_of_coverage_are_those_of_the_graph ... ok
+ids of the graphs of 11482 programs
+test ids_of_the_graphs_of_the_case_tables ... ok
+run results: 56553 programs, 54382 of them in the list, 34 changed, 1 vary by the list, in 154 s
+run results: 164 programs of the list are in no test any more
+run results: apps/cobaltite-cli/tests/guide_directives.rs::values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21: 36 gone, 60 new, 441 programs before and 469 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc: 27 gone, 39 new, 476 programs before and 504 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuchcomp09: 24 gone, 40 new, 315 programs before and 335 now: other texts
+run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_first_values_in_java_hrlhlhpdf40r: 18 gone, 18 new, 21 programs before and 21 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a95: 18 gone, 26 new, 132 programs before and 140 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::fp_rounding_by_version_hrcdrhcdir8r: 18 gone, 24 new, 224 programs before and 238 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::alphabets_and_classes_with_native_ebcdic_hrlhlhpdf205_hrlhlhpdfc04_hrlhlhpdf406: 9 gone, 13 new, 74 programs before and 78 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::cobdir_with_several_folders_hhbuchcomp09_guid_bc811861: 9 gone, 13 new, 67 programs before and 71 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::lines_of_trace_and_enter_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71: 9 gone, 15 new, 90 programs before and 96 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::order_of_native_ebcdic_udi084_hrcdrhcdir4i_hrlhlhacha01: 9 gone, 13 new, 68 programs before and 72 now: other texts
+run results: crates/cobaltite-interp/tests/micro_focus_prototypes.rs::examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrlhlhpdf620s004: 9 gone, 12 new, 200 programs before and 204 now: other texts
+run results: apps/cobaltite-cli/tests/data_cases.rs::a_rule_file_without_external_record_names_hrlhlhclanu005: 7 gone, 7 new, 37 programs before and 37 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::binary_literals_guid_9b910adc: 6 gone, 10 new, 64 programs before and 68 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::call_giving_with_eight_bytes_of_the_guide_hrlhlhpdfc06_hrlhlhpdf602: 6 gone, 8 new, 33 programs before and 35 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::count_item_after_a_variable_table_hrlhlhpdf40f_hrcdrhcdir8z: 6 gone, 8 new, 33 programs before and 35 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::current_date_hrcdrhcdir2c_hrlhlhclanu020: 6 gone, 10 new, 63 programs before and 67 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::directives_in_the_middle_of_a_program_hrcdrhcdir3n_hrcdrhcdir37: 6 gone, 10 new, 64 programs before and 68 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::directives_mf_of_the_guide_guid_f4e050fe_chw1776857187575_pby1745568686328: 6 gone, 10 new, 64 programs before and 68 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::level78_prec_with_logical_operators_chq1747658133654: 6 gone, 10 new, 63 programs before and 67 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::names_longer_than_identifierlen_guid_e0de015b_hrcdrhcdir99: 6 gone, 10 new, 63 programs before and 67 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::odoslide_with_boolean_data_items_guid_653c3e8b_hrcdrhcdir4n: 6 gone, 10 new, 63 programs before and 67 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::pic_n_without_dbcs_udi007_hrcdrhcdir2i_hrcdrhcdirb7: 6 gone, 10 new, 64 programs before and 68 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::return_code_of_eight_bytes_of_the_guide_hrcdrhcdir5s_hrcdrhcdir47: 6 gone, 8 new, 33 programs before and 35 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::size_of_pointers_of_the_guide_hrcdrhcdir92_wxl1742952461947: 6 gone, 8 new, 33 programs before and 35 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::sync_with_acusync_guid_363c40c7_hrcdrhcdir83: 6 gone, 10 new, 63 programs before and 67 now: other texts
+run results: crates/cobaltite-java/tests/micro_focus.rs::moves_to_comp_5_with_trunc_acu_refused_guid_04c1cff2: 6 gone, 0 new, 6 programs before and 0 now: LOST, it has none any more
+run results: crates/cobaltite-semantics/tests/dataflow.rs::programs: 6 gone, 6 new, 6 programs before and 6 now: other texts
+run results: apps/cobaltite-cli/tests/data_cases.rs::a_rule_file_without_two_rules_hrlhlhclanu005_guid_ea039140: 4 gone, 4 new, 25 programs before and 25 now: other texts
+run results: crates/cobaltite-semantics/tests/dataflow.rs::files: 4 gone, 4 new, 4 programs before and 4 now: other texts
+run results: apps/cobaltite-cli/tests/address_beside_parameters.rs::the_guide_on_an_address_beside_parameters_hrlhlhpdfc03: 3 gone, 3 new, 15 programs before and 15 now: other texts
+run results: apps/cobaltite-cli/tests/call_cases.rs::the_guide_on_return_code_of_another_dialect: 3 gone, 3 new, 10 programs before and 10 now: other texts
+run results: apps/cobaltite-cli/tests/data_cases.rs::guide_on_letters_of_external_names_hrlhlhclanu005: 3 gone, 3 new, 3 programs before and 3 now: other texts
+run results: apps/cobaltite-cli/tests/guide_chains.rs::the_example_of_the_page: 3 gone, 3 new, 31 programs before and 31 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::comp_1_groups_with_dialect_acu_guid_45c29e5b: 3 gone, 5 new, 29 programs before and 31 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::comp_6_and_mfsync_hrcdrhcdir21_hrcdrhcdir83: 3 gone, 5 new, 39 programs before and 41 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::conditions_of_if_hrlhlhcomp0n: 3 gone, 5 new, 29 programs before and 31 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::constants_in_if_hrlhlhcomp0n_hrcdrhcdir24: 3 gone, 5 new, 29 programs before and 31 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::parts_beyond_an_item_of_linkage_hrlhlhexam04_hrcdrhcdir6q: 3 gone, 5 new, 31 programs before and 33 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::the_record_after_a_write_with_fdclear_hrlhlhpdfc0e: 3 gone, 5 new, 29 programs before and 31 now: other texts
+run results: apps/cobaltite-cli/tests/guide_program_names.rs::a_rule_file_without_the_rule_hrlhlhpdfx02: 3 gone, 11 new, 27 programs before and 35 now: other texts
+test results_of_run ... ok
+three_ways: 49673 of 49673 programs of the tests, in 552 s
+three_ways: 59568 programs: 20728 refused by run too, 26866 compiled, 22688 in Java, 2392 differ, in 775 s
+three_ways: 150 may differ: sometimes: a command at the other end of a pipe writes, reads or ends at the same time as the program
+three_ways: 11 may differ: sometimes: the program shows the time
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+test result: ok. 31 passed; 0 failed; 1 ignored; 0 measured; 1 filtered out; finished in 1093.13s
+JAVA
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 260.76s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.43s
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.38s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.84s
+test string_gets_to_a_parameter_only_without_an_overflow_hrlhlhpdf620s001 ... ok
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.47s
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.76s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.40s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.93s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.05s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.79s
+test result: ok. 91 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.90s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.95s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.65s
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 51.87s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.48s
+test result: ok. 167 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.46s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.37s
+test component_signals_in_japanese_clbase0a ... ok
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.94s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.19s
+test result: ok. 103 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.08s
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.43s
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.92s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.43s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.68s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.54s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.90s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.04s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.88s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.03s
+test result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112 ... ok
+test result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l ... ok
+test result_sets_of_open_esql ... ok
+CLI
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 151.71s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+test table_and_cases ... FAILED
+thread 'table_and_cases' (1997369) panicked at apps/cobaltite-cli/tests/call_cases.rs:140:5:
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 124.65s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+     Running tests/gc_add_below_zero.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3517785328d34669/out/gc_add_below_zero-3517785328d34669)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.23s
+     Running tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0e9a52b2132614b4/out/gc_comp5_characters-0e9a52b2132614b4)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.37s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
+test result_of_an_entry_sc27_8713_03_p_264 ... ok
+test result_of_what_is_not_entered_hrlhlhpdf601 ... ok
+test result_which_only_comes_back_sc27_8713_03_p_323 ... ok
+test result_which_is_one_storage_hrlhlhpdf804_hrlhlhdpf602_hhmxchmixl19 ... ok
+test result_of_ile_acu_and_tandem_with_micro_focus_rules_rif_091 ... ok
+test result_which_is_not_known_sc27_8713_03_p_323_acucobol_8_1_3_p_6_116 ... ok
+test result_which_is_an_argument_rm_cobol_12_p_283 ... ok
+test result: ok. 135 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 25.14s
+     Running tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/351b2051d9327524/out/lint-351b2051d9327524)
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.45s
+error: 1 target failed:
+ENDS
+pool-run: sccache: Compile requests 6 Cache hits 0 Cache misses 0 Non-cacheable calls 6 

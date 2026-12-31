@@ -2,13 +2,13 @@
 id: T1320
 title: Micro Focus: a constant-name refused in LINAGE, report numbers, BY VALUE SIZE and section numbers
 short: MF：LINAGE、报表等处写常量名被误拒
-state: todo
+state: doing
 priority: high
 size: S
-estimate_h: 3
+estimate_h: 2.7
 owner: -
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1321
+branch: t1321
 depends: [T1317]
 claims: []
 progress: 0
@@ -21,8 +21,13 @@ Study T1317 (studies/T1317.md): HRLHLHCLANU014F005 allows a constant wherever an
 
 ## Log
 
+- 2026-12-31 22:17 task-investigator: studies/T1320.md submitted: LINAGE, all report numbers, SIZE, VALUE FROM, section number, level number, SYMBOLIC CHARACTERS. Compiled programs not run.
+
 ## Time
+
+- 2026-12-31 21:17 → 22:17 task-investigator, loop 0 study (counted in T1321)
 
 ## Result
 
 ## Notes for others
+- 2026-12-31 22:17 pm: after the code of T1317; D2 (a); S3 is T1376.

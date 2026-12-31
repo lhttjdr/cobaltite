@@ -1,0 +1,283 @@
+pool-run: took i-04903a733a23e9725: emptiest of 1: load 1 of 96, 1 runs
+pool-run: t1178 starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 1m 04s
+  Executable tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+120008 large.cbl
+MUT 92 real	0m12.718s 
+MUT 91 note: 312.201937ms real	0m12.993s 
+MUT 0 note: 198.576729ms real	0m12.858s 
+MUT 92 real	0m12.770s 
+MUT 91 note: 312.335025ms real	0m12.943s 
+MUT 0 note: 198.199573ms real	0m12.848s 
+MUT 92 real	0m12.853s 
+MUT 91 note: 313.440418ms real	0m13.053s 
+MUT 0 note: 198.209528ms real	0m12.859s 
+=== MUT 0
+test what_else_is_told_of_a_part_stays ... FAILED
+test what_is_a_copybook_by_its_folder ... FAILED
+test a_mistake_in_a_copybook_is_told_in_the_program ... FAILED
+test a_mistake_in_a_copybook_copied_twice_is_told_once ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+test a_mistake_in_an_entry_of_what_is_no_program_hrlhlhpdfx01 ... FAILED
+test a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02 ... FAILED
+test what_is_no_skipped_text_of_an_entry_hrlhlhclanu002 ... FAILED
+test a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj ... FAILED
+   Compiling serde_core v1.0.230
+test check_for_with_a_mistake_in_a_data_entry ... ok
+test what_is_missing_or_not_parsed_is_told_alone ... ok
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+test what_is_just_outside ... FAILED
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... ok
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... ok
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 39.95s
+test what_may_stand_before_a_program ... FAILED
+test the_other_commands_with_a_mistake_in_a_data_entry ... ok
+test what_is_behind_the_text_in_another_source_is_found ... ok
+
+failures:
+
+---- what_else_is_told_of_a_part_stays stdout ----
+
+thread 'what_else_is_told_of_a_part_stays' (695853) panicked at apps/cobaltite-cli/tests/source_units.rs:584:9:
+Done { status: Some(0), out: "", err: "note: 1.175µs\nBYTES.cpy: warning: 1:15: bytes X'FF' are no character of UTF-8, the encoding of the sources (--encoding, or `encoding` of the project); in a comment, which does not change what runs\n" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- what_is_a_copybook_by_its_folder stdout ----
+
+thread 'what_is_a_copybook_by_its_folder' (695859) panicked at apps/cobaltite-cli/tests/source_units.rs:1500:13:
+--
+STR-336 one: [
+    "note: 7.359µs",
+    "PART.cpy:1:16: problem: not understood: \"A\"",
+    "t.cbl:5:1: uncertain: the length of N1 is not known: part of this entry was not understood",
+    "t.cbl:7:1: uncertain: the length of N2 is not known: part of this entry was not understood",
+]
+expected [
+    "PART.cpy:1:16: problem: not understood: \"A\"",
+    "t.cbl:5:1: uncertain: the length of N1 is not known: part of this entry was not understood",
+    "t.cbl:7:1: uncertain: the length of N2 is not known: part of this entry was not understood",
+]
+
+---- a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 stdout ----
+
+thread 'a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633' (695842) panicked at apps/cobaltite-cli/tests/source_units.rs:1877:13:
+STR-357 PIC: [
+    "note: 9.075µs",
+    "t.cbl: warning: t.cbl: line 5: $IF NOSUCH = 1: not supported: NOSUCH is not defined, so it has no value to compare ($IF compares a constant of level 78 or of the directive CONSTANT, HRLHLHCOMP0N)",
+    "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"",
+    "t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood",
+]
+expected [
+    "t.cbl: warning: t.cbl: line 5: $IF NOSUCH = 1: not supported: …",
+    "t.cbl:8:1: uncertain: not understood: 01 N PIC X(8) VALUE \"A\"",
+    "t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood",
+]
+
+---- what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 stdout ----
+
+thread 'what_was_not_done_leaves_it_uncertain_hrlhlhcomp03' (695874) panicked at apps/cobaltite-cli/tests/source_units.rs:1877:13:
+STR-341 88: [
+    "note: 7.089µs",
+    "t.cbl: preprocessing: COPY NOTHERE. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false",
+    "t.cbl:6:4: uncertain: not understood: T1 COPY NOTHERE",
+]
+expected [
+    "t.cbl: preprocessing: COPY NOTHERE. in line 6 was not read…",
+    "t.cbl:6:4: uncertain: not understood: T1 COPY NOTHERE",
+]
+
+---- text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain stdout ----
+
+thread 'text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain' (695851) panicked at apps/cobaltite-cli/tests/source_units.rs:1877:13:
+STR-364 MF WITH DEBUGGING MODE: [
+    "note: 5.558µs",
+    "t.cbl:10:15: uncertain: not understood: (4) VALUE \"ABCD\"",
+    "t.cbl:8:8: uncertain: the length of N is not known: part of this entry was not understood",
+]
+expected [
+    "t.cbl:10:15: uncertain: not understood: (4) VALUE \"ABCD\"",
+    "t.cbl:8:8: uncertain: the length of N is not known: part of this entry was not understood",
+]
+
+---- a_mistake_in_an_entry_of_what_is_no_program_hrlhlhpdfx01 stdout ----
+
+thread 'a_mistake_in_an_entry_of_what_is_no_program_hrlhlhpdfx01' (695847) panicked at apps/cobaltite-cli/tests/source_units.rs:1877:13:
+STR-334: [
+    "note: 5.58µs",
+    "t.cbl:9:20: problem: not understood: \"A\"",
+    "t.cbl:9:1: uncertain: the length of N is not known: part of this entry was not understood",
+    "t.cbl:6:1: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)",
+]
+expected [
+    "t.cbl:9:20: problem: not understood: \"A\"",
+    "t.cbl:9:1: uncertain: the length of N is not known: part of this entry was not understood",
+    "t.cbl:6:1: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID…",
+]
+
+---- a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02 stdout ----
+
+thread 'a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02' (695846) panicked at apps/cobaltite-cli/tests/source_units.rs:1877:13:
+STR-331 MF "A": [
+    "note: 5.275µs",
+    "PART.cpy:1:16: problem: not understood: \"A\"",
+    "t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood",
+]
+expected [
+    "PART.cpy:1:16: problem: not understood: \"A\"",
+    "t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood",
+]
+
+---- what_is_no_skipped_text_of_an_entry_hrlhlhclanu002 stdout ----
+
+thread 'what_is_no_skipped_text_of_an_entry_hrlhlhclanu002' (695867) panicked at apps/cobaltite-cli/tests/source_units.rs:1877:13:
+STR-346 DYNAMIC: [
+    "note: 6.095µs",
+    "t.cbl:5:1: uncertain: the length of A is not known: it has DYNAMIC LENGTH, so its length varies at run time",
+]
+expected [
+    "t.cbl:5:1: uncertain: the length of A is not known: it has DYNAMIC LENGTH, so its length varies at run time…",
+]
+
+---- a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj stdout ----
+
+thread 'a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj' (695845) panicked at apps/cobaltite-cli/tests/source_units.rs:1877:13:
+STR-332 two: [
+    "note: 8.689µs",
+    "t.cbl:5:20: problem: not understood: \"A\"",
+    "t.cbl:6:20: problem: not understood: 1",
+    "t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood",
+    "t.cbl:6:1: uncertain: the length of M is not known: part of this entry was not understood",
+]
+expected [
+    "t.cbl:5:20: problem: not understood: \"A\"",
+    "t.cbl:6:20: problem: not understood: 1",
+    "t.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood",
+    "t.cbl:6:1: uncertain: the length of M is not known: part of this entry was not understood",
+]
+
+---- what_is_just_outside stdout ----
+--
+test result: FAILED. 6 passed; 13 failed; 0 ignored; 0 measured; 49 filtered out; finished in 51.12s
+
+=== MUT 9
+test a_mistake_in_a_copybook_is_told_in_the_program ... FAILED
+test what_else_is_told_of_a_part_stays ... FAILED
+test what_is_a_copybook_by_its_folder ... FAILED
+test a_mistake_in_a_copybook_copied_twice_is_told_once ... FAILED
+test a_mistake_in_an_entry_of_what_is_no_program_hrlhlhpdfx01 ... FAILED
+test a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj ... FAILED
+test what_is_no_skipped_text_of_an_entry_hrlhlhclanu002 ... FAILED
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+test a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02 ... FAILED
+--
+test what_may_stand_before_a_program ... FAILED
+--
+test what_is_just_outside ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+STR-336 one: [
+--
+STR-334: [
+--
+STR-332 two: [
+--
+STR-346 DYNAMIC: [
+--
+STR-341 88: [
+--
+STR-357 PIC: [
+--
+STR-364 MF WITH DEBUGGING MODE: [
+--
+STR-331 MF "A": [
+--
+STR-362 CR check: Done { status: Some(1), out: "t.cbl:6:27: problem: not understood: \"A\"\nt.cbl:6:8: uncertain: the length of N is not known: part of this entry was not understood\n", err:
+--
+test result: FAILED. 5 passed; 14 failed; 0 ignored; 0 measured; 49 filtered out; finished in 10.41s
+=== MUT 24
+test what_is_a_copybook_by_its_folder ... FAILED
+test what_else_is_told_of_a_part_stays ... FAILED
+test a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj ... FAILED
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+test what_is_no_skipped_text_of_an_entry_hrlhlhclanu002 ... FAILED
+test a_mistake_in_an_entry_of_what_is_no_program_hrlhlhpdfx01 ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+test a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02 ... FAILED
+test a_mistake_in_a_copybook_is_told_in_the_program ... FAILED
+test a_mistake_in_a_copybook_copied_twice_is_told_once ... FAILED
+--
+test what_may_stand_before_a_program ... FAILED
+--
+test what_is_just_outside ... FAILED
+--
+STR-332 two: [
+--
+STR-341 88: [
+--
+STR-346 DYNAMIC: [
+--
+STR-334: [
+--
+STR-357 PIC: [
+--
+STR-364 MF WITH DEBUGGING MODE: [
+--
+STR-331 MF "A": [
+--
+STR-336 one: [
+--
+test result: FAILED. 6 passed; 13 failed; 0 ignored; 0 measured; 49 filtered out; finished in 10.37s
+=== MUT 25
+test what_else_is_told_of_a_part_stays ... FAILED
+test a_mistake_in_a_copybook_is_told_in_the_program ... FAILED
+test what_is_a_copybook_by_its_folder ... FAILED
+test a_mistake_in_a_copybook_copied_twice_is_told_once ... FAILED
+test a_mistake_in_an_entry_of_what_is_no_program_hrlhlhpdfx01 ... FAILED
+test a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj ... FAILED
+test a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633 ... FAILED
+test a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02 ... FAILED
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+test what_is_no_skipped_text_of_an_entry_hrlhlhclanu002 ... FAILED
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+--
+test what_may_stand_before_a_program ... FAILED
+--
+test what_is_just_outside ... FAILED
+--
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+STR-336 one: [
+--
+STR-334: [
+--
+STR-332 two: [
+--
+STR-357 PIC: [
+--
+STR-331 MF "A": [
+--
+STR-364 MF WITH DEBUGGING MODE: [
+--
+STR-346 DYNAMIC: [
+--
+STR-341 88: [
+--
+STR-362 MF:VC-2.1 EBC-COL-SEQ check: Done { status: Some(0), out: "t.cbl:1:1: remark: the directive EBC-COL-SEQ of cobol.dir is passed over: the compiler of this level rejects it, which came
+--
+test result: FAILED. 5 passed; 14 failed; 0 ignored; 0 measured; 49 filtered out; finished in 10.56s
+pool-run: sccache: Compile requests 193 Cache hits 117 Cache misses 28 Non-cacheable calls 41 

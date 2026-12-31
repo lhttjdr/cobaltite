@@ -2,13 +2,13 @@
 id: T1310
 title: MF: run panics when methods use a file described in the OBJECT paragraph
 short: MF 面向对象：方法使用 OBJECT 段里的文件时崩溃
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 2
 owner: -
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1309
+branch: t1309
 depends: []
 claims: []
 progress: 0
@@ -20,8 +20,13 @@ Found by the design review of T1298 (2026-12-31), binary of 12-30: run ends with
 
 ## Log
 
+- 2026-12-31 22:01 study written: studies/T1310.md: opclap.htm#s007 gives each object its own file connector; run panics, compiled writes the records of two objects into one file, Java is right; compiled tried with the build of 12-30 only
+
 ## Time
+
+- 2026-12-31 21:16 → 2026-12-31 22:01 task-investigator (T1309 and T1310 together, 36 min of it waiting for the build of main)
 
 ## Result
 
 ## Notes for others
+- 2026-12-31 22:26 pm: E1: a file open at finalize is closed (ISO FCD 2001 9.1.4; Micro Focus silent, docs/evidence/README.md#mf-finalize-open-file).
