@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 
 /// The rows of each table which belong to an item, for one that has tasks: which of them, by its number `?1`.
 /// A test looks whether each table of an item stands here or is written elsewhere.
-pub(crate) const TABLES: [(&str, &str, &str); 11] = [
+pub(crate) const TABLES: [(&str, &str, &str); 12] = [
     (
         "tasks",
         "task",
@@ -55,6 +55,11 @@ pub(crate) const TABLES: [(&str, &str, &str); 11] = [
         "waivers",
         "waiver",
         "SELECT * FROM waiver WHERE item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task') ORDER BY at, item, number",
+    ),
+    (
+        "flags",
+        "flag",
+        "SELECT * FROM flag WHERE item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task') ORDER BY since, item, number",
     ),
     ("marks", "mark", "SELECT * FROM mark WHERE item = ?1"),
     (
@@ -279,6 +284,7 @@ fn whole(issue: &mut Issue, dump: &Dump, id: &str) {
     issue.reviews = dump.list("reviews");
     issue.assignments = dump.list("assignments");
     issue.waivers = dump.list("waivers");
+    issue.flags = dump.list("flags");
     issue.depends = dump.list("depends");
     issue.links = dump.list("links");
     issue.mark = dump.list("marks").pop();
@@ -354,6 +360,7 @@ fn beside(issue: &mut Issue, dump: &Dump, id: &str) {
             .collect();
     }
     issue.waivers = dump.list("waivers");
+    issue.flags = dump.list("flags");
     issue.links.extend(
         dump.list("links")
             .into_iter()

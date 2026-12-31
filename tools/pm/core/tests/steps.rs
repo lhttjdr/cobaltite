@@ -954,6 +954,17 @@ fn the_history_of_a_task_has_all_that_was_done_with_it() {
     }
 }
 
+#[test]
+fn the_human_hands_over_what_an_author_has() {
+    let mut test = Test::with_issue();
+    let refused = test.refused("human", submit("T0001-1"));
+    assert_eq!(refused.error, Code::NotAssigned);
+    let author = test.done("pm", dispatch("T0001-1")).more["user"].clone();
+    test.done(author.as_str().unwrap(), start("T0001-1"));
+    test.done("human", submit("T0001-1"));
+    assert_eq!(test.item("T0001-1", &[])["submitted_by"], author);
+}
+
 /// A file with a fault is not kept, and one which leaves out a state says what becomes of its issues (DESIGN.md, 4.1).
 #[test]
 fn a_faulty_workflow_leaves_the_one_before_in_force() {

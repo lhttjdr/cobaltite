@@ -1,6 +1,7 @@
 //! The HTTP side (DESIGN.md, section 7). It translates requests and answers; what they mean is in `pm-core`.
 
 mod board;
+mod change;
 mod load;
 mod machines;
 mod switch;
@@ -129,11 +130,16 @@ impl Service {
         if let Some(limits) = load::limits(&self.config.places.repository, &self.revision)? {
             self.machines().set_limits(limits);
         }
-        let mut loaded = load::from(&self.config.places.repository, &self.revision)?
-            .iter()
-            .map(|r| send(&self.store, who, None, r).map(|a| a.id))
-            .collect::<pm_core::Result<Vec<_>>>()?;
-        // The last one: a fault in it keeps nothing else back, and the one before stays in force.
+        // A fault in one of them keeps no other back: it is told, and what was there before stays in force.
+        let (mut loaded, mut faults) = (Vec::new(), Vec::new());
+        for request in load::from(&self.config.places.repository, &self.revision)? {
+            match send(&self.store, who, None, &request) {
+                Ok(answer) => loaded.push(answer.id),
+                Err(refusal) => faults.push(refusal),
+            }
+        }
+        let words: Vec<_> = faults.iter().map(|r| r.message.as_str()).collect();
+        self.say("TYPES", (!words.is_empty()).then(|| words.join("; ")));
         if let Some(request) = load::workflow(&self.config.places.repository, &self.revision)? {
             let done = send(&self.store, who, None, &request);
             let words = done.as_ref().err().map(|r| r.message.clone());
@@ -141,14 +147,21 @@ impl Service {
                 "WORKFLOW",
                 words.map(|w| format!("{w} The one before stays in force")),
             );
-            loaded.push(done?.id);
+            match done {
+                Ok(answer) => loaded.push(answer.id),
+                Err(refusal) => faults.push(refusal),
+            }
         }
         let epics = load::epics(&self.config.places.repository, &self.revision);
         self.say("EPICS", epics.as_ref().err().map(|r| r.message.clone()));
-        if let Some(epics) = epics? {
-            *self.epics.lock().unwrap_or_else(PoisonError::into_inner) = Arc::new(epics);
+        match epics {
+            Ok(Some(epics)) => {
+                *self.epics.lock().unwrap_or_else(PoisonError::into_inner) = Arc::new(epics);
+            }
+            Ok(None) => {}
+            Err(refusal) => faults.push(refusal),
         }
-        Ok(loaded)
+        faults.into_iter().next().map_or(Ok(loaded), Err)
     }
 
     /// Takes them up again when `main` has moved and any of them is another.
@@ -636,8 +649,7 @@ bodies! {
     First { words: Option<String>, told: Option<String> }
     Joined { commit: String }
     OfDelivery { delivery: Option<String> }
-    Goal { goal: Option<String>, reached: Option<bool>, why: Option<String>, told: Option<String> }
-    Chosen { issue: String, why: Option<String> }
+    Goal { goal: Option<String>, reached: Option<bool>, why: Option<String>, told: Option<String>, version: Option<i64> }
     Cancelled { why: String, told: Option<String> }
     Issue { issue: String }
     Out { issue: String, #[serde(default)] red: String, #[serde(default)] cause: String, #[serde(default)] repeat: String }
@@ -1087,12 +1099,19 @@ async fn set_sprint(
             reached: None,
             why: None,
             told,
-        } => Request::SetGoal { sprint, goal, told },
+            version,
+        } => Request::SetGoal {
+            sprint,
+            goal,
+            told,
+            version,
+        },
         Goal {
             goal: None,
             reached: Some(reached),
             why,
             told: None,
+            version: None,
         } => Request::SetReached {
             sprint,
             reached,
@@ -1111,14 +1130,6 @@ async fn sprint_verb(
 ) -> Answered {
     let (sprint, verb) = at.into_inner();
     let request = match verb.as_str() {
-        "choose" | "remove" => {
-            let Chosen { issue, why } = body(&bytes)?;
-            if verb == "choose" {
-                Request::ChooseIssue { sprint, issue, why }
-            } else {
-                Request::UnchooseIssue { sprint, issue, why }
-            }
-        }
         "cancel" => {
             let Cancelled { why, told } = body(&bytes)?;
             Request::CancelSprint { sprint, why, told }
@@ -1246,6 +1257,7 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
     move |config| {
         let api = web::scope("/api")
             .wrap(from_fn(only_this_machine))
+            .configure(change::routes)
             .route("/health", web::get().to(health))
             .route("/hello", web::post().to(hello))
             .route("/mode", web::post().to(set_mode))

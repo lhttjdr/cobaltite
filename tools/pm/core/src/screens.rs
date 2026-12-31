@@ -6,7 +6,7 @@ use crate::names::owner_of;
 use crate::rows::query;
 use crate::templates::Template;
 use crate::work::text;
-use crate::workflow::{BUILT_IN, SETTING};
+use crate::workflow::{BUILT_IN, HUMAN, SETTING};
 use crate::{Reader, Result, bad, internal};
 use pm_api::board::*;
 use pm_api::{Code, Refusal};
@@ -214,6 +214,12 @@ impl Reader {
         issues.sort_by_key(|i| (i.place, i.id.clone()));
         let all = asked.all_tasks == Some(1);
         let mut found = cards_of(&issues, by_issue, all, around.now - DAY, &mut scope);
+        if let Some(why) = &mut scope.why {
+            why.push_str(&match scope.waiting {
+                0 => "：显示所有未完成的事项".to_owned(),
+                n => format!("：显示已开始的事项，另有 {n} 个还没有开始"),
+            });
+        }
         found.cards.retain(|c| {
             is(&asked.kind, c.kind.as_ref().map(|k| k.id.as_str()))
                 && asked
@@ -286,7 +292,7 @@ impl Reader {
         let day = match asked.sprint.as_deref() {
             None | Some("running" | "") => {
                 if running.is_none() {
-                    scope.why = Some("没有进行中的 Sprint：显示所有未完成的事项".into());
+                    scope.why = Some("没有进行中的 Sprint".into());
                 }
                 running
             }
@@ -300,10 +306,14 @@ impl Reader {
             )?;
             if !issues.is_empty() {
                 let row = desk
-                    .rows("SELECT * FROM sprint WHERE item = ?1", &[&day])?
+                    .rows(
+                        "SELECT s.*, i.version FROM sprint s JOIN item i ON i.id = s.item WHERE s.item = ?1",
+                        &[&day],
+                    )?
                     .pop();
                 if let Some(row) = row {
                     scope.goal = word(&row, "goal");
+                    scope.version = number(&row, "version");
                     (scope.from, scope.to) = (number(&row, "from"), number(&row, "to"));
                 }
                 scope.sprint = Some(day);
@@ -311,7 +321,7 @@ impl Reader {
                 issues.extend(desk.deliveries(None, desk.around.now - DAY)?);
                 return Ok((scope, issues));
             }
-            scope.why = Some(format!("Sprint {day} 没有事项：显示所有未完成的事项"));
+            scope.why = Some(format!("Sprint {day} 没有事项"));
         }
         let since = desk.around.now - DAY;
         let mut issues = desk.issues(
@@ -330,6 +340,11 @@ impl Reader {
             .map_err(internal)?;
         let desk = Desk::new(self, around)?;
         let mut open = desk.issues("i.state NOT IN ('done', 'dropped')", &[])?;
+        open.extend(
+            desk.deliveries(None, i64::MAX)?
+                .into_iter()
+                .filter(|d| d.category != Category::Out),
+        );
         let head = desk.head(&open)?;
         let words = asked.q.as_deref().unwrap_or_default().to_lowercase();
         let has = |i: &Whole| {
@@ -495,12 +510,28 @@ impl Reader {
                 at: (l.at > 0).then_some(l.at),
                 verb: l.verb.into(),
                 by: l.by.clone(),
-                role: (!l.role.is_empty()).then(|| desk.role(&l.role)),
+                role: match (l.role.as_str(), l.by.as_deref()) {
+                    ("", Some(HUMAN)) => Some(named(HUMAN, "用户")),
+                    ("", _) => None,
+                    (role, _) => Some(desk.role(role)),
+                },
                 round: l.round,
                 text: l.text.clone(),
                 cause: l.cause.clone(),
                 fault: l.to.clone(),
             };
+            let mut events: Vec<_> = lines.iter().filter(own).map(event).collect();
+            let mut stops = Some(HashMap::new());
+            if !desk.mirror {
+                let flow = desk.flows.for_kind(&task.kind.id);
+                events.extend(crate::change::events(self.connection(), flow, &step)?);
+                events.sort_by_key(|e| e.at);
+                stops = match crate::change::stops(self.connection(), &step, around.now) {
+                    // Not in the database: nothing can be done with it.
+                    Err(r) if r.error == Code::NotFound => None,
+                    other => Some(other?),
+                };
+            }
             tasks.push(Task {
                 worked_h: match worked.get(&task.kind.id) {
                     Some(minutes) => Some(*minutes as f64 / 60.0),
@@ -510,8 +541,8 @@ impl Reader {
                     )?,
                 },
                 left_out: whole.left_out.get(&task.id).cloned(),
-                events: lines.iter().filter(own).map(event).collect(),
-                transitions: transitions(&desk, &task.kind.id, &task.state),
+                events,
+                transitions: transitions(&desk, &task.kind.id, &task.state, stops),
                 row: task.clone(),
             });
         }
@@ -743,7 +774,16 @@ fn place_of(whole: &Whole, line: &Line) -> String {
     format!("{}-{number}", whole.id)
 }
 
-fn transitions(desk: &Desk<'_>, kind: &str, state: &str) -> Vec<Transition> {
+/// `stops`: what hinders the user at each; none at all: no transition.
+fn transitions(
+    desk: &Desk<'_>,
+    kind: &str,
+    state: &str,
+    stops: Option<HashMap<String, Need>>,
+) -> Vec<Transition> {
+    let Some(stops) = stops else {
+        return Vec::new();
+    };
     let flow = desk.flows.for_kind(kind);
     let from_here = flow
         .transitions
@@ -757,7 +797,11 @@ fn transitions(desk: &Desk<'_>, kind: &str, state: &str) -> Vec<Transition> {
             roles: t.roles.iter().cloned().collect(),
             needs: t.needs.clone(),
             counts: t.counts,
-            refused: desk.mirror.then_some(Need::Mirror),
+            refused: if desk.mirror {
+                Some(Need::Mirror)
+            } else {
+                stops.get(&t.id).copied()
+            },
         })
         .collect()
 }
