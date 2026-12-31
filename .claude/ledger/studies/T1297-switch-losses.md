@@ -9,6 +9,10 @@ Tried 2027-01-01 with a copy of the server and data of 8790 through `switch-tabl
 3. Who did 合并 and 文档检查 of a delivery is lost (B308-2, B308-4, B309-2, B309-4).
 4. 11 sub-tasks go from 进行中 to 待办 (T1339-3, T1207-4, T1314-3). Decision: a sub-task whose work has begun (task `running`, its stage the open one, time recorded or a hand-in returned) stays 进行中, also when nobody is assigned.
 5. The branch of a delivery is missing; B309-3 stood in 待办 although it runs.
+6. 受阻 set on the board is written to the ledger as `state: blocked` (with `wait_reason:`), else gate.py, wake.py and score.py do not see it.
+7. `switch` reads compare.tsv, as DESIGN 11.5 says, and `batches.tsv` becomes read-only with the rest.
+
+On the evening itself (SWITCH.md): right after a push; `--next batch310` or later; an issue in merge-queue with an open review is settled in the files first. T1209 and T1280 have no gates of their own (part of T0702; a change of docs) and T1386 is a tool task: explained, word of the PM.
 
 ## Answers missing
 

@@ -1,7 +1,7 @@
 # B309: results before the full test
 
 <!-- full -->
-## Full test pm-20270101-034203: state at 04:58
+## Full test pm-20270101-034203: state at 05:54
 
 Tree d4d4ac57ce (4a837c29aa, with 11a1bf9f16). Ended 04:21: `pm_green=no`, for `own_grammar`, for machine 4, which got no Spot machine (its lane ran beside it on i-0c481a7f32b22decf, log `~/.cobaltite/logs/b309-lane4`), and for the 4 CHK results which no commit told.
 
@@ -21,9 +21,19 @@ Tree d4d4ac57ce (4a837c29aa, with 11a1bf9f16). Ended 04:21: `pm_green=no`, for `
 - **So on tree d4d4ac57ce every binary has a result, and `own_grammar` is the only red.**
 - **Joined behind the full test:** 9ccbcf715c (80143dfc48), 0 warnings. Its message has the `Changed-results` line for CHK-139, 140, 143a, 143b; with it all 286 changed results are told.
 - **Joined since:** b6f2691c66 (CHK-169) and 5bba4c42af (T1268, the marks of a user's grammar), then one word in DFL-1119. Tip 1ebe5d60ae.
-- **On 80143dfc48, on i-0c481a7f32b22decf since 04:36** (behind it only the analysis of uses, one case row and tests changed): call_cases 17 green, compile 70 green, file_cases 42 green and 1 red, `rows_of_checks_have_their_programs`, for CHK-169, which b6f2691c66 corrects. three_ways whole and NIST compiled are running.
-- **On the tip, any machine, since 04:58:** check of the workspace, cobaltite-semantics whole (`forms`, `uses`), own_grammar, reads, graph, lint, file_cases, call_cases, the killed ones, the crates java (3), interp (2), lint, graph, llvm, native, docs tests.
-- **Speed against 307, then two_runs alone, on i-0ea782059215011b4 since 05:05** (started anew: the first try built the two versions at paths of different length): both at paths of one length, nine rounds, only at a load below 2, with instruction counts of the compiled rows. Log `~/.cobaltite/logs/b309-speed.log`.
+- **On 80143dfc48** (`touched-80143dfc48.log`): three_ways whole 34 green, NIST compiled 403, 392, 403 programs as before, compile 70, call_cases 17, llvm and native green. file_cases 1 red, the row of CHK-169, corrected by b6f2691c66. Behind this tree only the analysis of uses, one case row, a design row and tests changed.
+- **On the tip 1ebe5d60ae** (`touched-1ebe5d60ae.log`): check of the workspace without an error; 61 binaries, all green: cobaltite-semantics whole (`forms`, `uses`), own_grammar, reads, graph, lint, file_cases, call_cases, from_moves, into_moves, usage_bytes, descriptions, sql, mf_record_locks, the crates lint, graph, llvm, native, and the docs tests.
+- **`two_runs` (170) and `two_runs_sequences` (3), alone on a machine:** green (`speed-1ebe5d60ae.log`).
+
+### Speed: 307 (526ab1dd0a) against the tip, paths of one length, 9 rounds, alone, load 1.2 to 2.0
+
+| What | 307 | 309 | Difference |
+| --- | --- | --- | --- |
+| **`check` of 45,505 lines** | 16.168 | 17.045 | **+5.4 %, over the bound of 5 %** |
+| Loop with moves: `run`, compiled, Java | 3.341, 3.163, 2.554 | 3.384, 3.163, 2.576 | +1.3 %, 0.0 %, +0.8 % |
+| Loop on new memory: `run`, compiled, Java | 2.629, 3.214, 2.660 | 2.242, 3.159, 2.632 | -14.7 %, -1.7 %, -1.1 % |
+
+Instructions for 100,000 rounds, compiled: 1,678.2 and 1,677.2 million; on new memory 2,326.2 and 2,325.1 million. 308 had +0.2 % for `check`, so a member of 309 brings the rest. Which one is being measured.
 <!-- /full -->
 
 Tip cff06291ed (batch309, `/home/demo/Workspaces/koopa-rs-b309`), 2027-01-01 03:10. Logs: `it/logs/B309-it/tip/`, each named by the commit it ran on.
