@@ -60,7 +60,7 @@ function Rows({ page }: { page: Page }) {
           {rows.map((r) => (
             <tr key={r[0]} id={r[0]}>
               {r.map((c, n) => (
-                <td key={n} className={wide[n] ? "wide" : undefined}>
+                <td key={n} className={wide[n] ? "prose" : undefined}>
                   {c}
                 </td>
               ))}

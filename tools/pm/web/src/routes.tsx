@@ -4,10 +4,10 @@ import { type BoardFilter, BoardPage } from "./board";
 import { CostPage } from "./cost";
 import { Frame } from "./frame";
 import { IssuePage, TaskPage } from "./issue";
+import { KnowledgePage } from "./knowledge";
 import { PoolPage } from "./pool";
 import { Soon } from "./soon";
 import { WorkflowPage } from "./workflow";
-import { KnowledgePage } from "./knowledge";
 
 const word = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) || undefined : undefined);
 
@@ -45,9 +45,9 @@ const start = createRoute({ getParentRoute: () => root, path: "/home", component
 const time = createRoute({ getParentRoute: () => root, path: "/time", component: () => <Soon title="时间线" /> });
 const cost = createRoute({ getParentRoute: () => root, path: "/cost", validateSearch: (s: Record<string, unknown>): { day?: string } => ({ day: word(s.day) }), component: CostPage });
 const pool = createRoute({ getParentRoute: () => root, path: "/pool", component: PoolPage });
-const workflow = createRoute({ getParentRoute: () => root, path: "/workflow", validateSearch: (s: Record<string, unknown>): { name?: string } => ({ name: word(s.name) }), component: WorkflowPage });
 const pages = createRoute({ getParentRoute: () => root, path: "/pages", component: KnowledgePage });
 const page = createRoute({ getParentRoute: () => root, path: "/pages/$", component: KnowledgePage });
+const workflow = createRoute({ getParentRoute: () => root, path: "/workflow", validateSearch: (s: Record<string, unknown>): { name?: string } => ({ name: word(s.name) }), component: WorkflowPage });
 
 export const routeTree = root.addChildren([home, board, backlog, issue, task, start, time, cost, pool, pages, page, workflow]);
 export const router = createRouter({ routeTree, scrollRestoration: true });
