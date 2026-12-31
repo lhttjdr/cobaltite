@@ -449,7 +449,7 @@ not supported: CALL of TAKE-ORDER, the name of a program which this run has unde
 - 意図したプログラムでなければ、ファイルの名前を変えるか、コマンドに渡さないでください。
 - UNIX ではファイルの大文字と小文字を区別し、`CASE` がなければ `CALL` の名前は大文字になります。`CALL "orders"` は `ORDERS.cbl` を見つけ、`orders.cbl` は見つけません。Windows では `CASE` のときだけ区別します。規則にプラットフォームがなければ UNIX と同じです。
 - `SET … TO ENTRY` と `ADDRESS OF PROGRAM` はファイルの名前を受け取りません。`PROGID-INT-NAME` があるとき、または `INT`、`GNT`、`OBJ` が別の名前を与えるとき、ファイルは自分の名前を持ちません。
-- 未対応：`CALL "FOO.int"` のような、名前の中のフォルダーと拡張子。プロジェクトの索引（`find`、`export`）と言語サーバーはファイルの名前を知りません。呼ばれていないプログラムの `ENTRY` は実行を終わらせます。`entryCallback` の `"active"` と `"finalize"` はプログラム自身の名前だけで探します。`CASE` があるとき、`SUB.cbl` の `PROGRAM-ID. sub.` と句のある `CALL "SUB"` は UCA082 です。与えられたソースはすべて読み込まれていると見なします。実行されない `CALL` の句も依然として下降されます。
+- 未対応：ファイルの名前による [`CHAIN`](calls.md#chain-文)（拒否します）。`CALL "FOO.int"` のような、名前の中のフォルダーと拡張子。プロジェクトの索引（`find`、`export`）と言語サーバーはファイルの名前を知りません。呼ばれていないプログラムの `ENTRY` は実行を終わらせます。`entryCallback` の `"active"` と `"finalize"` はプログラム自身の名前だけで探します。`CASE` があるとき、`SUB.cbl` の `PROGRAM-ID. sub.` と句のある `CALL "SUB"` は UCA082 です。与えられたソースはすべて読み込まれていると見なします。`CALL` の句の中身は、句が実行されない場合も実行前に調べるので、拒否されることがあります。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 規則のない規則ファイル

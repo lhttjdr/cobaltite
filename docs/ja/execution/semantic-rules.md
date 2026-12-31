@@ -655,7 +655,7 @@ Fujitsu にはそのような規則はありません。Hitachi COBOL2002 には
 - `types.programs-named-by-file = true`：ファイルの最初のプログラムに `PROGRAM-ID` がなければ、ファイルの名前がその名前です（Micro Focus、HRLHLHPDFX01）。`false`：名前がなく、拒否します（ほかの方言）。
 - `types.table-values = true`：`FROM` と `TO` のある `VALUE` は表の各要素に初期値を与えます（Micro Focus のレベル 12 から、HRLHLHPDF40R）。`false`：拒否します（ほかの方言）。
 - `types.comp-5-characters`：GnuCOBOL と Micro Focus で、`COMP-5` の `PIC X(n)` が数値かどうか。
-  - `"text"`：文字です（ほかの方言。GC+GCOS では COMP-5 がパック十進なので実測）。
+  - `"text"`：文字です（ほかの方言と、COMP-5 がパック十進である GC+GCOS。実測）。
   - `"number"`：バイトが収めるすべてを数値として持ち、レベル 88 があっても同じです（Micro Focus、HRLHLHPDF40Q）。
   - `"number-without-level-88"`：数値ですが、直下にレベル 88 がある項目は文字のままです（GnuCOBOL、cobc 3.2 で実測）。
 - `types.texts-in-binary-groups = true`：`COMP` または `COMP-3` の集団の中で PICTURE が数字でない項目は `DISPLAY` です。`COMP-5` の集団の中の編集項目も同じです（Micro Focus、HRLHLHPDF40Q）。`false`：集団の用途になり、PICTURE がそれに合いません（ほかの方言）。

@@ -119,13 +119,12 @@ Everything else stores the absolute value in an item without a sign, as before: 
 | `gcos` | `GC+GCOS`, no rules to run | `COMP` is packed, the others cut | packed |
 | `cobol85`, `xopen` | `GC+COBOL85`, no rules to run | cut | not there |
 
-**`GC+BS2000` is a rule set of its own**, in the same commit and before the rules above, else `SUBTRACT 1 FROM` a `COMP` item with 0, which is 1 there today and right, would become 65535 with `GC+MVS`.
+**`GC+BS2000` is a rule set of its own**: `SUBTRACT 1 FROM` a `COMP` item with 0 gives 1 with `-std=bs2000`, and 65535 with `GC+MVS`.
 
 - `rules/GC+BS2000.toml` is `GC+MVS.toml` with two other values: `run.binary = "picture"`, and `run.performs-left = "stay-active-with-one-count"`, as with `-std=default`. The evidence of both is `measured`. All else is what cobc shows for both: sizes, data without a value, `DISPLAY` with the digits of the bytes, `MOVE` of decimals, names of files (40 programs, [bs2000](probes/gc-add-below-zero/bs2000.txt)).
 - `GC+MVS` keeps its values, for `mvs` and `realia`; its first lines no longer name `bs2000`.
 - The name goes into `BUILT_IN` of `lib.rs`, the lists of `tests/files.rs` (the one of `performs-left` with the sets that stay with one count) and `rules_of` in `compare_cobc.rs`, which takes `bs2000` out of the line of `mvs`.
 - `docs/dialects/gnucobol-layout.md`, en, zh, ja: a row of its own, `GC,GC+BS2000`, with the layout of `mvs`; and the sentence on the sets which run.
-- Without rule 1a a `PERFORM VARYING` up to the largest number of the picture would never end with the new set, as with `GC` today: so one commit.
 
 **A difference which stays.** A packed item (`COMP-3`) of 10 or more digits and an operand in four bytes without a sign: `SUBTRACT D FROM N`, 5 less 1, gives 4294967300 with cobc, and an operand above 2147483647 leaves the item as it was with a phrase or `ROUNDED`, for `COMP-6` too. Here the sum is the arithmetically right one, 4 (NUM-758). It is in the list of what differs from cobc.
 
@@ -145,8 +144,8 @@ How it is reached:
 
 **Further results of the same work:**
 
-- `DISPLAY` of a cut `BINARY` item whose bytes hold more than its picture shows the last digits of its picture, as cobc 3.2: `PIC 9(4) COMP` with 123456 shows 3456, with 65535 shows 5535, with 4000000000 shows 0000 (NUM-774). Only in the readable style of GnuCOBOL and its sets (`unused-half-byte = "left-out"` in the runtime); Micro Focus keeps what its bytes hold under USQ097=unguaranteed (`sql::arithmetic_with_what_binary_items_hold`).
-- `JSON GENERATE` and `XML GENERATE` of a binary item whose bytes hold more than its picture write only the digits of its picture (5535 for 65535), also for `COMP-5` of IBM and ISO 1985 (NUM-771); Java does too.
+- `DISPLAY` of a cut `BINARY` item whose bytes hold more than its picture shows the last digits of its picture, as cobc 3.2: `PIC 9(4) COMP` with 65535 shows 5535 (NUM-774). With `GC`, `GC+ACU` and `GC+MF`; `GC+IBM`, `GC+MVS`, `GC+BS2000` and `GC+RM` show the digits of the bytes, 65535; Micro Focus keeps what its bytes hold under USQ097=unguaranteed (`sql::arithmetic_with_what_binary_items_hold`).
+- `JSON GENERATE` and `XML GENERATE` of a `COMP-5` item whose bytes hold more than its picture write only the digits of its picture (5535 for 65535), for GnuCOBOL, IBM and ISO 1985 (NUM-771); Java does too.
 - The figurative constant `ZERO` in `ADD`, `SUBTRACT`, `SET ... UP BY` counts as the literal 0 alone, with the rules of one integer and of the unused half byte of a packed receiver that literal 0 has (NUM-772): without a phrase the half byte stays, and with ON SIZE ERROR or NOT ON SIZE ERROR alone a digit there is a size error.
 - `COMP-1` and `COMP-2` DISPLAY show the exponent without a leading zero (E+8, E-6) for GnuCOBOL and ISO 1985, as cobc 3.2 (NUM-751, NUM-776).
 
@@ -158,10 +157,9 @@ Programs which change, for [other results](../docs/using/other-results.md), GnuC
 | `PERFORM VARYING N` which counts upward to the largest number of the picture: `UNTIL N > 99`, `N PIC 99 COMP`; the same for `COMP-4` and `BINARY`, with `GC`, `GC+ACU` and `GC+RM` | 0 came after 99, and the loop never ended | N is 100 and the loop ends, as with cobc. `N` keeps 100, which its picture does not have; `DISPLAY` shows 00 with `GC`, 00100 with `GC+RM` and `GC+BS2000`, a `MOVE` to a larger item gives 100 | Nothing |
 | `-std=bs2000`, for which `GC,GC+MVS` was the advice | `COMP` past its picture kept its bytes, and `PERFORM` ended as on the mainframe | `GC,GC+BS2000` cuts `COMP` and has the `PERFORM` of `-std=default`, as cobc. With `GC,GC+MVS` a `COMP` item counted below zero holds 65535 now | Write `GC,GC+BS2000` |
 | An operand of four bytes without a sign, above 2147483647, in `ADD` or `SUBTRACT` | The number itself | The number less 4294967296, as with cobc | `COMPUTE`, or an operand of `PIC 9(10)` |
-| `DISPLAY` of a binary item whose bytes hold more than its picture, GnuCOBOL and its rule sets | All digits of its bytes | The last digits of its picture, as with cobc (NUM-774) | Use a larger picture or `MOVE` to `9(6)` |
-| `JSON GENERATE` and `XML GENERATE` of a binary item whose bytes hold more than its picture, GnuCOBOL, IBM and ISO 1985 | All digits of its bytes | The digits of its picture (5535 for 65535), in Java too (NUM-771) | Use a larger picture |
+| `DISPLAY` of a `COMP`, `COMP-4` or `BINARY` item whose bytes hold more than its picture, with `GC` and `GC+ACU` | All digits of its bytes | The last digits of its picture, as with cobc (NUM-774) | Use a larger picture or `MOVE` to `9(6)` |
+| `JSON GENERATE` and `XML GENERATE` of a `COMP-5` item whose bytes hold more than its picture, GnuCOBOL, IBM and ISO 1985 | All digits of its bytes | The digits of its picture (5535 for 65535), in Java too (NUM-771) | Use a larger picture |
 | `COMP-1` or `COMP-2` DISPLAY with an exponent below 10, GnuCOBOL and ISO 1985 | `1.2345679E+08` | `1.2345679E+8`, as with cobc (NUM-751, NUM-776) | Nothing, or change a record or comparison |
-| `DISPLAY` of a `COMP-1` or `COMP-2` with an exponent below 10 | `1.2345679E+08`, `9.9999997E-06` | `1.2345679E+8`, `9.9999997E-6`, as cobc 3.2 (measured) | Nothing |
 
 ## Decisions
 

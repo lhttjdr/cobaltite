@@ -894,7 +894,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `NOCASE` と `FOLD-CALL-NAME"LOWER"` では、名前に大文字がある `SET ... TO ENTRY` と `ADDRESS OF PROGRAM` でも判定します。この指令はその名前に影響しません（HRCDRHCDIR3F）。
   - `unguaranteed`：名前は書いたとおりです。Java はこの点で止まり、この水準を拒否します。
 - `UCA083`（MF）：一つのプログラムを自分の名前とファイルの名前の両方で呼び出す場合。対処は[ファイルの名前で呼び出すプログラム](using/program-names.md#a-program-called-by-the-name-of-its-file)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-file-names-of-programs)にあります。
-- `UCI001` から `UCI056`（CICS）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。`UCI053` と `UCI054` の調査記録は [evidence.md](../evidence/cics-mq.md#cics-key-length-after-zero) に、`UCI056` のものは[別の節](../evidence/cics-mq.md#cics-browse-after-notfnd)に、ほかの各点のものは[共通の節](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)にあります。
+- `UCI001` から `UCI054` と `UCI056`（CICS）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。`UCI053` と `UCI054` の調査記録は [evidence.md](../evidence/cics-mq.md#cics-key-length-after-zero) に、`UCI056` のものは[別の節](../evidence/cics-mq.md#cics-browse-after-notfnd)に、ほかの各点のものは[共通の節](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)にあります。
   - `UCI053`、`UCI054`、`UCI056` はブラウズについてのものです：[影響を受けるプログラムと代わりの書き方](execution/cics.md#browses-which-changed)。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。
   - `--unspecified unguaranteed`（または `measured`）を指定しても CICS の点は拒否されます。実行中に見つかる点は `refuse` レベルのテキストを、lowering 時に見つかる点はそのレベルが求められたが記録された選択がない（または実測してよい情報源がない）ことを示し、どちらも「no level accepts it」で終わります（`cics_points_are_refused_at_every_level`）。
