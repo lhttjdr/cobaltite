@@ -40,6 +40,12 @@ Slice 3 of studies/T1272.md.
 
 ## Result
 
+- Commits in t1369 on batch308 (6433c349e0): 15a69725aa (code, cases, guide), 1e3882fac3 (rule `run.renames-moves`).
+- `of_items` of moved.rs is asked by MOVE and CHAIN USING; `stops`, `cut_number`, `packed_number`, `is_comp_5`, `all_digits` beside it, without a word of CHAIN. `chains::values` has every refusal for run and compiled.
+- 133 cases of CHAIN values, 18 of level 66 (MF, IBM, ISO 1985, RM, Hitachi, four of GnuCOBOL).
+- Affected: docs/using/calls.md "Programs whose CHAIN USING stops or gives another value" (12 stops, 7 changed values, each with its remedy as a case), docs/using/move.md "A level 66 of several items or of a group", other-results.md; en, zh, ja. A complete rule file of a user which extends none of ours needs `run.renames-moves`.
+- Found, not corrected (no row has it, on main too): a parameter which is a number and which a longer record redefines (`01 P PIC 9(3). 01 Q REDEFINES P PIC X(10).`) gets its digits over the whole longer record: CHAIN USING 123 shows 000. The slot has the size of `chain_parameter_size`; the move has to go to the size of the item.
+
 ## Notes for others
 - 2026-12-31 22:08 pm: Also slice 1 of studies/T1305.md (its study holds for this task): CHAIN USING bypasses MOVE (interp/lib.rs:1354-1400, llvm/emit.rs:4062); COMP-1/COMP-2 to PIC X and COMP-2 to a group panic, COMP-5 to a group shows a wrong value. Does not wait for T1368: use the same function as T1272.
 - 2026-12-31 22:26 pm: refusals stay at the statement; the defect of a chained program's own CHAIN USING (run) belongs here; 5 h.

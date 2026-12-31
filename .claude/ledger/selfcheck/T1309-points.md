@@ -30,3 +30,7 @@ P18 DAT-973 to 975 pin SET as it is: their expected results are in selfcheck/T13
 Design review of the addition DAT-976 (7a85decf4d), 2027-01-01, passed; gate.py takes no second pass while the design counts as passed:
 
 P19 The page refuses both: "the types must match" (orn0QZ4XgkL2ETAB_kfGIw), and AS is "changing the type of a pointer", of a receiver too: `set p1 as type2 to address of grp2` "would produce syntax errors without the AS" (SxqxYvQ3NfNo9YB4zwNvCw). In `SET Q2 P2 AS TYPE1 TO P1` Q2 has no AS and stays KIND2, as in `SET Q2 TO P1`, refused before. Words as DAT-948. The code was not reviewed here.
+
+Added by the code review of 7a85decf4d:
+
+P19 (missed before) `MOVE PO TO PX` where PX REDEFINES PO (both POINTER): `check` says "the manual calls the result undefined, and the run stops here by default (URR061)" (semantics/src/overlaps.rs:24), but run, compiled and Java go on, exit 0. The design is silent: is the point asked for `Point` from a MOVE, or is `check` silent as for SET? Rows with REDEFINES of the whole pointer, and with a sender and a receiver of one table, in run, compiled, Java and check, at the default and at `unguaranteed` if it is asked.

@@ -21,7 +21,11 @@ Met by T1150 and T1135 (2026-12-31, 2027-01-01). tests-for.py:627, apps/cobaltit
 
 ## Log
 
+- 2027-01-01 01:43 runtime-engineer: cause: a shared helper (`all_ways` reads call_cases.txt too) and a row which names several tests give one list to all; and a cell `compile.rs::…[x.cbl]` gave the id of the row, not x. Plan: the table decides at run time; precheck asks that each id ran somewhere.
+
 ## Time
+
+- 2027-01-01 01:43 → (open) runtime-engineer
 
 ## Result
 

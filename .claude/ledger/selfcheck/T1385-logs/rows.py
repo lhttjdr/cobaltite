@@ -63,7 +63,7 @@ def three(id,dialect,page):
     src+=f'STOP RUN.\nP.\n{GUARD}{D("I","J","K",chr(34)+" "+chr(34))}.\n{END}\n'
     row(id,'AFTER twice with sums in FROM and BY, with the test before and after',page,dialect,src,''.join(out))
 MF='HRLHLHPDFB01 (ED 2.1 en)'; IBM='Enterprise COBOL Language Reference 6.4, pp. 420 to 423'
-two('CTL-353','MF',MF); three('CTL-354','MF',MF)
+two('CTL-365','MF',MF); three('CTL-366','MF',MF)
 # in-line: items of the loop alone, an index-name, downwards, a function, and items of FROM and BY which the statements change
 start(); src=HEAD.replace('01 J PIC 9 VALUE 0.','01 J PIC S9 VALUE 0.')
 src=src.replace('PROCEDURE DIVISION.\n','').rstrip()+'\n01 N PIC 9 VALUE 0.\n01 L PIC 9 VALUE 0.\nPROCEDURE DIVISION.\n'
@@ -83,20 +83,20 @@ loop(0,'I FROM 1 BY 1 UNTIL I > 2','K FROM M + 1 BY O + 1 UNTIL K > 8',D('I','K'
 def ch(): show('IK'); v['M']+=1; v['O']+=1
 perform([('I',lambda:1,lambda:1,I3),('K',lambda:v['M']+1,lambda:v['O']+1,lambda:v['K']>8)],ch); out.append('/')
 src+='STOP RUN.\n'+END+'\n'
-row('CTL-355','in line, AFTER with sums in FROM and BY: items of the loop alone, an index, downwards, a function, and items which the statements change',MF,'MF',src,''.join(out))
-two('CTL-356','IBM',IBM); three('CTL-357','IBM',IBM)
+row('CTL-367','in line, AFTER with sums in FROM and BY: items of the loop alone, an index, downwards, a function, and items which the statements change',MF,'MF',src,''.join(out))
+two('CTL-368','IBM',IBM); three('CTL-369','IBM',IBM)
 # RETURN-CODE and an element as the item
 start(); src=HEAD+f'PERFORM P VARYING I FROM 1 BY 1 UNTIL I > 2 AFTER RETURN-CODE FROM M + 1 BY O + 1 UNTIL RETURN-CODE > 5\nMOVE 0 TO RETURN-CODE\nDISPLAY "/" WITH NO ADVANCING\nPERFORM Q VARYING I FROM 1 BY 1 UNTIL I > 2 AFTER E(S) FROM M + 1 BY O + 1 UNTIL E(S) > 5\nDISPLAY "/" WITH NO ADVANCING\nSTOP RUN.\nP.\n{GUARD}MOVE RETURN-CODE TO K\n{D("I","K",sp)}.\nQ.\n{GUARD}{D("I","E(2)",sp)}.\n{END}\n'
 for _ in 0,1:
     perform([('I',lambda:1,lambda:1,I3),('K',lambda:2,lambda:2,lambda:v['K']>5)],lambda:show('IK'))
     out.append('/')
-row('CTL-358','AFTER RETURN-CODE and AFTER an element, with sums in FROM and BY',MF,'MF',src,''.join(out))
+row('CTL-370','AFTER RETURN-CODE and AFTER an element, with sums in FROM and BY',MF,'MF',src,''.join(out))
 if __name__=='__main__':
     import re
     c=R+'apps/cobaltite-cli/tests/control_cases.txt'; t=R+'design/cases/control-flow.tsv'
     a=open(c,encoding='utf8',newline='').read(); b=open(t,encoding='utf8',newline='').read()
     assert '\r' not in a and '\r' not in b
-    a=re.split(r'(?m)^=== CTL-353 ',a)[0]; b=re.split(r'(?m)^CTL-353\t',b)[0]
+    a=re.split(r'(?m)^=== CTL-365 ',a)[0]; b=re.split(r'(?m)^CTL-365\t',b)[0]
     assert a.endswith('\n') and b.endswith('\n')
     for id,title,page,d,src,o in rows:
         a+=f'=== {id} {title} ({page})\n--- status 0 dialect {d} run yes compiled yes java yes\n{src}--- out\n{o}\n'
