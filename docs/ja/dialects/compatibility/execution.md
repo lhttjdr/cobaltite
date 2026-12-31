@@ -180,7 +180,7 @@ Micro Focus では、含まれるプログラムごとに自分の `RETURN-CODE`
 - IBM：最後に渡した値が有効で、名前ごとに自分の引数を持ちます（Enterprise COBOL 6.4 Language Reference、p. 261）。
 - GnuCOBOL：cobc 3.2 と同じく、どちらも拒否します。ほかの方言：拒否します。
 - Micro Focus：`USING` の後の名前は 62 個までです（HRLHLHDPF602、HRLHLHPDF902）。
-- IBM と Micro Focus：ただ一つのパラメーターが再定義する項目への `SET ADDRESS OF` は、両方を移します（Enterprise COBOL 6.4 Language Reference、pp. 225、264、HRLHLHPDF40K、HRLHLHPDFC03）。複数のパラメーターが一つの記憶域を共有するとき、または `STICKY-LINKAGE` を使うときのアドレスは、点 [`UCA078`](../../using/calls.md#address-beside-redefined-parameters) です。
+- IBM と Micro Focus：ただ一つのパラメーターが再定義する項目への `SET ADDRESS OF` は、両方を移します（Enterprise COBOL 6.4 Language Reference、pp. 225、264、HRLHLHPDF40K、HRLHLHPDFC03）。そのパラメーターを再定義する項目への `SET ADDRESS OF` も同じです（[手引き](../../using/calls.md#setting-the-address-of-a-redefining-item)）。複数のパラメーターが一つの記憶域を共有するとき、または `STICKY-LINKAGE` を使うときのアドレスは、点 [`UCA078`](../../using/calls.md#address-beside-redefined-parameters) です。
 
 `CALL PROGRAM` はどの方言でも拒否します（[理由](../../using/calls.md#the-word-program-after-call)）。
 
@@ -425,7 +425,7 @@ GnuCOBOL の場合（cobc 3.2 で実測）：
 | `USAGE POINTER`、`POINTER-32` | 4 バイト | 8 バイト | 4 バイト |
 | `PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER` | 8、4、✘ | それぞれ 8 | 4、✘ マニュアルにない、4 |
 | 送出し側としての `ADDRESS OF` | `WORKING-STORAGE`、`LOCAL-STORAGE`、`LINKAGE` の項目 | `BASED` 項目も | `FILE SECTION` のものも |
-| `SET ADDRESS OF` | `LINKAGE` のレベル 01 または 77 のレコード | および `BASED` 項目；他のレコードに再定義されるレコード、および外側のプログラムの `GLOBAL` 項目は不可（cobc がコンパイルしない） | IBM と同じ |
+| `SET ADDRESS OF` | `LINKAGE` のレベル 01 または 77 のレコード。[`REDEFINES` を持つもの](../../using/calls.md#setting-the-address-of-a-redefining-item)も可 | および `BASED` 項目；外側のプログラムの `GLOBAL` 項目は不可（cobc がコンパイルしない） | IBM と同じ |
 | `SET ... UP BY`、`DOWN BY` | ✘ マニュアルにない | ✔ | ✔ レコードの中で。その外ではエラー |
 | 比較 | `=` と `NOT =`、`NULL = NULL` は不可 | `<`、`>` なども | IBM と同じ |
 | `MOVE`、`MOVE CORRESPONDING`、`INITIALIZE` | 認められていない；除外される | 転記される；`NULL` に設定される | 認められていない；`REPLACING` なしでは `NULL` に設定される |

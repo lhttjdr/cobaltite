@@ -180,7 +180,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - IBM：最后传递的值有效，每个名称有自己的实参（Enterprise COBOL 6.4 Language Reference，p. 261）。
 - GnuCOBOL：两者都拒绝，与 cobc 3.2 相同。其他方言：拒绝。
 - Micro Focus：`USING` 之后最多 62 个名称（HRLHLHDPF602、HRLHLHPDF902）。
-- IBM 和 Micro Focus：对唯一的形参所重定义的数据项使用 `SET ADDRESS OF` 时，两者一起移动（Enterprise COBOL 6.4 Language Reference，pp. 225、264；HRLHLHPDF40K、HRLHLHPDFC03）。多个形参共用一个存储，或使用 `STICKY-LINKAGE` 时，其旁边的地址是 [`UCA078`](../../using/calls.md#address-beside-redefined-parameters) 点。
+- IBM 和 Micro Focus：对唯一的形参所重定义的数据项使用 `SET ADDRESS OF` 时，两者一起移动（Enterprise COBOL 6.4 Language Reference，pp. 225、264；HRLHLHPDF40K、HRLHLHPDFC03）。对重定义该形参的数据项使用 `SET ADDRESS OF` 时也是如此（[指南](../../using/calls.md#setting-the-address-of-a-redefining-item)）。多个形参共用一个存储，或使用 `STICKY-LINKAGE` 时，其旁边的地址是 [`UCA078`](../../using/calls.md#address-beside-redefined-parameters) 点。
 
 `CALL PROGRAM` 在每种方言中都被拒绝（[原因](../../using/calls.md#the-word-program-after-call)）。
 
@@ -425,7 +425,7 @@ GnuCOBOL 的情况（用 cobc 3.2 实测）：
 | `USAGE POINTER`、`POINTER-32` | 4 字节 | 8 字节 | 4 字节 |
 | `PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER` | 8、4、✘ | 各 8 字节 | 4、✘ 手册中没有、4 |
 | 作为发送项的 `ADDRESS OF` | `WORKING-STORAGE`、`LOCAL-STORAGE` 和 `LINKAGE` 中的数据项 | 还有 `BASED` 数据项的 | 还有 `FILE SECTION` 中的 |
-| `SET ADDRESS OF` | `LINKAGE` 中 01 层或 77 层的记录 | 以及 `BASED` 数据项；但不能是被其他数据项重定义的记录，也不能是外层程序的 `GLOBAL` 数据项，cobc 无法编译这些 | 与 IBM 相同 |
+| `SET ADDRESS OF` | `LINKAGE` 中 01 层或 77 层的记录，也包括[带 `REDEFINES` 的](../../using/calls.md#setting-the-address-of-a-redefining-item) | 以及 `BASED` 数据项；但不能是外层程序的 `GLOBAL` 数据项，cobc 无法编译 | 与 IBM 相同 |
 | `SET ... UP BY`、`DOWN BY` | ✘ 手册中没有 | ✔ | ✔ 在记录之内；超出记录是错误 |
 | 比较 | `=` 和 `NOT =`，不能是 `NULL = NULL` | 还有 `<`、`>` 等 | 与 IBM 相同 |
 | `MOVE`、`MOVE CORRESPONDING`、`INITIALIZE` | 不允许；略过 | 移动；设为 `NULL` | 不允许；不带 `REPLACING` 时设为 `NULL` |

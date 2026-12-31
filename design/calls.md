@@ -268,7 +268,8 @@ An IBM method which has `SET ADDRESS OF A`, A a BY VALUE parameter, is not chang
 | IBM, no INITIAL, RECURSIVE or THREAD, not cancelled | unchanged from the CALL before (Enterprise COBOL 6.4 Language Reference, p. 18) | keeps it |
 | IBM, INITIAL | only for the invocation (p. 18) | NULL |
 | IBM, RECURSIVE, THREAD, a method | only for the invocation (p. 18; Programming Guide 6.4, p. 16) | keeps it: a defect of its own (CALLS-1925) |
-| IBM, after CANCEL | the special registers start anew (p. 18) | keeps it: the same defect (CALLS-1925) |
+| IBM, after CANCEL of a program called dynamically (`DYNAM`, or the name in an item) | the special registers start anew (p. 18) | NULL |
+| IBM, after CANCEL of a program called statically | CANCEL takes no action (p. 327), so unchanged | keeps it |
 | Micro Focus without STICKY-LINKAGE | HRCDRHCDIR6S (VC 11.0 ja) | NULL |
 | GnuCOBOL | cobc 3.2 keeps it, also with INITIAL and after CANCEL | keeps it; NULL with INITIAL and after CANCEL (CALLS-1926) |
 

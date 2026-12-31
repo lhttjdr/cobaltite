@@ -225,7 +225,7 @@ A parameter with two arguments, by the headers of programs ([what to do](../../u
 - IBM: the last value passed counts, and each name has its own argument (Enterprise COBOL 6.4 Language Reference, p. 261).
 - GnuCOBOL: both are refused, as by cobc 3.2. The other dialects: refused.
 - Micro Focus: not more than 62 names after `USING` (HRLHLHDPF602, HRLHLHPDF902).
-- IBM and Micro Focus: `SET ADDRESS OF` an item which the one parameter redefines moves both (Enterprise COBOL 6.4 Language Reference, pp. 225 and 264; HRLHLHPDF40K, HRLHLHPDFC03). An address beside several parameters with one storage, or beside one with `STICKY-LINKAGE`, is the point [`UCA078`](../../using/calls.md#address-beside-redefined-parameters).
+- IBM and Micro Focus: `SET ADDRESS OF` an item which the one parameter redefines moves both (Enterprise COBOL 6.4 Language Reference, pp. 225 and 264; HRLHLHPDF40K, HRLHLHPDFC03). So does `SET ADDRESS OF` an item which redefines the parameter ([guide](../../using/calls.md#setting-the-address-of-a-redefining-item)). An address beside several parameters with one storage, or beside one with `STICKY-LINKAGE`, is the point [`UCA078`](../../using/calls.md#address-beside-redefined-parameters).
 
 `CALL PROGRAM` is refused in every dialect ([why](../../using/calls.md#the-word-program-after-call)).
 
@@ -560,7 +560,7 @@ their bytes is that of `COMP-5` (see above).
 | `USAGE POINTER`, `POINTER-32` | 4 bytes | 8 bytes | 4 bytes |
 | `PROCEDURE-POINTER`, `FUNCTION-POINTER`, `PROGRAM-POINTER` | 8, 4, ✘ | 8 each | 4, ✘ not in the manual, 4 |
 | `ADDRESS OF` as a sender | items of `WORKING-STORAGE`, `LOCAL-STORAGE` and `LINKAGE` | also of `BASED` items | also of the `FILE SECTION` |
-| `SET ADDRESS OF` | records of level 01 or 77 in `LINKAGE` | and `BASED` items; not of a record which another redefines, nor of an outer program's `GLOBAL` item, which cobc does not compile | as IBM |
+| `SET ADDRESS OF` | records of level 01 or 77 in `LINKAGE`, also [with `REDEFINES`](../../using/calls.md#setting-the-address-of-a-redefining-item) | and `BASED` items; not of an outer program's `GLOBAL` item, which cobc does not compile | as IBM |
 | `SET ... UP BY`, `DOWN BY` | ✘ not in the manual | ✔ | ✔ within the record; outside it is an error |
 | Comparisons | `=` and `NOT =`, not `NULL = NULL` | also `<`, `>` and so on | as IBM |
 | `MOVE`, `MOVE CORRESPONDING`, `INITIALIZE` | not permitted; left out | moved; set to `NULL` | not permitted; set to `NULL` without `REPLACING` |

@@ -685,7 +685,7 @@ A 1234 B 1234
 
 **下一次 CALL 时**，参数重新位于它的实参处。对不是参数的数据项：
 
-- IBM：在既不是 INITIAL 也不是 RECURSIVE、未用 THREAD 编译、且未被取消的程序中，它保持地址（Enterprise COBOL 6.4 Language Reference，p. 18）。INITIAL 时它没有地址。RECURSIVE、THREAD、CANCEL 之后和方法中，语言参考同样不给它地址，但 Cobaltite 仍然保持它：不要依赖这一点。
+- IBM：在既不是 INITIAL 也不是 RECURSIVE、且未用 THREAD 编译的程序中，它保持地址（Enterprise COBOL 6.4 Language Reference，p. 18）。INITIAL 时它没有地址；动态调用的程序（`DYNAM`，或名称在数据项中）被 CANCEL 之后也没有。CANCEL 对静态调用的程序不起作用（p. 327），所以地址保持不变。RECURSIVE、THREAD 和方法中，语言参考同样不给它地址，但 Cobaltite 仍然保持它：不要依赖这一点。
 - GnuCOBOL 保持地址；INITIAL 时和 CANCEL 之后 Cobaltite 中它没有地址，而 cobc 3.2 保持。
 - 没有 STICKY-LINKAGE 的 Micro Focus 中它没有地址，使用它会结束运行（HRCDRHCDIR6S）。
 
