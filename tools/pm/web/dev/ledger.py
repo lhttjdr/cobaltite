@@ -5,6 +5,7 @@ It answers the reading requests from the files of the ledger by the rules of 11.
 It writes nothing and refuses every request but GET. It goes when /api/board of the service is there."""
 import argparse, calendar, collections, glob, json, os, re, subprocess, threading, time, tomllib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import ledger_more
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PM = os.path.dirname(os.path.dirname(HERE))
@@ -263,7 +264,7 @@ def answer(path):
         pairs = lambda m: [dict(id=k, label=v) for k, v in m.items()]
         return dict(head=head, states=[dict(id=s["id"], label=s["label"], category=CATEGORY.get(s["id"], s["category"]), column=where.get(s["id"])) for s in w["state"]], columns=cols, types=pairs({k: t["label"] for k, t in TYPES.items()}),
                     kinds=pairs(kinds), roles=pairs({**ROLES, "human": "用户"}), flags=[dict(id=f["id"], label=f["label"]) for f in w.get("flag", [])], text=text,
-                    workflows=[dict(name=x["name"], label=x["label"], kinds=x.get("kinds", []), start=x["start"], states=x["states"], transitions=[dict(id=y["id"], label=y["label"], to=y["to"], needs=y.get("needs", []), counts=False, **{"from": y["from"]},
+                    workflows=[dict(name=x["name"], label=x["label"], kinds=x.get("kinds", []), start=x["start"], states=x["states"], transitions=[dict(id=y["id"], label=y["label"], to=y["to"], needs=y.get("needs", []), counts=y.get("counts", False), **{"from": y["from"]},
                                     roles=[q for r in y["roles"] for q in w.get("groups", {}).get(r, [r])]) for y in x["transition"]]) for x in w["workflow"]])
     if path == "/api/board":
         begun = [I[i] for i in d["open"] if I[i]["state"] != "todo"]
@@ -314,7 +315,7 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if self.headers.get("Host", "").rsplit(":", 1)[0] not in ("127.0.0.1", "localhost"): return self.json(403, dict(error="not_allowed", message="Only for this machine."))
         if path.startswith("/api/"):
-            try: a = answer(path)
+            try: a = ledger_more.answer(self.path, data, answer, ROLES, A.ledger) or answer(path)
             except Exception as e: return self.json(500, dict(error="internal", message=f"{type(e).__name__}: {e}"))
             return self.json(200, a) if a else self.json(404, dict(error="not_found", message=f"没有 {path.rsplit('/', 1)[-1]}。"))
         dist = os.path.join(os.path.dirname(HERE), "dist"); f = os.path.realpath(dist + path)
