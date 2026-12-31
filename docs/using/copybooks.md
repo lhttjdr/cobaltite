@@ -171,6 +171,8 @@ cobaltite run --dialect IBM --preprocess WRITER.cbl
 | is there | its text was copied, also what it had behind the comment, such as other paragraphs or a division | it is not copied. A name which only the copybook described is not defined | write the `COPY` behind the comment-entry, on a line which begins in area A |
 | is missing | the message `Missing copybook WHO` | no message | nothing |
 
+With Micro Focus and `DOSVS` it is the other way round: the word was text, and now the copybook is copied, or told as missing. If it is only text, write the comment-entry without a `COPY` and a name.
+
 ## Which letters are looked for
 
 **Micro Focus converts a name without quotation marks to upper case, and takes a name in quotation marks as it is written.** The same holds for the library of `COPY … OF lib`.

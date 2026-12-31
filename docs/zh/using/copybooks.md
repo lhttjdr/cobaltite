@@ -173,6 +173,8 @@ cobaltite run --dialect IBM --preprocess WRITER.cbl
 | 存在 | 复制了它的文本，包括注释之后的内容，如其他段落或部 | 不复制。只由该副本描述的名字没有定义 | 把 `COPY` 写在注释项之后，另起一行，从 A 区开始 |
 | 找不到 | 消息 `Missing copybook WHO` | 没有消息 | 无需处理 |
 
+对带 `DOSVS` 的 Micro Focus 则相反：这个词以前是文本，现在会复制副本，或报告副本找不到。如果它只是文字，就改写该注释项，不要写 `COPY` 加名字。
+
 ## 按什么大小写查找
 
 **Micro Focus 把不带引号的名字转换成大写，带引号的名字则按原样使用。** `COPY … OF lib` 的库名也一样。
