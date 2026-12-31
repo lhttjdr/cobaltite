@@ -105,7 +105,7 @@
 | Micro Focus、レベル 23 から：[`TYPEDEF` の名前を書いた `SET … AS`](#set-の-as-と-typedef) | `the types must match` で拒否。名前が `TYPE` のような語で始まるときは動いた | 動く | なし |
 | Java：[文を含むファイルを `EXEC SQL INCLUDE` で 2 回取り込む](#exec-sql-include-が取り込むファイル)、または `COPY` の後に `EXEC SQL INCLUDE` で取り込む | 拒否：`two statements at the same place of the source` | `run` と同じく変換する | なし |
 | Java：[同じ場合で、ファイルに `WHEN` があり、二つの `EVALUATE` で使う](#exec-sql-include-が取り込むファイル) | 2 番目の `EVALUATE` が最初のものの対象を調べ、メッセージなしに誤った分岐へ進んだ | `run` と同じ分岐 | 変換し直す |
-| `run --json`、`run --coverage`、グラフ：[`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` が取り込んだテキスト](#exec-sql-include-が取り込むファイル) | `copy` は空か、前にある同じファイルの `COPY` だった | `copy` に、その文と外側の文が入る | カバレッジのファイルを新しく始め、`--coverage` でコンパイルしたものはコンパイルし直す |
+| `run --json`、`run --coverage`、グラフ：[`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` が取り込んだテキスト](#exec-sql-include-が取り込むファイル) | `copy` は空か、前にある同じファイルの `COPY` だった | `copy` に、その文と外側の文が入る | カバレッジのファイルを新しく始め、`--coverage` でコンパイルしたものはコンパイルし直す。グラフについては、[`kept` のプログラム](#exec-sql-include-が取り込むファイル)のほかは何もしなくてよい |
 
 ## 30 桁を超える途中の結果
 
@@ -1478,5 +1478,6 @@ W IS A
 ```
 
 - `run --coverage` の `copy` も同じです。以前の版がこのようなプログラムについて書いたファイルの数はそのまま残り、新しい数はその横に並びます（[カバレッジのファイル](../execution/coverage.md#ファイル)）。
+- グラフ：いつもどおり `analyze` を実行してください。版が変わると、上の層（`--base`）にはすべての単位が改めて入るので、新しい `copy` も入ります。`kept` に挙がったプログラム、つまりソースを今は読めないものだけは、下の層の `copy` のままです。ソースを直してから、もう一度 `analyze` を実行してください（[単位](../ai/graph-export/units.md#単位キーマニフェスト)）。
 - 全体を `REPLACE` が書き、一つのテキストに 2 回現れる文は、Java では今も拒否されます。その文を直接書くか、`COPY` を使ってください。
 - **二つの `EVALUATE` の中で全体を `REPLACE` が書く `WHEN` は、Java では今も誤った分岐に進みます**。メッセージは出ません。その `WHEN` を直接書いてください。

@@ -29,6 +29,12 @@ These ask something else of `Replaced` and stay: whether a file is being copied 
 The preprocessor gives each token of a copied file an `Rc<Replaced>`: where the statement starts and ends, and in `context` the `Replaced` of the text which that statement stands in. One statement which is done makes one `Rc`.
 
 - A word which `REPLACING` or `REPLACE` writes has the place and the chain of its operand, not of the word it replaces.
+- **Tokens which are joined or cut keep the chain**, through one function, `Token::from_pieces`: `join`, `subtoken`, `subtoken_from`, `split`, `without` and `put_around` all make their tokens there. Each range of a token knows by which statement it was copied in (`Ranges::Joined`, only where they differ).
+  - **Place and chain are always of the same part, the first one**, and stay so when the token is cut again.
+  - Joined are: the rest of a line behind a literal which is closed in column 72 and continued with two quotation marks (`ContinuationOfLines`), the text behind a comment with a quotation mark in EXEC SQL (`SqlComments`), text of one line which `dialects.rs`, `reserved.rs` and `notes.rs` put together to separate it again, and the words of the next three.
+  - `REPLACING TRAILING`: the word begins with text of the copied file, so it has its place there and its chain.
+  - `REPLACING LEADING`: the word begins with the operand, so it has the place and the chain of the operand: none, where the operand stands in the program. With an empty operand it begins with what is left of the word in the copied file.
+  - `RenameNames` (`PREFIXING`, `SUFFIXING` and `JOINING` of Micro Focus): what is put before the word has the place and the chain of its first character, what is put behind it those of its last.
 - A line of the subject program of BASIS has the file and the line it came from and no `Replaced`: BASIS edits the source, it copies no text in. A COPY or INCLUDE in such a line is the first step of the chain of its text.
 
 **No node is added to the syntax tree for an INCLUDE which was done.** A statement `copyStatement` in the tree is asked for by the user functions, AREACHECK and other rules, and one for an INCLUDE stops valid programs there. The chain needs none, as it is on the tokens.

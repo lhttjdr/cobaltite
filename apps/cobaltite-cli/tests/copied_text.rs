@@ -385,6 +385,70 @@ fn places_of_the_graph() {
     project.done();
 }
 
+/// CPT-045 to CPT-049 (HRLHLHCOMP02; Pro*COBOL Programmer's Guide 26, p. 54): text which is separated or put together anew keeps by which statement it was copied in: behind a literal
+/// which is closed in column 72 and continued with two quotation marks, behind a comment with a quotation mark in EXEC SQL, and a word whose end REPLACING TRAILING writes. A
+/// word whose start REPLACING LEADING writes has the place of its operand in the program, and no `copy`. In the run, compiled and in Java, in coverage and in the graph.
+#[test]
+fn texts_which_are_put_together_anew() {
+    let project = Project::new("joined", ORACLE);
+    let literal = |start: &str| format!("{start}{}'\n", "X".repeat(71 - start.len()));
+    let long = |start: &str| format!("{}'B\n", "X".repeat(71 - start.len()));
+    let display = "           DISPLAY '";
+    let member = |name: &str, text: String| fs::write(project.0.join(format!("copy/{name}.cpy")), text).unwrap();
+    member("CLOSED", format!("{}      -    ''B'. DISPLAY 'C'.\n", literal(display)));
+    let when = "               WHEN 'Z' DISPLAY '";
+    member("WHENS", format!("{}      -    ''B' WHEN 'A'\n", literal(when)));
+    member("COMMENT", "           EXEC SQL WHENEVER SQLERROR\n               CONTINUE /* don't */ END-EXEC. DISPLAY 'C'.\n".into());
+    member("TRAIL", "       PARA-OLD.\n           DISPLAY 'T'.\n".into());
+    member("LEAD", "       OLD-PARA.\n           DISPLAY 'T'.\n".into());
+    let set = "           MOVE 'A' TO W. MOVE 'B' TO V.\n";
+    let evaluates = |statement: &str| format!("{set}{}{}", evaluate("W", statement), evaluate("V", statement));
+    let sqlca = |name: &str, statements: String| program(name, &statements).replace("       PROCEDURE", "           EXEC SQL INCLUDE SQLCA END-EXEC.\n       PROCEDURE");
+    let (closed, twice) = (format!("{}C\n", long(display)), |text: &str| text.repeat(2));
+    // The name, the program, what it shows, and for each line of a member the lines of the statements which copied it in.
+    let programs: Vec<(&str, String, String, &str, u64, Vec<u64>)> = vec![
+        ("CLOSEDC", program("CLOSEDC", &twice(&copy("CLOSED"))), twice(&closed), "copy/CLOSED.cpy", 2, vec![7, 8]),
+        ("CLOSEDI", program("CLOSEDI", &twice(&include("CLOSED"))), twice(&closed), "copy/CLOSED.cpy", 2, vec![7, 8]),
+        ("WHENC", program("WHENC", &evaluates(&copy("WHENS"))), "W\n".into(), "copy/WHENS.cpy", 2, vec![9, 13]),
+        ("WHENI", program("WHENI", &evaluates(&include("WHENS").replace(".\n", "\n"))), "W\n".into(), "copy/WHENS.cpy", 2, vec![9, 13]),
+        ("COMMENTI", sqlca("COMMENTI", twice(&include("COMMENT"))), "C\nC\n".into(), "copy/COMMENT.cpy", 2, vec![8, 9]),
+        ("TRAILING", program("TRAILING", "           COPY TRAIL REPLACING TRAILING ==-OLD== BY ==-NEW==.\n"), "T\n".into(), "copy/TRAIL.cpy", 1, vec![7]),
+        ("LEADING", program("LEADING", "           COPY LEAD REPLACING LEADING ==OLD-== BY ==NEW-==.\n"), "T\n".into(), "LEADING.cbl", 7, vec![]),
+    ];
+    programs.iter().for_each(|(name, text, ..)| { project.with(name, text); });
+    let names: Vec<String> = programs.iter().map(|p| p.0.to_string()).collect();
+    let java = project.java(&names);
+    let graph = project.graph();
+    for ((name, _, expected, file, line, copied_at), java) in programs.iter().zip(java) {
+        for (way, out) in [("run", Some(project.run(name))), ("compiled", project.compiled(name)), ("java", Some(java))] {
+            let Some(out) = out else { continue };
+            assert_eq!((out.status.success(), String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n")), (true, expected.clone()), "{name} {way}: {}", shown(&out));
+        }
+        let counted = project.cobaltite("run", &["--coverage=counts.json", &format!("{name}.cbl")]);
+        assert!(counted.status.success(), "{name}: {}", shown(&counted));
+        let counts: Value = serde_json::from_str(&fs::read_to_string(project.0.join("counts.json")).unwrap()).unwrap();
+        fs::remove_file(project.0.join("counts.json")).unwrap();
+        // Coverage has a statement of a file which is copied in twice once, with the first of the statements, and a branch for each.
+        let is_there = |p: &Value| p["file"] == *file && p["line"] == *line;
+        let in_coverage = |list: &str| -> Vec<Vec<u64>> {
+            let all = counts["programs"][0][list].as_array().unwrap().iter().map(|e| &e["position"]).filter(|p| is_there(p));
+            all.map(|p| p["copy"].as_array().unwrap().iter().map(|c| c["line"].as_u64().unwrap()).collect()).collect()
+        };
+        let each: Vec<Vec<u64>> = copied_at.iter().map(|n| vec![*n]).collect();
+        let once: Vec<Vec<u64>> = each.iter().take(1).cloned().collect();
+        let in_graph: Vec<Vec<String>> = graph.iter().filter(|v| ["Statement", "Paragraph"].iter().any(|l| v["labels"][0] == *l) && v["id"].as_str().unwrap().split(['/', ':']).nth(1) == Some(name) && is_there(&v["properties"]))
+            .map(|v| v["properties"]["copy"].as_array().into_iter().flatten().map(|c| c.as_str().unwrap().to_string()).collect()).collect();
+        let steps: Vec<Vec<String>> = copied_at.iter().map(|n| vec![format!("{name}.cbl:{n}:12")]).collect();
+        match *name {
+            "CLOSEDC" | "CLOSEDI" | "COMMENTI" => assert_eq!((in_coverage("statements"), in_graph), (once, steps), "{name}"),
+            "WHENC" | "WHENI" => assert_eq!(in_coverage("decisions"), each, "{name}"),
+            "TRAILING" => assert_eq!((in_coverage("procedures"), in_graph), (each, steps), "{name}"),
+            _ => assert_eq!((in_coverage("procedures"), in_graph), (vec![vec![]], vec![vec![]]), "{name}"),
+        }
+    }
+    project.done();
+}
+
 /// CPT-034 (docs/using/json.md, "Positions"): `check` and `lint` give a finding in a member of a member both steps.
 #[test]
 fn places_of_check_and_lint() {
