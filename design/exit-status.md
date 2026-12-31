@@ -31,33 +31,48 @@ Three questions, in this order. The first "3" ends it.
 | Run-time error | Made in Rust (all three ways of `run` and compiled programs use these) | Made in Java |
 | --- | --- | --- |
 | Error 163: a number with other characters | `statements::not_a_number`; `Fault::NotNumeric` where it is told | `notANumber`, `notPacked`, `notGiven`, `NO_NUMBER`, three times `is not what its picture shows`, `NaN is not a valid number` (`Cobol.java`); one in `CobolSql.java` |
-| A subscript out of its table | `statements::occurrence`; `reached` for `Reach::Table` and `Reach::Assumed`, not for `Reach::Record` | `outsideTable`; an index which the JVM finds and `told` names by its item |
+| Division by zero (048): with `CHECKDIV` `OSVS`, `VSC2`, `ENTCOBOL` or `COBOL370` and without `ON SIZE ERROR`, or in a function | `Fault::DivisionByZero` where it is told; `UndefinedDivision` is none | in `status`: an `ArithmeticException` of which `told` says `division by zero` |
+| A subscript out of its table (153) | `statements::occurrence`; `reached` for `Reach::Table` and `Reach::Assumed`, not for `Reach::Record` | `outsideTable`; an index which the JVM finds and `told` names by its item |
 | A part out of its item | `statements`, `is not within its … characters` | the same text, six times in `Cobol.java` |
-| A missing program | `statements::no_program`, `chain_no_program` | `is not among the programs` and `there is no program`, four in `calls.rs` |
-| A parameter which nobody gives; an item without an address | `statements::missing_parameter`; `is used, but it has no address` of `pointer.rs` | `CalledWithout` and two more; four; three in `CobolSql.java` |
+| A missing program (164, 173) | `statements::no_program`, `chain_no_program` | `is not among the programs` and `there is no program`, four in `calls.rs` |
+| A program which is called before it came back and is not RECURSIVE (166) | `statements::called_again` | none: Java refuses the program when it is translated |
+| An item which goes beyond its argument or its storage (114) | `statements::beyond_parameter`, `goes up to byte` of `pointer.rs` | six times `goes up to byte` in `Cobol.java` |
+| A parameter which nobody gives (203); an item without an address (114) | `statements::missing_parameter`; `is used, but it has no address` of `pointer.rs` | `CalledWithout` and two more; four; three in `CobolSql.java` |
 | A file error without FILE STATUS and USE | `files.rs`, `sorting.rs`: `failed with the status` | two in `CobolFile.java` |
-| Error 154; calls without end | `performs::too_deep`, `no_room_for_call` | both exits of `nesting` |
-| Output which cannot be written: a DISPLAY, a file left open | an `io::Error` of the system; `files::not_closed_text` | `NotClosed` with `could not be written`; for a DISPLAY not yet (section 8) |
+| Error 154; calls without end (168) | `performs::too_deep`, `no_room_for_call` | both exits of `nesting` |
+| Output which cannot be written: a DISPLAY, a file left open | an `io::Error` of the system, by `io_text`; `files::not_closed_text` | `NotClosed` with `could not be written`; for a DISPLAY not yet (section 8) |
 
-That is 14 places in Rust and about 32 in Java.
+That is 18 places in Rust and about 38 in Java. The numbers are those of emrunt; our texts print two of them, 163 and 154.
 
-- **Rust**: `end_of_run::error(text) -> String` gives the text back and keeps it in a list of the thread; each text stands there once, and of more than 256 the oldest goes. When the run ends, its text is a run-time error if the list has exactly this text. So the texts can go through `Result<_, String>` as they do, and a text to which somebody adds something is none any more: `a subscript of E is 50 …: with NOBOUND it reaches …` stays 3. More than one is kept as closing the files after an error makes texts too.
+- **Rust**: `end_of_run::error(text) -> String` gives the text back and keeps it in a list of the thread; each text stands there once, and of more than 256 the oldest goes. When the run ends, its text is a run-time error if the list has exactly this text, or the first line of it: what was lost of several files is told in lines. So the texts can go through `Result<_, String>` as they do, and a text to which somebody adds something is none any more: `a subscript of E is 50 …: with NOBOUND it reaches …` stays 3. More than one is kept as closing the files after an error makes texts too.
 - **Java**: `Cobol.error(e)` marks the exception and gives it back: `e.addSuppressed(ERROR)`, with one constant `ERROR`. `CobolSql.Wrong` takes no suppressed ones, so these places throw `Cobol.CalledWithout` and the like.
 - **The description of the input changes nothing here**: `there is no program "X", and nothing about it in the description of the input` is a text of `given.rs`, 3.
+
+**From the place to the exit.** The list is of the thread which runs, so a text has to be made there, and not changed on the way:
+
+| Way | Where | What is done |
+| --- | --- | --- |
+| The function is called when the program runs, and its text goes as it is to `Problem::Text` or `Ctx::fail` | `run`, all; compiled: `cbl_no_program`, `cbl_chain_no_program_check`, `cbl_occurrence`, `cbl_bad_occurrence`, `cbl_missing_parameter`, `cbl_beyond_parameter`, `cbl_called_again`, `cbl_not_a_number` and the others with these texts | nothing more |
+| **The compiler makes the text**: a CALL of a literal which no program has, `Gen::fail(&no_program(name))` in `emit.rs` | compiled, this one place of the table: the other texts of `Gen::fail` are refusals or limits | new `Gen::run_time_error(text)` and `cbl_run_time_error(ctx, text)`, which is `fail(&error(text))` |
+| A `Fault` becomes a text | interp `At::at`; native `Ctx::fault`, twice more in `lib.rs` where a fault is told by `fail`, once by `not_there`; `text_of` of `described.rs`, `text_of_problem` of `cics.rs` and `dli.rs` | `end_of_run::fault_text(&Fault)` in the place of `to_string()`: by `error` for `NotNumeric` and `DivisionByZero` |
+| **An `io::Error` becomes a text** | native: `cbl_stop`, `cbl_accept` (three), `pass_output`, `flush_displayed`, `communication.rs`, `markup.rs`, `opentp1.rs`, `close_files` of `programs.rs` (two), `cics.rs`, `dli.rs`; interp: `described.rs`, `functions.rs`, `sql.rs`, `opentp1.rs` | `end_of_run::io_text(&io::Error)` in the place of `to_string()`: by `error` if the system gave the error (`raw_os_error`) |
+| The run ends without `fail` | native: the close in `cbl_stop`, `cbl_display_end`, `cbl_pause`, `write_out`, `screen_ends`, `close_files`; the command: `Failure::Output(e)` | `status` of the text, for an `io::Error` of `io_text` |
+| Java | the exception itself comes to `Cobol.failed`, also out of a called program, a SORT procedure or a method | the mark is on the exception. Who catches one and throws another keeps the first: `NotClosed` after an error is not thrown |
 
 ## 4. Parts and steps
 
 | Part | What it does |
 | --- | --- |
-| `end_of_run.rs` in `crates/cobaltite-runtime/src` (new) | A `thread_local` with the number, 3 at first, and the list of section 3. `begins()` sets 3 and empties the list. `enters(rules: &RunRules, windows: Option<bool>)` sets 255, 32 or 3. `error(text: String) -> String`. `status(text: &str) -> i32`: the number if the list has the text, else 3. `status_of_io(e: &io::Error) -> i32`: the number if it is an error of the system (`raw_os_error`), else `status(&e.to_string())` |
-| `crates/cobaltite-interp/src/lib.rs` | `start` calls `begins()` first. `Machine::run` calls `enters(&self.programs[0].rules, self.programs[0].windows)` before `run_at`. `At::at` takes the text of `Fault::NotNumeric` by `error`. New `Failure::status(&self) -> i32`: `Input` 3; `Program` `status(text)`; `Output(e)` `status_of_io(e)` |
+| `end_of_run.rs` in `crates/cobaltite-runtime/src` (new) | A `thread_local` with the number, 3 at first, and the list of section 3. `begins()` sets 3 and empties the list. `enters(rules: &RunRules, windows: Option<bool>)` sets 255, 32 or 3. `error(text: String) -> String`, `fault_text(&Fault) -> String`, `io_text(&io::Error) -> String`. `status(text: &str) -> i32`: the number if the list has the text, else 3 |
+| `crates/cobaltite-interp/src/lib.rs` | `start` calls `begins()` first. `Machine::run` calls `enters(&self.programs[0].rules, self.programs[0].windows)` before `run_at`. `At::at` takes the text of a `Fault` by `fault_text`. New `Failure::status(&self) -> i32`: `Input` 3; `Program` `status(text)`; `Output(e)` `status(&io_text(e))` |
 | `apps/cobaltite-cli/src/run.rs` | `run` ends with `result.map_or_else(\|f\| ExitCode::from(f.status() as u8), ends)`; `run_document` puts `f.status()` in the place of `i32::from(json::exit::IO)`. `end` stays as it is. The run is on the thread which asks, with coverage too |
-| `crates/cobaltite-native/src/lib.rs` | `cbl_start` calls `begins()`. `fault` takes the text of `Fault::NotNumeric` by `error`. New `Ctx::exit_failed(&mut self, status: i32) -> !`; `fail_at` gives `status(text)` |
-| `crates/cobaltite-native/src/described.rs` | The body of `cbl_parameters` becomes a function of its own, and `cbl_parameters` calls it and then `enters` with `meta.programs[0]`. In each `main` (`emit.rs`, `chain_main`, `unit_enter`) it is the last which can fail before `@p0`. The text of LLVM does not change |
-| `crates/cobaltite-java/src/Cobol.java` | `static int runTimeError = 3`, `static void enters(Boolean windows)`, where `null` asks `os.name`, `static <E extends RuntimeException> E error(E e)`, `static int status(RuntimeException e)`: the number if `e` is marked, or an index which `told` names by its item, else 3 |
+| `crates/cobaltite-native/src/lib.rs` | `cbl_start` calls `begins()`. `fault` takes `fault_text`. New `cbl_run_time_error`. New `Ctx::exit_failed(&mut self, status: i32) -> !`; `fail_at` gives `status(text)` |
+| `crates/cobaltite-native/src/described.rs` | The body of `cbl_parameters` becomes a function of its own, and `cbl_parameters` calls it and then `enters` with `meta.programs[0]`. In each `main` (`emit.rs`, `chain_main`, `unit_enter`) it is the last which can fail before `@p0`. This needs no change of the text of LLVM |
+| `crates/cobaltite-llvm/src/emit.rs` | `Gen::run_time_error` for the CALL of a literal without a program, and the declaration of `cbl_run_time_error`. `VERSION` of cobaltite-native goes up |
+| `crates/cobaltite-java/src/Cobol.java` | `static int runTimeError = 3`, `static void enters(Boolean windows)`, where `null` asks `os.name`, `static <E extends RuntimeException> E error(E e)`, `static int status(RuntimeException e)`: the number if `e` is marked, an index which `told` names by its item, or a division by zero, else 3 |
 | `crates/cobaltite-java/src/procedures.rs` | For a first program of Micro Focus alone, `main` has the line `Cobol.enters(<on_windows(self.ir.windows)>);`. The Java of other dialects does not change |
 
-**Exits of the native runtime.** These end with `status` of the text which they tell, without its place, or `status_of_io` of the error: `fail_at`, the close at the end of `cbl_stop`, `cbl_display_end`, `cbl_pause` (`lib.rs`), `write_out` (`objects.rs`), `screen_ends` (`screens.rs`), `close_files` (`programs.rs`). These keep 3, as they are before the first program: `end_before`, the wrong `COBALTITE_UNIT_RESULTS`, `not_given`. `wrong` keeps 2.
+**Exits of the native runtime.** These end with `status` of the text which they tell, without its place: `fail_at`, the close at the end of `cbl_stop`, `cbl_display_end`, `cbl_pause` (`lib.rs`), `write_out` (`objects.rs`), `screen_ends` (`screens.rs`), `close_files` (`programs.rs`). These keep 3, as they are before the first program: `end_before`, the wrong `COBALTITE_UNIT_RESULTS`, `not_given`. `wrong` keeps 2.
 
 **Exits of Java.** `Cobol.failed(RuntimeException)` ends with `status(e)`; both exits of `Cobol.nesting` with `runTimeError`. `configurationOfJvm` keeps 3. An error of the JVM, as a full heap, ends with 1 as before.
 
@@ -86,9 +101,10 @@ Nothing is executed or shown before the status is known which was not before: on
 
 ## 6. What a test holds
 
-- **Each constructor**: a test in `end_of_run.rs` calls every function of the table and asks for 255, 32 and 3 (before `enters`, and for IBM), and gives `Fault`s other than `NotNumeric`, the text with something added, and UFI020: 3.
-- **Each error number**: every literal in the sources of the runtime, interp, native and the Java files which has `(error ` and a number, or `COBRT`, is in a function of the table or in `configuration.rs` (error 079, before the run). A new number without the constructor is red.
-- **The three ways agree**: the rows here, and `three_ways` for all programs of the tests, compare the status byte for byte. A place which has the constructor in Rust and not in Java is red there.
+- **Each constructor**: a test in `end_of_run.rs` calls every function of the table and asks for 255, 32 and 3 (before `enters`, and for IBM), and gives `Fault`s other than `NotNumeric` and `DivisionByZero`, the text with something added, and UFI020: 3.
+- **Each error number which a text prints.** Today that is 163 (`not_a_number`; `error163` in Java) and 154 (`too_deep`; `nesting`), and nothing else: 048, 114, 153, 164, 166 and the others are not in our texts, so this test says nothing of them; the rows do. Every literal in the sources of the runtime, interp, native and the Java files which has `(error ` and a number, or `COBRT`, is in a function of the table or in `configuration.rs` (error 079, before the run). A new number without the constructor is red.
+- **Compiled programs too**: each row with 255 runs in all ways which can have it, those with a device, a pipe and CANCEL as well. A text which is made in another way in one of them is found only so.
+- **The three ways agree**: the rows here, and `three_ways` for all programs of the tests, compare the status byte for byte. A place which has the constructor in Rust and not in Java is red there. So is a program which stops for another reason in one way, as `OPEN` of a file whose name is one space: `run` and compiled programs refuse it, 3, and Java has the status 35, 255. Such a difference was there before and is told as one.
 
 ## 7. What changes for tests
 
@@ -109,7 +125,31 @@ In a trial with 255 for all failures of Micro Focus 70 tests expected another st
 ## 8. Known limits
 
 - **Java: output which cannot be written is lost without a word**, and the status is that of the program: not yet (EXS-039). `System.out` keeps the error to itself.
-- **A run-time error which has no constructor keeps 3.** Known ones: a wrong argument of a function, a CALL of a pointer which is NULL, a number of occurrences out of its range, a program which is called again and is not RECURSIVE, a boolean item with other characters, the errors of the class library (`the method "atPut" has two parameters`). Each gets 255 by one call of the constructor, in Rust and in Java, when somebody needs it.
+- **A run-time error which has no constructor keeps 3** (EXS-067). It gets 255 by one call of the constructor in Rust and one in Java.
+
+The errors which emrunt calls fatal (Server Express 2.0) and which a program reaches here:
+
+| emrunt | Here | Status |
+| --- | --- | --- |
+| 007, 021, 028, 037, 039, 195, 210 and the other errors of files | a file error without FILE STATUS and USE | 255: EXS-009, EXS-071 |
+| 048 divide by zero | `division by zero` | 255: EXS-068 |
+| 114 item beyond bounds of memory | `goes up to byte`, `it has no address` | 255: EXS-070, EXS-062 |
+| 153 subscript, 154 PERFORM, 163 illegal character | the same | 255: EXS-008, 012, 001 |
+| 164, 173 program not found | `there is no program` | 255: EXS-005 |
+| 166 recursive CALL | `is called again before it came back, but it is not RECURSIVE` | 255: EXS-069 |
+| 168 stack overflow | `there is no room for one more call` | 255: EXS-013 |
+| 203 CALL parameter not supplied | `the program was called without it` | 255: EXS-011 |
+| 079 COBCONFIG syntax | before the first program | 3: EXS-033 |
+| 107 not implemented | `not supported` | 3: EXS-018 |
+| a CALL of a pointer which is NULL (114, 115) | `the program in P is called, but it is NULL` | limit, 3 |
+| 162 arithmetic overflow; a power without a value; a wrong argument of a function | `this power has no value`, `is not a valid argument of the function` | limit, 3 |
+| 177 cancel failed | `is cancelled before it came back` | limit, 3 |
+| 193 variable length count | `the number of occurrences in G is 9` | limit, 3 |
+| 099, 220 SORT in a SORT | `is executed in a procedure of that of` | limit, 3 |
+| 105, 116 memory | `there is no room for the storage` | limit, 3 |
+| 227 EXTERNAL inconsistent | `the EXTERNAL record E has 7 bytes in B, but 3` | limit, 3 |
+| 240 to 243 objects | the errors of the class library and of `INVOKE` | limit, 3 |
+
 - No test runs on Windows here; 32 is tried with `platform = "windows"`, and without a platform by the run of the repository on Windows.
 
 ## 9. Docs of the change
@@ -120,8 +160,8 @@ The guide gets a section "A run-time error of Micro Focus ends with 255" in [sta
 >
 > | How the run ends | Earlier | Now |
 > | --- | --- | --- |
-> | A run-time error: error 163, a missing program, a parameter which nobody gives, a subscript or part out of its item, a file error without `FILE STATUS`, PERFORMs or calls without end, output which cannot be written (Java: not yet, it is lost there without a word) | 3 | 255; 32 on Windows, or with `platform = "windows"` in the rules |
-> | Everything else which ends the run: `not supported`, `not yet:`, what is not known, what the description of the input lacks, and errors which are not in the line above, as a wrong argument of a function | 3 | 3 |
+> | A run-time error: error 163, a missing program, a parameter which nobody gives, a program called again before it came back, a division by zero (`CHECKDIV"OSVS"` and the like), a subscript or part out of its item, a file error without `FILE STATUS`, PERFORMs or calls without end, output which cannot be written (Java: not yet, it is lost there without a word) | 3 | 255; 32 on Windows, or with `platform = "windows"` in the rules |
+> | Everything else which ends the run: `not supported`, `not yet:`, what is not known, what the description of the input lacks, and, not yet, a CALL of a pointer which is NULL, a wrong argument of a function, the errors of the class library and of `INVOKE` | 3 | 3 |
 > | Nothing was executed: a description, a message control system or a setting is missing or wrong | 3 | 3 |
 > | A program of another dialect was started | 3 | 3 |
 >
