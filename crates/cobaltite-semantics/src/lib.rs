@@ -1288,7 +1288,9 @@ impl Order {
     fn of(tree: &Rc<Tree>, model: &Model, options: &Options) -> Order {
         // What is refused is an issue by now, as `Program::refused` becomes one.
         let is_of_reading = |node: &&Rc<Tree>| node.is_node_named("directive") || Rc::ptr_eq(node, tree);
-        let reported = model.programs.iter().flat_map(|p| p.issues.iter().map(|i| &i.node)).filter(is_of_reading);
+        // The compiler goes on without a directive of cobol.dir which it rejects (HHBUCHCOMP09), so it reads the same text.
+        let counts = |i: &&Issue| i.id != remarks::COBOL_DIR_REJECTED;
+        let reported = model.programs.iter().flat_map(|p| p.issues.iter().filter(counts).map(|i| &i.node)).filter(is_of_reading);
         let endings = line_endings::decide(&model.source_bytes, &options.rules, names_terminal_format(tree, &options.directives));
         let places = endings.refused.iter().map(|(at, _)| at).chain(endings.accepted.iter().map(|(_, at)| at)).chain(endings.warnings.iter().map(|(at, _)| at));
         let lines = places.map(|at| (at.file.as_deref().map(str::to_string), at.line)).collect();

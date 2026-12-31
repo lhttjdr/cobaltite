@@ -2349,7 +2349,7 @@ fn a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633() 
     }
 }
 
-/// STR-362, 363 (HRCDRHCDIR56, HRCDRHCDIR63, HRLHLHCOMP0N; SC27-8714-03): behind a directive or option which is refused, whatever it is, the skipped text is
+/// STR-362, 363 (HRCDRHCDIR56, HRCDRHCDIR63, HRLHLHCOMP0N, HHBUCHCOMP09; SC27-8714-03): behind a directive or option which is refused, whatever it is, the skipped text is
 /// uncertain, and before it an error: it can tell how the source is read, or give a condition its value.
 #[test]
 fn a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63() {
@@ -2383,10 +2383,28 @@ fn a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63() {
     for directive in ["PREPROCESS(XX)", "HOSTRW"] {
         tells(&format!("STR-362 outside {directive}"), &entries(VALU), &[&FREE[..], &["--directives", directive]].concat(), "t.cbl:5:20", false, &format!("not supported: the option {directive}"));
     }
-    // One of cobol.dir which the compiler of 2.3 rejects and goes on without (HHBUCHCOMP09).
-    let f = Folder::new("directive-of-cobol-dir", &[("t.cbl", &entries(VALU)), ("cobol.dir", "EBC-COL-SEQ\n")]);
-    let done = f.command(&["check", "--format", "free", "--dialect", "MF:VC-2.3", "t.cbl"]);
-    assert!(done.status == Some(0) && done.out.contains(&uncertain("t.cbl:5:20", "\"A\"")) && done.out.contains("the directive EBC-COL-SEQ of cobol.dir is passed over"), "STR-362 cobol.dir: {done:?}");
+    // cobol.dir: a directive which the release does not have is passed over where its page has the compiler go on without it (HHBUCHCOMP09; cycobc of
+    // Server Express 4.0 SP2), so the text is read the same. One which is refused leaves the mistake uncertain, also beside such a one.
+    let passed = "the directive EBC-COL-SEQ of cobol.dir is passed over";
+    for (release, directives, is_certain, told) in [
+        ("MF:VC-2.1", "EBC-COL-SEQ", true, passed),
+        ("MF:VC-2.3", "EBC-COL-SEQ", true, passed),
+        ("MF:SX-4.0-SP2", "EBC-COL-SEQ", true, passed),
+        ("MF", "EBC-COL-SEQ", false, "not supported: the option EBC-COL-SEQ"),
+        ("MF:VC-2.3", "SOURCEFORMAT\"TERMINAL\"", false, "not supported: the option SOURCEFORMAT"),
+        ("MF:VC-2.3", "PREPROCESS(XX)", false, "not supported: the option PREPROCESS(XX)"),
+        ("MF:VC-2.3", "CONSTANT K 1", false, "not supported: CONSTANT K"),
+        ("MF:VC-2.3", "EBC-COL-SEQ\nPREPROCESS(XX)", false, passed),
+    ] {
+        let f = Folder::new("directive-of-cobol-dir", &[("t.cbl", &entries(VALU)), ("cobol.dir", &format!("{directives}\n"))]);
+        for command in ["check", "lint"] {
+            let done = f.command(&[command, "--format", "free", "--dialect", release, "t.cbl"]);
+            let line = if is_certain { problem("t.cbl:5:20", "\"A\"") } else { uncertain("t.cbl:5:20", "\"A\"") };
+            // The directive passed over is a warning of lint, with which it ends with 1.
+            let status = i32::from(is_certain || command == "lint" && directives.starts_with("EBC-COL-SEQ") && told == passed);
+            assert!(done.status == Some(status) && done.out.contains(&line) && done.out.contains(told), "STR-362 {release} {directives} {command}: {done:?}");
+        }
+    }
     // COBSQL is chosen by the first line of the source: later it is refused, else the mistake is certain.
     let cobsql = program("      $SET PREPROCESS(cobsql) ENDP");
     tells("STR-362 COBSQL late", &fixed(&format!("{HEAD}      $SET PREPROCESS(cobsql) ENDP\n{VALU}{END}")), &mf, "t.cbl:6:27", false, "not supported: the option PREPROCESS(cobsql), which is only allowed before the program");

@@ -107,9 +107,10 @@ The words of these do not count:
 - **The ends of the lines** (`line_endings::decide`): a file whose lines do not end alike, and a CR which ends no line, from their line on. In Micro Focus `check` refuses such a source before it tells anything else.
 - **A condition without a value** counts even if nobody tells it (`ConditionalCompilation::lines_not_done`), as `>>IF __unix DEFINED` where the platform is not known.
 - **Statements which were not done** are looked for in the tree and among its words, as above, since not each of them is told.
-- **Two things do not count from their line on:**
+- **Three things do not count from their line on:**
   - A byte which is no character of the encoding (U+FFFD): only its entry is open. In a comment it changes nothing.
   - A missing member SQLCA or SQLDA (`Problem::is_known`): its items are known without it, and most programs with `EXEC SQL` have it.
+  - A directive of `cobol.dir` which the release rejects and passes over (`remarks::COBOL_DIR_REJECTED`): the compiler goes on without it (HHBUCHCOMP09 of Enterprise Developer 2.1 to 2.3; 10.2.6.2.1 of cycobc, Server Express 4.0 SP2), so it reads the same text. One which is refused there counts for the whole source.
 - **A debugging line** behind `WITH DEBUGGING MODE` is no report: it is a comment for `check` and text for `run`, and its text is in the tree. The entry with the line is open; the entries before and behind it are not, but where the line has `COPY`, `REPLACE` or `INCLUDE`, all behind it are.
 
 - **The words and the place are those of the lowering** (`lower.rs`, `prototypes.rs`): `check --for` merges an error with that of the command by place and text, and the lowering, which also gives each certain issue of the model, tells it once. An uncertain one is not merged: `--for` has it beside the error of the command.
