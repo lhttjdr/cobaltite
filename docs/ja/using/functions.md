@@ -615,6 +615,14 @@ END PROGRAM MAIN.
 
 **横にある別の関数が保持している項目も、オペランドとして数えます。** `PUREF (X K)` の後では、`IF PUREF (X) = 1 OR CHANGE (K)` と `EVALUATE PUREF (X) WHEN CHANGE (K)` を実行の前に拒否します：`not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item`。
 
+**まだ知らせないもの：引数を省略すると、どのページも述べていない順序によって値が変わる文が、そのまま実行されることがあります。** `K` を渡した参照の後では、次の文です。
+
+- `K + VIAB (X)`。`VIAB` がその引数を省略して別の関数を参照し、その関数が `K` を変える場合です。関数が呼び出すプログラムを通じて変える場合も同じです。
+- `IF PUREF (X) = 1 OR PUREF (Y K2)` と `EVALUATE PUREF (X) WHEN PUREF (Y K2)`。最初の `PUREF` が使うのは `K` のことも `K2` のこともあります。
+- `EVALUATE` の後の `PUREF (X)`。その `EVALUATE` の、達するとは限らない `WHEN` に `PUREF (Y K2)` がある場合です。
+
+どの参照にも引数を書いてください。関数の中の参照と、関数が呼び出すプログラムの中の参照も同じです。そうすれば、文はその引数で実行されるか、上のメッセージで拒否されます。
+
 ## 条件と `EVALUATE`
 
 条件は左から右へ評価し、値が決まるとそこで止まるので、決まった部分より後ろにある関数は有効になりません。`IF`、`PERFORM UNTIL`、`SEARCH WHEN`、`EVALUATE` の条件にある関数は、その場所で有効になります。前の `WHEN` が一致したときは、後の `WHEN` を評価しません。

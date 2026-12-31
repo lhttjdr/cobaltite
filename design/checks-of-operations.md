@@ -294,7 +294,7 @@ What turns the looks on, and how far they reach:
 #### What the user is told
 
 - [other-results.md](../docs/using/other-results.md) has two lines in its table and the part "Receivers and subscripts while bytes are not known": the table "Old and new" in the words of a user, who is affected, and the way out.
-- [calls.md](../docs/using/calls.md) tells in the first paragraph of "Translated programs which stop where run stops" that a compiled program refuses `rest = "unknown"`, and points to the page above.
+- [calls.md](../docs/using/calls.md) tells at the beginning of "Translated programs which stop where run stops" that a compiled program refuses `rest = "unknown"`, and points to the page above.
 - `the_guide` of `looks.rs` (CALLS-1249) runs the examples `LOOKS` and `TURN` of that page and the statements of its table, and the test of `unspecified.rs` for CALLS-1369 runs `LOOKS` compiled.
 - No compatibility table names this.
 
