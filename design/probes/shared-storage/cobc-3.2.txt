@@ -68,3 +68,5 @@ cobc svo: before
 set
 cobc sem: same
 cobc svk: second
+cobc svq: second
+cobc svr: second
