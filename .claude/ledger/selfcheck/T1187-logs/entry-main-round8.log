@@ -1,0 +1,6 @@
+USING P GIVING Q | CALL "E" USING A. | passes=['A>P 1', 'P>A 1 back'] told=0 check=0/
+USING P GIVING Q | CALL "E" USING A GIVING R. | passes=['A>P 1', 'P>A 1 back'] told=0 check=0/
+USING P GIVING Q | CALL "E" USING A RETURNING R. | passes=['A>P 1', 'P>A 1 back'] told=0 check=0/
+GIVING Q | CALL "E" USING A. | passes=[] told=0 check=0//tmp/tmpuypd4ni7/src/s0.cbl:8:6: remark: E has only 0 parameters, but gets 1 argument [CAL002]
+GIVING Q | CALL "E" USING A GIVING R. | passes=[] told=0 check=0//tmp/tmp8f1qa4an/src/s0.cbl:8:6: remark: E has only 0 parameters, but gets 1 argument [CAL002]
+GIVING Q | CALL "E" USING A RETURNING R. | passes=[] told=0 check=0//tmp/tmpykerlufo/src/s0.cbl:8:6: remark: E has only 0 parameters, but gets 1 argument [CAL002]

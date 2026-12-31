@@ -1,0 +1,46 @@
+T1268 round 3: pages of the 14 address rows and of the PIC rows; pg.py reads the text of reference/.
+## row 79 (GC CALL ... ADDRESS OF PROGRAM A: as today, Read, not any)
+found MF:HRLHLHCLANU045F012 | Identifier-1 must of of category alphanumeric
+picture HRLHLHCLAN36IMG (ED 2.1 en) - an image (looked at, pages.txt)
+## row 80 CALL ADDRESS IN / CALL ADDRESS OF (Any: the address is used)
+found MF:HRLHLHCLANU045F011 | ADDRESS of identifier-1
+found MF:HRLHLHPDF804 | BY REFERENCE ADDRESS OF
+found RM:405 | Format 5: Set Pointer
+found RM:408 | ADDRESS OF identifier-5
+## row 93 GC CHAIN ADDRESS OF PROCEDURE (Any: ours, no page read)
+ours: the address is used; no page read for ADDRESS OF PROCEDURE (GC)
+## row 94 CHAIN ADDRESS OF (Any: the address is used)
+found MF:HRLHLHCLANU045F011 | ADDRESS of identifier-1
+## row 224 GC EXIT GIVING ADDRESS OF PROCEDURE (Any: ours, no page read)
+ours: the address is used; no page read for ADDRESS OF PROCEDURE (GC)
+## row 225 EXIT GIVING ADDRESS OF (Any: the address is used)
+found MF:HRLHLHPDF907 | GIVING ADDRESS OF
+found MF:HRLHLHCLANU045F011 | ADDRESS of identifier-1
+## row 236 GC GOBACK GIVING ADDRESS OF PROCEDURE (Any: ours, no page read)
+ours: the address is used; no page read for ADDRESS OF PROCEDURE (GC)
+## row 237 GOBACK GIVING ADDRESS OF (Any: the address is used)
+found MF:HRLHLHPDF908 | ADDRESS OF clause
+found MF:HRLHLHCLANU045F011 | ADDRESS of identifier-1
+## row 278 ISO INVOKE USING ADDRESS OF FUNCTION (Any: ours, no page read)
+ours: the address is used; no page read for ADDRESS OF FUNCTION (ISO)
+## row 279 INVOKE USING ADDRESS OF (Any: the address is used)
+found MF:HRLHLHPDF90D | BY REFERENCE ADDRESS OF
+found MF:HRLHLHCLANU045F011 | ADDRESS of identifier-1
+## row 472 GC SET TO ADDRESS OF PROCEDURE (Any: ours, no page read)
+ours: the address is used; no page read for ADDRESS OF PROCEDURE (GC)
+## row 473 SET ADDRESS OF / ADDRESS IN (Any: the address is used)
+found MF:HRLHLHPDFC03 | ADDRESS OF identifier-2
+found RM:405 | Format 5: Set Pointer
+found RM:408 | ADDRESS OF identifier-5
+found MF:HRLHLHCLANU045F011 | ADDRESS of identifier-1
+## row 518 GC STOP RUN GIVING ADDRESS OF PROCEDURE (Any: ours, no page read)
+ours: the address is used; no page read for ADDRESS OF PROCEDURE (GC)
+## row 519 STOP RUN GIVING ADDRESS OF (Any: the address is used)
+found MF:HRLHLHPDFC06 | ADDRESS OF clause
+found MF:HRLHLHCLANU045F011 | ADDRESS of identifier-1
+## PIC ... DEPENDING ON / LOCALE SIZE in ACCEPT and DISPLAY (GC)
+no page read; today resolve.rs skips pictureClause, so no USES; then any and form
+## counts from answers-by-page.tsv
+as today 351 page/picture 290 general 38 ours 23
+address rows with general rule of address: 0
+classes {'becomes open': 17, 'as today': 351, 'changes': 10, 'open': 177, 'any, meant': 28, 'no use': 25}

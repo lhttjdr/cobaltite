@@ -38,6 +38,7 @@ the file, and with `repeat = true` for all from then on.
 | `FETCH`, `CLOSE` | nothing, if the cursor is open; but can have its own entry |
 | `DESCRIBE`, `PREPARE ... INTO` | `columns`, see below |
 | `CALL` with host variables | `sqlcode`, and `sets` with those which it changes: `sets = { WS-RATE = 1.08 }` |
+| a prepared `CALL` of Pro*COBOL with host variables, a descriptor or an SQLDA in `USING` | the same as `CALL`: `statement = "CALL P(:A)"`, the text of `PREPARE`; for a descriptor or an SQLDA without `sets`. With a host table and no answer of its own it gets what `other-sql` says, and the table stays as it was: [a prepared CALL](databases.md#procobol-prepared-call) |
 | `EXECUTE BEGIN ... END;` of Pro*COBOL, a block of PL/SQL | the same as `CALL`: `statement = "EXECUTE BEGIN ..."`; and `opens` with the rows of the cursor variables which it opens, see below |
 | `CALL ... INTO` of Pro*COBOL | the same as `CALL`, and `rows` with one row for the value which is returned, or with none |
 | `INSERT`, `UPDATE` or `DELETE` with `RETURNING ... INTO` of Pro*COBOL | the same as `SELECT ... INTO`: `rows` with one row, or with none for "not found" |
@@ -421,8 +422,8 @@ With a database, `RAW`, `VARRAW`, `LONG RAW` and `LONG VARRAW` go as a RAW of th
   - A host variable which the block only reads gets nothing, so the data of a `VARRAW` after its length stay as they were.
     - The text of the block tells it, also for an argument of a function of SQL or of `UTL_RAW`.
     - For an argument of another procedure or function Cobaltite asks the database before the block runs, where the length field is less than the data: `DBMS_SQL.PARSE` compiles the block, without executing it, with an expression in the place of the host variable, which only an `IN` parameter takes (PL/SQL Packages and Types Reference 19, GUID-9723D6EA). In a block with a host table or a cursor variable it asks with the block in a branch which is not taken.
-    - Not told so: `OUT` and `IN OUT` parameters, a block with a cursor variable of a strong type, and the interpreter of PL/SQL. There such a `VARRAW` is `USQ078` after the block, unless the block gives it as many bytes as its data have. In a block with a host table Java refuses one of length 0 which is an argument for such a parameter with a message of its own, not `USQ078`, as the driver gives `NULL` for it.
-    - Java refuses an `IN` argument of `CALL` after the call, as for every kind of host variable, because the driver gives `NULL` for it.
+    - Not told so: `OUT` and `IN OUT` parameters. There such a `VARRAW` is `USQ078` after the block, unless the block gives it as many bytes as its data have. The interpreter of PL/SQL tells the parameter itself. In a block with a host table Java refuses one of length 0 which is an argument for such a parameter with a message of its own, not `USQ078`, as the driver gives `NULL` for it.
+    - In Java an `IN` argument of `CALL` keeps its value too. The driver gives `NULL` for it, so Java asks the database before the `CALL`; where that does not tell, the `CALL` is refused before it runs: [a prepared CALL](databases.md#procobol-prepared-call).
   - Within the block, a value which is longer than the host variable is read back whole, without ORA-06502, and a shorter one which the block gives it later is what the host variable gets. Cobaltite binds a RAW with 32767 bytes and a text with at least 8191 characters, not with the size of the item ([evidence](../../evidence/sql.md#procobol-raw-bind-of-a-block-t0526)).
   - A `LONG RAW` of more than 32767 bytes goes there as a LONG RAW, which PL/SQL does not take as a RAW (ORA-06502, measured on Oracle Database Free 23.26.4). Java refuses it before the block is sent.
   - A host table of `RAW`, `VARRAW` or `LONG VARRAW` in a block is a PL/SQL table of RAW, as Table 6-1 (10.2, 6-11) has it, with `ARRAYLEN` too. Each element gets its bytes, and is refused or kept as above.
@@ -505,6 +506,8 @@ Without a `message`, a statement which ends with "no data found", SQLCODE +1403 
 - The text is that of Oracle Database Error Messages 8.0.5 (15-111), 11.2 (3-39), 12.2 (68-47) and 21 (72-59), the same in all of them.
 
 A text of dynamic SQL which begins with `BEGIN` or `DECLARE` is a block of PL/SQL: in `PREPARE` and `EXECUTE ... USING`, all host variables are in USING, and the answer gives the output ones back with `sets`, named by the host variable of USING or by the placeholder of the block; the tables in the block are found from its statements (G 9-22).
+
+A text which begins with `CALL` gives its values back in the same way: [a prepared CALL](databases.md#procobol-prepared-call). A `CALL` whose text has a function which only SQL has, as `DECODE`, is refused before it runs where the database must tell its parameters (with `plsql = "interpreter"` the `CALL` runs and gives its ORA-06550 PLS-00204, SQLCODE -6550): write the function in PL/SQL, as `CASE` for `DECODE`.
 
 <a id="procobol-groups-and-for"></a>
 
@@ -831,7 +834,8 @@ for `FOR BIT DATA`. Large objects are refused. `OPEN`, `FETCH` and `EXECUTE` wit
 descriptor need `SQLDATA` and `SQLIND` which are pointers. A `SQLNAME` of 8 bytes which starts with `X'0000'` and has
 the flag `X'0001'` in bytes 5 and 6 describes a host-variable array, with the number of its elements in bytes 7 and 8:
 a `FETCH` of a rowset needs them, a `FETCH` of one row fills the first elements, and `EXECUTE ... FOR n ROWS` takes `n`
-of each. Its last `SQLVAR` is for the number of rows, and has the flag `X'0002'`.
+of each. Its last `SQLVAR` is for the number of rows, and has the flag `X'0002'`. In which order the bytes of the
+integers, lengths and indicators there are with little-endian rules: [openesql.md](openesql.md#sqlda-order-of-bytes), also for Db2.
 
 ## Descriptors of Pro*COBOL
 
@@ -1126,18 +1130,49 @@ These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's
 | A subquery as the table of INSERT, UPDATE and DELETE | Changes the rows of its base table as that of a view ([subquery](#a-subquery-as-the-table-of-procobol)) | G E-23, E-40, E-64 | `subquery_as_the_table` |
 | A database link after a table or a procedure | Told apart from its name ([finding dynamic SQL](README.md#finding-dynamic-sql)) | | `database_links` |
 
-### Passwords in the statements of Oracle
+### Passwords in statements
 
-A password in a statement is shown as `***`: in messages, in the record of the statements (`run --json`, `cobaltite sql`), in `cobaltite ir` and `cobaltite unknown`, in the graph of `cobaltite analyze` and in the comments of the Java translation. The database gets the statement as it is, the answers of a description are for the text as it is, and the translated program holds the password, as the source does.
+A password in a statement of Oracle, SQL Server or Db2 is shown as `***`: in messages, those of `cobaltite format` among them, in the record of the statements (`run --json`, `cobaltite sql`), in `cobaltite ir` and `cobaltite unknown`, in the graph of `cobaltite analyze` and in the comments of the Java translation. The database gets the statement as it is, the answers of a description are for the text as it is, and the translated program holds the password, as the source does. For this statement `cobaltite ir` prints the line below it:
 
-- The statements are those of the SQL Language Reference 26 with a password (chapters 10 to 19): `IDENTIFIED BY` of `CREATE` and `ALTER` of `USER`, `ROLE`, `DATABASE LINK` and `PLUGGABLE DATABASE`, of `CREATE DATABASE`, `SET ROLE`, `GRANT`, `ALTER SYSTEM` and the encryption of a column; `REPLACE` of `ALTER USER`; the passwords and secrets of `ADMINISTER KEY MANAGEMENT`; and the transport secret of a pluggable database.
-- It is so too where the statement is in a literal of `EXECUTE IMMEDIATE`, `PREPARE` or a block, in a host variable which holds a dynamic statement, and for a variable which a block joins after `IDENTIFIED BY`, also when `USING` gives its value.
-- What is joined is read only within the statement. Shown as it is are the value of `:P` in `EXECUTE IMMEDIATE :A || :P` where `IDENTIFIED BY` is in the value of `:A`, and a password which a variable of PL/SQL has as a literal (`PW VARCHAR2(30) := 'Secret9'`).
-- A `MOVE` or `VALUE` of the program with a password is shown as it is. So are the passwords of the own statements of other databases, as `CREATE LOGIN` of SQL Server.
+```cobol
+           EXEC SQL CREATE LOGIN L WITH PASSWORD = 'Secret9' END-EXEC.
+```
+
+```text
+sql CREATE LOGIN L WITH PASSWORD = '***'
+```
+
+The setting `kind` of the database does not matter: every statement is read for the passwords of all three.
+
+- Oracle: the statements are those of the SQL Language Reference 26 with a password (chapters 10 to 19): `IDENTIFIED BY` of `CREATE` and `ALTER` of `USER`, `ROLE`, `DATABASE LINK` and `PLUGGABLE DATABASE`, of `CREATE DATABASE`, `SET ROLE`, `GRANT`, `ALTER SYSTEM` and the encryption of a column; `REPLACE` of `ALTER USER`; the passwords and secrets of `ADMINISTER KEY MANAGEMENT`; and the transport secret of a pluggable database.
+- SQL Server, by the Transact-SQL reference:
+  - the value after `PASSWORD =`, `OLD_PASSWORD =`, `NEW_PASSWORD =`, `MEDIAPASSWORD =`, `SECRET =`, `KEY_SOURCE =` and `IDENTITY_VALUE =`, a hash too: `CREATE` and `ALTER` of `LOGIN`, `USER`, `APPLICATION ROLE`, `CREDENTIAL`, certificates and keys, `OPEN`, `BACKUP` and `RESTORE` of keys, `ADD SIGNATURE`, `COPY INTO`, `RESTORE`;
+  - what is given to `PWDENCRYPT`, `PWDCOMPARE`, `ENCRYPTBYPASSPHRASE`, `DECRYPTBYPASSPHRASE`, `CERTPRIVATEKEY`, of the functions which sign or decrypt with a certificate or an asymmetric key, and of `OPENROWSET` and `OPENDATASOURCE`;
+  - the parameters of the system stored procedures, as `sp_addlogin`, `sp_password`, `sp_setapprole` and `sp_addlinkedsrvlogin`, by their place or name; and any parameter with `passw`, `pwd`, `passphrase` or `secret` in its name, also of a procedure of your own.
+- Db2, by the SQL References of 11.5 and of Db2 12 for z/OS: `SET ENCRYPTION PASSWORD`; what is given to `ENCRYPT`, `ENCRYPT_TDES` and `DECRYPT_...`; `REMOTE_PASSWORD` of a user mapping; `PASSWORD` and `CONNECTSTRING` of `CREATE SERVER`; the secret key of an external table; the password of `ADMIN_JOB_SUBMIT` and other procedures of Db2. The hint of `SET ENCRYPTION PASSWORD` (`WITH HINT`) is shown.
+- It is so too where the statement is in a literal of `EXECUTE IMMEDIATE`, `PREPARE`, a block or `EXEC ('...')`, or in a host variable.
+- **Where nothing tells which value is the password, every literal of the whole text and every value of its host variables is hidden**, whatever statement, procedure or function has it:
+  - if a literal or the value of a host variable has a clause with a password: `EXEC MINE 'ALTER LOGIN L WITH PASSWORD = @P', 'Secret9'`; so has a connection string with `PWD=`;
+  - if one of the functions or procedures above is in it, or a procedure `sp_...` or `xp_...` which Cobaltite does not know as one without a password, also one of your own with such a name;
+  - if a variable of Transact-SQL has such a name (`DECLARE @PWD NVARCHAR(50) = 'Secret9'`);
+  - if a literal is only the name of such a function or procedure: `EXEC P 'sp_addlogin', 'L', 'Secret9'`;
+  - if it executes a text or a procedure which is not known: `EXEC (@S)`, `EXEC @P 'a'`, `EXECUTE IMMEDIATE S USING 'a'`.
+  The arguments of a procedure are hidden without quotes and in brackets too: `EXEC sp_addlogin L, Secret9`.
+- The password of a URL is hidden in every literal and value: `http://U:Secret9@H/P` is shown as `http://U:***@H/P`. If the URL is put together from several literals or values, all of them are hidden.
+- The values which `EXECUTE` or `OPEN` gives to a dynamic statement, by `USING`, a descriptor or an SQLDA, are all hidden if that statement has to do with a password, or if only a part of its text is known.
+- The value of a column with such a name, as `PASSWORD` or `SECRET`, is shown if the whole text is one plain `SELECT`, `INSERT`, `UPDATE` or `DELETE`, or the query of `DECLARE CURSOR` or `OPEN ... FOR`, and nothing of the list above is in it: `SELECT A FROM T WHERE PASSWORD = 'x'`.
+- So a value can be hidden which is no password: that of such a column in a block, a trigger, a view, `CHECK`, `CREATE INDEX ... WHERE`, `MERGE` or a query behind `WITH`, or beside a column named as another statement (`BACKUP`, `CALL`); the data beside the password of `ENCRYPT`; and what stands beside a literal as `'PASSWORD = 1'` or `'identified by name'`. The word alone (`'PASSWORD CHANGED'`) hides nothing.
+- Shown as it is, as nothing in the same text tells of a password:
+  - a variable of PL/SQL or of SQL PL of Db2: `PW VARCHAR2(30) := 'Secret9'`;
+  - `DBMS_SQL.BIND_VARIABLE(C, ':P', 'Secret9')` in another block than the text of the statement;
+  - a comment within a literal or in the value of a host variable: `EXECUTE IMMEDIATE 'ALTER USER A /* IDENTIFIED BY p */ PROFILE P'`. A comment of the statement itself is in none of these outputs but the Java class;
+  - a literal beside a host variable whose value has the clause, where the text is shown without the values, as in `cobaltite ir`, the graph and the record of a `FETCH`: `EXEC MINE :A, 'Secret9'`.
+- A `MOVE` or `VALUE` of the program with a password is shown as it is, and `cobaltite parse` and `query` give the source as it is written, as the HTML report of the coverage does. The Java translation keeps the comments of the program: in those a password of a whole `EXEC SQL ... END-EXEC` is hidden, and else one in quotes, that of a `CONNECT` too, or in a URL. A comment line within a statement (`*`, `D`, `*>`, `--`) is `***` as a whole, if the statement has to do with a password.
+- Not hidden yet: what only the references of PostgreSQL, MySQL and Db2 for i have, as they were not read for it.
 - `CONNECT`: see [OpenESQL](openesql.md).
 - Who is affected: a program which looks for a password in these outputs finds `***`. The description of the input needs the password as the program has it, so an answer copied from the output of `cobaltite sql` or from a message does not fit until `***` is replaced by it.
 
-Tests: `passwords_of_statements_of_oracle_are_not_shown` (run, Java), `passwords_of_statements_of_oracle_are_not_in_the_graph`, `commands_show_no_password`, `comments_have_no_password_of_statements_of_oracle`, `each_statement_of_oracle_hides_its_password`.
+Tests: `passwords_of_statements_of_oracle_are_not_shown` (run, Java), `passwords_of_statements_of_oracle_are_not_in_the_graph`, `commands_show_no_password`, `comments_have_no_password_of_statements_of_oracle`, `each_statement_of_oracle_hides_its_password`, `passwords_of_statements_of_sql_server_and_db2_are_not_shown` (run, Java), `passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`, `commands_show_no_password_of_sql_server_and_db2`, `comments_have_no_password_of_statements_of_sql_server_and_db2`, `each_statement_of_sql_server_and_db2_hides_its_password`, `passwords_of_sql_server_and_db2_and_what_is_none`, `values_given_to_a_statement_with_a_password_are_not_shown`, `a_password_which_copy_or_replace_brings_is_not_shown`, `comment_lines_within_a_statement_show_no_password`, `passwords_are_hidden_as_in_rust` (Java).
 
 ## Statements of Pro*COBOL which are refused
 

@@ -1,0 +1,122 @@
+T1139 S1 rule against rows
+Rule: design/mf-linkage-parts.md 'The walk: which items behind are reached (check and lint)' (worktree koopa-rs-t1139, S1).
+Model: selfcheck/T1139-logs/rule-model.py, a small model of the walk, receivers and words (certain outcome removes the remark, unknown receiver keeps words, staying receiver leaves it without words, only items behind the source by offset). Every scenario below is the row's situation; stdout of the model is selfcheck/T1139-logs/model-out.txt.
+
+Today's binary, where a changed row's current result was seen (cobaltite main 2026-12-30 12:41):
+  p1.cbl (MAIN + DFL800S both files; MOVE 'x' TO D PERFORM S1(REFERENCE B); S1 CALL DFL800S USING H N; DFL800S DISPLAY K(1:N)):
+    /tmp/t1139design/p1.cbl:14:24: remark: D is given a value, but it is never used, unless it is reached through B, which S1 gets [DAT001]
+  p1main.cbl (MAIN only, DFL800S not among the files):
+    /tmp/t1139design/p1main.cbl:14:24: remark: D is given a value, but it is never used, unless it is reached through B, which S1 gets [DAT001]
+  p5a.cbl + p5b.cbl (CALL 'S' USING A; S DISPLAY K(1:1); unrelated T has K(1:N)):
+    /tmp/t1139design/p5a.cbl:10:24: remark: D is given a value, but it is never used, unless it is reached through A, which S gets [DAT001]
+  p2.cbl (SET ADDRESS OF L TO ADDRESS OF A; SET P TO ADDRESS OF B; DISPLAY L(1:N), B is given a value and its address taken):
+  before.cbl (MOVE 'x' TO A; CALL 'T' USING B N; T DISPLAY K(1:N)): A before B today gets words:
+    /tmp/t1139design/before.cbl:10:24: remark: A is given a value, but it is never used, unless it is reached through B, which T gets [DAT001]
+    /tmp/t1139design/before.cbl:11:27: remark: B is used by T, but never given a value [DAT003]
+
+Rows modelled and matched (one per scenario; multi-case rows have one scenario per outcome):
+  LKP-114 rule=no_remark expected=no_remark OK
+  LKP-115 rule=no_remark expected=no_remark OK
+  LKP-116 rule=no_remark expected=no_remark OK
+  LKP-117 rule=plain expected=plain OK
+  LKP-118 rule=no_remark expected=no_remark OK
+  LKP-119 rule=no_remark expected=no_remark OK
+  LKP-120 rule=no_remark expected=no_remark OK
+  LKP-121 rule=words unless it is reached through A, which T gets expected=words unless it is reached through A, which T gets OK
+  LKP-122 rule=plain expected=plain OK
+  LKP-123 rule=no_remark expected=no_remark OK
+  LKP-124 rule=no_remark expected=no_remark OK
+  LKP-125 rule=no_remark expected=no_remark OK
+  LKP-126 rule=no_remark expected=no_remark OK
+  LKP-127 rule=no_remark expected=no_remark OK
+  LKP-128 rule=no_remark expected=no_remark OK
+  LKP-129 rule=plain expected=plain OK
+  LKP-130 rule=no_remark expected=no_remark OK
+  LKP-131 rule=plain expected=plain OK
+  LKP-132 rule=plain expected=plain OK
+  LKP-133 rule=words unless it is reached through A, which T or U gets expected=words unless it is reached through A, which T or U gets OK
+  LKP-133b rule=words unless it is reached through A, which T, U or others gets expected=words unless it is reached through A, which T, U or others gets OK
+  LKP-133c rule=words unless it is reached through A, which T gets, or B, which U gets expected=words unless it is reached through A, which T gets, or B, which U gets OK
+  LKP-133d rule=words unless it is reached through B, which U gets, or A, which U gets expected=words unless it is reached through B, which U gets, or A, which U gets OK
+  LKP-133e rule=words unless it is reached through A, which T gets, or B, which U gets expected=words unless it is reached through A, which T gets, or B, which U gets OK
+  LKP-133f rule=words unless it is reached through A, which T gets, or B, which U gets, or in another way expected=words unless it is reached through A, which T gets, or B, which U gets, or in another way OK
+  LKP-134 rule=words unless it is reached through B, which the method "go" gets expected=words unless it is reached through B, which the method "go" gets OK
+  LKP-135 rule=plain expected=plain OK
+  LKP-136 rule=plain expected=plain OK
+  LKP-137 rule=no_remark expected=no_remark OK
+  LKP-138 rule=no_remark expected=no_remark OK
+  LKP-139 rule=plain expected=plain OK
+  LKP-139b rule=no_remark expected=no_remark OK
+  LKP-139c rule=no_remark expected=no_remark OK
+  LKP-140 rule=no_remark expected=no_remark OK
+  LKP-141 rule=no_remark expected=no_remark OK
+  LKP-142 rule=no_remark expected=no_remark OK
+  LKP-143 rule=no_remark expected=no_remark OK
+  LKP-144 rule=no_remark expected=no_remark OK
+  LKP-145 rule=no_remark expected=no_remark OK
+  LKP-146 rule=plain expected=plain OK
+  LKP-147 rule=words unless it is reached through QA, which CBL_GET_OS_INFO gets expected=words unless it is reached through QA, which CBL_GET_OS_INFO gets OK
+  LKP-148 rule=plain expected=plain OK
+  LKP-148b rule=no_remark expected=no_remark OK
+  LKP-149 rule=plain expected=plain OK
+  LKP-150 rule=words unless it is reached through QA, which MQGET gets expected=words unless it is reached through QA, which MQGET gets OK
+  LKP-151 rule=words unless it is reached through QA, which MQGET gets expected=words unless it is reached through QA, which MQGET gets OK
+  LKP-152 rule=words unless it is reached through QA, which CBLTDLI gets expected=words unless it is reached through QA, which CBLTDLI gets OK
+  LKP-153 rule=words unless it is reached through QA, which MQGET gets expected=words unless it is reached through QA, which MQGET gets OK
+  LKP-154 rule=words unless it is reached through QA, which CBLDCRPC gets expected=words unless it is reached through QA, which CBLDCRPC gets OK
+  LKP-155 rule=words unless it is reached through A, which CBLTDLI gets expected=words unless it is reached through A, which CBLTDLI gets OK
+  LKP-156 rule=plain expected=plain OK
+  LKP-159 rule=plain expected=plain OK
+  LKP-160 rule=words unless it is reached through A, which F gets expected=words unless it is reached through A, which F gets OK
+  LKP-161 rule=plain expected=plain OK
+  LKP-163 rule=words unless it is reached through A, which F gets expected=words unless it is reached through A, which F gets OK
+  LKP-164 rule=plain expected=plain OK
+  LKP-165 rule=words unless it is reached through A, which the method "setValue" gets expected=words unless it is reached through A, which the method "setValue" gets OK
+  LKP-167 rule=words unless it is reached through A, which T gets expected=words unless it is reached through A, which T gets OK
+  LKP-169 rule=plain expected=plain OK
+  LKP-171 rule=words unless it is reached through A, which INN gets expected=words unless it is reached through A, which INN gets OK
+  LKP-173 rule=plain expected=plain OK
+  LKP-175 rule=words unless it is reached through A, which INN gets expected=words unless it is reached through A, which INN gets OK
+  LKP-178 rule=words unless it is reached through the address of QA expected=words unless it is reached through the address of QA OK
+  LKP-180 rule=words unless it is reached through QA, which the method "go" gets expected=words unless it is reached through QA, which the method "go" gets OK
+  LKP-182 rule=words unless it is reached through A, which the method "setValue" gets expected=words unless it is reached through A, which the method "setValue" gets OK
+  LKP-184 rule=plain expected=plain OK
+  LKP-199 rule=plain expected=plain OK
+  LKP-199b rule=no_remark expected=no_remark OK
+  LKP-201 rule=words unless it is reached through QA, which SQLNUL gets expected=words unless it is reached through QA, which SQLNUL gets OK
+  LKP-201a rule=plain expected=plain OK
+  LKP-203 rule=words unless it is reached through QA, which CBL_TOUPPER gets expected=words unless it is reached through QA, which CBL_TOUPPER gets OK
+  LKP-204 rule=plain expected=plain OK
+  LKP-204b rule=words unless it is reached through QA, which MFU_ASSERT_FAIL gets expected=words unless it is reached through QA, which MFU_ASSERT_FAIL gets OK
+  LKP-209 rule=no_remark expected=no_remark OK
+  LKP-209b rule=plain expected=plain OK
+  LKP-210 rule=no_remark expected=no_remark OK
+  LKP-210b rule=plain expected=plain OK
+  LKP-210c rule=words unless it is reached through A, which the method "go" gets expected=words unless it is reached through A, which the method "go" gets OK
+  LKP-211 rule=words unless it is reached through A, which the method "go" gets expected=words unless it is reached through A, which the method "go" gets OK
+  LKP-211b rule=plain expected=plain OK
+  LKP-211c rule=no_remark expected=no_remark OK
+  LKP-211d rule=plain expected=plain OK
+  LKP-212 rule=no_remark expected=no_remark OK
+  LKP-212b rule=plain expected=plain OK
+  LKP-213 rule=words unless it is reached through A, which T gets expected=words unless it is reached through A, which T gets OK
+  LKP-214 rule=words unless it is reached through A, which T gets expected=words unless it is reached through A, which T gets OK
+  LKP-215 rule=no_remark expected=no_remark OK
+  LKP-216 rule=words unless it is reached through A, which T gets expected=words unless it is reached through A, which T gets OK
+  LKP-217 rule=words unless it is reached through A, which INN gets expected=words unless it is reached through A, which INN gets OK
+  LKP-218 rule=no_remark expected=no_remark OK
+  LKP-219 rule=words unless it is reached through QA, which SQLADR gets expected=words unless it is reached through QA, which SQLADR gets OK
+  LKP-220 rule=no_remark expected=no_remark OK
+  LKP-220b rule=plain expected=plain OK
+  LKP-221 rule=words unless it is reached through the address of A expected=words unless it is reached through the address of A OK
+  LKP-221b rule=no_remark expected=no_remark OK
+  LKP-222 rule=plain expected=plain OK
+  model: all ok
+
+Rows not run against the model, and why:
+  LKP-185: desktop translation patterns; the words table and every word form are unchanged in S1; apps/cobaltite-cli/tests/gui_texts.rs::remarks_with_what_is_not_known stays green.
+  LKP-157, LKP-158, LKP-162, LKP-166, LKP-168, LKP-170, LKP-172, LKP-174, LKP-176, LKP-177, LKP-179, LKP-181, LKP-183, LKP-200, LKP-202: graph rows; the graph keeps its summary in this slice (S2); expected results unchanged.
+  LKP-186 to LKP-198: run/compiled/Java cases with part after RETURNING; S1 changes no run result; their check/graph reference to rule 4 stays; the lint effect on a RETURNING item is modelled under LKP-215.
+  LKP-001 to LKP-113: run, compiled and Java cases and rules 1-3/5; no rule of check and lint changes for them in S1 (rule 1-3 and 5 text unchanged); not run.
+  LKP-122: DAT010 has no giving way; the model line for LKP-122 is the plain case (no way, no words); DAT010 is never in pending (only DAT001 to DAT003 can get words).
+  LKP-129: no remark on Z before any words: the use of A overlaps Z (uses.rs::overlap across REDEFINES); the model reproduces the outcome plain; the graph row DFL-810 is unchanged.

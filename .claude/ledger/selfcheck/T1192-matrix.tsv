@@ -25,6 +25,12 @@ Oracle	first	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	first	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	first	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	first	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	first	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	first	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	first	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	first	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	first	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	first	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	first	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	first	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind EXEC SQL	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -53,6 +59,12 @@ Oracle	behind EXEC SQL	behind a line comment	run, Java	2 forms tried, 0 shown	PW
 SQL Server, Db2	behind EXEC SQL	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind EXEC SQL	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind EXEC SQL	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind EXEC SQL	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind EXEC SQL	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind EXEC SQL	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind EXEC SQL	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind EXEC SQL	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind a query and ;	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -81,6 +93,12 @@ Oracle	behind a query and ;	behind a line comment	run, Java	2 forms tried, 0 sho
 SQL Server, Db2	behind a query and ;	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind a query and ;	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind a query and ;	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query and ;	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query and ;	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query and ;	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind a query and ;	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind a query and ;	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind a query	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -109,6 +127,12 @@ Oracle	behind a query	behind a line comment	run, Java	2 forms tried, 0 shown	PWD
 SQL Server, Db2	behind a query	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind a query	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind a query	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind a query	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind a query	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind INSERT and ;	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -137,6 +161,12 @@ Oracle	behind INSERT and ;	behind a line comment	run, Java	2 forms tried, 0 show
 SQL Server, Db2	behind INSERT and ;	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind INSERT and ;	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind INSERT and ;	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT and ;	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT and ;	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT and ;	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind INSERT and ;	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind INSERT and ;	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind INSERT	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -165,6 +195,12 @@ Oracle	behind INSERT	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-
 SQL Server, Db2	behind INSERT	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind INSERT	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind INSERT	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind INSERT	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind INSERT	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind UPDATE	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -193,6 +229,12 @@ Oracle	behind UPDATE	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-
 SQL Server, Db2	behind UPDATE	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind UPDATE	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind UPDATE	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind UPDATE	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind UPDATE	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind UPDATE	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind UPDATE	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind UPDATE	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind DELETE and ;	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -221,6 +263,12 @@ Oracle	behind DELETE and ;	behind a line comment	run, Java	2 forms tried, 0 show
 SQL Server, Db2	behind DELETE and ;	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind DELETE and ;	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind DELETE and ;	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind DELETE and ;	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind DELETE and ;	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind DELETE and ;	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind DELETE and ;	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind DELETE and ;	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind VALUES and ;	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -249,6 +297,12 @@ Oracle	behind VALUES and ;	behind a line comment	run, Java	2 forms tried, 0 show
 SQL Server, Db2	behind VALUES and ;	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind VALUES and ;	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind VALUES and ;	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind VALUES and ;	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind VALUES and ;	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind VALUES and ;	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind VALUES and ;	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind VALUES and ;	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind a common table expression	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -277,6 +331,12 @@ Oracle	behind a common table expression	behind a line comment	run, Java	2 forms 
 SQL Server, Db2	behind a common table expression	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind a common table expression	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind a common table expression	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a common table expression	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a common table expression	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a common table expression	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind a common table expression	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind a common table expression	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind IF with a query	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -305,6 +365,12 @@ Oracle	behind IF with a query	behind a line comment	run, Java	2 forms tried, 0 s
 SQL Server, Db2	behind IF with a query	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind IF with a query	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind IF with a query	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind IF with a query	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind IF with a query	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind IF with a query	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	behind IF with a query	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	behind IF with a query	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in a block	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -333,6 +399,12 @@ Oracle	in a block	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in a block	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in a block	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in a block	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in a block	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in a block	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in a block	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in a block	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in a block	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in a block	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in a block	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in a block	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	before a query	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -361,6 +433,12 @@ Oracle	before a query	behind a line comment	run, Java	2 forms tried, 0 shown	PWD
 SQL Server, Db2	before a query	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	before a query	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	before a query	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	before a query	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	before a query	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	before a query	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	before a query	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	before a query	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	before a query	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	before a query	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	before a query	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXEC	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -389,6 +467,12 @@ Oracle	in EXEC	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in EXEC	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXEC	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in EXEC	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXEC	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in EXEC	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXEC behind a query	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -417,6 +501,12 @@ Oracle	in EXEC behind a query	behind a line comment	run, Java	2 forms tried, 0 s
 SQL Server, Db2	in EXEC behind a query	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXEC behind a query	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in EXEC behind a query	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC behind a query	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC behind a query	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC behind a query	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXEC behind a query	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in EXEC behind a query	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXEC of INSERT	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -445,6 +535,12 @@ Oracle	in EXEC of INSERT	behind a line comment	run, Java	2 forms tried, 0 shown	
 SQL Server, Db2	in EXEC of INSERT	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXEC of INSERT	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in EXEC of INSERT	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC of INSERT	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC of INSERT	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC of INSERT	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXEC of INSERT	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in EXEC of INSERT	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXEC in EXEC	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -473,6 +569,12 @@ Oracle	in EXEC in EXEC	behind a line comment	run, Java	2 forms tried, 0 shown	PW
 SQL Server, Db2	in EXEC in EXEC	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXEC in EXEC	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in EXEC in EXEC	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC in EXEC	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC in EXEC	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC in EXEC	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXEC in EXEC	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in EXEC in EXEC	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXEC, joined	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -501,6 +603,12 @@ Oracle	in EXEC, joined	behind a line comment	run, Java	2 forms tried, 0 shown	PW
 SQL Server, Db2	in EXEC, joined	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXEC, joined	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in EXEC, joined	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC, joined	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC, joined	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC, joined	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXEC, joined	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in EXEC, joined	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in sp_executesql	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -529,6 +637,12 @@ Oracle	in sp_executesql	behind a line comment	run, Java	2 forms tried, 0 shown	P
 SQL Server, Db2	in sp_executesql	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in sp_executesql	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in sp_executesql	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in sp_executesql	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in sp_executesql	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in sp_executesql of INSERT	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -557,6 +671,12 @@ Oracle	in sp_executesql of INSERT	behind a line comment	run, Java	2 forms tried,
 SQL Server, Db2	in sp_executesql of INSERT	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in sp_executesql of INSERT	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in sp_executesql of INSERT	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql of INSERT	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql of INSERT	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql of INSERT	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in sp_executesql of INSERT	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in sp_executesql of INSERT	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXECUTE IMMEDIATE	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -585,6 +705,12 @@ Oracle	in EXECUTE IMMEDIATE	behind a line comment	run, Java	2 forms tried, 0 sho
 SQL Server, Db2	in EXECUTE IMMEDIATE	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXECUTE IMMEDIATE	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in EXECUTE IMMEDIATE	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXECUTE IMMEDIATE	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in EXECUTE IMMEDIATE	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXECUTE IMMEDIATE of a block	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -613,6 +739,12 @@ Oracle	in EXECUTE IMMEDIATE of a block	behind a line comment	run, Java	2 forms t
 SQL Server, Db2	in EXECUTE IMMEDIATE of a block	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXECUTE IMMEDIATE of a block	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in EXECUTE IMMEDIATE of a block	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in EXECUTE IMMEDIATE of a block	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in EXECUTE IMMEDIATE of a block	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in PREPARE	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -641,6 +773,12 @@ Oracle	in PREPARE	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in PREPARE	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in PREPARE	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in PREPARE	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in PREPARE	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in PREPARE	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in PREPARE	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in PREPARE	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in PREPARE	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in OPENQUERY	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -669,6 +807,12 @@ Oracle	in OPENQUERY	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-0
 SQL Server, Db2	in OPENQUERY	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in OPENQUERY	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in OPENQUERY	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENQUERY	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENQUERY	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENQUERY	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in OPENQUERY	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in OPENQUERY	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in OPENROWSET	'...'	run, Java	28 forms tried, 0 shown	PWD-028
@@ -697,6 +841,12 @@ Oracle	in OPENROWSET	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-
 SQL Server, Db2	in OPENROWSET	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in OPENROWSET	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in OPENROWSET	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	behind the end of a line of EBCDIC	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENROWSET	behind the end of a line of EBCDIC	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	behind other spaces	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENROWSET	behind other spaces	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	with characters of 2 and 4 bytes in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENROWSET	with characters of 2 and 4 bytes in it	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in OPENROWSET	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in OPENROWSET	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
 SQL Server, Db2	OPENROWSET	PWD="a;b"	run, Java	hidden	PWD-030
@@ -910,3 +1060,50 @@ all	other meaning of a word: CREATE, BACKUP, CALL: column of a query	'...'	run, 
 all	other meaning of a word: PASSWORD, SECRET: column	'...'	run, Java	-	PWD-020 PWD-033 PWD-038
 all	other meaning of a word: SWIFT: table; sp_password: value, object of GRANT	'...'	run, Java	-	PWD-020
 all	other meaning of a word: IDENTIFIED BY: words of a person in a literal	'...'	run, Java	-	PWD-038: hidden
+SQL Server, Db2	way to run a text: EXEC (text)	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-040
+SQL Server, Db2	way to run a text: EXEC (text)	text: a function: CONCAT, REPLACE, STUFF, FORMATMESSAGE	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: EXEC (text)	text: joined with a variable or a host variable	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: EXEC (text)	text: a variable: one assignment, several	run, Java	the password and the other values hidden	PWD-034
+SQL Server, Db2	way to run a text: EXEC (text, values) AT	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-040
+SQL Server, Db2	way to run a text: EXEC (text, values) AT	text: a function: CONCAT, REPLACE, STUFF, FORMATMESSAGE	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: EXEC (text, values) AT	text: joined with a variable or a host variable	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: EXEC (text, values) AT	text: a variable: one assignment, several	run, Java	the password and the other values hidden	PWD-034
+SQL Server, Db2	way to run a text: sp_executesql	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-040
+SQL Server, Db2	way to run a text: sp_executesql	text: a function: CONCAT, REPLACE, STUFF, FORMATMESSAGE	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: sp_executesql	text: joined with a variable or a host variable	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: sp_executesql	text: a variable: one assignment, several	run, Java	the password and the other values hidden	PWD-034
+SQL Server, Db2	way to run a text: sp_prepexec	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-040
+SQL Server, Db2	way to run a text: sp_prepexec	text: a function: CONCAT, REPLACE, STUFF, FORMATMESSAGE	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: sp_prepexec	text: joined with a variable or a host variable	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: sp_prepexec	text: a variable: one assignment, several	run, Java	the password and the other values hidden	PWD-034
+SQL Server, Db2	way to run a text: EXECUTE IMMEDIATE ... USING	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-040
+SQL Server, Db2	way to run a text: EXECUTE IMMEDIATE ... USING	text: a function: CONCAT, REPLACE, STUFF, FORMATMESSAGE	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: EXECUTE IMMEDIATE ... USING	text: joined with a variable or a host variable	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: EXECUTE IMMEDIATE ... USING	text: a variable: one assignment, several	run, Java	the password and the other values hidden	PWD-034
+SQL Server, Db2	way to run a text: OPEN C FOR text USING	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-040
+SQL Server, Db2	way to run a text: OPEN C FOR text USING	text: a function: CONCAT, REPLACE, STUFF, FORMATMESSAGE	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: OPEN C FOR text USING	text: joined with a variable or a host variable	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: OPEN C FOR text USING	text: a variable: one assignment, several	run, Java	the password and the other values hidden	PWD-034
+SQL Server, Db2	way to run a text: EXEC @P	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: EXEC :P	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: sp_... which is not known	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-041
+all	a comment: of the statement itself	'...'	every output but Java	not in it	PWD-023
+all	a comment: within a literal or a value	'...'	every output	shown, a limit told in the guide	PWD-043
+values	value given by USING	text of the statement in PREPARE	record (run --json, sql), run and Java	*** by the test, not run yet	PWD-044
+values	value given by USING, only a part of the text known	text of the statement in PREPARE	record (run --json, sql), run and Java	*** by the test, not run yet	PWD-045
+values	value given by descriptor of ANSI dynamic SQL	text of the statement in PREPARE	record (run --json, sql), run and Java	*** by the test, not run yet	PWD-046
+values	value given by SQLDA	text of the statement in PREPARE	record (run --json, sql), run and Java	*** by the test, not run yet	PWD-046
+values	value given by USING	text of the statement in PREPARE	message that no answer fits, run and Java	*** by the test, not run yet	PWD-044
+values	value with a statement, or with a connection string	its own	record and message, run and Java	*** for the password; each other value and literal hidden	PWD-036 PWD-049
+values	value with a statement	its own	ir, graph, messages before the run, record of FETCH	the value is not there; a literal beside the host variable is shown, a limit told in the guide	PWD-044
+values	1 MB of: list	as a statement and as a value	Rust and Java	read in one pass	PWD-047
+values	1 MB of: sum	as a statement and as a value	Rust and Java	read in one pass	PWD-047
+values	1 MB of: functions	as a statement and as a value	Rust and Java	read in one pass	PWD-047
+values	1 MB of: open comment	as a statement and as a value	Rust and Java	read in one pass	PWD-047
+values	1 MB of: open quote	as a statement and as a value	Rust and Java	read in one pass	PWD-047
+values	1 MB of: [	as a statement and as a value	Rust and Java	read in one pass	PWD-047
+values	1 MB of: (	as a statement and as a value	Rust and Java	read in one pass	PWD-047
+values	1 MB of: variables	as a statement and as a value	Rust and Java	read in one pass	PWD-047
+values	1 MB of: procedures	as a statement and as a value	Rust and Java	read in one pass	PWD-047
+values	1 MB of: host variables	as a statement and as a value	Rust and Java	read in one pass	PWD-047
+values	1 MB of: connection string	as a statement and as a value	Rust and Java	read in one pass	PWD-047

@@ -383,6 +383,8 @@ export interface ProgramEntry {
   name: string;
   /** It is contained in another program, so other files cannot call it. */
   is_nested: boolean;
+  /** The programs around it, the outermost first. */
+  around: string[];
   place: Place;
 }
 
@@ -391,6 +393,8 @@ export interface CallEntry {
   programs: string[];
   text: string;
   place: Place;
+  /** Those of `programs` which go to a contained program, in the file of the call, with the programs around it. */
+  contained: { name: string; around: string[] }[];
 }
 
 export interface CopyEntry {

@@ -86,6 +86,51 @@ fn an_information_is_no_problem_in_the_overview() {
     }
 }
 
+/// IDX-028, 049 and 050 (HRLHLHCLANU008, HRLHLHPDF804): where the window goes to from a CALL, and by which calls a program is called: OUTER its own INNER, MAIN the
+/// separate one, or none.
+#[test]
+fn definitions_and_callers_of_contained_programs() {
+    let program = |name: &str, statement: &str, inside: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nPROCEDURE DIVISION.\n{statement}\nGOBACK.\n{inside}END PROGRAM {name}.\n");
+    let root = std::env::temp_dir().join(format!("cobaltite-gui-programs-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    let write = |name: &str, text: &str| std::fs::write(root.join(name), text).unwrap();
+    write("cobaltite.toml", "[source]\nformat = \"free\"\ndialect = \"mf\"\n");
+    write("MAIN.cbl", &program("MAIN", "CALL 'INNER'.", ""));
+    write("OUTER.cbl", &program("OUTER", "CALL 'INNER'.\nCALL 'E1'.", &program("INNER", "GOBACK.\nENTRY 'E1'.", "")));
+    let lines = || {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["find", "unresolved", "--project"]).arg(&root).output().unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let kept: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join(".cobaltite/index.json")).unwrap()).unwrap();
+        let files: std::collections::BTreeMap<_, _> = kept["files"].as_object().unwrap().iter().collect();
+        let entries: Vec<_> = files.values().map(|f| f["entry"].clone()).collect();
+        said(&["scripts/programs.mjs"], &serde_json::Value::from(entries).to_string())
+    };
+    let without = lines();
+    write("SEPARATE.cbl", &program("INNER", "CONTINUE.", ""));
+    let with = lines();
+    write("MAIN.cbl", &program("MAIN", "CALL 'E1'.", ""));
+    write("SEPARATE.cbl", &program("E1", "CONTINUE.", ""));
+    let with_e1 = lines();
+    std::fs::remove_dir_all(&root).unwrap();
+    let (Some(without), Some(with), Some(with_e1)) = (without, with, with_e1) else { return };
+    assert_eq!(with_e1[0], "MAIN.cbl:4 -> E1 SEPARATE.cbl:2");
+    assert_eq!(with_e1[2], "OUTER.cbl:5 -> OUTER/E1 OUTER.cbl:11");
+    assert_eq!(with_e1.last().unwrap(), "E1 SEPARATE.cbl:2 <- MAIN.cbl:4");
+    assert_eq!(without, ["MAIN.cbl:4 -> ", "OUTER.cbl:4 -> OUTER/INNER OUTER.cbl:8", "OUTER.cbl:5 -> OUTER/E1 OUTER.cbl:11", "MAIN MAIN.cbl:2 <- ", "OUTER OUTER.cbl:2 <- ", "OUTER/INNER OUTER.cbl:8 <- OUTER.cbl:4", "OUTER/E1 OUTER.cbl:11 <- OUTER.cbl:5"]);
+    let expected = [
+        "MAIN.cbl:4 -> INNER SEPARATE.cbl:2",
+        "OUTER.cbl:4 -> OUTER/INNER OUTER.cbl:8",
+        "OUTER.cbl:5 -> OUTER/E1 OUTER.cbl:11",
+        "MAIN MAIN.cbl:2 <- ",
+        "OUTER OUTER.cbl:2 <- ",
+        "OUTER/INNER OUTER.cbl:8 <- OUTER.cbl:4",
+        "OUTER/E1 OUTER.cbl:11 <- OUTER.cbl:5",
+        "INNER SEPARATE.cbl:2 <- MAIN.cbl:4",
+    ];
+    assert_eq!(with, expected);
+}
+
 /// What is told of source units which do nothing (HRLHLHPDF101), with the words of crates/cobaltite-semantics/src/source_units.rs.
 #[test]
 fn units_which_do_nothing() {

@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{check_group_started_by, check_groups, check_groups_by, interpreted_by, interpreted_failure, java_failures, model_by, options, translated_together, with_files};
+use common::{check_group_started_by, check_groups, check_groups_by, interpreted_by, interpreted_failure, java_failures, java_shown, model_by, options, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 fn subprogram(name: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
@@ -901,12 +901,17 @@ fn undefined_passed_and_released() {
     let calls = [
         ("UPASSR", "CALL 'UPASSRS' USING R. DISPLAY 'NO'."),
         ("UPASSC", "CALL 'UPASSCS' USING BY CONTENT R. DISPLAY 'NO'."),
-        ("UPASSP", "CALL 'UPASSPS' USING R(1:3). DISPLAY R(1:3) '|'. DISPLAY R."),
         ("UPASSW", "CALL 'UPASSWS' USING W. DISPLAY W '|'. DISPLAY R(3:2)."),
         ("UPASSB", "CALL 'UPASSBS' USING BY CONTENT R(1:3). DISPLAY R(4:1)."),
     ];
     let groups: Vec<Vec<String>> = calls.iter().map(|(name, procedure)| vec![main(name, procedure), sub(&format!("{name}S"))]).collect();
     check_groups("undefined passed by call", &groups, &[]);
+    // A part of the record whose length the parameter has goes on with `run` (p. 320: "the same number of character positions"). Java
+    // does not ask yet how far the program called reaches: it uses the whole record, and stops at the CALL.
+    let part = [main("UPASSP", "CALL 'UPASSPS' USING R(1:3). DISPLAY R(1:3) '|'. DISPLAY R."), sub("UPASSPS")];
+    let shown = java_shown("undefined part passed by call", &[part.to_vec()], Dialect::default());
+    let stops = cobaltite_ir::undefined::message("F", "F");
+    assert!(!shown[0].contains("CALLED") && shown[0].contains(&stops), "{shown:?}");
     // STRING in a program called forgets only the marks of its own storage, not those of its caller.
     let callee = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UKEPTS.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
                   SELECT G ASSIGN TO '@/UKEPTS.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
@@ -1594,4 +1599,26 @@ fn pointer_which_is_no_number_stays() {
     let group = vec![main_program("CHRP", data, test)];
     assert_eq!(interpreted_by(&group, Dialect::GnuCobol).trim_end(), "over\n   |wxyz\nover\n   |wxyz");
     check_groups_by("no-digits-pointer", &[group], &[], Dialect::GnuCobol);
+}
+
+/// A program in another one writes a record of its GLOBAL file which OCCURS DEPENDING ON makes shorter: the file gets the whole record area, as
+/// from the program with the file, whether the area has several records or this one alone (HRLHLHPDFC0E; Enterprise COBOL 6.4 Language
+/// Reference, p. 187).
+#[test]
+fn a_short_record_of_the_program_around_gives_its_area_hrlhlhpdfc0e() {
+    let program = |name: &str, records: &str| {
+        let write = "MOVE 2 TO N. MOVE 'AA' TO R. WRITE R.";
+        let outer = with_files(
+            name,
+            &format!("SELECT F ASSIGN TO '@/{name}.txt'."),
+            &format!("FD F GLOBAL RECORD CONTAINS 8 CHARACTERS.\n{records}01 R.\n 05 C PIC X OCCURS 1 TO 8 DEPENDING ON N."),
+            "01 N PIC 9 GLOBAL VALUE 8.",
+            &format!("MOVE ALL 'x' TO R. OPEN OUTPUT F. CALL 'WITHIN'. {write} CLOSE F. STOP RUN."),
+        );
+        format!("{outer}IDENTIFICATION DIVISION.\nPROGRAM-ID. WITHIN.\nPROCEDURE DIVISION.\n{write} EXIT PROGRAM.\nEND PROGRAM WITHIN.\nEND PROGRAM {name}.\n")
+    };
+    let groups = [vec![program("ALONEREC", "")], vec![program("BESIDEREC", "01 R1 PIC X(4).\n")]];
+    for dialect in [Dialect::MicroFocus, Dialect::Ibm] {
+        check_groups_by(&format!("short-record-around-{dialect:?}"), &groups, &[], dialect);
+    }
 }

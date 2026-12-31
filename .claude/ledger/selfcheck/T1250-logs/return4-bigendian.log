@@ -1,0 +1,18 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0e0a139cdb83655ae (2 other runs there)
+pool-run: 1 build(s) running (t1256-usage ); waiting
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.35s
+  Executable tests/openesql_sqlda.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4de0e804b86867cb/out/openesql_sqlda-4de0e804b86867cb)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/openesql_sqlda.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4de0e804b86867cb/out/openesql_sqlda-4de0e804b86867cb)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test big_endian_rules_with_mf_vc_2_3_u2 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 2.72s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

@@ -52,9 +52,9 @@ fn shows(dir: &Path, options: &[&str], expected: &str) {
     fs::create_dir_all(&java).unwrap();
     ends_well("java", &of(&["java", "-o", "java"]));
     let files: Vec<PathBuf> = fs::read_dir(&java).unwrap().map(|e| e.unwrap().path()).collect();
-    let made = Command::new("javac").args(["-J-XX:TieredStopAtLevel=1", "-encoding", "UTF-8", "-nowarn", "-d", "java"]).args(&files).current_dir(dir).output().unwrap();
+    let made = Command::new("javac").args(["-J-XX:TieredStopAtLevel=1", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "java"]).args(&files).current_dir(dir).output().unwrap();
     ends_well("javac", &made);
-    let o = Command::new("java").args(["-XX:TieredStopAtLevel=1", "-cp", "java", "T"]).current_dir(dir).stdin(Stdio::null()).output().unwrap();
+    let o = Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:-UsePerfData", "-cp", "java", "T"]).current_dir(dir).stdin(Stdio::null()).output().unwrap();
     assert_eq!(ends_well("java", &o), expected, "java {options:?}");
 }
 

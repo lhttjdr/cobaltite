@@ -164,6 +164,9 @@ declare void @cbl_described_call(ptr, i32, ptr, ptr, i64, ptr, ptr, i64, ptr, i6
 declare void @cbl_described_given(ptr, ptr, i64, i32, i32)
 declare void @cbl_calls(ptr, i32, i1)
 declare void @cbl_called_again(ptr, i32)
+declare void @cbl_activates(ptr, i32, i32)
+declare void @cbl_code_given(ptr, i32)
+declare void @cbl_code_of_function(ptr, i32, ptr, i64, i32, i32, ptr, i64, i32)
 declare i1 @cbl_enter(ptr, i32)
 declare ptr @cbl_activation(ptr, i32, ptr, ptr)
 declare ptr @cbl_local(ptr, i32, ptr)
@@ -174,6 +177,7 @@ declare i64 @cbl_get_address(ptr, i64, i1 zeroext)
 declare void @cbl_put_address(ptr, ptr, i64, i1 zeroext, i64, i32)
 declare i64 @cbl_address_of(ptr, ptr, i32)
 declare i64 @cbl_based_address(ptr, i32, i64, i64, i32)
+declare void @cbl_note_numbers(ptr, i32, i32, i64)
 declare ptr @cbl_based(ptr, i64, i32, ptr)
 declare void @cbl_beyond_address(ptr, i32, i64, i64) noreturn
 declare void @cbl_storage_gone(ptr, i32) noreturn
@@ -727,6 +731,7 @@ impl<'a> Gen<'a> {
                 entries: p.entries.iter().map(|e| e.name.clone()).collect(),
                 size: p.memory.len() as u64,
                 records: p.records.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
+                numbers_of_records: p.numbers_of_records.iter().map(|r| r.numbers.clone()).collect(),
                 cics,
                 return_code,
                 alters: self.alters[i].len() as u32,
@@ -1532,40 +1537,9 @@ impl<'a> Gen<'a> {
                 self.call("i64", "cbl_get_address", &format!("ptr {}, i64 {}, i1 {}", at.ptr, at.len, is_little(p)))
             }
             cobaltite_ir::Address::Of(p) => {
-                let name = self.text(&p.name);
-                let (program, n) = match p.area {
-                    Area::Based(n) => (self.program, n),
-                    Area::OuterBased(up, n) => (self.outer(up), n),
-                    Area::Parameter(n) | Area::OuterParameter(_, n) => {
-                        // Nothing has no address.
-                        let of = if let Area::OuterParameter(up, _) = p.area { self.outer(up) } else { self.program };
-                        let (_, _, present) = self.parameter_of(of, n);
-                        let (have, none, join) = (self.label(), self.label(), self.label());
-                        self.line(format!("br i1 {present}, label %{have}, label %{none}"));
-                        self.start(&have);
-                        let at = self.place(p);
-                        let address = self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {}, i32 {name}", at.ptr));
-                        let from = self.label();
-                        self.line(format!("br label %{from}"));
-                        self.start(&from);
-                        self.line(format!("br label %{join}"));
-                        self.start(&none);
-                        self.line(format!("br label %{join}"));
-                        self.start(&join);
-                        let v = self.value();
-                        self.line(format!("{v} = phi i64 [ {address}, %{from} ], [ 0, %{none} ]"));
-                        return v;
-                    }
-                    _ => {
-                        let at = self.place(p);
-                        return self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {}, i32 {name}", at.ptr));
-                    }
-                };
-                // Something in a record without an address can have one, see the interpreter.
-                let first = self.address_of_based(program, n);
-                let at = self.within(p, "null", None);
-                let current = self.program;
-                self.call("i64", "cbl_based_address", &format!("ptr %ctx, i32 {current}, i64 {first}, i64 {}, i32 {name}", at.offset))
+                let address = self.address_of_place(p);
+                self.note_numbers(Some(p));
+                address
             }
             cobaltite_ir::Address::Program(name) | cobaltite_ir::Address::Outermost(name) => {
                 // As the interpreter's `address_of_program`: the program is found when the
@@ -1595,6 +1569,59 @@ impl<'a> Gen<'a> {
                 self.call("i64", function, &format!("ptr %ctx, i32 {program}, ptr {ptr}, i64 {len}, i1 {is_dynamic}, i32 {what}, i1 {}", matches!(name, Operand::Item(_))))
             }
         }
+    }
+
+    /// The binary items of the storage of `place` are kept with it, and those of the records which are where a pointer says, as the
+    /// interpreter's `note_numbers`.
+    fn note_numbers(&mut self, place: Option<&Place>) {
+        let (programs, program) = (self.programs, self.program);
+        let taken = place.and_then(|p| programs[program].numbers_with(p));
+        for (n, list) in programs[program].numbers_of_records.iter().enumerate() {
+            let record = match list.record.area {
+                Area::Based(b) => self.address_of_based(program, b),
+                _ if taken == Some(n) => self.address_of_place(&list.record),
+                _ => continue,
+            };
+            self.line(format!("call void @cbl_note_numbers(ptr %ctx, i32 {program}, i32 {n}, i64 {record})"));
+        }
+    }
+
+    /// The address of a place, 0 of one in a parameter which is not there.
+    fn address_of_place(&mut self, p: &Place) -> String {
+        let name = self.text(&p.name);
+        let (program, n) = match p.area {
+            Area::Based(n) => (self.program, n),
+            Area::OuterBased(up, n) => (self.outer(up), n),
+            Area::Parameter(n) | Area::OuterParameter(_, n) => {
+                // Nothing has no address.
+                let of = if let Area::OuterParameter(up, _) = p.area { self.outer(up) } else { self.program };
+                let (_, _, present) = self.parameter_of(of, n);
+                let (have, none, join) = (self.label(), self.label(), self.label());
+                self.line(format!("br i1 {present}, label %{have}, label %{none}"));
+                self.start(&have);
+                let at = self.place(p);
+                let address = self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {}, i32 {name}", at.ptr));
+                let from = self.label();
+                self.line(format!("br label %{from}"));
+                self.start(&from);
+                self.line(format!("br label %{join}"));
+                self.start(&none);
+                self.line(format!("br label %{join}"));
+                self.start(&join);
+                let v = self.value();
+                self.line(format!("{v} = phi i64 [ {address}, %{from} ], [ 0, %{none} ]"));
+                return v;
+            }
+            _ => {
+                let at = self.place(p);
+                return self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {}, i32 {name}", at.ptr));
+            }
+        };
+        // Something in a record without an address can have one, see the interpreter.
+        let first = self.address_of_based(program, n);
+        let at = self.within(p, "null", None);
+        let current = self.program;
+        self.call("i64", "cbl_based_address", &format!("ptr %ctx, i32 {current}, i64 {first}, i64 {}, i32 {name}", at.offset))
     }
 
     fn put_address(&mut self, to: &Place, address: &str) {
@@ -2295,12 +2322,12 @@ impl<'a> Gen<'a> {
                 for (n, s) in stores.iter().enumerate() {
                     self.shares_late(&mut late, n);
                     match &s.with {
-                        None => self.store(&v, &s.to, s.rounded, *checked, *unchecked),
+                        None => self.store(&v, &s.to, s.rounded, *checked, s.unchecked(*unchecked)),
                         Some(e) => {
                             self.arithmetic(*checked);
                             let n = self.expression(e, ty, Some(&v));
                             let next = self.computed(*checked);
-                            self.store(&n, &s.to, s.rounded, *checked, *unchecked);
+                            self.store(&n, &s.to, s.rounded, *checked, s.unchecked(*unchecked));
                             self.line(format!("br label %{next}"));
                             self.start(&next);
                         }
@@ -2324,7 +2351,7 @@ impl<'a> Gen<'a> {
                         let end = self.computed(*checked);
                         let r = self.call("i32", "cbl_remainder", &format!("ptr %ctx, i32 {program}, i32 {a}, i32 {b}, i32 {q}, i32 {kind}"));
                         self.shares_late(&mut late, 0);
-                        self.store(&q, &quotient.to, quotient.rounded, *checked, *unchecked);
+                        self.store(&q, &quotient.to, quotient.rounded, *checked, quotient.unchecked(*unchecked));
                         let puts = self.call("i1", "cbl_puts_remainder", &format!("ptr %ctx, i32 {program}"));
                         let put = self.label();
                         self.line(format!("br i1 {puts}, label %{put}, label %{end}"));
@@ -2353,7 +2380,7 @@ impl<'a> Gen<'a> {
                         self.line(format!("{q} = load i32, ptr {qs}"));
                         self.line(format!("{r} = load i32, ptr {rs}"));
                         self.shares_late(&mut late, 0);
-                        self.store(&q, &quotient.to, quotient.rounded, *checked, *unchecked);
+                        self.store(&q, &quotient.to, quotient.rounded, *checked, quotient.unchecked(*unchecked));
                         let outcome = self.call("i32", "cbl_outcome", "ptr %ctx");
                         let (put, is_ok) = (self.label(), self.value());
                         self.line(format!("{is_ok} = icmp eq i32 {outcome}, 0"));
@@ -2733,6 +2760,7 @@ impl<'a> Gen<'a> {
                 for p in to {
                     self.put_address(p, &address);
                 }
+                self.note_numbers(None);
             }
             Operation::PointBy { pointer, by } => {
                 let h = self.evaluate(by);
@@ -3583,7 +3611,7 @@ impl<'a> Gen<'a> {
                 // before it does that.
                 self.line(format!("call void @cbl_debug(ptr %perf, i32 {at}, i32 {last}, i32 {then})"));
                 for (to, n) in subscripts {
-                    let store = Store { to: to.clone(), rounded: false, with: None };
+                    let store = Store { to: to.clone(), rounded: false, with: None, asks_sign_of_zero: false };
                     let ty = numbers(arithmetic::computed_with(self.rules(), n, std::slice::from_ref(&store)));
                     self.arithmetic(false);
                     let v = self.expression(n, ty, None);
@@ -3943,6 +3971,7 @@ impl<'a> Gen<'a> {
     /// `call_described`; else the code after this is for the program which is not there. Before
     /// that, it can be a call of DL/I; `literal` is the name if it is not in an item.
     fn described(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
+        self.check_behind_answered(name, length, arguments);
         // What is not of the run uses its arguments, as the interpreter's `call` has it.
         self.check_known_given(name, length, literal, arguments);
         self.library_call(name, length, literal, arguments, returning, then);
@@ -4483,7 +4512,9 @@ impl<'a> Gen<'a> {
         // [MF] With the call convention 1024 the item of RETURNING of the CALL is the first argument, and nothing is given
         // back (`cobaltite_ir::ReturningFirst`).
         let is_first = callee.returning_is_first && callee.has_giving && matches!(returning, Some(Returning::Nothing));
-        let mut settled: Option<(&Place, String)> = None;
+        // The item, where it is, and how many bytes it has now: with OCCURS DEPENDING ON not all.
+        let mut settled: Option<(&Place, String, String)> = None;
+        let mut places = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
             let omitted_value = cobaltite_ir::omitted_value(values, i, a);
             let given = omitted_value.as_ref().unwrap_or(a);
@@ -4508,8 +4539,9 @@ impl<'a> Gen<'a> {
             self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {i}"));
             self.line(format!("store i64 {len}, ptr {ls}"));
             if is_first && i == 0 {
-                settled = Some((&a.place, ptr));
+                settled = Some((&a.place, ptr.clone(), a.place.size.to_string()));
             }
+            places.push((ptr, len));
         }
         for ask in taken.iter().flat_map(|t| &t.asks) {
             if !self.asks_for_storages(ask, passed, &callee.name, is_literal) {
@@ -4520,8 +4552,15 @@ impl<'a> Gen<'a> {
         if addressed.is_none() && callee.eib_parameters.iter().any(|f| !matches!(f, Some(b) if b.is_empty())) {
             self.line(format!("call void @cbl_eib_arguments(ptr %ctx, i32 {id}, ptr {ptrs}, i64 {count})"));
         }
+        // Not of a method, whose arguments were looked at before with their whole records.
+        if addressed.is_none() {
+            self.check_behind(id, arguments, &places);
+        }
         // After the arguments, as the interpreter's `enter_program_at`.
-        self.line(format!("call void @cbl_called_again(ptr %ctx, i32 {id})"));
+        match callee.unit {
+            Unit::Function => self.line(format!("call void @cbl_activates(ptr %ctx, i32 {id}, i32 {program})")),
+            _ => self.line(format!("call void @cbl_called_again(ptr %ctx, i32 {id})")),
+        }
         let (count, returning) = match shared {
             Some((n, to)) => {
                 // "For an operand that is described as a variable-occurrence data item, the maximum length is used"
@@ -4544,7 +4583,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("store ptr {ptr}, ptr {ps}"));
                 self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {n}"));
                 self.line(format!("store i64 {len}, ptr {ls}"));
-                settled = Some((to, ptr));
+                settled = Some((to, ptr, to.size.to_string()));
                 let count = if callee.entry_parameters.is_empty() { n + 1 } else { arguments.len().max(n + 1) };
                 (count.to_string(), Some(&Returning::Nothing))
             }
@@ -4626,12 +4665,16 @@ impl<'a> Gen<'a> {
             // RETURN-CODE is COMP, and gets it as without GIVING, by a MOVE.
             Some(Returning::Item(to)) if is_area && cobaltite_ir::is_register_code(to) => {
                 let Some(area) = area_of(callee) else { return };
+                if callee.follows_statuses {
+                    let name = self.text("RETURN-CODE");
+                    self.line(format!("call void @cbl_used(ptr %ctx, ptr @sa{id}, i64 {}, i32 {name}, i32 {id})", area.size));
+                }
                 let a = self.place(to);
                 let (kind, name) = (self.t.kind(&area.kind), self.text(&area.name));
                 self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr @sa{id}, i64 {}, i32 {name})", cobaltite_native::ITEM, area.size));
                 let kind = self.t.kind(&to.kind);
                 self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
-                settled = Some((to, a.ptr));
+                settled = Some((to, a.ptr, a.len));
             }
             Some(Returning::Item(to)) if is_area => {
                 if callee.follows_statuses {
@@ -4641,14 +4684,14 @@ impl<'a> Gen<'a> {
                 let a = self.place_held(to, held.unwrap_or_default());
                 self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, known.unwrap_or_else(|| cobaltite_ir::returned_size(to))));
                 self.knows(&a.ptr, &a.len);
-                settled = Some((to, a.ptr));
+                settled = Some((to, a.ptr, a.len));
             }
             Some(Returning::Item(to)) => {
                 let a = self.place_held(to, held.unwrap_or_default());
                 let kind = self.t.kind(&to.kind);
                 self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
                 self.knows(&a.ptr, &a.len);
-                settled = Some((to, a.ptr));
+                settled = Some((to, a.ptr, a.len));
             }
             Some(Returning::Nothing) => {}
             // RETURN-CODE gets the system area as a MOVE of COMP-5 of its size (HRLHLHPDF804).
@@ -4661,31 +4704,45 @@ impl<'a> Gen<'a> {
                     let kind = self.t.kind(&return_code.kind);
                     self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {at}, i64 {})", return_code.size));
                     self.passes_status(&format!("@sa{id}"), area.size, &at, return_code.size);
+                    self.gives_code();
                 }
                 // Refused with @sa.
                 (None, _) => {}
                 (_, None) => self.refuse("a RETURN-CODE which is not at a fixed place"),
             },
-            // Its RETURN-CODE is that of the program which called it.
+            // Its RETURN-CODE is that of the program which called it: the same bytes, or by a MOVE where the two are described otherwise, as in
+            // two dialects.
             None => match (self.return_code_at(id), self.fixed(program, &programs[program].return_code)) {
                 (Some(source), Some((to_of, to))) => {
                     let at = self.value();
                     self.line(format!("{at} = getelementptr i8, ptr @m{to_of}, i64 {to}"));
-                    self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {at}, ptr {source}, i64 {}, i1 false)", callee.return_code.size));
-                    if callee.returning.is_none() {
-                        self.passes_status(&source, callee.return_code.size, &at, callee.return_code.size);
+                    let (from, to) = (&callee.return_code, &programs[program].return_code);
+                    if cobaltite_ir::is_same_number(from, to) {
+                        self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {at}, ptr {source}, i64 {}, i1 false)", from.size));
+                        if callee.returning.is_none() {
+                            self.passes_status(&source, from.size, &at, from.size);
+                        }
+                    } else {
+                        let (kind, name) = (self.t.kind(&from.kind), self.text(&from.name));
+                        self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr {source}, i64 {}, i32 {name})", cobaltite_native::ITEM, from.size));
+                        let kind = self.t.kind(&to.kind);
+                        self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {at}, i64 {})", to.size));
                     }
+                    self.gives_code();
                 }
                 _ => self.refuse("a RETURN-CODE which is not at a fixed place"),
             },
         }
         self.line(format!("call void @cbl_leave(ptr %ctx, i32 {id})"));
-        if let Some((to, ptr)) = settled {
+        if matches!(callee.unit, Unit::Function) {
+            self.code_of_function(id);
+        }
+        if let Some((to, ptr, len)) = settled {
             self.returned_to(to, &ptr);
             // [MF] The result of a function of the user keeps the marks of what the function gave no value.
             let is_function = matches!(callee.unit, Unit::Function);
             if !is_function && self.program_tracks() && cobaltite_ir::undefined::is_watched(&programs[program], to) {
-                self.line(format!("call void @cbl_defines(ptr %ctx, ptr {ptr}, i64 {})", to.size));
+                self.line(format!("call void @cbl_defines(ptr %ctx, ptr {ptr}, i64 {len})"));
             }
         }
         self.line(format!("br label %{then}"));
@@ -4788,6 +4845,31 @@ impl<'a> Gen<'a> {
         if self.programs[self.program].follows_statuses {
             self.line(format!("call void @cbl_passes(ptr %ctx, ptr {from}, i64 {from_len}, ptr {to}, i64 {to_len})"));
         }
+    }
+
+    /// [MF] A program which came back gave RETURN-CODE of this unit a code: a function of the user has it from what it called.
+    fn gives_code(&mut self) {
+        let program = self.program;
+        if matches!(self.programs[program].unit, Unit::Function) {
+            self.line(format!("call void @cbl_code_given(ptr %ctx, i32 {program})"));
+        }
+    }
+
+    /// [MF] The function of the user `id` came back: whether its RETURN-CODE and that of this unit are the same is asked if something it called
+    /// gave it one, see `Marks::code_of_function`.
+    fn code_of_function(&mut self, id: usize) {
+        let programs = self.programs;
+        let program = self.program;
+        // Where no RETURN-CODE is followed no function has a CALL.
+        if !programs[program].follows_statuses {
+            return;
+        }
+        let (Some(code), Some(own)) = (self.return_code_at(id), self.return_code_at(program)) else {
+            return self.refuse("a RETURN-CODE which is not at a fixed place");
+        };
+        let (of, to) = (&programs[id].return_code, &programs[program].return_code);
+        let (code_kind, own_kind) = (self.t.kind(&of.kind), self.t.kind(&to.kind));
+        self.line(format!("call void @cbl_code_of_function(ptr %ctx, i32 {id}, ptr {code}, i64 {}, i32 {code_kind}, i32 {program}, ptr {own}, i64 {}, i32 {own_kind})", of.size, to.size));
     }
 
     /// Where the RETURN-CODE of a program is, which it gives back if it has no system area.

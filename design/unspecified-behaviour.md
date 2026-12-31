@@ -130,7 +130,7 @@ As early as possible is better: before the run nothing has happened yet. A point
 
 ## Known limits
 
-- The run rules that a dialect has with evidence `open` or `assumed` are used without asking, though no manual settles them; the byte order of Micro Focus (URR035) is one. Refusing them would refuse nearly every program of that dialect.
+- The run rules that a dialect has with evidence `open` or `assumed` are used without asking, though no manual settles them; the byte order of Micro Focus (URR035) is one. Refusing them would refuse most programs of that dialect. The run names those which are assumed where a program uses them in a part which no page settles: `Program::unsettled` of `cobaltite-ir`, `Rules::assumed` and `report_assumed` of the command line.
 - URR035 and UMQ001 are registered and asked for nowhere.
 - `test --java` and `test --compiled` do not list accepted points in their JSON.
 - UCA001 accepted: the program is not compiled (`argument` in `crates/cobaltite-llvm/src/emit.rs`). Its message gives as the reason that a compiled program cannot give the warning, but `exit` in `crates/cobaltite-native/src/described.rs` tells the notices of accepted points; what is missing is that `argument` takes the decision over.

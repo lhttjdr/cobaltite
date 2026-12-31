@@ -103,7 +103,7 @@
   - 商的图形中有 `P` 时，`"1"` 取该项能保存的内容：`Q PIC 9(3)PP` 的 `DIVIDE 1234 BY 7` 得到 534，即按 100 计算（HRLHLHPDF80E），与 `ARITHMETIC` 无关，它只涉及表达式的中间结果（HRLHLPDF603S005）。用 `"2"` 时没有页面说明：运行前拒绝（`UAR025`），在 `unguaranteed` 下为 534 并给出警告（[用户指南](../../using/other-results.md#商中有-p-时的余数)）。
   - 这就是规则 `run.remainder`（`"stored-quotient"`、`"whole-quotient"`、`REMAINDER"2"` 的 `"signed-quotient"`：完整的商，带 `P` 时为 `UAR025`，或 IBM 的 `"intermediate-field"`：完整的商，带 `P` 并有 `ROUNDED` 或编辑时为 `UAR026`），`ISO1985` 取 `"stored-quotient"`。
   - `COMP-5`、`COMP-X` 或不带 `TRUNC` 的 `COMP` 中的商可以比其图形位数多，用 `"1"` 且不带 `ROUNDED` 时这样的 `DIVIDE` 会被拒绝。
-  - cobc 3.2 在 `-std=default`、`ibm`、`mf` 和 `cobol85` 下都用整个商（-7 / 2 存入 `PIC 9` 时 `R` 为 -1），与以前相同；IBM 的手册说“identifier-3, the quotient”（Enterprise COBOL 6.4 Language Reference 第 338 页 DIVIDE），由此确定最后一位的位置：`Q PIC 9(3)PP` 时为 534。`Q` 没有的符号或高位数字是否计入，在那里是 open 的；这里计入，因为 HRCDRHCDIR96 对 IBM 的编译器这样说明。有 `P` 并带 `ROUNDED`，或 `Q` 是数字编辑项时，商在中间字段中，该页没有说明其小数点位置：运行前拒绝（`UAR026`），在 `unguaranteed` 下为 534 并给出警告。
+  - cobc 3.2 在 `-std=default`、`ibm`、`mf` 和 `cobol85` 下都用整个商（-7 / 2 存入 `PIC 9` 时 `R` 为 -1），与以前相同；IBM 的手册说“identifier-3, the quotient”（Enterprise COBOL 6.4 Language Reference 第 338 页 DIVIDE），由此确定最后一位的位置：`Q PIC 9(3)PP` 时为 534。`Q` 没有的符号或高位数字是否计入，在那里是 open 的；这里计入，因为 HRCDRHCDIR96 对 IBM 的编译器这样说明：-7 / 2 存入 `PIC 9(3)` 得到 3，余数为 -1。有 `P` 并带 `ROUNDED`，或 `Q` 是数字编辑项时，商在中间字段中，该页没有说明其小数点位置：运行前拒绝（`UAR026`），在 `unguaranteed` 下为 534 并给出警告。
 - 在默认的 `NOIBMCOMP` 下，Micro Focus 的 `SYNCHRONIZED` 只起说明作用：“When NOIBMCOMP is specified, the SYNCHRONIZED clause is treated as documentary only”（HRLHLHPDF40N；Object COBOL 4.1、Net Express 3.0 和 Server Express 2.0 的 lrpdf4，以及 Server Express 4.0 SP2 和 Net Express 5.0 的 lhpdf40n 也这样说），在字节存储模式下它没有效果（Server Express 4.0 SP2 的 lhclan）。因此没有项会得到松弛字节。
   - Visual COBOL 和 Enterprise Developer 3.0 与 4.0 的日文版 HRLHLHPDF40N 说的正相反，日文版 HRLHLHCLANU936 则说该子句“启用”字存储模式，而英文是“if word-storage mode is enabled”才对齐：两处都是误译。
   - `IBMCOMP` 打开字存储模式：`COMP` 和 `COMP-5` 项按位数占 2、4、8 或 16 字节（lhclan 的表 5，HRLHLHCLANU935），`COMP-X` 项不变（HRLHLHCLANU943），带 `SYNC` 的项从记录开头算起放在与其大小相同的边界上（“S9(5) ... would be aligned to the next nearest 4-byte boundary”，HRLHLHCLANU936）；含这种项的表，其每次出现会被填充，如 HRLHLHCLANU938 的图所示：16 字节的出现从 2 和 18 开始，记录共 50 字节。
@@ -206,11 +206,12 @@
     - 过程名可以与数据名相同（HRLHLHDRMF01U920）；没有从属数据项的组长度为 0，并给出警告 `DAT011`（COBCH0217、COBCH0256；sjz1742952238557），没有该方言时以及 RM/COBOL 中则是错误，因为 RM/COBOL 没有该页面（第 105 页只讲记录）；
     - 带整数数据项或整数字面量的 `STOP RUN` 用它设置 `RETURN-CODE`（HRLHLHDRMF01U922；RM/COBOL Language Reference 12，第 424 页）；把字符 `MOVE` 到 `USAGE DISPLAY` 的数值项时右对齐放入（HRLHLHDRMF01U917）；指标数据项占 4 字节（HRLHLHDRMF01U914），而 `RM` 下为 2 字节；越界的下标无论如何都会结束程序（HRLHLHDRMF01U913）。
     - 键的隐式限定、假设的数据名（`ASSIGN` 为 `PIC X(256)`）、设备类型 `SORT-WORK`、`CARD-PUNCH`、`CARD-READER`、`CASSETTE`、`DISC`、`PRINTER` 和 `PRINTER-1`（没有多一个字符的 `PRINTER`；文件访问名 `"PRINTER?"` 由默认的 `DEFINE-DEVICE` 表映射，User's Guide 第 342 页）、`ASSIGN` 的带限定数据名（第 80 页）以及带 `USAGE DISPLAY` 整数的 `STOP RUN`（第 424 页）也用于 RM/COBOL 本身（`--dialect RM`），但不给出警告。
-    - 以上各项都是规则，可以由规则文件设定：`names.assign-devices`、`names.implicit-items`、`names.keys-qualified-by-file`、`storage.empty-groups` 和 `types.stop-run-number`。`DIALECT"RM"` 设定前四项，`DIALECT"ACU"` 设定第三项；其后的另一个 `DIALECT` 会把它们恢复原状。测试：`what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634` 和 `micro_focus_dialect_rm_by_version`（options.rs），均属 cobaltite-rules。
+    - 以上各项都是规则，可以由规则文件设定：`names.assign-devices`、`names.implicit-items`、`names.keys-qualified-by-file`、`storage.empty-groups`、`storage.binary.group-bytes` 和 `types.stop-run-number`。`DIALECT"RM"` 设定前五项，`DIALECT"ACU"` 设定第三项；其后的另一个 `DIALECT` 会把它们恢复原状。测试：`what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634` 和 `micro_focus_dialect_rm_by_version`（options.rs），均属 cobaltite-rules。
     - 在带有 `USAGE INDEX`、`POINTER` 或 `COMP-1`（`COMP1"BINARY"` 时为两个字节）的组中，自身没有子句的数据项具有该组的用法（RM/COBOL Language Reference 12，第 141、145 页），不是空组；层号 77 的数据项也不是空组，没有 `PICTURE` 时仍是错误。测试：`dialect_rm_items_with_the_usage_of_their_group_are_no_empty_groups_sjz1742952238557_lrm_p141_p145`、`dialect_rm_level_77_is_no_empty_group_sjz1742952238557`、`comp_1_of_a_group_is_that_of_its_items_lrm_p141_p142`（cobaltite-semantics）。
     - 测试：`dialect_rm_device_types_sjz1742952238557`、`dialect_rm_assign_device_words_are_no_data_names_sjz1742952238557`、`dialect_rm_keys_qualified_by_file_rdi1742952335634_sxw1742952255288_xha1742952401834`、`key_qualification_indexed_only_and_no_subscripts_rdi1742952335634_sxw1742952255288_xha1742952401834`、`dialect_rm_implicit_data_names_sjz1742952238557`、`rm_language_implicit_data_names_lrm_p120`、`dialect_rm_empty_group_sjz1742952238557`、`procedure_name_same_as_data_name_hrlhlhdrmf01u920`（cobaltite-semantics）、`stop_run_with_an_integer_hrlhlhdrmf01u922`（micro_focus 和 rm_cobol）、`assigned_devices_and_implicit_assign_name_lrm_p79_p80`、`subscripts_out_of_range_hrlhlhdrmf01u913`、`implicit_data_name_occurs_depending_on_lrm_p120`、`stop_run_integer_and_printer_device_hrlhlhdrmf01u922_lrm_p79`（cobaltite-java）。
   - 其 `IBMCOMP` “only the subset of flags that cause word-storage mode for binary items in the same manner as RM/COBOL”（GUID-FFB75D4D、byc1742952256386），按 RM/COBOL 的存储方式实现。因为带该方言的程序不运行，测试从规则文件取得这种存储方式，并有测试把该文件与列表所设定的内容比较。
     - 二进制数据项 1 到 4 位占 2 字节，5 到 9 位占 4 字节，10 到 18 位占 8 字节，19 到 30 位占 16 字节（Language Reference 12 第 143 页）。`BINARY (n)` 保持 n 个字节（1 到 16），而单独的 `IBMCOMP` 会提高它（sjz1742952238557）。
+    - 组的 n 用于组内没有 `USAGE` 子句的项（HRLHLHDRMF01U909），在该方言之后使用 `IBMCOMP` 时也是如此；不使用该方言时则用于每个二进制项（HRLHLHPDF40Q）。测试 `dialect_rm_and_the_number_of_a_group_hrlhlhdrmf01u909`。
     - 带 `SYNCHRONIZED` 的任何用法的数据项都从偶数字节开始。长度为奇数时，其后有一个 FILLER 字节，带 `RIGHT` 时则在其前；`INDEX` 不带该子句也是如此（sjz1742952238557；第 139–140、145 页）。重定义带 `RIGHT` 的数据项时从该字节开始（第 139 页）；Java 拒绝这种重定义。
     - 被拒绝的：组上的该子句（第 139 页）；没有页面说明 FILLER 字节位置的四种布局（[UDT050](../../unspecified-behaviour.md#已登记的点)）；长度为奇数且同时带 `SYNCHRONIZED` 和 `OCCURS` 的数据项，以及重定义长度为奇数且带 `RIGHT` 的记录，页面有说明而 Cobaltite 没有实现（`check` 把这两种报告为不确定，而不是问题）。
     - 在该方言之后给出的 `IBMCOMP` 或 `NOIBMCOMP` 设定各自的存储方式；在其后给出 `MFSYNC` 时，带 `SYNC` 的数据项不确定，因为没有页面说明两者如何共存。
@@ -499,15 +500,17 @@
 | --- | --- |
 | `"COMPAT"`，默认值 | 与大型机一样显示符号，同 IBM 的 `DISPSIGN(COMPAT)`：符号在最后一位数字里，`PIC S9(3)` 的 -12 显示为 `01K`。`cobaltite java` 拒绝它，因为 `CHARSET"EBCDIC"` 和 `SIGN"EBCDIC"` 都不翻译；`SEPARATE` 的符号可以显示。 |
 | `"SEP"` | 符号在前面：`-012`、`+012`。`cobaltite java` 拒绝带符号的数。 |
+| `"ROCKET"`，从 11.0 起（gwe1742953112886） | 符号的位置取决于数据定义，与没有这类方言时相同：`012-`；带 `SIGN LEADING`、为 `COMP-3` 或二进制项时为 `-012`。 |
 
 - `COMP` 比其 PICTURE 多显示一位数字，因为这些方言设定 `NOTRUNC`。
 - 策略的每个级别都拒绝的有：使用 `SIGN"ASCII"` 时带符号的数的 `"COMPAT"`（`UDI076`），因为它的字节不是大型机的那个字母，`COMP`、`COMP-3` 和 `COMP-5` 也一样，它们先转换为 `USAGE DISPLAY`（HRLHLHPDF80D），但单独的符号除外；`SIGN TRAILING SEPARATE` 的 `"SEP"`（`UDI077`），因为页面说符号总在前面，而 Cumulative Changes（第 28 页）说位置取决于数据定义。
-- 4.0 之前，以及没有这类方言时，符号是单独的字符（HRLHLHPDF80D）。
-- `DISPSIGN` 的其他值被拒绝。
+- 3.0 之前，以及没有这类方言时，符号是单独的字符（HRLHLHPDF80D）。在 3.0，使用这类方言时，`USAGE DISPLAY` 中包含在数字里的符号按存储的字符显示（Visual COBOL 3.0 的发行说明，2879364），二进制项的符号是单独的。
+- 带符号的 `COMP-3`，在 4.0 之前使用这类方言时，或使用 `VSC2`、`OSVS`、`DOSVS`、`COBOL370`、`ENTCOBOL`、`MVS`、`OS390` 而没有 `DIALECT` 时，在运行之前被拒绝（[`UDT078`](../../unspecified-behaviour.md#已登记的点)），因为厂商的 KB 2315 说那里不显示符号，而手册说有单独的符号。[应该怎么做](../../using/numbers.md#使用大型机指令时的-comp-3)。
+- `DISPSIGN` 的其他值被拒绝，`"ROCKET"` 在 11.0 之前也被拒绝。
 
 在级别 11 至 15，所有大型机方言都被拒绝，因为这里只实现了 2.1 及以后的列表。
 
-测试：cobaltite-interp 的 `micro_focus_dialects.rs` 中的 `mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc`、`display_with_outdd_hrcdrhcdir4z`、`accept_with_indd_hrcdrhcdir3o`、`sticky_linkage_without_a_value_hrcdrhcdir6s`、`signs_with_dispsign_guid_d16c5a95` 和 `dispsign_of_ascii_and_trailing_signs_guid_d16c5a95`，cobaltite-java 的 `mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95`，以及编译后的程序 `entcobol-mf` 和 `entcobol-sep-mf`，以及 `compile.rs` 中的 `mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s`。
+测试：cobaltite-interp 的 `micro_focus_dialects.rs` 中的 `mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc`、`display_with_outdd_hrcdrhcdir4z`、`accept_with_indd_hrcdrhcdir3o`、`sticky_linkage_without_a_value_hrcdrhcdir6s`、`signs_with_dispsign_guid_d16c5a95` 和 `dispsign_of_ascii_and_trailing_signs_guid_d16c5a95`，cobaltite-java 的 `mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95`，以及编译后的程序 `entcobol-mf` 和 `entcobol-sep-mf`，以及 `compile.rs` 中的 `mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s`；`directive_cases.txt` 中的程序 `mdn-040` 到 `mdn-069`。
 
 ## 从 INDD 的文件 ACCEPT
 

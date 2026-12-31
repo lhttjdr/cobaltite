@@ -1,0 +1,95 @@
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 2.56s
+  Executable tests/starting_values.rs (/home/ubuntu/t/debug/build/cobaltite-java/433c44f650d83c1a/out/starting_values-433c44f650d83c1a)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/starting_values.rs (/home/ubuntu/t/debug/build/cobaltite-java/433c44f650d83c1a/out/starting_values-433c44f650d83c1a)
+
+running 11 tests
+test only_numbers_used_before_they_are_set_are_areas ... ok
+test behind_a_parameter_of_the_first_program_stays_spaces_hrcdrhcdir2l ... ok
+test only_a_value_which_is_no_number_needs_an_area_hrlhlhpdf40r ... ok
+test a_zero_with_a_minus_sign_needs_an_area_hrlhlhdpf60rs005 ... ok
+test behind_a_record_which_a_subscript_reaches_hrcdrhcdir2l ... ok
+test by_value_again_after_cancel ... ok
+test after_a_perform_only_what_may_be_unset_before_it ... ok
+test numbers_used_by_their_values_are_fields ... ok
+test occurrences_of_small_tables ... ok
+test as_in_the_interpreter ... ok
+test behind_the_first_description_hrcdrhcdir2l ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.82s
+
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 14.95s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.18s
+test shared_storage_cases has been running for over 60 seconds
+test shared_storage_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 62.49s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 7.14s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 38 tests
+Skipped: a read-only file system: this process may not mount one with unshare (COBALTITE_TEST_SUDO=1 lets sudo do it).
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test a_read_only_file_system_hrlhlpdf613u907_hrlhlhpdfa07 ... ok
+test selection::selection_of_cases ... ok
+test the_page_of_other_results_has_the_message_of_files_1030 ... ok
+test rows_of_checks_have_their_programs ... ok
+test rows_of_one_path_have_their_programs ... ok
+test rows_of_indexed_files_have_their_programs ... ok
+test every_row_has_its_program ... ok
+    Finished `dev` profile [optimized] target(s) in 0.25s
+test go_to_out_of_phrases_as_the_guide_tells_hrlhlhpdfc01_hrlhlhpdf804 ... ok
+test suppressed_keys_as_the_guide_tells_fhmisc_hrlhlhpdf209_hrlhlpdf613u903 ... ok
+test read_into_of_gnucobol_as_the_guide_tells ... ok
+test changed_names_of_copy_hrlhlhcomp02 ... ok
+test dev_stdout_is_a_device_however_it_is_redirected ... ok
+test read_into_of_one_description_as_the_guide_tells ... ok
+test record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209 ... ok
+test read_into_as_the_guide_tells ... ok
+test a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e ... ok
+test file_statuses_as_the_guide_tells ... ok
+66 of 1508 cases (COBALTITE_CASES)
+test characters_to_numbers_of_gnucobol_as_the_guide_tells ... ok
+test groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f ... ok
+test sort_after_a_procedure_left_by_go_to_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test numbers_in_a_table_as_the_guide_tells_hrlhlhpdf40f ... ok
+test sort_in_a_procedure_of_sort_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test the_new_file_of_the_guide_on_indexed_files_hrlhlhpdfc0e ... ok
+test record_delimiter_as_the_guide_tells_ufi053_hrlhlhpdf209_guid_de0af376 ... ok
+test older_indexed_files_of_java ... ok
+test subscripts_outside_as_the_guide_tells_hrcdrhcdir1i ... ok
+test file_cases ... ok
+test value_of_file_id_as_the_guide_tells_hrlhlhpdf40s ... ok
+test totals_of_a_report_as_the_guide_tells_hrlhlhrwri11 ... ok
+test the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e ... ok
+test unbounded_tables_as_the_guide_tells_hrlhlhpdf40f ... ok
+test files_as_the_guide_tells has been running for over 60 seconds
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 has been running for over 60 seconds
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 has been running for over 60 seconds
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 has been running for over 60 seconds
+test files_as_the_guide_tells ... ok
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f ... ok
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 ... ok
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... ok
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f ... ok
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 ... ok
+
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 170.07s
+
+==TESTS-DONE
+pool-run: sccache: Compile requests 7 Cache hits 3 Cache misses 0 Non-cacheable calls 4 
+exit=0

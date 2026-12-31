@@ -1,11 +1,11 @@
 // What is at the cursor: the name there and what is known about it, the
 // syntax tree, and the token itself.
-import type { LayoutRow, Location, ParseResult, Place, Semantics, TreeNode } from "./api";
+import type { LayoutRow, Location, ParseResult, Place, ProgramEntry, Semantics, TreeNode } from "./api";
 import { clear, h, Tabs } from "./dom";
 import type { Copied } from "./expansions";
 import { backendText, kindText, t } from "./i18n";
 import { basename, samePath } from "./paths";
-import type { At, Project } from "./project";
+import { programLabel, type At, type Project } from "./project";
 
 export interface InspectorHost {
   project: Project;
@@ -157,7 +157,7 @@ export class Inspector {
     const copy = entry?.copies.find((c) => covers(c.place, offset));
     if (found?.length === 1) this.host.goTo(this.semantics!.definitions[found[0]].place);
     else if (call?.programs.length) {
-      const at = call.programs.flatMap((name) => this.host.project.definers(name))[0];
+      const at = this.host.project.definers(this.result.file, call)[0];
       if (at) this.host.goTo(at.place, at.file);
     } else if (copy?.path) this.host.goTo(startOf(copy.path), copy.path);
     else this.tabs.show("name");
@@ -293,9 +293,9 @@ export class Inspector {
 
   // --- the project ----------------------------------------------------------------
 
-  private programSection(name: string): HTMLElement {
-    const callers = this.host.project.callers(name);
-    return h("section", {}, h("h3", {}, `${name}: ${t.inspector.calledBy(callers.length)}`),
+  private programSection(file: string, program: ProgramEntry): HTMLElement {
+    const callers = this.host.project.callers(file, program);
+    return h("section", {}, h("h3", {}, `${programLabel(program)}: ${t.inspector.calledBy(callers.length)}`),
       h("div", { class: "places" }, this.atRows(callers)));
   }
 
@@ -311,15 +311,16 @@ export class Inspector {
     const entry = project.entry(this.result.file);
     const out: HTMLElement[] = [];
     const program = entry?.programs.find((p) => covers(p.place, offset));
-    if (program) out.push(this.programSection(program.name));
+    if (program) out.push(this.programSection(this.result.file, program));
     const call = entry?.calls.find((c) => covers(c.place, offset));
     if (call) {
-      const at = call.programs.flatMap((name) => project.definers(name).map((a) => ({ ...a, text: name })));
+      const at = project.definers(this.result.file, call).map((a) => ({ ...a, text: programLabel(a.program) }));
       out.push(h("section", {}, h("h3", {}, t.inspector.entry),
         !call.programs.length ? h("p", { class: "hint" }, t.inspector.callsUnknown)
           : at.length ? h("div", { class: "places" }, this.atRows(at))
           : h("p", { class: "hint" }, t.inspector.notInProject)));
-      for (const name of new Set(at.map((a) => a.text))) out.push(this.programSection(name));
+      // Once for several separate programs of one name, as each has the same callers.
+      for (const [, a] of new Map(at.map((a) => [a.text, a]))) out.push(this.programSection(a.file, a.program));
     }
     const copy = entry?.copies.find((c) => covers(c.place, offset));
     if (copy) {
@@ -342,7 +343,7 @@ export class Inspector {
     if (file?.kind === "copybook") return [this.usersSection(file.path)];
     const entry = project.entry(this.result.file);
     if (!entry) return [];
-    const out = entry.programs.map((p) => this.programSection(p.name));
+    const out = entry.programs.map((p) => this.programSection(this.result.file, p));
     if (entry.calls.length) {
       out.push(h("section", {}, h("h3", {}, t.inspector.calls), h("div", { class: "places" },
         entry.calls.slice(0, 200).map((c) => this.placeRow(c.place, this.result.file, c.text)))));

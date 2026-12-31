@@ -1,0 +1,543 @@
+statement form	fault of the operand	dialect	run	Java	judgement	shall	row
+str-delim	addr	MF	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-delim	addrg	MF	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-delim	fnaddr	MF	21:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1725
+str-delim	fnsub	MF	21:1: a subscript of E is 0, and has to be from 1 to 3	21:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1725
+str-delim	num	MF	[abc][zz      ][01]	21:1: a subscript of EN is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1721
+str-delim	odo	MF	[abc][zz      ][01]	21:1: the number of occurrences in O1 is 9, and has to be from 0 to 4	DEFECT Java stops	as run	CALLS-1721
+str-delim	ok	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+str-delim	part	MF	[abc][zz      ][01]	21:1: OWN(9:1) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1721
+str-delim	partlen	MF	[abc][zz      ][01]	21:1: OWN(1:9) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1721
+str-delim	sub	MF	[abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1721
+str-delim	subexp	MF	[abc][zz      ][01]	21:1: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1721
+str-over	addr	MF	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-over	addrg	MF	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-over	fnaddr	MF	21:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1725
+str-over	fnsub	MF	21:1: a subscript of E is 0, and has to be from 1 to 3	21:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1725
+str-over	num	MF	[abc][zz      ][01]	21:1: a subscript of EN is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720, 1221
+str-over	odo	MF	[abc][zz      ][01]	21:1: the number of occurrences in O1 is 9, and has to be from 0 to 4	DEFECT Java stops	as run	CALLS-1720, 1221
+str-over	ok	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+str-over-ov	addr	MF	OV | [abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-over-ov	addrg	MF	OV | [abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-over-ov	fnaddr	MF	21:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1725
+str-over-ov	fnsub	MF	21:1: a subscript of E is 0, and has to be from 1 to 3	21:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1725
+str-over-ov	num	MF	OV | [abc][zz      ][01]	21:1: a subscript of EN is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720
+str-over-ov	odo	MF	OV | [abc][zz      ][01]	21:1: the number of occurrences in O1 is 9, and has to be from 0 to 4	DEFECT Java stops	as run	CALLS-1720
+str-over-ov	ok	MF	OV | [abc][zz      ][01]	OV | [abc][zz      ][01]	same	as today	none: right today
+str-over-ov	part	MF	OV | [abc][zz      ][01]	21:1: OWN(9:1) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1720
+str-over-ov	partlen	MF	OV | [abc][zz      ][01]	21:1: OWN(1:9) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1720
+str-over-ov	sub	MF	OV | [abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720
+str-over-ov	subexp	MF	OV | [abc][zz      ][01]	21:1: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720
+str-over	part	MF	[abc][zz      ][01]	21:1: OWN(9:1) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1720, 1221
+str-over	partlen	MF	[abc][zz      ][01]	21:1: OWN(1:9) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1720, 1221
+str-over	sub	MF	[abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720, 1221
+str-over	subexp	MF	[abc][zz      ][01]	21:1: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720, 1221
+str-ptr0	addr	MF	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-ptr0	addrg	MF	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-ptr0	fnaddr	MF	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	fnsub	MF	[---][zz      ][00]	21:15: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	num	MF	[---][zz      ][00]	21:15: a subscript of EN is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	odo	MF	[---][zz      ][00]	21:15: the number of occurrences in O1 is 9, and has to be from 0 to 4	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	ok	MF	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+str-ptr0	part	MF	[---][zz      ][00]	21:15: OWN(9:1) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	partlen	MF	[---][zz      ][00]	21:15: OWN(1:9) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	sub	MF	[---][zz      ][00]	21:15: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	subexp	MF	[---][zz      ][00]	21:15: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1722
+str-reached	addr	MF	21:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1727
+str-reached	addrg	MF	21:1: LG is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1727
+str-reached	fnaddr	MF	21:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1727
+str-reached	fnsub	MF	21:1: a subscript of E is 0, and has to be from 1 to 3	21:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+str-reached	num	MF	21:1: a subscript of EN is 0, and has to be from 1 to 3	21:1: a subscript of EN is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+str-reached	odo	MF	21:1: the number of occurrences in O1 is 9, and has to be from 0 to 4	21:1: the number of occurrences in O1 is 9, and has to be from 0 to 4	both stop (words may differ)	as today	CALLS-1727
+str-reached	ok	MF	[xpq][zz      ][01]	[xpq][zz      ][01]	same	as today	CALLS-1727
+str-reached	part	MF	21:1: OWN(9:1) is not within its 8 characters	21:1: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	CALLS-1727
+str-reached	partlen	MF	21:1: OWN(1:9) is not within its 8 characters	21:1: OWN(1:9) is not within its 8 characters	both stop (words may differ)	as today	CALLS-1727
+str-reached	sub	MF	21:1: a subscript of E is 0, and has to be from 1 to 3	21:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+str-reached	subexp	MF	21:1: a subscript of E is 5, and has to be from 1 to 3	21:1: a subscript of E is 5, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+uns-count	num	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	addr	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	addrg	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	num	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	odo	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	ok	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	part	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	partlen	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	sub	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	subexp	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more	addr	MF	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-more	addrg	MF	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-more	num	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more	odo	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more	ok	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	addr	MF	NO | [abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-more-ov	addrg	MF	NO | [abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-more-ov	num	MF	NO | [abc][zz      ][01]	NO | [abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	odo	MF	NO | [abc][zz      ][01]	NO | [abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	ok	MF	NO | [abc][zz      ][01]	NO | [abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	part	MF	NO | [abc][zz      ][01]	NO | [abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	partlen	MF	NO | [abc][zz      ][01]	NO | [abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	sub	MF	NO | [abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1723
+uns-more-ov	subexp	MF	NO | [abc][zz      ][01]	21:1: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1723
+uns-more	part	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more	partlen	MF	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more	sub	MF	[abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1723, 1222
+uns-more	subexp	MF	[abc][zz      ][01]	21:1: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1723, 1222
+uns-nodel	addr	MF	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	addrg	MF	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	num	MF	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	odo	MF	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	ok	MF	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	part	MF	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	partlen	MF	[---][---     ][01]	21:1: not supported in Java: a part of OWN here, as its length is not known	Java refuses with a message; run goes on	refused before the run, stays	none: Java refuses before the run what run executes, with the message of the column Java; stays (not of this task)
+uns-nodel	sub	MF	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	subexp	MF	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-ptr0	addr	MF	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-ptr0	addrg	MF	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-ptr0d	addr	MF	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-ptr0d	addrg	MF	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-ptr0d	fnaddr	MF	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	fnsub	MF	[---][zz      ][00]	21:15: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	num	MF	[---][zz      ][00]	21:15: a subscript of EN is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	odo	MF	[---][zz      ][00]	21:15: the number of occurrences in O1 is 9, and has to be from 0 to 4	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	ok	MF	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0d	part	MF	[---][zz      ][00]	21:15: OWN(9:1) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	partlen	MF	[---][zz      ][00]	21:15: OWN(1:9) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	sub	MF	[---][zz      ][00]	21:15: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	subexp	MF	[---][zz      ][00]	21:15: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0	num	MF	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0	odo	MF	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0	ok	MF	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0	part	MF	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0	partlen	MF	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0	sub	MF	[---][zz      ][00]	21:15: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0	subexp	MF	[---][zz      ][00]	21:15: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-reached	addr	MF	21:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1727
+uns-reached	addrg	MF	21:1: LG is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1727
+uns-reached	num	MF	21:1: a subscript of EN is 0, and has to be from 1 to 3	21:1: 'def' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its pictu	both stop (words may differ)	as today	CALLS-1727
+uns-reached	odo	MF	[ab ][zz      ][01]	[ab ][zz      ][01]	same	as today	CALLS-1727
+uns-reached	ok	MF	[ab ][zz      ][01]	[ab ][zz      ][01]	same	as today	CALLS-1727
+uns-reached	part	MF	21:1: OWN(9:1) is not within its 8 characters	21:1: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	CALLS-1727
+uns-reached	partlen	MF	21:1: OWN(1:9) is not within its 8 characters	21:1: OWN(1:9) is not within its 8 characters	both stop (words may differ)	as today	CALLS-1727
+uns-reached	sub	MF	21:1: a subscript of E is 0, and has to be from 1 to 3	21:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+uns-reached	subexp	MF	21:1: a subscript of E is 5, and has to be from 1 to 3	21:1: a subscript of E is 5, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+other statement: call-exc	addr	MF	exc | [---][zz      ]	exc | [---][zz      ]	same	as today	none: right today
+other statement: call-exc	ok	MF	exc | [---][zz      ]	exc | [---][zz      ]	same	as today	none: right today
+other statement: call-exc	part	MF	exc | [---][zz      ]	exc | [---][zz      ]	same	as today	none: right today
+other statement: call-exc	sub	MF	exc | [---][zz      ]	exc | [---][zz      ]	same	as today	none: right today
+other statement: compute	ok	MF	SE | [---][zz      ]	SE | [---][zz      ]	same	as today	none: right today
+other statement: compute	sub	MF	SE | [---][zz      ]	SE | [---][zz      ]	same	as today	none: right today
+other statement: evaluate	addr	MF	zero | [---][zz      ]	zero | [---][zz      ]	same	as today	none: right today
+other statement: evaluate	ok	MF	zero | [---][zz      ]	zero | [---][zz      ]	same	as today	none: right today
+other statement: evaluate	part	MF	zero | [---][zz      ]	zero | [---][zz      ]	same	as today	none: right today
+other statement: evaluate	sub	MF	zero | [---][zz      ]	zero | [---][zz      ]	same	as today	none: right today
+other statement: if-and	addr	MF	no | [---][zz      ]	no | [---][zz      ]	same	as today	none: right today
+other statement: if-and	ok	MF	no | [---][zz      ]	no | [---][zz      ]	same	as today	none: right today
+other statement: if-and	part	MF	no | [---][zz      ]	no | [---][zz      ]	same	as today	none: right today
+other statement: if-and	sub	MF	no | [---][zz      ]	no | [---][zz      ]	same	as today	none: right today
+other statement: if-or	addr	MF	yes | [---][zz      ]	yes | [---][zz      ]	same	as today	none: right today
+other statement: if-or	ok	MF	yes | [---][zz      ]	yes | [---][zz      ]	same	as today	none: right today
+other statement: if-or	part	MF	yes | [---][zz      ]	yes | [---][zz      ]	same	as today	none: right today
+other statement: if-or	sub	MF	yes | [---][zz      ]	yes | [---][zz      ]	same	as today	none: right today
+other statement: inspect	addr	MF	24:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	none: right today
+other statement: inspect	ok	MF	0005 | [---][zz      ]	0005 | [---][zz      ]	same	as today	none: right today
+other statement: inspect	part	MF	24:1: OWN(9:1) is not within its 8 characters	24:1: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	none: right today
+other statement: inspect	sub	MF	24:1: a subscript of E is 0, and has to be from 1 to 3	24:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	none: right today
+other statement: move2	addr	MF	24:13: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	none: right today
+other statement: move2	ok	MF	1 | [abc][zz      ]	1 | [abc][zz      ]	same	as today	none: right today
+other statement: move2	part	MF	24:13: OWN(9:1) is not within its 8 characters	24:13: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	none: right today
+other statement: move2	sub	MF	1 | [abc][zz      ]	1 | [abc][zz      ]	same	as today	none: right today
+other statement: perform	addr	MF	[---][zz      ]	[---][zz      ]	same	as today	none: right today
+other statement: perform	ok	MF	[---][zz      ]	[---][zz      ]	same	as today	none: right today
+other statement: perform	part	MF	[---][zz      ]	[---][zz      ]	same	as today	none: right today
+other statement: perform	sub	MF	[---][zz      ]	[---][zz      ]	same	as today	none: right today
+other statement: read-into	addr	MF	end | [---][zz      ]	end | [---][zz      ]	same	as today	none: right today
+other statement: read-into	ok	MF	end | [---][zz      ]	end | [---][zz      ]	same	as today	none: right today
+other statement: read-into	part	MF	end | [---][zz      ]	end | [---][zz      ]	same	as today	none: right today
+other statement: read-into	sub	MF	end | [---][zz      ]	end | [---][zz      ]	same	as today	none: right today
+other statement: ref-string-into	addr	MF	24:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	none: right today
+other statement: ref-string-into	ok	MF	ov | [---][zz      ]	ov | [---][zz      ]	same	as today	none: right today
+other statement: ref-string-into	part	MF	24:1: OWN(9:1) is not within its 8 characters	24:1: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	none: right today
+other statement: ref-string-into	sub	MF	24:1: a subscript of E is 0, and has to be from 1 to 3	24:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	none: right today
+other statement: search	addr	MF	any | [---][zz      ]	any | [---][zz      ]	same	as today	none: right today
+other statement: search	ok	MF	any | [---][zz      ]	any | [---][zz      ]	same	as today	none: right today
+other statement: search	part	MF	any | [---][zz      ]	any | [---][zz      ]	same	as today	none: right today
+other statement: search	sub	MF	any | [---][zz      ]	any | [---][zz      ]	same	as today	none: right today
+other statement: write-from	addr	MF	24:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	none: right today
+other statement: write-from	ok	MF	48 | [---][zz      ]	48 | [---][zz      ]	same	as today	none: right today
+other statement: write-from	part	MF	24:1: OWN(9:1) is not within its 8 characters	24:1: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	none: right today
+other statement: write-from	sub	MF	24:1: a subscript of E is 0, and has to be from 1 to 3	24:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	none: right today
+str-delim	addr	IBM	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-delim	addrg	IBM	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-delim	fnaddr	IBM	21:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1725
+str-delim	fnsub	IBM	21:1: a subscript of E is 0, and has to be from 1 to 3	21:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1725
+str-delim	num	IBM	[abc][zz      ][01]	21:1: a subscript of EN is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1721
+str-delim	odo	IBM	[abc][zz      ][01]	21:1: the number of occurrences in O1 is 9, and has to be from 1 to 4	DEFECT Java stops	as run	CALLS-1721
+str-delim	ok	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+str-delim	part	IBM	[abc][zz      ][01]	21:1: OWN(9:1) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1721
+str-delim	partlen	IBM	[abc][zz      ][01]	21:1: OWN(1:9) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1721
+str-delim	sub	IBM	[abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1721
+str-delim	subexp	IBM	[abc][zz      ][01]	21:1: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1721
+str-over	addr	IBM	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-over	addrg	IBM	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-over	fnaddr	IBM	21:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1725
+str-over	fnsub	IBM	21:1: a subscript of E is 0, and has to be from 1 to 3	21:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1725
+str-over	num	IBM	[abc][zz      ][01]	21:1: a subscript of EN is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720, 1221
+str-over	odo	IBM	[abc][zz      ][01]	21:1: the number of occurrences in O1 is 9, and has to be from 1 to 4	DEFECT Java stops	as run	CALLS-1720, 1221
+str-over	ok	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+str-over-ov	addr	IBM	OV | [abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-over-ov	addrg	IBM	OV | [abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-over-ov	fnaddr	IBM	21:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1725
+str-over-ov	fnsub	IBM	21:1: a subscript of E is 0, and has to be from 1 to 3	21:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1725
+str-over-ov	num	IBM	OV | [abc][zz      ][01]	21:1: a subscript of EN is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720
+str-over-ov	odo	IBM	OV | [abc][zz      ][01]	21:1: the number of occurrences in O1 is 9, and has to be from 1 to 4	DEFECT Java stops	as run	CALLS-1720
+str-over-ov	ok	IBM	OV | [abc][zz      ][01]	OV | [abc][zz      ][01]	same	as today	none: right today
+str-over-ov	part	IBM	OV | [abc][zz      ][01]	21:1: OWN(9:1) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1720
+str-over-ov	partlen	IBM	OV | [abc][zz      ][01]	21:1: OWN(1:9) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1720
+str-over-ov	sub	IBM	OV | [abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720
+str-over-ov	subexp	IBM	OV | [abc][zz      ][01]	21:1: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720
+str-over	part	IBM	[abc][zz      ][01]	21:1: OWN(9:1) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1720, 1221
+str-over	partlen	IBM	[abc][zz      ][01]	21:1: OWN(1:9) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1720, 1221
+str-over	sub	IBM	[abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720, 1221
+str-over	subexp	IBM	[abc][zz      ][01]	21:1: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720, 1221
+str-ptr0	addr	IBM	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-ptr0	addrg	IBM	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+str-ptr0	fnaddr	IBM	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	fnsub	IBM	[---][zz      ][00]	21:15: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	num	IBM	[---][zz      ][00]	21:15: a subscript of EN is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	odo	IBM	[---][zz      ][00]	21:15: the number of occurrences in O1 is 9, and has to be from 1 to 4	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	ok	IBM	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+str-ptr0	part	IBM	[---][zz      ][00]	21:15: OWN(9:1) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	partlen	IBM	[---][zz      ][00]	21:15: OWN(1:9) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	sub	IBM	[---][zz      ][00]	21:15: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	subexp	IBM	[---][zz      ][00]	21:15: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1722
+str-reached	addr	IBM	21:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1727
+str-reached	addrg	IBM	21:1: LG is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1727
+str-reached	fnaddr	IBM	21:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1727
+str-reached	fnsub	IBM	21:1: a subscript of E is 0, and has to be from 1 to 3	21:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+str-reached	num	IBM	21:1: a subscript of EN is 0, and has to be from 1 to 3	21:1: a subscript of EN is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+str-reached	odo	IBM	21:1: the number of occurrences in O1 is 9, and has to be from 1 to 4	21:1: the number of occurrences in O1 is 9, and has to be from 1 to 4	both stop (words may differ)	as today	CALLS-1727
+str-reached	ok	IBM	[xpq][zz      ][01]	[xpq][zz      ][01]	same	as today	CALLS-1727
+str-reached	part	IBM	21:1: OWN(9:1) is not within its 8 characters	21:1: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	CALLS-1727
+str-reached	partlen	IBM	21:1: OWN(1:9) is not within its 8 characters	21:1: OWN(1:9) is not within its 8 characters	both stop (words may differ)	as today	CALLS-1727
+str-reached	sub	IBM	21:1: a subscript of E is 0, and has to be from 1 to 3	21:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+str-reached	subexp	IBM	21:1: a subscript of E is 5, and has to be from 1 to 3	21:1: a subscript of E is 5, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+uns-count	num	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	addr	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	addrg	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	num	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	odo	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	ok	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	part	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	partlen	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	sub	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	subexp	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more	addr	IBM	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-more	addrg	IBM	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-more	num	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more	odo	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more	ok	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	addr	IBM	NO | [abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-more-ov	addrg	IBM	NO | [abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-more-ov	num	IBM	NO | [abc][zz      ][01]	NO | [abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	odo	IBM	NO | [abc][zz      ][01]	NO | [abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	ok	IBM	NO | [abc][zz      ][01]	NO | [abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	part	IBM	NO | [abc][zz      ][01]	NO | [abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	partlen	IBM	NO | [abc][zz      ][01]	NO | [abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	sub	IBM	NO | [abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1723
+uns-more-ov	subexp	IBM	NO | [abc][zz      ][01]	21:1: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1723
+uns-more	part	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more	partlen	IBM	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more	sub	IBM	[abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1723, 1222
+uns-more	subexp	IBM	[abc][zz      ][01]	21:1: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1723, 1222
+uns-nodel	addr	IBM	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	addrg	IBM	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	num	IBM	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	odo	IBM	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	ok	IBM	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	part	IBM	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	partlen	IBM	[---][---     ][01]	21:1: not supported in Java: a part of OWN here, as its length is not known	Java refuses with a message; run goes on	refused before the run, stays	none: Java refuses before the run what run executes, with the message of the column Java; stays (not of this task)
+uns-nodel	sub	IBM	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	subexp	IBM	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-ptr0	addr	IBM	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-ptr0	addrg	IBM	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-ptr0d	addr	IBM	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-ptr0d	addrg	IBM	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
+uns-ptr0d	fnaddr	IBM	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	fnsub	IBM	[---][zz      ][00]	21:15: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	num	IBM	[---][zz      ][00]	21:15: a subscript of EN is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	odo	IBM	[---][zz      ][00]	21:15: the number of occurrences in O1 is 9, and has to be from 1 to 4	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	ok	IBM	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0d	part	IBM	[---][zz      ][00]	21:15: OWN(9:1) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	partlen	IBM	[---][zz      ][00]	21:15: OWN(1:9) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	sub	IBM	[---][zz      ][00]	21:15: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	subexp	IBM	[---][zz      ][00]	21:15: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0	num	IBM	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0	odo	IBM	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0	ok	IBM	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0	part	IBM	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0	partlen	IBM	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0	sub	IBM	[---][zz      ][00]	21:15: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0	subexp	IBM	[---][zz      ][00]	21:15: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-reached	addr	IBM	21:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1727
+uns-reached	addrg	IBM	21:1: LG is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1727
+uns-reached	num	IBM	21:1: a subscript of EN is 0, and has to be from 1 to 3	21:1: 'def' is not a number	both stop (words may differ)	as today	CALLS-1727
+uns-reached	odo	IBM	[ab ][zz      ][01]	[ab ][zz      ][01]	same	as today	CALLS-1727
+uns-reached	ok	IBM	[ab ][zz      ][01]	[ab ][zz      ][01]	same	as today	CALLS-1727
+uns-reached	part	IBM	21:1: OWN(9:1) is not within its 8 characters	21:1: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	CALLS-1727
+uns-reached	partlen	IBM	21:1: OWN(1:9) is not within its 8 characters	21:1: OWN(1:9) is not within its 8 characters	both stop (words may differ)	as today	CALLS-1727
+uns-reached	sub	IBM	21:1: a subscript of E is 0, and has to be from 1 to 3	21:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+uns-reached	subexp	IBM	21:1: a subscript of E is 5, and has to be from 1 to 3	21:1: a subscript of E is 5, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+other statement: call-exc	addr	IBM	exc | [---][zz      ]	exc | [---][zz      ]	same	as today	none: right today
+other statement: call-exc	ok	IBM	exc | [---][zz      ]	exc | [---][zz      ]	same	as today	none: right today
+other statement: call-exc	part	IBM	exc | [---][zz      ]	exc | [---][zz      ]	same	as today	none: right today
+other statement: call-exc	sub	IBM	exc | [---][zz      ]	exc | [---][zz      ]	same	as today	none: right today
+other statement: compute	ok	IBM	SE | [---][zz      ]	SE | [---][zz      ]	same	as today	none: right today
+other statement: compute	sub	IBM	SE | [---][zz      ]	SE | [---][zz      ]	same	as today	none: right today
+other statement: evaluate	addr	IBM	zero | [---][zz      ]	zero | [---][zz      ]	same	as today	none: right today
+other statement: evaluate	ok	IBM	zero | [---][zz      ]	zero | [---][zz      ]	same	as today	none: right today
+other statement: evaluate	part	IBM	zero | [---][zz      ]	zero | [---][zz      ]	same	as today	none: right today
+other statement: evaluate	sub	IBM	zero | [---][zz      ]	zero | [---][zz      ]	same	as today	none: right today
+other statement: if-and	addr	IBM	no | [---][zz      ]	no | [---][zz      ]	same	as today	none: right today
+other statement: if-and	ok	IBM	no | [---][zz      ]	no | [---][zz      ]	same	as today	none: right today
+other statement: if-and	part	IBM	no | [---][zz      ]	no | [---][zz      ]	same	as today	none: right today
+other statement: if-and	sub	IBM	no | [---][zz      ]	no | [---][zz      ]	same	as today	none: right today
+other statement: if-or	addr	IBM	yes | [---][zz      ]	yes | [---][zz      ]	same	as today	none: right today
+other statement: if-or	ok	IBM	yes | [---][zz      ]	yes | [---][zz      ]	same	as today	none: right today
+other statement: if-or	part	IBM	yes | [---][zz      ]	yes | [---][zz      ]	same	as today	none: right today
+other statement: if-or	sub	IBM	yes | [---][zz      ]	yes | [---][zz      ]	same	as today	none: right today
+other statement: inspect	addr	IBM	24:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	none: right today
+other statement: inspect	ok	IBM	0005 | [---][zz      ]	0005 | [---][zz      ]	same	as today	none: right today
+other statement: inspect	part	IBM	24:1: OWN(9:1) is not within its 8 characters	24:1: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	none: right today
+other statement: inspect	sub	IBM	24:1: a subscript of E is 0, and has to be from 1 to 3	24:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	none: right today
+other statement: move2	addr	IBM	24:13: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	none: right today
+other statement: move2	ok	IBM	1 | [abc][zz      ]	1 | [abc][zz      ]	same	as today	none: right today
+other statement: move2	part	IBM	24:13: OWN(9:1) is not within its 8 characters	24:13: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	none: right today
+other statement: move2	sub	IBM	1 | [abc][zz      ]	1 | [abc][zz      ]	same	as today	none: right today
+other statement: perform	addr	IBM	[---][zz      ]	[---][zz      ]	same	as today	none: right today
+other statement: perform	ok	IBM	[---][zz      ]	[---][zz      ]	same	as today	none: right today
+other statement: perform	part	IBM	[---][zz      ]	[---][zz      ]	same	as today	none: right today
+other statement: perform	sub	IBM	[---][zz      ]	[---][zz      ]	same	as today	none: right today
+other statement: read-into	addr	IBM	end | [---][zz      ]	end | [---][zz      ]	same	as today	none: right today
+other statement: read-into	ok	IBM	end | [---][zz      ]	end | [---][zz      ]	same	as today	none: right today
+other statement: read-into	part	IBM	end | [---][zz      ]	end | [---][zz      ]	same	as today	none: right today
+other statement: read-into	sub	IBM	end | [---][zz      ]	end | [---][zz      ]	same	as today	none: right today
+other statement: ref-string-into	addr	IBM	24:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	none: right today
+other statement: ref-string-into	ok	IBM	ov | [---][zz      ]	ov | [---][zz      ]	same	as today	none: right today
+other statement: ref-string-into	part	IBM	24:1: OWN(9:1) is not within its 8 characters	24:1: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	none: right today
+other statement: ref-string-into	sub	IBM	24:1: a subscript of E is 0, and has to be from 1 to 3	24:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	none: right today
+other statement: search	addr	IBM	any | [---][zz      ]	any | [---][zz      ]	same	as today	none: right today
+other statement: search	ok	IBM	any | [---][zz      ]	any | [---][zz      ]	same	as today	none: right today
+other statement: search	part	IBM	any | [---][zz      ]	any | [---][zz      ]	same	as today	none: right today
+other statement: search	sub	IBM	any | [---][zz      ]	any | [---][zz      ]	same	as today	none: right today
+other statement: write-from	addr	IBM	24:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	none: right today
+other statement: write-from	ok	IBM	48 | [---][zz      ]	48 | [---][zz      ]	same	as today	none: right today
+other statement: write-from	part	IBM	24:1: OWN(9:1) is not within its 8 characters	24:1: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	none: right today
+other statement: write-from	sub	IBM	24:1: a subscript of E is 0, and has to be from 1 to 3	24:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	none: right today
+str-delim	addr	GC	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+str-delim	addrg	GC	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+str-delim	fnaddr	GC	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1726
+str-delim	fnsub	GC	[abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1726
+str-delim	num	GC	[abc][zz      ][01]	21:1: a subscript of EN is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1721
+str-delim	odo	GC	[abc][zz      ][01]	21:1: the number of occurrences in O1 is 9, and has to be from 0 to 4	DEFECT Java stops	as run	CALLS-1721
+str-delim	ok	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+str-delim	part	GC	[abc][zz      ][01]	21:1: OWN(9:1) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1721
+str-delim	partlen	GC	[abc][zz      ][01]	21:1: OWN(1:9) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1721
+str-delim	sub	GC	[abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1721
+str-delim	subexp	GC	[abc][zz      ][01]	21:1: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1721
+str-over	addr	GC	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+str-over	addrg	GC	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+str-over	fnaddr	GC	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1726
+str-over	fnsub	GC	[abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1726
+str-over	num	GC	[abc][zz      ][01]	21:1: a subscript of EN is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720, 1221
+str-over	odo	GC	[abc][zz      ][01]	21:1: the number of occurrences in O1 is 9, and has to be from 0 to 4	DEFECT Java stops	as run	CALLS-1720, 1221
+str-over	ok	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+str-over-ov	addr	GC	OV | [abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+str-over-ov	addrg	GC	OV | [abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+str-over-ov	fnaddr	GC	OV | [abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1726
+str-over-ov	fnsub	GC	OV | [abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1726
+str-over-ov	num	GC	OV | [abc][zz      ][01]	21:1: a subscript of EN is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720
+str-over-ov	odo	GC	OV | [abc][zz      ][01]	21:1: the number of occurrences in O1 is 9, and has to be from 0 to 4	DEFECT Java stops	as run	CALLS-1720
+str-over-ov	ok	GC	OV | [abc][zz      ][01]	OV | [abc][zz      ][01]	same	as today	none: right today
+str-over-ov	part	GC	OV | [abc][zz      ][01]	21:1: OWN(9:1) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1720
+str-over-ov	partlen	GC	OV | [abc][zz      ][01]	21:1: OWN(1:9) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1720
+str-over-ov	sub	GC	OV | [abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720
+str-over-ov	subexp	GC	OV | [abc][zz      ][01]	21:1: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720
+str-over	part	GC	[abc][zz      ][01]	21:1: OWN(9:1) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1720, 1221
+str-over	partlen	GC	[abc][zz      ][01]	21:1: OWN(1:9) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1720, 1221
+str-over	sub	GC	[abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720, 1221
+str-over	subexp	GC	[abc][zz      ][01]	21:1: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1720, 1221
+str-ptr0	addr	GC	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+str-ptr0	addrg	GC	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+str-ptr0	fnaddr	GC	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	fnsub	GC	[---][zz      ][00]	21:15: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	num	GC	[---][zz      ][00]	21:15: a subscript of EN is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	odo	GC	[---][zz      ][00]	21:15: the number of occurrences in O1 is 9, and has to be from 0 to 4	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	ok	GC	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+str-ptr0	part	GC	[---][zz      ][00]	21:15: OWN(9:1) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	partlen	GC	[---][zz      ][00]	21:15: OWN(1:9) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	sub	GC	[---][zz      ][00]	21:15: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1722
+str-ptr0	subexp	GC	[---][zz      ][00]	21:15: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1722
+str-reached	addr	GC	21:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1727
+str-reached	addrg	GC	21:1: LG is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1727
+str-reached	fnaddr	GC	21:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1727
+str-reached	fnsub	GC	21:1: a subscript of E is 0, and has to be from 1 to 3	21:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+str-reached	num	GC	21:1: a subscript of EN is 0, and has to be from 1 to 3	21:1: a subscript of EN is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+str-reached	odo	GC	21:1: the number of occurrences in O1 is 9, and has to be from 0 to 4	21:1: the number of occurrences in O1 is 9, and has to be from 0 to 4	both stop (words may differ)	as today	CALLS-1727
+str-reached	ok	GC	[xpq][zz      ][01]	[xpq][zz      ][01]	same	as today	CALLS-1727
+str-reached	part	GC	21:1: OWN(9:1) is not within its 8 characters	21:1: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	CALLS-1727
+str-reached	partlen	GC	21:1: OWN(1:9) is not within its 8 characters	21:1: OWN(1:9) is not within its 8 characters	both stop (words may differ)	as today	CALLS-1727
+str-reached	sub	GC	21:1: a subscript of E is 0, and has to be from 1 to 3	21:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+str-reached	subexp	GC	21:1: a subscript of E is 5, and has to be from 1 to 3	21:1: a subscript of E is 5, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+uns-count	num	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	addr	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	addrg	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	num	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	odo	GC	[abc][zz      ][01]	21:1: not supported in Java: UNSTRING with O1, whose place it changes	Java refuses with a message; run goes on	refused before the run, stays	none: Java refuses before the run what run executes, with the message of the column Java; stays (not of this task)
+uns-delin	ok	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	part	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	partlen	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	sub	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-delin	subexp	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more	addr	GC	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+uns-more	addrg	GC	[abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+uns-more	num	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more	odo	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more	ok	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	addr	GC	NO | [abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+uns-more-ov	addrg	GC	NO | [abc][zz      ][01]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+uns-more-ov	num	GC	NO | [abc][zz      ][01]	NO | [abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	odo	GC	NO | [abc][zz      ][01]	NO | [abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	ok	GC	NO | [abc][zz      ][01]	NO | [abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	part	GC	NO | [abc][zz      ][01]	NO | [abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	partlen	GC	NO | [abc][zz      ][01]	NO | [abc][zz      ][01]	same	as today	none: right today
+uns-more-ov	sub	GC	NO | [abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1723
+uns-more-ov	subexp	GC	NO | [abc][zz      ][01]	21:1: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1723
+uns-more	part	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more	partlen	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
+uns-more	sub	GC	[abc][zz      ][01]	21:1: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1723, 1222
+uns-more	subexp	GC	[abc][zz      ][01]	21:1: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1723, 1222
+uns-nodel	addr	GC	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	addrg	GC	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	num	GC	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	odo	GC	[---][---     ][01]	21:1: not supported in Java: a part of O1 here, as its length is not known	Java refuses with a message; run goes on	refused before the run, stays	none: Java refuses before the run what run executes, with the message of the column Java; stays (not of this task)
+uns-nodel	ok	GC	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	part	GC	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	partlen	GC	[---][---     ][01]	21:1: not supported in Java: a part of OWN here, as its length is not known	Java refuses with a message; run goes on	refused before the run, stays	none: Java refuses before the run what run executes, with the message of the column Java; stays (not of this task)
+uns-nodel	sub	GC	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-nodel	subexp	GC	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
+uns-ptr0	addr	GC	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+uns-ptr0	addrg	GC	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+uns-ptr0d	addr	GC	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+uns-ptr0d	addrg	GC	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
+uns-ptr0d	fnaddr	GC	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	fnsub	GC	[---][zz      ][00]	21:15: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	num	GC	[---][zz      ][00]	21:15: a subscript of EN is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	odo	GC	[---][zz      ][00]	21:15: the number of occurrences in O1 is 9, and has to be from 0 to 4	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	ok	GC	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0d	part	GC	[---][zz      ][00]	21:15: OWN(9:1) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	partlen	GC	[---][zz      ][00]	21:15: OWN(1:9) is not within its 8 characters	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	sub	GC	[---][zz      ][00]	21:15: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d	subexp	GC	[---][zz      ][00]	21:15: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0	num	GC	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0	odo	GC	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0	ok	GC	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0	part	GC	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0	partlen	GC	[---][zz      ][00]	[---][zz      ][00]	same	as today	none: right today
+uns-ptr0	sub	GC	[---][zz      ][00]	21:15: a subscript of E is 0, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0	subexp	GC	[---][zz      ][00]	21:15: a subscript of E is 5, and has to be from 1 to 3	DEFECT Java stops	as run	CALLS-1724
+uns-reached	addr	GC	21:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1727
+uns-reached	addrg	GC	21:1: LG is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	CALLS-1727
+uns-reached	num	GC	21:1: a subscript of EN is 0, and has to be from 1 to 3	21:1: not supported: a MOVE of characters which are no number to an integer of USAGE DISPLAY: cobc 3.2 leaves 	both stop (words may differ)	as today	CALLS-1727
+uns-reached	odo	GC	21:1: the number of occurrences in O1 is 9, and has to be from 0 to 4	21:1: the number of occurrences in O1 is 9, and has to be from 0 to 4	both stop (words may differ)	as today	CALLS-1727
+uns-reached	ok	GC	[ab ][zz      ][01]	[ab ][zz      ][01]	same	as today	CALLS-1727
+uns-reached	part	GC	21:1: OWN(9:1) is not within its 8 characters	21:1: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	CALLS-1727
+uns-reached	partlen	GC	21:1: OWN(1:9) is not within its 8 characters	21:1: OWN(1:9) is not within its 8 characters	both stop (words may differ)	as today	CALLS-1727
+uns-reached	sub	GC	21:1: a subscript of E is 0, and has to be from 1 to 3	21:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+uns-reached	subexp	GC	21:1: a subscript of E is 5, and has to be from 1 to 3	21:1: a subscript of E is 5, and has to be from 1 to 3	both stop (words may differ)	as today	CALLS-1727
+other statement: call-exc	addr	GC	exc | [---][zz      ]	exc | [---][zz      ]	same	as today	none: right today
+other statement: call-exc	ok	GC	exc | [---][zz      ]	exc | [---][zz      ]	same	as today	none: right today
+other statement: call-exc	part	GC	exc | [---][zz      ]	exc | [---][zz      ]	same	as today	none: right today
+other statement: call-exc	sub	GC	exc | [---][zz      ]	exc | [---][zz      ]	same	as today	none: right today
+other statement: compute	ok	GC	SE | [---][zz      ]	SE | [---][zz      ]	same	as today	none: right today
+other statement: compute	sub	GC	SE | [---][zz      ]	SE | [---][zz      ]	same	as today	none: right today
+other statement: evaluate	addr	GC	zero | [---][zz      ]	zero | [---][zz      ]	same	as today	none: right today
+other statement: evaluate	ok	GC	zero | [---][zz      ]	zero | [---][zz      ]	same	as today	none: right today
+other statement: evaluate	part	GC	zero | [---][zz      ]	zero | [---][zz      ]	same	as today	none: right today
+other statement: evaluate	sub	GC	zero | [---][zz      ]	zero | [---][zz      ]	same	as today	none: right today
+other statement: if-and	addr	GC	no | [---][zz      ]	no | [---][zz      ]	same	as today	none: right today
+other statement: if-and	ok	GC	no | [---][zz      ]	no | [---][zz      ]	same	as today	none: right today
+other statement: if-and	part	GC	no | [---][zz      ]	no | [---][zz      ]	same	as today	none: right today
+other statement: if-and	sub	GC	no | [---][zz      ]	no | [---][zz      ]	same	as today	none: right today
+other statement: if-or	addr	GC	yes | [---][zz      ]	yes | [---][zz      ]	same	as today	none: right today
+other statement: if-or	ok	GC	yes | [---][zz      ]	yes | [---][zz      ]	same	as today	none: right today
+other statement: if-or	part	GC	yes | [---][zz      ]	yes | [---][zz      ]	same	as today	none: right today
+other statement: if-or	sub	GC	yes | [---][zz      ]	yes | [---][zz      ]	same	as today	none: right today
+other statement: inspect	addr	GC	24:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	none: right today
+other statement: inspect	ok	GC	0005 | [---][zz      ]	0005 | [---][zz      ]	same	as today	none: right today
+other statement: inspect	part	GC	24:1: OWN(9:1) is not within its 8 characters	24:1: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	none: right today
+other statement: inspect	sub	GC	24:1: a subscript of E is 0, and has to be from 1 to 3	24:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	none: right today
+other statement: move2	addr	GC	24:13: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	none: right today
+other statement: move2	ok	GC	1 | [abc][zz      ]	1 | [abc][zz      ]	same	as today	none: right today
+other statement: move2	part	GC	24:13: OWN(9:1) is not within its 8 characters	24:13: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	none: right today
+other statement: move2	sub	GC	1 | [abc][zz      ]	1 | [abc][zz      ]	same	as today	none: right today
+other statement: perform	addr	GC	[---][zz      ]	[---][zz      ]	same	as today	none: right today
+other statement: perform	ok	GC	[---][zz      ]	[---][zz      ]	same	as today	none: right today
+other statement: perform	part	GC	[---][zz      ]	[---][zz      ]	same	as today	none: right today
+other statement: perform	sub	GC	[---][zz      ]	[---][zz      ]	same	as today	none: right today
+other statement: read-into	addr	GC	end | [---][zz      ]	end | [---][zz      ]	same	as today	none: right today
+other statement: read-into	ok	GC	end | [---][zz      ]	end | [---][zz      ]	same	as today	none: right today
+other statement: read-into	part	GC	end | [---][zz      ]	end | [---][zz      ]	same	as today	none: right today
+other statement: read-into	sub	GC	end | [---][zz      ]	end | [---][zz      ]	same	as today	none: right today
+other statement: ref-string-into	addr	GC	24:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	none: right today
+other statement: ref-string-into	ok	GC	ov | [---][zz      ]	ov | [---][zz      ]	same	as today	none: right today
+other statement: ref-string-into	part	GC	24:1: OWN(9:1) is not within its 8 characters	24:1: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	none: right today
+other statement: ref-string-into	sub	GC	24:1: a subscript of E is 0, and has to be from 1 to 3	24:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	none: right today
+other statement: search	addr	GC	any | [---][zz      ]	any | [---][zz      ]	same	as today	none: right today
+other statement: search	ok	GC	any | [---][zz      ]	any | [---][zz      ]	same	as today	none: right today
+other statement: search	part	GC	any | [---][zz      ]	any | [---][zz      ]	same	as today	none: right today
+other statement: search	sub	GC	any | [---][zz      ]	any | [---][zz      ]	same	as today	none: right today
+other statement: write-from	addr	GC	24:1: L is used, but it has no address	a record is used, but it has no address	both stop (words may differ)	as today	none: right today
+other statement: write-from	ok	GC	48 | [---][zz      ]	48 | [---][zz      ]	same	as today	none: right today
+other statement: write-from	part	GC	24:1: OWN(9:1) is not within its 8 characters	24:1: OWN(9:1) is not within its 8 characters	both stop (words may differ)	as today	none: right today
+other statement: write-from	sub	GC	24:1: a subscript of E is 0, and has to be from 1 to 3	24:1: a subscript of E is 0, and has to be from 1 to 3	both stop (words may differ)	as today	none: right today
+uns-ptr0, TALLYING IN	sub	MF	goes on	a subscript of TC is 0	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d, two receivers	fnsub	MF	goes on	a subscript of E is 0	DEFECT Java stops	as run	CALLS-1724
+str-ptr0 and uns-ptr0d	function with a wrong argument	MF	goes on	0 is not a valid argument	DEFECT Java stops	as run	CALLS-1731
+str-over	function which takes any characters; a number without digits	MF	goes on	the same	same	as today	CALLS-1732
+uns-ptr0, the sender	sub	MF	stops	stops	both stop	as today	CALLS-1727
+the target and the POINTER of STRING	sub	MF	stops	stops	both stop	as today	none: they are always used, right today
+str and uns in PERFORM VARYING of the subscript	sub	MF	goes on	stops	DEFECT Java stops	as run	CALLS-1729
+str, uns: the statement changes the subscript	sub	MF	number of before (GC: of now)	the same (GC: refused)	same	as today	none: SSC-001 to 037, CHK-131 have it
+uns-ptr0, TALLYING IN	sub	IBM	goes on	a subscript of TC is 0	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d, two receivers	fnsub	IBM	goes on	a subscript of E is 0	DEFECT Java stops	as run	CALLS-1724
+str-ptr0 and uns-ptr0d	function with a wrong argument	IBM	goes on	0 is not a valid argument	DEFECT Java stops	as run	CALLS-1731
+str-over	function which takes any characters; a number without digits	IBM	goes on	the same	same	as today	CALLS-1732
+uns-ptr0, the sender	sub	IBM	stops	stops	both stop	as today	CALLS-1727
+the target and the POINTER of STRING	sub	IBM	stops	stops	both stop	as today	none: they are always used, right today
+str and uns in PERFORM VARYING of the subscript	sub	IBM	goes on	stops	DEFECT Java stops	as run	CALLS-1729
+str, uns: the statement changes the subscript	sub	IBM	number of before (GC: of now)	the same (GC: refused)	same	as today	none: SSC-001 to 037, CHK-131 have it
+uns-ptr0, TALLYING IN	sub	GC	goes on	a subscript of TC is 0	DEFECT Java stops	as run	CALLS-1724
+uns-ptr0d, two receivers	fnsub	GC	goes on	a subscript of E is 0	DEFECT Java stops	as run	CALLS-1724
+str-ptr0 and uns-ptr0d	function with a wrong argument	GC	goes on	0 is not a valid argument	DEFECT Java stops	as run	CALLS-1731
+str-over	function which takes any characters; a number without digits	GC	goes on	the same	same	as today	CALLS-1732
+uns-ptr0, the sender	sub	GC	stops	stops	both stop	as today	CALLS-1727
+the target and the POINTER of STRING	sub	GC	stops	stops	both stop	as today	none: they are always used, right today
+str and uns in PERFORM VARYING of the subscript	sub	GC	goes on	stops	DEFECT Java stops	as run	CALLS-1729
+str, uns: the statement changes the subscript	sub	GC	number of before (GC: of now)	the same (GC: refused)	same	as today	none: SSC-001 to 037, CHK-131 have it
+str-over	function with a wrong argument	GC	goes on	0 is not a valid argument	DEFECT Java stops	as run	CALLS-1731
+str-over, bytes not known in the program	sub	GC	stops	stops	both stop	Java goes on; run and compiled: not yet	CALLS-1730
+str-send	subscript, part, ODO, number	ISO:1985	[abc] ov	a subscript of E is 0	DEFECT Java stops	as run	CALLS-1720
+uns-recv	subscript, number, DELIMITER IN and COUNT IN	ISO:1985	abcd all	a subscript of E is 0	DEFECT Java stops	as run	CALLS-1723
+str-target, POINTER 0	part of the target out of range	MF, IBM, GC	A(9:1) is not within its 3 characters	the same; with the operands at their turn it went on	would be a wrong result after the change	as run	CALLS-1727 l
+str-target, POINTER 0	target without an address	MF, IBM, GC	L is used, but it has no address	a record is used, but it has no address	both stop	as today	CALLS-1727 m
+uns-tally	sender is a function with fewer characters than its argument, POINTER behind them	MF, IBM, GC	[---][0000][04] ov	a subscript of TC is 0	DEFECT Java stops	as run	CALLS-1724
+uns-tally	the same, a full counter	MF, GC	same, ov	there is no room for 200 (MF)	DEFECT Java stops	as run	CALLS-1724
+str-send	behind figurative constants, national target	IBM	ov eq	a subscript of NE is 0	DEFECT Java stops	as run	CALLS-1720
+str-send	behind a part of an item in LINKAGE longer than the item	MF	[abc] ov	a subscript of E is 0	DEFECT Java stops	as run	CALLS-1720
+str-send, POINTER 0	function with a group whose OCCURS DEPENDING ON is out of range	MF, IBM, GC	[---] ov	number of occurrences	DEFECT Java stops	as run	CALLS-1722
+str, operand is there	target: part with a variable start; group; national	MF, IBM, GC; IBM, GC; IBM	text, POINTER, phrases	the same	same	as run, by another way in Java	CALLS-1729
+str-send	characters not known, item there: TRIM (B) with POINTER 0; B DELIMITED BY "," behind an overflow	MF	goes on	B is used, but what is in it is not known	DEFECT Java stops	not yet, told in the guide	CALLS-1730 b
+str-target, POINTER 0, sender there	target is a parameter which was not given; the same GLOBAL from a contained program	MF, IBM, GC	L is used, but the program was called without it	main: the same; first form of this change: went on	wrong result, corrected (P16)	as run	CALLS-1727 n, o
+str-target, POINTER 0, sender a parameter too	target is a parameter which was not given	MF, IBM, GC	T is used, but the program was called without it	the same	both stop	as today	first_without_parameters.rs::string_gets_to_a_parameter_only_without_an_overflow_hrlhlhpdf620s001
+str, two functions	both cannot be evaluated, once	MF, IBM	the subscript of the delimiter	main: that of the item	both stop, words differ	as run	CALLS-1727 p
+str, two functions	both cannot be evaluated, in turn	GC	the subscript of the item	the item	both stop	as today	CALLS-1727 p

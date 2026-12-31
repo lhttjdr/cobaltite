@@ -1,0 +1,42 @@
+Local binary target/debug/cobaltite of main, as in design-runs.log; the rule itself is not built.
+== cur.cbl: A JUSTIFIED only in WHERE of DECLARE C CURSOR; OPEN C does not name it
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. J.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01 A PIC X(5) JUSTIFIED RIGHT VALUE "ZZZZZ".
+       01 N PIC X.
+       PROCEDURE DIVISION.
+           EXEC SQL DECLARE C CURSOR FOR SELECT ENO FROM EMP
+               WHERE ENAME = :A END-EXEC.
+           MOVE "AB" TO A.
+           EXEC SQL OPEN C END-EXEC.
+           EXEC SQL FETCH C INTO :N END-EXEC.
+           DISPLAY N SQLCODE.
+           STOP RUN.
+format = 1
+[[sql]]
+statement = """SELECT ENO FROM EMP WHERE ENAME = :A"""
+with = { A = "   AB" }
+rows = [["X"]]
+run MF 11.2 -> X+000000000 (the answer is given only for A = '   AB' sent)
+run IBM 11.2 -> X000000000 (the answer is given only for A = '   AB' sent)
+run GC 11.2 -> X+000000000 (the answer is given only for A = '   AB' sent)
+references to A below declareCursorStatement:
+cur.cbl:10	hostParameterName	:A
+== tgg.cbl: a group of a type, the clause at an item in the type
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. J.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01 T TYPEDEF.
+         05 A PIC X(5) JUST.
+       01 G USAGE T.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :G FROM EMP END-EXEC.
+           DISPLAY "[" A OF G "]" SQLCODE.
+           STOP RUN.
+run MF 11.2 -> [AB   ]+000000000
+the same with :G.A -> [AB   ]+000000000

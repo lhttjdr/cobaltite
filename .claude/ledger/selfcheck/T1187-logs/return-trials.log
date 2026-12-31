@@ -1,0 +1,49 @@
+== R1 ibm
+4
+== R2 ibm
+b
+== R3 ibm
+review/R3.cbl:15:21: not supported: "x,4"
+== R4 ibm
+review/R4.cbl:15:23: INITIALIZE cannot be used for TAIL, whose place or length depends on an OCCURS DEPENDING ON
+== R5 ibm
+z
+== R6 ibm
+5
+== graph O1
+29 SORT USES iwrite=FU iwrite=FV iany=L1 iany=L2 iany=L3 iany=RU iany=RV read=SR |  | 
+30 DISPLAY USES read=L1 read=L2 read=L3 read=RU read=RV |  | 
+31 SORT USES iany=L1 read=SR |  | 
+33 DISPLAY USES read=L1 | L1<38 | 
+34 STOP USES  |  | 
+36 RELEASE USES iread=L1 read=SR |  | 
+38 RETURN USES iwrite=L1 iwrite=SR |  | 
+38 CONTINUE USES  |  | 
+== graph R1
+14 MOVE USES write=N |  | 
+15 MOVE USES write=G.T |  | 
+16 MOVE USES write=G.TAIL write=N |  | 
+17 DISPLAY USES read=G.T |  | 
+18 STOP USES  |  | 
+== graph R2
+14 MOVE USES write=N |  | 
+15 MOVE USES write=G.TAIL |  | 
+16 MOVE USES write=M |  | 
+17 MOVE USES write=G.TAIL |  | 
+18 DISPLAY USES read=G.TAIL | G.TAIL<17 | 
+19 STOP USES  |  | 
+== graph R5
+11 MOVE USES write=N |  | 
+12 MOVE USES write=G.T |  | 
+13 CALL USES update=G.TAIL update=N | N<11 | 
+14 DISPLAY USES read=G.T |  | 
+15 STOP USES  |  | 
+23 MOVE USES write=S5/X |  | 
+24 MOVE USES write=S5/K |  | 
+25 GOBACK USES  |  | 
+== W2
+/home/demo/.cobaltite/scratch-moved/T1187/review/W2.cbl:10:33: problem: C is alphanumeric, so it cannot be used in arithmetic
+== orders
+1028 4
+1035  
+1008 1

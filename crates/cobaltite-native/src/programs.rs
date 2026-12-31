@@ -9,8 +9,9 @@ use cobaltite_runtime::connection::Connection;
 use cobaltite_runtime::files;
 use cobaltite_runtime::performs::{no_room_for_call, MOST_FOR_CALLS};
 use cobaltite_runtime::letters::Wanted;
-use cobaltite_runtime::programs::{self, By, Named};
+use cobaltite_runtime::programs::{self, activated_again, By, Named};
 use cobaltite_runtime::statements;
+use cobaltite_runtime::undefined::Register;
 
 use crate::{bytes, Ctx, ProgramMeta};
 
@@ -477,6 +478,47 @@ pub extern "C" fn cbl_called_again(ctx: &mut Ctx, id: u32) {
             let text = no_room_for_call(&p.name);
             ctx.fail(&text);
         }
+    }
+}
+
+/// [MF] The same for the function of the user `id`, which the program `by` refers to: it has one activation at a time, which begins now, and
+/// no CALL has given its RETURN-CODE a code.
+#[no_mangle]
+pub extern "C" fn cbl_activates(ctx: &mut Ctx, id: u32, by: u32) {
+    let id = id as usize;
+    if ctx.active[id] > 0 {
+        let text = activated_again(&ctx.meta.programs[id].name, &ctx.meta.programs[by as usize].name);
+        ctx.fail(&text);
+    }
+    ctx.has_given_code[id] = false;
+}
+
+/// [MF] A CALL in the function of the user `id` gave its RETURN-CODE a code.
+#[no_mangle]
+pub extern "C" fn cbl_code_given(ctx: &mut Ctx, id: u32) {
+    ctx.has_given_code[id as usize] = true;
+}
+
+/// [MF] The function of the user `id` came back to the program `to`, whose registers RETURN-CODE are at `code` and `own`, with these sizes and
+/// kinds, as `code_of_function` of the interpreter.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn cbl_code_of_function(ctx: &mut Ctx, id: u32, code: *const u8, code_len: u64, code_kind: u32, to: u32, own: *const u8, own_len: u64, own_kind: u32) {
+    if !ctx.has_given_code[id as usize] {
+        return;
+    }
+    let register = |unit: u32, ptr: *const u8, len: u64, kind: u32| Register {
+        unit: &ctx.meta.programs[unit as usize].name,
+        at: ptr as usize..ptr as usize + len as usize,
+        kind: &ctx.meta.kinds[kind as usize],
+        // SAFETY: the register in the memory of the program.
+        bytes: std::slice::from_raw_parts(ptr, len as usize),
+    };
+    let (given, kept) = (register(id, code, code_len, code_kind), register(to, own, own_len, own_kind));
+    let done = ctx.undefined.code_of_function(&given, &kept);
+    ctx.has_given_code[to as usize] = true;
+    if let Err(text) = done {
+        ctx.fail(&text);
     }
 }
 

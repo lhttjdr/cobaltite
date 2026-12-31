@@ -1,0 +1,4 @@
+# T1192, round 6 (uncommitted, rows.rs 201527b6…, password.rs fc2c3fcb…): RIGHT, the run is free; the pass goes into the gate when the run is green on this content
+1. Arguments without quotes and URLs: my 424 texts and 46 new ones through the reader compiled alone; no password is shown but at the limits which the guide names, and its new sentences (en, zh, ja) are true for what I tried. A word of ENDS as a login (`EXEC sp_addlogin ADD, p`) shows the next argument: all 24 are reserved keywords of Transact-SQL, so it is no valid statement.
+2. Not a return, for a later task if wanted: `jdbc:oracle:thin:U/p@//h` is no `scheme://user:password@host` and is shown; so is `http://token@host`, as a user alone.
+3. Not run or read by me: Java, the product, in_comment beyond this, the points of the code review. Checksums in rust-against-java.log are those of the files; if the run changes the reader or its texts, I read that change.

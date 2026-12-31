@@ -217,7 +217,7 @@ Rows WHN-150 to 162, 168 to 170 and 270 to 278. The variables, lambdas and condi
 | --- | --- |
 | URR061 which only the run can see, as the subscript decides (WHN-091, 018) | nothing. Where the descriptions alone tell it, `check.storage.shared`, as now |
 | The refusal of section 9 (WHN-100, MF) | refused by run, compile and java |
-| TRUNC"ACU" with COMP-5 (WHN-007, 101) | refused by java, by the rule `run.comp-5-moves` |
+| TRUNC"ACU" with COMP-5 (WHN-007, 101) | nothing: it runs, in Java with a local variable ([move-arithmetic](move-arithmetic.md), "MOVE", step 5) |
 | Sender and subscript in one record (WHN-010) | nothing: it runs |
 
 ## 8. Decisions
@@ -247,7 +247,6 @@ What falls away with MOVE:
 | --- | --- | --- |
 | MOVE, MF | A MOVE of several operations changes the sender, and a later one moves its characters to an item which starts behind its first byte and within it (WHN-100). Refused today too | Characters go one by one there, and what is there then is sent: no copy has that |
 | MOVE, STRING, UNSTRING and INSPECT, MF; at run time | A copy is needed of a part of a LINKAGE item which is longer than the item, with a length which only the run knows (WHN-185, 188): the argument of a function in a subscript, position or length. A MOVE which sends such a part is one operation for numbers, groups and edited items, and needs no copy (WHN-181, 186, 187) | The copy has a size known before the run. "Not yet" |
-| Java | TRUNC"ACU" with COMP-5 | As now, the rule `run.comp-5-moves` |
 | Java | A function which goes to RETURN-CODE and to an edited item, or one in floating point, whose place RETURN-CODE tells (WHN-173) | Java has no variable for such a result. It ran before, with a wrong result. Message: `MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it` |
 
 **Refused before the run only for Micro Focus, and where sender and receiver are certainly in one storage:** in one record of the program, by the addresses. Within that record a receiver whose subscript or position is no literal counts as one which can start behind the first byte, as today. A MOVE of one operation is never refused for this.

@@ -1,0 +1,12 @@
+pool-run: took i-0e0a139cdb83655ae (1 other runs there)
+=== INTERP TABLES
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 496 filtered out; finished in 0.06s
+=== INTERP FOR
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 496 filtered out; finished in 0.06s
+=== INTERP WORDS
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 495 filtered out; finished in 4.94s
+=== JAVA TABLES
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 538 filtered out; finished in 4.02s
+=== JAVA WORDS
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 537 filtered out; finished in 60.91s
+pool-run: sccache: Compile requests 5 Cache hits 0 Cache misses 3 Non-cacheable calls 2 

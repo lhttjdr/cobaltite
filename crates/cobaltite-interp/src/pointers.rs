@@ -159,24 +159,51 @@ impl<'a> Machine<'a> {
             Address::Null => 0,
             Address::In(p) => address_in(p, &self.memory[self.range(p)?]),
             Address::Of(place) => {
-                let first = match place.area {
-                    Area::Based(n) => self.address_of_based(self.current.program, n),
-                    Area::OuterBased(up, n) => self.address_of_based(self.outer(up), n),
-                    area if self.parameter_is_missing(area) => 0,
-                    area => {
-                        let at = self.area_at(area, place.address)?.0 + self.within(place, &[])?.0;
-                        return self.address_at(at, &place.name);
-                    }
-                };
-                let (offset, _) = self.within(place, &[])?;
-                match first {
-                    0 => addresses::without_address(offset, &place.name, self.rules().has_gnucobol_pointers()).map_err(Problem::Text)?,
-                    _ => first + offset as u64,
-                }
+                let address = self.address_of_place(place)?;
+                self.note_numbers(Some(place))?;
+                address
             }
             Address::Program(name) => self.address_of_program(name)?,
             Address::Outermost(name) => self.address_of_outermost(name)?,
         })
+    }
+
+    fn address_of_place(&self, place: &Place) -> Result1<u64> {
+        let first = match place.area {
+            Area::Based(n) => self.address_of_based(self.current.program, n),
+            Area::OuterBased(up, n) => self.address_of_based(self.outer(up), n),
+            area if self.parameter_is_missing(area) => 0,
+            area => {
+                let at = self.area_at(area, place.address)?.0 + self.within(place, &[])?.0;
+                return self.address_at(at, &place.name);
+            }
+        };
+        let (offset, _) = self.within(place, &[])?;
+        match first {
+            0 => addresses::without_address(offset, &place.name, self.rules().has_gnucobol_pointers()).map_err(Problem::Text),
+            _ => Ok(first + offset as u64),
+        }
+    }
+
+    /// The address of `place` was taken, or a record got one: the binary items of its storage are kept with that, for an SQLDA which
+    /// gets the address (`cobaltite_ir::Program::numbers_of_records`), and those of the records which are where a pointer says now, as
+    /// one of them can be there too.
+    fn note_numbers(&self, place: Option<&Place>) -> Result1<()> {
+        let id = self.current.program;
+        let lists = &self.programs[id].numbers_of_records;
+        if lists.is_empty() {
+            return Ok(());
+        }
+        let taken = place.and_then(|p| self.programs[id].numbers_with(p));
+        for (n, list) in lists.iter().enumerate() {
+            let record = match list.record.area {
+                Area::Based(b) => self.address_of_based(id, b),
+                _ if taken == Some(n) => self.address_of_place(&list.record)?,
+                _ => continue,
+            };
+            self.addresses.borrow_mut().note_numbers(record, (id, n), &list.numbers);
+        }
+        Ok(())
     }
 
     pub(crate) fn put_address(&mut self, to: &Place, address: u64) -> Result1<()> {
@@ -198,7 +225,8 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn point(&mut self, to: &[Place], at: &Address) -> Result1<()> {
         let address = self.address(at)?;
-        to.iter().try_for_each(|p| self.put_address(p, address))
+        to.iter().try_for_each(|p| self.put_address(p, address))?;
+        self.note_numbers(None)
     }
 
     pub(crate) fn point_by(&mut self, pointer: &Place, by: &Expression) -> Result1<()> {

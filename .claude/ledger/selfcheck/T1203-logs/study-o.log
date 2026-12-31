@@ -1,0 +1,1369 @@
+== o/c-address.run
+status 1
+p/c-address.cbl:15:20: a program in another one cannot have RETURNING
+p/c-address.cbl:16:5: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-byval.run
+status 1
+p/c-byval.cbl:13:37: a program in another one cannot have RETURNING
+p/c-byval.cbl:14:10: not supported: P, as it does not have storage of its own, nor is it a parameter
+p/c-byval.cbl:14:17: not supported: P, as it does not have storage of its own, nor is it a parameter
+== o/c-cancel.run
+status 1
+p/c-cancel.cbl:15:20: a program in another one cannot have RETURNING
+p/c-cancel.cbl:16:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-depth2.run
+status 1
+p/c-depth2.cbl:13:20: a program in another one cannot have RETURNING
+p/c-depth2.cbl:14:21: not supported: R, as it does not have storage of its own, nor is it a parameter
+p/c-depth2.cbl:14:32: not supported: R, as it does not have storage of its own, nor is it a parameter
+p/c-depth2.cbl:20:20: a program in another one cannot have RETURNING
+p/c-depth2.cbl:21:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-element.run
+status 1
+p/c-element.cbl:13:20: a program in another one cannot have RETURNING
+p/c-element.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-exception.run
+status 1
+p/c-exception.cbl:13:20: a program in another one cannot have RETURNING
+p/c-exception.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-exitprog.run
+status 1
+p/c-exitprog.cbl:13:20: a program in another one cannot have RETURNING
+p/c-exitprog.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-from-outside.run
+status 1
+p/c-from-outside.cbl:19:20: a program in another one cannot have RETURNING
+p/c-from-outside.cbl:20:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-giving.run
+status 1
+p/c-giving.cbl:13:20: a program in another one cannot have RETURNING
+p/c-giving.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-global-item.run
+status 1
+p/c-global-item.cbl:13:20: a program in another one cannot have RETURNING
+p/c-global-item.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-global-subscript.run
+status 1
+p/c-global-subscript.cbl:13:20: a program in another one cannot have RETURNING
+p/c-global-subscript.cbl:14:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-gobackgiving.run
+status 1
+p/c-gobackgiving.cbl:13:20: a program in another one cannot have RETURNING
+p/c-gobackgiving.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-header-element-of-group.run
+status 1
+n/c-header-element-of-group.cbl:13:20: a program in another one cannot have RETURNING
+n/c-header-element-of-group.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-header-external-target.run
+status 1
+n/c-header-external-target.cbl:13:20: a program in another one cannot have RETURNING
+n/c-header-external-target.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-header-level05.run
+status 1
+n/c-header-level05.cbl:13:20: a program in another one cannot have RETURNING
+n/c-header-level05.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-header-level77.run
+status 1
+n/c-header-level77.cbl:13:20: a program in another one cannot have RETURNING
+n/c-header-level77.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-header-parameter-same.run
+status 1
+n/c-header-parameter-same.cbl:13:28: a program in another one cannot have RETURNING
+== o/c-header-redefines.run
+status 1
+n/c-header-redefines.cbl:13:20: a program in another one cannot have RETURNING
+n/c-header-redefines.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-header-working-storage.run
+status 1
+n/c-header-working-storage.cbl:13:20: a program in another one cannot have RETURNING
+== o/c-initial.run
+status 1
+p/c-initial.cbl:15:20: a program in another one cannot have RETURNING
+p/c-initial.cbl:16:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-item.run
+status 1
+p/c-item.cbl:13:20: a program in another one cannot have RETURNING
+p/c-item.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-kind-any.run
+status 1
+p/c-kind-any.cbl:7:20: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manuals (searched: HRLHLHDPF602 (Procedure Divi== o/c-kind-comp5.run
+status 1
+p/c-kind-comp5.cbl:13:20: a program in another one cannot have RETURNING
+p/c-kind-comp5.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-kind-edited.run
+status 1
+n/c-kind-edited.cbl:13:20: a program in another one cannot have RETURNING
+n/c-kind-edited.cbl:14:13: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-kind-float.run
+status 1
+p/c-kind-float.cbl:13:20: a program in another one cannot have RETURNING
+p/c-kind-float.cbl:14:13: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-kind-group4.run
+status 1
+n/c-kind-group4.cbl:13:20: a program in another one cannot have RETURNING
+n/c-kind-group4.cbl:14:14: not supported: R1, as it does not have storage of its own, nor is it a parameter
+n/c-kind-group4.cbl:14:27: not supported: R2, as it does not have storage of its own, nor is it a parameter
+== o/c-kind-group.run
+status 1
+p/c-kind-group.cbl:7:20: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manuals (searched: HRLHLHDPF602 (Procedure Di== o/c-kind-justified.run
+status 1
+n/c-kind-justified.cbl:13:20: a program in another one cannot have RETURNING
+n/c-kind-justified.cbl:14:13: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-kind-nat.run
+status 1
+p/c-kind-nat.cbl:5:1: not supported: A has DBCS characters, as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and the== o/c-kind-num.run
+status 1
+p/c-kind-num.cbl:13:20: a program in another one cannot have RETURNING
+p/c-kind-num.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-kind-object.run
+status 1
+n/c-kind-object.cbl:13:20: a program in another one cannot have RETURNING
+n/c-kind-object.cbl:14:5: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-kind-odo4.run
+status 1
+n/c-kind-odo4.cbl:13:20: a program in another one cannot have RETURNING
+n/c-kind-odo4.cbl:14:13: not supported: E, as it does not have storage of its own, nor is it a parameter
+== o/c-kind-odo.run
+status 1
+p/c-kind-odo.cbl:7:28: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manuals (searched: HRLHLHDPF602 (Procedure Divi== o/c-kind-packed2.run
+status 1
+n/c-kind-packed2.cbl:13:20: a program in another one cannot have RETURNING
+n/c-kind-packed2.cbl:14:11: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-kind-packed.run
+status 1
+p/c-kind-packed.cbl:7:30: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+p/c-kind-packed.cbl:13:20: a program in another one cannot have RETURNING
+p/c-kind-packed.cbl:14:11: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-kind-pic-a.run
+status 1
+n/c-kind-pic-a.cbl:13:20: a program in another one cannot have RETURNING
+n/c-kind-pic-a.cbl:14:15: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-kind-pointer.run
+status 1
+p/c-kind-pointer.cbl:17:20: a program in another one cannot have RETURNING
+p/c-kind-pointer.cbl:18:5: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-kind-x.run
+status 1
+p/c-kind-x.cbl:13:20: a program in another one cannot have RETURNING
+p/c-kind-x.cbl:14:15: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-local-recursive.run
+status 1
+n/c-local-recursive.cbl:15:28: a program in another one cannot have RETURNING
+n/c-local-recursive.cbl:16:20: not supported: R, as it does not have storage of its own, nor is it a parameter
+n/c-local-recursive.cbl:16:4: not supported: P, as it does not have storage of its own, nor is it a parameter
+n/c-local-recursive.cbl:16:48: not supported: P, as it does not have storage of its own, nor is it a parameter
+n/c-local-recursive.cbl:16:99: not supported: P, as it does not have storage of i== o/c-longer.run
+status 1
+p/c-longer.cbl:13:20: a program in another one cannot have RETURNING
+p/c-longer.cbl:14:21: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-never.run
+status 1
+p/c-never.cbl:13:20: a program in another one cannot have RETURNING
+== o/c-noaddress.run
+status 1
+p/c-noaddress.cbl:15:20: a program in another one cannot have RETURNING
+p/c-noaddress.cbl:16:32: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-noheader.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
++0000000009
+== o/c-none.run
+status 1
+p/c-none.cbl:13:20: a program in another one cannot have RETURNING
+p/c-none.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-omitted.run
+status 1
+n/c-omitted.cbl:13:37: a program in another one cannot have RETURNING
+n/c-omitted.cbl:14:25: not supported: R, as it does not have storage of its own, nor is it a parameter
+n/c-omitted.cbl:14:4: P is not a formal parameter of this program, which the data-name of the omitted-argument condition P OMITTED has to be (HRLHLHPDF60L, syntax rule 1)
+== o/c-part.run
+status 1
+p/c-part.cbl:13:20: a program in another one cannot have RETURNING
+p/c-part.cbl:14:15: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-pointercall.run
+status 1
+p/c-pointercall.cbl:13:20: a program in another one cannot have RETURNING
+p/c-pointercall.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-read.run
+status 1
+p/c-read.cbl:13:20: a program in another one cannot have RETURNING
+p/c-read.cbl:14:10: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-recursive.run
+status 1
+p/c-recursive.cbl:15:28: a program in another one cannot have RETURNING
+p/c-recursive.cbl:16:20: not supported: R, as it does not have storage of its own, nor is it a parameter
+p/c-recursive.cbl:16:4: not supported: P, as it does not have storage of its own, nor is it a parameter
+p/c-recursive.cbl:16:48: not supported: P, as it does not have storage of its own, nor is it a parameter
+p/c-recursive.cbl:16:99: not supported: P, as it does not have storage of its own, nor is it a parameter
+== o/c-redef.run
+status 1
+p/c-redef.cbl:13:20: a program in another one cannot have RETURNING
+p/c-redef.cbl:14:15: not supported: RX, as it does not have storage of its own, nor is it a parameter
+== o/c-returned-global.run
+status 1
+p/c-returned-global.cbl:13:20: a program in another one cannot have RETURNING
+p/c-returned-global.cbl:19:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-same-name.run
+status 1
+p/c-same-name.cbl:13:20: a program in another one cannot have RETURNING
+p/c-same-name.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-same.run
+status 1
+p/c-same.cbl:13:28: a program in another one cannot have RETURNING
+p/c-same.cbl:14:10: not supported: R, as it does not have storage of its own, nor is it a parameter
+p/c-same.cbl:14:21: not supported: P, as it does not have storage of its own, nor is it a parameter
+== o/c-shorter.run
+status 1
+p/c-shorter.cbl:13:20: a program in another one cannot have RETURNING
+p/c-shorter.cbl:14:14: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-sister-common.run
+status 1
+p/c-sister-common.cbl:15:20: a program in another one cannot have RETURNING
+p/c-sister-common.cbl:16:41: not supported: R, as it does not have storage of its own, nor is it a parameter
+p/c-sister-common.cbl:23:20: a program in another one cannot have RETURNING
+p/c-sister-common.cbl:24:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-sister-plain.run
+status 1
+p/c-sister-plain.cbl:15:20: a program in another one cannot have RETURNING
+p/c-sister-plain.cbl:16:41: not supported: R, as it does not have storage of its own, nor is it a parameter
+p/c-sister-plain.cbl:23:20: a program in another one cannot have RETURNING
+p/c-sister-plain.cbl:24:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-stop.run
+status 1
+p/c-stop.cbl:13:20: a program in another one cannot have RETURNING
+p/c-stop.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+p/c-stop.cbl:14:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-twice.run
+status 1
+p/c-twice.cbl:15:20: a program in another one cannot have RETURNING
+p/c-twice.cbl:16:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-uncalled.run
+status 1
+p/c-uncalled.cbl:13:20: a program in another one cannot have RETURNING
+p/c-uncalled.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/c-using.run
+status 1
+p/c-using.cbl:13:28: a program in another one cannot have RETURNING
+p/c-using.cbl:14:10: not supported: P, as it does not have storage of its own, nor is it a parameter
+p/c-using.cbl:14:17: not supported: P, as it does not have storage of its own, nor is it a parameter
+== o/s-address.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+ptr
+== o/s-byval.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+008+0000000007
+== o/s-cancel.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+001
+001
+== o/s-element.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+000042000
+== o/s-exception.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+YES042
+NO
+== o/s-exitprog.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o/s-giving.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o/s-gobackgiving.run
+status 1
+p/s-gobackgiving.cbl:15:28: a program with RETURNING in its header cannot give back anything else
+== o/s-header-element-of-group.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042007
+== o/s-header-external-target.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o/s-header-level05.run
+status 1
+n/s-header-level05.cbl:14:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+n/s-header-level05.cbl:15:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/s-header-level77.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o/s-header-parameter-same.run
+status 1
+n/s-header-parameter-same.cbl:14:26: R cannot be a parameter and after RETURNING
+== o/s-header-redefines.run
+status 1
+n/s-header-redefines.cbl:14:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+n/s-header-redefines.cbl:15:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o/s-header-working-storage.run
+status 1
+n/s-header-working-storage.cbl:14:30: R is not in the LINKAGE SECTION
+== o/s-initial.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+001001
+== o/s-item.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o/s-kind-any.run
+status 1
+p/s-kind-any.cbl:7:20: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manuals (searched: HRLHLHDPF602 (Procedure Divi== o/s-kind-comp5.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+-0000000007
+== o/s-kind-edited.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+ 4.5
+== o/s-kind-float.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+ .150000000000000000E 01
+== o/s-kind-group4.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+zz05
+== o/s-kind-group.run
+status 1
+p/s-kind-group.cbl:7:20: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manuals (searched: HRLHLHDPF602 (Procedure Di== o/s-kind-justified.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+  a
+== o/s-kind-nat.run
+status 1
+p/s-kind-nat.cbl:5:1: not supported: A has DBCS characters, as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and the== o/s-kind-num.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o/s-kind-object.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+null
+== o/s-kind-odo4.run
+status 1
+n/s-kind-odo4.cbl:13:45: not supported: D, as it does not have storage of its own, nor is it a parameter
+== o/s-kind-odo.run
+status 1
+p/s-kind-odo.cbl:7:28: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manuals (searched: HRLHLHDPF602 (Procedure Divi== o/s-kind-packed2.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+00007
+== o/s-kind-packed.run
+status 1
+p/s-kind-packed.cbl:7:30: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== o/s-kind-pic-a.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+abc
+== o/s-kind-pointer.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+ptr
+== o/s-kind-x.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+abc
+== o/s-local-recursive.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+00120
+== o/s-longer.run
+status 3
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+p/s-longer.cbl:7:1: S gives back R, which is not described as A
+== o/s-never.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+001
+== o/s-noaddress.run
+status 3
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+p/s-noaddress.cbl:9:26: L is used, but it has no address
+== o/s-noheader.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
++0000000009
+== o/s-none.run
+status 3
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+p/s-none.cbl:7:1: S has RETURNING, but is called without it
+== o/s-omitted.run
+status 1
+n/s-omitted.cbl:14:26: not supported: OPTIONAL P
+n/s-omitted.cbl:15:25: not supported: R, as it does not have storage of its own, nor is it a parameter
+n/s-omitted.cbl:15:4: P is not a formal parameter of this program, which the data-name of the omitted-argument condition P OMITTED has to be (HRLHLHPDF60L, syntax rule 1)
+== o/s-part.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+-abc-
+== o/s-pointercall.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o/s-read.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+002
+== o/s-recursive.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+00120
+== o/s-redef.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+123
+== o/s-returned-global.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o/s-same.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+003
+== o/s-shorter.run
+status 3
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+p/s-shorter.cbl:7:1: S gives back R, which is not described as A
+== o/s-sister.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+043
+== o/s-stop.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o/s-twice.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+001002
+== o/s-using.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+008008
+== o/c-address.comp
+p/c-address.cbl:15:20: a program in another one cannot have RETURNING
+p/c-address.cbl:16:5: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-byval.comp
+p/c-byval.cbl:13:37: a program in another one cannot have RETURNING
+p/c-byval.cbl:14:10: not supported: P, as it does not have storage of its own, nor is it a parameter
+p/c-byval.cbl:14:17: not supported: P, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-cancel.comp
+p/c-cancel.cbl:15:20: a program in another one cannot have RETURNING
+p/c-cancel.cbl:16:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-depth2.comp
+p/c-depth2.cbl:13:20: a program in another one cannot have RETURNING
+p/c-depth2.cbl:14:21: not supported: R, as it does not have storage of its own, nor is it a parameter
+p/c-depth2.cbl:14:32: not supported: R, as it does not have storage of its own, nor is it a parameter
+p/c-depth2.cbl:20:20: a program in another one cannot have RETURNING
+p/c-depth2.cbl:21:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-element.comp
+p/c-element.cbl:13:20: a program in another one cannot have RETURNING
+p/c-element.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-exception.comp
+p/c-exception.cbl:13:20: a program in another one cannot have RETURNING
+p/c-exception.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-exitprog.comp
+p/c-exitprog.cbl:13:20: a program in another one cannot have RETURNING
+p/c-exitprog.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-from-outside.comp
+p/c-from-outside.cbl:19:20: a program in another one cannot have RETURNING
+p/c-from-outside.cbl:20:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-giving.comp
+p/c-giving.cbl:13:20: a program in another one cannot have RETURNING
+p/c-giving.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-global-item.comp
+p/c-global-item.cbl:13:20: a program in another one cannot have RETURNING
+p/c-global-item.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-global-subscript.comp
+p/c-global-subscript.cbl:13:20: a program in another one cannot have RETURNING
+p/c-global-subscript.cbl:14:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-gobackgiving.comp
+p/c-gobackgiving.cbl:13:20: a program in another one cannot have RETURNING
+p/c-gobackgiving.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-header-element-of-group.comp
+n/c-header-element-of-group.cbl:13:20: a program in another one cannot have RETURNING
+n/c-header-element-of-group.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-header-external-target.comp
+n/c-header-external-target.cbl:13:20: a program in another one cannot have RETURNING
+n/c-header-external-target.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-header-level05.comp
+n/c-header-level05.cbl:13:20: a program in another one cannot have RETURNING
+n/c-header-level05.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-header-level77.comp
+n/c-header-level77.cbl:13:20: a program in another one cannot have RETURNING
+n/c-header-level77.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-header-parameter-same.comp
+n/c-header-parameter-same.cbl:13:28: a program in another one cannot have RETURNING
+refused
+== o/c-header-redefines.comp
+n/c-header-redefines.cbl:13:20: a program in another one cannot have RETURNING
+n/c-header-redefines.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-header-working-storage.comp
+n/c-header-working-storage.cbl:13:20: a program in another one cannot have RETURNING
+refused
+== o/c-initial.comp
+p/c-initial.cbl:15:20: a program in another one cannot have RETURNING
+p/c-initial.cbl:16:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-item.comp
+p/c-item.cbl:13:20: a program in another one cannot have RETURNING
+p/c-item.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-kind-any.comp
+p/c-kind-any.cbl:7:20: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manuals (searched: HRLHLHDPF602 (Procedure Division head== o/c-kind-comp5.comp
+p/c-kind-comp5.cbl:13:20: a program in another one cannot have RETURNING
+p/c-kind-comp5.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-kind-edited.comp
+n/c-kind-edited.cbl:13:20: a program in another one cannot have RETURNING
+n/c-kind-edited.cbl:14:13: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-kind-float.comp
+p/c-kind-float.cbl:13:20: a program in another one cannot have RETURNING
+p/c-kind-float.cbl:14:13: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-kind-group4.comp
+n/c-kind-group4.cbl:13:20: a program in another one cannot have RETURNING
+n/c-kind-group4.cbl:14:14: not supported: R1, as it does not have storage of its own, nor is it a parameter
+n/c-kind-group4.cbl:14:27: not supported: R2, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-kind-group.comp
+p/c-kind-group.cbl:7:20: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manuals (searched: HRLHLHDPF602 (Procedure Division he== o/c-kind-justified.comp
+n/c-kind-justified.cbl:13:20: a program in another one cannot have RETURNING
+n/c-kind-justified.cbl:14:13: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-kind-nat.comp
+p/c-kind-nat.cbl:5:1: not supported: A has DBCS characters, as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and the products== o/c-kind-num.comp
+p/c-kind-num.cbl:13:20: a program in another one cannot have RETURNING
+p/c-kind-num.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-kind-object.comp
+n/c-kind-object.cbl:13:20: a program in another one cannot have RETURNING
+n/c-kind-object.cbl:14:5: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-kind-odo4.comp
+n/c-kind-odo4.cbl:13:20: a program in another one cannot have RETURNING
+n/c-kind-odo4.cbl:14:13: not supported: E, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-kind-odo.comp
+p/c-kind-odo.cbl:7:28: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manuals (searched: HRLHLHDPF602 (Procedure Division head== o/c-kind-packed2.comp
+n/c-kind-packed2.cbl:13:20: a program in another one cannot have RETURNING
+n/c-kind-packed2.cbl:14:11: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-kind-packed.comp
+p/c-kind-packed.cbl:7:30: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+p/c-kind-packed.cbl:13:20: a program in another one cannot have RETURNING
+p/c-kind-packed.cbl:14:11: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-kind-pic-a.comp
+n/c-kind-pic-a.cbl:13:20: a program in another one cannot have RETURNING
+n/c-kind-pic-a.cbl:14:15: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-kind-pointer.comp
+p/c-kind-pointer.cbl:17:20: a program in another one cannot have RETURNING
+p/c-kind-pointer.cbl:18:5: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-kind-x.comp
+p/c-kind-x.cbl:13:20: a program in another one cannot have RETURNING
+p/c-kind-x.cbl:14:15: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-local-recursive.comp
+n/c-local-recursive.cbl:15:28: a program in another one cannot have RETURNING
+n/c-local-recursive.cbl:16:20: not supported: R, as it does not have storage of its own, nor is it a parameter
+n/c-local-recursive.cbl:16:4: not supported: P, as it does not have storage of its own, nor is it a parameter
+n/c-local-recursive.cbl:16:48: not supported: P, as it does not have storage of its own, nor is it a parameter
+n/c-local-recursive.cbl:16:99: not supported: P, as it does not have storage of its own, n== o/c-longer.comp
+p/c-longer.cbl:13:20: a program in another one cannot have RETURNING
+p/c-longer.cbl:14:21: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-never.comp
+p/c-never.cbl:13:20: a program in another one cannot have RETURNING
+refused
+== o/c-noaddress.comp
+p/c-noaddress.cbl:15:20: a program in another one cannot have RETURNING
+p/c-noaddress.cbl:16:32: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-noheader.comp
+status 0
++0000000009
+== o/c-none.comp
+p/c-none.cbl:13:20: a program in another one cannot have RETURNING
+p/c-none.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-omitted.comp
+n/c-omitted.cbl:13:37: a program in another one cannot have RETURNING
+n/c-omitted.cbl:14:25: not supported: R, as it does not have storage of its own, nor is it a parameter
+n/c-omitted.cbl:14:4: P is not a formal parameter of this program, which the data-name of the omitted-argument condition P OMITTED has to be (HRLHLHPDF60L, syntax rule 1)
+refused
+== o/c-part.comp
+p/c-part.cbl:13:20: a program in another one cannot have RETURNING
+p/c-part.cbl:14:15: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-pointercall.comp
+p/c-pointercall.cbl:13:20: a program in another one cannot have RETURNING
+p/c-pointercall.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-read.comp
+p/c-read.cbl:13:20: a program in another one cannot have RETURNING
+p/c-read.cbl:14:10: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-recursive.comp
+p/c-recursive.cbl:15:28: a program in another one cannot have RETURNING
+p/c-recursive.cbl:16:20: not supported: R, as it does not have storage of its own, nor is it a parameter
+p/c-recursive.cbl:16:4: not supported: P, as it does not have storage of its own, nor is it a parameter
+p/c-recursive.cbl:16:48: not supported: P, as it does not have storage of its own, nor is it a parameter
+p/c-recursive.cbl:16:99: not supported: P, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-redef.comp
+p/c-redef.cbl:13:20: a program in another one cannot have RETURNING
+p/c-redef.cbl:14:15: not supported: RX, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-returned-global.comp
+p/c-returned-global.cbl:13:20: a program in another one cannot have RETURNING
+p/c-returned-global.cbl:19:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-same.comp
+p/c-same.cbl:13:28: a program in another one cannot have RETURNING
+p/c-same.cbl:14:10: not supported: R, as it does not have storage of its own, nor is it a parameter
+p/c-same.cbl:14:21: not supported: P, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-same-name.comp
+p/c-same-name.cbl:13:20: a program in another one cannot have RETURNING
+p/c-same-name.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-shorter.comp
+p/c-shorter.cbl:13:20: a program in another one cannot have RETURNING
+p/c-shorter.cbl:14:14: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-sister-common.comp
+p/c-sister-common.cbl:15:20: a program in another one cannot have RETURNING
+p/c-sister-common.cbl:16:41: not supported: R, as it does not have storage of its own, nor is it a parameter
+p/c-sister-common.cbl:23:20: a program in another one cannot have RETURNING
+p/c-sister-common.cbl:24:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-sister-plain.comp
+p/c-sister-plain.cbl:15:20: a program in another one cannot have RETURNING
+p/c-sister-plain.cbl:16:41: not supported: R, as it does not have storage of its own, nor is it a parameter
+p/c-sister-plain.cbl:23:20: a program in another one cannot have RETURNING
+p/c-sister-plain.cbl:24:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-stop.comp
+p/c-stop.cbl:13:20: a program in another one cannot have RETURNING
+p/c-stop.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+p/c-stop.cbl:14:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-twice.comp
+p/c-twice.cbl:15:20: a program in another one cannot have RETURNING
+p/c-twice.cbl:16:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-uncalled.comp
+p/c-uncalled.cbl:13:20: a program in another one cannot have RETURNING
+p/c-uncalled.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/c-using.comp
+p/c-using.cbl:13:28: a program in another one cannot have RETURNING
+p/c-using.cbl:14:10: not supported: P, as it does not have storage of its own, nor is it a parameter
+p/c-using.cbl:14:17: not supported: P, as it does not have storage of its own, nor is it a parameter
+refused
+== o/s-address.comp
+status 0
+ptr
+== o/s-byval.comp
+status 0
+008+0000000007
+== o/s-cancel.comp
+status 0
+001
+001
+== o/s-element.comp
+status 0
+000042000
+== o/s-exception.comp
+status 0
+YES042
+NO
+== o/s-exitprog.comp
+status 0
+042
+== o/s-giving.comp
+status 0
+042
+== o/s-gobackgiving.comp
+p/s-gobackgiving.cbl:15:28: a program with RETURNING in its header cannot give back anything else
+refused
+== o/s-header-element-of-group.comp
+status 0
+042007
+== o/s-header-external-target.comp
+status 0
+042
+== o/s-header-level05.comp
+n/s-header-level05.cbl:14:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+n/s-header-level05.cbl:15:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/s-header-level77.comp
+status 0
+042
+== o/s-header-parameter-same.comp
+n/s-header-parameter-same.cbl:14:26: R cannot be a parameter and after RETURNING
+refused
+== o/s-header-redefines.comp
+n/s-header-redefines.cbl:14:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+n/s-header-redefines.cbl:15:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o/s-header-working-storage.comp
+n/s-header-working-storage.cbl:14:30: R is not in the LINKAGE SECTION
+refused
+== o/s-initial.comp
+status 0
+001001
+== o/s-item.comp
+status 0
+042
+== o/s-kind-any.comp
+p/s-kind-any.cbl:7:20: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manuals (searched: HRLHLHDPF602 (Procedure Division head== o/s-kind-comp5.comp
+status 0
+-0000000007
+== o/s-kind-edited.comp
+status 0
+ 4.5
+== o/s-kind-float.comp
+status 0
+ .150000000000000000E 01
+== o/s-kind-group4.comp
+status 0
+zz05
+== o/s-kind-group.comp
+p/s-kind-group.cbl:7:20: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manuals (searched: HRLHLHDPF602 (Procedure Division he== o/s-kind-justified.comp
+status 0
+  a
+== o/s-kind-nat.comp
+p/s-kind-nat.cbl:5:1: not supported: A has DBCS characters, as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and the products== o/s-kind-num.comp
+status 0
+042
+== o/s-kind-object.comp
+status 0
+null
+== o/s-kind-odo4.comp
+n/s-kind-odo4.cbl:13:45: not supported: D, as it does not have storage of its own, nor is it a parameter
+refused
+== o/s-kind-odo.comp
+p/s-kind-odo.cbl:7:28: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manuals (searched: HRLHLHDPF602 (Procedure Division head== o/s-kind-packed2.comp
+status 0
+00007
+== o/s-kind-packed.comp
+p/s-kind-packed.cbl:7:30: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+refused
+== o/s-kind-pic-a.comp
+status 0
+abc
+== o/s-kind-pointer.comp
+status 0
+ptr
+== o/s-kind-x.comp
+status 0
+abc
+== o/s-local-recursive.comp
+status 0
+00120
+== o/s-longer.comp
+status 3
+p/s-longer.cbl:7:1: S gives back R, which is not described as A
+== o/s-never.comp
+status 0
+001
+== o/s-noaddress.comp
+status 3
+p/s-noaddress.cbl:9:26: L is used, but it has no address
+== o/s-noheader.comp
+status 0
++0000000009
+== o/s-none.comp
+status 3
+p/s-none.cbl:7:1: S has RETURNING, but is called without it
+== o/s-omitted.comp
+n/s-omitted.cbl:14:26: not supported: OPTIONAL P
+n/s-omitted.cbl:15:25: not supported: R, as it does not have storage of its own, nor is it a parameter
+n/s-omitted.cbl:15:4: P is not a formal parameter of this program, which the data-name of the omitted-argument condition P OMITTED has to be (HRLHLHPDF60L, syntax rule 1)
+refused
+== o/s-part.comp
+status 0
+-abc-
+== o/s-pointercall.comp
+status 0
+042
+== o/s-read.comp
+status 0
+002
+== o/s-recursive.comp
+status 0
+00120
+== o/s-redef.comp
+status 0
+123
+== o/s-returned-global.comp
+status 0
+042
+== o/s-same.comp
+status 0
+003
+== o/s-shorter.comp
+status 3
+p/s-shorter.cbl:7:1: S gives back R, which is not described as A
+== o/s-sister.comp
+status 0
+043
+== o/s-stop.comp
+status 0
+042
+== o/s-twice.comp
+status 0
+001002
+== o/s-using.comp
+status 0
+008008
+== o/c-address.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-address.cbl:15:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-address.cbl:16:5: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-byval.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-byval.cbl:13:37: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-byval.cbl:14:10: not supported: P, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-byval.cbl:14:17: not supported: P, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-cancel.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-cancel.cbl:15:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-cancel.cbl:16:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-depth2.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-depth2.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-depth2.cbl:14:21: not supported: R, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-depth2.cbl:14:32: not supported: R, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-depth2.cbl:20:20: a program in another one cann== o/c-element.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-element.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-element.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-exception.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-exception.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-exception.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-exitprog.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-exitprog.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-exitprog.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-from-outside.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-from-outside.cbl:19:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-from-outside.cbl:20:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-giving.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-giving.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-giving.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-global-item.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-global-item.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-global-item.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-global-subscript.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-global-subscript.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-global-subscript.cbl:14:23: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-gobackgiving.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-gobackgiving.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-gobackgiving.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-header-element-of-group.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-header-element-of-group.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-header-element-of-group.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-header-external-target.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-header-external-target.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-header-external-target.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-header-level05.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-header-level05.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-header-level05.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-header-level77.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-header-level77.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-header-level77.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-header-parameter-same.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-header-parameter-same.cbl:13:28: a program in another one cannot have RETURNING
+-- java refuses, status 1
+== o/c-header-redefines.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-header-redefines.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-header-redefines.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-header-working-storage.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-header-working-storage.cbl:13:20: a program in another one cannot have RETURNING
+-- java refuses, status 1
+== o/c-initial.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-initial.cbl:15:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-initial.cbl:16:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-item.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-item.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-item.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-kind-any.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-any.cbl:7:20: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manual== o/c-kind-comp5.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-comp5.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-comp5.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-kind-edited.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-kind-edited.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-kind-edited.cbl:14:13: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-kind-float.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-float.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-float.cbl:14:13: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-kind-group4.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-kind-group4.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-kind-group4.cbl:14:14: not supported: R1, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-kind-group4.cbl:14:27: not supported: R2, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-kind-group.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-group.cbl:7:20: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manu== o/c-kind-justified.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-kind-justified.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-kind-justified.cbl:14:13: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-kind-nat.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-nat.cbl:5:1: not supported: A has DBCS characters, as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL an== o/c-kind-num.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-num.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-num.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-kind-object.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-kind-object.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-kind-object.cbl:14:5: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-kind-odo4.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-kind-odo4.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-kind-odo4.cbl:14:13: not supported: E, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-kind-odo.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-odo.cbl:7:28: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manual== o/c-kind-packed2.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-kind-packed2.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-kind-packed2.cbl:14:11: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-kind-packed.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-packed.cbl:7:30: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-packed.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-packed.cbl:14:11: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-kind-pic-a.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-kind-pic-a.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-kind-pic-a.cbl:14:15: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-kind-pointer.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-pointer.cbl:17:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-pointer.cbl:18:5: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-kind-x.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-x.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-kind-x.cbl:14:15: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-local-recursive.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-local-recursive.cbl:15:28: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-local-recursive.cbl:16:20: not supported: R, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-local-recursive.cbl:16:4: not supported: P, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-local-recursive.cbl:1== o/c-longer.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-longer.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-longer.cbl:14:21: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-never.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-never.cbl:13:20: a program in another one cannot have RETURNING
+-- java refuses, status 1
+== o/c-noaddress.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-noaddress.cbl:15:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-noaddress.cbl:16:32: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-noheader.java
+== java
++0000000009
+-- status 0
+== o/c-none.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-none.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-none.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-omitted.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-omitted.cbl:13:37: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-omitted.cbl:14:25: not supported: R, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/n/c-omitted.cbl:14:4: P is not a formal parameter of this program, which the data-name of the omitted-argument condition P OMITTED has to be (HRLHLHPDF60L, syntax rule 1)
+-- java refuses, statu== o/c-part.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-part.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-part.cbl:14:15: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-pointercall.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-pointercall.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-pointercall.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-read.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-read.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-read.cbl:14:10: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-recursive.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-recursive.cbl:15:28: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-recursive.cbl:16:20: not supported: R, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-recursive.cbl:16:4: not supported: P, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-recursive.cbl:16:48: not supported: P, == o/c-redef.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-redef.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-redef.cbl:14:15: not supported: RX, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-returned-global.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-returned-global.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-returned-global.cbl:19:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-same.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-same.cbl:13:28: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-same.cbl:14:10: not supported: R, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-same.cbl:14:21: not supported: P, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-same-name.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-same-name.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-same-name.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-shorter.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-shorter.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-shorter.cbl:14:14: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-sister-common.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-sister-common.cbl:15:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-sister-common.cbl:16:41: not supported: R, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-sister-common.cbl:23:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-sister-common.cbl:24:12: not supported: R, as it does not h== o/c-sister-plain.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-sister-plain.cbl:15:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-sister-plain.cbl:16:41: not supported: R, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-sister-plain.cbl:23:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-sister-plain.cbl:24:12: not supported: R, as it does not have == o/c-stop.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-stop.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-stop.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-stop.cbl:14:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-twice.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-twice.cbl:15:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-twice.cbl:16:22: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-uncalled.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-uncalled.cbl:13:20: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-uncalled.cbl:14:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/c-using.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-using.cbl:13:28: a program in another one cannot have RETURNING
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-using.cbl:14:10: not supported: P, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/p/c-using.cbl:14:17: not supported: P, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/s-address.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-address.cbl:7:1: not supported in Java: ADDRESS OF L
+-- java refuses, status 1
+== o/s-byval.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-byval.cbl:15:1: note: P can lose the first digits of a large number here
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-byval.cbl:15:12: note: R has no sign, so a negative number loses it here
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-byval.cbl:15:12: note: R can lose the first digits of a large number here
+008+0000000007
+-- status 0
+== o/s-cancel.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-cancel.cbl:17:1: note: C can lose the first digits of a large number here
+001
+001
+-- status 0
+== o/s-element.java
+== java
+000042000
+-- status 0
+== o/s-exception.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-exception.cbl:7:1: not supported in Java: NOT ON EXCEPTION after a DISPLAY
+-- java refuses, status 1
+== o/s-exitprog.java
+== java
+042
+-- status 0
+== o/s-giving.java
+== java
+042
+-- status 0
+== o/s-gobackgiving.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-gobackgiving.cbl:15:28: a program with RETURNING in its header cannot give back anything else
+-- java refuses, status 1
+== o/s-header-element-of-group.java
+== java
+042007
+-- status 0
+== o/s-header-external-target.java
+== java
+042
+-- status 0
+== o/s-header-level05.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/s-header-level05.cbl:14:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+/home/demo/.cobaltite/scratch-moved/T1203/n/s-header-level05.cbl:15:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/s-header-level77.java
+== java
+042
+-- status 0
+== o/s-header-parameter-same.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/s-header-parameter-same.cbl:14:26: R cannot be a parameter and after RETURNING
+-- java refuses, status 1
+== o/s-header-redefines.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/s-header-redefines.cbl:14:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+/home/demo/.cobaltite/scratch-moved/T1203/n/s-header-redefines.cbl:15:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/s-header-working-storage.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/s-header-working-storage.cbl:14:30: R is not in the LINKAGE SECTION
+-- java refuses, status 1
+== o/s-initial.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-initial.cbl:17:1: note: C can lose the first digits of a large number here
+001001
+-- status 0
+== o/s-item.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-item.cbl:7:1: note: this can call S. Programs which were not given are not found
+042
+-- status 0
+== o/s-kind-any.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-kind-any.cbl:7:20: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manual== o/s-kind-comp5.java
+== java
+-0000000007
+-- status 0
+== o/s-kind-edited.java
+== java
+ 4.5
+-- status 0
+== o/s-kind-float.java
+== java
+ .150000000000000000E 01
+-- status 0
+== o/s-kind-group4.java
+== java
+zz05
+-- status 0
+== o/s-kind-group.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-kind-group.cbl:7:20: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manu== o/s-kind-justified.java
+== java
+  a
+-- status 0
+== o/s-kind-nat.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-kind-nat.cbl:5:1: not supported: A has DBCS characters, as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL an== o/s-kind-num.java
+== java
+042
+-- status 0
+== o/s-kind-object.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/s-kind-object.cbl:7:2: not supported in Java: CALL of S with A after RETURNING, which is an object reference
+-- java refuses, status 1
+== o/s-kind-odo4.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/s-kind-odo4.cbl:13:45: not supported: D, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o/s-kind-odo.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-kind-odo.cbl:7:28: not supported: A after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manual== o/s-kind-packed2.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/s-kind-packed2.cbl:7:23: note: N has no sign, so a negative number loses it here
+00007
+-- status 0
+== o/s-kind-packed.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-kind-packed.cbl:7:30: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- java refuses, status 1
+== o/s-kind-pic-a.java
+== java
+abc
+-- status 0
+== o/s-kind-pointer.java
+== java
+ptr
+-- status 0
+== o/s-kind-x.java
+== java
+abc
+-- status 0
+== o/s-local-recursive.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/s-local-recursive.cbl:17:36: note: Q has no sign, so a negative number loses it here
+/home/demo/.cobaltite/scratch-moved/T1203/n/s-local-recursive.cbl:17:36: note: Q can lose the first digits of a large number here
+/home/demo/.cobaltite/scratch-moved/T1203/n/s-local-recursive.cbl:17:83: note: R can lose the first digits of a large number here
+00120
+-- status 0
+== o/s-longer.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-longer.cbl:7:1: not supported in Java: CALL of S with BY VALUE or RETURNING where its header has something else
+-- java refuses, status 1
+== o/s-never.java
+== java
+001
+-- status 0
+== o/s-noaddress.java
+== java
+callee
+a record is used, but it has no address
+-- status 3
+== o/s-noheader.java
+== java
++0000000009
+-- status 0
+== o/s-none.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-none.cbl:7:1: not supported in Java: CALL of S with BY VALUE or RETURNING where its header has something else
+-- java refuses, status 1
+== o/s-omitted.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n/s-omitted.cbl:14:26: not supported: OPTIONAL P
+/home/demo/.cobaltite/scratch-moved/T1203/n/s-omitted.cbl:15:25: not supported: R, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/n/s-omitted.cbl:15:4: P is not a formal parameter of this program, which the data-name of the omitted-argument condition P OMITTED has to be (HRLHLHPDF60L, syntax rule 1)
+-- java refuses, status 1
+== o/s-part.java
+== java
+-abc-
+-- status 0
+== o/s-pointercall.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-pointercall.cbl:7:21: note: this can call S. Programs which were not given are not found
+042
+-- status 0
+== o/s-read.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-read.cbl:15:1: note: R can lose the first digits of a large number here
+002
+-- status 0
+== o/s-recursive.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-recursive.cbl:17:36: note: Q has no sign, so a negative number loses it here
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-recursive.cbl:17:36: note: Q can lose the first digits of a large number here
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-recursive.cbl:17:83: note: R can lose the first digits of a large number here
+00120
+-- status 0
+== o/s-redef.java
+== java
+123
+-- status 0
+== o/s-returned-global.java
+== java
+042
+-- status 0
+== o/s-same.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-same.cbl:15:1: note: R can lose the first digits of a large number here
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-same.cbl:15:12: note: P can lose the first digits of a large number here
+003
+-- status 0
+== o/s-shorter.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-shorter.cbl:7:1: not supported in Java: CALL of S with BY VALUE or RETURNING where its header has something else
+-- java refuses, status 1
+== o/s-sister.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-sister.cbl:17:23: note: R can lose the first digits of a large number here
+043
+-- status 0
+== o/s-stop.java
+== java
+042
+-- status 0
+== o/s-twice.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-twice.cbl:17:1: note: C can lose the first digits of a large number here
+001002
+-- status 0
+== o/s-using.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p/s-using.cbl:15:1: note: P can lose the first digits of a large number here
+008008
+-- status 0

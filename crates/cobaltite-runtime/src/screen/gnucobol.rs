@@ -448,6 +448,8 @@ pub fn key_alone(field: &mut Field, key: Key, inserts: &mut bool) -> Reaction {
             Some(status) => Reaction::Ended(status),
             None => unsupported("this key in an ACCEPT for GnuCOBOL, as it was not measured"),
         },
+        // Ctrl+T, and Ctrl+Home and Ctrl+End (w01a to w01e and w02a to w02c of tools/screens/cases.txt).
+        Key::InsertMode | Key::Unused => Reaction::Rings,
         Key::ClearField | Key::ClearToEnd | Key::Undo => unsupported("this key in an ACCEPT for GnuCOBOL, as it was not measured"),
     }
 }
@@ -560,6 +562,8 @@ impl Form {
                 Some(status) => Reaction::Ended(status),
                 None => unsupported("this key in an ACCEPT for GnuCOBOL, as it was not measured"),
             },
+            // As above.
+            Key::InsertMode | Key::Unused => Reaction::Rings,
             Key::ClearField | Key::ClearToEnd | Key::Undo => unsupported("this key in an ACCEPT for GnuCOBOL, as it was not measured"),
         }
     }

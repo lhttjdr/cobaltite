@@ -157,6 +157,12 @@ pub fn function_called(verb: &str, name: &str, policy: &Policy) -> Result<(), St
     registry().decide("UCA079", policy).noted().map(|_| ()).map_err(|r| r.with(&place))
 }
 
+/// [MF] With what a run ends where the unit `by` refers to a function of the user which has not come back: several activations at once are not
+/// built (HRLHLHCLANU013, lyz1742953030681).
+pub fn activated_again(function: &str, by: &str) -> String {
+    format!("not supported yet: the function {function} is activated again by {by} before it came back; write it as a loop")
+}
+
 /// With what a run ends where a statement names several programs.
 pub fn several_programs(name: &str) -> String {
     format!("there are several programs {name}")

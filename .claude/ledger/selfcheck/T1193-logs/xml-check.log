@@ -1,0 +1,78 @@
+=== xml check ===
+== MF c06389 rc=0
+
+147:                <when>
+151:                    <addressOf>
+165:                    </addressOf>
+== MF c06457 rc=0
+
+106:                <replacing>
+116:                    <addressOf>
+130:                    </addressOf>
+132:                </replacing>
+== IBM c06389 rc=0
+
+147:                <when>
+151:                    <addressOf>
+165:                    </addressOf>
+== IBM c06457 rc=0
+
+106:                <replacing>
+116:                    <addressOf>
+130:                    </addressOf>
+132:                </replacing>
+== GC c06389 rc=0
+
+147:                <when>
+151:                    <addressOf>
+165:                    </addressOf>
+== GC c06457 rc=0
+
+106:                <replacing>
+116:                    <addressOf>
+130:                    </addressOf>
+132:                </replacing>
+== FUJITSU c06389 rc=0
+
+147:                <when>
+151:                    <addressOf>
+165:                    </addressOf>
+== FUJITSU c06457 rc=0
+
+106:                <replacing>
+116:                    <addressOf>
+130:                    </addressOf>
+132:                </replacing>
+== HITACHI c06389 rc=0
+
+147:                <when>
+151:                    <addressOf>
+165:                    </addressOf>
+== HITACHI c06457 rc=0
+
+106:                <replacing>
+116:                    <addressOf>
+130:                    </addressOf>
+132:                </replacing>
+== RM c06389 rc=0
+
+147:                <when>
+151:                    <addressOf>
+165:                    </addressOf>
+== RM c06457 rc=0
+
+106:                <replacing>
+116:                    <addressOf>
+130:                    </addressOf>
+132:                </replacing>
+== ISO:1985 c06389 rc=0
+
+147:                <when>
+151:                    <addressOf>
+165:                    </addressOf>
+== ISO:1985 c06457 rc=0
+
+106:                <replacing>
+116:                    <addressOf>
+130:                    </addressOf>
+132:                </replacing>

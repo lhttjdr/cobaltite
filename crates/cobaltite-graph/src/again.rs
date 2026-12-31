@@ -61,7 +61,7 @@ impl Again {
         by_any.iter().zip(&mut maybe).filter(|(known, _)| **known).for_each(|(_, m)| *m = false);
         // INITIAL counts for the programs in it as well.
         let is_new = |q: usize| std::iter::successors(Some(q), |&q| programs[q].parent).any(|q| programs[q].is_initial);
-        Again { from_outside, by_any, maybe, is_new: (0..programs.len()).map(is_new).collect(), parameters: programs.iter().map(parameters).collect(), leaving: leaves_file(model, calls) }
+        Again { from_outside, by_any, maybe, is_new: (0..programs.len()).map(is_new).collect(), parameters: programs.iter().enumerate().map(|(id, p)| parameters(p, id)).collect(), leaving: leaves_file(model, calls) }
     }
 
     pub fn is_called(&self, program: usize) -> bool {
@@ -112,7 +112,7 @@ fn is_called(p: &Program) -> bool {
     let header = p.node.child_named("programDefinition").and_then(|d| d.child_named("procedureDivision")).and_then(|d| d.child_named("header"));
     let is_plain = header.is_none_or(|h| !h.has_child("using") && !h.has_child("copyStatement"));
     let has_parameters = |e: &cobaltite_semantics::calls::Entry| {
-        e.returned.is_some() || e.parameters.as_ref().map_or(!is_plain, |all| all.iter().any(|x| !by_cics.iter().any(|n| x.name.eq_ignore_ascii_case(n))))
+        e.gives.is_some() || e.parameters.as_ref().map_or(!is_plain, |all| all.iter().any(|x| !by_cics.iter().any(|n| x.name.eq_ignore_ascii_case(n))))
     };
     p.flow.entries.len() > 1 || p.entries.iter().filter(|e| !e.by_cics).any(has_parameters)
 }

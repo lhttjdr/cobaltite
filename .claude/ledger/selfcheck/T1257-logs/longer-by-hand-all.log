@@ -1,0 +1,9 @@
+# One crude replacement for all programs: "abcd" became "abcdef" also where the VALUE has only 4 bytes, and zeros were put in for MF too: the lines BAD are these wrong bytes. The exact bytes: longer-by-hand.log
+MF {'same': 106, 'BAD': 14, 'refused': 12}
+  long both a BAD 6 chars.g chars.n chars.x num.g num.n num.x ('0012  zz|0012', '0012\x00\x00zz|0012\x00\x00')
+  long both lv01 BAD 6 chars.g chars.x comp.g comp.x group.g group.x ('abcd|abcd\x00\x00', 'abcd|abcdef')
+  long r a BAD 2 chars.n num.n ('0012  zz', '0012\x00\x00zz')
+IBM {'same': 124, 'BAD': 8}
+  long both a BAD 3 chars.g chars.n chars.x ('abcd\x00\x00zz|abcd|abcd\x00\x00', 'abcdefzz|abcd|abcdef')
+  long both lv01 BAD 4 chars.g chars.x group.g group.x ('abcd|abcd\x00\x00', 'abcd|abcdef')
+  long r a BAD 1 chars.n ('abcd\x00\x00zz', 'abcdefzz')

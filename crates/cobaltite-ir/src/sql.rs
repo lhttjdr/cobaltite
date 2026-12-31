@@ -8,7 +8,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::options::OpenEsqlOptions;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy};
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, Codes, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda, SqlForm, SqlFormKind};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, Codes, External as VarType, ExternalType, HandleKind, HostWay, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda, SqlForm, SqlFormKind, SqldaOrder};
 use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{sqlca, Category, DataItem, Definition, ItemId, NotUnderstood, ProgramId, SqlPseudo, Target, Usage};
@@ -317,16 +317,20 @@ fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
     }
 }
 
-/// The levels other than `refuse` which `policy`, that of the source file, gives the points of
+/// The levels which `policy`, that of the source file, gives the points of
 /// EXEC SQL and of the PL/SQL interpreter of behaviour no manual settles (`USQ`, `UPL`, docs/unspecified-behaviour.md): what a
 /// statement carries to run time ([`cobaltite_runtime::sql::Sql::unspecified`]), so that the
-/// interpreter, compiled programs and Java decide alike.
+/// interpreter, compiled programs and Java decide alike. One which is not there is `refuse`, as `CobolSql.java` reads it: so a level is
+/// left out only if it is `refuse` and the point has no other default, and a `refuse` which was chosen is not lost.
 pub(crate) fn sql_levels(policy: &Policy) -> Vec<(String, String)> {
-    registry()
-        .points()
-        .filter(|p| p.code.starts_with("USQ") || p.code.starts_with("UPL"))
+    carried(registry().points().filter(|p| p.code.starts_with("USQ") || p.code.starts_with("UPL")), policy)
+}
+
+/// The levels of these points which a statement carries, see [`sql_levels`].
+fn carried<'p>(points: impl Iterator<Item = &'p cobaltite_rules::unspecified::Point>, policy: &Policy) -> Vec<(String, String)> {
+    points
         .map(|p| (p, policy.level_of(&p.code, Some(p))))
-        .filter(|(_, level)| *level != Level::Refuse)
+        .filter(|(p, level)| (*level, p.default) != (Level::Refuse, Level::Refuse))
         .map(|(p, level)| (p.code.clone(), level.name().to_string()))
         .collect()
 }
@@ -1230,6 +1234,7 @@ impl Lowerer<'_> {
     /// the block after it.
     fn whenever_call(&mut self, call: &Rc<Tree>, then: BlockId) -> Result<End> {
         let name = part(call, "subprogramName")?;
+        self.uses_unsettled("run.program-names");
         let program = match unquoted(&text_of(&name)) {
             Some(Some(text)) if !text.is_empty() => Operand::Text(self.bytes_of_name(&text, "DO CALL", &name)?),
             Some(_) => return unsupported(&name),
@@ -1277,6 +1282,7 @@ impl Lowerer<'_> {
         };
         // The length field of the DATA of TYPE 9, 15, 94 and 95 in the order of the machine (19c, F.1.2,
         // GUID-5EBBE48C); no program is lowered without a rule for it (run.byte-order).
+        self.uses_unsettled("run.byte-order");
         Ok(AnsiDescriptor { global, name, is_little: self.rules.is_little_endian })
     }
 
@@ -1604,7 +1610,7 @@ impl Lowerer<'_> {
         }
         // "Host tables must not be subscripted in SQL statements" (G 7-3): the whole table is the host variable. In a block `:T(1)` is an element of a
         // table of PL/SQL (6-11).
-        match subscripted_host(s, None) {
+        match subscripted_host(s, &[]) {
             None => Ok(()),
             Some(h) => error(s, format!("not allowed: {}, as the host variable {h} has a subscript or is a part of an item, which Pro*COBOL takes only in a block of PL/SQL (Programmer's Guide 10.2, 7-3); MOVE it to an item without OCCURS, and use that", text_of(s))),
         }
@@ -1614,8 +1620,29 @@ impl Lowerer<'_> {
     /// parentheses beside the host variable, which would stand for its whole table, and the indicator for its first element.
     /// `CALL :NAME (...)`, a procedure whose name a host variable has, is no subscript.
     fn no_subscript(&self, s: &Rc<Tree>) -> Result<()> {
-        let procedure = s.child_named("hostParameterSpecification").filter(|_| s.is_node_named("callStatement"));
-        let Some(h) = subscripted_host(s, procedure.as_ref()) else { return Ok(()) };
+        self.subscript_refused(s, s).map_or(Ok(()), |(_, why)| error(s, why))
+    }
+
+    /// Why what the grammar does not read of a statement is refused, where that is the subscript of a host variable or the part of an
+    /// item, as `(1:2)` in OPEN USING; `None` for all else, and for Pro*COBOL.
+    pub(crate) fn unread_subscript(&self, n: &NotUnderstood) -> Option<String> {
+        let exec = if n.within.is_node_named("execSQLStatement") { n.within.clone() } else { n.within.ancestor("execSQLStatement")? };
+        if self.oracle.is_some() {
+            return None;
+        }
+        let bare = |t: &str| t.split_whitespace().collect::<String>();
+        let (h, why) = self.subscript_refused(&exec, &statement(&exec).unwrap_or_else(|_| exec.clone()))?;
+        let (h, unread) = (bare(&h), bare(&n.text()));
+        (h.ends_with(&unread) || unread.contains(&h)).then_some(why)
+    }
+
+    /// The host variable with a subscript in `s`, whose statement is `statement`, and why that is refused.
+    fn subscript_refused(&self, s: &Rc<Tree>, statement: &Rc<Tree>) -> Option<(String, String)> {
+        // Also in the query of DECLARE CURSOR.
+        let mut calls = nodes_named(statement, "callStatement");
+        calls.extend(statement.is_node_named("callStatement").then(|| statement.clone()));
+        let procedures: Vec<Rc<Tree>> = calls.iter().filter_map(|c| c.child_named("hostParameterSpecification")).collect();
+        let h = subscripted_host(s, &procedures)?;
         const OPEN_ESQL: &str = "\"subscripting is not allowed in SQL statements\" (iwu1742952492283 of Visual COBOL 12.0), and one is the error COBES0124 (njz1743377762425 of Visual COBOL 10.0)";
         const DB2: &str = "\"Do not use ... reference modification, and subscripts within SQL statements\" (Db2 12 Application Programming and SQL Guide SC27-8845-02, p. 290)";
         const NET_COBOL: &str = "\"A host variable cannot be reference modified or subscripted in an SQL statement\" (NetCOBOL V11.1 Language Reference, B1WD-3304-05ENZ0, 8.3.5)";
@@ -1624,7 +1651,10 @@ impl Lowerer<'_> {
             _ if self.hirdb => "what it means to HiRDB no manual at hand tells (its UAP Development Guide could not be read)".to_string(),
             _ => format!("no precompiler which it can be for takes that: {DB2}; {NET_COBOL}; {OPEN_ESQL}"),
         };
-        error(s, format!("not allowed: {}, as the host variable {h} has a subscript or is a part of an item, and {why}; MOVE it to or from an item without OCCURS, and use that", text_of(s)))
+        let text = text_of(s);
+        let text = text.strip_prefix("EXEC SQL ").map_or(text.as_str(), |t| t.trim_end_matches("END-EXEC").trim_end());
+        let why = format!("not allowed: {text}, as the host variable {h} has a subscript or is a part of an item, and {why}; MOVE it to or from an item without OCCURS, and use that");
+        Some((h, why))
     }
 
     /// FOR of Pro*COBOL is for INSERT, UPDATE, DELETE, EXECUTE, FETCH and OPEN (Programmer's Guide 10.2, 7-12) and the statements of descriptors
@@ -1721,8 +1751,9 @@ impl Lowerer<'_> {
 
     /// See [`Sql::substituted`](cobaltite_runtime::sql::Sql::substituted): the text with the items of each group in its place, without its
     /// indicators, which the host variables have, and with each name in one piece: the source can have `:G.` and `K` on two lines.
+    /// The word for the way of a parameter which is a group is behind each of its items.
     fn with_items(&self, s: &Rc<Tree>) -> Result<Option<String>> {
-        if self.oracle.is_none() {
+        if self.oracle.is_none() && self.open_esql.is_none() {
             return Ok(None);
         }
         let mut parts: Vec<Rc<Tree>> = Vec::new();
@@ -1731,8 +1762,9 @@ impl Lowerer<'_> {
             // Some forms have the name alone for it.
             if spec.has_child("hostParameterName") {
                 if let Some(items) = self.items_of_group(&spec)? {
+                    let way = ["callArgument", "execspArgument"].iter().find_map(|a| spec.ancestor(a)).and_then(|a| a.child_named("argumentMode"));
                     parts.push(spec);
-                    instead.push(items);
+                    instead.push(way.map_or(items.clone(), |w| items.replace(", ", &format!(" {}, ", upper(&w)))));
                     continue;
                 }
             }
@@ -1869,6 +1901,8 @@ impl Lowerer<'_> {
             _ => (None, false),
         };
         let Some(clause) = clause else { return Ok(None) };
+        // The integers, the lengths and the indicators at the addresses are in the order of the bytes of the machine.
+        self.needs("run.byte-order", &clause)?;
         let d = self.descriptor(&clause)?;
         if d.data.is_none() {
             return error(&clause, format!("not supported: {}, as the SQLDA has no SQLDATA and SQLIND which are pointers", text_of(&clause)));
@@ -1919,6 +1953,7 @@ impl Lowerer<'_> {
             Ok(_) => Some(place(named, true)).transpose().map(|p| p.filter(|p| crate::pointers::pointer_in(p).is_some_and(|p| !p.of_program))),
             Err(_) => Ok(None),
         };
+        let (settled_length, fixed_length_code) = self.program.settings.rules.sqlda_length_of_release();
         Ok(Descriptor {
             data: pointer("SQLDATA")?.zip(pointer("SQLIND")?),
             codes: part("SQLDATA").ok().map(|_| place("SQLDATA", true)).transpose()?,
@@ -1930,6 +1965,15 @@ impl Lowerer<'_> {
             size: number("SQLLEN", true)?,
             name: text,
             binary_floats: self.rules.has_binary_floats,
+            order: match (self.rules.is_little_endian, self.open_esql.is_some()) {
+                (false, _) => SqldaOrder::Big,
+                (true, true) => SqldaOrder::OpenEsql,
+                (true, false) if self.db2 => SqldaOrder::Db2,
+                (true, false) if self.hirdb => SqldaOrder::HiRdb,
+                (true, false) => SqldaOrder::Open,
+            },
+            settled_length,
+            fixed_length_code,
         })
     }
 
@@ -2039,6 +2083,19 @@ impl Lowerer<'_> {
             first = child;
         }
         let size = items[first].layout.map(|l| l.size).unwrap_or(0);
+        if let Some(bytes) = items[first].usage_bytes.filter(|_| first != id && items[first].usage == Usage::Binary && matches!(size, 2 | 4)) {
+            // The point USQ145: of an item with a number of bytes the pages say nothing. `unguaranteed` hands SQLLIB the bytes as they are.
+            let place = format!(
+                "not supported: the buffer {} of CALL \"SQLADR\" begins with {}, which is {} (big-endian) here, and no page tells whether the precompiler makes it COMP-5, the order in which SQLLIB reads a length (19c, F.1.2, GUID-5EBBE48C); write COMP-5 ({bytes})",
+                items[id].name.as_deref().unwrap_or("FILLER"),
+                items[first].name.as_deref().unwrap_or("FILLER"),
+                self.owner(&buffer.place).program.usage_text(first)
+            );
+            return match self.decide("USQ145", &place) {
+                Err(text) => error(s, text),
+                Ok(_) => Ok(()),
+            };
+        }
         if first != id && items[first].usage == Usage::Binary && matches!(size, 2 | 4) {
             let place = format!(
                 "not supported: the buffer {} of CALL \"SQLADR\" begins with {}, which is COMP (big-endian) here: as the length field of VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, SQLLIB reads it in the order of the bytes of the machine, \"Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)\" (Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), which needs COMP-5; with COMP-5=no \"precompiled files generally do not run on Intel platforms\" (Pro*COBOL Getting Started for Windows 10.2, 2-2)",
@@ -2145,7 +2202,7 @@ impl Lowerer<'_> {
                         HostValue::Item(place)
                     }
                 };
-                Ok(SqlText::Host(Host { name: host_name(n), value, indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false }))
+                Ok(SqlText::Host(Host { name: host_name(n), value, indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false, way: HostWay::In }))
             }
             // The quotes can be left out (G E-32, E-55); PREPARE of another precompiler has no such text.
             "unquotedText" if self.oracle.is_none() && (s.is_node_named("prepareStatement") || ["DECLARE", "BEGIN"].contains(&upper(n).split_whitespace().next().unwrap_or_default())) => unsupported(n),
@@ -2678,7 +2735,7 @@ impl Lowerer<'_> {
         let query = part(d, "queryExpression")?;
         let mut names = Vec::new();
         host_names(&query, &mut names);
-        let one = |name| Host { name, value: HostValue::Item(self.return_code.clone()), indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false };
+        let one = |name| Host { name, value: HostValue::Item(self.return_code.clone()), indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false, way: HostWay::In };
         let query = match query.child_named("statementName") {
             Some(s) => Query::Prepared(upper(&s)),
             None => Query::Text { text: text_of(&query), substituted: None, uses: names.into_iter().map(one).collect() },
@@ -2799,8 +2856,11 @@ impl Lowerer<'_> {
                     Some(more) => format!("{} {}", text_of(&query), text_of(more)),
                     None => text_of(&query),
                 };
-                // `moreQueries` is only of OpenESQL, which has nothing to put together.
-                let substituted = self.with_items(&query)?;
+                let substituted = match (self.with_items(&query)?, more.as_ref().map(|m| self.with_items(m)).transpose()?.flatten(), &more) {
+                    (None, None, _) => None,
+                    (first, _, None) => first,
+                    (first, second, Some(more)) => Some(format!("{} {}", first.unwrap_or_else(|| text_of(&query)), second.unwrap_or_else(|| text_of(more)))),
+                };
                 Query::Text { text, substituted, uses }
             }
         };
@@ -2862,8 +2922,72 @@ impl Lowerer<'_> {
                 // See `number_in` and `descriptor`.
                 "parameterList" if c.has_child("descriptorName") => {}
                 "cursorVariable" | "fetchUsingDescriptor" | "fetchOrientation" | "rowsetClause" | "fetchFor" | "insertRows" | "arrayRows" | "executeRows" | "describeInto" | "prepareInto" | "describeOracle" => {}
-                "into" | "fetchInto" | "valuesInto" | "executeInto" | "returningInto" | "callInto" | "callResult" | "connectReturning" => self.hosts(&c, true, uses, into)?,
+                // The way of a parameter is that of each host variable in it, the items of a group too; "a host variable group" stands for
+                // each of them in turn (iwu1742952492283 of Visual COBOL 12.0).
+                "callArgument" | "execspArgument" => {
+                    if c.has_child("argumentKeyword") {
+                        self.no_group_for_one(&c, "the parameter which it is for has a name, and one name is for one parameter; write each item with the name of its parameter")?;
+                    }
+                    self.no_unread_way(node, &c)?;
+                    let from = uses.len();
+                    self.hosts(&c, is_target, uses, into)?;
+                    // A word behind an expression, which only sends, says nothing of the host variables in it.
+                    let is_host = argument_host(&c).is_some();
+                    let way = match c.child_named("argumentMode").filter(|_| is_host).map(|m| upper(&m)).as_deref() {
+                        Some("OUT" | "OUTPUT") => HostWay::Out,
+                        Some("INOUT") => HostWay::InOut,
+                        _ => HostWay::In,
+                    };
+                    uses[from..].iter_mut().for_each(|h| h.way = way);
+                }
+                "callResult" => {
+                    self.no_group_for_one(&c, "the result of a stored procedure is one value; write the item which gets it")?;
+                    let from = into.len();
+                    self.hosts(&c, true, uses, into)?;
+                    into[from..].iter_mut().for_each(|h| h.way = HostWay::Result);
+                }
+                "into" | "fetchInto" | "valuesInto" | "executeInto" | "returningInto" | "callInto" | "connectReturning" => self.hosts(&c, true, uses, into)?,
                 _ => self.hosts(&c, is_target, uses, into)?,
+            }
+        }
+        Ok(())
+    }
+
+    /// Refuses a word which is none of the ways of a parameter behind the host variable `argument` of the call `call` of OpenESQL, which
+    /// would go as IN without a word. CURSOR is one of the words of CALL, for Oracle (cdz1742952471651 of Visual COBOL 12.0, "the same as
+    /// ... in static SQL"); no page has it behind a parameter of EXECSP.
+    fn no_unread_way(&self, call: &Rc<Tree>, argument: &Rc<Tree>) -> Result<()> {
+        let Some(host) = argument_host(argument).filter(|_| self.open_esql.is_some()) else { return Ok(()) };
+        // What EXECSP has behind its last parameter is not read as a part of it.
+        let is_last = call.is_node_named("execspStatement") && nodes(call).iter().rfind(|n| n.is_node_named("execspArgument")).is_some_and(|n| Rc::ptr_eq(n, argument));
+        let unread = argument.child_named("unknown").or_else(|| call.child_named("unknown").filter(|_| is_last));
+        let word = unread.map(|u| text_of(&u).trim().to_string()).unwrap_or_default();
+        let words = upper(argument.child_named("argumentMode").as_ref().unwrap_or(argument));
+        match word.to_uppercase().as_str() {
+            "" => Ok(()),
+            "CURSOR" if call.is_node_named("callStatement") && !argument.has_child("argumentMode") => Ok(()),
+            _ => error(argument, format!(
+                "not supported: {word} behind {} in {}, as the words there are {}; correct it, or leave it out",
+                if argument.has_child("argumentMode") { format!("{} {words}", text_of(&host)) } else { text_of(&host) },
+                text_of(call),
+                match call.is_node_named("callStatement") {
+                    true => "IN, INPUT, INOUT, OUT, OUTPUT (iaq1742951816041 of Visual COBOL 12.0) and CURSOR (cdz1742952471651), one of them",
+                    false => "IN, INPUT, INOUT, OUT and OUTPUT, one of them (dbesql.htm of Net Express 5.1)",
+                }
+            )),
+        }
+    }
+
+    /// Refuses a group of several items below `s` where OpenESQL has one host variable: a parameter with its name, or the result of a call
+    /// (CALL, iaq1742951816041, EXECSP, gmc1742952483983, of Visual COBOL 12.0), as a group is "each of these variables in turn"
+    /// (iwu1742952492283).
+    fn no_group_for_one(&self, s: &Rc<Tree>, why: &str) -> Result<()> {
+        if self.open_esql.is_none() {
+            return Ok(());
+        }
+        for spec in nodes_named(s, "hostParameterSpecification") {
+            if self.items_of_group(&spec)?.is_some_and(|items| items.contains(", ")) {
+                return error(&spec, format!("not supported: the group {} in {}, as a group stands for each of its items in turn (iwu1742952492283 of Visual COBOL 12.0), and {why}", host_name(&spec), text_of(s)));
             }
         }
         Ok(())
@@ -3130,7 +3254,7 @@ impl Lowerer<'_> {
             self.group_allowed(spec, &out, main_is_table)?;
         }
         let Some(indicator) = spec.child_named("indicator") else {
-            return Ok(out.into_iter().map(|e| Host { name: e.name, value: e.value, indicator: None, occurs: e.occurs, external: e.external, arraylen: e.arraylen, handle: e.handle, binary: e.binary, form: e.form, shares_indicator: false }).collect());
+            return Ok(out.into_iter().map(|e| Host { name: e.name, value: e.value, indicator: None, occurs: e.occurs, external: e.external, arraylen: e.arraylen, handle: e.handle, binary: e.binary, form: e.form, shares_indicator: false, way: HostWay::In }).collect());
         };
         let (node, target) = self.host_item(&part(&indicator, "hostParameterName")?)?;
         let Definition::Item(id) = target.definition else { unreachable!("is an item") };
@@ -3164,6 +3288,7 @@ impl Lowerer<'_> {
             binary: e.binary,
             form: e.form,
             shares_indicator: false,
+            way: HostWay::In,
         };
         if main_is_group && ind_is_group {
             // A group of indicators for a group, whose nullable fields are the first ones
@@ -3433,7 +3558,12 @@ impl Lowerer<'_> {
     /// How OpenESQL sends and receives an item of its `SQL TYPE`, if not as an item of its picture ([`SqlForm`]).
     fn sql_form(&self, node: &Rc<Tree>) -> Option<SqlForm> {
         self.open_esql?;
-        Some(SqlForm { kind: sql_form_kind(node)?, is_little: self.rules.is_little_endian })
+        let kind = sql_form_kind(node)?;
+        // The others have a length or binary fields.
+        if !matches!(kind, SqlFormKind::Datetime) {
+            self.uses_unsettled("run.byte-order");
+        }
+        Some(SqlForm { kind, is_little: self.rules.is_little_endian })
     }
 
     // -- the communications area ---------------------------------------------
@@ -3512,7 +3642,9 @@ impl Lowerer<'_> {
             let picture = item.picture.as_ref().filter(|_| item.children.is_empty() && item.occurs.is_none());
             let right = match name {
                 "SQLCODE" => picture.is_some_and(|c| c.category == cobaltite_semantics::Category::Numeric && c.digits == 9 && c.scale == 0 && c.signed)
-                    && matches!(item.usage, Usage::Binary | Usage::NativeBinary),
+                    && matches!(item.usage, Usage::Binary | Usage::NativeBinary)
+                    // A full word: COMP-5 (4) is one, and COMP-5 (8) is not.
+                    && item.usage_bytes.is_none_or(|_| item.layout.is_some_and(|l| l.size == 4)),
                 _ => picture.is_some_and(|c| c.category == cobaltite_semantics::Category::Alphanumeric && c.positions == 5) && item.usage == Usage::Display,
             };
             if !right {
@@ -3573,6 +3705,7 @@ impl Lowerer<'_> {
                         (COBES0004, HRDBRHSQLE01), so that no page tells which of them get the SQLCA";
             return self.fail(Error { position: position(&p.node), text: text.into() });
         }
+        self.uses_unsettled("run.byte-order");
         let little = self.rules.is_little_endian;
         let repr = if self.rules.wraps_binaries { Repr::Wrapped { is_little: little } } else { Repr::Native { is_little: little } };
         let size: usize = SQLCA.iter().filter(|f| !f.redefines).map(|f| f.size * f.times).sum();
@@ -3990,14 +4123,21 @@ fn nodes_named(node: &Rc<Tree>, name: &str) -> Vec<Rc<Tree>> {
     out
 }
 
+/// The host variable which a parameter of CALL or EXECSP is, if it is no expression.
+fn argument_host(argument: &Rc<Tree>) -> Option<Rc<Tree>> {
+    argument.child_named("hostParameterSpecification").or_else(|| {
+        let value = argument.child_named("extendedValueExpression")?;
+        nodes_named(&value, "hostParameterSpecification").into_iter().next().filter(|h| text_of(h) == text_of(&value))
+    })
+}
+
 /// The first host variable with something in parentheses after it, but for `but`, which may have them: `:T(1)`,
 /// `:V:TI (J)`, `:V(1:2)`. The outer join `:N (+)` is none, nor is what comes after the colon of JSON, `'id' : UPPER(NAME)`: only what the
 /// grammar has as a host variable counts, and in what it does not read, a colon with a name right after it.
-fn subscripted_host(s: &Rc<Tree>, but: Option<&Rc<Tree>>) -> Option<String> {
+fn subscripted_host(s: &Rc<Tree>, but: &[Rc<Tree>]) -> Option<String> {
+    let but: Vec<Rc<Tree>> = but.iter().flat_map(|b| nodes_named(b, "hostParameterName")).collect();
     let mut names = nodes_named(s, "hostParameterName");
-    if let Some(but) = but.map(|b| nodes_named(b, "hostParameterName")) {
-        names.retain(|n| !but.iter().any(|b| Rc::ptr_eq(b, n)));
-    }
+    names.retain(|n| !but.iter().any(|b| Rc::ptr_eq(b, n)));
     let unread = nodes_named(s, "unknown");
     let parts: Vec<Rc<Tree>> = names.iter().chain(&unread).cloned().collect();
     let (text, places) = text_with_places(s, &parts);
@@ -4363,4 +4503,36 @@ fn has_line_comment(text: &str) -> bool {
         i += 1;
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cobaltite_rules::unspecified::Registry;
+
+    /// The levels which a statement carries to run time (docs/unspecified-behaviour.md, "Configuration"): one which is missing is read
+    /// as `refuse`, in Java too, so a point whose default is another one is always there, also with a `refuse` which was chosen.
+    #[test]
+    fn a_chosen_refuse_reaches_the_run() {
+        let mut made = Registry::default();
+        let point = |code: &str, more: &str| {
+            format!("[{code}]\nname = \"unspecified.sql.{code}\"\nclass = \"unknown\"\nscope = \"SQL\"\nwhat = \"w\"\nsearched = \"s\"\nvalues = [\"a\"]\n{more}[{code}.unguaranteed]\nvalue = \"a\"\nwhy = \"y\"\n")
+        };
+        made.add("sql", &(point("USQ900", "default = \"unguaranteed\"\n") + &point("USQ901", ""))).unwrap();
+        for (given, expected) in [
+            (None, &[("USQ900", "unguaranteed")][..]),
+            (Some("USQ900=refuse"), &[("USQ900", "refuse")]),
+            (Some("refuse"), &[("USQ900", "refuse")]),
+            (Some("unguaranteed"), &[("USQ900", "unguaranteed"), ("USQ901", "unguaranteed")]),
+        ] {
+            let mut policy = Policy::default();
+            // USQ900 is in no registry but that of the test, so its key is set as `take` would.
+            match given.and_then(|g| g.split_once('=')) {
+                Some((code, level)) => _ = policy.command.rules.insert(code.into(), Level::of(level).unwrap()),
+                None => given.into_iter().for_each(|g| policy.take(g).unwrap()),
+            }
+            let carried = carried(made.points(), &policy);
+            assert_eq!(carried.iter().map(|(c, l)| (c.as_str(), l.as_str())).collect::<Vec<_>>(), expected, "{given:?}");
+        }
+    }
 }

@@ -302,6 +302,73 @@ PROCEDURE DIVISION.
 | どの経路からも到達しない `STOP "WAIT FOR TAPE"` | `FLW001` を出す。文字列を表示して続行する文だから |
 | `DECLARE D AS BINARY-LONG = PLUS(3)`、PLUS は節 | PLUS は実行されるものと数える。`FLW001` は出さず、その中の文には `DAT003` などほかの remark を出す |
 
+## 項目の中のプログラム名
+
+`CALL PGM` は、項目の中にある名前のプログラムを呼ぶ。`check`、`lint`、グラフ、索引は、`VALUE` 句と `MOVE` 文が項目に与える名前を、文の場所によらず使う。項目の一部への `MOVE`、たとえば `MOVE "B" TO PGM (4:1)` は、名前のそのバイトを変える。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PGM PIC X(8) VALUE "SUBA".
+01 OTHER PIC X(8) VALUE "SUBA".
+01 A PIC X(2) VALUE "ab".
+PROCEDURE DIVISION.
+    MOVE "B" TO PGM (4:1).
+    CALL PGM USING A.
+    MOVE "X" TO OTHER (1:1).
+    MOVE "SUBB" TO OTHER (1:4).
+    CALL OTHER USING A.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBA.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(2).
+PROCEDURE DIVISION USING L.
+    DISPLAY "SUBA " L.
+    GOBACK.
+END PROGRAM SUBA.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBB.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(2).
+PROCEDURE DIVISION USING L.
+    DISPLAY "SUBB " L.
+    GOBACK.
+END PROGRAM SUBB.
+```
+
+`PGM` には `VALUE` があり、部分の位置は一つなので、SUBA と SUBB になりうる。`CALL` の引数は両方と比べる。`OTHER` は重なり合う二つの部分を受け取り、最後にどのバイトが残るかは文の順序で決まるので、名前のすべてはわからない。`check` はそれを知らせ、何も比べない：
+
+```text
+SHOW.cbl:13:10: remark: the programs which OTHER names are not all known: OTHER is given values in parts; it can name SUBA [CAL001]
+```
+
+| 項目が受け取るもの | `check` と `lint` が知らせること |
+|---|---|
+| 一つの位置の部分で、`VALUE` がある | なし。引数がどれかのプログラムに合わなければ `CAL002`：引数を直す。`MOVE SPACE TO PGM (4:1)` は名前 SUB を与える |
+| 二つの位置の部分、部分と全体への `MOVE`、または集団の中の両方とも変わる二つの項目による接頭部と接尾部 | `CAL001`。グラフのこの文に `CALLS` はない |
+| 変数による部分、`PGM (N:1)` | `CAL001` |
+
+以前の版の Cobaltite との違い。すべての方言に当てはまる：
+
+| ソースにあるもの | 以前の結果 | 結果 | すること |
+|---|---|---|---|
+| 一つの位置の部分への `MOVE`、たとえば `MOVE "B" TO PGM (4:1)` | 引数をプログラム B と比べ、`check` が状態 1 で終わることがあった | SUBA と SUBB と比べる | 何もしない。または SUBB の引数を直す |
+| `MOVE SPACE TO PGM (4:1)` | 何も知らせなかった | SUB と比べ、`check` が状態 1 で終わることがある | 引数を直す |
+| 両方とも変わる接頭部と接尾部（`VALUE SPACES` でも）、または二つの位置の部分 | 組み合わせられるすべての名前と引数を比べた | `CAL001`。何も比べず、グラフに `CALLS` はない | 比べるには、項目に名前の全体を与える |
+| `VALUE` のある項目を再定義する項目 | その名前はわからなかった | 名前の一つになる | 何もしない。または引数を直す |
+
+実行はどの場合も同じである。プログラムがわかるようにするには、項目に名前の全体を与える：
+
+```cobol
+    MOVE "SUBB" TO OTHER.
+```
+
 ## MF、Pro*COBOL、CICS のコードでの検証
 
 各ルールの既定の設定で、Micro Focus と Pro*COBOL 向けの NIST でないコードに linter を実行しました。コーパスは解析できた 355 本のプログラムで、解析できなかった 8 本は除きました。ルールは合わせて 35,272 件を報告しました。偽陽性は 6 つのルールで修正し、残りは見つかったコードに対する妥当な結果です。生成したコーパスは `parse_speed write-corpus DIR 200 120` で、24 個の登録集原文を 1 回だけ数えると 25,252 行です。

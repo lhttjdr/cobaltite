@@ -1,0 +1,121 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0b8cc9d134862b408 (2 other runs there)
+===INTERP
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+
+running 4 tests
+test select_into_host_tables_of_pro_cobol_unchanged_7_6 ... ok
+test select_into_host_tables_fewer_rows_usq086 ... ok
+test select_into_host_tables_directives_hrdbrhsqlo0b_hrdbrhsqlo05 ... ok
+test select_into_host_tables_open_esql_ahi1742952516498 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 502 filtered out; finished in 0.31s
+
+===GUIDE_INTERP
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+
+running 1 test
+test examples_of_host_tables_of_the_guide_ahi1742952516498 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 505 filtered out; finished in 0.07s
+
+===JAVA
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+
+running 4 tests
+test select_into_host_tables_of_pro_cobol_unchanged_7_6 ... ok
+test select_into_host_tables_fewer_rows_usq086 ... ok
+test select_into_host_tables_directives_hrdbrhsqlo0b_hrdbrhsqlo05 ... ok
+test select_into_host_tables_open_esql_ahi1742952516498 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 545 filtered out; finished in 7.78s
+
+===GUIDE_JAVA
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+
+running 1 test
+test examples_of_host_tables_of_the_guide_ahi1742952516498 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 548 filtered out; finished in 0.07s
+
+===POLICY
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/policy_of_file.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f7b33e827c024e34/out/policy_of_file-f7b33e827c024e34)
+
+running 1 test
+test retired_usq085_setting_is_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.06s
+
+===GRAPH
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 7.39s
+  Executable tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95d55e0eda5e7be3/out/graph-95d55e0eda5e7be3)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95d55e0eda5e7be3/out/graph-95d55e0eda5e7be3)
+
+running 1 test
+test select_into_host_tables_in_check_lint_and_graph_ahi1742952516498 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 0.35s
+
+===COMPILE
+pool-run: 1 build(s) running (t1134 ); waiting
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.16s
+  Executable tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+
+running 1 test
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 3.44s
+2 of 692 cases (COBALTITE_CASES)
+test compiled_programs_do_what_run_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 6.14s
+
+===RULES
+test message_of_get_diagnostics_after_success_ykl1742952515265 ... ok
+test openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t ... ok
+test options_diagnostics_and_for_of_openesql_zao1742952516965_bkdbdbhostu002 ... ok
+test parse_error_offset_8_3_3_4_usq076 ... ok
+test set_option_and_get_diagnostics_of_openesql_dvh1742952516867_ykl1742952515265 ... ok
+test set_connection_to_no_connection_of_openesql_yfj1742952516683 ... ok
+test sqlerrd_reserved_for_future_use_guid_fc85e714 ... ok
+test sqlerrd3_not_known_usq118_usq119 ... ok
+test option_of_the_driver_of_openesql_vrs1742952484075 ... ok
+test statement_after_release_3_1_3_11_3_12 ... ok
+test sql_points_are_refused_at_every_level ... ok
+test the_length_of_a_char_parameter_out ... ok
+test var_group_of_another_shape_guid_98db158d ... ok
+test the_formats_of_a_territory_upl004 ... ok
+test the_warning_of_the_compilation_at_other_statements_8_9 ... ok
+test lob_points_measured_on_oracle_free_13_14_13_16 ... ok
+test variables_of_into_undefined_7_2_upl002 ... ok
+test sql_points_and_their_scopes ... ok
+test the_error_of_a_row_fetched_ahead_5_13_14_26 ... ok
+test the_inventory_names_the_functions_of_opentp1 ... ok
+test varchar_of_a_block_with_a_short_length_field_guid_9f511045 ... ok
+test every_point_has_a_row_in_the_inventory ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+pool-run: sccache: Compile requests 15 Cache hits 10 Cache misses 0 Non-cacheable calls 5 

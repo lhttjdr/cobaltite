@@ -566,15 +566,26 @@ fn passwords_of_connect_are_not_in_the_graph_bcj1764777205979() {
     }
 }
 
-/// The `text` of the other statements of Oracle with a password (SQL Language Reference 26, chapters 10 to 19) has `***` for it, also
+/// The `text` of the other statements with a password, of Oracle (SQL Language Reference 26, chapters 10 to 19) and of SQL Server and Db2
+/// (Transact-SQL reference; Db2 11.5 SQL Reference; Db2 for z/OS 12 SQL Reference, SC27-8859), has `***` for it, also
 /// where the grammar does not know the statement, and neither the graph nor the manifest has the password.
 #[test]
 fn passwords_of_statements_of_oracle_are_not_in_the_graph() {
-    let root = std::env::temp_dir().join(format!("cobaltite-graph-statement-passwords-{}", std::process::id()));
+    not_in_the_graph("oracle", include_str!("../../../crates/cobaltite-core/tests/data/statement-passwords.txt"));
+}
+
+/// The same for SQL Server and Db2.
+#[test]
+fn passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph() {
+    not_in_the_graph("sqlserver-db2", include_str!("../../../crates/cobaltite-core/tests/data/sqlserver-db2-passwords.txt"));
+}
+
+fn not_in_the_graph(of: &str, forms: &str) {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-statement-passwords-{of}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"passwords\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n").unwrap();
-    let forms: Vec<&str> = include_str!("../../../crates/cobaltite-core/tests/data/statement-passwords.txt").lines().filter(|l| !l.starts_with('#')).collect();
+    let forms: Vec<&str> = forms.lines().filter(|l| !l.starts_with('#')).collect();
     let mut program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n".to_string();
     for form in &forms {
         program += &format!("    EXEC SQL {form} END-EXEC.\n");
@@ -586,7 +597,8 @@ fn passwords_of_statements_of_oracle_are_not_in_the_graph() {
     assert!(!graph.contains("Secret9") && !read_text(&out.join("manifest.json")).contains("Secret9"), "{graph}");
     let texts = statement_bytes(&json_lines(&out.join("graph.ndjson")), "src/p.cbl");
     for form in &forms {
-        let shown = format!("EXEC SQL {} END-EXEC", form.replace("Secret9", "***"));
+        // As the tests of cobaltite-core have it: beside some passwords the other values are hidden too.
+        let shown = cobaltite_rules::password::in_statement(&format!("EXEC SQL {form} END-EXEC")).into_owned();
         assert!(texts.iter().any(|(_, t, _)| *t == shown), "{shown}: {texts:?}");
     }
     for dir in [&root, &out] {
@@ -2205,7 +2217,9 @@ fn units_plain_and_gzip_graph() {
 /// library and what they do with their arguments (HRCLRHCALL5R, HRCLRHCALL53, format 23); and format 23, whose `text` of the other
 /// statements of SQL had their passwords and whose index-names were not there (`index-name` in `usage`, HRLHLHPDF40F, format 24); and format
 /// 24, which did not tell `linkage-memory` (HRLHLHEXAM04, format 25); and format 25, whose summaries did not have the letters of each ENTRY, so that an
-/// incomplete source kept from it had ENTRY "e" as E (HRCDRHCDIR1R, format 26; GRF-124).
+/// incomplete source kept from it had ENTRY "e" as E (HRCDRHCDIR1R, format 26; GRF-124); and format 26, which did not tell `parameter`
+/// (format 27; CALLS-1501); and format 27, whose summaries did not have the item of RETURNING in each dialect (`result`, `results`), so that its
+/// programs would have no PASSES for it (SC27-8713-03, p. 323), nor the letters of a name in an item, so that it was joined in any (HRCDRHCDIR1R), and whose `entries` had the spaces at the end of a name (format 28; GRF-140; IDX-053).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -2213,14 +2227,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 26") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 28") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -2950,7 +2964,7 @@ fn names_which_are_no_columns() {
 /// The item after RETURNING of a CALL of Micro Focus is passed to the called program, whose item it is (HRLHLHDPF602), with the
 /// call convention 1024 as the first parameter (HHMXCHMIXL19 of Visual COBOL 11.0): `update`, the writes before it reach the
 /// CALL, and PASSES joins it with the item of RETURNING in the header, both ways. A program without RETURNING there has no such
-/// item (HRLHLHPDF804). For IBM it is `write`, without PASSES.
+/// item (HRLHLHPDF804). For IBM it is `write`, with PASSES from the program to the CALL alone (SC27-8713-03, p. 323).
 #[test]
 fn item_after_returning_hrlhlhdpf602_hhmxchmixl19() {
     let root = std::env::temp_dir().join(format!("cobaltite-graph-returning-{}", std::process::id()));
@@ -3004,6 +3018,8 @@ fn item_after_returning_hrlhlhdpf602_hhmxchmixl19() {
         let mut expected = vec!["data:SUB/M data:W/A 1 reference true statement:W//#2", "data:W/A data:SUB/M 1 reference null statement:W//#2"];
         if is_joined {
             expected.extend(["data:SUB/L data:W/R 0 returning true statement:W//#2", "data:W/R data:SUB/L 0 returning null statement:W//#2"]);
+        } else if dialect == "ibm" {
+            expected.push("data:SUB/L data:W/R 0 returning true statement:W//#2");
         }
         expected.sort();
         assert_eq!(passes, expected, "{case}");
@@ -4720,4 +4736,1125 @@ fn incremental_letters_of_a_program_hrcdrhcdir1r() {
     for folder in [&root, &base, &second, &third] {
         let _ = std::fs::remove_dir_all(folder);
     }
+}
+
+/// GRF-135 (HRCDRHCDIR1R; docs/ai/graph-export/README.md, "Names of programs"): with CASE a file with "SUB" comes beside the one with "sub", and goes again. Both then
+/// have the unit in their ids, and each CALL of M, whose source is the same, is joined with the one in its letters: with `--base` as without.
+#[test]
+fn incremental_second_program_in_other_letters_hrcdrhcdir1r() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-second-letters-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    std::fs::write(root.join("src/m.cbl"), "$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"M\".\nPROCEDURE DIVISION.\nCALL \"sub\"\nCALL \"SUB\"\nGOBACK.\n").unwrap();
+    let write = |file: &str, name: &str| std::fs::write(root.join("src").join(file), format!("$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"{name}\".\nPROCEDURE DIVISION.\nGOBACK.\n")).unwrap();
+    let joined = |out: &Path| -> Vec<(String, String)> {
+        let of = |v: &serde_json::Value, end: &str| v[end]["id"].as_str().unwrap().to_string();
+        let mut all: Vec<_> = json_lines(&out.join("graph.ndjson")).iter().filter(|v| v["label"] == "CALLS").map(|v| (of(v, "start"), of(v, "end"))).collect();
+        all.sort();
+        all
+    };
+    let calls = |ends: &[(usize, &str)]| ends.iter().map(|(n, end)| (format!("statement:M//#{n}"), format!("program:{end}"))).collect::<Vec<_>>();
+    let (base, second, third) = (outside(&root, "base"), outside(&root, "second"), outside(&root, "third"));
+    write("small.cbl", "sub");
+    analyze(&root, &base);
+    assert_eq!(joined(&base), calls(&[(1, "SUB")]));
+    write("large.cbl", "SUB");
+    upper_run(&root, &base, &second, "added");
+    assert_eq!(joined(&second), calls(&[(1, "SUB@src/small.cbl"), (2, "SUB@src/large.cbl")]));
+    std::fs::remove_file(root.join("src/large.cbl")).unwrap();
+    upper_run(&root, &second, &third, "removed");
+    assert_eq!(joined(&third), calls(&[(1, "SUB")]));
+    for folder in [&root, &base, &second, &third] {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
+/// GRF-136 (docs/using/program-names.md, "Arguments in check, lint and the graph"; HRCDRHCDIR1R): with CASE a program "cbltdli" is not what CALL "CBLTDLI" gets: the edge goes
+/// to the routine, and nothing is passed to the program. In its letters the CALL is that of the program.
+#[test]
+fn routine_of_dli_beside_a_program_in_other_letters_hrcdrhcdir1r() {
+    for (name, end) in [("CBLTDLI", "routine:CBLTDLI"), ("cbltdli", "program:CBLTDLI")] {
+        let source = format!("$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"M\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 FN PIC X(4) VALUE \"GU\".\nPROCEDURE DIVISION.\nCALL \"{name}\" USING FN\nGOBACK.\nEND PROGRAM \"M\".\n\
+            IDENTIFICATION DIVISION.\nPROGRAM-ID. \"cbltdli\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 F PIC X(4).\nPROCEDURE DIVISION USING F.\nDISPLAY F\nGOBACK.\nEND PROGRAM \"cbltdli\".\n");
+        let root = project_with_copybooks(&format!("dli-letters-{}", &name[..1]), "", &[("src/m.cbl", &source)]);
+        let out = outside(&root, "out");
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        let ends: Vec<&str> = graph.iter().filter(|v| v["label"] == "CALLS").map(|v| v["end"]["id"].as_str().unwrap()).collect();
+        assert_eq!(ends, [end], "{name}");
+        assert_eq!(graph.iter().any(|v| v["label"] == "PASSES"), end.starts_with("program:"), "{name}");
+        for folder in [&root, &out] {
+            let _ = std::fs::remove_dir_all(folder);
+        }
+    }
+}
+
+/// A program with R, A and others of its own and P and Q in its linkage section.
+fn with_result(name: &str, header: &str, statements: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE \"r\".\n01 A PIC X VALUE \"a\".\n01 I PIC 9 VALUE 1.\n01 TT.\n05 T PIC X(4) OCCURS 3.\n\
+         01 G.\n05 GR PIC X(4).\nLINKAGE SECTION.\n01 P PIC X.\n01 Q PIC X(4).\nPROCEDURE DIVISION{header}.\n{statements}\n"
+    )
+}
+
+/// The sources in a project with these lines of `[source]` and behind it: src/s0.cbl and so on.
+fn project_of_results(name: &str, settings: &str, sources: &[String]) -> PathBuf {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-result-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n{settings}\n")).unwrap();
+    for (i, source) in sources.iter().enumerate() {
+        std::fs::write(root.join(format!("src/s{i}.cbl")), source).unwrap();
+    }
+    root
+}
+
+/// The PASSES of a graph, `from>to order`, with ` back` for a way back, and how many CALLs have `parameter` in `unknown`.
+fn passes_and_told(graph: &[serde_json::Value]) -> (Vec<String>, usize) {
+    let item = |v: &serde_json::Value| v["id"].as_str().unwrap().rsplit(['/', '.']).next().unwrap().to_string();
+    let of = |v: &serde_json::Value| {
+        let p = &v["properties"];
+        assert_eq!(p["order"] == 0, p["passing"] == "returning", "{v}");
+        format!("{}>{} {}{}", item(&v["start"]), item(&v["end"]), p["order"], if p["back"] == true { " back" } else { "" })
+    };
+    let edges: Vec<&serde_json::Value> = graph.iter().filter(|v| v["label"] == "PASSES").collect();
+    let ids: std::collections::BTreeSet<&str> = edges.iter().map(|v| v["properties"]["id"].as_str().unwrap()).collect();
+    assert_eq!(ids.len(), edges.len(), "an id is that of one edge: {edges:?}");
+    let mut passes: Vec<String> = edges.into_iter().map(of).collect();
+    passes.sort();
+    (passes, graph.iter().filter(|v| v["type"] == "node" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "parameter"))).count())
+}
+
+/// The graph of [`project_of_results`].
+fn graph_of_results(name: &str, settings: &str, sources: &[String]) -> Vec<serde_json::Value> {
+    let root = project_of_results(name, settings, sources);
+    let out = root.join("out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let _ = std::fs::remove_dir_all(&root);
+    graph
+}
+
+/// Each case: the settings, the sources, the PASSES and the number of CALLs with `parameter`.
+#[track_caller]
+fn check_results(name: &str, cases: Vec<(String, Vec<String>, Vec<&str>, usize)>) {
+    let mut wrong = Vec::new();
+    for (n, (settings, sources, passes, told)) in cases.into_iter().enumerate() {
+        let found = passes_and_told(&graph_of_results(&format!("{name}-{n}"), &settings, &sources));
+        let mut passes = passes;
+        passes.sort_unstable();
+        if found != (passes.iter().map(|p| p.to_string()).collect(), told) {
+            wrong.push(format!("{n}: {found:?}, not {passes:?} {told}\n{settings}\n{}", sources.join("---\n")));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// The settings of a dialect.
+fn dialect_of(dialect: &str) -> String {
+    format!("dialect = \"{dialect}\"")
+}
+
+/// A source which a CALL with these phrases is in, and SUB with this header.
+fn call_and_header(phrases: &str, header: &str) -> Vec<String> {
+    vec![with_result("W", "", &format!("CALL \"SUB\" {phrases}.\nSTOP RUN.")), with_result("SUB", header, "MOVE \"q\" TO Q.\nGOBACK.")]
+}
+
+const ARGUMENT: [&str; 2] = ["A>P 1", "P>A 1 back"];
+const BACK: [&str; 3] = ["A>P 1", "P>A 1 back", "Q>R 0 back"];
+const BOTH: [&str; 4] = ["A>P 1", "P>A 1 back", "Q>R 0 back", "R>Q 0"];
+
+/// RIF-053, 054 and 055 (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 323; NetCOBOL B1WD-3304-05ENZ0, p. 64; COBOL2002 3021-3-605-50, pp. 324, 326
+/// of the PDF; ILE COBOL Reference 6.1, pp. 241, 242, 322, 323; ISO/IEC FCD 1989:20xx (2010), p. 419): the item of the CALL gets the final value of that of the
+/// header, and the program gets none. It goes by the dialect of the source, also where the rules of Micro Focus stand in for it.
+#[test]
+fn result_which_only_comes_back_sc27_8713_03_p_323() {
+    let both = || call_and_header("USING A RETURNING R", " USING P RETURNING Q");
+    let stood_in = |syntax: &str| format!("dialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"MF\"]");
+    let settings = ["ibm", "fujitsu", "hitachi"].map(dialect_of).into_iter().chain(["ILE", "ISO:2002", "ISO:2014", "ISO:2023"].map(stood_in));
+    check_results("back", settings.map(|s| (s, both(), BACK.to_vec(), 0)).collect());
+}
+
+/// RIF-056, 057, 058 (RM/COBOL Language Reference 12, pp. 189, 190, 283): GIVING or RETURNING is one more argument, in any order with USING. If only one of the
+/// two sides has it "is ignored", and nothing is told.
+#[test]
+fn result_which_is_an_argument_rm_cobol_12_p_283() {
+    let mut cases = Vec::new();
+    for call in ["USING A GIVING R", "USING A RETURNING R", "GIVING R USING A", "RETURNING R USING A"] {
+        for header in [" USING P GIVING Q", " USING P RETURNING Q", " GIVING Q USING P", " RETURNING Q USING P"] {
+            cases.push((dialect_of("rm"), call_and_header(call, header), BOTH.to_vec(), 0));
+        }
+    }
+    cases.push((dialect_of("rm"), call_and_header("USING A GIVING R", " USING P"), ARGUMENT.to_vec(), 0));
+    cases.push((dialect_of("rm"), call_and_header("USING A", " USING P GIVING Q"), ARGUMENT.to_vec(), 0));
+    check_results("argument", cases);
+}
+
+/// RIF-059, 060, 061, 062, 063: what the item gets is not known, so the CALL has `parameter`. "The called subprogram must specify the RETURNING phrase" (Enterprise COBOL
+/// 6.4 Language Reference SC27-8713-03, p. 323; 3021-3-605-50, p. 326 of the PDF; ILE COBOL Reference 6.1, p. 323); cobc 3.2 does not implement the phrase of
+/// the header; ACUCOBOL-GT moves RETURN-CODE to the item (Reference Manual 8.1.3, p. 6-116); no page of NonStop tells it, nor any of a CALL between two of
+/// them. A CALL without an item is not told of.
+#[test]
+fn result_which_is_not_known_sc27_8713_03_p_323_acucobol_8_1_3_p_6_116() {
+    let ways = || call_and_header("USING A RETURNING R", " USING P RETURNING Q");
+    let ile = "dialect = \"mf\"\nsyntax = \"ILE\"\nrules = [\"MF\"]";
+    let mut cases: Vec<(String, Vec<String>, Vec<&str>, usize)> = Vec::new();
+    for settings in ["ibm", "fujitsu", "hitachi"].map(dialect_of).into_iter().chain([ile.to_string()]) {
+        cases.push((settings.clone(), call_and_header("USING A RETURNING R", " USING P"), ARGUMENT.to_vec(), 1));
+        cases.push((settings, call_and_header("USING A", " USING P RETURNING Q"), ARGUMENT.to_vec(), 0));
+    }
+    cases.push((dialect_of("gc"), ways(), ARGUMENT.to_vec(), 1));
+    cases.push((dialect_of("gc"), call_and_header("USING A RETURNING R", " USING P"), ARGUMENT.to_vec(), 1));
+    cases.push(("dialect = \"mf\"\nsyntax = \"ACU\"\nrules = [\"MF\"]".into(), call_and_header("USING A GIVING R", " USING P GIVING Q"), ARGUMENT.to_vec(), 1));
+    // NonStop COBOL has no GOBACK.
+    cases.push(("dialect = \"mf\"\nsyntax = \"TANDEM\"\nrules = [\"MF\"]".into(), ways().into_iter().map(|s| s.replace("GOBACK", "EXIT PROGRAM")).collect(), ARGUMENT.to_vec(), 1));
+    for (first, other) in [("mf", "ibm"), ("ibm", "mf")] {
+        cases.push((format!("{}\n\n[[override]]\nfiles = \"src/s1.cbl\"\ndialect = \"{other}\"", dialect_of(first)), ways(), ARGUMENT.to_vec(), 1));
+    }
+    check_results("unknown", cases);
+}
+
+/// RIF-064, 065 (HRLHLHPDF804, HRLHLHDPF602 and HHMXCHMIXL19 of Visual COBOL 11.0): the two items are one storage with one call convention; without the item in the
+/// header the CALL gets the system area with the standard convention. With two conventions, with 1024 and only one item, for an ENTRY with RETURNING and
+/// for an item of the header which is not in the linkage section it is not known what the item gets.
+#[test]
+fn result_which_is_one_storage_hrlhlhpdf804_hrlhlhdpf602_hhmxchmixl19() {
+    let first = "$SET DEFAULTCALLS\"1024\"\n";
+    let of = |sets: [&str; 2], header: &str| {
+        let all = call_and_header("USING A RETURNING R", header);
+        all.into_iter().zip(sets).map(|(source, set)| format!("{set}{source}")).collect::<Vec<_>>()
+    };
+    let mf = || dialect_of("mf");
+    let entry = vec![with_result("W", "", "CALL \"SUB\".\nCALL \"E\" USING A RETURNING R.\nSTOP RUN."), with_result("SUB", "", "GOBACK.\nENTRY \"E\" USING P RETURNING Q.\nGOBACK.")];
+    let copy = of(["", ""], " USING P RETURNING A").into_iter().map(|s| s.replace("MOVE \"q\" TO Q", "CONTINUE")).collect();
+    check_results(
+        "storage",
+        vec![
+            (mf(), of(["", ""], " USING P RETURNING Q"), BOTH.to_vec(), 0),
+            (mf(), of([first, first], " USING P RETURNING Q"), BOTH.to_vec(), 0),
+            (mf(), of(["", ""], " USING P"), ARGUMENT.to_vec(), 0),
+            (mf(), of([first, ""], " USING P RETURNING Q"), ARGUMENT.to_vec(), 1),
+            (mf(), of(["", first], " USING P RETURNING Q"), ARGUMENT.to_vec(), 1),
+            (mf(), of([first, first], " USING P"), ARGUMENT.to_vec(), 1),
+            (mf(), of(["", first], " USING P"), ARGUMENT.to_vec(), 1),
+            (mf(), entry, ARGUMENT.to_vec(), 1),
+            (mf(), copy, ARGUMENT.to_vec(), 1),
+        ],
+    );
+}
+
+/// RIF-066, 067, 068 (RM/COBOL Language Reference 12, pp. 189, 190; Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 323): GIVING alone in a header names the
+/// result and no parameter: `check` and `lint` do not compare it with the first argument, but tell that there is no parameter.
+#[test]
+fn giving_alone_in_a_header_rm_cobol_12_pp_189_190() {
+    let (wrong_size, none) = ("uses 4 bytes of Q", "SUB has only 0 parameters, but gets 1 argument");
+    let mut cases = Vec::new();
+    for dialect in ["rm", "ibm", "gc", "fujitsu", "hitachi", "mf"] {
+        let given: Vec<&str> = match dialect {
+            "rm" | "mf" => vec!["Q>R 0 back", "R>Q 0"],
+            "gc" => vec![],
+            _ => vec!["Q>R 0 back"],
+        };
+        cases.push((dialect, "USING A", " GIVING Q", vec![], 0, true));
+        cases.push((dialect, if dialect == "ibm" { "USING A RETURNING R" } else { "USING A GIVING R" }, " GIVING Q", given, usize::from(dialect == "gc"), true));
+        cases.push((dialect, "USING A", " USING P GIVING Q", ARGUMENT.to_vec(), 0, false));
+    }
+    cases.push(("rm", "USING A", " GIVING Q USING P", ARGUMENT.to_vec(), 0, false));
+    let mut wrong = Vec::new();
+    for (n, (dialect, phrases, header, passes, told, lacks)) in cases.into_iter().enumerate() {
+        let root = project_of_results(&format!("giving-{n}"), &dialect_of(dialect), &call_and_header(phrases, header));
+        let out = root.join("out");
+        analyze(&root, &out);
+        let found = passes_and_told(&json_lines(&out.join("graph.ndjson")));
+        if found != (passes.iter().map(|p| p.to_string()).collect(), told) {
+            wrong.push(format!("{dialect} {phrases}{header}: {found:?}, not {passes:?} {told}"));
+        }
+        for command in ["check", "lint"] {
+            let run = cobaltite().args([command, "--format", "free", "--dialect", dialect, "src/s0.cbl", "src/s1.cbl"]).current_dir(&root).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+            if text.contains(wrong_size) || text.contains(none) != lacks {
+                wrong.push(format!("{command} {dialect} {phrases}{header}: {text}"));
+            }
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-069 (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 264): no page gives ENTRY the phrase, so what comes back is not known.
+#[test]
+fn result_of_an_entry_sc27_8713_03_p_264() {
+    let sources = || vec![with_result("W", "", "CALL \"SUB\".\nCALL \"E\" USING A RETURNING R.\nSTOP RUN."), with_result("SUB", "", "GOBACK.\nENTRY \"E\" USING P RETURNING Q.\nGOBACK.")];
+    check_results("entry", ["ibm", "fujitsu"].map(|d| (dialect_of(d), sources(), ARGUMENT.to_vec(), 1)).into_iter().collect());
+}
+
+/// RIF-070, 071, 072 (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 323; RM/COBOL Language Reference 12, p. 283): an element of a table, a qualified item, a group and an item of
+/// the program around the caller; one item as argument and as result; two programs of one name.
+#[test]
+fn items_which_get_a_result_sc27_8713_03_p_323_rm_cobol_12_p_283() {
+    let mut cases = Vec::new();
+    for (dialect, is_argument) in [("ibm", false), ("rm", true)] {
+        let of = |item: &str| if is_argument { vec![format!("Q>{item} 0 back"), format!("{item}>Q 0")] } else { vec![format!("Q>{item} 0 back")] };
+        for (written, item) in [("T(I)", "T"), ("GR OF G", "GR"), ("G", "G")] {
+            cases.push((dialect, call_and_header(&format!("RETURNING {written}"), " RETURNING Q"), of(item), 0));
+        }
+        let outer = "IDENTIFICATION DIVISION.\nPROGRAM-ID. OUTER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O PIC X(4) GLOBAL.\nPROCEDURE DIVISION.\nCALL \"INN\".\nDISPLAY O.\nSTOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. INN.\nPROCEDURE DIVISION.\nCALL \"SUB\" RETURNING O.\nEXIT PROGRAM.\nEND PROGRAM INN.\nEND PROGRAM OUTER.\n";
+        cases.push((dialect, vec![outer.to_string(), with_result("SUB", " RETURNING Q", "MOVE \"q\" TO Q.\nGOBACK.")], of("O"), 0));
+        let mut twice = of("A");
+        twice.extend(ARGUMENT.map(str::to_string));
+        twice.sort();
+        cases.push((dialect, call_and_header("USING A RETURNING A", " USING P RETURNING Q"), twice, 0));
+    }
+    let mut two = call_and_header("RETURNING R", " RETURNING Q");
+    two.push(with_result("SUB", "", "GOBACK."));
+    cases.push(("ibm", two, vec!["Q>R 0 back".to_string()], 1));
+    check_results("items", cases.iter().map(|(d, sources, passes, told)| (dialect_of(d), sources.clone(), passes.iter().map(String::as_str).collect(), *told)).collect());
+}
+
+/// RIF-073 (docs/ai/graph-export/units.md): only the program called changes: it gets RETURNING, then another item, then none. The base with its layer is the graph
+/// of a new base each time, and the CALL has `parameter` where the page does not tell what comes back (SC27-8713-03, p. 323).
+#[test]
+fn layer_with_another_item_of_returning_sc27_8713_03_p_323() {
+    for (dialect, with, other, without) in [
+        ("ibm", (vec!["Q>R 0 back"], 0), (vec!["P>R 0 back"], 0), (vec![], 1)),
+        ("rm", (vec!["Q>R 0 back", "R>Q 0"], 0), (vec!["P>R 0 back", "R>P 0"], 0), (vec![], 0)),
+    ] {
+        let sources = |header: &str| call_and_header("RETURNING R", header);
+        let root = project_of_results(&format!("layer-{dialect}"), &dialect_of(dialect), &sources(""));
+        for (from, to, (passes, told)) in [("", " RETURNING Q", &with), (" RETURNING Q", " RETURNING P", &other), (" RETURNING P", "", &without)] {
+            let (base, whole) = (outside(&root, "base"), outside(&root, "whole"));
+            std::fs::write(root.join("src/s1.cbl"), &sources(from)[1]).unwrap();
+            analyze(&root, &base);
+            std::fs::write(root.join("src/s1.cbl"), &sources(to)[1]).unwrap();
+            let manifest = layer_is_as_whole(&root, &base, &whole, "layer");
+            assert_eq!(manifest["analyzed"], serde_json::json!(["src/s1.cbl"]), "{dialect}{from}>{to}");
+            let found = passes_and_told(&json_lines(&whole.join("graph.ndjson")));
+            assert_eq!(found, (passes.iter().map(|p| p.to_string()).collect(), *told), "{dialect}{from}>{to}");
+            for folder in [&base, &whole] {
+                let _ = std::fs::remove_dir_all(folder);
+            }
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
+/// RIF-074, 075, 076 (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 264; RM/COBOL Language Reference 12, pp. 21, 283): GOBACK does not say that it gives the item
+/// back; a program with only a result is called again, so what it leaves reaches its start; in RM/COBOL it hands RETURN-CODE on too.
+#[test]
+fn program_with_only_a_result_sc27_8713_03_p_264_rm_cobol_12_p_283() {
+    for (dialect, header) in [("ibm", " RETURNING Q"), ("rm", " GIVING Q"), ("ibm", " GIVING Q"), ("rm", " RETURNING Q")] {
+        let sub = with_result("SUB", header, "DISPLAY A.\nMOVE \"q\" TO Q.\nMOVE \"b\" TO A.\nGOBACK.");
+        let graph = graph_of_results("again", &dialect_of(dialect), &[sub]);
+        let of = |label: &str, start: &str| graph.iter().filter(|v| v["label"] == label && v["start"]["id"] == start).map(|v| v["end"]["id"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        assert!(!of("USES", "statement:SUB//#4").contains(&"data:SUB/Q".to_string()), "{dialect}{header}");
+        let reached: Vec<String> = of("DEFINES_INTO", "statement:SUB//#3").iter().flat_map(|set| of("REACHES", set)).collect();
+        assert_eq!(reached, ["statement:SUB//#1"], "{dialect}{header}");
+        let next_call = graph.iter().any(|v| v["id"] == "program:SUB" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "next-call")));
+        assert!(!next_call, "{dialect}{header}: it is known that it is called again");
+    }
+    for (dialect, reads) in [("rm", true), ("ibm", false)] {
+        let sub = with_result("SUB", " RETURNING Q", "MOVE 3 TO RETURN-CODE.\nGOBACK.");
+        let graph = graph_of_results("register", &dialect_of(dialect), &[sub]);
+        let read = graph.iter().any(|v| v["label"] == "USES" && v["start"]["id"] == "statement:SUB//#2" && v["end"]["id"] == "data:SUB/RETURN-CODE" && v["properties"]["access"] == "read");
+        assert_eq!(read, reads, "{dialect}");
+    }
+}
+
+/// RIF-077, 078 (HRLHLHPDF601, HRLHLHPDF804 of Visual COBOL 11.0): where no program is entered nothing is said of the item: a program which is not there, a routine of the library, LINK of CICS, a call
+/// prototype. INVOKE has no `PASSES` yet, as a method is not joined with it.
+#[test]
+fn result_of_what_is_not_entered_hrlhlhpdf601() {
+    let one = |statement: &str| vec![with_result("W", "", &format!("{statement}\nSTOP RUN."))];
+    let prototype = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION RETURNING Q.\nEND PROGRAM SUB.\n";
+    let missing = one("CALL \"NOTHERE\" RETURNING R.");
+    let graph = graph_of_results("not-there", &dialect_of("ibm"), &missing);
+    assert!(graph.iter().any(|v| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found"))), "{graph:?}");
+    let declared = vec![format!("{prototype}{}END PROGRAM W.\n", &one("CALL \"SUB\" RETURNING R.")[0])];
+    let linked = vec![with_result("W", "", "EXEC CICS LINK PROGRAM('SUB') COMMAREA(R) END-EXEC.\nSTOP RUN."), with_result("SUB", " RETURNING Q", "GOBACK.")];
+    let invoke = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 OB OBJECT REFERENCE.\n01 R PIC X(4).\nPROCEDURE DIVISION.\nINVOKE OB \"m\" RETURNING R.\nSTOP RUN.\n";
+    check_results(
+        "not-entered",
+        vec![
+            (dialect_of("ibm"), missing, vec![], 0),
+            (dialect_of("mf"), one("CALL \"CBL_TOUPPER\" USING A BY VALUE 1 RETURNING R."), vec![], 0),
+            (dialect_of("mf"), declared, vec![], 0),
+            (dialect_of("ibm"), linked, vec![], 0),
+            (dialect_of("mf"), vec![invoke.to_string()], vec![], 0),
+        ],
+    );
+}
+
+/// A project with these lines of `[source]` and its copybooks in `copy`.
+fn project_with_copy(name: &str, settings: &str, sources: &[String], copybooks: &[(&str, &str)]) -> PathBuf {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-copy-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::create_dir_all(root.join("copy")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n{settings}\n\n[copybooks]\npaths = [\"copy\"]\n")).unwrap();
+    for (i, source) in sources.iter().enumerate() {
+        std::fs::write(root.join(format!("src/s{i}.cbl")), source).unwrap();
+    }
+    for (file, text) in copybooks {
+        std::fs::write(root.join(format!("copy/{file}")), text).unwrap();
+    }
+    root
+}
+
+/// The statements which the write of this statement reaches in the graph.
+fn reaches_from_statement(graph: &[serde_json::Value], from: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for v in graph.iter().filter(|v| v["label"] == "DEFINES_INTO" && v["start"]["id"] == from) {
+        if let Some(set) = v["end"]["id"].as_str() {
+            for w in graph.iter().filter(|w| w["label"] == "REACHES" && w["start"]["id"] == set) {
+                if let Some(id) = w["end"]["id"].as_str() {
+                    out.push(id.to_string());
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The statements of a graph which have `parameter` in `unknown`.
+fn statements_with_parameter(graph: &[serde_json::Value]) -> Vec<String> {
+    let mut out: Vec<String> = graph.iter().filter(|v| v["type"] == "node" && v["id"].as_str().is_some_and(|id| id.starts_with("statement:")) && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "parameter"))).map(|v| v["id"].as_str().unwrap().to_string()).collect();
+    out.sort();
+    out
+}
+
+/// The settings with the rules of Micro Focus standing in for another syntax.
+fn stood_in(syntax: &str) -> String {
+    format!("dialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"MF\"]")
+}
+
+/// The dialects of RIF-079 to 081 and others: the dialect, and how its settings are written.
+fn result_dialects() -> Vec<(&'static str, String)> {
+    vec![
+        ("mf", dialect_of("mf")),
+        ("rm", dialect_of("rm")),
+        ("ibm", dialect_of("ibm")),
+        ("gc", dialect_of("gc")),
+        ("fujitsu", dialect_of("fujitsu")),
+        ("hitachi", dialect_of("hitachi")),
+        ("iso:1985", dialect_of("ISO:1985")),
+        ("ILE", stood_in("ILE")),
+        ("ACU", stood_in("ACU")),
+        ("TANDEM", stood_in("TANDEM")),
+    ]
+}
+
+/// RIF-079, 080, 081: the header of the program called is a COPY of a missing copybook, alone or behind USING: neither the
+/// parameters nor the result are known, so the CALL gets `parameter` if it has an item after RETURNING or GIVING or an item as
+/// argument, in every dialect, and once; check tells the missing copybook alone. A CALL without both, or with a literal only,
+/// gets nothing.
+#[test]
+fn header_of_a_missing_copybook_rif_079_080_081() {
+    let mut wrong = Vec::new();
+    for (n, (name, settings)) in result_dialects().into_iter().enumerate() {
+        let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE \"r\".\n01 A PIC X VALUE \"a\".\nPROCEDURE DIVISION.\nCALL \"SUB\" USING A RETURNING R.\nCALL \"SUB\" USING A.\nCALL \"SUB\" RETURNING R.\nCALL \"SUB\".\nCALL \"SUB\" USING \"x\".\nCALL \"SUB2\" USING A RETURNING R.\nCALL \"SUB3\" USING A RETURNING R.\nSTOP RUN.\nEND PROGRAM W.\n".to_string();
+        let sources = vec![caller, with_result("SUB", " COPY NOPE", "MOVE \"q\" TO Q.\nGOBACK."), with_result("SUB2", " USING P COPY NOPE", "MOVE \"q\" TO Q.\nGOBACK."), with_result("SUB3", " USING COPY NOPE", "MOVE \"q\" TO Q.\nGOBACK.")];
+        let root = project_with_copy(&format!("missing-header-{n}"), &settings, &sources, &[]);
+        let out = root.join("out");
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        let found = passes_and_told(&graph);
+        if found != (Vec::new(), 5) {
+            wrong.push(format!("{name}: passes and told {found:?}"));
+        }
+        let expected: Vec<String> = ["#1", "#2", "#3", "#6", "#7"].iter().map(|s| format!("statement:W//{s}")).collect();
+        let told = statements_with_parameter(&graph);
+        if told != expected {
+            wrong.push(format!("{name}: parameter at {told:?}"));
+        }
+        for command in ["check", "lint"] {
+            let run = cobaltite().args([command, "--project", "."]).args(["src/s0.cbl", "src/s1.cbl", "src/s2.cbl", "src/s3.cbl"]).current_dir(&root).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+            let false_message = ["has only", "is not given", "uses its parameter", "uses 4 bytes"].iter().any(|w| text.contains(w));
+            if !text.contains("NOPE") || false_message {
+                wrong.push(format!("{command} {name}: {text}"));
+            }
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-082, 083, 084: an ENTRY in a program whose header is a missing copybook keeps its own USING; two programs of one name,
+/// one with a missing header, are ambiguous and the other one still joins its arguments and result, with `parameter`; a CALL
+/// contained in the caller gives `parameter`; EXEC CICS LINK and XCTL to a program with a missing header give `parameter`
+/// and no `PASSES`.
+#[test]
+fn entry_and_cics_and_two_programs_with_a_missing_header_rif_082_083_084() {
+    let mut wrong = Vec::new();
+    let graph_of = |name: &str, settings: &str, sources: &[String]| {
+        let root = project_with_copy(name, settings, sources, &[]);
+        let out = root.join("out");
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        let _ = std::fs::remove_dir_all(&root);
+        graph
+    };
+    for dialect in ["mf", "ibm"] {
+        let caller = with_result("W", "", "CALL \"E\" USING A.\nSTOP RUN.");
+        let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X.\nPROCEDURE DIVISION COPY NOPE.\nGOBACK.\nENTRY \"E\" USING P.\nGOBACK.\nEND PROGRAM SUB.\n".to_string();
+        let graph = graph_of(&format!("entry-missing-{dialect}"), &dialect_of(dialect), &[caller, sub]);
+        let found = passes_and_told(&graph);
+        if found != (ARGUMENT.iter().map(|s| s.to_string()).collect(), 0) {
+            wrong.push(format!("{dialect} entry: {found:?}"));
+        }
+    }
+    let caller = with_result("W", "", "CALL \"SUB\" USING A GIVING R.\nSTOP RUN.");
+    let graph = graph_of("missing-two", &dialect_of("rm"), &[caller.clone(), with_result("SUB", " COPY NOPE", "MOVE \"q\" TO Q.\nGOBACK."), with_result("SUB", " USING P GIVING Q", "MOVE \"q\" TO Q.\nGOBACK.")]);
+    let found = passes_and_told(&graph);
+    if found != (BOTH.iter().map(|s| s.to_string()).collect(), 1) {
+        wrong.push(format!("rm two: {found:?}"));
+    }
+    let contained = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE \"r\".\n01 A PIC X VALUE \"a\".\nPROCEDURE DIVISION.\nCALL \"SUB\" USING A GIVING R.\nSTOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nPROCEDURE DIVISION COPY NOPE.\nGOBACK.\nEND PROGRAM SUB.\nEND PROGRAM W.\n".to_string();
+    let graph = graph_of("missing-contained", &dialect_of("ibm"), &[contained]);
+    let found = passes_and_told(&graph);
+    if found != (Vec::new(), 1) {
+        wrong.push(format!("ibm contained: {found:?}"));
+    }
+    let link = with_result("W", "", "EXEC CICS LINK PROGRAM(\"SUB\") COMMAREA(A) END-EXEC.\nEXEC CICS XCTL PROGRAM(\"SUB\") COMMAREA(A) END-EXEC.\nSTOP RUN.");
+    let cics = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 DFHCOMMAREA PIC X(4).\nPROCEDURE DIVISION COPY NOPE.\nEXEC CICS RETURN END-EXEC.\nEND PROGRAM SUB.\n".to_string();
+    let graph = graph_of("missing-cics", &dialect_of("ibm"), &[link, cics]);
+    let found = passes_and_told(&graph);
+    if found != (Vec::new(), 2) {
+        wrong.push(format!("ibm cics: {found:?}"));
+    }
+    let told = statements_with_parameter(&graph);
+    if told != ["statement:W//#1", "statement:W//#2"] {
+        wrong.push(format!("ibm cics statements: {told:?}"));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-085: SUB in a file of its own has the header COPY NOPE; then NOPE is there, with USING P RETURNING Q; the caller is not
+/// changed: after each step the two layers together are the graph which a new base has: first `parameter`, then the `PASSES`
+/// and no `parameter`.
+#[test]
+fn layer_with_a_missing_header_then_the_copybook_rif_085() {
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X.\n01 Q PIC X(4).\nPROCEDURE DIVISION COPY NOPE.\n           MOVE \"q\" TO Q.\n           GOBACK.\nEND PROGRAM SUB.\n".to_string();
+    let caller = with_result("W", "", "CALL \"SUB\" USING A RETURNING R.\nSTOP RUN.");
+    for (dialect, passes) in [("ibm", BACK.to_vec()), ("rm", BOTH.to_vec())] {
+        let root = project_with_copy(&format!("layer-missing-{dialect}"), &dialect_of(dialect), &[caller.clone(), sub.clone()], &[]);
+        let (base, whole) = (outside(&root, "base"), outside(&root, "whole"));
+        analyze(&root, &base);
+        let found = passes_and_told(&json_lines(&base.join("graph.ndjson")));
+        assert_eq!(found, (Vec::new(), 1), "{dialect} missing");
+        std::fs::write(root.join("copy/NOPE.cpy"), "USING P RETURNING Q.\n").unwrap();
+        let manifest = layer_is_as_whole(&root, &base, &whole, "layer-missing");
+        assert!(manifest["analyzed"].as_array().unwrap().iter().any(|u| u == "src/s1.cbl"), "{dialect}: {manifest}");
+        let found = passes_and_told(&json_lines(&whole.join("graph.ndjson")));
+        assert_eq!(found, (passes.iter().map(|s| s.to_string()).collect(), 0), "{dialect} with the copybook");
+        for folder in [&root, &base, &whole] {
+            let _ = std::fs::remove_dir_all(folder);
+        }
+    }
+}
+
+/// RIF-086 to 090: RETURN-CODE at the end of a program. An item in the header stands in place of the register only for the ways
+/// `storage` and `back`: RM/COBOL reads it at GOBACK and EXIT PROGRAM (pp. 21, 283), GnuCOBOL, ACUCOBOL-GT, NonStop COBOL
+/// and the standard of 1985 too; STOP RUN reads it in each dialect and with each header; IBM, Fujitsu and Hitachi do not read
+/// it with GIVING Q alone; and a program which does not name it hands it on.
+#[test]
+fn return_code_at_the_end_of_a_program_rif_086_087_088_089_090() {
+    let reaches_to = |graph: &[serde_json::Value], from: &str, to: &str| -> bool {
+        let sets: Vec<&str> = graph.iter().filter(|v| v["label"] == "DEFINES_INTO" && v["start"]["id"] == from).filter_map(|v| v["end"]["id"].as_str()).collect();
+        graph.iter().any(|w| w["label"] == "REACHES" && w["end"]["id"] == to && w["start"]["id"].as_str().is_some_and(|s| sets.contains(&s)))
+    };
+    let reads_register = |graph: &[serde_json::Value], stmt: &str| -> bool {
+        graph.iter().any(|v| v["label"] == "USES" && v["start"]["id"] == stmt && v["end"]["id"] == "data:SUB/RETURN-CODE" && v["properties"]["access"] == "read")
+    };
+    let mut wrong = Vec::new();
+    // RIF-086: RM/COBOL, each header and each end of the program.
+    for header in [" RETURNING Q", " USING P RETURNING Q", " USING P GIVING Q", " GIVING Q USING P", " GIVING Q"] {
+        for end in ["GOBACK", "EXIT PROGRAM"] {
+            let sub = with_result("SUB", header, &format!("MOVE 3 TO RETURN-CODE.\n{end}."));
+            let graph = graph_of_results("rc-rm", &dialect_of("rm"), &[sub]);
+            if !reads_register(&graph, "statement:SUB//#2") || !reaches_to(&graph, "statement:SUB//#1", "statement:SUB//#2") {
+                wrong.push(format!("RM{header} {end}: no read or no reach"));
+            }
+        }
+    }
+    // RIF-087: GIVING Q alone in IBM, Fujitsu and Hitachi (and Micro Focus), and RETURNING Q there: no read.
+    for dialect in ["mf", "ibm", "fujitsu", "hitachi"] {
+        let headers: &[&str] = if dialect == "mf" { &[" GIVING Q"] } else { &[" GIVING Q", " RETURNING Q"] };
+        for header in headers {
+            for end in ["GOBACK", "EXIT PROGRAM"] {
+                let sub = with_result("SUB", header, &format!("MOVE 3 TO RETURN-CODE.\n{end}."));
+                let graph = graph_of_results("rc-no-read", &dialect_of(dialect), &[sub]);
+                if reads_register(&graph, "statement:SUB//#2") {
+                    wrong.push(format!("{dialect}{header} {end}: a read of RETURN-CODE"));
+                }
+            }
+        }
+    }
+    // RIF-088: STOP RUN reads RETURN-CODE with each header and with none, in each dialect.
+    let mut dialects = result_dialects();
+    dialects.retain(|(name, _)| *name != "rm");
+    dialects.push(("rm", dialect_of("rm")));
+    for (name, settings) in &dialects {
+        let mut headers = vec!["", " RETURNING Q", " USING P RETURNING Q", " USING P GIVING Q", " GIVING Q"];
+        if *name == "rm" {
+            headers.push(" GIVING Q USING P");
+        }
+        for header in headers {
+            let sub = with_result("SUB", header, "MOVE 3 TO RETURN-CODE.\nSTOP RUN.");
+            let graph = graph_of_results("rc-stop", settings, &[sub]);
+            if !reads_register(&graph, "statement:SUB//#2") || !reaches_to(&graph, "statement:SUB//#1", "statement:SUB//#2") {
+                wrong.push(format!("STOP RUN {name}{header}: no read or no reach"));
+            }
+        }
+    }
+    // RIF-089: GOBACK and EXIT PROGRAM read it in GnuCOBOL, ACUCOBOL-GT, NonStop COBOL and the standard of 1985 (the last two
+    // have no GOBACK).
+    let cases: Vec<(&str, String, &[&str])> = vec![
+        ("gc", dialect_of("gc"), &["GOBACK", "EXIT PROGRAM"]),
+        ("ACU", stood_in("ACU"), &["GOBACK", "EXIT PROGRAM"]),
+        ("TANDEM", stood_in("TANDEM"), &["EXIT PROGRAM"]),
+        ("iso:1985", dialect_of("ISO:1985"), &["EXIT PROGRAM"]),
+    ];
+    for (name, settings, ends) in cases {
+        for header in [" RETURNING Q", " USING P RETURNING Q", " USING P GIVING Q", " GIVING Q"] {
+            for end in ends {
+                let sub = with_result("SUB", header, &format!("MOVE 3 TO RETURN-CODE.\n{end}."));
+                let graph = graph_of_results("rc-unknown", &settings, &[sub]);
+                if !reads_register(&graph, "statement:SUB//#2") || !reaches_to(&graph, "statement:SUB//#1", "statement:SUB//#2") {
+                    wrong.push(format!("{name}{header} {end}: no read or no reach"));
+                }
+            }
+        }
+    }
+    // RIF-090: a program which does not name RETURN-CODE hands it on for RM/COBOL and GnuCOBOL, and not for IBM, Fujitsu and Hitachi.
+    let setter = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SET.\nPROCEDURE DIVISION.\nMOVE 3 TO RETURN-CODE.\nEXIT PROGRAM.\nEND PROGRAM SET.\n".to_string();
+    for (name, header, handed) in [("rm", " RETURNING Q", true), ("gc", " RETURNING Q", true), ("ibm", " GIVING Q", false), ("fujitsu", " GIVING Q", false), ("hitachi", " GIVING Q", false)] {
+        for (ending, call) in [("GOBACK", "CALL \"SET\".\nGOBACK."), ("falls off", "CALL \"SET\".")] {
+            let w = with_result("W", header, call);
+            let graph = graph_of_results("hands-on", &dialect_of(name), &[w, setter.clone()]);
+            let is = graph.iter().any(|v| v["id"] == "program:W" && v["properties"]["hands_on_return_code"] == serde_json::json!(true));
+            if is != handed {
+                wrong.push(format!("{name}{header} {ending}: hands_on_return_code {is}, not {handed}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-091: ILE COBOL, ACUCOBOL-GT and NonStop COBOL with the rules of Micro Focus: what comes back goes by the dialect of the
+/// source, not by the rules which stand in for it, with and without USING.
+#[test]
+fn result_of_ile_acu_and_tandem_with_micro_focus_rules_rif_091() {
+    let mut cases = Vec::new();
+    for (syntax, is_back) in [("ILE", true), ("ACU", false), ("TANDEM", false)] {
+        let settings = stood_in(syntax);
+        for (call, header) in [("USING A RETURNING R", " USING P RETURNING Q"), ("USING A GIVING R", " USING P GIVING Q")] {
+            if is_back {
+                cases.push((settings.clone(), call_and_header(call, header), BACK.iter().map(|s| s.to_string()).collect(), 0));
+            } else {
+                cases.push((settings.clone(), call_and_header(call, header), ARGUMENT.iter().map(|s| s.to_string()).collect(), 1));
+            }
+        }
+        for (call, header) in [("RETURNING R", " RETURNING Q"), ("GIVING R", " GIVING Q")] {
+            let (passes, told): (Vec<String>, usize) = if is_back { (vec!["Q>R 0 back".to_string()], 0) } else { (Vec::new(), 1) };
+            cases.push((settings.clone(), call_and_header(call, header), passes, told));
+        }
+    }
+    let mut wrong = Vec::new();
+    for (n, (settings, sources, passes, told)) in cases.into_iter().enumerate() {
+        let found = passes_and_told(&graph_of_results(&format!("stood-in-{n}"), &settings, &sources));
+        let mut passes = passes;
+        passes.sort();
+        if found != (passes.clone(), told) {
+            wrong.push(format!("{n} {settings}: {found:?}, not {passes:?} {told}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-092: a program whose header has RETURNING Q alone (not Micro Focus) or GIVING Q alone (every dialect) can be called
+/// again: the write reaches the read and there is no `next-call`; with no header at all `next-call` stays.
+#[test]
+fn a_program_with_only_a_result_is_called_again_rif_092() {
+    let mut wrong = Vec::new();
+    let mut cases: Vec<(&str, String)> = vec![("rm", dialect_of("rm")), ("ibm", dialect_of("ibm")), ("gc", dialect_of("gc")), ("fujitsu", dialect_of("fujitsu")), ("hitachi", dialect_of("hitachi")), ("iso:1985", dialect_of("ISO:1985"))];
+    let mut giving: Vec<(&str, String)> = result_dialects();
+    giving.retain(|(name, _)| *name != "rm" && *name != "ibm" && *name != "gc" && *name != "fujitsu" && *name != "hitachi" && *name != "iso:1985");
+    for (name, settings) in cases.drain(..) {
+        let sub = with_result("SUB", " RETURNING Q", "DISPLAY A.\nMOVE \"q\" TO Q.\nMOVE \"b\" TO A.\nGOBACK.");
+        let graph = graph_of_results("only-returning", &settings, &[sub]);
+        let reached = reaches_from_statement(&graph, "statement:SUB//#3");
+        let next_call = graph.iter().any(|v| v["id"] == "program:SUB" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "next-call")));
+        if reached != ["statement:SUB//#1"] || next_call {
+            wrong.push(format!("{name} RETURNING Q: reaches {reached:?}, next-call {next_call}"));
+        }
+    }
+    cases.extend(giving);
+    for (name, settings) in cases {
+        let sub = with_result("SUB", " GIVING Q", "DISPLAY A.\nMOVE \"q\" TO Q.\nMOVE \"b\" TO A.\nGOBACK.");
+        let graph = graph_of_results("only-giving", &settings, &[sub]);
+        let reached = reaches_from_statement(&graph, "statement:SUB//#3");
+        let next_call = graph.iter().any(|v| v["id"] == "program:SUB" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "next-call")));
+        if reached != ["statement:SUB//#1"] || next_call {
+            wrong.push(format!("{name} GIVING Q: reaches {reached:?}, next-call {next_call}"));
+        }
+    }
+    let sub = with_result("SUB", "", "DISPLAY A.\nMOVE \"q\" TO Q.\nMOVE \"b\" TO A.\nGOBACK.");
+    let graph = graph_of_results("no-result", &dialect_of("mf"), &[sub]);
+    let next_call = graph.iter().any(|v| v["id"] == "program:SUB" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "next-call")));
+    if !next_call {
+        wrong.push("no header: next-call is not told".to_string());
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-095: an item of WORKING-STORAGE after RETURNING of a header is no record of the LINKAGE SECTION: no `PASSES` of it and
+/// `parameter`, in every dialect, Micro Focus included; the arguments keep their `PASSES`; check tells nothing.
+#[test]
+fn working_storage_after_returning_gives_parameter_rif_095() {
+    let mut wrong = Vec::new();
+    for (n, (name, settings)) in result_dialects().into_iter().enumerate() {
+        let sources = call_and_header("USING A RETURNING R", " USING P RETURNING A");
+        let root = project_of_results(&format!("ws-returning-{n}"), &settings, &sources);
+        let out = root.join("out");
+        analyze(&root, &out);
+        let found = passes_and_told(&json_lines(&out.join("graph.ndjson")));
+        if found != (ARGUMENT.iter().map(|s| s.to_string()).collect(), 1) {
+            wrong.push(format!("{name}: {found:?}"));
+        }
+        for command in ["check", "lint"] {
+            let run = cobaltite().args([command, "--project", ".", "src/s0.cbl", "src/s1.cbl"]).current_dir(&root).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+            if ["has only", "is not given", "uses its parameter", "uses 4 bytes"].iter().any(|w| text.contains(w)) {
+                wrong.push(format!("{command} {name}: {text}"));
+            }
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-093, 094: `CALL "SUB" GIVING R` and `CALL "SUB"` with header `GIVING Q` and no USING: check and lint tell nothing and
+/// end with status 0; the `PASSES` are those of the dialect; a CALL without a phrase tells nothing in the graph either.
+#[test]
+fn giving_alone_without_arguments_rif_093_094() {
+    let mut wrong = Vec::new();
+    for (n, dialect) in ["mf", "rm", "ibm", "gc", "fujitsu", "hitachi", "iso:1985"].into_iter().enumerate() {
+        let settings = dialect_of(dialect);
+        let passes: Vec<&str> = match dialect {
+            "mf" | "rm" => vec!["Q>R 0 back", "R>Q 0"],
+            "gc" | "iso:1985" => vec![],
+            _ => vec!["Q>R 0 back"],
+        };
+        let told = usize::from(matches!(dialect, "gc" | "iso:1985"));
+        let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION GIVING Q.\nMOVE \"q\" TO Q.\nDISPLAY Q.\nGOBACK.\nEND PROGRAM SUB.\n".to_string();
+        let with_r = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE \"r\".\nPROCEDURE DIVISION.\nCALL \"SUB\" GIVING R\nEND-CALL.\nDISPLAY R.\nSTOP RUN.\nEND PROGRAM W.\n".to_string();
+        let without = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nPROCEDURE DIVISION.\nCALL \"SUB\"\nEND-CALL.\nSTOP RUN.\nEND PROGRAM W.\n".to_string();
+        for (call, expected_passes, expected_told, caller) in [("GIVING R", passes.clone(), told, with_r), ("", vec![], 0, without)] {
+            let sources = vec![caller, sub.clone()];
+            let root = project_of_results(&format!("giving-no-args-{n}"), &settings, &sources);
+            let out = root.join("out");
+            analyze(&root, &out);
+            let found = passes_and_told(&json_lines(&out.join("graph.ndjson")));
+            if found != (expected_passes.iter().map(|s| s.to_string()).collect(), expected_told) {
+                wrong.push(format!("{dialect} CALL {call:?}: {found:?}"));
+            }
+            for command in ["check", "lint"] {
+                let run = cobaltite().args([command, "--project", ".", "src/s0.cbl", "src/s1.cbl"]).current_dir(&root).output().unwrap();
+                let text = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+                if run.status.code() != Some(0) || ["has only", "is not given", "uses its parameter", "uses 4 bytes"].iter().any(|w| text.contains(w)) {
+                    wrong.push(format!("{command} {dialect} CALL {call:?}: status {:?}: {text}", run.status.code()));
+                }
+            }
+            let _ = std::fs::remove_dir_all(&root);
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-096: `ENTRY "E"` with COPY NOPE behind it. Not yet: check tells CAL002, "E has only 0 parameters", and the graph tells
+/// nothing of the CALL.
+#[test]
+fn entry_with_a_copy_behind_it_rif_096() {
+    let mut wrong = Vec::new();
+    for dialect in ["mf", "ibm"] {
+        let caller = with_result("W", "", "CALL \"E\" USING A.\nSTOP RUN.");
+        let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X.\nPROCEDURE DIVISION.\nGOBACK.\nENTRY \"E\".\nCOPY NOPE.\nGOBACK.\nEND PROGRAM SUB.\n".to_string();
+        let root = project_with_copy(&format!("entry-copy-{dialect}"), &dialect_of(dialect), &[caller, sub], &[]);
+        let out = root.join("out");
+        analyze(&root, &out);
+        let found = passes_and_told(&json_lines(&out.join("graph.ndjson")));
+        if found != (Vec::new(), 0) {
+            wrong.push(format!("{dialect}: graph {found:?}"));
+        }
+        let run = cobaltite().args(["check", "--project", ".", "src/s0.cbl", "src/s1.cbl"]).current_dir(&root).output().unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+        if !text.contains("E has only 0 parameters, but gets 1 argument") {
+            wrong.push(format!("{dialect}: check {text}"));
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-097: `CALL "SUB" USING COPY NOPE`, header USING P. Not yet: nothing is told but the missing copybook.
+#[test]
+fn call_whose_using_is_a_missing_copybook_rif_097() {
+    let mut wrong = Vec::new();
+    for dialect in ["mf", "rm", "ibm", "gc"] {
+        let caller = with_result("W", "", "CALL \"SUB\" USING COPY NOPE.\nSTOP RUN.");
+        let sub = with_result("SUB", " USING P", "MOVE \"q\" TO Q.\nGOBACK.");
+        let root = project_with_copy(&format!("using-copy-{dialect}"), &dialect_of(dialect), &[caller, sub], &[]);
+        let out = root.join("out");
+        analyze(&root, &out);
+        let found = passes_and_told(&json_lines(&out.join("graph.ndjson")));
+        if found != (Vec::new(), 0) {
+            wrong.push(format!("{dialect}: graph {found:?}"));
+        }
+        let run = cobaltite().args(["check", "--project", ".", "src/s0.cbl", "src/s1.cbl"]).current_dir(&root).output().unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+        if !text.contains("NOPE") || ["has only", "is not given", "uses its parameter"].iter().any(|w| text.contains(w)) {
+            wrong.push(format!("{dialect}: check {text}"));
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-098: a program whose header is COPY NOPE: GOBACK reads RETURN-CODE, and no `next-call`: such a program can have parameters.
+#[test]
+fn missing_header_and_return_code_and_next_call_rif_098() {
+    let reaches_to = |graph: &[serde_json::Value], from: &str, to: &str| -> bool {
+        let sets: Vec<&str> = graph.iter().filter(|v| v["label"] == "DEFINES_INTO" && v["start"]["id"] == from).filter_map(|v| v["end"]["id"].as_str()).collect();
+        graph.iter().any(|w| w["label"] == "REACHES" && w["end"]["id"] == to && w["start"]["id"].as_str().is_some_and(|s| sets.contains(&s)))
+    };
+    let mut wrong = Vec::new();
+    for (name, settings) in result_dialects() {
+        let end = if matches!(name, "TANDEM" | "iso:1985") { "EXIT PROGRAM" } else { "GOBACK" };
+        let sub = with_result("SUB", " COPY NOPE", &format!("DISPLAY A.\nMOVE \"q\" TO Q.\nMOVE \"b\" TO A.\nMOVE 3 TO RETURN-CODE.\n{end}."));
+        let graph = graph_of_results(&format!("missing-rc-{name}"), &settings, &[sub]);
+        let read = graph.iter().any(|v| v["label"] == "USES" && v["start"]["id"] == "statement:SUB//#5" && v["end"]["id"] == "data:SUB/RETURN-CODE" && v["properties"]["access"] == "read");
+        let next_call = graph.iter().any(|v| v["id"] == "program:SUB" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "next-call")));
+        if !read || !reaches_to(&graph, "statement:SUB//#4", "statement:SUB//#5") || !reaches_to(&graph, "statement:SUB//#3", "statement:SUB//#1") || next_call {
+            wrong.push(format!("{name}: read {read}, next-call {next_call}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-099: just outside RIF-080: an IBM program whose header the translator of CICS writes (EXEC CICS and no USING), and a
+/// Micro Focus header of USING ANY or USING P REPEATED: no `header_missing`, so no `parameter` by this rule and no `PASSES`.
+#[test]
+fn header_written_for_cics_and_open_usings_rif_099() {
+    let mut wrong = Vec::new();
+    let caller = with_result("W", "", "CALL \"SUB\" USING A.\nSTOP RUN.");
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 DFHCOMMAREA PIC X(4).\nPROCEDURE DIVISION.\nEXEC CICS RETURN END-EXEC.\nEND PROGRAM SUB.\n".to_string();
+    let found = passes_and_told(&graph_of_results("cics-written-header", &dialect_of("ibm"), &[caller, sub]));
+    if found != (Vec::new(), 0) {
+        wrong.push(format!("ibm cics: {found:?}"));
+    }
+    let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\nPROCEDURE DIVISION.\nCALL \"SUB1\" USING A.\nCALL \"SUB2\" USING A.\nSTOP RUN.\nEND PROGRAM W.\n".to_string();
+    let any = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB1.\nDATA DIVISION.\nPROCEDURE DIVISION USING ANY.\nGOBACK.\nEND PROGRAM SUB1.\n".to_string();
+    let repeated = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB2.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X.\nPROCEDURE DIVISION USING P REPEATED.\nGOBACK.\nEND PROGRAM SUB2.\n".to_string();
+    let graph = graph_of_results("open-using", &dialect_of("mf"), &[caller, any, repeated]);
+    let found = passes_and_told(&graph);
+    if found != (Vec::new(), 0) || !statements_with_parameter(&graph).is_empty() {
+        wrong.push(format!("mf open usings: {found:?}"));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-101, 102: CICS LINK/XCTL without COMMAREA and CALL look-alikes (BY CONTENT, OMITTED) with a missing header: nothing
+/// is told where no item is passed; an item passed by BY CONTENT or beside OMITTED gives `parameter`; check tells the
+/// missing copybook alone.
+#[test]
+fn missing_header_cics_without_commarea_and_call_look_alikes_rif_101_102() {
+    let mut wrong = Vec::new();
+    let sub = with_result("SUB", " COPY NOPE", "MOVE \"q\" TO Q.\nGOBACK.");
+    let false_message = |text: &str| ["has only", "is not given", "uses its parameter", "uses 4 bytes"].iter().any(|w| text.contains(w));
+    let cics = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE \"a\".\nPROCEDURE DIVISION.\nEXEC CICS LINK PROGRAM(\"SUB\") END-EXEC.\nEXEC CICS XCTL PROGRAM(\"SUB\") END-EXEC.\nSTOP RUN.\nEND PROGRAM W.\n".to_string();
+    let root = project_with_copy("missing-cics-101", &dialect_of("ibm"), &[cics, sub.clone()], &[]);
+    let out = root.join("out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    if passes_and_told(&graph) != (Vec::new(), 0) {
+        wrong.push(format!("RIF-101 cics: {:?}", passes_and_told(&graph)));
+    }
+    let run = cobaltite().args(["check", "--project", "."]).args(["src/s0.cbl", "src/s1.cbl"]).current_dir(&root).output().unwrap();
+    let text = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+    if !text.contains("NOPE") || false_message(&text) {
+        wrong.push(format!("RIF-101 check: {text}"));
+    }
+    let _ = std::fs::remove_dir_all(&root);
+    for dialect in ["ibm", "mf"] {
+        let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE \"a\".\nPROCEDURE DIVISION.\nCALL \"SUB\" USING BY CONTENT A.\nCALL \"SUB\" USING OMITTED.\nCALL \"SUB\" USING A OMITTED.\nSTOP RUN.\nEND PROGRAM W.\n".to_string();
+        let root = project_with_copy(&format!("missing-call-102-{dialect}"), &dialect_of(dialect), &[caller, sub.clone()], &[]);
+        let out = root.join("out");
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        let found = passes_and_told(&graph);
+        let expected: Vec<String> = ["#1", "#3"].iter().map(|s| format!("statement:W//{s}")).collect();
+        if found.0 != Vec::<String>::new() || statements_with_parameter(&graph) != expected {
+            wrong.push(format!("RIF-102 {dialect}: {found:?} told {:?}", statements_with_parameter(&graph)));
+        }
+        let run = cobaltite().args(["check", "--project", "."]).args(["src/s0.cbl", "src/s1.cbl"]).current_dir(&root).output().unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+        if !text.contains("NOPE") || false_message(&text) {
+            wrong.push(format!("RIF-102 {dialect} check: {text}"));
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-103, 108: RM ENTRY with GIVING Q alone, after GOBACK (Cobaltite's island grammar: RM has no ENTRY statement):
+/// `ENTRY "E" USING P GIVING Q` passes A/P both ways, `ENTRY "E" GIVING Q` no PASSES; both give `parameter` for the
+/// result calls on the branch; check is silent for USING P and says CAL002 status 0 for GIVING Q.
+#[test]
+fn entry_giving_alone_in_rm_rif_103_108() {
+    let mut wrong = Vec::new();
+    for header in ["USING P GIVING Q", "GIVING Q"] {
+        for (ci, call) in ["CALL \"E\" USING A END-CALL.\n", "CALL \"E\" USING A GIVING R END-CALL.\n", "CALL \"E\" USING A RETURNING R END-CALL.\n"].into_iter().enumerate() {
+            let caller = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE \"a\".\n01 R PIC X(4) VALUE \"r\".\nPROCEDURE DIVISION.\n{call}DISPLAY R.\nSTOP RUN.\nEND PROGRAM W.\n");
+            let sub = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Q PIC X(4) VALUE \"q\".\nLINKAGE SECTION.\n01 P PIC X.\nPROCEDURE DIVISION.\nGOBACK.\nENTRY \"E\" {header}.\nMOVE \"q\" TO Q.\nGOBACK.\n");
+            let root = project_of_results(&format!("entry-{}-{ci}", header.len()), &dialect_of("rm"), &[caller, sub]);
+            let out = root.join("out");
+            analyze(&root, &out);
+            let graph = json_lines(&out.join("graph.ndjson"));
+            let expected: Vec<&str> = if header.starts_with("USING") { ARGUMENT.to_vec() } else { vec![] };
+            let told = usize::from(ci > 0);
+            let found = passes_and_told(&graph);
+            if found != (expected.iter().map(|s| s.to_string()).collect(), told) {
+                wrong.push(format!("{header} call {ci}: {found:?}, not {expected:?} {told}"));
+            }
+            let run = cobaltite().args(["check", "--project", "."]).args(["src/s0.cbl", "src/s1.cbl"]).current_dir(&root).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+            let is_cal002 = text.contains("E has only 0 parameters, but gets 1 argument");
+            if run.status.code() != Some(0) || is_cal002 != (header == "GIVING Q") {
+                wrong.push(format!("{header} call {ci} check: code {:?} {text}", run.status.code()));
+            }
+            let _ = std::fs::remove_dir_all(&root);
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-104, 105, 106, 107: the rules standing in decide `returning` and the values, the source dialect decides
+/// `result_of_call`: Back for IBM/ILE/Fujitsu/Hitachi/ISO:2002+ with the rules of Micro Focus; none with `parameter` for
+/// ACU/TANDEM with rules of IBM; Micro Focus with rules of another dialect gives `parameter`.
+#[test]
+fn rules_standing_in_rif_104_105_106_107() {
+    let mut wrong = Vec::new();
+    let both = |phr: &str, head: &str| vec![with_result("W", "", &format!("CALL \"SUB\" {phr}.\nSTOP RUN.")), with_result("SUB", head, "MOVE \"q\" TO Q.\nGOBACK.")];
+    let mut cases: Vec<(String, Vec<String>, Vec<&str>, usize)> = Vec::new();
+    for syntax in ["IBM", "ILE", "FUJITSU", "HITACHI", "ISO:2002", "ISO:2014", "ISO:2023"] {
+        cases.push((format!("dialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"MF\"]"), both("USING A RETURNING R", " USING P RETURNING Q"), BACK.to_vec(), 0));
+    }
+    for syntax in ["ACU", "TANDEM"] {
+        cases.push((format!("dialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"IBM\"]"), both("USING A RETURNING R", " USING P RETURNING Q"), ARGUMENT.to_vec(), 1));
+    }
+    cases.push(("dialect = \"ibm\"\nrules = [\"MF\"]".to_string(), both("USING A RETURNING R", " USING P RETURNING Q"), BOTH.to_vec(), 0));
+    cases.push(("dialect = \"mf\"\nsyntax = \"IBM\"\nrules = [\"MF\"]".to_string(), both("USING A RETURNING R", " USING P RETURNING Q"), BACK.to_vec(), 0));
+    for settings in ["dialect = \"ibm\"\nsyntax = \"MF\"", "dialect = \"mf\"\nrules = [\"IBM\"]\nsyntax = \"MF\""] {
+        cases.push((settings.to_string(), both("USING A RETURNING R", " USING P RETURNING Q"), ARGUMENT.to_vec(), 1));
+    }
+    for (n, (settings, sources, passes, told)) in cases.into_iter().enumerate() {
+        let found = passes_and_told(&graph_of_results(&format!("standing-{n}"), &settings, &sources));
+        let mut passes = passes;
+        passes.sort_unstable();
+        if found != (passes.iter().map(|p| p.to_string()).collect(), told) {
+            wrong.push(format!("standing {n} {settings}: {found:?}, not {passes:?} {told}"));
+        }
+    }
+    // RIF-104/105/106/107: GIVING Q alone on CALL USING A, GIVING R, next-call and GOBACK read.
+    let sub_giving = |header: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X.\n01 Q PIC X(4).\nPROCEDURE DIVISION{header}.\nMOVE \"q\" TO Q.\nMOVE 3 TO RETURN-CODE.\nGOBACK.\nEND PROGRAM SUB.\n");
+    let sub_giving_exit = |header: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X.\n01 Q PIC X(4).\nPROCEDURE DIVISION{header}.\nMOVE \"q\" TO Q.\nMOVE 3 TO RETURN-CODE.\nEXIT PROGRAM.\nEND PROGRAM SUB.\n");
+    let mut check_case = |name: &str, settings: &str, caller_prog: &str, sub: String, expect_cal002: bool, expect_passes: Vec<&str>, expect_told: usize, expect_read: bool, expect_next: bool| {
+        let root = project_of_results(name, settings, &[caller_prog.to_string(), sub]);
+        let out = root.join("out");
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        let found = passes_and_told(&graph);
+        if found != (expect_passes.iter().map(|s| s.to_string()).collect(), expect_told) {
+            wrong.push(format!("{name}: {found:?}, not {expect_passes:?} {expect_told}"));
+        }
+        let read = graph.iter().any(|v| v["label"] == "USES" && v["end"]["id"].as_str().is_some_and(|i| i.ends_with("/RETURN-CODE")) && v["properties"]["access"] == "read");
+        if read != expect_read {
+            wrong.push(format!("{name}: read {read}, not {expect_read}"));
+        }
+        let next = graph.iter().any(|v| v["id"] == "program:SUB" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "next-call")));
+        if next != expect_next {
+            wrong.push(format!("{name}: next-call {next}, not {expect_next}"));
+        }
+        let run = cobaltite().args(["check", "--project", "."]).args(["src/s0.cbl", "src/s1.cbl"]).current_dir(&root).output().unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+        if run.status.code() != Some(0) || text.contains("is not given") || text.contains("uses its parameter") || text.contains("uses 4 bytes") || text.contains("has only 0 parameters") != expect_cal002 {
+            wrong.push(format!("{name} check: code {:?} {text}", run.status.code()));
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    };
+    let caller_a = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X(4).\nPROCEDURE DIVISION.\nCALL \"SUB\" GIVING R END-CALL.\nSTOP RUN.\nEND PROGRAM W.\n";
+    let caller_r = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE \"a\".\nPROCEDURE DIVISION.\nCALL \"SUB\" USING A END-CALL.\nSTOP RUN.\nEND PROGRAM W.\n";
+    // RIF-104 Back sources with rules of Micro Focus: GIVING alone CAL002; CALL GIVING R Q to R; GOBACK no read; no next-call.
+    for syntax in ["IBM", "ILE", "FUJITSU", "HITACHI", "ISO:2002", "ISO:2014", "ISO:2023"] {
+        let st = format!("dialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"MF\"]");
+        check_case(&format!("standing-104-give-{syntax}"), &st, caller_r, sub_giving(" GIVING Q"), true, vec![], 0, false, false);
+        check_case(&format!("standing-104-back-{syntax}"), &st, caller_a, sub_giving(" GIVING Q"), false, vec!["Q>R 0 back"], 0, false, false);
+    }
+    // RIF-105 ACU/TANDEM with rules of IBM: CALL GIVING R parameter, check status 0; GIVING alone CAL002; GOBACK reads.
+    for syntax in ["ACU", "TANDEM"] {
+        let st = format!("dialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"IBM\"]");
+        let sub = if syntax == "TANDEM" { sub_giving_exit(" GIVING Q") } else { sub_giving(" GIVING Q") };
+        check_case(&format!("standing-105-{syntax}"), &st, caller_a, sub, false, vec![], 1, true, false);
+        let sub2 = if syntax == "TANDEM" { sub_giving_exit(" GIVING Q") } else { sub_giving(" GIVING Q") };
+        check_case(&format!("standing-105-give-{syntax}"), &st, caller_r, sub2, true, vec![], 0, true, false);
+    }
+    // RIF-107 Micro Focus with rules of IBM: CALL GIVING R parameter; GIVING alone CAL002; header RETURNING no next-call; GOBACK no read.
+    for settings in ["dialect = \"ibm\"\nsyntax = \"MF\"", "dialect = \"mf\"\nrules = [\"IBM\"]\nsyntax = \"MF\""] {
+        check_case(&format!("standing-107-{}", settings.len()), settings, caller_a, sub_giving(" GIVING Q"), false, vec![], 1, false, false);
+        check_case(&format!("standing-107-give-{}", settings.len()), settings, caller_r, sub_giving(" GIVING Q"), true, vec![], 0, false, false);
+    }
+    // RIF-106: dialect ibm with rules MF is the source Micro Focus: GIVING alone CAL002; GOBACK no read; no next-call.
+    check_case("standing-106-give", "dialect = \"ibm\"\nrules = [\"MF\"]", caller_r, sub_giving(" GIVING Q"), true, vec![], 0, false, false);
+    for settings in ["dialect = \"ibm\"\nsyntax = \"MF\"", "dialect = \"mf\"\nrules = [\"IBM\"]\nsyntax = \"MF\""] {
+        let only = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION RETURNING Q.\nMOVE 3 TO RETURN-CODE.\nMOVE \"q\" TO Q.\nGOBACK.\nEND PROGRAM SUB.\n".to_string();
+        let graph = graph_of_results(&format!("standing-107-ret-{}", settings.len()), settings, &[only]);
+        let read = graph.iter().any(|v| v["label"] == "USES" && v["end"]["id"].as_str().is_some_and(|i| i.ends_with("/RETURN-CODE")) && v["properties"]["access"] == "read");
+        let next = graph.iter().any(|v| v["id"] == "program:SUB" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "next-call")));
+        if read || next {
+            wrong.push(format!("standing-107-ret {}: read {read}, next {next}", settings.len()));
+        }
+    }
+    // RIF-104: header RETURNING alone has no next-call and GOBACK reads no RETURN-CODE in each Back source with rules MF.
+    for syntax in ["IBM", "ILE", "FUJITSU", "HITACHI", "ISO:2002", "ISO:2014", "ISO:2023"] {
+        let settings = format!("dialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"MF\"]");
+        let only = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION RETURNING Q.\nMOVE 3 TO RETURN-CODE.\nMOVE \"q\" TO Q.\nGOBACK.\nEND PROGRAM SUB.\n".to_string();
+        let graph = graph_of_results(&format!("standing-104-ret-{syntax}"), &settings, &[only]);
+        let read = graph.iter().any(|v| v["label"] == "USES" && v["end"]["id"].as_str().is_some_and(|i| i.ends_with("/RETURN-CODE")) && v["properties"]["access"] == "read");
+        let next = graph.iter().any(|v| v["id"] == "program:SUB" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "next-call")));
+        if read || next {
+            wrong.push(format!("standing-104-ret {syntax}: read {read}, next {next}"));
+        }
+    }
+    // RIF-106: header RETURNING Q reads no RETURN-CODE and has no next-call under dialect ibm with rules MF.
+    {
+        let only = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION RETURNING Q.\nMOVE 3 TO RETURN-CODE.\nMOVE \"q\" TO Q.\nGOBACK.\nEND PROGRAM SUB.\n".to_string();
+        let graph = graph_of_results("standing-106-ret", "dialect = \"ibm\"\nrules = [\"MF\"]", &[only]);
+        let read = graph.iter().any(|v| v["label"] == "USES" && v["end"]["id"].as_str().is_some_and(|i| i.ends_with("/RETURN-CODE")) && v["properties"]["access"] == "read");
+        let next = graph.iter().any(|v| v["id"] == "program:SUB" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "next-call")));
+        if read || next {
+            wrong.push(format!("standing-106-ret: read {read}, next {next}"));
+        }
+    }
+    // RIF-105: header RETURNING Q reads RETURN-CODE and has no next-call under ACU/TANDEM rules IBM.
+    for syntax in ["ACU", "TANDEM"] {
+        let end = if syntax == "TANDEM" { "EXIT PROGRAM" } else { "GOBACK" };
+        let only = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION RETURNING Q.\nMOVE 3 TO RETURN-CODE.\nMOVE \"q\" TO Q.\n{end}.\nEND PROGRAM SUB.\n");
+        let graph = graph_of_results(&format!("standing-105-ret-{syntax}"), &format!("dialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"IBM\"]"), &[only]);
+        let read = graph.iter().any(|v| v["label"] == "USES" && v["end"]["id"].as_str().is_some_and(|i| i.ends_with("/RETURN-CODE")) && v["properties"]["access"] == "read");
+        let next = graph.iter().any(|v| v["id"] == "program:SUB" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "next-call")));
+        if !read || next {
+            wrong.push(format!("standing-105-ret {syntax}: read {read}, next {next}"));
+        }
+    }
+    // RIF-107: CALL with the phrase and header without it gives parameter.
+    for settings in ["dialect = \"ibm\"\nsyntax = \"MF\"", "dialect = \"mf\"\nrules = [\"IBM\"]\nsyntax = \"MF\""] {
+        let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE \"a\".\n01 R PIC X(4).\nPROCEDURE DIVISION.\nCALL \"SUB\" USING A RETURNING R END-CALL.\nSTOP RUN.\nEND PROGRAM W.\n".to_string();
+        let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nPROCEDURE DIVISION.\nGOBACK.\n".to_string();
+        let found = passes_and_told(&graph_of_results(&format!("standing-107-phrase-{}", settings.len()), settings, &[caller, sub]));
+        if found != (Vec::new(), 1) {
+            wrong.push(format!("standing-107 phrase {}: {found:?}", settings.len()));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-079 to 095, 086, 088, 089, 090: the rows try ISO:2002/2014/2023 with the rules of IBM, and RM/GC/ISO:1985 with the
+/// rules of Micro Focus or IBM: missing header, STOP RUN, GOBACK/EXIT read, CALL GIVING R and no phrase, and hands_on_return_code.
+#[test]
+fn rules_standing_iso_and_rm_gc_iso1985_rif_079_to_095_086_088_089_090() {
+    let mut wrong = Vec::new();
+    let mut settings: Vec<(String, &str, bool)> = Vec::new();
+    for iso in ["ISO:2002", "ISO:2014", "ISO:2023"] {
+        settings.push((format!("dialect = \"ibm\"\nsyntax = \"{iso}\""), "iso", false));
+    }
+    for syntax in ["RM", "GC", "ISO:1985"] {
+        for rules in ["MF", "IBM"] {
+            settings.push((format!("dialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"{rules}\"]"), "old", true));
+        }
+    }
+    let false_message = |text: &str| ["has only", "is not given", "uses its parameter", "uses 4 bytes"].iter().any(|w| text.contains(w));
+    let read_of = |graph: &[serde_json::Value]| graph.iter().any(|v| v["label"] == "USES" && v["end"]["id"].as_str().is_some_and(|i| i.ends_with("/RETURN-CODE")) && v["properties"]["access"] == "read");
+    for (si, (st, kind, reads_old)) in settings.iter().enumerate() {
+        // RIF-079: missing header, item passed and result: parameter once; check tells the copybook alone.
+        let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE \"a\".\n01 R PIC X(4).\nPROCEDURE DIVISION.\nCALL \"SUB\" USING A RETURNING R.\nSTOP RUN.\nEND PROGRAM W.\n".to_string();
+        let sub = with_result("SUB", " COPY NOPE", "MOVE \"q\" TO Q.\nGOBACK.");
+        let root = project_with_copy(&format!("standing-iso-079-{si}"), st, &[caller, sub], &[]);
+        let out = root.join("out");
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        if passes_and_told(&graph) != (Vec::new(), 1) {
+            wrong.push(format!("079 {si}: {:?}", passes_and_told(&graph)));
+        }
+        let run = cobaltite().args(["check", "--project", "."]).args(["src/s0.cbl", "src/s1.cbl"]).current_dir(&root).output().unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+        if !text.contains("NOPE") || false_message(&text) {
+            wrong.push(format!("079 check {si}: {text}"));
+        }
+        let _ = std::fs::remove_dir_all(&root);
+        // RIF-088: STOP RUN reads RETURN-CODE with RETURNING Q and GIVING Q alone.
+        for header in [" RETURNING Q", " GIVING Q"] {
+            let sub = with_result("SUB", header, "MOVE 3 TO RETURN-CODE.\nSTOP RUN.");
+            let graph = graph_of_results(&format!("standing-iso-088-{si}"), st, &[sub]);
+            if !read_of(&graph) {
+                wrong.push(format!("088 {si} {header}: no read"));
+            }
+        }
+        // RIF-086/089: GOBACK (EXIT PROGRAM for ISO:1985) read.
+        let end = if *kind == "iso" || st.contains("ISO:1985") { "EXIT PROGRAM" } else { "GOBACK" };
+        for header in [" RETURNING Q", " GIVING Q"] {
+            let expect = if *kind == "iso" { false } else { *reads_old };
+            let sub = with_result("SUB", header, &format!("MOVE 3 TO RETURN-CODE.\n{end}."));
+            let graph = graph_of_results(&format!("standing-iso-read-{si}"), st, &[sub]);
+            if read_of(&graph) != expect {
+                wrong.push(format!("086/089 {si} {header}: read {}, not {expect}", read_of(&graph)));
+            }
+        }
+        // RIF-093/094: CALL GIVING R and CALL without a phrase, header GIVING Q.
+        let caller_r = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X(4).\nPROCEDURE DIVISION.\nCALL \"SUB\" GIVING R END-CALL.\nSTOP RUN.\nEND PROGRAM W.\n".to_string();
+        let caller_none = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nPROCEDURE DIVISION.\nCALL \"SUB\" END-CALL.\nSTOP RUN.\nEND PROGRAM W.\n".to_string();
+        let sub = with_result("SUB", " GIVING Q", "MOVE \"q\" TO Q.\nGOBACK.");
+        let root = project_of_results(&format!("standing-iso-093-{si}"), st, &[caller_r, sub.clone()]);
+        let out = root.join("out");
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        let (passes, told) = if *kind == "iso" { (vec!["Q>R 0 back".to_string()], 0) } else if st.contains("syntax = \"RM\"") { (vec!["Q>R 0 back".to_string(), "R>Q 0".to_string()], 0) } else { (Vec::new(), 1) };
+        let found = passes_and_told(&graph);
+        if found != (passes, told) {
+            wrong.push(format!("093 {si}: {found:?}"));
+        }
+        let run = cobaltite().args(["check", "--project", "."]).args(["src/s0.cbl", "src/s1.cbl"]).current_dir(&root).output().unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+        if run.status.code() != Some(0) || false_message(&text) {
+            wrong.push(format!("093 check {si}: {text}"));
+        }
+        let _ = std::fs::remove_dir_all(&root);
+        let found = passes_and_told(&graph_of_results(&format!("standing-iso-094-{si}"), st, &[caller_none, sub]));
+        if found != (Vec::new(), 0) {
+            wrong.push(format!("094 {si}: {found:?}"));
+        }
+        // RIF-090: hands_on_return_code, W calls SET which sets RETURN-CODE and ends without reading it.
+        let setter = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SET.\nPROCEDURE DIVISION.\nMOVE 3 TO RETURN-CODE.\nEXIT PROGRAM.\nEND PROGRAM SET.\n".to_string();
+        for header in [" RETURNING Q", " GIVING Q"] {
+            let w = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION{header}.\nCALL \"SET\".\nGOBACK.\nEND PROGRAM W.\n");
+            let graph = graph_of_results(&format!("standing-iso-090-{si}"), st, &[w, setter.clone()]);
+            let hands = graph.iter().any(|v| v["id"] == "program:W" && v["properties"]["hands_on_return_code"] == true);
+            let expect = if *kind == "iso" { false } else { true };
+            if hands != expect {
+                wrong.push(format!("090 {si} {header}: hands_on {hands}, not {expect}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

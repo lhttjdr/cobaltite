@@ -1,0 +1,31 @@
+Binary of main (30 Dec 12:41, before the change); --unspecified UCA052=unguaranteed gives the buffer of before, as the new code does
+==  kept
+MFUT_Kept: failed
+  abcd
+MFUT_MsgKept: failed
+  abcd
+2 run, 0 passed, 2 failed, 0 errored
+==  Details
+MFUT_Details: Details.cbl:24:8: not supported: CALL "CBL_CHECK_FILE_EXIST" of a file which does not exist, whose file-details are used after it (HRCLRHCALL1I) (UCA059 unspecified.calls.details-of-missing-file-mf, unknown: the file
+==  MsgDetails
+MFUT_MsgDetails: MsgDetails.cbl:24:8: not supported: CALL "CBL_CHECK_FILE_EXIST" of a file which does not exist, whose file-details are used after it (HRCLRHCALL1I) (UCA059 unspecified.calls.details-of-missing-file-mf, unknown: th
+== --compiled kept
+MFUT_Kept: failed
+  abcd
+MFUT_MsgKept: failed
+  abcd
+2 run, 0 passed, 2 failed, 0 errored
+== --compiled Details
+MFUT_Details: Details.cbl:24:8: not supported: CALL "CBL_CHECK_FILE_EXIST" of a file which does not exist, whose file-details are used after it (HRCLRHCALL1I) (UCA059 unspecified.calls.details-of-missing-file-mf, unknown: the file
+== --compiled MsgDetails
+MFUT_MsgDetails: MsgDetails.cbl:24:8: not supported: CALL "CBL_CHECK_FILE_EXIST" of a file which does not exist, whose file-details are used after it (HRCLRHCALL1I) (UCA059 unspecified.calls.details-of-missing-file-mf, unknown: th
+== --java kept
+MFUT_Kept: failed
+  abcd
+MFUT_MsgKept: failed
+  abcd
+2 run, 0 passed, 2 failed, 0 errored
+== --java Details
+MFUT_Details: Details.cbl:24:8: not supported: CALL "CBL_CHECK_FILE_EXIST" of a file which does not exist, whose file-details are used after it (HRCLRHCALL1I) (UCA059 unspecified.calls.details-of-missing-file-mf, unknown: the file
+== --java MsgDetails
+MFUT_MsgDetails: MsgDetails.cbl:24:8: not supported: CALL "CBL_CHECK_FILE_EXIST" of a file which does not exist, whose file-details are used after it (HRCLRHCALL1I) (UCA059 unspecified.calls.details-of-missing-file-mf, unknown: th

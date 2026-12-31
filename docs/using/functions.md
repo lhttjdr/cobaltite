@@ -75,7 +75,7 @@ ADDUP is a function of this source, but REPOSITORY does not name it, which it ha
 - **What to do:** write the paragraph `REPOSITORY. FUNCTION ADDUP.` of the first example into each program which refers to the function. A program contained in it needs none of its own.
 - **With `DIALECT"ENTCOBOL"`** a reference with the word, `FUNCTION ADDUP (X 30)`, needs no paragraph (`qve1742953075164` of Visual COBOL 12.0). A function with the name of an intrinsic function needs it there too.
 - **A definition behind the program** is refused: move it in front (HRLHLHPDF206).
-- **An item which is described in another way than its parameter** is refused, as `PIC 9(4)` for `PIC 9(5)` (HRLHLHPDF620S004). Give an expression, as `(X + 0)`, or `MOVE` it to an item described as the parameter.
+- **An item which is described in another way than its parameter** is refused, as `PIC 9(4)` for `PIC 9(5)` (HRLHLHPDF620S004). Give an expression, as `(X + 0)`, if both are numbers; else `MOVE` it to an item described as the parameter. `BINARY-LONG` and `PIC S9(9) COMP-5` are two descriptions; `BINARY-LONG` and `BINARY-LONG SIGNED` are one.
 
 ## Points no page settles
 
@@ -110,7 +110,7 @@ END PROGRAM MAIN.
 
 ```text
 0100
-not supported: the returning item R of the function PRICE is used, but nothing has given it a value in this activation (UCA081 …)
+not supported: the returning item R of the function PRICE is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 …)
 ```
 
 | Code | What | What to do |
@@ -208,14 +208,419 @@ a*c
 a subscript of C is 4, and has to be from 1 to 3
 ```
 
+## A function which calls a program
+
+`CALL` in a function works as in a program, in each of its forms (HRLHLHPDF804). The program called gets the storage of what is passed by reference: an item of the function, a parameter, or the returning item, which has to have a value first.
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PRICE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 KIND PIC X.
+01 R PIC 9(4).
+PROCEDURE DIVISION USING KIND RETURNING R.
+    MOVE 0 TO R.
+    CALL "TARIFF" USING KIND R.
+    GOBACK.
+END FUNCTION PRICE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE PRICE ("A") TO Z.
+    DISPLAY Z.
+    MOVE PRICE ("B") TO Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TARIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 KIND PIC X.
+01 AMOUNT PIC 9(4).
+PROCEDURE DIVISION USING KIND AMOUNT.
+    EVALUATE KIND
+        WHEN "A" MOVE 100 TO AMOUNT
+        WHEN "B" MOVE 250 TO AMOUNT
+    END-EVALUATE.
+    GOBACK.
+END PROGRAM TARIFF.
+```
+
+```text
+0100
+0250
+```
+
+Five kinds of programs stop, each with its message:
+
+| Who is affected | Message | What to write |
+| --- | --- | --- |
+| An item or a register stands beside the reference, and the program called could change it ([which ones](#what-the-program-called-could-change)) | `the function F can change the operand E beside it`, `can change the receiver E, which is an operand too`, `can change E, which tells where the receiver T (E) is`; before the run | `MOVE` the result to an item in a statement before |
+| `RETURN-CODE` of the program is looked at behind the reference, and [the function has another one](#return-code-behind-the-function) from its `CALL` | `RETURN-CODE is used after the function F, …`; at the look | `CALL … GIVING` an item in the function |
+| The program called refers to the function again, before it came back | `not supported yet: the function F is activated again by S before it came back; write it as a loop`; at the second reference | A loop |
+| The returning item is passed before it has a value | `the returning item R of the function F is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 …)`; at the `CALL` | `MOVE 0 TO R` or `MOVE SPACES TO R` before the `CALL` |
+| `CALL` passes `P (1:N)`, `ADDRESS OF P` or `RETURN-CODE` | the function `has P (1:N), which can go beyond P`, `has ADDRESS OF`, `uses RETURN-CODE`; before the run | An item of `WORKING-STORAGE` in its place |
+
+### What the program called could change
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 AMOUNT PIC 9(4).
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 R PIC 9(6).
+PROCEDURE DIVISION USING QTY RETURNING R.
+    CALL "TARIFF" USING AMOUNT.
+    COMPUTE R = QTY * AMOUNT.
+    GOBACK.
+END FUNCTION PRICE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 QTY PIC 9(4) VALUE 3.
+01 FEE PIC 9(4).
+01 Z PIC 9(6).
+PROCEDURE DIVISION.
+    CALL "TARIFF" USING FEE.
+    COMPUTE Z = FEE + PRICE (QTY).
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TARIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 AMOUNT PIC 9(4).
+PROCEDURE DIVISION USING AMOUNT.
+    MOVE 100 TO AMOUNT.
+    GOBACK.
+END PROGRAM TARIFF.
+```
+
+```text
+not supported yet: the function PRICE can change the operand FEE beside it; MOVE its result to an item in a statement before, and use the item
+```
+
+No page tells whether a statement takes `FEE` before the function or after it. `TARIFF` got `FEE` earlier and could have kept its address. In two statements it is clear:
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 AMOUNT PIC 9(4).
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 R PIC 9(6).
+PROCEDURE DIVISION USING QTY RETURNING R.
+    CALL "TARIFF" USING AMOUNT.
+    COMPUTE R = QTY * AMOUNT.
+    GOBACK.
+END FUNCTION PRICE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 QTY PIC 9(4) VALUE 3.
+01 FEE PIC 9(4).
+01 Z PIC 9(6).
+PROCEDURE DIVISION.
+    CALL "TARIFF" USING FEE.
+    MOVE PRICE (QTY) TO Z.
+    COMPUTE Z = FEE + Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TARIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 AMOUNT PIC 9(4).
+PROCEDURE DIVISION USING AMOUNT.
+    MOVE 100 TO AMOUNT.
+    GOBACK.
+END PROGRAM TARIFF.
+```
+
+```text
+000400
+```
+
+Beside a function which calls a program, these are refused:
+
+- an `EXTERNAL` item, a record of an `EXTERNAL` file, and the index of an `EXTERNAL` table with the directive `EXTINDEX`, which there is up to level 12;
+- the items in the level 01 of the argument, if the function passes its parameter on;
+- an item in a level 01 which this source gives away, also in a program around this one or contained in it: by reference in a `CALL`, behind `RETURNING` or `GIVING`, by `ADDRESS OF`, or to a function which passes it on. The same ways count for the index of a table and for a register, such as `RETURN-CODE`, and for all of these also `PERFORM` of a section with a parameter by reference and `INVOKE`;
+- every item but those of `LOCAL-STORAGE`, every index and every register, if the program is `RECURSIVE` or has a `LOCAL-STORAGE SECTION`, or one around it, as it can be called again.
+
+All others run, as `QTY * PRICE (ITEM)` with both in one record where the function does not pass `ITEM` on. A receiver which only gets the result, as in `COMPUTE FEE = PRICE (QTY)`, runs too.
+
+### RETURN-CODE behind the function
+
+A `CALL` without `GIVING` puts the code of the program called into the `RETURN-CODE` of the function. No page tells whether the program which refers to the function has it then too. So a look at `RETURN-CODE` stops the run if the two numbers differ. The end of the run is a look, as the number goes to the system:
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF PIC S9(9) COMP-5.
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 R PIC 9(6).
+PROCEDURE DIVISION USING QTY RETURNING R.
+    MOVE 0 TO R.
+    CALL "TARIFF" USING QTY R.
+    GOBACK.
+END FUNCTION PRICE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 QTY PIC 9(4) VALUE 3.
+01 Z PIC 9(6).
+PROCEDURE DIVISION.
+    MOVE PRICE (QTY) TO Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TARIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 AMOUNT PIC 9(6).
+PROCEDURE DIVISION USING QTY AMOUNT.
+    COMPUTE AMOUNT = QTY * 100.
+    MOVE 4 TO RETURN-CODE.
+    GOBACK.
+END PROGRAM TARIFF.
+```
+
+```text
+000300
+not supported yet: RETURN-CODE is used after the function PRICE, which has the RETURN-CODE 4 of a program which it called, while MAIN has 0; give the CALL in PRICE the phrase GIVING with an item, which takes the number
+```
+
+With `GIVING` the number goes to an item of the function, and the `RETURN-CODE` of the program stays as it is. The item is `PIC S9(9) COMP-5`, or `PIC S9(18) COMP-5` where `RETURN-CODE` has 8 bytes, as with `P64`:
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF PIC S9(9) COMP-5.
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 R PIC 9(6).
+PROCEDURE DIVISION USING QTY RETURNING R.
+    MOVE 0 TO R.
+    CALL "TARIFF" USING QTY R GIVING CODE-OF.
+    GOBACK.
+END FUNCTION PRICE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 QTY PIC 9(4) VALUE 3.
+01 Z PIC 9(6).
+PROCEDURE DIVISION.
+    MOVE PRICE (QTY) TO Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TARIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 AMOUNT PIC 9(6).
+PROCEDURE DIVISION USING QTY AMOUNT.
+    COMPUTE AMOUNT = QTY * 100.
+    MOVE 4 TO RETURN-CODE.
+    GOBACK.
+END PROGRAM TARIFF.
+```
+
+```text
+000300
+```
+
+- **A value for `RETURN-CODE`** behind the reference and before the look, as `MOVE 0 TO RETURN-CODE`, does it too.
+- **A routine of the library** which gives a status, such as `CBL_TOUPPER`, counts as a program. It gives 0, so nothing stops while the program has 0.
+
+## A group as result
+
+The returning item can be a group, whatever items are in it, but for [six kinds which are refused](#what-is-not-there-yet). A `MOVE` of the result takes its bytes as they are, as from any group (HRLHLHPDFA02):
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. COLOURS.
+DATA DIVISION.
+LINKAGE SECTION.
+01 KIND PIC X.
+01 R.
+   05 HOW-MANY PIC 9.
+   05 FILLER PIC X.
+   05 NAME-OF PIC X(5) OCCURS 1 TO 5 DEPENDING ON HOW-MANY.
+PROCEDURE DIVISION USING KIND RETURNING R.
+    MOVE SPACES TO R.
+    MOVE 2 TO HOW-MANY.
+    MOVE "red" TO NAME-OF (1).
+    MOVE "blue" TO NAME-OF (2).
+    GOBACK.
+END FUNCTION COLOURS.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION COLOURS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 HOW-MANY PIC 9.
+   05 FILLER PIC X.
+   05 NAME-OF PIC X(5) OCCURS 1 TO 5 DEPENDING ON HOW-MANY.
+PROCEDURE DIVISION.
+    MOVE COLOURS ("A") TO G.
+    DISPLAY HOW-MANY " " NAME-OF (1) NAME-OF (2).
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+2 red  blue
+```
+
+**Each byte of the group needs a value**, as the `MOVE` takes them all. Else the run stops with `UCA081`, at the `MOVE`, or at a `CALL` in the function which passes the group:
+
+| Bytes without a value | What to write first in the function |
+| --- | --- |
+| The elements which `OCCURS DEPENDING ON` leaves out: the greatest length counts (HRLHLHPDF620S007) | `INITIALIZE R` or `MOVE SPACES TO R`, before the count and the elements get their values |
+| `FILLER` | `INITIALIZE R WITH FILLER` or `MOVE SPACES TO R`. `INITIALIZE R` alone leaves `FILLER` as it was (HRLHLHPDF90B) |
+| The bytes in front of a `SYNCHRONIZED` item with `IBMCOMP` (without it, `SYNCHRONIZED` is documentary) | `MOVE LOW-VALUES TO R` |
+
+**A `PIC X` result compared with an item of class DBCS, or of class NCHAR with `NCHAR"2"`**, is refused, as the same comparison of a `PIC X` item: "Each operand must be either a group item or of class DBCS" (HRLHLHDBCS0ZU902). `MOVE` the result to a group, and compare that. A group result is taken. With `NCHAR"2"` it has the length of the item it is compared with, as any group (HRLHLHEDBC0T).
+
+## STICKY-LINKAGE"2" and an argument which is left out
+
+With `STICKY-LINKAGE"2"` a parameter which a reference leaves out is still the argument of the reference before (HRCDRHCDIR6S). So the function can change that item, and it is refused beside the reference, whether the function calls a program or not:
+
+```cobol
+$SET STICKY-LINKAGE"2"
+IDENTIFICATION DIVISION.
+FUNCTION-ID. NEXT-ONE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 COUNTER PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P COUNTER RETURNING R.
+    ADD 1 TO COUNTER.
+    COMPUTE R = P + 1.
+    GOBACK.
+END FUNCTION NEXT-ONE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION NEXT-ONE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 5.
+01 K PIC 9(4) VALUE 10.
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    COMPUTE Z = NEXT-ONE (X K).
+    COMPUTE Z = K + NEXT-ONE (X).
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+not supported yet: the function NEXT-ONE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+```
+
+```cobol
+$SET STICKY-LINKAGE"2"
+IDENTIFICATION DIVISION.
+FUNCTION-ID. NEXT-ONE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 COUNTER PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P COUNTER RETURNING R.
+    ADD 1 TO COUNTER.
+    COMPUTE R = P + 1.
+    GOBACK.
+END FUNCTION NEXT-ONE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION NEXT-ONE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 5.
+01 K PIC 9(4) VALUE 10.
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    COMPUTE Z = NEXT-ONE (X K).
+    MOVE NEXT-ONE (X) TO Z.
+    COMPUTE Z = K + Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+0018
+```
+
+Give all arguments, or use two statements. An item which was given for another parameter runs.
+
 ## What is not there yet
 
 Each of these is refused before the run, with a message which begins with `not supported yet: the function` and names the way out:
 
 - **Where the reference stands:** a reference is taken in `MOVE`, `COMPUTE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `DISPLAY`, and `IF` with one simple condition; one in each statement. In other statements, in a subscript or an argument of a function, and with `ON SIZE ERROR`: `MOVE` the result to an item in a statement before, and use the item.
 - **What stands beside it:** an item which the function can change by its argument, as in `X + ADDUP (X 1)`. The way out is the same.
-- **What the function has:** files, `CALL`, `ACCEPT`, `SORT`, `EXEC SQL`, `EXEC CICS`, `RETURN-CODE`, `LOCAL-STORAGE`, `EXTERNAL` and `GLOBAL` items, pointers, a reference to itself, and the call convention 1024 of `DEFAULTCALLS`.
-- **Parameters and results:** groups, edited and national items, `COMP-1`, `COMP-2`, `BY VALUE`, `OPTIONAL` and `OMITTED`. A result is a number in `DISPLAY` or `PIC X`.
+- **What the function has:** files, `ACCEPT`, `SORT`, `EXEC SQL`, `EXEC CICS`, `RETURN-CODE`, `LOCAL-STORAGE`, `EXTERNAL` and `GLOBAL` items, pointers, a reference to itself, and the call convention 1024 of `DEFAULTCALLS`.
+- **Parameters and results:** a group as parameter, edited and national items, `COMP-1`, `COMP-2`, `BY VALUE`, `OPTIONAL` and `OMITTED`. As result a group with a level 88, with `BIT`, with `OCCURS UNBOUNDED`, of `GROUP-USAGE NATIONAL`, with a pointer or an object reference, or which another record redefines. Taken are `PIC X` and every other number: `DISPLAY`, `COMP`, `COMP-3`, `COMP-5`, `COMP-X` and `COMP-6`, also `PIC X(n)` with `COMP-5` or `COMP-X`, and `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` and `BINARY-DOUBLE`.
 - **Other sources:** prototypes, `AS`, and the external repository with the directive `REPOSITORY`. `COPY` the definition in front of the program.
 - **`cobaltite test` and coverage.**
 - **An empty bracket:** `SEVEN ()` for a function without parameters. Write the name alone, `SEVEN` or `FUNCTION SEVEN`.

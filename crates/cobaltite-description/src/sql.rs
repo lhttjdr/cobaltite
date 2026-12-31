@@ -7,7 +7,8 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_runtime::calls::written;
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Codes, Cursor, Descriptor, External, ExternalType, FetchFrom, HandleKind, Host, HostValue, Occurrence, OracleSqlda, Query, Sql, SqlAction, SqlArea, SqlForm, SqlFormKind, SqlNumber, SqlOutcome, SqlRows, SqlText};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Codes, Cursor, Descriptor, External, ExternalType, FetchFrom, HandleKind, Host, HostValue, HostWay, Occurrence, OracleSqlda, Query, Sql, SqlAction, SqlArea, SqlForm, SqlFormKind, SqlNumber, SqlOutcome, SqlRows, SqlText, SqldaOrder, SQLDA_ORDER};
+use cobaltite_runtime::pointer::RecordNumber;
 use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::unknown::PART;
 use cobaltite_rules::oracle::{Dbms, Mode, OracleOptions, Picx};
@@ -102,6 +103,9 @@ pub trait Memory {
     /// SQLDA of Oracle dynamic SQL Method 4 are, which `CALL "SQLADR"` sets (Pro*COBOL
     /// Programmer's Guide 11-10).
     fn at_number_address(&self, address: u64, size: usize, kind: Kind, name: &str) -> Result<Self::Place, Wrong>;
+    /// The binary items of so many bytes which the programs of the run have at the address which the pointer at `pointer` has, as
+    /// far as they are known (`cobaltite_ir::Program::numbers_of_records`).
+    fn number_at(&self, pointer: &Self::Place, size: usize) -> Result<Vec<RecordNumber>, Wrong>;
     /// `size` bytes of a place which [`Memory::at_address`] gave, from `offset` on.
     fn part_of(&self, p: &Self::Place, offset: usize, size: usize, kind: Kind) -> Self::Place;
     /// The first of `count` places of `size` bytes, one after the other from the start of a
@@ -117,6 +121,28 @@ pub trait Memory {
     /// Whether the storage of a place which [`Memory::lasting`] gave is still there. It is gone after a CANCEL, and
     /// that of a call, as LOCAL-STORAGE and what it was passed BY CONTENT, after its end. [`Memory::size`] tells its size all the same.
     fn is_there(&self, p: &Self::Place) -> bool;
+}
+
+/// What SQLTYPE says of the order of the bytes behind an SQLVAR (design/openesql-sqlda.md).
+struct SqldaEntry {
+    /// Which SQLVAR it is, from 1.
+    number: u64,
+    /// As the program has it, with its flags.
+    sqltype: i128,
+    /// 8192: the item is COMP.
+    is_comp: bool,
+    /// 4096: the indicator is COMP.
+    has_comp_indicator: bool,
+    /// The bytes of the integer, or of the length item of level 49 of [`SqldaEntry::is_varying`]; `None` for another type.
+    integer: Option<usize>,
+    is_varying: bool,
+}
+
+impl SqldaEntry {
+    /// SQLTYPE without what it says of the indicator, so that an item has one warning whether it has one or not.
+    fn of_item(&self) -> i128 {
+        (if self.has_comp_indicator { self.sqltype & !COMP_INDICATOR } else { self.sqltype }) & !1
+    }
 }
 
 /// What the host-variable arrays of an SQLDA are for. See "Field descriptions of an occurrence
@@ -144,8 +170,10 @@ pub struct Seen {
     /// If it is an EXECUTE, EXECUTE IMMEDIATE or FETCH: the dynamic statement
     /// which is executed, or the one which the row comes from.
     pub executes: Option<String>,
-    /// The host variables which it uses, and what was in them. `None` for NULL.
+    /// The host variables which it uses, and what was in them, without passwords. `None` for NULL.
     pub values: Vec<(String, Option<String>)>,
+    /// One of the values has the text of a statement with a password (`password::has_secret`).
+    pub has_secret: bool,
     /// `None` if the description does not have what it needs, so that the
     /// program did not get any further, or if it is [`Seen::partial`].
     pub code: Option<i32>,
@@ -311,6 +339,9 @@ pub struct Session<P = ()> {
     ahead_doubt: HashMap<(usize, String), String>,
     /// With a database: how the OPEN of a cursor (`to_database::cursor_name`) ended which fetched rows ahead and is not open for it.
     ahead_failed: HashMap<String, String>,
+    /// With a database: for each connection whether its user can have the database compile a block, once that was asked
+    /// (`to_database::InText::can_ask`).
+    can_ask: HashMap<String, bool>,
     /// OpenESQL: what SET AUTOCOMMIT set last, by the database (`None` for the default one), instead of what
     /// the directives AUTOCOMMIT and TRANSACTION say (HRDBRHSQLO06).
     autocommit: HashMap<Option<String>, bool>,
@@ -408,6 +439,7 @@ impl<P> Default for Session<P> {
             current_rows: HashMap::new(),
             ahead_doubt: HashMap::new(),
             ahead_failed: HashMap::new(),
+            can_ask: HashMap::new(),
             autocommit: HashMap::new(),
             begun: std::collections::HashSet::new(),
             connection: Some(None),
@@ -677,10 +709,10 @@ pub fn unused<'a>(description: &'a Description, given: &'a [usize]) -> impl Iter
     description.sql.iter().zip(given).filter(|(_, n)| **n == 0).map(|(a, _)| format!("the answer in line {}", a.line))
 }
 
-/// The host variables `uses`, those which get a value back (`back`) before the others: an answer names what it sets, and of an item
+/// The host variables `uses`, those which get a value back by their `ways` before the others: an answer names what it sets, and of an item
 /// which stands for two parameters the one which comes back is meant, with its indicator.
-fn given_first<P: Clone>(uses: &[Host<P>], back: &[bool]) -> Vec<Host<P>> {
-    let of = |wanted: bool| uses.iter().enumerate().filter(move |(i, _)| back.get(*i).copied().unwrap_or(false) == wanted).map(|(_, h)| h.clone());
+fn given_first<P: Clone>(uses: &[Host<P>], ways: &[HostWay]) -> Vec<Host<P>> {
+    let of = |wanted: bool| uses.iter().enumerate().filter(move |(i, _)| ways.get(*i).is_some_and(|w| w.comes_back()) == wanted).map(|(_, h)| h.clone());
     of(true).chain(of(false)).collect()
 }
 
@@ -688,8 +720,8 @@ fn given_first<P: Clone>(uses: &[Host<P>], back: &[bool]) -> Vec<Host<P>> {
 struct CalledCursor<P> {
     /// With places which stay ([`Memory::lasting`]).
     uses: Vec<Host<P>>,
-    /// Which of them get a value back.
-    back: Vec<bool>,
+    /// The way of each.
+    ways: Vec<HostWay>,
 }
 
 struct Open {
@@ -863,6 +895,17 @@ fn is_plsql_block(text: &str) -> bool {
         Some("EXECUTE") => matches!(words.get(1).map(String::as_str), Some("BEGIN" | "DECLARE")),
         _ => false,
     }
+}
+
+/// Whether a text of SQL is a CALL of a routine.
+fn is_call(text: &str) -> bool {
+    words(text).first().is_some_and(|w| w == "CALL")
+}
+
+/// Whether a text gives its host variables values back as a statement of PL/SQL does: a block, or a CALL, for which the same holds
+/// (Pro*COBOL Programmer's Guide 10.2, 6-16).
+fn gives_back(text: &str) -> bool {
+    is_plsql_block(text) || is_call(text)
 }
 
 /// Whether two names of AT are the same connection; `None` is the default one.
@@ -1906,6 +1949,47 @@ fn refused_at(decision: Result<Decision, String>, place: String) -> String {
     }
 }
 
+/// OpenESQL: what is added to SQLTYPE for a COMP item, and to an odd one for a COMP indicator (cck1742952470485 of Visual COBOL
+/// 12.0, BKDBDBDATAS021 of 11.0).
+const COMP_ITEM: i128 = 8192;
+const COMP_INDICATOR: i128 = 4096;
+
+/// The item to warn of, of those which the programs have at an address: the first, if none has the order of bytes which is taken.
+/// Without one, or with one of each order (a REDEFINES), nothing is certain.
+fn of_other_order(items: Vec<RecordNumber>, is_little: bool) -> Option<RecordNumber> {
+    if items.iter().any(|n| n.is_little == is_little) { None } else { items.into_iter().next() }
+}
+
+/// For the warnings of an SQLDA: the USAGE which SQLTYPE is for, and what to do for the item `name`. `flag` is what OpenESQL has for COMP,
+/// `has_flag` whether SQLTYPE has it, and `page` that of Db2.
+fn other_usage(order: SqldaOrder, name: &str, has_flag: bool, flag: i128, page: &str) -> (&'static str, String) {
+    const OPEN_ESQL: &str = "cck1742952470485 of Visual COBOL 12.0";
+    match (order, has_flag) {
+        (SqldaOrder::OpenEsql, true) => ("COMP", format!("take {flag} away from SQLTYPE, or declare {name} COMP ({OPEN_ESQL})")),
+        (SqldaOrder::OpenEsql, false) => ("COMP-5", format!("add {flag} to SQLTYPE, or declare {name} COMP-5 ({OPEN_ESQL})")),
+        _ => ("COMP-5", format!("declare {name} COMP-5 ({page} of the Db2 7 Application Development Guide)")),
+    }
+}
+
+/// Accepts the value of USQ142 or USQ143, which [`Executing::in_sqlda`] has taken already, or refuses at `place`.
+fn takes_comp5(decision: Result<Decision, String>, place: String) -> Done<()> {
+    match decision {
+        Ok(Decision::Accept { value: "comp-5", notice }) => {
+            cobaltite_rules::unspecified::note(&notice);
+            Ok(())
+        }
+        decision => wrong(refused_at(decision, place)),
+    }
+}
+
+/// The end of the refusals of USQ142: why the order is not known, and what to do.
+fn told_by_precompiler(order: SqldaOrder, names: &str, remedy: &str) -> String {
+    match order {
+        SqldaOrder::HiRdb => "as HiRDB has data codes of its own (UAP Development Guide, 8.2.11 and Appendix B.1), and its SQLDA is not executed yet: name the host variables in USING or INTO instead of the SQLDA".into(),
+        _ => format!("which depends on the precompiler: name it ({names}), or {remedy}"),
+    }
+}
+
 /// The text of ORA-01405 in the Oracle Database Error Messages of a release of Pro*COBOL (see
 /// `OracleOptions::release`), or why it is not known. The same text is in those of 8.0.5 (15-112),
 /// 8.1.5 (3-60), 8.1.6, 8.1.7, 9.0, 9.2 (3-73), 12.1 (59-44), 12.2 (68-47), 18 (72-47) and 19 (72-58);
@@ -2014,7 +2098,7 @@ pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Pl
     let detects_dates = s.open_esql.filter(|o| o.detect_date);
     let refuses_bytes = s.open_esql.is_some_and(|o| !o.picx_binary);
     let keeps_blanks = s.oracle.is_some_and(|o| o.picx == Picx::Charf);
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, null_of_open_esql: false, code_told: false, block_compiled: false, by_database: false, parsed: None, cuts_at_null, detects_dates, dates: s.open_esql, directives, run_dates, refuses_bytes, keeps_blanks, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default(), unspecified: s.unspecified.clone(), procedure_ran: None, asked: Default::default(), to_driver: false, columns: None };
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, null_of_open_esql: false, code_told: false, answer_refused: false, block_compiled: false, by_database: false, parsed: None, cuts_at_null, detects_dates, dates: s.open_esql, directives, run_dates, refuses_bytes, keeps_blanks, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default(), unspecified: s.unspecified.clone(), procedure_ran: None, asked: Default::default(), to_driver: false, columns: None };
     let result = x.in_context(s).and_then(|()| x.oraca(s)).map_err(|e| x.after_procedure(e));
     x.session.executed = true;
     if let Some(out) = seen {
@@ -2043,6 +2127,8 @@ struct Executing<'a, 'b, M: Memory> {
     null_of_open_esql: bool,
     /// An answer of the description tells the SQLCODE of the statement ([`Answer::tells_code`]).
     code_told: bool,
+    /// An answer which fits the statement is refused ([`Lookup::Refused`]), so `other-sql` does not answer it.
+    answer_refused: bool,
     /// The values of the statement come from the database of `[database]`, not from an answer of the description
     /// (`Executing::giver`).
     by_database: bool,
@@ -2894,6 +2980,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return self.ended_here(s, result);
         }
         let through;
+        let (sqlda, mut entries) = (s.through.as_ref(), Vec::new());
         let s = match &s.through {
             None => s,
             Some((d, is_into)) => {
@@ -2903,7 +2990,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     SqlAction::ExecutePrepared { .. } if s.rows.is_some() => Arrays::Counted,
                     _ => Arrays::None,
                 };
-                let hosts = self.in_sqlda(d, arrays)?;
+                let hosts;
+                (hosts, entries) = self.in_sqlda(d, arrays, s.open_esql.is_some())?;
                 // The number of rows must not be more than any of them has (FETCH).
                 let most = hosts.iter().filter_map(|h| h.occurs).min();
                 let rows = match (&s.rows, most) {
@@ -2969,11 +3057,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 SqlAction::Execute => words(to_database::without_for(&s.text)).first().is_some_and(|w| ["SELECT", "INSERT", "UPDATE", "DELETE"].contains(&w.as_str())),
                 _ => false,
             };
+        if let Some(text) = self.dynamic_call_of(s).filter(|_| s.open_esql.is_some() && !executes_none) {
+            self.ways_are_read(&text, &short(&s.text))?;
+        }
+        if let Some((d, is_into)) = sqlda {
+            self.orders_of_sqlda(s, d, &entries, *is_into, used)?;
+        }
         let mut values = match through_odbc && matches!(s.action, SqlAction::Call) {
-            true => self.call_values(s, used)?,
+            true => self.call_values(&s.uses, used)?,
             false if executes_none => Vec::new(),
             false => match self.dynamic_call_of(s).filter(|_| through_odbc) {
                 Some(text) => self.dynamic_call_values(&text, &s.uses, used)?,
+                None if s.open_esql.is_some() => self.host_values(&Self::asked_uses(&s.uses, &self.ways_of(s)), used)?,
                 None => self.host_values(&s.uses, used)?,
             },
         };
@@ -3002,13 +3097,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         // Of a stored procedure of OpenESQL, what only comes back is not read: through ODBC the result and the
                         // parameters with OUT; with the answers the result, as `with` can have the parameters.
                         let is_call = s.open_esql.is_some() && to_odbc::is_open_esql_call(text);
-                        values.extend(match to_odbc::result_of_call(text) {
-                            _ if is_call && through_odbc => self.call_values_of(text, uses)?,
-                            Some(result) if is_call => {
-                                let others: Vec<_> = uses.iter().filter(|h| !h.name.trim_start_matches(':').eq_ignore_ascii_case(result)).cloned().collect();
-                                self.host_values(&others, None)?
+                        // The result is known by its place: the same item can be a parameter too.
+                        values.extend(match is_call {
+                            true if through_odbc => self.call_values(uses, None)?,
+                            true => {
+                                let others: Vec<_> = uses.iter().filter(|h| h.way != HostWay::Result).cloned().collect();
+                                let ways: Vec<_> = others.iter().map(|h| h.way).collect();
+                                self.host_values(&Self::asked_uses(&others, &ways), None)?
                             }
-                            _ => self.host_values(uses, None)?,
+                            false => self.host_values(uses, None)?,
                         });
                         other = Some(text.clone());
                     }
@@ -3150,12 +3247,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         // What it executes is only known in part, so there is no answer for it.
         let partial = other.as_ref().is_some_and(|t| t.contains(PART));
-        let mut shown = cobaltite_rules::password::in_values(&s.text, texts_of(&values));
-        if let Some((_, names)) = other.as_deref().filter(|_| s.oracle.is_some() && !partial && !s.uses.is_empty()).and_then(|t| database::bound_dynamic(t).ok()) {
-            let hosts: Vec<&str> = s.uses.iter().map(|h| h.name.as_str()).collect();
-            shown = cobaltite_rules::password::in_used_values(other.as_deref().unwrap_or_default(), &names, &hosts, shown);
-        }
-        self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: shown, code: None, partial, ending: None });
+        let given = texts_of(&values);
+        let has_secret = cobaltite_rules::password::has_secret(&given);
+        let shown = cobaltite_rules::password::in_values(&s.text, other.as_deref(), given);
+        self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: shown, has_secret, code: None, partial, ending: None });
         if partial {
             // What it does is not known: it may lock rows (`Executing::copied_into`, T0508).
             if s.oracle.is_some() {
@@ -3764,7 +3859,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// descriptor of ANSI dynamic SQL or a handle, a statement of LOBs, or one after RELEASE ([`Executing::logged_off`]).
     fn ended_here(&mut self, s: &Sql<M::Place>, mut result: Result2) -> Done<()> {
         let what = words(&s.text);
-        self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), code: None, partial: false, ending: None });
+        self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), has_secret: false, code: None, partial: false, ending: None });
         self.session.unknown = None;
         self.session.cut_by_block = None;
         self.session.flags_not_known = None;
@@ -4109,7 +4204,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let own = match d.plsql {
             crate::Plsql::Database => false,
             crate::Plsql::Mock => is_plsql_block(text) || is_stored_ddl(text),
-            crate::Plsql::Interpreter => is_plsql_block(text) || is_stored_ddl(text) || words(text).first().is_some_and(|w| w == "CALL"),
+            crate::Plsql::Interpreter => gives_back(text) || is_stored_ddl(text),
         };
         !own && !text.contains(PART)
     }
@@ -4612,6 +4707,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     fn answered(&mut self, s: &Sql<M::Place>, other: Option<&str>, codes: &Codes, values: &[(String, Option<HostSent>)]) -> Done<Result2> {
         let description = self.description;
+        self.answer_refused = false;
         // OPEN of an open cursor of OpenESQL, before the database runs the query: with ANSI92ENTRY -19516 and 07005
         // (pih1742952490398 of Visual COBOL 12.0), without it by CHECKDUPCURSOR -19516 and 24000 (ssm1742952490517). The text of
         // -19516 is "Cursor is duplicated" (SQLCODE Values, hqm1742952528237).
@@ -4652,7 +4748,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // The answers are for the characters of the values.
             false => match self.answer(s, other, &texts_of(values)) {
                 // An answer which tells the SQLCODE decides; one of rows, and `other-sql`, are for a statement which has its connection.
-                answer if s.open_esql.is_some() && !answer.as_ref().is_ok_and(|a| a.tells_code) => match self.by_its_connection(s, &texts_of(values))? {
+                answer if !self.answer_refused && s.open_esql.is_some() && !answer.as_ref().is_ok_and(|a| a.tells_code) => match self.by_its_connection(s, &texts_of(values))? {
                     Some(a) => {
                         from_database = a;
                         Ok(&from_database)
@@ -4723,13 +4819,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         let only = |ending: &Ending| Ok(Result2 { ending: ending.clone(), ..Result2::default() });
         let for_others = || Result2 { ending: description.other_sql.clone().unwrap_or_default(), is_other: true, ..Result2::default() };
-        let dynamic_block = matches!(s.action, SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. }) && other.is_some_and(is_plsql_block);
+        // A CALL of Pro*COBOL gives values back as a block does (10.2, 6-16, 9-22); that of OpenESQL is `calls_dynamically`.
+        let dynamic_call = s.oracle.is_some() && other.is_some_and(is_call);
+        let dynamic_block = matches!(s.action, SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. }) && (dynamic_call || other.is_some_and(is_plsql_block));
         // CLOSE of the cursor of a stored procedure of OpenESQL gives the parameters which come back and the result: OPEN
         // (HRDBRHESQL0L of Visual COBOL 11.0) and BKDBDBESQLS017 tell of "the output host variables" that they are updated
         // "when the cursor of a call of a stored procedure is closed".
         let closes_call = match (&s.action, s.open_esql) {
             (SqlAction::Close { .. }, Some(_)) => match &self.cursor().query {
-                Query::Text { text, uses, .. } if to_odbc::is_open_esql_call(text) => Some(uses.clone()),
+                Query::Text { text, uses, .. } if to_odbc::is_open_esql_call(text) => match &answer {
+                    Ok(a) if by_answer => Some(self.answered_uses(a, uses, &uses.iter().map(|h| h.way).collect::<Vec<_>>(), &s.text)?),
+                    _ => Some(uses.clone()),
+                },
                 Query::Text { .. } => None,
                 // Into the host variables of USING of its OPEN.
                 Query::Prepared(_) => {
@@ -4737,7 +4838,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     if by_answer && answer.as_ref().is_ok_and(|a| a.sets_hosts()) {
                         self.call_storage(&key, &s.text)?;
                     }
-                    self.session.called_cursors.remove(&key).map(|c| if by_answer { given_first(&c.uses, &c.back) } else { c.uses })
+                    match (self.session.called_cursors.remove(&key), &answer) {
+                        (Some(c), Ok(a)) if by_answer => Some(self.answered_uses(a, &c.uses, &c.ways, &s.text)?),
+                        (c, _) => c.map(|c| c.uses),
+                    }
                 }
             },
             _ => None,
@@ -4748,7 +4852,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             && matches!(s.action, SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. })
             && other.is_some_and(|t| odbc::dynamic_call(t).is_some() && match &answer {
                 Ok(a) => a.sets_hosts(),
-                Err(_) => odbc::gives_back(t).contains(&true),
+                Err(_) => odbc::marker_ways(t).iter().any(|w| w.comes_back()),
             });
         self.code_told = by_answer && answer.as_ref().is_ok_and(|a| a.tells_code);
         if let Ok(a) = &answer {
@@ -4773,8 +4877,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Ok(a) => Ok(Result2 { ending: a.ending.clone(), columns: a.columns.clone(), ..Result2::default() }),
                 // DESCRIBE INPUT and DESCRIBE BIND VARIABLES tell what the text of the statement
                 // has, which needs no answer.
-                Err(_) if s.describes_ansi.as_ref().is_some_and(|(_, is_input)| *is_input) && description.other_sql.is_some() => Ok(for_others()),
-                Err(_) if s.describes_oracle.as_ref().is_some_and(|(_, is_bind)| *is_bind) && description.other_sql.is_some() => Ok(for_others()),
+                Err(_) if !self.answer_refused && s.describes_ansi.as_ref().is_some_and(|(_, is_input)| *is_input) && description.other_sql.is_some() => Ok(for_others()),
+                Err(_) if !self.answer_refused && s.describes_oracle.as_ref().is_some_and(|(_, is_bind)| *is_bind) && description.other_sql.is_some() => Ok(for_others()),
                 Err(e) => match self.not_described(s) {
                     Some(why) => wrong(format!("{why}; the description of the input needs an answer for {}", short(&s.text))),
                     None => Err(e),
@@ -4812,9 +4916,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if by_answer && s.open_esql.is_some() {
                     self.session.called_cursors.remove(&key);
                     if let Some(text) = other.filter(|t| matches!(self.cursor().query, Query::Prepared(_)) && odbc::dynamic_call(t).is_some()) {
-                        let back = odbc::gives_back(text);
+                        let ways = odbc::marker_ways(text);
                         let uses = s.uses.iter().map(|h| self.lasting_host(h)).collect::<Done<Vec<_>>>()?;
-                        self.session.called_cursors.insert(key.clone(), CalledCursor { uses, back });
+                        self.session.called_cursors.insert(key.clone(), CalledCursor { uses, ways });
                     }
                 }
                 self.session.open.insert(key, open);
@@ -4911,14 +5015,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return Ok(Result2 { ending: open_esql_errors::not_open(&s.text), ..Result2::default() });
                 }
                 let ended_by = self.session.open.get(&key).and_then(|o| o.ended_by).filter(|_| s.open_esql.is_some());
-                if let Some(why) = ended_by.and_then(|by| connections::closed_with_connection(name, by, &s.text, true)) {
+                if let Some(why) = ended_by.and_then(|by| connections::closed_with_connection(name, by, &short(&s.text), true)) {
                     return wrong(why);
                 }
                 match self.session.open.get_mut(&key) {
-                    None => wrong(format!("the cursor {name} is not open, and the description of the input has no answer for {}", s.text)),
+                    None => wrong(format!("the cursor {name} is not open, and the description of the input has no answer for {}", short(&s.text))),
                     Some(Open { ended_by: Some(by), .. }) => wrong(format!(
                         "whether the cursor {name} is still open after {by} depends on the database: the description of the input needs an answer for {}",
-                        s.text
+                        short(&s.text)
                     )),
                     // A scrollable cursor of Pro*COBOL (Programmer's Guide 23, 5.6.1.3), by the OCI
                     // which its runtime uses, as the guide points there: rows are numbered from 1,
@@ -5037,7 +5141,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 match (answer, open) {
                     (Ok(a), _) => only(&a.ending),
                     (_, Some(Open { ended_by: None, .. })) => Ok(Result2::default()),
-                    (Err(e), _) => if description.other_sql.is_some() { Ok(for_others()) } else { Err(e) },
+                    (Err(e), _) => if description.other_sql.is_some() && !self.answer_refused { Ok(for_others()) } else { Err(e) },
                 }
             }
             // The next result set, before its first row; 100 and 02000 when there is none (Visual COBOL
@@ -5077,7 +5181,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let key = self.cursor_key();
                 if let (Err(_), Some(Open { ended_by: Some(by), .. }), true) = (&answer, self.session.open.get(&key), s.open_esql.is_some()) {
-                    if let Some(why) = connections::closed_with_connection(&key.1, by, &s.text, false) {
+                    if let Some(why) = connections::closed_with_connection(&key.1, by, &short(&s.text), false) {
                         return wrong(why);
                     }
                 }
@@ -5086,7 +5190,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let result = match (answer, open) {
                     (Ok(a), _) => only(&a.ending),
                     (_, Some(Open { ended_by: None, .. })) => Ok(Result2::default()),
-                    (Err(e), _) => if description.other_sql.is_some() { Ok(for_others()) } else { Err(e) },
+                    (Err(e), _) => if description.other_sql.is_some() && !self.answer_refused { Ok(for_others()) } else { Err(e) },
                 };
                 // Pro*COBOL: a cursor which CLOSE closed, whose CLOSE again is settled (`Executing::not_closed`).
                 if let (Some(database), Ok(r), Some(_)) = (database, &result, s.oracle) {
@@ -5103,7 +5207,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if a.rows.is_some() && s.into.is_empty() {
                     return wrong(format!("the answer in line {} of the description of the input has rows, but CALL needs `sets`", a.line));
                 }
-                if a.sets_hosts() && !self.set_by_call(s, a)? {
+                let ordered = match by_answer && s.open_esql.is_some() && !a.sets.is_empty() {
+                    true => Some(Sql { uses: self.answered_uses(a, &s.uses, &self.ways_of(s), &s.text)?, ..s.clone() }),
+                    false => None,
+                };
+                if a.sets_hosts() && !self.set_by_call(ordered.as_ref().unwrap_or(s), a)? {
                     return self.null_without_indicator(s);
                 }
                 self.open_variables(s, a)?;
@@ -5118,7 +5226,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("the answer in line {} of the description of the input has rows, but a call of a stored procedure in dynamic SQL gives its values back with `sets`: {}", a.line, short(&s.text)));
                 }
                 // Those of a database through ODBC are by their places.
-                let ordered = Sql { uses: given_first(&s.uses, &odbc::gives_back(other.unwrap_or_default())), ..s.clone() };
+                let ordered = Sql { uses: self.answered_uses(a, &s.uses, &self.ways_of(s), &s.text)?, ..s.clone() };
                 if !self.set_by_call(if by_answer { &ordered } else { s }, a)? {
                     return self.null_without_indicator(s);
                 }
@@ -5127,9 +5235,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // A PL/SQL block of dynamic SQL Method 2 takes its host variables all in USING, and
             // assigns the output ones there too (Pro*COBOL Programmer's Guide 10.2, 9-22).
             SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } if dynamic_block => {
-                let a = answer?;
+                // `other-sql` is for a CALL which gives nothing back, as it has no place-holders. One with a host table no database takes.
+                let has_place_holders = !s.uses.is_empty() || s.using_ansi.is_some() || s.using_oracle.is_some();
+                let by_others = dynamic_call && description.other_sql.is_some() && (!has_place_holders || s.uses.iter().any(|h| h.occurs.is_some()));
+                let a = match answer {
+                    Err(_) if by_others => return Ok(for_others()),
+                    answer => answer?,
+                };
                 if a.rows.is_some() {
-                    return wrong(format!("the answer in line {} of the description of the input has rows, but a block of PL/SQL gives its values back with `sets`: {}", a.line, short(&s.text)));
+                    let what = if dynamic_call { "CALL" } else { "a block of PL/SQL" };
+                    return wrong(format!("the answer in line {} of the description of the input has rows, but {what} gives its values back with `sets`: {}", a.line, short(&s.text)));
                 }
                 if !a.sets.is_empty() && !self.set_by_dynamic_call(s, other.unwrap_or_default(), a)? {
                     return self.null_without_indicator(s);
@@ -5162,7 +5277,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     _ => no_place_for_rows(a.line, s),
                 },
                 Ok(a) => only(&a.ending),
-                Err(e) => if description.other_sql.is_some() { Ok(for_others()) } else { Err(e) },
+                Err(e) => if description.other_sql.is_some() && !self.answer_refused { Ok(for_others()) } else { Err(e) },
             },
         }
     }
@@ -5290,7 +5405,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// Whether the database of `[database]` executes a statement, and not the answers of the
     /// description (docs/using/input/databases.md, "A database for Pro*COBOL"): with `connect` each statement but the
-    /// blocks of PL/SQL of `plsql = "mock"`; without it only the blocks of `plsql = "interpreter"`.
+    /// blocks of PL/SQL of `plsql = "mock"`; without it only the blocks, and CALL, of `plsql = "interpreter"`.
     fn to_the_database(&self, s: &Sql<M::Place>, other: Option<&str>) -> bool {
         let Some(d) = &self.description.database else {
             return false;
@@ -5303,8 +5418,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let block = match s.action {
             // CALL of SQL, and CREATE or DROP of stored subprograms and packages, are the
             // interpreter's when it has the blocks: with plsql = "interpreter" it keeps them.
-            SqlAction::Call => is_plsql_block(&s.text) || words(&s.text).first().is_some_and(|w| w == "CALL"),
-            SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } => other.is_some_and(|t| is_plsql_block(t) || is_stored_ddl(t)),
+            SqlAction::Call => gives_back(&s.text),
+            // A CALL in dynamic SQL too, but with plsql = "mock" it stays with the database of `connect`.
+            SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } => {
+                other.is_some_and(|t| is_plsql_block(t) || is_stored_ddl(t) || d.plsql == crate::Plsql::Interpreter && is_call(t))
+            }
             SqlAction::Execute => is_stored_ddl(&s.text),
             _ => false,
         };
@@ -5317,7 +5435,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// Finds the next answer for a statement, by its text or by the one which
     /// it executes, and by what is in its host variables.
     fn answer(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<&'a Answer> {
-        find_answer(self.description, self.given, s, self.at.as_ref().map(|(at, _)| at.as_str()), other, values)
+        match find_answer(self.description, self.given, s, self.at.as_ref().map(|(at, _)| at.as_str()), other, values) {
+            Lookup::Found(a) => Ok(a),
+            Lookup::Missing(text) => wrong(text),
+            Lookup::Refused(text) => {
+                self.answer_refused = true;
+                wrong(text)
+            }
+        }
     }
 
     // -- host variables ------------------------------------------------------
@@ -6296,7 +6421,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 Err(why) => return wrong(why),
                             };
                             let p = self.m.at_number_address(at, len as usize, kind, &what)?;
-                            let h = Host { name: name.clone(), value: HostValue::Item(p), indicator: None, occurs: None, external: Some(e), arraylen: None, handle: None, binary: false, form: None, shares_indicator: false };
+                            let h = Host { name: name.clone(), value: HostValue::Item(p), indicator: None, occurs: None, external: Some(e), arraylen: None, handle: None, binary: false, form: None, shares_indicator: false, way: HostWay::In };
                             self.descriptor_value(&h)?.unwrap_or_else(|| HostSent::of_text(String::new()))
                         }
                     })
@@ -6513,7 +6638,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// X'0000' tells in its bytes 5 and 6 whether there is a host-variable array, and in bytes
     /// 7 and 8 how many elements it has; SQLDATA and SQLIND are where its first element and that
     /// of its indicators are (EXECUTE). The elements follow each other, as in an array.
-    fn in_sqlda(&self, d: &Descriptor<M::Place>, arrays: Arrays) -> Done<Vec<Host<M::Place>>> {
+    ///
+    /// In which order the bytes of the integers are, `Descriptor::order` and the flags of SQLTYPE tell, which only OpenESQL has
+    /// (`has_flags`): 8192 for a COMP item, and 4096 with an odd SQLTYPE for a COMP indicator (cck1742952470485 of Visual COBOL 12.0).
+    /// [`Self::orders_of_sqlda`] then refuses what no page tells.
+    fn in_sqlda(&self, d: &Descriptor<M::Place>, arrays: Arrays, has_flags: bool) -> Done<(Vec<Host<M::Place>>, Vec<SqldaEntry>)> {
         let (room, count) = (self.number(&d.room)?.to_integer().unwrap_or(-1), self.number(&d.count)?.to_integer().unwrap_or(-1));
         if count < 0 || count > room {
             return wrong(format!("SQLD is {count}, but it has to be from 0 to SQLN, which is {room}"));
@@ -6529,12 +6658,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         let values = if arrays == Arrays::Counted { count - 1 } else { count };
         let (data, indicator) = d.data.as_ref().expect("only an SQLDA with them is used so");
-        let mut out = Vec::new();
+        let (mut out, mut entries) = (Vec::new(), Vec::new());
         for n in 1..=values as u64 {
             let name = format!("SQLVAR({n})");
             let number = |p: &M::Place| Ok::<_, Wrong>(self.number(&p.occurrence(n))?.to_integer().unwrap_or(-1));
             let (sqltype, length) = (number(&d.kind)?, number(&d.size)?);
-            let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, signs: Signs::Ascii });
+            let has_comp_indicator = has_flags && sqltype > 0 && sqltype % 2 == 1 && sqltype & COMP_INDICATOR != 0;
+            let without = if has_comp_indicator { sqltype & !COMP_INDICATOR } else { sqltype };
+            let is_comp = has_flags && sqltype > 0 && without & COMP_ITEM != 0 && matches!(without & !COMP_ITEM & !1, 500 | 496 | 492 | 448 | 456);
+            let code = if is_comp { without & !COMP_ITEM } else { without };
+            let binary = |digits, is_comp: bool| {
+                let repr = if is_comp || d.order == SqldaOrder::Big { Repr::WholeBinary } else { Repr::Native { is_little: true } };
+                Kind::Number(Number { repr, digits, scale: 0, signed: true, signs: Signs::Ascii })
+            };
             // For DECIMAL "the first byte contains the precision, and the second the scale"
             // (HRDBRHESQL18 of OpenESQL; SQLLEN in the SQL Reference of Db2 for z/OS), whatever the
             // order of the bytes of the number, which differs between BINARY and COMP-5.
@@ -6547,21 +6683,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 _ => wrong(format!("SQLLEN of {name} has the precision {precision} and the scale {scale}")),
             };
             let floating = |short, long| Kind::Floating(if length == 4 { short } else { long });
-            let (kind, size, varying) = match sqltype & !1 {
-                452 if length > 0 => (Kind::Text, length as usize, false),
+            let (kind, size, varying) = match code & !1 {
+                // 454/455 are fixed-length character as 452/453 are (dbdata.htm of Server Express 2.2 SP1; classic/dbdata.htm of
+                // Server Express 4.0 SP2; fnw1742952544182 of Visual COBOL 12.0, ESQL-CHAR-FIXED).
+                452 | 454 if length > 0 => (Kind::Text, length as usize, false),
                 // 448 up to 255 bytes, 456 for more.
                 448 if (1..=255).contains(&length) => (Kind::Text, length as usize, true),
                 456 if length > 255 => (Kind::Text, length as usize, true),
-                500 => (binary(4), 2, false),
-                496 => (binary(9), 4, false),
-                492 => (binary(18), 8, false),
+                500 => (binary(4, is_comp), 2, false),
+                496 => (binary(9, is_comp), 4, false),
+                492 => (binary(18, is_comp), 8, false),
                 484 => (decimal(Repr::Packed)?, precision as usize / 2 + 1, false),
                 504 => (decimal(Repr::Zoned(SignPlace::Leading))?, precision as usize + 1, false),
                 // COMP-1 and COMP-2.
                 480 if d.binary_floats && matches!(length, 4 | 8) => (floating(Floating::Short, Floating::Long), length as usize, false),
                 480 if matches!(length, 4 | 8) => (floating(Floating::HexadecimalShort, Floating::HexadecimalLong), length as usize, false),
-                452 | 448 | 456 | 480 => return wrong(format!("SQLLEN of {name} is {length}")),
-                other => return wrong(format!("not supported: SQLTYPE {other} in {name}")),
+                452 | 448 | 454 | 456 | 480 => return wrong(format!("SQLLEN of {name} is {length}")),
+                _ => return wrong(format!("not supported: SQLTYPE {} in {name}", sqltype & !1)),
             };
             let elements = match (self.flag(d, n)?, arrays) {
                 (None | Some((0x0000, _)), Arrays::All) => {
@@ -6591,17 +6729,175 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 false => HostValue::Item(place(&pointer, size, kind, &name)?),
                 true => {
                     let all = place(&pointer, size + 2, Kind::Text, &name)?;
-                    let length = self.m.part_of(&all, 0, 2, binary(4));
+                    let length = self.m.part_of(&all, 0, 2, binary(4, is_comp));
                     HostValue::Varying { length, text: self.m.part_of(&all, 2, size, Kind::Text) }
                 }
             };
+            let integer = if varying { Some(2) } else { Some(size).filter(|_| matches!(code & !1, 500 | 496 | 492)) };
+            entries.push(SqldaEntry { number: n, sqltype, is_comp, has_comp_indicator, integer, is_varying: varying });
             let indicator = match sqltype % 2 {
                 0 => None,
-                _ => Some(place(&indicator.occurrence(n), 2, binary(4), &format!("the indicator of {name}"))?),
+                _ => Some(place(&indicator.occurrence(n), 2, binary(4, has_comp_indicator), &format!("the indicator of {name}"))?),
             };
-            out.push(Host { name, value, indicator, occurs: elements, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false });
+            out.push(Host { name, value, indicator, occurs: elements, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false, way: HostWay::In });
         }
-        Ok(out)
+        Ok((out, entries))
+    }
+
+    /// The order of the bytes behind the SQLVARs which [`Self::in_sqlda`] gave, before anything is sent or fetched: refuses it
+    /// where no page tells it and it matters (the points USQ142 and USQ143), and warns where the item which a program has there
+    /// is of the other order (design/openesql-sqlda.md, "Steps"). They are the last of the host variables of `s`. `rows`: how many
+    /// elements of its tables an EXECUTE takes.
+    fn orders_of_sqlda(&self, s: &Sql<M::Place>, d: &Descriptor<M::Place>, entries: &[SqldaEntry], is_into: bool, rows: Option<u64>) -> Done<()> {
+        if d.order == SqldaOrder::Big {
+            return Ok(());
+        }
+        let all = if is_into { &s.into } else { &s.uses };
+        let before = all.len() - entries.len();
+        // The parameters of a prepared call of OpenESQL, which can come back.
+        let ways = if is_into || s.open_esql.is_none() { Vec::new() } else { self.ways_of(s) };
+        for (i, (e, h)) in entries.iter().zip(&all[before..]).enumerate() {
+            let way = ways.get(before + i).copied().unwrap_or_default();
+            let (is_sent, is_filled) = (!is_into && way.is_sent(), is_into || way.comes_back());
+            let elements: Vec<Host<M::Place>> = match h.occurs {
+                None => vec![h.clone()],
+                Some(count) => (1..=rows.map_or(count, |n| n.min(count))).map(|n| h.occurrence(n)).collect(),
+            };
+            if is_sent {
+                self.order_of_indicator(d, e, h, &elements)?;
+            }
+            let Some(size) = e.integer else { continue };
+            match d.order {
+                SqldaOrder::OpenEsql => {
+                    if !e.is_varying || d.settled_length && !e.is_comp {
+                        // The integer, and a length of a release which settles it (or, with 8192, where USQ143 is accepted).
+                        self.warn_of_order(d, e, h, size)?;
+                    } else if is_filled || self.differs_by_order(&elements)? {
+                        // What is sent is a question only where its bytes are another number in the other order. NULL sends no number.
+                        self.order_not_told(d, e, h)?;
+                        // Accepted, the length is taken in an order: a COMP-5 item with 8192 is of the other one.
+                        self.warn_of_order(d, e, h, size)?;
+                    }
+                }
+                SqldaOrder::Db2 | SqldaOrder::Big => self.warn_of_order(d, e, h, size)?,
+                SqldaOrder::HiRdb | SqldaOrder::Open => {
+                    if is_filled || self.differs_by_order(&elements)? {
+                        // What is sent is a question only where its bytes are another number in the other order. NULL sends no number.
+                        self.order_not_told(d, e, h)?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether the integer, or the length, of one of these host variables which is not NULL is another number in the other order.
+    fn differs_by_order(&self, elements: &[Host<M::Place>]) -> Done<bool> {
+        for h in elements {
+            let is_null = match &h.indicator {
+                Some(p) => self.number(p)?.value < 0,
+                None => false,
+            };
+            let (HostValue::Item(p) | HostValue::Varying { length: p, .. }) = &h.value;
+            if !is_null {
+                let bytes = self.m.bytes(p)?;
+                if !bytes.iter().eq(bytes.iter().rev()) {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+
+    /// The indicators of what is sent, of which only the sign counts: where one is below 0 in one order of its bytes and not in the
+    /// other, NULL goes for a value or a value for NULL.
+    fn order_of_indicator(&self, d: &Descriptor<M::Place>, e: &SqldaEntry, h: &Host<M::Place>, elements: &[Host<M::Place>]) -> Done<()> {
+        for p in elements.iter().filter_map(|h| h.indicator.as_ref()) {
+            let &[first, last] = self.m.bytes(p)? else { continue };
+            if (first ^ last) & 0x80 == 0 {
+                continue;
+            }
+            if matches!(d.order, SqldaOrder::HiRdb | SqldaOrder::Open) {
+                let remedy = "MOVE 0 to it for a value and -1 for NULL";
+                let place = format!(
+                    "not supported: the order of the bytes of the indicator of {}, which is NULL in one order and not in the other, in an SQLDA on a little-endian machine, {}",
+                    h.name,
+                    told_by_precompiler(d.order, "OpenESQL or Db2", remedy)
+                );
+                return takes_comp5(self.decide("USQ142"), place);
+            }
+            let (_, indicators) = d.data.as_ref().expect("only an SQLDA with them is used so");
+            let Some(item) = of_other_order(self.m.number_at(&indicators.occurrence(e.number), 2)?, !e.has_comp_indicator) else { return Ok(()) };
+            let (of, remedy) = other_usage(d.order, &item.name, e.has_comp_indicator, COMP_INDICATOR, "db2a0179.htm");
+            // The same words for each value, so that one item has one warning.
+            let text = format!(
+                "the indicator of {} is at {}, which is {}, but its SQLTYPE is for a {of} indicator, so NULL is sent for a value which is below 0 in the other order of its bytes, such as 200, and a value for NULL, such as -2767: {remedy}",
+                h.name, item.name, item.usage
+            );
+            cobaltite_rules::unspecified::tell(SQLDA_ORDER, text);
+            return Ok(());
+        }
+        Ok(())
+    }
+
+    /// Warns where the program has an item of the other order at the address of the integer, or of the length, and none of the same.
+    fn warn_of_order(&self, d: &Descriptor<M::Place>, e: &SqldaEntry, h: &Host<M::Place>, size: usize) -> Done<()> {
+        let (data, _) = d.data.as_ref().expect("only an SQLDA with them is used so");
+        let Some(item) = of_other_order(self.m.number_at(&data.occurrence(e.number), size)?, !e.is_comp) else { return Ok(()) };
+        let text = if d.order == SqldaOrder::OpenEsql && e.is_varying {
+            // OpenESQL, a length of a release which settles it or accepted at `unguaranteed` (design/openesql-sqlda.md).
+            let base = (if e.has_comp_indicator { e.sqltype & !COMP_INDICATOR } else { e.sqltype }) & !COMP_ITEM;
+            match e.is_comp {
+                true => format!(
+                    "the length of {} is at {}, which is {}, but its SQLTYPE {} with 8192 is for a COMP length, so its bytes are taken in the other order: take 8192 away from SQLTYPE, or declare {} COMP",
+                    h.name, item.name, item.usage, base, item.name
+                ),
+                false => format!(
+                    "the length of {} is at {}, which is {}, but its SQLTYPE {} is for a COMP-5 length, so its bytes are taken in the other order: declare {} COMP-5 (HRDBRHESQL18 of Enterprise Developer 2.3)",
+                    h.name, item.name, item.usage, base, item.name
+                ),
+            }
+        } else {
+            let (of, remedy) = other_usage(d.order, &item.name, e.is_comp, COMP_ITEM, "db2a0180.htm");
+            let (what, number) = if e.is_varying { ("length item", "length") } else { ("item", "number") };
+            format!("{} is at {}, which is {}, but its SQLTYPE {} is for a {of} {what}, so the bytes of the {number} are taken in the other order: {remedy}", h.name, item.name, item.usage, e.of_item())
+        };
+        cobaltite_rules::unspecified::tell(SQLDA_ORDER, text);
+        Ok(())
+    }
+
+    /// The points USQ142 and USQ143 of the integer, or the length, of an SQLVAR.
+    fn order_not_told(&self, d: &Descriptor<M::Place>, e: &SqldaEntry, h: &Host<M::Place>) -> Done<()> {
+        let name = &h.name;
+        // The fixed-length character code of the release group and the parity of the refused SQLTYPE (448 and 456 even, 449 and 457 odd).
+        let fixed = d.fixed_length_code + (e.sqltype & 1) as u16;
+        if d.order == SqldaOrder::OpenEsql {
+            let base = (if e.has_comp_indicator { e.sqltype & !COMP_INDICATOR } else { e.sqltype }) & !COMP_ITEM;
+            let place = if d.settled_length {
+                format!(
+                    "not supported: the length item of {name}, SQLTYPE {base}, with 8192, as no page has 8192 for a length: take 8192 away and declare the length COMP-5 (HRDBRHESQL18 of Enterprise Developer 2.3), or set SQLTYPE to {fixed} and describe a PIC X item"
+                )
+            } else if e.is_comp {
+                format!(
+                    "not supported: the length item of {name}, SQLTYPE {base}, which can be COMP or COMP-5 (xmk1742952487196 of Visual COBOL 12.0), and the pages of this release do not tell which one the SQLTYPE means (those from Server Express 2.0 on have COMP-5, HRDBRHESQL18 of Enterprise Developer 2.3), and no page has 8192 for a length: set SQLTYPE to {fixed} and describe a PIC X item"
+                )
+            } else {
+                format!(
+                    "not supported: the length item of {name}, SQLTYPE {base}, which can be COMP or COMP-5 (xmk1742952487196 of Visual COBOL 12.0), and the pages of this release do not tell which one the SQLTYPE means (those from Server Express 2.0 on have COMP-5, HRDBRHESQL18 of Enterprise Developer 2.3): set SQLTYPE to {fixed} and describe a PIC X item"
+                )
+            };
+            return takes_comp5(self.decide("USQ143"), place);
+        }
+        let (what, names, remedy) = match e.is_varying {
+            true => ("the length item of ", "Db2; with OpenESQL it depends on the release, USQ143 before Server Express 2.0 and with 8192".to_string(), format!("describe a PIC X item, SQLTYPE {fixed}")),
+            false => ("", "OpenESQL or Db2".to_string(), "describe a COMP-3 item, SQLTYPE 484".to_string()),
+        };
+        let place = format!(
+            "not supported: the order of the bytes of {what}{name}, SQLTYPE {}, in an SQLDA on a little-endian machine, {}",
+            e.sqltype,
+            told_by_precompiler(d.order, &names, &remedy)
+        );
+        takes_comp5(self.decide("USQ142"), place)
     }
 
     /// The flag in bytes 5 and 6 of the SQLNAME of SQLVAR `n`, and the number in bytes 7 and 8,
@@ -7902,7 +8198,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// and is cut, and CALL is no block: it cuts as a query does. All measured with the client of Oracle Database Free 23.26.4
     /// (design/probes/procobol-sqlca/oci-11.txt).
     fn rounded_by_block(&self, text: &str, given: &mut [(Host<M::Place>, Option<Value>)]) {
-        if !self.oracle || words(text).first().is_some_and(|w| w == "CALL") {
+        if !self.oracle || is_call(text) {
             return;
         }
         for (h, value) in given {
@@ -8742,6 +9038,14 @@ fn returned<P>(s: &Sql<P>, a: &Answer, description: &Description) -> Done<Result
     }
 }
 
+/// What [`find_answer`] tells: the answer for the statement; no answer, which `other-sql` may give; or a refusal about
+/// an answer which fits the statement, which `other-sql` must not hide.
+enum Lookup<'d> {
+    Found(&'d Answer),
+    Missing(String),
+    Refused(String),
+}
+
 /// Finds the next answer for a statement, by its text or by the one which it executes, and
 /// by what is in its host variables, and counts it in `given`.
 /// `at`: AT of Pro*COBOL, as it is written, which goes before the text; also before what the
@@ -8753,16 +9057,17 @@ fn find_answer<'d, P>(
     at: Option<&str>,
     other: Option<&str>,
     values: &[(String, Option<String>)],
-) -> Done<&'d Answer> {
+) -> Lookup<'d> {
     let at_words = at.map(words).unwrap_or_default();
     let with_at = |w: &[String]| [&at_words[..], w].concat();
     let written = words(&s.text);
     let (own, uncounted) = (with_at(&written), with_at(without_count(&written)));
     let other_words = other.map(|t| with_at(&words(t)));
-    let own_text = cobaltite_rules::password::in_statement(&s.text);
+    let has_secret = cobaltite_rules::password::has_secret(values);
+    let own_text = cobaltite_rules::password::in_statement_with(&s.text, has_secret);
     let shown = match at {
         Some(at) => format!("{at} {own_text}"),
-        None => own_text.into_owned(),
+        None => own_text,
     };
     let s_text = short(&shown);
     // DESCRIBE INPUT and DESCRIBE BIND VARIABLES tell nothing of the select list: an answer with
@@ -8788,8 +9093,12 @@ fn find_answer<'d, P>(
             let is_name = |n: &str| n.trim_start_matches(':').eq_ignore_ascii_case(name);
             let Some((_, value)) = values.iter().find(|(n, _)| is_name(n)) else {
                 let text = s_text.clone();
-                return wrong(format!("the answer in line {} of the description of the input has {name} in `with`, which this does not use: {text}", a.line));
+                return Lookup::Missing(format!("the answer in line {} of the description of the input has {name} in `with`, which this does not use: {text}", a.line));
             };
+            // Pro*COBOL takes the first use.
+            if s.oracle.is_none() && values.iter().any(|(n, v)| is_name(n) && v != value) {
+                return Lookup::Refused(format!("not supported: the answer in line {} of the description of the input has {name} in `with`, which stands for several uses whose values differ, as `with` does not tell which it means; use an item with a name of its own for each: {s_text}", a.line));
+            }
             is_it &= is_value(wanted, value);
         }
         if is_it { found.push((i, a)) } else { other_values += 1 }
@@ -8797,11 +9106,11 @@ fn find_answer<'d, P>(
     let all = || found.iter().copied();
     if let Some((i, a)) = all().find(|(i, a)| a.repeats || given[*i] == 0) {
         given[i] += 1;
-        return Ok(a);
+        return Lookup::Found(a);
     }
     let mut text = match all().count() {
         0 if other_values > 0 => {
-            let values = cobaltite_rules::password::in_values(&s.text, values.to_vec());
+            let values = cobaltite_rules::password::in_values(&s.text, other, values.to_vec());
             let shown: Vec<_> = values.iter().map(|(name, v)| format!("{name} = {}", v.as_deref().map_or("NULL".to_string(), shown_raw))).collect();
             format!("the description of the input has no answer with {} for {}", shown.join(", "), s_text)
         }
@@ -8809,9 +9118,9 @@ fn find_answer<'d, P>(
         n => format!("the description of the input has an answer for this {n} times, but not once more: {}", s_text),
     };
     if let Some(other) = other {
-        text += &format!(", which is {}", short(other));
+        text += &format!(", which is {}", short(&cobaltite_rules::password::in_statement_with(other, has_secret)));
     }
-    wrong(text)
+    Lookup::Missing(text)
 }
 
 /// SQL-02112 of SELECT INTO host tables of Pro*COBOL, after which what SQLERRD(3) has is not known.
@@ -9295,10 +9604,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(None)
     }
 
+    /// The way of each host variable of a call of OpenESQL: of a static one as the lowering found it, of EXECUTE USING and OPEN USING of a
+    /// prepared one as its text has it.
+    fn ways_of(&self, s: &Sql<M::Place>) -> Vec<HostWay> {
+        match self.dynamic_call_of(s) {
+            Some(text) => odbc::marker_ways(&text),
+            None => s.uses.iter().map(|h| h.way).collect(),
+        }
+    }
+
     /// Refuses CLOSE of the cursor `key` of a prepared call before it gives a value to storage which is gone.
     fn call_storage(&self, key: &(usize, String), text: &str) -> Done<()> {
         let Some(c) = self.session.called_cursors.get(key) else { return Ok(()) };
-        match c.uses.iter().zip(&c.back).find(|(h, back)| **back && !self.host_is_there(h)) {
+        match c.uses.iter().zip(&c.ways).find(|(h, way)| way.comes_back() && !self.host_is_there(h)) {
             None => Ok(()),
             Some((h, _)) => wrong(format!(
                 "not supported: CLOSE of the cursor {}, as its OPEN kept the address of {} for what the stored procedure gives back, whose storage is gone (CANCEL, or the end of the call which it was of), and no page says what an address which leads nowhere gives; close the cursor before: {}",

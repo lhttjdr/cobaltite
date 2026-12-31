@@ -728,7 +728,10 @@ impl Translator<'_> {
         if let Kind::Edited(e) = &*to.kind {
             if e.is_numeric {
                 let mut n = self.moved_number(from, to)?;
-                // [MF] The point UAR022, where the item shows signs.
+                // [MF] The point UAR022, where the item shows signs; for the others it is zero there.
+                if n.can_be_negative_zero && self.ir.rules.sign_of_zero != cobaltite_rules::SignOfZero::Kept {
+                    n = n.without_sign_of_zero();
+                }
                 if n.can_be_negative_zero && e.has_sign() {
                     n = Num { code: format!("Cobol.movedToEdited({})", n.argument()), precedence: PRIMARY, can_be_negative_zero: false, ..n };
                 }
@@ -754,7 +757,8 @@ impl Translator<'_> {
         let target = self.path(to)?;
         let (size, right) = (to.size, matches!(&*to.kind, Kind::RightNational));
         let code = match from {
-            Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => format!("Cobol.nationalPad({}, {size}, {right})", quoted(t)),
+            Operand::National(t) => format!("Cobol.nationalPad({}, {size}, {right})", quoted(t)),
+            Operand::Figurative(Figurative::AllNational(t)) => format!("Cobol.nationalAll({}, {size})", quoted(t)),
             Operand::Figurative(f) => match f {
                 Figurative::Space => format!("Cobol.nationalOf(\" \".repeat({}), {size}, {right})", size / 2),
                 Figurative::Zero => format!("Cobol.nationalOf(\"0\".repeat({}), {size}, {right})", size / 2),
@@ -779,7 +783,7 @@ impl Translator<'_> {
         let code = match from {
             Operand::Figurative(f) => format!("Cobol.nationalAll({}, {length})", self.national_unit(f)?),
             Operand::National(t) => format!("Cobol.nationalPad({}, {length}, {right})", quoted(t)),
-            Operand::Item(p) if p.kind.is_national() => format!("Cobol.nationalPad({}, {length}, {right})", self.text_of(p)?.full),
+            Operand::Item(p) if p.kind.is_national() => format!("Cobol.nationalPad({}, {length}, {right})", self.text(from, to.size)?.full),
             _ => format!("Cobol.nationalOf({}, {length}, {right})", self.text(from, to.size)?.full),
         };
         self.moved_text(Text { varies: true, ..Text::known(code, to.size) }, to)
@@ -1080,7 +1084,12 @@ impl Translator<'_> {
                 Ok(Num::literal(Decimal::parse(text).expect("digits")))
             }
             _ => {
-                let text = self.text(from, 1)?;
+                let mut text = self.text(from, 1)?;
+                // National characters are those of the same ones in ASCII, as `narrow` of national.rs.
+                if self.is_national_operand(from) {
+                    let narrow = format!("Cobol.narrow({})", text.full);
+                    text = Text { code: format!("Cobol.strip({narrow})"), full: narrow, size: text.size / 2, ..text };
+                }
                 Ok(self.number_of_digits(&text))
             }
         }
@@ -1106,6 +1115,10 @@ impl Translator<'_> {
             // in moves.rs of cobaltite-runtime shows them.
             // DISPSIGN"COMPAT" (GUID-D16C5A95): a zoned number is shown as for IBM.
             Style::MicroFocusCompat if n.signed && matches!(n.repr, Repr::Zoned(_)) => None,
+            // At 3.0 a dialect of the mainframe has an included sign "shown exactly as stored" (release notes of Visual COBOL 3.0, 2879364).
+            Style::MicroFocusAsStored if n.signed && matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) => return Ok(self.bytes_of(p)?.full),
+            // COMP-3 with a sign as DISPSIGN"COMPAT" has it (UDT078) never comes here in a program which is translated: UDI076 refuses it with
+            // SIGN"ASCII", and rules.rs the program with SIGN"EBCDIC".
             s if s.follows_micro_focus() => return self.shown_by_micro_focus(&storage(*n), p),
             Style::SignInFront if n.signed => Some("sign-in-front"),
             _ => None,

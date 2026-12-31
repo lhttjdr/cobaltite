@@ -518,3 +518,104 @@ Every line comes from a review return. Go through the common part and the part o
 - Marks taken away where an item gets its value: by the bytes it has now, or by its maximum length? A group with OCCURS DEPENDING ON after RETURNING, with the number outside of it, in run and compiled (T0048, 2026-12-30).
 - 2026-12-30 T1221, claim: a rule on the blocks of the IR about lines of Java: find what the translation leaves out or joins (an IF with CONTINUE only has no Java code) and try the rule there.
 - 2026-12-30 T1221, reader: a report of another tool: what its options leave out of the measurement (excludes, a repeated name of a session, classes compiled again) looks like "not executed".
+- A rule with "partly filled or empty": try n = 0 in each branch, also where the key is refused. A place set by the program (CURSOR) follows its own page, not that of the keys (T1197, 2026-12-30).
+- A check by USAGE: also the form with a size, `COMP-5 (n)`, `BINARY (n)`, `COMP-X (n)`. A directive which another one switches off: compare with `SETS` in `in_effect.rs` (T1205, 2026-12-30).
+- 2026-12-30 T1192, reader: "what is joined": also by a function (CONCAT, REPLACE, FORMATMESSAGE), not only by an operator; and a list of procedures is compared with the whole family on the vendor's pages (sp_prepexec: sp_cursoropen, sp_cursorprepexec, sp_prepexecrpc).
+- 2026-12-30 T1221, reader: files which are appended to (coverage, records, logs): what an entry of an older text of the program says of the new one: compare a hash, not only a name and a line.
+- 2026-12-30 T1221, claim: "none of the others, so this one": list for each kind of statement whether it can leave by none of its phrases (READ with an error status and AT END).
+- A rule that now counts rejected calls for one state (hold): what do the same rejected calls do to the other states (parentage, position)? (T1182, 2026-12-30)
+- A note or mark for a property of bytes: list every function which makes such bytes (pointers, registers, copies for CALL), not only the items which are declared (T0377, 2026-12-30).
+- An OPEN (or any call) that fails after a lock was strengthened: what does the run still hold? A file newly entered in a shared list: every version that reads the list, also those with another rule (T0702, 2026-12-30).
+- An implicit MOVE whose sender is cut or made characters (INTO, FROM, GIVING, CORRESPONDING): try every branch of `move_to` (directives, DBCS, RETURN-CODE, edited national) against the written MOVE (T0948, 2026-12-30).
+- A stage which counts words before COPY and REPLACE: the same words inside pseudo-text of REPLACE and COPY REPLACING, and text which REPLACE takes away, not only what it makes (T1213, 2026-12-30).
+- A cell "none, as run refuses it": check, lint and graph read the program all the same and need their own answer (T1213, 2026-12-30).
+- A rule by the format of a file: every clause, directive and dialect which makes that format, and an EXTERNAL file whose programs give two formats (T1217, 2026-12-30).
+- 2026-12-30 T1242, valid: a wrong kind of an operand corrected ("a part is alphanumeric"): not only refusals go, others come. Run every statement with every kind of element in the wrong form and in the plain one, and list both directions (refused today and runs after; runs today and is refused after) before "none that runs stops" is written.
+- 2026-12-30 T1242, reader: "has it a function in it": three places, the subscript, the argument and the operand's own reference modification (`W (FUNCTION NUMVAL (Q):3)`, `W (1:LENGTH OF P)`); a row for each.
+- 2026-12-30 T1203, claim: a script which writes rows and first removes its own by a prefix (`CALLS-15`) removes those of others: compare the sorted ids with the base, `comm -23`, before the commit.
+- 2026-12-30 T1203, valid: a crash turned into a refusal "for all dialects": ask cobc first whether GnuCOBOL runs the program, and run `check` in every dialect that `check` takes, not only in those with run rules.
+- 2026-12-30 T1203, refusal: a page number for a list: the item of the list can be on the page after the sentence which begins it.
+- 2026-12-30 T1221, claim: "the GO TO was executed, so its target was entered": not with ALTER. And "all of them are not": what is told when there are none (an empty section)?
+- A rule taken out of a dialect flag: cross it with a caller of another dialect, a user's rule file with all keys of yesterday, and each kind of receiver (number, edited, binary) (T0614, 2026-12-30).
+- 2026-12-30 T1192, claim: a sentence of the guide with "every": try it with each way of writing the same call (EXEC P (a, b) and EXEC P a, b; by place and by name).
+- A unit found by its name: a contained unit with the same name; the end markers go in pairs (T1213, 2026-12-30).
+- "Is it a regular file": a device name such as /dev/stdout is one when the output is redirected (T1217, 2026-12-30).
+- Two conditions protect the same row: dropping one leaves it green. Name a row where that condition alone decides (T1217, 2026-12-30).
+- A shared question in semantics (is it a number, is it given away): does the lowering answer the same in each dialect, and does it cover registers as well as items? (T1142, 2026-12-30)
+- Text readers: 1 MB of each repeated part (list, joined words, functions, open comment, open bracket) and nesting 30 deep, with a limit of time. Hidden values: every message with the VALUE of a host variable; by USING, descriptor and SQLDA. Rust and Java: U+0085, U+00A0, characters outside the BMP (T1192, 2026-12-30).
+- 2026-12-30 T1125, valid: a rule for "the place is not there" (marks, looks): the same program with the place there, and the statement then fills another one or nothing (K = 1 beside K = 0, ON EXCEPTION).
+- A mark, lock or flag taken away before a statement: is it taken where the statement really stores, or where the item was before; and what if it stores nothing? "This run holds it" is not "nobody else holds it" (T1125, T0702, 2026-12-30).
+- A rule moved from the text to the tree: try each word of the page, and see what the grammar leaves as unknown (T1212, 2026-12-30).
+- 2026-12-30 T1125, claim: a table "which statement does what" is made from the arms of the match in the code (also those of the END of a block: XML PARSE, PERFORM of a section with parameters), and each `None` arm is a line of it.
+- Java: who is at the bottom of the stack when a runtime is loaded (`<clinit>`, a driver)? Errors which the JVM makes itself have a short trace or none. A sweep that passes "not known" hides a wrong "not known" (T1221, 2026-12-30).
+- A stage before COPY sees the rest of the COPY line twice, first before the copybook: what does it count there? (T1213, 2026-12-30)
+- A point becomes narrower: does each older sentence on it (lead, example table, level setting, the point's own text, refusals of Java) still hold for the part which left it? (T1217, 2026-12-30)
+- 2026-12-30 T1192, valid: a reader rewritten smaller: run the forms WITHOUT quotes too (a word, a name in brackets), each with something behind it on the same line; the texts of a review have mostly literals.
+- A changed function: list who reads the value it now gives, and who asks the same question of another node (function, subscript) (T1242, 2026-12-30).
+- A test over the grammar finds a place by a key: try the key on a grammar with a second item behind the first, and with a new phrase whose last word is an old one. (T1187, 2026-12-30)
+- An order between two events ("changed between x and y"): both events in ONE statement, in each order, with a CALL by reference too; and a second counter of the same record which has nothing to do with the item. (T1187, 2026-12-30)
+- A clause of a file and SORT or MERGE: USING, GIVING, INPUT PROCEDURE and OUTPUT PROCEDURE each alone, and RELATIVE KEY beside RECORD VARYING and LINAGE. (T1187, 2026-12-30)
+- A file is known by its first row: the same row with one more column is of somebody else. (T1191, 2026-12-30)
+- A row which says "Java: the same": try it for the DEFAULT options (PICX=CHARF) and for IN, OUT and NULL each; the driver refuses some of them (`refuseCharfGiven`, `calledBack`). (T1260, 2026-12-30)
+- A question asked before a statement runs: what is its answer where the statement does not compile at all, and which source of SQL does the question itself get. (T1194, T1260, 2026-12-30)
+- A warning which knows an item by its address: the address taken in another program of the run, and a pointer moved on within the same record. (T1250, 2026-12-30)
+- A list of values which an item can have, gathered with a set of items already looked at: the same sender twice, to a part, to a group of two items, and round in a circle: is an empty answer told as "all known"? (T1236, 2026-12-30)
+- A state "by which name was it called": also entered by a pointer, as the main program, and at another link level of CICS; what does CANCEL do then? (T1223, 2026-12-30)
+- A new way to find a program "asked last": each caller of `can_find` asks for a name which something earlier answers; and nothing may look at the arguments before it is asked. (T1223, 2026-12-30)
+- A catch-all arm goes and what nobody listed becomes "unknown": which forms had a RIGHT answer by it? Try the common ones; "no program of the tests has it" is no proof. (T1187, 2026-12-30)
+- "The statement reads before it changes": also SEARCH VARYING and PERFORM VARYING, whose conditions are read again after the change. (T1187, 2026-12-30)
+- 2026-12-30 T1193, reader: a word of the grammar cut from a name: try the name with a digit, with `_` and over a continuation line, not only the one which was found.
+- 2026-12-30 T1195, reader: "no page found by name": the title of the page can have more words than the name ("COLLECTION compiler directive"), and other editions have the page; compare the whole table with the pages by a script.
+- 2026-12-30 T1190, refusal: the remedy "MOVE it to a JUSTIFIED item": two items of one length move the blanks too; run the remedy and look at the bytes.
+- "It is as the item 9(m)": is OURS right for 9(m) in every statement? Compare both with the source, also with a result below zero in the item itself; else a refusal becomes a silent wrong value. (T1253, 2026-12-30)
+- A check that says "a number, else characters" from a rule of one dialect: run `check` with the same item in every dialect, also those without run rules (ACU). (T1253, 2026-12-30)
+- An expected length in a row: which table of bytes does that rule file have? The same picture has 1 byte with one and 2 with another. (T1261, 2026-12-30)
+- 2026-12-30 T1269, evidence: a published result: does the same program give the other result when only the point in question changes? A buffer which stays blank in both proves nothing.
+- "The sender is read first": subscripts and reference modifiers of the second receiver are read after the first got its value (MOVE 2 TO N X(I)); and an operand of WRITE FROM which is not behind FROM. (T1187, 2026-12-30)
+- 2026-12-30 T1226, claim: rows which pin an old result are found by its words in all tables ("does not justify"), not by the dialects of the row which was reported: a fourth row had another dialect name and another organization.
+- 2026-12-30 T1254, reader: a guard of Java looks at the item, the check of the IR at the kind: where a statement moves a number as a group (NOIOCONV) the two differ. Try the two directives together.
+- A new stop for a value which nobody can trust: does it also stop the program which never reads that value and runs right today? (T1227, 2026-12-30)
+- A condition by a value of a rule (`ByValue::Integers`): which rule files take it by `extends`? Each such dialect is a row. (T1227, T1188, 2026-12-30)
+- 2026-12-30 T1190, refusal: a remedy which moves the text of a VARYING item by its length: try it with NULL, an empty text, no row, and a NULL after a row with text; and is it also the remedy of an item which is SENT?
+- 2026-12-30 T1187, question: each row of the table is run against the rule as a model before the hand-over: the own row DFL-997 refuted the rule after three rounds of review.
+- The default of a directive on its page: does the list of the default DIALECT set it to another value, and what does the page of the statement in the same product say? A default taken from one page alone is no reason to change results. (T1195, 2026-12-30)
+- A list "these programs stop now" is made by running every form of every entry, with and without NO, at two releases, not from the trials at hand. (T1195, 2026-12-30)
+- A text is replaced by another one in generated Java: which checks stood in the old one (number of occurrences, subscript, no number)? Try the values which stop the run today. (T1258, 2026-12-30)
+- OCCURS DEPENDING ON: the count in the record itself, outside of it; above, below, no number. (T1258, 2026-12-30)
+- REDEFINES: the redefinition shorter, equal, LONGER than the first description, by the kind of the first one. (T1257, 2026-12-30)
+- What a record area holds behind a short record can be of an earlier record: does the guide say so, and is the remedy tried with two records? (T1258, 2026-12-30)
+- A step which one way (Java) cannot do is now asked in one more statement: which programs of that statement run right there today, and can the way do the step (search its helpers for hidden items) before it is refused? (T1254, 2026-12-30)
+- "Has an answer or is open": is there a third kind, left out on purpose (NAME OF of JSON GENERATE, a mnemonic name, the name of a paragraph)? Each rule of the design is applied to one of these. (T1268, 2026-12-30)
+- "Right today, so it stays": read against the page, for phrases of the screen too: an item which gives a position or a limit often gets the final one back (CURSOR). (T1268, 2026-12-30)
+- A model proves a rule: its expected values come from the rows by a script, and each sentence of the page is compared with what the model does. (T1271, 2026-12-30)
+- A new edge: which programs are right today and get one too much? Try the plainest one: set, change, set, read. (T1271, 2026-12-30)
+- "Anything in the file changes it": the caller, the next call and an address from outside change it too. (T1271, 2026-12-30)
+- A rule measured with one item (COMP-5) and written for a family (COMP with NOTRUNC too): each condition of it is measured with each member. A random comparison of the rule with the source finds what the chosen programs do not. (T1270, 2026-12-30)
+- A row for a helper: is the helper asked at all with this program, and what does it decide, the refusal or only the words? (T1256, 2026-12-30)
+- A search for a line of a page ("$SET:"): the same line without the colon, and in the other language; what is "not found" is opened. (T1195, 2026-12-30)
+- A phrase which "does not count" for a rule measured with cobc: measure it for each usage of the receiver (COMP beside COMP-5) and each -std, not for one. (T1270, 2026-12-30)
+- 2026-12-30 T1256, T1270, T1253, claim: a rule for a family (all binary usages, all -std, all statements) is run with each member, not with one: COMP behaved otherwise than COMP-5 in the very case the rule named.
+- 2026-12-30 T1250, reader: a new field of `Options` or `Source`: every place which builds it with `..Default::default()` drops it without a warning of the compiler; search for the neighbouring field, and test through the command.
+- 2026-12-30 T1250, valid: REDEFINES at level 01 is a record of its own: a list made by record misses it.
+- 2026-12-30 T1250, claim: a warning counted by its text: does the text contain a value of the data?
+- "As today": the statement is given to the program before the sentence is written, also for a side sentence; a page named for a phrase is searched for the word of the phrase. (T1268, 2026-12-30)
+- 2026-12-30 T1268, claim: "as today" and a page reference are each one act: the statement is run, the page is opened; a script can search each cited page for the phrase.
+- 2026-12-30 T1191, reader: a list joined by name and scope with another list: is each kind of member (program, ENTRY, method, name after AS, literal with spaces) written the same way in both?
+- 2026-12-30 T1190, refusal: a remedy with IF SQLCODE = 0 used for a host table: the last rows come with 1403; and does it overwrite an indicator which the program has set?
+- 2026-12-30 T1195, reader: a new field in a structure: who compares the structure as a whole (==, hash, key)? Programs which share an EXTERNAL file differ in it then.
+- 2026-12-30 T1230, told: a remedy in a section for several dialects: try it in each; it can spoil a result which was right in one of them.
+- 2026-12-30 T1256, evidence: before a point is registered, search the messages of the compiler too (COBCH…): the page of the message told what the page of the clause did not.
+- 2026-12-30 T1260, told: a rule on "host variables in USING" also needs its row and its told line for a descriptor and an SQLDA, with a database and with answers.
+- 2026-12-30 T1260, told: a value which now comes back can meet every point about returned values (USQ051, USQ078, USQ096, USQ125): tell each stop.
+- 2026-12-30 T1260, claim: an error taken as the answer to a question: can another operand of the same statement cause it?
+- 2026-12-30 T1190, reader: a design names a function or list of the code ("but those of is_declaration"): read what it holds. DECLARE CURSOR was in it. And a rule "a group stands for its items": which groups are one value (VARCHAR, EXEC SQL VAR, SQLDA)?
+- 2026-12-30 T1236, reader: a helper made `pub(crate)` for a second caller: try its limits (0, over the end, the largest number) from the new caller.
+- 2026-12-30 T1190, reader: an exemption by the node around a name: read the grammar of that node (descriptorName has an SQLDA and a host variable; varStatement has a form without a type), and the reach of the function it is likened to (own program and those around it, not every program).
+- 2026-12-30 T1187, told: a table 'older / now': is each row tried on main for every dialect and form it names, also for rules which stand in for another dialect?
+- 2026-12-30 T1261, valid: a new key in the rule files needs a row for a file which does not extend the dialect, and one with 'unknown'; compare the result with main.
+- 2026-12-30 T1250, evidence: a point 'no page tells' on a data item: read the chapter on data types of every release in reference/, not only the page of the statement.
+- 2026-12-30 T1271, claim: a model stands for the code: does it have a record of every shape for which the code has a branch of its own?
+- 2026-12-30 T1188, reader: a question made wider (parameters only → everything which can fail): each neighbour that relied on the narrow one is tried with the OLD kind as target and the NEW kind as sender.
+- 2026-12-30 T1190, reader: a condition 'below node X' by `ancestor`: can the reference be X itself? `ancestor` begins with the parent.
+- 2026-12-30 T1227, valid: a check of a size before a copy: does it ask the largest size or the length of now? Try an item with OCCURS DEPENDING ON whose two lengths lie on both sides of the limit.
+- 2026-12-30 T1257, when: a rule with a value (DEFAULTBYTE, a byte, a number): is the code tried with a third value besides the default and zero?

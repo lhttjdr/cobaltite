@@ -573,3 +573,63 @@ fn counts_of_a_table_in_rm_pp_14_516() {
     assert_eq!(of("MOVE HIGHEST-VALUE OF I TO N."), ["~I needs 2 subscripts, but has none"]);
     assert_eq!(of("MOVE I TO N."), ["~I needs 2 subscripts, but has none"]);
 }
+
+/// INTO of READ and RETURN is a MOVE of the record, if the file has one description of it (Enterprise COBOL 6.5 Language Reference, pp. 417, 418,
+/// 438 and 444; HRLHLHPDFB02 and HRLHLHPDFA02, rules 3a to 3c; X3.23-1985 VI-104 and VII-45): what cannot be moved is told as of MOVE. Not where it
+/// is a move of groups, by RECORD VARYING (HRLHLHPDFB04) or NOIOCONV (HRCDRHCDIR3U), nor for GnuCOBOL, which moves characters.
+#[test]
+fn into_as_move() {
+    let with = |select: &str, clauses: &str, records: &str, to: &str, options: Options| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'f'{select}.\n\
+             SELECT S ASSIGN TO 's'.\nDATA DIVISION.\nFILE SECTION.\nFD F{clauses}.\n{records}\nSD S.\n01 SR PIC A(4).\nWORKING-STORAGE SECTION.\n01 T {to}.\n\
+             PROCEDURE DIVISION.\nP1.\nOPEN INPUT F. READ F INTO T. CLOSE F.\nSORT S ON ASCENDING KEY SR USING F OUTPUT PROCEDURE P2. STOP RUN.\n\
+             P2.\nRETURN S INTO T AT END CONTINUE.\n"
+        );
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let results = parser.parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let m = analyze(&results.tree.unwrap(), options);
+        let issues = m.programs[0].issues.iter().filter(|i| i.text.contains(" INTO moves "));
+        issues.map(|i| format!("{}{}", if i.certainty == Certainty::Sure { "" } else { "~" }, i.text)).collect::<Vec<_>>()
+    };
+    let (ibm, mf, iso) = (|| Options::of(Dialect::Ibm), || Options::of(Dialect::MicroFocus), || Options::of(Dialect::Iso1985));
+    let x = "a record with PICTURE X is moved as an integer";
+    let group = "a record which is a group is moved as its characters";
+    let read = |what: &str, to: &str, remedy: &str| format!("R is {what}, so it cannot be moved to T, which is {to}: READ INTO moves the record as MOVE does; {remedy}");
+    let returned = format!("SR is alphabetic, so it cannot be moved to T, which is numeric: RETURN INTO moves the record as MOVE does; {x}");
+    for options in [ibm, mf] {
+        assert_eq!(with("", "", "01 R PIC A(4).", "PIC 9(4)", options()), [read("alphabetic", "numeric", x), returned.clone()]);
+        assert_eq!(with("", "", "01 R PIC 9(4).", "PIC A(4)", options()), [read("numeric", "alphabetic", group)]);
+        assert_eq!(with("", "", "01 R PIC XBXX.", "PIC ZZ9.9", options())[0], read("alphanumeric-edited", "numeric-edited", x));
+        // Characters, a group, several descriptions, and RECORD VARYING: nothing. RECORD CONTAINS is not VARYING.
+        for (clauses, records) in [("", "01 R PIC X(4)."), ("", "01 R.\n 05 RA PIC A(4)."), ("", "01 R PIC A(4).\n01 R2 PIC A(4)."), (" RECORD VARYING FROM 1 TO 4", "01 R PIC A(4).")] {
+            assert_eq!(with("", clauses, records, "PIC 9(4)", options()), [returned.clone()], "{clauses} {records}");
+        }
+        assert_eq!(with("", " RECORD CONTAINS 4 CHARACTERS", "01 R PIC A(4).", "PIC 9(4)", options()).len(), 2);
+    }
+    // Decimals and floating point into characters: the table of Micro Focus leaves them to the lowering.
+    assert_eq!(with("", "", "01 R PIC 9(3)V9.", "PIC X(4)", ibm()), [read("a number with decimals", "alphanumeric", group)]);
+    assert_eq!(with("", "", "01 R COMP-1.", "PIC X(4)", ibm()), [read("floating point", "alphanumeric", group)]);
+    // Lines: the RECORD clause does not count for Micro Focus (HRLHLHPDF40I).
+    let lines = " ORGANIZATION LINE SEQUENTIAL";
+    assert_eq!(with(lines, " RECORD VARYING FROM 1 TO 4", "01 R PIC A(4).", "PIC 9(4)", mf()), [read("alphabetic", "numeric", x), returned.clone()]);
+    assert_eq!(with(lines, " RECORD VARYING FROM 1 TO 4", "01 R PIC A(4).", "PIC 9(4)", ibm()), [returned.clone()]);
+    // NOIOCONV is for READ, not for RETURN.
+    let directives = std::sync::Arc::new(Directives { outside: vec!["NOIOCONV".into()], ..Default::default() });
+    let no_conversion = Options { directives, ..mf() };
+    assert_eq!(with("", "", "01 R PIC A(4).", "PIC 9(4)", no_conversion), [returned.clone()]);
+    // The table of ISO:1985 is only assumed. GnuCOBOL moves characters.
+    assert!(with("", "", "01 R PIC A(4).", "PIC 9(4)", iso()).iter().all(|t| t.starts_with('~')));
+    assert_eq!(with("", "", "01 R PIC A(4).", "PIC 9(4)", Options::of(Dialect::GnuCobol)), [""; 0]);
+    // Their manuals were not read for INTO: nothing is told, though MOVE is a problem there.
+    for dialect in [Dialect::Rm, Dialect::Fujitsu, Dialect::Hitachi] {
+        assert_eq!(with("", "", "01 R PIC A(4).", "PIC 9(4)", Options::of(dialect)), [""; 0]);
+        assert_eq!(found_with(ITEMS, "MOVE A TO N.", Options::of(dialect)), ["A is alphabetic, so it cannot be moved to N, which is numeric"]);
+    }
+    // A numeric-edited record, and an index data item, which no MOVE has (HRLHLHPDFA02; p. 417).
+    for options in [ibm, mf] {
+        assert_eq!(with("", "", "01 R PIC ZZ9.", "PIC A(4)", options()), [read("numeric-edited", "alphabetic", group)]);
+        assert_eq!(with("", "", "01 R INDEX.", "PIC X(4)", options()).len(), 1);
+    }
+}

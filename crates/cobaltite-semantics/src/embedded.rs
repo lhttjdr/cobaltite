@@ -276,6 +276,21 @@ pub(crate) fn executed_statement(exec: &Rc<Tree>) -> Option<String> {
     s.child_named("identifier").map(|n| name_of(&n))
 }
 
+/// The name of the cursor which `OPEN ... USING` opens, when it has USING: the prepared statement of its declaration is found by
+/// [`declared_prepared_cursor`], as OPEN of a prepared statement which is not a query executes it (Pro*COBOL Programmer's Guide 10.2, 11-25).
+pub(crate) fn opened_using(exec: &Rc<Tree>) -> Option<String> {
+    let s = first_below(exec, "openStatement").filter(|s| s.child_named("inputUsing").is_some())?;
+    s.child_named("cursorName").map(|n| name_of(&n))
+}
+
+/// Of `DECLARE cursor CURSOR FOR statement`, the cursor and the name of the prepared statement; None for a query.
+pub(crate) fn declared_prepared_cursor(exec: &Rc<Tree>) -> Option<(String, String)> {
+    let s = first_below(exec, "declareCursorStatement")?;
+    let cursor = s.child_named("cursorName").map(|n| name_of(&n))?;
+    let statement = first_below(&s, "statementName").map(|n| name_of(&n))?;
+    Some((cursor, statement))
+}
+
 /// The name of a statement which is prepared, and whether its text may give a host variable of USING a value: a block of PL/SQL
 /// (Pro*COBOL Programmer's Guide 10.2, 9-22), a CALL, or RETURNING; without Pro*COBOL a call which tells it ([`gives_back`]). One which
 /// is not a literal may be any of these.

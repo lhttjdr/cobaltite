@@ -1,0 +1,34 @@
+local-run: all places are taken; 11 in the line
+    Checking cobaltite-core v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-core)
+    Checking cobaltite-plsql-base v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-plsql-base)
+    Checking cobaltite-copybooks v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-copybooks)
+    Checking cobaltite-plsql v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-plsql)
+    Checking cobaltite-terminal v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-terminal)
+    Checking cobaltite-rules v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-rules)
+   Compiling cobaltite-kg v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-kg)
+    Checking cobaltite-cobol v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-cobol)
+    Checking cobaltite-api v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-api)
+   Compiling cobaltite-grammars v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-grammars)
+    Checking cobaltite-xpath v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-xpath)
+    Checking cobaltite-runtime v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-runtime)
+    Checking cobaltite-parser v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-parser)
+    Checking cobaltite-project v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-project)
+    Checking cobaltite-semantics v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-semantics)
+    Checking cobaltite-mcs v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-mcs)
+    Checking cobaltite-console v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-console)
+    Checking cobaltite-description v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-description)
+    Checking cobaltite-ir v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-ir)
+    Checking cobaltite-graph v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-graph)
+    Checking cobaltite-lint v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-lint)
+    Checking cobaltite-backend v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-backend)
+    Checking cobaltite-native v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-native)
+    Checking cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-interp)
+    Checking cobaltite-java v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-java)
+    Checking cobaltite-llvm v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/crates/cobaltite-llvm)
+    Checking cobaltite-cli v0.1.0 (/home/demo/Workspaces/koopa-rs-t1188-java/apps/cobaltite-cli)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 1m 53s
+crates/cobaltite-java/src/CobolSql.java:4230: error: method isAlphanumeric(int) is already defined in class CobolSql
+    private static boolean isAlphanumeric(int c) {
+                           ^
+1 error
+exit 1

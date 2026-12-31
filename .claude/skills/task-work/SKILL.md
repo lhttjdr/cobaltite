@@ -90,6 +90,20 @@ Before a design or code is handed over, write `ledger/selfcheck/T####-design.tsv
 
 Fill in "Result" and `commits`, close your time line and add its minutes to `actual_min`, set `state: review` or `blocked`. The final message is the short summary of `.claude/rules/handoffs.md`; details stay in the task file.
 
+## Every deliverable carries its own docs; hand-overs stay short
+
+- A task is not finished until its documentation is written in the same change: the design page and its case-table rows, the guide pages in en, zh and ja with a tested example, the compatibility tables when support changes, and the task file's Result and Affected lines. A change without that is a return, not a result.
+- Keep the task file's log and a short "Where it stands" block (what is committed, what is uncommitted in which file, what is next, what is blocked and why — at most 10 lines) current: it is the hand-over if the session ends.
+- A hand-over to another agent or session is the summary format of `.claude/rules/handoffs.md`: goal, task id, worktree, committed and dirty paths, facts with page IDs, what is ruled out, done when — paths instead of pasted text, no transcript, no logs.
+
+## Keep each response small (a session once died at the 128000-token output limit)
+
+A single response that runs past the model's output limit ends the session at once, and hours of uncommitted work wait for a hand-over. So:
+- Never print a whole log, diff or file: pipe through `tail -n 40`, `head`, `grep`; read a file in ranges. A tool result of a few hundred lines is enough.
+- Write or rewrite a large file in parts (Write the first piece, then Edit/append); never regenerate a file of many hundred lines in one call, and never copy a long text into a command.
+- Commit each coherent step at once (`git commit`), so a session that dies loses minutes, not hours; push nothing.
+- Keep the work in several tool calls of moderate size; a thinking reply with long prose is part of the same limit: say the essentials.
+
 ## The table of combinations comes first (2026-12-30)
 
 - Before the page and the rows of a design: `selfcheck/T####-matrix.tsv`. First line: the dimensions (what is used, where it goes, size or state, dialect and level or version, run / compiled / Java / check / graph). Each line below is one combination; the last column has the row ids which answer it, or `none: <why it cannot be, with page>`. Write it with a small script, not by hand. `gate.py` takes no design without it.

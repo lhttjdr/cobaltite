@@ -613,15 +613,20 @@ fn copy_file(from: &Path, to: &Path) -> io::Result<()> {
 /// The vertex lines (`nodes`) or the edge lines of a unit file, each with its line end.
 /// A unit file holds the lines of its unit as analysed, before the links: the statements whose
 /// CALL finds no program in any unit are given `not-found` here, as the lines are read, and those of
-/// `cobaltite_graph::Links::linkage_memory` that reason.
+/// `cobaltite_graph::Links::unknown_parameters` and `linkage_memory` their reasons.
 fn unit_part(part: &UnitPart, nodes: bool) -> io::Result<Vec<u8>> {
     let mut out = Vec::new();
     let mut put = |line: &[u8]| {
-        let mut patched = (nodes && !part.not_found.is_empty() && line.starts_with(STATEMENT_PREFIX.as_bytes()))
-            .then(|| std::str::from_utf8(line).ok())
-            .flatten()
-            .filter(|l| node_id(l, STATEMENT_PREFIX).is_some_and(|id| part.not_found.contains(&format!("statement:{id}"))))
-            .map(|l| add_unknown(l, "not-found"));
+        let mut patched: Option<String> = None;
+        if nodes && line.starts_with(STATEMENT_PREFIX.as_bytes()) {
+            for (statements, reason) in [(&part.not_found, "not-found"), (&part.unknown_parameters, "parameter")] {
+                let l = patched.as_deref().or_else(|| std::str::from_utf8(line).ok()).filter(|_| !statements.is_empty());
+                let with = l.filter(|l| node_id(l, STATEMENT_PREFIX).is_some_and(|id| statements.contains(&format!("statement:{id}"))));
+                if let Some(l) = with.map(|l| add_unknown(l, reason)) {
+                    patched = Some(l);
+                }
+            }
+        }
         if nodes && !part.linkage_memory.is_empty() {
             let l = patched.as_deref().or_else(|| std::str::from_utf8(line).ok());
             let with = l.filter(|l| node_id(l, NODE_PREFIX).is_some_and(|id| part.linkage_memory.contains(id)));
@@ -650,16 +655,19 @@ fn unit_part(part: &UnitPart, nodes: bool) -> io::Result<Vec<u8>> {
     Ok(out)
 }
 
-/// A unit file to read, with the statements of the unit which are not found, and its vertices with `linkage-memory`.
+/// A unit file to read, with the statements of the unit which are not found or pass an item to an unknown parameter, and its vertices with
+/// `linkage-memory`.
 struct UnitPart {
     path: PathBuf,
     not_found: HashSet<String>,
+    unknown_parameters: HashSet<String>,
     linkage_memory: HashSet<String>,
 }
 
 impl UnitPart {
     fn of(dir: &Path, s: &UnitState) -> UnitPart {
-        UnitPart { path: dir.join(&s.file), not_found: s.not_found.iter().cloned().collect(), linkage_memory: s.linkage_memory.iter().cloned().collect() }
+        let set = |all: &[String]| all.iter().cloned().collect();
+        UnitPart { path: dir.join(&s.file), not_found: set(&s.not_found), unknown_parameters: set(&s.unknown_parameters), linkage_memory: set(&s.linkage_memory) }
     }
 }
 
@@ -960,6 +968,8 @@ struct UnitState {
     kept: Vec<Value>,
     file: String,
     not_found: Vec<String>,
+    /// See `cobaltite_graph::Links::unknown_parameters`.
+    unknown_parameters: Vec<String>,
     /// See `cobaltite_graph::Links::linkage_memory`.
     linkage_memory: Vec<String>,
     analyzed: bool,
@@ -993,6 +1003,7 @@ impl UnitState {
         }
         m.insert("summary".into(), Value::Array(self.interface.clone()));
         m.insert("not_found".into(), json!(self.not_found));
+        m.insert("unknown_parameters".into(), json!(self.unknown_parameters));
         m.insert("linkage_memory".into(), json!(self.linkage_memory));
         Value::Object(m)
     }
@@ -1492,17 +1503,23 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
             kept: Vec::new(),
             file: a.file,
             not_found: Vec::new(),
+            unknown_parameters: Vec::new(),
             linkage_memory: Vec::new(),
             analyzed: true,
             in_out: true,
         });
     }
     let shared_lines = cobaltite_graph::shared(&summaries);
-    let cobaltite_graph::Links { lines: links, not_found, linkage_memory } = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
+    let cobaltite_graph::Links { lines: links, not_found, unknown_parameters, linkage_memory } = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
     let links = if level == Level::Summary { filter_summary_links(&links) } else { links };
     let of_linkage = ids_by_unit(&linkage_memory, &states);
     for s in &mut states {
         s.linkage_memory = of_linkage.get(&s.unit).cloned().unwrap_or_default();
+    }
+    // Of a program which was found, so for the graph of one program too.
+    let up_map = ids_by_unit(&unknown_parameters, &states);
+    for s in &mut states {
+        s.unknown_parameters = up_map.get(&s.unit).cloned().unwrap_or_default();
     }
     let links = match &want {
         None => {
@@ -1864,6 +1881,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
                 kept: Vec::new(),
                 file: units.rel(unit),
                 not_found: old["not_found"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|v| v.as_str().map(String::from)).collect(),
+                unknown_parameters: old["unknown_parameters"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|v| v.as_str().map(String::from)).collect(),
                 linkage_memory: old["linkage_memory"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|v| v.as_str().map(String::from)).collect(),
                 analyzed: false,
                 in_out: false,
@@ -1884,6 +1902,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
                 kept: Vec::new(),
                 file: a.file,
                 not_found: Vec::new(),
+                unknown_parameters: Vec::new(),
                 linkage_memory: Vec::new(),
                 analyzed: true,
                 in_out: true,
@@ -1927,6 +1946,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             kept: Vec::new(),
             file: a.file,
             not_found: Vec::new(),
+            unknown_parameters: Vec::new(),
             linkage_memory: Vec::new(),
             analyzed: true,
             in_out: true,
@@ -1942,18 +1962,21 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
         summaries.extend(s.interface.iter().cloned());
     }
     let shared_lines = cobaltite_graph::shared(&summaries);
-    let cobaltite_graph::Links { lines: links, not_found, linkage_memory } = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
+    let cobaltite_graph::Links { lines: links, not_found, unknown_parameters, linkage_memory } = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
     let links = if level == Level::Summary { filter_summary_links(&links) } else { links };
     let nf_map = ids_by_unit(&not_found, &states);
+    let up_map = ids_by_unit(&unknown_parameters, &states);
     let of_linkage = ids_by_unit(&linkage_memory, &states);
     // A reused unit whose links changed (a callee was removed or added, or something in the project can leave an item of LINKAGE
-    // now, or not any more) has other not-found statements or other vertices with `linkage-memory`. Its unit file holds its lines
+    // now, or not any more, or a header has other parameters) has other statements with `not-found` or `parameter`, or other vertices
+    // with `linkage-memory`. Its unit file holds its lines
     // before the links, so it is not parsed again: the file is copied from the base, and what is new is put in as it is read.
     let mut relinked: BTreeSet<String> = BTreeSet::new();
     for s in &mut states {
         let cur = nf_map.get(&s.unit).cloned().unwrap_or_default();
+        let cur_parameters = up_map.get(&s.unit).cloned().unwrap_or_default();
         let cur_linkage = of_linkage.get(&s.unit).cloned().unwrap_or_default();
-        if !s.analyzed && (cur != s.not_found || cur_linkage != s.linkage_memory) {
+        if !s.analyzed && (cur != s.not_found || cur_parameters != s.unknown_parameters || cur_linkage != s.linkage_memory) {
             let old = &base_units[&s.unit];
             let src = base_dir.join(old["file"].as_str().unwrap_or_default());
             copy_file(&src, &out.join(&s.file)).map_err(|e| format!("{}: {e}", src.display()))?;
@@ -1961,6 +1984,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             relinked.insert(s.unit.clone());
         }
         s.not_found = cur;
+        s.unknown_parameters = cur_parameters;
         s.linkage_memory = cur_linkage;
     }
 
@@ -2178,6 +2202,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             let mut e = old.clone();
             e["file"] = json!(states[i].file);
             e["not_found"] = json!(states[i].not_found);
+            e["unknown_parameters"] = json!(states[i].unknown_parameters);
             e["linkage_memory"] = json!(states[i].linkage_memory);
             m_units.insert(u.clone(), e);
         }
@@ -2213,7 +2238,7 @@ mod ordered_parts_test {
         let good = dir.join("good.jsonl");
         write_lines(&good, &ok).unwrap();
         let paths: Vec<UnitPart> = (0..64)
-            .map(|k| UnitPart { path: if k == 40 { dir.join("missing.jsonl") } else { good.clone() }, not_found: HashSet::new(), linkage_memory: HashSet::new() })
+            .map(|k| UnitPart { path: if k == 40 { dir.join("missing.jsonl") } else { good.clone() }, not_found: HashSet::new(), unknown_parameters: HashSet::new(), linkage_memory: HashSet::new() })
             .collect();
         let mut seen = 0usize;
         let r = ordered_parts(&paths, true, Some(8), |_| {

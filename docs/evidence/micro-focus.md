@@ -313,7 +313,7 @@ The books searched, which the header of `MF-run.toml` did not name yet: Mainfram
 
 - `SORT-RETURN` in a contained program: the special register is told only as S9(4) COMP, with 16 to end the sort (`lhclan`, `lhpdfc04`, `lhpdfa01` of Mainframe Express 3.0, the same in the others); only `LINAGE-COUNTER`, `LINE-COUNTER` and `PAGE-COUNTER` are told to be global names, with a GLOBAL clause.
 - Declaratives (`USE`): the same rules as in the books searched before (`lhpdfc0c` of Mainframe Express 3.0, `lrpdfc` of 2.5 SP1, `HRLHLHPDFC0C` of Enterprise Developer 2.1); nothing on files which are closed.
-- `DISPLAY` of items with a sign which is not separate: the same general rule 1 of format 1 ("converted to USAGE DISPLAY with separate sign", `lrpdf8` of Mainframe Express 2.5 SP1); no example of `COMP-3`, `SIGN LEADING` or `COMP-X` shown.
+- `DISPLAY` of items with a sign which is not separate: the same general rule 1 of format 1 ("converted to USAGE DISPLAY with separate sign", `lrpdf8` of Mainframe Express 2.5 SP1); no example of `COMP-3`, `SIGN LEADING` or `COMP-X` shown. What settles them: [below](#mf-display-signs).
 - Floating point: "all truncation of intermediate results ceases" when an expression is evaluated in floating point, and "Floating-point results are, by their nature, inexact and may vary across platforms by a small degree" (`lhpdf603` of Mainframe Express 3.0, `lrpdf6` of Server Express 2.0.11 SP1 and of Object COBOL Developer Suite 4.1.40); no precision.
 - Division by zero: "the results of division by zero when no ON SIZE ERROR phrase is specified are unpredictable", and `CHECKDIV` as in the books before (`lrpdf6` of Mainframe Express 3.0, `cyadir` of Server Express 2.0.11 SP1 and Object COBOL Developer Suite 4.1.40).
 - Line sequential files: `REWRITE` and the run-time switches N and T as before (`lrpdfb` of Mainframe Express 2.5 SP1, `HRLHLHPDFB05` of Enterprise Developer 2.1); the RM/COBOL page asks for a record of the same length (`lhdrmf01` of Mainframe Express 3.0, `HRLHLHDRMF01U921`). Nothing on a line longer than the record or a control character without a NUL.
@@ -1678,7 +1678,7 @@ Where it was looked for:
 
 `STICKY-LINKAGE` without a value, which the lists of `VSC23`, `VSC24` and `COBOL370` to `COBOL372` have from 2.1 to 2.2 Update 1: no page tells which value it is. Looked at: HRCDRHCDIR6S of 2.1 to 2.2 Update 1, whose syntax has only `"1"` and `"2"`; the lists of the same dialects from 2.2 Update 2 on, and those of `ENTCOBOL` and `OS390` of 2.1 (HRCDRHCDIRB3, B5, B9, BC), which have a value.
 
-`DISPSIGN` (GUID-D16C5A95 of Visual COBOL and Enterprise Developer 4.0 to 11.0) is new in 4.0: the Cumulative Changes from Server Express to Visual COBOL 12.0 (p. 63) and from Mainframe Express to Enterprise Developer 7.0 (p. 46). Page 28 of the first has "leading or trailing separate sign, depending on the data definition" for its parameter, the page itself "always" a leading one. No page tells what `COMPAT` shows of a sign included as with `SIGN"ASCII"`.
+`DISPSIGN` (GUID-D16C5A95 of Visual COBOL and Enterprise Developer 4.0 to 11.0) is new in 4.0: the Cumulative Changes from Server Express to Visual COBOL 12.0 (p. 63) and from Mainframe Express to Enterprise Developer 7.0 (p. 46). Page 28 of the first has "leading or trailing separate sign, depending on the data definition" for its parameter, the page itself "always" a leading one. No page tells what `COMPAT` shows of a sign included as with `SIGN"ASCII"`. `"ROCKET"` came with 11.0 ([below](#mf-display-signs)).
 
 <a id="mf-level78-prec"></a>
 ## Micro Focus: AND, OR, EXCLUSIVE OR and NOT with LEVEL78-PREC
@@ -2017,6 +2017,8 @@ These places were searched for the six sections above.
 | Enterprise Developer 2.1 to 2.2 Update 1, Japanese (HRCDRHCDIR1R) | `CASE`, no platform named |
 | Enterprise Developer 2.2 Update 2 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0, Japanese (HRCDRHCDIR1R); Visual COBOL 12.0, English (`ZI9nTLkvEcSySgtPj1DL6w`) | `NOCASE` on Windows, `CASE` on UNIX |
 | The Visual Studio books of 5.0 to 11.0 | `NOCASE` |
+
+No page of `CASE` or `NOCASE` was found in the books of Net Express 3.0 to 6.0, which are for Windows.
 
 - **What it does:** "CASE leaves the case of external symbols as is"; "NOCASE folds external symbols to upper case". The symbols are "such as Program-ID and names of called programs".
 - **Literals:** the content of a literal given for a name "is the name that is externalized to the operating environment in a case-sensitive manner" (HRLHLHCLANU005, `E~D65Ehw8WpU05otl_OlEg`). So with `CASE`, `CALL "s"` does not name the program `S`. `CANCEL` and the literal of `ENTRY` follow the same names (HRLHLHPDF804, HRLHLHPDF805).
@@ -2466,6 +2468,19 @@ What the pages settle is executed; the points `UFI064` to `UFI067` and `UFI069` 
 - **Searched without result for the status:** every page of `reference/micro-focus/` with a time-out in the Adis, `CRT STATUS` and `ACCEPT` chapters.
 - **Web, in English and Chinese:** searched with WebSearch/WebFetch, no browser: pages of COBOL-IT and ACUCOBOL-GT, and the post above.
 
+<a id="mf-end-with-prompt-and-undo"></a>
+
+## Micro Focus: the end of a text with PROMPT, and the place after Undo
+
+No page tells whether the cursor is on the last character of a partly filled field with `PROMPT` or behind it (`USC053`), nor where it is after Undo (`USC054`).
+
+- **`PROMPT`** (HRLHLHPDF50N of Enterprise Developer 7.0): "you cannot move the cursor past the end of the field, which is marked by prompt characters. An attempt to do so moves the cursor to the next field". The Japanese page of Net Express 3.0 and 4.0 and of Enterprise Developer 2.1 has 終端まで, "up to the end"; that of Visual COBOL 11.0 has 末尾を超えて, "past the end".
+- **End** (function 10 of BKCICIADISS043): the last character of the line, of the field, and then the last field. It does not speak of `PROMPT`.
+- **Undo** (function 25): the current field or line is again in "its state when the cursor last moved into it". It does not speak of the cursor.
+- **Searched for both:** BKCICIADISS042 to BKCICIADISS046 and HRLHLHPDF50N; uiadis, uikeyc and uiadcf of Object COBOL 4.1 and Server Express 4.0 SP2; the example of `PROMPT` in uiadis, which has no result; the System Reference of COBOL for UNIX 5.0; Visual COBOL 11.0 and 12.0; the tutorial ciadtu of Reuze Developer.
+- **Web, in English and Japanese:** docs.rocketsoftware.com and Yahoo! JAPAN, without result; Google, Bing and DuckDuckGo gave no answer which could be read.
+- **GnuCOBOL** is no evidence here. Its keys were measured for itself: Ctrl+Home, Ctrl+End and Ctrl+T only ring the bell in cobc 3.2 (cases `w01a` to `w02c` in [tools/screens](../../tools/screens/README.md)).
+
 <a id="mf-library-text-logic"></a>
 
 ## Micro Focus: CBL_TOUPPER, CBL_TOLOWER, the logic routines, X"F4" and X"F5"
@@ -2514,9 +2529,9 @@ The pages tell parameters, modes and the form of `RETURN-CODE`, and with the ANS
 - **Limits:** no largest `byte-count`; 65535 in fhbyte only. `file-offset` up to `x"00FFFFFFFF"` without 64 (the page calls it bit 4).
 - **Names:** quotation marks around a name with spaces (HRCLRHCALL3G, HRCLRHCALL0A), two together for one (`isi1742951688078`). A variable with several folders: `CBL_OPEN_FILE` takes the first which has the file, `CBL_CREATE_FILE` the first (`gkf1742952583527`). A file in a `.lbr` library only for reading (`ckg1742952583448`).
 - **The example cannot copy as printed,** in any edition: its comparisons show "=" where the logic needs ">", so that it would begin with `in-buff(4097:1)` of 4096 bytes.
-- **Not told:** a read or write with flags of other values; what a gap after a write behind the end holds, and the bytes by which `byte-count` 0 extends a file; whether a read with flags 128 also fills the buffer (post 18676 of community.rocketsoftware.com had no data there); the number of a write to a file open for reading, of a closed handle and of missing rights.
+- **Not told:** a read or write with flags of other values; what a gap after a write behind the end holds, and the bytes by which `byte-count` 0 extends a file; the number of a write to a file open for reading, of a closed handle and of missing rights.
 - **Deny-modes between processes:** "sharing" of an `OPEN` and of a call of `CBL_OPEN_FILE` is applied alike from Enterprise Developer 2.3 on, with `strict_file_locking=true`, the default (GUID-8AD22EC0-B0B0-4D14-A16A-B4D6CEE5A9E3 of Enterprise Developer 8.0, Japanese).
-- **Web, in English, Japanese and Chinese,** for `UCA051` to `UCA056`: [the search of the file routines](#mf-library-files-web), and with WebSearch/WebFetch community.rocketsoftware.com, where posts 27524, 12161 and 15686 add nothing.
+- **Web, in English, Japanese and Chinese,** for `UCA051`, `UCA053` to `UCA056`: [the search of the file routines](#mf-library-files-web), and with WebSearch/WebFetch community.rocketsoftware.com, where posts 27524 and 15686 add nothing; 18676 and 12161 are below, at flags 128.
 
 <a id="mf-codes-of-cbl-routines"></a>
 
@@ -2524,7 +2539,10 @@ The pages tell parameters, modes and the form of `RETURN-CODE`, and with the ANS
   - 9/034 "Incorrect mode or file descriptor", 9/142 "File not open - cannot be closed", 9/021 "File is a directory", 9/009 "Directory not found", 9/007 "Disk space exhausted", 9/104 "Null file name used in a file operation".
   - Two fit a missing right: 9/037 "File access denied" and 9/035 "Attempt to access a file with incorrect permission".
   - 9/036 "File already exists" says nothing of folders, and a folder which is not empty is not in the list (`UCA058`).
-- **Flags 128 (`UCA052`):** post 18676 of the same community had "no data returned in the input buffer" with `RETURN-CODE` 0, which fits `as-before`; no manual says it.
+- **Flags 128 leaves the buffer as it was.** The page has only the size (HRCLRHCALL3K). A published result of community.rocketsoftware.com carries it:
+  - Article 18676, of the vendor's knowledge base (KB 7148, 2013, Net Express and Server Express): `CBL_OPEN_FILE` and `CBL_READ_FILE` gave status 0, "but no data is received into his input buffer". "Setting the flags to 0 resolved the no data returned in the input buffer issue", so nothing else was wrong.
+  - Its weak side: the program is told and not shown, no release is named, and what the buffer had before the call is not told.
+  - The vendor's staff in thread 12161 (2024-08-29, Visual COBOL): flags 128 "simply returns the size of the file into the file-offset data-item". It is a statement, no result: the program there has `byte-count` in 8 bytes where the routine takes 4, and its buffer was blank after the read with flags 0 too.
 
 <a id="mf-library-files"></a>
 
@@ -3447,3 +3465,72 @@ What does a `WRITE` without the phrase put into a file on disk, beside others wi
 - **0 lines:** https://sourceforge.net/p/gnucobol/bugs/604, R. Norman, 2021-11-10: "Microfocus works exactly the same as GnuCOBOL". That is a line sequential file, and what is shown is the text read back, not the bytes.
 - **Searched without result:** the bytes at `CLOSE` and those of 0 lines in a record sequential file; prdevc, fhcnfg, fhexfh and fhorgs in all editions here.
 - **Not to be read:** a thread of comp.lang.cobol on groups.google.com (Sj2hjqP5hfk, captcha) and one of community.hpe.com (3521988, 403).
+
+<a id="mf-assumed-run-rules"></a>
+
+## Micro Focus: the run-time rules which were called assumed
+
+Which pages settle the assigned names, statuses, pointers, byte order and `DISPLAY` of numbers? Of nine rules five are settled, and four in part.
+
+| Rule | Settled | Left |
+| --- | --- | --- |
+| `run.files.assigned-name` | 3.2.2 of `fhname` of Server Express 5.1 and 4.0 SP2 and Net Express 3.0 (`PIC X(255)`, a name before `OPEN`), HRCDRHCDIR1D | `UFI027`, `UFI032` |
+| `run.files.status` | lnq1742953084718, jsg1742952094026; HRLHLHASTA02, HRLHLHASTA03 and BKFHFHFSTAS008 of 8.0 | the `UFI` points of single cases |
+| `run.pointers` | xkg1742953046390, egh1742953021911; HRLHLHPDF60E, HRLHLHPDFC03, HRLHLHPDF90B of 8.0; GUID-71314EC2 of 11.0 | their bytes, by the machine |
+| `run.sort.return-after-end` | ael1742953054297: a second `RETURN` after `AT END` is not allowed | what a program of Net Express got |
+| `run.byte-order` | x86 and x86-64: `prenvi` of Object COBOL 4.1, wsr1742952511382 | which machine it is; `prenvi` of Server Express 2.0 has "the order defined by the chip", bhx1742953021833 the operating system |
+| `run.display-comp-5` | `S9(9)`: vlkfnvUf_D5mIsajCK~khA, kft1742952402734, `prh2cp`. `S9(4)`: `prh2cp` of Object COBOL 4.1 | other digits, no sign, decimals |
+| `run.display-numbers` | `USAGE DISPLAY`: HRLHLHPDF80D; the place of a sign in a digit from 11.0 on (release notes of 11.0; gwe1742953112886_2 of 12.0) | that place before 11.0; `RETURN-CODE`, `COMP`, `COMP-3`, `COMP-1`, `COMP-2` |
+| `run.program-names` | [the default of `CASE`](#mf-case-default) | the platform |
+| `run.files.rest-of-area` | lines: `fhcnfg` of Server Express 4.0 SP2; else undefined, sxw1742952255288 | - |
+
+- **`S9(4)` in `prh2cp`:** the program shows a C `int` as "+00007". The page has `int` as `s9(9) comp-5` for 32 bits and as `s9(4) comp-5` for 16 bits (12.2 of Object COBOL 4.1), so the output is that of 16 bits. Server Express 2.0 and 4.0 SP2 print the same output with the table for 32 bits alone, so they are no evidence of their own.
+- **Older books say the same** of statuses (`fhscod` of Object COBOL 4.1 and Server Express), of pointers, of `RETURN` and of the rest of a record area (`lrpdf6`, `lrpdfb` of Object COBOL 4.1, Net Express 3.0, Server Express 2.0 and 4.0 SP2). The levels before have few books; they take the rules of the nearest one.
+- **The place of a sign:** "DISPSIGN - now takes an optional parameter that ensures display output is always formatted with a leading or trailing separate sign, depending on the data definition" stands in the release notes of 11.0 of Visual COBOL for Eclipse and for Visual Studio (p. 9 of each) and of Enterprise Developer (p. 10), and in the Cumulative Changes of 12.0 (p. 28). The resolved issues of Enterprise Developer 11.0 (p. 25) name the option `ROCKET`. GUID-D16C5A95 of 11.0 in Japanese does not have it yet. No book before 11.0 has the sentence.
+- **`RETURN` after `AT END`:** the vendor's guide on compatibility with Net Express and Server Express (for 8.0, 6.1, item 13, PDF p. 36) says that Visual COBOL detects it and ends the run with error 230, and that Net Express had no such check and gave no error. What the program found in the record then it does not tell.
+- **Release notes and lists of changes searched for all nine rules:** the 37 PDFs of `reference/micro-focus`, among them the release notes of Visual COBOL 2010 R4 Update 1, 10.0 and 11.0, Enterprise Developer 7.0 and 11.0, Enterprise Server 3.0 and Studio Enterprise Edition 6.0, the Cumulative Changes (Net Express to 10.0, Mainframe Express to 7.0, Server Express to 12.0) and the compatibility guide for 8.0; the notes of COBOL 3.2 (`changes.1`); and 45 HTML pages with new features, changes or resolved issues in the title. Beside the two above none changes the default of `CASE`, the statuses, assigned names, pointer comparison, or how `COMP-5` is shown or stored on x86. The Cumulative Changes of 12.0 (p. 76) name PowerLinux as little-endian too.
+- **Beside it:** an answer of the vendor in Japanese (`SX03010`, Server Express 2.0.11) runs the sample `cursor` of DB2 and shows a department as "+00020"; the page does not show how the item is declared.
+- **Searched for other digits:** a script read each HTML page of `reference/micro-focus` for numbers with a sign and two or more zeros in front. Beside those pages it found only offsets of time zones and the return code of Animator, "+00000".
+
+<a id="mf-display-signs"></a>
+## Micro Focus: what DISPLAY shows of numbers with a sign
+
+Question: where `DISPLAY` puts the sign of `SIGN LEADING` and of `COMP-3`, and what it shows of `COMP-X`. Conclusion: [the user guide](../using/numbers.md#display-signs).
+
+- `SIGN LEADING`, in front: "leading or trailing separate sign, depending on the data definition" (gwe1742953112886 of Visual COBOL 12.0, `DISPSIGN`), and "depending on whether the data definition specified a leading or trailing sign" (release notes of Enterprise Developer 11.0, VCDH-2991). The older books have only "separate sign" (HRLHLHPDF80D).
+- `COMP-3`, in front: no page. Three printed runs, whole programs with their output:
+  - Server Express 4.x, comp.lang.cobol, 2008-05-27, `g1hvnj$jol$00$1@news.t-online.com`: `S9(05)`, `S9(03)V9(02)`, `S9(09)`, `S9(11)V9(02)` give `[00000+]` ... in `USAGE DISPLAY` and `[+00000]` ... in `COMP-3`.
+  - Micro Focus COBOL 3.2.50, the same thread, 2008-06-01, `xKOdnQ8aLcIAv9_VnZ2dnUVZ_iydnZ2d@posted.mid-floridainternet`: the same.
+  - Microsoft COBOL 4.5 by Micro Focus, comp.lang.cobol, 2008-12-31, `1230742707@f1.n250.z2.fidonet.ftn` (its program 2008-12-16, `bLY1l.352867$6p1.52192@en-nntp-07.dc1.easynews.com`): `PACKED-DECIMAL` gives `+246` and `-23000`.
+  - No evidence: a run of `cobc -std=mf` in the first thread, with the sign behind. No run of Visual COBOL with `COMP-3` was found; thread [6381](https://community.rocketsoftware.com/rocket-visual-cobol-28/display-wrong-format-in-micro-focus-visual-cobol-6381) (2016) prints `12345-` for `USAGE DISPLAY`.
+- `COMP-3` with directives of the mainframe: KB 2315 ([17528](https://community.rocketsoftware.com/rocket-net-express-server-express-30/display-of-signed-comp-3-fields-17528), February 2013): with "mainframe dialect directives (VSC2)" "the sign is no longer displayed". The pages of these directives (HRCDRHCDIR76, HRCDRHCDIR4Y, HRCDRHCDIR8N, HRCDRHCDIR8L, HRCDRHCDIR9D, HRCDRHCDIR8Y, HRCDRHCDIR91) do not name `DISPLAY`. So it is the point `UDT078`.
+- `COMP-X`, as `COMP-5` without a sign: the sign and the order of the bytes are "the only differences between" the two (bhx1742953021833 of Visual COBOL 12.0, HRLHLHCLANU943); `PIC X COMP-X` with 13 "contains "013"" after its `DISPLAY` (mzy1742953323607). It "must not be signed".
+- Release 3.0 with a dialect of the mainframe: an included sign of `USAGE DISPLAY` is "shown exactly as stored, without conversion for readability" (release notes of Visual COBOL 3.0 and Enterprise Developer 3.0 for Eclipse, 2879364).
+- `COMP` with ten digits for `S9(9)`: KB 2487 ([21853](https://community.rocketsoftware.com/rocket-net-express-server-express-30/mainframe-express-and-mainframe-display-statement-output-differences-21853)), as with `NOTRUNC`. The page has lost each `+`.
+- Not found: a form for `COMP-2` with `COMP2"DECIMAL"` or `COMP` with `COMP"UNPACKED"`, both with a sign.
+## Micro Focus: a number of bytes behind COMP when COMP is not binary
+
+Question: what `USAGE COMP (n)` means with `COMP"DISPLAY"`, `COMP"PACKED"`, `COMP"UNPACKED"` (also from `DIALECT"RM"`) or `MS`.
+
+Result: it is an error of the program, COBCH1804, and has no meaning. The number is allowed behind `COMP` only where `COMP` is treated as binary.
+
+- COBCH1804, "A non-BINARY usage should not have a length specifier" (afs1742953264826, Visual COBOL and Enterprise Developer Messages 12.0; GUID-93390CE5-2662-4139-A445-497DB51FBC83, Enterprise Developer 7.0 and 8.0, Visual COBOL 8.0): "A non-BINARY usage data item has been declared with a length specifier. You must remove the length specifier from the declaration."
+- Its note: "A length specifier, within the valid parameters of 1 to 16 inclusively, may be permitted on a USAGE COMP item if it is being treated as BINARY usage. This is achieved by explicitly setting the COMP"BINARY" directive, or by using a dialect (such as DIALECT"MF" or DIALECT"ACU") that sets it." 12.0 has `DIALECT"ROCKET"` for `DIALECT"MF"`.
+- The same page in Japanese says the same: Enterprise Developer 2.3 Update 2, 3.0, 4.0, 5.0, 10.0 and 11.0, Visual COBOL 2.3 Update 2, 4.0, 5.0 and 11.0.
+- `COMP"DISPLAY"`, `COMP"PACKED"` and `COMP"UNPACKED"` each give `COMP` a representation which is not binary; `DIALECT"RM"` sets the last (HRCDRHCDIR1Z, zms1742952256573).
+- `MS`: "USAGE IS COMPUTATIONAL means the same as USAGE IS DISPLAY" (HRLHLHDMSO01U906). COBCH1804 does not name `MS`; it applies because DISPLAY is not a BINARY usage.
+- HRLHLHPDF40Q agrees: "Integer-1 specifies the number of bytes allocated for a binary (radix-2) data item", and at a group it "applies to each binary data item subordinate to that group".
+- RM/COBOL has the same rule: a number behind `COMP` "if the compiler has been configured to treat this usage type as binary" (Language Reference 12, p. 140).
+- The limits of the number are COBCH1803, "USAGE BINARY Length specifier cannot be less than 1 or greater than 16" (yam1742953264737, 12.0; GUID-71010DF4-FC54-4667-A89F-7A44A5CAD54E, 7.0 and 8.0), with the examples `BINARY(3)`, valid, and `BINARY(17)`, invalid.
+
+Not told by any page read:
+
+- The severity of COBCH1804.
+- `MS` together with `COMP"BINARY"`.
+- A group with `COMP (n)` by name: COBCH1804 says "data item".
+
+Searched:
+
+- `reference/micro-focus`, `rm-cobol` and `acucobol`, text pages, for `COMP`, `COMP-4`, `COMP-5` and `COMPUTATIONAL` with a number of one or two digits in parentheses: no example. Those with a number are `BINARY(n)` (GUID-BFFBC04E-A980-4369-947E-2D4CD901EE4E, HRLHLHDRMF01U915). The manuals in PDF were searched for RM/COBOL only.
+- The web with WebSearch, no browser, in English, Japanese and Chinese: the page of COBCH1804 in other versions (Visual COBOL 3.0 and 5.0 on microfocus.com), no listing and no result of a run. The forum was not searched, as the page answers the question.
+

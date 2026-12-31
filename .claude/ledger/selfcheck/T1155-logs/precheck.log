@@ -1,0 +1,16 @@
+Precheck of d85704351 against main (merge-base d1f24ca23), full unit loop, pool:
+commit   ok        1 s
+text     ok        5 s
+check    ok        1 s
+clippy   ok       30 s
+rules    ok       14 s
+results  ok      356 s
+tests    ok      239 s
+precheck of d85704351 against d1f24ca23: ok (648 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --lib --test check_for --test strings_cases --test strings_dialects: 69 passed, 0 failed, 0 ignored (4 binaries)
+  cargo test -p cobaltite-interp --test micro_focus: 244 passed, 0 failed, 5 ignored (1 binaries)
+  cargo test -p cobaltite-ir --lib: 24 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-runtime --lib: 295 passed, 0 failed, 0 ignored (1 binaries)

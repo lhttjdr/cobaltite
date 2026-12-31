@@ -15,7 +15,6 @@ use cobaltite_core::trees::Tree;
 use crate::calls::{ArgumentId, Depends, Effect, Pending};
 use crate::flow::{Flow, StepId, StepKind};
 use crate::given::Way;
-use crate::picture::Category;
 use crate::syntax::*;
 use crate::*;
 
@@ -73,16 +72,18 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
         parcels.push(calls::parcels(model, id));
         let p = &mut model.programs[id];
         let mut unknown = Vec::new();
-        for (c, to) in p.calls.iter_mut().zip(names) {
+        let told: Vec<String> = names.iter().map(|(found, _)| found.as_ref().map(|(names, _)| calls::as_told(p, names).join(", ")).unwrap_or_default()).collect();
+        for ((c, (to, wanted)), told) in p.calls.iter_mut().zip(names).zip(told) {
+            c.wanted = wanted;
             match to {
-                Ok((to, None)) => c.to = to,
+                Ok((to, None)) => c.to = calls::in_capitals(&to),
                 // Which program a transaction starts is not in the sources.
                 Err(_) | Ok((_, Some(_))) if c.is_transaction => c.to.clear(),
                 Ok((candidates, Some(why))) if !candidates.is_empty() => {
                     c.to.clear();
-                    let text = format!("the programs which {} names are not all known: {why}; it can name {}", c.text, candidates.join(", "));
+                    let text = format!("the programs which {} names are not all known: {why}; it can name {told}", c.text);
                     unknown.push((c.place.clone(), text));
-                    (c.unknown, c.candidates) = (Some(why), candidates);
+                    (c.unknown, c.candidates) = (Some(why), calls::in_capitals(&candidates));
                 }
                 Err(why) | Ok((_, Some(why))) => {
                     c.to.clear();
@@ -90,10 +91,6 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
                     c.unknown = Some(why);
                 }
             }
-        }
-        let of_items: Vec<_> = p.calls.iter().map(|c| calls::wanted_by_items(p, if c.to.is_empty() { &c.candidates } else { &c.to })).collect();
-        for (c, wanted) in p.calls.iter_mut().zip(of_items).filter(|(c, _)| !c.by_cics && c.wanted.is_empty()) {
-            c.wanted = wanted;
         }
         for (node, text) in unknown {
             p.issue(Certainty::Remark, crate::remarks::UNKNOWN_PROGRAM, &node, text);
@@ -107,7 +104,7 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
     let ways = crate::given::ways(model);
     for (id, (takes, changes)) in parcels.into_iter().enumerate() {
         let p = &mut model.programs[id];
-        let headers = calls::headers(p);
+        let headers = calls::headers(p, id);
         let judge = Judge::new(p, id, all_complete, options, &ways[id]);
         let of = |item: ItemId, step: StepId, by_value: bool| judge.effect(item, step, by_value, &headers);
         let mut entries: Vec<calls::Entry> = headers.iter().map(|h| calls::entry(p, h, first[id], &of)).collect();
@@ -236,6 +233,8 @@ struct Finder<'a> {
     opened: HashMap<String, Vec<StepId>>,
     /// The prepared statements of dynamic SQL in the file which give no host variable of USING a value.
     only_reads: HashSet<String>,
+    /// The prepared statement of each cursor declared `FOR` it.
+    cursor_statements: HashMap<String, String>,
     arguments: HashMap<*const Tree, ArgumentId>,
     /// [MF] The names of the pointers which are dereferenced.
     pointers: HashSet<*const Tree>,
@@ -281,10 +280,15 @@ impl<'a> Finder<'a> {
             }
         }
         let mut prepared: HashMap<String, bool> = HashMap::new();
+        let mut cursor_statements: HashMap<String, String> = HashMap::new();
         for s in model.programs.iter().flat_map(|p| &p.flow.steps) {
             let StepKind::Statement(n) = &s.kind else { continue };
-            if let Some((name, gives)) = n.child_named("execSQLStatement").and_then(|e| embedded::prepared_statement(&e, options.pro_cobol)) {
+            let Some(exec) = n.child_named("execSQLStatement") else { continue };
+            if let Some((name, gives)) = embedded::prepared_statement(&exec, options.pro_cobol) {
                 *prepared.entry(name).or_default() |= gives;
+            }
+            if let Some((cursor, statement)) = embedded::declared_prepared_cursor(&exec) {
+                cursor_statements.insert(cursor, statement);
             }
         }
         let only_reads = prepared.into_iter().filter(|(_, gives)| !gives).map(|(name, _)| name).collect();
@@ -300,7 +304,7 @@ impl<'a> Finder<'a> {
         for (node, pointer) in p.dereferences.iter().map(|d| (&d.node, &d.pointer)).chain(p.unknown_dereferences.iter().map(|d| (&d.node, &d.pointer))) {
             dereferenced.entry(Rc::as_ptr(node)).or_default().push(pointer.clone());
         }
-        Finder { model, id, found, files, screens, options, pointers, dereferenced, behind: Behind::default(), references, by_name, steps, rounds, opened, only_reads, arguments, of_indexes: Vec::new() }
+        Finder { model, id, found, files, screens, options, pointers, dereferenced, behind: Behind::default(), references, by_name, steps, rounds, opened, only_reads, cursor_statements, arguments, of_indexes: Vec::new() }
     }
 
     /// Gives the uses of the index-names.
@@ -827,9 +831,12 @@ impl<'a> Finder<'a> {
         let open_esql = self.options.open_esql || self.model.programs[self.id].settings.open_esql.is_some();
         // The prepared statement tells which way the values go: of Pro*COBOL (Programmer's Guide 10.2, 9-22), and of OpenESQL, a call of a
         // stored procedure with OUT or INOUT behind a parameter marker (cdz1742952471651 of Visual COBOL 12.0).
-        let may_give = (self.options.pro_cobol || open_esql) && embedded::executed_statement(exec).is_some_and(|name| !self.only_reads.contains(&name));
+        // OPEN of a prepared statement which is not a query executes it (11-25), so its USING is that of EXECUTE.
+        let executed = embedded::executed_statement(exec)
+            .or_else(|| embedded::opened_using(exec).and_then(|cursor| self.cursor_statements.get(&cursor).cloned()));
+        let may_give = (self.options.pro_cobol || open_esql) && executed.is_some_and(|name| !self.only_reads.contains(&name));
         for n in embedded::names(exec, self.options.pro_cobol, open_esql).iter_mut().filter(|n| !n.is_procedure) {
-            if may_give && n.access == Access::Read && n.node.ancestor("executeUsing").is_some() {
+            if may_give && n.access == Access::Read && (n.node.ancestor("executeUsing").is_some() || n.node.ancestor("inputUsing").is_some()) {
                 (n.access, n.in_out) = (Access::Any, true);
             }
             let targets: Vec<Target> = match self.by_name.get(&(Rc::as_ptr(&n.node), n.name.clone().unwrap_or_else(|| name_of(&n.node)).as_str())) {
@@ -1159,21 +1166,11 @@ pub fn correspond(own: (&Program, ItemId), its: (&Program, ItemId), (is_move, ha
             }
             match (x.is_group(), y.is_group()) {
                 (true, true) => correspond((own.0, a), (its.0, b), (is_move, has_pointers), out),
-                (false, false) if is_move || is_number(x) && is_number(y) => out.push((a, b)),
+                (false, false) if is_move || own.0.is_number(a) && its.0.is_number(b) => out.push((a, b)),
                 (true, false) | (false, true) if is_move => out.push((a, b)),
                 _ => {}
             }
         }
-    }
-}
-
-fn is_number(item: &DataItem) -> bool {
-    match &item.picture {
-        Some(p) => matches!(p.category, Category::Numeric | Category::ExternalFloat),
-        None => matches!(
-            item.usage,
-            Usage::Binary | Usage::NativeBinary | Usage::CompX | Usage::Packed | Usage::Float | Usage::Double
-        ),
     }
 }
 
@@ -1813,7 +1810,7 @@ impl<'a> Judge<'a> {
     fn effect(&self, item: ItemId, entry: StepId, by_value: bool, headers: &[calls::Header]) -> (Effect, bool) {
         let p = self.p;
         let declared = |n: &Rc<Tree>| {
-            headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.returned)).any(|d| Rc::ptr_eq(&d.node, n))
+            headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.gives)).any(|d| Rc::ptr_eq(&d.node, n))
         };
         let uses: Vec<&Use> = self.sharing(item).into_iter().filter(|u| u.access != Access::Length && !declared(&u.node)).collect();
         let depends = |wanted: &[Access]| Depends {
@@ -1983,7 +1980,7 @@ impl<'a> Judge<'a> {
             return None;
         }
         // For an element that of the first one, as it is at least that.
-        let is_number = !item.is_group() && is_number(item);
+        let is_number = self.p.is_number(u.item);
         let kind = path.first()?.name()?.to_string();
         let is_all = match (u.access, kind.as_str()) {
             (Access::Any | Access::Length, _) => false,
@@ -2457,7 +2454,7 @@ mod tests {
                 };
                 assert_eq!(said(&out), said(&old_out), "{source}");
                 assert_eq!(format!("{pending:?}"), format!("{old_pending:?}"), "{source}");
-                let headers = calls::headers(p);
+                let headers = calls::headers(p, id);
                 for h in &headers {
                     for d in h.parameters.iter().flatten() {
                         let Some(item) = d.item else { continue };
@@ -2621,7 +2618,7 @@ mod tests {
         fn effect_by_walks(&self, item: ItemId, entry: StepId, by_value: bool, headers: &[calls::Header]) -> (Effect, bool) {
             let p = self.p;
             let declared = |n: &Rc<Tree>| {
-                headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.returned)).any(|d| Rc::ptr_eq(&d.node, n))
+                headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.gives)).any(|d| Rc::ptr_eq(&d.node, n))
             };
             let uses: Vec<&Use> = self.sharing(item).into_iter().filter(|u| u.access != Access::Length && !declared(&u.node)).collect();
             let depends = |wanted: &[Access]| Depends {

@@ -239,6 +239,7 @@
 | `run.program.not-given` | `ADDRESS OF PROGRAM` 所指的程序没有给出，因此其值为 `NULL`（[program-names.md](program-names.md#address-of-program)）；由 `run`、`test` 以及带 `--for run` 或 `compile` 的 `check` 给出；`compile` 和 `java` 给出相同的文字 |
 | `run.program.routine-address` | 对运行时系统的例程（例如 `MQCONN`）执行 `SET ... TO ENTRY`：指针不能调用该例程，因此 `CALL` 该地址会使运行结束（[program-names.md](program-names.md#set-to-entry-of-a-routine)）；由 `run`、`test` 以及带 `--for run` 或 `compile` 的 `check` 给出；`compile` 和 `java` 给出相同的文字 |
 | `run.input.unused` | 输入描述里有、但程序没用到的内容 |
+| `run.sql.sqlda-order` | OpenESQL 或 Db2 的 SQLDA 所指的数据项或指示变量，因 SQLTYPE 对应另一种 `USAGE` 而按另一种字节顺序读取（[openesql.md](input/openesql.md#sqlda-order-of-bytes)）；由 `run` 和 `test` 给出 |
 | `run.sql.not-done` | SQL 语句在结果之外要求、但没有执行的内容，如跟踪 |
 
 ## 手册没有确定的行为
@@ -252,7 +253,7 @@
 
 - `name`：该点的名称，`unspecified.<area>.<name>`。
 - `class`：`undefined`、`unspecified` 或 `unknown`。
-- `level`：策略要求的级别：`refuse`、`measured` 或 `unguaranteed`。在 `measured` 或 `unguaranteed` 下因该级别没有值而被拒绝的点，带有该级别，严重度为 `error`。
+- `level`：对该点生效的级别：`refuse`、`measured` 或 `unguaranteed`。它是策略给出的级别；策略没有设置时是该点自己的默认级别，例如 `USC053` 为 `unguaranteed`。在 `measured` 或 `unguaranteed` 下因该级别没有值而被拒绝的点，带有该级别，严重度为 `error`。
 - `source`：实测值的来源 `{"name", "version"}`，如 `{"name": "ibm-mq", "version": "9.4"}`；否则为 `null`。
 - `position`：判定该点的位置。读取或降级源程序时接受的点只有文件，没有行号。
 
@@ -455,7 +456,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 - `codes`：每种 SQLCODE 与 SQLSTATE 组合的条数，按 SQLCODE、再按 SQLSTATE 排序。
   - 输入描述和数据库都没给出 SQLSTATE 时，`sqlstate` 为 `null`。
   - 没有得到结果的语句两者都为 `null`：输入描述缺少所需内容，或只知道语句文本的一部分。此时运行以 `error` 结束，`failure` 说明原因。
-- `last_error`：最后一条 SQLCODE 小于 0 的语句，没有则为 `null`。其中的密码显示为 `***`：`CONNECT` 的密码，以及 Oracle 语句的密码（[密码](input/sql.md#oracle-语句中的密码)）。
+- `last_error`：最后一条 SQLCODE 小于 0 的语句，没有则为 `null`。其中的密码显示为 `***`：`CONNECT` 的密码，以及 Oracle、SQL Server 和 Db2 语句的密码（[密码](input/sql.md#语句中的密码)）。
   - `message`：SQLERRMC，没有给出时为 `null`。
   - `statement`：语句在程序中的文本，只有上述密码除外。
   - `position`：语句所在位置，与运行时错误相同，带 `copy`。

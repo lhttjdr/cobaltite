@@ -9,6 +9,7 @@
 //! host variable.
 
 use crate::Database;
+use cobaltite_runtime::sql::HostWay;
 
 /// A diagnostic record of the driver: SQLSTATE, the native error, and the message.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -906,6 +907,8 @@ pub fn call_of(text: &str, server: crate::Server) -> Result<CallText, String> {
         match (value, way) {
             ("", _) => return Err("a parameter which is left out (iaq1742951816041 of Visual COBOL 12.0)".into()),
             ("?", way) => ways.push(way.unwrap_or(Way::In)),
+            // Its value can be a password.
+            (_, Some(_)) if value.contains(['\'', '"']) => return Err("a literal with a direction, as only a host variable has one (iaq1742951816041 of Visual COBOL 12.0)".into()),
             (_, Some(_)) => return Err(format!("the parameter {value} with a direction, as only a host variable has one (iaq1742951816041 of Visual COBOL 12.0)")),
             _ if value.strip_prefix('?').is_some_and(|w| w.trim().eq_ignore_ascii_case("CURSOR")) => {
                 return Err("a parameter with CURSOR, a result set of Oracle as a parameter (cdz1742952471651, iaq1742951816041 of Visual COBOL 12.0)".into());
@@ -949,14 +952,44 @@ pub fn dynamic_call(text: &str) -> Option<DynamicCall<'_>> {
     Some(text.trim().strip_prefix('{').and_then(|t| t.strip_suffix('}')).map_or(DynamicCall::NotEnclosed, |t| DynamicCall::Enclosed(t.trim())))
 }
 
-/// For each parameter marker of a call of a stored procedure in dynamic SQL ([`dynamic_call`]), whether it gets a value back: the
-/// result before `=`, and those with OUT, OUTPUT or INOUT behind them (cdz1742952471651 of Visual COBOL 12.0). For the answers of a
-/// description, which take each call as it is written; [`call_of`] is for a server. Java: `CobolSql.givesBack`.
-pub fn gives_back(text: &str) -> Vec<bool> {
+/// The way of each parameter marker of a call of a stored procedure in dynamic SQL ([`dynamic_call`]): the result before `=`, and OUT,
+/// OUTPUT or INOUT behind them (cdz1742952471651 of Visual COBOL 12.0). For the answers of a description, which take each call as it
+/// is written; [`call_of`] is for a server. Java: `CobolSql.markerWays`.
+pub fn marker_ways(text: &str) -> Vec<HostWay> {
     let w = crate::words(text);
-    let first = usize::from(w.first().is_some_and(|x| x == "{"));
-    let next_is = |i: usize, words: &[&str]| w.get(i + 1).is_some_and(|x| words.contains(&x.as_str()));
-    (0..w.len()).filter(|&i| w[i] == "?").map(|i| i == first && next_is(i, &["="]) || next_is(i, &["OUT", "OUTPUT", "INOUT"])).collect()
+    let way = |i: usize| match w.get(i + 1).map(String::as_str) {
+        Some("=") => HostWay::Result,
+        Some("OUT" | "OUTPUT") => HostWay::Out,
+        Some("INOUT") => HostWay::InOut,
+        _ => HostWay::In,
+    };
+    (0..w.len()).filter(|&i| w[i] == "?").map(way).collect()
+}
+
+/// The word behind a parameter marker of a call in dynamic SQL which is none of the ways of a parameter, or a second one: "use of the
+/// IN, INPUT, OUT, OUTPUT, INOUT and CURSOR keyword following parameter markers is the same as ... in static SQL" (cdz1742952471651 of
+/// Visual COBOL 12.0). Only of a marker which is a parameter: `CAST(? AS INTEGER)` is an expression. Java: `CobolSql.unreadWay`.
+pub fn unread_way(text: &str) -> Option<String> {
+    let w = crate::words(text);
+    let is_word = |i: usize| w.get(i).is_some_and(|x| x.starts_with(|c: char| c.is_alphanumeric() || matches!(c, '_' | '"' | '\'')));
+    let mut depth = 0;
+    for i in 0..w.len() {
+        match w[i].as_str() {
+            "(" => depth += 1,
+            ")" => depth -= 1,
+            // Behind `K =` and `K =>` too.
+            "?" if depth == 1 && (matches!(w[i - 1].as_str(), "(" | "," | "=") || i > 1 && w[i - 2] == "=" && w[i - 1] == ">") && is_word(i + 1) => {
+                let is_way = matches!(w[i + 1].as_str(), "IN" | "INPUT" | "INOUT" | "OUT" | "OUTPUT" | "CURSOR");
+                match is_way {
+                    false => return Some(w[i + 1].clone()),
+                    true if is_word(i + 2) => return Some(w[i + 2].clone()),
+                    true => {}
+                }
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 /// The characters of a text which are in no literal and no name in quotes, with their places.
@@ -2030,17 +2063,37 @@ mod tests {
         }
     }
 
+    /// Which word behind a marker is none of those of the page (CALL Statements, cdz1742952471651 of Visual COBOL 12.0). Row OES-091.
+    #[test]
+    fn words_behind_markers_cdz1742952471651() {
+        for (text, word) in [
+            ("{call P(?, ? in, ? input, ? inout, ? out, ? output, ? cursor)}", None),
+            ("{? = call P(K = ? out, 'x' foo)}", None),
+            ("{call P(CAST(? AS INTEGER), ? + 1, '? foo')}", None),
+            ("{call P()}", None),
+            ("{call P(? foo)}", Some("FOO")),
+            ("{call P(?, K = ? result, ?)}", Some("RESULT")),
+            ("{call P(? in out)}", Some("OUT")),
+            ("{call P(K => ? foo)}", Some("FOO")),
+            ("{call P(K => ? out, L => ?, 1 > ? + 1)}", None),
+            ("{call P(CAST(? AS INTEGER), ? foo)}", Some("FOO")),
+        ] {
+            assert_eq!(unread_way(text).as_deref(), word, "{text}");
+        }
+    }
+
     /// Which markers of a call in dynamic SQL get a value back (CALL Statements, cdz1742952471651 of Visual COBOL 12.0). Row ODY-083.
     #[test]
     fn markers_which_give_back_cdz1742952471651() {
+        use HostWay::{In, InOut, Out, Result as Before};
         for (text, back) in [
-            ("{call P(?, ? in, ? out, ? inout, ? output)}", vec![false, false, true, true, true]),
-            ("{? = call P(?)}", vec![true, false]),
-            ("? = CALL P(A = ?)", vec![true, false]),
-            ("{call P('? out', ?)}", vec![false]),
+            ("{call P(?, ? in, ? out, ? inout, ? output)}", vec![In, In, Out, InOut, Out]),
+            ("{? = call P(?)}", vec![Before, In]),
+            ("? = CALL P(A = ?)", vec![Before, In]),
+            ("{call P('? out', ?)}", vec![In]),
             ("{call P()}", vec![]),
         ] {
-            assert_eq!(gives_back(text), back, "{text}");
+            assert_eq!(marker_ways(text), back, "{text}");
         }
     }
 

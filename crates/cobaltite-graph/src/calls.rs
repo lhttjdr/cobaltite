@@ -9,7 +9,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_semantics::calls::Passing;
 use cobaltite_semantics::given;
 use cobaltite_semantics::letters::{found, Letters, Readings, Stored, Wanted};
-use cobaltite_semantics::{Definition, Outcome, Program, Section};
+use cobaltite_semantics::{Definition, Outcome, Program, ResultOfCall, Section};
 use serde_json::{json, Map, Value};
 
 use super::Graph;
@@ -183,9 +183,16 @@ fn shown_wanted(name: &str, wanted: Option<&Wanted>) -> Option<Value> {
     (!out.is_empty()).then_some(Value::Object(out))
 }
 
+/// What a CALL looks for by a name, each of its spellings.
+fn read_all_wanted(call: &Value, name: &str, is_micro_focus: bool) -> Vec<Option<Wanted>> {
+    match call["wanted"].get(name) {
+        Some(Value::Array(all)) => all.iter().map(|told| read_wanted(call, name, Some(told), is_micro_focus)).collect(),
+        told => vec![read_wanted(call, name, told, is_micro_focus)],
+    }
+}
+
 /// `None` for a command of CICS and where the letters are not known.
-fn read_wanted(call: &Value, name: &str, is_micro_focus: bool) -> Option<Wanted> {
-    let told = call["wanted"].get(name);
+fn read_wanted(call: &Value, name: &str, told: Option<&Value>, is_micro_focus: bool) -> Option<Wanted> {
     if call["via"] != json!("call") || told.is_some_and(Value::is_null) {
         return None;
     }
@@ -250,6 +257,24 @@ pub(crate) fn summary(
             if let (Some((id, _)), Some(first)) = (returned, e.returning_is_first) {
                 entry["returning"] = json!({"data": id, "first": first});
             }
+            let result = e.gives.as_ref().map(|name| parameter(name).filter(|x| !x.1));
+            if let Some(Some((id, _))) = &result {
+                entry["result"] = json!(id);
+            }
+            // The convention of one without `returning`, for a CALL which has it.
+            if p.settings.rules.result_of_call() == ResultOfCall::Storage && !e.by_cics && entry.get("returning").is_none() {
+                entry["first"] = json!(e.returning_is_first);
+            }
+            // The item after RETURNING or GIVING is no record of the linkage section of this program: what is done with that of the CALL is
+            // not known.
+            if e.returns_elsewhere || result.is_some_and(|x| x.is_none()) {
+                entry["returns_elsewhere"] = json!(true);
+            }
+            // The header is a COPY of a missing copybook: neither the parameters nor the result are known. `using: null` alone does not say
+            // it: a header of ANY or REPEATED, and one which the translator of CICS writes, have it too.
+            if e.is_missing {
+                entry["header_missing"] = json!(true);
+            }
             entry
         })
         .collect();
@@ -296,13 +321,25 @@ pub(crate) fn summary(
         if !of_library.is_empty() {
             call["library"] = Value::Object(of_library);
         }
-        let looked_for = |name: &String| Some((name.to_uppercase(), shown_wanted(&name.to_uppercase(), c.wanted.iter().find(|(n, _)| n == name).map(|(_, w)| w))?));
+        // A list for a name which an item has in several spellings.
+        let looked_for = |name: &String| {
+            let key = name.to_uppercase();
+            let all: Vec<&Wanted> = c.wanted.iter().filter(|(n, _)| n == name).map(|(_, w)| w).collect();
+            let shown = match &all[..] {
+                [] => shown_wanted(&key, None)?,
+                [one] => shown_wanted(&key, Some(one))?,
+                several => several.iter().map(|w| shown_wanted(&key, Some(w)).unwrap_or_else(|| json!({}))).collect(),
+            };
+            Some((key, shown))
+        };
         let wanted: Map<String, Value> = c.to.iter().filter(|_| !c.by_cics).filter_map(looked_for).collect();
         if !wanted.is_empty() {
             call["wanted"] = Value::Object(wanted);
         }
         if let (Some(id), Some(first)) = (c.returned.as_ref().and_then(|n| item_in(n, &refs, data_ids)), c.returning_is_first) {
             call["returning"] = json!({"data": id, "first": first});
+        } else if let Some(id) = result_of(&statement).and_then(|n| item_in(&n, &refs, data_ids)) {
+            call["result"] = json!(id);
         }
         if given::is_kept(c) {
             call["kept"] = json!(true);
@@ -340,7 +377,7 @@ pub(crate) fn summary(
             }
         }
     }
-    let mut all = json!({"program": format!("program:{prog}"), "entries": entries, "calls": calls, "files": files, "tables": tables, "containers": containers, "transactions": transactions});
+    let mut all = json!({"program": format!("program:{prog}"), "entries": entries, "calls": calls, "files": files, "tables": tables, "containers": containers, "transactions": transactions, "results": p.settings.rules.result_of_call().name()});
     if p.gives_storage_around_items() {
         all["micro_focus"] = json!(true);
         if p.can_leave {
@@ -351,11 +388,59 @@ pub(crate) fn summary(
     all
 }
 
+/// The item after GIVING or RETURNING of a CALL, in every dialect. What comes back is told by [`joins`].
+fn result_of(statement: &Rc<Tree>) -> Option<Rc<Tree>> {
+    statement.child_named("callStatement")?.child_named("giving")?.child_named("identifier")
+}
+
+/// The ways between the item after RETURNING of a CALL and that of the header of the program called.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Joins {
+    Both,
+    /// From the program to the CALL.
+    Back,
+    Nothing,
+    /// What the item gets is not known: `parameter`.
+    Unknown,
+}
+
+/// `call`, which has the item, and `entry`: of the summaries; `ways`: the `results` of the two programs (design/returning-item-flow.md).
+fn joins(call: &Value, entry: &Value, ways: (&Value, &Value)) -> Joins {
+    // No page tells of a CALL between two dialects which do it otherwise.
+    if entry["returns_elsewhere"] == json!(true) || ways.0 != ways.1 {
+        return Joins::Unknown;
+    }
+    let has_item = entry["result"].is_string();
+    match ways.0.as_str() {
+        // [MF] One storage (HRLHLHDPF602), if both have one call convention: else no page tells what the program gets (HRLHLHPDF804).
+        Some("storage") => {
+            let (given, wanted) = (&call["returning"], &entry["returning"]);
+            if given.is_object() && wanted.is_object() && given["first"] == wanted["first"] {
+                Joins::Both
+            } else if !has_item && given["first"] == json!(false) && entry["first"] == json!(false) {
+                // The item gets the system area.
+                Joins::Nothing
+            } else {
+                Joins::Unknown
+            }
+        }
+        // [RM] If only one side has the phrase it "is ignored" (RM/COBOL Language Reference 12, pp. 190, 283).
+        Some("argument") => if has_item { Joins::Both } else { Joins::Nothing },
+        // An ENTRY has no such phrase, and the header "must specify" it (Enterprise COBOL 6.4 Language Reference SC27-8713-03, pp. 264, 323).
+        Some("back") if has_item && entry["entry"] != json!(true) => Joins::Back,
+        _ => Joins::Unknown,
+    }
+}
+
 /// What [`links`] finds between the programs.
 pub struct Links {
     pub lines: Vec<String>,
     /// The statements whose CALL names a program which no unit has, or only one which it cannot name ([`Scopes`]).
     pub not_found: Vec<String>,
+    /// The statements which pass an item to a parameter, or have one after RETURNING for that of the header, which is no record of the program
+    /// called: an item of a program around it, a name which is not defined, or none of level 01 or 77. And those of which it is not known what
+    /// the item after RETURNING gets ([`joins`]). What is done with the item is not known, and there is no `PASSES`.
+    pub unknown_parameters: Vec<String>,
     /// [MF] The vertices with [`LINKAGE_MEMORY`] because something in the project can leave an item of LINKAGE: each statement which
     /// gives away an item with others in its storage, and those others.
     pub linkage_memory: Vec<String>,
@@ -545,6 +630,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
             copied.extend(e["copied"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string));
         }
     }
+    let results: HashMap<&str, &Value> = summaries.iter().filter_map(|s| Some((s["program"].as_str()?, &s["results"]))).collect();
     let present: BTreeSet<&str> = summaries.iter().filter_map(|s| s["program"].as_str()).collect();
     let missing_id = |name: &str| {
         let id = format!("program:{name}");
@@ -554,6 +640,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
     let mut routines: BTreeMap<String, &'static str> = BTreeMap::new();
     let mut library_routines: BTreeMap<String, Value> = BTreeMap::new();
     let mut not_found = BTreeSet::new();
+    let mut unknown_parameters = BTreeSet::new();
     // [MF] A program can leave an item of LINKAGE, or one which is not in the project gets storage and can do so.
     let mut can_leave = summaries.iter().any(|s| s["can_leave"] == json!(true));
     let scopes = Scopes::new(summaries);
@@ -565,12 +652,13 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
             let statement = c["statement"].as_str().unwrap_or_default();
             let goes_out = s["micro_focus"] == json!(true) && c["kept"] != json!(true);
             can_leave |= goes_out && c["to"].as_array().is_none_or(Vec::is_empty);
-            for name in c["to"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+            let names = c["to"].as_array().into_iter().flatten().filter_map(Value::as_str);
+            for (name, wanted) in names.flat_map(|n| read_all_wanted(c, n, s["micro_focus"] == json!(true)).into_iter().map(move |w| (n, w))) {
                 let via_s = c["via"].as_str().unwrap_or_default();
                 let of_library = &c["library"][name];
                 let is_own = of_library["own"] == json!(true);
                 let caller = s["program"].as_str().unwrap_or_default();
-                let targets = scopes.reached(caller, by_name.get(name).filter(|_| !is_own), via_s != "call", read_wanted(c, name, s["micro_focus"] == json!(true)).as_ref());
+                let targets = scopes.reached(caller, by_name.get(name).filter(|_| !is_own), via_s != "call", wanted.as_ref());
                 // The storage goes to a program which is not in the project, or to none of it that this one can name.
                 can_leave |= goes_out && targets.is_empty();
                 if targets.is_empty() {
@@ -601,17 +689,33 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                 }
                 for (program, entry, ..) in targets {
                     calls.insert((statement.to_string(), "Program", program.clone(), c["static"].as_bool().unwrap_or(false), c["via"].as_str().unwrap_or_default().to_string()));
-                    // [MF] The item of RETURNING in the header has the storage of that of the CALL (HRLHLHDPF602), if both have
-                    // one call convention: else no page tells what the program gets (HRLHLHPDF804).
-                    let (given, wanted) = (&c["returning"], &entry["returning"]);
-                    if let (Some(from), Some(to), true) = (given["data"].as_str(), wanted["data"].as_str(), given["first"] == wanted["first"]) {
+                    // A header which is a COPY of a missing copybook tells neither its parameters nor its result: what the CALL passes
+                    // or gets is not known, and nothing else is asked of this entry (design/returning-item-flow.md).
+                    if entry["header_missing"] == json!(true) {
+                        let result = c["returning"]["data"].is_string() || c["result"].is_string();
+                        let item_arg = c["arguments"].as_array().is_some_and(|all| all.iter().any(|a| a["data"].is_string()));
+                        if result || item_arg {
+                            unknown_parameters.insert(statement.to_string());
+                        }
+                        continue;
+                    }
+                    if let Some(item) = c["returning"]["data"].as_str().or(c["result"].as_str()) {
+                        let how = joins(c, entry, (&s["results"], results.get(program.as_str()).copied().unwrap_or(&Value::Null)));
                         let mut props = unit();
                         props.insert("order".into(), json!(0));
                         props.insert("passing".into(), json!("returning"));
                         props.insert("statement".into(), json!(statement));
-                        passes.entry((from.to_string(), to.to_string())).or_default().push(props.clone());
-                        props.insert("back".into(), json!(true));
-                        passes.entry((to.to_string(), from.to_string())).or_default().push(props);
+                        let result = entry["result"].as_str().unwrap_or_default();
+                        if how == Joins::Both {
+                            passes.entry((item.to_string(), result.to_string())).or_default().push(props.clone());
+                        }
+                        if matches!(how, Joins::Both | Joins::Back) {
+                            props.insert("back".into(), json!(true));
+                            passes.entry((result.to_string(), item.to_string())).or_default().push(props);
+                        }
+                        if how == Joins::Unknown {
+                            unknown_parameters.insert(statement.to_string());
+                        }
                     }
                     let (Some(args), Some(params)) = (c["arguments"].as_array(), entry["using"].as_array()) else { continue };
                     for (n, (a, p)) in args.iter().zip(params).enumerate() {
@@ -713,9 +817,9 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
     let is_there = |s: &Value, statement: &str, name: &str| {
         let of_statement = |c: &&Value| c["statement"] == json!(statement) && c["to"].as_array().is_some_and(|to| to.iter().any(|n| n == name));
         let call = s["calls"].as_array().into_iter().flatten().find(of_statement);
-        let wanted = call.and_then(|c| read_wanted(c, name, s["micro_focus"] == json!(true)));
-        !scopes.reached(s["program"].as_str().unwrap_or_default(), by_name.get(name), false, wanted.as_ref()).is_empty()
+        let wanted = call.map_or_else(|| vec![None], |c| read_all_wanted(c, name, s["micro_focus"] == json!(true)));
+        wanted.iter().any(|w| !scopes.reached(s["program"].as_str().unwrap_or_default(), by_name.get(name), false, w.as_ref()).is_empty())
     };
     let linkage_memory = if can_leave { linkage_memory(summaries, &is_there) } else { Vec::new() };
-    Links { lines: g.lines().collect(), not_found: not_found.into_iter().collect(), linkage_memory }
+    Links { lines: g.lines().collect(), not_found: not_found.into_iter().collect(), unknown_parameters: unknown_parameters.into_iter().collect(), linkage_memory }
 }

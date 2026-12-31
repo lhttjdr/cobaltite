@@ -307,17 +307,25 @@ fn table_and_programs(table: &str, programs: &str) {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases").join(table)).unwrap().replace("\r\n", "\n");
     let selection = selection::Selection::given();
     let rows: Vec<Vec<&str>> = table.lines().skip(1).map(|l| l.split('\t').collect()).filter(|r: &Vec<&str>| selection.has(r[0])).collect();
-    let marked: Vec<Vec<String>> = cases(programs)
+    let mut of_rows: Vec<(String, Vec<Case>)> = Vec::new();
+    for case in cases(programs) {
+        let id = case.title.split(' ').next().unwrap().trim_end_matches(|c: char| c.is_ascii_lowercase()).to_string();
+        match of_rows.last_mut().filter(|(last, _)| *last == id) {
+            Some((_, all)) => all.push(case),
+            None => of_rows.push((id, vec![case])),
+        }
+    }
+    let marked: Vec<Vec<String>> = of_rows
         .iter()
-        .map(|case| {
-            let ways = [&case.run, &case.compiled, &case.java];
+        .map(|(id, all)| {
+            let ways = all.iter().map(|c| [&c.run, &c.compiled, &c.java]);
             let state = match () {
-                _ if case.status == "any" => "unsettled",
-                _ if ways.iter().any(|w| *w != "yes") => "defect",
+                _ if all.iter().any(|c| c.status == "any") => "unsettled",
+                _ if ways.clone().flatten().any(|w| *w != "yes") => "defect",
                 _ => "ok",
             };
-            let id = case.title.split(' ').next().unwrap();
-            [id].into_iter().chain(ways.map(|w| if w == "no" { "no" } else { "yes" })).chain([state]).map(str::to_string).collect()
+            let way = |n: usize| if ways.clone().any(|w| ["no", "stops"].contains(&w[n].as_str())) { "no" } else { "yes" };
+            [id.as_str(), way(0), way(1), way(2), state].map(str::to_string).to_vec()
         })
         .filter(|m: &Vec<String>| selection.has(&m[0]))
         .collect();
@@ -677,6 +685,94 @@ fn read_into_as_the_guide_tells() {
             }
         }
     });
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The same page on a file with one record description and without RECORD VARYING: what its programs show, how the message of a short record begins,
+/// and the two refusals with their remedies (Enterprise COBOL 6.5 READ and MOVE, pp. 417, 418 and 438 to 442; HRLHLHPDFB02, HRLHLHPDFA02).
+#[test]
+fn read_into_of_one_description_as_the_guide_tells() {
+    let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/read-into.md"))).unwrap().replace('\r', ""));
+    let blocks = |page: &str, kind: &str| page.split(&format!("```{kind}\n")).skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect::<Vec<_>>();
+    for kind in ["cobol", "text"] {
+        assert!(pages.iter().all(|p| blocks(p, kind) == blocks(&pages[0], kind)), "{kind}");
+    }
+    let programs = blocks(&pages[0], "cobol");
+    let program = |id: &str| programs.iter().find(|p| p.contains(&format!("program-id. {id}."))).unwrap().clone();
+    let (amounts, longer, lengths) = (program("amounts"), program("longer"), program("lengths"));
+    let texts = blocks(&pages[0], "text");
+    let [short, decimals, alphabetic] = &texts[..] else { panic!("{texts:?}") };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("read-into-one-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let replaced = |source: &str, all: &[(&str, &str)]| {
+        all.iter().fold(source.to_string(), |s, (from, to)| {
+            assert!(s.contains(from), "{from}");
+            s.replace(from, to)
+        })
+    };
+    // A short record is read without a look at its length.
+    let unchecked = replaced(&lengths, &[
+        ("varying from 2 to 4 depending on len", "contains 2 to 4"),
+        ("           read g.\n", "           close g.\n           open input h.\n           read h into amount.\n           close h.\n           stop run.\n"),
+        ("select g assign to \"f.dat\".", "select g assign to \"f.dat\".\n           select h assign to \"f.dat\"."),
+        ("       working-storage", "       fd h recording mode v.\n       01 r             pic 9(3)v9.\n       working-storage"),
+    ]);
+    let to_x = replaced(&amounts, &[("01 amount        pic zz9.99", "01 code-x        pic x(6)"), ("into amount", "into code-x"), ("display amount", "display code-x")]);
+    let to_x_as_group = replaced(&to_x, &[("01 r             pic 9(3)v9.", "01 r.\n       05 r-number      pic 9(3)v9."), ("move 12.3 to r.", "move 12.3 to r-number.")]);
+    let of_letters = replaced(&amounts, &[("pic 9(3)v9", "pic a(4)"), ("move 12.3 to r", "move spaces to r")]);
+    let of_x = replaced(&amounts, &[("pic 9(3)v9", "pic x(4)"), ("move 12.3 to r", "move \"0123\" to r")]);
+    let hostfd: &[&str] = &["--dialect", "MF", "--directives", "HOSTFD"];
+    let (ibm, mf, iso): (&[&str], &[&str], &[&str]) = (&["--dialect", "IBM"], &["--dialect", "MF"], &["--dialect", "ISO:1985"]);
+    let short = short.trim_end();
+    let runs: Vec<(&str, &str, &[&str], &str, Option<&str>)> = vec![
+        ("amounts", &amounts, ibm, " 12.30.\n", None),
+        ("amounts-hostfd", &amounts, hostfd, " 12.30.\n", None),
+        ("longer", &longer, ibm, "0123      .\n", None),
+        ("longer-mf", &longer, mf, "0123      .\n", None),
+        ("longer-iso", &longer, iso, "0123      .\n", None),
+        ("lengths", &lengths, ibm, " 56.00.\n", None),
+        ("lengths-hostfd", &lengths, hostfd, " 56.00.\n", None),
+        ("unchecked", &unchecked, ibm, "", Some(short)),
+        ("group", &to_x_as_group, ibm, "0123  .\n", None),
+        ("group-mf", &to_x_as_group, mf, "0123  .\n", None),
+        ("characters", &of_x, ibm, "123.00.\n", None),
+        ("characters-mf", &of_x, mf, "123.00.\n", None),
+    ];
+    let short_told = short.replace("Q is", "R is").replace("of G", "of H");
+    parallel::each(&runs, || (), |_, &(name, source, args, shows, stops)| {
+        let id = source.split("program-id. ").nth(1).unwrap().split('.').next().unwrap();
+        for (o, _) in in_the_ways(&work.join(name), &format!("{id}.cbl"), source, args, &[]) {
+            assert!(o.status.success() == stops.is_none() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == shows, "{name}: {}", shown(&o));
+            assert!(stops.is_none() || String::from_utf8_lossy(&o.stderr).contains(&short_told), "{name}: {}", shown(&o));
+        }
+    });
+    for shows in [" 12.30.", "0123      .", " 56.00."] {
+        assert!(pages.iter().all(|p| p.contains(&format!("`{shows}`"))), "{shows}");
+    }
+    let refused = |source: &str, args: &[&str], way: &[&str], told: &str| {
+        let here = work.join("refused");
+        fs::create_dir_all(&here).unwrap();
+        fs::write(here.join("shows.cbl"), source).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(way).args(args).arg("shows.cbl").current_dir(&here).stdin(Stdio::null()).output().unwrap();
+        assert!(!o.status.success() && format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)).contains(told.trim_end()), "{way:?} {args:?}: {}", shown(&o));
+    };
+    for way in [&["check"][..], &["run"], &["compile", "-o", "program"], &["java", "-o", "."]] {
+        refused(&to_x, ibm, way, decimals);
+        refused(&of_letters, ibm, way, alphabetic);
+        refused(&of_letters, mf, way, alphabetic);
+        if way != ["check"] {
+            for args in [mf, iso] {
+                refused(&to_x, args, way, "code-x cannot receive a number with decimals: READ INTO moves R as MOVE does; a record which is a group is moved as its characters".replace("code-x", "CODE-X").as_str());
+            }
+        }
+    }
+    // No error for `check` where the table of the dialect leaves it open, or is only assumed.
+    fs::write(work.join("shows.cbl"), &to_x).unwrap();
+    for (args, remark) in [(mf, "which not all compilers can move"), (iso, "uncertain")] {
+        assert!(pages.iter().all(|p| p.contains(&format!("`{remark}`"))));
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("check").args(args).arg("shows.cbl").current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).contains(remark), "{args:?}: {}", shown(&o));
+    }
     fs::remove_dir_all(&work).unwrap();
 }
 
@@ -1693,11 +1789,168 @@ fn rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// `docs/using/read-into.md`, JUSTIFIED: a group move by INTO, and by FROM with NOIOCONV, fills the item from the right (Enterprise COBOL 6.5 Language
+/// Reference, pp. 203 and 418; HRLHLHPDFA02 and HRLHLHPDFB04 of Enterprise Developer 2.1, HRCDRHCDIR3U; X3.23-1985 IV-17, VI-105). Each line of its
+/// table, and what to do for the left side.
+#[test]
+fn justified_items_as_the_guide_tells_hrlhlhpdfa02_hrlhlhpdfb04_hrcdrhcdir3u() {
+    let (pages, _) = guide("read-into.md", "cobol");
+    let program = |id: &str| {
+        let of = |p: &String| p.split("```cobol\n").find(|b| b.contains(&format!("program-id. {id}."))).unwrap().split("```").next().unwrap().to_string();
+        let source = of(&pages[0]);
+        assert!(pages.iter().all(|p| of(p) == source), "{id}");
+        source
+    };
+    let replaced = |source: &str, all: &[(&str, &str)]| {
+        all.iter().fold(source.to_string(), |s, (from, to)| {
+            assert!(s.contains(from), "{from}");
+            s.replace(from, to)
+        })
+    };
+    let (sides, sent) = (program("sides"), program("sent"));
+    let narrow = replaced(&sides, &[("pic x(8) justified right", "pic x(2) justified right")]);
+    let left = replaced(&sides, &[("pic x(8) justified right", "pic x(8)")]);
+    let sent_left = replaced(&sent, &[("pic x(6) justified right", "pic x(6)")]);
+    // The records have two lengths by their descriptions, without the clause.
+    let no_clause = replaced(&sides, &[
+        ("record varying from 2 to 4 depending on len", "recording mode v"),
+        ("01 r             pic x(4).", "01 r             pic x(4).\n       01 r-short       pic x(2)."),
+        ("           move 2 to len.\n           write r.\n", "           write r-short.\n"),
+    ]);
+    // Not yet INTO: the short record from its own description.
+    let after_sort = replaced(&program("asked"), &[("01 amount        pic 9(10)v99", "01 amount        pic x(8) justified")]);
+    for shown in ["`    1234`", "`34`", "`      12`", "`    12  `", "`  0123`", "`1234    `", "`0123  `", "`    1234.`", "`      12.`", "`  0123.`"] {
+        assert!(pages.iter().all(|p| p.contains(shown)), "{shown}");
+    }
+    let (ibm, iso, mf, hostfd, noioconv): (&[&str], &[&str], &[&str], &[&str], &[&str]) =
+        (&["--dialect", "IBM"], &["--dialect", "ISO:1985"], &["--dialect", "MF"], &["--dialect", "MF", "--directives", "HOSTFD"], &["--dialect", "MF", "--directives", "NOIOCONV"]);
+    let right = "    1234.\n      12.\n";
+    let runs: Vec<(&str, &str, &[&str], &str)> = vec![
+        ("sides-ibm", &sides, ibm, right),
+        ("sides-iso", &sides, iso, right),
+        ("sides-mf", &sides, mf, right),
+        ("sides-hostfd", &sides, hostfd, right),
+        ("sides-gc", &sides, &["--dialect", "GC"], right),
+        ("sides-noioconv", &sides, noioconv, right),
+        ("narrow-ibm", &narrow, ibm, "34.\n12.\n"),
+        ("narrow-mf", &narrow, mf, "34.\n12.\n"),
+        ("left-ibm", &left, ibm, "1234    .\n12      .\n"),
+        ("left-mf", &left, mf, "1234    .\n12      .\n"),
+        ("left-iso", &left, iso, "1234    .\n12      .\n"),
+        ("no-clause-noioconv", &no_clause, noioconv, "    1234.\n    12  .\n"),
+        ("sent", &sent, noioconv, "  0123.\n"),
+        ("sent-left", &sent_left, noioconv, "0123  .\n"),
+        ("after-sort-ibm", &after_sort, ibm, "      56\n"),
+        ("after-sort-mf", &after_sort, mf, "      56\n"),
+        ("after-sort-iso", &after_sort, iso, "      56\n"),
+    ];
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("justified-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    parallel::each(&runs, || (), |_, &(name, source, args, shows)| {
+        let id = source.split("program-id. ").nth(1).unwrap().split('.').next().unwrap();
+        for (o, _) in in_the_ways(&work.join(name), &format!("{id}.cbl"), source, args, &[]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == shows, "{name}: {}", shown(&o));
+        }
+    });
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/read-into.md`, a short record after SORT: the records of an SD with one length are filled with spaces (HRLHLHPDFC04 of Enterprise
+/// Developer 2.1, HRLHLHPDFA01 for MERGE; X3.23-1985 XI-17, which counts for IBM too), and the two ways to have the number.
+#[test]
+fn return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01() {
+    let (pages, _) = guide("read-into.md", "cobol");
+    let program = |id: &str| {
+        let of = |p: &String| p.split("```cobol\n").find(|b| b.contains(&format!("program-id. {id}."))).unwrap().split("```").next().unwrap().to_string();
+        let source = of(&pages[0]);
+        assert!(pages.iter().all(|p| of(p) == source), "{id}");
+        source
+    };
+    let replaced = |source: &str, all: &[(&str, &str)]| {
+        all.iter().fold(source.to_string(), |s, (from, to)| {
+            assert!(s.contains(from), "{from}");
+            s.replace(from, to)
+        })
+    };
+    let (sorted, asked) = (program("sorted"), program("asked"));
+    // The remedy, as the page writes it.
+    for part in ["`01 w-long pic 9(9) comp.`", "`move 4 to len`", "`move 56 to w-long`", "`write w-long`", "`move r to amount`"] {
+        assert!(pages.iter().all(|p| p.contains(part)), "{part}");
+    }
+    let of_one_length = replaced(&sorted, &[
+        ("01 w-long        pic x(4).", "01 w-long        pic 9(9) comp."),
+        ("move 2 to len", "move 4 to len"),
+        ("move \"56\" to w-short", "move 56 to w-long"),
+        ("write w-short", "write w-long"),
+    ]);
+    let packed = replaced(&sorted, &[("01 r             pic 9(9) comp.", "01 r             pic 9(7) comp-3.")]);
+    let not_key = replaced(&sorted, &[
+        ("01 r             pic 9(9) comp.", "01 r.\n       05 k             pic x(2).\n       05 n             pic 9(3) comp-3."),
+        ("key r using", "key k using"),
+        ("return s into amount at end", "return s at end"),
+        ("           display amount", "           move n to amount.\n           display amount"),
+    ]);
+    let key_in_one = replaced(&asked, &[("key r-short", "key r")]);
+    // Not yet told as undefined after RETURN: who does that changes the page and this line.
+    let not_asked = replaced(&asked, &[
+        ("           if len = 4\n             move r to amount\n           else\n             move r-short to amount\n           end-if.\n", "           move r to amount.\n"),
+    ]);
+    let (ibm, mf, hostfd, iso): (&[&str], &[&str], &[&str], &[&str]) = (&["--dialect", "IBM"], &["--dialect", "MF"], &["--dialect", "MF", "--directives", "HOSTFD"], &["--dialect", "ISO:1985"]);
+    let gc: &[&str] = &["--dialect", "GC"];
+    let (filled, number, with_point, invalid, invalid_used) = ("089273961600", "000000005600", "0000000056.00", "R does not have a valid number in it", "N does not have a valid number in it");
+    let refused = "R is not in all records of S";
+    for shown in [filled, number, "0892739616.00", with_point, "0000000000.00", invalid, invalid_used, refused] {
+        assert!(pages.iter().all(|p| p.contains(&format!("`{shown}`"))), "{shown}");
+    }
+    let runs: Vec<(&str, &str, &[&str], &str)> = vec![
+        ("sorted-ibm", &sorted, ibm, filled),
+        ("sorted-mf", &sorted, mf, filled),
+        ("sorted-iso", &sorted, iso, "0892739616.00"),
+        ("sorted-gc", &sorted, gc, with_point),
+        ("one-length-ibm", &of_one_length, ibm, number),
+        ("one-length-mf", &of_one_length, mf, number),
+        ("one-length-iso", &of_one_length, iso, with_point),
+        ("one-length-gc", &of_one_length, gc, "0000000000.00"),
+        ("asked-ibm", &asked, ibm, number),
+        ("asked-mf", &asked, mf, number),
+        ("asked-hostfd", &asked, hostfd, number),
+        ("asked-iso", &asked, iso, with_point),
+        // The run stops.
+        ("packed-ibm", &packed, ibm, invalid),
+        ("packed-mf", &packed, mf, invalid),
+        ("packed-iso", &packed, iso, invalid),
+        ("not-key-ibm", &not_key, ibm, invalid_used),
+        ("not-key-mf", &not_key, mf, invalid_used),
+        ("not-key-iso", &not_key, iso, invalid_used),
+        ("not-asked-ibm", &not_asked, ibm, filled),
+        ("not-asked-hostfd", &not_asked, hostfd, filled),
+    ];
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("return-into-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    parallel::each(&runs, || (), |_, &(name, source, args, shows)| {
+        let id = source.split("program-id. ").nth(1).unwrap().split('.').next().unwrap();
+        for (o, _) in in_the_ways(&work.join(name), &format!("{id}.cbl"), source, args, &[]) {
+            let stops = shows.contains("valid number");
+            assert!(o.status.success() != stops && String::from_utf8_lossy(&o.stdout).trim_end() == if stops { "" } else { shows }, "{name}: {}", shown(&o));
+            assert!(!stops || String::from_utf8_lossy(&o.stderr).contains(shows), "{name}: {}", shown(&o));
+        }
+    });
+    // A key which is not in all records is refused before the run, in each way.
+    let here = work.join("refused");
+    fs::create_dir_all(&here).unwrap();
+    fs::write(here.join("asked.cbl"), &key_in_one).unwrap();
+    for (args, way) in [ibm, mf, iso].iter().flat_map(|a| [&["run"][..], &["compile", "-o", "program"], &["java", "-o", "."]].map(|w| (a, w))) {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(way).args(*args).arg("asked.cbl").current_dir(&here).stdin(Stdio::null()).output().unwrap();
+        assert!(!o.status.success() && format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)).contains(refused), "{way:?} {args:?}: {}", shown(&o));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// `docs/using/read-into.md`, GnuCOBOL: INTO takes the characters of the record, MOVE the number (cobc 3.2).
 #[test]
 fn read_into_of_gnucobol_as_the_guide_tells() {
     let (pages, _) = guide("read-into.md", "cobol");
-    let source = pages[0].split("```cobol\n").nth(2).unwrap().split("```").next().unwrap();
+    let source = pages[0].split("```cobol\n").find(|b| b.contains("program-id. price.")).unwrap().split("```").next().unwrap();
     assert!(pages.iter().all(|p| p.contains(source) && p.contains("`into: 123.00`") && p.contains("`move:  12.30`")));
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("read-into-gc-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
@@ -2001,4 +2254,34 @@ fn the_page_of_other_results_has_the_message_of_files_1030() {
     ] {
         assert!(page.contains(&format!("`{told}`")), "{told}");
     }
+}
+
+/// The programs of docs/using/other-results.md on the end of a short record in Java, the same in the three languages, leave the bytes which
+/// the page shows, in each way (HRLHLHPDFC0E): spaces before each record, FILES-1319 b and c, and before a REWRITE, FILES-1319 d and e. Without
+/// the spaces there are the bytes of the earlier record, as the page tells.
+#[test]
+fn the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e() {
+    let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/other-results.md"))).unwrap().replace("\r\n", "\n"));
+    let of = |page: &str, name: &str| {
+        let block = |b: &str| b.split_once("```").unwrap().0.to_string();
+        let mut blocks = page.split("```cobol\n").skip(1);
+        let found = blocks.find(|b| b.contains(&format!("PROGRAM-ID. {name}."))).unwrap();
+        (block(found), block(found.split_once("```text\n").unwrap().1))
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("short-record-guide-{}", std::process::id()));
+    let spaces = "MOVE SPACES TO R\n";
+    for (name, before, without) in [("Spaced", None, "SECRET12AACRET12AACRET12"), ("Shorten", Some("12345678"), "12345678")] {
+        let (source, text) = of(&pages[0], &name.to_uppercase());
+        assert!(pages.iter().all(|p| of(p, &name.to_uppercase()) == (source.clone(), text.clone())), "{name}");
+        assert!(source.contains(spaces) && pages.iter().all(|p| p.contains(&format!("`{}`", &without[without.len() - 8..]))), "{name}");
+        let files: Vec<(&str, &[u8])> = before.iter().map(|b: &&str| ("list.dat", b.as_bytes())).collect();
+        for (program, expected) in [(source.clone(), text.trim_end_matches('\n')), (source.replace(spaces, "CONTINUE\n"), without)] {
+            for dialect in ["MF", "IBM", "ISO:1985"] {
+                for (o, left) in in_the_ways(&work, &format!("{name}.cbl"), &program, &["--dialect", dialect], &files) {
+                    assert!(o.status.success() && left.get("list.dat").is_some_and(|f| f == expected.as_bytes()), "{name} {dialect}: {} {left:?}", shown(&o));
+                }
+            }
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
 }

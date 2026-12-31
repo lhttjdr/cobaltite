@@ -1,0 +1,17 @@
+pool-run: took i-0508aae2e6869b639 (2 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6e88289d95fe5d27/out/hitachi_cases-6e88289d95fe5d27)
+
+running 8 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_guide_on_rule_files_which_leave_rules_out ... ok
+test every_row_has_its_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.15s
+test check_and_lint_tell_the_operands_of_string ... ok
+test the_sign_of_zero_in_a_run_of_two_dialects ... ok
+test the_guide_on_hitachi ... ok
+test hitachi_cases ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.27s
+

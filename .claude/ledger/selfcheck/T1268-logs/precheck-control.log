@@ -1,0 +1,34 @@
+pool-run: took i-0508aae2e6869b639 (2 other runs there)
+commit   ok        1 s
+text     ok       37 s
+check    ok       96 s
+clippy   ok       35 s
+rules    ok       60 s
+results  FAILED   59 s
+  pool-run: 1 build(s) running (t1146 ); waiting
+  pool-run: building now
+     Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+      Finished `test` profile [optimized] target(s) in 13.71s
+    Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+      Finished `test` profile [optimized] target(s) in 0.11s
+       Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+  
+  running 1 test
+  
+  thread 'results_of_run' (2094031) panicked at apps/cobaltite-cli/tests/three_ways/ways.rs:367:9:
+  CobolSql.java:4230: error: method isAlphanumeric(int) is already defined in class CobolSql
+      private static boolean isAlphanumeric(int c) {
+                             ^
+  1 error
+  
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  test results_of_run ... FAILED
+  
+  failures:
+  
+  failures:
+      results_of_run
+  
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 2.71s
+  
+  error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`

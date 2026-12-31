@@ -1,0 +1,49 @@
+092check MF 1 0
+   P 11: problem: CALL "CBL_CHECK_FILE_EXIST" with an item for file-details which is shorter than its 16 bytes (HRCLRHCALL1I); it is refused
+092routines MF 1 0
+   P 18: problem: CALL "CBL_OPEN_FILE" with an item for file-handle which is shorter than its 4 bytes (HRCLRHCALL3G); it is refused
+   P 19: problem: CALL "CBL_CREATE_FILE" with an item for file-handle which is shorter than its 4 bytes (HRCLRHCALL1O); it is refused
+   P 20: problem: CALL "CBL_CLOSE_FILE" with an item for file-handle which is shorter than its 4 bytes (HRCLRHCALL1K); it is refused
+   P 21: problem: CALL "CBL_FLUSH_FILE" with an item for file-handle which is shorter than its 4 bytes (HRCLRHCALL25); it is refused
+   P 22: problem: CALL "CBL_READ_FILE" with an item for file-offset which is shorter than its 8 bytes (HRCLRHCALL3K); it is refused
+   P 23: problem: CALL "CBL_READ_FILE" with an item for byte-count which is shorter than its 4 bytes (HRCLRHCALL3K); it is refused
+   P 24: problem: CALL "CBL_WRITE_FILE" with an item for file-offset which is shorter than its 8 bytes (HRCLRHCALL57); it is refused
+   P 25: problem: CALL "CBL_SPLIT_FILENAME" with an item for sj-param which is shorter than its 23 bytes (HRCLRHCALL4D); it is refused
+   P 26: problem: CALL "CBL_JOIN_FILENAME" with an item for sj-param which is shorter than its 23 bytes (HRCLRHCALL2S); it is refused
+   P 27: problem: CALL "CBL_LOCATE_FILE" with an item for actual-file-spec which is shorter than its 3 bytes (HRCLRHCALL2T); it is refused
+   P 28: problem: CALL X"F4" with an item for array which is shorter than its 8 bytes (HRCLRHCALL74); it is refused
+   P 29: problem: CALL X"F5" with an item for array which is shorter than its 8 bytes (HRCLRHCALL75); it is refused
+   I 18: remark: X (@), which is passed for file-handle of CALL "CBL_OPEN_FILE", is not X(4) COMP-5: the routine takes its bytes as they are (HRCLRHCALL3G) [CAL002]
+   I 19: remark: X (@), which is passed for file-handle of CALL "CBL_CREATE_FILE", is not X(4) COMP-5: the routine takes its bytes as they are (HRCLRHCALL1O) [CAL002]
+   I 20: remark: X (@), which is passed for file-handle of CALL "CBL_CLOSE_FILE", is not X(4) COMP-5: the routine takes its bytes as they are (HRCLRHCALL1K) [CAL002]
+   I 21: remark: X (@), which is passed for file-handle of CALL "CBL_FLUSH_FILE", is not X(4) COMP-5: the routine takes its bytes as they are (HRCLRHCALL25) [CAL002]
+   I 22: remark: X (@), which is passed for file-offset of CALL "CBL_READ_FILE", is not X(8) COMP-X: the routine takes its bytes as they are (HRCLRHCALL3K) [CAL002]
+   I 23: remark: X (@), which is passed for byte-count of CALL "CBL_READ_FILE", is not X(4) COMP-X: the routine takes its bytes as they are (HRCLRHCALL3K) [CAL002]
+   I 24: remark: X (@), which is passed for file-offset of CALL "CBL_WRITE_FILE", is not X(8) COMP-X: the routine takes its bytes as they are (HRCLRHCALL57) [CAL002]
+   I 22: remark: H is used by CBL_READ_FILE, but never given a value [DAT003]
+   I 23: remark: O8 is used by CBL_READ_FILE, but never given a value [DAT003]
+092flags MF 0 1
+   I 11: problem: CALL "CBL_ALLOC_MEM" with flags in an item which is no binary integer of 4 bytes, or of 8 in a program for 64 bits: it is X(4) COMP-5 or X(8) COMP-5 (HRCLRHC
+092length MF 1 1
+   - 12: problem: CALL "CBL_TOUPPER" with length in an item which is no binary integer of 4 bytes, or of 8 in a program for 64 bits: it is X(4) COMP-5 or X(8) COMP-5 (HRCLRHCA
+092room MF 1 0
+   P 10: problem: S uses 12 bytes of L, but X (@) has only 3 bytes
+092room IBM 1 0
+   P 10: problem: S uses 12 bytes of L, but X (@) has only 3 bytes
+092room GC 1 0
+   P 10: problem: S uses 12 bytes of L, but X (@) has only 3 bytes
+092scale MF 1 0
+   P 10: problem: T (@) has 0 decimals, but L of S has 1
+092scale IBM 1 0
+   P 10: problem: T (@) has 0 decimals, but L of S has 1
+092scale GC 1 0
+   P 10: problem: T (@) has 0 decimals, but L of S has 1
+092cics MF 1 1
+   - 10: problem: FUNCTION is not defined
+   - 10: problem: NUMVAL is not defined
+092cics IBM 1 1
+   - 10: problem: FUNCTION is not defined
+   - 10: problem: NUMVAL is not defined
+092cics GC 1 1
+   - 10: problem: FUNCTION is not defined
+   - 10: problem: NUMVAL is not defined

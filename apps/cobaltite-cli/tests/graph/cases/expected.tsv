@@ -2023,6 +2023,7 @@ ok	DFL988	reach M1.2:Z<M1.3
 ok	DFL968	uses 2=u:A u:B
 ok	DFL969	uses 3=r:A
 ok	DFL969	uses 4=r:B
-ok	DFL970	uses 2=u:N u:A
-ok	DFL971	uses 1=r:X
-ok	DFL971	uses 2=u:A
+ok	DFL989	uses 2=u:N u:A
+ok	DFL990	uses 1=r:X
+ok	DFL990	uses 2=u:A
+ok	DFL992	uses 1=u:A r:B r:N

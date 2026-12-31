@@ -222,8 +222,7 @@ pub(super) trait GnuCobol: Shared {
     /// What is typed next: `None` if the time went by first.
     fn typed_for_gnucobol(&mut self, described: &mut Option<std::vec::IntoIter<Key>>, seconds: Option<u64>) -> Done<Option<Key>> {
         let Some(seconds) = seconds.filter(|_| described.is_none()) else { return self.typed(described).map(Some) };
-        let terminal = self.terminal().expect("the screen is on it");
-        match terminal.key_within(Duration::from_secs(seconds))? {
+        match self.key_of_terminal(Duration::from_secs(seconds))? {
             Waited::Key(key) => Ok(Some(key)),
             Waited::Late => Ok(None),
             Waited::Over => Err(Problem::Text("there is nothing more to ACCEPT".into())),

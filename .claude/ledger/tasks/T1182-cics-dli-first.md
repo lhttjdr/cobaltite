@@ -10,9 +10,10 @@ depends: []
 worktree: /home/demo/Workspaces/koopa-rs-t1182-cics-dli
 branch: t1182-cics-dli
 claims: [design/dli.md, design/cics-files-queues.md, design/cases/cics-dli.tsv, design/cases/dli.tsv, crates/cobaltite-description/src/cics/exec/store.rs, crates/cobaltite-description/src/cics/exec/commands.rs, crates/cobaltite-description/src/dli/exec.rs, crates/cobaltite-description/src/dli/exec/store.rs]
-progress: 60
+commits: [029862be8, 17d344aff]
+progress: 90
 batch: 303
-updated: 2026-12-30 15:01
+updated: 2026-12-30 16:25
 ---
 
 ## Brief
@@ -25,6 +26,9 @@ Slices 1, 2 and 4 of studies/T0902.md, with pages and places there. The study is
 - New against the study: any other call on the PCB ends the hold, a rejected one too (IMS13 p. 9); GNP with search arguments after P and an ISRT elsewhere panics or gives a wrong key; an address of zeros is the start of an ESDS (APG p. 595); CICS/MVS 1991 p. 81 confirms READ RRN GTEQ and GTEQ of an ESDS.
 
 - 2026-12-30 15:01 engineer: CICS part coded and tested: 029862be8, on the merge of T1141 7a784c4ea. One build with controls (selfcheck/T1182-logs/cics-controls-1.log), a second narrow run for two of them, precheck ok. DL/I part begun.
+- 2026-12-30 16:06 engineer: DL/I part 17d344aff: all 8 tests of dli_cases ok in the pool (15:20, the build which still had the switches of the controls; the commit is that source without them), interp `dli` 22 ok (15:13, same source), 13 controls red. Precheck: no result, the machine went away at the start. Here: docs tests, all of cobaltite-rules, and commit and text of the precheck ok on the commit.
+- 2026-12-30 16:25 engineer: round 1 of the code review: all 6 points written, code, design, rows, programs, guide in three languages; not committed, as nothing of it is compiled into a program yet. The tree is /home/demo/Workspaces/koopa-rs-t1182-cics-dli, a copy in ~/.cobaltite/scratch-moved/T1182/code/round2.patch (on 17d344aff). New rows CDL-175 to 180, DLI-203 to 209; for the design reviewer: "Parentage" and "What a call which finds or changes nothing leaves" in design/dli.md, the first known limit and the line on files without records in design/cics-files-queues.md.
+- 2026-12-30 16:58 engineer: the six corrections of both reviews written (words, sources, dli-208-repl-v1), still uncommitted with round 1; round2.patch is renewed. pool-round2.sh is unchanged and is what is to run.
 
 ## The six open points, as decided
 
@@ -56,9 +60,26 @@ Three commits: 1. EIB (CDL-001 to 019). 2. DL/I (DLI-120 to 179, 200 to 202), af
 - 2026-12-30 13:08 → 13:54 internal-designer (design; about 15 min of it waiting for the docs tests)
 - 2026-12-30 14:00 → 14:10 internal-designer (corrections after review 1)
 - 2026-12-30 14:12 → 14:20 internal-designer (corrections after review 2)
-- 2026-12-30 14:22 → (open) engineer (code, CICS part)
+- 2026-12-30 14:22 → 15:36 engineer (code, both parts; the end is that of the last run before the usage limit) (74 min)
+- 2026-12-30 15:59 → 2026-12-30 16:06 engineer (local tests, hand-over)
+- 2026-12-30 16:13 → 2026-12-30 16:47 engineer (code review, round 1; part of it waiting for a local place)
+- 2026-12-30 16:49 → 2026-12-30 16:58 engineer (corrections of both reviews)
+
+## For the pool, one command
+
+```
+~/.cobaltite/scratch-moved/T1182/code/pool-round2.sh
+```
+
+Runs dli_cases, cics_cases, interp dli and cics and the generated Java of the points on the worktree as it is; only if all is green and nothing skipped it commits (message in commit2.txt beside it) and runs the precheck against 029862be8, which covers 17d344aff too. Expected: dli_cases 8, cics_cases 5, dli 22, cics 79, unspecified 2; precheck 0. About 20 minutes. Logs: selfcheck/T1182-logs/tests.log, precheck.log. Then `gate.py submit T1182 code engineer "<commit>"`.
+
+## For the merge into batch 302
+
+Tried with `git merge-tree` against 5a941d6c7: conflicts only in docs/{,zh/,ja/}using/other-results.md, where both sides add rows at the end of the table: keep the rows of both. Unspecified.java is generated anew after the merge.
 
 ## Hand-over
+
+2026-12-30 16:06 DL/I part, code: 17d344aff, submitted. Next: code review by reading; the command above when a machine is up.
 
 2026-12-30 15:01 CICS part, code: 029862be8, submitted. Next: code review. One commit for EIB and browses, not two: both were tested in one build. Merged with T1141 before the hand-over, as design/dli.md names its files and `design_cases` was red without them.
 

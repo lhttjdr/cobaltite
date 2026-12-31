@@ -34,6 +34,7 @@ sqlstate = "40001"
 | `FETCH`、`CLOSE` | カーソルが開いていれば何も要りません。ただし専用のエントリを持つこともできます |
 | `DESCRIBE`、`PREPARE ... INTO` | `columns`。後述を参照してください |
 | ホスト変数付きの `CALL` | `sqlcode` と、それが変更するホスト変数を書いた `sets`：`sets = { WS-RATE = 1.08 }` |
+| `USING` にホスト変数、記述子または SQLDA がある、Pro*COBOL の PREPARE した `CALL` | `CALL` と同じ：`statement = "CALL P(:A)"`、つまり `PREPARE` のテキスト。記述子か SQLDA では `sets` を書かない。`USING` にホスト表があり専用の回答がないときは `other-sql` の結果になり、表は元のまま：[PREPARE した CALL](databases.md#procobol-prepared-call) |
 | Pro*COBOL の `EXECUTE BEGIN ... END;`（PL/SQL ブロック） | `CALL` と同じ：`statement = "EXECUTE BEGIN ..."`。さらに `opens` で、開くカーソル変数の行を示します。後述を参照 |
 | Pro*COBOL の `CALL ... INTO` | `CALL` と同じで、さらに戻り値を 1 行の `rows` で与えます。行なしでもかまいません |
 | Pro*COBOL の `RETURNING ... INTO` 付きの `INSERT`、`UPDATE`、`DELETE` | `SELECT ... INTO` と同じ：1 行の `rows`、または「見つからない」場合は行なしの `rows` |
@@ -389,8 +390,8 @@ COMP-5 のホスト変数には、PICTURE に関係なく、そのバイトに�
   - ブロックが読むだけのホスト変数は何も受け取らないので、`VARRAW` の長さより後のデータは元のままです。
     - これはブロックのテキストから分かります。SQL の関数と `UTL_RAW` の関数の引数でも同じです。
     - ほかのプロシージャやファンクションの引数では、長さフィールドがデータより小さいとき、Cobaltite はブロックの実行前にデータベースに尋ねます。`DBMS_SQL.PARSE` が、ホスト変数の位置を式に置き換えたブロックを、実行せずにコンパイルします。式を受け取るのは `IN` パラメータだけです（PL/SQL Packages and Types Reference 19、GUID-9723D6EA）。ホスト表やカーソル変数のあるブロックは、実行されない分岐に入れて問い合わせます。
-    - この方法で分からないもの：`OUT` と `IN OUT` のパラメータ、強い型のカーソル変数のあるブロック、PL/SQL のインタプリタ。このときそのような `VARRAW` は、ブロックがデータと同じ数のバイトを与えない限り、ブロックの後で `USQ078` になります。ホスト表のあるブロックでこのようなパラメータに渡す長さ 0 の `VARRAW` は、ドライバが `NULL` を返すため、Java が `USQ078` ではなく別のメッセージで拒否します。
-    - Java は `CALL` の `IN` 引数を呼び出しの後で拒否します。ドライバが `NULL` を返すためで、どの種類のホスト変数でも同じです。
+    - この方法で分からないもの：`OUT` と `IN OUT` のパラメータ。このときそのような `VARRAW` は、ブロックがデータと同じ数のバイトを与えない限り、ブロックの後で `USQ078` になります。PL/SQL のインタプリタは、パラメータの向きを自分で判断します。ホスト表のあるブロックでこのようなパラメータに渡す長さ 0 の `VARRAW` は、ドライバが `NULL` を返すため、Java が `USQ078` ではなく別のメッセージで拒否します。
+    - Java でも `CALL` の `IN` 引数は値を保ちます。ドライバは `NULL` を返すため、Java は `CALL` の前にデータベースに問い合わせます。データベースが示さないときは、`CALL` を実行前に拒否します：[PREPARE した CALL](databases.md#procobol-prepared-call)。
   - ブロックの中では、ホスト変数より長い値も ORA-06502 にならず、そのまま読み返せます。そのあとブロックが短い値を与えれば、ホスト変数にはその短い値が入ります。Cobaltite は項目の大きさではなく、RAW を 32767 バイト、テキストを 8191 文字以上でバインドします（[証拠](../../evidence/sql.md#procobol-raw-bind-of-a-block-t0526)）。
   - ブロックの中の 32767 バイトを超える `LONG RAW` は LONG RAW として送られ、PL/SQL はそれを RAW として受け取りません（ORA-06502、Oracle Database Free 23.26.4 で実測）。Java はブロックを送る前に拒否します。
   - ブロックの中の `RAW`、`VARRAW`、`LONG VARRAW` のホスト表は、表 6-1（10.2、6-11）のとおり RAW の PL/SQL 表です。`ARRAYLEN` も使えます。各要素はそのバイトを受け取り、拒否するものと元のまま残すものは上と同じです。
@@ -471,6 +472,8 @@ Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目か
 - テキストは Oracle Database Error Messages 8.0.5（15-111）、11.2（3-39）、12.2（68-47）、21（72-59）のもので、どれも同じです。
 
 `BEGIN` または `DECLARE` で始まる動的 SQL のテキストは PL/SQL ブロックです。`PREPARE` と `EXECUTE ... USING` ではホスト変数はすべて USING に置き、回答は出力のホスト変数を `sets` で返し、名前は USING のホスト変数名かブロックのプレースホルダ名にできます。ブロック内の表はその中の文から見つけます（G 9-22）。
+
+`CALL` で始まるテキストも同じように値を返します：[PREPARE した CALL](databases.md#procobol-prepared-call)。テキストに SQL だけが持つ関数（`DECODE` など）がある `CALL` は、データベースがパラメータを示す必要があるところでは実行前に拒否します（`plsql = "interpreter"` では、`CALL` は実行され、ORA-06550 PLS-00204、SQLCODE -6550 になります）：関数を PL/SQL で書き、`DECODE` は `CASE` にします。
 
 <a id="procobol-groups-and-for"></a>
 
@@ -683,7 +686,7 @@ statement = "SELECT NAME, PRICE FROM CUST"   # or "DESCRIBE S1 ..."
 columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRICE", type = 485, length = [7, 2] }]
 ```
 
-`type` と `length` は `SQLTYPE` と `SQLLEN` で、10 進数では精度と位取りです。問い合わせでない文は `columns = []` です。`columns` を持つエントリは `DESCRIBE` 専用なので、`OPEN` には `rows` を持つ別のエントリが必要です。`SQLN` が列の数より小さい場合、それを知らせるのは `SQLD` だけです。データベースがそうするなら `sqlcode = 236` を加えてください。文字または図形文字の列（`SQLTYPE` 448 から 473）には `ccsid` が必要で、`SQLDATA` の最後の 2 バイトに入ります。`FOR BIT DATA` では 65535 です。ラージオブジェクトは拒否します（エラーにします）。記述子を使う `OPEN`、`FETCH`、`EXECUTE` には、ポインタである `SQLDATA` と `SQLIND` が必要です。8 バイトで `X'0000'` から始まり、5〜6 バイト目にフラグ `X'0001'` を持つ `SQLNAME` はホスト変数配列を表し、7〜8 バイト目がその要素数です。行セットの `FETCH` にはこれが必要で、1 行の `FETCH` は最初の要素に入れ、`EXECUTE ... FOR n ROWS` は各配列から `n` 個を取ります。その最後の `SQLVAR` は行数のためのもので、フラグ `X'0002'` を持ちます。
+`type` と `length` は `SQLTYPE` と `SQLLEN` で、10 進数では精度と位取りです。問い合わせでない文は `columns = []` です。`columns` を持つエントリは `DESCRIBE` 専用なので、`OPEN` には `rows` を持つ別のエントリが必要です。`SQLN` が列の数より小さい場合、それを知らせるのは `SQLD` だけです。データベースがそうするなら `sqlcode = 236` を加えてください。文字または図形文字の列（`SQLTYPE` 448 から 473）には `ccsid` が必要で、`SQLDATA` の最後の 2 バイトに入ります。`FOR BIT DATA` では 65535 です。ラージオブジェクトは拒否します（エラーにします）。記述子を使う `OPEN`、`FETCH`、`EXECUTE` には、ポインタである `SQLDATA` と `SQLIND` が必要です。8 バイトで `X'0000'` から始まり、5〜6 バイト目にフラグ `X'0001'` を持つ `SQLNAME` はホスト変数配列を表し、7〜8 バイト目がその要素数です。行セットの `FETCH` にはこれが必要で、1 行の `FETCH` は最初の要素に入れ、`EXECUTE ... FOR n ROWS` は各配列から `n` 個を取ります。その最後の `SQLVAR` は行数のためのもので、フラグ `X'0002'` を持ちます。リトルエンディアンの規則で、そこにある整数、長さ、標識変数のバイト順は [openesql.md](openesql.md#sqlda-order-of-bytes) にあります。Db2 にも当てはまります。
 
 ## Pro*COBOL の記述子
 
@@ -927,18 +930,49 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 | INSERT、UPDATE、DELETE の表としての副問合せ | ビューと同じようにその基表の行を変更します（[副問合せ](#procobol-の表としての副問合せ)） | G E-23、E-40、E-64 | `subquery_as_the_table` |
 | 表やプロシージャの後のデータベースリンク | 名前と区別します（[動的 SQL を見つける](README.md#動的-sql-を見つける)） | | `database_links` |
 
-### Oracle の文の中のパスワード
+### 文の中のパスワード
 
-文の中のパスワードは `***` と表示します。メッセージ、文の記録（`run --json`、`cobaltite sql`）、`cobaltite ir` と `cobaltite unknown`、`cobaltite analyze` のグラフ、Java への変換結果のコメントのすべてで同じです。データベースには文をそのまま送り、記述ファイルの答えは元のテキストと照合します。変換したプログラムは、ソースと同じくパスワードを含みます。
+Oracle、SQL Server、Db2 の文の中のパスワードは `***` と表示します。メッセージ（`cobaltite format` のものも含みます）、文の記録（`run --json`、`cobaltite sql`）、`cobaltite ir` と `cobaltite unknown`、`cobaltite analyze` のグラフ、Java への変換結果のコメントのすべてで同じです。データベースには文をそのまま送り、記述ファイルの答えは元のテキストと照合します。変換したプログラムは、ソースと同じくパスワードを含みます。次の文に対して、`cobaltite ir` はその下の行を出力します。
 
-- 対象は SQL Language Reference 26 でパスワードを持つ文です（第 10 章～第 19 章）。`USER`、`ROLE`、`DATABASE LINK`、`PLUGGABLE DATABASE` の `CREATE` と `ALTER`、`CREATE DATABASE`、`SET ROLE`、`GRANT`、`ALTER SYSTEM`、列の暗号化の `IDENTIFIED BY`、`ALTER USER` の `REPLACE`、`ADMINISTER KEY MANAGEMENT` のパスワードとシークレット、プラガブル・データベースのトランスポート・シークレットです。
-- 文が `EXECUTE IMMEDIATE`、`PREPARE`、ブロックのリテラルの中にあるときも、動的な文がホスト変数の中にあるときも同じです。ブロックが `IDENTIFIED BY` の後につなぐ変数も、`USING` がその値を渡す場合を含めて同じです。
-- つないだ内容は、その文の中でだけ読み取ります。次の 2 つはそのまま表示します。`EXECUTE IMMEDIATE :A || :P` で `IDENTIFIED BY` が `:A` の値の中にあるときの `:P` の値と、PL/SQL の変数がリテラルとして持つパスワード（`PW VARCHAR2(30) := 'Secret9'`）です。
-- パスワードを含むプログラムの `MOVE` や `VALUE` は、そのまま表示します。ほかのデータベース独自の文（SQL Server の `CREATE LOGIN` など）のパスワードも同じです。
+```cobol
+           EXEC SQL CREATE LOGIN L WITH PASSWORD = 'Secret9' END-EXEC.
+```
+
+```text
+sql CREATE LOGIN L WITH PASSWORD = '***'
+```
+
+データベースの `kind` の設定は関係ありません。どの文も、3 つのデータベースすべてのパスワードについて調べます。
+
+- Oracle：対象は SQL Language Reference 26 でパスワードを持つ文です（第 10 章～第 19 章）。`USER`、`ROLE`、`DATABASE LINK`、`PLUGGABLE DATABASE` の `CREATE` と `ALTER`、`CREATE DATABASE`、`SET ROLE`、`GRANT`、`ALTER SYSTEM`、列の暗号化の `IDENTIFIED BY`、`ALTER USER` の `REPLACE`、`ADMINISTER KEY MANAGEMENT` のパスワードとシークレット、プラガブル・データベースのトランスポート・シークレットです。
+- SQL Server（Transact-SQL リファレンスによる）：
+  - `PASSWORD =`、`OLD_PASSWORD =`、`NEW_PASSWORD =`、`MEDIAPASSWORD =`、`SECRET =`、`KEY_SOURCE =`、`IDENTITY_VALUE =` の後の値。ハッシュも含みます。`LOGIN`、`USER`、`APPLICATION ROLE`、`CREDENTIAL`、証明書、キーの `CREATE` と `ALTER`、キーの `OPEN`、`BACKUP`、`RESTORE`、`ADD SIGNATURE`、`COPY INTO`、`RESTORE` です。
+  - `PWDENCRYPT`、`PWDCOMPARE`、`ENCRYPTBYPASSPHRASE`、`DECRYPTBYPASSPHRASE`、`CERTPRIVATEKEY`、証明書または非対称キーで署名や復号をする関数、`OPENROWSET`、`OPENDATASOURCE` の引数。
+  - システム ストアド プロシージャ（`sp_addlogin`、`sp_password`、`sp_setapprole`、`sp_addlinkedsrvlogin` など）のパスワードの引数。位置でも名前でも同じです。また、名前に `passw`、`pwd`、`passphrase`、`secret` を含むすべてのパラメータ。利用者自身のプロシージャのものも含みます。
+- Db2（11.5 と Db2 12 for z/OS の SQL Reference による）：`SET ENCRYPTION PASSWORD`、`ENCRYPT`、`ENCRYPT_TDES`、`DECRYPT_...` の引数、ユーザー マッピングの `REMOTE_PASSWORD`、`CREATE SERVER` の `PASSWORD` と `CONNECTSTRING`、外部表の秘密キー、`ADMIN_JOB_SUBMIT` など Db2 のプロシージャのパスワード。`SET ENCRYPTION PASSWORD` のヒント（`WITH HINT`）は表示します。
+- 文が `EXECUTE IMMEDIATE`、`PREPARE`、ブロック、`EXEC ('...')` のリテラルの中にあるときも、ホスト変数の中にあるときも同じです。
+- **どの値がパスワードか分からないときは、テキスト全体のすべてのリテラルと、そのホスト変数のすべての値を隠します**。どの文、プロシージャ、関数の中にあっても同じです。
+  - リテラルまたはホスト変数の値に、パスワードを持つ句があるとき：`EXEC MINE 'ALTER LOGIN L WITH PASSWORD = @P', 'Secret9'`。`PWD=` を含む接続文字列も同じです。
+  - 上の関数やプロシージャのどれかがあるとき、またはパスワードを持たないと Cobaltite が確認できない `sp_...` か `xp_...` のプロシージャがあるとき。利用者自身のそのような名前のプロシージャも含みます。
+  - Transact-SQL の変数がそのような名前を持つとき（`DECLARE @PWD NVARCHAR(50) = 'Secret9'`）。
+  - リテラルがそのような関数やプロシージャの名前だけのとき：`EXEC P 'sp_addlogin', 'L', 'Secret9'`。
+  - 実行するテキストやプロシージャが分からないとき：`EXEC (@S)`、`EXEC @P 'a'`、`EXECUTE IMMEDIATE S USING 'a'`。
+  プロシージャの引数は、引用符がないときも角括弧の中にあるときも隠します：`EXEC sp_addlogin L, Secret9`。
+- URL の中のパスワードは、どのリテラルと値の中でも隠します：`http://U:Secret9@H/P` は `http://U:***@H/P` と表示します。URL を複数のリテラルや値からつなぐときは、そのすべてを隠します。
+- `EXECUTE` や `OPEN` が `USING`、記述子、SQLDA で動的な文に渡す値は、その文がパスワードに関わるとき、またはテキストの一部しか分からないときに、すべて隠します。
+- テキスト全体が 1 つの単純な `SELECT`、`INSERT`、`UPDATE`、`DELETE`、または `DECLARE CURSOR` か `OPEN ... FOR` の問合せで、上のどれも含まないときは、`PASSWORD` や `SECRET` のような名前の列の値を表示します：`SELECT A FROM T WHERE PASSWORD = 'x'`。
+- そのため、パスワードでない値を隠すことがあります。ブロック、トリガー、ビュー、`CHECK`、`CREATE INDEX ... WHERE`、`MERGE`、`WITH` の後の問合せの中や、ほかの文の名前の列（`BACKUP`、`CALL`）と一緒にあるときのそのような列の値、`ENCRYPT` のパスワードと並ぶデータ、`'PASSWORD = 1'` や `'identified by name'` のようなリテラルと並ぶものです。語だけのもの（`'PASSWORD CHANGED'`）は何も隠しません。
+- 次のものは、同じテキストの中にパスワードを示すものがないため、そのまま表示します。
+  - PL/SQL の変数と、Db2 の SQL PL の変数：`PW VARCHAR2(30) := 'Secret9'`。
+  - 文のテキストとは別のブロックにある `DBMS_SQL.BIND_VARIABLE(C, ':P', 'Secret9')`。
+  - リテラルの中またはホスト変数の値の中の注釈：`EXECUTE IMMEDIATE 'ALTER USER A /* IDENTIFIED BY p */ PROFILE P'`。文自身の注釈は、Java のクラスを除いて、これらの出力に現れません。
+  - 値に句があるホスト変数と並ぶリテラルで、テキストを値なしで表示するとき（`cobaltite ir`、グラフ、`FETCH` の記録など）：`EXEC MINE :A, 'Secret9'`。
+- パスワードを含むプログラムの `MOVE` や `VALUE` は、そのまま表示します。`cobaltite parse` と `query`、カバレッジの HTML レポートは、ソースを書かれたとおりに出力します。Java への変換はプログラムの注釈を残します。注釈の中では、完全な `EXEC SQL ... END-EXEC` のパスワードを隠し、それ以外では、引用符の中のもの（`CONNECT` のものも含みます）と URL の中のものだけを隠します。文の中にある注釈行（`*`、`D`、`*>`、`--`）は、その文がパスワードに関わるときは行全体を `***` と表示します。
+- まだ隠さないもの：PostgreSQL、MySQL、Db2 for i のリファレンスにだけある形式。これらのリファレンスは、まだこのために調べていません。
 - `CONNECT`：[OpenESQL](openesql.md) を参照してください。
 - 影響を受ける場合：これらの出力からパスワードを探すプログラムには `***` が見えます。入力の記述ファイルにはプログラムにあるとおりのパスワードが必要なので、`cobaltite sql` の出力やメッセージから写した答えは、`***` をパスワードに置き換えるまで一致しません。
 
-テスト：`passwords_of_statements_of_oracle_are_not_shown`（run、Java）、`passwords_of_statements_of_oracle_are_not_in_the_graph`、`commands_show_no_password`、`comments_have_no_password_of_statements_of_oracle`、`each_statement_of_oracle_hides_its_password`。
+テスト：`passwords_of_statements_of_oracle_are_not_shown`（run、Java）、`passwords_of_statements_of_oracle_are_not_in_the_graph`、`commands_show_no_password`、`comments_have_no_password_of_statements_of_oracle`、`each_statement_of_oracle_hides_its_password`、`passwords_of_statements_of_sql_server_and_db2_are_not_shown`（run、Java）、`passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`、`commands_show_no_password_of_sql_server_and_db2`、`comments_have_no_password_of_statements_of_sql_server_and_db2`、`each_statement_of_sql_server_and_db2_hides_its_password`、`passwords_of_sql_server_and_db2_and_what_is_none`、`values_given_to_a_statement_with_a_password_are_not_shown`、`a_password_which_copy_or_replace_brings_is_not_shown`、`comment_lines_within_a_statement_show_no_password`、`passwords_are_hidden_as_in_rust`（Java）。
 
 ## 拒否する Pro*COBOL の文
 

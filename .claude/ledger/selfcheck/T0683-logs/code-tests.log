@@ -1,0 +1,23 @@
+pool-run: no place for a run on i-07b1f5893076ae67f; waiting
+pool-run: running now
+pool-run: 1 build(s) running (t1155 ); waiting
+pool-run: building now
+    Blocking waiting for file lock on package cache
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.06s
+  Executable tests/copy_before_program.rs (/home/ubuntu/t/debug/build/cobaltite-cli/81a46d1ee440dfa3/out/copy_before_program-81a46d1ee440dfa3)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/copy_before_program.rs (/home/ubuntu/t/debug/build/cobaltite-cli/81a46d1ee440dfa3/out/copy_before_program-81a46d1ee440dfa3)
+
+running 4 tests
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test copy_before_program_is_read_mlf_120 ... ok
+test program_id_behind_unread_copy_mlf_121 ... ok
+test copy_before_identification_division_mlf_122 ... ok
+test other_shapes_keep_their_result_mlf_123 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.98s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

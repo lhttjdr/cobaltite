@@ -1,0 +1,22 @@
+out      [new ]    0    7    5    0
+again    [new ]
+inout    [zzx ]    0    7    5    0
+null     [    ]   -1    7    5    0
+no-ind   [zz  ]    0    7    5-1405
+static   [    ]   -1    7    5    0
+number   [zz  ]    0    7    8    0
+function [zz  ]    0    7   14    0
+open     [new ]    0    7    5    0
+close    [new ]    0    7    5    0
+in       [zz  ]    0    7    5    0
+in-num   [zz  ]    0    7    5    0
+st-in    [zz  ]    0    7    5    0
+in-null  [zz  ]   -1    7    5    0
+block    [zz  ]   -1    7    5    0
+bl-blank [    ]    0    7    5    0
+st-blank [    ]    0    7    5    0
+blank    [    ]    0    7    5    0
+bl-len0  [zz  ]    0    7    0    0
+st-len0  [zz  ]    0    7    0    0
+remedy   [new ]    0    7    5    0
+nosuch   [zz  ]    0    7    5-6576

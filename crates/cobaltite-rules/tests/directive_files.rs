@@ -57,13 +57,14 @@ fn releases_of_directives_hrcdrhcdir0w_hrcdrhcdircd() {
 
 /// The releases which have a value or a form: SIGN (HRCDRHCDIR61), RECMODE (HRCDRHCDIR5H), PERFORM-TYPE (HRCDRHCDIR53), DIALECT
 /// (HRCDRHCDIR2P, HRCDRHCDIRB3), COMP (HRCDRHCDIR1Z), SOURCETABSTOP (HRCDRHCDIRCE), DBSPACE (HRCDRHCDIR2J) and FILETYPE
-/// (HRCDRHCDIR37).
+/// (HRCDRHCDIR37). DISPSIGN"ROCKET" came with 11.0 (release notes; gwe1742953112886).
 #[test]
 fn releases_of_values_hrcdrhcdir61_hrcdrhcdir5h_hrcdrhcdir53_hrcdrhcdir2p_hrcdrhcdirb3_hrcdrhcdir1z_hrcdrhcdirce() {
     for (name, value, first, last) in [
         ("SIGN", Some("EBCDIC"), "LEVEL-1", "VC-12.0"),
         ("SIGN", Some("ACU"), "VC-2.3-U1", "VC-12.0"),
         ("SIGN", Some("ROCKET"), "VC-11.0", "VC-12.0"),
+        ("DISPSIGN", Some("ROCKET"), "VC-11.0", "VC-12.0"),
         ("RECMODE", Some("COB370"), "NE-4.0", "VC-2.3"),
         ("RECMODE", Some("COBOL370"), "VC-2.3-U1", "VC-12.0"),
         // On both lines of level 12, Net Express and Server Express.

@@ -24,7 +24,7 @@ fn file(output: &str, extends: &[String]) -> String {
 /// of IBM, or need something from outside of the program. `run.remainder` was measured by hand with
 /// -std=default, ibm, mf and cobol85: the whole quotient in all four (docs/dialects/compatibility/README.md).
 /// `run.performs-left` was measured with programs of its own (apps/cobaltite-cli/tests/control_cases.txt, `dialect GC`).
-const NOT_MEASURED: &str = "\n# Not measured:\n#   run.remainder\n#   run.comp-5\n#   run.comp-5-moves\n#   run.size-error-decimal\n#   run.size-error-binary\n#   run.size-error-bytes\n#   run.not-on-size-error-alone\n#   run.zoned-moves\n#   run.json-and-xml\n#   run.json-all-suppressed\n#   run.quote\n#   run.integer-dates\n#   run.screens\n#   run.environment\n#   run.performs-left\n#   run.external-record-names\n#   run.by-value\n#   run.pointers\n#   run.objects\n#   run.dbcs-environment\n#   run.recursion\n#   run.finding-programs\n#   run.fractional-position\n#   run.unstring\n#   run.numval-comma\n#   run.string-operands\n#   run.communication\n#   run.configuration\n#   run.files.variable-contents\n#   run.files.line-sequential\n#   run.files.longer-in-indd-outdd\n\n";
+const NOT_MEASURED: &str = "\n# Not measured:\n#   run.remainder\n#   run.comp-5\n#   run.comp-5-moves\n#   run.binary-byte-order\n#   run.size-error-decimal\n#   run.size-error-binary\n#   run.size-error-bytes\n#   run.not-on-size-error-alone\n#   run.zoned-moves\n#   run.sign-of-zero\n#   run.stop-with-text\n#   run.json-and-xml\n#   run.json-all-suppressed\n#   run.quote\n#   run.integer-dates\n#   run.screens\n#   run.environment\n#   run.performs-left\n#   run.external-record-names\n#   run.by-value\n#   run.pointers\n#   run.objects\n#   run.dbcs-environment\n#   run.recursion\n#   run.finding-programs\n#   run.fractional-position\n#   run.unstring\n#   run.numval-comma\n#   run.string-operands\n#   run.communication\n#   run.configuration\n#   run.files.variable-contents\n#   run.files.line-sequential\n#   run.files.longer-in-indd-outdd\n\n";
 
 /// With -std=default nothing can follow a table with OCCURS DEPENDING ON.
 const DOES_NOT_COMPILE: &str = "#   storage.after-variable-table\n";
@@ -113,6 +113,9 @@ fn how_programs_are_executed() {
     assert!(of("RULE run.debug-subjects procedures", "GC").contains("[run]\ndebug-subjects = \"procedures\"\n"));
     assert!(of("RULE run.length-digits 09", "GC").contains("[run]\nlength-digits = 9\n"));
     assert!(of("RULE run.display-comp-5 shown:001.50", "GC").contains("[run]\ndisplay-comp-5 = \"as-described\"\n"));
+    // The sign of COMP-3 in front is what the rules of Micro Focus have already, and those of GnuCOBOL not (docs/evidence/micro-focus.md#mf-display-signs).
+    assert!(!of("RULE run.display-numbers shown:-15", "MF").contains("display-numbers = "));
+    assert!(of("RULE run.display-numbers shown:-15", "GC").contains("[run]\ndisplay-numbers = \"digits-and-sign\"\n"));
     // It cannot be told where DISPLAY has neither points nor signs.
     assert!(of("RULE run.display-comp-5 shown:0000000150", "IBM").contains("# Not measured:") && !of("RULE run.display-comp-5 shown:0000000150", "IBM").contains("[run]"));
 }

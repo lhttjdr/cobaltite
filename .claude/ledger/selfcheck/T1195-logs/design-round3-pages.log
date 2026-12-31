@@ -1,0 +1,18 @@
+# T1195 design round 3: pages read and counts, 2026-12-30
+visual-cobol-11.0-ja {'最初の行': 161, '初期': 21, 'INITIAL': 1} 183
+enterprise-developer-11.0-ja {'最初の行': 158, '初期': 21, 'INITIAL': 1} 180
+set-words.tsv VC-11.0 first lines 182 unique names 182 unique pages 182
+JVMCLASSPATH enterprise-developer-2.3-ja [('GUID-1DEEB8CC-5873-4C34-932B-C9C65159C4B0.html', ['この指令は、$SET 文では使用できません。コマンド・ラインで JVMCLASSPATH を指定する必要があります。これは、CLASSPATH 環境変数を変更する代替方法として使用できます。'], ['なし', '不可'])]
+NLS-CURRENCY-LENGTH enterprise-developer-2.3-ja [('GUID-6508FD4C-B346-4318-B077-0455676A5D6F.html', ['$SET:'], ['初期'])]
+NLS-CURRENCY-LENGTH enterprise-developer-2.3-u1-ja [('GUID-6508FD4C-B346-4318-B077-0455676A5D6F.html', ['$SET:'], ['初期'])]
+DOTNET enterprise-developer-2.1-ja [('HRCDRHCDIRCR.html', ['この指令は $SET 文では使用できません。DOTNET は、コマンド行で指定する必要があります。'], ['なし'])]
+ILGEN enterprise-developer-2.1-ja [('HRCDRHCDIRBL.html', ['この指令は $SET 文では使用できません。ILGEN は、コマンド行で指定する必要があります。'], [])]
+JVMGEN enterprise-developer-2.1-ja [('GUID-A042F670-1623-4CCA-8099-6E6B533705B0.html', ['This directive is not allowed in the $SET statement. You must specify JVMGEN on the command line.'], [])]
+12.0 en DOTNET air1742953125193_2.html DOTNET ['None', 'This directive is not allowed in the $SET statement. You must specify DOTNET on the command line.']
+12.0 en ILGEN dnf1742952482998_2.html ILGEN ['This directive is not allowed in the $SET statement. You must specify ILGEN on the command line.']
+12.0 en LIST unc1742952352384_2.html LIST ['$SET:', 'NOLIST sets NOFORM, NOSETTING and NOXREF at end.', 'destination or (), you cannot use this directive in a $SET statement.', 'NOLIST and LIST with no parameter can be used in $SET statements in a program to list selected parts of the program. The destination of the listing cannot be changed in this way.']
+12.0 en PRINT ypx1742953121470_2.html PRINT ['$SET:', 'destination or (), you cannot use this directive in a $SET statement.', 'NOPRINT and PRINT with no parameter can be used in $SET statements in a program to list selected parts of the program. The destination of the listing cannot be changed in this way.']
+12.0 en NLS-CURRENCY-LENGTH fpk1742953132486_2.html NLS CURRENCY LENGTH ['$SET:', 'Initial']
+design first-line 35
+design initial 17
+design never 23

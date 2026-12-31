@@ -1,0 +1,73 @@
+== ODO4 ibm
+34
+cc
+a
+c
+c
+1
+== ODO4 mf
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+  
+cc
+a
+3
+3
+1
+== ODO5 ibm
+ODO5.cbl:1:2: not supported: the option ODOSLIDE, as the compiler has no SET directive
+== ODO5 mf
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+34
+cc
+a
+c
+c
+1
+== hg rm
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg.cbl:8:18: problem: HGS uses 4 bytes of Q, but A has only 1 byte
+== hg2 rm
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg2.cbl:8:18: problem: H2S uses 4 bytes of Q, but A has only 1 byte
+== RETC (valid) rm
+== hg gc
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg.cbl:8:18: problem: HGS uses 4 bytes of Q, but A has only 1 byte
+== hg2 gc
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg2.cbl:8:18: problem: H2S uses 4 bytes of Q, but A has only 1 byte
+== RETC (valid) gc
+== hg ibm
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg.cbl:8:18: problem: HGS uses 4 bytes of Q, but A has only 1 byte
+== hg2 ibm
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg2.cbl:8:18: problem: H2S uses 4 bytes of Q, but A has only 1 byte
+== RETC (valid) ibm
+== hg fujitsu
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg.cbl:8:18: problem: HGS uses 4 bytes of Q, but A has only 1 byte
+== hg2 fujitsu
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg2.cbl:8:18: problem: H2S uses 4 bytes of Q, but A has only 1 byte
+== RETC (valid) fujitsu
+== hg hitachi
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg.cbl:8:18: problem: HGS uses 4 bytes of Q, but A has only 1 byte
+== hg2 hitachi
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg2.cbl:8:18: problem: H2S uses 4 bytes of Q, but A has only 1 byte
+== RETC (valid) hitachi
+== hg ile
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg.cbl:8:18: problem: HGS uses 4 bytes of Q, but A has only 1 byte
+== hg2 ile
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg2.cbl:8:18: problem: H2S uses 4 bytes of Q, but A has only 1 byte
+== RETC (valid) ile
+== hg tandem
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg.cbl:8:18: problem: HGS uses 4 bytes of Q, but A has only 1 byte
+== hg2 tandem
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg2.cbl:8:18: problem: H2S uses 4 bytes of Q, but A has only 1 byte
+== RETC (valid) tandem
+== hg acu
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg.cbl:8:6: remark: HGS has only 0 parameters, but gets 1 argument [CAL002]
+== hg2 acu
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg2.cbl:8:6: remark: H2S has only 0 parameters, but gets 1 argument [CAL002]
+== RETC (valid) acu
+== hg mf
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg.cbl:8:6: remark: HGS has only 0 parameters, but gets 1 argument [CAL002]
+== hg2 mf
+/home/demo/.cobaltite/scratch-moved/T1187/chk/hg2.cbl:8:6: remark: H2S has only 0 parameters, but gets 1 argument [CAL002]
+== RETC (valid) mf
+== ODO3 check
+/home/demo/.cobaltite/scratch-moved/T1187/own/ODO3.cbl:11:13: remark: T is given a value, but it is never used [DAT001]
+/home/demo/.cobaltite/scratch-moved/T1187/own/ODO3.cbl:16:9: remark: TAIL2 is used before it is given a value [DAT002]

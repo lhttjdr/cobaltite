@@ -1,0 +1,7 @@
+format = 1
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "CALL P(:N:IA, :N:IB IN)"
+sqlcode = 0
+sets = { N = 5 }

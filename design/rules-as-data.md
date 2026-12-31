@@ -41,7 +41,7 @@ All in `crates/cobaltite-rules`. Everything that reads a program uses it: run, c
 ### Rules
 
 - A rule has a value or none. None is "not known" and is never filled by a guess. `"unknown"` in a file takes an inherited value back.
-- `Rules::known` has for each key the value as text, the file it is from and its evidence: `measured`, `manual`, `assumed`, `open`, or none noted.
+- `Rules::known` has for each key the value as text, the file it is from and its evidence: `measured`, `manual`, `standard`, `assumed`, `open`, or none noted.
 - A value is replaced as a whole, tables too.
 - A file that changes a rule also takes away the evidence its parent gave for it.
 
@@ -143,7 +143,7 @@ RM, NORM, ACU and MS set their lists in the same way.
 
 1. decided by its point, if `POINTS` has one for the dialect: accepted with a warning, or kept as unknown with the refusal;
 2. kept as unknown, if it is one of `SELDOM_NEEDED`: only a program that needs it is refused;
-3. else a reason to execute no program at all.
+3. else a reason to execute no program at all. The error names the rules of this step alone: those of steps 1 and 2 are refused where a program needs them.
 
 ## Decisions
 

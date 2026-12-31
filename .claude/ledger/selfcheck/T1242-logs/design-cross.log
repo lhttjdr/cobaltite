@@ -1,0 +1,102 @@
+2609 same
+358 runs again+problem goes
+299 remarks
+256 other words+new problem+problem goes
+195 other words+new problem
+118 other words+problem goes
+71 STOPS NEW+new problem
+33 new problem
+===== STOPS NEW
+MOVE from A | GC: 9(3), 9V9, COMP, COMP-3, COMP-5, INDEX, ZZ9 ; IBM: 9(3), 9V9, COMP, COMP-3, COMP-5, INDEX, ZZ9 ; MF: 9(3), 9V9, COMP, COMP-3, COMP-5, ZZ9
+MOVE to A | GC: 9(3), COMP, COMP-3, COMP-5, INDEX, ZZ9 ; IBM: 9(3), COMP, COMP-3, COMP-5, INDEX, ZZ9 ; MF: 9(3), COMP, COMP-3, COMP-5, ZZ9
+MOVE 12 | GC: A(3) ; IBM: A(3) ; MF: A(3)
+MOVE to 9 | GC: A(3) ; IBM: A(3), INDEX ; MF: A(3)
+MOVE from ZZ9 | GC: A(3) ; IBM: A(3), INDEX ; MF: A(3)
+MOVE ZERO | GC: A(3) ; IBM: A(3) ; MF: A(3)
+REVERSE | IBM: 9(3) ; MF: 9(3)
+UPPER-CASE | IBM: 9(3) ; MF: 9(3)
+MOVE to ZZ9 | GC: A(3) ; IBM: A(3), INDEX ; MF: A(3)
+TRIM | IBM: 9(3) ; MF: 9(3)
+MOVE from X | IBM: INDEX
+STRING INTO | MF: group
+MOVE from 9 | GC: A(3) ; IBM: A(3), INDEX ; MF: A(3)
+MOVE -1 | GC: A(3) ; IBM: A(3) ; MF: A(3)
+MOVE to X | IBM: INDEX
+===== check 0 -> 1 299
+MOVE to X | MF: POINTER, INDEX ; IBM: 9V9, COMP-2, POINTER, INDEX ; GC: 9V9, COMP-2, POINTER | E (@) is a number with decimals, so it cannot be moved to TX, which is alphanumeric // E (@) is a pointer, so it cannot be moved to TX, which is alphanumeric
+MOVE to 9 | MF: A(3), INDEX ; IBM: A(3), POINTER, INDEX ; GC: A(3), POINTER | E (@) is a pointer, so it cannot be moved to N, which is numeric // E (@) is alphabetic, so it cannot be moved to N, which is numeric
+MOVE to A | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9, POINTER, INDEX ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9, POINTER, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9, POINTER, INDEX | E (@) is a number with decimals, so it cannot be moved to AA, which is alphabetic // E (@) is a pointer, so it cannot be moved to AA, which is alphabetic
+MOVE to ZZ9 | MF: A(3), POINTER, INDEX ; IBM: A(3), POINTER, INDEX ; GC: A(3), POINTER | E (@) is a pointer, so it cannot be moved to ED, which is numeric-edited // E (@) is alphabetic, so it cannot be moved to ED, which is numeric-edited
+MOVE from X | MF: POINTER, INDEX ; IBM: POINTER, INDEX ; GC: POINTER | TX is alphanumeric, so it cannot be moved to E (@), which is a pointer // TX is alphanumeric, so it cannot be moved to E (@), which is an index
+MOVE from 9 | MF: A(3), INDEX ; IBM: A(3), POINTER, INDEX ; GC: A(3), POINTER | N is numeric, so it cannot be moved to E (@), which is a pointer // N is numeric, so it cannot be moved to E (@), which is alphabetic
+MOVE from A | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9, POINTER, INDEX ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9, POINTER, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9, POINTER, INDEX | AA is alphabetic, so it cannot be moved to E (@), which is a pointer // AA is alphabetic, so it cannot be moved to E (@), which is an index
+MOVE from ZZ9 | MF: A(3), POINTER, INDEX ; IBM: A(3), POINTER, INDEX ; GC: A(3), POINTER | ED is numeric-edited, so it cannot be moved to E (@), which is a pointer // ED is numeric-edited, so it cannot be moved to E (@), which is alphabetic
+MOVE from 9V9 | MF: A(3), INDEX | V is a number with decimals, so it cannot be moved to E (@), which is alphabetic // V is a number with decimals, so it cannot be moved to E (@), which is an index
+MOVE 12 | MF: A(3), INDEX ; IBM: A(3), POINTER ; GC: A(3), POINTER | 12 cannot be moved to E (@), which is a pointer // 12 is numeric, so it cannot be moved to E (@), which is alphabetic
+MOVE -1 | MF: A(3), INDEX ; IBM: A(3), POINTER ; GC: A(3), POINTER | -1 cannot be moved to E (@), which is a pointer // -1 is numeric, so it cannot be moved to E (@), which is alphabetic
+MOVE "ab" | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, ZZ9, POINTER, INDEX ; IBM: POINTER ; GC: POINTER | "ab" cannot be moved to E (@), which is a pointer // "ab" does not represent an integer, so zero is moved to E (HRLHLHPDFA02)
+MOVE "abcde" | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, ZZ9, POINTER, INDEX ; IBM: POINTER ; GC: POINTER | "abcde" cannot be moved to E (@), which is a pointer // "abcde" does not represent an integer, so zero is moved to E (HRLHLHPDFA02)
+MOVE ALL "a" | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, ZZ9, POINTER, INDEX ; IBM: POINTER ; GC: POINTER | ALL "a" cannot be moved to E (@), which is a pointer // ALL "a" does not represent an integer, so zero is moved to E (HRLHLHPDFA02)
+MOVE SPACES | MF: POINTER, INDEX ; IBM: ZZ9, POINTER ; GC: ZZ9, POINTER | E (@) is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02) // SPACES cannot be moved to E (@), which is a pointer
+MOVE ZERO | MF: A(3), INDEX ; IBM: A(3), POINTER ; GC: A(3), POINTER | E (@) is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02) // ZERO cannot be moved to E (@), which is a pointer
+MOVE QUOTES | MF: POINTER, INDEX ; IBM: POINTER ; GC: POINTER | E (@) is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02) // QUOTES cannot be moved to E (@), which is a pointer
+MOVE HIGH-VALUES | MF: POINTER, INDEX ; IBM: POINTER ; GC: POINTER | E (@) is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02) // HIGH-VALUES cannot be moved to E (@), which is a pointer
+SET index TO | MF: POINTER ; IBM: POINTER ; GC: POINTER | E (@) is a pointer, so it cannot be moved to J, which is an index
+SET TO index | MF: POINTER ; IBM: POINTER ; GC: POINTER | J is an index, so it cannot be moved to E (@), which is a pointer
+STRING of | MF: POINTER, INDEX ; IBM: COMP-3, COMP, COMP-5, COMP-2, POINTER, INDEX ; GC: COMP-3, COMP, COMP-5, COMP-2, POINTER, INDEX | E (@) is a pointer, so it cannot be used in STRING // E (@) is an index, so it cannot be used in STRING
+STRING DELIMITED BY | MF: POINTER, INDEX ; IBM: COMP-3, COMP, COMP-5, COMP-2, POINTER, INDEX ; GC: COMP-3, COMP, COMP-5, COMP-2, POINTER, INDEX | E (@) is a pointer, so it cannot be used in STRING // E (@) is an index, so it cannot be used in STRING
+STRING INTO | MF: group | E (@) is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)
+INSPECT REPLACING "a" BY | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), A(3), ZZ9, N(3), POINTER, INDEX, group ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), A(3), ZZ9, N(3), POINTER, INDEX, group ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), A(3), ZZ9, N(3), POINTER, INDEX, group | "a" and E (@) have to be of the same length, not 1 and 2 // "a" and E (@) have to be of the same length, not 1 and 3
+IF = "001" | MF: INDEX ; IBM: POINTER, INDEX ; GC: POINTER, INDEX | E (@) is a pointer, so it cannot be compared with "001" // E (@) is an index, so it cannot be compared with "001"
+IF = "abcd" | MF: INDEX ; IBM: POINTER, INDEX ; GC: POINTER, INDEX | E (@) is a pointer, so it cannot be compared with "abcd" // E (@) is an index, so it cannot be compared with "abcd"
+IF = X | MF: INDEX ; IBM: 9V9, COMP-3, COMP, COMP-5, POINTER, INDEX ; GC: POINTER, INDEX | E (@) is a number with decimals, so it cannot be compared with TX, which is alphanumeric // E (@) is a pointer, so it cannot be compared with TX, which is alphanumeric
+UPPER-CASE | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2 ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2 | E (@) is a number, but the argument of UPPER-CASE has to be of letters or other characters (HRLHLHPDF71H) // E (@) is a number, but the argument of UPPER-CASE has to be of letters or other characters (SC27-8713-03, p. 663)
+REVERSE | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2 ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2 | E (@) is a number, but the argument of REVERSE has to be of letters or other characters (HRLHLHPDF71A) // E (@) is a number, but the argument of REVERSE has to be of letters or other characters (SC27-8713-03, p. 627)
+TRIM | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2 ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2 | E (@) is a number, but the argument of TRIM has to be of letters or other characters (GUID-9DE0BF67) // E (@) is a number, but the argument of TRIM has to be of letters or other characters (SC27-8713-03, p. 657)
+INITIALIZE REPLACING NUMERIC | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, group | "ab" does not represent an integer, so zero is moved to E (HRLHLHPDFA02) // "ab" does not represent an integer, so zero is moved to E2 (HRLHLHPDFA02)
+IF = 9 | IBM: POINTER ; GC: POINTER | E (@) is a pointer, so it cannot be compared with N, which is numeric
+===== runs again 358
+ADD to | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, INDEX ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, INDEX | E (@) is alphanumeric, so it cannot be used in arithmetic
+ADD of | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, INDEX ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, INDEX | E (@) is alphanumeric, so it cannot be used in arithmetic
+SUBTRACT GIVING | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9, INDEX ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, ZZ9, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9, INDEX | E (@) is alphanumeric, so it cannot get the result of arithmetic
+MULTIPLY BY | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, INDEX ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, INDEX | E (@) is alphanumeric, so it cannot be used in arithmetic
+DIVIDE REMAINDER | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, ZZ9, INDEX ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, ZZ9, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, ZZ9, INDEX | E (@) is alphanumeric, so it cannot get the result of arithmetic
+COMPUTE from | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, INDEX ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, INDEX | E (@) is alphanumeric, so it cannot be used in arithmetic
+COMPUTE to | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9, INDEX ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, ZZ9, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9, INDEX | E (@) is alphanumeric, so it cannot get the result of arithmetic
+PERFORM TIMES | MF: 9(3), COMP-3, COMP, COMP-5, INDEX ; IBM: 9(3), COMP-3, COMP, COMP-5, INDEX ; GC: 9(3), COMP-3, COMP, COMP-5, INDEX | E (@) is alphanumeric, but has to be an integer
+PERFORM VARYING | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, INDEX ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, INDEX | E (@) is alphanumeric, so it cannot be used in arithmetic
+PERFORM VARYING FROM, BY | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, INDEX ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, INDEX | E (@) is alphanumeric, so it cannot be used in arithmetic
+GO TO DEPENDING | MF: 9(3), COMP-3, COMP, COMP-5, INDEX ; IBM: 9(3), COMP-3, COMP, COMP-5, INDEX ; GC: 9(3), COMP-3, COMP, COMP-5, INDEX | E (@) is alphanumeric, but has to be an integer
+SET index UP BY | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, INDEX ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, INDEX | E (@) is alphanumeric, so it cannot be used in arithmetic
+SET pointer TO | MF: POINTER ; IBM: POINTER ; GC: POINTER | E (@) is alphanumeric, so it cannot be moved to PTR, which is a pointer
+SET ADDRESS TO | MF: POINTER ; IBM: POINTER ; GC: POINTER | E (@) is alphanumeric, so it cannot be moved to ADDRESS OF LK, which is a pointer
+STRING POINTER | MF: 9(3), COMP-3, COMP, COMP-5, INDEX ; IBM: 9(3), COMP-3, COMP, COMP-5, INDEX ; GC: 9(3), COMP-3, COMP, COMP-5, INDEX | E (@) is alphanumeric, but has to be an integer
+UNSTRING COUNT IN | MF: 9(3), COMP-3, COMP, COMP-5, INDEX ; IBM: 9(3), COMP-3, COMP, COMP-5, INDEX ; GC: 9(3), COMP-3, COMP, COMP-5, INDEX | E (@) is alphanumeric, but has to be an integer
+UNSTRING POINTER | MF: 9(3), COMP-3, COMP, COMP-5, INDEX ; IBM: 9(3), COMP-3, COMP, COMP-5, INDEX ; GC: 9(3), COMP-3, COMP, COMP-5, INDEX | E (@) is alphanumeric, but has to be an integer
+INSPECT TALLYING | MF: 9(3), COMP-3, COMP, COMP-5, INDEX ; IBM: 9(3), COMP-3, COMP, COMP-5, INDEX ; GC: 9(3), COMP-3, COMP, COMP-5, INDEX | E (@) is alphanumeric, so it cannot be used in arithmetic
+INSPECT REPLACING ALL, BY its like | MF: 9(3), X(3), A(3), ZZ9, group ; IBM: 9(3), X(3), A(3), ZZ9, group ; GC: 9(3), X(3), A(3), ZZ9, group | E (@) and E (1) have to be of the same length, not 1 and 3 // E (@) and E (1) have to be of the same length, not 1 and 4
+INSPECT CONVERTING TO its like | MF: 9(3), X(3), A(3), ZZ9, group ; IBM: 9(3), X(3), A(3), ZZ9, group ; GC: 9(3), X(3), A(3), ZZ9, group | E (@) and E (1) have to be of the same length, not 1 and 3 // E (@) and E (1) have to be of the same length, not 1 and 4
+subscript | MF: 9(3), COMP-3, COMP, COMP-5, INDEX ; IBM: 9(3), COMP-3, COMP, COMP-5, INDEX ; GC: 9(3), COMP-3, COMP, COMP-5, INDEX | E (@) is alphanumeric, but has to be an integer
+MOVE from 9V9 | IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, ZZ9, group ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9, INDEX, group | V is a number with decimals, so it cannot be moved to E (@), which is alphanumeric
+MOVE to its like | GC: POINTER | E (@) is alphanumeric, so it cannot be moved to E (1), which is a pointer
+===== remarks only 299
+MOVE to X | MF: 9V9, COMP-2 | E (@) is a number with decimals, which not all compilers can move to TX, which is alphanumeric [PRT001] // E (@) is floating point, which not all compilers can move to TX, which is alphanumeric [PRT001]
+MOVE to 9 | MF: POINTER | E (@) is a pointer, which not all compilers can move to N, which is numeric [PRT001]
+MOVE from 9 | MF: POINTER | N is numeric, which not all compilers can move to E (@), which is a pointer [PRT001]
+MOVE from 9V9 | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9, POINTER, group | V is a number with decimals, which not all compilers can move to E (@), which is alphanumeric [PRT001] // V is numeric, which not all compilers can move to E (@), which is a pointer [PRT001]
+MOVE 12 | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), ZZ9, N(3), POINTER, group ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), ZZ9, N(3), INDEX, group ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), ZZ9, N(3), INDEX, group | 12 does not fit in E (@), which has 1 character [DAT006] // 12 loses leading digits in E (@) [DAT006]
+MOVE -1 | MF: 9(3), 9V9, POINTER ; IBM: 9(3), 9V9 ; GC: 9(3), 9V9 | -1 loses its sign in E (@) [DAT006] // Not all compilers can move -1 to E (@), which is a pointer [PRT001]
+MOVE "ab" | MF: COMP-2, X(3), A(3), N(3), group ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), A(3), ZZ9, N(3), INDEX, group ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), A(3), ZZ9, N(3), INDEX, group | "ab" does not fit in E (@), which has 1 character [DAT006] // "ab" is not a number, but it is moved to E (@), which is an index [DAT007]
+MOVE "abcde" | MF: COMP-2, X(3), A(3), N(3), group ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), A(3), ZZ9, N(3), INDEX, group ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), A(3), ZZ9, N(3), INDEX, group | "abcde" does not fit in E (@), which has 1 character [DAT006] // "abcde" does not fit in E (@), which has 3 characters [DAT006]
+MOVE ALL "a" | MF: COMP-2 ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, INDEX | ALL "a" is not a number, but it is moved to E (@), which is an index [DAT007] // ALL "a" is not a number, but it is moved to E (@), which is floating point [DAT007]
+MOVE SPACES | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9 ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, INDEX | Not all compilers can move SPACES to E (@), which is numeric-edited [PRT001] // SPACES is not a number, but it is moved to E (@), which is an index [DAT007]
+MOVE ZERO | MF: POINTER | Not all compilers can move ZERO to E (@), which is a pointer [PRT001]
+MOVE QUOTES | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2 ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, INDEX | QUOTES is not a number, but it is moved to E (@), which is an index [DAT007] // QUOTES is not a number, but it is moved to E (@), which is floating point [DAT007]
+MOVE HIGH-VALUES | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2 ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, INDEX ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, INDEX | HIGH-VALUES is not a number, but it is moved to E (@), which is an index [DAT007] // HIGH-VALUES is not a number, but it is moved to E (@), which is floating point [DAT007]
+STRING of | MF: COMP-3, COMP, COMP-5, COMP-2 | E (@) is binary, which not all compilers can use in STRING [PRT001] // E (@) is floating point, which not all compilers can use in STRING [PRT001]
+STRING DELIMITED BY | MF: COMP-3, COMP, COMP-5, COMP-2 | E (@) is binary, which not all compilers can use in STRING [PRT001] // E (@) is floating point, which not all compilers can use in STRING [PRT001]
+IF = "001" | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), A(3), ZZ9, N(3), POINTER, group ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), A(3), ZZ9, N(3), group ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), A(3), ZZ9, N(3), group | E (@) can never be equal to "001" [DAT005] // E (@) is a pointer, which not all compilers can compare with "001" [PRT001]
+IF = "abcd" | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9, POINTER, group ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9, group ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, ZZ9, group | E (@) can never be equal to "abcd" [DAT005] // E (@) is a pointer, which not all compilers can compare with "abcd" [PRT001]
+IF = 9 | MF: POINTER | E (@) is a pointer, which not all compilers can compare with N, which is numeric [PRT001]
+IF = X | MF: 9V9, COMP-2, POINTER ; IBM: COMP-2 | E (@) is a number with decimals, which not all compilers can compare with TX, which is alphanumeric [PRT001] // E (@) is a pointer, which not all compilers can compare with TX, which is alphanumeric [PRT001]
+CALL of | MF: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), A(3), ZZ9, N(3), POINTER, INDEX, group ; IBM: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), A(3), ZZ9, N(3), POINTER, INDEX, group ; GC: 9(3), 9V9, COMP-3, COMP, COMP-5, COMP-2, X(3), A(3), ZZ9, N(3), POINTER, INDEX, group | the programs which E (@) names are not known: E (@) is part of an item [CAL001] // the programs which E (@) names are not known: E is in a table which does not REDEFINE items with its values [CAL001]

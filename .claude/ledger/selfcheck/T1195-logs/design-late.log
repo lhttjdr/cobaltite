@@ -1,0 +1,132 @@
+# set to add to directives/MF.toml: name, set, page, word of the last edition, editions read
+ACU	first-line	GUID-338E190E	最初の行	ED-11.0-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+ACUOPT	first-line	GUID-3597A3CB	最初の行	ED-11.0-ja ED-2.3-ja ED-2.3-u2-ja VC-11.0-ja VC-12.0-en VC-2.3-u2-ja
+ACUSYNC	first-line	GUID-363C40C7	最初の行	ED-11.0-ja ED-2.3-ja ED-2.3-u2-ja ED-7.0-en VC-11.0-ja VC-12.0-en VC-2.3-u2-ja
+ACUUNDERSCORE	first-line	GUID-EBF6F038	最初の行	ED-11.0-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+CHECKREFMOD	first-line	GUID-874F9C72	最初の行	ED-11.0-ja ED-2.2-ja ED-2.3-ja ED-2.3-u1-ja VC-11.0-ja VC-12.0-en
+COMMAND-LINE-LINKAGE	first-line	GUID-5C6BEF2F	最初の行	ED-11.0-ja VC-11.0-ja VC-12.0-en
+COMP1	first-line	GUID-45C29E5B	最初の行	ED-11.0-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+COMP2	first-line	GUID-01D331BD	最初の行	ED-11.0-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+COPYSEARCH	first-line	GUID-FBE3DF53	最初の行	ED-11.0-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+DISPLAYAT	first-line	GUID-3EEF8A6D	最初の行	ED-11.0-ja VC-11.0-ja VC-12.0-en
+DPC-IN-DATA	first-line	GUID-CBAA6E54	最初の行	ED-11.0-ja VC-11.0-ja VC-12.0-en
+HOSTRW	first-line	GUID-AD0BD38F	最初の行	ED-11.0-ja ED-2.3-ja ED-2.3-u2-ja VC-11.0-ja VC-12.0-en VC-2.3-u2-ja
+ILCUTPREFIX	first-line	GUID-C3288F92	最初の行	ED-11.0-ja ED-2.1-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+ILOPTIMIZEDATA	first-line	GUID-E7281B1E	最初の行	ED-11.0-ja ED-2.3-ja ED-2.3-u1-ja VC-11.0-ja VC-12.0-en
+ILSMARTLINKAGE	first-line	GUID-220FB407	最初の行	ED-11.0-ja ED-2.1-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+ILSMARTSERIAL	first-line	GUID-6D647352	最初の行	ED-11.0-ja ED-2.3-ja ED-2.3-u1-ja VC-11.0-ja VC-12.0-en
+INIT-BY-TYPE	first-line	GUID-FC6FFD2F	最初の行	ED-11.0-ja ED-2.3-ja ED-2.3-u1-ja VC-11.0-ja VC-12.0-en
+INITIAL	first-line	GUID-757FB533	最初の行	ED-11.0-ja VC-11.0-ja VC-12.0-en
+INITPTR	first-line	GUID-71314EC2	最初の行	ED-11.0-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+JAVA-CALLABLE	first-line	GUID-33E808B1	最初の行	ED-11.0-ja VC-11.0-ja VC-12.0-en
+JAVAGENPROGS	first-line	GUID-3AE8EA6C	最初の行	VC-11.0-ja
+JAVAGENSTRG	first-line	GUID-5CF2C49C	最初の行	VC-11.0-ja
+JAVAOUTPUTPATH	first-line	GUID-800119FA	最初の行	VC-11.0-ja
+JAVAPACKAGENAME	first-line	GUID-9068EB4A	最初の行	VC-11.0-ja
+JVMTARGET	first-line	GUID-8161C854	最初の行	ED-11.0-ja VC-11.0-ja
+MAINFRAME-FLOATING-POINT	first-line	GUID-1A961A27	最初の行	ED-11.0-ja VC-11.0-ja VC-12.0-en
+MANAGED-FNC-PARAM-BY	first-line	GUID-3D585817	最初の行	ED-11.0-ja ED-9.0-ja VC-11.0-ja VC-12.0-en VC-9.0-ja
+METHODDEFAULT	first-line	GUID-DEF6AB39	最初の行	ED-11.0-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+RMFILEERRORS	first-line	GUID-E8684D0C	最初の行	ED-11.0-ja VC-11.0-ja VC-12.0-en
+RUNTIME-ENCODING	first-line	GUID-12D27CD2	最初の行	ED-11.0-ja VC-11.0-ja
+SIGNDISCARD	first-line	GUID-FC4EC52A	最初の行	ED-11.0-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+SORTTYPE	first-line	GUID-F509BF2B	最初の行	ED-11.0-ja ED-2.3-ja ED-2.3-u1-ja VC-11.0-ja VC-12.0-en
+XMLPARSE	first-line	GUID-958A71F1	最初の行	ED-11.0-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+CALLMCS	initial	HRCDRHCDIR1O	初期	ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja
+COLLECTION	initial	GUID-05F16B25	初期	ED-11.0-ja VC-11.0-ja VC-12.0-en
+COMP5-BYTE-ORDER	initial	HRCDRHCDIRCD	初期	ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja
+COMS85	initial	HRCDRHCDIR22	初期	ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja
+EBC-COL-SEQ	initial	GUID-AFB39961	初期	ED-11.0-ja VC-11.0-ja VC-12.0-en
+FASTINIT	initial	GUID-4ADDAE29	初期	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+GNTLITLINKSTD	initial	GUID-941DC9BB	初期	ED-11.0-ja VC-11.0-ja VC-12.0-en
+HOSTSIGNS	initial	HRCDRHCDIR3K	初期	ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja
+ILSMARTRESTRICT	initial	GUID-29164C36	初期	ED-11.0-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+ILSTRINGLOAD	initial	GUID-9EC23537	INITIAL	ED-11.0-ja VC-11.0-ja
+JVMDECIMAL	initial	GUID-49876D96	初期	ED-2.3-ja ED-2.3-u1-ja
+NATIONAL	initial	GUID-485FD903	初期	ED-11.0-ja VC-11.0-ja VC-12.0-en
+NUMPROC	initial	GUID-BF6AE898	初期	ED-11.0-ja VC-11.0-ja VC-12.0-en
+RTNCODE-TYPE	initial	GUID-A34A0AD2	初期	ED-11.0-ja VC-11.0-ja VC-12.0-en
+SYNC	initial	ucu1742953136427	Initial	VC-12.0-en
+TRUNCALLNAME	initial	HRCDRHCDIR99	初期	ED-2.1-ja ED-2.2-ja
+COBIDY	never	HRCDRHCDIR1X	なし	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+CONFIRM	never	HRCDRHCDIR23	なし	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+COPYLBR	never	HRCDRHCDIR28	不可	ED-11.0-ja ED-2.1-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+DATE	never	HRCDRHCDIR2G	なし	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+ECHOALL	never	HRCDRHCDIR2V	不可	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+ERRLIST	never	HRCDRHCDIR2Y	不可	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+FCD3	never	HRCDRHCDIR8P	なし	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+FLAGSINEDIT	never	HRCDRHCDIR3D	不可	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+IDYSRCPATH	never	xxc1742953117553	No	ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-12.0-en
+INT	never	HRCDRHCDIR3R	不可	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+LNKALIGN	never	HRCDRHCDIR48	不可	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+PREPLIST	never	HRCDRHCDIR55	なし	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+PROFILE	never	HRCDRHCDIR59	不可	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+REFNO	never	HRCDRHCDIR5K	不可	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+TIME	never	HRCDRHCDIR70	不可	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja VC-12.0-en
+VERBOSE	never	orz1742953122017	No	ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-12.0-en
+WB	never	HRCDRHCDIR78	なし	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja
+WB2	never	HRCDRHCDIR79	不可	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja
+WB3	never	HRCDRHCDIR7A	不可	ED-11.0-ja ED-2.1-ja ED-2.2-ja ED-2.2-u1-ja ED-2.2-u2-ja ED-2.3-ja VC-11.0-ja
+# today (main, 12:41): run with the directive at the top and behind a statement
+VERBOSE | top | A/
+VERBOSE | late | A/
+IDYSRCPATH"x" | top | A/
+IDYSRCPATH"x" | late | A/
+INT"x" | top | A/
+INT"x" | late | A/
+NOWB | top | A/
+NOWB | late | A/
+NOLNKALIGN | top | A/
+NOLNKALIGN | late | A/
+FCD3 | top | A/
+FCD3 | late | A/
+REFNO"1" | top | A/
+REFNO"1" | late | A/
+DATE"1" | top | A/
+DATE"1" | late | A/
+TIME"1" | top | A/
+TIME"1" | late | A/
+COLLECTION"x" | top | A/
+COLLECTION"x" | late | A/
+NOCOMS85 | top | A/
+NOCOMS85 | late | A/
+NOSIGNDISCARD | top | A/
+NOSIGNDISCARD | late | A/
+NORMFILEERRORS | top | A/
+NORMFILEERRORS | late | A/
+NOINIT-BY-TYPE | top | A/
+NOINIT-BY-TYPE | late | A/
+NOHOSTRW | top | A/
+NOHOSTRW | late | A/
+NOSYNC | top | A/
+NOSYNC | late | A/
+NOJVMDECIMAL | top | A/
+NOJVMDECIMAL | late | A/
+NOCOMMAND-LINE-LINKAGE | top | A/
+NOCOMMAND-LINE-LINKAGE | late | A/
+NOILSTRINGLOAD | top | A/
+NOILSTRINGLOAD | late | A/
+NOFASTINIT | top | A/
+NOFASTINIT | late | b.cbl:5:8: not supported: the option NOFASTINIT, which is not before the first program/
+FASTINIT | top | A/
+FASTINIT | late | A/
+NOINITPTR | top | A/
+NOINITPTR | late | b.cbl:5:8: not supported: the option NOINITPTR, which is not before the first program/
+INITPTR | top | A/
+INITPTR | late | A/
+NODISPLAYAT | top | A/
+NODISPLAYAT | late | A/
+RTNCODE-TYPE"COMP5" | top | A/
+RTNCODE-TYPE"COMP5" | late | b.cbl:5:8: not supported: the option RTNCODE-TYPE"COMP5", which is not before the first program/
+RTNCODE-TYPE"COMP" | top | A/
+RTNCODE-TYPE"COMP" | late | A/
+DPC-IN-DATA"XML" | top | A/
+DPC-IN-DATA"XML" | late | A/
+NODPC-IN-DATA | top | A/
+NODPC-IN-DATA | late | b.cbl:5:8: not supported: the option NODPC-IN-DATA, which is not before the first program/
+SIGNDISCARD | top | A/
+SIGNDISCARD | late | b.cbl:5:8: not supported: the option SIGNDISCARD, which is not before the first program/
+RUNTIME-ENCODING"ANSI" | top | A/
+RUNTIME-ENCODING"ANSI" | late | b.cbl:5:8: not supported: the option RUNTIME-ENCODING"ANSI", which is not before the first program/
+ACU | top | a.cbl:5:12: this needs a screen: a terminal, or `keys` in a description of the input/
+ACU | late | b.cbl:5:8: not supported: the option ACU, which is not before the first program/

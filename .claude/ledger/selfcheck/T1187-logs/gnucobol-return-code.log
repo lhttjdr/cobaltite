@@ -1,0 +1,100 @@
+cobc (GnuCOBOL) 3.2.0
+S: MOVE 3 TO RETURN-CODE and an end; M shows RETURN-CODE after CALL "S"
+-std=default | | GOBACK. | RC=+000000003 R=+0000000077 exit=0
+-std=default | | EXIT PROGRAM. | RC=+000000003 R=+0000000077 exit=0
+-std=default | | STOP RUN. |  exit=3
+-std=default | | CONTINUE. | RC=+000000003 R=+0000000077 exit=0
+-std=default | RETURNING Q | GOBACK. | RC=+000000003 R=+0000000077 exit=0
+-std=default | RETURNING Q | EXIT PROGRAM. | RC=+000000003 R=+0000000077 exit=0
+-std=default | RETURNING Q | STOP RUN. |  exit=3
+-std=default | RETURNING Q | CONTINUE. | RC=+000000003 R=+0000000077 exit=0
+-std=default | GIVING Q | GOBACK. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=default | GIVING Q | EXIT PROGRAM. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=default | GIVING Q | STOP RUN. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=default | GIVING Q | CONTINUE. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=ibm | | GOBACK. | RC=+000000003 R=+0000000077 exit=0
+-std=ibm | | EXIT PROGRAM. | RC=+000000003 R=+0000000077 exit=0
+-std=ibm | | STOP RUN. |  exit=3
+-std=ibm | | CONTINUE. | RC=+000000003 R=+0000000077 exit=0
+-std=ibm | RETURNING Q | GOBACK. | RC=+000000003 R=+0000000077 exit=0
+-std=ibm | RETURNING Q | EXIT PROGRAM. | RC=+000000003 R=+0000000077 exit=0
+-std=ibm | RETURNING Q | STOP RUN. |  exit=3
+-std=ibm | RETURNING Q | CONTINUE. | RC=+000000003 R=+0000000077 exit=0
+-std=ibm | GIVING Q | GOBACK. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=ibm | GIVING Q | EXIT PROGRAM. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=ibm | GIVING Q | STOP RUN. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=ibm | GIVING Q | CONTINUE. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=mf | | GOBACK. | RC=+000000003 R=+0000000077 exit=0
+-std=mf | | EXIT PROGRAM. | RC=+000000003 R=+0000000077 exit=0
+-std=mf | | STOP RUN. |  exit=3
+-std=mf | | CONTINUE. | RC=+000000003 R=+0000000077 exit=0
+-std=mf | RETURNING Q | GOBACK. | RC=+000000003 R=+0000000077 exit=0
+-std=mf | RETURNING Q | EXIT PROGRAM. | RC=+000000003 R=+0000000077 exit=0
+-std=mf | RETURNING Q | STOP RUN. |  exit=3
+-std=mf | RETURNING Q | CONTINUE. | RC=+000000003 R=+0000000077 exit=0
+-std=mf | GIVING Q | GOBACK. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=mf | GIVING Q | EXIT PROGRAM. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=mf | GIVING Q | STOP RUN. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=mf | GIVING Q | CONTINUE. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=acu | | GOBACK. | ncurses: cannot initialize terminal type ($TERM="unknown"); exiting exit=1
+-std=acu | | EXIT PROGRAM. | ncurses: cannot initialize terminal type ($TERM="unknown"); exiting exit=1
+-std=acu | | STOP RUN. |  exit=3
+-std=acu | | CONTINUE. | ncurses: cannot initialize terminal type ($TERM="unknown"); exiting exit=1
+-std=acu | RETURNING Q | GOBACK. | ncurses: cannot initialize terminal type ($TERM="unknown"); exiting exit=1
+-std=acu | RETURNING Q | EXIT PROGRAM. | ncurses: cannot initialize terminal type ($TERM="unknown"); exiting exit=1
+-std=acu | RETURNING Q | STOP RUN. |  exit=3
+-std=acu | RETURNING Q | CONTINUE. | ncurses: cannot initialize terminal type ($TERM="unknown"); exiting exit=1
+-std=acu | GIVING Q | GOBACK. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=acu | GIVING Q | EXIT PROGRAM. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=acu | GIVING Q | STOP RUN. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=acu | GIVING Q | CONTINUE. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=rm | | GOBACK. | RC=+000000003 R=+0000000077 exit=0
+-std=rm | | EXIT PROGRAM. | RC=+000000003 R=+0000000077 exit=0
+-std=rm | | STOP RUN. |  exit=3
+-std=rm | | CONTINUE. | RC=+000000003 R=+0000000077 exit=0
+-std=rm | RETURNING Q | GOBACK. | RC=+000000003 R=+0000000077 exit=0
+-std=rm | RETURNING Q | EXIT PROGRAM. | RC=+000000003 R=+0000000077 exit=0
+-std=rm | RETURNING Q | STOP RUN. |  exit=3
+-std=rm | RETURNING Q | CONTINUE. | RC=+000000003 R=+0000000077 exit=0
+-std=rm | GIVING Q | GOBACK. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=rm | GIVING Q | EXIT PROGRAM. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=rm | GIVING Q | STOP RUN. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=rm | GIVING Q | CONTINUE. | m.cbl:18: error: syntax error, unexpected GIVING, expecting end of file or . or Identifier (Area A)
+-std=cobol2014 | | GOBACK. | m.cbl:7: error: 'RETURN-CODE' is not defined
+-std=cobol2014 | | EXIT PROGRAM. | m.cbl:7: error: 'RETURN-CODE' is not defined
+-std=cobol2014 | | STOP RUN. | m.cbl:7: error: 'RETURN-CODE' is not defined
+-std=cobol2014 | | CONTINUE. | m.cbl:7: error: 'RETURN-CODE' is not defined
+-std=cobol2014 | RETURNING Q | GOBACK. | m.cbl:7: error: 'RETURN-CODE' is not defined
+-std=cobol2014 | RETURNING Q | EXIT PROGRAM. | m.cbl:7: error: 'RETURN-CODE' is not defined
+-std=cobol2014 | RETURNING Q | STOP RUN. | m.cbl:7: error: 'RETURN-CODE' is not defined
+-std=cobol2014 | RETURNING Q | CONTINUE. | m.cbl:7: error: 'RETURN-CODE' is not defined
+-std=cobol2014 | GIVING Q | GOBACK. | m.cbl:7: error: 'RETURN-CODE' is not defined
+-std=cobol2014 | GIVING Q | EXIT PROGRAM. | m.cbl:7: error: 'RETURN-CODE' is not defined
+-std=cobol2014 | GIVING Q | STOP RUN. | m.cbl:7: error: 'RETURN-CODE' is not defined
+-std=cobol2014 | GIVING Q | CONTINUE. | m.cbl:7: error: 'RETURN-CODE' is not defined
+CALL RETURNING R |: RC=+000000000 R=+0000000003
+m.cbl:18: warning: program RETURNING is not implemented [-Wpending]
+CALL RETURNING R | RETURNING Q: RC=+000000000 R=+0000000003
+
+== the program (gen in the trial): header, end, phrase and picture replaced
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC S9(9) COMP-5 VALUE 77.
+PROCEDURE DIVISION.
+MOVE 0 TO RETURN-CODE.
+CALL "S" RETURNING R.
+DISPLAY "RC=" RETURN-CODE " R=" R.
+MOVE 0 TO RETURN-CODE.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 Q PIC S9(9) COMP-5.
+PROCEDURE DIVISION RETURNING Q.
+MOVE 3 TO RETURN-CODE.
+GOBACK.
+END PROGRAM S.

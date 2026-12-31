@@ -1,0 +1,48 @@
+number to PIC X, not A | MF plain | run 0 001 | check 0 
+number to PIC X, not A | MF inner | run 0 001 | check 0 
+number to PIC X, not A | IBM plain | run 0 001 | check 0 
+number to PIC X, not A | IBM inner | run 0 001 | check 0 
+number to PIC X, not A | GC plain | run 0 001 | check 0 
+number to PIC X, not A | GC inner | run 0 001 | check 0 
+through PIC X to alphabetic | MF plain | run 0 001 | check 0 
+through PIC X to alphabetic | MF inner | run 0 001 | check 0 
+through PIC X to alphabetic | IBM plain | run 0 001 | check 0 
+through PIC X to alphabetic | IBM inner | run 0 001 | check 0 
+through PIC X to alphabetic | GC plain | run 0 001 | check 0 
+through PIC X to alphabetic | GC inner | run 0 001 | check 0 
+alphabetic to number | MF plain | run 0 0123 | check 0 
+alphabetic to number | MF inner | run 0 0123 | check 0 
+alphabetic to number | IBM plain | run 0 0123 | check 0 
+alphabetic to number | IBM inner | run 0 0123 | check 0 
+alphabetic to number | GC plain | run 0 0123 | check 0 
+alphabetic to number | GC inner | run 0 0123 | check 0 
+AL to number | MF plain | run 0 0123 | check 0 
+AL to number | MF inner | run 0 0123 | check 0 
+AL to number | IBM plain | run 0 0123 | check 0 
+AL to number | IBM inner | run 0 0123 | check 0 
+AL to number | GC plain | run 0 0123 | check 0 
+AL to number | GC inner | run 0 0123 | check 0 
+function of a number | MF plain | run 0 100001001 | check 0 
+function of a number | MF inner | run 0 100001001 | check 0 
+function of a number | IBM plain | run 0 100001001 | check 0 
+function of a number | IBM inner | run 0 100001001 | check 0 
+STRING into a part | MF plain | run 0 ab01zz01ab01 | check 0 
+STRING into a part | MF inner | run 0 ab01zz01ab01 | check 0 
+STRING into an item | MF plain | run 0 ab01zz01ab01 | check 0 
+STRING into an item | MF inner | run 0 ab01zz01ab01 | check 0 
+index | IBM plain | run 0 0002 | check 0 
+index | IBM inner | run 0 0002 | check 0 
+index | MF plain | run 0 0002 | check 0 
+index | MF inner | run 0 0002 | check 0 
+pointer IBM MOVE | MF plain | run 0 same | check 0 
+pointer IBM MOVE | MF inner | run 1 PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to PTR, which is a pointer | check 1 problem: PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to PTR, which is a pointer / remark: PT (FUNCTION N
+pointer IBM MOVE | IBM plain | run 0 same | check 0 
+pointer IBM MOVE | IBM inner | run 1 PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to PTR, which is a pointer / PT (FUNCTION NUMVAL (P (1:1)))  | check 1 problem: PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to PTR, which is a pointer / problem: PT (FUNCTION 
+pointer IBM MOVE | GC plain | run 0 same | check 0 
+pointer IBM MOVE | GC inner | run 1 PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to PTR, which is a pointer / PT (FUNCTION NUMVAL (P (1:1)))  | check 1 problem: PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to PTR, which is a pointer / problem: PT (FUNCTION 
+INSPECT by same length | MF plain | run 0 abcabcabc | check 0 
+INSPECT by same length | MF inner | run 1 "abc" and X (FUNCTION NUMVAL (P (1:1))) have to be of the same length, not 3 and 1 | check 1 problem: "abc" and X (FUNCTION NUMVAL (P (1:1))) have to be of the same length, not 3 and 1
+INSPECT by same length | IBM plain | run 0 abcabcabc | check 0 
+INSPECT by same length | IBM inner | run 1 "abc" and X (FUNCTION NUMVAL (P (1:1))) have to be of the same length, not 3 and 1 | check 1 problem: "abc" and X (FUNCTION NUMVAL (P (1:1))) have to be of the same length, not 3 and 1
+INSPECT by same length | GC plain | run 0 abcabcabc | check 0 
+INSPECT by same length | GC inner | run 1 "abc" and X (FUNCTION NUMVAL (P (1:1))) have to be of the same length, not 3 and 1 | check 1 problem: "abc" and X (FUNCTION NUMVAL (P (1:1))) have to be of the same length, not 3 and 1

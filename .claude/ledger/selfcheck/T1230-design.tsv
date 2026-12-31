@@ -1,0 +1,12 @@
+reader	P1: smallest == size of the SD, set in describe_file; lengthened of the runtime for run and compiled (Lengths of both), CobolSort.add for Java; sorts_whole_area is GnuCOBOL	crates/cobaltite-runtime/src/sorting.rs:124 crates/cobaltite-interp/src/sorting.rs:30 crates/cobaltite-native/src/lib.rs:2873 crates/cobaltite-java/src/CobolSort.java:163
+valid	P4: SORT, MERGE, GIVING for IBM, Micro Focus, ISO:1985, GnuCOBOL in the three ways; MERGE in GnuCOBOL as cobc 3.2	~/.cobaltite/scratch-moved/T1230/v/V6.cbl ~/.cobaltite/scratch-moved/T1230/v/V7.cbl ~/.cobaltite/scratch-moved/T1230/v/V8.cbl
+valid	P5: longer records of USING and shorter than the smallest of a variable SD: code not touched; the second stops at the release as before	crates/cobaltite-java/src/CobolSort.java:180
+claim	P2: "56" and two spaces are X"35362020" = 892739616; 9(10)V99 shows 089273961600; ISO:1985 shows the same number with its point, 0892739616.00	~/.cobaltite/scratch-moved/T1230/v/V6.cbl
+claim	P3: the web search was made and stands in the record: IBM z/OS and AIX silent, IBM i pads with blanks	docs/evidence/README.md ~/.cobaltite/scratch-moved/T1230/web/s.out ~/.cobaltite/scratch-moved/T1230/web/r.out
+claim	P6: the known limit and the state defect go; p. 444 is no longer cited for one length; it speaks of several descriptions	design/files.md design/cases/files.tsv
+claim	P7, P8, P9, P10, P11, P12: marks at RETURN, INTO with several descriptions and who stops are case 2, T1263 by the decision of the PM; nothing here touches got_record for it; the limit is told in design/files.md	design/files.md
+refusal	none: no code changes	none
+when	an SD with records of one length; IBM by the standard (p. 805), the others by their pages	design/files.md
+told	design/files.md (decision and limits), FILES-1113; docs/using/other-results.md:481 speaks of READ only and stays; no page of the guide tells the state of RETURN	docs/using/other-results.md:481
+control	none: no rule changed	none
+question	cases.md "a number in a row is worked out from the rule of the page": rows 1113, 1290	design/cases/files.tsv

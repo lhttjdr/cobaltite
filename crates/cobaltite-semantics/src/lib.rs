@@ -22,7 +22,7 @@ pub mod assigned;
 mod boolean_tables;
 mod build;
 pub mod class_body;
-pub use counts::counted_from_outside;
+pub use counts::{counted_from_outside, lowest_place, moved, Moved, ANYWHERE};
 pub use build::{oracle_option, whole_program_name};
 pub use embedded::sets_sqlcode;
 mod constant_expressions;
@@ -44,6 +44,7 @@ pub mod given;
 mod index_items;
 mod initialize;
 pub mod inherited;
+pub mod into;
 pub mod invoked;
 pub mod hirdb;
 pub mod ids;
@@ -94,14 +95,14 @@ pub use flow::Flow;
 pub use picture::{Category, CurrencyString, Picture, PictureSettings};
 pub use cobaltite_rules::directives::Directives;
 pub use cobaltite_rules::options::Settings;
-pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, Rules, UsageSize};
+pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, ResultOfCall, Rules, UsageSize};
 pub use index_items::with_index_names;
 pub use initialize::initialized;
 pub use report_groups::{facts as report_facts, Facts as ReportFacts};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
 pub use uses::{correspond, first_there, is_of_old_contents, leaves_its_table, measures, share_storage, undecided, Access, Use};
 pub use cobaltite_core::trees::is_left;
-pub use syntax::{is_program_address, at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, own_name, qualifier_names, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of};
+pub use syntax::{is_program_address, at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, own_name, qualifier_names, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of, without_passwords};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -109,6 +110,8 @@ pub struct Options {
     pub rules: Arc<Rules>,
     /// Whether the SQL is for the preprocessor of HiRDB.
     pub hirdb: bool,
+    /// Whether the SQL is for the precompiler of Db2, `--sql db2`: without it no precompiler is told.
+    pub db2: bool,
     /// Whether the SQL is for Pro*COBOL, which takes some host variables
     /// without a colon.
     pub pro_cobol: bool,
@@ -153,7 +156,7 @@ impl Options {
     /// The options of a dialect, with nothing taken from the thread which makes them: no encoding is given
     /// ([`Options::encoding`] is `None`), so that a caller which analyses text it read gives it.
     pub fn of(dialect: Dialect) -> Options {
-        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, open_esql: false, oracle: Default::default(), initialized: false, transactions: Arc::default(), directives: Arc::default(), byte_order_mark: None, source_bytes: Arc::default(), encoding: None }
+        Options { rules: Rules::of(dialect), hirdb: false, db2: false, pro_cobol: false, open_esql: false, oracle: Default::default(), initialized: false, transactions: Arc::default(), directives: Arc::default(), byte_order_mark: None, source_bytes: Arc::default(), encoding: None }
     }
 }
 
@@ -172,6 +175,8 @@ pub struct Model {
     pub sqlca: AddedSqlca,
     /// Its SQL is for the preprocessor of HiRDB.
     pub hirdb: bool,
+    /// Its SQL is for the precompiler of Db2.
+    pub db2: bool,
     /// Its SQL is for Pro*COBOL, of Oracle.
     pub pro_cobol: bool,
     /// Its SQL is for OpenESQL of Micro Focus.
@@ -493,6 +498,10 @@ pub struct DataItem {
     pub picture: Option<Picture>,
     /// Including the usage inherited from a group.
     pub usage: Usage,
+    /// The number of bytes of `BINARY (4)`, `COMP (4)`, `COMP-4 (4)` and `COMP-5 (4)` which counts for the item, its own or that of a group,
+    /// 1 to 16 (HRLHLHPDF40Q; RM/COBOL Language Reference 12, pp. 140-141). It gives the bytes and nothing else: who asks for the
+    /// bytes asks the layout.
+    pub usage_bytes: Option<u64>,
     pub sign: Option<Sign>,
     pub occurs: Option<Occurs>,
     pub redefines: Option<ItemId>,
@@ -543,6 +552,23 @@ impl DataItem {
     /// the picture clause, and not an entry.
     pub fn is_varying_part(&self) -> bool {
         self.node.is_node_named("pictureClause")
+    }
+
+    /// Whether it is an elementary number: COMP-1 and COMP-2, what has a numeric picture, and BINARY-LONG and the like, which have none. No index,
+    /// pointer or object reference. `text_is_binary`: so is `PIC X(n)` with COMP-5 or COMP-X, see [`Program::is_number`], which is to be asked.
+    pub(crate) fn is_number(&self, text_is_binary: bool) -> bool {
+        if self.is_group() || self.usage.is_pointer() || matches!(self.usage, Usage::Index | Usage::ObjectReference) {
+            return false;
+        }
+        match &self.picture {
+            _ if matches!(self.usage, Usage::Float | Usage::Double) => true,
+            Some(p) => match p.category {
+                Category::Numeric | Category::ExternalFloat => true,
+                Category::Alphanumeric => text_is_binary && matches!(self.usage, Usage::NativeBinary | Usage::CompX),
+                _ => false,
+            },
+            None => matches!(self.usage, Usage::Binary | Usage::NativeBinary | Usage::CompX | Usage::Packed) || self.layout.is_some_and(|l| self.usage.as_native(l.size).is_some()),
+        }
     }
 
     /// Whether it is a TYPEDEF.
@@ -966,6 +992,25 @@ impl Program {
         is_unbounded_group(&self.items, item)
     }
 
+    /// Whether an item is an elementary number. The analysis and the lowering ask this alone. `PIC X(n)` with COMP-5 or COMP-X is a number of
+    /// n bytes for Micro Focus (HRLHLHPDF40Q). cobc 3.2 has it so too, but for GnuCOBOL it is still characters here: not yet.
+    pub fn is_number(&self, item: ItemId) -> bool {
+        self.items[item].is_number(self.settings.rules.run.wraps_binaries == Some(true))
+    }
+
+    /// The USAGE of an item for a message, as it is written at the item or at the nearest group which has one. Where the number of bytes of
+    /// `BINARY (4)` counts and is not in that text, it stands behind it: `BINARY(4)`.
+    pub fn usage_text(&self, item: ItemId) -> String {
+        let clause = std::iter::successors(Some(item), |&i| self.items[i].parent).find_map(|i| self.items[i].node.child_named("usageClause"));
+        let written = clause.and_then(|c| syntax::first_below(&c, "usageOperand")).map_or_else(|| user_functions::usage_text(&self.items[item].usage), |u| syntax::name_of(&u));
+        // Only a word which takes a number of bytes has it added: not `COMP-1`, which RM/COBOL makes two bytes of.
+        let takes_number = crate::storage::bytes_from_text(&format!("{written} (1)")).is_some();
+        match self.items[item].usage_bytes.filter(|_| !written.contains('(') && takes_number) {
+            Some(bytes) => format!("{written}({bytes})"),
+            None => written,
+        }
+    }
+
     /// The most occurrences which an item has: with OCCURS UNBOUNDED those of its [`Layout`]. None without OCCURS.
     pub fn most_occurrences(&self, item: ItemId) -> Option<u64> {
         self.items[item].most_occurrences()
@@ -1179,6 +1224,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     class_body::to_class_object_paragraphs(tree);
     let mut model = Model { tree: Some(tree.clone()), ..Model::default() };
     model.hirdb = options.hirdb;
+    model.db2 = options.db2;
     model.pro_cobol = options.pro_cobol;
     model.open_esql = options.open_esql;
     model.oracle = options.oracle;
@@ -1235,6 +1281,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         pro_cobol::check_declare_sections(&mut model, &options.oracle);
         pro_cobol::refuse_bytes_of_areas(&mut model, &areas_comp5);
         pro_cobol::refuse_host_variables_in_copybooks(&mut model);
+        pro_cobol::refuse_justified_host_variables(&mut model, &options.oracle);
         pro_cobol::refuse_q_quotes(&mut model);
         pro_cobol::warn_of_mixed_values(&mut model);
         pro_cobol::warn_of_literals_in_for(&mut model, options.oracle.release);

@@ -1,0 +1,28 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0607c40f7d14cf935 (4 other runs there)
+pool-run: t1195-set starts from the build of c0ba18f03
+    Blocking waiting for file lock on package cache
+    Checking cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Checking cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+    Checking cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+    Checking cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+    Checking cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+    Checking cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+    Checking cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Checking cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+    Checking cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+    Checking cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+    Checking cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+    Checking cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+    Checking cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+    Checking cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+    Checking cobaltite-lsp v0.1.0 (/home/ubuntu/src/apps/cobaltite-lsp)
+    Checking cobaltite-gui v0.1.0 (/home/ubuntu/src/apps/cobaltite-gui/src-tauri)
+    Checking cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Checking cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Checking cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Checking cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+    Checking cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 27.33s
+pool-run: sccache: Compile requests 344 Cache hits 0 Cache misses 19 Non-cacheable calls 325 

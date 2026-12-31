@@ -190,6 +190,10 @@ fn statements_of_openesql() {
         ("EXECSP :myResult = myFunction namedParam = :paramValue", "execspStatement"),
         ("EXECSP getDept :empName, :deptName OUT", "execspStatement"),
         ("FOR :N EXECSP P :A OUTPUT WITH RECOMPILE", "execspStatement"),
+        // The words of CALL behind each parameter (dbesql.htm of Net Express 5.1, "Stored Procedures").
+        ("EXECSP P :A IN, :B INPUT, :C:CI INOUT, :D OUT, :E OUTPUT", "execspStatement"),
+        ("EXECSP :R = P K = :A INOUT, :B IN WITH RECOMPILE", "execspStatement"),
+        ("DECLARE C1 CURSOR FOR EXECSP P :A INOUT, :B", "declareCursorStatement"),
         // EXECUTE, EXECUTE IMMEDIATE
         ("EXECUTE st USING :staff-id, :last-name ,:first-name, :age, :employment-date", "executeStatement"),
         ("EXECUTE S USING DESCRIPTOR :sqlda", "executeStatement"),

@@ -34,6 +34,7 @@ sqlstate = "40001"
 | `FETCH`、`CLOSE` | 游标已打开时无需任何内容；但也可以有自己的条目 |
 | `DESCRIBE`、`PREPARE ... INTO` | `columns`，见下文 |
 | 带宿主变量的 `CALL` | `sqlcode`，以及列出它所改变的变量的 `sets`：`sets = { WS-RATE = 1.08 }` |
+| Pro*COBOL 中 `USING` 带宿主变量、描述符或 SQLDA 的预编译 `CALL` | 与 `CALL` 相同：`statement = "CALL P(:A)"`，即 `PREPARE` 的文本；使用描述符或 SQLDA 时不写 `sets`。`USING` 中有宿主表而没有自己的回答时，得到 `other-sql` 的结果，表保持原样：[预编译的 CALL](databases.md#procobol-prepared-call) |
 | Pro*COBOL 的 `EXECUTE BEGIN ... END;`（PL/SQL 块） | 与 `CALL` 相同：`statement = "EXECUTE BEGIN ..."`；另有 `opens`，给出它打开的游标变量的行，见下文 |
 | Pro*COBOL 的 `CALL ... INTO` | 与 `CALL` 相同，另加含一行的 `rows`，给出返回的值，或不含行 |
 | Pro*COBOL 的带 `RETURNING ... INTO` 的 `INSERT`、`UPDATE`、`DELETE` | 与 `SELECT ... INTO` 相同：含一行的 `rows`，或不含行表示“未找到” |
@@ -389,8 +390,8 @@ PROCEDURE DIVISION.
   - 块只读取的宿主变量不取得任何值，所以 `VARRAW` 在其长度之后的数据保持不变。
     - 这由块的文本判断，SQL 函数和 `UTL_RAW` 函数的参数也一样。
     - 对于其他过程或函数的参数，若长度字段小于数据部分，Cobaltite 在块执行之前询问数据库：`DBMS_SQL.PARSE` 只编译块而不执行，编译时宿主变量的位置换成表达式，只有 `IN` 参数接受表达式（PL/SQL Packages and Types Reference 19，GUID-9723D6EA）。带有宿主表或游标变量的块则放在不会执行的分支中询问。
-    - 这样判断不了的：`OUT` 和 `IN OUT` 参数、带有强类型游标变量的块，以及 PL/SQL 解释器。这时这种 `VARRAW` 在块之后是 `USQ078`，除非块给它的字节数与其数据部分相同。在带有宿主表的块中，传给这类参数且长度为 0 的 `VARRAW` 由 Java 以单独的消息拒绝，而不是 `USQ078`，因为驱动对它给出 `NULL`。
-    - Java 在调用之后拒绝 `CALL` 的 `IN` 参数，每种宿主变量都如此，因为驱动对它给出 `NULL`。
+    - 这样判断不了的：`OUT` 和 `IN OUT` 参数。这时这种 `VARRAW` 在块之后是 `USQ078`，除非块给它的字节数与其数据部分相同。PL/SQL 解释器自己能够判断参数的方向。在带有宿主表的块中，传给这类参数且长度为 0 的 `VARRAW` 由 Java 以单独的消息拒绝，而不是 `USQ078`，因为驱动对它给出 `NULL`。
+    - 在 Java 中，`CALL` 的 `IN` 参数也保持原值。驱动对它给出 `NULL`，所以 Java 在 `CALL` 之前询问数据库；数据库没有告知时，在执行之前拒绝这个 `CALL`：[预编译的 CALL](databases.md#procobol-prepared-call)。
   - 在块内部，比宿主变量长的值会完整读回，不会出现 ORA-06502；块之后再给它较短的值时，宿主变量得到那个较短的值。Cobaltite 以 32767 字节绑定 RAW，以至少 8191 个字符绑定文本，而不是以数据项的大小绑定（[证据](../../evidence/sql.md#procobol-raw-bind-of-a-block-t0526)）。
   - 块中超过 32767 字节的 `LONG RAW` 作为 LONG RAW 发送，PL/SQL 不把它当作 RAW（ORA-06502，在 Oracle Database Free 23.26.4 上实测）。Java 在发送块之前拒绝它。
   - 块中的 `RAW`、`VARRAW` 或 `LONG VARRAW` 宿主表是 RAW 的 PL/SQL 表，与表 6-1（10.2，6-11）一致，也可以用 `ARRAYLEN`。每个元素取得其字节，拒绝和保留的规则同上。
@@ -471,6 +472,8 @@ Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作
 - 文本出自 Oracle Database Error Messages 8.0.5（15-111）、11.2（3-39）、12.2（68-47）和 21（72-59），各版相同。
 
 以 `BEGIN` 或 `DECLARE` 开头的动态 SQL 文本是 PL/SQL 块：在 `PREPARE` 和 `EXECUTE ... USING` 中，宿主变量都在 USING 中，回答用 `sets` 传回输出宿主变量，名字可以用 USING 的宿主变量名或块中的占位符名；块中的表由其中的语句找出（G 9-22）。
+
+以 `CALL` 开头的文本以同样方式传回值：[预编译的 CALL](databases.md#procobol-prepared-call)。文本含有只属于 SQL 的函数（如 `DECODE`）的 `CALL`，在数据库必须告知参数的地方在执行之前拒绝（使用 `plsql = "interpreter"` 时，`CALL` 会运行并给出 ORA-06550 PLS-00204，SQLCODE -6550）：把这个函数写成 PL/SQL，`DECODE` 写成 `CASE`。
 
 <a id="procobol-groups-and-for"></a>
 
@@ -683,7 +686,7 @@ statement = "SELECT NAME, PRICE FROM CUST"   # or "DESCRIBE S1 ..."
 columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRICE", type = 485, length = [7, 2] }]
 ```
 
-`type` 和 `length` 是 `SQLTYPE` 和 `SQLLEN`，对十进制数是精度和小数位数。不是查询的语句有 `columns = []`。带 `columns` 的条目只用于 `DESCRIBE`，所以 `OPEN` 需要另一个带 `rows` 的条目。如果 `SQLN` 小于列数，只有 `SQLD` 说明这一点；如果数据库会这样做，请加上 `sqlcode = 236`。字符或图形字符的列（`SQLTYPE` 448 到 473）需要其 `ccsid`，它放入 `SQLDATA` 的最后两个字节；对 `FOR BIT DATA` 为 65535。大对象被拒绝（报错）。带描述符的 `OPEN`、`FETCH` 和 `EXECUTE` 需要作为指针的 `SQLDATA` 和 `SQLIND`。长 8 字节、以 `X'0000'` 开头、第 5 和第 6 字节为标志 `X'0001'` 的 `SQLNAME` 描述一个宿主变量数组，第 7 和第 8 字节是其元素个数：行集的 `FETCH` 需要它们，单行的 `FETCH` 填入第一个元素，`EXECUTE ... FOR n ROWS` 从每个数组取 `n` 个。此时最后一个 `SQLVAR` 用于行数，带标志 `X'0002'`。
+`type` 和 `length` 是 `SQLTYPE` 和 `SQLLEN`，对十进制数是精度和小数位数。不是查询的语句有 `columns = []`。带 `columns` 的条目只用于 `DESCRIBE`，所以 `OPEN` 需要另一个带 `rows` 的条目。如果 `SQLN` 小于列数，只有 `SQLD` 说明这一点；如果数据库会这样做，请加上 `sqlcode = 236`。字符或图形字符的列（`SQLTYPE` 448 到 473）需要其 `ccsid`，它放入 `SQLDATA` 的最后两个字节；对 `FOR BIT DATA` 为 65535。大对象被拒绝（报错）。带描述符的 `OPEN`、`FETCH` 和 `EXECUTE` 需要作为指针的 `SQLDATA` 和 `SQLIND`。长 8 字节、以 `X'0000'` 开头、第 5 和第 6 字节为标志 `X'0001'` 的 `SQLNAME` 描述一个宿主变量数组，第 7 和第 8 字节是其元素个数：行集的 `FETCH` 需要它们，单行的 `FETCH` 填入第一个元素，`EXECUTE ... FOR n ROWS` 从每个数组取 `n` 个。此时最后一个 `SQLVAR` 用于行数，带标志 `X'0002'`。小端规则下那里的整数、长度和指示变量的字节顺序见 [openesql.md](openesql.md#sqlda-order-of-bytes)，也适用于 Db2。
 
 ## Pro*COBOL 的描述符
 
@@ -927,18 +930,49 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 | 作为 INSERT、UPDATE 和 DELETE 的表的子查询 | 像视图一样修改其基表的行（[子查询](#procobol-中作为表的子查询)） | G E-23、E-40、E-64 | `subquery_as_the_table` |
 | 表或过程之后的数据库链接 | 与名字区分开（[查找动态 SQL](README.md#查找动态-sql)） | | `database_links` |
 
-### Oracle 语句中的密码
+### 语句中的密码
 
-语句中的密码显示为 `***`：在消息、语句记录（`run --json`、`cobaltite sql`）、`cobaltite ir` 和 `cobaltite unknown`、`cobaltite analyze` 的图以及 Java 译文的注释中都是如此。数据库收到的是原来的语句，描述文件的答案按原文匹配；翻译出的程序和源程序一样含有密码。
+Oracle、SQL Server 和 Db2 语句中的密码显示为 `***`：在消息（包括 `cobaltite format` 的消息）、语句记录（`run --json`、`cobaltite sql`）、`cobaltite ir` 和 `cobaltite unknown`、`cobaltite analyze` 的图以及 Java 译文的注释中都是如此。数据库收到的是原来的语句，描述文件的答案按原文匹配；翻译出的程序和源程序一样含有密码。对下面的语句，`cobaltite ir` 输出其后的那一行：
 
-- 涉及的是 SQL Language Reference 26 中带密码的语句（第 10 至 19 章）：`USER`、`ROLE`、`DATABASE LINK` 和 `PLUGGABLE DATABASE` 的 `CREATE` 与 `ALTER`、`CREATE DATABASE`、`SET ROLE`、`GRANT`、`ALTER SYSTEM` 以及列加密的 `IDENTIFIED BY`；`ALTER USER` 的 `REPLACE`；`ADMINISTER KEY MANAGEMENT` 的密码与密钥；可插拔数据库的传输密钥。
-- 语句在 `EXECUTE IMMEDIATE`、`PREPARE` 或语句块的字面量中，或者动态语句在宿主变量中时，也是如此；语句块在 `IDENTIFIED BY` 之后拼接的变量也一样，包括由 `USING` 给出其值的情况。
-- 拼接的内容只在语句本身中识别。以下两种按原样显示：`EXECUTE IMMEDIATE :A || :P` 中 `IDENTIFIED BY` 位于 `:A` 的值里时 `:P` 的值；PL/SQL 变量以字面量形式给出的密码（`PW VARCHAR2(30) := 'Secret9'`）。
-- 程序中含有密码的 `MOVE` 或 `VALUE` 按原样显示。其他数据库自己的语句（如 SQL Server 的 `CREATE LOGIN`）的密码也是如此。
+```cobol
+           EXEC SQL CREATE LOGIN L WITH PASSWORD = 'Secret9' END-EXEC.
+```
+
+```text
+sql CREATE LOGIN L WITH PASSWORD = '***'
+```
+
+与数据库的 `kind` 设置无关：每条语句都按这三种数据库检查密码。
+
+- Oracle：涉及的是 SQL Language Reference 26 中带密码的语句（第 10 至 19 章）：`USER`、`ROLE`、`DATABASE LINK` 和 `PLUGGABLE DATABASE` 的 `CREATE` 与 `ALTER`、`CREATE DATABASE`、`SET ROLE`、`GRANT`、`ALTER SYSTEM` 以及列加密的 `IDENTIFIED BY`；`ALTER USER` 的 `REPLACE`；`ADMINISTER KEY MANAGEMENT` 的密码与密钥；可插拔数据库的传输密钥。
+- SQL Server，依据 Transact-SQL 参考：
+  - `PASSWORD =`、`OLD_PASSWORD =`、`NEW_PASSWORD =`、`MEDIAPASSWORD =`、`SECRET =`、`KEY_SOURCE =` 和 `IDENTITY_VALUE =` 之后的值，包括散列值：`LOGIN`、`USER`、`APPLICATION ROLE`、`CREDENTIAL`、证书和密钥的 `CREATE` 与 `ALTER`，密钥的 `OPEN`、`BACKUP` 和 `RESTORE`，`ADD SIGNATURE`，`COPY INTO`，`RESTORE`；
+  - `PWDENCRYPT`、`PWDCOMPARE`、`ENCRYPTBYPASSPHRASE`、`DECRYPTBYPASSPHRASE`、`CERTPRIVATEKEY`、用证书或非对称密钥签名或解密的函数，以及 `OPENROWSET` 和 `OPENDATASOURCE` 的参数；
+  - 系统存储过程（如 `sp_addlogin`、`sp_password`、`sp_setapprole` 和 `sp_addlinkedsrvlogin`）的密码参数，按位置或按名字；以及名字中含有 `passw`、`pwd`、`passphrase` 或 `secret` 的任何参数，也包括您自己的过程的参数。
+- Db2，依据 11.5 和 Db2 12 for z/OS 的 SQL Reference：`SET ENCRYPTION PASSWORD`；`ENCRYPT`、`ENCRYPT_TDES` 和 `DECRYPT_...` 的参数；用户映射的 `REMOTE_PASSWORD`；`CREATE SERVER` 的 `PASSWORD` 和 `CONNECTSTRING`；外部表的密钥；`ADMIN_JOB_SUBMIT` 等 Db2 过程的密码。`SET ENCRYPTION PASSWORD` 的提示（`WITH HINT`）照常显示。
+- 语句在 `EXECUTE IMMEDIATE`、`PREPARE`、语句块或 `EXEC ('...')` 的字面量中，或者在宿主变量中时，也是如此。
+- **如果无法得知哪个值是密码，则整个文本的所有字面量及其宿主变量的所有值都会隐藏**，不论它们位于哪条语句、哪个过程或哪个函数中：
+  - 字面量或宿主变量的值中有带密码的子句时：`EXEC MINE 'ALTER LOGIN L WITH PASSWORD = @P', 'Secret9'`；含有 `PWD=` 的连接字符串也一样；
+  - 文本中有上述函数或过程之一，或者有 Cobaltite 不能确认不带密码的 `sp_...` 或 `xp_...` 过程时，包括您自己以此命名的过程；
+  - Transact-SQL 变量有这样的名字时（`DECLARE @PWD NVARCHAR(50) = 'Secret9'`）；
+  - 字面量仅为这类函数或过程的名字时：`EXEC P 'sp_addlogin', 'L', 'Secret9'`；
+  - 执行的文本或过程未知时：`EXEC (@S)`、`EXEC @P 'a'`、`EXECUTE IMMEDIATE S USING 'a'`。
+  过程的参数不带引号或写在方括号中时也会隐藏：`EXEC sp_addlogin L, Secret9`。
+- URL 中的密码在每个字面量和每个值中都会隐藏：`http://U:Secret9@H/P` 显示为 `http://U:***@H/P`。如果 URL 由多个字面量或值拼接而成，则全部隐藏。
+- `EXECUTE` 或 `OPEN` 通过 `USING`、描述符或 SQLDA 传给动态语句的值，在该语句与密码有关时，或者只知道其文本的一部分时，全部隐藏。
+- 整个文本是一条单纯的 `SELECT`、`INSERT`、`UPDATE` 或 `DELETE`，或者是 `DECLARE CURSOR` 或 `OPEN ... FOR` 的查询，并且其中没有上述任何一项时，名为 `PASSWORD`、`SECRET` 等的列的值照常显示：`SELECT A FROM T WHERE PASSWORD = 'x'`。
+- 因此不是密码的值也可能被隐藏：在语句块、触发器、视图、`CHECK`、`CREATE INDEX ... WHERE`、`MERGE` 或 `WITH` 之后的查询中，或者与以其他语句命名的列（`BACKUP`、`CALL`）同时出现时，这种列的值；`ENCRYPT` 的密码旁边的数据；以及 `'PASSWORD = 1'` 或 `'identified by name'` 这类字面量旁边的内容。只有单词本身（`'PASSWORD CHANGED'`）则不会隐藏任何内容。
+- 以下几种按原样显示，因为同一文本中没有任何内容表明有密码：
+  - PL/SQL 的变量，或 Db2 的 SQL PL 的变量：`PW VARCHAR2(30) := 'Secret9'`；
+  - `DBMS_SQL.BIND_VARIABLE(C, ':P', 'Secret9')`，与语句的文本不在同一语句块中时；
+  - 字面量或宿主变量的值里的注释：`EXECUTE IMMEDIATE 'ALTER USER A /* IDENTIFIED BY p */ PROFILE P'`。语句本身的注释除 Java 类外不会出现在这些输出中；
+  - 宿主变量的值含有子句，而文本不带这些值显示时（如 `cobaltite ir`、图以及 `FETCH` 的记录），该变量旁边的字面量：`EXEC MINE :A, 'Secret9'`。
+- 程序中含有密码的 `MOVE` 或 `VALUE` 按原样显示；`cobaltite parse` 和 `query` 以及覆盖率的 HTML 报告按源程序原文输出。Java 译文保留程序的注释：其中完整的 `EXEC SQL ... END-EXEC` 的密码会隐藏，其他文字中只隐藏引号内的密码（包括 `CONNECT` 的密码）或 URL 中的密码。语句内部的注释行（`*`、`D`、`*>`、`--`），在该语句与密码有关时整行显示为 `***`。
+- 尚未隐藏：只在 PostgreSQL、MySQL 和 Db2 for i 的参考手册中出现的形式，因为尚未为此查阅这些手册。
 - `CONNECT`：见 [OpenESQL](openesql.md)。
 - 受影响的情况：在这些输出中查找密码的程序现在得到 `***`。输入描述文件需要程序中原来的密码，因此从 `cobaltite sql` 的输出或消息中复制的答案，要先把 `***` 换成密码才能匹配。
 
-测试：`passwords_of_statements_of_oracle_are_not_shown`（run、Java）、`passwords_of_statements_of_oracle_are_not_in_the_graph`、`commands_show_no_password`、`comments_have_no_password_of_statements_of_oracle`、`each_statement_of_oracle_hides_its_password`。
+测试：`passwords_of_statements_of_oracle_are_not_shown`（run、Java）、`passwords_of_statements_of_oracle_are_not_in_the_graph`、`commands_show_no_password`、`comments_have_no_password_of_statements_of_oracle`、`each_statement_of_oracle_hides_its_password`、`passwords_of_statements_of_sql_server_and_db2_are_not_shown`（run、Java）、`passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`、`commands_show_no_password_of_sql_server_and_db2`、`comments_have_no_password_of_statements_of_sql_server_and_db2`、`each_statement_of_sql_server_and_db2_hides_its_password`、`passwords_of_sql_server_and_db2_and_what_is_none`、`values_given_to_a_statement_with_a_password_are_not_shown`、`a_password_which_copy_or_replace_brings_is_not_shown`、`comment_lines_within_a_statement_show_no_password`、`passwords_are_hidden_as_in_rust`（Java）。
 
 ## 被拒绝的 Pro*COBOL 语句
 

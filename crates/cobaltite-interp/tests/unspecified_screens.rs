@@ -1,7 +1,7 @@
 //! The screen of Micro Focus where the manuals do not settle what happens: each such place asks the
 //! registry of behaviour no manual settles (crates/cobaltite-rules/unspecified/screens.toml,
 //! docs/unspecified-behaviour.md), and is refused with the code of its point at every level, as no
-//! point of the screen has a value which Cobaltite could take, but those of the clauses of a group (USC051, USC052). The pages searched are in the
+//! point of the screen has a value which Cobaltite could take, but those of the clauses of a group (USC051, USC052) and of the place of the cursor (USC053, USC054: apps/cobaltite-cli/tests/screen_cases.rs). The pages searched are in the
 //! registry; the tests of the registry check its texts (crates/cobaltite-rules/tests/unspecified_screens.rs).
 
 use std::sync::Arc;

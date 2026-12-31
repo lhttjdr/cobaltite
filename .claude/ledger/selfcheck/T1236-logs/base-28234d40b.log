@@ -1,0 +1,142 @@
+pool-run: took i-027d94ad73c766d36 (3 other runs there)
+pool-run: t1236base starts from the build of c0ba18f03
+=== cargo test --locked --no-fail-fast -p cobaltite-cli --test lint -- --exact own_part_checks
+   Compiling smallvec v1.16.6
+   Compiling syn v3.0.10
+   Compiling parking_lot_core v0.9.12
+   Compiling parking_lot v0.12.5
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling crossterm v0.29.0
+   Compiling thiserror v2.0.21
+   Compiling cobs v0.3.0
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 11.61s
+  Executable tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/351b2051d9327524/out/lint-351b2051d9327524)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/351b2051d9327524/out/lint-351b2051d9327524)
+
+running 1 test
+test own_part_checks ... FAILED
+
+failures:
+
+---- own_part_checks stdout ----
+
+thread 'own_part_checks' (40707) panicked at apps/cobaltite-cli/tests/lint.rs:556:9:
+owp-036-start a function in the start of the own part of the argument (HRLHLHDPF602 HRLHLHCLANU045F005): /tmp/cobaltite-lint-own-part-40706/SHOW.cbl:22:16: uncertain: not supported: W (FUNCTION NUMVAL (P (1:1)):3) as an argument of CALL of S, which has a call prototype, as it is not known before the run whether it is at least as long as the parameter L (HRLHLHDPF602)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    own_part_checks
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 14.15s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test lint`
+error: 1 target failed:
+    `-p cobaltite-cli --test lint`
+=== cargo test --locked --no-fail-fast -p cobaltite-cli --test lint -- --exact parameters_which_are_items_of_another_program
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/351b2051d9327524/out/lint-351b2051d9327524)
+
+running 1 test
+test parameters_which_are_items_of_another_program ... FAILED
+
+failures:
+
+---- parameters_which_are_items_of_another_program stdout ----
+
+thread 'parameters_which_are_items_of_another_program' (43276) panicked at apps/cobaltite-cli/tests/lint.rs:739:5:
+Some(2) []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    parameters_which_are_items_of_another_program
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 7.21s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test lint`
+error: 1 target failed:
+    `-p cobaltite-cli --test lint`
+=== cargo test --locked --no-fail-fast -p cobaltite-cli --test name_letters -- --exact qualified_argument_with_case_hrcdrhcdir1r
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.08s
+  Executable tests/name_letters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e83ceb8ae2bb561c/out/name_letters-e83ceb8ae2bb561c)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/name_letters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e83ceb8ae2bb561c/out/name_letters-e83ceb8ae2bb561c)
+
+running 1 test
+test qualified_argument_with_case_hrcdrhcdir1r ... FAILED
+
+failures:
+
+---- qualified_argument_with_case_hrcdrhcdir1r stdout ----
+
+thread 'qualified_argument_with_case_hrcdrhcdir1r' (46787) panicked at apps/cobaltite-cli/tests/name_letters.rs:529:9:
+assertion `left == right` failed: sub
+  left: []
+ right: ["data:MAIN/G.A"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    qualified_argument_with_case_hrcdrhcdir1r
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.27s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test name_letters`
+error: 1 target failed:
+    `-p cobaltite-cli --test name_letters`
+=== cargo test --locked --no-fail-fast -p cobaltite-cli --test graph_cases -- --exact rows_and_lines_agree
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.66s
+  Executable tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5d726684759e58e5/out/graph_cases-5d726684759e58e5)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5d726684759e58e5/out/graph_cases-5d726684759e58e5)
+
+running 1 test
+test rows_and_lines_agree ... FAILED
+
+failures:
+
+---- rows_and_lines_agree stdout ----
+
+thread 'rows_and_lines_agree' (50248) panicked at apps/cobaltite-cli/tests/graph_cases.rs:315:5:
+DFL-970: ok, 0 programs, lines []
+DFL-971: ok, 0 programs, lines []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    rows_and_lines_agree
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 56 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test graph_cases`
+BASE_EXIT=1
+pool-run: sccache: Compile requests 34 Cache hits 28 Cache misses 0 Non-cacheable calls 6 

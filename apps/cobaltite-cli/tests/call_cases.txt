@@ -21467,3 +21467,1220 @@ end program S.
 1234
 5678
 1234
+=== calls-1445 returning-no-address: the item after RETURNING has no address: S does not run (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+set address of lg to null display "in"
+call "S" returning ln
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division returning r.
+display "S has run" move 5 to r goback.
+end program S.
+--- out
+in
+--- told
+LG is used, but it has no address
+=== calls-1446 giving-no-address: the same with GIVING an element of a table, and ON EXCEPTION, which is not executed (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+set address of lg to null display "in"
+call "S" giving le(i) on exception display "exc" end-call
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division returning r.
+display "S has run" move 5 to r goback.
+end program S.
+--- out
+in
+--- told
+LG is used, but it has no address
+=== calls-1447 returning-part-no-address: the same with a part which cannot leave its item (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+set address of lg to null display "in"
+call "S" returning lt(1:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division returning z.
+display "S has run" move "ab" to z goback.
+end program S.
+--- out
+in
+--- told
+LG is used, but it has no address
+=== calls-1448 returning-not-set-no-address: S does not name R, and ends the run (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+set address of lg to null display "in"
+call "S" returning ln
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division returning r.
+display "S has run" stop run.
+end program S.
+--- out
+in
+--- told
+LG is used, but it has no address
+=== calls-1449 returning-global-no-address: the item is GLOBAL in the program around (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+linkage section.
+01 lg global.
+   03 ln pic 9(2).
+procedure division.
+set address of lg to null display "in"
+call "I"
+stop run.
+identification division.
+program-id. I.
+procedure division.
+call "S" returning ln
+display "I goes on" goback.
+end program I.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division returning r.
+display "S has run" move 5 to r goback.
+end program S.
+--- out
+in
+--- told
+LG is used, but it has no address
+=== calls-1450 returning-beyond-address: the item is beyond the storage at the address (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+set address of lg to address of w display "in"
+call "S" returning le(3)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division returning r.
+display "S has run" move 5 to r goback.
+end program S.
+--- out
+in
+--- told
+LE goes up to byte 10, but there are only 4 bytes from the address of its record on
+=== calls-1451 returning-storage-gone: the storage of the item was given back (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+01 p pointer.
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+call "CBL_ALLOC_MEM" using p by value 40 by value 0
+set address of lg to p
+call "CBL_FREE_MEM" using by value p
+display "in"
+call "S" returning ln
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division returning r.
+display "S has run" move 5 to r goback.
+end program S.
+--- out
+in
+--- told
+LG is used, but its address is not that of any storage, or of storage which is gone
+=== calls-1452 returning-name-in-item-no-address: the name of the program is in an item (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+01 n pic x(8) value "S".
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+set address of lg to null display "in"
+call n returning ln
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division returning r.
+display "S has run" move 5 to r goback.
+end program S.
+--- out
+in
+--- told
+LG is used, but it has no address
+=== calls-1453 returning-pointer-no-address: the program is called by a pointer (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+01 pp procedure-pointer.
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+set address of lg to null display "in"
+set pp to entry "S"
+call pp returning ln
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division returning r.
+display "S has run" move 5 to r goback.
+end program S.
+--- out
+in
+--- told
+LG is used, but it has no address
+=== calls-1454 returning-no-program-no-address: there is no such program: ON EXCEPTION and ON OVERFLOW are executed (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+01 n pic x(8).
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+set address of lg to null display "in"
+call "NOPE" returning ln on exception display "exc" end-call
+call "NOPE" giving ln on overflow display "ovf" end-call
+move "NOPE" to n
+call n returning ln on exception display "exc" end-call
+stop run.
+--- out
+in
+exc
+ovf
+exc
+=== calls-1455 returning-storage-is-there: the item has storage, less than its record (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+set address of lg to null
+set address of lg to address of w
+call "S" returning ln display w
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division returning r.
+display "S has run" move 5 to r goback.
+end program S.
+--- out
+S has run
+05ww
+=== calls-1456 giving-system-area-no-address: the header has no RETURNING: the item is looked for when S has come back (HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+set address of lg to null display "in"
+call "S" giving lf
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division .
+display "S has run" move 7 to return-code goback.
+end program S.
+--- out
+in
+S has run
+--- told
+LG is used, but it has no address
+=== calls-1457 returning-no-address-ibm: IBM: the value is moved when S has come back (Enterprise COBOL 6.4 Language Reference, pp. 323, 401)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+set address of lg to null display "in"
+call "S" returning ln
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division returning r.
+display "S has run" move 5 to r goback.
+end program S.
+--- out
+in
+S has run
+--- told
+LG is used, but it has no address
+=== calls-1458 returning-no-address-gc: GnuCOBOL: the value is moved when S has come back (ours: as without the check for Micro Focus)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+set address of lg to null display "in"
+call "S" returning lf
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division .
+display "S has run" move 7 to return-code goback.
+end program S.
+--- out
+in
+S has run
+--- told
+LG is used, but it has no address
+=== calls-1459 returning-recursive-no-address: S is RECURSIVE (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+set address of lg to null display "in"
+call "S" returning ln
+stop run.
+end program M.
+identification division.
+program-id. S is recursive.
+data division.
+local-storage section.
+01 k pic 9.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division returning r.
+display "S has run" move 5 to r goback.
+end program S.
+--- out
+in
+--- told
+LG is used, but it has no address
+=== calls-1460 returning-parameter-no-address: the item is a parameter whose address was taken away (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(2) value 11.
+procedure division.
+call "T" using a stop run.
+end program M.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 lg pic 9(2).
+procedure division using lg.
+call "S" returning lg display lg
+set address of lg to null
+call "S" returning lg
+display "T goes on" goback.
+end program T.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division returning r.
+display "S has run" move 5 to r goback.
+end program S.
+--- out
+S has run
+05
+--- told
+LG is used, but it has no address
+=== calls-1461 invoke-returning-no-address: the item after RETURNING of INVOKE has no address: the method does not run (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+k is class "k".
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+set address of lg to null display "in"
+invoke k "m" returning ln
+stop run.
+end program M.
+class-id. K inherits from base.
+object section.
+class-control.
+k is class "k"
+base is class "base".
+class-object.
+method-id. "m".
+linkage section.
+01 r pic 9(2).
+procedure division returning r.
+display "m has run" move 5 to r exit method.
+end method "m".
+end class-object.
+end class K.
+--- out
+in
+--- told
+LG is used, but it has no address
+=== calls-1462 invoke-returning-beyond-address: the item after RETURNING of INVOKE is beyond the storage at the address (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+k is class "k".
+data division.
+working-storage section.
+01 i pic 9(4) comp value 2.
+01 w pic x(4) value "wwww".
+linkage section.
+01 lg.
+   03 ln pic 9(2).
+   03 lt pic x(2).
+   03 le pic 9(2) occurs 3.
+   03 lf pic s9(9) comp-5.
+procedure division.
+set address of lg to address of w display "in"
+invoke k "m" returning ln display w
+invoke k "m" returning le(i)
+stop run.
+end program M.
+class-id. K inherits from base.
+object section.
+class-control.
+k is class "k"
+base is class "base".
+class-object.
+method-id. "m".
+linkage section.
+01 r pic 9(2).
+procedure division returning r.
+display "m has run" move 5 to r exit method.
+end method "m".
+end class-object.
+end class K.
+--- out
+in
+m has run
+05ww
+--- told
+LE goes up to byte 8, but there are only 4 bytes from the address of its record on
+=== calls-1464 returning-part-is-there: the part after RETURNING is in the storage at the address, and its item is not (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(4) value "wwww".
+01 i pic 9 value 3.
+linkage section.
+01 lx pic x(8).
+procedure division.
+set address of lx to address of w
+call "S" returning lx(i:2) display w
+call "S" returning lx(1:2) display w
+call "S" returning lx(5:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 z pic x(2).
+procedure division returning z.
+display "S has run" move "ab" to z goback.
+end program S.
+--- out
+S has run
+wwab
+S has run
+abab
+--- told
+LX goes up to byte 6, but there are only 4 bytes from the address of its record on
+=== calls-1465 returning-table-of-varying-length: the most occurrences of the item have to be there (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(2) value "ww".
+01 i pic 9 value 1.
+linkage section.
+01 lo.
+   03 lx pic x occurs 1 to 4 depending on i.
+procedure division.
+set address of lo to address of w display "in"
+call "S" returning lo
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 z pic x(4).
+procedure division returning z.
+display "S has run" move "abcd" to z goback.
+end program S.
+--- out
+in
+--- told
+LO goes up to byte 4, but there are only 2 bytes from the address of its record on
+=== calls-1466 argument-before-returning: neither the argument nor the item after RETURNING has an address (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+linkage section.
+01 lg pic 9(2).
+01 lh pic x(2).
+procedure division.
+set address of lg to null set address of lh to null display "in"
+call "S" using lh returning lg
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+01 z pic x(2).
+procedure division using z returning r.
+display "S has run" move 5 to r goback.
+end program S.
+--- out
+in
+--- told
+LH is used, but it has no address
+=== calls-1467 returning-pointer-item-no-address: the item after RETURNING is a pointer (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+linkage section.
+01 lp pointer.
+procedure division.
+set address of lp to null display "in"
+call "S" returning lp
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pointer.
+procedure division returning r.
+display "S has run" set r to null goback.
+end program S.
+--- out
+in
+--- told
+LP is used, but it has no address
+=== calls-1468 invoke-returning-object-no-address: an object reference after RETURNING of INVOKE (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+k is class "k".
+data division.
+linkage section.
+01 lo object reference.
+procedure division.
+set address of lo to null display "in"
+invoke k "m" returning lo
+stop run.
+end program M.
+class-id. K inherits from base.
+object section.
+class-control.
+k is class "k"
+base is class "base".
+class-object.
+method-id. "m".
+linkage section.
+01 r object reference.
+procedure division returning r.
+display "m has run" set r to null exit method.
+end method "m".
+end class-object.
+end class K.
+--- out
+in
+--- told
+LO is used, but it has no address
+=== calls-1469 returning-renames: the item RENAMES others, and S never names R (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg.
+   03 la pic x(2).
+   03 lb pic x(2).
+66 lr renames la thru lb.
+procedure division.
+set address of lg to address of w
+call "S" returning lr display w
+set address of lg to address of v
+call "S" returning lr
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic x(4).
+procedure division returning r.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+wwwwwwwwwwww
+--- told
+LR goes up to byte 4, but there are only 1 bytes from the address of its record on
+=== calls-1470 returning-renames-number: the item RENAMES one number (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg.
+   03 la pic x(2).
+   03 lb pic 9(2).
+66 lr renames lb.
+procedure division.
+set address of lg to address of w
+call "S" returning lr display w
+set address of lg to address of v
+call "S" returning lr
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+procedure division returning r.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+wwwwwwwwwwww
+--- told
+LR goes up to byte 4, but there are only 1 bytes from the address of its record on
+=== calls-1471 returning-part-of-renames: a part, with literals, of an item which RENAMES others (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg.
+   03 la pic x(2).
+   03 lb pic x(2).
+66 lr renames la thru lb.
+procedure division.
+set address of lg to address of w
+call "S" returning lr(2:2) display w
+set address of lg to address of v
+call "S" returning lr(2:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic x(2).
+procedure division returning r.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+wwwwwwwwwwww
+--- told
+LR goes up to byte 3, but there are only 1 bytes from the address of its record on
+=== calls-1472 invoke-returning-renames: the same with INVOKE (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+k is class "k".
+data division.
+working-storage section.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg.
+   03 la pic x(2).
+   03 lb pic x(2).
+66 lr renames la thru lb.
+procedure division.
+set address of lg to address of w
+invoke k "m" returning lr display w
+set address of lg to address of v
+invoke k "m" returning lr
+stop run.
+end program M.
+class-id. K inherits from base.
+object section.
+class-control.
+k is class "k"
+base is class "base".
+class-object.
+method-id. "m".
+linkage section.
+01 r pic x(4).
+procedure division returning r.
+display "m has run" exit method.
+end method "m".
+end class-object.
+end class K.
+--- out
+m has run
+wwwwwwwwwwww
+--- told
+LR goes up to byte 4, but there are only 1 bytes from the address of its record on
+=== calls-1473 returning-part-before-argument: a part which starts in an item is found before the arguments, and S never names R (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg pic x(8).
+01 lh pic x(2).
+procedure division.
+set address of lg to address of w
+set address of lh to address of w
+call "S" using lh returning lg(i:2) display w
+set address of lg to null set address of lh to null
+call "S" using lh returning lg(i:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic x(2).
+01 z pic x(2).
+procedure division using z returning r.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+wwwwwwwwwwww
+--- told
+LG is used, but it has no address
+=== calls-1474 returning-literal-part-after-argument: a part with literals is found after the arguments (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg pic x(8).
+01 lh pic x(2).
+procedure division.
+set address of lg to null set address of lh to null display "in"
+call "S" using lh returning lg(1:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic x(2).
+01 z pic x(2).
+procedure division using z returning r.
+display "S has run" goback.
+end program S.
+--- out
+in
+--- told
+LH is used, but it has no address
+=== calls-1475 returning-part-of-unbounded: a part of an element of OCCURS UNBOUNDED, and S never names R (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg.
+   03 le pic x(3) occurs 1 to unbounded depending on i.
+procedure division.
+set address of lg to address of w
+call "S" returning le(i)(i:2) display w
+set address of lg to address of v
+call "S" returning le(i)(i:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic x(2).
+procedure division returning r.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+wwwwwwwwwwww
+--- told
+LE goes up to byte 6, but there are only 1 bytes from the address of its record on
+=== calls-1476 using-part-never-named: S never names the parameter which gets a part, or a group with OCCURS UNBOUNDED (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg pic x(8).
+01 lu.
+   03 le pic x(3) occurs 1 to unbounded depending on i.
+procedure division.
+set address of lg to address of w
+set address of lu to address of w
+call "S" using lg(i:2) call "S" using lu display w
+set address of lg to null call "S" using lg(i:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 z pic x(2).
+procedure division using z.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+S has run
+wwwwwwwwwwww
+--- told
+LG is used, but it has no address
+=== calls-1477 returning-part-of-renames-ssrange: with SSRANGE"2" a part which starts in an item (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+$set ssrange"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg.
+   03 la pic x(2).
+   03 lb pic x(2).
+66 lr renames la thru lb.
+procedure division.
+set address of lg to address of w
+call "S" returning lr(i:2) display w
+set address of lg to address of v
+call "S" returning lr(i:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic x(2).
+procedure division returning r.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+wwwwwwwwwwww
+--- told
+LR goes up to byte 3, but there are only 1 bytes from the address of its record on
+=== calls-1478 using-unbounded-never-named: the parameter itself has OCCURS UNBOUNDED, and S never names it (HRLHLHPDF620S007)
+--- status 0 dialect MF compiled yes java wrong
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lu.
+   03 le pic x(3) occurs 1 to unbounded depending on i.
+procedure division.
+set address of lu to address of w
+call "S" using lu display w
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 k pic 9 value 1.
+linkage section.
+01 z.
+   03 ze pic x(3) occurs 1 to unbounded depending on k.
+procedure division using z.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+wwwwwwwwwwww
+=== calls-1479 using-beyond-address-never-named: the argument is beyond the storage at its address, and S never names the parameter (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java wrong
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg pic x(8).
+procedure division.
+set address of lg to address of v display "in"
+call "S" using lg(7:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 z pic x(2).
+procedure division using z.
+display "S has run" goback.
+end program S.
+--- out
+in
+--- told
+LG goes up to byte 8, but there are only 1 bytes from the address of its record on
+=== calls-1481 CASE: CALL "sub" RETURNING LN, LG has no address, "sub" is given (HRLHLHDPF602 (VC 11.0 ja); HRCDRHCDIR1R (ED 2.1 ja))
+--- status stops dialect MF compiled yes java yes
+$SET CASE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+LINKAGE SECTION.
+01 LG. 05 LN PIC 9(2).
+PROCEDURE DIVISION.
+    SET ADDRESS OF LG TO NULL
+    CALL "sub" RETURNING LN ON EXCEPTION DISPLAY "exc" END-CALL
+    DISPLAY "end"
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "sub".
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC 9(2).
+PROCEDURE DIVISION RETURNING R.
+    DISPLAY "sub"
+    MOVE 5 TO R
+    GOBACK.
+END PROGRAM "sub".
+--- out
+--- told
+LG is used, but it has no address
+=== calls-1482 CASE: CALL "SUB" RETURNING LN ON EXCEPTION, only "sub" is given (HRLHLHPDF804 (VC 11.0 ja); HRCDRHCDIR1R (ED 2.1 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET CASE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+LINKAGE SECTION.
+01 LG. 05 LN PIC 9(2).
+PROCEDURE DIVISION.
+    SET ADDRESS OF LG TO NULL
+    CALL "SUB" RETURNING LN ON EXCEPTION DISPLAY "exc" END-CALL
+    DISPLAY "end"
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "sub".
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC 9(2).
+PROCEDURE DIVISION RETURNING R.
+    DISPLAY "sub"
+    MOVE 5 TO R
+    GOBACK.
+END PROGRAM "sub".
+--- out
+exc
+end
+=== calls-1483 RETURNING LN OF V, LN OF LG at W, then LN OF LG without an address (HRLHLHDPF602 (VC 11.0 ja); HRLHLHCLANU045F001 (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(4) VALUE "wwww".
+01 V. 05 LN PIC 9(2) VALUE 77.
+LINKAGE SECTION.
+01 LG. 05 LN PIC 9(2).
+PROCEDURE DIVISION.
+    CALL "S" RETURNING LN OF V
+    DISPLAY LN OF V
+    SET ADDRESS OF LG TO ADDRESS OF W
+    CALL "S" RETURNING LN OF LG
+    DISPLAY W
+    SET ADDRESS OF LG TO NULL
+    CALL "S" RETURNING LN OF LG
+    DISPLAY "no"
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC 9(2).
+PROCEDURE DIVISION RETURNING R.
+    DISPLAY "S"
+    MOVE 5 TO R
+    GOBACK.
+END PROGRAM S.
+--- out
+S
+05
+S
+05ww
+--- told
+LG is used, but it has no address

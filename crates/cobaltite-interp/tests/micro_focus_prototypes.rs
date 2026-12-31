@@ -17,13 +17,17 @@ fn lowered(sources: &[&str], levels: &[&str]) -> Lowered {
 }
 
 fn lowered_on(sources: &[&str], levels: &[&str], platform: Option<Platform>) -> Lowered {
-    let config = ParserConfig { format: SourceFormat::FREE, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
-    let parser = CobolParser::new(config).unwrap();
     let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
     rules.platform = platform;
     for level in levels {
         rules.unspecified.take(level).unwrap();
     }
+    lowered_by(rules, sources)
+}
+
+fn lowered_by(rules: Rules, sources: &[&str]) -> Lowered {
+    let config = ParserConfig { format: SourceFormat::FREE, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+    let parser = CobolParser::new(config).unwrap();
     let rules = std::sync::Arc::new(rules);
     let mut all = Vec::new();
     for source in sources {
@@ -281,6 +285,11 @@ fn relaxed_binary_items_by_value_hrcdrhcdir7k_hhclchcall14() {
     ] {
         assert_eq!(shown(lowered(&[&program(parameter, item)], &[])), format!("{value:>10}\n"), "{parameter}, {item}");
     }
+    // Without the rule for the order of COMP the parameter alone needs it, as the item is COMP-5.
+    let mut no_order = (*Rules::of(Dialect::MicroFocus)).clone();
+    no_order.run.has_big_endian_binaries = None;
+    let errors = lowered_by(no_order, &[&program("PIC S9(4) COMP", "PIC S9(9) COMP-5 VALUE 1")]).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("there is no rule for run.binary-byte-order")), "{errors:?}");
     // Another sign or scale is no difference of size.
     for item in ["PIC 9(9) COMP-5 VALUE 1", "PIC S9(7)V99 COMP-5 VALUE 1", "PIC S9(9) COMP-3 VALUE 1", "PIC S9(4) VALUE 1"] {
         refused_at(&[&program("PIC S9(4) COMP-5", item)], "", "the CALL of MYROUTINE does not fit its call prototype: V is not described as the parameter L", "UCA030");
@@ -1200,7 +1209,8 @@ fn examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrl
     let of_page = all.iter().filter_map(|b| b.strip_prefix("cobol\n")).filter(|b| !b.contains("program-id. LOOKS.") && !b.starts_with("IDENTIFICATION"));
     let sources: Vec<String> = of_page.map(|b| b.lines().map(|l| format!("{}\n", l.get(7..).unwrap_or_default())).collect()).collect();
     // The last one is in `address_beside_parameters.rs` of cobaltite-cli.
-    let [another_class, second, differs, first, nested, with_as, twice, _] = &sources[..] else { panic!("{} sources", sources.len()) };
+    // The examples after these are on a program of another dialect ([`RETURN-CODE`](#return-code-of-a-program-of-another-dialect)).
+    let [another_class, second, differs, first, nested, with_as, twice, _] = &sources[..8] else { panic!("{} sources", sources.len()) };
     // A program with a name after AS (HRLHLHPDFX02).
     assert_eq!(shown(lowered(&[with_as], &[])), "CALLED\n");
     // A parameter with two arguments: the message comes before anything runs; accepted, the last argument counts; the remedy.

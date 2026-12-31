@@ -714,6 +714,29 @@ fn host_variables_of_a_prepared_statement() {
     assert_eq!(remarks("'DELETE FROM T WHERE C = ?'", false), unset);
 }
 
+/// OPEN ... USING of a prepared CALL or block gives its host variables a value, as EXECUTE ... USING does: each is set or used
+/// (Pro*COBOL Programmer's Guide 10.2, 9-22); OPEN of a prepared statement which is not a query executes it (11-25). A query reads its
+/// place-holders only.
+#[test]
+fn host_variables_of_a_prepared_call_opened_by_open_using() {
+    let of = |text: &str, pro_cobol: bool| {
+        let prepare = if text.is_empty() { String::new() } else { format!("EXEC SQL PREPARE S1 FROM {text} END-EXEC. ") };
+        let procedure = format!("{prepare}EXEC SQL DECLARE C1 CURSOR FOR S1 END-EXEC. EXEC SQL OPEN C1 USING :A END-EXEC. STOP RUN.");
+        let m = analyzed("01 A PIC S9(4) COMP.\n01 B PIC X(80) VALUE \"X\".", &procedure, Options { pro_cobol, ..Options::default() });
+        let p = &m.programs[0];
+        let uses: Vec<String> = p.uses.iter().filter(|u| u.step.is_some() && p.items[u.item].name.as_deref() == Some("A")).map(|u| format!("A {:?}{}", u.access, if u.in_out { " in_out" } else { "" })).collect();
+        let issues: Vec<String> = p.issues.iter().map(|i| i.text.clone()).filter(|t| t.starts_with("A ")).collect();
+        (uses, issues)
+    };
+    let any = (vec!["A Any in_out".to_string()], Vec::<String>::new());
+    for text in ["'CALL P1(:X)'", "'BEGIN :X := 5; END;'"] {
+        assert_eq!(of(text, true), any, "{text}");
+    }
+    // A query reads its place-holders only, and a CALL of another precompiler is an input.
+    assert_eq!(of("'SELECT X FROM T WHERE Y = :X'", true), (vec!["A Read".to_string()], vec!["A is used, but never given a value".to_string()]));
+    assert_eq!(of("'DELETE FROM T WHERE C = :X'", false), (vec!["A Read".to_string()], vec!["A is used, but never given a value".to_string()]));
+}
+
 /// [MF] `T(1)::E(2)` is `E(1 2)`, "DATA-NAME-1::DATA-NAME-2" of HRLHLHCLANU045F001: the same is said of both, whatever the
 /// statement does, and nothing of the table T itself.
 #[test]

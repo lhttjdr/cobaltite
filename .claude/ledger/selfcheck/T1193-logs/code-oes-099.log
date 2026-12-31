@@ -1,0 +1,82 @@
+# local program of main, 12-30 12:41; each statement has an answer in the description (sqlcode 0). today = its own grammars, new = those of the worktree t1193-code (uncommitted)
+CALL P WITH FOO | openesql |  | RAN +0000000000/
+
+CALL P WITH FOO | openesql | new | RAN +0000000000/
+
+CALL P WITH FOO | db2 |  | RAN +0000000000/
+
+CALL P WITH FOO | db2 | new | RAN +0000000000/
+
+CALL P WITH FOO | none |  | RAN +0000000000/
+
+CALL P WITH FOO | none | new | RAN +0000000000/
+
+EXECSP P (:N) FOO | openesql |  | RAN +0000000000/
+
+EXECSP P (:N) FOO | openesql | new | RAN +0000000000/
+
+EXECSP P (:N) FOO | db2 |  | y.cbl:8:21: not supported: EXECSP P (:N) FOO, as EXECSP is of OpenESQL, the precompiler of Micro Focus, which needs sql = "openesql" (--sql openesql) or its SQL directive
+
+EXECSP P (:N) FOO | db2 | new | y.cbl:8:21: not supported: EXECSP P (:N) FOO, as EXECSP is of OpenESQL, the precompiler of Micro Focus, which needs sql = "openesql" (--sql openesql) or its SQL directive
+
+EXECSP P (:N) FOO | none |  | y.cbl:8:21: not supported: EXECSP P (:N) FOO, as EXECSP is of OpenESQL, the precompiler of Micro Focus, which needs sql = "openesql" (--sql openesql) or its SQL directive
+
+EXECSP P (:N) FOO | none | new | y.cbl:8:21: not supported: EXECSP P (:N) FOO, as EXECSP is of OpenESQL, the precompiler of Micro Focus, which needs sql = "openesql" (--sql openesql) or its SQL directive
+
+EXECSP P :N FOO | openesql |  | RAN +0000000000/
+
+EXECSP P :N FOO | openesql | new | RAN +0000000000/
+
+EXECSP P :N FOO | db2 |  | y.cbl:8:21: not supported: EXECSP P :N FOO, as EXECSP is of OpenESQL, the precompiler of Micro Focus, which needs sql = "openesql" (--sql openesql) or its SQL directive/
+
+EXECSP P :N FOO | db2 | new | y.cbl:8:21: not supported: EXECSP P :N FOO, as EXECSP is of OpenESQL, the precompiler of Micro Focus, which needs sql = "openesql" (--sql openesql) or its SQL directive/
+
+EXECSP P :N FOO | none |  | y.cbl:8:21: not supported: EXECSP P :N FOO, as EXECSP is of OpenESQL, the precompiler of Micro Focus, which needs sql = "openesql" (--sql openesql) or its SQL directive/
+
+EXECSP P :N FOO | none | new | y.cbl:8:21: not supported: EXECSP P :N FOO, as EXECSP is of OpenESQL, the precompiler of Micro Focus, which needs sql = "openesql" (--sql openesql) or its SQL directive/
+
+CALL P () FOO | openesql |  | RAN +0000000000/
+
+CALL P () FOO | openesql | new | RAN +0000000000/
+
+CALL P () FOO | db2 |  | RAN +0000000000/
+
+CALL P () FOO | db2 | new | RAN +0000000000/
+
+CALL P () FOO | none |  | RAN +0000000000/
+
+CALL P () FOO | none | new | RAN +0000000000/
+
+CALL P 5 | openesql |  | RAN +0000000000/
+
+CALL P 5 | openesql | new | RAN +0000000000/
+
+CALL P 5 | db2 |  | RAN +0000000000/
+
+CALL P 5 | db2 | new | RAN +0000000000/
+
+CALL P 5 | none |  | RAN +0000000000/
+
+CALL P 5 | none | new | RAN +0000000000/
+
+CALL P CURSOR | openesql |  | RAN +0000000000/
+
+CALL P CURSOR | openesql | new | RAN +0000000000/
+
+CALL P CURSOR | db2 |  | RAN +0000000000/
+
+CALL P CURSOR | db2 | new | RAN +0000000000/
+
+CALL P CURSOR | none |  | RAN +0000000000/
+
+CALL P CURSOR | none | new | RAN +0000000000/
+
+# 01 CONSTANT at MF:VC-2.3 (level 18) with the directive ISO2002, and at the latest level
+MF:VC-2.3 |  | Q/
+
+MF:VC-2.3 |       $SET ISO2002 | k.cbl:1:8: not supported: the option ISO2002, as its page names behaviours which it does not describe, as that of RETURNING of PROCEDURE DIVISION and CALL, and the values which it adds to the file sta
+
+MF |  | k.cbl:7:20: CONSTANT is not defined/
+
+MF |       $SET ISO2002 | k.cbl:1:8: not supported: the option ISO2002, as its page names behaviours which it does not describe, as that of RETURNING of PROCEDURE DIVISION and CALL, and the values which it adds to the file sta
+

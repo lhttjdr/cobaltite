@@ -5,8 +5,8 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use cobaltite_ir::hostfd;
-use cobaltite_ir::undefined;
-use cobaltite_ir::{externals, Advance, Closing, Condition, Declarative, End, Expression, File, FileId, Operation, Place, Reading};
+use cobaltite_ir::undefined::{self, Reach};
+use cobaltite_ir::{externals, Advance, Argument, Closing, Condition, Declarative, End, Expression, File, FileId, Operation, Place, Program, Reading};
 use cobaltite_runtime::connection::{self, Connection};
 use cobaltite_runtime::files::{self, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
@@ -826,9 +826,9 @@ impl<'a> Machine<'a> {
     }
 
     /// Before a CALL: only the marks of what the program called can change in its arguments are
-    /// forgotten ([`undefined::call_forgotten`]).
+    /// forgotten ([`undefined::call_forgotten_before`]).
     pub(crate) fn forget_called(&mut self, end: &End) {
-        self.forget_places(undefined::call_forgotten(&self.programs[self.current.program], end));
+        self.forget_places(undefined::call_forgotten_before(&self.programs[self.current.program], end));
     }
 
     /// Only the marks of these places are forgotten, as of an end which tells what it changes
@@ -844,6 +844,41 @@ impl<'a> Machine<'a> {
             }
         }
         ranges.into_iter().for_each(|r| self.undefined.defines(r));
+    }
+
+    /// Before `called` is entered: READ must not have left undefined what is after an argument, as far as the program reaches with its
+    /// parameter ([`undefined::reach_behind`]). `ranges` are where the arguments are, to the ends of their records.
+    pub(crate) fn check_behind(&self, called: &Program, arguments: &[Argument], ranges: &[Option<Range<usize>>]) -> Result1<()> {
+        if self.undefined.is_empty() {
+            return Ok(());
+        }
+        let caller = &self.programs[self.current.program];
+        for (n, (a, range)) in arguments.iter().zip(ranges).enumerate() {
+            let (Some(range), Some(reach)) = (range, undefined::reach_behind(caller, a, called, n)) else { continue };
+            let end = match reach {
+                Reach::Bytes(size) => range.end.min(range.start + size),
+                Reach::ToEnd => range.end,
+            };
+            if let Some(file) = self.undefined.left_by_read(&(range.start..end)) {
+                return Err(Problem::Text(cobaltite_runtime::undefined::text_behind(&a.place.name, &called.name, &called.parameters[n], file)));
+            }
+        }
+        Ok(())
+    }
+
+    /// The same where something else than a program answers the CALL of `name` ([`undefined::reach_of_answer`]).
+    pub(crate) fn check_behind_answered(&self, name: &str, arguments: &[Argument]) -> Result1<()> {
+        if self.undefined.is_empty() {
+            return Ok(());
+        }
+        let caller = &self.programs[self.current.program];
+        for a in arguments.iter().filter(|a| undefined::reach_of_answer(caller, a).is_some()) {
+            if let Some(file) = self.undefined.left_by_read(&self.argument_range(a)?) {
+                let called = cobaltite_rules::libraries::shown(name);
+                return Err(Problem::Text(cobaltite_runtime::undefined::text_answered(&a.place.name, &called, file)));
+            }
+        }
+        Ok(())
     }
 
     pub(crate) fn check_defined(&self, range: &Range<usize>, name: &str) -> Result1<()> {

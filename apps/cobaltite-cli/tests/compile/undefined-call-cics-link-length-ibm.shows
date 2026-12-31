@@ -1,0 +1,4 @@
+exit Some(3)
+SUB GHI
+DFHCOMMAREA is used, but READ left it undefined, as the record of F was shorter
+!SUB2 

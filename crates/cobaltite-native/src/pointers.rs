@@ -166,6 +166,14 @@ pub extern "C" fn cbl_address_of(ctx: &mut Ctx, ptr: *const u8, name: u32) -> u6
     }
 }
 
+/// The address of something in a record of `program` was taken, whose start has the address `record`: its binary items, `list` of
+/// [`crate::meta::ProgramMeta::numbers_of_records`], are kept, as the interpreter's `note_numbers`.
+#[no_mangle]
+pub extern "C" fn cbl_note_numbers(ctx: &mut Ctx, program: u32, list: u32, record: u64) {
+    let of = (program as usize, list as usize);
+    ctx.storage.addresses.note_numbers(record, of, &ctx.meta.programs[of.0].numbers_of_records[of.1]);
+}
+
 /// The address of something `offset` bytes into a record which is where a pointer says, with
 /// `first` in it: as the interpreter's `address` of it.
 #[no_mangle]

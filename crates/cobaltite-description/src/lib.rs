@@ -1386,7 +1386,7 @@ fn column((table, span): Entry) -> Read<Column> {
 /// SQLTYPE of a column of characters or graphic characters: VARCHAR, CHAR, LONG VARCHAR,
 /// VARGRAPHIC, GRAPHIC and LONG VARGRAPHIC.
 pub fn is_string(kind: i32) -> bool {
-    matches!(kind & !1, 448 | 452 | 456 | 464 | 468 | 472)
+    matches!(kind & !1, 448 | 452 | 454 | 456 | 464 | 468 | 472)
 }
 
 /// `{ null = true }`, `true`, `false` or a value.

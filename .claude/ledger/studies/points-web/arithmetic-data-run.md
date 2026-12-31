@@ -71,20 +71,27 @@ Not searched: Tek-Tips, ibmmainframes.com, Qiita, teratail, OKWAVE and GitHub by
 
 The newsgroup is on this machine for the other groups: `~/.cobaltite/scratch-moved/points-web/arithmetic-data-run/clc/` (`c.db`, `q.py`, `rx.py`, `s.py`).
 
-## 5. To read later (RC, closed to us today)
+## 5. Read later (T1222, 2026-12-30)
 
-603 threads chosen by title were not fetched (`pick_urls.txt` without those in `all/`). First these:
+"RC n" is the thread with that number at the end of its address on community.rocketsoftware.com; fetched 2026-12-30, T1222, pages in `~/.cobaltite/scratch-moved/points-web/later/<n>.txt`. "KB" is an old article of the vendor (dates of 2013-02-15 are those of the move to the forum). Of the 603 threads chosen by title the listed ones are read; the rest is in `later/remaining.txt` with those of the other groups.
 
-| Point | Threads |
-| --- | --- |
-| UAR001, 004, 012, 013 | 4380, 4472, 7591, 18178, 18675, 23848, 24343 |
-| UAR013, 020, UDT068 | 17348, 17360, 17411, 17993, 18352, 24724 |
-| DISPLAY of signs (T1205) | 5303, 17478 |
-| URR043 to 053 | 3933, 4446, 5393, 24735 |
-| URR054, 055 | 7419 |
-| URR059, INITIALIZE | 6966, 7294 |
-| URR069 | 19200 is read: it only points to KM000015579 on portal.microfocus.com |
-| PERFORM ranges (URR056) | 4327 |
+| Point | What the thread gives | Result |
+| --- | --- | --- |
+| DISPLAY of signs (T1205) | 5303, 17478, 4357 (KB 4000), 18352, 24724: **none prints a COMP-3** | Nothing new; section 0 stands |
+| UAR001, 004, 012, 013 | 4380, 18675: advice on ARITHMETIC. 4472 (KB 6811, "Use comp with no trunc instead of comp-5"), 23848 (whole program with COMP-1 and COMP-2, **no output**), 24343 (SQL*Plus), 18178 (int hides a size error, gnt does not) | Open |
+| UAR020, UDT068 | 17348, 17360, 17411, 17993 | Open |
+| URR043 to 047, 049 to 053 | 5393 (2014-07, Visual COBOL): the last line needs its line end. 3933, 4446, 24735: advice | Open. URR048 is settled, see [settled-later.md](settled-later.md) |
+| URR054, 055 | 7419: record format, not keys | Open |
+| URR059 | 6966, 7294: no OCCURS DEPENDING ON | Open |
+| PERFORM ranges | **Run**, 4327 (2014-12-16, Visual COBOL, Red Hat, whole program, `cob -vug`): default: `STARTING PROCESS SECTION` / `*** FALL THROUGH CODE ***`; with `PERFORM-TYPE(OSVS)`: `STARTING PROCESS SECTION` / `NORMAL TERMINATION` | Ours prints both the same (tried). A test for PERFORM-TYPE (HRCDRHCDIR53). It is no evidence for URR056, which is of IBM |
+
+New facts beside the points, all Micro Focus:
+- **Size error without ON SIZE ERROR** (undefined by yaGIFm~isanvDJYFRzN45g; ours refuses): KB 3692, RC 7591: `COMPUTE EL-NUM(10) = 10 - TOT-2` into PIC 9 with TOT-2 = 0 gives `":"` (x"3A") in Server Express, 0 in Object COBOL Developer Suite and by the KB also with HOSTARITHMETIC. The program is shown.
+- **A digit which is none** (ours: error 163): RC 5303 (2016-10-18, Visual COBOL): the bytes `0050{` in S9V9999, moved to 99.9999, give 0.0511, so `{` (x"7B") counts as 11; with SIGN"EBCDIC" 0.0500 ("This works as intended").
+- **Spaces in PIC 9 compared with 0** (ours: error 163): KB 33605, RC 17993 (2011-03-04, Server Express, program shown): gnt, default directives: equal; with HOSTNUMCOMPARE: not equal; int with COBSW=-F: not equal, without it 163. The vendor: "undefined in OCDS, … in Server Express, and … in Visual COBOL".
+- INITIALIZE … ALL TO VALUE with VALUE HIGH-VALUES on the group only: the items stay spaces; on the items: X"FF" (KB 35345, RC 6966, 2011-12-22). Ours the same.
+- RC 7294 (KB 7209): INITIALIZE leaves FILLER. Its text says that `wwxxyy` is shown, which by its own rule would be `ppqqrrss`: a misprint, not usable. Ours shows `ppqqrrss`.
+- **Exit status of a run which the run-time system ends:** KB 14751, RC 9583 (Server Express, UNIX): "the return code is always 255". Ours is 3 for errors 163 and 173 (tried).
 
 **A fault of mine:** my program fetched four pages at a time and brought on the 403 (first at 13:25). I believed it stopped at 13:27; the command had not matched it, and it ran on until 13:39: 484 refusals and 908 more pages. RC 11206, 11607, 11943, 13648, 13802, 14082, 20880, 21912 and 23715, which are cited here, are among those pages.
 

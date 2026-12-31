@@ -1,0 +1,139 @@
+pool-run: no place for a run on i-0bdd70cc7698a390e; waiting
+pool-run: running now
+==USES
+   Compiling num-traits v0.2.19
+   Compiling chrono v0.4.46
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Finished `test` profile [optimized] target(s) in 19.23s
+  Executable tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/3f51a0d727ba5bef/out/uses-3f51a0d727ba5bef)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/3f51a0d727ba5bef/out/uses-3f51a0d727ba5bef)
+
+running 54 tests
+test gnucobol_initializes ... ok
+test descriptor_ref_of_pro_cobol ... ok
+test descriptors_of_pro_cobol ... ok
+test condition_of_filler ... ok
+test incomplete ... ok
+test descriptor_item_of_a_host_variable_named_ref ... ok
+test initialize_replacing_by_category_hrlhlhpdf90b ... ok
+test condition_names ... ok
+test item_after_giving_of_call_rm ... ok
+test cursors ... ok
+test host_variables_without_a_colon ... ok
+test corresponding_items ... ok
+test a_value_left_for_the_next_event_of_xml_parse ... ok
+test host_variables_of_a_prepared_call_opened_by_open_using ... ok
+test sql_statements_read_the_flags_of_the_oraca_8_18_8_19 ... ok
+test host_variables_of_plsql_and_call ... ok
+test items_of_perform_hrlhlhpdfb01 ... ok
+test functions ... ok
+test files ... ok
+test same_area_of_a_file_named_record1_hrlhlhpdf20a ... ok
+test assign_to_dynamic_reads_the_item_hrlhlhpdf209 ... ok
+test item_of_disk_from_is_used_hrlhlhpdf209 ... ok
+test groups ... ok
+test records_of_read_hrlhlhpdfb02_and_return_hrlhlhpdfb04 ... ok
+test the_name_of_a_file_by_file_id_hrlhlhpdf40s ... ok
+test items_of_files_hrlhlhpdfb02_hrlhlhpdf40i ... ok
+test start_of_a_thread_writes_its_status_and_handle_fku0q6e4gsbdnxs7loaihg ... ok
+test items_never_given_a_value ... ok
+test names_after_returning_hrlhlhpdf804 ... ok
+test parts_of_a_split_key_hrlhlhpdf209_hrlhlhpdfc05_and_delete_file_hrlhlhpdf80c ... ok
+test items_of_json_null_c5huvfm3_redtprn24lllig_ro5pkrtyxxpyrfrc_2cbqw ... ok
+test use_sets_no_file_status_hrlhlhpdfc0c ... ok
+test host_variables_of_a_prepared_statement ... ok
+test time_out_of_accept_hrlhlhpdf801 ... ok
+test embedded ... ok
+test how_statements_use_names ... ok
+test operands_of_invoke_hrlhlhpdf90d_hrlhlhdpf602 ... ok
+test items_used_too_early ... ok
+test remarks_beside_locators_13_5 ... ok
+test what_stands_before_as_of_invoke_hrlhlhpdf90d ... ok
+test data_of_invoke_as_clintr0k_opfwin_18_2_2 ... ok
+test item_after_returning_hrlhlhdpf602_hhmxchmixl19 ... ok
+test what_a_loop_evaluates_later ... ok
+test arguments_in_parentheses_hrlhlhclanu045f009_guid_6b8bb4bf ... ok
+test counts_behind_a_table_and_of_all_p206_hrlhlhpdf40f ... ok
+test names_after_a_group_hrlhlhclanu045f001 ... ok
+test storage_given_away_hrlhlhdpf60ru031 ... ok
+test values_never_used ... ok
+test locators_which_into_fills_13_5 ... ok
+test old_contents_which_accept_does_not_show_hrlhlhpdf801_hrlhlhdmso01u909 ... ok
+test old_contents_of_accept_hrlhlhpdf801_uiadcf ... ok
+test records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05 ... ok
+test an_sqlda_without_a_colon_sc27_8859_p1985 ... ok
+test operands_which_share_storage_hrlhlhdpf60ru031 ... ok
+
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+==FLOWTRACE
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 10s
+  Executable tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5407821a317b87f6/out/flow_trace-5407821a317b87f6)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5407821a317b87f6/out/flow_trace-5407821a317b87f6)
+
+running 48 tests
+test a_known_defect_which_is_gone_is_found ... ok
+test a_rule_which_nothing_needs_is_found ... ok
+test selection::selection_of_cases ... ok
+test a_run_does_not_record_flow_and_coverage ... ok
+test index_names_are_compared ... ok
+test a_record_with_nothing_to_compare_is_found ... ok
+test a_lost_argument_is_found ... ok
+test an_exit_program_which_is_entered_again_is_told ... ok
+test an_entry_of_a_report_is_asked_for_at_its_statement ... ok
+test a_read_without_a_check_is_found ... ok
+test an_edge_taken_out_is_found ... ok
+test a_lost_read_of_a_count_is_found ... ok
+test a_global_item_is_asked_for_below_the_call ... ok
+test a_call_with_the_item_as_a_subscript_does_not_count ... ok
+test a_global_name_without_an_item_is_asked_for_below_the_call ... ok
+test each_destination_of_a_cd_is_asked_for ... ok
+test a_record_behind_a_cd_is_not_the_cd ... ok
+test a_generate_does_not_reach_itself ... ok
+test an_external_item_by_its_global_name_is_asked_for ... ok
+test only_the_excused_side_of_a_pair_is_replaced ... ok
+test a_line_clause_is_in_its_entry ... ok
+test each_field_of_a_cd_is_asked_for ... ok
+test an_address_is_covered_by_no_rule ... ok
+test a_flow_to_the_next_call_is_that_of_the_calls ... ok
+test the_commarea_of_xctl_is_a_copy ... ok
+test only_a_later_pair_of_a_parameter_is_that_of_the_calls ... ok
+test what_is_not_compared_is_counted ... ok
+test through_a_use_before_reporting_procedure_no_edge_is_asked_for ... ok
+test a_reset_tells_only_what_has_no_way ... ok
+test use_reporting_at_another_report_tells_nothing ... ok
+test two_sources_of_one_name_are_told_apart ... ok
+test what_the_graph_tells_is_counted_as_told ... ok
+test only_a_control_is_put_back_at_the_first_entry ... ok
+test an_index_name_is_of_its_name_and_program ... ok
+test through_a_use_global_procedure_no_edge_is_asked_for ... ok
+test only_the_area_of_the_cd_is_asked_for_by_its_fields ... ok
+test the_record_has_the_way_to_the_statement ... ok
+test a_call_which_passes_the_item_on_is_asked ... ok
+test use_global_is_of_a_program_around ... ok
+test what_lies_at_the_addresses_of_an_sqlda_is_told ... ok
+test two_reports_are_told_apart ... ok
+test an_external_item_is_excused_only_where_it_is_not_passed ... ok
+test use_reporting_is_of_the_program_of_the_report ... ok
+test use_reporting_respects_the_report_after_of ... ok
+test the_recorder_does_not_change_the_run ... ok
+test the_record_has_what_is_passed ... ok
+test the_innermost_statement_with_the_name_is_asked ... ok
+test the_graph_has_what_the_runs_show ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.12s
+
+==ALLDONE
+pool-run: sccache: Compile requests 19 Cache hits 2 Cache misses 10 Non-cacheable calls 6 
+exit 0

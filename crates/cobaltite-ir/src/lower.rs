@@ -35,6 +35,8 @@ pub struct Options {
 /// rule for storage which matters there.
 pub(crate) struct Unknown {
     name: String,
+    /// That of the registry for the dialect ([`cobaltite_rules::Rules::scope`]).
+    scope: Option<&'static str>,
     keys: Vec<&'static str>,
     /// Of those, the ones whose point of the registry the resolver refused (docs/unspecified-behaviour.md):
     /// their refusal says how the user can accept them.
@@ -47,13 +49,66 @@ pub(crate) struct Unknown {
     pub(crate) addresses: Rc<crate::one_storage::Addresses>,
 }
 
+impl Unknown {
+    /// Whether the rule `key` is not known.
+    pub(crate) fn lacks(&self, key: &str) -> bool {
+        self.keys.contains(&key)
+    }
+
+    /// Whether the rule `key` is a point of the registry for this dialect, whatever was decided.
+    pub(crate) fn has_point(&self, key: &str) -> bool {
+        self.scope.is_some_and(|s| cobaltite_rules::point_of(s, key).is_some())
+    }
+
+    /// Whether it is one which the resolver refused.
+    pub(crate) fn is_refused(&self, key: &str) -> bool {
+        self.refused.iter().any(|(k, _)| *k == key)
+    }
+
+    /// Whether the manuals of the dialect tell the order of the bytes of BINARY, COMP and COMP-4 alone, and not that of USAGE INDEX,
+    /// BINARY-LONG and the like: Hitachi COBOL2002 (3021-3-602-50, p. 824).
+    pub(crate) fn tells_no_native_form(&self) -> bool {
+        self.scope == Some("HI")
+    }
+
+    /// Why what depends on the rule `key` is refused, if it is not known.
+    pub(crate) fn without_rule(&self, key: &str) -> Option<String> {
+        self.lacks(key).then(|| self.told(&[key], format!("it is not known how {} executes this: there is no rule for {key}", self.name)))
+    }
+
+    /// `text` with the reasons why `keys` have no value yet ([`cobaltite_rules::NOT_YET`]), each once, and then with the refusals of
+    /// the points of `keys` which the resolver refused, which say how the user can accept them (`Refusal::with`,
+    /// docs/unspecified-behaviour.md).
+    fn told(&self, keys: &[&str], mut text: String) -> String {
+        let mut reasons: Vec<&str> = Vec::new();
+        for why in keys.iter().filter_map(|k| cobaltite_rules::not_yet(self.scope?, k)) {
+            if !reasons.contains(&why) {
+                reasons.push(why);
+            }
+        }
+        if !reasons.is_empty() {
+            text += &format!(" ({})", reasons.join("; "));
+        }
+        let refusals: Vec<&str> = keys.iter().filter_map(|k| self.refused.iter().find(|(r, _)| r == k)).map(|(_, r)| r.text.as_str()).collect();
+        match refusals.as_slice() {
+            [] => text,
+            all => format!("{text} ({})", all.join("; ")),
+        }
+    }
+}
+
 /// More than any compiler allows.
 const MAX_MEMORY: u64 = 1 << 31;
 
 pub(crate) struct Lowerer<'a> {
     pub program: &'a sem::Program,
+    pub(crate) model: &'a sem::Model,
+    /// [MF] Of an outermost unit: what it and the units in it give away, once a reference to a function of the user asks for it (`reach.rs`).
+    pub(crate) kept: std::cell::OnceCell<sem::given::Kept>,
     /// Whether the SQL is for the preprocessor of HiRDB.
     pub hirdb: bool,
+    /// Whether the SQL is for the precompiler of Db2.
+    pub db2: bool,
     /// The options of the precompiler, if the SQL is for Pro*COBOL.
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
     /// If the SQL is for OpenESQL of Micro Focus, by `sql = "openesql"` or the SQL directive in the
@@ -106,6 +161,8 @@ pub(crate) struct Lowerer<'a> {
     pub uses_pointers: Cell<bool>,
     /// See [`Program::holds_host_variables`].
     pub holds_host_variables: Cell<bool>,
+    /// See [`Program::numbers_of_records`].
+    pub(crate) numbers_of_records: std::cell::RefCell<Vec<crate::RecordNumbers>>,
     /// [MF] Where EXIT PROGRAM closes the files of the program: with RM.
     pub closing_exits: Vec<Position>,
     /// [MF] Where a DBCS literal can be: `None` where it cannot, else whether one was lowered.
@@ -140,6 +197,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) reported: std::cell::RefCell<Vec<Error>>,
     /// See [`crate::Program::moves_floats`]: a VALUE or INITIALIZE gives a COMP-1 or COMP-2 item a number.
     pub(crate) moves_floats: Cell<bool>,
+    /// See [`crate::Program::unsettled`].
+    pub(crate) unsettled: std::cell::RefCell<std::collections::BTreeSet<&'static str>>,
     pub parameters: Vec<ItemId>,
     /// [MF] The copies BY CONTENT and BY VALUE of a whole formal parameter, see [`crate::Program::parameter_copies`].
     pub(crate) parameter_copies: Vec<(usize, usize)>,
@@ -191,7 +250,7 @@ pub(crate) struct Lowerer<'a> {
     pub by_file: Vec<((sem::ProgramId, FileId), Declarative, bool)>,
     pub by_mode: Vec<(Declarative, bool)>,
     /// Where its index names are: in its own area, or with EXTINDEX of Micro Focus in an EXTERNAL one.
-    indexes: Vec<(Area, usize)>,
+    pub(crate) indexes: Vec<(Area, usize)>,
     size: usize,
     pub return_code: Place,
     pub sort_return: Option<Place>,
@@ -339,7 +398,7 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
     let known = |settings: &cobaltite_rules::options::Settings| {
         let rules = &settings.rules;
         match rules.for_programs() {
-            Ok(decided) => Ok((decided.rules, Unknown { name: rules.name.clone(), keys: decided.unknown, refused: decided.refused, notices: decided.notices, after_table: rules.storage.after_variable_table, address: rules.storage.address, addresses: addresses.clone() })),
+            Ok(decided) => Ok((decided.rules, Unknown { name: rules.name.clone(), scope: rules.scope(), keys: decided.unknown, refused: decided.refused, notices: decided.notices, after_table: rules.storage.after_variable_table, address: rules.storage.address, addresses: addresses.clone() })),
             Err(missing) => {
                 let what = match missing.as_slice() {
                     all if all.len() <= 3 => format!("there is no rule for {}", all.join(", ")),
@@ -424,6 +483,13 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
                 refused => Err(refused),
             },
             other => other,
+        };
+        let lowered = match (lowered, &lowerer) {
+            (Ok(mut p), Some(l)) => match crate::looked_at::settle(&mut p, &rules[id].1, l) {
+                errors if errors.is_empty() => Ok(p),
+                errors => Err(errors),
+            },
+            (lowered, _) => lowered,
         };
         known.push(lowerer.map(Rc::new));
         match lowered {
@@ -560,7 +626,10 @@ fn program<'a>(
     let dbcs_space_turned = outer.as_ref().map_or_else(Rc::default, |o| o.dbcs_space_turned.clone());
     let l = lowerer.insert(Lowerer {
         program: p,
+        model,
+        kept: Default::default(),
         hirdb: model.hirdb,
+        db2: model.db2,
         oracle: model.pro_cobol.then_some(model.oracle),
         source_bytes: &model.source_bytes,
         open_esql: p.settings.open_esql.or(model.open_esql.then(Default::default)),
@@ -592,6 +661,7 @@ fn program<'a>(
         dereferenced: HashMap::new(),
         uses_pointers: Cell::new(false),
         holds_host_variables: Cell::new(false),
+        numbers_of_records: Default::default(),
         closing_exits: Vec::new(),
         dbcs_literals: Cell::new(None),
         moved_dbcs_literal: Cell::new(false),
@@ -605,6 +675,7 @@ fn program<'a>(
         is_suite,
         reported: Default::default(),
         moves_floats: Cell::new(false),
+        unsettled: Default::default(),
         parameters: Vec::new(),
         parameter_copies: Vec::new(),
         copied_parameters: Vec::new(),
@@ -851,6 +922,10 @@ fn program<'a>(
         l.fail(e);
     }
     l.numbers_into_floats();
+    // LINK and XCTL find the program in the description of the input by the letters of its name as CALL does.
+    if l.blocks.iter().any(|b| matches!(&b.end, End::Cics { command, .. } if matches!(command.command, CicsCommand::Link | CicsCommand::Xctl))) {
+        l.uses_unsettled("run.program-names");
+    }
     // [MF] HOSTFD (HRCDRHCDIR8S): what reaches a record area which is there only while its file is open in ways which
     // are not followed.
     crate::hostfd::refuse_in_blocks(l);
@@ -956,16 +1031,17 @@ fn program<'a>(
             return Err(wrong(format!("AS {} in the PROGRAM-ID of {}, which is in another program and cannot have it", text_of(&literal).trim(), p.name)));
         }
     }
-    // [MF] HOSTFD (HRCDRHCDIR8S): the implicit MOVE of WRITE and REWRITE FROM and the FILL of FDCLEAR.
+    // [MF] HOSTFD (HRCDRHCDIR8S): the implicit MOVE of WRITE and REWRITE FROM and of READ INTO, and the FILL of FDCLEAR.
     let hostfd_implicit: Vec<(Position, FileId)> = l
         .blocks
         .iter()
         .flat_map(|b| &b.operations)
         .filter_map(|(o, at)| match o {
-            Operation::Write { file, .. } | Operation::Rewrite { file, .. } => Some((at.clone(), *file)),
+            Operation::Write { file, .. } | Operation::Rewrite { file, .. } | Operation::Read { file, .. } => Some((at.clone(), *file)),
             _ => None,
         })
         .collect();
+    l.keeps_numbers_of_based();
     let mut program = Program {
         called_names: l.called_names.take(),
         cut_name: matches!(unit, Unit::Program).then(|| cut_name(p)).flatten(),
@@ -990,6 +1066,7 @@ fn program<'a>(
         checks_parameter_count: p.settings.checks_parameter_count,
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
+        parameter_sizes: l.parameter_sizes(),
         takes,
         entry_parameters: l.entry_parameters.iter().map(|&i| crate::EntryParameter { name: p.items[i].name.clone().unwrap_or_default(), item: i }).collect(),
         // Only by the rules of the dialects which execute the omitted-argument condition (see `Lowerer::omitted`).
@@ -1022,6 +1099,7 @@ fn program<'a>(
         based: l.based.clone(),
         uses_pointers: l.uses_pointers.get(),
         holds_host_variables: l.holds_host_variables.get(),
+        numbers_of_records: l.numbers_of_records.take(),
         comma_is_point: p.pictures.decimal_point_is_comma,
         unused_half: p.settings.rules.dialect().unused_half,
         ebcdic: p.settings.rules.storage.ebcdic == Some(true),
@@ -1079,6 +1157,7 @@ fn program<'a>(
         is_suite,
         reported: l.reported.take(),
         moves_floats: l.moves_floats.get(),
+        unsettled: l.unsettled.take(),
     };
     // The records of its own storage which programs in it use too: GLOBAL ones and those of a GLOBAL
     // file, EXTERNAL ones if one is there, and those whose address a statement takes, which another
@@ -1283,9 +1362,42 @@ impl<'a> Lowerer<'a> {
     /// An error if `key` is not known. To be asked where a program depends on
     /// one of the rules which [`cobaltite_rules::Run::for_programs`] can leave open.
     pub fn needs(&self, key: &str, node: &Tree) -> Result<()> {
-        match self.unknown.keys.contains(&key) {
-            true => error(node, self.with_refusals(&[key], format!("it is not known how {} executes this: there is no rule for {key}", self.unknown.name))),
-            false => Ok(()),
+        match key {
+            "run.program-names" => self.uses_unsettled("run.program-names"),
+            // In the order of the machine are the bytes of what is passed or given back, and in the class library hash values and the numbers which
+            // it passes to methods and gets from them, in several places of cobaltite-runtime (`is_little_endian` of objects.rs).
+            // GIVING of RM/COBOL is one more argument by reference: no bytes are made for it.
+            "run.by-value" if self.rules.by_value == ByValue::GivingByReference => {}
+            // The length fields and buffers of SQL which ask for the order itself.
+            "run.by-value" | "run.objects" | "run.byte-order" => self.uses_unsettled("run.byte-order"),
+            _ => {}
+        }
+        self.has_rule(key, node)
+    }
+
+    /// The same where the program does not depend on what of the rule no page settles: nothing is kept for [`crate::Program::unsettled`].
+    pub(crate) fn has_rule(&self, key: &str, node: &Tree) -> Result<()> {
+        match self.unknown.without_rule(key) {
+            Some(text) => error(node, text),
+            None => Ok(()),
+        }
+    }
+
+    /// Keeps that the program uses this rule in a part which no page settles, so that it is told where the rule is only assumed
+    /// (docs/execution/semantic-rules.md, "Where a rule comes from").
+    pub(crate) fn uses_unsettled(&self, rule: &'static str) {
+        self.unsettled.borrow_mut().insert(rule);
+    }
+
+    /// Keeps that the program uses the order of the machine, if an item of this kind has its bytes in it.
+    fn keeps_order_of_machine(&self, kind: &Kind) {
+        let is_of_machine = match kind {
+            Kind::Number(n) => cobaltite_runtime::is_little(n) == Some(self.rules.is_little_endian),
+            Kind::Pointer(_) => true,
+            _ => false,
+        };
+        if is_of_machine {
+            self.uses_unsettled("run.byte-order");
         }
     }
 
@@ -1343,16 +1455,15 @@ impl<'a> Lowerer<'a> {
     /// The error of [`needs`](Self::needs) for `key`, with what makes it needed here.
     pub(crate) fn unknown_rule(&self, key: &str, why: &str, node: &Tree) -> Error {
         let text = format!("it is not known how {} executes this: there is no rule for {key}, and {why}", self.unknown.name);
-        error::<()>(node, self.with_refusals(&[key], text)).unwrap_err()
+        error::<()>(node, self.unknown.told(&[key], text)).unwrap_err()
     }
 
-    /// `text` with the refusals of the points of `keys` which the resolver refused, which say how the
-    /// user can accept them (`Refusal::with`, docs/unspecified-behaviour.md).
-    fn with_refusals(&self, keys: &[&str], text: String) -> String {
-        let refusals: Vec<&str> = keys.iter().filter_map(|k| self.unknown.refused.iter().find(|(r, _)| r == k)).map(|(_, r)| r.text.as_str()).collect();
-        match refusals.as_slice() {
-            [] => text,
-            all => format!("{text} ({})", all.join("; ")),
+    /// Why an expression which raises to a power needs the rule `run.arithmetic`. RM/COBOL has a point for it, as it only guarantees
+    /// digits (User's Guide, second edition, p. 448).
+    pub(crate) fn why_power(&self) -> &'static str {
+        match self.unknown.has_point("run.arithmetic") {
+            true => "it raises to a power, of which 18 digits are guaranteed",
+            false => "it raises to a power",
         }
     }
 
@@ -1394,7 +1505,7 @@ impl<'a> Lowerer<'a> {
 
     /// Whether the rule `key` is known, as [`needs`](Self::needs) asks.
     pub(crate) fn knows(&self, key: &str) -> bool {
-        !self.unknown.keys.contains(&key)
+        !self.unknown.lacks(key)
     }
 
     /// An error with all of `keys` which are not known, where `what` depends on all of them.
@@ -1402,8 +1513,8 @@ impl<'a> Lowerer<'a> {
         let unknown: Vec<&str> = keys.iter().copied().filter(|k| !self.knows(k)).collect();
         match unknown.as_slice() {
             [] => Ok(()),
-            [one] => error(node, self.with_refusals(&unknown, format!("it is not known how {} executes {what}: there is no rule for {one}", self.unknown.name))),
-            [all @ .., last] => error(node, self.with_refusals(&unknown, format!("it is not known how {} executes {what}: there are no rules for {} and {last}", self.unknown.name, all.join(", ")))),
+            [one] => error(node, self.unknown.told(&unknown, format!("it is not known how {} executes {what}: there is no rule for {one}", self.unknown.name))),
+            [all @ .., last] => error(node, self.unknown.told(&unknown, format!("it is not known how {} executes {what}: there are no rules for {} and {last}", self.unknown.name, all.join(", ")))),
         }
     }
 
@@ -1485,7 +1596,8 @@ impl<'a> Lowerer<'a> {
                 let p = t.start();
                 Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None }
             });
-            self.fail(Error { position: at.unwrap_or_default(), text: format!("not understood: {}{}", n.text(), n.advice()) });
+            let text = self.unread_subscript(n).unwrap_or_else(|| format!("not understood: {}{}", n.text(), n.advice()));
+            self.fail(Error { position: at.unwrap_or_default(), text });
         }
         for e in crate::syntax::errors_of_gaps(self.program) {
             self.fail(e);
@@ -1894,6 +2006,20 @@ impl<'a> Lowerer<'a> {
 
     pub fn parameters(&self) -> &[ItemId] {
         &self.parameters
+    }
+
+    /// See [`Program::parameter_sizes`]. A record which redefines a parameter is at its place, unless it is a parameter itself.
+    fn parameter_sizes(&self) -> Vec<Option<usize>> {
+        let size = |i: ItemId, address: usize| {
+            let layout = self.program.items[i].layout.filter(|_| !self.program.is_unbounded(i))?;
+            Some(address + layout.total() as usize)
+        };
+        let of = |n: usize| {
+            let there = self.records.iter().filter(|(_, r)| r.0 == Area::Parameter(n)).map(|(&i, r)| size(i, r.1));
+            // One with no record of its own there, as its address is set, has no size which is known.
+            there.reduce(|a, b| Some(a?.max(b?))).flatten()
+        };
+        (0..self.parameters.len()).map(of).collect()
     }
 
     /// Adds an EXTERNAL record to [`Program::externals`].
@@ -3017,6 +3143,7 @@ impl<'a> Lowerer<'a> {
 
     pub fn kind_of(&self, id: ItemId) -> Result<Kind> {
         let kind = self.kind_with_any_characters(id)?;
+        self.keeps_order_of_machine(&kind);
         let what = match &kind {
             _ if !self.is_ebcdic() => None,
             Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Number(Number { repr: Repr::National(_), .. }) => Some("national items"),
@@ -3064,7 +3191,7 @@ impl<'a> Lowerer<'a> {
         None
     }
 
-    fn kind_with_any_characters(&self, id: ItemId) -> Result<Kind> {
+    pub(crate) fn kind_with_any_characters(&self, id: ItemId) -> Result<Kind> {
         let item = &self.program.items[id];
         let name = item.name.as_deref().unwrap_or("FILLER");
         let no = |what: String| error(&item.node, format!("not supported: {name} {what}"));
@@ -3129,6 +3256,7 @@ impl<'a> Lowerer<'a> {
             return Ok(Kind::Object);
         }
         if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
+            self.needs("run.binary-byte-order", &item.node)?;
             return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed, signs: Signs::Ascii }));
         }
         if matches!(item.usage, Usage::Float | Usage::Double) {
@@ -3143,26 +3271,20 @@ impl<'a> Lowerer<'a> {
         }
         let usage = || match &item.usage {
             Usage::Other(text) => text.clone(),
-            u => format!("{u:?}"),
+            _ => self.program.usage_text(id),
         };
         let Some(picture) = &item.picture else { return no(format!("has USAGE {}", usage())) };
+        if matches!(item.usage, Usage::NativeBinary | Usage::CompX) {
+            self.needs("run.comp-5", &item.node)?;
+        }
+        if item.usage == Usage::Binary {
+            self.needs("run.binary-byte-order", &item.node)?;
+        }
         // `BINARY (n)` of Micro Focus, of n bytes (HRLHLHPDF40Q): a binary item as any other where
         // the bytes hold every value of the picture. No page tells what happens to a number which
         // does not fit into them, which fewer bytes than the picture needs allow.
         // With IBMCOMP the bytes are those of the next word.
-        if let Some(bytes) = item.usage.given_bytes().and_then(|n| sem::given_binary_size(n, &self.program.settings.rules)) {
-            let Usage::Other(text) = &item.usage else { return no(format!("has USAGE {}", usage())) };
-            let base = text.split('(').next().unwrap_or_default().trim();
-            let is_native = matches!(base, "COMP-5" | "COMPUTATIONAL-5");
-            if is_native {
-                self.needs("run.comp-5", &item.node)?;
-            }
-            let repr = match (is_native, self.rules.cuts_binaries, self.rules.wraps_binaries) {
-                (true, _, true) => Repr::Wrapped { is_little: self.rules.is_little_endian },
-                (true, _, false) => Repr::Native { is_little: self.rules.is_little_endian },
-                (false, true, _) => Repr::Binary,
-                (false, false, _) => Repr::WholeBinary,
-            };
+        if let Some(bytes) = item.usage_bytes.and_then(|n| sem::given_binary_size(n, &self.program.settings.rules)) {
             let largest = 10u128.checked_pow(picture.digits).map(|p| p - 1);
             let bits = 8 * bytes as u32 - u32::from(picture.signed);
             let room = 1u128.checked_shl(bits);
@@ -3183,10 +3305,6 @@ impl<'a> Lowerer<'a> {
                     Ok(value) => unreachable!("UDT046 has no value, so the registry accepts none: {value}"),
                 };
             }
-            return self.kind_by_picture(picture, repr, item.blank_when_zero, item.justified).or_else(no);
-        }
-        if matches!(item.usage, Usage::NativeBinary | Usage::CompX) {
-            self.needs("run.comp-5", &item.node)?;
         }
         let repr = match item.usage {
             Usage::Display => Repr::Zoned(sign_place(item.sign)),
@@ -3207,12 +3325,10 @@ impl<'a> Lowerer<'a> {
                     other => other,
                 });
             }
-            Usage::Binary if self.rules.cuts_binaries => Repr::Binary,
-            Usage::Binary => Repr::WholeBinary,
-            Usage::NativeBinary | Usage::CompX if self.rules.wraps_binaries => Repr::Wrapped {
-                is_little: item.usage == Usage::NativeBinary && self.rules.is_little_endian,
+            Usage::Binary | Usage::NativeBinary | Usage::CompX => match binary_repr(&item.usage, self.rules.cuts_binaries, self.rules.wraps_binaries, self.rules.is_little_endian) {
+                Some(repr) => repr,
+                None => return no(format!("has USAGE {}", usage())),
             },
-            Usage::NativeBinary => Repr::Native { is_little: self.rules.is_little_endian },
             // [MF] COMP-6 as well, where a signed one is `Usage::Packed` with COMP-6"2" (HRCDRHCDIR21).
             // Packed without a sign, as the rules say of COMP-6 of RM/COBOL (p. 144 of its Language
             // Reference Manual), whose picture has no S.
@@ -3229,7 +3345,7 @@ impl<'a> Lowerer<'a> {
             _ => return no(format!("has USAGE {}", usage())),
         };
         // PIC X(2) COMP-X is a number with 2 bytes, which holds all they hold; DISPLAY shows 4 digits (Number::digits_shown).
-        if let (Repr::Wrapped { .. }, Category::Alphanumeric) = (repr, picture.category) {
+        if picture.category == Category::Alphanumeric && self.program.is_number(id) {
             return match picture.positions {
                 n @ 1..=16 => Ok(Kind::Number(Number { repr, digits: Number::digits_held(n as usize), scale: 0, signed: false, signs: Signs::Ascii })),
                 n => no(format!("is a binary number of {n} bytes")),
@@ -3337,7 +3453,11 @@ impl<'a> Lowerer<'a> {
                 return alone(Place { kind, area, ..hidden(&text, address, self.index().digits) });
             }
             // PROGRAM-STATUS of NetCOBOL is another name of it (Language Reference V11.1, 2.3.12, p. 67).
-            None if matches!(text.as_str(), "RETURN-CODE" | "PROGRAM-STATUS") => return alone(self.return_code.clone()),
+            None if matches!(text.as_str(), "RETURN-CODE" | "PROGRAM-STATUS") => {
+                // [MF] With RTNCODE-TYPE"COMP5" as an item of COMP-5: a program which gets it, and a group to which it is moved, have its bytes.
+                self.keeps_order_of_machine(&self.return_code.kind);
+                return alone(self.return_code.clone());
+            }
             None if matches!(text.as_str(), "LIN" | "COL") && self.lin_col.is_some() => {
                 let (lin, col) = self.lin_col.clone().expect("it is there");
                 return alone(if text == "LIN" { lin } else { col });
@@ -3441,6 +3561,24 @@ impl<'a> Lowerer<'a> {
             part: None,
             item: Some(id),
         })
+    }
+
+    /// The items of USAGE INDEX, BINARY-LONG and the like, each with its name, its usage and the bytes which all its occurrences have.
+    pub(crate) fn native_items(&self) -> Vec<(ItemId, String, String, (Area, std::ops::Range<usize>))> {
+        let of = |i: ItemId| {
+            let item = &self.program.items[i];
+            let layout = item.layout.filter(|_| !item.is_group())?;
+            let usage = match &item.usage {
+                Usage::Index => "INDEX".to_string(),
+                Usage::Other(text) if item.usage.as_native(layout.size).is_some() => text.clone(),
+                _ => return None,
+            };
+            let &(area, record) = (self.records.get(&self.program.record_of(i)))?;
+            let others: usize = self.tables(i).ok()?.iter().map(|(_, stride, occurrences)| stride * (*occurrences as usize - 1)).sum();
+            let start = record + layout.offset as usize;
+            Some((i, item.name.clone().unwrap_or_else(|| "FILLER".into()), usage, (area, start..start + layout.size as usize + others)))
+        };
+        (0..self.program.items.len()).filter_map(of).collect()
     }
 
     /// The subscripts of a place in these tables, whose record is at `record`. `is_checked`: each has to be from 1 to the number of
@@ -3742,6 +3880,19 @@ impl<'a> Lowerer<'a> {
             Ok(bytes) => Ok(bytes),
             Err(c) => error(node, format!("not supported: {what} {name}, as {encoding} has no single sequence of bytes for the character {c} (U+{:04X}) of its name", u32::from(c))),
         }
+    }
+}
+
+/// How a binary number is stored: COMP, COMP-4 and BINARY cut to the picture or not, COMP-5 and COMP-X which keep the last bytes, or
+/// COMP-5 as the machine has it. The number of bytes of `BINARY (4)` changes nothing of it (HRLHLHPDF40Q). An item, a parameter of
+/// another program and Java ask this alone. `None` for COMP-X where the rules do not keep the last bytes, and for what is not binary.
+pub fn binary_repr(usage: &Usage, cuts: bool, wraps: bool, is_little: bool) -> Option<Repr> {
+    match usage {
+        Usage::Binary => Some(if cuts { Repr::Binary } else { Repr::WholeBinary }),
+        Usage::NativeBinary if wraps => Some(Repr::Wrapped { is_little }),
+        Usage::NativeBinary => Some(Repr::Native { is_little }),
+        Usage::CompX if wraps => Some(Repr::Wrapped { is_little: false }),
+        _ => None,
     }
 }
 

@@ -296,6 +296,73 @@ PROCEDURE DIVISION.
 | 没有路径能到达的 `STOP "WAIT FOR TAPE"` | 报 `FLW001`：它显示文字后继续执行 |
 | `DECLARE D AS BINARY-LONG = PLUS(3)`，PLUS 是节 | PLUS 算作会执行：不报 `FLW001`，其中的语句会得到其他 remark，如 `DAT003` |
 
+## 数据项中的程序名
+
+`CALL PGM` 调用名称在数据项中的程序。`check`、`lint`、图和索引取 `VALUE` 子句和 `MOVE` 语句给它的名称，不论这些语句在何处。对数据项一部分的 `MOVE`，如 `MOVE "B" TO PGM (4:1)`，改变名称中的这些字节。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PGM PIC X(8) VALUE "SUBA".
+01 OTHER PIC X(8) VALUE "SUBA".
+01 A PIC X(2) VALUE "ab".
+PROCEDURE DIVISION.
+    MOVE "B" TO PGM (4:1).
+    CALL PGM USING A.
+    MOVE "X" TO OTHER (1:1).
+    MOVE "SUBB" TO OTHER (1:4).
+    CALL OTHER USING A.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBA.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(2).
+PROCEDURE DIVISION USING L.
+    DISPLAY "SUBA " L.
+    GOBACK.
+END PROGRAM SUBA.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBB.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(2).
+PROCEDURE DIVISION USING L.
+    DISPLAY "SUBB " L.
+    GOBACK.
+END PROGRAM SUBB.
+```
+
+`PGM` 有 `VALUE`，各部分在同一位置：它可以是 SUBA 和 SUBB，`CALL` 的参数与两者比较。`OTHER` 得到两个相互重叠的部分，最后有哪些字节取决于语句的顺序，所以它的名称不能全部知道。`check` 说明这一点，不做比较：
+
+```text
+SHOW.cbl:13:10: remark: the programs which OTHER names are not all known: OTHER is given values in parts; it can name SUBA [CAL001]
+```
+
+| 数据项得到 | `check` 和 `lint` 的报告 |
+|---|---|
+| 同一位置的部分，并且有 `VALUE` | 没有；参数不适合其中一个程序时为 `CAL002`：请改正参数。`MOVE SPACE TO PGM (4:1)` 得到名称 SUB |
+| 两个位置的部分、一个部分加一个整体 `MOVE`，或集团中两个都会改变的数据项构成的前缀和后缀 | `CAL001`。图中该语句没有 `CALLS` |
+| 用变量表示的部分，`PGM (N:1)` | `CAL001` |
+
+与旧版本的 Cobaltite 相比的变化，适用于所有方言：
+
+| 源程序中有 | 以前的结果 | 现在的结果 | 应做的事 |
+|---|---|---|---|
+| 对同一位置的部分的 `MOVE`，如 `MOVE "B" TO PGM (4:1)` | 参数与程序 B 比较，`check` 可能因此以状态 1 结束 | 与 SUBA 和 SUBB 比较 | 无需处理，或改正 SUBB 的参数 |
+| `MOVE SPACE TO PGM (4:1)` | 没有提示 | 与 SUB 比较，`check` 可能以状态 1 结束 | 改正参数 |
+| 前缀和后缀都会改变（`VALUE SPACES` 时也是），或两个位置的部分 | 参数与所有能拼出的名称比较 | `CAL001`，不做比较；图中没有 `CALLS` | 要进行比较，请把整个名称给数据项 |
+| 重定义带 `VALUE` 的数据项 | 不知道那个名称 | 它是名称之一 | 无需处理，或改正参数 |
+
+每种情况下运行结果都相同。要让程序可以知道，请把整个名称给数据项：
+
+```cobol
+    MOVE "SUBB" TO OTHER.
+```
+
 ## 在 MF、Pro*COBOL 和 CICS 代码上的验证
 
 用每条规则的默认设置在面向 Micro Focus 和 Pro*COBOL 的非 NIST 代码上运行了 linter。语料是 355 个能解析的程序，另有 8 个不能解析，未计入。规则共报告 35,272 条结果。在六条规则中修正了误报；其余都是对所找到代码成立的结果。生成的语料来自 `parse_speed write-corpus DIR 200 120`（24 个副本只计一次时为 25,252 行）。

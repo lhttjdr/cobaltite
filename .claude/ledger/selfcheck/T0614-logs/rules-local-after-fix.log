@@ -1,0 +1,36 @@
+   Compiling cobaltite-rules v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-rules)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3.30s
+     Running tests/files.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t0614-hitachi-run/debug/build/cobaltite-rules/330756af785a59f4/out/files-330756af785a59f4)
+
+running 28 tests
+test extending ... ok
+test formats ... ok
+test built_in_rules_are_valid ... ok
+test hitachi_and_fujitsu_have_no_communication_module ... ok
+test example_in_the_documentation ... ok
+test how_rules_are_known ... ok
+test letters_of_external_names_hrlhlhclanu005 ... ok
+test given_bytes_and_boundaries_hrlhlhpdf40q ... ok
+test lists_of_names ... ok
+test mistakes ... ok
+test moves_and_comparisons ... ok
+test composite_subscripts_initialize_and_ebcdic_alphabets_hrcdrhcdir1h_hrlhlhpdf90b_hrlhlhpdf205 ... ok
+test other_standards_of_cobc ... ok
+test performs_which_were_left ... ok
+test reasons_are_for_rules_without_a_value ... ok
+test reserved_words ... ok
+test rules_for_executing ... ok
+test rules_which_a_file_of_a_user_leaves_out ... ok
+test platform ... ok
+test keys ... ok
+test the_standard_is_evidence ... ok
+test subscripts_and_sort_by_dialect_hrlhlhclanu045f002_hrlhlhpdfc04 ... ok
+test what_the_standard_leaves_open ... ok
+test when_the_uncertain_rules_change_the_analysis ... ok
+test whose_json_and_xml ... ok
+test what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634 ... ok
+test versions_in_syntax ... ok
+test structure_and_data_of_micro_focus_hrlhlhpdf206_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf40r_hrlhlhpdf40q_hrlhlhpdf40l ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+

@@ -1,0 +1,7 @@
+test debugging_lines ... FAILED
+---- debugging_lines stdout ----
+thread 'debugging_lines' (1986793) panicked at crates/cobaltite-interp/tests/debugging.rs:88:5:
+    debugging_lines
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: FAILED. 497 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.79s

@@ -1,0 +1,42 @@
+# programs of docs/using/other-results.md: run, then Java, both of the binary of main
+== g1 --dialect MF
+AB12
+0000
+== g1 --dialect IBM
+AB12
+0000
+== g1 --dialect GC
+AB12
+0000
+== g2 --dialect MF
+AB12
+AB12XY
+AB12XY99
+AB12
+AB12  
+AB12  99
+== g2 --dialect IBM
+AB12
+AB12XY
+AB12XY99
+AB12
+AB12  
+AB12  99
+== g3 --dialect MF
+000000-
+   0
+000000+
+   0
+== f1 --format FREE --dialect IBM
+file f.dat:  \0 \f \0 \0 A A \0 \0 \0 \0
+file f.dat:  \0 \f \0 \0 A A 
+== d0 --format FREE --dialect MF
+other
+abcd
+spaces
+abcd
+== l77 --format FREE --dialect MF
+other
+abcd
+spaces
+abcd

@@ -1,0 +1,97 @@
+##### onelength ISO:1985
+== run
+0000000056.00
+-- status 0
+== java
+0000000056.00
+-- status 0
+== compiled
+0000000056.00
+-- status 0
+##### onelength GC
+== run
+0000000000.00
+-- status 0
+== java
+0000000000.00
+-- status 0
+== compiled
+0000000000.00
+-- status 0
+##### asked ISO:1985
+== run
+0000000056.00
+-- status 0
+== java
+0000000056.00
+-- status 0
+== compiled
+0000000056.00
+-- status 0
+##### packed ISO:1985
+== run
+packed.cbl:28:12: R does not have a valid number in it, but X"35362020"
+-- status 3
+== java
+packed.cbl:28:12: R does not have a valid number in it, but X"35362020"
+-- status 3
+== compiled
+packed.cbl:28:12: R does not have a valid number in it, but X"35362020"
+-- status 3
+##### notkey IBM
+== run
+notkey.cbl:35:12: N does not have a valid number in it, but X"2020"
+-- status 3
+== java
+N does not have a valid number in it, but X"2020"
+-- status 3
+== compiled
+notkey.cbl:35:12: N does not have a valid number in it, but X"2020"
+-- status 3
+##### notkey MF
+== run
+notkey.cbl:35:12: N does not have a valid number in it, but X"2020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+-- status 3
+== java
+N does not have a valid number in it, but X"2020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+-- status 3
+== compiled
+notkey.cbl:35:12: N does not have a valid number in it, but X"2020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+-- status 3
+##### notkey ISO:1985
+== run
+notkey.cbl:35:12: N does not have a valid number in it, but X"2020"
+-- status 3
+== java
+N does not have a valid number in it, but X"2020"
+-- status 3
+== compiled
+notkey.cbl:35:12: N does not have a valid number in it, but X"2020"
+-- status 3
+##### keyinone IBM
+== run
+keyinone.cbl:29:36: R is not in all records of S
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1230/code/r2/keyinone.cbl:29:36: R is not in all records of S
+-- java refuses, status 1
+== compiled
+keyinone.cbl:29:36: R is not in all records of S
+##### keyinone MF
+== run
+keyinone.cbl:29:36: R is not in all records of S
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1230/code/r2/keyinone.cbl:29:36: R is not in all records of S
+-- java refuses, status 1
+== compiled
+keyinone.cbl:29:36: R is not in all records of S
+##### keyinone ISO:1985
+== run
+keyinone.cbl:29:36: R is not in all records of S
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1230/code/r2/keyinone.cbl:29:36: R is not in all records of S
+-- java refuses, status 1
+== compiled
+keyinone.cbl:29:36: R is not in all records of S

@@ -1,0 +1,66 @@
+1244a MF HOST-NUMMOVE: status 0 out '' file '1a2b  ' | 
+1244b MF HOST-NUMMOVE: status 0 out '' file '  1a2b' | 
+1244c MF HOST-NUMMOVE: status 0 out '' file '1a2b  ' | 
+1244d MF HOST-NUMMOVE: status 3 out '' file '' | 18:1: S does not have a valid number in it, but X"31613262" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+1244e MF HOST-NUMMOVE: status 3 out '' file '' | 18:1: S does not have a valid number in it, but X"31613262" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+1245a MF HOST-NUMMOVE: status 0 out '' file '1a2b  ' | 
+1245b MF HOST-NUMMOVE: status 0 out '' file '1a2b  ' | 
+1246 MF TRUNC"ACU": status 0 out '   1234567\n   1234567' file '\x87Ö\x12\x87Ö\x12' | 
+1247a MF TRUNC"ACU": status 0 out '   1234567' file '\x87Ö\x12' | 
+1247b MF TRUNC"ACU": status 0 out '   1234567' file None | 
+1248 IBM : status 3 out '' file '' | 17:1: S does not have a valid number in it, but X"61626364"
+1249a MF : status 3 out '' file '' | 17:1: S does not have a valid number in it, but X"61626364" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+1249b MF : status 3 out '' file '0001' | 21:1: S does not have a valid number in it, but X"20202020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+1249c MF : status 3 out '' file None | 21:1: S does not have a valid number in it, but X"20202020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+1250 GC : status 3 out '' file '' | 17:1: not supported: a MOVE of characters which are no number to an integer of USAGE DISPLAY: cobc 3.2 leaves some of their digits or zero there, by rules which are not f
+1251b MF NOIOCONV: status 3 out '' file '0001' | 21:1: S does not have a valid number in it, but X"20202020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+1252a IBM : status 0 out '' file '0012  ' | 
+1252b IBM : status 0 out '' file ' 12.00' | 
+1252c IBM : status 0 out '' file '12    ' | 
+1252d IBM : status 0 out '' file '5     ' | 
+1252e IBM : status 0 out '' file '000000' | 
+1253a MF : status 0 out '' file '0012  ' | 
+1253b MF : status 0 out '' file ' 12.00' | 
+1253c MF : status 0 out '' file '12    ' | 
+1253d MF : status 0 out '' file '5     ' | 
+1253e MF : status 0 out '' file '000000' | 
+1254a GC : status 0 out '' file '0012  ' | 
+1254b GC : status 0 out '' file ' 12.00' | 
+1254c GC : status 0 out '' file '12    ' | 
+1254d GC : status 0 out '' file '5     ' | 
+1254e GC : status 0 out '' file '000000' | 
+1255a IBM : status 0 out '' file '000000' | 
+1255b IBM : status 0 out '' file '000000' | 
+1255c IBM : status 3 out '' file '' | 19:1: A does not have a valid number in it, but X"000000000000"
+1256a MF : status 0 out '' file '000000' | 
+1256b MF : status 0 out '' file '000000' | 
+1256c MF : status 3 out '' file '' | 19:1: A does not have a valid number in it, but X"202020202020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+1256d MF : status 0 out '' file '000000' | 
+1257a MF : status 0 out '' file '\x00\x00\x00\x00    ' | 
+1257b MF NOIOCONV: status 0 out '' file '\x00\x00\x00\x00    ' | 
+1257c MF : status 3 out '' file '' | 16:1: reading F (f.dat) failed with the status 10
+1257d MF : status 0 out '' file '\x00\x00\x00\x00  ' | 
+1258a MF : status 1 out '' file None | 17:14: not supported: S here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boole
+1258b MF : status 1 out '' file None | 18:14: not supported: S here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boole
+1260 GC : status 1 out '' file None | 18:14: not supported: FUNCTION MAX(3 2.5)
+1261a MF : status 1 out '' file None | 17:14: not supported: FUNCTION LENGTH(S)
+1261b MF : status 1 out '' file None | 17:14: not supported: FUNCTION MAX(3 2.5)
+1261c MF : status 1 out '' file None | 18:16: not supported: FUNCTION LENGTH(S)
+1261d MF : status 1 out '' file None | 22:16: not supported: FUNCTION LENGTH(S)
+1264a MF HOST-NUMMOVE: status 0 out '48' file None | 
+1264b MF HOSTFD HOST-NUMMOVE: status 0 out '48' file None | 
+1265c ISO:1985 : status 0 out '' file '12    ' | 
+1265d ISO:1985 : status 0 out '' file '5     ' | 
+1265e ISO:1985 : status 0 out '' file '000000' | 
+1267a MF TRUNC"ACU": status 0 out 'on' file None | 
+1280a IBM : status 1 out '' file None | 17:14: R cannot receive a number with decimals
+1280b IBM : status 1 out '' file None | 17:14: R cannot receive a number with decimals
+1287a IBM : status 1 out '' file None | 17:14: not supported: FUNCTION LENGTH(S)
+1287b IBM : status 1 out '' file None | 17:14: not supported: FUNCTION MAX(3 2.5)
+1288 ISO:1985 : status 1 out '' file None | 17:14: not supported: FUNCTION MAX(3 2.5)
+1296 MF HOST-NUMMOVE SPZERO: status 3 out '' file '' | 18:1: not supported: a numeric item of USAGE DISPLAY with spaces in it, moved to an item which is not numeric, with SPZERO of Micro Focus, as no manual says what SPZERO d
+1340a MF TRUNC"ACU": status 3 out '' file None | 11:1: T does not have a valid number in it, but X"303132" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+1344a MF TRUNC"ACU": status 0 out '   1234567' file '\x87Ö\x12\x00' | 
+1345a MF TRUNC"ACU": status 0 out '   1234567' file '1234567' | 
+1345b MF HOSTFD TRUNC"ACU": status 0 out '    123456' file '0~\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00\x
+31 as the row says, 65 not

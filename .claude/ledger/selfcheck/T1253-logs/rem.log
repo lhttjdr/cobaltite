@@ -1,0 +1,17 @@
+x(2) default '65535\n00000\nA\ny\neq\n12849\n00066\n0065 \n' 0 
+x(2) mf '65535\n00000\nA\ny\neq\n12849\n00066\n0065 \n' 0 
+x(2) ibm '65535\n00000\nA\ny\neq\n12849\n00066\n0065\x00\n' 0 
+'== run\n��\n\x00\x00\n6\neq\n12\n65\n0065 \n-- status 0\n== java\n' l:   method setN(String)
+  location: class M
+/home/demo/.cobaltite/try.zvGP9s/M.java:35: error: cannot find symbol
+        e = Cobol.movedCharacters(Cobol.pad(n(), 2), 0, true, false).abs().intValue();
+                                            ^
+  symbol:   method n()
+  location: class M
+9 errors
+
+9(4) default '65535\n00000\nA\ny\neq\n12849\n00066\n0065 \n' 0 
+9(4) mf '65535\n00000\nA\ny\neq\n12849\n00066\n0065 \n' 0 
+9(4) ibm '65535\n00000\nA\ny\neq\n12849\n00066\n0065\x00\n' 0 
+'== run\n65535\n00000\nA\ny\neq\n12849\n00066\n0065 \n-- status 0\n== java\n65535\n00000\nA\ny\neq\n12849\n00066\n0065 \n-- status 0\n' /home/demo/.cobaltite/scratch-moved/T1253/p/rem.cbl:17:14: note: E can lose the first digits of a large number here
+

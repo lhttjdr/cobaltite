@@ -134,6 +134,11 @@ impl Layers {
         self.directives.iter().rev()
     }
 
+    /// Whether a file says something of the rule `key`, also that it is `"unknown"`.
+    pub(crate) fn has_said(&self, key: &str) -> bool {
+        self.steps.iter().any(|s| s.key == key)
+    }
+
     pub(crate) fn add(&mut self, steps: Vec<Step>) {
         self.steps.extend(steps);
     }

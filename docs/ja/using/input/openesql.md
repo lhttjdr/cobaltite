@@ -64,6 +64,8 @@
 | `EXECSP P :A OUTPUT` | `CALL` と同じ：`sqlcode` と `sets` |
 | `CALL`、`EXECSP`、`QUERY ODBC`、`INSERT ... OUTPUT` のカーソルの `OPEN` | `rows`。`statement` にはその文を書きます |
 | 準備済みの `{call P(?, ? out)}` の `EXECUTE` と、そのカーソルの `CLOSE` | `sqlcode` と、値を受け取る `USING` のホスト変数の `sets`。`OUT`、`OUTPUT`、`INOUT` のあるマーカーと、`{? = call F(?)}` の結果です（cdz1742952471651）。`other-sql` は何が返るかを示さないので、このとき `EXECUTE` には答えが要ります。送るだけの呼び出しには要りません |
+| 一つの項目を二つのパラメーターに使う呼び出し、`CALL P(:N:IA, :N:IB OUT)` | `N` の `sets`。`OUT`、`OUTPUT`、`INOUT` のあるパラメーターを指し、その標識を設定します。二つとも返るときは、答えがどちらを指すか分からないので実行を止めます。パラメーターごとにホスト変数を使ってください。どれも返らないとき（すべての使用箇所で語なし、`IN`、`INPUT`）も、値を返すパラメーターがないので実行を止めます。そのパラメーターに `OUT`、`INOUT`、`OUTPUT` を書くか、`sets` を外してください。`N` の `with` は送る値です。二度送り、値が異なるとき（一方が標識により NULL のときなど）や、集団の二つの `FILLER` の値が異なるときも実行を止めます。使用ごとに、固有の名前を持つ項目を使ってください |
+| 集団のある呼び出し、`CALL P(:G:IND, :N OUT)` | 各項目の `with` と `sets`。`"G.GA"` と書きます |
 | 表のある `FOR :N CALL P(:A, :B)` | 表のある `INSERT` と同じく答えは 1 つ。`with` が要素（`"A(1)"`）を、`sets` が対象の行の要素を与えます |
 | `:R = CALL P(:A OUT)` か `EXECSP` のカーソルの `CLOSE` | `sets` に、戻ってくるパラメーターと結果（`R`）。`CLOSE` が与えます（OPEN、HRDBRHESQL0L）。`OPEN` は `R` を読みません |
 | SQL 指令の `INIT` | `DB` と `PASS` から作る `CONNECT USING 'DSN=...;UID=...;PWD=...'` の答え（ibk1742952485065） |
@@ -113,12 +115,116 @@ columns = [
 
 テスト：`describe_cursor_of_open_esql_elf1742952514882`、`answers_for_describe_cursor_elf1742952514882_qez1742952484255`、`describe_cursor_which_is_not_open_elf1742952514882_pih1742952490398_iij1742952484981`、`describe_cursor_example_of_the_guide_elf1742952514882`。コンパイル：`sql-describe-cursor-mf.cbl`。データベースを使う場合は[下](#odbc-を通したデータベース)を参照。
 
+<a id="sqlda-order-of-bytes"></a>
+
+## SQLDA が指すデータのバイト順
+
+リトルエンディアンの規則（Micro Focus、GnuCOBOL）では、SQLDA を使う `FETCH`、`OPEN`、`EXECUTE` は、SQLDATA の整数と SQLIND の標識変数を COMP-5 の項目として扱います。そこに COMP の項目を置くには、SQLTYPE にフラグが必要です。
+
+| 項目 | OpenESQL の SQLTYPE（Visual COBOL 12.0 の cck1742952470485） | Db2 の SQLTYPE（Db2 7 Application Development Guide の `db2a0180.htm`、`db2a0179.htm`） |
+| --- | --- | --- |
+| SQLDATA の COMP-5 | 500、496、492。`DESCRIBE` が書く値 | 同じ |
+| SQLDATA の COMP、COMP-4、BINARY、COMP-X | 同じ値 + 8192 | なし。COMP-5 と宣言する |
+| SQLIND の COMP-5 | 奇数 | 奇数 |
+| SQLIND の COMP | 奇数 + 4096 | なし。COMP-5 と宣言する |
+| レベル 49 の長さの項目、SQLTYPE 448 または 456（標識変数付きなら 449 または 457） | Server Express 2.0 からフラグなしで COMP-5。長さを定めるリリースでは + 8192 で COMP | COMP-5（表 33） |
+
+- ビッグエンディアンの規則（IBM メインフレーム）では、COMP と COMP-5 は同じです。OpenESQL はそこでもフラグを受け付けますが、結果は変わりません。
+- 決めるのは方言ではなくプリコンパイラです。`sql = "openesql"` か `sql = "db2"` を指定します。
+- OpenESQL の SQLTYPE 448、449、456、457 の長さの項目は、Server Express 2.0 から（12.0 まで。`MF` だけは 12.0）COMP-5 です。Server Express 2.0 より前（`--dialect MF:COBOL-3.2`、`MF:OC-4.1`、`MF:LEVEL-10`、`MF:NE-3.0`、`MF:NE-3.1` とそれより前のレベル）、Micro Focus のリリースを持たない規則（`--dialect GC`）、およびどのリリースでも 8192 を付けたときは点 `USQ143` です。
+- SQLTYPE 454 と 455 は 452 と 453 と同じ固定長文字の項目です。Server Express 2.2 と Server Express 4.0 SP2 の表がこれを与え、Net Express 4.0 と 5.0、Server Express 4.0 SP1、SP2、5.0 も同じです。3.0 から 12.0 の定数は 454 を名付けます。Server Express 2.0 と 2.0.11 SP1、Net Express 5.1、Enterprise Developer 2.1〜2.3 と 3.0 以降は 452 と 453 です。
+- 記述の答えを使う場合、Java の規則も同じです。
+
+SQLDA が別の種類の項目を指していると、プログラムはバイトが逆になった数値を受け取り、警告が出ます。次のプログラムは 7 ではなく 1792 を表示します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EMPNO.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCODE PIC S9(9) COMP-5.
+       01 EMP-NO PIC S9(4) COMP.
+       01 SHOWN PIC ZZZZ9.
+       01 SQLDA.
+          05 SQLDAID PIC X(8).
+          05 SQLDABC PIC S9(9) COMP-5.
+          05 SQLN PIC S9(4) COMP-5 VALUE 1.
+          05 SQLD PIC S9(4) COMP-5 VALUE 1.
+          05 SQLVAR OCCURS 1.
+             10 SQLTYPE PIC S9(4) COMP-5.
+             10 SQLLEN PIC S9(4) COMP-5.
+             10 SQLDATA POINTER.
+             10 SQLIND POINTER.
+             10 SQLNAME.
+                49 SQLNAMEL PIC S9(4) COMP-5 VALUE 0.
+                49 SQLNAMEC PIC X(30).
+       PROCEDURE DIVISION.
+           MOVE 500 TO SQLTYPE(1).
+           MOVE 2 TO SQLLEN(1).
+           SET SQLDATA(1) TO ADDRESS OF EMP-NO.
+           EXEC SQL DECLARE C1 CURSOR FOR SELECT NO FROM EMP END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL FETCH C1 USING DESCRIPTOR :SQLDA END-EXEC.
+           MOVE EMP-NO TO SHOWN.
+           DISPLAY SHOWN.
+           STOP RUN.
+```
+
+`answers.toml` の答え：
+
+```toml
+format = 1
+
+[[sql]]
+statement = "SELECT NO FROM EMP"
+rows = [[7]]
+```
+
+```sh
+cobaltite run --dialect MF --sql openesql --input answers.toml EMPNO.cbl
+```
+
+```text
+SQLVAR(1) is at EMP-NO, which is COMP, but its SQLTYPE 500 is for a COMP-5 item, so the bytes of the number are taken in the other order: add 8192 to SQLTYPE, or declare EMP-NO COMP-5 (cck1742952470485 of Visual COBOL 12.0)
+```
+
+`MOVE 500 TO SQLTYPE(1)` の後に次の行を加えると正しくなります。`EMP-NO PIC S9(4) COMP-5` としても同じです。
+
+```cobol
+           ADD 8192 TO SQLTYPE(1).
+```
+
+**影響を受けるプログラム**（リトルエンディアンの規則の場合）：
+
+| プログラム | 以前の Cobaltite | 現在 | 対処 |
+| --- | --- | --- | --- |
+| OpenESQL で、SQLDATA に COMP、COMP-4、BINARY、COMP-X の項目があり、SQLTYPE が 500、496、492 | 正しい数値 | バイトが逆になり、7 が 1792 になる。警告が出る | SQLTYPE に 8192 を足すか、項目を COMP-5 と宣言する |
+| Db2 で、そのような項目があるか、SQLTYPE 448、456 の長さの項目が COMP | 正しい数値や文字列 | バイトが逆になり、警告が出る。その結果長すぎる長さは拒否する | 項目または長さの項目を COMP-5 と宣言する |
+| OpenESQL か Db2 で、バイトを逆にすると符号が変わる値（200 など）の COMP の標識変数を送る | 値を送る | NULL を送り、警告が出る。-2767 では NULL ではなく値を送る | OpenESQL では SQLTYPE に 4096 を足す。Db2 と OpenESQL では、標識変数を COMP-5 と宣言するか、0 と -1 だけを入れる |
+| 上のいずれかで、SQLDA のないプログラムがアドレスを取得したか、項目が `OCCURS DEPENDING ON` の後にある | 正しい数値や値 | バイトが逆になり、200 のような標識変数では NULL を送る。**警告は出ない** | 同じ。SQLDATA や SQLIND を設定する箇所をすべて確認する |
+| OpenESQL か Db2 で、COMP-5 の項目があるか、200 のような COMP-5 の標識変数を送る | バイトが逆になるか、NULL | 正しい数値や値 | 不要 |
+| OpenESQL が Server Express 2.0 以降（12.0 まで。`MF` だけは 12.0）で、SQLTYPE が 448、449、456、457（`DESCRIBE` が書いたものを含む） | 長さが COMP なら正しく、COMP-5 なら逆になるか拒否 | 長さが COMP-5 なら正しい。COMP ならバイトが逆になり警告が出て、長すぎる長さは拒否する | 長さの項目を COMP-5 と宣言する |
+| OpenESQL が Server Express 2.0 より前（Micro Focus COBOL 3.2、Object COBOL 4.1 より前のレベル、Object COBOL 4.1、Net Express 3.0 と 3.1）か、`--dialect GC` のように Micro Focus のリリースを持たない規則で、SQLTYPE が 448、449、456、457（`DESCRIBE` が書いたものを含む） | 長さが COMP なら正しく、COMP-5 なら逆になるか拒否 | 拒否、`USQ143` | SQLTYPE を 452（標識変数付きなら 453）にして `PIC X` の項目を指す（そこでは Db2 7 Application Development Guide の表 33 による私たちの判断）。または `--unspecified USQ143=unguaranteed` を指定し、長さが COMP なら 8192 を足す |
+| OpenESQL が Server Express 2.0 以降で、SQLTYPE 448、449、456、457 に 8192 を付けた | 拒否、`not supported: SQLTYPE` | 拒否、`USQ143` | 8192 を外して長さの項目を COMP-5 と宣言するか、SQLTYPE を 452（標識変数付きなら 453）にして `PIC X` の項目を指す。Server Express 2.2 と Net Express 4.0、5.0、Server Express 4.0 SP1、SP2、5.0 では 454（455） |
+| プリコンパイラの指定なしで、SQLTYPE が 500、496、492、448、449、456、457 | COMP なら正しく、COMP-5 なら逆 | 拒否、`USQ142` | プリコンパイラを指定する：SQLTYPE 500、496、492 は `sql = "openesql"` か `"db2"`、長さの項目は `sql = "db2"`（`openesql` では Server Express 2.0 から COMP-5 で、それより前と 8192 を付けたときは `USQ143`）。または SQLTYPE 484 で COMP-3 の項目、そのリリースの SQLTYPE 表の固定長文字のコードで `PIC X` の項目を指す（452、標識変数付きなら 453。Server Express 2.2 と Net Express 4.0、5.0、Server Express 4.0 SP1、SP2、5.0 では 454、標識変数付きなら 455。Db2 と Micro Focus のリリースなしでは 452/453）。または COMP-5 の項目に `--unspecified USQ142=unguaranteed` を指定する |
+| プリコンパイラの指定なしで、200 のような標識変数を送る | COMP なら値、COMP-5 なら NULL | 拒否、`USQ142` | プリコンパイラを指定するか、標識変数に `MOVE 0` する |
+| HiRDB で、上の 2 つのどちらか | 上の 2 行と同じ | 拒否、`USQ142` | SQLDA の代わりに、`FETCH C1 INTO :X` のように `USING` や `INTO` にホスト変数を書く |
+| 規則ファイルがバイト順を定めていない | ビッグエンディアン | 実行前に拒否 | 規則ファイルに `byte-order` を設定する |
+
+- 警告は SQLVAR の項目ごとに 1 回、回数とともに出て、値にはよりません。別のプログラムが SQLDA を設定した場合や、ポインターをレコードの中で動かした場合も出ます。プログラムが同じ記憶域を逆のバイト順でも記述している場合（`REDEFINES`、同じファイルの別のレコード、`LINKAGE SECTION` の別のレコード）は、確かなことが言えないので出ません。引数の側など、別のプログラムだけがそう記述している場合は、両方を確かめてから警告に従ってください。
+- `USQ142` と `USQ143` は、`FETCH` が行を取る前に拒否します。どちらの順でもバイトが同じ数値（0 や -1 など）と NULL では、`OPEN` と `EXECUTE` は動きます。準備した呼び出しで値が戻るパラメーター（`OUT`、`INOUT`）は、中身にかかわらず `FETCH` と同じく拒否します。
+- HiRDB の SQLDA は独自のデータコードを使い（UAP 開発ガイド、8.2.11 と付録 B.1）、まだ実行しません。ここの SQLTYPE の値は Db2 のものです。そのメッセージは `USING` や `INTO` にホスト変数を書くことだけを述べます。
+- `FETCH` が標識変数に入れるのは 0 と -1 だけで、どちらの順でも同じです。
+- テスト：`order_of_bytes_behind_an_sqlda`、`example_of_the_guide`（`apps/cobaltite-cli/tests/openesql_sqlda.rs`）。
+
 ## 添字の付いたホスト変数
 
 添字の付いた、または項目の一部であるホスト変数とその標識、たとえば `:QTY(2)`、`:QTY-ONE:QTY-IND(2)`、`:NAME(1:2)` は、プログラムを実行する前に拒否します。インタープリター、コンパイル、Java のどれでも同じです。"subscripting is not allowed in SQL statements"（Visual COBOL 12.0 の iwu1742952492283）で、コンパイラーにはそのためのエラー COBES0124 があります（10.0 の njz1743377762425）。Db2 でも同じです："Do not use ... reference modification, and subscripts within SQL statements"（Application Programming and SQL Guide 12、SC27-8845-02、p. 290）。NetCOBOL でも同じです："A host variable cannot be reference modified or subscripted in an SQL statement"（V11.1 Language Reference、B1WD-3304-05ENZ0、8.3.5）。
 
 - メッセージは `not allowed: EXECUTE S1 USING :QTY(2), as the host variable :QTY(2) has a subscript or is a part of an item, and in OpenESQL "subscripting is not allowed in SQL statements" …; MOVE it to or from an item without OCCURS, and use that` です。
 - 添字のない表は、そのすべての要素です。集団には、`:G:QTY-IND` のように標識の表を付けられます。`CALL :NAME (:N)` に添字はありません。
+- `CALL` と `EXECSP` の集団は、その項目を順に表します。各項目には標識の表の対応する要素と、集団の `OUT` または `INOUT` が付きます（iwu1742952492283）。名前の付いたパラメーター（`K = :G`）と結果（`:G = CALL F(:N)`）では、複数の項目を持つ集団をプログラムの実行前に拒否します。項目を一つずつ書いてください。
+- `CALL` と `EXECSP` のパラメーターの後には `IN`、`INPUT`、`INOUT`、`OUT`、`OUTPUT` を書けます。何も書かなければ送るだけです（iaq1742951816041。Net Express 5.1 の dbesql.htm は両方の文にこれらの語を挙げています。`EXECSP` のページ gmc1742952483983 には `OUT` と `OUTPUT` しかありません）。`CALL` と準備済みの呼び出しには、Oracle 用の `CURSOR` も書けます（cdz1742952471651）。ほかの語や二つ目の語は拒否します。静的な呼び出しではプログラムの実行前、準備済みの呼び出しでは `EXECUTE` か `OPEN`、ODBC では `PREPARE` のときです。
 
 ```cobol
 MOVE QTY(I) TO QTY-ONE.
@@ -126,9 +232,9 @@ MOVE QTY-IND(I) TO IND-ONE.
 EXEC SQL EXECUTE S1 USING :QTY-ONE:IND-ONE END-EXEC.
 ```
 
-**影響を受けるプログラム**：このようなホスト変数を持つ OpenESQL、Db2、HiRDB、NetCOBOL のプログラムです。`VALUES`、`WHERE`、`SET`、`USING`、`CALL` では、要素の代わりに表全体を、書いた標識の代わりに最初の標識を使って動いていました。記述の答えで動き、`{call P(? out)}` に `other-sql` しかないプログラムは `EXECUTE` で停止し、`sets` のある答えが要ります。ホスト変数は古い値のままでした。
+**影響を受けるプログラム**：このようなホスト変数を持つ OpenESQL、Db2、HiRDB、NetCOBOL のプログラムです。`VALUES`、`WHERE`、`SET`、`USING`、`CALL` では、要素の代わりに表全体を、書いた標識の代わりに最初の標識を使って動いていました。記述の答えで動き、`{call P(? out)}` に `other-sql` しかないプログラムは `EXECUTE` で停止し、`sets` のある答えが要ります。ホスト変数は古い値のままでした。静的な `CALL P(:N:IA, :N:IB OUT)` の答えが `N` を与えると、最初のパラメーターの標識 `IA` を設定していましたが、`IB` を設定します。`K = :G` や `:G = CALL F(...)` に複数の項目を持つ集団を書いたプログラムは動いていましたが、拒否します。答えの `with` にある項目を二度送り、その値が異なるときは、最初の使用と比べていましたが、停止します。使用ごとに、固有の名前を持つ項目を使ってください。答えの `sets` が指す項目を値の返るパラメーターが使っていないとき（すべての使用箇所で語なし、`IN`、`INPUT`）、以前は最初の使用を設定し、`not supported: an answer which sets <item>, as no parameter of the call gives a value back` で止まります。そのパラメーターに `OUT`、`INOUT`、`OUTPUT` を書くか、`sets` を外してください。`EXECSP P :N INOUT, :M` は解釈できませんでしたが、動きます。`CALL P(:N FOO)` は `FOO` がないものとして動いていましたが、拒否します。語を直すか、取り除いてください。ホスト変数の後の条件や時間帯、`CALL P(:N IS NULL)` や `CALL P(:N AT TIME ZONE 'UTC')` も拒否します。パラメーターはホスト変数かリテラルだからです。呼び出しの前に値を項目に入れてください。
 
-テスト：`no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425`, `guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283`, `a_subscript_in_sql_is_refused_iwu1742952492283`、`answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l`。
+テスト：`answers_for_one_item_twice_in_a_static_call_iaq1742951816041_gmc1742952483983`、`no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425`, `guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283`, `a_subscript_in_sql_is_refused_iwu1742952492283`、`answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l`、`answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc1742952483983`、`a_group_for_one_parameter_with_a_name_or_the_result_is_refused_iwu1742952492283_iaq1742951816041`、`with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041`、`cursor_of_a_call_of_a_procedure_named_by_a_host_variable_iaq1742951816041`、`a_group_in_every_statement_through_odbc_iwu1742952492283_iaq1742951816041`、`with_for_two_filler_of_a_group_iwu1742952492283`、`answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041`、`every_word_behind_a_parameter_dbesql_iaq1742951816041_cdz1742952471651`、`another_word_behind_a_parameter_is_refused_dbesql_cdz1742952471651`。
 
 ## 接続、カーソルと other-sql
 
@@ -684,7 +790,7 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
     - パラメーターの SQLNAME はどのページにもありません（HRDBRHESQL18 は列についてだけ述べます）。`USQ074` のほかの部分とともに未定として残し、既定では SQLDA に触れる前に拒否し、`unguaranteed` ではパラメーターの位置とします（派生列と同じ）。
     - ODBC 経由のデータベースがなければ、`DESCRIBE BIND VARIABLES FOR` は実行時に拒否します。入力の記述の応答が記述するのは列で、パラメーターではありません。
     - `DESCRIBE` も `USING DESCRIPTOR` も `DECIMAL` の精度と位取りを SQLLEN の 2 バイトとして書き読みするので、COMP-5 の SQLLEN も BINARY と同じように使えます（テスト `describe_with_a_comp5_sqlda_hrdbrhesql18`）。
-  - `FETCH`、`EXECUTE`、`OPEN` の `USING DESCRIPTOR`（と `FETCH INTO DESCRIPTOR`）は、プログラムが設定した SQLTYPE と SQLLEN に従い、SQLDATA のホスト変数と SQLIND の標識変数を使います。データベースがないときと同じです（BKDBDBDATAS020、BKDBDBDATAS021）。テスト `describe_through_odbc_hrdbrhesql0c`。
+  - `FETCH`、`EXECUTE`、`OPEN` の `USING DESCRIPTOR`（と `FETCH INTO DESCRIPTOR`）は、プログラムが設定した SQLTYPE と SQLLEN に従い、SQLDATA のホスト変数と SQLIND の標識変数を使います。データベースがないときと同じで（BKDBDBDATAS020、BKDBDBDATAS021）、[バイト順](#sqlda-order-of-bytes)も同じです。492 は、COMP-5 の項目なら BIGINT、8192 を足した COMP の項目なら numeric として送ります。テスト `describe_through_odbc_hrdbrhesql0c`。
 - ドライバーに尋ねる前に拒否するもの：符号なしパック 10 進数のホスト変数（uie1742952528511）、`kind = "postgresql"` での `ALLOWNULLCHAR`（HRDBRHSQLO04）、`AT`、`kind = "oracle"` が要る Pro\*COBOL の文と、OpenESQL でも Pro\*COBOL でもない文、`kind = "oracle"` での OpenESQL。テスト `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` と `INIT=X` はどの実行でも拒否します（テスト `other_options_of_open_esql`）。
 - まだなく、拒否するもの：`INSERT`、探索 `UPDATE` と `DELETE`、`SELECT INTO`、`FETCH NEXT`、`CALL`、準備済みの `INSERT`、`UPDATE`、`DELETE`、呼び出しの `EXECUTE` 以外の文のホスト テーブル、`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外の `FETCH`、`AT`、SQL でない OpenESQL の文（`BEGIN TRAN`、`QUERY ODBC` など）、ホスト変数の表の残り、Java への翻訳（`[database]` の ODBC の kind を、まだないとして拒否します。テスト `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` のあとのこれらの文は、ドライバーが実行する前に拒否します（テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`）。

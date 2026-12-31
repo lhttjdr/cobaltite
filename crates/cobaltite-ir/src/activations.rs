@@ -15,16 +15,23 @@ use cobaltite_semantics as sem;
 use sem::user_functions::{alone, is_below, receivers, Activation, Way, REMEDY};
 use sem::Definition;
 
-use crate::held::can_share;
 use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::operands::{binary, Value};
+use crate::reach::Reached;
 use crate::syntax::{error, only, parts, position, shortened, unsupported, Part, Result};
 use crate::unknown::place_uses;
 use crate::{Area, Argument, End, Error, Expression, Operand, Operator, Passing, Place, Program, Unit};
 
-/// What the statement which is lowered has for a reference: the item with the result, and the reference modifier behind the arguments.
-pub(crate) type Activated = (Place, Option<Rc<Tree>>);
+/// What the statement which is lowered has for a reference.
+pub(crate) struct Activated {
+    /// The hidden item with the result.
+    place: Place,
+    /// The reference modifier behind the arguments.
+    modifier: Option<Rc<Tree>>,
+    /// The returning item is a group.
+    is_group: bool,
+}
 
 /// `cobaltite test`: each reference to a function of the user, which a unit test does not take yet.
 pub fn in_unit_test(programs: &[Program]) -> Vec<Error> {
@@ -71,7 +78,8 @@ impl Lowerer<'_> {
         for (place, argument) in by_reference.iter().zip(a.arguments.iter().filter(|x| x.way == Way::Reference)) {
             self.check_subscripts_beside(place, &argument.node, &a.name)?;
         }
-        self.check_beside(s, a, &receivers(s), &by_reference)?;
+        let reached = self.reached_by(a, &by_reference)?;
+        self.check_beside(s, a, &receivers(s), &reached)?;
         // From left to right (vka1742953022502).
         let mut places = by_reference.into_iter();
         let mut arguments = Vec::new();
@@ -89,6 +97,7 @@ impl Lowerer<'_> {
             arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy, null: false, below_01: false });
         }
         let Some(returning) = callee.returning else { return unsupported(&a.node) };
+        let is_group = callee.program.items[returning].is_group();
         let returning = callee.record(returning, &a.node, Length::Sent)?;
         let result = Place { item: None, kind: returning.kind.clone(), ..self.temporary(&a.name, returning.size) };
         // With a level which accepts the point the item has a value from the start; else each look at it before the function gave it one is
@@ -100,7 +109,7 @@ impl Lowerer<'_> {
         }
         let then = self.block();
         self.end(End::Activate { function: a.name.clone(), arguments, result: result.clone(), then }, s, then);
-        self.activated.insert(Rc::as_ptr(&a.node), (result, a.modifier.clone()));
+        self.activated.insert(Rc::as_ptr(&a.node), Activated { place: result, modifier: a.modifier.clone(), is_group });
         Ok(())
     }
 
@@ -133,7 +142,7 @@ impl Lowerer<'_> {
         }
         let mut n = node.clone();
         loop {
-            if let Some((place, modifier)) = self.activated.get(&Rc::as_ptr(&n)) {
+            if let Some(Activated { place, modifier, is_group: _ }) = self.activated.get(&Rc::as_ptr(&n)) {
                 return Some(match modifier {
                     Some(m) => self.with_part(place.clone(), m),
                     None => Ok(place.clone()),
@@ -149,6 +158,15 @@ impl Lowerer<'_> {
         }
     }
 
+    /// Whether the returning item is a group, if `p` is the whole result of a function of the user in the statement which is lowered: a hidden item
+    /// does not tell it. `None` for every other place.
+    pub(crate) fn result_is_group(&self, p: &Place) -> Option<bool> {
+        if p.item.is_some() || p.area != Area::Own || p.part.is_some() {
+            return None;
+        }
+        self.activated.values().find(|a| a.place.address == p.address).map(|a| a.is_group)
+    }
+
     /// What a refusal of the number of a function among characters adds in a statement with a function of the user: the way out. A
     /// number with decimals goes to characters from a numeric-edited item only (HRLHLHPDFA02).
     pub(crate) fn remedy_beside_activation(&self) -> String {
@@ -159,11 +177,11 @@ impl Lowerer<'_> {
 
     /// Refuses what stands beside the reference and what the function can reach: it is not told whether the statement takes its value before
     /// the function or after it. The arguments themselves are fixed when they are evaluated.
-    fn check_beside(&self, node: &Rc<Tree>, a: &Activation, receivers: &[(Rc<Tree>, bool)], by_reference: &[Place]) -> Result<()> {
+    fn check_beside(&self, node: &Rc<Tree>, a: &Activation, receivers: &[(Rc<Tree>, bool)], reached: &Reached) -> Result<()> {
         for c in node.children().iter().filter(|c| c.is_node()) {
             if Rc::ptr_eq(c, &a.node) {
                 for m in c.children_named("referenceModifier") {
-                    self.check_beside(&m, a, receivers, by_reference)?;
+                    self.check_beside(&m, a, receivers, reached)?;
                 }
                 continue;
             }
@@ -171,17 +189,22 @@ impl Lowerer<'_> {
                 continue;
             }
             if let Some((_, is_operand)) = receivers.iter().find(|(r, _)| Rc::ptr_eq(r, c)) {
-                self.check_receiver_beside(c, *is_operand, a, by_reference)?;
+                self.check_receiver_beside(c, *is_operand, a, reached)?;
                 continue;
             }
-            let is_item = (c.is_node_named("identifier") || c.is_node_named("qualifiedDataName")) && !is_below(&a.node, c) && self.is_item(c);
-            if !is_item {
-                self.check_beside(c, a, receivers, by_reference)?;
+            let is_name = (c.is_node_named("identifier") || c.is_node_named("qualifiedDataName")) && !is_below(&a.node, c);
+            let place = match is_name {
+                true if self.is_item(c) => Some(self.any_place(c, Length::Sent)?),
+                // An index or a register, which only what is called can change. A name without a place has none.
+                true if a.can_call && self.section_value(c).is_none() => self.any_place(c, Length::Sent).ok(),
+                _ => None,
+            };
+            let Some(place) = place else {
+                self.check_beside(c, a, receivers, reached)?;
                 continue;
-            }
-            let place = self.any_place(c, Length::Sent)?;
+            };
             self.check_subscripts_beside(&place, c, &a.name)?;
-            if let Some(used) = place_uses(&place).into_iter().find(|u| is_reached(u, by_reference)) {
+            if let Some(used) = place_uses(&place).into_iter().find(|u| self.is_reached(u, reached)) {
                 let name = if std::ptr::eq(used, &place) { shortened(c) } else { used.name.clone() };
                 return error(c, not_yet(&a.name, &format!("can change the operand {name} beside it"), REMEDY));
             }
@@ -190,11 +213,11 @@ impl Lowerer<'_> {
     }
 
     /// The same of a receiver: one which is only stored into gets its value after the function came back, but where it is has to be the same.
-    fn check_receiver_beside(&self, node: &Rc<Tree>, is_operand: bool, a: &Activation, by_reference: &[Place]) -> Result<()> {
+    fn check_receiver_beside(&self, node: &Rc<Tree>, is_operand: bool, a: &Activation, by: &Reached) -> Result<()> {
         let place = self.any_place(node, Length::Sent)?;
         self.check_subscripts_beside(&place, node, &a.name)?;
         let receiver = shortened(node);
-        let mut reached = place_uses(&place).into_iter().filter(|u| (is_operand || !std::ptr::eq(*u, &place)) && is_reached(u, by_reference));
+        let mut reached = place_uses(&place).into_iter().filter(|u| (is_operand || !std::ptr::eq(*u, &place)) && self.is_reached(u, by));
         if let Some(used) = reached.next() {
             let what = match std::ptr::eq(used, &place) {
                 true => format!("can change the receiver {receiver}, which is an operand too"),
@@ -205,7 +228,7 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// Whether an identifier is an item. An index, a constant, a condition-name and a register are nothing which a function can change.
+    /// Whether an identifier is an item. An index, a constant, a condition-name and a register are nothing which a function without a CALL can change.
     fn is_item(&self, node: &Rc<Tree>) -> bool {
         let Ok(name) = self.name(node) else { return false };
         matches!(self.resolved(&name.node), Ok(Some(t)) if matches!(t.definition, Definition::Item(_)))
@@ -275,12 +298,6 @@ impl Lowerer<'_> {
         }
         Some(out)
     }
-}
-
-/// Whether a function which gets these arguments by reference can change `p`. What is in LINKAGE can be any storage.
-fn is_reached(p: &Place, by_reference: &[Place]) -> bool {
-    let is_anywhere = matches!(p.area, Area::Parameter(_) | Area::OuterParameter(..) | Area::Based(_) | Area::OuterBased(..) | Area::Address(_));
-    is_anywhere || by_reference.iter().any(|a| can_share(p, a))
 }
 
 /// The programs of the model which are lowered, in the order in which the lowering gives them: none for the prototypes of Micro Focus, and the

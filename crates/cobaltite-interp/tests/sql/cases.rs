@@ -439,7 +439,8 @@ fn dynamic_statements() {
     assert_eq!((d.statements()[0].dynamic.as_deref(), d.statements()[0].code), (Some("DELETE FROM T1"), None));
     fails("", "MOVE 21 TO V-L. SQL{EXECUTE IMMEDIATE :V}.", "the length of V is not from 0 to 20");
     refused("SQL{EXECUTE IMMEDIATE :N}.", "N cannot have the text of a statement");
-    refused("SQL{EXECUTE IMMEDIATE 'DELETE ' || :Q}.", "not supported: 'DELETE ' || :Q");
+    // A text which is not known can have a password: its literals are not shown.
+    refused("SQL{EXECUTE IMMEDIATE 'DELETE ' || :Q}.", "not supported: '***' || :Q");
 }
 
 #[test]
@@ -16597,6 +16598,57 @@ fn describe_through_odbc_hrdbrhesql0c() {
     assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
 }
 
+/// The order of the bytes behind an SQLDA of OpenESQL with little-endian rules, through ODBC (OSD-006, OSD-014 of
+/// design/cases/openesql-sqlda.tsv): a COMP-5 item with 500, 496 and 492, and a COMP one with 8192 (cck1742952470485 of Visual COBOL 12.0),
+/// have the numbers of the database, and go with the types which static host variables of these usages have: BIGINT for a COMP-5 item of 8
+/// bytes (ocn1742952539566), a numeric for a COMP one. A text which FETCH cuts is refused where it has an indicator (USQ081), so no length
+/// goes into the indicator, whose order would count.
+#[test]
+fn order_of_bytes_behind_an_sqlda_through_odbc_cck1742952470485_ocn1742952539566() {
+    let Some(c) = odbc_connection("order_of_bytes_behind_an_sqlda_through_odbc_cck1742952470485_ocn1742952539566") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let run = |procedure: &str| {
+        let data = "01 C PIC -(4)9. 01 E PIC -(9)9. 01 S5 PIC S9(4) COMP-5. 01 K5 PIC S9(9) COMP-5. 01 B5 PIC S9(18) COMP-5. 01 BC PIC S9(18) COMP. 01 I5 PIC S9(4) COMP-5. 01 R5 PIC S9(4) COMP-5.";
+        let connect = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}";
+        let source = source(&format!("{connect} {procedure} SQL{{CONNECT RESET}}.")).replace(SQLCA, OPEN_ESQL_SQLCA).replace("01 C PIC -(4)9.", data).replace("<<", "{").replace(">>", "}");
+        MICRO_FOCUS.with(|m| m.set(true));
+        let (out, result, _) = open_esql(|| outcome(&toml, &source));
+        MICRO_FOCUS.with(|m| m.set(false));
+        (out, result)
+    };
+    let entry = |n: u32, kind: u32, length: u32, item: &str| format!("MOVE {kind} TO SQLTYPE({n}) MOVE {length} TO SQLLEN({n}) SET SQLDATA({n}) TO ADDRESS OF {item} ");
+    let items = [entry(1, 500, 2, "S5"), entry(2, 496, 4, "K5"), entry(3, 492, 8, "B5"), entry(4, 492 + 8192, 8, "BC")].concat();
+    let shown = "MOVE S5 TO E DISPLAY E MOVE K5 TO E DISPLAY E MOVE B5 TO E DISPLAY E MOVE BC TO E DISPLAY E ";
+    let fetched = run(&format!(
+        "MOVE 4 TO SQLN SQLD. {items} MOVE 'SELECT 7, 256, -2, 513' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{DECLARE C1 CURSOR FOR S1}}
+        SQL{{OPEN C1}} SQL{{FETCH C1 USING DESCRIPTOR :SQLDA}} DISPLAY SQLCODE. {shown} SQL{{CLOSE C1}}
+        MOVE 'SELECT 1 WHERE ? = 7 AND ? = 256 AND ? = -2 AND ? = 513' TO Q. SQL{{PREPARE S2 FROM :Q}} SQL{{DECLARE C2 CURSOR FOR S2}}
+        SQL{{OPEN C2 USING DESCRIPTOR :SQLDA}} MOVE 1 TO SQLD. MOVE 0 TO S5. SQL{{FETCH C2 USING DESCRIPTOR :SQLDA}} DISPLAY SQLCODE. MOVE S5 TO E DISPLAY E. SQL{{CLOSE C2}}"
+    ));
+    assert_eq!(fetched, ("+0000000000\n         7\n       256\n        -2\n       513\n+0000000000\n         1\n".into(), Ok(0)));
+    // The types are those which static host variables of these usages send: the overloaded function tells them
+    // (integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566).
+    let typed = |kind: u32, item: &str, n: i32| {
+        run(&format!(
+            "SQL{{CREATE FUNCTION CBL_ODBC_T8(A BIGINT) RETURNS INTEGER LANGUAGE SQL AS 'SELECT 8'}}
+            SQL{{CREATE FUNCTION CBL_ODBC_T8(A NUMERIC) RETURNS INTEGER LANGUAGE SQL AS 'SELECT 10'}}
+            MOVE 7 TO {item}. MOVE 2 TO SQLN SQLD. MOVE 501 TO SQLTYPE(1) MOVE 2 TO SQLLEN(1) SET SQLDATA(1) TO ADDRESS OF R5 SET SQLIND(1) TO ADDRESS OF I5.
+            MOVE {kind} TO SQLTYPE(2) MOVE 8 TO SQLLEN(2) SET SQLDATA(2) TO ADDRESS OF {item}.
+            MOVE '<<? = call CBL_ODBC_T8(?)>>' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{EXECUTE S1 USING DESCRIPTOR :SQLDA}}
+            IF R5 = {n} DISPLAY 'YES' ELSE DISPLAY 'NO' END-IF. SQL{{ROLLBACK}}."
+        ))
+    };
+    assert_eq!(typed(492, "B5", 8), ("YES\n".into(), Ok(0)));
+    assert_eq!(typed(492 + 8192, "BC", 10), ("YES\n".into(), Ok(0)));
+    let (out, result) = run(&format!(
+        "MOVE 1 TO SQLN SQLD. {} SET SQLIND(1) TO ADDRESS OF I5. MOVE 'SELECT ''ABCDEFGH''' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{DECLARE C1 CURSOR FOR S1}}
+        SQL{{OPEN C1}} SQL{{FETCH C1 USING DESCRIPTOR :SQLDA}} DISPLAY 'FETCHED'.",
+        entry(1, 453, 5, "NAME")
+    ));
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("the text of 8 bytes which the database gives for SQLVAR(1), which has 5 bytes and an indicator") && failed.contains("USQ081"), "{out}{failed}");
+}
+
 /// Makes the table of the tests of DESCRIBE CURSOR at the current connection, with two rows.
 const DESCRIBED_TABLE: &str = "SQL{CREATE TEMPORARY TABLE CBL_ODBC_DC (K INTEGER NOT NULL, C CHAR(5), D NUMERIC(7,2), X NUMERIC, E NUMERIC(28,2), F NUMERIC(40,2), G NUMERIC(27,2))}
     SQL{INSERT INTO CBL_ODBC_DC VALUES (1, 'a', 1.25, 5, 1, 1, 1), (2, 'b', 2.5, 1.125, 2, 2, 2)} SQL{COMMIT} MOVE 5 TO SQLN. MOVE 9 TO SQLD.";
@@ -20537,7 +20589,112 @@ fn passwords_of_statements_of_oracle_are_not_shown() {
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
     let seen: Vec<String> = d.statements().iter().map(|s| format!("{} {:?} {:?} {:?}", s.text, s.dynamic, s.executes, s.values)).collect();
     assert!(seen.len() == 3 && !seen.concat().contains("Secret9"), "{seen:?}");
-    assert!(seen[0].contains("ALTER USER U IDENTIFIED BY ***") && seen[2].contains("***") && seen[2].contains("\"U"), "{seen:?}");
+    assert!(seen[0].contains("ALTER USER U IDENTIFIED BY ***") && seen[2].contains("***"), "{seen:?}");
+}
+
+/// The passwords of the statements of SQL Server and Db2 (Transact-SQL reference; Db2 11.5 SQL Reference; Db2 for z/OS 12 SQL Reference,
+/// SC27-8859) are not shown, as those of Oracle are not: not in a refusal, also of what the grammar does not know, in another
+/// message, in the record of the statements nor in the program as text; also not in a dynamic statement, in the host variable which has
+/// it, and in one which USING gives for a parameter marker. The answers are for the text as it is.
+#[test]
+fn passwords_of_statements_of_sql_server_and_db2_are_not_shown() {
+    let mut executed = 0;
+    for form in include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../cobaltite-core/tests/data/sqlserver-db2-passwords.txt")).lines().filter(|l| !l.starts_with('#')) {
+        let source = source(&format!("MOVE 'Me' TO NAME. MOVE 'Secret9' TO Q. SQL{{{form}}}."));
+        let program: String = match lowered_with(&source, None) {
+            Ok(programs) => programs.iter().map(|p| p.to_string()).collect(),
+            // The grammar does not have EXEC of Transact-SQL, OPENROWSET and others. What it has of the text is in the message.
+            Err(errors) => {
+                let errors = errors.concat();
+                assert!(!errors.contains("Secret9"), "{form}: {errors}");
+                continue;
+            }
+        };
+        executed += 1;
+        // The MOVE of the program has the text of its own literal.
+        let of_sql: String = program.lines().filter(|l| l.contains("sql ")).collect();
+        assert!(!of_sql.contains("Secret9") && (of_sql.contains("***") || form.contains(":Q")), "{form}: {of_sql}");
+        let (_, result, d) = outcome("", &source);
+        let failed = result.unwrap_err();
+        assert!(!failed.contains("Secret9"), "{form}: {failed}");
+        let seen: Vec<String> = d.statements().iter().map(|s| format!("{} {:?} {:?} {:?}", s.text, s.dynamic, s.executes, s.values)).collect();
+        // EXECUTE sp_addlogin is that of a prepared statement here, which there is not: nothing is executed.
+        let is_executed = seen.len() == 1 && seen[0].contains("***") || seen.is_empty() && form.starts_with("EXECUTE sp_");
+        assert!(is_executed && !seen.concat().contains("Secret9"), "{form}: {seen:?}");
+    }
+    assert!(executed > 60, "{executed}");
+    let login = "CREATE LOGIN L WITH PASSWORD = 'Secret9'";
+    let marked = "SET ENCRYPTION PASSWORD = ?";
+    let toml = ["other-sql = { sqlcode = 0 }\n".to_string(), answer(login, "sqlcode = 0"), answer(marked, "sqlcode = 0")].concat();
+    let procedure = format!(
+        "MOVE \"{login}\" TO Q. SQL{{EXECUTE IMMEDIATE :Q}}. MOVE \"{marked}\" TO Q. SQL{{PREPARE S1 FROM :Q}}.
+        MOVE 'Secret9' TO DT. SQL{{EXECUTE S1 USING :DT}}. DISPLAY SQLCODE."
+    );
+    let (out, result, d) = outcome(&toml, &source(&procedure));
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    let seen: Vec<String> = d.statements().iter().map(|s| format!("{} {:?} {:?} {:?}", s.text, s.dynamic, s.executes, s.values)).collect();
+    assert!(seen.len() == 3 && !seen.concat().contains("Secret9"), "{seen:?}");
+    assert!(seen[0].contains("CREATE LOGIN L WITH PASSWORD = '***'") && seen[2].contains("***"), "{seen:?}");
+    // A host variable behind another statement holds a statement with a password, so the value of INSERT can be one too.
+    let block = "EXECUTE BEGIN INSERT INTO T VALUES (:NAME); EXECUTE IMMEDIATE :Q; END;";
+    let procedure = format!("MOVE 'Me' TO NAME. MOVE \"{login}\" TO Q. SQL{{{block}}}. DISPLAY SQLCODE.");
+    let (out, result, d) = outcome_for(&answer(block, "sqlcode = 0"), &source(&procedure), true);
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    let seen: Vec<String> = d.statements().iter().map(|s| format!("{:?}", s.values)).collect();
+    assert!(seen.len() == 1 && seen[0].contains("PASSWORD = '***'") && !seen[0].contains("Me") && !seen[0].contains("Secret9"), "{seen:?}");
+}
+
+/// A value which is given to a statement with a password is not shown either: in the message about answers for other values, in the record,
+/// by USING, by a descriptor of ANSI dynamic SQL (Pro*COBOL Programmer's Guide 10.2, 10-10) and by an SQLDA, and also if only a part of
+/// the text is known (Db2 11.5 SQL Reference, p. 1881; SQL Language Reference 26, ALTER USER). PWD-044 to 046.
+#[test]
+fn values_given_to_a_statement_with_a_password_are_not_shown() {
+    let seen = |d: &Described| d.statements().iter().map(|s| format!("{} {:?} {:?} {:?}", s.text, s.dynamic, s.executes, s.values)).collect::<Vec<_>>();
+    let refused = |text: &str, with: &str, oracle: bool| {
+        let toml = [answer("PREPARE ...", "sqlcode = 0"), answer(text, &format!("with = {{ {with} = 'other' }}\nsqlcode = 0"))].concat();
+        let procedure = format!("MOVE \"{text}\" TO Q. SQL{{PREPARE S1 FROM :Q}}. MOVE 'Secret9' TO DT. SQL{{EXECUTE S1 USING :DT}}. DISPLAY 'NOT REFUSED'.");
+        let (out, result, d) = outcome_for(&toml, &source(&procedure), oracle);
+        assert_eq!(out, "", "{text}");
+        (result.unwrap_err(), seen(&d))
+    };
+    for (text, oracle) in [("SET ENCRYPTION PASSWORD = ?", false), ("ALTER USER U IDENTIFIED BY :A", true), ("EXEC sp_addlogin ?", false)] {
+        let (failed, seen) = refused(text, "DT", oracle);
+        assert!(failed.contains("has no answer with :DT = *** for EXECUTE S1 USING :DT, which is ") && !failed.contains("Secret9"), "{text}: {failed}");
+        assert!(seen[1].contains("(\":DT\", Some(\"***\"))") && !seen.concat().contains("Secret9"), "{text}: {seen:?}");
+    }
+    // A plain statement shows it.
+    let (failed, seen) = refused("DELETE FROM T WHERE K = ?", "DT", false);
+    assert!(failed.contains("has no answer with :DT = Secret9") && seen[1].contains("Secret9"), "{failed} {seen:?}");
+    // A value which holds a statement opens the literals of the statement which gets it, and the message has none of both.
+    let call = "CALL MINE(:Q, 'Secret9')";
+    let toml = answer(call, "with = { Q = 'other' }\nsqlcode = 0");
+    let (_, result, d) = outcome(&toml, &source(&format!("MOVE \"SET ENCRYPTION PASSWORD = 'Secret9'\" TO Q. SQL{{{call}}}.")));
+    let failed = result.unwrap_err();
+    assert!(failed.contains("CALL MINE(:Q, '***')") && failed.contains("SET ENCRYPTION PASSWORD = '***'") && !failed.contains("Secret9"), "{failed}");
+    let shown = format!("{:?}", d.statements().iter().map(|s| (&s.text, &s.values)).collect::<Vec<_>>());
+    assert!(shown.contains("CALL MINE(:Q, '***')") && !shown.contains("Secret9"), "{shown}");
+
+    // Only a part of the text is known.
+    let other = "other-sql = { sqlcode = 0 }\n";
+    let of_parameter = |procedure: &str| source(procedure).replace("\nPROCEDURE DIVISION.\n", "\nLINKAGE SECTION.\n01 W PIC X(10).\nPROCEDURE DIVISION USING W.\n");
+    let part = "MOVE SPACES TO Q. STRING 'DELETE FROM T WHERE K = ? AND ' W DELIMITED BY SIZE INTO Q. SQL{PREPARE S1 FROM :Q}. MOVE 'Secret9' TO DT. SQL{EXECUTE S1 USING :DT}. DISPLAY 'ON'.";
+    let (out, result, d) = outcome(other, &of_parameter(part));
+    assert_eq!((out.as_str(), result), ("ON\n", Ok(0)));
+    assert!(d.statements()[1].partial && d.statements()[1].values == [(":DT".to_string(), Some("***".to_string()))], "{:?}", d.statements());
+
+    // By a descriptor, whose names are those of the place-holders, and by an SQLDA, which has none.
+    let more = format!("{DATA}\n01 T1 PIC S9(9) COMP VALUE 96. 01 L1 PIC S9(9) COMP VALUE 30. 01 N1 PIC S9(9) COMP VALUE 1.");
+    let ansi = "MOVE 'ALTER USER U IDENTIFIED BY :A' TO Q. SQL{PREPARE S1 FROM :Q}. MOVE 'Secret9' TO DT. SQL{ALLOCATE DESCRIPTOR 'in'}.
+        SQL{SET DESCRIPTOR 'in' COUNT = :N1}. SQL{SET DESCRIPTOR 'in' VALUE 1 TYPE = :T1, LENGTH = :L1, DATA = :DT}. SQL{EXECUTE S1 USING DESCRIPTOR 'in'}. DISPLAY 'ON'.";
+    let options = Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap());
+    let sqlda = "MOVE 1 TO SQLN SQLD. MOVE 452 TO SQLTYPE(1) MOVE 30 TO SQLLEN(1) SET SQLDATA(1) TO ADDRESS OF DT. MOVE 'SET ENCRYPTION PASSWORD = ?' TO Q.
+        SQL{PREPARE S1 FROM :Q}. MOVE 'Secret9' TO DT. SQL{EXECUTE S1 USING DESCRIPTOR :SQLDA}. DISPLAY 'ON'.";
+    for (procedure, options) in [(ansi, options), (sqlda, None)] {
+        let (out, result, d) = outcome_with(other, &source(procedure).replace(DATA, &more), options);
+        assert_eq!((out.as_str(), result), ("ON\n", Ok(0)), "{procedure}");
+        let last = d.statements().last().unwrap();
+        assert!(last.values.len() == 1 && last.values[0].1.as_deref() == Some("***"), "{procedure}: {last:?}");
+    }
 }
 
 /// CALL (iaq1742951816041 of Visual COBOL 12.0) and EXECSP (gmc1742952483983) through ODBC: parameters which go in, come back
@@ -20661,33 +20818,32 @@ fn no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425() {
             format!("DECLARE C1 CURSOR FOR S1 END-EXEC. EXEC SQL FETCH C1 INTO {h}"), format!("CALL P({h})"),
         ]
     };
-    let of_open_esql = |h: &str| [format!("CALL P(:NAME, {h} OUT)"), format!("EXECSP P {h}"), format!("{h} = CALL P(:NAME)")];
+    let of_open_esql = |h: &str| [format!("CALL P(:NAME, {h} OUT)"), format!("DECLARE C1 CURSOR FOR CALL :NAME ({h})"), format!("EXECSP P {h}"), format!("{h} = CALL P(:NAME)")];
     let told = |h: &str| format!("as the host variable {h} has a subscript or is a part of an item, and ");
     let remedy = "; MOVE it to or from an item without OCCURS, and use that";
     // The host variable, and which part of it the message names.
-    for (host, named) in [(":NAMES(1)", ":NAMES(1)"), (":NUMS(I)", ":NUMS(I)"), (":N:INDS(2)", ":INDS(2)"), (":NUMS(1):NUM-INDS(1)", ":NUMS(1)"), (":NAME(1:2)", ":NAME(1:2)")] {
-        // What the grammar does not read of OPEN is told as such.
-        let is_unread = |statement: &str, errors: &[String]| host == ":NAME(1:2)" && statement.contains("OPEN C1 USING") && errors.iter().any(|e| e == "not understood: (1:2)");
+    for (host, named) in [(":NAMES(1)", ":NAMES(1)"), (":NUMS(I)", ":NUMS(I)"), (":N:INDS(2)", ":INDS(2)"), (":NUMS(1):NUM-INDS(1)", ":NUMS(1)"), (":NAME(1:2)", ":NAME(1:2)"), (":HOSTS.NUMS(2)", ":HOSTS.NUMS(2)")] {
         for statement in places(host).into_iter().chain(of_open_esql(host)) {
             let errors = refused_with_directive("SQL", &format!("SQL{{{statement}}}."));
-            assert!(errors.iter().any(|e| e.contains(&format!("{}in OpenESQL \"subscripting is not allowed in SQL statements\" (iwu1742952492283", told(named))) && e.ends_with(remedy)) || is_unread(&statement, &errors), "{statement}: {errors:?}");
+            assert!(errors.iter().any(|e| e.contains(&format!("{}in OpenESQL \"subscripting is not allowed in SQL statements\" (iwu1742952492283", told(named))) && e.ends_with(remedy)), "{statement}: {errors:?}");
         }
         for statement in places(host) {
             let errors = lowered(&source(&format!("SQL{{{statement}}}."))).map(|_| ()).unwrap_err();
-            assert!(errors.iter().any(|e| e.contains(&told(named)) && e.contains("SC27-8845-02, p. 290") && e.contains("B1WD-3304-05ENZ0, 8.3.5") && e.ends_with(remedy)) || is_unread(&statement, &errors), "{statement}: {errors:?}");
+            assert!(errors.iter().any(|e| e.contains(&told(named)) && e.contains("SC27-8845-02, p. 290") && e.contains("B1WD-3304-05ENZ0, 8.3.5") && e.ends_with(remedy)), "{statement}: {errors:?}");
         }
     }
     HIRDB.with(|h| h.set(true));
     let errors = lowered(&source("SQL{INSERT INTO T VALUES (:NAMES(1))}.")).map(|_| ()).unwrap_err();
     HIRDB.with(|h| h.set(false));
     assert!(errors.iter().any(|e| e.contains("and what it means to HiRDB no manual at hand tells (its UAP Development Guide could not be read)") && e.ends_with(remedy)), "{errors:?}");
-    for statement in ["FOR :NUMS(1) INSERT INTO T VALUES (:NAMES)", "PREPARE S1 FROM :NAMES(1)", "EXECUTE IMMEDIATE :NAMES(1)", "CONNECT TO :NAMES(1)"] {
+    for statement in ["FOR :NUMS(1) INSERT INTO T VALUES (:NAMES)", "PREPARE S1 FROM :NAMES(1)", "EXECUTE IMMEDIATE :NAMES(1)", "CONNECT TO :NAMES(1)", "EXECUTE S1 USING DESCRIPTOR :NAMES(1)", "FETCH C1 USING DESCRIPTOR :NAMES(1)"] {
         let errors = refused_with_directive("SQL", &format!("SQL{{{statement}}}."));
         assert!(errors.iter().any(|e| e.contains("has a subscript or is a part of an item, and in OpenESQL") && e.ends_with(remedy)), "{statement}: {errors:?}");
     }
     for statement in [
         "INSERT INTO T VALUES (:NAMES, :NUMS)", "SELECT K, V INTO :G-ONE:INDS FROM T", "DELETE FROM T WHERE V = SUBSTR(:NAME, 1)", "DELETE FROM T WHERE K IN (:N, :I)", "DELETE FROM T WHERE K = :N - (K)",
         "DELETE FROM T WHERE V = ':NAMES(1)'", "DELETE FROM T WHERE V = CAST(:NAME AS CHAR(3))", "CALL :NAME (:N)",
+        "DECLARE C1 CURSOR FOR CALL :NAME (:N)", "DECLARE C1 CURSOR FOR CALL :NAME (:N, :G-ONE)",
     ] {
         let program = format!("$SET SQL\n{}", source(&format!("SQL{{{statement}}}.")).replace(SQLCA, OPEN_ESQL_SQLCA)).replace("01 DT PIC", "01 G-ONE. 05 G-K PIC S9(4) COMP. 05 G-V PIC X(3). 01 DT PIC");
         MICRO_FOCUS.with(|m| m.set(true));
@@ -20759,6 +20915,274 @@ fn answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l() {
     assert!(out.ends_with("+0006+0005\n") && result.as_ref().is_err_and(|e| e.contains("has `sets`, which is only for CALL")), "{out}{result:?}");
 }
 
+/// One item for two parameters of a static call, each with an indicator: `sets` of an answer names the item, and means the parameter
+/// with OUT, OUTPUT or INOUT (CALL, iaq1742951816041 of Visual COBOL 12.0; EXECSP, gmc1742952483983), wherever it stands, also at CLOSE
+/// of a cursor (HRDBRHESQL0L of 11.0), beside a result, a literal and FOR; the indicator of the other one stays. Of an item for two
+/// parameters which come back the answer does not tell which it means: refused. Rows OES-076 to OES-078.
+#[test]
+fn answers_for_one_item_twice_in_a_static_call_iaq1742951816041_gmc1742952483983() {
+    let run = |answers: &[String], procedure: &str| odbc_with_braces("SQL", "01 IA PIC S9(4) COMP. 01 IB PIC S9(4) COMP.", &answers.concat(), procedure);
+    let ready = "MOVE 4 TO N. MOVE 1 TO IA. MOVE -1 TO IB.";
+    for call in ["CALL P(:N:IA, :N:IB OUT)", "CALL P(:N:IA IN, 'x', :N:IB INOUT)", "EXECSP P :N:IA, :N:IB OUTPUT"] {
+        let run_with = |answers: &[String], statements: &str| run(answers, &format!("{ready} {statements} DISPLAY N IA IB."));
+        assert_eq!(run_with(&[answer(call, "sqlcode = 0\nsets = { N = 5 }")], &format!("SQL{{{call}}}")), ("+0005+0001+0000\n".into(), Ok(0)), "{call}");
+        let cursor = [answer(call, "rows = []"), answer("CLOSE C1", "sqlcode = 0\nsets = { N = 6 }")];
+        assert_eq!(run_with(&cursor, &format!("SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}} SQL{{CLOSE C1}}")), ("+0006+0001+0000\n".into(), Ok(0)), "{call}");
+    }
+    // The result of a call: of a statement it is in `rows`, of a cursor `sets` at CLOSE has it, by the indicator before `=`.
+    assert_eq!(run(&[answer(":I = CALL F(:N:IA, :N:IB OUT)", "rows = [[9]]\nsets = { N = 5 }")], &format!("{ready} SQL{{:I = CALL F(:N:IA, :N:IB OUT)}} DISPLAY I N IA IB.")), ("+0009+0005+0001+0000\n".into(), Ok(0)));
+    let of_result = [answer(":N:IB = CALL F(:N:IA)", "rows = []"), answer("CLOSE C1", "sqlcode = 0\nsets = { N = 6 }")];
+    assert_eq!(run(&of_result, &format!("{ready} SQL{{DECLARE C1 CURSOR FOR :N:IB = CALL F(:N:IA)}} SQL{{OPEN C1}} SQL{{CLOSE C1}} DISPLAY N IA IB.")), ("+0006+0001+0000\n".into(), Ok(0)));
+    let tables = "CALL P(:NUMS:NUM-INDS, :NUMS:NUM-INDS OUT)";
+    assert_eq!(
+        run(&[answer(&format!("FOR :N {tables}"), "sqlcode = 0\nsets = { \"NUMS(1)\" = 5 }")], &format!("MOVE 1 TO NUMS(1) NUMS(2) NUM-INDS(1) NUM-INDS(2). MOVE 2 TO N. SQL{{FOR :N {tables}}} DISPLAY NUMS(1) NUMS(2) NUM-INDS(1) NUM-INDS(2).")),
+        ("+0005+0001+0000+0001\n".into(), Ok(0))
+    );
+    let twice = "not supported: an answer which sets N, which stands for 2 parameters which come back, as an answer names the host variable and not the parameter; use a host variable for each: ";
+    for (text, statements) in [
+        ("CALL P(:N:IA OUT, :N:IB OUT)", "SQL{CALL P(:N:IA OUT, :N:IB OUT)}"),
+        ("{call P(? out, ? out)}", "MOVE '<<call P(? out, ? out)>>' TO Q. SQL{PREPARE S1 FROM :Q} SQL{EXECUTE S1 USING :N:IA, :N:IB}"),
+    ] {
+        let answers = |text: &str, sets: &str| ["other-sql = { sqlcode = 0 }\n".to_string(), answer(text, &format!("sqlcode = 0\nsets = {{ {sets} }}"))];
+        let (out, result) = run(&answers(text, "N = 5"), &format!("{ready} DISPLAY 'BEFORE'. {statements} DISPLAY 'AFTER'."));
+        assert!(out == "BEFORE\n" && result.as_ref().is_err_and(|e| e.starts_with(twice)), "{statements}: {out}{result:?}");
+        let each = |t: &str| t.replace(":N:IB", ":I:IB");
+        assert_eq!(run(&answers(&each(text), "N = 5, I = 6"), &format!("{ready} {} DISPLAY N I IA IB.", each(statements))), ("+0005+0006+0000+0000\n".into(), Ok(0)), "{statements}");
+    }
+}
+
+/// The data of the tests of a group in SQL: two items, and two tables of indicators.
+const GROUP_IN_SQL: &str = "01 IA PIC S9(4) COMP. 01 IB PIC S9(4) COMP. 01 G-ONE. 05 GA PIC S9(4) COMP. 05 GB PIC S9(4) COMP. 01 G-IND2. 05 GIA PIC S9(4) COMP OCCURS 2. 05 GJB PIC S9(4) COMP OCCURS 2.";
+
+/// A group among the host variables of a call stands for "each of these variables in turn", with the elements of its table of indicators
+/// (iwu1742952492283 of Visual COBOL 12.0), and each of them goes the way of the parameter which it is (CALL, iaq1742951816041, EXECSP,
+/// gmc1742952483983). An answer finds each by its place, also at CLOSE of a cursor (OPEN, HRDBRHESQL0L of 11.0). Rows OES-080 to 082.
+#[test]
+fn answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc1742952483983() {
+    let run = |call: &str, sets: &str| {
+        let ready = "MOVE 4 TO N. MOVE 1 TO IA GA GB GIA(1) GIA(2). MOVE -1 TO IB GJB(1) GJB(2).";
+        let show = "DISPLAY N IA IB ' ' GA GB ' ' GIA(1) GIA(2) GJB(1) GJB(2).";
+        let of_statement = odbc_with_braces("SQL", GROUP_IN_SQL, &answer(call, &format!("sqlcode = 0\nsets = {{ {sets} }}")), &format!("{ready} SQL{{{call}}} {show}"));
+        let toml = [answer(call, "rows = []"), answer("CLOSE C1", &format!("sqlcode = 0\nsets = {{ {sets} }}"))].concat();
+        let of_cursor = odbc_with_braces("SQL", GROUP_IN_SQL, &toml, &format!("{ready} SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}} SQL{{CLOSE C1}} {show}"));
+        assert_eq!(of_statement, of_cursor, "{call}");
+        of_statement
+    };
+    for (call, sets, expected) in [
+        ("CALL P(:G-ONE, :N:IA, :N:IB OUT)", "N = 5", "+0005+0001+0000 +0001+0001 +0001+0001-0001-0001"),
+        ("CALL P(:N:IA, :G-ONE:GIA, :N:IB INOUT)", "N = 5", "+0005+0001+0000 +0001+0001 +0001+0001-0001-0001"),
+        ("CALL P(:N:IA, :N:IB OUT, :G-ONE:GIA)", "N = 5", "+0005+0001+0000 +0001+0001 +0001+0001-0001-0001"),
+        ("EXECSP P :G-ONE:GIA, :N:IA, :N:IB OUTPUT", "N = 5", "+0005+0001+0000 +0001+0001 +0001+0001-0001-0001"),
+        ("CALL P(:N:IA, :G-ONE:GJB OUT, :N:IB OUT)", "N = 5, \"G-ONE.GA\" = 6, \"G-ONE.GB\" = 7", "+0005+0001+0000 +0006+0007 +0001+0001+0000+0000"),
+        ("CALL P(:G-ONE:GIA, :G-ONE:GJB OUT)", "\"G-ONE.GB\" = 7", "+0004+0001-0001 +0001+0007 +0001+0001-0001+0000"),
+    ] {
+        assert_eq!(run(call, sets), (format!("{expected}\n"), Ok(0)), "{call}");
+    }
+    // The items of a group which comes back twice are two parameters each.
+    let call = "CALL P(:G-ONE:GIA OUT, :G-ONE:GJB OUT)";
+    let (out, result) = odbc_with_braces("SQL", GROUP_IN_SQL, &answer(call, "sqlcode = 0\nsets = { \"G-ONE.GA\" = 7 }"), &format!("DISPLAY 'BEFORE'. SQL{{{call}}} DISPLAY 'AFTER'."));
+    assert!(out == "BEFORE\n" && result.as_ref().is_err_and(|e| e.starts_with("not supported: an answer which sets G-ONE.GA, which stands for 2 parameters which come back")), "{out}{result:?}");
+}
+
+/// Two FILLER of a group have one name, so `with` for it is refused where their values differ, and taken where they do not; with names of their
+/// own, which is the remedy, each is found (iwu1742952492283 of Visual COBOL 12.0). Row OES-086.
+#[test]
+fn with_for_two_filler_of_a_group_iwu1742952492283() {
+    let run = |names: [&str; 2], values: [i32; 2], with: &str| {
+        let group = format!("01 G-TWO. 05 {} PIC S9(4) COMP VALUE {}. 05 {} PIC S9(4) COMP VALUE {}.", names[0], values[0], names[1], values[1]);
+        odbc_with_braces("SQL", &group, &answer("CALL P(:G-TWO)", &format!("with = {{ {with} }}\nsqlcode = 3")), "DISPLAY 'BEFORE'. SQL{CALL P(:G-TWO)} DISPLAY SQLCODE.")
+    };
+    let (out, result) = run(["FILLER", "FILLER"], [2, 3], "\"G-TWO.FILLER\" = 2");
+    assert!(out == "BEFORE\n" && result.as_ref().is_err_and(|e| e.contains("has G-TWO.FILLER in `with`, which stands for several uses whose values differ, as `with` does not tell which it means; use an item with a name of its own for each: ")), "{out}{result:?}");
+    let runs = ("BEFORE\n+0000000003\n".to_string(), Ok(0));
+    assert_eq!(run(["FILLER", "FILLER"], [2, 2], "\"G-TWO.FILLER\" = 2"), runs);
+    assert_eq!(run(["GA", "GB"], [2, 3], "\"G-TWO.GA\" = 2, \"G-TWO.GB\" = 3"), runs);
+}
+
+/// A group of tables and a table of groups for parameters with OUT and INOUT: an answer sets an element, with its indicator (Working with Stored
+/// Procedures, iaq1742951816041 and iwu1742952492283 of Visual COBOL 12.0), as a statement and with FOR. Row OES-088.
+#[test]
+fn answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041() {
+    let more = "01 GT. 05 TA PIC S9(4) COMP OCCURS 2. 05 TB PIC S9(4) COMP OCCURS 2. 01 GO. 05 RX OCCURS 2. 10 RXA PIC S9(4) COMP. 10 RXB PIC S9(4) COMP.";
+    let ready = "MOVE 1 TO TA(1) TA(2) TB(1) TB(2) RXA(1) RXA(2) RXB(1) RXB(2). MOVE 2 TO N.";
+    for (group, item, show) in [("GT", "GT.TB(2)", "TA(1) TA(2) TB(1) TB(2)"), ("RX", "RX.RXB(2)", "RXA(1) RXA(2) RXB(1) RXB(2)")] {
+        for (rows, way) in [("", "OUT"), ("", "OUTPUT"), ("", "INOUT"), ("FOR :N ", "OUT")] {
+            for call in [format!("{rows}CALL P(:{group} {way})"), format!("{rows}EXECSP P :{group} {way}")] {
+                let toml = answer(&call, &format!("sqlcode = 0\nsets = {{ \"{item}\" = 8 }}"));
+                assert_eq!(odbc_with_braces("SQL", more, &toml, &format!("{ready} SQL{{{call}}} DISPLAY {show}.")), ("+0001+0001+0001+0008\n".into(), Ok(0)), "{call}");
+            }
+        }
+    }
+}
+
+/// Each word behind a parameter, of CALL and EXECSP, static and dynamic, behind an earlier and the last parameter, as a statement and for a
+/// cursor: IN, INPUT, INOUT, OUT, OUTPUT and none (dbesql.htm of Net Express 5.1, "Stored Procedures"; iaq1742951816041 and cdz1742952471651 of
+/// Visual COBOL 12.0; the page of EXECSP, gmc1742952483983, has only OUT and OUTPUT). An answer sets the parameter which comes back, whose
+/// indicator tells which one that was. Rows OES-089 and OES-076.
+#[test]
+fn every_word_behind_a_parameter_dbesql_iaq1742951816041_cdz1742952471651() {
+    let ready = "MOVE 4 TO N. MOVE 1 TO IA. MOVE -1 TO IB.";
+    let run = |answers: &[String], statements: &str| odbc_with_braces("SQL", GROUP_IN_SQL, &answers.concat(), &format!("{ready} {statements} DISPLAY N IA IB."));
+    let other = || "other-sql = { sqlcode = 0 }\n".to_string();
+    let sets = "sqlcode = 0\nsets = { N = 5 }";
+    // :N:IA is sent, and :N:IB comes back.
+    let expected = ("+0005+0001+0000\n".to_string(), Ok(0));
+    // A word behind an expression says nothing of the host variable in it.
+    let call = "CALL P(:N:IA + 1 OUT, :N:IB INOUT)";
+    assert_eq!(run(&[answer(call, sets)], &format!("SQL{{{call}}}")), expected);
+    for sent in ["", " IN", " INPUT", " input"] {
+        for back in [" INOUT", " OUT", " OUTPUT", " inout"] {
+            for arguments in [format!(":N:IA{sent}, :N:IB{back}"), format!(":N:IB{back}, :N:IA{sent}")] {
+                for call in [format!("CALL P({arguments})"), format!("EXECSP P {arguments}")] {
+                    assert_eq!(run(&[answer(&call, sets)], &format!("SQL{{{call}}}")), expected, "{call}");
+                    let cursor = [answer(&call, "rows = []"), answer("CLOSE C1", sets)];
+                    assert_eq!(run(&cursor, &format!("SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}} SQL{{CLOSE C1}}")), expected, "{call}");
+                }
+                let markers = arguments.replace(":N:IA", "?").replace(":N:IB", "?");
+                let using = if arguments.starts_with(":N:IA") { ":N:IA, :N:IB" } else { ":N:IB, :N:IA" };
+                let prepare = format!("MOVE '<<call P({markers})>>' TO Q. SQL{{PREPARE S1 FROM :Q}}");
+                let text = format!("{{call P({markers})}}");
+                assert_eq!(run(&[other(), answer(&text, sets)], &format!("{prepare} SQL{{EXECUTE S1 USING {using}}}")), expected, "{text}");
+                let cursor = [other(), answer(&text, "rows = []"), answer("CLOSE C1", sets)];
+                assert_eq!(run(&cursor, &format!("{prepare} SQL{{DECLARE C1 CURSOR FOR S1}} SQL{{OPEN C1 USING {using}}} SQL{{CLOSE C1}}")), expected, "{text}");
+            }
+        }
+    }
+    // None, IN or INPUT on both uses sends them both: nothing comes back. An answer without sets
+    // leaves N, IA and IB as they were; one with sets for N is refused, as no parameter of the
+    // call gives a value back. Row OES-089.
+    let sent_only = ("+0004+0001-0001\n".to_string(), Ok(0));
+    let no_back = "not supported: an answer which sets N, as no parameter of the call gives a value back: ";
+    for sent in ["", " IN", " INPUT", " input"] {
+        for arguments in [format!(":N:IA{sent}, :N:IB{sent}"), format!(":N:IB{sent}, :N:IA{sent}")] {
+            for call in [format!("CALL P({arguments})"), format!("EXECSP P {arguments}")] {
+                assert_eq!(run(&[answer(&call, "sqlcode = 0")], &format!("SQL{{{call}}}")), sent_only, "{call}");
+                let cursor = [answer(&call, "rows = []"), answer("CLOSE C1", "sqlcode = 0")];
+                assert_eq!(run(&cursor, &format!("SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}} SQL{{CLOSE C1}}")), sent_only, "{call}");
+                let (out, result) = run(&[answer(&call, sets)], &format!("SQL{{{call}}}"));
+                assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.starts_with(no_back)), "{call}: {out}{result:?}");
+                let (out, result) = run(&[answer(&call, "rows = []"), answer("CLOSE C1", sets)], &format!("SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}} SQL{{CLOSE C1}}"));
+                assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.starts_with(no_back)), "{call}: {out}{result:?}");
+            }
+            let markers = arguments.replace(":N:IA", "?").replace(":N:IB", "?");
+            let using = if arguments.starts_with(":N:IA") { ":N:IA, :N:IB" } else { ":N:IB, :N:IA" };
+            let prepare = format!("MOVE '<<call P({markers})>>' TO Q. SQL{{PREPARE S1 FROM :Q}}");
+            let text = format!("{{call P({markers})}}");
+            assert_eq!(run(&[other(), answer(&text, "sqlcode = 0")], &format!("{prepare} SQL{{EXECUTE S1 USING {using}}}")), sent_only, "{text}");
+            let cursor = [other(), answer(&text, "rows = []"), answer("CLOSE C1", "sqlcode = 0")];
+            assert_eq!(run(&cursor, &format!("{prepare} SQL{{DECLARE C1 CURSOR FOR S1}} SQL{{OPEN C1 USING {using}}} SQL{{CLOSE C1}}")), sent_only, "{text}");
+            let (out, result) = run(&[other(), answer(&text, sets)], &format!("{prepare} SQL{{EXECUTE S1 USING {using}}}"));
+            assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.starts_with(no_back)), "{text}: {out}{result:?}");
+            let (out, result) = run(&[other(), answer(&text, "rows = []"), answer("CLOSE C1", sets)], &format!("{prepare} SQL{{DECLARE C1 CURSOR FOR S1}} SQL{{OPEN C1 USING {using}}} SQL{{CLOSE C1}}"));
+            assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.starts_with(no_back)), "{text}: {out}{result:?}");
+        }
+    }
+    for guide in [
+        include_str!("../../../../docs/using/input/openesql.md"),
+        include_str!("../../../../docs/zh/using/input/openesql.md"),
+        include_str!("../../../../docs/ja/using/input/openesql.md"),
+    ] {
+        assert!(guide.contains("as no parameter of the call gives a value back"), "the guide of OpenESQL in its language");
+    }
+}
+
+/// Another word behind a parameter, or a second one, is refused, and not taken as IN: of a static call before the program runs, of a prepared one
+/// at EXECUTE and OPEN. CURSOR is one of the words of CALL (iaq1742951816041 and cdz1742952471651 of Visual COBOL 12.0), not of EXECSP
+/// (dbesql.htm of Net Express 5.1). Row OES-091.
+#[test]
+fn another_word_behind_a_parameter_is_refused_dbesql_cdz1742952471651() {
+    let of_call = "as the words there are IN, INPUT, INOUT, OUT, OUTPUT (iaq1742951816041 of Visual COBOL 12.0) and CURSOR (cdz1742952471651), one of them; ";
+    let of_execsp = "as the words there are IN, INPUT, INOUT, OUT and OUTPUT, one of them (dbesql.htm of Net Express 5.1); ";
+    let of_prepared = "as the words there are IN, INPUT, INOUT, OUT, OUTPUT and CURSOR, one of them (cdz1742952471651";
+    for (statement, what) in [
+        ("CALL P(:N FOO)", "FOO behind :N "), ("CALL P(:N FOO, :I)", "FOO behind :N "), ("CALL P(:I, K = :N RESULT)", "RESULT behind :N "), ("CALL P(:N IN OUT)", "OUT behind :N IN "),
+        ("EXECSP P :N FOO", "FOO behind :N "), ("EXECSP P :I, :N FOO WITH RECOMPILE", "FOO behind :N "), ("EXECSP P :N OUT IN", "IN behind :N OUT "), ("EXECSP P :N CURSOR", "CURSOR behind :N "),
+        ("EXECSP P :N FOO, :I", "FOO behind :N "), ("EXECSP P :N CURSOR, :I", "CURSOR behind :N "), ("EXECSP P :N IN OUT, :I", "OUT behind :N IN "),
+        ("CALL P(:N AT TIME ZONE 'UTC')", "AT TIME ZONE 'UTC' behind :N "), ("CALL P(:N IS NULL)", "IS NULL behind :N "),
+        ("DECLARE C1 CURSOR FOR CALL P(:N FOO)", "FOO behind :N "), ("DECLARE C1 CURSOR FOR EXECSP P :N FOO", "FOO behind :N "),
+    ] {
+        let errors = refused_with_directive("SQL", &format!("SQL{{{statement}}}."));
+        let words = if statement.contains("EXECSP") { of_execsp } else { of_call };
+        assert!(errors.iter().any(|e| e.contains(&format!("not supported: {what}in ")) && e.contains(words) && e.ends_with("correct it, or leave it out")), "{statement}: {errors:?}");
+        if statement.contains(", :I") {
+            assert_eq!(errors.len(), 1, "{statement}: {errors:?}");
+            assert!(!errors.iter().any(|e| e.contains("not understood")), "{statement}: {errors:?}");
+        }
+    }
+    for call in ["CALL P(:N CURSOR, :I OUT)", "EXECSP P :N WITH RECOMPILE", "CALL P(:N IN)", "CALL P('x', :N + 1)"] {
+        assert_eq!(odbc_with_braces("SQL", "", &answer(call, "sqlcode = 0"), &format!("SQL{{{call}}} DISPLAY SQLCODE.")), ("+0000000000\n".into(), Ok(0)), "{call}");
+    }
+    for (text, word) in [("call P(? foo)", "FOO"), ("call P(? in out)", "OUT"), ("? = call P(K = ? result)", "RESULT"), ("call P(K => ? foo)", "FOO")] {
+        for statement in ["SQL{EXECUTE S1 USING :N}", "SQL{DECLARE C1 CURSOR FOR S1} SQL{OPEN C1 USING :N}"] {
+            let toml = ["other-sql = { sqlcode = 0 }\n".to_string(), answer(&format!("{{{text}}}"), "sqlcode = 0")].concat();
+            let (out, result) = odbc_with_braces("SQL", "", &toml, &format!("MOVE '<<{text}>>' TO Q. SQL{{PREPARE S1 FROM :Q}} DISPLAY 'BEFORE'. {statement} DISPLAY 'AFTER'."));
+            assert!(out == "BEFORE\n" && result.as_ref().is_err_and(|e| e.contains(&format!("not supported: a call of a stored procedure with {word} behind a parameter marker, {of_prepared}"))), "{text}: {out}{result:?}");
+        }
+    }
+}
+
+/// A group of several items is refused before the program runs where OpenESQL has one host variable: for a parameter with its name, `K = :G`,
+/// and for the result (CALL, iaq1742951816041, EXECSP, gmc1742952483983, of Visual COBOL 12.0; iwu1742952492283). Row OES-083.
+#[test]
+fn a_group_for_one_parameter_with_a_name_or_the_result_is_refused_iwu1742952492283_iaq1742951816041() {
+    let refused = |statement: &str| {
+        let source = format!("$SET SQL\n{}", source(&format!("SQL{{{statement}}}.")).replace(SQLCA, OPEN_ESQL_SQLCA)).replace("PROCEDURE DIVISION.", &format!("{GROUP_IN_SQL} PROCEDURE DIVISION."));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let result = lowered_with(&source, None).map(|_| ());
+        MICRO_FOCUS.with(|m| m.set(false));
+        result
+    };
+    let (name, result) = ("the parameter which it is for has a name, and one name is for one parameter; write each item with the name of its parameter", "the result of a stored procedure is one value; write the item which gets it");
+    for (statement, why) in [
+        ("CALL P(K = :G-ONE)", name), ("CALL P(:N, K = :G-ONE:GIA OUT)", name), ("EXECSP P K = :G-ONE", name), ("DECLARE C1 CURSOR FOR CALL P(K = :G-ONE)", name),
+        (":G-ONE = CALL F(:N)", result), ("EXECSP :G-ONE:GIA = F :N", result), ("DECLARE C1 CURSOR FOR :G-ONE = CALL F(:N)", result),
+    ] {
+        let errors = refused(statement).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported: the group :G-ONE in ") && e.contains("(iwu1742952492283 of Visual COBOL 12.0)") && e.ends_with(why)), "{statement}: {errors:?}");
+    }
+    for statement in ["CALL P(K = :G-ONE.GA, L = :G-ONE.GB OUT)", ":G-ONE.GA = CALL F(:N)", "CALL P(:G-ONE)"] {
+        assert_eq!(refused(statement), Ok(()), "{statement}");
+    }
+}
+
+/// `with` of an answer means the use whose value is sent: the result of a call of a cursor, and a parameter with OUT, are no such use where
+/// the item is sent for another parameter (OPEN, HRDBRHESQL0L of Visual COBOL 11.0; CALL, iaq1742951816041 of 12.0). Of an item which is
+/// sent twice, once as NULL by its indicator, `with` does not tell which it means. Rows OES-084 to 086.
+#[test]
+fn with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041() {
+    let run = |answers: &str, statements: &str| odbc_with_braces("SQL", GROUP_IN_SQL, answers, &format!("MOVE 4 TO N. MOVE 1 TO IA GA GIA(1) GIA(2). MOVE 2 TO GB. MOVE -1 TO IB. DISPLAY 'BEFORE'. {statements} DISPLAY SQLCODE."));
+    let runs = ("BEFORE\n+0000000000\n".to_string(), Ok(0));
+    for (call, with) in [
+        (":N:IB = CALL F(:N:IA)", "N = 4"), ("EXECSP :N:IB = F :N:IA", "N = 4"), ("CALL P(:N:IB OUT, :N:IA)", "N = 4"), ("CALL P(:N:IA, :N:IB OUT)", "N = 4"), ("CALL P(:G-ONE:GIA, :N:IA)", "N = 4, \"G-ONE.GA\" = 1, \"G-ONE.GB\" = 2"),
+        ("CALL P(:N:IA, :N:IA)", "N = 4"),
+    ] {
+        let cursor = format!("SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}}");
+        assert_eq!(run(&answer(call, &format!("with = {{ {with} }}\nrows = []")), &cursor), runs, "{call}");
+        if !call.contains('=') {
+            assert_eq!(run(&answer(call, &format!("with = {{ {with} }}\nsqlcode = 0")), &format!("SQL{{{call}}}")), runs, "{call}");
+        }
+    }
+    let prepared = |text: &str, using: &str| format!("MOVE '{text}' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{EXECUTE S1 USING {using}}}");
+    let answers = |text: &str| ["other-sql = { sqlcode = 0 }\n".to_string(), answer(text, "with = { N = 4 }\nsqlcode = 0")].concat();
+    assert_eq!(run(&answers("{call P(? out, ?)}"), &prepared("<<call P(? out, ?)>>", ":N:IB, :N:IA")), runs);
+    for (text, statements) in [
+        ("CALL P(:N:IA, :N:IB)", "SQL{CALL P(:N:IA, :N:IB)}".to_string()), ("UPDATE T SET A = :N:IA, B = :N:IB", "SQL{UPDATE T SET A = :N:IA, B = :N:IB}".to_string()),
+        ("DELETE FROM T WHERE A = ? OR B = ?", prepared("DELETE FROM T WHERE A = ? OR B = ?", ":N:IA, :N:IB")),
+    ] {
+        let (out, result) = run(&answers(text), &statements);
+        assert!(out == "BEFORE\n" && result.as_ref().is_err_and(|e| e.contains("has N in `with`, which stands for several uses whose values differ, as `with` does not tell which it means; use an item with a name of its own for each: ")), "{text}: {out}{result:?}");
+    }
+}
+
+/// The name of the procedure in a host variable of the CALL of a cursor, and a subscript which is none beside it (Db2 12 Application Programming
+/// and SQL Guide SC27-8845-02, p. 290; the CALL of OpenESQL, iaq1742951816041). Row OES-087.
+#[test]
+fn cursor_of_a_call_of_a_procedure_named_by_a_host_variable_iaq1742951816041() {
+    let toml = answer("CALL :NAME (:N)", "with = { N = 4 }\nrows = [[8]]");
+    let statements = "MOVE 'P' TO NAME. MOVE 4 TO N. SQL{DECLARE C1 CURSOR FOR CALL :NAME (:N)} SQL{OPEN C1} SQL{FETCH C1 INTO :I} DISPLAY SQLCODE I.";
+    assert_eq!(odbc_with_braces("SQL", "", &toml, statements), ("+0000000000+0008\n".into(), Ok(0)));
+}
+
 /// CLOSE of the cursor of a prepared call whose answer gives a value to LOCAL-STORAGE of a call which ended is refused (OPEN,
 /// HRDBRHESQL0L of Visual COBOL 11.0), as through ODBC. Row OES-073.
 #[test]
@@ -20784,6 +21208,48 @@ fn odbc_with_braces(directive: &str, more: &str, toml: &str, procedure: &str) ->
     let out = outcome(toml, &source);
     MICRO_FOCUS.with(|m| m.set(false));
     (out.0, out.1)
+}
+
+/// A group in each kind of statement with a database: its items, each with its element of the table of indicators, are the parameters or
+/// columns (iwu1742952492283 of Visual COBOL 12.0), and a way is that of each (iaq1742951816041). Rows ODY-091 to 093.
+#[test]
+fn a_group_in_every_statement_through_odbc_iwu1742952492283_iaq1742951816041() {
+    let Some(c) = odbc_connection("a_group_in_every_statement_through_odbc_iwu1742952492283_iaq1742951816041") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let more = format!("{GROUP_IN_SQL} 01 G-TAB. 05 TA PIC S9(4) COMP OCCURS 2. 05 TB PIC S9(4) COMP OCCURS 2.");
+    let nulls = "CASE WHEN A IS NULL THEN 1.0 ELSE 0.0 END + CASE WHEN B IS NULL THEN 2.0 ELSE 0.0 END";
+    let made = format!(
+        "SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}} SQL{{CREATE TEMPORARY TABLE CBL_ODBC_G (A NUMERIC, B NUMERIC)}}
+        SQL{{CREATE PROCEDURE CBL_ODBC_G1(IN A NUMERIC, IN B NUMERIC, OUT C NUMERIC) LANGUAGE SQL AS 'SELECT {nulls}'}}
+        SQL{{CREATE PROCEDURE CBL_ODBC_G2(IN C NUMERIC, OUT A NUMERIC, OUT B NUMERIC) LANGUAGE SQL AS 'SELECT C + 1, CAST(NULL AS NUMERIC)'}}
+        SQL{{CREATE FUNCTION CBL_ODBC_G3(A NUMERIC, B NUMERIC) RETURNS NUMERIC LANGUAGE SQL AS 'SELECT {nulls}'}}"
+    );
+    let run = |statements: &str| {
+        let ready = "MOVE 4 TO N. MOVE 0 TO I IA IB. MOVE 1 TO GA. MOVE 2 TO GB. MOVE -1 TO GIA(1). MOVE 0 TO GIA(2) GJB(1) GJB(2).";
+        odbc_with_braces("SQL", &more, &toml, &format!("{made} {ready} {statements} DISPLAY SQLCODE N I ' ' GA GB ' ' GJB(1) GJB(2). SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."))
+    };
+    let cursor = |call: &str| format!("SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}} SQL{{CLOSE C1}}");
+    let mut cases = Vec::new();
+    for (call, after) in [
+        ("CALL CBL_ODBC_G1(:G-ONE:GIA, :I OUT)", "+0004+0001 +0001+0002 +0000+0000"), ("CALL CBL_ODBC_G2(:N, :G-ONE:GJB OUT)", "+0004+0000 +0005+0002 +0000-0001"),
+        (":I = CALL CBL_ODBC_G3(:G-ONE:GIA)", "+0004+0001 +0001+0002 +0000+0000"),
+    ] {
+        cases.extend([(format!("SQL{{{call}}}"), after), (cursor(call), after)]);
+    }
+    let row = "SQL{INSERT INTO CBL_ODBC_G VALUES (:G-ONE)}";
+    let count = "SQL{SELECT COUNT(A), COUNT(B) INTO :N, :I FROM CBL_ODBC_G}";
+    cases.extend([
+        (format!("SQL{{INSERT INTO CBL_ODBC_G VALUES (:G-ONE:GIA)}} {count}"), "+0000+0001 +0001+0002 +0000+0000"),
+        (format!("MOVE 'INSERT INTO CBL_ODBC_G VALUES (?, ?)' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{EXECUTE S1 USING :G-ONE:GIA}} {count}"), "+0000+0001 +0001+0002 +0000+0000"),
+        (format!("{row} SQL{{UPDATE CBL_ODBC_G SET B = NULL WHERE A IN (:G-ONE)}} {count}"), "+0001+0000 +0001+0002 +0000+0000"),
+        (format!("{row} SQL{{DELETE FROM CBL_ODBC_G WHERE A IN (:G-ONE)}} {count}"), "+0000+0000 +0001+0002 +0000+0000"),
+        (format!("{row} SQL{{SELECT A + 6, NULLIF(B, 2) INTO :G-ONE:GJB FROM CBL_ODBC_G WHERE A IN (:G-ONE)}}"), "+0004+0000 +0007+0002 +0000-0001"),
+        (format!("{row} SQL{{DECLARE C1 CURSOR FOR SELECT A + 6, NULLIF(B, 2) FROM CBL_ODBC_G WHERE A IN (:G-ONE)}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :G-ONE:GJB}}"), "+0004+0000 +0007+0002 +0000-0001"),
+        (format!("MOVE 5 TO TA(1) TA(2) TB(1) TB(2). SQL{{INSERT INTO CBL_ODBC_G VALUES (:G-TAB)}} {count}"), "+0002+0002 +0001+0002 +0000+0000"),
+    ]);
+    for (statements, expected) in cases {
+        assert_eq!(run(&statements), (format!("+0000000000{expected}\n"), Ok(0)), "{statements}");
+    }
 }
 
 /// The stored procedures and functions of the tests of calls in dynamic SQL, in the transaction of the test.
@@ -21013,8 +21479,9 @@ fn one_item_for_two_uses_in_every_statement_through_odbc_iaq1742951816041_cdz174
         MOVE 1 TO NUMS(1) MOVE 2 TO NUMS(2) MOVE 3 TO NUMS(3). SQL{{EXECUTE S1 USING :NUMS:IT-A, :NUMS:IT-B, :NUMS}} {count}"
     );
     assert_eq!(run(start, &prepared_table, "N I IC"), ("+0000000000+0003+0002+0002\n".into(), Ok(0)));
-    // An SQLDA whose entries have one storage and an indicator each.
-    let sqlda = "MOVE 2 TO SQLN SQLD. MOVE 501 TO SQLTYPE(1) SQLTYPE(2). MOVE 2 TO SQLLEN(1) SQLLEN(2). SET SQLDATA(1) TO ADDRESS OF N. SET SQLDATA(2) TO ADDRESS OF N.
+    // An SQLDA whose entries have one storage and an indicator each. N is COMP, and with OpenESQL SQLTYPE 500 is for a COMP-5
+    // item; 500 + 8192 says COMP (cck1742952470485; guide, "Who is affected": a COMP item is read in the other order without it).
+    let sqlda = "MOVE 2 TO SQLN SQLD. MOVE 8693 TO SQLTYPE(1) SQLTYPE(2). MOVE 2 TO SQLLEN(1) SQLLEN(2). SET SQLDATA(1) TO ADDRESS OF N. SET SQLDATA(2) TO ADDRESS OF N.
         SET SQLIND(1) TO ADDRESS OF IA. SET SQLIND(2) TO ADDRESS OF IB. MOVE 7 TO N. MOVE -1 TO IA. MOVE 0 TO IB. MOVE '<<call CBL_ODBC_M4(? inout, ? inout)>>' TO Q. SQL{PREPARE S1 FROM :Q}";
     for statements in ["SQL{EXECUTE S1 USING DESCRIPTOR :SQLDA}", "SQL{DECLARE C1 CURSOR FOR S1} SQL{OPEN C1 USING DESCRIPTOR :SQLDA} SQL{CLOSE C1}"] {
         assert_eq!(run(sqlda, statements, "N IA IB"), ("+0000000000+0001+0000-0001\n".into(), Ok(0)), "{statements}");
@@ -21170,6 +21637,7 @@ fn refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651() {
         (immediate("<<CALL CBL_ODBC_Y3(? OUT)>>"), "not supported: EXECUTE IMMEDIATE of a call of a stored procedure with a parameter marker, as EXECUTE IMMEDIATE \"cannot contain".into()),
         (prepare("<<CALL CBL_ODBC_Y4() /* no */>>", ""), format!("{yet}PREPARE of a call of a stored procedure with a comment in its text")),
         (prepare("<<CALL CBL_ODBC_Y3(? CURSOR)>>", ""), format!("{yet}a parameter with CURSOR, a result set of Oracle as a parameter")),
+        (prepare("<<CALL CBL_ODBC_Y3(? FOO)>>", ""), "not supported: a call of a stored procedure with FOO behind a parameter marker, as the words there are ".into()),
         (prepare("<<CALL CBL_ODBC_Y1(?, , ?)>>", ""), format!("{yet}a parameter which is left out")),
         (prepare("<<EXECSP CBL_ODBC_Y3 ? OUT>>", ""), format!("{yet}PREPARE of a statement which begins with {{")),
         (prepare("<<CALL CBL_ODBC_Y3(? OUT)>>", "SQL{EXECUTE S1}"), "not supported: EXECUTE with 0 host variables in USING for a call of a stored procedure with 1 parameter markers".into()),
@@ -21608,4 +22076,415 @@ fn part_of_a_linkage_item_as_host_variable_7_3() {
         let errors = lowered_for(&source, true).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("has a subscript or is a part of an item, which Pro*COBOL takes only in a block of PL/SQL (Programmer's Guide 10.2, 7-3)")), "{part}: {errors:?}");
     }
+}
+
+// -- a prepared CALL, and host variables which a block only reads: design/cases/procobol-calls-and-nulls.tsv --------------------
+
+/// The stored subprograms which the rows of the interpreter call: P_SET and P_NUL have a parameter OUT, P_IN one IN, P_IO and P_KEEP one IN OUT.
+const ROUTINES: &str = "SQL{CREATE OR REPLACE PROCEDURE P_SET(A OUT VARCHAR2) IS BEGIN A := 'new'; END;}.
+SQL{CREATE OR REPLACE PROCEDURE P_IN(A VARCHAR2) IS BEGIN NULL; END;}.
+SQL{CREATE OR REPLACE PROCEDURE P_IO(A IN OUT VARCHAR2) IS BEGIN A := A || 'x'; END;}.
+SQL{CREATE OR REPLACE PROCEDURE P_KEEP(A IN OUT VARCHAR2) IS BEGIN NULL; END;}.
+SQL{CREATE OR REPLACE PROCEDURE P_NUL(A OUT VARCHAR2) IS BEGIN A := NULL; END;}.
+SQL{CREATE OR REPLACE PROCEDURE P_LONG(A OUT VARCHAR2) IS BEGIN A := 'abcdefg'; END;}.
+SQL{CREATE OR REPLACE PROCEDURE P_N(A IN NUMBER, B OUT NUMBER) IS BEGIN B := A + 1; END;}.
+SQL{CREATE OR REPLACE PROCEDURE P_TWO(A OUT NUMBER, B OUT NUMBER) IS BEGIN A := 1; B := 2; END;}.
+SQL{CREATE OR REPLACE PROCEDURE P_LIT(A OUT NUMBER, B VARCHAR2) IS BEGIN A := 1; END;}.
+SQL{CREATE OR REPLACE PROCEDURE P_DEC(A NUMBER, B VARCHAR2) IS BEGIN NULL; END;}.
+SQL{CREATE OR REPLACE PROCEDURE P_RIN(A RAW) IS BEGIN NULL; END;}.
+SQL{CREATE OR REPLACE PROCEDURE P_D(A OUT NUMBER) IS BEGIN A := 1.555; END;}.
+SQL{CREATE OR REPLACE PROCEDURE P_DATE(A OUT DATE) IS BEGIN A := DATE '2024-01-31'; END;}.
+SQL{CREATE OR REPLACE PROCEDURE P_RAW(A OUT RAW) IS BEGIN A := HEXTORAW('4142'); END;}.
+SQL{CREATE OR REPLACE FUNCTION F_N(A NUMBER) RETURN NUMBER IS BEGIN RETURN A * 2; END;}.
+SQL{CREATE OR REPLACE FUNCTION F_LEN(A VARCHAR2) RETURN NUMBER IS BEGIN RETURN NVL(LENGTH(A), 3); END;}.
+SQL{CREATE OR REPLACE PROCEDURE P_ERR IS BEGIN RAISE_APPLICATION_ERROR(-20001, 'ran'); END;}.
+";
+
+/// More items for these rows.
+const MORE_ITEMS: &str = "01 TY PIC S9(9) COMP VALUE 1. 01 LE PIC S9(9) COMP VALUE 5. 01 NAT PIC N(4). 01 B2 PIC X(2). EXEC SQL VAR B2 IS RAW(2) END-EXEC.
+01 ST5 PIC X(5). EXEC SQL VAR ST5 IS STRING(5) END-EXEC. 01 CZ5 PIC X(5). EXEC SQL VAR CZ5 IS CHARZ(5) END-EXEC.
+01 VC7 PIC X(7). EXEC SQL VAR VC7 IS VARCHAR(7) END-EXEC. 01 LV9 PIC X(9). EXEC SQL VAR LV9 IS LONG VARCHAR(9) END-EXEC.
+01 LOC SQL-CLOB. 01 VRW. 05 VRW-L PIC S9(4) COMP-5 VALUE 2. 05 VRW-T PIC X(4) VALUE 'ABCD'. EXEC SQL VAR VRW IS VARRAW(4) END-EXEC.";
+
+/// What the items have before each row, and what is shown after it: NAME, N, V-L, I and SQLCODE.
+const BEFORE: &str = "MOVE 'zz' TO NAME DT. MOVE 7 TO N. MOVE 5 TO V-L. MOVE 0 TO I. MOVE 99 TO SQLCODE.";
+const AFTER: &str = "DISPLAY '[' NAME ']' N V-L I SQLCODE.";
+
+/// The program of a row with its precompiler options (without one, PICX=CHARF), and what it shows or why it ends.
+fn call_row(toml: &str, options: &[&str], before: &str, procedure: &str) -> (String, Result<i32, String>) {
+    let text = source(&format!("{before} {BEFORE} {procedure}")).replacen("01 F2 COMP-2.", &format!("{MORE_ITEMS}\n01 F2 COMP-2."), 1);
+    let options: Vec<String> = options.iter().map(|o| o.to_string()).collect();
+    let (out, result, _) = outcome_with(toml, &text, Some(OracleOptions::of(&[&options]).unwrap()));
+    (out, result)
+}
+
+/// PREPARE of `text`, and EXECUTE USING `using`.
+fn executed_using(text: &str, using: &str) -> String {
+    format!("MOVE \"{text}\" TO Q. SQL{{PREPARE S1 FROM :Q}}. SQL{{EXECUTE S1 USING {using}}}.")
+}
+
+/// PREPARE of `text`, and OPEN of its cursor USING `using`, which executes it (Pro*COBOL Programmer's Guide 10.2, 11-22).
+fn opened_using(text: &str, using: &str) -> String {
+    format!("MOVE \"{text}\" TO Q. SQL{{PREPARE S1 FROM :Q}}. SQL{{DECLARE C1 CURSOR FOR S1}}. SQL{{OPEN C1 USING {using}}}.")
+}
+
+/// PREPARE of `text`, and `how`, EXECUTE S1 or OPEN C1, with the ANSI descriptor D, which has NAME.
+fn by_descriptor(text: &str, how: &str) -> String {
+    format!(
+        "MOVE \"{text}\" TO Q. SQL{{PREPARE S1 FROM :Q}}. SQL{{DECLARE C1 CURSOR FOR S1}}. SQL{{ALLOCATE DESCRIPTOR 'D'}}. SQL{{DESCRIBE INPUT S1 USING DESCRIPTOR 'D'}}.
+        SQL{{SET DESCRIPTOR 'D' VALUE 1 TYPE = :TY, LENGTH = :LE, INDICATOR = :I, DATA = :NAME}}. SQL{{{how} USING DESCRIPTOR 'D'}}."
+    )
+}
+
+/// The refusal of a prepared CALL which gives the place-holder `name` of a descriptor a value (10.2, 9-23).
+fn by_descriptor_refused(name: &str) -> String {
+    format!("not supported with a database yet: a CALL with a descriptor or an SQLDA which gives the place-holder :{name} a value, or may give it one: name the host variables in USING")
+}
+
+const BY_INTERPRETER: &str = "other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+const VARCHAR2: &[&str] = &["PICX=VARCHAR2"];
+const ANSI: &[&str] = &["DYNAMIC=ANSI"];
+
+/// A CALL in the text of dynamic SQL is the CALL of EXEC SQL: "the concepts presented earlier for the embedded PL/SQL block hold true for the
+/// CALL statement" (Pro*COBOL Programmer's Guide 10.2, 6-16), and what it gives goes to the host variables of USING (9-22). By the
+/// interpreter of PL/SQL without `connect`, which executes the procedure.
+#[test]
+fn a_prepared_call_by_the_interpreter_6_16_9_22() {
+    let null_at_once = "[zz   ]+0007+0005-0001+0000000000\n";
+    let new = "[new  ]+0007+0005+0000+0000000000\n";
+    let shows: &[(&str, &[&str], String, &str)] = &[
+        ("PCN-001", &[], executed_using("CALL P_SET(:A)", ":NAME:I"), new),
+        ("PCN-001", VARCHAR2, executed_using("CALL P_SET(:A)", ":NAME:I"), new),
+        ("PCN-004", VARCHAR2, executed_using("CALL P_IO(:A)", ":NAME:I"), "[zzx  ]+0007+0005+0000+0000000000\n"),
+        ("PCN-005", &[], executed_using("CALL P_NUL(:A)", ":NAME:I"), null_at_once),
+        ("PCN-006", &[], executed_using("CALL P_N(:A,:B)", ":N, :V-L"), "[zz   ]+0007+0008+0000+0000000000\n"),
+        ("PCN-006", &[], executed_using("CALL P_N(41,:B)", ":V-L"), "[zz   ]+0007+0042+0000+0000000000\n"),
+        ("PCN-007", &[], executed_using("CALL F_N(:A) INTO :B", ":N, :V-L"), "[zz   ]+0007+0014+0000+0000000000\n"),
+        // One host variable for a parameter IN and one OUT has the value of the one OUT, as for a block (PST-271), and in a static CALL.
+        ("PCN-012", &[], executed_using("CALL P_N(:A,:B)", ":N, :N"), "[zz   ]+0008+0005+0000+0000000000\n"),
+        ("PCN-012", &[], opened_using("CALL P_N(:A,:B)", ":N, :N"), "[zz   ]+0008+0005+0000+0000000000\n"),
+        ("PCN-012", &[], "SQL{CALL P_N(:N, :N)}.".into(), "[zz   ]+0008+0005+0000+0000000000\n"),
+        ("PCN-009", &[], opened_using("CALL P_SET(:A)", ":NAME:I"), new),
+        ("PCN-009", &[], format!("{} SQL{{CLOSE C1}}.", opened_using("CALL P_SET(:A)", ":NAME:I")), new),
+        ("PCN-010", &[], "SQL{EXECUTE IMMEDIATE 'CALL P_ERR()'}.".into(), "[zz   ]+0007+0005+0000-0000020001\n"),
+        ("PCN-010", &[], "SQL{PREPARE S1 FROM 'CALL P_ERR()'}. SQL{EXECUTE S1}.".into(), "[zz   ]+0007+0005+0000-0000020001\n"),
+        ("PCN-010", &[], "SQL{PREPARE S1 FROM 'CALL P_ERR()'}. SQL{DECLARE C1 CURSOR FOR S1}. SQL{OPEN C1}.".into(), "[zz   ]+0007+0005+0000-0000020001\n"),
+        ("PCN-011", &[], "SQL{EXECUTE IMMEDIATE 'CALL NOSUCH(1)'}.".into(), "[zz   ]+0007+0005+0000-0000006576\n"),
+        ("PCN-011", &[], executed_using("CALL NOSUCH(:A)", ":NAME:I"), "[zz   ]+0007+0005+0000-0000006576\n"),
+        ("PCN-017", ANSI, by_descriptor("CALL P_IN(:A)", "EXECUTE S1"), "[zz   ]+0007+0005+0000+0000000000\n"),
+        ("PCN-023", &[], executed_using("call p_set(:A)", ":NAME:I"), new),
+        ("PCN-023", &[], executed_using("call F_N(:A)  into :B", ":N, :V-L"), "[zz   ]+0007+0014+0000+0000000000\n"),
+        ("PCN-023", &[], executed_using("/* set */ CALL P_SET(:A) -- it", ":NAME:I"), new),
+        ("PCN-023", &[], "SQL{PREPARE S1 FROM 'CALL P_SET(:A)'}. SQL{EXECUTE S1 USING :NAME:I}.".into(), new),
+        ("PCN-033", ANSI, by_descriptor("CALL NOSUCH(:A)", "EXECUTE S1"), "[zz   ]+0007+0005+0000-0000006576\n"),
+        ("PCN-034", ANSI, by_descriptor("CALL P_IN(:A)", "OPEN C1"), "[zz   ]+0007+0005+0000+0000000000\n"),
+        ("PCN-034", ANSI, by_descriptor("CALL NOSUCH(:A)", "OPEN C1"), "[zz   ]+0007+0005+0000-0000006576\n"),
+        ("PCN-038", VARCHAR2, executed_using("CALL P_LONG(:A)", ":NAME:I"), "[abcde]+0007+0005+0007+0000000000\n"),
+        ("PCN-065", ANSI, by_descriptor("CALL P_IN(UPPER(:A))", "EXECUTE S1"), "[zz   ]+0007+0005+0000+0000000000\n"),
+    ];
+    let mut wrong = Vec::new();
+    for (id, options, procedure, expected) in shows {
+        let got = call_row(BY_INTERPRETER, options, ROUTINES, &format!("{procedure} {AFTER}"));
+        if got != (expected.to_string(), Ok(0)) {
+            wrong.push(format!("{id} {options:?} {procedure}: {got:?}"));
+        }
+    }
+    let host_tables = "not supported with a database yet: host tables other than those of FETCH, SELECT INTO, INSERT, UPDATE, DELETE, MERGE and blocks of PL/SQL; for a CALL write the block BEGIN ...; END; in its place";
+    let refused: &[(&str, &[&str], String, String)] = &[
+        ("PCN-008", &[], executed_using("CALL F_N(:A) INTO :B", ":N"), unspecified_text("USQ123", None)),
+        // Two parameters OUT which give it different values: no page says which one it keeps.
+        ("PCN-012", &[], executed_using("CALL P_TWO(:A,:B)", ":N, :N"), unspecified_text("USQ125", None)),
+        ("PCN-013", &[], executed_using("CALL P_SET(:A)", ":NAMES:NUM-INDS"), host_tables.into()),
+        ("PCN-067", &["VARCHAR=YES"], format!("MOVE 0 TO V-L. {}", executed_using("CALL P_SET(:A)", ":V")), unspecified_text("USQ096", None)),
+        ("PCN-015", ANSI, by_descriptor("CALL P_SET(:A)", "EXECUTE S1"), by_descriptor_refused("A")),
+        ("PCN-015", ANSI, by_descriptor("CALL P_IO(:A)", "EXECUTE S1"), by_descriptor_refused("A")),
+        ("PCN-034", ANSI, by_descriptor("CALL P_SET(:A)", "OPEN C1"), by_descriptor_refused("A")),
+        ("PCN-022", &[], format!("{} SQL{{FETCH C1 INTO :DT}}.", opened_using("CALL P_SET(:A)", ":NAME:I")), "as OPEN executed the statement of the cursor C1, which is no query".into()),
+        ("PCN-038", &[], executed_using("CALL P_LONG(:A)", ":NAME:I"), unspecified_text("USQ051", None)),
+        ("PCN-039", &[], format!("SQL{{ALLOCATE :LOC}}. {}", executed_using("CALL P_IN(:A)", ":LOC")), "a locator of a LOB as the bind variable :1 of a block".into()),
+    ];
+    for (id, options, procedure, why) in refused {
+        let (out, result) = call_row(BY_INTERPRETER, options, ROUTINES, &format!("{procedure} {AFTER}"));
+        if !out.is_empty() || !result.as_ref().is_err_and(|e| e.contains(why)) {
+            wrong.push(format!("{id} {options:?} {procedure}: {out} {result:?}"));
+        }
+    }
+    // PCN-005: without an indicator ORA-01405 (14-30); PCN-014: the remedy of PCN-013; PCN-025: each execution has its own item; PCN-037: the kinds
+    // of the item, a number cut and not rounded (4-5).
+    let more: &[(&str, &[&str], String, &str)] = &[
+        ("PCN-005", &[], format!("{} DISPLAY SQLCODE.", executed_using("CALL P_NUL(:A)", ":NAME")), "-0000001405\n"),
+        // A literal at a parameter OUT: the CALL does not compile, and its SQLCODE goes to the program, with a descriptor too.
+        ("PCN-066", ANSI, format!("{} IF SQLCODE < 0 DISPLAY 'FAILED'.", by_descriptor("CALL P_LIT(1, :A)", "EXECUTE S1")), "FAILED\n"),
+        ("PCN-066", ANSI, format!("{} IF SQLCODE < 0 DISPLAY 'FAILED'.", by_descriptor("CALL P_LIT(1, :A)", "OPEN C1")), "FAILED\n"),
+        // The remedy of PCN-067: the declared length in the length field.
+        ("PCN-067", &["VARCHAR=YES"], format!("MOVE 20 TO V-L. {} DISPLAY V-L V-T(1:3) SQLCODE.", executed_using("CALL P_SET(:A)", ":V")), "+0003new+0000000000\n"),
+        ("PCN-014", &[], format!("{} DISPLAY NAMES(1) NAMES(2) NAMES(3) SQLCODE.", executed_using("BEGIN P_SET(:A); END;", ":NAMES:NUM-INDS")), "newnewnew+0000000000\n"),
+        ("PCN-025", &[], format!("{} SQL{{EXECUTE S1 USING :DT}}. DISPLAY '[' NAME DT(1:5) ']'.", executed_using("CALL P_SET(:A)", ":NAME")), "[new  new  ]\n"),
+        ("PCN-037", &["VARCHAR=YES"], format!("{} DISPLAY V-L V-T(1:3) SQLCODE.", executed_using("CALL P_SET(:A)", ":V")), "+0003new+0000000000\n"),
+        ("PCN-037", &[], format!("MOVE 0 TO PRICE. {} MOVE PRICE TO N. COMPUTE I = (PRICE - N) * 100. DISPLAY N I.", executed_using("CALL P_D(:A)", ":PRICE")), "+0001+0055\n"),
+        ("PCN-037", &[], format!("{} DISPLAY N.", executed_using("CALL P_D(:A)", ":N")), "+0001\n"),
+        ("PCN-037", &[], format!("{} DISPLAY DT(1:9).", executed_using("CALL P_DATE(:A)", ":DT")), "31-JAN-24\n"),
+        ("PCN-037", &[], format!("{} DISPLAY B2.", executed_using("CALL P_RAW(:A)", ":B2")), "AB\n"),
+        ("PCN-037", &[], format!("{} IF NAT = N'new' DISPLAY 'national'.", executed_using("CALL P_SET(:A)", ":NAT")), "national\n"),
+        // PCN-072, PCN-073: a function which only SQL has in a CALL, with the interpreter: PLS-00204, SQLCODE -6550 (the question of
+        // PLS-00204 is only the database's; the CALL runs and its block gives ORA-06550).
+        ("PCN-072", &[], format!("{} DISPLAY SQLCODE.", executed_using("CALL P_DEC(DECODE(1, 1, 2), :A)", ":NAME")), "-0000006550\n"),
+        ("PCN-072", ANSI, format!("{} DISPLAY SQLCODE.", by_descriptor("CALL P_DEC(DECODE(1, 1, 2), :A)", "EXECUTE S1")), "-0000006550\n"),
+        ("PCN-073", VARCHAR2, format!("MOVE -1 TO I. {} DISPLAY SQLCODE.", executed_using("CALL P_DEC(DECODE(1, 1, 2), :A)", ":NAME:I")), "-0000006550\n"),
+    ];
+    for (id, options, procedure, expected) in more {
+        let got = call_row(BY_INTERPRETER, options, ROUTINES, procedure);
+        if got != (expected.to_string(), Ok(0)) {
+            wrong.push(format!("{id} {options:?} {procedure}: {got:?}"));
+        }
+    }
+    // PCN-021: which rows a CALL processed the guide does not tell (8-9).
+    let (_, result) = call_row(BY_INTERPRETER, &[], ROUTINES, &format!("{} DISPLAY SQLERRD(3).", executed_using("CALL P_SET(:A)", ":NAME:I")));
+    if !result.as_ref().is_err_and(|e| e.contains(&unspecified_text("USQ119", None))) {
+        wrong.push(format!("PCN-021: {result:?}"));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The same with an SQLDA of Oracle dynamic SQL Method 4 (Pro*COBOL Programmer's Guide 10.2, 11-22, 11-25): PCN-015, PCN-017 and PCN-034.
+#[test]
+fn a_prepared_call_with_an_sqlda_by_the_interpreter_11_25() {
+    let program = |text: &str, how: &str| {
+        let procedure = format!(
+            "{ROUTINES} MOVE 1 TO SQLDNUM IN BNDDSC. MOVE 10 TO BNDDH-MAX-VNAMEL(1). CALL \"SQLADR\" USING BND-DV BNDDV(1). CALL \"SQLADR\" USING BND-VNAME BNDDH-VNAME(1).
+            MOVE \"{text}\" TO Q. SQL{{PREPARE S1 FROM :Q}}. SQL{{DECLARE C1 CURSOR FOR S1}}. SQL{{DESCRIBE BIND VARIABLES FOR S1 INTO BNDDSC}}.
+            MOVE 1 TO BNDDVTYP(1). MOVE 5 TO BNDDVLN(1). MOVE 'zz' TO BND-DV. MOVE 99 TO SQLCODE. SQL{{{how} USING DESCRIPTOR BNDDSC}}. DISPLAY '[' BND-DV ']' SQLCODE."
+        )
+        .replace("SQL{", "EXEC SQL ")
+        .replace('}', " END-EXEC");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}
+01 BNDDSC. 05 SQLDNUM PIC S9(9) COMP. 05 SQLDFND PIC S9(9) COMP. 05 BNDDVAR OCCURS 1 TIMES. 10 BNDDV PIC S9(9) COMP. 10 BNDDFMT PIC S9(9) COMP. 10 BNDDVLN PIC S9(9) COMP.
+   10 BNDDFMTL PIC S9(4) COMP. 10 BNDDVTYP PIC S9(4) COMP. 10 BNDDI PIC S9(9) COMP. 10 BNDDH-VNAME PIC S9(9) COMP. 10 BNDDH-MAX-VNAMEL PIC S9(4) COMP.
+   10 BNDDH-CUR-VNAMEL PIC S9(4) COMP. 10 BNDDI-VNAME PIC S9(9) COMP. 10 BNDDI-MAX-VNAMEL PIC S9(4) COMP. 10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.
+   10 BNDDFCLP PIC S9(9) COMP. 10 BNDDFCRCP PIC S9(9) COMP.
+01 BND-DV PIC X(5). 01 BND-VNAME PIC X(10). 01 Q PIC X(80).\nPROCEDURE DIVISION.\n{procedure}\n"
+        )
+    };
+    for how in ["EXECUTE S1", "OPEN C1"] {
+        let run = |text: &str| outcome_for(BY_INTERPRETER, &program(text, how), true);
+        let (out, result, _) = run("CALL P_IN(:A)");
+        assert_eq!((out.as_str(), result), ("[zz   ]+0000000000\n", Ok(0)), "{how}");
+        let (out, result, _) = run("CALL P_SET(:A)");
+        assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains(&by_descriptor_refused("A"))), "{how}: {out}{result:?}");
+    }
+}
+
+/// A CALL in the text of dynamic SQL with the answers of a description, which `sets` what comes back, by the name of the host variable or of the
+/// place-holder (Pro*COBOL Programmer's Guide 10.2, 6-16, 9-22). One with host variables in USING needs an answer of its own.
+#[test]
+fn a_prepared_call_with_answers_6_16_9_22() {
+    let other = "other-sql = { sqlcode = 0 }\n";
+    let of = |statement: &str, sets: &str| format!("{other}{}", answer(statement, &format!("sqlcode = 0\nsets = {{ {sets} }}")));
+    let null = "null = true";
+    let set = "CALL P_SET(:A)";
+    let new = "[new  ]+0007+0005+0000+0000000000\n";
+    let kept = "[zz   ]+0007+0005+0000+0000000000\n";
+    let shows: Vec<(&str, String, &[&str], String, &str)> = vec![
+        ("PCN-003", of(set, "NAME = 'new'"), &[], executed_using(set, ":NAME:I"), new),
+        ("PCN-003", of(set, "A = 'new'"), &[], executed_using(set, ":NAME:I"), new),
+        ("PCN-004", of("CALL P_IO(:A)", "NAME = 'zzx'"), VARCHAR2, executed_using("CALL P_IO(:A)", ":NAME:I"), "[zzx  ]+0007+0005+0000+0000000000\n"),
+        ("PCN-005", of("CALL P_NUL(:A)", &format!("NAME = {{ {null} }}")), &[], executed_using("CALL P_NUL(:A)", ":NAME:I"), "[zz   ]+0007+0005-0001+0000000000\n"),
+        ("PCN-012", of("CALL P_N(:A,:B)", "N = 8"), &[], executed_using("CALL P_N(:A,:B)", ":N, :N"), "[zz   ]+0008+0005+0000+0000000000\n"),
+        ("PCN-007", of("CALL F_N(:A) INTO :B", "V-L = 14"), &[], executed_using("CALL F_N(:A) INTO :B", ":N, :V-L"), "[zz   ]+0007+0014+0000+0000000000\n"),
+        ("PCN-007", of("CALL F_N(:A) INTO :B", "B = 14"), &[], executed_using("CALL F_N(:A) INTO :B", ":N, :V-L"), "[zz   ]+0007+0014+0000+0000000000\n"),
+        ("PCN-009", of(set, "NAME = 'new'"), &[], format!("{} SQL{{CLOSE C1}}.", opened_using(set, ":NAME:I")), new),
+        ("PCN-019", "other-sql = { sqlcode = -5 }\n".into(), &[], "SQL{EXECUTE IMMEDIATE 'CALL P_ERR()'}.".into(), "[zz   ]+0007+0005+0000-0000000005\n"),
+        ("PCN-019", other.into(), &[], "SQL{PREPARE S1 FROM 'CALL P_ERR()'}. SQL{EXECUTE S1}.".into(), kept),
+        ("PCN-023", of(set, "NAME = 'new'"), &[], executed_using("call p_set(:A)", ":NAME:I"), new),
+        ("PCN-023", of(set, "NAME = 'new'"), &[], "SQL{PREPARE S1 FROM 'CALL P_SET(:A)'}. SQL{EXECUTE S1 USING :NAME:I}.".into(), new),
+        // DESCRIBE INPUT takes the answer too, hence `repeat` (10-15).
+        ("PCN-018", format!("{other}{}", answer("CALL P_IN(:A)", "sqlcode = 0\nrepeat = true")), ANSI, by_descriptor("CALL P_IN(:A)", "EXECUTE S1"), kept),
+        ("PCN-034", format!("{other}{}", answer("CALL P_IN(:A)", "sqlcode = 0\nrepeat = true")), ANSI, by_descriptor("CALL P_IN(:A)", "OPEN C1"), kept),
+        ("PCN-038", of(set, "NAME = 'abcdefg'"), VARCHAR2, executed_using(set, ":NAME:I"), "[abcde]+0007+0005+0007+0000000000\n"),
+    ];
+    let mut wrong = Vec::new();
+    for (id, toml, options, procedure, expected) in &shows {
+        let got = call_row(toml, options, "", &format!("{procedure} {AFTER}"));
+        if got != (expected.to_string(), Ok(0)) {
+            wrong.push(format!("{id} {options:?} {procedure}: {got:?}"));
+        }
+    }
+    // PCN-035: a host table with `other-sql`, or with an answer without `sets`, stays as it was; PCN-036: with `sets` an element has its value.
+    let table = |toml: &str| call_row(toml, &[], "MOVE 'abc' TO NAMES(1) NAMES(2) NAMES(3).", &format!("{} DISPLAY NAMES(1) NAMES(2) NAMES(3) SQLCODE.", executed_using(set, ":NAMES:NUM-INDS")));
+    let more = [
+        ("PCN-005", call_row(&of("CALL P_NUL(:A)", &format!("NAME = {{ {null} }}")), &[], "", &format!("{} DISPLAY SQLCODE.", executed_using("CALL P_NUL(:A)", ":NAME"))), "-0000001405\n"),
+        ("PCN-025", call_row(&format!("{other}{}{}", answer(set, "sqlcode = 0\nsets = { A = 'one' }"), answer(set, "sqlcode = 0\nsets = { A = 'two' }")), &[], "", &format!("{} SQL{{EXECUTE S1 USING :DT}}. DISPLAY '[' NAME DT(1:5) ']'.", executed_using(set, ":NAME"))), "[one  two  ]\n"),
+        ("PCN-035", table(other), "abcabcabc+0000000000\n"),
+        ("PCN-035", table(&format!("{other}{}", answer(set, "sqlcode = 0"))), "abcabcabc+0000000000\n"),
+        ("PCN-036", table(&of(set, "'NAMES(1)' = 'x'")), "x  abcabc+0000000000\n"),
+        ("PCN-037", call_row(&of(set, "V = 'new'"), &["VARCHAR=YES"], "", &format!("{} DISPLAY V-L V-T(1:3) SQLCODE.", executed_using(set, ":V"))), "+0003new+0000000000\n"),
+        ("PCN-037", call_row(&of("CALL P_D(:A)", "PRICE = 1.555"), &[], "", &format!("MOVE 0 TO PRICE. {} MOVE PRICE TO N. COMPUTE I = (PRICE - N) * 100. DISPLAY N I.", executed_using("CALL P_D(:A)", ":PRICE"))), "+0001+0055\n"),
+    ];
+    for (id, got, expected) in more {
+        if got != (expected.to_string(), Ok(0)) {
+            wrong.push(format!("{id}: {got:?}"));
+        }
+    }
+    let no_answer = |how: &str| format!("the description of the input has no answer for {how}, which is CALL P_SET(:A)");
+    let refused: Vec<(&str, String, &[&str], String, String)> = vec![
+        ("PCN-008", of("CALL F_N(:A) INTO :B", "V-L = 14"), &[], executed_using("CALL F_N(:A) INTO :B", ":N"), unspecified_text("USQ123", None)),
+        ("PCN-018", other.into(), &[], executed_using(set, ":NAME:I"), no_answer("EXECUTE S1 USING :NAME:I")),
+        ("PCN-018", other.into(), &[], opened_using(set, ":NAME:I"), no_answer("OPEN C1 USING :NAME:I")),
+        ("PCN-018", other.into(), ANSI, by_descriptor(set, "EXECUTE S1"), no_answer("EXECUTE S1 USING DESCRIPTOR 'D'")),
+        // Also where each parameter is IN, which no answer tells; the remedy is an answer without `sets` (above).
+        ("PCN-018", other.into(), ANSI, by_descriptor("CALL P_IN(:A)", "EXECUTE S1"), "the description of the input has no answer for EXECUTE S1 USING DESCRIPTOR 'D', which is CALL P_IN(:A)".into()),
+        ("PCN-034", other.into(), ANSI, by_descriptor(set, "OPEN C1"), no_answer("OPEN C1 USING DESCRIPTOR 'D'")),
+        ("PCN-018", format!("{other}{}", answer(set, "rows = [['new']]")), &[], executed_using(set, ":NAME:I"), "has rows, but CALL gives its values back with `sets`: EXECUTE S1 USING :NAME:I".into()),
+        ("PCN-022", of(set, "NAME = 'new'"), &[], format!("{} SQL{{FETCH C1 INTO :DT}}.", opened_using(set, ":NAME:I")), "as OPEN executed the statement of the cursor C1, which is no query".into()),
+        ("PCN-021", of(set, "NAME = 'new'"), &[], format!("{} DISPLAY SQLERRD(3).", executed_using(set, ":NAME:I")), unspecified_text("USQ119", None)),
+    ];
+    for (id, toml, options, procedure, why) in &refused {
+        let (out, result) = call_row(toml, options, "", &format!("{procedure} {AFTER}"));
+        if !out.is_empty() || !result.as_ref().is_err_and(|e| e.contains(why)) {
+            wrong.push(format!("{id} {options:?} {procedure}: {out} {result:?}"));
+        }
+    }
+    // PCN-024: with Db2 a prepared CALL has no `sets`, and `other-sql` answers it.
+    let db2 = |toml: &str| outcome(toml, &source(&format!("{BEFORE} SQL{{PREPARE S1 FROM 'CALL P_SET(?)'}}. SQL{{EXECUTE S1 USING :NAME}}. {AFTER}")));
+    let (out, result, _) = db2(other);
+    if (out.as_str(), &result) != (kept, &Ok(0)) {
+        wrong.push(format!("PCN-024: {out} {result:?}"));
+    }
+    let (_, result, _) = db2(&of("CALL P_SET(?)", "NAME = 'new'"));
+    if !result.as_ref().is_err_and(|e| e.contains("has `sets`, which is only for CALL: EXECUTE S1 USING :NAME")) {
+        wrong.push(format!("PCN-024: {result:?}"));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// A host variable which a block only reads, or gives only to parameters IN, gets nothing: "If a NULL is returned" a VARCHAR2 is filled with
+/// blanks (Pro*COBOL Programmer's Guide 10.2, 4-8), and none is returned for it; its indicator stays (6-2). So the interpreter of PL/SQL does what
+/// a database does (`an_empty_text_which_a_block_only_reads_t0662` of apps/cobaltite-cli/tests/oracle.rs for an empty text).
+#[test]
+fn a_host_variable_which_a_block_only_reads_by_the_interpreter_4_8_6_2() {
+    let block = |text: &str| format!("SQL{{EXECUTE BEGIN {text} END;}}.");
+    // NAME is NULL by its indicator.
+    let null = |procedure: String| format!("MOVE -1 TO I NUM-INDS(2). MOVE 'zz' TO NAMES(2). {procedure} {AFTER}");
+    // NAME has only blanks, which PICX=VARCHAR2 sends as an empty text.
+    let blank = |indicator: i32, procedure: String| format!("MOVE SPACES TO NAME. MOVE {indicator} TO I. {procedure} {AFTER}");
+    let kept = "[zz   ]+0007+0005-0001+0000000000\n";
+    let filled = "[     ]+0007+0005-0001+0000000000\n";
+    let empty = "[     ]+0007+0005+0000+0000000000\n";
+    let element = |procedure: String| format!("MOVE 'aa' TO NAMES(1) NAMES(3). MOVE 0 TO NUM-INDS(1) NUM-INDS(3). {} DISPLAY '[' NAMES(2) ']' NUM-INDS(2).", null(procedure));
+    let mut rows: Vec<(&str, &[&str], String, String)> = Vec::new();
+    for (id, text, expected) in [
+        ("PCN-040", block("P_IN(:NAME:I);"), kept),
+        ("PCN-040", "SQL{CALL P_IN(:NAME:I)}.".into(), kept),
+        ("PCN-040", block("P_IN(:NAME:I); P_IN(:NAME:I);"), kept),
+        ("PCN-040", executed_using("BEGIN P_IN(:A); END;", ":NAME:I"), kept),
+        ("PCN-040", executed_using("CALL P_IN(:A)", ":NAME:I"), kept),
+        ("PCN-042", block("DBMS_OUTPUT.PUT_LINE(:NAME:I);"), kept),
+        ("PCN-042", block("P_IN(A => :NAME:I);"), kept),
+        ("PCN-042", block("P_IN(:NAME:I || 'x');"), kept),
+        ("PCN-043", block("IF 1 = 2 THEN P_IN(:NAME:I); END IF;"), kept),
+        ("PCN-043", block("P_IN(:NAME:I); RAISE NO_DATA_FOUND; EXCEPTION WHEN OTHERS THEN NULL;"), kept),
+        ("PCN-044", block("P_KEEP(:NAME:I);"), filled),
+        ("PCN-044", block("P_NUL(:NAME:I);"), filled),
+        ("PCN-044", block(":NAME:I := NULL;"), filled),
+        ("PCN-044", block("P_IN(:NAME:I); P_KEEP(:NAME:I);"), filled),
+        ("PCN-044", block("IF 1 = 2 THEN P_KEEP(:NAME:I); END IF;"), filled),
+        ("PCN-056", block("P_IN(:NAME:I); EXECUTE IMMEDIATE 'BEGIN :X := 3; END;' USING OUT :N;"), "[zz   ]+0003+0005-0001+0000000000\n"),
+        ("PCN-057", "SQL{CALL F_LEN(:NAME:I) INTO :N}.".into(), "[zz   ]+0003+0005-0001+0000000000\n"),
+        ("PCN-057", executed_using("CALL F_LEN(:A) INTO :B", ":NAME:I, :N"), "[zz   ]+0003+0005-0001+0000000000\n"),
+    ] {
+        rows.push((id, VARCHAR2, null(text), expected.into()));
+    }
+    // PCN-053: only a VARCHAR2 is filled with blanks.
+    rows.push(("PCN-053", &[], null(block("P_IN(:NAME:I);")), kept.into()));
+    rows.push(("PCN-053", VARCHAR2, format!("MOVE -1 TO I. {} {AFTER}", block("P_IN(:N:I);")), kept.into()));
+    let of_element = format!("{kept}[zz ]-0001\n");
+    rows.push(("PCN-041", VARCHAR2, element(block("P_IN(:NAMES:NUM-INDS(2));")), of_element.clone()));
+    rows.push(("PCN-041", VARCHAR2, element(executed_using("BEGIN P_IN(:A); END;", ":NAMES:NUM-INDS")), of_element));
+    for (id, indicator, text, expected) in [
+        ("PCN-045", 0, block("P_IN(:NAME);"), empty),
+        ("PCN-045", 0, "SQL{CALL P_IN(:NAME)}.".into(), empty),
+        ("PCN-048", 0, block("P_IN(:NAME:I);"), empty),
+        ("PCN-049", 0, block("P_IN(:NAME); :N := 5;"), "[     ]+0005+0005+0000+0000000000\n"),
+    ] {
+        rows.push((id, VARCHAR2, blank(indicator, text), expected.into()));
+    }
+    for (options, own) in [(&["VARCHAR=YES"][..], "[zz   ]"), (&["VARCHAR=YES", "PICX=VARCHAR2"][..], "[zz   ]")] {
+        for text in ["P_IN(:V);", "P_IN(:V:I);"] {
+            let id = if text.contains(":I)") { "PCN-048" } else { "PCN-047" };
+            rows.push((id, options, format!("MOVE 0 TO V-L. {} {AFTER}", block(text)), format!("{own}+0007+0000+0000+0000000000\n")));
+        }
+    }
+    for options in [&[][..], VARCHAR2] {
+        for item in ["ST5", "CZ5", "VC7", "LV9"] {
+            rows.push(("PCN-051", options, format!("MOVE LOW-VALUES TO {item}. {} IF {item} = LOW-VALUES DISPLAY 'same' SQLCODE.", block(&format!("P_IN(:{item});"))), "same+0000000000\n".into()));
+        }
+    }
+    for text in ["P_KEEP(:NAME);", "P_NUL(:NAME);", ":NAME := NULL;"] {
+        rows.push(("PCN-050", VARCHAR2, format!("MOVE SPACES TO NAME. {} DISPLAY SQLCODE.", block(text)), "-0000001405\n".into()));
+    }
+    // A VARRAW whose length field is less than its data keeps the data behind it (USQ078 is of one which gets a value), by a block and CALL.
+    for text in [block("P_RIN(:VRW);"), "SQL{CALL P_RIN(:VRW)}.".to_string(), executed_using("CALL P_RIN(:A)", ":VRW")] {
+        rows.push(("PCN-068", &[], format!("{text} DISPLAY VRW-L VRW-T SQLCODE."), "+00002ABCD+0000000000\n".into()));
+    }
+    // One host variable of USING for a parameter IN and one OUT of a block: the value of the one OUT (9-22).
+    rows.push(("PCN-069", &[], format!("{} {AFTER}", executed_using("BEGIN P_N(:A,:B); END;", ":N, :N")), "[zz   ]+0008+0005+0000+0000000000\n".into()));
+    rows.push(("PCN-054", VARCHAR2, format!("MOVE -1 TO I. {} DISPLAY SQLCODE.", block("P_NONE(:NAME:I);")), "-0000006550\n".into()));
+    let mut wrong = Vec::new();
+    for (id, options, procedure, expected) in &rows {
+        let got = call_row(BY_INTERPRETER, options, ROUTINES, procedure);
+        if got != (expected.clone(), Ok(0)) {
+            wrong.push(format!("{id} {options:?} {procedure}: {got:?}"));
+        }
+    }
+    // PCN-058: the compilation of the block asks the answers for the columns of its SQL, and each answer is taken once.
+    let answers = "[[sql]]\nstatement = \"SELECT B FROM EMP\"\ncolumns = [{ name = \"B\", type = 485, length = 1280 }]\n[[sql]]\nstatement = \"SELECT B FROM EMP\"\nrows = [[3]]\n";
+    let looped = null(block("P_IN(:NAME:I); FOR R IN (SELECT B FROM EMP) LOOP :N := R.B; END LOOP;"));
+    let got = call_row(&format!("{BY_INTERPRETER}{answers}"), VARCHAR2, ROUTINES, &looped);
+    if got != ("[zz   ]+0003+0005-0001+0000000000\n".to_string(), Ok(0)) {
+        wrong.push(format!("PCN-058: {got:?}"));
+    }
+    let one = "[[sql]]\nstatement = \"SELECT B INTO :N FROM EMP\"\nrows = [[4]]\n";
+    let got = call_row(&format!("{BY_INTERPRETER}{one}"), VARCHAR2, ROUTINES, &null(block("P_IN(:NAME:I); SELECT B INTO :N FROM EMP;")));
+    if got != ("[zz   ]+0004+0005-0001+0000000000\n".to_string(), Ok(0)) {
+        wrong.push(format!("PCN-058: {got:?}"));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// docs/using/input/databases.md, "A prepared CALL", in each language: its program runs with its answer, and each message which its table quotes comes from
+/// a program of the case (those of Java alone: `parameters_of_a_call_which_the_database_does_not_tell_9_23` of apps/cobaltite-cli/tests/oracle.rs).
+/// Pro*COBOL Programmer's Guide 10.2, 6-16, 9-22, 9-23.
+#[test]
+fn the_guide_of_a_prepared_call() {
+    let guides = ["", "zh/", "ja/"].map(|l| {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/input/databases.md"));
+        let text = std::fs::read_to_string(path).unwrap().replace("\r\n", "\n");
+        let section = text.split("<a id=\"procobol-prepared-call\"></a>").nth(1).unwrap();
+        let title = section.find("\n### ").unwrap() + 5;
+        section[..title + section[title..].find("\n### ").unwrap()].to_string()
+    });
+    let example = |section: &str, language: &str| section.split(&format!("```{language}\n")).nth(1).unwrap().split("```").next().unwrap().to_string();
+    let (program, answers) = (example(&guides[0], "cobol"), example(&guides[0], "toml"));
+    for g in &guides {
+        assert_eq!((example(g, "cobol"), example(g, "toml")), (program.clone(), answers.clone()));
+    }
+    let of = |program: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{program}");
+    let (out, result, _) = outcome_for(&answers, &of(&program), true);
+    assert_eq!((out.as_str(), result), (" 1.08\n", Ok(0)));
+    let quoted = |message: &str| assert!(guides.iter().all(|g| g.contains(&format!("`{message}`"))), "{message}");
+    // Only `other-sql`; a host table and a descriptor go to a database, here to that of the interpreter where it is there.
+    let (_, result, _) = outcome_for("other-sql = { sqlcode = 0 }\n", &of(&program), true);
+    let no_answer = "the description of the input has no answer for";
+    assert!(result.as_ref().is_err_and(|e| e.contains(no_answer)), "{result:?}");
+    quoted(no_answer);
+    for message in [
+        "for which the JDBC driver has no CHAR bind of a size in bytes; write the block BEGIN ...; END; in its place",
+        "which the database does not tell, as where the user may not call DBMS_SQL: write the block BEGIN ...; END; in its place",
+        "as the database compiled it when it ran, but not when it was asked",
+        "and blocks of PL/SQL; for a CALL write the block BEGIN ...; END; in its place",
+    ] {
+        quoted(message);
+    }
+    quoted(by_descriptor_refused("A").trim_start_matches("not supported with a database yet: "));
 }

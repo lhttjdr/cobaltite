@@ -5,10 +5,11 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use cobaltite_api::{ApiError, CallEntry, CopyEntry, Message, ParseResult, ParserSettings, Place, ProgramEntry, Severity, SkippedEntry, TableEntry};
+use cobaltite_api::{ApiError, CallEntry, ContainedEntry, CopyEntry, Message, ParseResult, ParserSettings, Place, ProgramEntry, Severity, SkippedEntry, TableEntry};
 use cobaltite_cobol::{library_folders, locate_in_library, locate_in_order, Extensions, FirstFolder};
 use cobaltite_core::sources::canonical_name;
 use cobaltite_core::trees::Tree;
+use cobaltite_semantics::calls::{entry_name, within, Local};
 use cobaltite_semantics::dataflow::sql_tables;
 use cobaltite_semantics::{not_understood, text_of, Model};
 
@@ -33,9 +34,11 @@ fn unquoted(text: &str) -> Option<&str> {
     text.strip_prefix(quote)?.strip_suffix(quote)
 }
 
-/// The name of a program, upper case, as a CALL in another file has it.
-fn called(p: &cobaltite_semantics::Program) -> String {
-    cobaltite_semantics::calls::outside_name(p).unwrap_or_else(|| unquoted(&p.name).unwrap_or(&p.name).to_string()).to_uppercase()
+/// The names of the programs around one, the outermost first.
+fn around(model: &Model, p: &cobaltite_semantics::Program) -> Vec<String> {
+    let mut out: Vec<String> = std::iter::successors(p.parent, |&i| model.programs[i].parent).map(|i| &model.programs[i]).filter(|p| !p.name.is_empty()).map(entry_name).collect();
+    out.reverse();
+    out
 }
 
 pub(crate) fn programs(retained: &Retained, model: &Model) -> Vec<ProgramEntry> {
@@ -46,8 +49,9 @@ pub(crate) fn programs(retained: &Retained, model: &Model) -> Vec<ProgramEntry> 
         .map(|p| {
             let name = first_below(&p.node, "identificationDivision").and_then(|d| first_below(&d, "programName"));
             ProgramEntry {
-                name: called(p),
+                name: entry_name(p),
                 is_nested: p.parent.is_some(),
+                around: around(model, p),
                 place: place(retained, name.as_ref().unwrap_or(&p.node)),
             }
         })
@@ -58,10 +62,12 @@ pub(crate) fn programs(retained: &Retained, model: &Model) -> Vec<ProgramEntry> 
             if n.is_node_named("entryStatement") {
                 if let Some(literal) = n.child_named("literal") {
                     // Also of Z"E1", C"E1" and X"4531" (HRLHLHPDF902, HRLHLHCLANU014F001).
-                    if let Some(name) = owners.owner_of(n).and_then(|p| p.name_in_literal(&text_of(&literal))) {
+                    if let Some((p, name)) = owners.owner_of(n).and_then(|p| Some((p, p.name_in_literal(&text_of(&literal))?))) {
+                        // It is reached where its program is.
                         out.push(ProgramEntry {
                             name,
-                            is_nested: false,
+                            is_nested: p.parent.is_some(),
+                            around: around(model, p),
                             place: place(retained, &literal),
                         });
                     }
@@ -75,12 +81,13 @@ pub(crate) fn programs(retained: &Retained, model: &Model) -> Vec<ProgramEntry> 
 /// The CALL statements, and the commands of CICS which start a program.
 pub(crate) fn calls(retained: &Retained, model: &Model) -> Vec<CallEntry> {
     let owners = Owners::new(model);
+    let found = Found::new(model);
     let mut out = Vec::new();
     if let Some(tree) = &retained.tree {
         visit(tree, &mut |n| {
             if n.is_node_named("callStatement") {
                 if let Some(name) = n.child_named("programName") {
-                    out.push(call(retained, model, &owners, &name));
+                    out.push(call(retained, model, &owners, &found, &name));
                 }
             }
         });
@@ -89,16 +96,35 @@ pub(crate) fn calls(retained: &Retained, model: &Model) -> Vec<CallEntry> {
     for c in by_cics {
         // Which program a transaction starts is not known for all.
         if !c.is_transaction || !c.to.is_empty() {
-            out.push(call(retained, model, &owners, &c.place));
+            out.push(call(retained, model, &owners, &found, &c.place));
         }
     }
     out
 }
 
-fn call(retained: &Retained, model: &Model, owners: &Owners, name: &Rc<Tree>) -> CallEntry {
+/// What the model tells of its calls, by the node with the name of the program.
+struct Found<'m> {
+    by_node: HashMap<*const Tree, (&'m cobaltite_semantics::calls::Call, Option<Local>)>,
+}
+
+impl<'m> Found<'m> {
+    fn new(model: &'m Model) -> Self {
+        let mut by_node = HashMap::new();
+        for (p, local) in model.programs.iter().zip(within(model)) {
+            let mut by_step: HashMap<_, _> = local.into_iter().map(|l| (l.step, l)).collect();
+            for c in &p.calls {
+                // One of CICS has no `Local`: it knows no contained program.
+                by_node.entry(Rc::as_ptr(&c.place)).or_insert((c, by_step.remove(&c.step)));
+            }
+        }
+        Found { by_node }
+    }
+}
+
+fn call(retained: &Retained, model: &Model, owners: &Owners, found: &Found, name: &Rc<Tree>) -> CallEntry {
     let text = text_of(name);
     // For an item, the model knows what was moved to it.
-    let known = model.programs.iter().flat_map(|p| &p.calls).find(|c| Rc::ptr_eq(&c.place, name));
+    let (known, local) = found.by_node.get(&Rc::as_ptr(name)).map_or((None, None), |(c, local)| (Some(*c), local.as_ref()));
     let programs = match known {
         // Those which are known only in part have a reason in `unknown`.
         Some(c) if c.to.is_empty() => c.candidates.clone(),
@@ -106,7 +132,21 @@ fn call(retained: &Retained, model: &Model, owners: &Owners, name: &Rc<Tree>) ->
         None => unquoted(&text).map(|t| t.trim().to_uppercase()).into_iter().collect(),
     };
     let unknown = known.and_then(|c| c.unknown.clone());
-    CallEntry { programs, text, place: place(retained, name), caller: owners.program_of(name), unknown }
+    let to_program = |(name, to): (&String, &Option<(usize, usize)>)| {
+        let to = &model.programs[(*to)?.0];
+        to.parent.map(|_| ContainedEntry { name: name.clone(), around: around(model, to) })
+    };
+    let contained = local.iter().flat_map(|l| l.names.iter().zip(&l.found)).filter_map(to_program).collect();
+    let owner = owners.owner_of(name);
+    CallEntry {
+        programs,
+        text,
+        place: place(retained, name),
+        caller: owner.map(entry_name).unwrap_or_default(),
+        caller_around: owner.map(|p| around(model, p)).unwrap_or_default(),
+        contained,
+        unknown,
+    }
 }
 
 /// The programs of a model by their nodes, to find which program a node is in.
@@ -125,7 +165,7 @@ impl<'m> Owners<'m> {
     /// as a nested program's node is inside that of the program which contains it. The search was
     /// quadratic in the size of the file (docs/execution/performance.md, "Language server: latency per edit").
     fn program_of(&self, node: &Rc<Tree>) -> String {
-        self.owner_of(node).map(called).unwrap_or_default()
+        self.owner_of(node).map(entry_name).unwrap_or_default()
     }
 
     /// The innermost program which a node is in.
@@ -479,6 +519,11 @@ mod tests {
     fn the_program_of_calls_by_cics_in_declaratives_and_in_methods() {
         let expected = [("DECL1", "MAINP"), ("LINKED", "MAINP"), ("XCTLD", "MAINP")];
         assert_eq!(callers("MAINP.cbl", CICS_AND_DECLARATIVES), expected.map(|(a, b)| (a.to_string(), b.to_string())));
+        // IDX-039: around a method is its class.
+        let settings = ParserSettings { preprocessing: true, ..Default::default() };
+        let retained = Session::default().parse_text("C.cbl", CLASS.to_string(), &settings).unwrap().retained;
+        let model = crate::semantics::model(&retained, rules(&settings).unwrap());
+        assert_eq!(calls(&retained, &model).into_iter().map(|c| c.caller_around.join("/")).collect::<Vec<_>>(), ["C", "C"]);
         let expected = [("FROMM1", "M1"), ("FROMM2", "M2")];
         assert_eq!(callers("C.cbl", CLASS), expected.map(|(a, b)| (a.to_string(), b.to_string())));
     }

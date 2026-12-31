@@ -23,12 +23,12 @@ name = "unspecified.run.byte-order-mf"
 class = "unknown"
 scope = "MF"
 what = "the byte order of COMP-5 and of the other items in the order of the machine, for Micro Focus"
-searched = "MF-run.toml, byte-order: the order of the machine (HRLHLHCLANU944; pracmp and prwrit of Server Express 4.0 SP2), which no setting of a project names"
+searched = "MF-run.toml, byte-order: the order of the machine (HRLHLHCLANU944; pracmp and prwrit of Server Express 4.0 SP2; bhx1742953021833 of Visual COBOL 12.0), the lowest byte first on x86 and x86-64 (prenvi of Object COBOL 4.1, wsr1742952511382); which machine it is no manual can tell"
 values = ["little-endian", "big-endian"]
 
 [URR035.unguaranteed]
 value = "little-endian"
-why = "Windows on Intel, which MF-run.toml assumes"
+why = "the order of x86 and x86-64, which MF-run.toml assumes"
 
 [URR040]
 name = "unspecified.run.accept-gc"
@@ -249,6 +249,32 @@ values = ["actual-length"]
 [URR069.unguaranteed]
 value = "actual-length"
 why = "as many occurrences as the number says before the statement, as for a sender (HRLHLHPDF40F), and as IBM has it (Enterprise COBOL 6.5 Language Reference, p. 210)"
+
+[URR070]
+name = "unspecified.run.display-numbers-hi"
+class = "unknown"
+scope = "HI"
+what = "what DISPLAY shows of a number (run.display-numbers) for Hitachi COBOL2002, also of one without a sign and of zero with a minus sign; an item with SIGN TRAILING SEPARATE shows its sign behind"
+searched = "docs/evidence/README.md#hitachi-data-in-files: ISO/IEC FCD 1989:2001, p. 442, rule 1 (the conversion is defined by the implementor); 3021-3-605-60, p. 107, and 3021-3-602-50, p. 674 (examples with a sign before items without one), and p. 837 (the display of zero with a sign can differ); no page has the rule, and no published output was found"
+values = ["sign-in-front", "readable", "digits-and-sign", "as-stored"]
+
+[URR070.unguaranteed]
+value = "sign-in-front"
+why = "as LEADING SEPARATE, 3021-3-605-60, p. 541, and the digits alone of a number without a sign"
+
+# Asked where the statement stores the number, and only where the program looks at the bytes of the item (`looked_at.rs` of
+# cobaltite-ir): as a number the zero is the same.
+[URR071]
+name = "unspecified.run.sign-of-zero-hi"
+class = "unknown"
+scope = "HI"
+what = "whether an arithmetic statement whose negative result is cut to zero leaves the minus sign in an item of USAGE DISPLAY or COMP-3"
+searched = "docs/evidence/README.md#hitachi-the-sign-of-a-result-cut-to-zero: 3021-3-602-50, pp. 837 and 838, example 1 of -MinusZero (COMPUTE A = B - 0.1 with B = 0 gives -0) and its note (the result is not always -0), the same in four other editions; none tells on what it depends, and no published output was found"
+values = ["kept", "dropped"]
+
+[URR071.unguaranteed]
+value = "kept"
+why = "3021-3-602-50, p. 838, example 1, gives -0"
 
 [retired]
 URR014 = "a page settles it: X3.23-1985, VII-51, general rule 5: a declarative for INPUT, OUTPUT, I-O or EXTEND is for the files which are open in the mode or being opened in it (run.files.declaratives-after-close = no)"
