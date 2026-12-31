@@ -1,4 +1,4 @@
-# lines to add to forms.tsv: dialect, items, statement, uses with form. Column 5 there: the page of each place, as another line of the same place has it; where one is given here, this.
+# 71 lines to add to forms.tsv: dialect, items, statement, uses with form. Column 5 there: the page of each place, as another line of the same place has it; where one is given here, this.
 ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	RECEIVE A FROM THREAD H BEFORE TIME N	a:A a:H r:N form	ACUCOBOL-GT 8.1.3, pp. 6-305 to 6-307
 ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	RECEIVE A FROM THREAD H BEFORE TIME N STATUS IN S	a:A a:H r:N a:S form	ACUCOBOL-GT 8.1.3, pp. 6-305 to 6-307
 ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	RECEIVE A FROM LAST THREAD STATUS IN S SIZE IN M BEFORE TIME N THREAD IN H2	a:A a:S a:M r:N a:H2 form	ACUCOBOL-GT 8.1.3, pp. 6-305 to 6-307
@@ -27,16 +27,12 @@ MF		CALL "S" USING BY CONTENT LENGTH OF A	l:A	as the lines of the same place
 MF		CALL "S" USING BY CONTENT ADDRESS OF A	a:A	as the lines of the same place
 GC		CALL "S" USING BY REFERENCE A BY CONTENT B BY VALUE N	a:A r:B r:N	as the lines of the same place
 MF		CHAIN "S" USING A	r:A	as the lines of the same place
-MF		SET IX TO N	r:N	as the lines of the same place
-MF		SET P1 TO P2	w:P1 r:P2	as the lines of the same place
 MF		SET IX TO N + 1	r:N	as the lines of the same place
 MF		PERFORM Q-P VARYING N FROM M BY O UNTIL Q > 5	w:N u:N r:M r:O r:Q	as the lines of the same place
 MF		PERFORM Q-P VARYING N FROM M BY O UNTIL N > 5 AFTER I FROM J BY O UNTIL I > 3	w:N u:N r:M r:O r:N w:I u:I r:J r:I	as the lines of the same place
 MF		PERFORM Q-P VARYING N FROM M + 1 BY O + 1 UNTIL N > 5 AFTER I FROM J + 1 BY O + 1 UNTIL I > 3	w:N u:N r:M r:O r:N w:I u:I r:J r:I	as the lines of the same place
 MF		EVALUATE A WHEN B CONTINUE END-EVALUATE	r:A r:B	as the lines of the same place
 MF		EVALUATE A WHEN NUMERIC CONTINUE END-EVALUATE	r:A	as the lines of the same place
-MF		DIVIDE N BY M GIVING O REMAINDER Q	r:N r:M w:O w:Q	as the lines of the same place
-MF		READ F1 INTO A	w:A	as the lines of the same place
 MF		INSPECT A TALLYING N FOR CHARACTERS BEFORE B	r:A u:N r:B	as the lines of the same place
 MF		INSPECT A TALLYING N FOR ALL C AFTER B	r:A u:N r:C r:B	as the lines of the same place
 MF		INSPECT A CONVERTING C TO D AFTER B	u:A r:C r:D r:B	as the lines of the same place
@@ -66,10 +62,11 @@ MF		DELETE F1 RETRY FOR N SECONDS	r:N	as the lines of the same place
 MF		READ F1 RETRY FOR N SECONDS	r:N	as the lines of the same place
 MF		WRITE R1 RETRY FOR N SECONDS	r:R1 r:N	as the lines of the same place
 MF		REWRITE R1 RETRY FOR N SECONDS	r:R1 r:N	as the lines of the same place
-ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	RECEIVE A FROM THREAD H BEFORE TIME NW OF WG	a:A a:H r:NW form	ACUCOBOL-GT 8.1.3, pp. 6-305 to 6-307
-ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	RECEIVE A FROM THREAD H SIZE IN NW OF WG BEFORE TIME N	a:A a:H a:NW r:N form	ACUCOBOL-GT 8.1.3, pp. 6-305 to 6-307
 ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	WAIT FOR ANY THREAD THREAD IN H2 STATUS S	a:H2 w:S form	ACUCOBOL-GT 8.1.3, pp. 6-382 to 6-384
 MF		ADD N TO M O	r:N u:M u:O	as the lines of the same place
 MF		CALL "S" USING BY CONTENT N + 1	r:N	as the lines of the same place
 MF		PERFORM Q-P THRU END-P	-	as the lines of the same place
 MF		EVALUATE A ALSO B WHEN C ALSO D CONTINUE END-EVALUATE	r:A r:B r:C r:D	as the lines of the same place
+TANDEM		ENTER C "f" USING FUNCTION UPPER-CASE(A) B	r:A a:B	HPE COBOL Manual for TNS/E and TNS/X, pp. 341, 342
+GC		ENTER C "f" USING FUNCTION UPPER-CASE(A) B	r:A a:B	HPE COBOL Manual for TNS/E and TNS/X, pp. 341, 342
+MF		PERFORM Q-S (FUNCTION UPPER-CASE(A) B)	r:A a:B	as the lines of the same place

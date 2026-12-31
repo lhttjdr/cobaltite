@@ -13,6 +13,7 @@ sprint: 306
 from_sprint: 303
 depends: [T1122, T0941, T0942]
 claims: []
+updated: 2026-12-31 17:17
 progress: 80
 kind: code
 phases: [study, design, code, unit]
@@ -91,7 +92,7 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 ## Time
 - 2026-12-31 14:29 → 2026-12-31 14:51 runtime-engineer (22 min; re-cut on next, session ended)
 - 2026-12-31 14:55 → 2026-12-31 15:50 runtime-engineer (session ended during a pool wait)
-- 2026-12-31 15:58 → (open) runtime-engineer
+- 2026-12-31 15:58 → 2026-12-31 17:16 runtime-engineer (78 min; base comparison, difference lines, controls, precheck)
 
 - 2026-12-30 18:00 → 2026-12-30 18:08 runtime-engineer (join in batch303-try)
 
@@ -122,11 +123,12 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 
 ## Result
 
-Code of slices 1, 2 and 4 of the passed design (a90f9427a), branch t1125-checks, head e25730903, base 73bd81a71 (next, given up; the change goes to main as one commit later: `git merge-tree --write-tree --merge-base 73bd81a71 main t1125-checks`).
+Code of slices 1, 2 and 4 of the passed design (a90f9427a), branch t1125-checks, head 9b209fd32, base 73bd81a71 (next, given up; the change goes to main as one commit later: `git merge-tree --write-tree --merge-base 73bd81a71 main t1125-checks`).
 
 - Affected: in run and compiled programs, while some bytes are undefined or not known, a place to which a statement does not come no longer stops the run; `ADD 1 TO K TN(K)` and `SET ADDRESS OF` with a moved operand now stop where the new bytes are unknown; docs/using/other-results.md, "Receivers and subscripts while bytes are not known" (en, zh, ja). One program of the tests changes its result with run (looks.rs::looks_at_new_memory, told in Changed-results).
-- One precheck step is red on next too: rules (unspecified.rs::old_names_of_retired_points_are_told, 9 against 8). call_cases (6 of 63, 4 of 1026, a panic in cobaltite-native), flow_trace (2 differences) and interp sql (1) are red on next in the same way.
+- precheck (selfcheck/T1125-logs/precheck-base-reds.log): commit, text, check, clippy, results ok; tests 1 failed, three_ways selection::programs_of_the_case_tables (XEF cases of next have no rows). Red on next too: rules (unspecified.rs::old_names_of_retired_points_are_told, 9 against 8). call_cases (6 of 63, 4 of 1026, a panic in cobaltite-native), flow_trace (2 differences) and interp sql (1) are red on next in the same way.
 - Not from this change, found by the probe and recorded with their causes (differences.tsv, rows CHK-057, CHK-126): Java or compiled programs differ from run in DIVIDE BY 0 with a missing item, FUNCTION LENGTH of a bad part, ACCEPT into a missing item, a division by zero in a subscript under ON SIZE ERROR, the names in a message.
+- Small, not done: apps/cobaltite-cli/tests/three_ways.rs:829 should read a repository file with CR LF replaced (precheck "look again").
 - Still open by the design: Java takes marks before a CALL with RETURNING; SORT, XML PARSE and others forget all marks (CHK-146, 147, 152 to 154).
 
 Earlier work (before the re-cut):
