@@ -28,7 +28,7 @@ What a source of Micro Focus consists of: its programs with their divisions, sec
 
 ## Decisions
 
-- **An entry of comments ends with its line in free format**, and in fixed format with the next word in area A (HRLHLHPDFX01).
+- **An entry of comments ends with its line in free format**, and in fixed format with the next word in area A (HRLHLHPDFX01). What stands behind the program name is another thing: [below](#a-header-behind-the-program-name).
 - **The first program of a file without PROGRAM-ID has the name of the file**, without its extension: with `CASE` as the file is written (CALLS-1356), else in upper case (HRLHLHPDFX01, HRCDRHCDIR1R). A program without a Procedure Division does nothing (HRLHLHPDF601). One of sentences alone is refused, so that it is not taken for such a program.
 - **A function without the word FUNCTION** needs its name with INTRINSIC, or ALL INTRINSIC, in the REPOSITORY paragraph of the program or one around it (HRLHLHPDF206). No name which the program or one contained in it declares (item, condition, index, constant, procedure, file, mnemonic name, alphabet, class) can be that of such a function then: it is refused. The functions are those of Micro Focus at the version set, not those of other dialects; for level 13 it is not known whether it has BOOLEAN-OF-INTEGER and INTEGER-OF-BOOLEAN, so such a name is refused there with a message of its own (tests `every_kind_of_name_of_a_function_is_refused_hrlhlhpdf206`, `names_of_functions_which_the_version_does_not_have_hrlhlhpdf206`).
 - **MEMORY SIZE and SEGMENT-LIMIT are documentary.** Segment-numbers from 50 on are not: an independent segment gets its altered `GO TO` back when control comes from another one (HRLHLHSEGM01S008F001).
@@ -121,6 +121,113 @@ The words of these do not count:
 - **`run`, `compile`, `java` and `test`** print what they did. They gain the line only where the lowering stops at messages on user functions (`of_functions`), which gives the certain issues of the model and no skipped text.
 - **A unit without PROGRAM-ID which is not the first of its file** has the error from `check` like any other program. The commands refuse the unit at its first word and tell nothing of its entries, so `--for` has the error without `refused_by`.
 
+## A header behind the program name
+
+**A header which stands behind `PROGRAM-ID. A.` is a header, on the same line or on the next one in area B, as in free format; what else stands there is a comment, and a comment which has swallowed a header is told.** For every dialect which runs. Not yet in the code; the rows are STR-371 to STR-402.
+
+Pages:
+
+- Micro Focus: a division header "must start in area A. It may start in area B" (HRLHLHCPRO01U984), and so section headers (HRLHLHCPRO01U985) and paragraph headers (HRLHLHCPRO01U986). A comment behind the program name is only in format 1 of PROGRAM-ID, which PROGID-COMMENT selects (HRLHLHPDFX02, HRCDRHCDIR94); the default is NOPROGID-COMMENT.
+- The comment-entry of AUTHOR and its like is all of area B, up to the next word in area A (HRLHLHPDFX01; Enterprise COBOL 6.4 Language Reference, p. 117; X3.23-1985, VI-6). So behind `AUTHOR. ME.` the words `PROCEDURE DIVISION.` are a comment, also for cobc 3.2.
+- IBM (p. 55) and the standard of 1985 (IV-43) want headers in area A. They run here all the same, as each other header in area B does, and strict mode tells it. cobc 3.2 runs them, and refuses them with `-std=cobol85`.
+- The Procedure Division is optional for Micro Focus (HRLHLHPDF601), so a program which has lost its header is a valid one which does nothing. That is why it has to be told.
+
+### What is a header there
+
+`headers.rs`, a new file of `cobaltite-grammars`, has the one table which the grammar and the warnings ask: `header_at(words: &[&str]) -> Option<Header>`, with the words in capitals from some place on. `Header` has the division it belongs to and its name. **The whole form is asked, not the first word:**
+
+| Form | Names |
+| --- | --- |
+| name, `DIVISION`, period; for PROCEDURE also `USING`, `CHAINING` or `RETURNING` in place of the period | IDENTIFICATION, ID, ENVIRONMENT, DATA, PROCEDURE |
+| name, `SECTION`, period | of ENVIRONMENT: CONFIGURATION, INPUT-OUTPUT; of DATA: FILE, WORKING-STORAGE, LOCAL-STORAGE, THREAD-LOCAL-STORAGE, LINKAGE, COMMUNICATION, REPORT, SCREEN |
+| name, period | of IDENTIFICATION: AUTHOR, INSTALLATION, DATE-WRITTEN, DATE-COMPILED, DATE-MODIFIED, SECURITY, REMARKS; of ENVIRONMENT: SOURCE-COMPUTER, OBJECT-COMPUTER, SPECIAL-NAMES, REPOSITORY, FILE-CONTROL, I-O-CONTROL |
+
+So `PROCEDURE DIVISION OF THE OLD PROGRAM.`, `PROCEDURE DIVISION SECTION 5.` and `AUTHOR JOHN SMITH.` stay comments (STR-383).
+
+**The form alone is not enough: the words stay a comment if the same thing begins later in area A of that program.** A program has each division once, so then they cannot be the header, and programs which run today have such comments: `PROGRAM-ID. A. PROCEDURE DIVISION USING THE FILE.` with the real header on a line below (STR-384). `begins_later(parse, &Header)` reads on from there and says yes at the first of these in area A, columns 8 to 11:
+
+- the header of the same division, whatever stands behind `DIVISION`. For a section or a paragraph this is the header of its division; for a paragraph of the Identification Division there is none;
+- the same section or the same paragraph.
+
+It ends with no at the next `PROGRAM-ID`, at `END PROGRAM`, and at the end of the source: a contained program or the next one has its own divisions (STR-385). A copybook which was not read is passed over. All is put back. It is asked only where the form fits, so a source is read on at most once or twice for each such header.
+
+**COPY and REPLACE count only as whole statements**: where `copyStatement` or `replaceStatement` of the grammar fits. `COPY OF THE OLD PROGRAM.` and `REPLACE THE OLD ONE.` stay comments.
+
+### In the grammar
+
+```
+def commentEntryAfterProgramName =
+    %only(PROGIDCOMMENT FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%not headerAfterProgramName) programIdComment
+end
+private def headerAfterProgramName =
+    hasNoProgramIdComment ( headerBehindName | %at copyStatement | %at replaceStatement )
+end
+```
+
+- `headerBehindName` is a native rule of `base.rs`, which takes nothing: in fixed and variable format, whether the next word of the program stands behind column 11 and begins a header by the two rules above. In area A it says no, as nothing is a comment there. In free format it says no too: `programIdComment` has its own rule there, which stays.
+- **`hasNoProgramIdComment`, native too, takes nothing and is true unless PROGID-COMMENT is on.** With it on, the words stay a comment (STR-387). `%only(PROGIDCOMMENT)` and `%except` cannot decide this: the parser takes marked syntax in every dialect, and the marks are looked at when the parse is over (head of `dialects.rs`; only words which the source declares as names stop it). So the parse is told: `Parse::with_program_id_comment(bool)`, beside `with_placeholders`, set in both places which build a parse, `cobaltite-parser/src/parser.rs` and `cobaltite-backend/src/parser.rs`, from `Dialect::has_program_id_comment(source)`: `with_directives` of the source, as `Dialect::names` does it, and then `word_directives.progid_comment`. False without a dialect. `Kept` has it too and `keeping` compares it, or an edit of `$SET` in the editor would keep the old tree.
+- The rule is asked at both places of the comment, behind the period and before it. `PROGRAM-ID. A` without a period and then a header runs too (STR-372), as the period can be left out (`paragraphPeriod`).
+- A header further back in the comment, `PROGRAM-ID. A. THIS PROGRAM. PROCEDURE DIVISION.`, does not end it: only what stands directly behind the name is looked at. It is told, see below.
+- **`commentEntry` ends at a word of its list in columns 8 to 11, not 8 to 10**, as area A is everywhere else (`Places`, `programIdComment`): STR-389.
+
+What is found is then parsed by the rules which are there: `[replaceStatement]`, `[metadata]` and the divisions of `programDefinition`. A COPY is left as a gap, which tells the missing copybook.
+
+**`Places` (`cobaltite-cobol/src/sources/places.rs`) has to know the same AUTHOR.** COPY and REPLACE are not done in its comment, and it takes the word only as the first of a line. It takes it behind a period too: `first || self.last.0 == "."`, still only in the Identification Division. So in `PROGRAM-ID. A. AUTHOR. ME.` with `COPY THE BOOK.` in area B of the next line nothing is copied and nothing told (STR-382). RPL-092, 096 and 097 stay.
+
+With `--preprocess` COPY and REPLACE are gone before the grammar comes, as trees which it passes over, and the rest of their line keeps its columns ([copy-replace.md](copy-replace.md#what-stands-behind-a-statement-on-its-line)). So `PROCEDURE DIVISION.` behind them is the next word behind the name, and a header (STR-380, 381). Where the copybook ends in a comment-entry, as `AUTHOR. ME.`, the words behind the COPY are in that comment, and are told.
+
+**Strict mode**: `programIdParagraph` ends with `[commentEntryAfterProgramName] [headerOutsideAreaA]`, and
+
+```
+private def headerOutsideAreaA = %except(IBM ISO<2002) %at headerBehindName end
+```
+
+takes nothing, as `omittedDataDivision` and its like. `words()` gets the ending `OutsideAreaA`, as it has `WithoutWith`, so it says `PROCEDURE: ISO standard COBOL does not have this header outside area A.` (STR-397). Micro Focus and GnuCOBOL say nothing. Only a header directly behind the name is told: the others in area B, also one behind a REPLACE, need a check of their own. The mark `PROGIDCOMMENT` stays on the comment, and so does what `FLAG` says of it.
+
+### What is told
+
+`source_units::lost_header(p) -> Option<(Rc<Tree>, String)>` goes through the nodes `commentEntry` and `commentEntryAfterProgramName` of a program, not of those in it, and asks `header_at` at each word. The first header is told of which the program has no node of its own: for a division its division, for a section its section or, where it is a header of the division, that. Paragraphs are not told. Where a copybook is not read (`is_whole`), nothing is.
+
+| The program | What is told, at the first word of the header | Rows |
+| --- | --- | --- |
+| has no Procedure Division, and the header is PROCEDURE DIVISION | `A has no PROCEDURE DIVISION, so it does nothing: this one is in the comment behind AUTHOR (HRLHLHPDFX01); begin it in area A, columns 8 to 11, on a line of its own` | STR-390, 393 |
+| lacks another division or section | `DATA DIVISION is in the comment behind AUTHOR here, so it is no header, and A has no other (HRLHLHPDFX01); begin it in area A, columns 8 to 11, on a line of its own` | STR-394 |
+| has no Procedure Division, no header in a comment, and a comment behind the program name, by PROGID-COMMENT or by any other text | `A has no PROCEDURE DIVISION, so it does nothing: this text behind the program name is a comment (HRLHLHPDFX02); write PROCEDURE DIVISION. in area A before its statements`, at the first word of the text | STR-392 |
+
+- `behind AUTHOR` is the name of the paragraph, or `behind the program name`. With PROGID-COMMENT the page is HRCDRHCDIR94, and the sentence has `, which PROGID-COMMENT asks for` behind `comment`. In free format the remedy is only `write it on a line of its own`.
+- The pages are for Micro Focus alone, by `page`.
+- **For Micro Focus it is a warning, and the status stays 0**: the comment and the missing division are both valid. `check` and `lint` tell it as `uncertain`.
+- **The other dialects refuse a program without a Procedure Division, as today, and the refusal now stands at the header or the text and says why**: `A has no PROCEDURE DIVISION: this one is in the comment behind AUTHOR; begin it …`. `lower.rs` asks `lost_header` where it makes that error. `check`, which says nothing there today, tells the same words as `uncertain` (STR-391).
+- A new ID, `check.program.lost-header`, for all three: `PROGRAM_LOST_HEADER` in `ids.rs`, in `TOLD`, which `analyze` reads, in the list of `warn_as_check` in `run.rs`, which run, compile and java read, and in `json.md`. A program which a `CALL` finds is told once, as each program of a source is.
+- One thing is told of a unit. The order in `check` is: what is told of a unit today; before `does_nothing`, the first two rows; behind it, the third. So `PROGRAM-ID. E. THIS IS A COMMENT.` directly before `PROGRAM-ID. M.` keeps today's words on the missing END PROGRAM (STR-398).
+- No word, as today: `PROGRAM-ID. E.` alone, and a comment in a program which has its divisions (STR-395).
+
+### Who is affected
+
+| Program, fixed or variable format | Old | New |
+| --- | --- | --- |
+| A header behind the program name | Micro Focus: nothing, status 0. Others: `A has no PROCEDURE DIVISION` | runs |
+| `DATA DIVISION. LOCAL-STORAGE SECTION.` or `LINKAGE SECTION.` there | the items were in WORKING-STORAGE: a counter went on from CALL to CALL; for the others, `USING P` was refused | as described: the counter begins again |
+| `SPECIAL-NAMES. DECIMAL-POINT IS COMMA.` there | left out, so `1,5` was refused | counts |
+| **`LINKAGE SECTION.` there, and items of it used without `USING`** (STR-379) | **ran, as WORKING-STORAGE** | **refused: the item has no storage of its own. Way out: `WORKING-STORAGE SECTION`, or `USING`** |
+| **A comment there in the form of a header of a division which the program does not have**: `PROGRAM-ID. A. DATA DIVISION. SEE THE BOOK.` (STR-386) | **ran** | **refused: could not parse. Way out: a comment line, `*` in column 7; for Micro Focus also PROGID-COMMENT** |
+| **A comment-entry of AUTHOR and its like with a line which begins in column 11 with PROGRAM-ID, AUTHOR, INSTALLATION, DATE-WRITTEN, DATE-COMPILED, DATE-MODIFIED, SECURITY, REMARKS, ENVIRONMENT, DATA or PROCEDURE** (STR-389) | **ran, the line was a comment** | **refused, `not understood`, as in columns 8 to 10. Way out: begin the line in column 12** |
+| COPY of a book which is not there, behind the program name | not told without `--preprocess` | told, as elsewhere |
+| A program which lost its header to a comment | Micro Focus: silent | a warning, the status stays 0 |
+
+**Only the three kinds in bold stop programs which ran.** None can stop in silence. None is in NIST or `testdata`.
+
+**What the user is told.** [source-units.md](../docs/using/source-units.md) (en, zh, ja) gets three lines in its first table (runs now; is told; stops now) and a part "A header behind the program name or in a comment" with these programs, each with its message and its way out. `json.md` gets the ID. `options.md` and `option-effects.md` say of the comment behind the program name that without PROGID-COMMENT a header there is a header. `docs/evidence/README.md` records what was read for the end of the comment with PROGID-COMMENT, which no page tells, and that the web was not searched.
+
+**Tests of today which are touched:** `flags_of_micro_focus_on_comment_after_program_name` keeps all its lines. About 440 programs in tests have a header behind the name; those seen begin in column 1, so free format, which does not change. One run has to show it, and golden in full, as the grammar changes. A diagram names neither rule.
+
+**Ruled out:**
+
+- To refuse a header in area B for IBM and the standard: headers in area B behind other headers run there today.
+- To end the comment behind the name at the first header in it: `THE PROCEDURE DIVISION. IS SHORT.` is a comment of a program which runs.
+- To refuse, for Micro Focus, a program whose header is in the comment of AUTHOR: both are valid by the pages.
+- To refuse any comment behind the program name without PROGID-COMMENT, though format 2 has none: it stops programs which run.
+
 ## A COPY before the program which was not read
 
 The page says `COPY "cblproto.cpy".` stands before the Identification Division of the program (HHCLCHCALL17), and Micro Focus lets the Identification Division and PROGRAM-ID be left out (HRLHLHPDF101, HRLHLHPDFX01). So a source may begin with COPY statements and then `PROGRAM-ID`, or `IDENTIFICATION DIVISION`, or the divisions of a program without PROGRAM-ID. Rows: MLF-120 to MLF-123 of [cases/program-structure.tsv](cases/program-structure.tsv). The study cut calls slice A MLF-123 alone; this design takes MLF-120 to MLF-123 (the leading COPY before the program, its valid controls, the IDENTIFICATION DIVISION shape and the unchanged controls) as the slice; slices B to E are MLF-124 to MLF-139.
@@ -194,3 +301,6 @@ The page says `COPY "cblproto.cpy".` stands before the Identification Division o
 - Not yet, and refused: a program of sentences alone, without the header of its Procedure Division, functions of the user in Java and some of their forms ([mf-user-functions.md](mf-user-functions.md)), SYMBOLIC and collating sequences of EBCDIC, currency strings in Java, switches of several programs in compiled programs and in Java, parts of ADDRESS OF PROGRAM ([mf-program-address.md](mf-program-address.md)), CHAIN in Java and its forms left to the next slices ([calls.md](calls.md), "CHAIN and the CHAINING header"), EXEC of a text-name. `PROCEDURE DIVISION CHAINING` is `USING` for run, compiled programs and check (STR-189, CALLS-1809, CALLS-1810).
 - Not yet found, and executed: end markers with a wrong name or without one, two contained programs of one name, numbers outside their range in SYMBOLIC CHARACTERS, CLASS, SEGMENT-LIMIT and segment-numbers, and the other rows of state `defect` whose expected result is a refusal.
 - Definitions of classes, interfaces, delegates, enumerations and value types, their constraints and attributes, XML-SCHEMA, and qualified names of screens and reports are on the list of open forms.
+- `$SET` and other directives look for AUTHOR and its like only at the start of a line (`Entries` in `compiler_directives.rs`), so behind the program name a line of its comment can be taken for a directive.
+- `END PROGRAM A.` behind the program name on its line is a comment in fixed format, so the program goes on to the next one; the warning on the missing END PROGRAM tells it. Data entries there without a header are a comment too.
+- Free format: `AUTHOR. ME. PROCEDURE DIVISION.` is a comment to the end of the line, and the statements behind it are refused lines later, with a message which does not name it.
