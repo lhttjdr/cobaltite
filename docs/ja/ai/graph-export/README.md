@@ -487,7 +487,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - BY REFERENCE の実引数と COMMAREA は双方向に渡る。返りの辺は `back: true` を持つ。
   - WORKING-STORAGE または FILE SECTION のパラメーターは写しなので（Micro Focus）、BY REFERENCE でも `back: true` の辺はない。
   - 1 つの文が複数の CALLS 辺に、または 1 組の項目が複数の PASSES 辺に現れるとき、ID は角括弧で区別する：`PASSES[<文の ID>#<order>]`。プログラムが自分の仮引数を自分自身に渡すとき、返りの辺は番号の後に `<` を付ける：`PASSES[<文の ID>#<order><]`。
-  - 名前がどのプログラムを指すかは、`cobaltite run` と同じく名前の有効範囲で決まる（HRLHLHCLANU008、HRLHLHPDF804。Enterprise COBOL 6.4 Language Reference, pp. 86, 87）：まず呼び出し側に含まれるプログラム、次に内側から外側へ、それを囲む各プログラムに含まれるもの、最後に独立したプログラムと ENTRY 名である。Micro Focus では、ENTRY はその名前のプログラムがないときだけ対象になる。これは `cobaltite run` と同じ扱いで、マニュアルは CALL にどちらの名前も認めるが（HRLHLHPDF804）、順序は述べていない。Micro Focus の `CASE`（HRCDRHCDIR1R）では、独立したプログラムや ENTRY は、大文字と小文字が CALL と同じときだけつなぐ。これは `cobaltite run` と同じ扱いで、id は大文字のままである。引用符のない PROGRAM-ID の名前は、書かれたとおりか大文字かのどちらかであり（`UCA082`）、どちらかの読み方で見つかるものをつなぐ。この点を `unguaranteed` にすると、名前は書かれたとおりになる。Micro Focus とほかの方言の間では、それぞれの名前が自分のファイルの規則に従う。項目の中の名前は大文字と小文字がわからないので、その名前のものをすべてつなぎ、プログラムと並ぶ ENTRY も `ambiguous` で示す。囲むプログラムに含まれるものは、COMMON があるか、呼び出し側自身であるときだけ対象になる。Micro Focus では、入れ子のプログラム自身とその中のプログラムがそのプログラムを見つけるのは、それが再帰的なときだけである。GnuCOBOL では常に見つける（cobc 3.2）。Enterprise COBOL は再帰的な入れ子のプログラムを認めない（p. 102）。したがって、別のファイルに入れ子になったプログラムは、それを含むプログラムの外からは呼ばれず、同じ名前の独立したプログラムと並んで `ambiguous` になることもない。CICS の LINK と XCTL は独立したプログラムだけに届く。
+  - 名前がどのプログラムを指すかは、`cobaltite run` と同じく名前の有効範囲で決まる（HRLHLHCLANU008、HRLHLHPDF804。Enterprise COBOL 6.4 Language Reference, pp. 86, 87）：まず呼び出し側に含まれるプログラム、次に内側から外側へ、それを囲む各プログラムに含まれるもの、最後に独立したプログラムと ENTRY 名である。Micro Focus では、ENTRY はその名前のプログラムがないときだけ対象になる。これは `cobaltite run` と同じ扱いで、マニュアルは CALL にどちらの名前も認めるが（HRLHLHPDF804）、順序は述べていない。Micro Focus の `CASE`（HRCDRHCDIR1R）では、独立したプログラムや ENTRY は、大文字と小文字が CALL と同じときだけつなぐ。これは `cobaltite run` と同じ扱いで、id は大文字のままである。引用符のない PROGRAM-ID の名前は、書かれたとおりか大文字かのどちらかであり（`UCA082`）、どちらかの読み方で見つかるものをつなぐ。この点を `unguaranteed` にすると、名前は書かれたとおりになる。Micro Focus とほかの方言の間では、それぞれの名前が自分のファイルの規則に従う。項目の中の名前も定数と同じく大文字と小文字を数えます：Micro Focus の `CASE` では、同じ大文字と小文字の独立したプログラムか ENTRY だけをつなぎ、一つの項目に `"sub"` と `"SUB"` があればそれぞれにつなぎます。`ambiguous` は一つの書き方が複数のプログラムを見つけるときだけ付きます。囲むプログラムに含まれるものは、COMMON があるか、呼び出し側自身であるときだけ対象になる。Micro Focus では、入れ子のプログラム自身とその中のプログラムがそのプログラムを見つけるのは、それが再帰的なときだけである。GnuCOBOL では常に見つける（cobc 3.2）。Enterprise COBOL は再帰的な入れ子のプログラムを認めない（p. 102）。したがって、別のファイルに入れ子になったプログラムは、それを含むプログラムの外からは呼ばれず、同じ名前の独立したプログラムと並んで `ambiguous` になることもない。CICS の LINK と XCTL は独立したプログラムだけに届く。
   - どの単位にもない呼び先、または呼び出し側がその名前を参照できない呼び先は `found: false` の `Program` になり、CALLS 辺は出さず、その文は `unknown` に `not-found` を持つ。
   - 同じ有効範囲で複数のプログラムがその名前で入れるとき（プロジェクトの複数のファイルにある同じ PROGRAM-ID のプログラム、[プログラムの名前](#プログラムの名前) を参照、複数のプログラムの同じ ENTRY 名、または Micro Focus 以外でのプログラムと ENTRY）は、そのそれぞれへの CALLS 辺に `ambiguous: true` を付け、それぞれの USING への PASSES も書く：実行単位がどれをロードするかはビルドとロードの方法により、ソースからはわからない。
 - **ファイル：**
@@ -673,6 +673,13 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | ユーザー関数、すなわち `FUNCTION-ID` の参照（Micro Focus） | 何も示さない | 文の `unknown` に `user-function`、参照渡しの引数は `update` |
 | `INVOKE A AS C "m"`、A はオブジェクト参照でない（Micro Focus） | `read` | `update`。A が引数か RETURNING の項目でもあれば `unknown` に `alias` |
 | `CASE` または二つの方言のファイルがあり、`CALL` の名前がプログラムや `ENTRY` と大文字と小文字で違う（Micro Focus） | そこへの `CALLS` と `PASSES` | なし。文に `not-found`。`"sub"` と `"SUB"` では実行時に呼び出す方だけ |
+| 見出しの RETURNING か GIVING の後の項目が、呼ばれるプログラムの連絡節のレコードでない | `PASSES` がなく、何も示さない | CALL の `unknown` に `parameter` |
+| 扱いの異なる方言の 2 つのプログラムの間の `CALL ... RETURNING` または `GIVING`、および Micro Focus で両側が合わないとき | 項目の `PASSES` がなく、何も示さない | CALL の `unknown` に `parameter`（「プログラム間の辺」を参照） |
+| 呼ばれるプログラムのレベル 01 か 77 の項目でないパラメーター、または見出しの RETURNING か GIVING の後のそのような名前 | `PASSES` がなく、何も示さない | CALL の `unknown` に `parameter` |
+| `CASE` があり、`CALL` の項目の名前が大文字と小文字で違うか、二つの書き方がある（Micro Focus） | `CALLS` と `PASSES` は、どの書き方でも同じ名前のプログラムに向かう | 項目と同じ大文字と小文字のプログラムに向かい、なければ `not-found`。項目に `"sub"` と `"SUB"` があればそれぞれに向かう |
+
+| ソースにあるもの | 方言 | 以前のグラフ | 形式 28 のグラフ |
+| --- | --- | --- | --- |
 | 両側に RETURNING か GIVING がある | IBM、Fujitsu、Hitachi；IBM の規則で代用した ISO:2002、ISO:2014、ISO:2023 | 項目の `PASSES` がなく、何も示さない | プログラムから CALL へ |
 | 同じ | RM/COBOL | 同じ | 双方向 |
 | 同じ | GnuCOBOL、1985 年の規格 | 同じ | `PASSES` がなく、`parameter` |
@@ -683,8 +690,6 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | RETURNING のある ENTRY を CALL の RETURNING で呼ぶ | Micro Focus | 同じ | 同じで、`parameter` がある |
 | 見出しの RETURNING の後に作業記憶節の項目、RETURNING のある CALL | すべての方言 | その項目の `PASSES` がなく、何も示さない | 同じで、`parameter` がある |
 | 見出しが欠落した COPY 文で、項目のある CALL | すべての方言 | `PASSES` がなく、何も示さない | 同じで、`parameter` がある |
-| 見出しの RETURNING か GIVING の後の項目が、呼ばれるプログラムの連絡節のレコードでない | `PASSES` がなく、何も示さない | CALL の `unknown` に `parameter` |
-| 扱いの異なる方言の 2 つのプログラムの間の `CALL ... RETURNING` または `GIVING`、および Micro Focus で両側が合わないとき | 項目の `PASSES` がなく、何も示さない | CALL の `unknown` に `parameter`（「プログラム間の辺」を参照） |
 | `GIVING Q` だけの見出し、`CALL "SUB" USING A` | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年の規格、および IBM の規則で代用した ISO:2002、ISO:2014、ISO:2023 | Q と A の間に `PASSES`；`check`：「SUB uses 4 bytes of Q, but A has only 1 byte」、状態 1 | なく、CAL002、注記、状態 0 |
 | `GIVING Q` だけの見出し、`CALL "SUB" GIVING R` または `CALL "SUB"` | 同じ | `check`：「SUB uses its parameter Q, which is not given」、状態 1 | `check` は何も示さず、状態 0。`CALL "SUB" GIVING R` の PASSES は上の行のとおりで、GnuCOBOL と 1985 年の規格には `parameter` がある。`CALL "SUB"` はグラフで何も示さない |
 | RETURNING だけの見出しで、作業記憶節の項目が呼び出しを越えて残る | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年の規格、および IBM の規則で代用した ISO:2002、ISO:2014、ISO:2023 | `next-call` | ある呼び出しから次の呼び出しへの辺 |
@@ -694,15 +699,13 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | `GIVING Q` だけの見出し；同じ | IBM、Fujitsu、Hitachi、IBM の規則で代用した ILE と ISO:2002、ISO:2014、ISO:2023 | 読み、その `REACHES` がある | ない |
 | `GIVING Q` だけの見出し；同じ | RM/COBOL、GnuCOBOL | 読む | 読む |
 | `GIVING Q` だけの見出し；同じ | 1985 年の規格、および Micro Focus の規則で代用した RM/COBOL、GnuCOBOL、ACUCOBOL-GT、NonStop COBOL | 読まない | 読む |
-
 | RETURN-CODE を書かず、CALL がそれを設定しうるプログラムで、GOBACK またはプログラム末で終わる | RETURNING Q の見出しの RM/COBOL、GnuCOBOL、1985 年の規格、および IBM の規則で代用した ACUCOBOL-GT、NonStop COBOL | `hands_on_return_code` が偽 | 真 |
 | 同じ | GIVING Q の見出しの IBM、Fujitsu、Hitachi、ISO:2002、ISO:2014、ISO:2023、および IBM の規則で代用した ILE | 真 | 偽 |
 | 同じ | GIVING Q の見出しの RM/COBOL、GnuCOBOL、1985 年の規格；GIVING Q の見出しで IBM の規則で代用した ACUCOBOL-GT、NonStop COBOL | 真 | 真 |
+
 NonStop COBOL と 1985 年の規格には GOBACK がない：それらでは GOBACK についての行は EXIT PROGRAM に当てはまる。GnuCOBOL は見出しの RETURNING を取るが GIVING を取らない（cobc 3.2：「syntax error, unexpected GIVING」）：Cobaltite は読むので、GnuCOBOL で GIVING のある見出しの行は、cobc が拒否するソースのものである。
 
 旧いグラフは代用した規則の値を読んでいた。`dialect = "ibm"` と `rules = ["MF"]` では源は Micro Focus（`syntax` を設けなければ規則が構文も与える）。`syntax = "IBM"` と `rules = ["MF"]` では源は IBM で Micro Focus の規則が代用され、旧いグラフは Micro Focus の行を取り、形式 28 のグラフはプログラムから CALL への 1 つの `PASSES`、句のある CALL と句のない見出しで `parameter`、`CALL "SUB" GIVING R` で Q から R、`GIVING Q` だけの CAL002 状態 0、`next-call` なし、GOBACK で RETURN-CODE を読まないことを示す。IBM の規則が ACUCOBOL-GT か NonStop COBOL に代用されると旧いグラフは IBM の行を取り、形式 28 のグラフは `PASSES` なしで `parameter`、CAL002 状態 0、`CALL "SUB" GIVING R` では `check` は何も示さず状態 0、グラフは `parameter` を示し、`next-call` なし、すべての見出しの GOBACK で RETURN-CODE を読む。ISO:2002、ISO:2014、ISO:2023 は IBM の規則で読む（1 つの `PASSES`、CAL002 状態 0、`GIVING Q` だけの GOBACK では読まない、next-call なし）。旧いグラフで `GIVING Q` だけの GOBACK は GnuCOBOL は読み、1985 年の規格は読まなかった。今はどちらも読む。Micro Focus のソースに別の方言の規則を代用し `syntax = "MF"` のときは旧いグラフが規則の行を取り、形式 28 のグラフは Storage だが `returning` がないので、結果の項目は `parameter`、`GIVING Q` だけは CAL002 状態 0、`CALL "SUB" GIVING R` は `parameter` で `check` 状態 0、RETURNING の見出しは next-call なし、`GIVING Q` だけの GOBACK は RETURN-CODE を読まない。
-| 呼ばれるプログラムのレベル 01 か 77 の項目でないパラメーター、または見出しの RETURNING か GIVING の後のそのような名前 | `PASSES` がなく、何も示さない | CALL の `unknown` に `parameter` |
-| `CASE` があり、`CALL` の項目の名前が大文字と小文字で違うか、二つの書き方がある（Micro Focus） | `CALLS` と `PASSES` は、どの書き方でも同じ名前のプログラムに向かう | 項目と同じ大文字と小文字のプログラムに向かい、なければ `not-found`。項目に `"sub"` と `"SUB"` があればそれぞれに向かう |
 
 結果を直しただけでは形式の番号は上がらない（[単位](units.md#単位キーマニフェスト)）。そのため、形式 28 のグラフどうしでも、書いた Cobaltite の版によって違うことがある。各単位のキーはその版を含むので、上の層には変わった単位が入る。
 
@@ -717,7 +720,6 @@ NonStop COBOL と 1985 年の規格には GOBACK がない：それらでは GOB
 | 同じ項目で、書き込みと読み取りの間に回数が変わるとき | 別の名前でそのバイトに書いた文からの `REACHES` がなく、項目への後の書き込みが、別の位置にあった前の書き込みを終わらせた | そのときそのバイトにあるものからの `REACHES` |
 | 要素の中にこのような表を持つ表の要素（`C(2 1)` など）と、レコードの別の記述があるとき。回数が変わらない場合も含む | 最大の回数でのバイト：実際の位置にある項目への `REACHES` がなく、その書き込みが、別の位置への前の書き込みを終わらせた | ありうる位置にある各項目への `REACHES`。位置によって前の書き込みを終わらせることはない |
 | このような項目が GLOBAL か EXTERNAL で 2 回書かれ、回数がファイルのどこかで変わるか、回数が EXTERNAL のとき | 後の書き込みだけが読み取りに届く | 両方が届く |
-| `WITH DEBUGGING MODE` のプログラムで 7 桁目が `D` の[デバッグ行](../../using/other-results.md#デバッグ行)（Hitachi を除く） | 注記：グラフには何もない | ほかの行と同じ。同じ段落でその後にある文の番号 `#n` が大きくなるので、id も変わる |
 | CRT STATUS があるときの `ACCEPT F1 AT P1`、P1 はポインター（Micro Focus） | CRT STATUS が書かれる | 書かれない |
 | ほかのプログラムの出口プログラムになりうるプログラムの HANDLE ABEND RESET | 何も示さない | `unknown` に `abend-program` |
 | `CALL "INN"` で、INN が別のプログラムに含まれ、呼び出し側がその名前を参照できない | 入れ子の INN への `CALLS` と `PASSES`。独立した INN か `ENTRY "INN"` もあれば `ambiguous`。同じ名前のライブラリのルーチンは隠れる | 入れ子のものへは行かない。独立した INN へ、なければ `ENTRY "INN"` を持つプログラムへ、それもなければその名前の `Routine`（`CBL_TOUPPER` など）へ。どれもなければ `unknown` に `not-found` と、`found: false` の `Program` INN |

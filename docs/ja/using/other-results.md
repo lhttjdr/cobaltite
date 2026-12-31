@@ -83,29 +83,7 @@
 | Micro Focus、コンパイルしたプログラム：[`CALL … GIVING RETURN-CODE`](library-routines.md) で呼び出したプログラムの `RETURN-CODE` に、失敗したバイトストリームファイルのルーチン（`CBL_CLOSE_FILE` など）の状態があるもの | どのページにもない数で続いた | `run` や Java と同じく、そこで `UCA053` により実行が止まる | `GIVING` なしで呼び出して 0 と比較するか、呼び出されるプログラムで自分の数を `RETURN-CODE` に `MOVE` する |
 | すべての方言：[`CORRESPONDING` を指定した `ADD` や `SUBTRACT`](numbers.md#binary-long-や-pic-xn-comp-x-のある-corresponding) で、2 つの集団項目に同じ名前の `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` の項目、Micro Focus では `COMP-X` か `COMP-5` を指定した `PIC X(n)` の項目もあるもの | この組を何も言わずに飛ばした | ほかの組と同じように加算、減算する。Micro Focus では、収まらない結果で実行が終わるか、`ON SIZE ERROR` が実行される | 以前の結果が必要なら、2 つの項目の一方に別の名前を付ける。そうでなければ `ON SIZE ERROR` を書くか、大きい項目を使う |
 | Micro Focus：[利用者関数の `PIC X` の結果](functions.md#結果としての集団項目)と、DBCS クラスの項目、または `NCHAR"2"` での NCHAR クラスの項目との比較 | 集団項目と同じように動いた | `PIC X` の項目と同じように、実行の前に拒否する | 結果を集団項目に `MOVE` し、それを比較する |
-| `EXEC CICS`：[ブラウズ、入力順ファイルと相対ファイルの `READ`、`EIBRCODE`、`START` の `EIBRSRCE`](../execution/cics.md#browses-which-changed) | 総称キーのブラウズでレコードが抜けたり、もう一度出たりした。レコードのないアドレスや番号は次のレコードを与えた。ブラウズ中の `NOTFND` の後も実行が続いた | CICS のページのとおり。ページからレコードが決まらないところで止まる（`UCI053`、`UCI054`、`UCI056`） | そこの表を見る。止まる場合ごとに例がある |
-| DL/I：[ほかの呼び出しの後の `REPL` と `DLET`、新しいセグメントの場所、親子関係](../execution/dli.md#calls-which-changed) | 二つ目の `REPL` は `DJ`。`ISRT` のコマンドコードは使われなかった。別のところの `ISRT` の後も `GNP` が続いた | IMS のページのとおり。`F` と `L` を一緒に使い、どのページからも決まらないところで止まる（`UDL005`） | そこの表と例を見る |
-| GnuCOBOL、IBM、ISO 1985：[2 つの実行が同時に 1 つの相対ファイルか索引ファイルを使い](#別の実行が開いている相対ファイルと索引ファイル)、一方が書く | どちらも状態 00 で、変更が何も知らされずに失われることがあった | 2 つ目の `OPEN` の状態は 61（GnuCOBOL）か 93（IBM）。ISO 1985 では 2 つ目の実行が止まる | 順に実行するか、状態を調べて後で実行し直す |
-| Micro Focus：[相対ファイルか索引ファイルの `OPEN`](#ほかの方言のプログラムから呼ばれたときのファイル)。呼び出し側の GnuCOBOL、IBM、ISO 1985 のプログラムがそのファイルを開いている場合で、`run` とコンパイルしたプログラム | 状態 00 | 9/065。両方が `INPUT` なら 00。Java は以前からこのとおり | `CALL` の前にファイルを `CLOSE` する |
-| Micro Focus：ある実行が deny-mode 3 で読んでいるファイルを、書くためにもう一度 [`CBL_OPEN_FILE`](library-routines.md) で開き、別の実行もそのファイルを読んでいる | `run` とコンパイルしたプログラム：どの場合も実行が止まった。Java：どの場合も 14657 | 別の実行が書き込みを拒否していれば 14657。両方がファイルを使える場合は、ここでは対応していないので、Java でも実行が止まる | 先に別の実行でファイルを閉じるか、`RETURN-CODE` が 14657 かどうかを調べて後でやり直す |
-| Micro Focus：別の実行が読んでいるファイルを `CBL_OPEN_FILE` で読む。その実行の書くためのハンドルは、開けなかったか、閉じられている | 拒否されるか、実行が止まった | 開ける | なし |
-| IBM と ISO 1985：同時に開いている、[1 つの実行の 2 つの `SELECT` が同じ索引ファイルを使い](#1-つの索引ファイルの-2-つの-select)、一方が書く | 先に閉じた側の変更が何も知らされずに失われ、もう一方は古いレコードを読んだ | どちらの変更も残り、互いの書いたものを読める。キーかレコード長が違えば、2 つ目は 39 | 両方に同じキーと同じレコード長を書く |
-| Hitachi を除くすべての方言：[デバッグ行のある `WITH DEBUGGING MODE` のプログラム](#デバッグ行)の `check`、lint、エディタ、`analyze` | これらの行は注記だった。そこにあるものに `X is not defined` や `P1 is never executed` が出て、その文はグラフになかった | `run` と同じくプログラムテキスト。そこにある誤りを報告するので、終了状態はどちらにも変わり得る。グラフでは、同じ段落でその後にある文の番号が大きくなる | 何もしない。誤った指摘のための抑制の注記は取り除く |
-| Micro Focus、IBM、ISO 1985：[`WITH DEBUGGING MODE` のプログラム](#デバッグ行)の後、隣、または外側にあり、自身にはこの句がなくデバッグ行があるプログラム | ファイル全体を拒否 | これらの行は注記で、プログラムは動く | デバッグ行を実行するプログラムごとにこの句を書く |
-| RM/COBOL：同じもの | これらの行を実行した | 注記 | 同じ |
-| RM/COBOL：[`REPLACE` か `COPY REPLACING` が取り除く `WITH DEBUGGING MODE`](#デバッグ行)、またはこの句があり `PROGRAM-ID` か `END PROGRAM` を `REPLACE` が作るプログラムで、その後にデバッグ行がある | これらの行を実行した | 実行前に拒否 | 句と、プログラムの名前と終わりを、ソースか登録集に直接書く |
-| 句があるときの、[デバッグ行](#デバッグ行)の 8 桁目からの `COPY` や `REPLACE`。GnuCOBOL：句の前のデバッグ行、または `REPLACE` が句を作るときのデバッグ行 | 拒否 | `COPY` と `REPLACE` を行う。その行は cobc 3.2 と同じく注記 | 何もしない |
-| Micro Focus、IBM、ISO 1985、RM/COBOL：[`REPLACE` か `COPY REPLACING` が作る `WITH DEBUGGING MODE`](#デバッグ行)があり、`END PROGRAM` がなく、デバッグ行が最後の文の後だけにあるプログラム | これらの行なしで動き、何も報告しなかった | 実行前に拒否 | 句そのものをソースか登録集に書く |
-| GnuCOBOL と RM/COBOL：`AUTHOR` や `REMARKS` の後の B 領域のように、注記項の中に `WITH DEBUGGING MODE` があり、[デバッグ行](#デバッグ行)がある | これらの行を実行した | cobc 3.2 と同じく注記 | `ENVIRONMENT DIVISION` を A 領域から始める |
-| GnuCOBOL と RM/COBOL：`SOURCE-COMPUTER` の後の `REPLACE` の仮原文の中だけに `WITH DEBUGGING MODE` があり、デバッグ行がある | これらの行を実行した | 注記 | 句を `SOURCE-COMPUTER` に書く |
-| Micro Focus、IBM、GnuCOBOL：[添字の中に部分参照がある表の要素を使う文](#添字の中の部分参照)、例えば `T(FUNCTION NUMVAL(P(1:1)))` | 算術など数を使う文を拒否し、そのような項目を受け取れない一部の文は実行した | `T(2)` と同じ：前者は実行し、後者は実行前に拒否する | 前者は何もしなくてよい。後者は項目を `PIC X` で記述するか、そのような項目を経由して移す |
-| すべての方言：[内側のプログラムの見出し](#外側のプログラムの項目であるパラメーター)が `USING`、`RETURNING` または `GIVING` の後に外側のプログラムの項目を書いている | Cobaltite が内部エラーで終わるか、引数を別の項目と比べた | `run`、`compile`、`java` は拒否する。`check`、`lint`、グラフは、引数に何をするか分からないことを示す | 内側のプログラムの `LINKAGE SECTION` で項目を記述する |
 | RM/COBOL、IBM、GnuCOBOL、富士通、日立、1985 年の規格、および IBM の規則で代用した ISO:2002、ISO:2014、ISO:2023：`GIVING Q` だけの見出しのプログラムを `check`、`lint`、グラフで | `check` は Q を実引数と比べ、`SUB uses 4 bytes of Q, but A has only 1 byte` などと示すか、`CALL "SUB" GIVING R` や `CALL "SUB"` では `SUB uses its parameter Q, which is not given` と示して、状態 1 で終わった | Q はプログラムが返す項目なので、パラメーターはない：`CALL "SUB" USING A` は `SUB has only 0 parameters, but gets 1 argument [CAL002]` という注記になる。実引数のない CALL について `check` と `lint` は何も示さず、状態 0（RM/COBOL Language Reference 12、189、190 ページ）。グラフの PASSES は方言に従い、`CALL "SUB" GIVING R` は GnuCOBOL と 1985 年の規格で `parameter` を出し、`CALL "SUB"` は何も示さない | `CALL` の実引数を外すか、見出しに対応するパラメーターを書く：`USING P GIVING Q`。GnuCOBOL の見出しに GIVING はない：cobc 3.2 は `syntax error, unexpected GIVING` と言う |
-| Micro Focus：[内側のプログラムの見出しの `RETURNING`](#外側のプログラムの項目であるパラメーター) | 実行前に拒否した | 独立したプログラムと同じように実行する（HRLHLHDPF602） | 何もしなくてよい |
-| Micro Focus：[`ADVANCING` のある `WRITE` とない `WRITE` が混在する、ディスク上のレコード順ファイル](files.md#advancing-のある-write-とない-write-が混在する帳票)。例：見出しが `AFTER ADVANCING PAGE` の帳票 | この句のないレコードは新しい行に入った | すでにある内容のすぐ後に、レコード領域の長さで入る | すべての `WRITE` に `AFTER ADVANCING 1 LINE` と書くか、ファイルを `LINE ADVANCING FILE` に割り当てる |
-| `run` とコンパイルしたプログラムで、[内容の分からないバイトがある](#receivers-and-subscripts-while-bytes-are-not-known)とき：文が達しない、または前の受け取り側が変える、正しくない添字や値のない項目 | 実行が止まった | Java と同じく続く。ただし `STRING` で項目の文字が分からないとき、Java がそれを先に調べる場合は止まる（下記参照） | 何もしなくてよい |
-| 同じ場合の、[添字の項目の後にある 2 進の受け取り側](#receivers-and-subscripts-while-bytes-are-not-known)。`ADD 1 TO K TN(K)` など。Micro Focus では `SET ADDRESS OF NM E(TN(1)) TO PT` も（これは Java でも） | バイトにあった内容で続いた | 止まる：`TN is used, but what is in it is not known`、または `READ left it undefined` | 文の前に項目に値を入れる。`SET ADDRESS OF` は 3 つの文に分ける |
-| 短いレコードの後の IBM メインフレームの方言と、変数がない `ACCEPT ... FROM ENVIRONMENT` の後の Micro Focus：[一方が他方の位置を変えるポインターの `SET`、または `RETURNING` の項目が見つからない `CALL`](#receivers-and-subscripts-while-bytes-are-not-known)があり、その後でそのようなバイトを使う | バイトにあった内容で続いた | 後で使う所で止まる | 使う前にバイトに値を入れる |
 | `run`：[1 回の実行に IBM と GnuCOBOL または ISO 1985 のプログラムがある](calls.md#return-code-of-a-program-of-another-dialect)（どちらが呼び出す場合も）、または GnuCOBOL か ISO 1985 が RM/COBOL を呼び出す | 呼び出されたプログラムが戻るときに異常終了した。`RETURN-CODE` を書いたプログラムがなくても同じ | 実行が続き、`RETURN-CODE` はその数になる | 不要 |
 | コンパイルしたプログラム：[1 回の実行に同じ組み合わせのプログラムがある](calls.md#return-code-of-a-program-of-another-dialect) | 7 の `RETURN-CODE` が 1792 になり、呼び出す側が IBM ならその `WORKING-STORAGE` の 2 バイトが上書きされた | その数になり、何も上書きされない | その実行のプログラムをすべてコンパイルし直し、そのような実行が書いたデータを確かめる |
 | `run` とコンパイルしたプログラム：[規則ファイルで `byte-order` が違う二つのプログラム](calls.md#return-code-of-a-program-of-another-dialect) | 7 の `RETURN-CODE` が 117440512 になった | 7 | コンパイルし直す |
@@ -1372,6 +1350,4 @@ group-bytes = "binary-items"
 ```
 
 代わりに `05 VL PIC S9(4) COMP-5 (2).` と書くと動き、`RAN` を表示します。`--unspecified USQ145=unguaranteed` では `USQ145` の警告が出て、バイトをそのまま SQLLIB に渡して動きます。長さ 1 は SQLLIB には 256 になります。バイト数のない項目は `USQ053` です。
-
-<a id="receivers-and-subscripts-while-bytes-are-not-known"></a>
 
