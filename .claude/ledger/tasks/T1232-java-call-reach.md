@@ -2,7 +2,7 @@
 id: T1232
 title: "Java: a CALL uses the bytes of its arguments, and the rest of the record only as far as the program called reaches"
 short: "Java：CALL 只用到的字节（IBM 短记录）"
-state: doing
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -97,3 +97,4 @@ Files claimed: `crates/cobaltite-java/src/{undefined.rs,calls.rs,Cobol.java}`, `
   - **In Java** the same holds, but a parameter which the program called uses must not be longer than the item, or than the length written in its reference modification: by a literal the program is refused when it is translated (`CALL with K, which is shorter than B`), and by a name in an item or a pointer the run stops at the `CALL` (`cannot be called here`), also when the rest is filled. Describe the parameter with the length of the argument.
   - **`R(1:N)` with `N` less than the parameter:** the program called gets the bytes of the item behind the `N` characters when `R` is in a record of a file of a dialect of the IBM mainframe, or a parameter. Earlier versions of Java passed spaces there. Java still passes spaces where `run` and compiled programs pass the bytes for an item of WORKING-STORAGE, and for a part of an item of a parameter which goes beyond the item, as `A1(2:N)` with `A2` behind it: give the `CALL` the part with the length of the parameter, `R(1:3)`.
 
+- 2026-12-31 16:52 pm: design PASSED (77ba0758c). Code waits for the push of delivery 306 and for T1125 (undefined.rs, looks.rs). For the engineer: P19 (leave the shared_storage path of CALL 'SUB' USING R(1:N) R as it is); guide text: the bytes of the record, not of the item; R(5:N) past the end of the record gives spaces where run stops: half a sentence.

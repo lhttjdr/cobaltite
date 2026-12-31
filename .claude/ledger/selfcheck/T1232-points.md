@@ -16,3 +16,4 @@ P15 (review 1, missed before) R(1:N) of WORKING-STORAGE in a run which does have
 P16 (review 2, new with the wider copy) Does R(1:N) with N = 0, or a start of 0, still stop with the words of today where the copy is as long as max(N, parameter)?
 P17 (review 2, missed before) R1(2:N), a part near the end of an item which is not the last of its record: does the program called get the bytes of the next item as with run, and if not, is it told?
 P18 (review 2) Is there a row for each life of the field behind: a second CALL with an item of WORKING-STORAGE, a recursive program, the record read again while the program called is running?
+P19 (review 3, for the code) CALL 'SUB' USING R(1:N) R, where SUB changes B and then shows A: A is the storage of its argument there, and Java stops today with "(1:3) is not within 2 characters" (run: GHZ). Does the code leave that path (`shared_storage`) as it is, or share the record, and never give a copy (GHI, in silence)?
