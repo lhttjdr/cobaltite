@@ -25,3 +25,4 @@ Cut from T1213. X3.23-1985 VI-141 and XVII-59, 60 (PDF page 768): a debugging li
 ## Result
 
 ## Notes for others
+- 2026-12-31 pm: from T1213 round 5: IBM says the same as ISO 1985 (Enterprise COBOL 6.5 Language Reference, PDF pages 735, 745): the task covers both.

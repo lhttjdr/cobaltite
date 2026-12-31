@@ -25,3 +25,4 @@ Cut from T1213 (4 design rounds, 2026-12-31). RM/COBOL 12 LR pp. 31-32, 48, 53, 
 ## Result
 
 ## Notes for others
+- 2026-12-31 pm: material of the design: selfcheck/T1300-rows.tsv, T1300-programs.txt, T1300-guide.md, T1300-logs/. Silent wrong result on main to correct here: `D REPLACE` between the clause and OBJECT-COMPUTER is carried out.

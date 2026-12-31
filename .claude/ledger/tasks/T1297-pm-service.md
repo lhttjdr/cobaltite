@@ -5,7 +5,7 @@ short: 任务管理服务：画面和 API
 state: doing
 priority: high
 size: L
-estimate_h: 30
+estimate_h: 39
 owner: general-purpose (design)
 worktree: /home/demo/Workspaces/koopa-rs-t1297
 branch: t1297-pm-service
@@ -35,3 +35,4 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 ## Notes for others
 - 2026-12-31 15:22 pm: answers of the user to DESIGN.md section 15: (1) no limit of the team's size, the PM adds users as needed; (2) no separate Unix account now; (3) AOE and AOV pictures go; (4) built and tested on the development machine; (5) daily database copy to the private S3 bucket. Estimate 18 h (12 to 24.5) from the design.
 - 2026-12-31 15:32 pm: design returned (20 points, sent to the designer; no login decided; runs outside gate.py). Estimate 30 h (22 to 40).
+- 2026-12-31 15:33 pm: design round 2 (8077dd987) to review; estimate 39 h (28.5 to 50) with the additions of the user.
