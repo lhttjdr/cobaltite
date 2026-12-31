@@ -20,7 +20,12 @@ claims: [crates/cobaltite-interp/, crates/cobaltite-native/]
 
 ## Log
 
+- 2027-01-01 04:05 runtime-engineer: design 7ab7d69887 in t1391 (design/calls.md "A parameter which a longer record redefines"), rows CALLS-2049 to 2058, matrix, self-check, programs in selfcheck/T1391-logs. More than the brief: 7 of 19 kinds of parameter wrong, 5 end in an internal error; CHAIN is the only place which writes by the storage. The bytes behind the item: HRLHLHDPF602 "unpredictable", so the rule which CALL and the first program have, no new point
+- 2027-01-01 04:05 runtime-engineer: `gate.py submit T1391 design` is refused: selfcheck/T1391-points.md is missing, which a reviewer writes
+
 ## Time
+
+- 2027-01-01 03:50 → 2027-01-01 04:05 runtime-engineer (design)
 
 ## Result
 

@@ -55,7 +55,7 @@ Named limit of T1144 (MUF-277, 278, 279). `COMPUTE Z = X + ADDUP (X Y)`, `ADD AD
 - 2027-01-01 00:34 internal-designer: second design 11475a0013 after the return (P14 to P18) and the PM decision: rule 3 turned round, no owners. Added to the decision, as the model needs it: two references which write one link stay refused if a reference of the source reads it. Base tried anew: 18 forms which stop, 13 ways out, 14 which stay (today3.log).
 - 2027-01-01 01:06 internal-designer: third design eccc42a9f8 after return 2 (P19 to P21): "reads a link" is the default, proven not to by all arguments given and no `can_call`. The item rule is in the commit. Base tried anew (today4.log, 19 programs, run and compiled).
 
-- 2027-01-01 04:00 runtime-engineer: batch308 joined (fbe7f75b5e). Code of the design's list 1 to 11 written; every program of the design's trials run and compiled alike (T1339-logs/trial.log). Waiting for the pool since 03:50 with the final tests and one build with 18 controls.
+- 2027-01-01 04:00 runtime-engineer: batch308 joined (fbe7f75b5e). Code of the design's list 1 to 11 written; every program of the design's trials run and compiled alike (T1339-logs/trial.log). Waiting for the pool with the final tests and one build with 18 controls.
 - 2027-01-01 04:00 runtime-engineer: one error in the design's rows: `MOVE PUREF (X) TO J`, `IF J = 1 OR CALLER (Y)` was called a way out, tried on the base only; by rule 3 J is an item beside a function which calls. Corrected in the page and row 454: both results are moved. The rule is unchanged. For the reviewer.
 
 ## Time

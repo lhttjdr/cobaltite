@@ -4,3 +4,5 @@ pool-run: waiting, place 1: 1 machine full, 2 machines held for b308, 1 machine 
 pool-run: waiting, place 1: 1 machine full, 2 machines held for b308, 3 machines under a full test, 1 machine without a free place
 pool-run: waiting, place 1: 1 machine full, 2 machines held for b308, 2 machines under a full test, 1 machine without a free place
 pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-07a12d8d94e43545a (4 other runs there)

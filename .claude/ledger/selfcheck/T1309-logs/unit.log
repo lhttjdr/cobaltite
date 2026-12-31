@@ -1,0 +1,66 @@
+pool-run: waiting, place 7: 1 machine ending too soon for a run of 20 minutes, 2 machines held for b308; before it: b309des2, b309des, it308, t1339, t1228, t1306
+pool-run: waiting, place 7: 1 machine ending too soon for a run of 20 minutes, 2 machines held for b308, 1 machine starting; before it: b309des2, b309des, it308, t1339, t1228, t1306
+pool-run: waiting, place 7: 1 machine ending too soon for a run of 20 minutes, 2 machines held for b308, 1 machine under a full test; before it: b309des2, b309des, it308, t1339, t1228, t1306
+pool-run: waiting, place 7: 1 machine ending too soon for a run of 20 minutes, 2 machines held for b308, 1 machine starting, 1 machine under a full test; before it: b309des2, b309des, it308, t1339, t1228, t1306
+pool-run: waiting, place 7: 1 machine ending too soon for a run of 20 minutes, 2 machines held for b308, 2 machines starting, 1 machine under a full test; before it: b309des2, b309des, it308, t1339, t1228, t1306
+pool-run: waiting, place 2: 1 machine ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b308, 2 machines starting, 1 machine under a full test; before it: t1306
+pool-run: waiting, place 2: 1 machine full, 2 machines held for b308, 2 machines starting, 1 machine under a full test, 1 machine without an answer; before it: t1306
+pool-run: waiting, place 2: 1 machine full, 2 machines held for b308, 1 machine starting, 2 machines under a full test, 1 machine without an answer; before it: t1306
+pool-run: waiting, place 2: 1 machine full, 2 machines held for b308, 3 machines under a full test, 1 machine without an answer; before it: t1306
+pool-run: waiting, place 4: 1 machine full, 2 machines held for b308, 3 machines under a full test, 1 machine without an answer; before it: b309des, b309des2, t1306
+pool-run: waiting, place 1: 1 machine full, 2 machines held for b308, 3 machines under a full test, 1 machine without an answer
+pool-run: took i-07a12d8d94e43545a: emptiest of 1: load 67 of 96, 4 runs
+pool-run: t1310-309 starts from the build of none
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 20.80s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9b901ab8096d4d0b/out/file_cases-9b901ab8096d4d0b)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9b901ab8096d4d0b/out/file_cases-9b901ab8096d4d0b)
+
+running 6 tests
+test rows_of_checks_have_their_programs ... ok
+test rows_of_indexed_files_have_their_programs ... ok
+test the_page_of_other_results_has_the_message_of_files_1030 ... ok
+test rows_of_one_path_have_their_programs ... ok
+test every_row_has_its_program ... ok
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling regex v1.13.2
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 4.11s
+test file_cases has been running for over 60 seconds
+test file_cases ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 475.38s
+
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test defects_of_host_variables_have_their_programs ... ok
+test faults_of_a_case_table_are_found ... ok
+test faults_of_a_design_page_are_found ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.21s
+
+pool-run: sccache: Compile requests 191 Cache hits 143 Cache misses 0 Non-cacheable calls 41 

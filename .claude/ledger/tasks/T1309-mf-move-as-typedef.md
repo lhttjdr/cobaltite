@@ -8,8 +8,8 @@ priority: high
 size: M
 estimate_h: 5.5
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1310
-branch: t1310
+worktree: /home/demo/Workspaces/koopa-rs-t1310-309
+branch: t1310-309
 depends: []
 claims: []
 progress: 100
@@ -30,6 +30,7 @@ The page names MOVE beside SET for pointer coercion (USAGE, orn0QZ4XgkL2ETAB_kfG
 - 2027-01-01 01:39 runtime-engineer: committed 7a85decf4d on 197f6be373 in t1310; precheck ok (650 s); handed to the review of the code
 
 - 2027-01-01 02:02 runtime-engineer: return answered, f5c47896a0: check.storage.shared not told of MOVE between pointers (DAT-977)
+- 2027-01-01 04:04 runtime-engineer: join with 309, 5276c06640: MOVE of a pointer stops with URR061 as SET does; case 422 equal in all ways; precheck of 603e9568a0 red in results (CHK-139, 140, 143a, 143b, IBM SET, of 309) and in every_row_has_its_program (order of files.tsv, corrected and rerun green)
 
 ## Time
 
@@ -40,7 +41,7 @@ The page names MOVE beside SET for pointer coercion (USAGE, orn0QZ4XgkL2ETAB_kfG
 
 - 2026-12-31 23:54 → 2027-01-01 01:39 runtime-engineer (with T1310, see there)
 
-- 2027-01-01 03:12 → (open) runtime-engineer (join with 309)
+- 2027-01-01 03:12 → 2027-01-01 04:04 runtime-engineer (join with 309)
 
 ## Result
 
