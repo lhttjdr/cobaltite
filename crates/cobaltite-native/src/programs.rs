@@ -238,6 +238,15 @@ impl Ctx {
         programs::by_file(&self.meta.programs, from, name, is_dynamic, cobaltite_description::services::is_routine)
     }
 
+    /// [MF] The run ends at a CHAIN in program `caller` by a name which only the file of a program has: not yet, as in the interpreter's `chain`.
+    fn chains_to_no_file(&mut self, caller: u32, name: &str, is_dynamic: bool) {
+        let p = &self.meta.programs[caller as usize];
+        let from = programs::Caller { rules: &p.rules, library: p.library, windows: p.windows };
+        if let Some(text) = programs::chain_by_file(&self.meta.programs, from, name, is_dynamic) {
+            self.fail(&text);
+        }
+    }
+
     /// [MF] Before a CALL or CANCEL in program `caller` of a program by one of its names: the run ends if it is there by the other one (UCA083).
     pub(crate) fn has_one_name(&mut self, caller: u32, id: usize, verb: &str, by: ByName) {
         let policy = &self.meta.programs[caller as usize].unspecified;
@@ -844,10 +853,11 @@ pub unsafe extern "C" fn cbl_chain_item(ctx: &mut Ctx, caller: u32, name: *const
             ctx.fail(&text);
         }
     }
+    ctx.chains_to_no_file(caller, &looked, is_dynamic);
     -1
 }
 
-/// [MF] After a literal CHAIN found no program: a routine of the library ends the run, else nothing.
+/// [MF] After a literal CHAIN found no program: a routine of the library and the name of a file end the run, else nothing.
 ///
 /// # Safety
 ///
@@ -859,6 +869,7 @@ pub unsafe extern "C" fn cbl_chain_no_program_check(ctx: &mut Ctx, caller: u32, 
     if let Some(text) = ctx.lacks_routine(caller, &name, "CHAIN") {
         ctx.fail(&text);
     }
+    ctx.chains_to_no_file(caller, &name, true);
 }
 
 /// [MF] The end of a CHAIN whose program is not there and which has no ON EXCEPTION.

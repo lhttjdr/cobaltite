@@ -344,7 +344,8 @@ pub fn lowered(model: &sem::Model, utf8: bool, encoding: Option<&SourceEncoding>
 /// As [`translate_noting`], with what [`lowered`] gave for each model.
 pub fn translate_lowered(models: &[&sem::Model], lowered: Vec<Lowering>, options: Options) -> (Result<Vec<Class>, Vec<Error>>, Vec<Accepted>) {
     // [MF] CHAIN is not executed in Java yet (D7): a program which was lowered with CHAIN gets only this message, before
-    // the other refusals of Java. Lowering errors of the other sources are still told, each in its file.
+    // the other refusals of Java. Lowering errors of the other sources are still told, each in its file. One by the name of
+    // a file, which no way executes yet, is told in the words of the others.
     let mut by_file: Vec<Vec<Error>> = Vec::new();
     let mut has_chain = false;
     for (k, (_, lowering)) in models.iter().zip(&lowered).enumerate() {
@@ -368,6 +369,15 @@ pub fn translate_lowered(models: &[&sem::Model], lowered: Vec<Lowering>, options
         by_file.push(errors);
     }
     if has_chain {
+        let of: Vec<usize> = lowered.iter().enumerate().flat_map(|(k, l)| l.iter().flatten().map(move |_| k)).collect();
+        let programs: Vec<ir::Program> = lowered.into_iter().flatten().flatten().collect();
+        for (program, position, text) in ir::chains::by_file(&programs) {
+            let mut error = [Error { position, text }];
+            in_file(&mut error, options.files.get(of[program]));
+            let errors = &mut by_file[of[program]];
+            errors.retain(|e| (e.position.line, e.position.column) != (error[0].position.line, error[0].position.column));
+            errors.extend(error);
+        }
         return (Err(by_file.into_iter().flatten().collect()), Vec::new());
     }
     let mut accepted = Vec::new();

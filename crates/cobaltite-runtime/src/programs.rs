@@ -296,6 +296,16 @@ pub fn by_file<P: Named>(programs: &[P], caller: Caller, name: &str, is_dynamic:
     }
 }
 
+/// [MF] Why a CHAIN by a name which no program and no entry point has is refused, if the file of a program has it (HRLHLHPDF806): not the phrase of
+/// ON EXCEPTION, as the program is there. `None`: no file has the name either.
+pub fn chain_by_file<P: Named>(programs: &[P], caller: Caller, name: &str, is_dynamic: bool) -> Option<String> {
+    match by_file(programs, caller, name, is_dynamic, |routine| libraries::RUN_TIME_ROUTINES.contains(&routine)) {
+        Ok(None) => None,
+        Ok(Some(id)) => Some(crate::statements::chain_file(name, programs[id].name())),
+        Err(text) => Some(text),
+    }
+}
+
 /// [MF] By which of its names a program is there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ByName {

@@ -252,6 +252,10 @@ fn name_letters_cases() {
 fn file_name_cases() {
     each_has_its_row("file_name_cases.txt", "call_cases.rs::file_name_cases");
     all_ways("file_name_cases.txt", 50);
+    // The guide has the words with which CHAIN by the name of a file is refused, not yet (CALLS-1905).
+    for page in [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")] {
+        assert!(page.contains("`CHAIN of FOO, the file name of the program BAR, is not yet executed`"));
+    }
 }
 
 /// A reference modification in a subscript is not one of the operand (HRLHLHCLANU045F005): the rows of design/cases/own-part.tsv which name

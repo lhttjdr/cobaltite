@@ -1334,6 +1334,10 @@ impl<'a> Machine<'a> {
                             return Err(Problem::Text(text));
                         }
                     }
+                    let caller = cobaltite_ir::programs::caller(&self.programs[self.current.program]);
+                    if let Some(text) = cobaltite_runtime::programs::chain_by_file(self.programs, caller, looked, is_dynamic) {
+                        return Err(Problem::Text(text));
+                    }
                     // Not a program: the phrase runs, and nothing is cancelled; or the run ends.
                     return match otherwise {
                         Some(phrase) => Ok(phrase),

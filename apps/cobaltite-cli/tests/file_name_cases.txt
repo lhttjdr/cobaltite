@@ -1793,3 +1793,38 @@ goback.
 bar1
 --- told
 CALL of FOO, the file name of the program BAR, which this run has under its own name
+=== calls-1905 CHAIN by the name of a file, not yet: no phrase, and nothing runs (HRLHLHPDF806 of VC 11.0)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+display "M"
+chain "FOO" on exception display "none" end-chain
+stop run.
+*>file FOO.cbl
+program-id. bar.
+procedure division.
+display "bar"
+goback.
+--- out
+--- told
+not supported: CHAIN of FOO, the file name of the program BAR, is not yet executed, though the name can be that of its file (HRLHLHPDF806); write the name of its PROGRAM-ID paragraph
+=== calls-1905-item the same by an item, whose name is known at the statement (HRLHLHPDF806 of VC 11.0)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "FOO".
+procedure division.
+display "M"
+chain x on exception display "none" end-chain
+stop run.
+*>file FOO.cbl
+program-id. bar.
+procedure division.
+display "bar"
+goback.
+--- out
+M
+--- told
+not supported: CHAIN of FOO, the file name of the program BAR, is not yet executed, though the name can be that of its file (HRLHLHPDF806); write the name of its PROGRAM-ID paragraph

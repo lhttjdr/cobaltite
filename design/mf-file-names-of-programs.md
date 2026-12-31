@@ -111,7 +111,7 @@ For each program with a `file_name` the run keeps by which name it is there, `Op
 
 ## Known limits
 
-- **CHAIN by the name of a file** finds nothing, though the page allows the name of the file with the program (HRLHLHPDF806): not yet, as the target is found by its PROGRAM-ID alone (CALLS-1905).
+- **CHAIN by the name of a file** is refused, though the page allows the name of the file with the program (HRLHLHPDF806): not yet, as the target is found by its PROGRAM-ID alone (CALLS-1905). `chain_by_file` of `runtime/src/programs.rs` asks `by_file` where nothing else has the name, in place of the phrase. For a literal `by_file` of `ir/src/chains.rs` asks it before the run, for run, compiled programs, `check --for` and Java; for a name in an item the statement does, in run and compiled programs.
 - **"active" and "finalize" of an `entryCallback`** with the name of a file say that no such program is executing: not yet, as they ask by the own name alone (CALLS-1586).
 - **The phrase of a CALL which is never done is still lowered:** with `CALL "FOO" ON EXCEPTION CALL "bar" USING Q` and Q an item of LINKAGE without USING, all ways refuse Q, though the phrase is never done (CALLS-1662): not yet, as the lowering does not leave out a phrase which is never done.
 - **`find`, `export` and the language server do not know the file name:** not yet, as `ProgramEntry` of the index has names by PROGRAM-ID alone. `export` lists `FOO` in `external.csv`, and `find callers bar` lacks the CALL (CALLS-1591).

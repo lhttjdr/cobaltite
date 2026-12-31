@@ -617,6 +617,11 @@ pub fn chain_no_program(name: &str) -> String {
     format!("CHAIN: there is no program {name}")
 }
 
+/// [MF] Why a CHAIN by the name of the file of a program is refused, not yet.
+pub fn chain_file(name: &str, program: &str) -> String {
+    format!("not supported: CHAIN of {name}, the file name of the program {program}, is not yet executed, though the name can be that of its file (HRLHLHPDF806); write the name of its PROGRAM-ID paragraph")
+}
+
 /// Why a CHAIN passes control to itself.
 pub fn chain_self(name: &str) -> String {
     format!("CHAIN of {name}: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)")
