@@ -167,6 +167,8 @@
 | Java：[文を含むファイルを `EXEC SQL INCLUDE` で 2 回取り込む](#exec-sql-include-が取り込むファイル)、または `COPY` の後に `EXEC SQL INCLUDE` で取り込む | 拒否：`two statements at the same place of the source` | `run` と同じく変換する | なし |
 | Java：[同じ場合で、ファイルに `WHEN` があり、二つの `EVALUATE` で使う](#exec-sql-include-が取り込むファイル) | 2 番目の `EVALUATE` が最初のものの対象を調べ、メッセージなしに誤った分岐へ進んだ | `run` と同じ分岐 | 変換し直す |
 | `run --json`、`run --coverage`、グラフ：[`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` が取り込んだテキスト](#exec-sql-include-が取り込むファイル) | `copy` は空か、前にある同じファイルの `COPY` だった | `copy` に、その文と外側の文が入る | カバレッジのファイルを新しく始め、`--coverage` でコンパイルしたものはコンパイルし直す。グラフについては、[`kept` のプログラム](#exec-sql-include-が取り込むファイル)のほかは何もしなくてよい |
+| IBM：メソッドが[自分のパラメーターの `ADDRESS OF`](calls.md#address-of-a-parameter-of-an-ibm-method) を使う | 引数が、メソッドの記憶域の最初の項目にメッセージなしで上書きされた。または `A is used, but it has no address` で実行が止まった | その項目は値を保ち、パラメーターは引数を持つ | 不要。そのような実行が書いたデータを確認する |
+| IBM：メソッドの中の [`IF ADDRESS OF A = NULL SET ADDRESS OF A TO …`](calls.md#address-of-a-parameter-of-an-ibm-method) で、A がパラメーターの場合 | `SET` を実行した | 実行しない：パラメーターのアドレスは NULL ではない。そのような判定の後で、パラメーターが再定義する項目を使うと、実行の前に拒否する | `IF` なしで `SET` を書く。拒否された項目は、メッセージのとおりにする |
 
 ## 30 桁を超える途中の結果
 

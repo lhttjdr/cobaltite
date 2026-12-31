@@ -167,6 +167,8 @@
 | Java：[`EXEC SQL INCLUDE` 两次取入含有语句的同一文件](#由-exec-sql-include-复制进来的文件)，或先 `COPY` 再 `EXEC SQL INCLUDE` | 被拒绝：`two statements at the same place of the source` | 与 `run` 相同，可以翻译 | 无 |
 | Java：[同样的情况，文件含有 `WHEN`，用在两个 `EVALUATE` 中](#由-exec-sql-include-复制进来的文件) | 第二个 `EVALUATE` 判断了第一个的主体，走错分支，没有消息 | 与 `run` 的分支相同 | 重新翻译 |
 | `run --json`、`run --coverage` 和图：[由 `EXEC SQL INCLUDE`、`-INC` 和 `++INCLUDE` 复制进来的文本](#由-exec-sql-include-复制进来的文件) | `copy` 为空，或是前面同一文件的 `COPY` | `copy` 含有该语句及其外层的语句 | 重新开始一个覆盖率文件，并重新编译用 `--coverage` 编译的程序。图不需要处理，[`kept` 中的程序](#由-exec-sql-include-复制进来的文件)除外 |
+| IBM：方法使用[自己参数的 `ADDRESS OF`](calls.md#address-of-a-parameter-of-an-ibm-method) | 实参写到该方法存储的第一个数据项上，没有消息；或者运行停止并提示 `A is used, but it has no address` | 该数据项保持原值，参数持有实参 | 无需处理；请检查这种运行写出的数据 |
+| IBM：方法中的 [`IF ADDRESS OF A = NULL SET ADDRESS OF A TO …`](calls.md#address-of-a-parameter-of-an-ibm-method)，其中 A 是参数 | 执行了 `SET` | 不执行：参数的地址不是 NULL。在这种判断之后使用被参数重定义的数据项，会在运行之前被拒绝 | 去掉 `IF`，只写 `SET`；对被拒绝的数据项，按消息处理 |
 
 ## 中间结果超过 30 位
 

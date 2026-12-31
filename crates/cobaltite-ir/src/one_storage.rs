@@ -225,9 +225,9 @@ impl Lowerer<'_> {
         std::iter::successors(Some(record), |&i| self.program.items[i].redefines).find(|&i| self.number_of_parameter(i).is_some())
     }
 
-    /// Whether no rule of these is for the program: a method, whose parameters are not looked at here, and GnuCOBOL.
+    /// Whether no rule of these is for the program: a method of Micro Focus, whose parameters are not looked at here, and GnuCOBOL.
     fn is_not_looked_at(&self) -> bool {
-        self.is_method() || self.rules.has_gnucobol_pointers()
+        self.is_micro_focus_method() || self.rules.has_gnucobol_pointers()
     }
 
     /// Decides the point UCA078 for each storage of several parameters, before the storage is laid out, which needs the answer.
@@ -319,7 +319,7 @@ impl Lowerer<'_> {
     /// after USING where UCA078 is accepted; else the record has a pointer of its own. So it has where STICKY-LINKAGE keeps its link
     /// and the parameter is not used (`decide_kept_link`).
     pub(crate) fn redefining_parameter(&self, record: ItemId) -> Option<ItemId> {
-        if self.is_method() || !self.is_linkage_record(record) || self.program.items[record].redefines.is_some() || self.number_of_parameter(record).is_some() || self.kept_apart.contains(&record) {
+        if self.is_micro_focus_method() || !self.is_linkage_record(record) || self.program.items[record].redefines.is_some() || self.number_of_parameter(record).is_some() || self.kept_apart.contains(&record) {
             return None;
         }
         let one = match self.parameters_of_storage(record)[..] {
@@ -345,7 +345,7 @@ impl Lowerer<'_> {
     }
 
     /// Why the storage of a record which redefines another cannot get an address: its first record has storage but no pointer, or a
-    /// parameter of a method has the storage. `place` is where the record is.
+    /// parameter of a method of Micro Focus has the storage. `place` is where the record is.
     pub(crate) fn address_not_given(&self, record: ItemId, place: &Place) -> Option<String> {
         self.program.items[record].redefines?;
         let first = self.redefined_record(record);
@@ -353,7 +353,7 @@ impl Lowerer<'_> {
         if self.returning == Some(first) {
             return Some(format!("as it redefines {}, which is after RETURNING", name(first)));
         }
-        if !self.is_method() {
+        if !self.is_micro_focus_method() {
             return None;
         }
         match self.parameters_of_storage(first)[..] {
@@ -386,11 +386,26 @@ impl Lowerer<'_> {
         let first = self.redefined_record(record);
         let is_shared = match self.parameters_of_storage(first).is_empty() {
             true => self.has_given_address(first),
-            false => !self.is_method(),
+            false => !self.is_micro_focus_method(),
         };
         is_shared
             && self.belongs_to(record).is_none()
             && !std::iter::successors(Some(record), |&i| self.program.items[i].redefines).any(is_given)
+    }
+
+    /// What to do where [`Self::is_only_asked_for`] refuses the use of a record, if one parameter has its storage. With STICKY-LINKAGE both cannot be
+    /// used: UCA078.
+    pub(crate) fn use_in_its_place(&self, record: ItemId, name: &Tree) -> Option<String> {
+        if !self.is_only_asked_for(record, name) {
+            return None;
+        }
+        let [parameter] = self.parameters_of_storage(self.redefined_record(record))[..] else { return None };
+        let of = |i: ItemId| self.program.items[i].name.as_deref().unwrap_or("FILLER").to_uppercase();
+        let (record, parameter) = (of(record), of(parameter));
+        Some(match self.program.settings.keeps_links == Some(true) {
+            true => format!("; the parameter {parameter} has its storage, and only {parameter} can be used"),
+            false => format!("; the parameter {parameter} has its storage: use {parameter}, or write SET ADDRESS OF {record} TO ADDRESS OF {parameter} before it"),
+        })
     }
 
     /// The records at each pointer, when all have their place.

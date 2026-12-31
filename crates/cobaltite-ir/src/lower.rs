@@ -923,10 +923,11 @@ fn program<'a>(
     if l.cics_area.is_some() {
         l.describe_eib();
     }
-    let (by_value, returning) = l.passed_in_header().unwrap_or_else(|e| {
+    let (mut by_value, returning) = l.passed_in_header().unwrap_or_else(|e| {
         l.fail(e);
         Default::default()
     });
+    l.keep_values_of_method(&mut by_value);
     let takes = l.takes_of(&l.names).unwrap_or_else(|e| {
         l.fail(e);
         Default::default()
@@ -2965,7 +2966,8 @@ impl<'a> Lowerer<'a> {
                 // At the position of the item, so that the error of its description is told once.
                 return Err(Error { position: position(&self.program.items[id].node), text });
             }
-            error(name, format!("not supported: {}, as it does not have storage of its own, nor is it a parameter", upper(name)))
+            let instead = self.use_in_its_place(self.program.record_of(id), name).unwrap_or_default();
+            error(name, format!("not supported: {}, as it does not have storage of its own, nor is it a parameter{instead}", upper(name)))
         })
     }
 

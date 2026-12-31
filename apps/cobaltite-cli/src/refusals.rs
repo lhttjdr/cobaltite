@@ -513,7 +513,7 @@ impl Told {
             self.without_length.insert(source.to_string());
         }
         // An item with a wrong description gets no storage, which each of its uses tells.
-        let without_storage = text.ends_with("as it does not have storage of its own, nor is it a parameter");
+        let without_storage = text.contains(", as it does not have storage of its own, nor is it a parameter");
         let is_again = is_again || without_storage && self.without_length.contains(source);
         // These name what is not done themselves, whatever else is wrong in the source.
         let stands_alone = !without_storage && (text.starts_with("not supported") || text.starts_with("it is not known how"));

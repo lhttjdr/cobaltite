@@ -461,6 +461,25 @@ impl<'a> Lowerer<'a> {
         self.program.node.is_node_named("methodDefinition")
     }
 
+    /// [IBM] A parameter of a method whose address is used is where a pointer says, and the value goes into a copy which is the method's own at each
+    /// INVOKE, "only a temporary copy" (Enterprise COBOL 6.4 Language Reference, pp. 262, 364): `by_value` gets the place of the copy.
+    pub(crate) fn keep_values_of_method(&mut self, by_value: &mut [Option<Place>]) {
+        if !self.is_method() || self.is_micro_focus_objects() {
+            return;
+        }
+        for p in by_value.iter_mut().flatten().filter(|p| matches!(p.area, Area::Based(_))) {
+            let copy = self.temporary("the value of a parameter", p.size);
+            self.local.push(copy.address..copy.address + copy.size);
+            (p.area, p.address) = (Area::Own, copy.address);
+        }
+    }
+
+    /// [MF] Whether this is a method of Micro Focus. One of IBM has the rules of a program for the storage of its parameters, whose copies are its
+    /// arguments (Enterprise COBOL 6.4 Language Reference, p. 262).
+    pub(crate) fn is_micro_focus_method(&self) -> bool {
+        self.is_method() && self.is_micro_focus_objects()
+    }
+
     /// [MF] Whether this is the class initialization code.
     pub fn is_class_initialization(&self) -> bool {
         is_class_initialization(&self.program.node)
