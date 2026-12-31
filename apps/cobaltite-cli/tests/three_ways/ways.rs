@@ -21,9 +21,11 @@ const UNIX: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = '
 pub const NO_RULES: &str = "none";
 pub const ADDRESS_4: &str = "address-4";
 pub const FILES_OF_RM: &str = "files-rm";
-const OF_CASES: [(&str, &str); 2] = [
+pub const FILES_OF_HITACHI: &str = "files-hitachi";
+const OF_CASES: [(&str, &str); 3] = [
     (ADDRESS_4, "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n[storage]\naddress = 4\n"),
     (FILES_OF_RM, "format = 1\nname = 'files-rm'\nextends = ['RM']\nplatform = 'unix'\n[run.files]\nassigned-name = 'item-or-name'\nlength-of-record = 'micro-focus'\nrest-of-area = 'spaces'\nstatus = 'ibm'\nrecord-contains = 'fixed'\n"),
+    (FILES_OF_HITACHI, include_str!("../hitachi-rules.toml")),
 ];
 
 /// What ACCEPT gets, the same as in the tests of cobaltite-java.

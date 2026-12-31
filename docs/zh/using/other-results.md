@@ -127,6 +127,7 @@
 | Micro Focus、IBM 和 ISO 1985：[`WITH DEBUGGING MODE` 被 `REPLACE` 或 `COPY REPLACING` 去掉](#调试行)，且调试行只有 `COPY`、`REPLACE` 或 `EXEC SQL INCLUDE` | 执行了这些语句，也没有任何报告 | 运行前拒绝 | 从源程序或副本文件中删除子句本身 |
 | GnuCOBOL：[`WITH DEBUGGING MODE` 在注释项中](#不起作用的调试行)，例如 `AUTHOR` 或 `REMARKS` 之后的 B 区，且有调试行 | 执行了这些行 | 它们是注释，与 cobc 3.2 相同 | 让 `ENVIRONMENT DIVISION` 从 A 区开始 |
 | GnuCOBOL：[`WITH DEBUGGING MODE` 只在 `SOURCE-COMPUTER` 之后的 `REPLACE` 的伪文本中](#不起作用的调试行)，且有调试行 | 执行了这些行 | 它们是注释 | 把该子句写在 `SOURCE-COMPUTER` 中 |
+| Java：[`ASSIGN` 的字面量末尾的空格或 `X"00"`](#java-中文件名末尾的空格) | 当作文件名的一部分，或状态 30 | 不算在内，与 `run` 相同 | 重新翻译，并给文件改名 |
 
 ## 中间结果超过 30 位
 
@@ -1813,3 +1814,27 @@ done
 - 尚未完成：带字符参数的 `MAX`、`MIN`、`ORD-MAX` 和 `ORD-MIN` 按该数的 m 位数字比较，但该数胜出时结果按其数字读取（DISPLAY 宽度和 LENGTH 与数据项不同）；`FUNCTION LENGTH (N (1:1))` 为 1，`FUNCTION MEAN (N)` 有 9 位。
 
 紧接其下的 88 级数据项使数据项保持字符，这些拒绝都不适用。
+
+## Java 中文件名末尾的空格
+
+**`ASSIGN TO "o.dat "` 在 Java 中打开 `o.dat`，与 `run` 和编译后的程序相同：文件名末尾的空格和 `X"00"` 不算在内。** 早期的 Java 翻译把它们当作文件名的一部分。
+
+受影响的是在 `ASSIGN` 或 `VALUE OF FILE-ID` 中写了这种字面量、并翻译为 Java 的程序，各种方言都一样。写在数据项中的文件名没有这个差别。
+
+| 字面量 | 早期的 Cobaltite | 现在 |
+| --- | --- | --- |
+| `"o.dat "` | 名字带空格的文件 `o.dat ` | `o.dat` |
+| `Z"o.dat"`、`"o.dat" & X"00"` | `OPEN` 得到状态 30 | `o.dat` |
+| Micro Focus：`"stdout "` | 叫这个名字的文件 | 标准输出 |
+| `"myf "`，并设置了变量 `DD_myf` | 文件 `myf ` | 变量指定的文件 |
+| 只有空格 | 名字全是空格的文件 | 运行停止：`its name is only spaces`；GnuCOBOL 得到状态 31 |
+
+早期翻译写出的文件，名字里仍带有空格。重新翻译之后，`OPEN INPUT` 会得到状态 35，或者打开已有的另一个 `o.dat`。请把旧文件改名一次：
+
+```sh
+mv -n 'o.dat ' o.dat
+```
+
+`-n` 不会覆盖已有的 `o.dat`。如果执行后目录中仍有 `o.dat `，说明两个文件都存在：请先确认程序需要的是哪一个的数据，并把另一个移走。
+
+两个程序共用一个 EXTERNAL 文件时，文件名的写法必须一致：一个写 `"o.dat"`、另一个写 `"o.dat "` 会被拒绝。

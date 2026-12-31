@@ -300,10 +300,14 @@ class CobolFile {
     /** The `points` of the program whose OPEN started the command of the pipe. */
     private String[][] pipePoints;
 
+    /**
+     * `assigned` is the literal as the program has it. Spaces and x"00" at its end are not in the name of the file, as `trimmed_name` of
+     * cobaltite-runtime has it. A name in an item comes to {@link #named} without them.
+     */
     private CobolFile(Kind kind, String name, String assigned, int size) {
         this.kind = kind;
         this.name = name;
-        this.assigned = assigned;
+        this.assigned = Cobol.trimmedEnd(assigned);
         this.size = size;
         this.smallest = size;
     }

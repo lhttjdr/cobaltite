@@ -125,6 +125,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Micro Focus, IBM and ISO 1985: [a `WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` takes away](#debugging-lines), where the only debugging lines are `COPY`, `REPLACE` or `EXEC SQL INCLUDE` | These were carried out, and nothing told it | Refused before the run | Take the clause itself out of the source or the copybook |
 | GnuCOBOL: [`WITH DEBUGGING MODE` in a comment-entry](#debugging-lines-without-effect), as in area B behind `AUTHOR` or `REMARKS`, with debugging lines | The lines were executed | They are comments, as with cobc 3.2 | Begin `ENVIRONMENT DIVISION` in area A |
 | GnuCOBOL: [`WITH DEBUGGING MODE` only in the pseudo-text of a `REPLACE`](#debugging-lines-without-effect) behind `SOURCE-COMPUTER`, with debugging lines | The lines were executed | They are comments | Write the clause in `SOURCE-COMPUTER` |
+| Java: [spaces or `X"00"` at the end of a literal in `ASSIGN`](#spaces-at-the-end-of-a-file-name-in-java) | A part of the file name, or status 30 | Not counted, as with `run` | Translate again, and rename the files |
 
 ## More than 30 digits on the way
 
@@ -1812,3 +1813,26 @@ Where cobc 3.2 refuses a COMP-5 number where characters are asked for, Cobaltite
 
 An item with a level 88 directly under it stays characters, and none of these refusals applies to it.
 
+## Spaces at the end of a file name in Java
+
+**`ASSIGN TO "o.dat "` opens `o.dat` in Java, as with `run` and compiled programs: spaces and `X"00"` at the end of the name do not count.** An earlier Java translation took them as a part of the name.
+
+Affected are translated programs of every dialect with such a literal in `ASSIGN` or `VALUE OF FILE-ID`. A name in a data item had no such difference.
+
+| Literal | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| `"o.dat "` | The file `o.dat ` with a space | `o.dat` |
+| `Z"o.dat"`, `"o.dat" & X"00"` | Status 30 at `OPEN` | `o.dat` |
+| Micro Focus: `"stdout "` | A file of that name | The standard output |
+| `"myf "` with the variable `DD_myf` | The file `myf ` | The file which the variable names |
+| Only spaces | A file whose name is spaces | The run stops: `its name is only spaces`; GnuCOBOL: status 31 |
+
+The files which the older translation wrote still have the space in their names. After you translate again, `OPEN INPUT` gives status 35, or opens another file `o.dat` which is there. Rename them once:
+
+```sh
+mv -n 'o.dat ' o.dat
+```
+
+`-n` keeps an `o.dat` which is there. If `o.dat ` is still in the folder afterwards, there are two files: look which one has the data your programs need, and move the other one away first.
+
+Two programs with one EXTERNAL file have to write its name alike: `"o.dat"` in one and `"o.dat "` in the other are refused.

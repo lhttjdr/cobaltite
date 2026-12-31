@@ -198,6 +198,31 @@ The guide has a page on `FROM`, [write-from](../docs/using/write-from.md), besid
 
 `MOVE`, `INTO` and `FROM` with a guard: `HOST-NUMMOVE` in the page on the effects of options names `WRITE`, `REWRITE` and `RELEASE FROM` too.
 
+### The end of the name of a file in Java
+
+Rows `FILES-1460` to `FILES-1489`. In every dialect. Each row is a program of `file_cases.txt`, or several with a letter, in the three ways. `FILES-1487` runs the example of the guide.
+
+**Java takes the name in the literal of ASSIGN or VALUE OF FILE-ID without the spaces and x"00" at its end, as `run` and compiled programs do.** An item has that already.
+
+| Where the name comes from | Who cuts it |
+| --- | --- |
+| `run`, compiled: any | `trimmed_name` (`runtime/src/outside.rs`) |
+| Java: an item, and a literal beyond ASCII | `Cobol.fileName`, before `CobolFile.named` and `nameNow` get it |
+| Java: the name which a library routine gets | `nameOfRoutine` |
+| **Java: a literal in ASCII** | **the private constructor of `CobolFile`, with `Cobol.trimmedEnd`** |
+
+- The constructor is the one place which every kind of file comes through: `lines`, `fixed`, `varying`, `counted`, `headed`, `print`, `lineAdvancing`, and `KeyedFile` by `super`. The generated code has the literal as it is written.
+- `Cobol.trimmedEnd` takes the characters of `trimmed_name`: space and x"00", at the end only. A space before the name or in it stays.
+- Everything that reads `assigned` then has the name of `run`: devices, the mapping by `dd_`, `DD_` and the name itself, the `files` of a description of the input (test `files_which_the_description_places_docs_using_input`), quotation marks in the name, a name of only spaces, messages.
+- A name of only spaces is empty and comes into the branches which are there for an item: `not supported: opening F, as its name is only spaces, and it is not known what the compiler does then`, `deleting F` for `DELETE FILE`, and status 31 with GnuCOBOL.
+- Hitachi ends a name at the first space or X'00' (`cutAsWritten`; 3021-3-602-50, pp. 124 and 129). It is asked behind the constructor. What the constructor takes away is behind such a character or is one, so its result is the same.
+- [The pages](../docs/evidence/README.md#spaces-and-x00-at-the-end-of-the-name-of-a-file): Micro Focus ends the name of a file with a space for its file handler and says nothing of the literal in ASSIGN. For IBM and ISO no page settles it. There Java follows `run`.
+- Ruled out: cutting in the generated code (`java/src/files.rs`), as each kind of file has its own call there.
+
+**Who is affected**: translated programs with such a literal, as [the guide](../docs/using/other-results.md#spaces-at-the-end-of-a-file-name-in-java) tells: they open `o.dat`, and not `o.dat ` with the space, which an earlier translation wrote. `run` and compiled programs change nothing.
+
+**Known limit**: `"o.dat"` and `"o.dat "` in two programs with one EXTERNAL file are still told as different, in the three ways (`FILES-1486`): `externals.rs` compares the literals as they are written.
+
 ## Refusals
 
 - What the lowering does not know is refused with its place in the source before the program starts. The rows with `no` in the table are such refusals.
