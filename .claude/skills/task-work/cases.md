@@ -628,3 +628,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-31 T0702, claim: two descriptions of one file with other record lengths: change by each, close in both orders, then open by each; and a file whose size is a multiple of the other length.
 - 2026-12-31 T1178, valid: a rule which asks `Program::gaps` for a COPY or REPLACE that was not done: try the statement where the grammar skips it as text (before FD, in SPECIAL-NAMES, FILE-CONTROL, an entry without its period), as `gaps` then has single words or nothing. A model of the rule reads `gaps`, not the message of the preprocessor.
 - 2026-12-31 T1178, told: a message kept back "because another line tells it": is there another line for each kind of entry (level 88, 78 and 66 have no length)?
+- 2026-12-31 T1213, claim: a sentence or a refusal names several statements or forms: has each of them its program?

@@ -1062,3 +1062,4 @@ batch	task	first review	cause of each return
 303	T0702	return	code rules-reviewer (fault design): two SELECTs with other record lengths destroy a relative file at CLOSE, Java ends with an internal error; 39 for an indexed file holds only by the size of the file
 306	T1178	return	design design-reviewer: exception for REPLACE asks a node which the grammar does not always give; kept back without a word for 88 and 78; valid programs behind an unread COPY
 303	T0702	return	design design-reviewer: the remedy loses records on an existing file; message wrong for two rows; programs which run right today and stop are not told
+303	T1213	return	code rules-reviewer: refusal told for three statements, tested for one; an untrue self-check line

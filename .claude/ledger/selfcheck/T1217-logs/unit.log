@@ -1596,3 +1596,4 @@ test cases::lock_after_a_failed_operation_ufi035_bkfhfhshafs008_bkfhfhshafs011 .
 test cases::relative_key_in_doubt_used_by_statements_ufi037_hrlhlhpdfb03 ... ok
 test cases::retrylock_by_version_hrcdrhcdir5p ... ok
 test cases::what_frees_a_lock_of_a_sequential_file_bkfhfhshafs008_bkfhfhshafs011_hrlhlhpdf611_hrcdrhcdir7c ... ok
+test cases::what_frees_a_lock_bkfhfhshafs008_bkfhfhshafs011_hrlhlhpdf611_hrlhlhpdf209 has been running for over 60 seconds
