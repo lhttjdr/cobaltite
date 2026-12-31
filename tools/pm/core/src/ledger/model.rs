@@ -33,6 +33,7 @@ pub(crate) struct Issue {
     pub claims: BTreeSet<String>,
     pub links: Rows,
     pub waivers: Rows,
+    pub flags: Rows,
     pub mark: Option<Fields>,
     /// Day -> row of `sprint_issue`.
     pub sprints: BTreeMap<String, Fields>,

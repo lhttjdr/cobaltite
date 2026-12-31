@@ -74,7 +74,7 @@ export type Scope = {
  */
 sprint: string | null, 
 /**
- * Of the sprint.
+ * Of the sprint: its end names it.
  */
 version: number | null, 
 /**

@@ -22,7 +22,7 @@ pub(crate) const BUILT_IN: &str = include_str!("../../workflow.toml");
 /// Kinds of the types delivery and sprint, which the files of the types do not have yet.
 const LATER: [&str; 5] = ["merge", "docscheck", "push", "result", "retro"];
 /// Beside the roles of `roles.toml`: the user itself, who has none.
-const HUMAN: &str = "human";
+pub(crate) const HUMAN: &str = "human";
 
 type Word = Spanned<String>;
 
@@ -568,7 +568,7 @@ impl Workflows {
             .collect()
     }
 
-    fn missing(&self, needs: &[Need], asked: &Asked<'_>) -> Vec<Need> {
+    pub(crate) fn missing(&self, needs: &[Need], asked: &Asked<'_>) -> Vec<Need> {
         let stops = |id: &String| self.flags.iter().any(|f| f.id == *id && f.stops);
         let is_so = |need: &Need| match need {
             // Asked for when it is done.

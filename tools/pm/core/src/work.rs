@@ -209,6 +209,12 @@ fn last_activity(tx: &Tx<'_>, run: &Fields) -> Result<i64> {
         .max(tx.seen(id)))
 }
 
+/// Is the agent of the user known to have ended?
+pub(crate) fn agent_has_ended(tx: &Tx<'_>, user: &str) -> Result<bool> {
+    let agent = open_run(tx, user)?.and_then(|r| r["agent_id"].as_str().map(str::to_owned));
+    Ok(agent.is_some_and(|a| tx.agent_ended(&a)))
+}
+
 fn end_run(tx: &mut Tx<'_>, user: &str, why: &str) -> Result<()> {
     if let Some(run) = open_run(tx, user)? {
         let last = last_activity(tx, &run)?;
@@ -222,7 +228,7 @@ fn end_run(tx: &mut Tx<'_>, user: &str, why: &str) -> Result<()> {
 }
 
 /// Ends the working time of a user. One which nobody ended is over with the last sign of life, not when it was noticed.
-fn end_session(tx: &mut Tx<'_>, user: &str, noticed: bool) -> Result<bool> {
+pub(crate) fn end_session(tx: &mut Tx<'_>, user: &str, noticed: bool) -> Result<bool> {
     let open = tx.query(
         "SELECT * FROM session WHERE user = ?1 AND \"to\" IS NULL",
         &[&user],
@@ -253,7 +259,7 @@ pub(crate) fn end_sessions_at(tx: &mut Tx<'_>, task: &str) -> Result<()> {
     Ok(())
 }
 
-fn begin_session(tx: &mut Tx<'_>, who: &Actor, task: &str) -> Result<()> {
+pub(crate) fn begin_session(tx: &mut Tx<'_>, who: &Actor, task: &str) -> Result<()> {
     let number = tx.next_number("session")?;
     tx.insert("session", json!({ "number": number, "user": who.user, "run": who.run, "task": task, "from": tx.now, "source": "pm" }))
 }
@@ -802,7 +808,13 @@ fn claims_are_free(tx: &Tx<'_>, place: &Place) -> Result<()> {
 }
 
 /// A user whom the PM named.
-fn named(tx: &Tx<'_>, place: &Place, duty: Duty, id: &str, role: Option<&str>) -> Result<Fields> {
+pub(crate) fn named(
+    tx: &Tx<'_>,
+    place: &Place,
+    duty: Duty,
+    id: &str,
+    role: Option<&str>,
+) -> Result<Fields> {
     let user = the_agent(tx, id)?;
     if user["active"] != json!(1) {
         return refuse(Code::UserRetired, format!("{id} is retired."));
@@ -957,7 +969,7 @@ fn warnings_in_issues(tx: &Tx<'_>, place: &Place, duty: Duty, user: &str) -> Res
 }
 
 /// Did the user ever have this duty at the task? An assignment, a hand-over or a verdict.
-fn had_duty(tx: &Tx<'_>, task: &str, duty: Duty, user: &str) -> Result<bool> {
+pub(crate) fn had_duty(tx: &Tx<'_>, task: &str, duty: Duty, user: &str) -> Result<bool> {
     let sql = match duty {
         Duty::Author => {
             "SELECT 1 AS x FROM assignment WHERE task = ?1 AND user = ?2 AND duty = 'author' UNION ALL SELECT 1 FROM task WHERE item = ?1 AND submitted_by = ?2"
@@ -1125,7 +1137,12 @@ pub(crate) fn block(tx: &mut Tx<'_>, who: &Actor, task: &str, why: &str) -> Resu
 }
 
 /// Sets every task after `at` to `todo`; whoever has one is free. What was left out stays so.
-fn open_after(tx: &mut Tx<'_>, roles: &Roles, place: &Place, at: usize) -> Result<Vec<Value>> {
+pub(crate) fn open_after(
+    tx: &mut Tx<'_>,
+    roles: &Roles,
+    place: &Place,
+    at: usize,
+) -> Result<Vec<Value>> {
     let mut opened = Vec::new();
     for task in &place.tasks[at + 1..] {
         let id = text(task, "id");
@@ -1154,8 +1171,7 @@ pub(crate) fn submit(
                 run: None,
             };
             mine(tx, &author, task)?;
-            let agent = open_run(tx, user)?.and_then(|r| r["agent_id"].as_str().map(str::to_owned));
-            if !agent.is_some_and(|a| tx.agent_ended(&a)) {
+            if !agent_has_ended(tx, user)? {
                 return refuse(
                     Code::NotAllowed,
                     format!(
@@ -1176,6 +1192,14 @@ pub(crate) fn submit(
                 Code::NotAllowed,
                 format!("{} submits only its own task.", who.user),
             );
+        }
+        // The human is bound to no task: it hands over what its author has.
+        (None, Some(Scope::All)) => {
+            let author = open_assignment(tx, task, Duty::Author)?;
+            Actor {
+                user: author.map_or(who.user.clone(), |a| text(&a, "user").to_owned()),
+                run: None,
+            }
         }
         (None, _) => who.clone(),
     };
@@ -1265,7 +1289,7 @@ fn may_judge(tx: &Tx<'_>, roles: &Roles, user: &Fields, place: &Place) -> Result
     Ok(())
 }
 
-fn add_review(
+pub(crate) fn add_review(
     tx: &mut Tx<'_>,
     task: &Fields,
     who: &Actor,
@@ -1531,7 +1555,7 @@ fn give_back_issues(
 }
 
 /// `from`: the task at which the fault was found; `at`: the one which is at fault.
-fn finish_return(
+pub(crate) fn finish_return(
     tx: &mut Tx<'_>,
     roles: &Roles,
     who: &Actor,
@@ -1711,6 +1735,11 @@ fn back_to_work(tx: &mut Tx<'_>, roles: &Roles, place: &Place) -> Result<Option<
     }
     if state == "done" {
         new.insert("delivery".into(), Value::Null); // it was delivered; the next time it is another one
+    }
+    // It is work again: no more in the sprint which is over, where it was done.
+    let has = text(&place.issue, "sprint");
+    if !has.is_empty() && crate::sprint::running(tx)?.as_deref() != Some(has) {
+        new.insert("sprint".into(), Value::Null);
     }
     tx.set_item(place.issue_id(), new.into())?;
     if state == "done" {

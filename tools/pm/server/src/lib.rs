@@ -1,6 +1,7 @@
 //! The HTTP side (DESIGN.md, section 7). It translates requests and answers; what they mean is in `pm-core`.
 
 mod board;
+mod change;
 mod load;
 mod machines;
 mod switch;
@@ -648,8 +649,7 @@ bodies! {
     First { words: Option<String>, told: Option<String> }
     Joined { commit: String }
     OfDelivery { delivery: Option<String> }
-    Goal { goal: Option<String>, reached: Option<bool>, why: Option<String>, told: Option<String> }
-    Chosen { issue: String, why: Option<String> }
+    Goal { goal: Option<String>, reached: Option<bool>, why: Option<String>, told: Option<String>, version: Option<i64> }
     Cancelled { why: String, told: Option<String> }
     Issue { issue: String }
     Out { issue: String, #[serde(default)] red: String, #[serde(default)] cause: String, #[serde(default)] repeat: String }
@@ -1099,12 +1099,19 @@ async fn set_sprint(
             reached: None,
             why: None,
             told,
-        } => Request::SetGoal { sprint, goal, told },
+            version,
+        } => Request::SetGoal {
+            sprint,
+            goal,
+            told,
+            version,
+        },
         Goal {
             goal: None,
             reached: Some(reached),
             why,
             told: None,
+            version: None,
         } => Request::SetReached {
             sprint,
             reached,
@@ -1123,14 +1130,6 @@ async fn sprint_verb(
 ) -> Answered {
     let (sprint, verb) = at.into_inner();
     let request = match verb.as_str() {
-        "choose" | "remove" => {
-            let Chosen { issue, why } = body(&bytes)?;
-            if verb == "choose" {
-                Request::ChooseIssue { sprint, issue, why }
-            } else {
-                Request::UnchooseIssue { sprint, issue, why }
-            }
-        }
         "cancel" => {
             let Cancelled { why, told } = body(&bytes)?;
             Request::CancelSprint { sprint, why, told }
@@ -1258,6 +1257,7 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
     move |config| {
         let api = web::scope("/api")
             .wrap(from_fn(only_this_machine))
+            .configure(change::routes)
             .route("/health", web::get().to(health))
             .route("/hello", web::post().to(hello))
             .route("/mode", web::post().to(set_mode))
