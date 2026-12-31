@@ -9,6 +9,7 @@ estimate_h: 9
 owner: -
 worktree:
 branch:
+epic: T1047
 depends: [T1047]
 claims: []
 progress: 0

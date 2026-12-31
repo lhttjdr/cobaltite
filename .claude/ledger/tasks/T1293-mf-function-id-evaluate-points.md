@@ -9,6 +9,7 @@ estimate_h: 2.5
 owner: -
 worktree:
 branch:
+epic: T1144
 depends: [T1144]
 claims: []
 progress: 0

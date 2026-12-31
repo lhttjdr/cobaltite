@@ -1,2 +1,4 @@
 pool-run: took i-0093dd7053ef96046 (4 other runs there)
 commit   ok        0 s
+text     FAILED   95 s
+  apps/cobaltite-cli/tests/three_ways/results.tsv: ae6d04454 makes this list anew, which only the full test of a batch does (a commit of this file alone, with a line `Results-of-batch: <batch>`, checked with --batch); take it back: git checkout 17d344aff -- apps/cobaltite-cli/tests/three_ways/results.tsv

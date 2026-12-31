@@ -178,3 +178,9 @@ test record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_h
 test a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e ... ok
 test files_as_the_guide_tells ... ok
 test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 has been running for over 60 seconds
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 194.96s
+
++ cargo test --locked --no-fail-fast -p cobaltite-runtime --lib -- files:: connection:: keyed::
+pool-run: 1 build(s) running (t1242-own-part ); waiting
