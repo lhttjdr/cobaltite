@@ -275,6 +275,7 @@ impl Service {
             .chain(of_machines)
             .chain(half)
             .chain(nowhere_else)
+            .chain(self.search.line_for_wake().map(|l| ("SEARCH", l)))
             .collect()
     }
 
@@ -416,6 +417,13 @@ impl Service {
             Ok::<_, Refusal>(found)
         });
         Ok(HttpResponse::Ok().json(found.await.map_err(stopped)??))
+    }
+
+    /// An answer which does not come from the database, without what is hidden.
+    pub(crate) fn without_private(&self, mut answer: Value) -> Answered {
+        let hidden = Hidden::of(Reader::open(&self.path)?.connection())?;
+        hidden.mask_all(&mut answer);
+        Ok(HttpResponse::Ok().json(answer))
     }
 
     async fn change(&self, http: &HttpRequest, status: StatusCode, request: Request) -> Answered {

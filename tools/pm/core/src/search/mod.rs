@@ -28,7 +28,7 @@ use texts::Text;
 use tree::Tree;
 
 /// The form of the file. Another one is built anew.
-const FORM: i64 = 1;
+const FORM: i64 = 2;
 /// So many texts are taken in at once; others can search in between.
 const AT_ONCE: usize = 200;
 
@@ -37,10 +37,28 @@ pub struct Search {
     database: PathBuf,
     places: Places,
     revision: String,
-    writer: Mutex<Connection>,
+    writer: Mutex<Writer>,
+    /// Held while a new file is made.
+    making: Mutex<()>,
     settings: RwLock<Arc<Settings>>,
     /// All sources were read once.
     whole: AtomicBool,
+    /// Of the database, and of the disk and git: how the last pass over them went.
+    passes: Mutex<[Pass; 2]>,
+}
+
+/// The connection which writes, and the file it has open: another one can lie under its name since.
+struct Writer {
+    connection: Connection,
+    file: Option<u64>,
+}
+
+#[derive(Clone, Debug, Default)]
+struct Pass {
+    /// When it went well the last time.
+    good: Option<i64>,
+    /// Since when it fails, and why now.
+    failed: Option<(i64, String)>,
 }
 
 /// What decides how a text is shown. When it changes, everything is read again.
@@ -71,22 +89,18 @@ impl std::ops::AddAssign for Renewed {
 impl Search {
     /// `file`: where the index lies. One which is broken or of another form is made anew.
     pub fn open(file: &Path, database: &Path, places: Places, revision: &str) -> Result<Search> {
-        let writer = match open(file) {
-            Ok(writer) => writer,
-            Err(_) => {
-                remove(file)?;
-                open(file)?
-            }
-        };
-        let whole = state(&writer, "whole")?.is_some();
+        let writer = Writer::open(file)?;
+        let whole = state(&writer.connection, "whole")?.is_some();
         let search = Search {
             file: file.to_owned(),
             database: database.to_owned(),
             places,
             revision: revision.to_owned(),
             writer: Mutex::new(writer),
+            making: Mutex::default(),
             settings: RwLock::default(),
             whole: AtomicBool::new(whole),
+            passes: Mutex::default(),
         };
         search.set_up()?;
         Ok(search)
@@ -96,7 +110,8 @@ impl Search {
     /// this program. Says whether anything is another than before.
     fn set_up(&self) -> Result<bool> {
         let had = self.settings();
-        let commit = self.git().commit().unwrap_or_default();
+        // With git away the tree of before goes on; `renew` says that it fails.
+        let commit = self.git().commit().unwrap_or_else(|_| had.commit.clone());
         let hidden = Hidden::of(&self.database()?)?;
         if had.commit == commit && had.hidden == hidden && !had.files[0].is_empty() {
             return Ok(false);
@@ -120,6 +135,10 @@ impl Search {
             } else {
                 had.files.clone()
             };
+            tree = Tree::parse(&files[0], &files[1]);
+        }
+        if commit == had.commit && !had.files[0].is_empty() {
+            files = had.files.clone();
             tree = Tree::parse(&files[0], &files[1]);
         }
         let changed = had.hidden != hidden || had.files != files;
@@ -149,7 +168,7 @@ impl Search {
 
     /// Forgets everything; the next pass reads all sources.
     pub fn forget(&self) -> Result<()> {
-        self.forget_all(&mut self.lock())
+        self.forget_all(&mut self.lock()?.connection)
     }
 
     fn forget_all(&self, writer: &mut Connection) -> Result<()> {
@@ -163,37 +182,132 @@ impl Search {
         Ok(())
     }
 
-    /// Takes in what changed in the database, and with `files` on the disk and on `main` too.
+    /// Takes in what changed in the database, and with `files` on the disk and on `main` too. A new index takes all of it.
     pub fn renew(&self, files: bool) -> Result<Renewed> {
-        let mut writer = self.lock();
-        self.set_up()?;
-        let settings = self.settings();
-        let basis = basis(&settings);
-        if state(&writer, "basis")?.as_ref() != Some(&basis) {
-            self.forget_all(&mut writer)?;
-            keep(&writer, "basis", &basis)?;
+        let mut writer = self.lock()?;
+        let writer = &mut writer.connection;
+        let files = files || !self.whole.load(Ordering::Relaxed);
+        // One source which is away keeps nothing back from the others.
+        let items = self.passed(
+            0,
+            self.renew_basis(writer)
+                .and_then(|()| self.renew_items(writer)),
+        );
+        if !files {
+            return items;
         }
-        let mut done = self.renew_items(&mut writer)?;
-        if files {
-            done += self.renew_disk(&mut writer)?;
-            done += self.renew_git(&mut writer)?;
-            if !self.whole.load(Ordering::Relaxed) {
-                writer
-                    .execute("INSERT INTO words (words) VALUES ('optimize')", [])
-                    .map_err(internal)?;
-                keep(&writer, "whole", "yes")?;
-                self.whole.store(true, Ordering::Relaxed);
-            }
+        let disk = self.renew_disk(writer);
+        let git = self.renew_git(writer);
+        let of_files = self.passed(
+            1,
+            disk.and_then(|mut d| {
+                git.map(|g| {
+                    d += g;
+                    d
+                })
+            }),
+        );
+        let mut done = items?;
+        done += of_files?;
+        if !self.whole.load(Ordering::Relaxed) {
+            writer
+                .execute("INSERT INTO words (words) VALUES ('optimize')", [])
+                .map_err(internal)?;
+            keep(writer, "whole", "yes")?;
+            self.whole.store(true, Ordering::Relaxed);
         }
         Ok(done)
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, Connection> {
+    /// Another list of private words or another tree: everything is read anew.
+    fn renew_basis(&self, writer: &mut Connection) -> Result<()> {
+        self.set_up()?;
+        let settings = self.settings();
+        let [words, tree] = basis(&settings);
+        // Begun with git away: that of this program is no reason to forget what was read with that of `main`.
+        let is_other_tree =
+            !settings.commit.is_empty() && state(writer, "tree")?.as_ref() != Some(&tree);
+        if state(writer, "private")?.as_ref() != Some(&words) || is_other_tree {
+            self.forget_all(writer)?;
+            keep(writer, "private", &words)?;
+            if !settings.commit.is_empty() {
+                keep(writer, "tree", &tree)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn passed(&self, which: usize, done: Result<Renewed>) -> Result<Renewed> {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs() as i64);
+        let mut passes = self.passes.lock().unwrap_or_else(PoisonError::into_inner);
+        let pass = &mut passes[which];
+        match &done {
+            Ok(_) => {
+                *pass = Pass {
+                    good: Some(now),
+                    failed: None,
+                }
+            }
+            Err(refusal) => {
+                let since = pass
+                    .failed
+                    .as_ref()
+                    .map_or(pass.good.unwrap_or(now), |f| f.0);
+                pass.failed = Some((since, refusal.message.clone()));
+            }
+        }
+        done
+    }
+
+    /// Since when the index does not follow its sources, and why. None: it does.
+    pub fn behind(&self) -> Option<(i64, String)> {
+        let passes = self.passes.lock().unwrap_or_else(PoisonError::into_inner);
+        passes.iter().filter_map(|p| p.failed.clone()).min()
+    }
+
+    /// The same as a line for `wake`.
+    pub fn line_for_wake(&self) -> Option<String> {
+        let (since, why) = self.behind()?;
+        let sql = "SELECT strftime('%m-%d %H:%M', ?1, 'unixepoch', 'localtime')";
+        let time = self.database().and_then(|d| {
+            d.query_row(sql, [since], |r| r.get::<_, String>(0))
+                .map_err(internal)
+        });
+        Some(format!(
+            "pm find and the pages know nothing newer than {}: {}",
+            time.unwrap_or_default(),
+            why.trim()
+        ))
+    }
+
+    /// The writing side. When its file was deleted, it goes on with a new one.
+    fn lock(&self) -> Result<std::sync::MutexGuard<'_, Writer>> {
         // A panic gave its transaction back.
-        self.writer.lock().unwrap_or_else(PoisonError::into_inner)
+        let mut writer = self.writer.lock().unwrap_or_else(PoisonError::into_inner);
+        if writer.file != inode(&self.file) {
+            self.make_anew()?;
+            *writer = Writer::open(&self.file)?;
+            let whole = state(&writer.connection, "whole")?.is_some();
+            self.whole.store(whole, Ordering::Relaxed);
+        }
+        Ok(writer)
+    }
+
+    /// An empty one, when there is none: everything waits in it to be read.
+    fn make_anew(&self) -> Result<()> {
+        let _one_at_a_time = self.making.lock().unwrap_or_else(PoisonError::into_inner);
+        if inode(&self.file).is_none() {
+            self.whole.store(false, Ordering::Relaxed);
+            remove(&self.file)?;
+            open(&self.file)?;
+        }
+        Ok(())
     }
 
     fn reader(&self) -> Result<Connection> {
+        self.make_anew()?;
         read_only(&self.file)
     }
 
@@ -346,15 +460,44 @@ impl Search {
     }
 }
 
-/// Another list of private words, tree or program: the index does not fit any more.
-fn basis(settings: &Settings) -> String {
+/// By what the texts were taken in: the private words, and the tree.
+fn basis(settings: &Settings) -> [String; 2] {
     use sha2::{Digest, Sha256};
-    let mut sum = Sha256::new();
-    for part in settings.hidden.0.iter().chain(&settings.files) {
-        sum.update(part);
-        sum.update([0]);
+    let sum = |parts: &[String]| {
+        let mut sum = Sha256::new();
+        for part in parts {
+            sum.update(part);
+            sum.update([0]);
+        }
+        sum.finalize().iter().map(|b| format!("{b:02x}")).collect()
+    };
+    [sum(&settings.hidden.0), sum(&settings.files)]
+}
+
+/// Which file lies there now.
+fn inode(file: &Path) -> Option<u64> {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::metadata(file).ok().map(|m| m.ino())
+}
+
+impl Writer {
+    /// A file which is broken or of another form is made anew. What a deleted one left beside it goes too.
+    fn open(file: &Path) -> Result<Writer> {
+        if inode(file).is_none() {
+            remove(file)?;
+        }
+        let connection = match open(file) {
+            Ok(connection) => connection,
+            Err(_) => {
+                remove(file)?;
+                open(file)?
+            }
+        };
+        Ok(Writer {
+            connection,
+            file: inode(file),
+        })
     }
-    sum.finalize().iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// The keys of an issue and its tasks in the index.

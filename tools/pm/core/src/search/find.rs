@@ -137,7 +137,7 @@ impl Search {
             answer.push(json!({ "kind": group, "count": count, "hits": hits }));
         }
         let words: Vec<_> = terms.iter().map(Term::shown).collect();
-        let mut answer = json!({ "q": question.q, "words": words, "whole": self.whole.load(Ordering::Relaxed), "groups": answer });
+        let mut answer = json!({ "q": question.q, "words": words, "whole": self.whole.load(Ordering::Relaxed), "behind": self.told_behind(), "groups": answer });
         if found.is_empty() {
             let docs = filter.docs(&index)?;
             let mut missing = Vec::new();
@@ -300,6 +300,14 @@ impl Search {
                 at: r["at"].as_i64(),
             })
             .collect())
+    }
+
+    /// `{since, why}` while the index does not follow, else null.
+    pub(super) fn told_behind(&self) -> Value {
+        self.behind().map_or(
+            Value::Null,
+            |(since, why)| json!({ "since": since, "why": self.settings().hidden.mask(why) }),
+        )
     }
 
     /// Where something is named, the newest first.
@@ -608,10 +616,16 @@ impl Reading<'_> {
         let mut of_git: Vec<_> = docs.filter(|d| d.source == "git").collect();
         of_git.dedup_by_key(|d| &d.key);
         let blobs: Vec<_> = of_git.iter().map(|d| d.stamp.as_str()).collect();
+        // With git away the hits are told without their lines; `behind` says why.
         let contents = self
             .search
             .git()
-            .contents(&blobs, &self.search.settings().hidden)?;
+            .contents(&blobs, &self.search.settings().hidden);
+        let Ok(contents) = contents else {
+            let none = of_git.iter().map(|d| (d.key.clone(), None));
+            self.texts.extend(none);
+            return Ok(());
+        };
         for (doc, body) in of_git.iter().zip(contents) {
             let text = Text {
                 body,

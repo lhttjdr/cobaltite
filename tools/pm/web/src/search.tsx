@@ -1,9 +1,9 @@
 import { Kbd, Loader, TextInput } from "@mantine/core";
 import { getRouteApi, Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { type Hit, type Kind, useFound } from "./api/find";
+import { type Behind, type Hit, type Kind, useFound } from "./api/find";
 import { slug } from "./markdown";
-import { State } from "./ui";
+import { State, when } from "./ui";
 
 const route = getRouteApi("/search");
 export type SearchFilter = { q?: string; kind?: Kind };
@@ -59,6 +59,18 @@ export function SearchField() {
   );
 }
 
+/** What the results may lack. */
+export const Lacking = ({ of }: { of: { whole?: boolean; behind?: Behind | null } | undefined }) => (
+  <>
+    {of?.whole === false && <p className="stale">索引正在建立，现在还不全。</p>}
+    {of?.behind && (
+      <p className="stale" title={of.behind.why}>
+        索引从 {when(of.behind.since)} 起没有更新，之后的改动找不到。
+      </p>
+    )}
+  </>
+);
+
 /** The words of the question in a text. One in Latin letters begins a word, as in the search itself. */
 export function Marked({ text, words }: { text: string; words: string[] }) {
   if (!words.length) return text;
@@ -107,6 +119,7 @@ export function SearchPage() {
       </div>
       {!q && <p className="muted">在上面写编号、标题或正文里的词。几个词用空格分开，都要有才算找到。</p>}
       {error && <p role="alert">{error.message}</p>}
+      {q && <Lacking of={data} />}
       {q && kind && (
         <p>
           <Link to="/search" search={{ q }}>

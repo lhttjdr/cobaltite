@@ -1131,7 +1131,14 @@ pub fn found(f: &Value, clock: Clock, all: bool) -> Vec<String> {
         })
     };
     if f["whole"] == false {
-        lines.push("The index is still being built: not everything is in it yet.".into());
+        lines.push("The index is being built: not everything is in it yet.".into());
+    }
+    if f["behind"].is_object() {
+        let (since, why) = (
+            clock.day(&f["behind"]["since"]),
+            cut(word(&f["behind"], "why"), 200),
+        );
+        lines.push(format!("The index knows nothing newer than {since}: {why}"));
     }
     lines
 }
