@@ -123,7 +123,7 @@ The rules for PHV-268 to PHV-404 and PHV-406 to PHV-411. "PCB-" is a message of 
   - the name of an SQLDA, which is no host variable. That is a name in `descriptorName` without a colon, where the reference is the node `descriptorName` itself, and one with or without it below `describeOracle` and `describeInto` (`DESCRIBE … INTO SEL`, short form `DESCRIBE S INTO :SEL`; PHV-442). A name with a colon in any other `descriptorName` is that of a descriptor of ANSI dynamic SQL, `{:desc_nam | string_literal}` of ALLOCATE, GET, SET and DEALLOCATE DESCRIPTOR and of USING and INTO DESCRIPTOR: "The descriptor name, desc_nam, is a host variable" (11.2, 10-2), so it is asked (PHV-441).
 - **Which entry**: an item is refused if its own entry has `justifiedClause` (JUSTIFIED or JUST, with RIGHT or without) and `copy_of` is empty. What is in an item of a type, or of SAME AS, is a copy with the node of the type or the other item, and is not described with the clause itself (PHV-426).
 - **A group which stands for its items** ("the semantics of substituting the group item with elementary items", 11.2, 4-17) is asked for each item one level below, with FILLER, but not one which redefines another (ours: 11.2, 2-13 only says that Pro\*COBOL issues no warning or error when one INTO uses both a group item and its redefinition). A group which is one value is not asked for its items:
-  - a VARCHAR: two items which are both varying parts, or two items of level 49 with VARCHAR=YES (the test of `values_of_group`, as `Texts::is_varying` has it); without that option they are two items (PHV-429). `PIC X(n) VARYING` has the clause at its own entry;
+  - a VARCHAR: two items which are both varying parts, or two items of level 49 with VARCHAR=YES (the test of `values_of_group`, as `Texts::is_varying` has it); without that option they are two items (PHV-429). `PIC X(n) VARYING` has the clause at its own entry; for the other form see [below](#justified-at-the-text-of-a-varchar-of-level-49);
   - a group with a type of `EXEC SQL VAR`: an item to which the name of a `varStatement` with `externalDataType` leads, in the program of the SQL statement or one around it, as `external_for` of cobaltite-ir finds it. A VAR in a contained program is not seen from outside, and `VAR G CONVBUFSZ (20)` gives no type: G is its items then (PHV-440).
 - A GLOBAL item is that of its own program, also where a contained program uses it (PHV-433). Each entry is told once in a source, at its first use.
 - **The message**: `A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)`.
@@ -141,7 +141,7 @@ The rules for PHV-268 to PHV-404 and PHV-406 to PHV-411. "PCB-" is a message of 
 - **One reason for each entry**: where USR013 or a COPY refuses the entry already, this says nothing of it, as the precompiler does not read the clause then. Another entry of the same group is told by itself: `:G` with N from a copybook and A with JUST has two messages (PHV-431).
 - **Not refused**: an item no SQL uses; one in a group of which the SQL uses another item; a level 66 over such an item, an item or a group of a type with the clause, and one with SAME AS, whose own entries do not have it (ours: PCB-00214 speaks of the variable which is declared with the clause, and no page of Pro\*COBOL has types); a parameter of `WHENEVER … DO CALL`, which the precompiler writes into a `CALL` (8-12, 8-13; PHV-426); OpenESQL, Db2 and HiRDB; release 1.8, whose messages do not have it (Oracle7 Server Messages 7.3, chapter 4, "Precompiler Messages").
 - **From 12.1 on** the text is at the left of the item with blanks behind it (PHV-137). The release notes allow the clause; the place of the text is inferred from 4-4 and 4-24.
-- **Not yet**: a VARCHAR of two items of level 49, with VARCHAR=YES and JUSTIFIED at its text, is refused as `not supported: A` in every release, also from 12.1 on (`varchar` of `sql.rs`; PHV-429).
+- **Not yet**: a VARCHAR of two items of level 49 to which `EXEC SQL VAR` gives a type, with JUSTIFIED at its text (PHV-452).
 
 **What to do**, each form run in MF, IBM and GnuCOBOL. `A` is `PIC X(5) JUSTIFIED`. The indicator is that of the program: it stays as it is, and where there is none, none is added.
 
@@ -160,6 +160,48 @@ The rules for PHV-268 to PHV-404 and PHV-406 to PHV-411. "PCB-" is a message of 
 - **What is said of A elsewhere goes to the new item**: `EXEC SQL VAR` and `ARRAYLEN`, and the Declare Section with DECLARE_SECTION=YES.
 - **Why VARYING**: `MOVE A-SQL TO A` of two items of 5 characters moves the blanks behind the text too, and the text stays at the left (PHV-428). It is not for what is only read: a VARCHAR is compared without padding. **Why the tests**: a MOVE by the length alone stops for a NULL, an empty text and without a row, as `A-SQL-ARR (1:0)` is no part, and behind a NULL it has the text of the row before.
 
+### JUSTIFIED at the text of a VARCHAR of level 49
+
+**With VARCHAR=YES, two items of level 49 are one VARCHAR also where the text has JUSTIFIED: a host variable from 12.1 on, without a version and in 1.8, and PCB-00214 from 8.0.5 to 11.2.**
+
+- The format of the implicit VARCHAR is `nn data-name-1`, `49 data-name-2 PIC S9(4) COMP`, `49 data-name-3 PIC X(length)` (Programmer's Guide 10.2, 4-21; 12.1, 4-22). That the clause does not make it another group is ours: no page shows it with the clause, and the release notes of 12.1 speak of host variables without an exception (bug 9266470).
+- SQL uses the bytes of the text and its length, as without the clause. It gets the first characters, as many as the length says, "counting any spaces" (12.1, 4-25), so blanks which a MOVE put in front are sent. A text which comes is at the left with blanks behind it (PHV-137), and the length is set.
+
+**Semantics** (`semantics/src/pro_cobol.rs`), in `refuse_justified_host_variables`:
+
+1. `implicit_varchar(items, group, options) -> Option<(ItemId, ItemId)>` is new: the length and the text of a group of level 48 or less with exactly two items, both of level 49, where `options.varchar` is set. `values_of_group` asks it in the place of its own second test; its result stays as it is.
+2. The values of a statement are the item used and, unless it has a type of `EXEC SQL VAR`, those of `values_of_group`. This is what is there.
+3. Behind **each** of these values comes, where it is an `implicit_varchar` without a type of VAR, its text. So the text is asked where the SQL names the VARCHAR (PHV-447) and where it names the group which holds it (PHV-449); to return the items of level 49 from `values_of_group` would find only the first. The test for a type (`has_type`) becomes a closure of the item, as it is asked for the value inside a group too (PHV-452).
+4. The text is asked only where its picture is alphanumeric or alphabetic (`Category::Alphanumeric`, `Category::Alphabetic`), which with the clause is `Kind::RightText` in the lowering. Any other text, PIC N, PIC G or an edited one, is refused in every release as not supported, and the remedy of PCB-00214 would lead to that refusal (PHV-454).
+5. All other conditions hold as for any item: its own entry has the clause and `copy_of` is empty (PHV-451), one reason for each entry (PHV-457), told once in a source (PHV-448).
+
+**The message** is made by `said_of_justified`, whose `by_group: bool` becomes three cases: the item itself, an item of a group, the text of a VARCHAR with the group to move. The first two keep their words. The third has the same first half and another remedy:
+
+`A-T OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use a second group, the same without the clause, in the SQL statement; MOVE A to it before the statement (for a cursor before OPEN), and back to A after it (docs/using/input/sqlca.md#justified-host-variables)`
+
+- **The group to move** is the one which the SQL names, `G` for `:G`. Where that has OCCURS itself it is the group around it, as a table cannot be moved without a subscript (PHV-448, PHV-456).
+- **Why other words**: those for an item of a group move the text alone. The length stays as it was then: with "AB" the text is there and A-L is still 5.
+- **What the remedy gives**: the two groups have the same bytes, so A has what it has at 12.1 in every case: a text, an empty text, NULL with and without an indicator, no row, an error (PHV-456 beside PHV-443). MOVE of a group does not justify. No test of SQLCODE or of the indicator is needed, as the second group has the old value of A before the statement.
+
+**Lowering** (`ir/src/sql.rs`): `varchar()` takes `Kind::RightText` as it takes `Kind::Text`, where `self.oracle.is_some()` and `self.external_for(item.program, id)` is none.
+
+- `group_allowed` has the same question for its hint "with the precompiler option VARCHAR=YES it is one VARCHAR": it is asked of one function, `is_varchar_text(kind)`, which has `Text`, and `RightText` for Pro\*COBOL (PHV-455).
+- `varying_var` stays: a type of VAR with JUSTIFIED at the text is refused as before, `not supported: A` for a type of fixed length and USQ054 for VARCHAR, VARRAW and the LONG ones (PHV-452). Without the second condition such a group would run at 11.2, where semantics does not ask it.
+- At 11.2 the lowering does not come to the statement, as semantics refused it. Only a text with the clause of a type or by SAME AS does, and runs, as other items of a type do (PHV-426, PHV-451).
+- The runtime needs no change, in Rust and in Java: `give_as` makes `RightText` a `Text` for Pro\*COBOL, and what is sent is read as bytes (`host_sent`, `host_text`, `external_data`).
+
+**check, lint and graph**: check and lint tell the refusal at 11.2, once. The graph is that of 12.1 and tells no refusal: the statement USES A (write) and DEFINES_INTO A-L and A-T (PHV-458).
+
+**OpenESQL, Db2 and HiRDB** keep `not supported: A`: their pages were not asked for the clause (PHV-453).
+
+**Affected**: no program which ran. Each of these was refused with `not supported: A` in every release.
+
+**Tests**: PHV-443 to PHV-457 are cases `phv-443-…` of `host_variable_cases.txt`, each in Micro Focus, IBM and GnuCOBOL unless the row names others, by run, compiled, Java, check and lint; the case `phv-429-level-49` goes.
+
+- The guide has a seventh block in its part, the last one. `guide()` gives it as `varchar.data` and `varchar.code`, and a case of PHV-456 is written with them.
+- PHV-458 is in `the_graph_is_that_of_12_1_pcb_00214`, with the case of PHV-447: the test writes the `--precompiler-option` of a case as `precompiler-options` into its `cobaltite.toml`, and for this case looks for the edges the row names.
+- PHV-459 is a program of its own beside `hostjust.cbl` in `tests/oracle`, with the database by run, compiled and Java.
+
 ### Valid programs which look like a refused one
 
 They go on running; each has a row "must go on".
@@ -174,6 +216,7 @@ They go on running; each has a row "must go on".
 | FOR before a statement which has none | FOR with descriptors, with a prepared block, with a prepared MERGE | PHV-324, PHV-331, PHV-337 |
 | PIC A, an edited item | PIC A in a group that is not used in SQL, a PIC X which redefines it, a signed DISPLAY, an edited item used by COBOL only | PHV-383, PHV-387 |
 | a scaled binary item | COMP-3 or DISPLAY with V, `S9(4)V COMP`, a buffer of an SQLDA | PHV-390 |
+| `:A`, a VARCHAR whose text has JUSTIFIED | the same from 12.1 on; a second group without the clause at 11.2; a text of a type | PHV-443 to PHV-446, PHV-451, PHV-456 |
 | all of these | the same forms for OpenESQL, Db2 and HiRDB, which share the code | PHV-321, PHV-351, PHV-391 |
 
 ### What only a measurement tells
