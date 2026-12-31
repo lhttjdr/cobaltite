@@ -427,3 +427,130 @@ fn the_guide_on_strings_and_functions_guid_5166b535_hrlhlhpdfc07_hrlhlhpdfc0b_hr
     }
     fs::remove_dir_all(&work).unwrap();
 }
+
+/// What `cobaltite run`, a compiled program and Java do with a program of the guide, under a policy level: the status,
+/// what is shown, what is told, and whether it was translated.
+fn ways_under(work: &Path, runtimes: &Runtimes, source: &str, level: Option<&str>) -> Vec<(&'static str, Option<i32>, String, String, bool)> {
+    let folders = WAYS.map(|w| work.join(w));
+    folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+    let id = source.split("PROGRAM-ID. ").nth(1).unwrap().split('.').next().unwrap();
+    fs::write(work.join("m.cbl"), source.replace(&format!("PROGRAM-ID. {id}."), "PROGRAM-ID. M.")).unwrap();
+    let case = Case {
+        id: "guide".into(),
+        title: String::new(),
+        ways: WAYS.map(|_| "right".to_string()),
+        source: String::new(),
+        out: None,
+        told: None,
+        told_java: None,
+        seen: None,
+        dialect: None,
+        edition: String::new(),
+        is_settled: true,
+        unguaranteed: None,
+    };
+    let mut all = Vec::new();
+    let o = cobaltite("run", &folders[0], &case, level).stdin(Stdio::null()).output().unwrap();
+    all.push(("run", o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned(), true));
+    if let Ok(options) = native::options() {
+        let _ = fs::remove_file(folders[1].join("program"));
+        let made = cobaltite("compile", &folders[1], &case, level).args(options).args(["-o", "program"]).output().unwrap();
+        if made.status.success() {
+            let o = Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap();
+            let told = format!("{}{}", String::from_utf8_lossy(&made.stderr), String::from_utf8_lossy(&o.stderr));
+            all.push(("compiled", o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), told, true));
+        } else {
+            all.push(("compiled", made.status.code(), String::from_utf8_lossy(&made.stdout).into_owned(), String::from_utf8_lossy(&made.stderr).into_owned(), false));
+        }
+    }
+    let done = in_java(&folders[2], work, runtimes, &case, level);
+    let told = format!("{}{}", done.told_before, String::from_utf8_lossy(&done.output.stderr));
+    all.push(("java", done.output.status.code(), String::from_utf8_lossy(&done.output.stdout).into_owned(), told, done.is_translated));
+    all
+}
+
+/// The section "Functions with an approximate result (UAR012)" of docs/using/strings-functions.md, the same in the three
+/// languages (HRLHLHCLANU038, pzm1742953020927, HRLHLPDF603S005, zqh1742953045959): AVERAGE runs in the three ways; ROOT
+/// is refused at the default with the message of UAR012 and runs with `UAR012=unguaranteed` by the command and by
+/// `cobaltite.toml`; SINE is refused at every level with the message of COMP-2; the table lines are in the three pages.
+#[test]
+fn the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038() {
+    let pages = GUIDE.map(|page| page.replace('\r', ""));
+    let section = |page: &str| -> Vec<String> {
+        let text = page.split("<a id=\"approximate-functions\"></a>").nth(1).unwrap().split("<a id=\"names-of-functions\"></a>").next().unwrap();
+        text.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect()
+    };
+    let blocks = section(&pages[0]);
+    assert_eq!(blocks, section(&pages[1]));
+    assert_eq!(blocks, section(&pages[2]));
+    let pick = |needle: &str| blocks.iter().find(|b| b.contains(needle)).unwrap_or_else(|| panic!("no block with {needle}")).clone();
+    let (average, root, toml, sine) = (pick("PROGRAM-ID. AVERAGE."), pick("PROGRAM-ID. ROOT."), pick("[unspecified]"), pick("PROGRAM-ID. SINE."));
+    for row in [
+        "| `FUNCTION MEAN(1 2 4)` with ARITHMETIC\"MF\", default | refused (UAR012) | `     2.3333`, no setting |",
+        "| `(1 - FUNCTION MEAN(0 0 1) * 3) * 10 ** 38` in `PIC 9V9(4)`, `UAR012=unguaranteed` | `10000` (1.0000, 38 threes) | `01000` (0.1000, 39 threes), also at default |",
+        "| `(FUNCTION SQRT(2) - 1) * 10 ** 38 ROUNDED` in `PIC 9(38)`, `UAR012=unguaranteed` | `41421356237309504880168872420969807857` (40 digits) | `41421356237309504880168872420969807856` (39 digits) |",
+        "| `FUNCTION SIN(1)` with `UAR012=unguaranteed` | runs, shows `084147098480789650` in `PIC 9V9(17)` | refused at every level |",
+    ] {
+        assert!(pages[0].contains(row), "the table line is missing: {row}");
+    }
+    for needed in [
+        "`FUNCTION MEAN(1 2 4)`",
+        "`     2.3333`",
+        "`(1 - FUNCTION MEAN(0 0 1) * 3) * 10 ** 38`",
+        "`10000`",
+        "`01000`",
+        "`(FUNCTION SQRT(2) - 1) * 10 ** 38 ROUNDED`",
+        "`41421356237309504880168872420969807857`",
+        "`41421356237309504880168872420969807856`",
+        "`FUNCTION SIN(1)`",
+        "`084147098480789650`",
+    ] {
+        for page in &pages {
+            assert!(page.contains(needed), "the table has not {needed}");
+        }
+    }
+    for needed in [
+        "cobaltite run --dialect MF --unspecified UAR012=unguaranteed ROOT.cbl",
+        "cobaltite run --project . ROOT.cbl",
+        "COMPUTE N = (1 - FUNCTION MEAN(0 0 1) * 3) * 10 ** 38",
+        "`01000`",
+    ] {
+        for page in &pages {
+            assert!(page.contains(needed), "missing {needed}");
+        }
+    }
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-uar012-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let runtimes = Runtimes::default();
+    let under = |name: &str, source: &str, level: Option<&str>| {
+        let folder = work.join(name);
+        fs::create_dir_all(&folder).unwrap();
+        ways_under(&folder, &runtimes, source, level)
+    };
+    for (way, code, stdout, told, _) in under("average", &average, None) {
+        assert_eq!((code, stdout.trim_end()), (Some(0), "     2.6667"), "{way}: {told}");
+    }
+    for (way, code, stdout, told, _) in under("root-default", &root, None) {
+        assert_eq!((code, stdout.is_empty()), (Some(1), true), "{way}: {told}");
+        assert!(told.contains("not supported: SQRT, as no page tells how many of its 39 digits are right for Micro Focus (UAR012"), "{way}: {told}");
+    }
+    for (way, code, stdout, told, _) in under("root-unguaranteed", &root, Some("UAR012=unguaranteed")) {
+        assert_eq!((code, stdout.trim_end()), (Some(0), "     1.4142"), "{way}: {told}");
+        assert!(told.contains("warning: ") && told.contains("UAR012") && told.contains("39-digits"), "{way}: {told}");
+    }
+    let project = work.join("project");
+    fs::create_dir_all(&project).unwrap();
+    fs::write(project.join("ROOT.cbl"), &root).unwrap();
+    fs::write(project.join("cobaltite.toml"), &toml).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--project", ".", "ROOT.cbl"]).current_dir(&project).stdin(Stdio::null()).output().unwrap();
+    let told = String::from_utf8_lossy(&o.stderr);
+    assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).trim_end().to_string()), (Some(0), "     1.4142".into()), "{told}");
+    assert!(told.contains("UAR012") && told.contains("39-digits"), "{told}");
+    for (name, level) in [("sine-default", None), ("sine-unguaranteed", Some("UAR012=unguaranteed")), ("sine-measured", Some("UAR012=measured"))] {
+        for (way, code, stdout, told, _) in under(name, &sine, level) {
+            assert_eq!((code, stdout.is_empty()), (Some(1), true), "{name} {way}: {told}");
+            assert!(told.contains("not supported: SIN, whose result for Micro Focus is COMP-2 (pzm1742953020927, HRLHLHCLANU038), which is not implemented yet"), "{name} {way}: {told}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}

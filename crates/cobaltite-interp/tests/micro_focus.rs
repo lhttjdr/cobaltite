@@ -6399,6 +6399,19 @@ fn floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhcla
     let function = "not supported: a function of MAX with a COMP-1 or COMP-2 argument: such a function is COMP-2 if an argument is COMP-2 and it is not defined to return an integer (HRLHLHCLANU038)";
     assert!(at("", "    DISPLAY 'NOT HERE'. COMPUTE N = FUNCTION MAX(F 1).").contains(function));
     assert!(at("", "    DISPLAY 'NOT HERE'. COMPUTE N = FUNCTION MAX(1 G + 1).").contains(function));
+    // SIN, SQRT and MEAN with a COMP-2 argument stay refused as before, and no function gives COMP-2 (UAR-047).
+    for name in ["SIN", "SQRT", "MEAN"] {
+        let procedure = format!("    DISPLAY 'NOT HERE'. COMPUTE N = FUNCTION {name}(F).");
+        let expected = format!("not supported: a function of {name} with a COMP-1 or COMP-2 argument: such a function is COMP-2 if an argument is COMP-2 and it is not defined to return an integer (HRLHLHCLANU038)");
+        assert!(at("", &procedure).contains(&expected), "{name}");
+        let errors = lowered_under(&[], "", UAR001_DATA, &procedure).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("UAR001")), "{name}: {errors:?}");
+    }
+    // SIN(1) into COMP-2 is refused at every level: its result is COMP-2 (pzm1742953020927, HRLHLHCLANU038).
+    for levels in [&[][..], &["UAR012=unguaranteed"][..], &["UAR001=unguaranteed"][..]] {
+        let errors = lowered_under(levels, "", UAR001_DATA, "    COMPUTE D = FUNCTION SIN(1).").unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not supported: SIN, whose result for Micro Focus is COMP-2")), "{levels:?}: {errors:?}");
+    }
 }
 
 /// FP-ROUNDING (HRCDRHCDIR8R), its second rule: if one of the receivers is in floating point, all are rounded, with every
@@ -6704,28 +6717,87 @@ fn bitwise_operands_which_are_errors_hrlhlpdf603s002_hrlhlpdf603s003() {
 #[test]
 fn approximate_functions_uar012_hrlhlpdf603s005_hrlhlhpdf70f_hrlhlhpdf715() {
     let data = "01 N PIC 9V9(17).";
-    let functions = [
-        ("ACOS", "(1)"), ("ANNUITY", "(0.1 2)"), ("ASIN", "(1)"), ("ATAN", "(1)"), ("COS", "(1)"), ("EXP", "(1)"), ("EXP10", "(0.5)"),
-        ("LOG", "(2)"), ("LOG10", "(2)"), ("MEAN", "(1 2)"), ("MEDIAN", "(1 2)"), ("MIDRANGE", "(1 2)"), ("PRESENT-VALUE", "(0.1 1)"),
-        ("RANDOM", "(1)"), ("SIN", "(1)"), ("SQRT", "(2)"), ("STANDARD-DEVIATION", "(1 2)"), ("TAN", "(1)"), ("VARIANCE", "(1 2)"),
+    // The ten functions whose accuracy or numbers no page tells: UAR012 refused by default and at measured, and at
+    // unguaranteed one warning naming 39-digits.
+    let untold = [
+        ("ANNUITY", "(0.1 2)"), ("EXP", "(1)"), ("EXP10", "(0.5)"), ("LOG", "(2)"), ("LOG10", "(2)"),
+        ("PRESENT-VALUE", "(0.1 1)"), ("SQRT", "(2)"), ("STANDARD-DEVIATION", "(1 2)"), ("VARIANCE", "(1 2)"),
     ];
-    for (name, arguments) in functions {
+    for (name, arguments) in untold {
         let procedure = format!("    DISPLAY 'NOT HERE'\n    COMPUTE N = FUNCTION {name}{arguments}");
         for levels in [&[][..], &["UAR012=refuse"], &["UAR012=measured"]] {
             let errors = lowered_under(levels, "", data, &procedure).map(|_| ()).unwrap_err();
-            let expected = format!("not supported: {name}, as it is not known which digits it has for Micro Focus (UAR012 ");
+            let expected = format!("not supported: {name}, as no page tells how many of its 39 digits are right for Micro Focus (UAR012 ");
             assert!(errors.iter().any(|e| e.starts_with(&expected)), "{levels:?}: {errors:?}");
         }
         for level in ["unguaranteed", "UAR012=unguaranteed"] {
             let programs = lowered_under(&[level], "", data, &procedure).unwrap();
-            assert_eq!(programs[0].unspecified_notices.iter().filter(|n| n.code == "UAR012").count(), 1, "{name}");
+            let notices: Vec<_> = programs[0].unspecified_notices.iter().filter(|n| n.code == "UAR012").collect();
+            assert_eq!(notices.len(), 1, "{name}");
+            assert_eq!(notices[0].value, "39-digits", "{name}");
+            assert!(notices[0].text.contains("39-digits"), "{name}: {}", notices[0].text);
+        }
+    }
+    // RANDOM has its own words, and its own warning at unguaranteed.
+    let random = "    DISPLAY 'NOT HERE'\n    COMPUTE N = FUNCTION RANDOM(1)";
+    for levels in [&[][..], &["UAR012=refuse"], &["UAR012=measured"]] {
+        let errors = lowered_under(levels, "", data, random).map(|_| ()).unwrap_err();
+        let expected = "not supported: RANDOM, as no page tells which numbers it gives for Micro Focus (UAR012 ";
+        assert!(errors.iter().any(|e| e.starts_with(expected)), "{levels:?}: {errors:?}");
+    }
+    let programs = lowered_under(&["UAR012=unguaranteed"], "", data, "    COMPUTE N = FUNCTION RANDOM DISPLAY N").unwrap();
+    let notices: Vec<_> = programs[0].unspecified_notices.iter().filter(|n| n.code == "UAR012").collect();
+    assert_eq!((notices.len(), notices[0].value.as_str()), (1, "39-digits"));
+    assert!(notices[0].text.contains("39-digits"));
+    // The six trigonometric functions are refused at every level: their result is COMP-2 (pzm1742953020927, HRLHLHCLANU038).
+    for (name, arguments) in [("ACOS", "(1)"), ("ASIN", "(1)"), ("ATAN", "(1)"), ("COS", "(1)"), ("SIN", "(1)"), ("TAN", "(1)")] {
+        let procedure = format!("    DISPLAY 'NOT HERE'\n    COMPUTE N = FUNCTION {name}{arguments}");
+        let expected = format!("not supported: {name}, whose result for Micro Focus is COMP-2 (pzm1742953020927, HRLHLHCLANU038), which is not implemented yet");
+        for levels in [&[][..], &["refuse"][..], &["UAR012=measured"][..], &["unguaranteed"][..], &["UAR012=unguaranteed"][..]] {
+            let errors = lowered_under(levels, "", data, &procedure).map(|_| ()).unwrap_err();
+            assert_eq!(errors, [expected.clone()], "{levels:?}: {errors:?}");
+        }
+    }
+    // MEAN, MEDIAN and MIDRANGE are settled by their pages (smh1742952184402, fzh1742952184503, alv1742952184588).
+    for (name, arguments) in [("MEAN", "(1 2)"), ("MEDIAN", "(1 2)"), ("MIDRANGE", "(1 2)")] {
+        let procedure = format!("    COMPUTE N = FUNCTION {name}{arguments} DISPLAY N");
+        for level in [&[][..], &["UAR012=unguaranteed"][..]] {
+            let programs = lowered_under(level, "", data, &procedure).unwrap();
+            assert!(programs[0].unspecified_notices.iter().all(|n| n.code != "UAR012"), "{name} {level:?}");
         }
     }
     let root = "    COMPUTE N = FUNCTION SQRT(2) DISPLAY N\n    COMPUTE N = FUNCTION MEAN(1 2) DISPLAY N";
     assert_eq!(shown(lowered_under(&["UAR012=unguaranteed"], "", data, root)), "141421356237309504\n150000000000000000\n");
+    // E and PI are not points: their pages give the number (xjn1742952182451, jaz1742952185536).
     let programs = lowered_under(&[], "", data, "    COMPUTE N = FUNCTION PI DISPLAY N\n    COMPUTE N = FUNCTION E DISPLAY N").unwrap();
     assert!(programs[0].unspecified_notices.iter().all(|n| n.code != "UAR012"));
     assert_eq!(shown(Ok(programs)), "314159265358979323\n271828182845904523\n");
+}
+
+/// The representation of an integer or numeric function with ARITHMETIC"MF" is PIC SV9(39)ES9(4), computed in the
+/// register of 40 digits and cut at the 39th digit, not rounded (HRLHLHCLANU038, pzm1742953020927; HRLHLPDF603S005,
+/// zqh1742953045959). MEAN, MEDIAN and MIDRANGE are settled by their pages (smh1742952184402, fzh1742952184503,
+/// alv1742952184588). The predicates of positions and of IBM and GnuCOBOL are not narrowed (HRLHLHCLANU045F005).
+#[test]
+fn mean_median_midrange_39_digits_pzm1742953020927_hrlhlhclanu038() {
+    let data = "01 E PIC -(5)9.9(4).\n01 N PIC 9V9(4).\n01 K PIC 9.\n01 A PIC X(4) VALUE \"ABCD\".";
+    let procedure = concat!(
+        "    COMPUTE E ROUNDED = FUNCTION MEAN(1 2)\n    DISPLAY E\n",
+        "    COMPUTE E ROUNDED = FUNCTION MEDIAN(5 1 3)\n    DISPLAY E\n",
+        "    COMPUTE E ROUNDED = FUNCTION MEDIAN(1 10 2 5)\n    DISPLAY E\n",
+        "    COMPUTE E ROUNDED = FUNCTION MIDRANGE(1 9 2)\n    DISPLAY E\n",
+        "    COMPUTE E ROUNDED = FUNCTION MEAN(1 2 4)\n    DISPLAY E\n",
+        "    COMPUTE N = (1 - FUNCTION MEAN(0 0 1) * 3) * 10 ** 38\n    DISPLAY N\n",
+        "    COMPUTE K = FUNCTION MEAN(1 2 5) * 3\n    DISPLAY K\n",
+        "    COMPUTE K ROUNDED = FUNCTION MEAN(1 2 5) * 3\n    DISPLAY K\n",
+        "    DISPLAY A(FUNCTION MEAN(1 2):1)",
+    );
+    let expected = "     1.5000\n     3.0000\n     3.5000\n     5.0000\n     2.3333\n01000\n7\n8\nB\n";
+    for levels in [&[][..], &["UAR012=unguaranteed"][..]] {
+        let programs = lowered_under(levels, "", data, procedure).unwrap();
+        assert!(programs[0].unspecified_notices.iter().all(|n| n.code != "UAR012"), "{levels:?}");
+        assert_eq!(shown(Ok(programs)), expected, "{levels:?}");
+    }
 }
 
 /// `source` in free format, lowered with the levels of `--unspecified` in `levels`.

@@ -113,6 +113,82 @@ AMOUNT is a number, but the argument of REVERSE has to be of letters or other ch
 AB12C3044321
 ```
 
+<a id="approximate-functions"></a>
+
+## 结果为近似值的函数（UAR012）
+
+**在 ARITHMETIC"MF" 下，数值函数的结果有 39 位，在 40 位寄存器中计算，并在第 39 位截断。`MEAN`、`MEDIAN` 和 `MIDRANGE` 可以运行；十个函数是点 `UAR012`，默认拒绝；六个三角函数在所有级别都拒绝。**
+
+- 受影响的是：使用这些函数之一的、带 ARITHMETIC"MF" 的 Micro Focus 程序。其他方言不受影响：在那里 `MEAN(1 2 4) * 3` 对 IBM 得到 7.0000，对 GnuCOBOL 得到 6.9999。
+- `MEAN`、`MEDIAN` 和 `MIDRANGE` 由其页面确定（smh1742952184402、fzh1742952184503、alv1742952184588），不需要设置。`E` 和 `PI` 不是点：它们的页面给出了 18 位小数（xjn1742952182451、jaz1742952185536）。
+- 默认和 `measured` 在运行之前拒绝 `SQRT`、`LOG`、`LOG10`、`EXP`、`EXP10`、`VARIANCE`、`STANDARD-DEVIATION`、`ANNUITY`、`PRESENT-VALUE` 和 `RANDOM`，因为没有页面说明它们的 39 位中有多少位正确，也没有说明 `RANDOM` 给出哪些数（[手册没有确定的行为](../unspecified-behaviour.md)）。用 `--unspecified UAR012=unguaranteed` 接受它们，或者在 `cobaltite.toml` 中设置后用 `cobaltite run --project . ROOT.cbl`；警告会指出 `UAR012` 和 `39-digits`，各位的精度和 `RANDOM` 的数是我们的。
+- `SIN`、`COS`、`TAN`、`ASIN`、`ACOS` 和 `ATAN` 在所有级别都拒绝，使用 `UAR012=unguaranteed` 时也一样：它们的结果是 COMP-2，尚未实现（HRLHLHCLANU038、pzm1742953020927）。
+- 第 39 位是截断，不是舍入：页面没有说明是哪一种，而寄存器是截断的（HRLHLPDF603S005、zqh1742953045959）。
+- 结果超过 39 位的精确数值函数尚未确定：没有页面说明 39 位以上的截断或长度溢出。
+
+结果有变化的程序：
+
+| 程序 | 以前 | 现在 |
+| --- | --- | --- |
+| `FUNCTION MEAN(1 2 4)` 与 ARITHMETIC"MF"，默认 | 拒绝（UAR012） | `     2.3333`，无需设置 |
+| `(1 - FUNCTION MEAN(0 0 1) * 3) * 10 ** 38`，`PIC 9V9(4)`，`UAR012=unguaranteed` | `10000`（1.0000，38 个 3） | `01000`（0.1000，39 个 3），默认设置下也一样 |
+| `(FUNCTION SQRT(2) - 1) * 10 ** 38 ROUNDED`，`PIC 9(38)`，`UAR012=unguaranteed` | `41421356237309504880168872420969807857`（40 位） | `41421356237309504880168872420969807856`（39 位） |
+| `FUNCTION SIN(1)`，`UAR012=unguaranteed` | 可以运行，在 `PIC 9V9(17)` 中显示 `084147098480789650` | 在所有级别都拒绝 |
+
+下面的程序在默认设置下运行，显示 `     2.6667`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AVERAGE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHOWN PIC -(5)9.9(4).
+       PROCEDURE DIVISION.
+           COMPUTE SHOWN ROUNDED = FUNCTION MEAN(1 2 5)
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+下面的程序在默认设置下被拒绝，消息以 `not supported: SQRT, as no page tells how many of its 39 digits are right for Micro Focus` 开头；消息后面接着点 `UAR012` 和查过的内容：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ROOT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHOWN PIC -(5)9.9(4).
+       PROCEDURE DIVISION.
+           COMPUTE SHOWN ROUNDED = FUNCTION SQRT(2)
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+命令 `cobaltite run --dialect MF --unspecified UAR012=unguaranteed ROOT.cbl` 显示 `     1.4142` 并给出警告；使用下面的 `cobaltite.toml` 运行 `cobaltite run --project . ROOT.cbl` 也一样：
+
+```toml
+[source]
+dialect = "mf"
+
+[unspecified]
+rules = { UAR012 = "unguaranteed" }
+```
+
+下面的程序在默认设置下被拒绝，使用 `--unspecified UAR012=unguaranteed` 和 `UAR012=measured` 时也被拒绝，消息为 `not supported: SIN, whose result for Micro Focus is COMP-2 (pzm1742953020927, HRLHLHCLANU038), which is not implemented yet`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SINE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHOWN PIC -(5)9.9(4).
+       PROCEDURE DIVISION.
+           COMPUTE SHOWN ROUNDED = FUNCTION SIN(1)
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+文中，在 `PIC 9V9(4)` 中的 `COMPUTE N = (1 - FUNCTION MEAN(0 0 1) * 3) * 10 ** 38` 显示 `01000`（0.1000；39 个 3）。
+
 <a id="names-of-functions"></a>
 
 ## 程序中的名称与函数同名

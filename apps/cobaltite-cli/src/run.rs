@@ -429,8 +429,12 @@ pub fn each_lowered(files: &[PathBuf], before: usize, coverage: bool, has_suite:
         trees.push(tree.clone());
         let options = cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding), ..Default::default() };
         let model = model_of(&tree, options, before + k > 0);
-        let lower = if has_suite && k == 0 { cobaltite_ir::lower_suite } else { cobaltite_ir::lower_debugging };
-        let lowering = lower(&model, cobaltite_ir::Options { utf8, coverage }, true);
+        let ir_options = cobaltite_ir::Options { utf8, coverage };
+        let (lowering, lost) = if has_suite && k == 0 {
+            cobaltite_ir::lower_suite_noting(&model, ir_options, true)
+        } else {
+            cobaltite_ir::lower_debugging_noting(&model, ir_options, true)
+        };
         tell_reached(file, sink);
         match lowering {
             // [MF] `cobaltite test` does not take the functions of the user yet.
@@ -458,6 +462,7 @@ pub fn each_lowered(files: &[PathBuf], before: usize, coverage: bool, has_suite:
                 models.push((file.clone(), model));
             }
             Err(errors) => {
+                accepted_notices(lost.iter(), file, sink);
                 warn_of_text(&model, file, sink);
                 for e in errors {
                     not_executable(&e, file, &rules.unspecified, sink);

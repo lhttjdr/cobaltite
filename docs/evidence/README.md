@@ -2824,3 +2824,15 @@ The section on `-MinusZero` of COBOL2002 使用の手引 手引編 (3021-3-602-5
 - **Certain in these pages:** a `MOVE` keeps the sign (example 2); with `-MinusZero` each result is +0; as a number -0 is 0, and only the bytes and `DISPLAY` show it.
 - **Searched without a result:** the whole text of 3021-3-602-50, 3021-3-605-60 and 3020-3-D45-Q0 for 負の符号を持つゼロ, ゼロの符号 and -0; the pages on the differences from VOS3 COBOL85 (3021-3-605-40, 3020-3-D45-Q0).
 - **On the web**, in Japanese, English and Chinese (負のゼロ, マイナスゼロ, `-MinusZero`, `-Dz`, COMPUTE; Qiita, teratail, OKWAVE, 知恵袋, Hatena, Zenn, GitHub): only the manuals of Hitachi, and results about other compilers. comp.lang.cobol to 2013 has nothing on it.
+
+<a id="approximate-functions-digits"></a>
+
+## Micro Focus: the digits of an approximate numeric function (UAR012)
+
+Question: how many of the 39 digits of SQRT, LOG, VARIANCE, ANNUITY and the other approximate functions are right, and which numbers does RANDOM give? No page tells either; the representation and the register are told.
+
+- **The representation pages**: `pzm1742953020927` (Visual COBOL 12.0, English) and `HRLHLHCLANU038` (Enterprise Developer 2.1, English): "Otherwise, as `PIC SV9(39)ES9(4)`" for every integer or numeric function which is not trigonometric and has no COMP-2 argument.
+- **The register**: `zqh1742953045959` and `HRLHLPDF603S005`: each intermediate result is truncated to 40 digits.
+- **The function pages**: `qah1742952186436` (SQRT), `ylg1742952184056` (LOG), `rdz1742952184136` (LOG10), `usa1742952182536` (EXP), `ldy1742952188172` (EXP10), `qyt1742952186537` (VARIANCE), `mks1742952180891` (STANDARD-DEVIATION), `jse1742952185620` (ANNUITY) and `hkx1742952185720` (RANDOM) tell no digits; `smh1742952184402`, `fzh1742952184503` and `alv1742952184588` (MEAN, MEDIAN, MIDRANGE) define those three; only E and PI have their 18 decimals (`xjn1742952182451`, `jaz1742952185536`).
+- **Tried without a result**: a grep of `SV9(39)` in the books of `reference/micro-focus` (only the representation pages and numeric literals), and the examples of the function pages, none of which prints the digits of SQRT or MEAN.
+- **On the web**, in English, Japanese and Chinese: Yahoo! JAPAN in the three languages; DuckDuckGo gave 403; Bing had no readable hits; WebSearch with community.rocketsoftware.com alone; Wayback gave 429; microfocus.com gave 403; Google was not tried.

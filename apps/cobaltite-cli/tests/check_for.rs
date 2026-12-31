@@ -220,6 +220,76 @@ fn all_refusals_of_a_program_udt042_hrlhlhpdf60a_udt043_hrlhlhpdfc07() {
     same.iter_mut().for_each(|d| drop(d.as_object_mut().unwrap().remove("refused_by")));
     let of_run: Vec<Value> = run["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error").cloned().collect();
     assert_eq!(same, of_run, "{run}");
+    // UAR012 with ARITHMETIC"MF": MEAN(1 2 4) is accepted, SQRT(2) is the point UAR012 and SIN(1) is refused as not
+    // executable at every level, as its result is COMP-2 (pzm1742953020927, HRLHLHCLANU038).
+    let functions = program("", "F", "       01 N PIC 9(4).\n", "           COMPUTE N ROUNDED = FUNCTION MEAN(1 2 4).\n           COMPUTE N ROUNDED = FUNCTION SQRT(2).\n           COMPUTE N ROUNDED = FUNCTION SIN(1).\n           STOP RUN.\n");
+    let fdir = folder("uar012", &[("F.cbl", &functions)]);
+    let sqrt_text = "not supported: SQRT, as no page tells how many of its 39 digits are right for Micro Focus (UAR012 ";
+    let sin_text = "not supported: SIN, whose result for Micro Focus is COMP-2 (pzm1742953020927, HRLHLHCLANU038), which is not implemented yet";
+    for (level, more) in [("refuse", &[][..]), ("measured", &["--unspecified", "UAR012=measured"][..])] {
+        let (all, code) = check(&fdir, "run,compile,java", &[more, &["F.cbl"]].concat());
+        assert_eq!(code, Some(1), "{level}: {all}");
+        let told = refusals(&all);
+        assert_eq!(told.len(), 2, "{level}: {all}");
+        let sqrt = told.iter().find(|d| d["text"].as_str().unwrap().starts_with("not supported: SQRT")).unwrap_or_else(|| panic!("{level}: {all}"));
+        assert!(sqrt["text"].as_str().unwrap().starts_with(sqrt_text), "{level}: {sqrt}");
+        assert_eq!(
+            (&sqrt["severity"], &sqrt["kind"], &sqrt["id"], &sqrt["level"], &sqrt["refused_by"]),
+            (&json!("error"), &json!("unspecified"), &json!("UAR012"), &json!(level), &json!(["run", "compile", "java"])),
+            "{level}: {all}"
+        );
+        let sin = told.iter().find(|d| d["text"].as_str().unwrap().starts_with("not supported: SIN")).unwrap_or_else(|| panic!("{level}: {all}"));
+        assert_eq!(
+            (&sin["severity"], &sin["kind"], &sin["id"], &sin["refused_by"]),
+            (&json!("error"), &json!("not-executable"), &json!(ids::RUN_NOT_EXECUTABLE), &json!(["run", "compile", "java"])),
+            "{level}: {all}"
+        );
+        assert!(sin["text"].as_str().unwrap().starts_with(sin_text), "{level}: {sin}");
+        // MEAN, on line 7, is refused by nothing.
+        assert!(all["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error").all(|d| d["position"]["line"] != 7), "{level}: {all}");
+    }
+    let (accepted, code) = check(&fdir, "run,compile,java", &["--unspecified", "UAR012=unguaranteed", "F.cbl"]);
+    assert_eq!(code, Some(1), "{accepted}");
+    let told = refusals(&accepted);
+    assert_eq!(told.len(), 1, "{accepted}");
+    assert_eq!(
+        (&told[0]["severity"], &told[0]["kind"], &told[0]["id"], &told[0]["refused_by"]),
+        (&json!("error"), &json!("not-executable"), &json!(ids::RUN_NOT_EXECUTABLE), &json!(["run", "compile", "java"])),
+        "{accepted}"
+    );
+    let warning: Vec<&Value> = accepted["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UAR012").collect();
+    assert_eq!(warning.len(), 1, "{accepted}");
+    assert_eq!((&warning[0]["severity"], &warning[0]["kind"], &warning[0]["level"]), (&json!("warning"), &json!("unspecified"), &json!("unguaranteed")), "{accepted}");
+    assert!(warning[0]["text"].as_str().unwrap().contains("39-digits is used, which no manual guarantees"), "{accepted}");
+    assert!(accepted["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error").all(|d| d["position"]["line"] != 7), "{accepted}");
+    // check alone reports nothing at any level and ends 0; lint has no --unspecified and no UAR012.
+    for more in [&[][..], &["--unspecified", "UAR012=measured"][..], &["--unspecified", "UAR012=unguaranteed"][..]] {
+        let (plain, code) = document(&fdir, &[&["check", "--json", "--dialect", "mf", "F.cbl"][..], more].concat());
+        assert_eq!((code, &plain["for"], refusals(&plain).len(), &plain["summary"]["errors"]), (Some(0), &Value::Null, 0, &json!(0)), "{more:?}: {plain}");
+        assert!(plain["diagnostics"].as_array().unwrap().iter().all(|d| d["id"] != "UAR012" && d["id"] != ids::RUN_NOT_EXECUTABLE && d["severity"] != "error"), "{more:?}: {plain}");
+    }
+    let lint = cobaltite(&fdir, &["lint", "--json", "--dialect", "mf", "F.cbl"]);
+    assert_ne!(lint.status.code(), Some(2), "{}", String::from_utf8_lossy(&lint.stderr));
+    let lint: Value = serde_json::from_slice(&lint.stdout).unwrap();
+    assert_eq!(lint["summary"]["errors"], 0, "{lint}");
+    assert!(lint["diagnostics"].as_array().unwrap().iter().all(|d| d["id"] != "UAR012" && d["kind"] != "not-executable"), "{lint}");
+    let refused = cobaltite(&fdir, &["lint", "--dialect", "mf", "--unspecified", "UAR012=unguaranteed", "F.cbl"]);
+    assert_eq!(refused.status.code(), Some(2), "{}", String::from_utf8_lossy(&refused.stderr));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("--unspecified is only for check, run, test, ir, java and compile."));
+    // analyze: the graph has the same nodes and uses at the default and with UAR012=unguaranteed in cobaltite.toml.
+    let graph_of = |name: &str, rules: &str| {
+        let toml = format!("[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n{rules}");
+        let dir = folder(name, &[("F.cbl", functions.as_str()), ("cobaltite.toml", toml.as_str())]);
+        let made = cobaltite(&dir, &["analyze", "--compress", "none", "-o", "graph"]);
+        assert_eq!(made.status.code(), Some(0), "{name}: {}", String::from_utf8_lossy(&made.stderr));
+        let graph = std::fs::read_to_string(dir.join("graph/graph.ndjson")).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        graph
+    };
+    assert_eq!(
+        graph_of("uar012-graph-unguaranteed", "\n[unspecified]\nrules = { UAR012 = \"unguaranteed\" }\n"),
+        graph_of("uar012-graph-default", "")
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 

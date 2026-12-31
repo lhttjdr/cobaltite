@@ -726,11 +726,12 @@ What is still not known for Micro Focus, after all the manuals here were searche
   are told to be `GLOBAL` in the outermost program (HRLHLHCLANU020).
 - What `DISPLAY` shows of `COMP` with `COMP"UNPACKED"` and of `COMP-2` with `COMP2"DECIMAL"`, both with a sign: only that they
   get a separate sign (HRLHLHPDF80D).
-- How `COMP-1` and `COMP-2` take part in arithmetic of 40 digits, also with exponents which are not integers, and the
-  precision of functions such as `SQRT`. They are IEEE numbers of 6 to 7 and of 15 to 16 digits (the Programmer's Guide
+- How `COMP-1` and `COMP-2` take part in arithmetic of 40 digits, also with exponents which are not integers. They are IEEE numbers of 6 to 7 and of 15 to 16 digits (the Programmer's Guide
   of Object COBOL 4.1, 1.4, and the User Guide of HP MPE/iX), with 2 digits in the exponent only (1.3 of the Programmer's Guide of Server Express 2.0), and the result of an operation in floating point is
   always rounded (Net Express 4.0, lrpdf6), but not with which precision the operations are done. This is the registered point `UAR001`, asked for a receiver only where [it makes a difference](../unspecified-behaviour.md): `--unspecified UAR001=unguaranteed` takes the register of 40 digits with
   the exact value of the item, and rounds a floating-point receiver to the nearest number ([evidence](../evidence/micro-focus.md#mf-floating-items)).
+- The precision of the numeric functions is settled by their representation `PIC SV9(39)ES9(4)` for Micro Focus
+  (HRLHLHCLANU038, pzm1742953020927); the ten approximations are the point `UAR012` ([guide](../using/strings-functions.md)).
 
 Programs which depend on these are refused. That positive numbers of USAGE `DISPLAY` have a `+` at
 the end is concluded from the separate sign, and so done.

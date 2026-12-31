@@ -113,6 +113,82 @@ AMOUNT is a number, but the argument of REVERSE has to be of letters or other ch
 AB12C3044321
 ```
 
+<a id="approximate-functions"></a>
+
+## 近似結果を返す関数（UAR012）
+
+**ARITHMETIC"MF" では、数値関数の結果は 39 桁で、40 桁のレジスタで計算し、39 桁目で切り捨てます。`MEAN`、`MEDIAN`、`MIDRANGE` は実行します。十の関数は点 `UAR012` で、既定では拒否します。六つの三角関数はどのレベルでも拒否します。**
+
+- 影響を受けるプログラム：これらの関数の一つを使う、ARITHMETIC"MF" の Micro Focus プログラム。ほかの方言は影響を受けません：そこでは `MEAN(1 2 4) * 3` は IBM で 7.0000、GnuCOBOL で 6.9999 になります。
+- `MEAN`、`MEDIAN`、`MIDRANGE` はそれぞれのページで定まっており（smh1742952184402、fzh1742952184503、alv1742952184588）、設定は要りません。`E` と `PI` は点ではありません：それぞれのページが 18 桁の小数を示しています（xjn1742952182451、jaz1742952185536）。
+- 既定と `measured` では、実行の前に `SQRT`、`LOG`、`LOG10`、`EXP`、`EXP10`、`VARIANCE`、`STANDARD-DEVIATION`、`ANNUITY`、`PRESENT-VALUE`、`RANDOM` を拒否します。39 桁のうち何桁が正しいか、また `RANDOM` がどの数を返すかを述べるページがないためです（[マニュアルが定めていない動作](../unspecified-behaviour.md)）。`--unspecified UAR012=unguaranteed` で受け入れます。`cobaltite.toml` に書いて `cobaltite run --project . ROOT.cbl` でも同じです。警告には `UAR012` と `39-digits` が含まれ、桁の精度と `RANDOM` の数は独自のものです。
+- `SIN`、`COS`、`TAN`、`ASIN`、`ACOS`、`ATAN` は、`UAR012=unguaranteed` でも含め、どのレベルでも拒否します。結果が COMP-2 で、まだ実装していないからです（HRLHLHCLANU038、pzm1742953020927）。
+- 39 桁目は丸めずに切り捨てます。ページはどちらか述べておらず、レジスタは切り捨てます（HRLHLPDF603S005、zqh1742953045959）。
+- 結果が 39 桁を超える厳密な数値関数はまだ定まっていません：39 桁を超えるときの切り捨てやサイズエラーを述べるページがありません。
+
+結果が変わったプログラム：
+
+| プログラム | 以前 | 現在 |
+| --- | --- | --- |
+| `FUNCTION MEAN(1 2 4)` と ARITHMETIC"MF"、既定 | 拒否（UAR012） | `     2.3333`、設定不要 |
+| `(1 - FUNCTION MEAN(0 0 1) * 3) * 10 ** 38`、`PIC 9V9(4)`、`UAR012=unguaranteed` | `10000`（1.0000、3 が 38 個） | `01000`（0.1000、3 が 39 個）、既定でも同じ |
+| `(FUNCTION SQRT(2) - 1) * 10 ** 38 ROUNDED`、`PIC 9(38)`、`UAR012=unguaranteed` | `41421356237309504880168872420969807857`（40 桁） | `41421356237309504880168872420969807856`（39 桁） |
+| `FUNCTION SIN(1)`、`UAR012=unguaranteed` | 実行し、`PIC 9V9(17)` で `084147098480789650` を表示 | どのレベルでも拒否 |
+
+次のプログラムは既定で実行し、`     2.6667` を表示します：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AVERAGE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHOWN PIC -(5)9.9(4).
+       PROCEDURE DIVISION.
+           COMPUTE SHOWN ROUNDED = FUNCTION MEAN(1 2 5)
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+次のプログラムは既定で拒否され、メッセージは `not supported: SQRT, as no page tells how many of its 39 digits are right for Micro Focus` で始まります。メッセージには点 `UAR012` と調べた内容が続きます：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ROOT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHOWN PIC -(5)9.9(4).
+       PROCEDURE DIVISION.
+           COMPUTE SHOWN ROUNDED = FUNCTION SQRT(2)
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+コマンド `cobaltite run --dialect MF --unspecified UAR012=unguaranteed ROOT.cbl` は警告付きで `     1.4142` を表示します。次の `cobaltite.toml` を置いて `cobaltite run --project . ROOT.cbl` でも同じです：
+
+```toml
+[source]
+dialect = "mf"
+
+[unspecified]
+rules = { UAR012 = "unguaranteed" }
+```
+
+次のプログラムは既定で拒否され、`--unspecified UAR012=unguaranteed` と `UAR012=measured` でも拒否されます。メッセージは `not supported: SIN, whose result for Micro Focus is COMP-2 (pzm1742953020927, HRLHLHCLANU038), which is not implemented yet` です：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SINE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHOWN PIC -(5)9.9(4).
+       PROCEDURE DIVISION.
+           COMPUTE SHOWN ROUNDED = FUNCTION SIN(1)
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+本文では、`PIC 9V9(4)` の `COMPUTE N = (1 - FUNCTION MEAN(0 0 1) * 3) * 10 ** 38` は `01000`（0.1000、3 が 39 個）を表示します。
+
 <a id="names-of-functions"></a>
 
 ## プログラムの名前が関数と同じとき

@@ -993,7 +993,9 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | `XML PARSE` | ✘ |
 | `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ◐ 对 GnuCOBOL，不支持操作数的位置在执行过程中变化的 `STRING` 和 `UNSTRING`（[指南](../../using/string-subscripts.md)）；对 IBM，`ACCEPT` 不能超过 80 个字符，`FROM CONSOLE` 除外；不支持 `STRING` 送入 USAGE DISPLAY 的数字项，ISO、IBM、RM/COBOL 和 GnuCOBOL 允许它，`cobaltite run` 也执行它；对 GnuCOBOL，不支持 `STRING` 送入编辑项或 `JUSTIFIED` 项，也不支持 `UNSTRING` 送入浮点项；`ACCEPT ... FROM ENVIRONMENT`（HRLHLHPDF801）尚未实现。共用存储的操作数与 `cobaltite run` 相同（`URR061`） |
 | `ABS`、`BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`CHAR`、`CONCATENATE`、`CURRENT-DATE`、`DATE-OF-INTEGER`、`DATE-TO-YYYYMMDD`、`DAY-OF-INTEGER`、`DAY-TO-YYYYDDD`、`FACTORIAL`、`FRACTION-PART`、`HEX-OF`、`HEX-TO-CHAR`、`INTEGER`、`INTEGER-OF-DATE`、`INTEGER-OF-DAY`、`INTEGER-PART`、`LENGTH`、`LOWER-CASE`、`MAX`、`MIN`、`MOD`、`NUMVAL`、`NUMVAL-C`、`ORD`、`ORD-MAX`、`ORD-MIN`、`RANGE`、`REM`、`REVERSE`、`SECONDS-PAST-MIDNIGHT`、`SIGN`、`SUBSTITUTE`、`SUBSTITUTE-CASE`、`SUM`、`TEST-DATE-YYYYMMDD`、`TEST-DAY-YYYYDDD`、`TRIM`、`UPPER-CASE`、`YEAR-TO-YYYY` | ◐ `ORD` 只能用于单个字符，不能对 `TRIM` 和 `SUBSTITUTE` 的结果做引用修饰，且不能用于国家字符；字符函数不能使用下标 `ALL` |
-| `ACOS`、`ANNUITY`、`ASIN`、`ATAN`、`COS`、`EXP`、`EXP10`、`LOG`、`LOG10`、`MEAN`、`MEDIAN`、`MIDRANGE`、`PRESENT-VALUE`、`SIN`、`SQRT`、`STANDARD-DEVIATION`、`TAN`、`VARIANCE`、`RANDOM` | ◐ 对 IBM 和 GnuCOBOL；对 Micro Focus 只在 `UAR012` 为 `unguaranteed` 时（[手册没有确定的行为](../../unspecified-behaviour.md)） |
+| `MEAN`、`MEDIAN`、`MIDRANGE` | ◐ 对 IBM 和 GnuCOBOL；✔ 对 Micro Focus（HRLHLHCLANU038、pzm1742953020927） |
+| `ANNUITY`、`EXP`、`EXP10`、`LOG`、`LOG10`、`PRESENT-VALUE`、`RANDOM`、`SQRT`、`STANDARD-DEVIATION`、`VARIANCE` | ◐ 对 IBM 和 GnuCOBOL；对 Micro Focus 只在 `UAR012` 为 `unguaranteed` 时（[手册没有确定的行为](../../unspecified-behaviour.md)） |
+| `ACOS`、`ASIN`、`ATAN`、`COS`、`SIN`、`TAN` | ◐ 对 IBM 和 GnuCOBOL；对 Micro Focus ✘：结果是 COMP-2，尚未实现（HRLHLHCLANU038、pzm1742953020927） |
 | `E`、`PI`、`NUMVAL-F` | ✔ 对 Micro Focus，`E` 和 `PI` 为各自页面给出的 18 位小数 |
 | 下标 `ALL` | ✔ 在 `SUM`、`MAX`、`MIN`、`RANGE`、`ORD-MAX`、`ORD-MIN`、`MEAN`、`MEDIAN`、`MIDRANGE`、`VARIANCE` 和 `STANDARD-DEVIATION` 中，对 GnuCOBOL 还可以在 `PRESENT-VALUE` 中，对 IBM 还可以用于浮点以及有计算得出的实参的情况 |
 | 给出数字的函数的 `DISPLAY` | ◐ 对 GnuCOBOL，也可以带下标 `ALL`；不包括 `RANDOM` 的 `MEDIAN` |

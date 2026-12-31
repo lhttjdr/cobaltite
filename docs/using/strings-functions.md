@@ -111,6 +111,82 @@ It shows:
 AB12C3044321
 ```
 
+<a id="approximate-functions"></a>
+
+## Functions with an approximate result (UAR012)
+
+**With ARITHMETIC"MF" a numeric function result has 39 digits, computed in the register of 40 digits and cut at the 39th digit. `MEAN`, `MEDIAN` and `MIDRANGE` run; ten functions are the point `UAR012` and refused by default; the six trigonometric functions are refused at every level.**
+
+- Affected: programs of Micro Focus with ARITHMETIC"MF" which use one of these functions. Other dialects are not affected: there `MEAN(1 2 4) * 3` gives 7.0000 for IBM and 6.9999 for GnuCOBOL.
+- `MEAN`, `MEDIAN` and `MIDRANGE` are defined by their pages (smh1742952184402, fzh1742952184503, alv1742952184588) and need no setting. `E` and `PI` are not points: their pages give their 18 decimals (xjn1742952182451, jaz1742952185536).
+- `SQRT`, `LOG`, `LOG10`, `EXP`, `EXP10`, `VARIANCE`, `STANDARD-DEVIATION`, `ANNUITY`, `PRESENT-VALUE` and `RANDOM` are refused before the run at the default and at `measured`, as no page tells how many of their 39 digits are right or which numbers `RANDOM` gives ([behaviour no manual settles](../unspecified-behaviour.md)). Accept them with `--unspecified UAR012=unguaranteed`, or in `cobaltite.toml` with `cobaltite run --project . ROOT.cbl`; the warning names `UAR012` and `39-digits`, and the accuracy of the digits and the numbers of `RANDOM` are ours.
+- `SIN`, `COS`, `TAN`, `ASIN`, `ACOS` and `ATAN` are refused at every level, also at `UAR012=unguaranteed`: their result is COMP-2, which is not implemented yet (HRLHLHCLANU038, pzm1742953020927).
+- The 39th digit is cut, not rounded: the pages do not tell which, and the register truncates (HRLHLPDF603S005, zqh1742953045959).
+- Exact numeric functions whose result has more than 39 digits are not yet decided: no page tells the cut or a size error above 39 digits.
+
+Results which changed:
+
+| Program | Before | Now |
+| --- | --- | --- |
+| `FUNCTION MEAN(1 2 4)` with ARITHMETIC"MF", default | refused (UAR012) | `     2.3333`, no setting |
+| `(1 - FUNCTION MEAN(0 0 1) * 3) * 10 ** 38` in `PIC 9V9(4)`, `UAR012=unguaranteed` | `10000` (1.0000, 38 threes) | `01000` (0.1000, 39 threes), also at default |
+| `(FUNCTION SQRT(2) - 1) * 10 ** 38 ROUNDED` in `PIC 9(38)`, `UAR012=unguaranteed` | `41421356237309504880168872420969807857` (40 digits) | `41421356237309504880168872420969807856` (39 digits) |
+| `FUNCTION SIN(1)` with `UAR012=unguaranteed` | runs, shows `084147098480789650` in `PIC 9V9(17)` | refused at every level |
+
+This program runs at the default and shows `     2.6667`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AVERAGE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHOWN PIC -(5)9.9(4).
+       PROCEDURE DIVISION.
+           COMPUTE SHOWN ROUNDED = FUNCTION MEAN(1 2 5)
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+This one is refused at the default with a message beginning `not supported: SQRT, as no page tells how many of its 39 digits are right for Micro Focus`; the message goes on with the point `UAR012` and what was searched:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ROOT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHOWN PIC -(5)9.9(4).
+       PROCEDURE DIVISION.
+           COMPUTE SHOWN ROUNDED = FUNCTION SQRT(2)
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+The command `cobaltite run --dialect MF --unspecified UAR012=unguaranteed ROOT.cbl` shows `     1.4142` with the warning, and so does `cobaltite run --project . ROOT.cbl` with this `cobaltite.toml`:
+
+```toml
+[source]
+dialect = "mf"
+
+[unspecified]
+rules = { UAR012 = "unguaranteed" }
+```
+
+This one is refused at the default, and also with `--unspecified UAR012=unguaranteed` and `UAR012=measured`, with `not supported: SIN, whose result for Micro Focus is COMP-2 (pzm1742953020927, HRLHLHCLANU038), which is not implemented yet`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SINE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHOWN PIC -(5)9.9(4).
+       PROCEDURE DIVISION.
+           COMPUTE SHOWN ROUNDED = FUNCTION SIN(1)
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+In the text, `COMPUTE N = (1 - FUNCTION MEAN(0 0 1) * 3) * 10 ** 38` in `PIC 9V9(4)` shows `01000` (0.1000; 39 threes).
+
 <a id="names-of-functions"></a>
 
 ## A name of the program which is that of a function

@@ -66,13 +66,13 @@ searched = "HRCDRHCDIR1U (CHECKDIV) of Visual COBOL, which tells only what DIVID
 name = "unspecified.arithmetic.approximate-functions-mf"
 class = "unknown"
 scope = "MF"
-what = "which digits an intrinsic function which gives an approximate result (SQRT, LOG, MEAN, ANNUITY, ...) has with ARITHMETIC\"MF\""
-searched = "HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results) of Visual COBOL, and the pages of the functions, none of which tells their digits but those of E and PI (HRLHLHPDF70F, HRLHLHPDF715)"
-values = ["40-digits"]
+what = "how many of the 39 digits of an approximate numeric function with ARITHMETIC\"MF\" are right (SQRT, LOG, VARIANCE, ANNUITY, ...), and which numbers RANDOM gives"
+searched = "pzm1742953020927 and HRLHLHCLANU038 (integer and numeric functions: PIC SV9(39)ES9(4)), zqh1742953045959 and HRLHLPDF603S005 (the register of 40 digits) of Visual COBOL 12.0 and Enterprise Developer 2.1, and the pages of the functions (qah1742952186436, ylg1742952184056, rdz1742952184136, usa1742952182536, ldy1742952188172, qyt1742952186537, mks1742952180891, jse1742952185620, hkx1742952185720), which do not tell their digits; the pages of MEAN, MEDIAN and MIDRANGE (smh1742952184402, fzh1742952184503, alv1742952184588) define them (docs/evidence/micro-focus.md#mf-points-in-12-0)"
+values = ["39-digits"]
 
 [UAR012.unguaranteed]
-value = "40-digits"
-why = "the result cut to the 40 digits which every intermediate result has (HRLHLPDF603S005); the page of RANDOM tells no digits either, and its numbers are our own"
+value = "39-digits"
+why = "computed in the register of 40 decimal digits, each intermediate result truncated to 40 (HRLHLPDF603S005), and the result cut to 39 digits toward zero (our cut: the pages do not tell whether the 39th digit is cut or rounded); the accuracy of the digits and the numbers of RANDOM are our own"
 
 # HRLHLHPDFA02 moves "the sending item ... as if it were an unsigned numeric integer", and tells of no value which the bytes
 # hold and the picture does not. A picture of X is told: HRLHLHPDF40Q gives its digits, and the vendor's forum shows the move.
