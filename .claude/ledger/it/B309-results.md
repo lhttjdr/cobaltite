@@ -1,0 +1,41 @@
+# B309: results before the full test
+
+Tip cff06291ed (batch309, `/home/demo/Workspaces/koopa-rs-b309`), 2027-01-01 03:10. **No full test has run.** Logs: `it/logs/B309-it/tip/`, each named by the commit it ran on.
+
+Behind 68ceb17f0b no product code changed: docs and design (89e3fa0ec4), the Java option in `t1268.rs` (f0d4be5df6), three cases of CALLS-1855 (5b6f5456da), files of `hostbehind` (cff06291ed).
+
+| What | Result | Tree |
+| --- | --- | --- |
+| Join check since 88bceb1b8a | 5720 passed in 293 binaries, no test failed. It ended red for the note below | 131bec4a39 |
+| Join check since 131bec4a39 | 5153 passed in 272 binaries, 1 failed: `every_jvm_is_started_without_a_performance_file`, for `t1268.rs`. Corrected in f0d4be5df6 and green, `t1268` 49 of 49 | 68ceb17f0b |
+| `file_cases` whole, with CHK-139, 140, 143a, 143b, 145 | 43 of 43 | 68ceb17f0b |
+| `docs_contents`, `manual_pages`, `design_cases` | 3, 3, 5 green | 5b6f5456da |
+| `guide_program_names`, `contained_calls`, `rules`, `hitachi_cases` | green | 89e3fa0ec4 |
+| `name_letters`, `source_cases` | green | 5b6f5456da |
+| Cases of 309, four groups | 271 of 271 ways equal | 68ceb17f0b, 5b6f5456da |
+| COV-016, full | green: 31215 of 57403 programs compared | 68ceb17f0b |
+| 408, Oracle | `hostbehind-mf`, `-ibm`, `hostjust49` with the database and in Java: green with all 159 programs (12 tests). The first run was red: the answers and the note of `run` were missing beside `hostbehind`; the bytes were right | the files of cff06291ed |
+| 428, cases of 308 (`WITH=T1125`) | 236 of 238 ways equal; 370, 371, 372 equal. The two are 368 r and c: `run.program-names` is not assumed any more, as row 428 says (T1150) | 5b6f5456da |
+| 429, results of run | 286 programs: T1156 192, T1150 82, T1276 4, and 8 which no log explains: CHK-139, 140, 143a, 143b and the 4 of T1268. The ninth, CHK-145, is 1 gone and 1 new, as t1156-chk changed its text. No tenth | 68ceb17f0b |
+| ODBC | 37 and 99 green | 5b6f5456da |
+| ArcadeDB (format 29) | 137 green | 5b6f5456da |
+| `random` of the Java crate, new seeds | seeds 3090301 and 3090401 green; **red: 3090101 `data` (F3090106), 3090201 and 3090501 `keyed` (F3090208, F3090502)**, all GnuCOBOL | 5b6f5456da |
+
+- **The red ones of `random` have the pictures of known defects**: `keyed`, a last digit of 2 and in Java 1, T1334 (in 310); `data`, the minus sign of a zero, T1371. This was judged by the output and the task files; the seeds were not run on 308. The full test takes seed 1 alone.
+- **The join checks also say "no test ran of cobaltite-cli oracle"**: `tests-for.py` names a test of `oracle.rs`, which is empty without the feature. With the feature the test is green.
+
+## What `pool-merge.sh` does not run
+
+| Row | State |
+| --- | --- |
+| ODBC, ArcadeDB, 428, `random` with new seeds, `it309/go.sh` | done, above |
+| Speed against 307 (526ab1dd0a), nine rounds, alone on a machine | **not run**: no machine was free, and run and compiled programs hold the loss of 308 until it is corrected. Ready: `programs/time309/` (`time309.py` goes into `it309/` of the worktree, `cmd.txt` is the command) |
+| `two_runs`, `two_runs_sequences` alone on a machine | **not run**; under load they are in the full test. No row of B309.md asks for it |
+| Windows | after the push |
+| Desktop texts | not needed by B309.md |
+
+## What only the full test has
+
+`three_ways` whole, golden full (T1268 changes `Cobol.kg`), NIST in the three ways, coverage of Java, MQ, PL/SQL and the other Oracle suites, and the whole workspace on one tree. `results_of_run` is in it too; its list goes into `three_ways/results.tsv` afterwards.
+
+Start: `programs/full309.sh`. It refuses while batch308 is not in origin/main, main is not in batch309, or the tree is not clean; then it runs the precheck and starts `pool-merge.sh`.

@@ -40,6 +40,8 @@ The page names MOVE beside SET for pointer coercion (USAGE, orn0QZ4XgkL2ETAB_kfG
 
 - 2026-12-31 23:54 → 2027-01-01 01:39 runtime-engineer (with T1310, see there)
 
+- 2027-01-01 03:12 → (open) runtime-engineer (join with 309)
+
 ## Result
 
 - Commit 7a85decf4d in t1310, on T1310.

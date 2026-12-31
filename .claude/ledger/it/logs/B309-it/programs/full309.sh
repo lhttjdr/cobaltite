@@ -1,16 +1,22 @@
 #!/usr/bin/env bash
-# The full test of delivery 309. Refuses unless 308 is pushed, main is in batch309, and the tree is clean and passes the text step.
+# full309.sh <the speed commit of 308>: the full test of delivery 309, beside the rest of the test of 308; the push order stays 308, then 309.
+# Refuses unless batch309 has batch308 with that commit and what main has outside of .claude, and is clean; then the precheck, then pool-merge.sh.
 set -euo pipefail
 W=/home/demo/Workspaces/koopa-rs-b309; cd "$W"
-git fetch -q origin main
 no() { echo "not started: $1"; exit 1; }
-git merge-base --is-ancestor batch308 origin/main || no "batch308 is not in origin/main: 308 is not pushed"
+[ $# = 1 ] || no "usage: full309.sh <the speed commit of 308>"
+speed=$(git rev-parse --verify -q "$1^{commit}") || no "$1 is no commit"
 [ "$(git branch --show-current)" = batch309 ] || no "the worktree is not on batch309"
-git merge-base --is-ancestor main HEAD || no "main is not in batch309: merge it first"
+git merge-base --is-ancestor "$speed" batch308 || no "batch308 does not have $1"
+git merge-base --is-ancestor batch308 HEAD || no "batch309 does not have the tip of batch308: join it first"
+git diff --quiet "$(git merge-base main HEAD)" main -- . ':!.claude' || no "main has changes outside of .claude which batch309 does not have"
 [ -z "$(git status --porcelain)" ] || no "the worktree is not clean"
-[ "$(git rev-parse main)" = "$(git rev-parse origin/main)" ] || echo "note: main and origin/main differ"
 tools/dev/precheck.sh --no-tests main || no "precheck.sh --no-tests main is red"
-[ -z "$(git status --porcelain)" ] || no "precheck changed the worktree"
+[ -z "$(git status --porcelain)" ] || no "the precheck changed the worktree"
 echo "tree=$(git rev-parse 'HEAD^{tree}') tip=$(git rev-parse --short=10 HEAD)"
+before=$(readlink ~/.cobaltite/logs/pm-latest)
 POOL_KEEP=3 setsid nohup ~/.cobaltite/ec2/pool-merge.sh "$W" > /dev/null 2>&1 < /dev/null &
-echo "started; result: ~/.cobaltite/logs/pm-latest/summary.txt"
+sleep 5
+now=$(readlink ~/.cobaltite/logs/pm-latest)
+[ "$now" != "$before" ] || no "pool-merge.sh made no log: is another full test running?"
+echo "started: $now/summary.txt"
