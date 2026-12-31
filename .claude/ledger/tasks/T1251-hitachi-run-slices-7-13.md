@@ -2,7 +2,7 @@
 id: T1251
 title: "Hitachi: commits 7 to 13 of T0614 (file keys, display, HITACHI executes)"
 short: "日立执行规则：其余提交（7–13）"
-state: review
+state: ready-to-merge
 priority: high
 size: L
 estimate_h: 7
@@ -12,7 +12,7 @@ claims: []
 commits: [ede6d3b03, 72b6335c6]
 started: 2026-12-31 07:58
 progress: 95
-updated: 2026-12-31 11:55
+updated: 2026-12-31 13:10
 ---
 
 ## Brief

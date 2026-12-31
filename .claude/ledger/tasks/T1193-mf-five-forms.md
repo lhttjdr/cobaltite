@@ -2,7 +2,7 @@
 id: T1193
 title: "Micro Focus: five valid forms refused"
 short: "Micro Focus：5 种合法写法被拒绝"
-state: review
+state: ready-to-merge
 priority: high
 size: M
 estimate_h: 6.5
@@ -12,7 +12,7 @@ branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
 progress: 100
-updated: 2026-12-31 08:12
+updated: 2026-12-31 13:10
 ---
 
 ## Brief

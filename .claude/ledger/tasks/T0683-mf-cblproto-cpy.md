@@ -2,7 +2,7 @@
 id: T0683
 title: Micro Focus - cblproto.cpy (piece H)
 short: cblproto.cpy
-state: review
+state: ready-to-merge
 priority: high
 owner: grammar-engineer
 size: S
@@ -13,7 +13,7 @@ depends: [T0679]
 worktree: /home/demo/Workspaces/koopa-rs-t0683
 branch: t0683
 commits: [58efbbff6, 1bd2ed0a3, a9bada057, 19f76ff38, 6daf7ac44, 3b2ecb369, 684db70a3, 2279cec3b]
-updated: 2026-12-31 09:33
+updated: 2026-12-31 13:10
 ---
 
 ## Brief

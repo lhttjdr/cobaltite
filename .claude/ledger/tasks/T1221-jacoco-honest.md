@@ -2,7 +2,7 @@
 id: T1221
 title: "coverage jacoco tells branches, paragraphs and copies wrongly"
 short: "JaCoCo 覆盖率：已执行的分支、段落被报成未执行"
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3

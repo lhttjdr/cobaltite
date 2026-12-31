@@ -2,12 +2,12 @@
 id: T1290
 title: T0918 slice 1: threads (THREAD-LOCAL-STORAGE, pointers, START/WAIT)
 short: 线程审计第 1 片：线程本地存储与指针
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-updated: 2026-12-31 11:14
+updated: 2026-12-31 13:10
 worktree: /home/demo/Workspaces/koopa-rs-t1290
 branch: t1290
 depends: [T0918]

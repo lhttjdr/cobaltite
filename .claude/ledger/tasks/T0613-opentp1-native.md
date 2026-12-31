@@ -7,9 +7,9 @@ size: M
 estimate_h: 3
 actual_min: 173
 progress: 100
-state: review
+state: ready-to-merge
 started: 2026-12-31 07:19
-updated: 2026-12-31 10:40
+updated: 2026-12-31 13:10
 worktree: /home/demo/Workspaces/koopa-rs-t0613
 branch: t0613
 depends: T0589
