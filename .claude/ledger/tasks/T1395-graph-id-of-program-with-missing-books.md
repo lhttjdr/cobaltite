@@ -2,11 +2,12 @@
 id: T1395
 title: "Graph: the id of a program changes when a COPY and then an INCLUDE between two programs are missing (program:PROGRAM/PB)"
 short: "流程图：两个程序之间的 copybook 缺失时，后一个程序的编号会变"
-state: running
+state: blocked
+wait_reason: "改法已验证可行；设计等 T1390 的代码（改同一处语法）"
 priority: high
 size: M
-estimate_h: 5
-depends: [T1306]
+estimate_h: 6
+depends: [T1306, T1390]
 claims: [crates/cobaltite-parser/, crates/cobaltite-graph/]
 ---
 
