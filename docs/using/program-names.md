@@ -261,7 +261,7 @@ warning: SET ... TO ENTRY "SQLPRC", a routine of the run-time system, which no p
 | `SQLADR`, `SQLPRC` and the others of SQLLIB | a Pro\*COBOL program: `--sql oracle` | yes | yes | yes |
 | `CBLTDLI`, `AIBTDLI` | [`ims`](input/README.md#ims) in the description of the input | yes | yes | no |
 | `MQCONN` and the others of the MQI | [`[mq]`](../execution/communication.md#ibm-mq-the-mode-ibm-mq) in the description of the input, and a queue manager | yes | yes | no |
-| `CBLDCRPC` and the others of OpenTP1 | [`[opentp1]`](input/README.md#opentp1) in the description of the input | yes | no | no |
+| `CBLDCRPC` and the others of OpenTP1 | [`[opentp1]`](input/README.md#opentp1) in the description of the input (compiled programs: the single-process base only) | yes | yes | no |
 | `MFU_ASSERT_FAIL` and the others for unit tests | a test case of [`cobaltite test`](../execution/mfunit.md) | `test` | `test --compiled` | `test --java` |
 
 Some routines are refused for a `CALL` of their name too, such as `MQSUB`, `CBLDCADT` and `MFU_GET_FILE`. For them only the other remedies help.

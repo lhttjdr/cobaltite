@@ -261,7 +261,7 @@ warning: SET ... TO ENTRY "SQLPRC", a routine of the run-time system, which no p
 | `SQLADR`、`SQLPRC` 等 SQLLIB 例程 | Pro\*COBOL 程序：`--sql oracle` | 是 | 是 | 是 |
 | `CBLTDLI`、`AIBTDLI` | 输入描述中的 [`ims`](input/README.md#ims) | 是 | 是 | 否 |
 | `MQCONN` 等 MQI 调用 | 输入描述中的 [`[mq]`](../execution/communication.md#ibm-mq-the-mode-ibm-mq)，以及队列管理器 | 是 | 是 | 否 |
-| `CBLDCRPC` 等 OpenTP1 例程 | 输入描述中的 [`[opentp1]`](input/README.md#opentp1) | 是 | 否 | 否 |
+| `CBLDCRPC` 等 OpenTP1 例程 | 输入描述中的 [`[opentp1]`](input/README.md#opentp1)（编译后的程序仅限单进程部分） | 是 | 是 | 否 |
 | `MFU_ASSERT_FAIL` 等单元测试例程 | [`cobaltite test`](../execution/mfunit.md) 的测试用例 | `test` | `test --compiled` | `test --java` |
 
 有些例程用名字 `CALL` 时也会被拒绝，例如 `MQSUB`、`CBLDCADT` 和 `MFU_GET_FILE`。对它们只有其他办法有效。

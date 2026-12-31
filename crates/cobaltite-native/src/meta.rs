@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 55;
+pub const VERSION: u32 = 56;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -51,6 +51,13 @@ pub struct Meta {
     /// out when the run starts, as `cobaltite run` does.
     #[serde(default)]
     pub mq_refused: Vec<(u32, String, String)>,
+    /// Each CALL of a program of OpenTP1 by a literal which a description with `[opentp1]` refuses
+    /// before the run starts, in the order of the programs: the CALL's position, the name called,
+    /// and why (`cobaltite_description::opentp1::refused_program`). Calls of programs of the run
+    /// and of their entry points are not among them; those which `calls` of the description
+    /// answers are left out when the run starts, as `cobaltite run` does.
+    #[serde(default)]
+    pub opentp1_refused: Vec<(u32, String, String)>,
     /// [MF] The CALLs by a literal whose readings with CASE do not agree (`cobaltite_runtime::letters`).
     #[serde(default)]
     pub letters: Vec<LettersMeta>,

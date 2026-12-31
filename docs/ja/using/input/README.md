@@ -955,7 +955,7 @@ LEFT 0088
 - **呼び出しの時点**、実行が正確にはできないもの：`EXEC SQL` のある実行での、CBLDCTRN か TX によるトランザクションの終了（そのデータベースはトランザクションのリソースマネジャになるため）。記述に `requests` がないときの CBLDCRSV('MAINLOOP')。222 バイトを超えるメッセージログの文字列（OpenTP1 は Linux で 444 バイト、それ以外の OS で 222 バイトまで、PCBL0073）。MCF では、トランザクション中の `CBLDCMCF('MAINLOOP')`、`'RTRY'` か `'NRTN'` の `ROLLBACK`、SPP のサービスプログラムのトランザクションでの `SEND` も拒否します。MHP のサービス関数での CBLDCTRN は拒否します（`UTP007`、PROG0112 of 3000-3-D51-A0）。
 - **最初の変更の時点**：`EXEC SQL` のある実行での、回復対象の DAM ファイル（'U' の REWT、WRIT）または TAM テーブル（MFY、MFYS、STR、ERS、ERSR と、長いレコード用の形）の変更。そのトランザクションをどう終わらせることもできないためです。呼び出しが何かを変更するかどうかは、実行の前ではなく、そのときにわかります。それまでに実行がしたことは残ります：`EXEC SQL` がコミットした行、出力、ファイル、`recoverable = false` の DAM ファイルのブロック。このような実行でも、読み込み、取り消し、回復対象外の DAM ファイルは使えます。
 
-コンパイルしたプログラムと Java に翻訳したプログラムは、まだないものとして、開始前に `[opentp1]` を拒否します。方言 HITACHI のプログラムは、実行の規則がわかるまで `cobaltite run` が全体を拒否する（HITACHI-run.toml）ので、これらの呼び出しは `--dialect MF` のような他の方言の規則で実行します。
+コンパイルしたプログラムは `[opentp1]` の単一プロセス部分を実行します：記述に `requests`、RPC か XATMI のサービスプログラム、MCF、または `[[opentp1.dam]]`/`[[opentp1.tam]]` ファイルがないとき（CBLDCRPC の OPEN、CLOSE と記述が答えるサービスへの CALL、CBLDCADM の COMPLETE、CBLDCTRN、CBLDCLCK、CBLDCLOG の PRINT、CBLDCJNL の UJPUT、ホストのファイルも MCF のテーブルも要しない CBLDCDAM、CBLDCTAM、CBLDCMCF の呼び出し、記述が答える TPCALL、TX のすべての呼び出し）、出力、メッセージ、位置、終了状態は `cobaltite run` と同じです。この範囲外の記述はコンパイルしたプログラムの開始前に全体として拒否され、メッセージは `not supported: [opentp1] in the description of a compiled program: it has requests, a service program of RPC or XATMI, MCF, or DAM/TAM files, which compiled programs do not execute yet; nothing was executed` です。Java に翻訳したプログラムは、まだないものとして、開始前に `[opentp1]` を拒否します。方言 HITACHI のプログラムは、実行の規則がわかるまで `cobaltite run` が全体を拒否する（HITACHI-run.toml）ので、これらの呼び出しは `--dialect MF` のような他の方言の規則で実行します。
 
 インタフェース全体についてマニュアルの記述を、残りの実装のために以下にまとめます。
 
