@@ -122,30 +122,30 @@ const TO_DBCS: [Record; 5] = [("PIC G(2) DISPLAY-1", 4), ("PIC G(4) DISPLAY-1", 
 type Pair = (&'static str, Sender, Record);
 
 /// For each setting the senders with the records, by WRITE; `has_all`: REWRITE and RELEASE for the diagonal too.
-fn settings() -> Vec<(Way, Vec<Sender>, Vec<Record>, bool)> {
+fn settings() -> Vec<(Way, Vec<Sender>, Vec<Record>)> {
     let all = |lists: &[&[Sender]]| lists.concat();
     let to = |lists: &[&[Record]]| lists.concat();
-    let set = |name, dialect, directives, senders: Vec<Sender>, records: Vec<Record>, has_all| (Way { name, dialect, directives }, senders, records, has_all);
+    let set = |name, dialect, directives, senders: Vec<Sender>, records: Vec<Record>| (Way { name, dialect, directives }, senders, records);
     let zoned = || {
         let bad = Item("PIC 9(4)", "MOVE '1a2b' TO @(1:4)");
         vec![NUMBERS[0], NUMBERS[1], NUMBERS[2], NUMBERS[3], NUMBERS[12], NUMBERS[13], TEXTS[0], bad, Item(".\n03 @A PIC S9(4)", "MOVE -12 TO @A"), WRITTEN[10], WRITTEN[11]]
     };
     let of_mf = || all(&[&TEXTS, &NUMBERS, &OF_MICRO_FOCUS, &WRITTEN, &ONLY_MICRO_FOCUS]);
     vec![
-        set("ibm", "IBM", "", all(&[&TEXTS, &NUMBERS, &OF_IBM, &WRITTEN]), to(&[&RECORDS, &TO_NATIONAL]), true),
-        set("ibm-dbcs", "IBM", "", OF_DBCS.to_vec(), TO_DBCS.to_vec(), false),
-        set("iso", "ISO:1985", "", all(&[&TEXTS, &NUMBERS, &WRITTEN]), RECORDS.to_vec(), false),
-        set("gc", "GC", "", all(&[&TEXTS, &NUMBERS, &WRITTEN, &OF_GNUCOBOL]), RECORDS.to_vec(), true),
-        set("mf", "MF", "", of_mf(), to(&[&RECORDS, &TO_MICRO_FOCUS]), true),
-        set("hostfd", "MF", "HOSTFD", all(&[&TEXTS, &NUMBERS]), RECORDS.to_vec(), false),
-        set("signdiscard", "MF", "SIGNDISCARD", zoned(), RECORDS.to_vec(), false),
-        set("host-nummove", "MF", "HOST-NUMMOVE", zoned(), RECORDS.to_vec(), true),
-        set("de-edit", "MF", "DE-EDIT\"1\"", zoned(), RECORDS.to_vec(), false),
-        set("trunc-acu", "MF", "TRUNC\"ACU\"", all(&[&NUMBERS, &WRITTEN]), RECORDS.to_vec(), true),
-        set("rm", "MF", "RM", zoned(), RECORDS.to_vec(), false),
-        set("odoslide", "MF", "ODOSLIDE", vec![TEXTS[6]], RECORDS.to_vec(), false),
-        set("dbcs", "MF", "DBCS(3)", OF_DBCS.to_vec(), TO_DBCS.to_vec(), false),
-        set("nodbspace", "MF", "NODBSPACE DBCS(3)", OF_DBCS.to_vec(), TO_DBCS.to_vec(), false),
+        set("ibm", "IBM", "", all(&[&TEXTS, &NUMBERS, &OF_IBM, &WRITTEN]), to(&[&RECORDS, &TO_NATIONAL])),
+        set("ibm-dbcs", "IBM", "", OF_DBCS.to_vec(), TO_DBCS.to_vec()),
+        set("iso", "ISO:1985", "", all(&[&TEXTS, &NUMBERS, &WRITTEN]), RECORDS.to_vec()),
+        set("gc", "GC", "", all(&[&TEXTS, &NUMBERS, &WRITTEN, &OF_GNUCOBOL]), RECORDS.to_vec()),
+        set("mf", "MF", "", of_mf(), to(&[&RECORDS, &TO_MICRO_FOCUS])),
+        set("hostfd", "MF", "HOSTFD", all(&[&TEXTS, &NUMBERS]), RECORDS.to_vec()),
+        set("signdiscard", "MF", "SIGNDISCARD", zoned(), RECORDS.to_vec()),
+        set("host-nummove", "MF", "HOST-NUMMOVE", zoned(), RECORDS.to_vec()),
+        set("de-edit", "MF", "DE-EDIT\"1\"", zoned(), RECORDS.to_vec()),
+        set("trunc-acu", "MF", "TRUNC\"ACU\"", all(&[&NUMBERS, &WRITTEN]), RECORDS.to_vec()),
+        set("rm", "MF", "RM", zoned(), RECORDS.to_vec()),
+        set("odoslide", "MF", "ODOSLIDE", vec![TEXTS[6]], RECORDS.to_vec()),
+        set("dbcs", "MF", "DBCS(3)", OF_DBCS.to_vec(), TO_DBCS.to_vec()),
+        set("nodbspace", "MF", "NODBSPACE DBCS(3)", OF_DBCS.to_vec(), TO_DBCS.to_vec()),
     ]
 }
 
@@ -203,15 +203,14 @@ fn program_with_numbers() -> String {
 fn from_is_the_written_move() {
     let crossing = Crossing::new("from-moves", &program_with_numbers());
     let mut wrong: Vec<String> = Vec::new();
-    for (way, senders, records, has_all) in settings() {
+    for (way, senders, records) in settings() {
         let mut pairs: Vec<Pair> = senders.iter().flat_map(|s| records.iter().map(move |r| ("WRITE", *s, *r))).collect();
-        if has_all {
-            let of = |verb| {
-                let (senders, records) = (&senders, &records);
-                (0..senders.len().max(records.len())).map(move |i| (verb, senders[i % senders.len()], records[i % records.len()]))
-            };
-            pairs.extend(of("REWRITE").chain(of("RELEASE")));
-        }
+        // REWRITE and RELEASE take the diagonal: each sender and each record once at least.
+        let of = |verb| {
+            let (senders, records) = (&senders, &records);
+            (0..senders.len().max(records.len())).map(move |i| (verb, senders[i % senders.len()], records[i % records.len()]))
+        };
+        pairs.extend(of("REWRITE").chain(of("RELEASE")));
         // A BIT item cannot be compiled (FILES-1258), so those pairs are only compared where the run is.
         wrong.extend(crossing.wrong(&way, "FROM", &pairs, program, |p| !matches!(p.1, Item("PIC 1(8) BIT", _))));
     }
@@ -375,6 +374,15 @@ fn check_tells_from_as_move_hrlhlhpdfc0e() {
     let decimal = "12.3 is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does";
     let (is_good, told) = run("check", "IBM", &source("PIC A(6)", "PIC X(1)", "WRITE R FROM 12.3"));
     assert!(!is_good && told.contains(decimal) && !told.contains("PICTURE X"), "decimal: {told}");
+    // Each sender of rows 1252 and 1265: an edited item and literals to a record of letters.
+    for (sent, words) in [("S", "S is numeric-edited"), ("12", "12 is numeric"), ("-5", "-5 is numeric"), ("ZERO", "ZERO is numeric")] {
+        let item = if sent == "S" { "PIC ZZ9.99" } else { "PIC X" };
+        let words = format!("{words}, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it");
+        let (is_good, told) = run("check", "IBM", &source("PIC A(6)", item, &format!("WRITE R FROM {sent}")));
+        assert!(!is_good && told.contains(&words), "{sent}: {told}");
+    }
+    let (is_good, told) = run("check", "ISO:1985", &source("PIC A(6)", "PIC ZZ9.99", "WRITE R FROM S"));
+    assert!(is_good && told.contains("S is numeric-edited, so it cannot be moved to R, which is alphabetic") && told.contains("uncertain:"), "ISO edited: {told}");
     // NOIOCONV: an item is a group move, which the table is not asked of; a literal is not, and is refused as MOVE.
     let (is_good, told) = run_with("check", "MF", &["--directives", "NOIOCONV"], &source("PIC 9(4)", "PIC A(4)", "WRITE R FROM S"));
     assert!(is_good && !told.contains("S is alphabetic"), "NOIOCONV item: {told}");
@@ -392,6 +400,38 @@ fn check_tells_from_as_move_hrlhlhpdfc0e() {
     let rule = rules.to_str().unwrap();
     let (is_good, told) = run_with("run", "MF", &["--directives", "NOIOCONV", "--rules", rule], &source("PIC A(6)", "PIC X(1)", "WRITE R FROM 12"));
     assert!(!is_good && told.contains(literal), "NOIOCONV literal run: {told}");
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The warning of MOVE for a constant of level 78 which is no integer (HRLHLHPDFC0E, HRLHLHPDFA02) is told where each way translates the program: by
+/// `run`, `compile` and `java`, also with NOIOCONV. The bytes which are written are FILES-1251d and FILES-1282.
+#[test]
+fn from_a_constant_is_warned_of_in_each_way_hrlhlhpdfa02() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("from-constant-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'f.dat'.\nDATA DIVISION.\nFILE SECTION.\n\
+                  FD F.\n01 R PIC 9(4).\nWORKING-STORAGE SECTION.\n78 C78 VALUE 'AB'.\nPROCEDURE DIVISION.\nP1.\nOPEN OUTPUT F\nWRITE R FROM C78\nCLOSE F\nSTOP RUN.\n";
+    fs::write(work.join("m.cbl"), source).unwrap();
+    let mut ways: Vec<(&str, Vec<String>)> = vec![("run", Vec::new()), ("java", vec!["-o".into(), ".".into()])];
+    match native::options() {
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+        Ok(options) => ways.push(("compile", options.iter().cloned().chain(["-o".into(), "program".into()]).collect())),
+    }
+    for (command, more) in &ways {
+        for directives in [&["--directives", "NOIOCONV"][..], &[]] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+                .args([command, "--format", "FREE", "--dialect", "MF"])
+                .args(directives)
+                .args(more)
+                .arg("m.cbl")
+                .current_dir(&work)
+                .stdin(Stdio::null())
+                .output()
+                .unwrap();
+            assert!(o.status.success() && shown(&o).contains("'AB' does not represent an integer"), "{command} {directives:?}: {}", shown(&o));
+        }
+    }
     fs::remove_dir_all(&work).unwrap();
 }
 

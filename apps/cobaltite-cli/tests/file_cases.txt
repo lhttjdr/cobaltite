@@ -27745,6 +27745,33 @@ CLOSE F
 STOP RUN.
 --- out
 --- file f.dat 0000
+=== FILES-1251e from-shared-noioconv: Micro Focus with NOIOCONV: WRITE FROM an item of another record of the same file is refused, as its storage is shared (HRCDRHCDIR3U HRLHLHDPF60RU031)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(4).
+01 G.
+05 F1 PIC X.
+05 S PIC X(3).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "abcd" TO R
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told WRITE with S and R, which share storage
+--- file f.dat
 === FILES-1252a from-to-alphabetic-ibm-a: IBM: WRITE FROM S to a record A(6) (Enterprise COBOL 6.5 Language Reference, p. 417, 418, 487)
 --- status stops dialect IBM run yes compiled yes java yes
 --- source
