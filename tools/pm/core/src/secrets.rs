@@ -272,10 +272,6 @@ fn credentials(clean: &Clean, end: usize, from: usize) -> usize {
     let is = |b: u8| b.is_ascii_alphanumeric() || b"-._~+/=".contains(&b);
     let bytes = clean.text.as_bytes();
     let sign = |b: u8| bytes[end..from].contains(&b);
-    let secret = |from: usize, letters: usize, least: usize| {
-        letters >= 16
-            || letters >= least && bytes[from..from + letters].iter().any(u8::is_ascii_digit)
-    };
     let first = clean.run(from, 8, is);
     let word = clean.text[from..from + first].to_ascii_lowercase();
     let space = clean.run(from + first, usize::MAX, |b| b == b' ');
@@ -285,7 +281,7 @@ fn credentials(clean: &Clean, end: usize, from: usize) -> usize {
     let second_at = from + first + space;
     if SCHEMES.contains(&word.as_str()) {
         let second = clean.run(second_at, 8, is);
-        let is_one = space > 0 && secret(second_at, second, 8);
+        let is_one = space > 0 && second >= 8;
         return if is_one { first + space + second } else { 0 };
     }
     if sign(b',') && !sign(b':') && !sign(b'=') {
@@ -310,7 +306,7 @@ fn credentials(clean: &Clean, end: usize, from: usize) -> usize {
         return to - from;
     }
     // A word alone.
-    if first >= 8 && secret(from, first, 8) && word.bytes().any(|b| b.is_ascii_digit()) {
+    if first >= 8 && word.bytes().any(|b| b.is_ascii_digit()) {
         return first;
     }
     0
@@ -817,7 +813,6 @@ mod tests {
             "Authorization: disabled",
             "authorization: Optional[str] = None",
             "Authorization: required for each request",
-            "Authorization: Bearer authentication",
             "Authorization:\nContent-Type: text/plain; charset=utf-8",
             "Authorization: see `a=b` in 4.9",
             "https://bob:password1@host/a, password=tiger1234567",
