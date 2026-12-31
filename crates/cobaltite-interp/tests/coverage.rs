@@ -64,10 +64,20 @@ fn places_of_statements_and_procedures() {
 /// of the probes: `<procedure> <count>`, `<statement>@<line> <count>` or
 /// `<statement>@<line> <case> <count>`.
 fn counted(source: &str) -> (String, Vec<String>) {
+    counted_with(source, Default::default())
+}
+
+/// The same for a program of Micro Focus, which CHAIN is.
+fn counted_mf(source: &str) -> (String, Vec<String>) {
+    let options = cobaltite_semantics::Options { rules: cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::MicroFocus), ..cobaltite_semantics::Options::of(cobaltite_semantics::Dialect::MicroFocus) };
+    counted_with(source, options)
+}
+
+fn counted_with(source: &str, options: cobaltite_semantics::Options) -> (String, Vec<String>) {
     let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
     let results = CobolParser::new(config).unwrap().parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
     let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: true }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>()).unwrap();
     let mut out = Vec::new();
     let mut coverage = cobaltite_interp::Coverage::default();
@@ -242,8 +252,8 @@ fn branches_of_files() {
 /// [MF] CHAIN with ON EXCEPTION counts the `exception` edge of its phrase, and a CHAIN without a phrase has none.
 #[test]
 fn chain_has_the_exception_case_only_with_a_phrase() {
-    let (_, lines) = counted("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CHAIN 'NOPE' ON EXCEPTION DISPLAY 'e' END-CHAIN\n    STOP RUN.\n");
+    let (_, lines) = counted_mf("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CHAIN 'NOPE' ON EXCEPTION DISPLAY 'e' END-CHAIN\n    STOP RUN.\n");
     assert_eq!(branches(&lines), vec!["chainStatement@4 exception 1"], "{lines:?}");
-    let (_, lines) = counted("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CHAIN 'NOPE'\n    STOP RUN.\n");
+    let (_, lines) = counted_mf("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CHAIN 'NOPE'\n    STOP RUN.\n");
     assert_eq!(branches(&lines), Vec::<&str>::new(), "{lines:?}");
 }
