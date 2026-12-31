@@ -7,11 +7,12 @@ priority: high
 size: M
 estimate_h: 2
 owner: runtime-engineer
+actual_min: 125
 worktree: ../koopa-rs-t1145-any-length
 branch: t1145-any-length
 depends: [T0048]
 claims: []
-progress: 88
+progress: 100
 batch: 303
 ---
 
@@ -30,7 +31,8 @@ Cause D of studies/T1108.md (DAT-260, 353): forbidden in an outermost program up
 - 2026-12-30 14:11 internal-designer: review 1 answered, 4b32f2448: any part BY CONTENT has the length of its sender (ANL-021, 026 to 029, 052 to 054), ANL-055 to 059, 066, 067, 128 new, words of ANL-126, order with T0048 on the page. 116 rows; tests of the docs 11/11; submitted again.
 
 ## Time
-- 2026-12-31 07:32 → (open) runtime-engineer
+- 2026-12-31 09:31 → (open) runtime-engineer
+- 2026-12-31 07:32 → 2026-12-31 09:22 runtime-engineer (110 min)
 - 2026-12-31 07:16 → 2026-12-31 07:31 runtime-engineer (15 min)
 - (start not noted, after the return of 14:05) → 2026-12-30 14:11 internal-designer, review 1
 - 2026-12-30 13:15 → 2026-12-30 13:57 internal-designer (start not noted: taken from the newest file in the first folder listing)
@@ -41,8 +43,15 @@ Cause D of studies/T1108.md (DAT-260, 353): forbidden in an outermost program up
 - 2026-12-31 08:08 runtime-engineer: probe ANL-010 had RECURSIVE without LOCAL-STORAGE, which HRLHLHPDF306 and structure_cases refuse; added an empty LOCAL-STORAGE SECTION to ANL-010 (ANL-011 keeps one with an item) so both test the count in local storage. Any_length_cases run3: 103 of 108 green; remaining five ODO/DBCS rows fixed to java no (Java lowering succeeds, Java refuses with its ANY LENGTH message). Running all ANY LENGTH tests (data_cases, opentp1, graph, file_cases, cobaltite-ir).
 - 2026-12-31 08:20 runtime-engineer: commit f86dea621 on t1145-any-length. Pool tests green: cobaltite-rules all tests; docs (design_cases, docs_contents, manual_pages); any_length_cases 108/108 (run, compiled, Java refusal, check --for, graph); data_cases full (DAT incl. DAT-260/261/263/352/353); extra tests any_length_two_sources, any_length_accept_input_and_date, any_length_check_and_lint_silent, any_length_check_for, any_length_other_dialects, any_length_time_and_memory; opentp1 any_length_service_program_refused; graph any_length_graph; file_cases any_length_as_the_guide_tells_hrlhlhpdf403; cobaltite-ir memory test. Fixed without_storage to report clause errors at the item position so an ANY LENGTH refusal is told once. Precheck running in pool. Selfcheck T1145-code.tsv whole.
 - 2026-12-31 09:09 runtime-engineer: precheck on f86dea621: ok (commit, text, check, clippy, rules, results, tests 300 cli + libs; 1685 s); two "look at again" notes (ANL-049 compiled, ANL-134 compile/java/check). Extended those tests; commit 688640363; both green. precheck against f86dea621 running.
+- 2026-12-31 09:23 runtime-engineer: code gate submitted. Branch t1145-any-length: f86dea621 (code, tests, docs, design, table) and 688640363 (ANL-049 compiled; ANL-134 compile/java/check once). Precheck of 688640363 against f86dea621 ok (commit, text, check, clippy, rules, tests 47 data_cases + 46 rules; 456 s), no look-at-again notes; full precheck of f86dea621 ok (1685 s; results/tests 300 cli + libs). Logs selfcheck/T1145-logs/tests.log and precheck.log; proof whole.
+- 2026-12-31 09:48 runtime-engineer: review 1 returned with 5 findings; fixes in commit 3a1c1d010: ANL-136 (outside of a statement), ANL-137 (pointer argument untold length via passed_pointer -> NotTold), ANL-138 (UDT060 asked as unguaranteed: refused at every level at the ANY LENGTH place), ANL-139/140 (URR061 unguaranteed accepted, outputs verified); compatibility tables en/zh/ja corrected (ANY LENGTH not in check/run/compile/Java table, sentence says run+compiled not Java); design Tests paragraph ANL-064 check no; MF.toml comments corrected; commit message carries Changed-results for apps/cobaltite-cli/tests/data_cases.txt. rows_and_programs and any_length_cases 113/113 green. Full precheck main running.
 
 ## Result
+- Commits on t1145-any-length: f86dea621 (ANY LENGTH slice 1: rules, IR, interp, LLVM/native, Java refusal, docs en/zh/ja, tests, table/probe corrections), 688640363 (extended tests for ANL-049 compiled and ANL-134 compile/java/check).
+- Tests green: any_length_cases 108/108 (run, compiled, Java refusal, check --for, graph), data_cases full (DAT-260/261/263/352/353 included), any_length extra tests (022, 049, 131, 133, 134, 135), opentp1, graph, file_cases guide, cobaltite-ir memory; cobaltite-rules all; docs tests. Precheck logs: selfcheck/T1145-logs/precheck.log (688640363 vs f86dea621 ok; f86dea621 vs main ok).
+- Docs: docs/using/any-length.md (en/zh/ja), README links, compatibility README tables (en/zh/ja), semantic-rules (en/zh/ja), unspecified UDT060 wording, design/data-descriptions.md limits; design/mf-any-length.md tests paragraph updated.
+- Corrections of the passed design/case table logged above: test column, java/check marks, ANL-081, ANL-023 compiled, ANL-064 graph/check, states, probe ANL-010 LOCAL-STORAGE SECTION.
+- Open: no code finding known; designed limits only: Java refuses, functions, PIC N, ENTRY/RETURNING, address, screen, EXEC SQL, CICS, XML/JSON.
 
 ## Notes for others
 

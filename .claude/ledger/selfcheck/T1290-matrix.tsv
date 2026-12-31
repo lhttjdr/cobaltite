@@ -5,7 +5,7 @@ THREAD-LOCAL-STORAGE section: EXTERNAL in it	run / compiled / Java / check	singl
 THREAD-LOCAL-STORAGE section in a class or method	run / compiled / Java / check / graph	single thread	MF	THR-013 (defect; thread_cases; graph V=1)
 THREAD-POINTER group length and offset of next item	run + layout	4 bytes with platform windows/NOP64 or four-byte rule; 8 with P64/platform unix; unknown without platform	MF	THR-032 (test sizes_by_platform_hrcdrhcdir92; layout and graph probed in rule-against-rows.log; graph cell read because analyze takes the platform from the project rule file)
 THREAD-POINTER item LENGTH OF itself	run / compiled / Java / check / graph	4 bytes / 8 bytes with a platform; unknown without platform	MF	THR-033 (defect; thread_cases; graph T=?)
-EVENT/MONITOR/MUTEX/SEMAPHORE-POINTER plain item	run / compiled / Java / check / graph	size untold (gap kept)	MF	P1 probe in rule-against-rows.log; existing DAT-067..070 in data-descriptions.tsv are stale (they expect status 0/RAN, state defect; by the policy refused; design Defects 8); existing nchar_items
+EVENT/MONITOR/MUTEX/SEMAPHORE-POINTER plain item	run / compiled / Java / check / graph	size untold (gap kept)	MF	P1 probe in rule-against-rows.log; DAT-067..070 in data-descriptions.tsv corrected to refused (told the gap message, graph n/a)
 OPEN format 3: base, repetition, qualified, subscripted	run / compiled / Java / check	size untold (gap kept)	MF	THR-003, THR-005 (refused; thread_cases)
 OPEN format 3: THREAD-POINTER operand	run / compiled / Java / check	page rule (A07, 40Q)	MF	THR-004 (defect; thread_cases)
 OPEN format 3: reference-modified operand	run / compiled / Java / check	page rule (A07, HRLHLHCLANU045F005)	MF	THR-006 (defect; thread_cases)

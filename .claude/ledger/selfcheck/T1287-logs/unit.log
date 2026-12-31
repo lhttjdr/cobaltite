@@ -1,113 +1,93 @@
-pool-run: took i-07b1f5893076ae67f (1 other runs there)
-pool-run: t1287 starts from the build of none
-   Compiling autocfg v1.5.1
-   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
-   Compiling toml_writer v1.2.0+spec-1.1.0
-   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
-   Compiling iana-time-zone v0.1.65
-   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
-   Compiling num-traits v0.2.19
-   Compiling indexmap v2.14.2
-   Compiling toml_parser v1.1.7+spec-1.1.0
-   Compiling encoding_rs v0.8.44
-   Compiling toml_edit v0.25.21+spec-1.1.0
-   Compiling chrono v0.4.46
-   Compiling syn v3.0.10
-   Compiling serde_derive v1.0.230
-   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
-   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
-   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
-   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
-   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
-   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
-    Finished `test` profile [optimized] target(s) in 25.93s
-  Executable tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/3b1e915ac9b30e5f/out/uses-3b1e915ac9b30e5f)
-    Finished `test` profile [optimized] target(s) in 0.09s
-     Running tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/3b1e915ac9b30e5f/out/uses-3b1e915ac9b30e5f)
-
-running 1 test
-test operands_which_share_storage_hrlhlhdpf60ru031 ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.31s
-
-test faults_of_a_design_page_are_found ... ok
-test faults_of_a_case_table_are_found ... ok
-test defects_of_host_variables_have_their_programs ... ok
-test design_pages_name_what_is_there_and_no_tasks ... ok
-test case_tables_name_tests_which_are_there ... ok
-
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.19s
-
-     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
-
-running 26 tests
-test areas_have_codes_of_their_own ... ok
-test codes_of_the_files_of_directives_count_outside_comments ... ok
-test measured_takes_the_value_of_an_allowed_source ... ok
-test mistakes_in_a_file_are_found ... ok
-test notices_count_each_point_once ... ok
-test a_point_of_two_dialects_hrlhlhdpf60ru031 ... ok
-test a_point_whose_default_goes_on_is_refused_when_refuse_is_chosen ... ok
-test command_line_wins_over_the_project ... ok
-test points_of_run_rules_are_registered ... ok
-test measured_without_a_recorded_value_is_refused ... ok
-test policy_refuses_what_is_not_one ... ok
-test old_names_of_retired_points_are_told ... ok
-test policy_takes_the_most_specific_level ... ok
-test undefined_point_without_a_choice_is_always_refused_hrcdrhcdir2j ... ok
-test sources_are_only_the_allowed_ones ... ok
-test unguaranteed_takes_the_recorded_choice_hrlhlhclanu944 ... ok
-test the_scan_counts_only_literal_decides_of_product_code ... ok
-test points_without_values_are_refused_at_every_level ... ok
-test docs_list_the_points_of_the_registry ... ok
-test docs_name_the_measured_points_of_the_registry ... ok
-test registry_is_well_formed ... ok
-test run_rules_no_manual_settles_take_the_recorded_choice_hrlhlhclanu020 ... ok
-test run_rules_no_manual_settles_are_refused_by_default_hrlhlhclanu020 ... ok
-test run_rules_of_rm_no_level_accepts_lrm_p201_ug_p240 ... ok
-test accept_of_gnucobol_acu_and_rm_is_a_point_until_measured ... ok
-test every_point_is_asked_for_and_every_code_asked_is_registered ... ok
-
-test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
-
-   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
-   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
-   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
-   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
-   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
-   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
-   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
-   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
-   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
-   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
-   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
-   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
-   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 1m 55s
-  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
-    Finished `test` profile [optimized] target(s) in 0.20s
+=== ARITHMETIC ===
+    Finished `test` profile [optimized] target(s) in 0.21s
      Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
 
-running 1 test
-   Compiling serde_core v1.0.230
-   Compiling aho-corasick v1.1.5
-   Compiling regex-automata v0.4.19
-   Compiling serde v1.0.230
-   Compiling serde_json v1.0.157
-   Compiling regex v1.13.2
-   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
-   Compiling postcard v1.2.0
-   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
-   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
-   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
-   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
-   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
-   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+running 18 tests
+test selection::selection_of_cases ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test the_table_has_the_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.65s
+test edited_quotients_with_p_accepted_uar025_uar026 ... ok
+test eight_bytes_by_version_hrlhlhpdf40q ... ok
+test check_tells_what_run_does_hrlhlhpdfa02_hrlhlhpdf40r ... ok
+test data_inaccuracies_prwrit ... ok
+test floating_moves ... ok
+test binary_types_are_only_moved_to_numbers_hrlhlhpdfa02 ... ok
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test arithmetic_cases has been running for over 60 seconds
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 has been running for over 60 seconds
+test the_guide_on_numbers_hrlhlhpdfa02 has been running for over 60 seconds
+test the_guide_on_other_results has been running for over 60 seconds
 test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 has been running for over 60 seconds
-    Finished `dev` profile [optimized] target(s) in 54.27s
 test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 ... ok
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
+test arithmetic_cases ... ok
+test the_guide_on_other_results ... ok
+test the_guide_on_numbers_hrlhlhpdfa02 ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 79.29s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 267.64s
 
-pool-run: sccache: Compile requests 202 Cache hits 120 Cache misses 28 Non-cacheable calls 46 
+=== USES ===
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/3b1e915ac9b30e5f/out/uses-3b1e915ac9b30e5f)
+
+running 53 tests
+test condition_of_filler ... ok
+test descriptor_item_of_a_host_variable_named_ref ... ok
+test descriptor_ref_of_pro_cobol ... ok
+test descriptors_of_pro_cobol ... ok
+test gnucobol_initializes ... ok
+test functions ... ok
+test condition_names ... ok
+test corresponding_items ... ok
+test cursors ... ok
+test incomplete ... ok
+test a_value_left_for_the_next_event_of_xml_parse ... ok
+test item_after_giving_of_call_rm ... ok
+test groups ... ok
+test host_variables_without_a_colon ... ok
+test initialize_replacing_by_category_hrlhlhpdf90b ... ok
+test host_variables_of_plsql_and_call ... ok
+test files ... ok
+test item_of_disk_from_is_used_hrlhlhpdf209 ... ok
+test how_statements_use_names ... ok
+test assign_to_dynamic_reads_the_item_hrlhlhpdf209 ... ok
+test host_variables_of_a_prepared_statement ... ok
+test items_of_files_hrlhlhpdfb02_hrlhlhpdf40i ... ok
+test items_of_perform_hrlhlhpdfb01 ... ok
+test names_after_returning_hrlhlhpdf804 ... ok
+test items_of_json_null_c5huvfm3_redtprn24lllig_ro5pkrtyxxpyrfrc_2cbqw ... ok
+test items_never_given_a_value ... ok
+test records_of_read_hrlhlhpdfb02_and_return_hrlhlhpdfb04 ... ok
+test embedded ... ok
+test arguments_in_parentheses_hrlhlhclanu045f009_guid_6b8bb4bf ... ok
+test parts_of_a_split_key_hrlhlhpdf209_hrlhlhpdfc05_and_delete_file_hrlhlhpdf80c ... ok
+test item_after_returning_hrlhlhdpf602_hhmxchmixl19 ... ok
+test same_area_of_a_file_named_record1_hrlhlhpdf20a ... ok
+test sql_statements_read_the_flags_of_the_oraca_8_18_8_19 ... ok
+test data_of_invoke_as_clintr0k_opfwin_18_2_2 ... ok
+test use_sets_no_file_status_hrlhlhpdfc0c ... ok
+test the_name_of_a_file_by_file_id_hrlhlhpdf40s ... ok
+test names_after_a_group_hrlhlhclanu045f001 ... ok
+test counts_behind_a_table_and_of_all_p206_hrlhlhpdf40f ... ok
+test start_of_a_thread_writes_its_status_and_handle_fku0q6e4gsbdnxs7loaihg ... ok
+test time_out_of_accept_hrlhlhpdf801 ... ok
+test items_used_too_early ... ok
+test remarks_beside_locators_13_5 ... ok
+test operands_of_invoke_hrlhlhpdf90d_hrlhlhdpf602 ... ok
+test storage_given_away_hrlhlhdpf60ru031 ... ok
+test what_stands_before_as_of_invoke_hrlhlhpdf90d ... ok
+test what_a_loop_evaluates_later ... ok
+test values_never_used ... ok
+test old_contents_of_accept_hrlhlhpdf801_uiadcf ... ok
+test locators_which_into_fills_13_5 ... ok
+test old_contents_which_accept_does_not_show_hrlhlhpdf801_hrlhlhdmso01u909 ... ok
+test an_sqlda_without_a_colon_sc27_8859_p1985 ... ok
+test records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05 ... ok
+test operands_which_share_storage_hrlhlhdpf60ru031 ... ok
+
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+

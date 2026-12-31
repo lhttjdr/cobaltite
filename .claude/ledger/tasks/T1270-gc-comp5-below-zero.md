@@ -12,7 +12,7 @@ depends: []
 claims: []
 progress: 30
 actual_min: 182
-updated: 2026-12-31 08:30
+updated: 2026-12-31 09:22
 ---
 
 ## Brief
@@ -36,3 +36,4 @@ PIC 9(4) COMP-5, N = 0, SUBTRACT 1 FROM N: cobc 3.2 gives 65535, run and Java 1.
 - 2026-12-31 07:20 runtime-engineer: pool tests: gc_add_below_zero 93 cases with run/compiled/Java; found COMP-1/COMP-2 DISPLAY exponent differs from cobc 3.2 (ours E+08, cobc E+8): fixed Floating::display and Cobol.show, updated gnucobol.rs/floating tests, guide row in three languages; fixed NUM-758/751 expectations and Java refusal words, harness program class name and path; commit 4b2a94051 in t1256-usage
 - 2026-12-31 07:44 runtime-engineer: pool green on 4b2a94051: gc_add_below_zero 2 passed (93 cases), runtime lib 301, interp gnucobol 80; Java runtime compilation on the pool JDK fails on a base warning of the tested branch (Cobol.java:307 Left.append from side-t1221, -Xlint:all -Werror), not T1270; being checked with a test-only javac wrapper
 - 2026-12-31 08:25 runtime-engineer: code gate submitted (proof whole): commit 4b2a94051; green: gc_add_below_zero 2/2 (93 blocks), arithmetic_cases guide test, runtime lib 301, interp gnucobol 80, rules and docs tests locally; Java gnucobol test on the pool JDK is blocked by a base warning Cobol.java:307 (side-t1221 Left.append, -Xlint:all -Werror), not T1270. Session closed; code review and unit loop next.
+- 2026-12-31 09:22 runtime-engineer: code review returned; fixes written: LLVM inline_compute bails STEPS signed cut Binary; Java floating rule 2 for embedded unsigned4 (SET/PERFORM VARYING); CobolMarkup.generated Native/Integer; IR figurative ZERO as literal 0 alone with ZERO bit (phrase rule), mixed packed/COMP-5 target split for P; Java showCut for scaled cut Binary; docs rows for DISPLAY cut binary and JSON/XML of binary, MF bullet corrected en/zh/ja; cases NUM-769 to 774, rows_match_cases sync, Java NUM-753 without SORT; selfcheck updated. Pool tests queued (pool busy with other tasks). Open: run tests gc_add/gc_comp5, precheck, commit, gate.

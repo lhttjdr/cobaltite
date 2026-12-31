@@ -1,0 +1,143 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-07b1f5893076ae67f (2 other runs there)
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 28.02s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+
+running 4 tests
+test select_into_host_tables_of_pro_cobol_unchanged_7_6 ... ok
+test select_into_host_tables_fewer_rows_usq086 ... ok
+test select_into_host_tables_directives_hrdbrhsqlo0b_hrdbrhsqlo05 ... ok
+test select_into_host_tables_open_esql_ahi1742952516498 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 502 filtered out; finished in 0.27s
+
+===JAVA
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.157
+   Compiling itoa v1.0.19
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 1m 37s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+    Finished `test` profile [optimized] target(s) in 2.11s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+
+running 4 tests
+test select_into_host_tables_of_pro_cobol_unchanged_7_6 ... ok
+test select_into_host_tables_fewer_rows_usq086 ... ok
+test select_into_host_tables_directives_hrdbrhsqlo0b_hrdbrhsqlo05 ... ok
+test select_into_host_tables_open_esql_ahi1742952516498 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 545 filtered out; finished in 15.39s
+
+===GRAPH
+pool-run: 1 build(s) running (t1256-usage ); waiting
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 10.49s
+  Executable tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95d55e0eda5e7be3/out/graph-95d55e0eda5e7be3)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95d55e0eda5e7be3/out/graph-95d55e0eda5e7be3)
+
+running 1 test
+test select_into_host_tables_in_check_lint_and_graph_ahi1742952516498 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 0.39s
+
+===POLICY
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.34s
+  Executable tests/policy_of_file.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f7b33e827c024e34/out/policy_of_file-f7b33e827c024e34)
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/policy_of_file.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f7b33e827c024e34/out/policy_of_file-f7b33e827c024e34)
+
+running 1 test
+test retired_usq085_setting_is_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.11s
+
+===COMPILE
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 6.98s
+  Executable tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+
+running 1 test
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+test compiled_programs_do_what_run_does has been running for over 60 seconds
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 1m 43s
+2 of 692 cases (COBALTITE_CASES)
+test compiled_programs_do_what_run_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 106.64s
+
+pool-run: sccache: Compile requests 129 Cache hits 76 Cache misses 25 Non-cacheable calls 25 
+
+===ODBC
+   Compiling odbc-sys v0.31.3
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 50.26s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/eb68d7967ab131f3/out/sql-eb68d7967ab131f3)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/eb68d7967ab131f3/out/sql-eb68d7967ab131f3)
+
+running 1 test
+test host_tables_through_odbc_hrdbrhesql0k ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 505 filtered out; finished in 3.72s
+
+pool-run: sccache: Compile requests 196 Cache hits 146 Cache misses 0 Non-cacheable calls 43 
+
+===GUIDE_INTERP
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 30.75s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+
+running 1 test
+test examples_of_host_tables_of_the_guide_ahi1742952516498 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 505 filtered out; finished in 0.08s
+
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-07b1f5893076ae67f (2 other runs there)
+pool-run: 1 build(s) running (t1155 ); waiting
+pool-run: building now
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 35.49s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+
+running 1 test
+test examples_of_host_tables_of_the_guide_ahi1742952516498 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 548 filtered out; finished in 0.07s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

@@ -6,7 +6,7 @@ state: review
 priority: high
 size: S
 estimate_h: 4.5
-actual_min: 98
+actual_min: 131
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1287
 branch: t1287
@@ -22,6 +22,7 @@ batch: 306
 First slice of T1156 (root: one overlap judgement everywhere). Brief: studies/T1156.md section 7 slice 2a and Checked; design page design/shared-storage.md section 12; PM decisions D1(a) all remaining slices, D2 split, D3(a) as cobc by the rule, D4 follow the run (IBM keyed SAME AREA one storage), D5 SHS rows from 151, D6 RM TRAILING is T1204. Neighbours merged in batch 302 (T0048, T1242/T1203, T0948, T1070/T1196/T1211); T1268/T1187/T1271 in items 2b/3/4/5/7/8 wait for their merges.
 
 ## Log
+- 2026-12-31 09:33 unit loop on 3e6c5ad06 in pool: selected shared_storage_cases 67/67 (3 ways), guide 1/1, arithmetic_cases 18/18, semantics uses 53/53, cobaltite-rules full crate all pass (incl docs_contents/manual_pages/design_cases 11), precheck log 08:54 ok 525 s; distinct logs tests.log, unit.log, suites.log, unit-cases/guide/arithmetic/uses/rules.log; branch not rebased (origin/next 18 ledger commits ahead, no diff on touched files).
 - 2026-12-31 08:59 precheck2 on 3e6c5ad06: ok (525 s), block `commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok`; logs in selfcheck/T1287-logs (tests.log selected SHS cases 67/67, unit.log semantics uses + rules, suites.log docs 11/11, precheck.log).
 - 2026-12-31 08:25 committed 3cdf3e9c0; selected SHS cases green (66/67 then SHS-159 after probe fix 2/2); precheck running in pool.
 - 2026-12-31 08:33 precheck1: check/clippy/rules ok; results FAILED only because Changed-results line began with "- " (not parsed); 68 IBM programs messages changed (URR061 what text). Amended message 3e6c5ad06 (line at column 0, names IBM, MF); precheck2 running.
@@ -37,9 +38,10 @@ First slice of T1156 (root: one overlap judgement everywhere). Brief: studies/T1
 
 ## Time
 - 2026-12-31 08:04 → 08:59 runtime-engineer (55 min)
+- 2026-12-31 08:59 → 09:32 runtime-engineer (33 min)
 - 2026-12-31 07:18 → 08:01 internal-designer (43 min)
 
 ## Result
-Code of slice 2a: design commits 5fe8e5db4, 6f7d9ed70, 8e8799fe0, cba3b2a78 and code commit 3e6c5ad06 on t1287. IR pairs for INSPECT TALLYING: item, every pattern, BEFORE and AFTER text of every phrase with every counter of the statement, asked once; IBM only item with BEFORE/AFTER text (p. 387); check IBM pair in semantics/overlaps.rs; texts and docs en/zh/ja (overlapping-operands new section + title/opening/Which, unspecified 1130, json, compatibility README/execution, README index); cases SHS-015,016,079,088,089,151-163,165-170; probe subpat.cbl without VALUE on redefining CC. Precheck 3e6c5ad06: ok (525 s), all steps ok; selected cases 67/67, guide test ok, uses.rs ok, docs 11/11. Affected: MF/IBM programs where a pattern or BEFORE/AFTER text of one phrase shares storage with a counter of another phrase stop with URR061 (old results 40/44/01/41/6010 etc); on IBM also an inspected item sharing storage with a BEFORE/AFTER text stops; URR061=unguaranteed warns and keeps old result; URR061 message words add the IBM clause; distinct items, two counters sharing storage, GC/ISO/RM unchanged. Guide: docs/using/overlapping-operands.md (en/zh/ja) and docs/unspecified-behaviour.md tell who, old/new and what to set.
+Code of slice 2a: design commits 5fe8e5db4, 6f7d9ed70, 8e8799fe0, cba3b2a78 and code commit 3e6c5ad06 on t1287. IR pairs for INSPECT TALLYING: item, every pattern, BEFORE and AFTER text of every phrase with every counter of the statement, asked once; IBM only item with BEFORE/AFTER text (p. 387); check IBM pair in semantics/overlaps.rs; texts and docs en/zh/ja (overlapping-operands new section + title/opening/Which, unspecified 1130, json, compatibility README/execution, README index); cases SHS-015,016,079,088,089,151-163,165-170; probe subpat.cbl without VALUE on redefining CC. Precheck 3e6c5ad06: ok (525 s), all steps ok; selected cases 67/67, guide test ok, uses.rs ok, docs 11/11. Affected: MF/IBM programs where a pattern or BEFORE/AFTER text of one phrase shares storage with a counter of another phrase stop with URR061 (old results 40/44/01/41/6010 etc); on IBM also an inspected item sharing storage with a BEFORE/AFTER text stops; URR061=unguaranteed warns and keeps old result; URR061 message words add the IBM clause; distinct items, two counters sharing storage, GC/ISO/RM unchanged. Guide: docs/using/overlapping-operands.md (en/zh/ja) and docs/unspecified-behaviour.md tell who, old/new and what to set. Unit loop: tests.log (67 cases), unit-guide.log (1), unit-arithmetic.log (18), unit-uses.log (53), unit-rules.log (full crate, docs 11), unit.log; precheck.log ok on 3e6c5ad06; branch not rebased (origin/next has 18 ledger commits, no diff on touched files).
 
 ## Notes for others

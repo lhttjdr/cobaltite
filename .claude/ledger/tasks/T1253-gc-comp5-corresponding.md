@@ -11,8 +11,8 @@ branch: t1256-usage
 claims: []
 batch: 304
 actual_min: 89
-progress: 40
-updated: 2026-12-31 08:30
+progress: 75
+updated: 2026-12-31 09:22
 ---
 
 ## Brief
@@ -36,3 +36,4 @@ From the code review of T1143. Ask every statement that takes a number, not only
 - 2026-12-30 20:44 feasibility-checker: design round 3 handed over: 36d27bc33, P16 to P19, 77 rows, T1253-rules.log. Findings: FUNCTION LENGTH of a part, FUNCTION MEAN of one item (GCX-099, defect)
 - 2026-12-30 21:01 PM: no new work is begun (user): after what runs now it waits.
 - 2026-12-31 08:25 runtime-engineer: first slice of the code written and committed: types.comp-5-characters in rule files (common text, MF number, GC number-without-level-88, GC+GCOS text); semantics has_conditions and Program::is_number/stays_characters; types.rs kind; lower.rs kind_of digits m for GC; Java data.rs number_of_item/is_text and raw byte text/accessors; operands/strings/calls/conditions/statements for chars of native COMP-5 (with_part, bytes_of_native, MOVE group/figurative, VALUE chars, comparisons by m digits or bytes, class conditions, STRING INTO, UNSTRING from, CALL, INSPECT target, part). New test apps/cobaltite-cli/tests/gc_comp5_characters.rs/.txt: 14 blocks, 10 rows GCX-001,004,005,009,026,040,060,066,069,076 run/compiled/Java green (2/2); arithmetic_cases NUM-731 now right. NOT YET DONE (Open): most other GCX rows: refusals of STRING N(1:1)/UNSTRING DELIMITED BY N/INSPECT patterns/VALUE refusals/SPACES/FILE STATUS/X(9), functions MAX/MIN/ORD-MAX/TRIM/REDEFINED reads, ARC conversions and check/lint/graph rows, GC+MF/GC+RM/GC+IBM figurative MOVE variants, 9(m) COMP-5 refusals, docs section/example and conversion steps, rules options hashes and full rules tests. Design is not wrong; time ran out. Code gate submitted with this slice (not complete; review will return the Open rows); remaining estimated 3-4 h.
+- 2026-12-31 09:22 runtime-engineer: continuation code written: refusals (STRING N, UNSTRING DELIMITED BY N, INSPECT patterns, FILE STATUS, VALUE SPACES/-5/70000, X(9)/A(2)/blank), figurative MOVE variants GC/GC+MF/GC+RM/GC+IBM, ORD first byte, NativeDigits wrapper for functions (UPPER/LOWER/REVERSE/TRIM/CONCATENATE/DISPLAY/MOVE/conditions), STRING DELIMITED BY N allowed in check, grammar SET UP BY ZERO for GC, docs conversion example with END-READ, GCX-067 refmod, GCX-077 TRIM refusal, check/lint tests GCX-080..086, graph test GCX-087, cases GCX-002/003/012/015/027/064/065/069/071/075/089/094/070/096 and conversion guide test. MAX/MIN/ORD-MAX with characters and LENGTH-part/MEAN remain known limits (GCX-090..093, 099). First pool round: 43 blocks ok except guide path fixed; new cases run next. Open: pool tests for latest check/graph cases and golden (grammar change), precheck, commit, gate.

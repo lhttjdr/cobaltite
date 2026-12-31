@@ -5,11 +5,11 @@ owner: runtime-engineer
 priority: medium
 size: M
 estimate_h: 3
-actual_min: 24
-progress: 80
-state: running
+actual_min: 126
+progress: 95
+state: review
 started: 2026-12-31 07:19
-updated: 2026-12-31 09:13
+updated: 2026-12-31 09:49
 worktree: /home/demo/Workspaces/koopa-rs-t0613
 branch: t0613
 depends: T0589
@@ -27,7 +27,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 - 2026-12-31 07:42 → 07:48 internal-designer (6 min)
 - 2026-12-31 07:54 → 07:58 internal-designer (4 min)
 - 2026-12-31 07:59 → 08:01 internal-designer (2 min)
-- 2026-12-31 08:06 → (open) runtime-engineer
+- 2026-12-31 08:06 → 09:48 runtime-engineer (102 min)
 
 ## Log
 
@@ -43,7 +43,10 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 - 2026-12-31 09:13 runtime-engineer: pool runs on i-07b1: compiled tests green so far: refuses_before (non-S1, EBCDIC, 18 literal CALLs, description errors), call_by_item+without, pre_run_order, matches_run (all procedures + 27 point cases x 3 levels), policy (main/sub project override), xatmi_tx, no_file (MCF layout fixed), natives old_meta_version_is_refused; program_address none-assert fixed, rerun queued.
 - 2026-12-31 08:45 runtime-engineer: loop 2 code: is_single_process, EBCDIC const shared, native args.rs/opentp1.rs (call_kind, refused_call, call, prepare hooks, opentp1_ends), fail_at, Meta VERSION 56 + opentp1_refused + check_meta_version test, emit described_args.rs/opentp1.rs, meta.rs, described.rs order, tests in opentp1.rs/xopen/mod.rs/program_address.rs, cases rows flipped, design tests section; first pool compile of test in progress.
 
+- 2026-12-31 09:49 runtime-engineer: code committed f9e9d066a on t0613; tests in pool: targeted compiled tests green (refuses_before, call_by_item, pre_run_order, matches_run 39.6s, policy, xatmi_tx, no_file, native old_meta_version_is_refused, program_address); precheck of f9e9d066a against 3355bb4ed: ok (commit, text, check 56s, clippy 51s, rules 24s, results 274s, tests 320s: opentp1+program_address 141 passed, description 109, interp 2, llvm 2, native 1); logs in selfcheck/T0613-logs (unit.log, precheck.log); proof T0613-code.tsv whole. gate submit next.
+
 ## Result
+- Loop 2 code: commit f9e9d066a on t0613. Tests: precheck ok, 141 + 109 + 2 + 2 + 1 passed, 0 failed. Docs: design/opentp1.md, design/cases/opentp1.tsv (OTP-107..125, OTP-001), design/cases/mf-program-address.tsv (PGA-161), guide/compatibility/native en/zh/ja from design commits. Affected: no program that ran before stops or changes; compiled programs with `[opentp1]` now run S1 descriptions as run (docs/using/input/README.md#opentp1 en/zh/ja); non-S1 descriptions still stop before start with the updated whole refusal; compiled programs from Meta 55 stop with the version message and are recompiled (docs/translation/native.md en/zh/ja). Open: OTP-123 internal error arm stays untested (unreachable under D2); Java unchanged (T0612).
 - Loop 1 design: commits 3e45720f6, a5580cb49, 5b710923c on t0613; gate submit 2026-12-31 08:01 (2 returns fixed). Docs tests local: design_cases 5/5, docs_contents 3/3, manual_pages 3/3. Rows OTP-107..125 (free range after OTP-106; no OTP range in row-ids.md).
 
 ## Notes for others

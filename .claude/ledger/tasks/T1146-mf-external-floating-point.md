@@ -30,8 +30,8 @@ claims:
   - docs/ja/dialects/compatibility
   - design
 actual_min: 77
-progress: 50
-updated: 2026-12-31 09:10
+progress: 60
+updated: 2026-12-31 09:30
 ---
 
 ## Brief
@@ -49,6 +49,7 @@ Cause E of studies/T1108.md (DAT-152, 153).
 - 2026-12-31 08:07 task-investigator: after the 08:01 pass added pages 40B/40F/40K and arithmetic/condition pages 802/C08/A03/80E/B01/903 to §2 (floating-point items allowed as numeric operands, precision untold), fixed the two feasibility notes (DAT-152/153 place 6:8 fixed / 6:1 free; CALL BY CONTENT page to cite in design); study 159 lines; evidence commit 2877997e5; gate resubmitted.
 
 - 2026-12-31 09:10 runtime-engineer: implementation in progress: runtime external_float + Kind/Fault; IR kind/VALUE/MOVE/guards (arithmetic, conditions, class, search, string/unstring/inspect/initialize, functions, markup, sql external_float_host, screens, reports, calls, files); semantics JUSTIFIED; description arms; interp/native/llvm; Java Format/ExternalFloat + Cobol.java; test programs MFL-035..055, DAT/NUM updated; pool test running.
+- 2026-12-31 09:30 runtime-engineer: docs guide en/zh/ja + compat + stale design sentences + guide/check tests written; external_float_refusals.txt (61 programs) and tests added; pool machine queue busy, waiting to run floating_moves.
 
 ## Time
 - 2026-12-31 08:36 → (open) runtime-engineer

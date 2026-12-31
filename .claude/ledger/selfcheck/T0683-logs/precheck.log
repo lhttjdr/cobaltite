@@ -1,15 +1,16 @@
-commit   ok        1 s
+=== T0683 unit loop: precheck 2279cec3b vs 3355bb4ed
+commit   ok        0 s
 text     ok        1 s
-check    ok       84 s
-clippy   ok       82 s
-rules    ok       32 s
-results  ok      286 s
-tests    ok        5 s
+check    ok        9 s
+clippy   ok      131 s
+rules    ok       16 s
+results  ok      242 s
+tests    ok        4 s
 
-precheck of 684db70a3 against 3355bb4ed: ok (491 s)
+precheck of 2279cec3b against 3355bb4ed: ok (404 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 52374 programs, 49532 of them in the list, 1436 changed, 1 vary by the list, in 186 s
+  run results: 52374 programs, 49532 of them in the list, 1436 changed, 1 vary by the list, in 217 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 46 GC, 3 HITACHI, 1 HITACHI64, 3787 IBM, 1077 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 165 ISO, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
@@ -933,4 +934,3 @@ precheck of 684db70a3 against 3355bb4ed: ok (491 s)
     apps/cobaltite-cli/tests/library_byte_cases.txt::mlb-051 (MF)
     apps/cobaltite-cli/tests/library_byte_cases.txt::mlb-051-goback (MF)
   cargo test -p cobaltite-cli --test copy_before_program: 4 passed, 0 failed, 0 ignored (1 binaries)
-pool-run: sccache: Compile requests 966 Cache hits 448 Cache misses 11 Non-cacheable calls 497 
