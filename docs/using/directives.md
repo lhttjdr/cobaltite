@@ -724,12 +724,13 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 
 **A directive which has to stand first is refused behind the first line of code, also where it changes nothing** (HRCDRHCDIR0X, HHBUCHCOMP08). These ran there without a word, and stop the program now:
 
-- `NOACU`, `ACUUNDERSCORE`, `NOACUUNDERSCORE`, `NOCHECKREFMOD`, `COLLECTION`, `COLLECTION"…"`, `NOCOLLECTION`, `NOCOMMAND-LINE-LINKAGE`, `NOCOMS85`, `COPYSEARCH"MF"`, `COPYSEARCH"RM"`, `COPYSEARCH"RM-EXPANDED"`, `NODISPLAYAT`, `DPC-IN-DATA"XML"`, `EBC-COL-SEQ"1"`, `FASTINIT`, `GNTLITLINKSTD`, `NOGNTLITLINKSTD`, `NOHOSTRW`, `NOILCLR`, `NOILCUTPREFIX`, `NOILOPTIMIZEDATA`, `NOILSMARTLINKAGE`, `NOILSMARTRESTRICT`, `NOILSMARTSERIAL`, `NOINIT-BY-TYPE`, `INITPTR`, `JAVA-CALLABLE`, `NOJAVA-CALLABLE`, `NOJVMDECIMAL`, `NOMAINFRAME-FLOATING-POINT`, `NOMANAGED-FNC-PARAM-BY`, `METHODDEFAULT"REFERENCE"`, `NONUMPROC`, `NORMFILEERRORS`, `RTNCODE-TYPE"COMP"`, `NOSIGNDISCARD`, `SORTTYPE"DFSORT"`, `XMLPARSE"XMLSS"`
-- From 2.3 on `NLS-CURRENCY-LENGTH"…"`; in earlier versions it is taken as before, as they have no page of it.
+- `NOACU`, `ACUUNDERSCORE`, `NOACUUNDERSCORE`, `NOCHECKREFMOD`, `COLLECTION`, `COLLECTION"…"`, `NOCOLLECTION`, `NOCOMMAND-LINE-LINKAGE`, `NOCOMS85`, `COPYSEARCH"MF"`, `COPYSEARCH"RM"`, `COPYSEARCH"RM-EXPANDED"`, `NODISPLAYAT`, `DPC-IN-DATA"XML"`, `EBC-COL-SEQ"1"`, `FASTINIT`, `GNTLITLINKSTD`, `NOGNTLITLINKSTD`, `NOHOSTRW`, `NOILCLR`, `NOILCUTPREFIX`, `NOILOPTIMIZEDATA`, `NOILSMARTLINKAGE`, `NOILSMARTRESTRICT`, `NOILSMARTSERIAL`, `NOINIT-BY-TYPE`, `INITPTR`, `JAVA-CALLABLE`, `NOJAVA-CALLABLE`, `NOJVMDECIMAL`, `NOMAINFRAME-FLOATING-POINT`, `NOMANAGED-FNC-PARAM-BY`, `METHODDEFAULT"REFERENCE"`, `NLS-CURRENCY-LENGTH"…"`, `NONUMPROC`, `NORMFILEERRORS`, `RTNCODE-TYPE"COMP"`, `NOSIGNDISCARD`, `SORTTYPE"DFSORT"`, `XMLPARSE"XMLSS"`
 - From 11.0 on `NOJVMCLASSPATH`, `NOJVMTARGET`, `NOILSTRINGLOAD`, and from 12.0 on `NOSYNC`. `NOJVMTARGET` and `NOILSTRINGLOAD` before 11.0, and `NOSYNC` before 12.0, are taken as before: no page here says that they stand first.
 - Up to 4.0 `NOCALLMCS` and `COMS85`
 - Up to 2.3 Update 2 `NOFASTINIT`, `NOHOSTSIGNS` and `NOTRUNCALLNAME`
 - Up to 2.2 Update 2 `COMP5-BYTE-ORDER"NATIVE"`
+
+Before 2.3 `NLS-CURRENCY-LENGTH"…"` is taken there as before, as these versions have no page of it.
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -768,6 +769,8 @@ cobaltite lint --dialect MF TIMED.cbl
 ```
 the directive TIME in the source is taken here, but its page does not let it be in $SET (HRCDRHCDIR70): leave it out, or give it with --directives
 ```
+
+**`INT`, `GNT` or `OBJ` with a name, and `PROGID-INT-NAME`, change [the name by which a `CALL` finds the file](program-names.md#a-program-called-by-the-name-of-its-file), so these stop a program where an earlier Cobaltite took them without a word:** `INT"name"` anywhere in the source, and the other three behind the beginning of the program. Give `INT"name"` with `--directives`, put the others before `IDENTIFICATION DIVISION`, or take them out. `INT` without a name is taken, with `PRT003`.
 
 **Server Express (`MF:SX-2.0` to `MF:SX-5.0`, and `MF:LEVEL-11`, which stands for 2.2): `REMAINDER` has to stand first** (cyadir), and is refused behind the first line of code. That holds for `REMAINDER"1"` too, which changes nothing and ran there: take it out, or put it before `IDENTIFICATION DIVISION`. What a `DIVIDE` gives does not change: `REMAINDER"1"` is the default.
 
