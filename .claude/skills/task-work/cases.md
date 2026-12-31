@@ -639,3 +639,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-31 T1268, claim: a row or a line promises the uses of a statement: is it parsed? A comparison which leaves out what is not parsed says "no difference". Try the operand qualified and subscripted: an alternative before it (`numeric | identifier`) can take the first word.
 - 2026-12-31 T1298, valid: a condition "`device` is None": it is also None for the forms of ASSIGN which are no device (DISK FROM, MULTIPLE REEL). Try the remedy on each of them.
 - 2026-12-31 T1298, claim: a cell "silent" whose log has exit code 2 (unknown dialect, option refused by this command) was not looked at: `--unspecified` is not for lint, ISO 1985 is `ISO:1985`.
+- 2026-12-31 T1125, reader: an operation added to a list (`stored_into`): search every function which asks only whether the list has an answer (`is_some`), as `carries_marks`; its result changes too.
