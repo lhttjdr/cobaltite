@@ -183,3 +183,7 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2026-12-31 T1277: IBM --strict check does not report REDEFINES of an item with OCCURS nor of a level 01 in the FILE SECTION (6.4 LR p. 225).
 - 2026-12-31 T1268: DISPLAY ... WITH PROMPT CHARACTER IS B (Micro Focus) is open, as picture HRLHLHPDF822IMG does not draw it; but the general rules of HRLHLHPDF80D speak of "the options available as screen description clauses" in the WITH phrase, and PROMPT is one (HRLHLHPDF50N). So `read` may have a page. Open is safe; with the next task on places of names.
 - 2026-12-31 T1178: STR-351, 352 with --preprocess do not check the words of the preprocessing report which the rows mention.
+- 2026-12-31 T1334: GC sequential REWRITE with a changed prime key, none taken: cobc 00 and the key changes, we 21 (FILES-1504, defect row).
+- 2026-12-31 T1336: GC after CANCEL and in an INITIAL program cobc keeps the record area, run and Java start it with x"00".
+- 2026-12-31 T1291: Java ends at DISPLAY of a number whose group was given bytes that are no digits; run shows them (MDN-086).
+- 2026-12-31 T1265: Micro Focus, UNIX: sub.cbl with NOCASE and without PROGRAM-ID, CALL "sub" from a file with CASE: by prcall (Server Express 2.0, the file name) it should be found; today the phrase of ON EXCEPTION is done (CALLS-1972).

@@ -1,4 +1,4 @@
-# model of the rule run over the layouts of the rows; /home/demo/.cobaltite/scratch-moved/T1265-2/model.py, programs in t1265d_lay.py
+# model of the rule over the layouts of the rows; /home/demo/.cobaltite/scratch-moved/T1265-2/model.py, t1265d_lay.py
 CALLS-1940	1940-lit	agrees	old1
 CALLS-1940	1940-lit-phrase	agrees	old1
 CALLS-1941	1941-item	agrees	old1
@@ -61,6 +61,8 @@ CALLS-1971	1973-noid-dot	agrees	there are several programs OLD
 CALLS-1971	1973-noid-progid	agrees	there are several programs OLD
 CALLS-1971	1973-main-dot	agrees	there are several programs OLD
 CALLS-1971	1973-main-dot-new	agrees	new1
+CALLS-1972	1974-case-noid	agrees	none / sub
+CALLS-1973	1975-main-lower	agrees	sub / not supported yet: CALL of OLD, the program of the file OLD, while this run has another program OLD, that of the file old
 CALLS-1965	1970-by-file	agrees	a1 / b1 / a2
 CALLS-1965	1970-by-file-item	agrees	a1 / b1 / a2
 CALLS-1966	1971-main-calls-copy	agrees	new1
@@ -68,12 +70,13 @@ control	condition dropped: 1 by 	red: 1951-address 1951-call-set-item 1951-set 1
 control	condition dropped: 4 file_name 	red: 1954-dot 1954-progid 1955-later 1955-own-source 1973-main-dot 1973-noid-dot 1973-noid-later
 control	condition dropped: 5 AS 	red: 1956-as 1956-as-item
 control	condition dropped: 6 one 	red: 1952-win-two 1953-folders
-control	condition dropped: no_other_copy 	red: 1943-new-old 1943-new-old-item 1944-old-new-old 1945-main 1945-main-item 1946-new-cancel-old 1946-new-cancel-old-item 1959-callback-new 1972-noid-new-old 1972-noid-new-old-item
+control	condition dropped: no_other_copy 	red: 1943-new-old 1943-new-old-item 1944-old-new-old 1945-main 1945-main-item 1946-new-cancel-old 1946-new-cancel-old-item 1959-callback-new 1972-noid-new-old 1972-noid-new-old-item 1975-main-lower
 control	condition dropped: by the own name alone 	red: 1944-old-new 1944-old-new-item 1944-old-new-old 1949-old-cancel-new-old 1959-callback-file 1970-by-file 1970-by-file-item 1971-main-calls-copy 1972-noid-main 1972-noid-old-new 1973-main-dot-new
 control	condition dropped: is_executing 	red: 1959-active 1959-active-new
-control	condition dropped: letters 	red: 1952-unix-nocase
-control	condition dropped: no PROGRAM-ID 	red: 1972-noid 1972-noid-new-old 1972-noid-new-old-item 1972-noid-old-new
-66 layouts, 0 differ
+control	condition dropped: letters 	red: 1952-unix-nocase 1975-main-lower
+control	condition dropped: no PROGRAM-ID 	red: 1972-noid 1972-noid-new-old 1972-noid-new-old-item 1972-noid-old-new 1975-main-lower
+control	condition dropped: rank alone 	red: 1974-case-noid
+68 layouts, 0 differ
 
 # Java: the switch of the design written by hand (/home/demo/.cobaltite/scratch-moved/T1265-2/hand)
 H1941: old1|

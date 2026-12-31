@@ -14,3 +14,6 @@ P11 Are the new refusals at the statement, after count, RETURNING and BY VALUE, 
 P12 With ON EXCEPTION: `CHAIN "NOPE" USING S ON EXCEPTION` takes the phrase, also when the MOVE of S would be refused or HOST-NUMMOVE would stop it?
 P13 HOST-NUMMOVE and TRUNC"ACU" at a CHAIN: done here through the function of T1272, or named as not yet with the task? Does one of the two designs rely on the other?
 P14 `comp_overflow_undefined` (calls-1858) and the names in the refusals of external floating point (`with_names`): as before, with the new kinds?
+P15 (design-reviewer, missed before) Each stop: is it refused by the page (table of HRLHLHPDFA02), or only by a gap of our MOVE (X to COMP-1/2, object reference, RM to COMP)? A program that runs today and that no page refuses keeps running.
+P16 (design-reviewer, missed before) Each remedy tried with a sign, with decimals and with a group which has the same usage: same value as before?
+P17 (design-reviewer, missed before) Level 66 THRU as a group (HRLHLHPDF40L); a parameter whose OCCURS DEPENDING ON number is another parameter or in WORKING-STORAGE.

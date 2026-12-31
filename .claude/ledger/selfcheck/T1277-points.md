@@ -21,3 +21,4 @@ P16 Refusal/remedy: `:G` with an item with JUSTIFIED beside the VARCHAR (05 N PI
 P17 Refusal/remedy: a length item which makes no VARCHAR (PIC X(2), S9(3)V9 COMP): is the remedy of PCB-00214 followed by `not supported: A`?
 P18 Told: does the guide's bullet on 12.1 (sqlca.md 196, zh and ja 198), which promises the text at the right by "what to do", hold for the VARCHAR?
 P19 Refusal/remedy (design round 2): is the entry which the message says to write valid by the COBOL page of each dialect, not only accepted by Cobaltite? REDEFINES of an entry with OCCURS (IBM forbids it, Micro Focus allows it as an extension) and of a record of level 01 in the FILE SECTION.
+P20 Refusal/words (design round 3): INTO :G is told as "A-T OF A ... describe the storage of the group a second time": does a reader without the guide know that the group is G (the one the SQL names), and by which clause its storage is described again?

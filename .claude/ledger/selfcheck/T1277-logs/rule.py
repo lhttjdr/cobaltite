@@ -38,7 +38,7 @@ def semantics(it,names,typed,rel,varchar):
             if v not in typed and (p:=implicit(it,v,varchar)) and not it[p[1]]['nat'] and it[p[0]]['num']: e.append((p[1],'varchar'))
             for k,how in e:
                 if it[k]['just'] and not it[k]['copy'] and k not in seen:
-                    seen.add(k); g=it[u]; told.append(it[k]['name']+(' OF '+it[it[k]['parent']]['name'] if it[k]['parent'] is not None else '')+(' [an item of its own]' if k==u else " [by the group: its storage a second time]"))
+                    seen.add(k); g=it[u]; told.append(it[k]['name']+(' OF '+it[it[k]['parent']]['name'] if it[k]['parent'] is not None else '')+(' [an item of its own]' if k==u else f" [the storage of {it[u]['name']} a second time]"))
     return told
 def ir(it,names,typed,varchar,oracle):
     r=[]

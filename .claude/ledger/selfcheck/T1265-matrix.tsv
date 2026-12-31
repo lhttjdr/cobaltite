@@ -74,6 +74,11 @@ CALL	literal	one without PROGRAM-ID	nothing	compiled	CALLS-1970
 CALL	literal	one without PROGRAM-ID	nothing	java	CALLS-1970
 CALL	literal	one without PROGRAM-ID	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
 CALL	literal	one without PROGRAM-ID	nothing	graph	GRF-157
+CALL	literal	one without PROGRAM-ID, file and name in other letters	nothing	run	CALLS-1973
+CALL	literal	one without PROGRAM-ID, file and name in other letters	nothing	compiled	CALLS-1973
+CALL	literal	one without PROGRAM-ID, file and name in other letters	nothing	java	CALLS-1973
+CALL	literal	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	literal	one without PROGRAM-ID, file and name in other letters	nothing	graph	GRF-157
 CALL	literal	one without PROGRAM-ID, the other without a name of its file	nothing	run	CALLS-1971
 CALL	literal	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	CALLS-1971
 CALL	literal	one without PROGRAM-ID, the other without a name of its file	nothing	java	CALLS-1971
@@ -159,6 +164,11 @@ CALL	item	one without PROGRAM-ID	nothing	compiled	CALLS-1970
 CALL	item	one without PROGRAM-ID	nothing	java	CALLS-1970
 CALL	item	one without PROGRAM-ID	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
 CALL	item	one without PROGRAM-ID	nothing	graph	GRF-157
+CALL	item	one without PROGRAM-ID, file and name in other letters	nothing	run	CALLS-1973
+CALL	item	one without PROGRAM-ID, file and name in other letters	nothing	compiled	CALLS-1973
+CALL	item	one without PROGRAM-ID, file and name in other letters	nothing	java	CALLS-1973
+CALL	item	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	item	one without PROGRAM-ID, file and name in other letters	nothing	graph	GRF-157
 CALL	item	one without PROGRAM-ID, the other without a name of its file	nothing	run	CALLS-1971
 CALL	item	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	CALLS-1971
 CALL	item	one without PROGRAM-ID, the other without a name of its file	nothing	java	CALLS-1971
@@ -244,6 +254,11 @@ CANCEL	literal	one without PROGRAM-ID	nothing	compiled	none: the same find_progr
 CANCEL	literal	one without PROGRAM-ID	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1970
 CANCEL	literal	one without PROGRAM-ID	nothing	check, lint	none: check and graph join no CANCEL with a program
 CANCEL	literal	one without PROGRAM-ID	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	literal	one without PROGRAM-ID, file and name in other letters	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1973
+CANCEL	literal	one without PROGRAM-ID, file and name in other letters	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1973
+CANCEL	literal	one without PROGRAM-ID, file and name in other letters	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1973
+CANCEL	literal	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	one without PROGRAM-ID, file and name in other letters	nothing	graph	none: check and graph join no CANCEL with a program
 CANCEL	literal	one without PROGRAM-ID, the other without a name of its file	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1971
 CANCEL	literal	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1971
 CANCEL	literal	one without PROGRAM-ID, the other without a name of its file	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1971
@@ -329,6 +344,11 @@ CANCEL	item	one without PROGRAM-ID	nothing	compiled	none: the same find_program 
 CANCEL	item	one without PROGRAM-ID	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1970
 CANCEL	item	one without PROGRAM-ID	nothing	check, lint	none: check and graph join no CANCEL with a program
 CANCEL	item	one without PROGRAM-ID	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	one without PROGRAM-ID, file and name in other letters	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1973
+CANCEL	item	one without PROGRAM-ID, file and name in other letters	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1973
+CANCEL	item	one without PROGRAM-ID, file and name in other letters	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1973
+CANCEL	item	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	one without PROGRAM-ID, file and name in other letters	nothing	graph	none: check and graph join no CANCEL with a program
 CANCEL	item	one without PROGRAM-ID, the other without a name of its file	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1971
 CANCEL	item	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1971
 CANCEL	item	one without PROGRAM-ID, the other without a name of its file	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1971
@@ -414,6 +434,11 @@ CHAIN	literal	one without PROGRAM-ID	nothing	compiled	none: programs_named with 
 CHAIN	literal	one without PROGRAM-ID	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
 CHAIN	literal	one without PROGRAM-ID	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
 CHAIN	literal	one without PROGRAM-ID	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	one without PROGRAM-ID, file and name in other letters	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1973
+CHAIN	literal	one without PROGRAM-ID, file and name in other letters	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1973
+CHAIN	literal	one without PROGRAM-ID, file and name in other letters	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	one without PROGRAM-ID, file and name in other letters	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
 CHAIN	literal	one without PROGRAM-ID, the other without a name of its file	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1971
 CHAIN	literal	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1971
 CHAIN	literal	one without PROGRAM-ID, the other without a name of its file	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
@@ -499,6 +524,11 @@ CHAIN	item	one without PROGRAM-ID	nothing	compiled	none: programs_named with By:
 CHAIN	item	one without PROGRAM-ID	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
 CHAIN	item	one without PROGRAM-ID	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
 CHAIN	item	one without PROGRAM-ID	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	one without PROGRAM-ID, file and name in other letters	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1973
+CHAIN	item	one without PROGRAM-ID, file and name in other letters	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1973
+CHAIN	item	one without PROGRAM-ID, file and name in other letters	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	one without PROGRAM-ID, file and name in other letters	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
 CHAIN	item	one without PROGRAM-ID, the other without a name of its file	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1971
 CHAIN	item	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1971
 CHAIN	item	one without PROGRAM-ID, the other without a name of its file	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
@@ -584,6 +614,11 @@ SET TO ENTRY	literal	one without PROGRAM-ID	nothing	compiled	CALLS-1951
 SET TO ENTRY	literal	one without PROGRAM-ID	nothing	java	CALLS-1951
 SET TO ENTRY	literal	one without PROGRAM-ID	nothing	check, lint	CALLS-1951
 SET TO ENTRY	literal	one without PROGRAM-ID	nothing	graph	GRF-157
+SET TO ENTRY	literal	one without PROGRAM-ID, file and name in other letters	nothing	run	CALLS-1951
+SET TO ENTRY	literal	one without PROGRAM-ID, file and name in other letters	nothing	compiled	CALLS-1951
+SET TO ENTRY	literal	one without PROGRAM-ID, file and name in other letters	nothing	java	CALLS-1951
+SET TO ENTRY	literal	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	CALLS-1951
+SET TO ENTRY	literal	one without PROGRAM-ID, file and name in other letters	nothing	graph	GRF-157
 SET TO ENTRY	literal	one without PROGRAM-ID, the other without a name of its file	nothing	run	CALLS-1951
 SET TO ENTRY	literal	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	CALLS-1951
 SET TO ENTRY	literal	one without PROGRAM-ID, the other without a name of its file	nothing	java	CALLS-1951
@@ -669,6 +704,11 @@ SET TO ENTRY	item	one without PROGRAM-ID	nothing	compiled	CALLS-1951
 SET TO ENTRY	item	one without PROGRAM-ID	nothing	java	CALLS-1951
 SET TO ENTRY	item	one without PROGRAM-ID	nothing	check, lint	CALLS-1951
 SET TO ENTRY	item	one without PROGRAM-ID	nothing	graph	GRF-157
+SET TO ENTRY	item	one without PROGRAM-ID, file and name in other letters	nothing	run	CALLS-1951
+SET TO ENTRY	item	one without PROGRAM-ID, file and name in other letters	nothing	compiled	CALLS-1951
+SET TO ENTRY	item	one without PROGRAM-ID, file and name in other letters	nothing	java	CALLS-1951
+SET TO ENTRY	item	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	CALLS-1951
+SET TO ENTRY	item	one without PROGRAM-ID, file and name in other letters	nothing	graph	GRF-157
 SET TO ENTRY	item	one without PROGRAM-ID, the other without a name of its file	nothing	run	CALLS-1951
 SET TO ENTRY	item	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	CALLS-1951
 SET TO ENTRY	item	one without PROGRAM-ID, the other without a name of its file	nothing	java	CALLS-1951
@@ -754,6 +794,11 @@ ADDRESS OF PROGRAM	literal	one without PROGRAM-ID	nothing	compiled	CALLS-1951
 ADDRESS OF PROGRAM	literal	one without PROGRAM-ID	nothing	java	CALLS-1951
 ADDRESS OF PROGRAM	literal	one without PROGRAM-ID	nothing	check, lint	CALLS-1951
 ADDRESS OF PROGRAM	literal	one without PROGRAM-ID	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	literal	one without PROGRAM-ID, file and name in other letters	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	one without PROGRAM-ID, file and name in other letters	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	one without PROGRAM-ID, file and name in other letters	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	one without PROGRAM-ID, file and name in other letters	nothing	graph	GRF-157
 ADDRESS OF PROGRAM	literal	one without PROGRAM-ID, the other without a name of its file	nothing	run	CALLS-1951
 ADDRESS OF PROGRAM	literal	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	CALLS-1951
 ADDRESS OF PROGRAM	literal	one without PROGRAM-ID, the other without a name of its file	nothing	java	CALLS-1951
@@ -839,6 +884,11 @@ ADDRESS OF PROGRAM	item	one without PROGRAM-ID	nothing	compiled	CALLS-1951
 ADDRESS OF PROGRAM	item	one without PROGRAM-ID	nothing	java	CALLS-1951
 ADDRESS OF PROGRAM	item	one without PROGRAM-ID	nothing	check, lint	CALLS-1951
 ADDRESS OF PROGRAM	item	one without PROGRAM-ID	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	item	one without PROGRAM-ID, file and name in other letters	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	item	one without PROGRAM-ID, file and name in other letters	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	one without PROGRAM-ID, file and name in other letters	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	item	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	one without PROGRAM-ID, file and name in other letters	nothing	graph	GRF-157
 ADDRESS OF PROGRAM	item	one without PROGRAM-ID, the other without a name of its file	nothing	run	CALLS-1951
 ADDRESS OF PROGRAM	item	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	CALLS-1951
 ADDRESS OF PROGRAM	item	one without PROGRAM-ID, the other without a name of its file	nothing	java	CALLS-1951
@@ -924,6 +974,11 @@ invoke of an entryCallback	literal	one without PROGRAM-ID	nothing	compiled	none:
 invoke of an entryCallback	literal	one without PROGRAM-ID	nothing	java	none: found as by a CALL of an item; CALLS-1970
 invoke of an entryCallback	literal	one without PROGRAM-ID	nothing	check, lint	none: found as by a CALL of an item; CALLS-1970
 invoke of an entryCallback	literal	one without PROGRAM-ID	nothing	graph	none: found as by a CALL of an item; CALLS-1970
+invoke of an entryCallback	literal	one without PROGRAM-ID, file and name in other letters	nothing	run	none: found as by a CALL of an item; CALLS-1973
+invoke of an entryCallback	literal	one without PROGRAM-ID, file and name in other letters	nothing	compiled	none: found as by a CALL of an item; CALLS-1973
+invoke of an entryCallback	literal	one without PROGRAM-ID, file and name in other letters	nothing	java	none: found as by a CALL of an item; CALLS-1973
+invoke of an entryCallback	literal	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	none: found as by a CALL of an item; CALLS-1973
+invoke of an entryCallback	literal	one without PROGRAM-ID, file and name in other letters	nothing	graph	none: found as by a CALL of an item; CALLS-1973
 invoke of an entryCallback	literal	one without PROGRAM-ID, the other without a name of its file	nothing	run	none: found as by a CALL of an item; CALLS-1971
 invoke of an entryCallback	literal	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	none: found as by a CALL of an item; CALLS-1971
 invoke of an entryCallback	literal	one without PROGRAM-ID, the other without a name of its file	nothing	java	none: found as by a CALL of an item; CALLS-1971
@@ -1009,6 +1064,11 @@ invoke of an entryCallback	item	one without PROGRAM-ID	nothing	compiled	none: fo
 invoke of an entryCallback	item	one without PROGRAM-ID	nothing	java	none: found as by a CALL of an item; CALLS-1970
 invoke of an entryCallback	item	one without PROGRAM-ID	nothing	check, lint	none: found as by a CALL of an item; CALLS-1970
 invoke of an entryCallback	item	one without PROGRAM-ID	nothing	graph	none: found as by a CALL of an item; CALLS-1970
+invoke of an entryCallback	item	one without PROGRAM-ID, file and name in other letters	nothing	run	none: found as by a CALL of an item; CALLS-1973
+invoke of an entryCallback	item	one without PROGRAM-ID, file and name in other letters	nothing	compiled	none: found as by a CALL of an item; CALLS-1973
+invoke of an entryCallback	item	one without PROGRAM-ID, file and name in other letters	nothing	java	none: found as by a CALL of an item; CALLS-1973
+invoke of an entryCallback	item	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	none: found as by a CALL of an item; CALLS-1973
+invoke of an entryCallback	item	one without PROGRAM-ID, file and name in other letters	nothing	graph	none: found as by a CALL of an item; CALLS-1973
 invoke of an entryCallback	item	one without PROGRAM-ID, the other without a name of its file	nothing	run	none: found as by a CALL of an item; CALLS-1971
 invoke of an entryCallback	item	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	none: found as by a CALL of an item; CALLS-1971
 invoke of an entryCallback	item	one without PROGRAM-ID, the other without a name of its file	nothing	java	none: found as by a CALL of an item; CALLS-1971
@@ -1094,6 +1154,11 @@ active, finalize	literal	one without PROGRAM-ID	nothing	compiled	CALLS-1960
 active, finalize	literal	one without PROGRAM-ID	nothing	java	CALLS-1960
 active, finalize	literal	one without PROGRAM-ID	nothing	check, lint	CALLS-1960
 active, finalize	literal	one without PROGRAM-ID	nothing	graph	CALLS-1960
+active, finalize	literal	one without PROGRAM-ID, file and name in other letters	nothing	run	CALLS-1960
+active, finalize	literal	one without PROGRAM-ID, file and name in other letters	nothing	compiled	CALLS-1960
+active, finalize	literal	one without PROGRAM-ID, file and name in other letters	nothing	java	CALLS-1960
+active, finalize	literal	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	CALLS-1960
+active, finalize	literal	one without PROGRAM-ID, file and name in other letters	nothing	graph	CALLS-1960
 active, finalize	literal	one without PROGRAM-ID, the other without a name of its file	nothing	run	CALLS-1960
 active, finalize	literal	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	CALLS-1960
 active, finalize	literal	one without PROGRAM-ID, the other without a name of its file	nothing	java	CALLS-1960
@@ -1179,6 +1244,11 @@ active, finalize	item	one without PROGRAM-ID	nothing	compiled	CALLS-1960
 active, finalize	item	one without PROGRAM-ID	nothing	java	CALLS-1960
 active, finalize	item	one without PROGRAM-ID	nothing	check, lint	CALLS-1960
 active, finalize	item	one without PROGRAM-ID	nothing	graph	CALLS-1960
+active, finalize	item	one without PROGRAM-ID, file and name in other letters	nothing	run	CALLS-1960
+active, finalize	item	one without PROGRAM-ID, file and name in other letters	nothing	compiled	CALLS-1960
+active, finalize	item	one without PROGRAM-ID, file and name in other letters	nothing	java	CALLS-1960
+active, finalize	item	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	CALLS-1960
+active, finalize	item	one without PROGRAM-ID, file and name in other letters	nothing	graph	CALLS-1960
 active, finalize	item	one without PROGRAM-ID, the other without a name of its file	nothing	run	CALLS-1960
 active, finalize	item	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	CALLS-1960
 active, finalize	item	one without PROGRAM-ID, the other without a name of its file	nothing	java	CALLS-1960
@@ -1264,6 +1334,11 @@ WHENEVER DO CALL	literal	one without PROGRAM-ID	nothing	compiled	none: a CALL in
 WHENEVER DO CALL	literal	one without PROGRAM-ID	nothing	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
 WHENEVER DO CALL	literal	one without PROGRAM-ID	nothing	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
 WHENEVER DO CALL	literal	one without PROGRAM-ID	nothing	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one without PROGRAM-ID, file and name in other letters	nothing	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one without PROGRAM-ID, file and name in other letters	nothing	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one without PROGRAM-ID, file and name in other letters	nothing	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one without PROGRAM-ID, file and name in other letters	nothing	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
 WHENEVER DO CALL	literal	one without PROGRAM-ID, the other without a name of its file	nothing	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
 WHENEVER DO CALL	literal	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
 WHENEVER DO CALL	literal	one without PROGRAM-ID, the other without a name of its file	nothing	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
@@ -1349,6 +1424,11 @@ WHENEVER DO CALL	item	one without PROGRAM-ID	nothing	compiled	none: Java refuses
 WHENEVER DO CALL	item	one without PROGRAM-ID	nothing	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
 WHENEVER DO CALL	item	one without PROGRAM-ID	nothing	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
 WHENEVER DO CALL	item	one without PROGRAM-ID	nothing	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one without PROGRAM-ID, file and name in other letters	nothing	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one without PROGRAM-ID, file and name in other letters	nothing	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one without PROGRAM-ID, file and name in other letters	nothing	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one without PROGRAM-ID, file and name in other letters	nothing	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
 WHENEVER DO CALL	item	one without PROGRAM-ID, the other without a name of its file	nothing	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
 WHENEVER DO CALL	item	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
 WHENEVER DO CALL	item	one without PROGRAM-ID, the other without a name of its file	nothing	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
@@ -1434,6 +1514,11 @@ LINK, XCTL	literal	one without PROGRAM-ID	nothing	compiled	none: cics.rs looks f
 LINK, XCTL	literal	one without PROGRAM-ID	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
 LINK, XCTL	literal	one without PROGRAM-ID	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
 LINK, XCTL	literal	one without PROGRAM-ID	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one without PROGRAM-ID, file and name in other letters	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one without PROGRAM-ID, file and name in other letters	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one without PROGRAM-ID, file and name in other letters	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one without PROGRAM-ID, file and name in other letters	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
 LINK, XCTL	literal	one without PROGRAM-ID, the other without a name of its file	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
 LINK, XCTL	literal	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
 LINK, XCTL	literal	one without PROGRAM-ID, the other without a name of its file	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
@@ -1519,6 +1604,11 @@ LINK, XCTL	item	one without PROGRAM-ID	nothing	compiled	none: cics.rs looks for 
 LINK, XCTL	item	one without PROGRAM-ID	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
 LINK, XCTL	item	one without PROGRAM-ID	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
 LINK, XCTL	item	one without PROGRAM-ID	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one without PROGRAM-ID, file and name in other letters	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one without PROGRAM-ID, file and name in other letters	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one without PROGRAM-ID, file and name in other letters	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one without PROGRAM-ID, file and name in other letters	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
 LINK, XCTL	item	one without PROGRAM-ID, the other without a name of its file	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
 LINK, XCTL	item	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
 LINK, XCTL	item	one without PROGRAM-ID, the other without a name of its file	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
@@ -1604,6 +1694,11 @@ service of OpenTP1	literal	one without PROGRAM-ID	nothing	compiled	none: compile
 service of OpenTP1	literal	one without PROGRAM-ID	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
 service of OpenTP1	literal	one without PROGRAM-ID	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
 service of OpenTP1	literal	one without PROGRAM-ID	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one without PROGRAM-ID, file and name in other letters	nothing	run	CALLS-1968
+service of OpenTP1	literal	one without PROGRAM-ID, file and name in other letters	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one without PROGRAM-ID, file and name in other letters	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one without PROGRAM-ID, file and name in other letters	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
 service of OpenTP1	literal	one without PROGRAM-ID, the other without a name of its file	nothing	run	CALLS-1968
 service of OpenTP1	literal	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
 service of OpenTP1	literal	one without PROGRAM-ID, the other without a name of its file	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
@@ -1689,6 +1784,11 @@ service of OpenTP1	item	one without PROGRAM-ID	nothing	compiled	none: compiled p
 service of OpenTP1	item	one without PROGRAM-ID	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
 service of OpenTP1	item	one without PROGRAM-ID	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
 service of OpenTP1	item	one without PROGRAM-ID	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one without PROGRAM-ID, file and name in other letters	nothing	run	CALLS-1968
+service of OpenTP1	item	one without PROGRAM-ID, file and name in other letters	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one without PROGRAM-ID, file and name in other letters	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one without PROGRAM-ID, file and name in other letters	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one without PROGRAM-ID, file and name in other letters	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
 service of OpenTP1	item	one without PROGRAM-ID, the other without a name of its file	nothing	run	CALLS-1968
 service of OpenTP1	item	one without PROGRAM-ID, the other without a name of its file	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
 service of OpenTP1	item	one without PROGRAM-ID, the other without a name of its file	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
@@ -1705,6 +1805,9 @@ CALL	literal	one is named so, GnuCOBOL	nothing	java	CALLS-1969
 CALL	literal	one is named so, IBM	nothing	run	CALLS-1969
 CALL	literal	one is named so, IBM	nothing	compiled	CALLS-1969
 CALL	literal	one is named so, IBM	nothing	java	CALLS-1969
+CALL	literal	one without PROGRAM-ID alone, other letters, CASE beside NOCASE	nothing	run	CALLS-1972
+CALL	literal	one without PROGRAM-ID alone, other letters, CASE beside NOCASE	nothing	compiled	CALLS-1972
+CALL	literal	one without PROGRAM-ID alone, other letters, CASE beside NOCASE	nothing	java	CALLS-1972
 CALL	literal and item	CALL by the name of the file, two files of one PROGRAM-ID	-	run	CALLS-1965
 CALL	literal and item	CALL by the name of the file, two files of one PROGRAM-ID	-	compiled	CALLS-1965
 CALL	literal and item	CALL by the name of the file, two files of one PROGRAM-ID	-	java	CALLS-1965

@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 2
 owner: -
-worktree: /home/demo/Workspaces/koopa-rs-t1323
-branch: t1323
+worktree: /home/demo/Workspaces/koopa-rs-t1331
+branch: t1331
 depends: [T1178]
 claims: []
 progress: 0
@@ -22,10 +22,12 @@ Found by T1178, on main: with MF and no platform given, run executes both branch
 ## Log
 
 - 2026-12-31 22:15 task-investigator: study in studies/T1331.md. Both branches run with every form of >>IF and >>EVALUATE that has __unix or __windows; nobody tells it (run, compiled, Java, check, graph). Root: the mark notKnown is read by one function that looks at $ directives only, while every other unclear condition goes through problems(). No page says that >>IF knows these constants; the search with a real browser is still owed (Playwright did not start). Size S, 2 h.
+- 2026-12-31 23:18 internal-designer: 6ef24d8eeb: design in design/copy-replace.md (Conditions on the platform), rows MIF-049 to 075, STR-358, program-structure.md; one rule: worked out for both platforms, refused where they differ; the refusal stays in the semantics, the graph gets it. Browser search done with Chrome (headless), recorded in docs/evidence/micro-focus.md. docs tests green.
 
 ## Time
 
 - 2026-12-31 21:17 → 2026-12-31 22:15 task-investigator (58 min for both tasks together, about 40 of them waiting for the build and a loaded machine)
+- 2026-12-31 22:24 → 2026-12-31 23:18 internal-designer (T1323 and T1331 together)
 
 ## Result
 

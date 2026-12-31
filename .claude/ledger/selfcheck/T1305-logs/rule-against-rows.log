@@ -27,7 +27,7 @@ v3.cbl s1.cbl | rule: count, count, none (runs, or by the value) | run 0  | chec
 c2.cbl | rule: none (two readings) | run 3 c2.cbl:9:2: not supported: CHAIN to s has 2 operands after USING, but its header has 1 parameters: a different number is not yet executed | check today 0 []
 e1.cbl s1.cbl | rule: none (refused before the run) | run 1 e1.cbl:8:2: not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open | check today 1 ['run.program.not-executable']
 e2.cbl | rule: none (itself: refused before the run) | run 1 e2.cbl:8:2: CHAIN of M: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806) | check today 1 ['run.program.not-executable']
-# CALLS-1981: a pair is certain when its MOVE is refused before a run (exit 1 in T1369-logs/pairs-run.tsv), of these the CHAIN of today says:
+# CALLS-2081: a pair is certain when its MOVE is refused before a run (exit 1 in T1369-logs/pairs-run.tsv), of these the CHAIN of today says:
 x3 > f1 | [ .12300000E 03]~  | rule:  8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point
 x3 > f2 | [ .123000000000000000E 03]~  | rule:  8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point
 x3 > ef |  7:1: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02) | rule:  8:11: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an exter
@@ -268,4 +268,4 @@ bit > nat |  8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), an
 bit > gnat |  8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and
 bit > ptr |  8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and 
 bit > obj |  8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and 
-# Not run: CALLS-1987 to 1990, the order of files, the commands and the counts, which are of the diagnostic itself; read in refusals.rs.
+# Not run: CALLS-2087 to 2090, the order of files, the commands and the counts, which are of the diagnostic itself; read in refusals.rs.

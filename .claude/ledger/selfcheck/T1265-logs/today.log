@@ -357,3 +357,10 @@ IBM m.cbl:6:1: there are several programs OLD
 1972-noid-main	java	0	old1 / new1
 1973-main-dot-new	compiled	0	new1
 1973-main-dot-new	java	0	new1
+# after the return of 23:15
+1974-case-noid	run	0	none / sub
+1974-case-noid	compiled	0	none / sub
+1974-case-noid	java	0	none / sub
+1975-main-lower	run	3	sub /  | SUB.cbl:5:1: there are several programs OLD
+1975-main-lower	compiled	3	sub /  | SUB.cbl:5:1: there are several programs OLD
+1975-main-lower	java	3	sub /  | SUB.cbl:5:1: there are several programs OLD

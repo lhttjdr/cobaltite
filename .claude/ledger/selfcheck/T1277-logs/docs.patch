@@ -69,7 +69,7 @@ index a37e52ee54..a63f8edd1f 100644
  `EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE`、`COMMENT ON` は解析されます。AUDIT、NOAUDIT、ANALYZE、COMMENT はデータ定義文で、ほかのデータ定義文と同じく前後でトランザクションをコミットします（SQL Language Reference 23、第 10 章）。
  
 diff --git a/docs/ja/using/input/sqlca.md b/docs/ja/using/input/sqlca.md
-index 7ce7da1ee6..e5d17f7cf8 100644
+index 7ce7da1ee6..0915b5ae89 100644
 --- a/docs/ja/using/input/sqlca.md
 +++ b/docs/ja/using/input/sqlca.md
 @@ -195,7 +195,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
@@ -131,7 +131,7 @@ index 7ce7da1ee6..e5d17f7cf8 100644
 +| --- | --- | --- |
 +| 表：`OCCURS` のある集団項目 | その外側の集団項目を再定義する。`01 T.` の中に `05 A OCCURS 3.` があれば、`01 T-SQL REDEFINES T.` と `05 A-SQL OCCURS 3.` | 再定義される項目自身には `OCCURS` を書けない（Enterprise COBOL 6.4 Language Reference、p. 225。Micro Focus HRLHLHPDF40K では拡張） |
 +| `FILE SECTION` のレベル 01 のレコード、またはその中の表 | その後ろに、`REDEFINES` のないレベル 01 のレコードをもう一つ書く：`01 A-SQL.` | 一つのファイルのレコードは同じ記憶域で、`REDEFINES` は使えない（p. 226。HRLHLHPDF40K では拡張） |
-+| レベル 01 の表、または名前のない集団項目の中の表 | まず表を名前のある集団項目に入れる。たとえば `01 T.` の中の `05 A OCCURS 3.`。その後は表と同じ。プログラムの残りは変わらない | レベル 01 には `OCCURS` を書けず（p. 229。HRLHLHPDF40F では拡張）、`FILLER` は再定義できない |
++| レベル 01 の表、または名前のない集団項目の中の表 | まず表を名前のある集団項目に入れる。たとえば `01 T.` の中の `05 A OCCURS 3.`。その後は表と同じ。プログラムの残りは変わらない | レベル 01 には `OCCURS` を書けず（p. 201。HRLHLHPDF40F では拡張）、`FILLER` は再定義できない |
 +
 +- `EXEC SQL VAR` で `A` に型を付けた場合、この句のある `VARCHAR` はどの版でもまだサポートしていません。
 +
@@ -152,7 +152,7 @@ index 1dac9791a9..2b797dedcf 100644
  `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE` and `COMMENT ON` are parsed. AUDIT, NOAUDIT, ANALYZE and COMMENT are data definition statements, which commit before and after themselves as the other data definition statements do (SQL Language Reference 23, chapter 10).
  
 diff --git a/docs/using/input/sqlca.md b/docs/using/input/sqlca.md
-index ae309d9a43..6532b8d4ba 100644
+index ae309d9a43..4749467bbd 100644
 --- a/docs/using/input/sqlca.md
 +++ b/docs/using/input/sqlca.md
 @@ -193,7 +193,7 @@ What a host variable of characters gets depends on its datatype (Table 4-6 on 4-
@@ -214,7 +214,7 @@ index ae309d9a43..6532b8d4ba 100644
 +| --- | --- | --- |
 +| a table: a group with `OCCURS` | redefine the group around it: `01 T-SQL REDEFINES T.` with `05 A-SQL OCCURS 3.` for `05 A OCCURS 3.` in `01 T.` | what is redefined has no `OCCURS` itself (Enterprise COBOL 6.4 Language Reference, p. 225; Micro Focus HRLHLHPDF40K, where it is an extension) |
 +| a record of level 01 in the `FILE SECTION`, or a table in one | a second record of level 01 behind it, without `REDEFINES`: `01 A-SQL.` | the records of a file are one storage, and `REDEFINES` is not for them (p. 226; HRLHLHPDF40K, where it is an extension) |
-+| a table of level 01, or in a group without a name | first put the table into a group with a name, as `05 A OCCURS 3.` in `01 T.`, then as for a table. The rest of the program stays | `OCCURS` is not for level 01 (p. 229; HRLHLHPDF40F, where it is an extension), and `FILLER` cannot be redefined |
++| a table of level 01, or in a group without a name | first put the table into a group with a name, as `05 A OCCURS 3.` in `01 T.`, then as for a table. The rest of the program stays | `OCCURS` is not for level 01 (p. 201; HRLHLHPDF40F, where it is an extension), and `FILLER` cannot be redefined |
 +
 +- With a type of `EXEC SQL VAR` for `A`, a `VARCHAR` with the clause is not supported yet, in any version.
 +
@@ -248,7 +248,7 @@ index 4b52362083..e4b4555df1 100644
  `EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE` 和 `COMMENT ON` 都会被解析；其中 AUDIT、NOAUDIT、ANALYZE 和 COMMENT 是数据定义语句，像其他数据定义语句一样在前后提交事务（SQL Language Reference 23，第 10 章）。
  
 diff --git a/docs/zh/using/input/sqlca.md b/docs/zh/using/input/sqlca.md
-index f90d659782..39e9115935 100644
+index f90d659782..9bec67bd82 100644
 --- a/docs/zh/using/input/sqlca.md
 +++ b/docs/zh/using/input/sqlca.md
 @@ -195,7 +195,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
@@ -310,7 +310,7 @@ index f90d659782..39e9115935 100644
 +| --- | --- | --- |
 +| 表：带 `OCCURS` 的组 | 重定义它外面的组：`01 T.` 中有 `05 A OCCURS 3.` 时，写 `01 T-SQL REDEFINES T.` 和 `05 A-SQL OCCURS 3.` | 被重定义的项本身不能有 `OCCURS`（Enterprise COBOL 6.4 Language Reference，p. 225；Micro Focus HRLHLHPDF40K，在那里是扩展） |
 +| `FILE SECTION` 中的 01 层记录，或其中的表 | 在它后面写第二个 01 层记录，不写 `REDEFINES`：`01 A-SQL.` | 同一文件的各个记录是同一块存储，不能对它们使用 `REDEFINES`（p. 226；HRLHLHPDF40K，在那里是扩展） |
-+| 01 层的表，或没有名字的组中的表 | 先把表放进有名字的组，例如 `01 T.` 中的 `05 A OCCURS 3.`，再按表处理。程序的其余部分不变 | 01 层不能使用 `OCCURS`（p. 229；HRLHLHPDF40F，在那里是扩展），`FILLER` 也不能被重定义 |
++| 01 层的表，或没有名字的组中的表 | 先把表放进有名字的组，例如 `01 T.` 中的 `05 A OCCURS 3.`，再按表处理。程序的其余部分不变 | 01 层不能使用 `OCCURS`（p. 201；HRLHLHPDF40F，在那里是扩展），`FILLER` 也不能被重定义 |
 +
 +- 如果用 `EXEC SQL VAR` 给 `A` 指定了类型，带该子句的 `VARCHAR` 在任何版本下都尚不支持。
 +

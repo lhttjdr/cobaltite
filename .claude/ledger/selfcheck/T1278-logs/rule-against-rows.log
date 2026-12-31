@@ -1,4 +1,4 @@
-# model of the steps over the programs of the rows; then for IS EXTERNAL against what the program does today; /home/demo/.cobaltite/scratch-moved/T1265-2/model78.py
+# model of the steps over the programs of the rows; what is accepted (1989, 1974, 2002) against IS EXTERNAL today; who prints what (1975, 1999, 2005, 2006); then the model for IS EXTERNAL against today; /home/demo/.cobaltite/scratch-moved/T1265-2/model78.py
 80p-fit	agrees	runs	
 80p-fit-own	agrees	runs	
 80p-fit-repo	agrees	runs	
@@ -20,7 +20,7 @@
 85p-second	agrees	UCA037 BY REFERENCE	
 85p-literal2	agrees	UCA037 size of literal	
 85p-small	agrees	UCA037 size of item	
-85p-delimited	agrees	UCA037 DELIMITED	
+85p-delimited	agrees	UCA037 has DELIMITED	
 85p-returning-small	agrees	UCA037 size of RETURNING	
 86p-conv-taken	agrees	UCA037 call convention	
 85p-value-written	agrees	runs	
@@ -47,8 +47,21 @@
 107p-text	agrees	UCA030 program prototype: description	
 107p-sign	agrees	UCA030 program prototype: description	
 107p-num-for-text	agrees	UCA030 program prototype: class	
-110-own-delimited	agrees	UCA037 DELIMITED	
+110-own-delimited	agrees	UCA037 has DELIMITED	
 113-own-warning	agrees	runs	told: 2 arguments, but its prototype has 1
+114p-own-any	agrees	UCA037 has ANY	
+114p-any	agrees	UCA037 has ANY	
+114p-own-repeated	agrees	UCA037 has REPEATED	
+114p-own-repeated2	agrees	UCA037 has REPEATED	
+114p-own-delimited-size	agrees	UCA037 has DELIMITED	
+115p-part-and-value	agrees	UCA037 BY VALUE	told: length known only in the run
+116p-few-nogiven	agrees	runs	told: 2 arguments, but its prototype has 1
+117-l11	agrees	runs	
+118p-class-any	agrees	UCA037 has ANY	
+118p-class-named	agrees	UCA030 program prototype: class	
+118p-class-delimited	agrees	UCA037 has DELIMITED	
+118p-two-without	agrees	UCA030 program prototype: 2 arguments, but its prototype has 1	
+117-l11-many	agrees	UCA030 program prototype: 2 arguments, but its prototype has 1	
 89-two-proto-alike	agrees	runs	
 89-two-proto-differ	agrees	UCA032	
 95-case	agrees	UCA030 program prototype: 2 arguments, but its prototype has 1	
@@ -65,6 +78,71 @@
 102p-own-small	agrees	UCA037 size of item	
 102p-own-literal	agrees	runs	
 102p-own-literal2	agrees	UCA037 size of literal	
+accepted 85p-value-taken	agrees	runs	IS EXTERNAL today: status 0
+accepted 85p-second	agrees	runs	IS EXTERNAL today: status 0
+accepted 85p-literal2	agrees	runs	IS EXTERNAL today: status 0
+accepted 85p-small	agrees	runs	IS EXTERNAL today: status 0
+accepted 85p-returning-small	agrees	runs	IS EXTERNAL today: status 0
+accepted 86p-conv-taken	agrees	runs	IS EXTERNAL today: status 0
+accepted 85p-delimited	agrees	runs	IS EXTERNAL today: status 0
+accepted 114p-own-any	agrees	runs	IS EXTERNAL today: status 0
+accepted 114p-any	agrees	runs	IS EXTERNAL today: status 0
+accepted 114p-own-repeated	agrees	runs	IS EXTERNAL today: status 0
+accepted 114p-own-repeated2	agrees	runs	IS EXTERNAL today: status 0
+accepted 114p-own-delimited-size	agrees	runs	IS EXTERNAL today: status 0
+accepted 118p-class-any	agrees	runs	IS EXTERNAL today: status 0
+printed 81p-many	error: run compile java check lint		P1 given
+printed 81p-few	error: run compile java check lint		P1 given
+printed 81p-short	error: run compile java check lint		P1 given
+printed 81p-noret	error: run compile java check lint		P1 given
+printed 81p-value	error: run compile java check lint		P1 given
+printed 82p-own-many	error: run compile java check lint		P1 given
+printed 101p-own-few	error: run compile java check lint		P1 given
+printed 101p-own-short	error: run compile java check lint		P1 given
+printed 101p-own-noret	error: run compile java check lint		P1 given
+printed 83p-as-many	error: run compile java check lint		P1 given
+printed 93p-level78	error: run compile java check lint		P1 given
+printed 85p-value-taken	error: run compile java check lint		P1 given
+printed 85p-second	error: run compile java check lint		P1 given
+printed 85p-literal2	error: run compile java check lint		P1 given
+printed 85p-small	error: run compile java check lint		P1 given
+printed 85p-delimited	error: run compile java check lint		P1 given
+printed 85p-returning-small	error: run compile java check lint		P1 given
+printed 86p-conv-taken	error: run compile java check lint		P1 given
+printed 87p-required-other	error: run compile java check lint		P1 given
+printed 87p-strict	error: run compile java check lint		P1 given
+printed 87p-severe	error: run compile java check lint		P1 given
+printed 89-both-differ	none by run compile java	CAL002: check lint: UCA030 program prototype: RETURNING on one side	P1 given
+printed 89-both-differ-p	none by run compile java	CAL002: check lint: UCA030 program prototype: RETURNING on one side	P1 given
+printed 109-fits-ext	none by run compile java	CAL002: check lint: UCA030 program prototype: 10 bytes, fewer than the 12	P1 given
+printed 106p-alpha	error: run compile java check lint		P1 given
+printed 107p-group	error: run compile java check lint		P1 given
+printed 107p-text	error: run compile java check lint		P1 given
+printed 107p-sign	error: run compile java check lint		P1 given
+printed 107p-num-for-text	error: run compile java check lint		P1 given
+printed 110-own-delimited	error: run compile java check lint		P1 given
+printed 113-own-warning	none by run compile java	CAL002: check lint: 2 arguments, but its prototype has 1	P1 given
+printed 114p-own-any	error: run compile java check lint		P1 given
+printed 114p-any	error: run compile java check lint		P1 given
+printed 114p-own-repeated	error: run compile java check lint		P1 given
+printed 114p-own-repeated2	error: run compile java check lint		P1 given
+printed 114p-own-delimited-size	error: run compile java check lint		P1 given
+printed 115p-part-and-value	error: run compile java check lint	CAL002: check lint: length known only in the run	P1 given
+printed 116p-few-nogiven	none by run compile java	CAL002: check lint: 2 arguments, but its prototype has 1	P1 not given
+printed 118p-class-any	error: run compile java check lint		P1 given
+printed 118p-class-named	error: run compile java check lint		P1 given
+printed 118p-class-delimited	error: run compile java check lint		P1 given
+printed 118p-two-without	error: run compile java check lint		P1 given
+printed 117-l11-many	error: run compile java check lint		P1 given
+printed 89-two-proto-differ	error: run compile java check lint		P1 given
+printed 95-case	error: run compile java check lint		P1 given
+printed 100p-own-part	none by run compile java	CAL002: check lint: length known only in the run	P1 given
+printed 100p-part	none by run compile java	CAL002: check lint: length known only in the run	P1 given
+printed 90p-pd-empty	error: run compile java check lint		P1 given
+printed 103p-own-number	none by run compile java	CAL002: check lint: literal	P1 given
+printed 102p-own-taken	error: run compile java check lint		P1 given
+printed 102p-own-small	error: run compile java check lint		P1 given
+printed 102p-own-literal2	error: run compile java check lint		P1 given
 today 80e-fit	agrees	runs	runs
 today 80e-fit-own	agrees	runs	runs
 today 80e-fit-repo	agrees	runs	runs
@@ -110,4 +188,4 @@ today 85e-literal2	agrees	runs	runs
 today 85e-literal2-size	agrees	runs	runs
 today 102e-own-literal2	agrees	runs	runs
 0 differ
-# not run against the rule: CALLS-1989, 1997, 1999, 2005, 2006, and OPTIONAL of 1994, LENGTH OF of 1996: read
+# not in the model: OPTIONAL of 1994, LENGTH OF of 1996, the graph of 1999 and 2005

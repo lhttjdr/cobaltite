@@ -133,3 +133,7 @@ studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-l
 - tests: semantics and lint whole, 11 command targets, docs tests, precheck (check, clippy, rules, results) green; golden full was run before the join of 307 and not again (grammar change unchanged)
 - open for later: whether the pages ask a refusal for the new writes (PM: T1337)
 - 2026-12-31 22:59 design-reviewer-d: design RETURNED at 41bffc8ab, words only: (1) DAT003 which goes for the 15 places opened now is told nowhere, and the line ACCEPT ... ON EXCEPTION M (reads.md, unused-values.md:36 in three languages) is untrue behind FROM; (2) the counts of reads.md:163-173, 200, 282 still have these as right and kept. All decisions are right; no code, no test. Text in gates.tsv.
+
+- 2026-12-31 23:20 P38: texts in 88e1a43cf2, design submitted; docs tests 11/11; the program check of the guide line not run (pool queue at place 16)
+- 2026-12-31 23:21 design-reviewer-d: design PASSED at 88e1a43cf2 (texts only on 41bffc8ab). That DAT003 is gone in the 15 places was not run: P39 names the programs for the unit review.
+- 2026-12-31 23:22 pm: code review of 41bffc8ab: PASS by reading (report of 23:24, recorded at the gate after P39); for the unit test: r4b.py, r5.py in scratch-moved/T1268-review, a case for MERGE.

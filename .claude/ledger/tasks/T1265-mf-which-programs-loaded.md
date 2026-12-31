@@ -10,7 +10,7 @@ depends: [T1223]
 worktree: /home/demo/Workspaces/koopa-rs-t1265-2
 branch: t1265-2
 claims: []
-progress: 0
+progress: 45
 updated: 2026-12-31 21:20
 parent: T1223
 kind: code
@@ -26,6 +26,7 @@ CALLS-1572, 1573; slice 2c of T1223; by HRLHLHPDF804/805 an unloaded program is 
 - 2026-12-31 22:53 internal-designer: design of slice 1: design/mf-file-names-of-programs.md "Several programs of one name", CALLS-1573, 1940 to 1969, GRF-157; 61 layouts tried, rule run as a model and by hand-written Java. The "any other copy" rule of the study check is narrowed to a statement by the PROGRAM-ID: else A.cbl and B.cbl with one PROGRAM-ID, called by their files, would stop, which run today
 - 2026-12-31 22:57 internal-designer: committed 070d2d5346, docs tests green, design submitted
 - 2026-12-31 23:14 internal-designer: the return of 23:02 answered, commit d73a781707, submitted again
+- 2026-12-31 23:22 internal-designer: the return of 23:15 answered, commit ebf7d2c07e, submitted again
 
 ## Time
 - 2026-12-31 21:17 → 2026-12-31 22:16 task-investigator (T1265 and T1278 together, 35 min of it waiting for the build)
@@ -33,3 +34,5 @@ CALLS-1572, 1573; slice 2c of T1223; by HRLHLHPDF804/805 an unloaded program is 
 - 2026-12-31 22:26 → 2026-12-31 22:53 internal-designer (T1265 and T1278 together)
 - 2026-12-31 22:58 pm: the narrowed rule is right (a stop only for a CALL by the PROGRAM-ID); CALLS-1598 and one ENTRY in two copies go to T1373.
 - 2026-12-31 23:04 → 2026-12-31 23:14 internal-designer (T1265 and T1278 together)
+- 2026-12-31 23:16 → 2026-12-31 23:22 internal-designer (T1265 and T1278 together)
+- 2026-12-31 23:24 → (open) runtime-engineer, slice 1 code (worktree koopa-rs-t1265-code)

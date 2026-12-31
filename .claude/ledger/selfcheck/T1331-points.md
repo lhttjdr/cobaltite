@@ -14,3 +14,4 @@ P11 MF:VC-8.0 and older, IBM and GC: `>>IF __unix DEFINED` is false there and re
 P12 Are STR-358 (`source_units.rs:2326`), `platform_constants_not_known`, `design/program-structure.md:108` and MIF-029 changed or kept on purpose, each with the reason?
 P13 Are strict-mode.md:180 and 184 (en, zh, ja) and `dialects.rs` corrected: the English pages of 11.0 and 12.0 do tell of the constants?
 P14 Does docs/using say that programs with `>>IF __unix` stop now, with the message and what to set, in a tested example?
+P15 (design review) `>>DEFINE X AS 1` and `>>DEFINE X AS 2` in the two branches, and `>>DEFINE X AS __unix` followed by `>>IF X = 1`: does run tell the platform, or only "X is defined already" with "Could not parse", as the parser stops before the semantics?

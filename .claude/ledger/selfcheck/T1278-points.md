@@ -21,3 +21,6 @@ P18 (design review) CASE, `P1 IS PROTOTYPE`, a contained P1, CALL "p1": does `co
 P19 (design review) What cannot be compared (X10 (1:N)) runs: who tells it? And why is a numeric literal BY REFERENCE, which takes nothing either, UCA035?
 P20 (design review, round 2) `of_library` (semantics calls.rs:3170) drops `misused` when the called program is among the files: how is CAL002 told then in the rows, where P1 is given?
 P21 (design review, round 2) ANY and REPEATED in a program prototype: the same syntax rule as DELIMITED (format 2 only): refused, or run and told? Rows?
+P22 (design review, round 3) ANY with an argument of another class (PIC 9(4) for X(4)) and REPEATED with two arguments, P1 in the same source: both run today; with the first remedy of the message they are UCA030. Only IS EXTERNAL keeps them: do the message, the table and the guide say so, and is each remedy tried on these two?
+For the coder: `ir/src/lower.rs` 1994 to 2010 and 2942 search `issues` by node or id: the new remark at a CALL or an argument must not be taken there for a reason to refuse (rows 1994, 1996 by run).
+For the coder: in the guide, "REPEATED with more or fewer arguments ... with IS EXTERNAL it does what it did" holds inside the range integer-1 TO integer-2 only; outside of it IS EXTERNAL gives UCA030 too.

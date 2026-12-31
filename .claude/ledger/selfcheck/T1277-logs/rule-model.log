@@ -34,27 +34,27 @@
 454-g                  oracle:11.2   semantics: -                                                ir: A: the item PIC G JUST itself is refused
 454-g                  oracle:12.1   semantics: -                                                ir: A: the item PIC G JUST itself is refused
 454-a                  oracle:12.1   semantics: -                                                ir: A: VARCHAR
-455-no                 oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
+455-no                 oracle:11.2   semantics: A-T OF A [the storage of A a second time]        ir: not reached
 455-no                 oracle:12.1   semantics: -                                                ir: no VARCHAR
 450-item               oracle:11.2   semantics: A-T OF A [an item of its own]                    ir: not reached
 450-item               oracle:12.1   semantics: -                                                ir: no VARCHAR
-447-into               oracle:8.0.5  semantics: A-T OF A [by the group: its storage a second time] ir: not reached
-447-into               oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
-448-where              oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
-448-table              oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
-449-group              oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
+447-into               oracle:8.0.5  semantics: A-T OF A [the storage of A a second time]        ir: not reached
+447-into               oracle:11.2   semantics: A-T OF A [the storage of A a second time]        ir: not reached
+448-where              oracle:11.2   semantics: A-T OF A [the storage of A a second time]        ir: not reached
+448-table              oracle:11.2   semantics: A-T OF A [the storage of A a second time]        ir: not reached
+449-group              oracle:11.2   semantics: A-T OF A [the storage of G a second time]        ir: not reached
 457-copy               oracle:11.2   semantics: - (one reason for each entry: COPY or USR013 is told) ir: not reached
 456-literal            oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
-448-block              oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
+448-block              oracle:11.2   semantics: A-T OF A [the storage of A a second time]        ir: not reached
 457-replace            oracle:11.2   semantics: - (one reason for each entry: COPY or USR013 is told) ir: not reached
-448-01-occurs          oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
-448-filler             oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
-449-mixed              oracle:11.2   semantics: N OF G [by the group: its storage a second time]; A-T OF A [by the group: its storage a second time] ir: not reached
+448-01-occurs          oracle:11.2   semantics: A-T OF A [the storage of A a second time]        ir: not reached
+448-filler             oracle:11.2   semantics: A-T OF A [the storage of A a second time]        ir: not reached
+449-mixed              oracle:11.2   semantics: N OF G [the storage of G a second time]; A-T OF A [the storage of G a second time] ir: not reached
 454-len-x2             oracle:11.2   semantics: -                                                ir: A: not supported
 454-len-x2             oracle:12.1   semantics: -                                                ir: A: not supported
 454-len-dec            oracle:11.2   semantics: -                                                ir: A: not supported
 454-len-dec            oracle:12.1   semantics: -                                                ir: A: not supported
-454-len-comp5          oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
+454-len-comp5          oracle:11.2   semantics: A-T OF A [the storage of A a second time]        ir: not reached
 456-into               oracle:8.0.5  semantics: -                                                ir: A-SQL: VARCHAR
 456-into               oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
 456-into               oracle:26     semantics: -                                                ir: A-SQL: VARCHAR

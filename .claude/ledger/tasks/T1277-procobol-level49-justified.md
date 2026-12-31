@@ -9,8 +9,8 @@ estimate_h: 1.5
 sprint: 306
 depends: [T1190]
 claims: []
-progress: 30
-updated: 2026-12-31 21:18
+progress: 45
+updated: 2026-12-31 23:23
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -24,6 +24,9 @@ PHV-429, t1193-forms 4ff2227fe. Valid from 12.1; before it the refusal of T1190 
 - 2026-12-31 13:27 → 13:56 feasibility-checker (29 min)
 - 2026-12-31 21:16 → 22:22 internal-designer (66 min)
 - 2026-12-31 22:28 → 22:54 internal-designer, return 1 (26 min)
+- 2026-12-31 22:57 → 23:17 internal-designer, return 2 (20 min)
+- 2026-12-31 23:18 → 23:20 internal-designer, return 3
+- 2026-12-31 23:21 → (open) procobol-engineer
 
 ## Log
 - 2026-12-31 13:26 task-investigator: study written, studies/T1277.md (84 lines). Today (binary 12-30 12:41, older than T1190): level-49 VARCHAR=YES + JUST at the text gives `not supported: A` in run, compiled, Java at 11.2/12.1/default; plain check silent, `check --for run` tells it; IR `varchar()` sql.rs:3200 accepts only `Kind::Text`; semantics `values_of_group` pro_cobol.rs:204 exempts the VARCHAR from T1190's rule. Same shape in `varying_var` sql.rs:3376 (`EXEC SQL VAR G IS VARCHAR` + JUST text gives USQ054). Cut S1 level-49 only 1–1.5 h; S2 VAR group 0.5–1 h. Needs PM: row ids (PHV range beyond 442), message/scope decisions. Progress 10 % : loop 0 study written.
@@ -35,6 +38,10 @@ PHV-429, t1193-forms 4ff2227fe. Valid from 12.1; before it the refusal of T1190 
 - 2026-12-31 22:54 internal-designer: return 1 answered. The missing dimensions: what stands beside the VARCHAR in its group, where a table stands, the kind of the length. One remedy for every group instead of MOVE: the group the SQL names described again with REDEFINES (Programmer's Guide 11.2, 2-13), also for T1190's item of a group (PHV-425, 429, 431, 440; new row 460). MOVE item by item, as the PM wrote, was tried: it stops at a number without a value (MF, IBM).
 
 - 2026-12-31 23:10 internal-designer: return 2 answered. The message writes no entry any more; the guide has four ways by where the group stands, each looked up at IBM (6.4 LR p. 225, 226, 229) and Micro Focus (HRLHLHPDF40K, 40F), rows PHV-456 and 460 to 463 (461 to 463 entered in row-ids.md). ways.log: 21 programs, three dialects, three ways.
+
+- 2026-12-31 23:19 internal-designer: return 3 answered: the message names the group of the SQL and REDEFINES (cause: making the message general, as advised at return 2, took away the name of the group); IBM p. 229 was the page of the PDF, printed 201.
+
+- 2026-12-31 23:22 procobol-engineer: batch308 (6433c349e0) merged into t1277 (8a369b97eb), docs.patch applied without conflict; writing code and cases.
 
 ## Notes for others
 
@@ -54,3 +61,4 @@ PHV-429, t1193-forms 4ff2227fe. Valid from 12.1; before it the refusal of T1190 
 - 2026-12-31 22:26 pm: remedy words as the designer proposes (move the whole second group before and after).
 - 2026-12-31 22:54 pm: REDEFINES as the one remedy: yes, for T1190's words too.
 - 2026-12-31 22:57 pm: second return; the message names the cause and points to the guide, no ready-made declaration any more.
+- 2026-12-31 23:18 pm: cause of return 3: the PM's advice to make the message general lost the name of the group; it names the group and the clause again.
